@@ -536,39 +536,80 @@ test("a visit opened before dispatch wiring claims and saves after wiring", asyn
 });
 
 test("waits for server auth confirmation before subscribing to saved reading anchors", async () => {
+  const jwt = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(
+    JSON.stringify({ iat: 1, exp: 3601 }),
+  ).toString("base64url")}.test`;
+  let authed = false;
+  const fetchAccessToken = async () => (authed ? jwt : null);
+  let observe: ReturnType<typeof useSavedReadingAnchor> = null;
   function UnauthAnchor() {
-    useSavedReadingAnchor({
+    const measure = useSavedReadingAnchor({
       conversationId: conversation,
       userId: user,
-      restore: () => "fallback",
+      restore: () => "restored",
     });
+    useLayoutEffect(() => {
+      observe = measure;
+    }, [measure]);
     return null;
   }
-  function UnauthView() {
+  function AuthGateView() {
     const client = useConvex();
     return (
       <ConvexProviderWithAuth
         client={client}
         useAuth={() => ({
-          isLoading: true,
-          isAuthenticated: false,
-          fetchAccessToken: async () => null,
+          isLoading: !authed,
+          isAuthenticated: authed,
+          fetchAccessToken,
         })}
       >
         <UnauthAnchor />
       </ConvexProviderWithAuth>
     );
   }
-  const ui = await mountWeb(<UnauthView />, {
+  const ui = await mountWeb(<AuthGateView />, {
+    dispatch: true,
     setup(backend) {
+      document.hasFocus = () => true;
       backend.set(anchors.get, checkpoint);
+      backend.mutation(api.dispatch.dispatch, ({ action }) => {
+        if (action === "beginSavedReadingAnchor") return viewId;
+        if (action === "saveSavedReadingAnchor") return "saved";
+        throw new Error(action);
+      });
     },
   });
-  expect(
-    ui.backend.queryRequests.filter(
-      (q) => q.name === "conversationReadAnchors:get",
-    ),
-  ).toEqual([]);
-  expect(ui.backend.mutations).toEqual([]);
-  await ui.close();
+  try {
+    expect(
+      ui.backend.queryRequests.filter(
+        (q) => q.name === "conversationReadAnchors:get",
+      ),
+    ).toEqual([]);
+    expect(ui.backend.mutations).toEqual([]);
+
+    authed = true;
+    await ui.rerender(<AuthGateView />);
+    await act(async () => {
+      for (let i = 0; i < 6; i++) await Promise.resolve();
+    });
+    expect(
+      ui.backend.queryRequests.filter(
+        (q) => q.name === "conversationReadAnchors:get",
+      ),
+    ).toHaveLength(1);
+    expect(dispatches(ui.backend).map(({ action }) => action)).toEqual([
+      "beginSavedReadingAnchor",
+    ]);
+    await act(async () => {
+      observe?.(first, 0, false);
+      observe?.(second, 0.75, true);
+    });
+  } finally {
+    await ui.close();
+  }
+  expect(dispatches(ui.backend).map(({ action }) => action)).toEqual([
+    "beginSavedReadingAnchor",
+    "saveSavedReadingAnchor",
+  ]);
 });

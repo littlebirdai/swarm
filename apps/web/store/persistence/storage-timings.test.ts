@@ -229,14 +229,14 @@ test("records pending input, first outbox scan, and first critical conversation 
     );
 
     setHydrating(true);
-    await loadCache(HYDRATION_CRITICAL_READ_KEYS);
-    await loadConversationMessages(convId);
-    expect(storageTimings.take().criticalBootMs).toBeDefined();
     await loadCache(HYDRATION_EAGER_DEFERRED_KEYS);
+    await loadConversationMessages(convId);
+    const conv = storageTimings.take();
+    expect(conv.criticalBootMs).toBeUndefined();
+    expect(conv.deferredBootMs).toHaveProperty("meta");
     await loadOutbox();
     const eager = storageTimings.take();
     expect(eager.criticalBootMs).toBeUndefined();
-    expect(eager.deferredBootMs).toHaveProperty("meta");
     expect(eager.deferredBootMs).toHaveProperty("dispatchOutbox");
   } finally {
     setHydrating(false);

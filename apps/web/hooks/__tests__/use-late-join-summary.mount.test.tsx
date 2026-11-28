@@ -1,13 +1,15 @@
 import { expect, spyOn, test } from "bun:test";
-import { act, Profiler, StrictMode } from "react";
+import { act, Profiler, StrictMode, useRef } from "react";
 import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { getFunctionName } from "convex/server";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { pending } from "../../test-helpers/testConvex";
+import { LateJoinSummaryPanel } from "../../components/conversation/late-join-summary-panel";
 import {
   useLateJoinSummary,
+  useLateJoinSummaryController,
   type LateJoinSummary,
 } from "../use-late-join-summary";
 
@@ -274,4 +276,140 @@ test("survives StrictMode double mount, enabled flicker, aborts cleanly on disab
     ),
   ).toEqual([]);
   await unauthUi.close();
+});
+
+function ControllerProbe({
+  convId,
+  latestMessage,
+  conversationUpdatedAt,
+  hasMoreBelow = false,
+  pendingPermissions = [],
+}: {
+  convId: Id<"conversations">;
+  latestMessage: { _id: string; timestamp: number };
+  conversationUpdatedAt?: number;
+  hasMoreBelow?: boolean;
+  pendingPermissions?: readonly unknown[];
+}) {
+  const jumpDirectionRef = useRef<"start" | "end" | null>(null);
+  const paginationCooldownRef = useRef(0);
+  const scrollToEdgeRef = useRef<(edge: "top" | "bottom") => void>(() => {});
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const controller = useLateJoinSummaryController({
+    conversationId: convId,
+    visitKey: String(convId),
+    guest: false,
+    newSessionPage: false,
+    latestMessage,
+    conversationUpdatedAt,
+    pendingPermissions,
+    loadedMessageIds: new Set([latestMessage._id]),
+    scrollToMessageById: () => {},
+    hasMoreBelow,
+    setJumpPending: () => {},
+    setUserScrolled: () => {},
+    setGuestStayAtTop: () => {},
+    jumpDirectionRef,
+    paginationCooldownRef,
+    scrollToEdgeRef,
+    containerRef,
+  });
+  return (
+    <div ref={containerRef}>
+      {controller.visible && controller.summary ? (
+        <LateJoinSummaryPanel
+          summary={controller.summary}
+          onJump={controller.handleJumpAnchor}
+          onJumpPrompt={controller.handleJumpPrompt}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+test("caught-up visit latches so live appends do not trigger lateJoinSummary, while non-message updates at opening do", async () => {
+  const liveMsgId = "l".repeat(32) as Id<"messages">;
+  const caughtUpUi = await mountWeb(
+    <ControllerProbe
+      convId={conversationId}
+      latestMessage={{ _id: anchorMsgId, timestamp: 1_000 }}
+    />,
+    {
+      authenticated: true,
+      dispatch: true,
+      setup(backend, store) {
+        store.syncRecord("sessionReadAnchors", conversationId, {
+          _id: conversationId,
+          user_id: "u".repeat(32),
+          ...populatedSummary.anchor,
+          timestamp: 1_000,
+        });
+        backend.set(api.lateJoinSummary.get, populatedSummary);
+      },
+    },
+  );
+  try {
+    expect(
+      caughtUpUi.backend.queryRequests.filter(
+        (q) => q.name === "lateJoinSummary:get",
+      ),
+    ).toEqual([]);
+    expect(
+      caughtUpUi.container.querySelector("[data-cc-late-join-summary]"),
+    ).toBeNull();
+
+    await caughtUpUi.rerender(
+      <ControllerProbe
+        convId={conversationId}
+        latestMessage={{ _id: liveMsgId, timestamp: 2_000 }}
+        conversationUpdatedAt={2_000}
+      />,
+    );
+    expect(
+      caughtUpUi.backend.queryRequests.filter(
+        (q) => q.name === "lateJoinSummary:get",
+      ),
+    ).toEqual([]);
+    expect(
+      caughtUpUi.container.querySelector("[data-cc-late-join-summary]"),
+    ).toBeNull();
+  } finally {
+    await caughtUpUi.close();
+  }
+
+  const staleByUpdateUi = await mountWeb(
+    <ControllerProbe
+      convId={conversationId}
+      latestMessage={{ _id: anchorMsgId, timestamp: 1_000 }}
+      conversationUpdatedAt={1_500}
+    />,
+    {
+      authenticated: true,
+      dispatch: true,
+      setup(backend, store) {
+        store.syncRecord("sessionReadAnchors", conversationId, {
+          _id: conversationId,
+          user_id: "u".repeat(32),
+          ...populatedSummary.anchor,
+          timestamp: 1_000,
+        });
+        backend.set(api.lateJoinSummary.get, populatedSummary);
+      },
+    },
+  );
+  try {
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(
+      staleByUpdateUi.backend.queryRequests.filter(
+        (q) => q.name === "lateJoinSummary:get",
+      ),
+    ).toHaveLength(1);
+    expect(
+      staleByUpdateUi.container.querySelector("[data-cc-late-join-summary]"),
+    ).not.toBeNull();
+  } finally {
+    await staleByUpdateUi.close();
+  }
 });

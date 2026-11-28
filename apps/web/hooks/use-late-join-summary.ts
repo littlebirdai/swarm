@@ -4,6 +4,7 @@ import { useConvex } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { useInboxStore } from "../store/inboxStore";
+import { useLiveTailSynced } from "./live-tail-sync";
 import { useServerAuthenticated } from "./useServerAuthSettled";
 import { useWatchEffect } from "./useWatchEffect";
 
@@ -140,6 +141,8 @@ export function useLateJoinSummaryController({
   guest,
   newSessionPage,
   latestMessage,
+  conversationUpdatedAt,
+  isLoadingNewer,
   pendingPermissions,
   loadedMessageIds,
   scrollToMessageById,
@@ -159,6 +162,8 @@ export function useLateJoinSummaryController({
   guest: boolean;
   newSessionPage: boolean;
   latestMessage?: { _id: string; timestamp: number } | null;
+  conversationUpdatedAt?: number;
+  isLoadingNewer?: boolean;
   pendingPermissions: readonly unknown[] | undefined;
   loadedMessageIds: ReadonlySet<string>;
   scrollToMessageById: (id: string) => void;
@@ -174,21 +179,73 @@ export function useLateJoinSummaryController({
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
   const [reachedBottom, setReachedBottom] = useState(false);
+  const [caughtUpVisitKey, setCaughtUpVisitKey] = useState<string | null>(null);
   const sawAwayFromBottomRef = useRef(false);
   const savedAnchor = useInboxStore((s) =>
     conversationId ? s.sessionReadAnchors[conversationId] : undefined,
   );
+  const storeUpdatedAt = useInboxStore((s) =>
+    conversationId
+      ? (s.conversations[conversationId] ?? s.sessions[conversationId])
+          ?.updated_at
+      : undefined,
+  );
+  const effectiveUpdatedAt = conversationUpdatedAt ?? storeUpdatedAt;
+  const tailSynced = useLiveTailSynced(
+    conversationId ? String(conversationId) : null,
+  );
+  const hasOpenPermissions =
+    pendingPermissions !== undefined && pendingPermissions.length > 0;
   const anchorBehindLatest =
     !!savedAnchor &&
     (Boolean(hasMoreBelow) ||
+      hasOpenPermissions ||
+      (typeof effectiveUpdatedAt === "number" &&
+        effectiveUpdatedAt > savedAnchor.timestamp) ||
       (!!latestMessage &&
         (savedAnchor.timestamp < latestMessage.timestamp ||
           (savedAnchor.timestamp === latestMessage.timestamp &&
             savedAnchor.message_id !== latestMessage._id))));
+  const caughtUpThisVisit = visitKey !== null && caughtUpVisitKey === visitKey;
+
+  useWatchEffect(() => {
+    if (
+      !visitKey ||
+      guest ||
+      newSessionPage ||
+      reachedBottom ||
+      caughtUpThisVisit ||
+      isLoadingNewer ||
+      !tailSynced ||
+      !savedAnchor ||
+      hasMoreBelow ||
+      anchorBehindLatest ||
+      !latestMessage
+    ) {
+      return;
+    }
+    setCaughtUpVisitKey(visitKey);
+  }, [
+    visitKey,
+    guest,
+    newSessionPage,
+    reachedBottom,
+    caughtUpThisVisit,
+    isLoadingNewer,
+    tailSynced,
+    savedAnchor,
+    hasMoreBelow,
+    anchorBehindLatest,
+    latestMessage,
+  ]);
 
   const summaryRaw = useLateJoinSummary(
     conversationId,
-    !guest && !newSessionPage && !reachedBottom && anchorBehindLatest,
+    !guest &&
+      !newSessionPage &&
+      !reachedBottom &&
+      !caughtUpThisVisit &&
+      anchorBehindLatest,
   );
 
   const summary = useMemo(() => {
