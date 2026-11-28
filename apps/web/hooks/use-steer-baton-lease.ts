@@ -23,6 +23,39 @@ function heldToken(
   return typeof row.baton_token === "number" ? row.baton_token : null;
 }
 
+function windowIsActive(): boolean {
+  if (typeof document === "undefined") return true;
+  return document.visibilityState === "visible" && document.hasFocus();
+}
+
+function online(): boolean {
+  return typeof navigator === "undefined" || navigator.onLine !== false;
+}
+
+function lockManager(): LockManager | undefined {
+  return typeof navigator === "undefined" ? undefined : navigator.locks;
+}
+
+function holdSharedLock(
+  locks: LockManager,
+  name: string,
+): () => Promise<unknown> {
+  const abort = new AbortController();
+  let letGo = () => {};
+  const held = locks
+    .request(
+      name,
+      { mode: "shared", signal: abort.signal },
+      () => new Promise<void>((resolve) => (letGo = resolve)),
+    )
+    .catch(() => {});
+  return () => {
+    abort.abort();
+    letGo();
+    return held;
+  };
+}
+
 export function holdSteerBaton(
   convex: LeaseClient,
   conversationId: string,
@@ -32,28 +65,46 @@ export function holdSteerBaton(
     conversation_id: conversationId as Id<"conversations">,
     token,
   };
+  const locks = lockManager();
+  const lockName = `steer-baton:${conversationId}:${token}`;
+  const letGoOfLock = locks ? holdSharedLock(locks, lockName) : undefined;
   let stopped = false;
-  const online = () =>
-    typeof navigator === "undefined" || navigator.onLine !== false;
-  const stop = () => {
-    if (stopped) return false;
+  const sendRelease = () => {
+    if (!online()) return;
+    void convex.mutation(api.steerBaton.release, args).catch(() => {});
+  };
+  const stop = (): Promise<unknown> | null => {
+    if (stopped) return null;
     stopped = true;
     clearInterval(timer);
     if (typeof window !== "undefined")
       window.removeEventListener("pagehide", release);
-    return true;
+    return letGoOfLock ? letGoOfLock() : Promise.resolve();
   };
   const release = () => {
-    if (!stop() || !online()) return;
-    void convex.mutation(api.steerBaton.release, args).catch(() => {});
+    const stopping = stop();
+    if (!stopping) return;
+    if (!locks) return sendRelease();
+    void stopping
+      .then(() =>
+        locks.request(
+          lockName,
+          { mode: "exclusive", ifAvailable: true },
+          (lock) => {
+            if (lock) sendRelease();
+          },
+        ),
+      )
+      .catch(() => {});
   };
   const renew = () => {
-    if (stopped || !online()) return;
+    if (stopped || !online() || !windowIsActive()) return;
     if (msUntilInputQuiet(BATON_ACTIVE_WITHIN_MS) === 0) return;
     void convex
       .mutation(api.steerBaton.renew, args)
       .then((result) => {
-        if ((result as { status?: string } | null)?.status !== "held") stop();
+        if ((result as { status?: string } | null)?.status !== "held")
+          void stop();
       })
       .catch(() => {});
   };
