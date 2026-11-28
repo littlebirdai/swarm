@@ -43,12 +43,16 @@ import {
 } from "../../store/doc-detail-cache";
 import { useSyncDocDetail, useSyncDocsPaginated } from "../use-sync-docs";
 
+const flag = "VITE_CACHE_EVICTION_METADATA";
+const original = process.env[flag];
 const id = "j".repeat(32);
 const row = { _id: id, title: "Doc", content: "Has a body", updated_at: 1 };
 
 afterEach(() => {
   authPrincipal.check();
   resetDetailInvalidations();
+  if (original === undefined) delete process.env[flag];
+  else process.env[flag] = original;
 });
 
 function Body() {
@@ -58,6 +62,7 @@ function Body() {
 }
 
 test("resolved access loss reports authority even when a detail was already evicted", async () => {
+  process.env[flag] = "1";
   const ui = await mountWeb(<Body />, {
     authenticated: true,
     setup(backend) {
@@ -80,6 +85,7 @@ test("resolved access loss reports authority even when a detail was already evic
 });
 
 test("a gap hides the body until a current authority read refills it", async () => {
+  process.env[flag] = "1";
   const current = Promise.withResolvers<typeof row>();
   const ui = await mountWeb(<Body />, {
     authenticated: true,
@@ -128,6 +134,7 @@ test("a gap hides the body until a current authority read refills it", async () 
 });
 
 test("an optimistic archive reports authority only after dispatch confirms it", async () => {
+  process.env[flag] = "1";
   const accepted = Promise.withResolvers<null>();
   const ui = await mountWeb(<Body />, {
     authenticated: true,
@@ -155,6 +162,7 @@ test("an optimistic archive reports authority only after dispatch confirms it", 
 });
 
 test("a confirmed archive undo reauthorizes the body for hydration and subsequent live pushes", async () => {
+  process.env[flag] = "1";
   const ui = await mountWeb(<Body />, {
     authenticated: true,
     dispatch: true,
@@ -193,6 +201,7 @@ test("a confirmed archive undo reauthorizes the body for hydration and subsequen
 });
 
 test("a declined invalidation uses the untagged legacy store drop", async () => {
+  process.env[flag] = "1";
   const ui = await mountWeb(<Body />, {
     authenticated: true,
     setup(backend) {
@@ -211,6 +220,7 @@ test("a declined invalidation uses the untagged legacy store drop", async () => 
 test.each(["stale", "archived"] as const)(
   "hydration stays blocked when the authority read is %s",
   async (answer) => {
+    process.env[flag] = "1";
     const ui = await mountWeb(<Body />, {
       authenticated: true,
       setup(backend) {
@@ -251,7 +261,8 @@ test.each(["stale", "archived"] as const)(
 test.each(["cold", "warm", "old"] as const)(
   "a %s document reader paints from available disk state before the server answers",
   async (cache) => {
-    const oldPinned = cache === "old";
+    const oldPinned =
+      cache === "old" && process.env.VITE_TIMED_DOC_CAPS === "1";
     const owner = `cached-doc-${cache}`;
     const ui = await mountWeb(null, {
       authenticated: true,
@@ -312,45 +323,49 @@ test.each(["cold", "warm", "old"] as const)(
   },
 );
 
-test("a late deferred cache read cannot restore a refused document", async () => {
-  const disk = Promise.withResolvers<Record<string, unknown>>();
-  const input = spyOn(cacheStorage, "loadCache").mockImplementation(
-    async (keys) =>
-      keys?.length === 1 && keys[0] === "docDetails" ? disk.promise : null,
-  );
-  const ui = await mountWeb(null, {
-    authenticated: true,
-    setup(backend) {
-      localStorage.setItem(
-        AUTH_JWT_STORAGE_KEY,
-        issueFakeToken("deferred-denied"),
-      );
-      backend.set(api.taskMining.webGetDocDetail, pending);
-    },
-  });
-  try {
-    authPrincipal.check();
-    expect(await authPrincipal.resolve()).toBe("deferred-denied");
-    const report = mock(() => true);
-    setDetailInvalidationReporter(report);
-    await ui.rerender(<Body />);
-    expect(
-      input.mock.calls.filter(
-        ([keys]) => keys?.length === 1 && keys[0] === "docDetails",
-      ),
-    ).toHaveLength(1);
-    await act(async () => {
-      ui.backend.set(api.taskMining.webGetDocDetail, null);
-      flushSyncPublishes();
+test.each(["0", "1"])(
+  "a late deferred cache read cannot restore a refused document with eviction metadata %s",
+  async (metadata) => {
+    process.env[flag] = metadata;
+    const disk = Promise.withResolvers<Record<string, unknown>>();
+    const input = spyOn(cacheStorage, "loadCache").mockImplementation(
+      async (keys) =>
+        keys?.length === 1 && keys[0] === "docDetails" ? disk.promise : null,
+    );
+    const ui = await mountWeb(null, {
+      authenticated: true,
+      setup(backend) {
+        localStorage.setItem(
+          AUTH_JWT_STORAGE_KEY,
+          issueFakeToken("deferred-denied"),
+        );
+        backend.set(api.taskMining.webGetDocDetail, pending);
+      },
     });
-    expect(report).toHaveBeenCalledTimes(1);
-    await act(async () => disk.resolve({ docDetails: { [id]: row } }));
-    expect(ui.container.textContent).toBe("No body");
-  } finally {
-    input.mockRestore();
-    await ui.close();
-  }
-});
+    try {
+      authPrincipal.check();
+      expect(await authPrincipal.resolve()).toBe("deferred-denied");
+      const report = mock(() => true);
+      setDetailInvalidationReporter(report);
+      await ui.rerender(<Body />);
+      expect(
+        input.mock.calls.filter(
+          ([keys]) => keys?.length === 1 && keys[0] === "docDetails",
+        ),
+      ).toHaveLength(1);
+      await act(async () => {
+        ui.backend.set(api.taskMining.webGetDocDetail, null);
+        flushSyncPublishes();
+      });
+      expect(report).toHaveBeenCalledTimes(metadata === "1" ? 1 : 0);
+      await act(async () => disk.resolve({ docDetails: { [id]: row } }));
+      expect(ui.container.textContent).toBe("No body");
+    } finally {
+      input.mockRestore();
+      await ui.close();
+    }
+  },
+);
 
 async function mountDeferred(
   owner: string,
@@ -658,6 +673,7 @@ test.each([
   "replay refusal",
   "no reader",
 ] as const)("a dropped archive refreshes the open body (%s)", async (mode) => {
+  process.env[flag] = "1";
   const refusal = mode === "live refusal" || mode === "replay refusal";
   const unwired = mode === "unwired" || mode === "no reader";
   const ui = await mountWeb(mode === "no reader" ? null : <Body />, {

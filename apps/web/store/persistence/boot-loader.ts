@@ -1,4 +1,5 @@
 import { isDetailPinned } from "../../lib/detail-rows";
+import { timedDocCapsEnabled } from "../cache-eviction";
 import {
   deferredSharedCacheSource,
   HYDRATION_EAGER_DEFERRED_KEYS,
@@ -170,7 +171,7 @@ export async function loadCache(
               ),
             )
           : undefined,
-        !wanted || wanted.has("docDetails")
+        timedDocCapsEnabled() && (!wanted || wanted.has("docDetails"))
           ? timeBootRead(phase, "archiveOutbox", async () => {
               const rows = await db.dispatchOutbox.toArray();
               const archives = new Set<string>();
@@ -251,7 +252,7 @@ export async function loadCache(
       // Collections that bound themselves at boot (COLLECTION_RETENTION).
       const retain = COLLECTION_RETENTION[key];
       if (retain && rows.length > 0) {
-        const memoryOnly = key === "docDetails";
+        const memoryOnly = key === "docDetails" && timedDocCapsEnabled();
         const { keep, drop } = memoryOnly
           ? partitionDocDetailRetention(
               rows,

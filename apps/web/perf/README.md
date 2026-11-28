@@ -16,7 +16,7 @@ Both drive `harness.tsx`: the real components mounted in jsdom over a synthetic 
 | the same two, Modern style (`inbox-load-modern`, `inbox-heartbeat-modern`; budgets only) | The panel under the Modern theme context, drawing `ModernSessionCardView` and its section header                                                                                                                                                          | the same counts: 51 cards, 2 subscriptions; 0 commits, 0 DOM mutations, 0 layout reads       |
 | open a long diff                                                                         | A 1,560-line TypeScript file with 52 changed lines, shown whole and highlighted, in a warm app, mounted at the top of a scroller a viewport (800px) tall                                                                                                  | 2 commits, 18 DOM mutation records, 32 layout reads, 0 store writes, 150 of 1,612 rows drawn |
 
-The warm-switch fixture leaves server authentication unconfirmed. The collaboration request feeder, saved reading anchors, and late-join summary wait for confirmation, so the switch opens the same 14 subscriptions with zero one-shot queries. When authenticated, `useLateJoinSummaryController` checks that the saved reading anchor trails `latestMessage`, `hasMoreBelow`, `conversation.updated_at`, or open permissions (all already on the view with zero extra reads) and latches caught-up visits once the live tail syncs; non-message updates that do not advance `conversation.updated_at` and have no open permissions rely on that anchor check and are skipped once caught up.
+The warm-switch fixture leaves server authentication unconfirmed. The collaboration request feeder waits for confirmation, so the switch opens one fewer subscription than the former direct query.
 
 The budgets also check that a rename arriving through the feed reaches its card.
 
@@ -70,7 +70,7 @@ checks with `bun perf/budgets.ts store`, the first paint checks with
 | People populated collections           |         16 |         16 | Scoped people follower on the same snapshot, required below main window                                                           | Disable panel scoping → 138                    |
 | Call panel populated collections       |         49 |         49 | Scoped call-panel follower on the same snapshot, required below main window                                                       | Disable panel scoping → 138                    |
 | Agent dock populated collections       |         14 |         14 | Scoped agent-dock follower on the same snapshot, required below main window                                                       | Disable panel scoping → 138                    |
-| Persisted IndexedDB rows after replay  |     18,206 |     18,206 | Hydrate over-cap cache, replay deltas, detail splits, liveness ticks, rename + echo, meta write, and five 250-message transcripts | Skip `persistedMessageTail` cap → 18,456       |
+| Persisted IndexedDB rows after replay  |     18,186 |     18,186 | Hydrate over-cap cache, replay deltas, detail splits, liveness ticks, rename + echo, meta write, and five 250-message transcripts | Skip `persistedMessageTail` cap → 18,436       |
 
 The byte limits for synced collections add 1% for small changes to the
 row shape. The count limits (retained rows, populated collections per window,
