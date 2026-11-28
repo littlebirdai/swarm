@@ -436,7 +436,6 @@ apps/server/convex/users.ts 5050
 apps/server/convex/workflow_runs.gate.test.ts 1550
 apps/server/convex/workflow_runs.lineStatus.test.ts 1000
 apps/server/convex/workflow_runs.ts 3250
-apps/server/scripts/security-inventory.ts 900
 apps/web/app/(marketing)/blog/codecast-in-the-cloud/figures.tsx 1350
 apps/web/app/(marketing)/blog/fewer-bigger-jumps/figures.tsx 900
 apps/web/app/(marketing)/compare/comparisons.ts 1200

@@ -13121,7 +13121,7 @@
     "swarm/no-comments": 46
   },
   "apps/server/scripts/security-inventory.ts": {
-    "swarm/no-comments": 44
+    "swarm/no-comments": 39
   },
   "apps/vscode-extension/src/extension.ts": {
     "swarm/no-comments": 43,
