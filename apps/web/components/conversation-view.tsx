@@ -1,7 +1,6 @@
 import { useSessionComposerControl } from "../hooks/use-live-composer-control";
 import {
   HandoffLinkChip,
-  HandoffSessionLink,
   SessionHandoffCard,
   SessionHandoffNotice,
 } from "./conversation/SessionHandoff";
@@ -9,7 +8,7 @@ import { ChangesProvider } from "./changes/ChangesContext";
 import { WebBranchFeed } from "./changes/WebBranchFeed";
 import { RunThroughFlow } from "./line/widgets/RunThroughFlow";
 import { RunLogEndedBar, isEndedRunLog } from "./conversation/RunLogEndedBar";
-import { CloudAgentLink, CloudAgentMenuItems } from "./cloudAgents";
+import { CloudAgentLink } from "./cloudAgents";
 import { useCloudAgentActions } from "./cloudAgents/sessionAgent";
 import { firstUserPromptOf, forkFamilyOf } from "../hooks/useForkTree";
 import { conversationTitle, hostedTitle } from "../lib/conversationTitle";
@@ -109,7 +108,6 @@ import {
   offersMailConnect,
   routineOffer,
 } from "./conversation/HostedNotice";
-import { sessionRoomKey } from "@codecast/calls/callRoomKeys";
 import {
   agentSupportsFork,
   agentForksFromAnyMessage,
@@ -135,7 +133,6 @@ import { isAskTool } from "@codecast/render/toolKinds";
 import { resolveSessionSkills } from "../lib/sessionSkills";
 import { GOAL_COMMAND } from "../lib/builtinCommands";
 import { latestUsageOf } from "../lib/messageReducer";
-import { UsageDisplay } from "./UsageDisplay";
 import { StableContextCards } from "./StableContextCards";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { cssZoomOf } from "../lib/cssZoom";
@@ -146,7 +143,6 @@ import {
   useOpenReveal,
   useRevealAncestryWith,
 } from "../lib/revealHost";
-import { MenuKeyCaps, ShortcutTooltip } from "./KeyboardShortcutsHelp";
 import {
   animatedHideSession,
   toggleSessionsLikeFirst,
@@ -219,17 +215,6 @@ import { SessionCallPill } from "./calls/SessionCallPill";
 import { useSqueezeToFit } from "../hooks/useSqueezeToFit";
 import { useIsModernStyle } from "../hooks/useVisualStyle";
 import { BackControl } from "./nav/BackControl";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
-} from "./ui/dropdown-menu";
 import {
   ConversationHeaderBar,
   ConversationHeaderTitle,
@@ -400,9 +385,7 @@ import { AskSessionPanel } from "./conversation/AskSessionPanel";
 import { askSideQuestion } from "../lib/sideAnswers";
 import { openSessionAtMessage } from "../lib/openSessionAtMessage";
 import type { MentionItem } from "./editor/MentionList";
-import { HeaderPinMenuItem } from "./anchor/AnchorPanel";
 import {
-  Headphones,
   MessageSquare,
   CornerDownRight,
   Split,
@@ -410,13 +393,8 @@ import {
   Loader2,
   Bot,
   Forward,
-  ArrowRightLeft,
-  Cpu,
-  FolderTree,
   ChevronLeft,
 } from "lucide-react";
-import { filesHref } from "../lib/vault/vaultHref";
-import { openFiles } from "../lib/filesPane";
 import { openForwardToChat } from "../lib/forwardToChat";
 import { useCallsAvailable, useTeamFeature } from "../lib/teamFeatures";
 import { CursorPopover, useContextMenu } from "./ui/context-menu";
@@ -519,11 +497,8 @@ import {
 } from "../lib/conversationFormat";
 import { PeerTransferStrip } from "./conversation/PeerTransferStrip";
 import {
-  ConversationAgeMenuItems,
   ConversationMetadata,
   ConversationTaskProgress,
-  ConversationTaskStatsMenuItem,
-  DensityMenuOptions,
   DeviceMoveStatusStrip,
   EdgeMessagesIndicator,
   HandoffMarker,
@@ -534,7 +509,7 @@ import {
   ThreadTailLoader,
   TimelineRule,
 } from "./conversation/sessionChrome";
-import { SessionAccountLine } from "./conversation/SessionAccountLabel";
+import { SessionOverflowMenu } from "./conversation/session-overflow-menu";
 import { HeaderModelControl } from "./SessionControlMenu";
 import { useEffortKeys } from "../hooks/useEffortKeys";
 import {
@@ -6687,53 +6662,37 @@ const ConversationViewInner = function ConversationView(
     messages,
   ]);
 
-  // Header menu: the subagent list. Built once per change of the child set,
-  // not per render — a parent with 174 subagents otherwise re-created ~900
-  // elements on every conversation re-render (a closed Radix menu never mounts
-  // them, but the JSX was still evaluated each pass).
-  const subagentChildren = conversation?.child_conversations;
-  const subagentMenuSig = useMemo(() => {
-    if (!subagentChildren) return "";
-    let sig = "";
-    for (const c of subagentChildren)
-      if (c.is_subagent) sig += `${c._id}\u0000${c.title ?? ""}\n`;
-    return sig;
-  }, [subagentChildren]);
-  const subagentMenuItems = useMemo(() => {
-    if (!subagentMenuSig) return null;
-    const subagents = subagentChildren!.filter((c) => c.is_subagent);
-    return (
-      <>
-        <DropdownMenuItem
-          disabled
-          className="text-mark uppercase tracking-wider text-sol-text-dim"
-        >
-          Subagents ({subagents.length})
-        </DropdownMenuItem>
-        {subagents.map((child) => (
-          <DropdownMenuItem key={child._id} asChild>
-            <Link href={convLink(child._id)} className="text-xs">
-              <svg
-                className="w-3 h-3 mr-1.5 text-sol-cyan flex-shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 7l5 5m0 0l-5 5m5-5H6"
-                />
-              </svg>
-              <span className="truncate">{child.title}</span>
-            </Link>
-          </DropdownMenuItem>
-        ))}
-      </>
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sig stands in for the array
-  }, [subagentMenuSig]);
+  const openLocalSearch = useCallback(() => {
+    if (propHighlightQuery) propClearHighlight?.();
+    setIsLocalSearchOpen(true);
+    setLocalSearchQuery("");
+    setTimeout(() => localSearchInputRef.current?.focus(), 0);
+  }, [propHighlightQuery, propClearHighlight]);
+
+  const toggleThinking = useCallback(() => {
+    setShowThinking((s) => !s);
+  }, []);
+
+  const toggleStickyHeaders = useCallback(() => {
+    const next = !stickyDisabled;
+    updateUI({ sticky_headers_disabled: next });
+    if (next) {
+      setStickyMsgVisible(false);
+      setActiveStickyMsg(null);
+    }
+  }, [stickyDisabled, updateUI, setActiveStickyMsg]);
+
+  const toggleSessionContext = useCallback(() => {
+    updateUI({ show_session_context: !showSessionContext });
+  }, [showSessionContext, updateUI]);
+
+  const toggleDiff = useCallback(() => {
+    setDiffExpanded((s) => !s);
+  }, []);
+
+  const openSessionControl = useCallback(() => {
+    setSessionControlOpen(true);
+  }, []);
   // The pinned thread state (`cast state`) is one node with two homes: under
   // the owner composer's status line when that composer is mounted, else in
   // the feed/composer seam (see the render below).
@@ -7616,827 +7575,71 @@ const ConversationViewInner = function ConversationView(
                     the row's only plain actions. */}
                                           {headerExtra}
 
-                                          <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                              {/* data-cc-keep: the Minimal style rests the header on the
-                        title, the live status and this menu; the rest of the
-                        cluster fades in on hover or keyboard focus. */}
-                                              <button
-                                                data-cc-keep
-                                                aria-label="Session menu"
-                                                title={
-                                                  modernStyle
-                                                    ? "Session menu"
-                                                    : undefined
-                                                }
-                                                className="p-1 rounded hover:bg-sol-bg-alt text-sol-text-dim hover:text-sol-text-secondary transition-colors modern:p-0 modern:w-7 modern:h-7 modern:inline-flex modern:items-center modern:justify-center modern:rounded-control"
-                                              >
-                                                <svg
-                                                  className="w-3.5 h-3.5 modern:w-4 modern:h-4"
-                                                  fill="none"
-                                                  viewBox="0 0 24 24"
-                                                  stroke="currentColor"
-                                                >
-                                                  <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
-                                                  />
-                                                </svg>
-                                              </button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                              {/* The full command surface: what the header squeeze sheds
-                        (globals.css, cq-sq*) stays reachable here. */}
-                                              <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
-                                                Copy
-                                              </DropdownMenuLabel>
-                                              <DropdownMenuItem
-                                                onSelect={copyConversationLink}
-                                              >
-                                                <svg
-                                                  className="w-3 h-3 mr-1.5"
-                                                  fill="none"
-                                                  viewBox="0 0 24 24"
-                                                  stroke="currentColor"
-                                                >
-                                                  <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
-                                                  />
-                                                </svg>
-                                                Copy link
-                                                <MenuKeyCaps action="conv.copyLink" />
-                                              </DropdownMenuItem>
-                                              {!guest &&
-                                                conversation?.short_id && (
-                                                  <DropdownMenuItem
-                                                    onSelect={() => {
-                                                      setTimeout(() => {
-                                                        copyToClipboard(
-                                                          conversation.short_id!,
-                                                        )
-                                                          .then(() =>
-                                                            toast.success(
-                                                              "ID copied",
-                                                            ),
-                                                          )
-                                                          .catch(() =>
-                                                            toast.error(
-                                                              "Failed to copy",
-                                                            ),
-                                                          );
-                                                      });
-                                                    }}
-                                                  >
-                                                    <svg
-                                                      className="w-3 h-3 mr-1.5"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"
-                                                      />
-                                                    </svg>
-                                                    Copy ID (
-                                                    <span className="modern:font-mono">
-                                                      {conversation.short_id}
-                                                    </span>
-                                                    )
-                                                  </DropdownMenuItem>
-                                                )}
-                                              {/* The tmux pill's copy button is the first thing the
-                        header squeeze sheds (cq-sq1), so the menu repeats it. */}
-                                              {!guest &&
-                                                managedSession?.tmux_session && (
-                                                  <DropdownMenuItem
-                                                    onSelect={() =>
-                                                      setTimeout(copyTmuxAttach)
-                                                    }
-                                                  >
-                                                    <svg
-                                                      className="w-3 h-3 mr-1.5"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                                      />
-                                                    </svg>
-                                                    Copy tmux attach
-                                                  </DropdownMenuItem>
-                                                )}
-                                              {/* Simple view strips the header's branch chip — resurface
-                        its copy here so the hamburger stays the full command
-                        surface in that mode. */}
-                                              {!guest &&
-                                                simpleViewPref &&
-                                                conversation?.git_branch && (
-                                                  <DropdownMenuItem
-                                                    onSelect={() => {
-                                                      setTimeout(() => {
-                                                        copyToClipboard(
-                                                          conversation.git_branch!,
-                                                        )
-                                                          .then(() =>
-                                                            toast.success(
-                                                              "Branch copied",
-                                                            ),
-                                                          )
-                                                          .catch(() =>
-                                                            toast.error(
-                                                              "Failed to copy",
-                                                            ),
-                                                          );
-                                                      });
-                                                    }}
-                                                  >
-                                                    <svg
-                                                      className="w-3 h-3 mr-1.5"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                      strokeWidth={2}
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        d="M7 7a2 2 0 100-4 2 2 0 000 4zm0 0v6m0 0a2 2 0 100 4 2 2 0 000-4zm10-6a2 2 0 100-4 2 2 0 000 4zm0 0a5 5 0 01-5 5h-2"
-                                                      />
-                                                    </svg>
-                                                    Copy branch (
-                                                    <span className="modern:font-mono">
-                                                      {conversation.git_branch}
-                                                    </span>
-                                                    )
-                                                  </DropdownMenuItem>
-                                                )}
-                                              {/* Run synchronously (no setTimeout) so handleCopyAll's
-                        navigator.clipboard.write() fires inside the click's
-                        transient user activation — deferring it loses activation
-                        and the clipboard write hangs forever. */}
-                                              <DropdownMenuItem
-                                                onSelect={() => handleCopyAll()}
-                                              >
-                                                <svg
-                                                  className="w-3 h-3 mr-1.5"
-                                                  fill="none"
-                                                  viewBox="0 0 24 24"
-                                                  stroke="currentColor"
-                                                >
-                                                  <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                                                  />
-                                                </svg>
-                                                Copy all messages
-                                              </DropdownMenuItem>
-                                              {hasLocalAgent && (
-                                                <>
-                                                  <DropdownMenuItem
-                                                    onSelect={() =>
-                                                      setTimeout(() =>
-                                                        handleCopyResumeCommand(
-                                                          "claude",
-                                                        ),
-                                                      )
-                                                    }
-                                                  >
-                                                    <svg
-                                                      className="w-3 h-3 mr-1.5"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                                      />
-                                                    </svg>
-                                                    Copy Claude resume
-                                                  </DropdownMenuItem>
-                                                  <DropdownMenuItem
-                                                    onSelect={() =>
-                                                      setTimeout(() =>
-                                                        handleCopyResumeCommand(
-                                                          "codex",
-                                                        ),
-                                                      )
-                                                    }
-                                                  >
-                                                    <svg
-                                                      className="w-3 h-3 mr-1.5"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                                      />
-                                                    </svg>
-                                                    Copy Codex resume
-                                                  </DropdownMenuItem>
-                                                </>
-                                              )}
-                                              {!guest && chatOn && (
-                                                <DropdownMenuItem
-                                                  onSelect={() =>
-                                                    setTimeout(() =>
-                                                      openForwardToChat({
-                                                        url: `${shareOrigin()}/conversation/${conversation?._id}`,
-                                                        label: "session",
-                                                      }),
-                                                    )
-                                                  }
-                                                >
-                                                  <Forward className="w-3 h-3 mr-1.5" />
-                                                  Send to chat
-                                                </DropdownMenuItem>
-                                              )}
-                                              {/* A phone hides the header's facts strip, so the cloud agent's link and actions live here too. */}
-                                              {!guest && (
-                                                <CloudAgentMenuItems
-                                                  actions={cloudAgentActions}
-                                                />
-                                              )}
-                                              <DropdownMenuSeparator />
-                                              <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
-                                                View
-                                              </DropdownMenuLabel>
-                                              <DropdownMenuItem
-                                                onSelect={() =>
-                                                  setTimeout(() => {
-                                                    if (propHighlightQuery)
-                                                      propClearHighlight?.();
-                                                    setIsLocalSearchOpen(true);
-                                                    setLocalSearchQuery("");
-                                                    setTimeout(
-                                                      () =>
-                                                        localSearchInputRef.current?.focus(),
-                                                      0,
-                                                    );
-                                                  })
-                                                }
-                                              >
-                                                <svg
-                                                  className="w-3 h-3 mr-1.5"
-                                                  fill="none"
-                                                  viewBox="0 0 24 24"
-                                                  stroke="currentColor"
-                                                >
-                                                  <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                                  />
-                                                </svg>
-                                                Search in conversation
-                                              </DropdownMenuItem>
-                                              {!guest && (
-                                                <DropdownMenuItem
-                                                  onSelect={() =>
-                                                    setTimeout(openAskPanel)
-                                                  }
-                                                >
-                                                  <PaletteAsk className="w-3 h-3 mr-1.5" />
-                                                  Ask this session…
-                                                  <MenuKeyCaps action="conv.ask" />
-                                                </DropdownMenuItem>
-                                              )}
-                                              <DropdownMenuSub>
-                                                <DropdownMenuSubTrigger>
-                                                  {(() => {
-                                                    const Icon =
-                                                      DENSITY_OPTIONS.find(
-                                                        (o) =>
-                                                          o.value === density,
-                                                      )!.icon;
-                                                    return (
-                                                      <Icon className="w-3 h-3 mr-1.5" />
-                                                    );
-                                                  })()}
-                                                  View density
-                                                  <MenuKeyCaps action="conv.cycleDensity" />
-                                                </DropdownMenuSubTrigger>
-                                                <DropdownMenuSubContent className="w-72">
-                                                  <DensityMenuOptions
-                                                    density={density}
-                                                    setDensity={setDensity}
-                                                    guest={guest}
-                                                  />
-                                                </DropdownMenuSubContent>
-                                              </DropdownMenuSub>
-                                              {filePathBase && !guest && (
-                                                <DropdownMenuItem
-                                                  onSelect={() =>
-                                                    setTimeout(() =>
-                                                      openFiles(
-                                                        filesHref({
-                                                          localPath:
-                                                            filePathBase,
-                                                        }),
-                                                      ),
-                                                    )
-                                                  }
-                                                >
-                                                  <FolderTree className="w-3 h-3 mr-1.5" />
-                                                  Browse project files
-                                                </DropdownMenuItem>
-                                              )}
-                                              {hasAnyThinking && (
-                                                <DropdownMenuItem
-                                                  onClick={() =>
-                                                    setShowThinking((s) => !s)
-                                                  }
-                                                >
-                                                  {showThinking
-                                                    ? "Hide thinking"
-                                                    : "Show thinking"}
-                                                  <MenuKeyCaps action="conv.toggleThinking" />
-                                                </DropdownMenuItem>
-                                              )}
-                                              {!guest && (
-                                                <DropdownMenuItem
-                                                  onClick={() => {
-                                                    const next =
-                                                      !stickyDisabled;
-                                                    updateUI({
-                                                      sticky_headers_disabled:
-                                                        next,
-                                                    });
-                                                    if (next) {
-                                                      setStickyMsgVisible(
-                                                        false,
-                                                      );
-                                                      setActiveStickyMsg(null);
-                                                    }
-                                                  }}
-                                                >
-                                                  {stickyDisabled
-                                                    ? "Enable sticky headers"
-                                                    : "Disable sticky headers"}
-                                                </DropdownMenuItem>
-                                              )}
-                                              {minimalStyle && (
-                                                <DropdownMenuItem
-                                                  onClick={() =>
-                                                    updateUI({
-                                                      show_session_context:
-                                                        !showSessionContext,
-                                                    })
-                                                  }
-                                                >
-                                                  {showSessionContext
-                                                    ? "Hide schedule and plan"
-                                                    : "Show schedule and plan"}
-                                                </DropdownMenuItem>
-                                              )}
-                                              {!guest &&
-                                                conversation.git_branch && (
-                                                  <DropdownMenuItem
-                                                    onClick={() =>
-                                                      setDiffExpanded(
-                                                        !diffExpanded,
-                                                      )
-                                                    }
-                                                  >
-                                                    {diffExpanded
-                                                      ? "Hide git diff"
-                                                      : "Show git diff"}
-                                                    <MenuKeyCaps action="conv.toggleDiff" />
-                                                  </DropdownMenuItem>
-                                                )}
-                                              {(isOwner ||
-                                                (effectiveIsOwner &&
-                                                  conversation?.session_id)) && (
-                                                <>
-                                                  <DropdownMenuSeparator />
-                                                  <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
-                                                    Session
-                                                  </DropdownMenuLabel>
-                                                  <SessionAccountLine
-                                                    conversationId={
-                                                      conversation?._id
-                                                    }
-                                                  />
-                                                </>
-                                              )}
-                                              {/* The header shows a huddle only while one is live; starting one lives here. */}
-                                              {!guest &&
-                                                callsAvailable &&
-                                                conversation?._id && (
-                                                  <DropdownMenuItem
-                                                    onSelect={() => {
-                                                      const roomKey =
-                                                        sessionRoomKey(
-                                                          String(
-                                                            conversation._id,
-                                                          ),
-                                                        );
-                                                      void import("../lib/calls/huddleStart").then(
-                                                        (m) =>
-                                                          m.requestHuddleStart({
-                                                            roomKey,
-                                                            hint: "Talk to this session — what you say reaches the agent as you speak",
-                                                          }),
-                                                      );
-                                                    }}
-                                                  >
-                                                    <Headphones className="w-3 h-3 mr-1.5" />
-                                                    Huddle with this session
-                                                  </DropdownMenuItem>
-                                                )}
-                                              {isOwner && (
-                                                <DropdownMenuItem
-                                                  onSelect={() =>
-                                                    setTimeout(() =>
-                                                      useInboxStore
-                                                        .getState()
-                                                        .openSessionRename(
-                                                          conversation,
-                                                        ),
-                                                    )
-                                                  }
-                                                >
-                                                  <svg
-                                                    className="w-3 h-3 mr-1.5"
-                                                    fill="none"
-                                                    viewBox="0 0 24 24"
-                                                    stroke="currentColor"
-                                                  >
-                                                    <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      strokeWidth={2}
-                                                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                                                    />
-                                                  </svg>
-                                                  Rename
-                                                  <MenuKeyCaps action="session.rename" />
-                                                </DropdownMenuItem>
-                                              )}
-                                              {isOwner && (
-                                                <DropdownMenuItem
-                                                  onSelect={() => {
-                                                    toggleSessionsLikeFirst(
-                                                      [conversation._id],
-                                                      "favorite",
-                                                    );
-                                                  }}
-                                                >
-                                                  <svg
-                                                    className={`w-3 h-3 mr-1.5 ${conversation.is_favorite ? "text-amber-400" : ""}`}
-                                                    fill={
-                                                      conversation.is_favorite
-                                                        ? "currentColor"
-                                                        : "none"
-                                                    }
-                                                    viewBox="0 0 24 24"
-                                                    stroke="currentColor"
-                                                    strokeWidth={2}
-                                                  >
-                                                    <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-                                                    />
-                                                  </svg>
-                                                  {conversation.is_favorite
-                                                    ? "Remove from favorites"
-                                                    : "Add to favorites"}
-                                                  <MenuKeyCaps action="conv.favorite" />
-                                                </DropdownMenuItem>
-                                              )}
-                                              {isOwner && (
-                                                <DropdownMenuItem
-                                                  onSelect={
-                                                    togglePublicProfilePin
-                                                  }
-                                                >
-                                                  <svg
-                                                    className={`w-3 h-3 mr-1.5 ${conversation.profile_pinned_at ? "text-sol-cyan" : ""}`}
-                                                    fill={
-                                                      conversation.profile_pinned_at
-                                                        ? "currentColor"
-                                                        : "none"
-                                                    }
-                                                    viewBox="0 0 24 24"
-                                                    stroke="currentColor"
-                                                    strokeWidth={2}
-                                                  >
-                                                    <path
-                                                      strokeLinecap="round"
-                                                      strokeLinejoin="round"
-                                                      d="M16 4v6l3 3v2H5v-2l3-3V4M9 19h6m-3 0v3"
-                                                    />
-                                                  </svg>
-                                                  {conversation.profile_pinned_at
-                                                    ? "Unpin from public profile"
-                                                    : "Pin to public profile"}
-                                                </DropdownMenuItem>
-                                              )}
-                                              {!guest && conversation?._id && (
-                                                <HeaderPinMenuItem
-                                                  sessionId={conversation._id}
-                                                />
-                                              )}
-                                              {effectiveIsOwner &&
-                                                hasLocalAgent && (
-                                                  <DropdownMenuItem
-                                                    disabled={
-                                                      isHeaderRestarting
-                                                    }
-                                                    onSelect={() => {
-                                                      setTimeout(() =>
-                                                        handleRestartSession(),
-                                                      );
-                                                    }}
-                                                  >
-                                                    <svg
-                                                      className={`w-3 h-3 mr-1.5 text-orange-400 ${isHeaderRestarting ? "animate-spin" : ""}`}
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                                                      />
-                                                    </svg>
-                                                    {isHeaderRestarting
-                                                      ? "Restarting…"
-                                                      : "Restart session"}
-                                                  </DropdownMenuItem>
-                                                )}
-                                              {isOwner && (
-                                                <>
-                                                  {/* One row for the whole session control panel (model,
-                            effort, switch agent, fork as, hand off) — the
-                            header badge opens the same panel, so the menu
-                            never grows a second copy of its rails. The menu
-                            closes first; the panel opens on the next tick so
-                            the two Radix layers don't fight over focus. */}
-                                                  <DropdownMenuItem
-                                                    className="hidden sm:flex"
-                                                    onSelect={() => {
-                                                      setTimeout(
-                                                        () =>
-                                                          setSessionControlOpen(
-                                                            true,
-                                                          ),
-                                                        0,
-                                                      );
-                                                    }}
-                                                  >
-                                                    <Cpu className="w-3 h-3 mr-1.5 text-sol-violet" />
-                                                    Model, agent, fork, hand
-                                                    off…
-                                                  </DropdownMenuItem>
-                                                </>
-                                              )}
-                                              {/* Lineage, stats and usage describe the workspace around the session, not the transcript a guest is reading. */}
-                                              {!guest &&
-                                                (parentLinkId ||
-                                                  handedOffFrom ||
-                                                  handedOffTo ||
-                                                  conversation.forked_from_details ||
-                                                  (conversation.fork_children
-                                                    ?.length ?? 0) > 0 ||
-                                                  conversation.forked_from) && (
-                                                  <>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
-                                                      Lineage
-                                                    </DropdownMenuLabel>
-                                                    {parentLinkId && (
-                                                      <DropdownMenuItem asChild>
-                                                        <Link
-                                                          href={convLink(
-                                                            parentLinkId,
-                                                          )}
-                                                        >
-                                                          View parent
-                                                          conversation
-                                                        </Link>
-                                                      </DropdownMenuItem>
-                                                    )}
-                                                    {handedOffFrom && (
-                                                      <DropdownMenuItem asChild>
-                                                        <HandoffSessionLink
-                                                          details={
-                                                            handedOffFrom
-                                                          }
-                                                          compact
-                                                          convLink={convLink}
-                                                          navigateToSession={
-                                                            navigateToSession
-                                                          }
-                                                          className="flex items-center gap-1.5"
-                                                        >
-                                                          <ArrowRightLeft className="w-3 h-3 shrink-0 text-sol-cyan" />
-                                                          <span className="shrink-0">
-                                                            Handed off from
-                                                          </span>
-                                                        </HandoffSessionLink>
-                                                      </DropdownMenuItem>
-                                                    )}
-                                                    {handedOffTo && (
-                                                      <DropdownMenuItem asChild>
-                                                        <HandoffSessionLink
-                                                          details={handedOffTo}
-                                                          compact
-                                                          convLink={convLink}
-                                                          navigateToSession={
-                                                            navigateToSession
-                                                          }
-                                                          className="flex items-center gap-1.5"
-                                                        >
-                                                          <ArrowRightLeft className="w-3 h-3 shrink-0 text-sol-cyan" />
-                                                          <span className="shrink-0">
-                                                            Continued in
-                                                          </span>
-                                                        </HandoffSessionLink>
-                                                      </DropdownMenuItem>
-                                                    )}
-                                                    {conversation.forked_from_details && (
-                                                      <DropdownMenuItem asChild>
-                                                        <Link
-                                                          href={
-                                                            conversation
-                                                              .forked_from_details
-                                                              .share_token
-                                                              ? `/share/${conversation.forked_from_details.share_token}`
-                                                              : convLink(
-                                                                  conversation
-                                                                    .forked_from_details
-                                                                    .conversation_id,
-                                                                )
-                                                          }
-                                                        >
-                                                          <svg
-                                                            className="w-3 h-3 mr-1.5 text-purple-400"
-                                                            fill="none"
-                                                            viewBox="0 0 24 24"
-                                                            stroke="currentColor"
-                                                          >
-                                                            <path
-                                                              strokeLinecap="round"
-                                                              strokeLinejoin="round"
-                                                              strokeWidth={2}
-                                                              d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"
-                                                            />
-                                                          </svg>
-                                                          Forked from @
-                                                          {
-                                                            conversation
-                                                              .forked_from_details
-                                                              .username
-                                                          }
-                                                        </Link>
-                                                      </DropdownMenuItem>
-                                                    )}
-                                                    {((conversation.fork_children &&
-                                                      conversation.fork_children
-                                                        .length > 0) ||
-                                                      conversation.forked_from) && (
-                                                      <>
-                                                        <DropdownMenuItem
-                                                          onClick={() =>
-                                                            toggleMap()
-                                                          }
-                                                        >
-                                                          <Split className="w-3 h-3 mr-1.5 text-sol-cyan" />
-                                                          Branch map
-                                                          <MenuKeyCaps action="conv.toggleTree" />
-                                                        </DropdownMenuItem>
-                                                      </>
-                                                    )}
-                                                  </>
-                                                )}
-                                              <DropdownMenuSeparator />
-                                              <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
-                                                Stats
-                                              </DropdownMenuLabel>
-                                              <ConversationAgeMenuItems
-                                                startedAt={
-                                                  conversation.started_at
-                                                }
-                                                endedAt={
-                                                  cloudAgentActions.cloud
-                                                    ? conversation.messages?.at(
-                                                        -1,
-                                                      )?.timestamp
-                                                    : undefined
-                                                }
-                                                messageCount={
-                                                  conversation.message_count
-                                                }
-                                              />
-                                              {!guest &&
-                                                ((conversation.fork_count ??
-                                                  0) > 0 ||
-                                                  (conversation.fork_children
-                                                    ?.length ?? 0) > 0 ||
-                                                  (conversation.compaction_count ??
-                                                    0) > 0 ||
-                                                  subagentMenuItems) && (
-                                                  <>
-                                                    {((conversation.fork_count ??
-                                                      0) > 0 ||
-                                                      (conversation
-                                                        .fork_children
-                                                        ?.length ?? 0) > 0) && (
-                                                      <DropdownMenuItem
-                                                        disabled
-                                                      >
-                                                        <Split className="w-3 h-3 mr-1.5 text-sol-cyan" />
-                                                        {conversation.fork_count ||
-                                                          conversation
-                                                            .fork_children
-                                                            ?.length ||
-                                                          0}{" "}
-                                                        fork
-                                                        {(conversation.fork_count ||
-                                                          conversation
-                                                            .fork_children
-                                                            ?.length ||
-                                                          0) === 1
-                                                          ? ""
-                                                          : "s"}
-                                                      </DropdownMenuItem>
-                                                    )}
-                                                    {(conversation.compaction_count ??
-                                                      0) > 0 && (
-                                                      <DropdownMenuItem
-                                                        disabled
-                                                      >
-                                                        <svg
-                                                          className="w-3 h-3 mr-1.5 text-amber-500"
-                                                          fill="none"
-                                                          viewBox="0 0 24 24"
-                                                          stroke="currentColor"
-                                                        >
-                                                          <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            strokeWidth={2}
-                                                            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-                                                          />
-                                                        </svg>
-                                                        {
-                                                          conversation.compaction_count
-                                                        }{" "}
-                                                        compaction
-                                                        {conversation.compaction_count ===
-                                                        1
-                                                          ? ""
-                                                          : "s"}
-                                                      </DropdownMenuItem>
-                                                    )}
-                                                    {subagentMenuItems}
-                                                  </>
-                                                )}
-                                              {!guest && conversation?._id && (
-                                                <ConversationTaskStatsMenuItem
-                                                  conversationId={
-                                                    conversation._id
-                                                  }
-                                                />
-                                              )}
-                                              {!guest && latestUsage && (
-                                                <>
-                                                  <DropdownMenuSeparator />
-                                                  <div className="px-2 py-1.5">
-                                                    <UsageDisplay
-                                                      usage={latestUsage}
-                                                    />
-                                                  </div>
-                                                </>
-                                              )}
-                                            </DropdownMenuContent>
-                                            {"                "}
-                                          </DropdownMenu>
+                                          <SessionOverflowMenu
+                                            conversation={conversation}
+                                            guest={guest}
+                                            isOwner={isOwner}
+                                            effectiveIsOwner={effectiveIsOwner}
+                                            modernStyle={modernStyle}
+                                            simpleViewPref={simpleViewPref}
+                                            minimalStyle={minimalStyle}
+                                            showSessionContext={
+                                              showSessionContext
+                                            }
+                                            stickyDisabled={stickyDisabled}
+                                            diffExpanded={diffExpanded}
+                                            density={density}
+                                            hasAnyThinking={hasAnyThinking}
+                                            showThinking={showThinking}
+                                            hasLocalAgent={hasLocalAgent}
+                                            isHeaderRestarting={
+                                              isHeaderRestarting
+                                            }
+                                            chatOn={chatOn}
+                                            callsAvailable={callsAvailable}
+                                            tmuxSession={
+                                              managedSession?.tmux_session
+                                            }
+                                            filePathBase={filePathBase}
+                                            parentLinkId={parentLinkId}
+                                            handedOffFrom={handedOffFrom}
+                                            handedOffTo={handedOffTo}
+                                            latestUsage={latestUsage}
+                                            cloudAgentActions={
+                                              cloudAgentActions
+                                            }
+                                            convLink={convLink}
+                                            navigateToSession={
+                                              navigateToSession
+                                            }
+                                            onCopyLink={copyConversationLink}
+                                            onCopyTmuxAttach={copyTmuxAttach}
+                                            onCopyAll={handleCopyAll}
+                                            onCopyResumeCommand={
+                                              handleCopyResumeCommand
+                                            }
+                                            onOpenSearch={openLocalSearch}
+                                            onOpenAskPanel={openAskPanel}
+                                            onSetDensity={setDensity}
+                                            onToggleThinking={toggleThinking}
+                                            onToggleStickyHeaders={
+                                              toggleStickyHeaders
+                                            }
+                                            onToggleSessionContext={
+                                              toggleSessionContext
+                                            }
+                                            onToggleDiff={toggleDiff}
+                                            onTogglePublicProfilePin={
+                                              togglePublicProfilePin
+                                            }
+                                            onRestartSession={
+                                              handleRestartSession
+                                            }
+                                            onOpenSessionControl={
+                                              openSessionControl
+                                            }
+                                            onToggleMap={toggleMap}
+                                          />
                                         </>
                                       )
                                     }
