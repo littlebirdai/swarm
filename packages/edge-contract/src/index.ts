@@ -85,6 +85,12 @@ export {
   type ReleaseResponse,
 } from "./claims";
 export {
+  parseMoveSourceStoppedRequest,
+  parseMoveSourceStoppedResponse,
+  type MoveSourceStoppedRequest,
+  type MoveSourceStoppedResponse,
+} from "./moves";
+export {
   parseTakeoverAckRequest,
   parseTakeoverAckResponse,
   type TakeoverAckRequest,

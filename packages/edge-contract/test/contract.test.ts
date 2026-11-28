@@ -16,6 +16,7 @@ import deliverySettle from "./fixtures/delivery.settle.json";
 import deliveryResolution from "./fixtures/delivery-resolution.json";
 import guardedActions from "./fixtures/guarded-actions.json";
 import takeoverAck from "./fixtures/takeover.ack.json";
+import moveSourceStopped from "./fixtures/move.source-stopped.json";
 import commandsNext from "./fixtures/commands.next.json";
 import commandsResult from "./fixtures/commands.result.json";
 import responseVariants from "./fixtures/response-variants.json";
@@ -73,6 +74,12 @@ const verbs = [
     takeoverAck,
     edge.parseTakeoverAckRequest,
     edge.parseTakeoverAckResponse,
+  ],
+  [
+    "move.source-stopped",
+    moveSourceStopped,
+    edge.parseMoveSourceStoppedRequest,
+    edge.parseMoveSourceStoppedResponse,
   ],
   [
     "commands.next",
@@ -679,6 +686,7 @@ describe("permits and claims", () => {
       [renew.request, edge.parseRenewRequest],
       [release.request, edge.parseReleaseRequest],
       [takeoverAck.request, edge.parseTakeoverAckRequest],
+      [moveSourceStopped.request, edge.parseMoveSourceStoppedRequest],
     ] as const;
     for (const [request, parse] of cases) {
       const { fencing_token: _token, ...withoutToken } = request;
