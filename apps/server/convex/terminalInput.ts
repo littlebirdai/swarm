@@ -20,7 +20,6 @@ import {
   renew as renewClaim,
   revoke as revokeClaim,
   terminalPaneIsLive,
-  terminalTypingEnabled,
   type TerminalAccess,
   withHeldClaim,
 } from "./lib/claims";
@@ -34,9 +33,9 @@ type PaneArgs = { conversation_id: Id<"conversations">; pane_instance: number };
 type LeaseArgs = PaneArgs & { token: number };
 
 const PANE_LIVENESS_MS = 30_000;
+const TYPING_TARGETS_PER_DEVICE = 64;
 
 const stale = { status: "stale" } as const;
-const disabled = { status: "disabled" } as const;
 const conversationArgs = { conversation_id: v.id("conversations") };
 const paneArgs = { ...conversationArgs, pane_instance: v.number() };
 const leaseArgs = { ...paneArgs, token: v.number() };
@@ -233,11 +232,7 @@ async function canUseLease(
 export const setTypingGrant = mutation({
   args: { ...conversationArgs, user_id: v.id("users"), enabled: v.boolean() },
   handler: async (ctx, args) => {
-    if (
-      !terminalTypingEnabled() ||
-      (args.enabled && !teamTerminalWatchEnabled())
-    )
-      return false;
+    if (args.enabled && !teamTerminalWatchEnabled()) return false;
     const owner = await requireUser(ctx);
     const conversation = await ctx.db.get(args.conversation_id);
     if (conversation?.user_id !== owner || args.user_id === owner) return false;
@@ -292,7 +287,6 @@ export const setTypingGrant = mutation({
 export const status = query({
   args: conversationArgs,
   handler: async (ctx, args) => {
-    if (!terminalTypingEnabled()) return null;
     const user = await getUserOrToken(ctx);
     if (!user) return null;
     const row = await findClaim(ctx.db, resource(args.conversation_id));
@@ -329,7 +323,6 @@ export const status = query({
 export const focus = mutation({
   args: { ...paneArgs, request_id: v.string(), expected_token: v.number() },
   handler: async (ctx, args) => {
-    if (!terminalTypingEnabled()) return disabled;
     const holder = await requireUser(ctx);
     const found = await reportedPane(ctx, args);
     if (!found) return stale;
@@ -373,7 +366,6 @@ export const focus = mutation({
 export const renew = mutation({
   args: leaseArgs,
   handler: async (ctx, args) => {
-    if (!terminalTypingEnabled()) return stale;
     const user = await requireUser(ctx);
     const found = await reportedPane(ctx, args);
     if (!found || !(await canUseLease(ctx, found.pane, found.terminal, user)))
@@ -384,7 +376,6 @@ export const renew = mutation({
 });
 
 async function stopLease(ctx: MutationCtx, args: LeaseArgs, byOwner: boolean) {
-  if (!terminalTypingEnabled()) return stale;
   const user = await requireUser(ctx);
   const row = await findClaim(ctx.db, resource(args.conversation_id));
   if (!row?.holder || row.pane_instance !== args.pane_instance) return stale;
@@ -435,7 +426,6 @@ export const expire = internalMutation({
 export const send = mutation({
   args: { ...leaseArgs, data: v.string() },
   handler: async (ctx, args) => {
-    if (!terminalTypingEnabled()) return stale;
     const user = await getUserOrToken(ctx);
     const found = user && (await reportedPane(ctx, args));
     if (
@@ -488,6 +478,67 @@ async function machinePane(
     : null;
 }
 
+async function machineDevice(
+  ctx: ReadCtx,
+  args: { api_token: string; device_id: string },
+) {
+  const publisher = await terminalPublisher(
+    ctx,
+    args.api_token,
+    args.device_id,
+  );
+  if (!publisher) return null;
+  return ctx.db
+    .query("devices")
+    .withIndex("by_user_device", (q) =>
+      q.eq("user_id", publisher).eq("device_id", args.device_id),
+    )
+    .first();
+}
+
+export const cliTypingTargets = query({
+  args: { api_token: v.string(), device_id: v.string() },
+  handler: async (ctx, args): Promise<Id<"conversations">[]> => {
+    const owner = await terminalPublisher(ctx, args.api_token, args.device_id);
+    if (!owner) return [];
+    const grants = await ctx.db
+      .query("terminal_typing_grants")
+      .withIndex("by_owner", (q) => q.eq("owner_id", owner))
+      .take(TYPING_TARGETS_PER_DEVICE);
+    return [...new Set(grants.map((grant) => grant.conversation_id))].sort();
+  },
+});
+
+export const cliTypingBindings = query({
+  args: {
+    api_token: v.string(),
+    device_id: v.string(),
+    conversation_ids: v.array(v.id("conversations")),
+  },
+  handler: async (ctx, args) => {
+    const device = await machineDevice(ctx, args);
+    if (!device) return [];
+    const bindings: {
+      conversation_id: Id<"conversations">;
+      tmux_session: string;
+      agent_started_at: number;
+    }[] = [];
+    for (const id of args.conversation_ids.slice(
+      0,
+      TYPING_TARGETS_PER_DEVICE,
+    )) {
+      const pane = await currentPane(ctx, id);
+      if (pane?.device._id === device._id)
+        bindings.push({
+          conversation_id: id,
+          tmux_session: pane.target,
+          agent_started_at: pane.agent_started_at,
+        });
+    }
+    return bindings;
+  },
+});
+
 export const cliReportPane = mutation({
   args: {
     ...machineArgs,
@@ -495,7 +546,6 @@ export const cliReportPane = mutation({
     watch_pane_instance: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    if (!terminalTypingEnabled()) return disabled;
     const pane = await machinePane(ctx, args);
     if (
       !pane ||
@@ -588,7 +638,6 @@ export const cliPoll = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    if (!terminalTypingEnabled()) return disabled;
     const pane = await machinePane(ctx, args);
     if (!pane) return stale;
     const row = await findClaim(ctx.db, resource(args.conversation_id));

@@ -56,15 +56,11 @@ export type CallerAuthorizedRevocation = {
   now?: number;
 };
 
-export const terminalTypingEnabled = () =>
-  process.env.CODECAST_TERMINAL_TYPING === "1";
-
 export async function usesFencedTerminal(
   ctx: { db: DatabaseReader },
   user: Id<"users">,
   deviceId: string,
 ) {
-  if (!terminalTypingEnabled()) return false;
   const device = await ctx.db
     .query("devices")
     .withIndex("by_user_device", (q) =>

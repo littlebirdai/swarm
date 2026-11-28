@@ -377,7 +377,9 @@ export const cliPushFrame = mutation({
     // That is what makes delivery exactly-once: a push that never reaches the
     // daemon also never cleared the buffer, so the next one carries the same
     // keystrokes rather than losing them.
-    const fenced = await usesFencedTerminal(ctx, userId, args.device_id);
+    const fenced =
+      !!row.pending_input &&
+      (await usesFencedTerminal(ctx, userId, args.device_id));
     const input = fenced ? "" : (row.pending_input ?? "");
     if (row.pending_input) patch.pending_input = undefined;
 
