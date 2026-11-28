@@ -79,7 +79,9 @@ describe("hibernation status mutation ordering", () => {
     const f = fixture();
     await f.write("working", 300, { presumed: true });
     expect(f.row().agent_status_updated_at).toBe(100);
-    expect(f.row().agent_status_write_at).toBe(300);
+    expect(f.db._tables.session_heartbeats?.[0]?.agent_status_write_at).toBe(
+      300,
+    );
     expect(
       (await f.write("hibernated", 200, { hibernated_at: 200 })).applied,
     ).toBe(false);

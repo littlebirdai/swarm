@@ -613,3 +613,54 @@ test("checkpoints the current page and stops starting pages at the action deadli
     setSystemTime();
   }
 });
+
+test("planStuckMessages sees a live working session past four expired rows within take(4)", async () => {
+  const t = convexTest({ schema, modules: allModules });
+  const now = Date.now();
+  const createdAt = now - 10 * 60_000;
+  await t.run(async ({ db }) => {
+    const owner = await db.insert("users", { name: "Owner" });
+    const conversation = await db.insert("conversations", {
+      user_id: owner,
+      session_id: "live-after-expired",
+      agent_type: "claude_code",
+      status: "active",
+    });
+    for (let i = 0; i < STUCK_SESSIONS_PER_CONVERSATION + 1; i++) {
+      await db.insert("managed_sessions", {
+        user_id: owner,
+        conversation_id: conversation,
+        session_id: `expired-${i}`,
+        pid: i,
+        started_at: createdAt,
+        last_heartbeat: createdAt,
+        liveness_lease: { end: createdAt + 120_000, expired: true },
+        agent_status: "idle",
+      });
+    }
+    await db.insert("managed_sessions", {
+      user_id: owner,
+      conversation_id: conversation,
+      session_id: "live-working",
+      pid: 99,
+      started_at: now - 1000,
+      last_heartbeat: now,
+      liveness_lease: { end: now + 120_000, expired: false },
+      agent_status: "working",
+      agent_status_updated_at: now - 1000,
+    });
+    await db.insert("pending_messages", {
+      conversation_id: conversation,
+      from_user_id: owner,
+      status: "failed",
+      created_at: createdAt,
+      content: "Wait for busy session past expired rows",
+      retry_count: 6,
+    });
+  });
+
+  const plan = await t.query(internal.pendingMessages.planStuckMessages, {
+    now,
+  });
+  expect(plan.groups).toEqual([]);
+});

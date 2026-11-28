@@ -102,12 +102,15 @@ export async function runPopulation(config: {
       },
       onSchedule: (job: ScheduledJob) => {
         const isContinuation = job.due === now();
+        const leaseCheck =
+          job.name === "managedSessions:checkInboxLivenessLease";
         const { id } = job.args as { id: string };
         if (job.name === "syncOutbox:drain") drainJobBySlot.set(id, job.id);
-        net.enqueue("sched", {
+        net.enqueue(leaseCheck ? "timer:lease" : "sched", {
           due: job.due,
           label: job.name,
           producer: job.name,
+          passive: leaseCheck,
           run: async () => {
             if (job.name !== "syncOutbox:drain") {
               const callCount = backend.calls.length;

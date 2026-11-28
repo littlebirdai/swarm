@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { evalFilter, filterBuilder } from "./testDb";
 import {
   performSessionSend,
   collectDeliverableForOwner,
@@ -73,21 +74,28 @@ function createDb(seed: Record<string, Rec[]>) {
           return q;
         },
       };
+      const filters: Array<(row: Rec) => boolean> = [];
       const run = () =>
-        (tables[table] ?? []).filter((r) =>
-          constraints.every((c) =>
-            c.op === "eq"
-              ? String(r[c.field]) === String(c.val)
-              : c.op === "gt"
-                ? (r[c.field] ?? -Infinity) > c.val
-                : r[c.field] <= c.val,
-          ),
+        (tables[table] ?? []).filter(
+          (r) =>
+            constraints.every((c) =>
+              c.op === "eq"
+                ? String(r[c.field]) === String(c.val)
+                : c.op === "gt"
+                  ? (r[c.field] ?? -Infinity) > c.val
+                  : r[c.field] <= c.val,
+            ) && filters.every((f) => f(r)),
         );
       let descending = false;
       const ordered = () => (descending ? [...run()].reverse() : run());
       const chain = {
         withIndex(_name: string, builder: (q: any) => unknown) {
           builder(q);
+          return chain;
+        },
+        filter(builder: (q: any) => any) {
+          const expr = builder(filterBuilder);
+          filters.push((r) => Boolean(evalFilter(expr, r)));
           return chain;
         },
         order(dir: "asc" | "desc") {

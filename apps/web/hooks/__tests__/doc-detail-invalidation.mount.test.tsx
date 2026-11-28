@@ -45,7 +45,6 @@ import { useSyncDocDetail, useSyncDocsPaginated } from "../use-sync-docs";
 
 const flag = "VITE_CACHE_EVICTION_METADATA";
 const original = process.env[flag];
-const originalDeferred = process.env.VITE_DEFERRED_CACHE_BOOT;
 const id = "j".repeat(32);
 const row = { _id: id, title: "Doc", content: "Has a body", updated_at: 1 };
 
@@ -54,9 +53,6 @@ afterEach(() => {
   resetDetailInvalidations();
   if (original === undefined) delete process.env[flag];
   else process.env[flag] = original;
-  if (originalDeferred === undefined)
-    delete process.env.VITE_DEFERRED_CACHE_BOOT;
-  else process.env.VITE_DEFERRED_CACHE_BOOT = originalDeferred;
 });
 
 function Body() {
@@ -265,9 +261,8 @@ test.each(["stale", "archived"] as const)(
 test.each(["cold", "warm", "old"] as const)(
   "a %s document reader paints from available disk state before the server answers",
   async (cache) => {
-    const enabled = process.env.VITE_DEFERRED_CACHE_BOOT === "1";
     const oldPinned =
-      cache === "old" && enabled && process.env.VITE_TIMED_DOC_CAPS === "1";
+      cache === "old" && process.env.VITE_TIMED_DOC_CAPS === "1";
     const owner = `cached-doc-${cache}`;
     const ui = await mountWeb(null, {
       authenticated: true,
@@ -299,15 +294,13 @@ test.each(["cold", "warm", "old"] as const)(
           ...row,
           _cachedAt: cache === "old" ? row.updated_at : Date.now(),
         });
-      if (!enabled && cache === "warm")
-        ui.store.getState().syncRecord("docDetails", id, row);
       await ui.rerender(<Body />);
-      if (enabled) await act(async () => read.promise);
+      await act(async () => read.promise);
       expect(
         input.mock.calls.filter(
           ([keys]) => keys?.length === 1 && keys[0] === "docDetails",
         ),
-      ).toHaveLength(enabled ? 1 : 0);
+      ).toHaveLength(1);
       expect(ui.container.textContent).toBe(
         cache === "warm" || oldPinned ? row.content : "No body",
       );
@@ -334,7 +327,6 @@ test.each(["0", "1"])(
   "a late deferred cache read cannot restore a refused document with eviction metadata %s",
   async (metadata) => {
     process.env[flag] = metadata;
-    const enabled = process.env.VITE_DEFERRED_CACHE_BOOT === "1";
     const disk = Promise.withResolvers<Record<string, unknown>>();
     const input = spyOn(cacheStorage, "loadCache").mockImplementation(
       async (keys) =>
@@ -360,7 +352,7 @@ test.each(["0", "1"])(
         input.mock.calls.filter(
           ([keys]) => keys?.length === 1 && keys[0] === "docDetails",
         ),
-      ).toHaveLength(enabled ? 1 : 0);
+      ).toHaveLength(1);
       await act(async () => {
         ui.backend.set(api.taskMining.webGetDocDetail, null);
         flushSyncPublishes();
@@ -437,7 +429,6 @@ const charter = (
 test.each(["stage", "charter", "sends"] as const)(
   "the %s reader keeps its loading state until its deferred rows arrive",
   async (reader) => {
-    process.env.VITE_DEFERRED_CACHE_BOOT = "1";
     const disk = Promise.withResolvers<Record<string, unknown>>();
     const key = reader === "sends" ? "mySends" : "docDetails";
     const input = spyOn(cacheStorage, "loadCache").mockImplementation(
@@ -504,7 +495,6 @@ function Prefetch() {
 }
 
 test("doc body prefetch waits for cached bodies and fetches only the missing ones", async () => {
-  process.env.VITE_DEFERRED_CACHE_BOOT = "1";
   const disk = Promise.withResolvers<Record<string, unknown>>();
   const missing = "k".repeat(32);
   const input = spyOn(cacheStorage, "loadCache").mockImplementation(
@@ -548,7 +538,6 @@ test("doc body prefetch waits for cached bodies and fetches only the missing one
 test.each(["archive", "pin", "update", "archive and undo"] as const)(
   "a local %s wins over the deferred document snapshot",
   async (action) => {
-    process.env.VITE_DEFERRED_CACHE_BOOT = "1";
     const disk = Promise.withResolvers<Record<string, unknown>>();
     const input = spyOn(cacheStorage, "loadCache").mockImplementation(
       async (keys) =>
@@ -604,7 +593,6 @@ function DeferredProbe() {
 }
 
 test("an empty deferred table is read once across repeated mounts", async () => {
-  process.env.VITE_DEFERRED_CACHE_BOOT = "1";
   const input = spyOn(cacheStorage, "loadCache").mockResolvedValue(null);
   const ui = await mountDeferred("deferred-empty");
   try {
@@ -625,7 +613,6 @@ test("an empty deferred table is read once across repeated mounts", async () => 
 test.each([false, true])(
   "a follower cannot reload a document absent from the host snapshot (disk read already started: %s)",
   async (started) => {
-    process.env.VITE_DEFERRED_CACHE_BOOT = "1";
     const owner = "deferred-follower";
     const peer = replicationTransport(replicationChannelName(owner), "host");
     const disk = Promise.withResolvers<Record<string, unknown>>();

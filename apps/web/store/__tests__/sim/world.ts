@@ -496,10 +496,13 @@ export class SimWorld implements SimWindowWorld {
       mintId: (table, n) => convexIdFor(`${table}:${n}`),
       onInsert: (table, id) => this.onInsert(table, id),
       onSchedule: (job) => {
-        this.net.enqueue("sched", {
+        const leaseCheck =
+          job.name === "managedSessions:checkInboxLivenessLease";
+        this.net.enqueue(leaseCheck ? "timer:lease" : "sched", {
           due: job.due,
           label: `sched ${job.name}`,
           producer: `sched ${job.name}`,
+          passive: leaseCheck,
           run: () => this.backend.runScheduled(job),
         });
       },

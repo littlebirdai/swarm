@@ -170,7 +170,7 @@ test("two readers share one grant and socket, and both see arrival, departure, a
     expect(sockets.map(({ url }) => url)).toEqual([relayUrl]);
     const [socket] = sockets;
     await act(() => socket.join());
-    expect(socket.frames[0].capabilities).not.toContain("session_liveness");
+    expect(socket.frames[0].capabilities).toContain("session_liveness");
     expect(socket.frames.filter((frame) => frame.type === "subscribe")).toEqual(
       [{ type: "subscribe", v: 1, hub }],
     );

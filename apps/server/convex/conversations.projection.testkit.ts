@@ -43,6 +43,10 @@ export function db(tables: Record<string, any[]>) {
 // Every db read, by table (plus the index name for queries): what an execution costs.
 export function countingCtx(fake: any) {
   const ops: string[] = [];
+  const docs: Record<string, number> = {};
+  const addDocs = (table: string, n: number) => {
+    docs[table] = (docs[table] ?? 0) + n;
+  };
   const origQuery = fake.query.bind(fake);
   const origGet = fake.get.bind(fake);
   fake.query = (table: string) => {
@@ -52,11 +56,37 @@ export function countingCtx(fake: any) {
       ops.push(`${table}.${name}`);
       return origWithIndex(name, fn);
     };
+    const wrapOne = (method: "first" | "unique") => {
+      const orig = b[method].bind(b);
+      b[method] = async () => {
+        const row = await orig();
+        if (row) addDocs(table, 1);
+        return row;
+      };
+    };
+    wrapOne("first");
+    wrapOne("unique");
+    for (const method of ["collect", "take"] as const) {
+      const orig = b[method].bind(b);
+      b[method] = async (...args: any[]) => {
+        const rows = await orig(...args);
+        addDocs(table, rows.length);
+        return rows;
+      };
+    }
+    const origPaginate = b.paginate.bind(b);
+    b.paginate = async (o: any) => {
+      const page = await origPaginate(o);
+      addDocs(table, page.page.length);
+      return page;
+    };
     return b;
   };
-  fake.get = (id: any) => {
+  fake.get = async (id: any) => {
     ops.push("get");
-    return origGet(id);
+    const row = await origGet(id);
+    if (row) addDocs("get", 1);
+    return row;
   };
-  return { ctx: { db: fake }, ops };
+  return { ctx: { db: fake }, ops, docs };
 }

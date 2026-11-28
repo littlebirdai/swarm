@@ -17,7 +17,7 @@ type FilterExpr =
   | { kind: "literal"; value: any }
   | { kind: "op"; op: string; args: FilterExpr[] };
 
-function evalFilter(expr: FilterExpr, row: any): any {
+export function evalFilter(expr: FilterExpr, row: any): any {
   if (expr.kind === "field") return fieldValue(row, expr.name);
   if (expr.kind === "literal") return expr.value;
   const a = expr.args.map((arg) => evalFilter(arg, row));
@@ -49,7 +49,7 @@ function evalFilter(expr: FilterExpr, row: any): any {
   }
 }
 
-const filterBuilder = {
+export const filterBuilder = {
   field: (name: string): FilterExpr => ({ kind: "field", name }),
   eq: (l: any, r: any): FilterExpr => op("eq", l, r),
   neq: (l: any, r: any): FilterExpr => op("neq", l, r),

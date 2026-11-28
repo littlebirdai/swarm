@@ -31,6 +31,7 @@ export interface Delivery {
   label: string;
   run: () => Promise<void> | void;
   producer: string;
+  passive?: boolean;
 }
 
 /** What enqueue takes: `due` defaults to now, `channel` to the channel argument. */
@@ -374,7 +375,8 @@ export class Net {
   private nextDue(only?: ChannelFilter): number | null {
     let next: number | null = null;
     for (const [channel, q] of this.queues) {
-      if (this.blocked(channel) || (only && !only(channel))) continue;
+      if (q[0].passive || this.blocked(channel) || (only && !only(channel)))
+        continue;
       if (next === null || q[0].due < next) next = q[0].due;
     }
     return next;

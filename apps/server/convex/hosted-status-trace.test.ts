@@ -37,7 +37,7 @@ const legacy = {
     state: { agent: "idle" },
   },
   queue: {
-    counts: [8, 4, 23],
+    counts: [10, 5, 24],
     jobs: [],
     state: { agent: "waiting", turns: ["queued"] },
   },
@@ -52,7 +52,7 @@ const legacy = {
     state: { agent: "working", turns: ["running"] },
   },
   "budget stop": {
-    counts: [43, 22, 51],
+    counts: [45, 23, 52],
     jobs: [drain, "titleGeneration:generateTitle"],
     state: { agent: "idle", stop: "budget", turns: ["done"] },
   },

@@ -67,11 +67,15 @@ function fixtures(
 }
 
 const rows = (db: any) => db._tables.managed_sessions;
+const regCtx = (db: any) => ({
+  db,
+  scheduler: { runAfter: async () => undefined as any },
+});
 
 describe("performRegisterManagedSession cross-user reclaim", () => {
   test("conversation naming the caller reclaims despite a fresh source heartbeat (reparent handover self-heal)", async () => {
     const db = fixtures(); // conv.user_id = DEST, row user = SOURCE, heartbeat fresh
-    await performRegisterManagedSession({ db }, DEST as any, {
+    await performRegisterManagedSession(regCtx(db) as any, DEST as any, {
       session_id: "sess1",
       pid: 222,
       tmux_session: "cc-new-machine",
@@ -86,7 +90,7 @@ describe("performRegisterManagedSession cross-user reclaim", () => {
 
   test("the tmux backfill (no conversation arg) reclaims too and keeps the conversation link", async () => {
     const db = fixtures();
-    await performRegisterManagedSession({ db }, DEST as any, {
+    await performRegisterManagedSession(regCtx(db) as any, DEST as any, {
       session_id: "sess1",
       pid: 222,
       tmux_session: "cc-new-machine",
@@ -102,11 +106,15 @@ describe("performRegisterManagedSession cross-user reclaim", () => {
   test("a foreign daemon is still refused while the rightful owner heartbeats (the 2026-07-06 hijack)", async () => {
     // Conversation names SOURCE — the caller has no claim on it.
     const db = fixtures({ convUserId: SOURCE, ownerDeviceId: "srcdev" });
-    const res = await performRegisterManagedSession({ db }, DEST as any, {
-      session_id: "sess1",
-      pid: 222,
-      conversation_id: "conv1" as any,
-    });
+    const res = await performRegisterManagedSession(
+      regCtx(db) as any,
+      DEST as any,
+      {
+        session_id: "sess1",
+        pid: 222,
+        conversation_id: "conv1" as any,
+      },
+    );
     expect(res?.notOwner).toBe(true);
     expect(rows(db)[0].user_id).toBe(SOURCE); // row untouched
   });
@@ -115,13 +123,17 @@ describe("performRegisterManagedSession cross-user reclaim", () => {
     // Post-reparent state, row already handed over: conversation runs under
     // DEST on destdev (online). The SOURCE daemon re-registers its live pane.
     const db = fixtures({ managedRow: null });
-    const res = await performRegisterManagedSession({ db }, SOURCE as any, {
-      session_id: "sess1",
-      pid: 111,
-      tmux_session: "cc-old-machine",
-      conversation_id: "conv1" as any,
-      device_id: "srcdev",
-    });
+    const res = await performRegisterManagedSession(
+      regCtx(db) as any,
+      SOURCE as any,
+      {
+        session_id: "sess1",
+        pid: 111,
+        tmux_session: "cc-old-machine",
+        conversation_id: "conv1" as any,
+        device_id: "srcdev",
+      },
+    );
     expect(res?.notOwner).toBe(true);
     expect(rows(db).length).toBe(0); // no row created under SOURCE
     const conv = db._tables.conversations[0];
@@ -134,11 +146,15 @@ describe("performRegisterManagedSession cross-user reclaim", () => {
       ownerDeviceId: "srcdev",
       managedRow: { last_heartbeat: Date.now() - 10 * 60 * 1000 }, // provably gone
     });
-    const result = await performRegisterManagedSession({ db }, DEST as any, {
-      session_id: "sess1",
-      pid: 222,
-      conversation_id: "conv1" as any,
-    });
+    const result = await performRegisterManagedSession(
+      regCtx(db) as any,
+      DEST as any,
+      {
+        session_id: "sess1",
+        pid: 222,
+        conversation_id: "conv1" as any,
+      },
+    );
     expect(rows(db).length).toBe(1);
     expect(result.notOwner).toBe(true);
     expect(rows(db)[0].user_id).toBe(SOURCE);
@@ -149,7 +165,7 @@ describe("performRegisterManagedSession cross-user reclaim", () => {
 
   test("same-user re-register still patches in place", async () => {
     const db = fixtures({ managedRow: { user_id: DEST } });
-    await performRegisterManagedSession({ db }, DEST as any, {
+    await performRegisterManagedSession(regCtx(db) as any, DEST as any, {
       session_id: "sess1",
       pid: 333,
       tmux_session: "cc-new-machine",
@@ -164,7 +180,7 @@ describe("performRegisterManagedSession cross-user reclaim", () => {
 describe("performRegisterManagedSession backend", () => {
   test("the same session moving to an SDK host drops its pane; a pane registration puts it back on tmux", async () => {
     const db = fixtures({ managedRow: { user_id: DEST } });
-    await performRegisterManagedSession({ db }, DEST as any, {
+    await performRegisterManagedSession(regCtx(db) as any, DEST as any, {
       session_id: "sess1",
       pid: 222,
       conversation_id: "conv1" as any,
@@ -173,13 +189,13 @@ describe("performRegisterManagedSession backend", () => {
     expect(rows(db)[0]).toMatchObject({ backend: "sdk" });
     expect(rows(db)[0].tmux_session).toBeUndefined();
     // A registration that names neither (a re-register with no pane handle) leaves the SDK mark.
-    await performRegisterManagedSession({ db }, DEST as any, {
+    await performRegisterManagedSession(regCtx(db) as any, DEST as any, {
       session_id: "sess1",
       pid: 222,
       conversation_id: "conv1" as any,
     });
     expect(rows(db)[0].backend).toBe("sdk");
-    await performRegisterManagedSession({ db }, DEST as any, {
+    await performRegisterManagedSession(regCtx(db) as any, DEST as any, {
       session_id: "sess1",
       pid: 333,
       conversation_id: "conv1" as any,
@@ -191,7 +207,7 @@ describe("performRegisterManagedSession backend", () => {
 
   test("a new SDK row does not inherit the pane of the row it replaces", async () => {
     const db = fixtures({ managedRow: { user_id: DEST } });
-    await performRegisterManagedSession({ db }, DEST as any, {
+    await performRegisterManagedSession(regCtx(db) as any, DEST as any, {
       session_id: "sess2",
       pid: 222,
       conversation_id: "conv1" as any,

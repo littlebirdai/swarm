@@ -20,10 +20,17 @@ describe("cross-user reclaim", () => {
         ],
       });
       expect(
-        await performRegisterManagedSession({ db }, "stranger" as any, {
-          session_id: "session",
-          pid: 2,
-        }),
+        await performRegisterManagedSession(
+          {
+            db,
+            scheduler: { runAfter: async () => undefined as any },
+          } as any,
+          "stranger" as any,
+          {
+            session_id: "session",
+            pid: 2,
+          },
+        ),
       ).toEqual({ notOwner: true });
       expect(db._patched).toEqual([]);
       expect(db._deleted).toEqual([]);
