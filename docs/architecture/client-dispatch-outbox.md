@@ -90,40 +90,51 @@ receipt paths that own those writes.
 A window can make writes before the dispatch function or the outbox is bound.
 This occurs at boot, during an account switch, and on the phone while SQLite
 opens. The engine keeps each of these writes in a queue in memory, in call
-order, with its field locks. When the outbox binds, the engine copies each
-queued write into the outbox. When the dispatch function binds, the drain
-sends the queued writes in timestamp order. A write stays in the queue until
-the server accepts or refuses it. While queued writes remain and no outbox is
-bound, every new write also goes into the queue and is not sent directly, so
-no write can go out before a write made earlier.
+order, with its field locks. The queue is in memory only. When the outbox
+binds, the engine does not copy the queued writes into it. When the dispatch
+function binds, the drain sends the queued writes in timestamp order, together
+with the outbox rows, and removes each one from memory when the server accepts
+or refuses it. A write made after the outbox binds goes into the outbox.
 
-When the drain sends a queued write, it removes the row through the outbox
-that is bound at that time. If the outbox bound during the send, the removal
-waits for the copy of the row to commit first, so no later drain sends the
-row again.
+**Caution:** a write that is in the queue before the app connects is lost if
+the app is stopped before it connects. Only the outbox survives a reload.
+
+While queued writes remain and no outbox is bound, every new write also goes
+into the queue and is not sent directly, so no write can go out before a write
+made earlier.
 
 The queue holds at most 256 writes. The engine refuses a write that would go
-into a full queue with `PreBindQueueFullError`, releases its locks, and calls
-the dispatch error function. If the error function is not bound yet, the
-engine keeps the report and calls the function when it binds. The app treats
-`PreBindQueueFullError` and `OutboxTooStaleError` as permanent refusals: it
-tells the person and rolls back the painted change.
+into a full queue with `PreBindQueueFullError`. When the store has an account
+ID function and the account ID is not known, the engine refuses a write that
+would go into the queue with `PreBindAccountUnknownError`. For each refusal,
+the engine releases the locks of the write, rolls back the local result of a
+receipt command, and calls the dispatch error function. If the error function
+is not bound yet, the engine keeps the report and calls the function when it
+binds. The app treats `PreBindQueueFullError`, `PreBindAccountUnknownError` and
+`OutboxTooStaleError` as permanent refusals: it tells the person and rolls back
+the painted change.
 
-The queue belongs to one account. `_clearRuntimeBindings`, the account
-boundary, first unbinds the dispatch function, the storage writer and the
-outbox, then discards the queued writes and the waiting reports, releases
-their locks, and rejects their callers with `PreBindWriteDiscardedError`. It
-does not report them through the dispatch error function, because that
-function now speaks to the next account. A queued write whose account ID is
-not the current account ID is discarded in the same way before it can go into
-an outbox or to the server. A write made while the account ID was unknown
-counts as a different account. On the phone, when auth settles with no
-session and no token (a sign-out, a revoked or an expired session),
-`_discardPreBindWrites` discards the queue the same way.
+The queue belongs to one account. A queued write is sent only when its account
+ID and the current account ID are both known and equal. Other queued writes are
+discarded. `_clearRuntimeBindings`, the account boundary, first unbinds the
+dispatch function, the storage writer, the replication tee and the outbox. Then
+it discards the queued writes and the waiting reports, releases their locks,
+rolls back the local results of their receipt commands, and rejects their
+callers with `PreBindWriteDiscardedError`. It does not report them through the
+dispatch error function, because that function now speaks to the next account.
+On the phone, when auth settles with no session and no token (a sign-out, a
+revoked or an expired session), `_discardPreBindWrites` discards the queue the
+same way.
+
+The phone outbox in SQLite stores and loads a row only when the account ID of
+the row is the principal of that outbox. It removes a row that has no account
+ID.
 
 A journal row that is older than seven days is not replayed. The engine
-releases its locks and reports `OutboxTooStaleError` through the dispatch
-error function.
+releases its locks, rolls back the local result of a receipt command, and
+reports `OutboxTooStaleError` through the dispatch error function. When the
+drain cannot write a failed attempt back into the outbox, it continues with
+the next row.
 
 ## Account and replay
 
