@@ -128,6 +128,47 @@ const expectedTurnSchema = Schema.Struct({
   turn: nonEmpty,
 });
 
+const transcriptUplinkErrorFields = {
+  ok: Schema.Literal(false),
+  retryable: Schema.Boolean,
+  message: Schema.String,
+  retry_after_ms: Schema.optionalKey(nonNegativeInt),
+  fallback_allowed: Schema.optionalKey(Schema.Boolean),
+  credential_rejected: Schema.optionalKey(Schema.Boolean),
+  spool_path: Schema.optionalKey(nonEmpty),
+  startup_read_failure: Schema.optionalKey(Schema.Boolean),
+};
+
+const transcriptMessageObject = Schema.declare(
+  (value): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value),
+);
+
+const transcriptWriteSchema = Schema.Struct({
+  conversation_id: nonEmpty,
+  messages: Schema.Array(transcriptMessageObject),
+  echo_ids: Schema.optionalKey(Schema.Boolean),
+});
+
+const transcriptSubmissionSchema = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("applied"),
+    inserted: nonNegativeInt,
+    ids: Schema.Array(nonEmpty),
+  }),
+  Schema.Struct({ status: Schema.Literal("refused") }),
+  Schema.Struct({ status: Schema.Literal("legacy") }),
+]);
+
+const ingestTranscriptSourceSchema = Schema.Literals([
+  "claude",
+  "cursor",
+  "cursor_db",
+  "dir",
+  "cloud",
+  "hook",
+]);
+
 export const BusMessageSchemas = {
   "delivery.wake": Schema.Struct({
     kind: Schema.Literal("delivery.wake"),
@@ -265,6 +306,62 @@ export const BusMessageSchemas = {
     delivery_id: nonEmpty,
     provider_item_id: nonEmpty,
     turn: nonEmpty,
+  }),
+  "edge.transcript.append": Schema.Struct({
+    kind: Schema.Literal("edge.transcript.append"),
+    request_id: nonEmpty,
+    write: transcriptWriteSchema,
+  }),
+  "edge.transcript.append.result": Schema.Union([
+    Schema.Struct({
+      kind: Schema.Literal("edge.transcript.append.result"),
+      request_id: nonEmpty,
+      ok: Schema.Literal(true),
+      submission: transcriptSubmissionSchema,
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("edge.transcript.append.result"),
+      request_id: nonEmpty,
+      ...transcriptUplinkErrorFields,
+    }),
+  ]),
+  "edge.transcript.replay.wait": Schema.Struct({
+    kind: Schema.Literal("edge.transcript.replay.wait"),
+    request_id: nonEmpty,
+    conversation_id: nonEmpty,
+  }),
+  "edge.transcript.replay.wait.result": Schema.Union([
+    Schema.Struct({
+      kind: Schema.Literal("edge.transcript.replay.wait.result"),
+      request_id: nonEmpty,
+      ok: Schema.Literal(true),
+    }),
+    Schema.Struct({
+      kind: Schema.Literal("edge.transcript.replay.wait.result"),
+      request_id: nonEmpty,
+      ...transcriptUplinkErrorFields,
+    }),
+  ]),
+  "edge.transcript.uplink.detach": Schema.Struct({
+    kind: Schema.Literal("edge.transcript.uplink.detach"),
+    message: Schema.String,
+    spool_path: Schema.optionalKey(nonEmpty),
+  }),
+  "ingest.transcript.enqueue": Schema.Struct({
+    kind: Schema.Literal("ingest.transcript.enqueue"),
+    source: ingestTranscriptSourceSchema,
+    client: nonEmpty,
+    key: nonEmpty,
+    session_id: nonEmpty,
+    file_path: nonEmpty,
+    project_path: Schema.optionalKey(Schema.String),
+  }),
+  "ingest.transcript.drain": Schema.Struct({
+    kind: Schema.Literal("ingest.transcript.drain"),
+  }),
+  "ingest.transcript.stop": Schema.Struct({
+    kind: Schema.Literal("ingest.transcript.stop"),
+    key: Schema.optionalKey(nonEmpty),
   }),
 } as const;
 

@@ -11,9 +11,12 @@ export type {
   DeliveryReceipt,
   EdgeBlobResult,
   EdgeBusResult,
+  IngestTranscriptSource,
   ProviderDeliverInput,
   ProviderDeliverOutcome,
   ProviderRecoverOutcome,
+  TranscriptUplinkBusError,
+  TranscriptUplinkSubmission,
 } from "./bus-types";
 export type { EdgeBlobFetcher } from "./edge-link-bus";
 export type { HandlerLimits } from "./handler-pool";

@@ -13,9 +13,12 @@ export type {
   DeliveryReceipt,
   EdgeBlobResult,
   EdgeBusResult,
+  IngestTranscriptSource,
   ProviderDeliverInput,
   ProviderDeliverOutcome,
   ProviderRecoverOutcome,
+  TranscriptUplinkBusError,
+  TranscriptUplinkSubmission,
 } from "./bus-types";
 export {
   DEFAULT_HANDLER_TIMEOUT_MS,
@@ -25,6 +28,7 @@ export {
   type HandlerPool,
 } from "./handler-pool";
 export { attachEdgeLinkToBus, type EdgeBlobFetcher } from "./edge-link-bus";
+export { attachTranscriptUplinkToBus } from "./transcript-uplink-bus";
 export {
   HeartbeatFlush,
   type HeartbeatBatchSender,
