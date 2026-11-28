@@ -31,7 +31,6 @@ export const CURRENT_USER_CHURN: ReadonlySet<string> = new Set([
   "capability_revision",
   "team_conversations_last_seen",
   "email_digest_last_sent_at",
-  "idle_digest_state",
   "blocked_notify_state",
 ]);
 

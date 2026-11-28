@@ -50,33 +50,30 @@ describe("browser banner gate", () => {
     expect(
       gate.admit(reading("/conversation/c1"), {
         conversationId: "c1",
-        kind: "session_idle",
+        kind: "done",
       }),
     ).toEqual({
       shown: false,
       reason: "focused-active",
     });
-    // Another conversation while reading this one: the old rule swallowed it.
     expect(
       await gate.admit(reading("/conversation/c1"), {
         conversationId: "c2",
-        kind: "session_idle",
+        kind: "done",
       }),
     ).toEqual({
       shown: true,
     });
-    // A list page names no entity, so nothing is on screen.
     expect(
       await gate.admit(reading("/inbox"), {
         conversationId: "c3",
-        kind: "session_idle",
+        kind: "done",
       }),
     ).toEqual({
       shown: true,
     });
-    // The same conversation with the tab in the background still banners.
     expect(
-      await gate.admit(away, { conversationId: "c1", kind: "session_idle" }),
+      await gate.admit(away, { conversationId: "c1", kind: "done" }),
     ).toEqual({ shown: true });
   });
 
@@ -92,36 +89,33 @@ describe("browser banner gate", () => {
 
   test("one conversation banners once per 5 s burst", async () => {
     const { gate, clock } = rig();
-    expect(
-      gate.admit(away, { conversationId: "c1", kind: "session_idle" }),
-    ).toEqual({ shown: true });
+    expect(gate.admit(away, { conversationId: "c1", kind: "done" })).toEqual({
+      shown: true,
+    });
     await clock.advance(1000);
-    expect(
-      gate.admit(away, { conversationId: "c1", kind: "session_error" }),
-    ).toEqual({
+    expect(gate.admit(away, { conversationId: "c1", kind: "failed" })).toEqual({
       shown: false,
       reason: "cooldown",
     });
-    // A different conversation is a different burst.
-    expect(
-      gate.admit(away, { conversationId: "c2", kind: "session_idle" }),
-    ).toEqual({ shown: true });
+    expect(gate.admit(away, { conversationId: "c2", kind: "done" })).toEqual({
+      shown: true,
+    });
     await clock.advance(5000);
-    expect(
-      gate.admit(away, { conversationId: "c1", kind: "session_idle" }),
-    ).toEqual({ shown: true });
+    expect(gate.admit(away, { conversationId: "c1", kind: "done" })).toEqual({
+      shown: true,
+    });
   });
 
   test("a completion arriving with a permission request is the one that fires", async () => {
     const { gate, clock } = rig();
     const request = gate.admit(away, {
       conversationId: "c1",
-      kind: "permission_request",
+      kind: "needs_you",
     });
     expect(request instanceof Promise).toBe(true);
-    expect(
-      gate.admit(away, { conversationId: "c1", kind: "session_idle" }),
-    ).toEqual({ shown: true });
+    expect(gate.admit(away, { conversationId: "c1", kind: "done" })).toEqual({
+      shown: true,
+    });
     expect(await request).toEqual({ shown: false, reason: "superseded" });
     await clock.advance(500);
   });
@@ -130,11 +124,10 @@ describe("browser banner gate", () => {
     const { gate, clock } = rig();
     const request = gate.admit(away, {
       conversationId: "c1",
-      kind: "permission_request",
+      kind: "needs_you",
     });
-    // A second request in the same burst rides the one already waiting.
     expect(
-      gate.admit(away, { conversationId: "c1", kind: "permission_request" }),
+      gate.admit(away, { conversationId: "c1", kind: "needs_you" }),
     ).toEqual({
       shown: false,
       reason: "burst",
@@ -151,7 +144,6 @@ describe("browser banner gate", () => {
     expect(await gate.admit(away, { route: "/chat/general" })).toEqual({
       shown: true,
     });
-    // ...but a tab reading that channel still silences them.
     expect(
       gate.admit(reading("/chat/general"), { route: "/chat/general?m=9" }),
     ).toEqual({
@@ -175,8 +167,8 @@ describe("browser banner gate", () => {
   });
 
   test("bannerRank puts a completion above everything else", () => {
-    expect(bannerRank("session_idle")).toBe(1);
-    expect(bannerRank("permission_request")).toBe(0);
+    expect(bannerRank("done")).toBe(1);
+    expect(bannerRank("needs_you")).toBe(0);
     expect(bannerRank(undefined)).toBe(0);
   });
 });

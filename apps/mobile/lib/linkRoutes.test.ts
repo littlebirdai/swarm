@@ -541,6 +541,29 @@ describe("source, replay and Ops issue links", () => {
 });
 
 describe("mobileNotificationRoute", () => {
+  test("each notification kind opens its native screen", () => {
+    expect(
+      mobileNotificationRoute({
+        type: "done",
+        conversation_id: "jx7c6zk",
+      } as any),
+    ).toBe("/session/jx7c6zk");
+    expect(
+      mobileNotificationRoute({
+        type: "needs_you",
+        entity_type: "task",
+        entity_id: "ct-1",
+      } as any),
+    ).toBe("/task/ct-1");
+    expect(
+      mobileNotificationRoute({
+        type: "failed",
+        entity_type: "deploy",
+        entity_id: "dp-2374",
+      } as any),
+    ).toBe("/deploy/dp-2374");
+  });
+
   test("a stored path link opens its native screen", () => {
     expect(
       mobileNotificationRoute({
@@ -577,12 +600,6 @@ describe("mobileNotificationRoute", () => {
       }),
     ).toBe("/chat/jx7abcdefghijklmnopqrstuvwxyz012?m=jn7m");
     expect(
-      mobileNotificationRoute({ entity_type: "device", entity_id: "d1" }),
-    ).toBe("/settings/devices");
-    expect(
-      mobileNotificationRoute({ entity_type: "machine", entity_id: "dev-9" }),
-    ).toBe("/offload/dev-9");
-    expect(
       mobileNotificationRoute({
         entity_type: "metric_watch",
         entity_id: "mw-4",
@@ -598,18 +615,8 @@ describe("mobileNotificationRoute", () => {
         entity_id: "dp-2374",
       }),
     ).toBe("/deploy/dp-2374");
-    // A dev push dropped the work: no deploy to open, so the targets screen.
     expect(mobileNotificationRoute({ link: "/deploys" })).toBe("/deploys");
     expect(mobileRouteForUrl("https://codecast.sh/deploys")).toBe("/deploys");
-    expect(
-      mobileNotificationRoute({
-        entity_type: "weekly_card",
-        entity_id: "2026-W47",
-      }),
-    ).toBe("/week?w=2026-W47");
-    expect(
-      mobileNotificationRoute({ entity_type: "passkey", entity_id: "pk" }),
-    ).toBe("/passkeys");
     expect(
       mobileNotificationRoute({ entity_type: "team", entity_id: "t" }),
     ).toBe("/settings/team");

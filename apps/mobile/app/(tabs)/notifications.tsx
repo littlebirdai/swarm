@@ -31,12 +31,10 @@ import {
   notificationAgentName,
   notificationTypeLabel,
   sessionLabel,
-  sessionTypes,
   showsAgentIcon,
-  socialTypes,
-  taskTypes,
   timeAgo,
   typeColors,
+  type NotificationKind,
 } from "@codecast/web/lib/notificationTypes";
 
 type Notification = {
@@ -53,12 +51,11 @@ type Notification = {
     | "conversation"
     | "artifact"
     | "chat_channel"
-    | "device"
-    | "machine"
-    | "passkey"
-    | "weekly_card"
     | "metric_watch"
-    | "deploy";
+    | "deploy"
+    | "team"
+    | "org_role"
+    | "code";
   entity_id?: string;
   chat_message_id?: string;
   link?: string;
@@ -101,82 +98,12 @@ function notificationIcon(type: string): {
   color: string;
 } {
   switch (type) {
-    case "mention":
-      return { name: "at", color: Theme.blue };
-    case "comment_reply":
-      return { name: "reply", color: Theme.violet };
-    case "conversation_comment":
-      return { name: "comment", color: Theme.accent };
-    case "team_invite":
-      return { name: "users", color: Theme.greenBright };
-    case "session_idle":
+    case "done":
       return { name: "check", color: Theme.green };
-    case "sessions_need_input":
-      return { name: "bell", color: Theme.green };
-    case "permission_request":
-      return { name: "shield", color: Theme.orange };
-    case "session_error":
-      return { name: "exclamation-triangle", color: Theme.red };
-    case "team_session_start":
-      return { name: "play-circle", color: Theme.blue };
-    case "task_completed":
+    case "needs_you":
       return { name: "exclamation-circle", color: Theme.orange };
-    case "task_failed":
-      return { name: "exclamation-circle", color: Theme.red };
-    case "task_unblocked":
-      return { name: "unlock", color: Theme.green };
-    case "task_assigned":
-      return { name: "user-plus", color: Theme.accent };
-    case "task_commented":
-    case "doc_commented":
-      return { name: "comment-o", color: Theme.cyan };
-    case "doc_updated":
-      return { name: "file-text-o", color: Theme.violet };
-    case "plan_status_changed":
-    case "plan_task_completed":
-      return { name: "list-ol", color: Theme.green };
-    case "artifact_commented":
-      return { name: "globe", color: Theme.cyan };
-    case "chat_mention":
-      return { name: "at", color: Theme.blue };
-    case "chat_reply":
-      return { name: "comments", color: Theme.accent };
-    case "chat_here":
-      return { name: "bullhorn", color: Theme.orange };
-    case "chat_post":
-      return { name: "hashtag", color: Theme.cyan };
-    case "daemon_overloaded":
-      return { name: "hourglass-half", color: Theme.orange };
-    case "machine_overloaded":
-      return { name: "tachometer", color: Theme.red };
-    case "card_waiting":
-      return { name: "question-circle", color: Theme.orange };
-    case "change_shipped":
-      return { name: "rocket", color: Theme.green };
-    case "cause_reopened":
-      return { name: "undo", color: Theme.red };
-    case "deploy_dropped_work":
-      return { name: "unlink", color: Theme.orange };
-    case "decision_answered_for_you":
-      return { name: "question-circle", color: Theme.yellow };
-    case "decision_passed":
-      return { name: "share", color: Theme.yellow };
-    case "decision_escalated":
-      return { name: "level-up", color: Theme.orange };
-    case "decision_assigned":
-      return { name: "inbox", color: Theme.yellow };
-    case "decision_waiting":
-      return { name: "question-circle", color: Theme.orange };
-    case "decision_comment":
-      return { name: "comment", color: Theme.accent };
-    case "passkey_changed":
-      return { name: "key", color: Theme.red };
-    case "weekly_card":
-      return { name: "bar-chart", color: Theme.accent };
-    case "metric_alert":
-      return { name: "line-chart", color: Theme.red };
-    case "role_moved":
-      return { name: "exchange", color: Theme.orange };
+    case "failed":
+      return { name: "exclamation-triangle", color: Theme.red };
     default:
       return { name: "bell", color: Theme.textMuted };
   }
@@ -202,12 +129,7 @@ function NotificationItem({
   const identityRow = useSessionIdentityRow(
     notification.conversation_id ? String(notification.conversation_id) : null,
   );
-  // Same rule as the web bell: a row wears an agent face only when it names a
-  // conversation. The daemon's machine alert is a session type with no
-  // conversation, so it would otherwise show the Claude Code logo next to a
-  // report about a frozen machine.
-  const isSessionNotif =
-    showsAgentIcon(notification) || notification.type === "team_session_start";
+  const isSessionNotif = showsAgentIcon(notification);
   const label = sessionLabel(notification.conversation);
 
   // The title is what the notification is about — the session, else the person.
@@ -304,14 +226,12 @@ function NotificationItem({
   );
 }
 
-type FilterTab = "all" | "unread" | "sessions" | "tasks" | "social";
+type FilterTab = "all" | "unread" | NotificationKind;
 
 function matchesTab(n: Notification, tab: FilterTab): boolean {
   if (tab === "unread") return !n.read;
-  if (tab === "sessions")
-    return sessionTypes.has(n.type) || n.type === "team_session_start";
-  if (tab === "tasks") return taskTypes.has(n.type);
-  if (tab === "social") return socialTypes.has(n.type);
+  if (tab === "done" || tab === "needs_you" || tab === "failed")
+    return n.type === tab;
   return true;
 }
 
@@ -409,9 +329,9 @@ export default function NotificationsScreen() {
       key: "unread",
       label: unreadCount > 0 ? `Unread (${unreadCount})` : "Unread",
     },
-    { key: "sessions", label: "Sessions" },
-    { key: "tasks", label: "Tasks" },
-    { key: "social", label: "Social" },
+    { key: "done", label: "Done" },
+    { key: "needs_you", label: "Needs you" },
+    { key: "failed", label: "Failed" },
   ];
 
   const renderEmpty = () => (
@@ -422,11 +342,14 @@ export default function NotificationsScreen() {
       <RNText style={styles.emptyTitle}>
         {activeTab === "all"
           ? "No notifications"
-          : `No ${activeTab === "unread" ? "unread" : activeTab} notifications`}
+          : activeTab === "unread"
+            ? "No unread notifications"
+            : activeTab === "needs_you"
+              ? "Nothing needs you"
+              : `No ${activeTab} notifications`}
       </RNText>
       <RNText style={styles.emptyText}>
-        Session updates, mentions, comments,{"\n"}and task activity will appear
-        here.
+        Finished runs, items needing you,{"\n"}and failures will appear here.
       </RNText>
     </RNView>
   );

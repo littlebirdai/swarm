@@ -21,7 +21,7 @@ const BANNER_GRACE_MS = 250;
 // `session_idle` is codecast's completion: the daemon writes it when a
 // session's turn settles. It outranks a permission request for the same
 // conversation, which only says the agent stopped.
-const COMPLETION_KINDS = new Set(["session_idle"]);
+const COMPLETION_KINDS = new Set(["done"]);
 
 export function bannerRank(kind?: string): number {
   return COMPLETION_KINDS.has(String(kind || "")) ? 1 : 0;

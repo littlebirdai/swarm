@@ -274,15 +274,15 @@ test("a banner for a page never lands in the voice window or the people window",
     people,
   ];
   assert.equal(
-    pickWindow(windows, { route: "/chat/team?m=1", kind: "chat_mention" })
-      .window.id,
+    pickWindow(windows, { route: "/chat/team?m=1", kind: "needs_you" }).window
+      .id,
     1,
   );
   // With no dashboard window left, no pick: the shell boots the main window.
   assert.equal(
     pickWindow([callWin, people], {
       route: "/chat/team",
-      kind: "chat_mention",
+      kind: "needs_you",
     }),
     null,
   );
@@ -342,37 +342,29 @@ const banner = (over = {}) => ({
 test("a focused window silences only the conversation it shows", async () => {
   const { gate, shown } = gateRig();
   const windows = [main({ focused: true, active: "/conversation/c1" })];
-  // The thing on screen: the toast and the bell already say it.
   assert.deepEqual(
-    gate.admit(windows, banner({ conversationId: "c1", kind: "session_idle" })),
+    gate.admit(windows, banner({ conversationId: "c1", kind: "done" })),
     { shown: false, reason: "focused-active" },
   );
-  // Another conversation, same focused app: the old rule swallowed this.
   assert.equal(
-    (
-      await gate.admit(
-        windows,
-        banner({ conversationId: "c2", kind: "session_idle" }),
-      )
-    ).shown,
+    (await gate.admit(windows, banner({ conversationId: "c2", kind: "done" })))
+      .shown,
     true,
   );
-  // A focused window on a list page names no entity, so nothing is on screen.
   assert.equal(
     (
       await gate.admit(
         [main({ focused: true, active: "/inbox" })],
-        banner({ conversationId: "c3", kind: "session_idle" }),
+        banner({ conversationId: "c3", kind: "done" }),
       )
     ).shown,
     true,
   );
-  // An unfocused window never silences a banner, whatever it shows.
   assert.equal(
     (
       await gate.admit(
         [main({ active: "/conversation/c4" })],
-        banner({ conversationId: "c4", kind: "session_idle" }),
+        banner({ conversationId: "c4", kind: "done" }),
       )
     ).shown,
     true,
@@ -388,7 +380,6 @@ test("a ring goes up over the conversation it is about", async () => {
       .shown,
     true,
   );
-  // Two windows reporting the same ring still make one banner.
   const payload = banner({ conversationId: "c1", force: true });
   assert.equal((await gate.admit(windows, payload)).shown, true);
   assert.deepEqual(gate.admit(windows, payload), {
@@ -401,42 +392,24 @@ test("one conversation banners once per 5 s burst", async () => {
   const { gate, clock, shown } = gateRig();
   const windows = [main()];
   assert.equal(
-    (
-      await gate.admit(
-        windows,
-        banner({ conversationId: "c1", kind: "session_idle" }),
-      )
-    ).shown,
+    (await gate.admit(windows, banner({ conversationId: "c1", kind: "done" })))
+      .shown,
     true,
   );
   await clock.advance(1000);
-  // Answered at once: a banner the cooldown will drop must not sit out the
-  // grace first.
   assert.deepEqual(
-    gate.admit(
-      windows,
-      banner({ conversationId: "c1", kind: "session_error" }),
-    ),
+    gate.admit(windows, banner({ conversationId: "c1", kind: "failed" })),
     { shown: false, reason: "cooldown" },
   );
-  // A different conversation is a different burst.
   assert.equal(
-    (
-      await gate.admit(
-        windows,
-        banner({ conversationId: "c2", kind: "session_idle" }),
-      )
-    ).shown,
+    (await gate.admit(windows, banner({ conversationId: "c2", kind: "done" })))
+      .shown,
     true,
   );
   await clock.advance(5000);
   assert.equal(
-    (
-      await gate.admit(
-        windows,
-        banner({ conversationId: "c1", kind: "session_idle" }),
-      )
-    ).shown,
+    (await gate.admit(windows, banner({ conversationId: "c1", kind: "done" })))
+      .shown,
     true,
   );
   assert.equal(shown.length, 3);
@@ -447,12 +420,11 @@ test("the cooldown remembers at most 50 conversations", async () => {
   for (let i = 0; i < 60; i++) {
     await gate.admit(
       [main()],
-      banner({ conversationId: `c${i}`, kind: "session_idle" }),
+      banner({ conversationId: `c${i}`, kind: "done" }),
     );
   }
   assert.equal(shown.length, 60);
   assert.equal(gate.cooldown.seen.size, 50);
-  // The oldest keys went first; the newest are still held.
   assert.equal(gate.cooldown.seen.has("conversation:c0"), false);
   assert.equal(gate.cooldown.seen.has("conversation:c59"), true);
 });
@@ -462,19 +434,17 @@ test("a completion arriving with a permission request is the one that fires", as
   const windows = [main()];
   const request = gate.admit(
     windows,
-    banner({ conversationId: "c1", kind: "permission_request" }),
+    banner({ conversationId: "c1", kind: "needs_you" }),
   );
   assert.ok(request instanceof Promise, "the request waits out the grace");
-  // The completion lands inside the grace: it goes up now and takes the burst.
   assert.equal(
-    gate.admit(windows, banner({ conversationId: "c1", kind: "session_idle" }))
-      .shown,
+    gate.admit(windows, banner({ conversationId: "c1", kind: "done" })).shown,
     true,
   );
   assert.deepEqual(await request, { shown: false, reason: "superseded" });
   await clock.advance(500);
   assert.equal(shown.length, 1);
-  assert.equal(shown[0].data.kind, "session_idle");
+  assert.equal(shown[0].data.kind, "done");
 });
 
 test("a permission request alone still banners, once the grace passes", async () => {
@@ -482,15 +452,11 @@ test("a permission request alone still banners, once the grace passes", async ()
   const windows = [main()];
   const request = gate.admit(
     windows,
-    banner({ conversationId: "c1", kind: "permission_request" }),
+    banner({ conversationId: "c1", kind: "needs_you" }),
   );
   assert.equal(shown.length, 0, "nothing fires during the grace");
-  // A second request in the same burst rides the one already waiting.
   assert.deepEqual(
-    gate.admit(
-      windows,
-      banner({ conversationId: "c1", kind: "permission_request" }),
-    ),
+    gate.admit(windows, banner({ conversationId: "c1", kind: "needs_you" })),
     { shown: false, reason: "burst" },
   );
   await clock.advance(250);
@@ -502,15 +468,11 @@ test("a request that follows a fired completion is held by the cooldown", async 
   const { gate, clock, shown } = gateRig();
   const windows = [main()];
   assert.equal(
-    gate.admit(windows, banner({ conversationId: "c1", kind: "session_idle" }))
-      .shown,
+    gate.admit(windows, banner({ conversationId: "c1", kind: "done" })).shown,
     true,
   );
   assert.deepEqual(
-    gate.admit(
-      windows,
-      banner({ conversationId: "c1", kind: "permission_request" }),
-    ),
+    gate.admit(windows, banner({ conversationId: "c1", kind: "needs_you" })),
     { shown: false, reason: "cooldown" },
   );
   await clock.advance(250);
@@ -520,7 +482,6 @@ test("a request that follows a fired completion is held by the cooldown", async 
 test("banners with no conversation keep the plain duplicate rule", async () => {
   const { gate, shown } = gateRig();
   const windows = [main()];
-  // Chat, task and doc rows carry no conversation: no cooldown, no grace.
   assert.equal(
     (await gate.admit(windows, banner({ route: "/chat/general" }))).shown,
     true,
@@ -532,7 +493,6 @@ test("banners with no conversation keep the plain duplicate rule", async () => {
     reason: "duplicate",
   });
   assert.equal(shown.length, 2);
-  // A focused window reading that channel still silences it.
   assert.deepEqual(
     gate.admit(
       [main({ focused: true, active: "/chat/general" })],
@@ -543,7 +503,7 @@ test("banners with no conversation keep the plain duplicate rule", async () => {
 });
 
 test("bannerRank puts a completion above everything else", () => {
-  assert.equal(bannerRank("session_idle"), 1);
-  assert.equal(bannerRank("permission_request"), 0);
+  assert.equal(bannerRank("done"), 1);
+  assert.equal(bannerRank("needs_you"), 0);
   assert.equal(bannerRank(undefined), 0);
 });

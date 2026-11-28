@@ -68,81 +68,28 @@ export const STATUS_OPTIONS = [
   { key: "away", label: "Away", icon: "clock-o" as const, color: Theme.accent },
 ] as const;
 
-type NotificationType =
-  | "team_session_start"
-  | "mention"
-  | "permission_request"
-  | "session_idle"
-  | "session_idle_digest"
-  | "session_error"
-  | "task_activity"
-  | "doc_activity"
-  | "plan_activity"
-  | "chat_activity"
-  | "live_activity"
-  | "machine_alerts";
+type NotificationType = "done" | "needs_you" | "failed" | "live_activity";
 
-const SESSION_NOTIFICATIONS: Array<{
+const KIND_NOTIFICATIONS: Array<{
   type: NotificationType;
   label: string;
   description: string;
 }> = [
   {
-    type: "team_session_start",
-    label: "Team Sessions",
-    description: "When a team member starts a session",
+    type: "done",
+    label: "Done",
+    description: "When an agent finishes work for you",
   },
   {
-    type: "mention",
-    label: "Mentions",
-    description: "When someone mentions you",
+    type: "needs_you",
+    label: "Needs you",
+    description:
+      "When a session, decision, task, or teammate needs your action",
   },
   {
-    type: "permission_request",
-    label: "Permission Requests",
-    description: "When a session needs approval",
-  },
-  {
-    type: "session_idle",
-    label: "Session Idle",
-    description: "When a session is waiting for input",
-  },
-  {
-    type: "session_idle_digest",
-    label: "Hourly Digest",
-    description: "Fold waiting sessions into one alert an hour",
-  },
-  {
-    type: "session_error",
-    label: "Session Errors",
-    description: "When a session encounters an error",
-  },
-  {
-    type: "machine_alerts",
-    label: "Machine Alerts",
-    description: "When a machine running your agents stays under heavy load",
-  },
-];
-
-const WORK_NOTIFICATIONS: Array<{
-  type: NotificationType;
-  label: string;
-  description: string;
-}> = [
-  {
-    type: "task_activity",
-    label: "Task Activity",
-    description: "Updates on tasks you're watching",
-  },
-  {
-    type: "doc_activity",
-    label: "Doc Activity",
-    description: "Updates on docs you're watching",
-  },
-  {
-    type: "plan_activity",
-    label: "Plan Activity",
-    description: "Updates on plans you're watching",
+    type: "failed",
+    label: "Failed",
+    description: "When a run, check, or delivery fails",
   },
 ];
 
@@ -367,32 +314,20 @@ export function useNotificationToggles() {
   const toggleType = useCallback(
     (type: NotificationType) => {
       const currentPrefs = currentUser?.notification_preferences || {
-        team_session_start: true,
-        mention: true,
-        permission_request: true,
-        session_idle: true,
-        session_error: true,
-        task_activity: true,
-        doc_activity: true,
-        plan_activity: true,
+        done: true,
+        needs_you: true,
+        failed: true,
       };
 
       const currentVal = (currentPrefs as any)[type] ?? true;
-      // The server ends an activity it started; one the app began on a phone
-      // without push-to-start is only addressable from here.
       if (type === "live_activity" && currentVal)
         liveActivityNative?.endAll().catch(() => {});
       updatePrefs({
         notification_preferences: {
           ...currentPrefs,
-          session_idle: currentPrefs.session_idle ?? true,
-          session_idle_digest:
-            (currentPrefs as any).session_idle_digest ?? true,
-          session_error: currentPrefs.session_error ?? true,
-          task_activity: currentPrefs.task_activity ?? true,
-          doc_activity: currentPrefs.doc_activity ?? true,
-          plan_activity: currentPrefs.plan_activity ?? true,
-          chat_activity: (currentPrefs as any).chat_activity ?? true,
+          done: currentPrefs.done ?? true,
+          needs_you: currentPrefs.needs_you ?? true,
+          failed: currentPrefs.failed ?? true,
           [type]: !currentVal,
         },
       });
@@ -480,11 +415,8 @@ function NotificationsPage() {
               })}
           </SettingsGroup>
 
-          <SettingsGroup title="Sessions">
-            {SESSION_NOTIFICATIONS.map(toggleRow)}
-          </SettingsGroup>
-          <SettingsGroup title="Tasks, docs and plans">
-            {WORK_NOTIFICATIONS.map(toggleRow)}
+          <SettingsGroup title="Kinds">
+            {KIND_NOTIFICATIONS.map(toggleRow)}
           </SettingsGroup>
 
           {teammates.length > 0 && (

@@ -70,30 +70,31 @@ const BANNER_FRESH_MS = 3 * 60_000;
 // page, and the walkie pulls the media stack in with it.
 let walkie: typeof import("../lib/calls/walkie") | null = null;
 
-const SESSION_BANNER_TYPES = new Set([
-  "session_idle",
-  "permission_request",
-  "session_error",
-]);
+const SESSION_BANNER_TYPES = new Set(["done", "needs_you", "failed"]);
 
-/** A session row's banner names the session, from the row's conversation or the
- *  local store, so rows written before the server titled them read right too.
- *  A ready session needs no event word; the rest say what happened. */
 function sessionBannerTitle(n: {
   type?: unknown;
   conversation_id?: unknown;
   conversation?: any;
+  actor_user_id?: unknown;
+  actor_name?: unknown;
+  entity_type?: unknown;
 }): string | null {
   const type = typeof n.type === "string" ? n.type : "";
-  if (!n.conversation_id || !SESSION_BANNER_TYPES.has(type)) return null;
+  if (
+    !n.conversation_id ||
+    !SESSION_BANNER_TYPES.has(type) ||
+    n.actor_user_id ||
+    n.actor_name ||
+    (n.entity_type && n.entity_type !== "conversation")
+  )
+    return null;
   const st = useInboxStore.getState() as any;
   const id = String(n.conversation_id);
   const conv = n.conversation ?? st.conversations?.[id] ?? st.sessions?.[id];
   const name = sessionLabel(conv);
   if (!name) return null;
-  return type === "session_idle"
-    ? name
-    : `${name} · ${notificationTypeLabel(type, conv?.agent_type)}`;
+  return type === "done" ? name : `${name} · ${notificationTypeLabel(type)}`;
 }
 
 /** Exported for the call seam tests: a LiveKit reconnect must read as still
@@ -282,10 +283,10 @@ export function DesktopProvider() {
         const stillUnread = () =>
           !notificationsRef.current?.find((row) => row._id === n._id)?.read;
         const due =
-          n.type === "permission_request" && sessionId
+          n.type === "needs_you" && sessionId && !n.actor_user_id
             ? () =>
                 stillUnread() && !requestAnsweredSince(sessionId, n.created_at)
-            : n.type === "session_idle"
+            : n.type === "done"
               ? stillUnread
               : undefined;
         notifyNative(
@@ -300,11 +301,6 @@ export function DesktopProvider() {
           },
           { due },
         );
-        // A banner this row deserved could not be shown: the app is unfocused
-        // (a focused app is announced by the toast/bell — nothing missed) and
-        // the OS-level permission is not granted, so the notifyNative above
-        // silently vanished. Feed the nudge banner — a miss overrides its
-        // snooze (lib/notificationNudge.ts).
         if (
           !agentAlertsSuppressed() &&
           readinessRef.current !== "granted" &&
@@ -313,22 +309,10 @@ export function DesktopProvider() {
           recordNotificationMiss({
             actor,
             fromPerson:
-              typeof n.type === "string" &&
-              (n.type.startsWith("chat_") || n.type === "mention"),
+              n.entity_type === "chat_channel" || Boolean(n.actor_user_id),
           });
         }
-        // Browser/Electron OS banners are silent by default; the page supplies
-        // the same marimba the focused toast plays, so a chat message sounds
-        // identical whether the window has focus or not. notifyNative already
-        // no-ops when focused (the toast layer owns that case).
-        if (
-          typeof n.type === "string" &&
-          n.type.startsWith("chat_") &&
-          !document.hasFocus()
-        ) {
-          // Keyed by the chat message, not by this notification row: the
-          // in-page toast layer watches the same arrival through the chat rail
-          // and sounds it too. One arrival, one sound.
+        if (n.entity_type === "chat_channel" && !document.hasFocus()) {
           soundChatMessage(
             n.chat_message_id ? String(n.chat_message_id) : undefined,
           );

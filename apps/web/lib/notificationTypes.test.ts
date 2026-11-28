@@ -1,43 +1,70 @@
 import { describe, expect, test } from "bun:test";
-import { notificationActor } from "./notificationTypes";
+import {
+  NOTIFICATION_KINDS,
+  notificationHref,
+  notificationRoute,
+  notificationTypeLabel,
+  showsAgentIcon,
+  typeColors,
+  typeLabels,
+} from "./notificationTypes";
 
-describe("notificationActor", () => {
-  test("a snapshot name beats the live user", () => {
-    expect(
-      notificationActor({
-        actor: { name: "Union (Slack)", github_username: "slack" },
-        actor_name: "Aivery",
-        actor_avatar: "https://a/aivery.png",
-      }),
-    ).toEqual({
-      name: "Aivery",
-      avatar: "https://a/aivery.png",
-      session: null,
-    });
+describe("notificationTypes", () => {
+  test("exposes only the three notification kinds", () => {
+    expect(NOTIFICATION_KINDS).toEqual(["done", "needs_you", "failed"]);
+    expect(Object.keys(typeLabels)).toEqual(["done", "needs_you", "failed"]);
+    expect(Object.keys(typeColors)).toEqual(["done", "needs_you", "failed"]);
+    expect(notificationTypeLabel("done")).toBe("done");
+    expect(notificationTypeLabel("needs_you")).toBe("needs you");
+    expect(notificationTypeLabel("failed")).toBe("failed");
   });
 
-  test("falls back to the live user when there is no snapshot", () => {
+  test("shows agent icon only for session rows without a human actor", () => {
     expect(
-      notificationActor({
-        actor: { name: "Alice", github_avatar_url: "https://a/alice.png" },
+      showsAgentIcon({
+        type: "done",
+        conversation: { _id: "c1" },
       }),
-    ).toEqual({ name: "Alice", avatar: "https://a/alice.png", session: null });
+    ).toBe(true);
+    expect(
+      showsAgentIcon({
+        type: "needs_you",
+        conversation: { _id: "c1" },
+        actor_user_id: "u1",
+      }),
+    ).toBe(false);
+    expect(
+      showsAgentIcon({
+        type: "failed",
+      }),
+    ).toBe(false);
   });
 
-  test("a line a session typed is from the session, not its human's photo", () => {
+  test("routes kept entity types directly and drops deleted entity types", () => {
+    expect(notificationRoute("task", "ct-1")).toBe("/tasks/ct-1");
+    expect(notificationRoute("doc", "doc-1")).toBe("/docs/doc-1");
+    expect(notificationRoute("plan", "pl-1")).toBe("/plans/pl-1");
+    expect(notificationRoute("chat_channel", "ch-1", "m-2")).toBe(
+      "/chat/ch-1?m=m-2",
+    );
+    expect(notificationRoute("team", "t-1")).toBe("/settings/team");
+    expect(notificationRoute("metric_watch", "mw-1")).toBe("/ops/metrics/mw-1");
+    expect(notificationRoute("deploy", "dp-1")).toBe("/deploys?deploy=dp-1");
+    expect(notificationRoute("org_role", "r-1")).toBe("/org/r-1");
+    expect(notificationRoute("code", "codecast-sh/swarm#42")).toBe(
+      "/pr/codecast-sh/swarm/42",
+    );
+    expect(notificationRoute("device", "d-1")).toBeNull();
     expect(
-      notificationActor({
-        actor: {
-          name: "Build machine unblock",
-          github_avatar_url: "https://a/jason.png",
-        },
-        actor_name: "Build machine unblock",
-        actor_session: { id: "conv_1", agent_type: "codex" },
+      notificationHref({
+        link: "/decisions/sd-4",
+        entity_type: "conversation",
+        entity_id: "c1",
+        conversation_id: "c1",
       }),
-    ).toEqual({
-      name: "Build machine unblock",
-      avatar: undefined,
-      session: { id: "conv_1", agent_type: "codex" },
-    });
+    ).toBe("/decisions/sd-4");
+    expect(notificationHref({ conversation_id: "c1" })).toBe(
+      "/conversation/c1",
+    );
   });
 });

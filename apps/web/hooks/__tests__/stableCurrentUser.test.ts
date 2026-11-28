@@ -6,9 +6,9 @@ const row = (extra: Record<string, unknown> = {}) => ({
   name: "Ada",
   email: "ada@example.com",
   notification_preferences: {
-    mention: true,
-    team_session_start: false,
-    permission_request: true,
+    done: true,
+    needs_you: false,
+    failed: true,
   },
   daemon_last_seen: 1_700_000_040_000,
   daemon_pending_sync_count: 3,
@@ -34,9 +34,9 @@ test("a fresh copy of a nested object with the same value is not a change", () =
     row({
       name: "Nested",
       notification_preferences: {
-        mention: true,
-        team_session_start: false,
-        permission_request: true,
+        done: true,
+        needs_you: false,
+        failed: true,
       },
     }),
   );
@@ -52,14 +52,14 @@ test("a field a caller shows wakes it, nested or not", () => {
     row({
       name: "After",
       notification_preferences: {
-        mention: false,
-        team_session_start: false,
-        permission_request: true,
+        done: false,
+        needs_you: false,
+        failed: true,
       },
     }),
   );
   expect(prefs).not.toBe(renamed);
-  expect(prefs.notification_preferences.mention).toBe(false);
+  expect(prefs.notification_preferences.done).toBe(false);
 });
 
 test("the minute presence stamps the profile page and tmux banner render still wake", () => {

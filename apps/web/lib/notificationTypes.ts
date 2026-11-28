@@ -6,186 +6,33 @@
 //
 // The server's list lives in convex/notificationRouter.ts; a convex test asserts
 // the schema, the router and the preference map agree. This is the client half.
-import {
-  agentDisplayName,
-  isHostedAgentType,
-} from "@codecast/agent-clients/agentClients";
+import { agentDisplayName } from "@codecast/agent-clients/agentClients";
 
-export const sessionTypes = new Set([
-  "session_idle",
-  "session_error",
-  "permission_request",
-  // An alert about a whole machine, but it belongs where a reader looks for "my
-  // agents are not moving": a frozen daemon is why nothing is coming back.
-  "daemon_overloaded",
-  // A laptop under sustained load: every agent on it slows down.
-  "machine_overloaded",
-  // The hourly fold-up of sessions waiting for input. Names no conversation —
-  // it opens the inbox.
-  "sessions_need_input",
-]);
+export type NotificationKind = "done" | "needs_you" | "failed";
 
-// Which rows wear an agent's face. A row about a session does; the daemon's
-// machine alert is a session type so it files with "my agents are not moving",
-// but it names no conversation, so agent_type would fall back to Claude Code
-// and put that logo on a report about a frozen machine. Such a row takes the
-// generic icon. Shared because the bell and the notifications page render the
-// same row twice and drifted the last time each kept its own copy.
+export const NOTIFICATION_KINDS: NotificationKind[] = [
+  "done",
+  "needs_you",
+  "failed",
+];
+
 export const showsAgentIcon = (n: {
   type: string;
   conversation?: unknown;
-}): boolean => sessionTypes.has(n.type) && !!n.conversation;
-
-export const socialTypes = new Set([
-  "mention",
-  // A role telling a person who reports to it that a goal stalled: addressed
-  // to them by name, like a mention (org-roles-run-work.md R6).
-  "goal_stall",
-  "comment_reply",
-  "conversation_comment",
-  "team_invite",
-  // Someone answered a decision asked of you, for you.
-  "decision_answered_for_you",
-  // A decision passed or escalated to you, with a note.
-  "decision_passed",
-  "decision_escalated",
-  "decision_assigned",
-  // A card waiting on you: every card one session asked in one turn.
-  "decision_waiting",
-  // A comment on a decision you own or discuss.
-  "decision_comment",
-  "team_join_request",
-  "team_join_approved",
-  "passkey_changed",
-  "weekly_card",
-  // A metric watch that names the person by hand alerting (convex metricAlerts.ts).
-  "metric_alert",
-  // A role the person answers for moved machines, or could not (convex roleFailover.ts).
-  "role_moved",
-  "artifact_commented",
-  "chat_mention",
-  "chat_reply",
-  "chat_here",
-  "chat_dm",
-  "chat_added",
-  "chat_post",
-]);
-
-export const taskTypes = new Set([
-  "task_assigned",
-  "task_status_changed",
-  "task_commented",
-  "task_completed",
-  "task_failed",
-  "task_unblocked",
-  "plan_status_changed",
-  "plan_task_completed",
-  "doc_updated",
-  "doc_commented",
-  // The line's news about a cause (the-line-end-to-end.md LE16).
-  "card_waiting",
-  "change_shipped",
-  "cause_reopened",
-  // A deploy took off what the person's uncommitted push put live (convex deploys.ts noticeDroppedWork).
-  "deploy_dropped_work",
-]);
+  actor_user_id?: unknown;
+  actor_avatar?: unknown;
+}): boolean => Boolean(n.conversation && !n.actor_user_id && !n.actor_avatar);
 
 export const typeLabels: Record<string, string> = {
-  team_session_start: "started coding",
-  session_idle: "ready",
-  session_error: "error",
-  permission_request: "needs permission",
-  mention: "mentioned you",
-  comment_reply: "replied",
-  conversation_comment: "commented",
-  team_invite: "team invite",
-  task_completed: "needs attention",
-  task_failed: "run stopped",
-  task_unblocked: "unblocked",
-  task_assigned: "assigned to you",
-  task_status_changed: "status changed",
-  task_commented: "commented",
-  doc_updated: "doc updated",
-  doc_commented: "commented on doc",
-  plan_status_changed: "plan updated",
-  plan_task_completed: "plan task done",
-  artifact_commented: "commented on your page",
-  chat_mention: "mentioned you in chat",
-  chat_reply: "replied in a thread",
-  chat_here: "posted to everyone here",
-  chat_dm: "sent you a direct message",
-  chat_added: "added you to a channel",
-  chat_post: "posted in a channel you follow",
-  daemon_overloaded: "daemon under load",
-  machine_overloaded: "machine overloaded",
-  sessions_need_input: "waiting for you",
-  goal_stall: "focus stalled",
-  device_shared: "shared a machine",
-  card_waiting: "card waiting on you",
-  change_shipped: "change shipped",
-  cause_reopened: "problem came back",
-  deploy_dropped_work: "dropped your work",
-  decision_answered_for_you: "answered for you",
-  decision_passed: "passed you a decision",
-  decision_escalated: "escalated a decision to you",
-  decision_assigned: "gave you decisions in your areas",
-  decision_waiting: "needs your decision",
-  decision_comment: "commented on a decision",
-  team_join_request: "asked to join your team",
-  team_join_approved: "let you into a team",
-  passkey_changed: "changed your passkeys",
-  weekly_card: "your week is ready",
-  metric_alert: "metric alert",
-  role_moved: "moved machines",
+  done: "done",
+  needs_you: "needs you",
+  failed: "failed",
 };
 
 export const typeColors: Record<string, string> = {
-  team_session_start: "text-sol-green",
-  session_idle: "text-sol-green",
-  session_error: "text-red-400",
-  permission_request: "text-sol-orange",
-  mention: "text-sol-blue",
-  comment_reply: "text-sol-cyan",
-  conversation_comment: "text-sol-cyan",
-  team_invite: "text-sol-violet",
-  task_completed: "text-sol-orange",
-  task_failed: "text-red-400",
-  task_unblocked: "text-sol-green",
-  task_assigned: "text-sol-yellow",
-  task_status_changed: "text-sol-yellow",
-  task_commented: "text-sol-cyan",
-  doc_updated: "text-sol-violet",
-  doc_commented: "text-sol-cyan",
-  plan_status_changed: "text-sol-green",
-  plan_task_completed: "text-sol-green",
-  artifact_commented: "text-sol-cyan",
-  chat_mention: "text-sol-blue",
-  chat_reply: "text-sol-cyan",
-  chat_here: "text-sol-orange",
-  chat_dm: "text-sol-orange",
-  chat_added: "text-sol-cyan",
-  chat_post: "text-sol-cyan",
-  daemon_overloaded: "text-sol-orange",
-  machine_overloaded: "text-red-400",
-  sessions_need_input: "text-sol-green",
-  goal_stall: "text-sol-yellow",
-  device_shared: "text-sol-cyan",
-  card_waiting: "text-sol-orange",
-  change_shipped: "text-sol-green",
-  cause_reopened: "text-red-400",
-  deploy_dropped_work: "text-sol-orange",
-  decision_answered_for_you: "text-sol-yellow",
-  decision_passed: "text-sol-yellow",
-  decision_escalated: "text-sol-orange",
-  decision_assigned: "text-sol-yellow",
-  decision_waiting: "text-sol-orange",
-  decision_comment: "text-sol-blue",
-  team_join_request: "text-sol-violet",
-  team_join_approved: "text-sol-violet",
-  passkey_changed: "text-red-400",
-  weekly_card: "text-sol-magenta",
-  metric_alert: "text-red-400",
-  role_moved: "text-sol-orange",
+  done: "text-sol-green",
+  needs_you: "text-sol-orange",
+  failed: "text-red-400",
 };
 
 /** Who a notification is FROM. A snapshot on the row (Slack person, anonymous
@@ -228,25 +75,11 @@ export const agentNames: Record<string, string> = {
   antigravity: "antigravity",
 };
 
-/** How a conversation with the hosted assistant words the events a machine
- *  session calls "ready" and "needs permission": it replied, or it waits on
- *  the person's OK. */
-const hostedTypeLabels: Record<string, string> = {
-  session_idle: "replied",
-  permission_request: "needs your OK",
-};
-
-/** The small event word on a notification row, for the agent its
- *  conversation runs on. An unlisted type reads as its own name in words. */
 export function notificationTypeLabel(
   type: string,
-  agentType?: string | null,
+  _agentType?: string | null,
 ): string {
-  return (
-    (isHostedAgentType(agentType) && hostedTypeLabels[type]) ||
-    typeLabels[type] ||
-    type.replace(/_/g, " ")
-  );
+  return typeLabels[type] || type.replace(/_/g, " ");
 }
 
 /** Who a session notification is from: the short agent name, and for an
@@ -302,27 +135,11 @@ export function notificationRoute(
       ? `/chat/${entityId}?m=${chatMessageId}`
       : `/chat/${entityId}`;
   }
-  // A device has no page of its own; the roster with its health is the place a
-  // reader can act on the alert.
-  if (entityType === "device") return "/settings/devices";
-  // A machine by daemon device id: its offload review on Resources, ready to move load off.
-  if (entityType === "machine")
-    return `/resources?offload=${encodeURIComponent(entityId)}`;
-  // A team: its settings, where join requests wait for an admin.
   if (entityType === "team") return "/settings/team";
-  // A passkey: the person's passkey list, where one they did not add is removed.
-  if (entityType === "passkey") return "/settings/accounts";
-  // A weekly card: its week on /week, ready to share.
-  if (entityType === "weekly_card")
-    return `/week?w=${encodeURIComponent(entityId)}`;
-  // A metric watch by its short id: its page, chart and alert.
   if (entityType === "metric_watch")
     return `/ops/metrics/${encodeURIComponent(entityId)}`;
-  // A deploy by its short id: the Deploys page open on it.
   if (entityType === "deploy")
     return `/deploys?deploy=${encodeURIComponent(entityId)}`;
-  // A role's page opens on its Scope tab, where a person who reports to it
-  // reads their goals with what moved and what stalled.
   if (entityType === "org_role") return `/org/${entityId}`;
   // A place in a repository: `owner/repo#12` is a pull request, `owner/repo@sha`
   // a commit — the two pages a code comment is read on.

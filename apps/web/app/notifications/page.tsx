@@ -3,17 +3,13 @@ import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { AuthGuard } from "../../components/AuthGuard";
 import { DashboardLayout } from "../../components/DashboardLayout";
 import { useRouter } from "next/navigation";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 import { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { useInboxStore } from "../../store/inboxStore";
 import { inAppPath } from "../../lib/openIntent";
 import { useConvexSync } from "../../hooks/useConvexSync";
 import { useCollectionRows } from "../../hooks/useCollectionRows";
-import {
-  NotificationGroupRow,
-  NotificationRow,
-} from "../../components/notifications/NotificationRow";
-import { groupIdleNotifications } from "@codecast/inbox/idleDigest";
+import { NotificationRow } from "../../components/notifications/NotificationRow";
 import {
   ArrowUpRight,
   Bell,
@@ -33,12 +29,10 @@ import { SegmentedToggle } from "../../components/SegmentedToggle";
 import {
   notificationHref,
   notificationRoute,
-  sessionTypes,
-  socialTypes,
-  taskTypes,
+  type NotificationKind,
 } from "../../lib/notificationTypes";
 
-type FilterTab = "all" | "unread" | "sessions" | "social" | "tasks";
+type FilterTab = "all" | "unread" | NotificationKind;
 
 // The rows the list shows, newest first, woken by a signature of what a row
 // draws (whether it is read, when it came) rather than the collection's ref.
@@ -48,7 +42,7 @@ const NOTIFICATION_ROWS = {
   sort: (a: any, b: any) => (b.created_at ?? 0) - (a.created_at ?? 0),
 };
 
-export default function NotificationsPage() {
+export function NotificationsView() {
   const router = useRouter();
   // Local-first: sync the server list into the store, read + mutate the store.
   const notifsList = useQueryNoThrow(api.notifications.list, {}).data;
@@ -99,27 +93,17 @@ export default function NotificationsPage() {
 
   const filteredNotifications = (notifications || []).filter((n: any) => {
     if (activeTab === "unread") return !n.read;
-    if (activeTab === "sessions")
-      return sessionTypes.has(n.type) || n.type === "team_session_start";
-    if (activeTab === "social") return socialTypes.has(n.type);
-    if (activeTab === "tasks") return taskTypes.has(n.type);
+    if (
+      activeTab === "done" ||
+      activeTab === "needs_you" ||
+      activeTab === "failed"
+    )
+      return n.type === activeTab;
     return true;
   });
 
   const unreadCount = notifications?.filter((n: any) => !n.read).length || 0;
 
-  // Same fold-up the bell and the hourly alert make: a waiting burst reads as
-  // one entry that opens.
-  const entries = useMemo(
-    () =>
-      groupIdleNotifications(filteredNotifications, (n: any) => String(n._id)),
-    [filteredNotifications],
-  );
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-  const toggleGroup = useCallback(
-    (key: string) => setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] })),
-    [],
-  );
   const openNotification = useCallback(
     (n: any) =>
       handleNotificationClick(
@@ -140,9 +124,9 @@ export default function NotificationsPage() {
       key: "unread",
       label: `Unread${unreadCount > 0 ? ` (${unreadCount})` : ""}`,
     },
-    { key: "sessions", label: "Sessions" },
-    { key: "tasks", label: "Tasks" },
-    { key: "social", label: "Social" },
+    { key: "done", label: "Done" },
+    { key: "needs_you", label: "Needs you" },
+    { key: "failed", label: "Failed" },
   ];
 
   // Classic and Minimal: the title row and the underline tabs. Modern: one
@@ -207,107 +191,103 @@ export default function NotificationsPage() {
   );
 
   return (
+    <PageFrame
+      header={header}
+      legacyColumn="max-w-2xl mx-auto"
+      column="mx-auto box-content max-w-2xl px-4 py-6 sm:px-6"
+    >
+      {notifsList === undefined && notifications.length === 0 ? (
+        <div className="space-y-3">
+          {[...Array(5)].map((_, i) => (
+            <div
+              key={i}
+              className="flex items-start gap-3 p-4 rounded-lg bg-sol-bg-alt/30 animate-pulse"
+            >
+              <div className="w-10 h-10 rounded-full bg-sol-bg-alt" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 bg-sol-bg-alt rounded w-3/4" />
+                <div className="h-3 bg-sol-bg-alt rounded w-1/2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredNotifications.length === 0 ? (
+        <div className="text-center py-16">
+          <Bell
+            className="w-12 h-12 mx-auto text-sol-text-dim mb-3"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <p className="text-sol-text-muted text-sm">
+            {activeTab === "all"
+              ? "No notifications yet"
+              : activeTab === "needs_you"
+                ? "Nothing needs you"
+                : `No ${activeTab} notifications`}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-px rounded-lg border border-sol-border overflow-hidden">
+          {filteredNotifications.map((n: any) => (
+            <NotificationRow
+              key={String(n._id)}
+              notification={n}
+              onOpen={openNotification}
+              onContextMenu={(e, item) => ctxMenu.open(e, item)}
+              size="page"
+            />
+          ))}
+        </div>
+      )}
+
+      <ContextMenu state={ctxMenu}>
+        {(n) => (
+          <>
+            <CtxItem
+              icon={ArrowUpRight}
+              onSelect={() =>
+                handleNotificationClick(
+                  n._id,
+                  n.conversation_id,
+                  n.entity_type,
+                  n.entity_id,
+                  n.link,
+                  n.chat_message_id,
+                )
+              }
+            >
+              Open
+            </CtxItem>
+            <CtxItem
+              icon={ExternalLink}
+              onSelect={() => {
+                markAsRead(n._id);
+                window.open(notificationHref(n), "_blank", "noopener");
+              }}
+            >
+              Open in new tab
+            </CtxItem>
+            <CtxSeparator />
+            {!n.read && (
+              <CtxItem icon={Check} onSelect={() => markAsRead(n._id)}>
+                Mark as read
+              </CtxItem>
+            )}
+            <CtxItem icon={CheckCheck} onSelect={() => markAllAsRead()}>
+              Mark all as read
+            </CtxItem>
+          </>
+        )}
+      </ContextMenu>
+    </PageFrame>
+  );
+}
+
+export default function NotificationsPage() {
+  return (
     <AuthGuard>
       <DashboardLayout>
-        <PageFrame
-          header={header}
-          legacyColumn="max-w-2xl mx-auto"
-          column="mx-auto box-content max-w-2xl px-4 py-6 sm:px-6"
-        >
-          {notifsList === undefined && notifications.length === 0 ? (
-            <div className="space-y-3">
-              {[...Array(5)].map((_, i) => (
-                <div
-                  key={i}
-                  className="flex items-start gap-3 p-4 rounded-lg bg-sol-bg-alt/30 animate-pulse"
-                >
-                  <div className="w-10 h-10 rounded-full bg-sol-bg-alt" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-sol-bg-alt rounded w-3/4" />
-                    <div className="h-3 bg-sol-bg-alt rounded w-1/2" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : filteredNotifications.length === 0 ? (
-            <div className="text-center py-16">
-              <Bell
-                className="w-12 h-12 mx-auto text-sol-text-dim mb-3"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              <p className="text-sol-text-muted text-sm">
-                {activeTab === "all"
-                  ? "No notifications yet"
-                  : `No ${activeTab} notifications`}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-px rounded-lg border border-sol-border overflow-hidden">
-              {entries.map((entry: any) =>
-                entry.kind === "group" ? (
-                  <NotificationGroupRow
-                    key={entry.key}
-                    group={entry}
-                    open={!!openGroups[entry.key]}
-                    onToggle={() => toggleGroup(entry.key)}
-                    onOpen={openNotification}
-                    onContextMenu={(e, n) => ctxMenu.open(e, n)}
-                    size="page"
-                  />
-                ) : (
-                  <NotificationRow
-                    key={entry.key}
-                    notification={entry.row}
-                    onOpen={openNotification}
-                    onContextMenu={(e, n) => ctxMenu.open(e, n)}
-                    size="page"
-                  />
-                ),
-              )}
-            </div>
-          )}
-
-          <ContextMenu state={ctxMenu}>
-            {(n) => (
-              <>
-                <CtxItem
-                  icon={ArrowUpRight}
-                  onSelect={() =>
-                    handleNotificationClick(
-                      n._id,
-                      n.conversation_id,
-                      n.entity_type,
-                      n.entity_id,
-                      n.link,
-                      n.chat_message_id,
-                    )
-                  }
-                >
-                  Open
-                </CtxItem>
-                <CtxItem
-                  icon={ExternalLink}
-                  onSelect={() => {
-                    markAsRead(n._id);
-                    window.open(notificationHref(n), "_blank", "noopener");
-                  }}
-                >
-                  Open in new tab
-                </CtxItem>
-                <CtxSeparator />
-                {!n.read && (
-                  <CtxItem icon={Check} onSelect={() => markAsRead(n._id)}>
-                    Mark as read
-                  </CtxItem>
-                )}
-                <CtxItem icon={CheckCheck} onSelect={() => markAllAsRead()}>
-                  Mark all as read
-                </CtxItem>
-              </>
-            )}
-          </ContextMenu>
-        </PageFrame>
+        <NotificationsView />
       </DashboardLayout>
     </AuthGuard>
   );

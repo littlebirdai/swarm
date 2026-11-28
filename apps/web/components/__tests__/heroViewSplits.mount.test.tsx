@@ -92,14 +92,14 @@ describe("NotificationList", () => {
   const notes = [
     {
       _id: "n1",
-      type: "permission_request",
+      type: "needs_you",
       message: "npm test",
       created_at: NOW - 5_000,
       read: false,
     },
     {
       _id: "n2",
-      type: "session_idle",
+      type: "done",
       message: "Auth refactor is waiting",
       created_at: NOW - 60_000,
       read: true,

@@ -199,8 +199,8 @@ test("a banner for a chat route lands in the Chat window even when the main wind
     "chat",
   );
   assert.equal(
-    pickWindow(windows, { route: "/conversation/c1", kind: "session_idle" })
-      .window.isMain,
+    pickWindow(windows, { route: "/conversation/c1", kind: "done" }).window
+      .isMain,
     true,
   );
 });

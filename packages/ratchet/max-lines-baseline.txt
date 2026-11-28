@@ -220,7 +220,7 @@ apps/mobile/components/session/FlowCard.tsx 1100
 apps/mobile/components/session/MessageComposer.tsx 900
 apps/mobile/components/session/MessageNavigatorSheet.tsx 950
 apps/mobile/components/session/NewSessionSheet.tsx 1250
-apps/mobile/components/settings/SettingsPages.tsx 950
+apps/mobile/components/settings/SettingsPages.tsx 900
 apps/mobile/components/terminal/PaneTerminal.tsx 1100
 apps/server/convex/accountPool.test.ts 950
 apps/server/convex/accountPool.ts 1000
@@ -266,12 +266,12 @@ apps/server/convex/changesQueries.ts 850
 apps/server/convex/changesWeek.ts 950
 apps/server/convex/chat.sessionReads.test.ts 1200
 apps/server/convex/chat.test.ts 8100
-apps/server/convex/chat.ts 6350
+apps/server/convex/chat.ts 6300
 apps/server/convex/cleanup.ts 850
 apps/server/convex/cloud.test.ts 1450
 apps/server/convex/cloud.ts 1550
 apps/server/convex/codeComments.test.ts 950
-apps/server/convex/codeComments.ts 1400
+apps/server/convex/codeComments.ts 1350
 apps/server/convex/commentStore.test.ts 850
 apps/server/convex/comments.ts 1700
 apps/server/convex/comments.v2.test.ts 1500
@@ -285,7 +285,7 @@ apps/server/convex/deployTargets.test.ts 1200
 apps/server/convex/deployTargets.ts 1300
 apps/server/convex/deploys.ts 1300
 apps/server/convex/devices.reparent.test.ts 900
-apps/server/convex/devices.ts 2700
+apps/server/convex/devices.ts 2650
 apps/server/convex/dispatch.close.test.ts 1250
 apps/server/convex/dispatch.test.ts 1600
 apps/server/convex/dispatch.ts 6150
@@ -349,8 +349,8 @@ apps/server/convex/metrics.ts 1450
 apps/server/convex/migrations.ts 1100
 apps/server/convex/moments.test.ts 1800
 apps/server/convex/moments.ts 1400
-apps/server/convex/notifications.needsInput.test.ts 1200
-apps/server/convex/notifications.ts 1400
+apps/server/convex/notifications.needsInput.test.ts 1000
+apps/server/convex/notifications.ts 1100
 apps/server/convex/oauthConnectors.test.ts 1300
 apps/server/convex/oauthConnectors.ts 900
 apps/server/convex/org.scopeFeed.test.ts 850
@@ -402,7 +402,7 @@ apps/server/convex/sessionDecisions.ts 4350
 apps/server/convex/sessionInsights.ts 1100
 apps/server/convex/sessionMigrations.test.ts 1450
 apps/server/convex/sessionMigrations.ts 1650
-apps/server/convex/sessionOwnership.ts 1450
+apps/server/convex/sessionOwnership.ts 1400
 apps/server/convex/signals.test.ts 3350
 apps/server/convex/signals.ts 4300
 apps/server/convex/slack.ts 1050
@@ -485,9 +485,7 @@ apps/web/components/CommandPalette.tsx 5850
 apps/web/components/ComposeView.tsx 1250
 apps/web/components/ConfigEditor.tsx 900
 apps/web/components/ConversationDiffLayout.tsx 1000
-apps/web/components/conversation-view.tsx 9650
 apps/web/components/DashboardLayout.tsx 2100
-apps/web/components/DesktopProvider.tsx 850
 apps/web/components/EntityIdPill.references.test.tsx 1000
 apps/web/components/EntityIdPill.tsx 2100
 apps/web/components/EntityObjectCard.tsx 1400
@@ -531,7 +529,7 @@ apps/web/components/company/CompanyDocument.mount.test.tsx 1000
 apps/web/components/company/CompanyDocument.tsx 1150
 apps/web/components/company/companyModel.ts 950
 apps/web/components/consequential/ledgers.ts 1400
-apps/web/components/conversation-view.tsx 10400
+apps/web/components/conversation-view.tsx 9650
 apps/web/components/conversation/__tests__/modernConversation.mount.test.tsx 1250
 apps/web/components/conversation/blocks/castBlocks.tsx 2000
 apps/web/components/conversation/blocks/interactive-blocks.tsx 1300
