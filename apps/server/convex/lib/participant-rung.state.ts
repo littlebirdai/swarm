@@ -1,0 +1,223 @@
+import type { Doc, Id } from "../_generated/dataModel";
+import type { DatabaseWriter } from "../_generated/server";
+import { clearClaim, findClaim } from "./claims";
+import {
+  participantRow,
+  senderParticipantRow,
+} from "./participant-access.rules";
+import { atLeast, rungRank, type GrantedRung } from "./participant-rungs";
+
+type WriteCtx = { db: DatabaseWriter };
+
+async function endHeldClaim(
+  ctx: WriteCtx,
+  conversationId: Id<"conversations">,
+  userId: Id<"users">,
+  kind: "steer" | "terminal",
+) {
+  const row = await findClaim(ctx.db, { kind, id: conversationId });
+  if (row?.holder === userId) await clearClaim(ctx, row);
+}
+
+export async function endLeasesAboveRung(
+  ctx: WriteCtx,
+  conversationId: Id<"conversations">,
+  userId: Id<"users">,
+  rung: GrantedRung,
+) {
+  if (!atLeast(rung, "drive"))
+    await endHeldClaim(ctx, conversationId, userId, "steer");
+  if (!atLeast(rung, "type"))
+    await endHeldClaim(ctx, conversationId, userId, "terminal");
+}
+
+export type TypePins = {
+  membership: Id<"team_memberships">;
+  grantor_membership: Id<"team_memberships">;
+  device_id: string;
+};
+
+export async function writeParticipantRung(
+  ctx: WriteCtx,
+  conversationId: Id<"conversations">,
+  userId: Id<"users">,
+  rung: GrantedRung,
+  grantedBy: Id<"users">,
+  now: number,
+  pins?: TypePins,
+): Promise<Doc<"session_participants">> {
+  const prior = await participantRow(ctx.db, conversationId, userId);
+  const fields = {
+    rung,
+    requested_rung: undefined,
+    requested_at: undefined,
+    granted_by: grantedBy,
+    granted_at: now,
+    membership: pins?.membership,
+    grantor_membership: pins?.grantor_membership,
+    device_id: pins?.device_id,
+    updated_at: now,
+  };
+  if (prior) {
+    await ctx.db.patch(prior._id, {
+      ...fields,
+      revision: prior.revision + 1,
+    });
+  } else {
+    await ctx.db.insert("session_participants", {
+      conversation_id: conversationId,
+      user_id: userId,
+      revision: 1,
+      ...fields,
+    });
+  }
+  await endLeasesAboveRung(ctx, conversationId, userId, rung);
+  return (await participantRow(ctx.db, conversationId, userId))!;
+}
+
+export async function writeRungRequest(
+  ctx: WriteCtx,
+  conversationId: Id<"conversations">,
+  userId: Id<"users">,
+  rung: GrantedRung,
+  now: number,
+) {
+  const prior = await participantRow(ctx.db, conversationId, userId);
+  const fields = { requested_rung: rung, requested_at: now, updated_at: now };
+  if (prior) {
+    await ctx.db.patch(prior._id, fields);
+    return prior._id;
+  }
+  return ctx.db.insert("session_participants", {
+    conversation_id: conversationId,
+    user_id: userId,
+    revision: 0,
+    ...fields,
+  });
+}
+
+export async function clearRungRequest(
+  ctx: WriteCtx,
+  row: Doc<"session_participants">,
+  now: number,
+) {
+  if (row.requested_rung === undefined) return false;
+  await ctx.db.patch(row._id, {
+    requested_rung: undefined,
+    requested_at: undefined,
+    updated_at: now,
+  });
+  return true;
+}
+
+export async function writeSenderSteer(
+  ctx: WriteCtx,
+  conversationId: Id<"conversations">,
+  senderId: Id<"conversations">,
+  steer: boolean,
+  grantedBy: Id<"users">,
+  now: number,
+) {
+  const prior = await senderParticipantRow(ctx.db, conversationId, senderId);
+  const rung: GrantedRung | undefined = steer ? "drive" : undefined;
+  if (prior?.rung === rung && prior?.granted_by === grantedBy) return;
+  if (!prior) {
+    if (!steer) return;
+    await ctx.db.insert("session_participants", {
+      conversation_id: conversationId,
+      sender_conversation_id: senderId,
+      rung,
+      granted_by: grantedBy,
+      granted_at: now,
+      revision: 1,
+      updated_at: now,
+    });
+    return;
+  }
+  await ctx.db.patch(prior._id, {
+    rung,
+    granted_by: grantedBy,
+    granted_at: now,
+    revision: prior.revision + 1,
+    updated_at: now,
+  });
+}
+
+const PURGE_PAGE = 100;
+
+async function dropTypeGrant(ctx: WriteCtx, row: Doc<"session_participants">) {
+  if (row.user_id)
+    await endLeasesAboveRung(ctx, row.conversation_id, row.user_id, "drive");
+  await ctx.db.delete(row._id);
+}
+
+export type PurgeStep = { phase: "granted" | "person"; cursor: string | null };
+
+export async function purgeTeamParticipantRows(
+  ctx: WriteCtx,
+  userId: Id<"users">,
+  teamId: Id<"teams">,
+  step: PurgeStep,
+): Promise<PurgeStep | null> {
+  const rows =
+    step.phase === "granted"
+      ? ctx.db
+          .query("session_participants")
+          .withIndex("by_granted_by_rung", (q) =>
+            q.eq("granted_by", userId).eq("rung", "type"),
+          )
+      : ctx.db
+          .query("session_participants")
+          .withIndex("by_user", (q) => q.eq("user_id", userId));
+  const page = await rows.paginate({
+    cursor: step.cursor,
+    numItems: PURGE_PAGE,
+    maximumRowsRead: PURGE_PAGE,
+  });
+  for (const row of page.page) {
+    const conversation = await ctx.db.get(row.conversation_id);
+    if (conversation && conversation.team_id !== teamId) continue;
+    if (step.phase === "granted") await dropTypeGrant(ctx, row);
+    else {
+      await endLeasesAboveRung(ctx, row.conversation_id, userId, "view");
+      await ctx.db.delete(row._id);
+    }
+  }
+  if (!page.isDone) return { phase: step.phase, cursor: page.continueCursor };
+  return step.phase === "granted" ? { phase: "person", cursor: null } : null;
+}
+
+export async function mergeParticipantGrantor(
+  ctx: WriteCtx,
+  row: Doc<"session_participants">,
+  toUserId: Id<"users">,
+) {
+  if (row.rung === "type") await dropTypeGrant(ctx, row);
+  else await ctx.db.patch(row._id, { granted_by: toUserId });
+}
+
+export async function mergeParticipantRow(
+  ctx: WriteCtx,
+  row: Doc<"session_participants">,
+  toUserId: Id<"users">,
+) {
+  const fromUserId = row.user_id!;
+  await endLeasesAboveRung(ctx, row.conversation_id, fromUserId, "view");
+  const survivor = await participantRow(ctx.db, row.conversation_id, toUserId);
+  if (!survivor) {
+    await ctx.db.patch(row._id, { user_id: toUserId });
+    return;
+  }
+  if (
+    row.rung !== undefined &&
+    (survivor.rung === undefined ||
+      rungRank(row.rung) < rungRank(survivor.rung))
+  )
+    await ctx.db.patch(survivor._id, {
+      rung: row.rung,
+      granted_by: row.granted_by,
+      granted_at: row.granted_at,
+      revision: survivor.revision + 1,
+    });
+  await ctx.db.delete(row._id);
+}

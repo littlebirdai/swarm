@@ -58,12 +58,12 @@ test("only the owner receives a steer observation, and collaborators see who can
       token: "turn-share",
       created_at: start,
     });
-    await db.insert("collab_grants", {
+    await db.insert("session_participants", {
       conversation_id: f.conversation,
-      grantee_user_id: sender,
-      owner_user_id: f.owner,
-      status: "granted",
-      created_at: start,
+      user_id: sender,
+      rung: "drive",
+      granted_by: f.owner,
+      revision: 1,
       updated_at: start,
     });
     return sender;

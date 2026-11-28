@@ -13,7 +13,7 @@ import { withdrawMember } from "./changesDirty";
 import { purgeChatMembership } from "../chat";
 import { removeFromTeamHosts } from "../teamHosts";
 import { deleteTerminalShare, deleteTerminalViewer } from "./terminalWatchRows";
-import { deleteTerminalTypingGrant } from "./claims";
+import { purgeTeamParticipantRows } from "./participant-rung.state";
 import { scheduleSeatSync } from "./teamSeats";
 
 // An owner row on a session another account runs steers that account's
@@ -118,24 +118,18 @@ export async function endMembership(
       },
     });
   }
-  if (retireScope === "member")
-    for (const [index, field] of [
-      ["by_owner", "owner_id"],
-      ["by_user", "user_id"],
-    ] as const) {
-      const grants = await ctx.db
-        .query("terminal_typing_grants")
-        .withIndex(index, (q: any) => q.eq(field, userId).eq("team_id", teamId))
-        .take(100);
-      for (const grant of grants)
-        await deleteTerminalTypingGrant(ctx.db, grant);
-      if (grants.length === 100)
-        await ctx.scheduler?.runAfter(
-          0,
-          internal.terminalWatch.purgeMemberTypingGrants,
-          { team_id: teamId, user_id: userId, role: field, cursor: null },
-        );
-    }
+  if (retireScope === "member") {
+    const next = await purgeTeamParticipantRows(ctx, userId, teamId, {
+      phase: "granted",
+      cursor: null,
+    });
+    if (next !== null)
+      await ctx.scheduler?.runAfter(
+        0,
+        internal.participants.purgeTeamMemberRows,
+        { team_id: teamId, user_id: userId, ...next },
+      );
+  }
   const terminalShares = await ctx.db
     .query("terminal_watch_shares")
     .withIndex("by_owner_team", (q: any) =>

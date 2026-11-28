@@ -1,0 +1,343 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { internalMutation, mutation, query } from "./functions";
+import { checkConversationAccess } from "./privacy";
+import { sessionRunnerOf } from "./lib/sessionStarts";
+import { executionBinding, executionHead } from "./lib/execution-binding.state";
+import {
+  participantRow,
+  participantStanding,
+  sessionOwnerOf,
+  type ParticipantStanding,
+} from "./lib/participant-access.rules";
+import {
+  clearRungRequest,
+  purgeTeamParticipantRows,
+  type TypePins,
+  writeParticipantRung,
+  writeRungRequest,
+  writeSenderSteer,
+} from "./lib/participant-rung.state";
+import {
+  atLeast,
+  participantRungValidator,
+  rungRank,
+  type GrantedRung,
+} from "./lib/participant-rungs";
+
+const PARTICIPANT_LIST_LIMIT = 100;
+const forbidden = { status: "forbidden" } as const;
+
+async function conversationFor(
+  ctx: Pick<QueryCtx, "db">,
+  id: string,
+): Promise<Doc<"conversations"> | null> {
+  const conversationId = ctx.db.normalizeId("conversations", id);
+  return conversationId ? await ctx.db.get(conversationId) : null;
+}
+
+async function ownerContext(
+  ctx: Pick<MutationCtx, "db">,
+  conversationId: Id<"conversations">,
+  targetId: Id<"users">,
+) {
+  const caller = await getAuthUserId(ctx as MutationCtx);
+  const conversation = caller ? await ctx.db.get(conversationId) : null;
+  if (!caller || !conversation || caller === targetId) return null;
+  const mine = await participantStanding(ctx, caller, conversation);
+  if (mine?.rung !== "owner") return null;
+  const theirs = await participantStanding(ctx, targetId, conversation);
+  if (!theirs || theirs.access === "owner") return null;
+  return { caller, conversation, theirs };
+}
+
+function mayGrantRung(
+  conversation: Doc<"conversations">,
+  caller: Id<"users">,
+  target: ParticipantStanding,
+  rung: GrantedRung,
+) {
+  if (isHostedAgentType(conversation.agent_type) && atLeast(rung, "drive"))
+    return false;
+  if (rung !== "type") return true;
+  return (
+    conversation.user_id === caller &&
+    target.access === "team" &&
+    !!conversation.team_id &&
+    conversation.team_visibility !== "private"
+  );
+}
+
+function teamMembership(
+  ctx: Pick<QueryCtx, "db">,
+  userId: Id<"users">,
+  teamId: Id<"teams">,
+) {
+  return ctx.db
+    .query("team_memberships")
+    .withIndex("by_user_team", (q) =>
+      q.eq("user_id", userId).eq("team_id", teamId),
+    )
+    .first();
+}
+
+async function typePins(
+  ctx: Pick<QueryCtx, "db">,
+  conversation: Doc<"conversations">,
+  userId: Id<"users">,
+  grantor: Id<"users">,
+): Promise<TypePins | null> {
+  if (!conversation.team_id || !conversation.owner_device_id) return null;
+  const [membership, grantorMembership] = await Promise.all([
+    teamMembership(ctx, userId, conversation.team_id),
+    teamMembership(ctx, grantor, conversation.team_id),
+  ]);
+  return membership && grantorMembership
+    ? {
+        membership: membership._id,
+        grantor_membership: grantorMembership._id,
+        device_id: conversation.owner_device_id,
+      }
+    : null;
+}
+
+export const mine = query({
+  args: { conversation_id: v.string() },
+  handler: async (ctx, args) => {
+    const user = await getAuthUserId(ctx);
+    const conversation = user
+      ? await conversationFor(ctx, args.conversation_id)
+      : null;
+    const standing =
+      user && conversation
+        ? await participantStanding(ctx, user, conversation)
+        : null;
+    if (!standing)
+      return {
+        rung: null,
+        requested_rung: null,
+        access: null,
+        set_by_owner: false,
+      };
+    return {
+      rung: standing.rung,
+      requested_rung: standing.row?.requested_rung ?? null,
+      access: standing.access,
+      set_by_owner: standing.row?.rung !== undefined,
+    };
+  },
+});
+
+export const requests = query({
+  args: { conversation_id: v.string() },
+  handler: async (ctx, args) => {
+    const user = await getAuthUserId(ctx);
+    const conversationId = ctx.db.normalizeId(
+      "conversations",
+      args.conversation_id,
+    );
+    if (!user || !conversationId) return [];
+    const runner = await sessionRunnerOf(ctx.db, conversationId);
+    if (runner !== user) return [];
+    const rows = await ctx.db
+      .query("session_participants")
+      .withIndex("by_conversation_user", (q) =>
+        q.eq("conversation_id", conversationId),
+      )
+      .take(PARTICIPANT_LIST_LIMIT);
+    const people = await Promise.all(
+      rows.map(async (row) => {
+        if (!row.user_id || (!row.rung && !row.requested_rung)) return null;
+        const person = await ctx.db.get(row.user_id);
+        return {
+          participant_id: row._id,
+          user_id: row.user_id,
+          name: person?.name?.trim() || person?.github_username || "A teammate",
+          image: person?.image || person?.github_avatar_url,
+          rung: row.rung ?? null,
+          requested_rung: row.requested_rung ?? null,
+          updated_at: row.updated_at,
+        };
+      }),
+    );
+    return people
+      .filter((row) => row !== null)
+      .sort((a, b) => b.updated_at - a.updated_at);
+  },
+});
+
+export const request = mutation({
+  args: { conversation_id: v.string(), rung: participantRungValidator },
+  handler: async (ctx, args) => {
+    const user = await getAuthUserId(ctx);
+    const conversation = user
+      ? await conversationFor(ctx, args.conversation_id)
+      : null;
+    const standing =
+      user && conversation
+        ? await participantStanding(ctx, user, conversation)
+        : null;
+    if (!user || !conversation || !standing || standing.access === "owner")
+      return forbidden;
+    if (rungRank(standing.rung) >= rungRank(args.rung))
+      return { status: "held", rung: standing.rung } as const;
+    if (standing.row?.requested_rung === args.rung)
+      return { status: "requested", rung: standing.rung } as const;
+    await writeRungRequest(ctx, conversation._id, user, args.rung, Date.now());
+    const person = await ctx.db.get(user);
+    const name =
+      person?.name?.trim() || person?.github_username || "A teammate";
+    try {
+      await ctx.runMutation(internal.notificationRouter.emit, {
+        event_type: "permission_request" as const,
+        actor_user_id: user,
+        entity_type: "conversation" as const,
+        entity_id: conversation._id.toString(),
+        message: `${name} asks to ${args.rung} in this session`,
+        conversation_id: conversation._id,
+        direct_recipient_id: sessionOwnerOf(conversation),
+      });
+    } catch {}
+    return { status: "requested", rung: standing.rung } as const;
+  },
+});
+
+export const grant = mutation({
+  args: {
+    conversation_id: v.id("conversations"),
+    user_id: v.id("users"),
+    rung: participantRungValidator,
+  },
+  handler: async (ctx, args) => {
+    const owner = await ownerContext(ctx, args.conversation_id, args.user_id);
+    if (
+      !owner ||
+      !mayGrantRung(owner.conversation, owner.caller, owner.theirs, args.rung)
+    )
+      return forbidden;
+    if (rungRank(args.rung) < rungRank(owner.theirs.rung)) return forbidden;
+    const pins =
+      args.rung === "type"
+        ? await typePins(ctx, owner.conversation, args.user_id, owner.caller)
+        : undefined;
+    if (args.rung === "type" && !pins) return forbidden;
+    const row = await writeParticipantRung(
+      ctx,
+      args.conversation_id,
+      args.user_id,
+      args.rung,
+      owner.caller,
+      Date.now(),
+      pins,
+    );
+    return { status: "granted", rung: row.rung! } as const;
+  },
+});
+
+export const refuse = mutation({
+  args: { conversation_id: v.id("conversations"), user_id: v.id("users") },
+  handler: async (ctx, args) => {
+    const owner = await ownerContext(ctx, args.conversation_id, args.user_id);
+    if (!owner) return forbidden;
+    const row = await participantRow(
+      ctx.db,
+      args.conversation_id,
+      args.user_id,
+    );
+    if (row) await clearRungRequest(ctx, row, Date.now());
+    return { status: "refused", rung: owner.theirs.rung } as const;
+  },
+});
+
+export const lower = mutation({
+  args: {
+    conversation_id: v.id("conversations"),
+    user_id: v.id("users"),
+    rung: participantRungValidator,
+  },
+  handler: async (ctx, args) => {
+    const owner = await ownerContext(ctx, args.conversation_id, args.user_id);
+    if (!owner) return forbidden;
+    if (rungRank(args.rung) > rungRank(owner.theirs.rung)) return forbidden;
+    await writeParticipantRung(
+      ctx,
+      args.conversation_id,
+      args.user_id,
+      args.rung,
+      owner.caller,
+      Date.now(),
+    );
+    return { status: "lowered", rung: args.rung } as const;
+  },
+});
+
+export const setSenderSteer = mutation({
+  args: {
+    conversation_id: v.id("conversations"),
+    sender_conversation_id: v.id("conversations"),
+    steer: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const caller = await getAuthUserId(ctx);
+    const conversation = caller ? await ctx.db.get(args.conversation_id) : null;
+    if (
+      !caller ||
+      !conversation ||
+      sessionOwnerOf(conversation) !== caller ||
+      args.sender_conversation_id === conversation._id
+    )
+      return forbidden;
+    if (args.steer) {
+      const head = await executionHead(ctx, conversation._id);
+      const binding =
+        head?.current_epoch === undefined
+          ? null
+          : await executionBinding(ctx, conversation._id, head.current_epoch);
+      const sender = await ctx.db.get(args.sender_conversation_id);
+      if (
+        head?.protocol_state !== "fenced" ||
+        !binding?.required_capabilities.includes(STEER_BATON_CAPABILITY) ||
+        !sender ||
+        (await checkConversationAccess(ctx, caller, sender)) === "denied"
+      )
+        return forbidden;
+    }
+    await writeSenderSteer(
+      ctx,
+      conversation._id,
+      args.sender_conversation_id,
+      args.steer,
+      caller,
+      Date.now(),
+    );
+    return { status: args.steer ? "granted" : "lowered" } as const;
+  },
+});
+
+export const purgeTeamMemberRows = internalMutation({
+  args: {
+    team_id: v.id("teams"),
+    user_id: v.id("users"),
+    phase: v.union(v.literal("granted"), v.literal("person")),
+    cursor: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, args) => {
+    const next = await purgeTeamParticipantRows(
+      ctx,
+      args.user_id,
+      args.team_id,
+      { phase: args.phase, cursor: args.cursor },
+    );
+    if (next !== null)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.participants.purgeTeamMemberRows,
+        { team_id: args.team_id, user_id: args.user_id, ...next },
+      );
+  },
+});

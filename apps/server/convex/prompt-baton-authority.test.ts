@@ -41,12 +41,12 @@ async function setup(batonCapable = true, negotiated = false) {
         token: "readable-prompt",
         created_at: start,
       });
-    await db.insert("collab_grants", {
+    await db.insert("session_participants", {
       conversation_id: f.conversation,
-      grantee_user_id: holder,
-      owner_user_id: f.owner,
-      status: "granted",
-      created_at: start,
+      user_id: holder,
+      rung: "drive",
+      granted_by: f.owner,
+      revision: 1,
       updated_at: start,
     });
     const claim = await db.insert("claims", {

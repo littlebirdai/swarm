@@ -28,8 +28,7 @@ const FIRST: ReadonlyArray<readonly [string, string, string]> = [
 ];
 const AFTER_CONVERSATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ["terminal_watch_blocks", "by_user_team", "user_id"],
-  ["terminal_typing_grants", "by_owner", "owner_id"],
-  ["terminal_typing_grants", "by_user", "user_id"],
+  ["session_participants", "by_user", "user_id"],
   ["decisions", "by_user_id", "user_id"],
   ["patterns", "by_user_id", "user_id"],
   ["sync_cursors", "by_user_id", "user_id"],

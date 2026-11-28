@@ -253,17 +253,19 @@ test.each([false, true])(
     const f = await launch();
     const turn = await openTurn(f);
     const grant = (
-      sender_conversation_id: Id<"conversations"> | null,
+      sender_conversation_id: Id<"conversations">,
       viewer = f.owner,
+      steer = true,
     ) =>
-      asUser(f.t, viewer).mutation(api.executionBindings.setAgentSteerGrant, {
+      asUser(f.t, viewer).mutation(api.participants.setSenderSteer, {
         conversation_id: f.conversation,
         sender_conversation_id,
+        steer,
       });
-    await expect(grant(f.outsiderSender, f.outsider)).rejects.toThrow(
-      "Only the session owner",
-    );
-    await grant(f.sender);
+    expect(await grant(f.outsiderSender, f.outsider)).toEqual({
+      status: "forbidden",
+    });
+    expect(await grant(f.sender)).toEqual({ status: "granted" });
 
     const queued = await f.send("other-sender", "different-session");
     expect(await f.t.run(({ db }) => db.get(queued.message_id!))).toMatchObject(
@@ -282,7 +284,7 @@ test.each([false, true])(
       sender: { kind: "agent", id: f.sender },
     });
     if (revoke) {
-      await grant(null);
+      await grant(f.sender, f.owner, false);
       await grant(f.sender);
       expect(await turn.start(permit)).toMatchObject({
         status: "rejected",
@@ -297,9 +299,10 @@ test.each([false, true])(
 test("an owner grant cannot steer a turn that has no verified starter", async () => {
   const f = await launch();
   const turn = await openTurn(f, false);
-  await f.signedIn.mutation(api.executionBindings.setAgentSteerGrant, {
+  await f.signedIn.mutation(api.participants.setSenderSteer, {
     conversation_id: f.conversation,
     sender_conversation_id: f.sender,
+    steer: true,
   });
 
   const sent = await f.send("agent-without-verified-starter");
@@ -323,9 +326,10 @@ test.each([false, true])(
     const f = await launch();
     const turn = await openTurn(f);
     if (granted) {
-      await f.signedIn.mutation(api.executionBindings.setAgentSteerGrant, {
+      await f.signedIn.mutation(api.participants.setSenderSteer, {
         conversation_id: f.conversation,
         sender_conversation_id: f.sender,
+        steer: true,
       });
     }
     const sent = await f.send("explicit-agent-queue", "sending-session", true);
@@ -385,9 +389,10 @@ test("a boot that does not opt in preserves legacy start and delivery", async ()
 test("a pending takeover refuses agent steers on admission and claim even after the previous lease expires", async () => {
   const f = await launch();
   const turn = await openTurn(f);
-  await f.signedIn.mutation(api.executionBindings.setAgentSteerGrant, {
+  await f.signedIn.mutation(api.participants.setSenderSteer, {
     conversation_id: f.conversation,
     sender_conversation_id: f.sender,
+    steer: true,
   });
 
   const beforeTakeover = await f.send("agent-before-takeover");

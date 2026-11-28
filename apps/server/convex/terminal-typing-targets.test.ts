@@ -81,17 +81,19 @@ test("a second machine of the same owner sees only its own typing targets", asyn
     await db.patch(token, { device_id: "other-device" });
     const conversation_id = await rows.conversation(f.ids.owner, {
       team_id: f.ids.team,
+      owner_device_id: "other-device",
     });
-    await db.insert("terminal_typing_grants", {
+    await db.insert("session_participants", {
       conversation_id,
       user_id: f.ids.viewer,
-      owner_id: f.ids.owner,
-      team_id: f.ids.team,
-      device: f.ids.otherDevice,
-      device_id: "other-device",
-      membership: f.ids.membership,
-      owner_membership: f.ids.ownerMembership,
+      rung: "type",
+      granted_by: f.ids.owner,
       granted_at: Date.now(),
+      membership: f.ids.membership,
+      grantor_membership: f.ids.ownerMembership,
+      device_id: "other-device",
+      revision: 1,
+      updated_at: Date.now(),
     });
     return conversation_id;
   });
@@ -125,17 +127,13 @@ test("idle polls leave the claim row alone until half of the liveness window is 
   expect((await row())?.terminal?.live_until).toBe(Date.now() + 30_000);
 });
 
-test("killing a session deletes its typing grants and closes its pane", async () => {
+test("killing a session closes its pane and drops it from the typing targets", async () => {
   const f = await terminalTypingFixture();
   await f.report(1);
   expect(await f.grant()).toBe(true);
   await f.owner.mutation(api.sessionRestart.killSession, f.args);
-  const state = await f.t.run(async ({ db }) => ({
-    grants: await db.query("terminal_typing_grants").collect(),
-    claim: await db.query("claims").unique(),
-  }));
-  expect(state.grants).toEqual([]);
-  expect(state.claim?.terminal?.open).toBe(false);
+  const claim = await f.t.run(({ db }) => db.query("claims").unique());
+  expect(claim?.terminal?.open).toBe(false);
   expect(
     await f.t.query(typing.cliTypingTargets, {
       api_token: f.token,
@@ -156,12 +154,8 @@ test("moving a session to another machine closes its pane and drops it from the 
     conversation_id: f.ids.conversation_id,
     owner_device_id: "other-device",
   });
-  const state = await f.t.run(async ({ db }) => ({
-    grants: await db.query("terminal_typing_grants").collect(),
-    claim: await db.query("claims").unique(),
-  }));
-  expect(state.grants).toEqual([]);
-  expect(state.claim?.terminal?.open).toBe(false);
+  const claim = await f.t.run(({ db }) => db.query("claims").unique());
+  expect(claim?.terminal?.open).toBe(false);
   expect(await f.t.query(typing.cliTypingTargets, machine)).toEqual([]);
   expect(
     await f.t.query(typing.cliTypingBindings, {

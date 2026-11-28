@@ -38,7 +38,7 @@ import {
   findConversationByAnyRefWhere,
 } from "./conversationSessionLookup";
 import { checkConversationAccess, standsWithRunner } from "./privacy";
-import { hasGrantedSendAccess } from "./collab";
+import { mayActInSession } from "./lib/participant-access.rules";
 import {
   ackAssignmentOnEngage,
   addSessionOwnerRow,
@@ -142,22 +142,12 @@ export {
   messagesViewKey,
 } from "./messageViewContracts";
 
-/** One authorization rule for runner, assigned/team collaborators, and grants. */
 export async function canSendProductMessage(
   ctx: { db: any },
   userId: Id<"users">,
   conversation: any,
 ): Promise<boolean> {
-  const access = await checkConversationAccess(ctx, userId, conversation);
-  // A hosted conversation runs its owner's connectors and spends its owner's
-  // wallet on every turn, so only its owner may give it input, whoever can
-  // read it.
-  if (isHostedAgentType(conversation.agent_type)) return access === "owner";
-  if (access === "owner" || access === "team") return true;
-  return (
-    access === "shared" &&
-    (await hasGrantedSendAccess(ctx, conversation._id, userId))
-  );
+  return mayActInSession(ctx, userId, conversation, "queue");
 }
 
 export async function getAuthenticatedUserId(
@@ -1242,10 +1232,7 @@ export async function performSessionSend(
     );
   }
 
-  // Own-or-team: you can message any session the feed would let you see. A merely share-linked
-  // session is read-only by default — injecting a turn is a stronger right than reading — UNLESS
-  // its owner has granted this user explicit send access for it (collab_grants), the one approved
-  // path for a link recipient to run commands in someone else's session.
+  // The sender needs the Drive rung on the target session (lib/participant-access.rules.ts).
   // `cast send @handle` addresses a role's standing session (org-roles-standing.md
   // T3): the handle resolves in the caller's boundaries, then the row below
   // is the session; the same access rule applies to it.
@@ -1262,7 +1249,7 @@ export async function performSessionSend(
     : await resolveSendTarget(ctx, authUserId, args.to, ownSender);
   if (!target) {
     throw new Error(
-      `No session found for "${args.to}" (you can only message your own sessions, sessions shared with your team, sessions whose owner granted you send access, or a session that messaged yours)`,
+      `No session found for "${args.to}" (you can only message your own sessions, sessions shared with your team, sessions where the owner gave you the Drive rung, or a session that messaged yours)`,
     );
   }
 

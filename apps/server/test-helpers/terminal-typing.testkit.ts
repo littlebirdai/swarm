@@ -30,8 +30,13 @@ export async function terminalTypingFixture(
       observation,
       watch_pane_instance: "pane-generation",
     });
-  const grant = (user_id = ids.viewer, enabled = true) =>
-    owner.mutation(typing.setTypingGrant, { ...args, user_id, enabled });
+  const grant = async (user_id = ids.viewer, enabled = true) =>
+    (
+      await owner.mutation(
+        enabled ? api.participants.grant : api.participants.lower,
+        { ...args, user_id, rung: enabled ? "type" : "drive" },
+      )
+    ).status !== "forbidden";
   const focus = (
     account = viewer,
     request_id = "initial",

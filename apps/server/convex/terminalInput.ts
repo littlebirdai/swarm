@@ -12,7 +12,6 @@ import {
   claim,
   clearTerminalClaim,
   closeTerminalPane,
-  deleteTerminalTypingGrant,
   findClaim,
   nextTerminalControl,
   release as releaseClaim,
@@ -23,11 +22,13 @@ import {
   withHeldClaim,
 } from "./lib/claims";
 import { terminalPublisher } from "./lib/terminalPublisher";
-import { canTeamMemberAccess } from "./privacy";
+import {
+  participantStanding,
+  type ParticipantStanding,
+} from "./lib/participant-access.rules";
 
 type ReadCtx = Pick<QueryCtx, "db">;
 type TerminalState = NonNullable<Doc<"claims">["terminal"]>;
-type Grant = Doc<"terminal_typing_grants">;
 type PaneArgs = { conversation_id: Id<"conversations">; pane_instance: number };
 type LeaseArgs = PaneArgs & { token: number };
 
@@ -127,20 +128,32 @@ async function reportedPane(ctx: ReadCtx, args: PaneArgs) {
     : null;
 }
 
-function grantFor(ctx: ReadCtx, id: Id<"conversations">, user: Id<"users">) {
-  return ctx.db
-    .query("terminal_typing_grants")
-    .withIndex("by_conversation_user", (q) =>
-      q.eq("conversation_id", id).eq("user_id", user),
-    )
-    .unique();
-}
-
-function membershipFor(ctx: ReadCtx, user: Id<"users">, team: Id<"teams">) {
-  return ctx.db
-    .query("team_memberships")
-    .withIndex("by_user_team", (q) => q.eq("user_id", user).eq("team_id", team))
-    .first();
+async function holdsTypeGrant(
+  ctx: ReadCtx,
+  standing: ParticipantStanding,
+  user: Id<"users">,
+  machineOwner: Id<"users">,
+  conversation: Doc<"conversations">,
+) {
+  const row = standing.row;
+  if (
+    standing.rung !== "type" ||
+    !row?.membership ||
+    !row.grantor_membership ||
+    row.granted_by !== machineOwner ||
+    row.device_id !== conversation.owner_device_id
+  )
+    return false;
+  const [membership, grantorMembership] = await Promise.all([
+    ctx.db.get(row.membership),
+    ctx.db.get(row.grantor_membership),
+  ]);
+  return (
+    membership?.user_id === user &&
+    membership.team_id === conversation.team_id &&
+    grantorMembership?.user_id === machineOwner &&
+    grantorMembership.team_id === conversation.team_id
+  );
 }
 
 async function typingAccess(
@@ -157,25 +170,17 @@ async function typingAccess(
     !terminal.watch_pane_instance
   )
     return null;
-  const grant = await grantFor(ctx, conversation._id, user);
+  const standing = await participantStanding(ctx, user, conversation);
   if (
-    !grant ||
-    !grant.owner_membership ||
-    grant.owner_id !== device.user_id ||
-    grant.device !== device._id ||
-    grant.team_id !== conversation.team_id
-  )
-    return null;
-  const [membership, ownerMembership] = await Promise.all([
-    ctx.db.get(grant.membership),
-    ctx.db.get(grant.owner_membership),
-  ]);
-  if (
-    membership?.user_id !== user ||
-    membership.team_id !== grant.team_id ||
-    ownerMembership?.user_id !== device.user_id ||
-    ownerMembership.team_id !== grant.team_id ||
-    !(await canTeamMemberAccess(ctx, user, conversation))
+    !standing ||
+    (standing.rung !== "owner" &&
+      !(await holdsTypeGrant(
+        ctx,
+        standing,
+        user,
+        device.user_id,
+        conversation,
+      )))
   )
     return null;
   const share = await ctx.db
@@ -188,7 +193,7 @@ async function typingAccess(
     !share?.bound_at ||
     share.pane_instance !== terminal.watch_pane_instance ||
     share.owner_id !== device.user_id ||
-    share.team_id !== grant.team_id ||
+    share.team_id !== conversation.team_id ||
     share.device !== device._id ||
     share.session !== session._id ||
     share.session_id !== conversation.session_id ||
@@ -209,12 +214,15 @@ async function typingAccess(
     )
     .unique();
   return viewer && !viewer.revoked && viewer.expires_at > Date.now()
-    ? { viewer: viewer._id, grant: grant._id }
+    ? { viewer: viewer._id, participant: standing.row?._id }
     : null;
 }
 
 function sameAccess(access: TerminalAccess, terminal: TerminalState) {
-  return access.viewer === terminal.viewer && access.grant === terminal.grant;
+  return (
+    access.viewer === terminal.viewer &&
+    access.participant === terminal.participant
+  );
 }
 
 async function canUseLease(
@@ -226,62 +234,6 @@ async function canUseLease(
   const access = await typingAccess(ctx, pane, terminal, user);
   return !!access && sameAccess(access, terminal);
 }
-
-export const setTypingGrant = mutation({
-  args: { ...conversationArgs, user_id: v.id("users"), enabled: v.boolean() },
-  handler: async (ctx, args) => {
-    const owner = await requireUser(ctx);
-    const conversation = await ctx.db.get(args.conversation_id);
-    if (conversation?.user_id !== owner || args.user_id === owner) return false;
-    const prior = await grantFor(ctx, args.conversation_id, args.user_id);
-    if (!args.enabled) {
-      if (prior) await ctx.db.delete(prior._id);
-      const row = await findClaim(ctx.db, resource(args.conversation_id));
-      if (row?.holder === args.user_id) await clearTerminalClaim(ctx, row);
-      return true;
-    }
-
-    const pane = await currentPane(ctx, args.conversation_id);
-    if (
-      !pane ||
-      pane.device.user_id !== owner ||
-      !conversation.team_id ||
-      conversation.team_visibility === "private" ||
-      !(await canTeamMemberAccess(ctx, args.user_id, conversation))
-    )
-      return false;
-    const teamId = conversation.team_id;
-    const [membership, ownerMembership] = await Promise.all([
-      membershipFor(ctx, args.user_id, teamId),
-      membershipFor(ctx, owner, teamId),
-    ]);
-    if (!membership || !ownerMembership) return false;
-    const grant: Omit<Grant, "_id" | "_creationTime"> = {
-      conversation_id: conversation._id,
-      team_id: conversation.team_id,
-      owner_id: owner,
-      user_id: args.user_id,
-      membership: membership._id,
-      owner_membership: ownerMembership._id,
-      device: pane.device._id,
-      device_id: pane.device.device_id,
-      granted_at: Date.now(),
-    };
-    if (!prior) await ctx.db.insert("terminal_typing_grants", grant);
-    else if (
-      prior.owner_id !== grant.owner_id ||
-      prior.device !== grant.device ||
-      prior.device_id !== grant.device_id ||
-      prior.membership !== grant.membership ||
-      prior.owner_membership !== grant.owner_membership ||
-      prior.team_id !== grant.team_id
-    ) {
-      await deleteTerminalTypingGrant(ctx.db, prior);
-      await ctx.db.insert("terminal_typing_grants", grant);
-    }
-    return true;
-  },
-});
 
 export const status = query({
   args: conversationArgs,
@@ -500,13 +452,16 @@ export const cliTypingTargets = query({
   handler: async (ctx, args): Promise<Id<"conversations">[]> => {
     const owner = await terminalPublisher(ctx, args.api_token, args.device_id);
     if (!owner) return [];
-    const grants = await ctx.db
-      .query("terminal_typing_grants")
-      .withIndex("by_owner_device", (q) =>
-        q.eq("owner_id", owner).eq("device_id", args.device_id),
+    const rows = await ctx.db
+      .query("session_participants")
+      .withIndex("by_granted_by_rung", (q) =>
+        q
+          .eq("granted_by", owner)
+          .eq("rung", "type")
+          .eq("device_id", args.device_id),
       )
       .take(TYPING_TARGETS_PER_DEVICE);
-    return [...new Set(grants.map((grant) => grant.conversation_id))].sort();
+    return [...new Set(rows.map((row) => row.conversation_id))].sort();
   },
 });
 
