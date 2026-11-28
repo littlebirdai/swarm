@@ -13,7 +13,6 @@ import {
 import { agentStatusAt } from "../lib/liveness";
 import { WORKING_SET_RECENCY_MS } from "@codecast/inbox/inboxProjection";
 import { startWarmLoop } from "./inbox-warm";
-import { toast } from "sonner";
 import { soundIdle } from "../lib/sounds";
 import { useConvexSync } from "./useConvexSync";
 import { useRecoveryPoll } from "./useRecoveryPoll";
@@ -34,6 +33,7 @@ import { onSyncWake } from "./syncWake";
 import { startLivenessHold } from "./liveness-hold";
 import { subscribeCoarseTick } from "./useCoarseNow";
 import { useWatchEffect } from "./useWatchEffect";
+import { useHandoffOffer } from "./use-handoff-offer";
 import {
   cancelReconcileCrawl,
   crawlResetsFor,
@@ -398,7 +398,6 @@ export function useSyncInboxSessions(logSnapshot = false) {
   const pruneDrafts = useMutation(api.client_state.pruneDeadDrafts);
   const prunedRef = useRef(false);
 
-  const prevActiveIdsRef = useRef<Set<string> | null>(null);
   const prevWaitingMapRef = useRef<Map<string, boolean> | null>(null);
   const notifiedWaitingKeysRef = useRef(new Map<string, string>());
   const lastUserSyncRef = useRef(Date.now());
@@ -414,11 +413,7 @@ export function useSyncInboxSessions(logSnapshot = false) {
   // prefetch (instant clicks). The shared payload
   // carries null liveness (include_liveness:false), so the idle/needs-input sound
   // stays on the sessionsLiveness overlay below where liveness actually changes.
-  const {
-    data: inboxSessions,
-    error: inboxError,
-    loading,
-  } = useLiveInboxSessions(logSnapshot);
+  const { error: inboxError, loading } = useLiveInboxSessions(logSnapshot);
 
   useInboxRecovery(
     api.inboxLists.listInboxSessions,
@@ -592,52 +587,7 @@ export function useSyncInboxSessions(logSnapshot = false) {
     45_000,
   );
 
-  // When the current session becomes dismissed elsewhere and has an
-  // implementation session, OFFER the hop — never take it. A server sync must
-  // not move the view (that's the "desktop randomly jumps" bug class); the
-  // click on the toast is the gesture that authorizes the navigation.
-  // eslint-disable-next-line no-restricted-syntax -- toast side effect on session list change
-  useWatchEffect(() => {
-    if (!inboxSessions) return;
-    const sessionsList = (inboxSessions as any).sessions ?? inboxSessions;
-    const activeIds = new Set<string>(
-      sessionsList
-        .filter((s: any) => !s.inbox_dismissed_at)
-        .map((s: any) => s._id.toString()),
-    );
-    const prev = prevActiveIdsRef.current;
-    if (prev) {
-      const currentSessionId = useInboxStore.getState().currentSessionId;
-      const sessions = useInboxStore.getState().sessions;
-      const currentSession = currentSessionId
-        ? sessions[currentSessionId]
-        : null;
-      if (
-        currentSession &&
-        prev.has(currentSession._id) &&
-        !activeIds.has(currentSession._id)
-      ) {
-        const synced = (sessionsList as any[]).find(
-          (s) => s._id.toString() === currentSession._id,
-        );
-        const implId = synced?.implementation_session?._id;
-        if (implId) {
-          toast.info(
-            "This session was handed off to an implementation session",
-            {
-              action: {
-                label: "Open",
-                onClick: () =>
-                  useInboxStore.getState().navigateToSession(implId),
-              },
-              duration: 10_000,
-            },
-          );
-        }
-      }
-    }
-    prevActiveIdsRef.current = activeIds;
-  }, [inboxSessions]);
+  useHandoffOffer();
 
   // Publish the inbox's first-load state so the header SyncStatusChip spins
   // during the cold-open "data syncing in" phase. The live subscription returns
@@ -742,7 +692,6 @@ export function useSyncInboxSessions(logSnapshot = false) {
   }, [sweepNonce, hydrated]);
 
   return {
-    activeSessions: inboxSessions,
     recoverLiveness,
     isLivenessHealthy: isHealthy,
   };
