@@ -265,10 +265,14 @@ function steerOwner(conversation: {
 export const steerClaimState = query({
   args: { conversation_id: v.id("conversations") },
   handler: async (ctx, { conversation_id }) => {
+    const conversation = await ctx.db.get(conversation_id);
+    if (
+      conversation?.execution_protocol_state !== "fenced" ||
+      !conversation.owner_device_id
+    )
+      return null;
     const viewer = await getAuthUserId(ctx);
     if (!viewer) return null;
-    const conversation = await ctx.db.get(conversation_id);
-    if (!conversation) return null;
     const access = await checkConversationAccess(ctx, viewer, conversation);
     if (access === "denied") return null;
     const now = Date.now();

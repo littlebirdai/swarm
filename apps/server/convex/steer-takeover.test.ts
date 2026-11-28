@@ -370,3 +370,24 @@ test("the authenticated hello attaches negotiated capabilities to its registered
     edge_capabilities: [STEER_BATON_CAPABILITY, TAKEOVER_FENCE_CAPABILITY],
   });
 });
+
+test("an unfenced conversation answers no steer state before the access check", async () => {
+  const f = await setupRunLease({ documentsRead: 1 });
+  const teammate = await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "unfenced steer teammate");
+    const team = await rows.team();
+    const teammate = await rows.user();
+    await rows.membership(f.owner, team);
+    await rows.membership(teammate, team);
+    await db.patch(f.conversation, {
+      execution_protocol_state: undefined,
+      team_id: team,
+    });
+    return teammate;
+  });
+  expect(
+    await asUser(f.t, teammate).query(api.collab.steerClaimState, {
+      conversation_id: f.conversation,
+    }),
+  ).toBeNull();
+});

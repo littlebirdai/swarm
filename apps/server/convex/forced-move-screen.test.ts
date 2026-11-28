@@ -164,3 +164,16 @@ test("a previously force-fenced device is excluded from the move options", async
     }),
   ).rejects.toThrow("This device was fenced");
 });
+
+test("an unfenced conversation answers no move options after one read", async () => {
+  const f = await setupRunLease({ documentsRead: 1 });
+  const outsider = await f.t.run(async ({ db }) => {
+    await db.patch(f.conversation, { execution_protocol_state: undefined });
+    return fixtureRows(db, "unfenced move options outsider").user();
+  });
+  expect(
+    await asUser(f.t, outsider).query(api.edgeRunLease.forcedMoveOptions, {
+      conversation_id: f.conversation,
+    }),
+  ).toEqual([]);
+});

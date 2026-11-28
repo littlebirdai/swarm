@@ -31,6 +31,7 @@ function moveOptions(conversationId: Id<"conversations">) {
 
 async function mount(
   outcome: "accepted" | "refused" | "structured" | "online" | "transient",
+  fenced = true,
 ) {
   const refused = outcome === "refused" || outcome === "structured";
   const conversationId = builders.session.build()._id as Id<"conversations">;
@@ -51,7 +52,13 @@ async function mount(
               /\[sync\] dispatch failed after retries: forceSessionMove/,
             ]
           : undefined,
-      setup(backend) {
+      setup(backend, store) {
+        store.syncTable("conversations", [
+          {
+            _id: conversationId,
+            execution_protocol_state: fenced ? "fenced" : undefined,
+          },
+        ]);
         backend.set(api.edgeRunLease.forcedMoveOptions, [
           {
             ...moveOptions(conversationId),
@@ -109,6 +116,16 @@ async function chooseDestination(
   expect(button(dialog, "Force move").disabled).toBe(false);
   return dialog;
 }
+
+test("an unfenced session view opens no move options feed", async () => {
+  const ui = await mount("accepted", false);
+  expect(
+    ui.backend.queryRequests.some(
+      ({ name }) => name === "edgeRunLease:forcedMoveOptions",
+    ),
+  ).toBe(false);
+  expect(ui.container.textContent).not.toContain("Move to another device");
+});
 
 test("force move is hidden while the source is online", async () => {
   const ui = await mount("online");

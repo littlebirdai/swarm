@@ -16,6 +16,7 @@ import {
   type SteerClaimState,
   type SteerComposerCommand,
 } from "../store/steer-composer-state";
+import { useFencedConversation } from "./use-fenced-conversation";
 import { entityIdArgs, useSyncCollection } from "./useSyncCollection";
 
 function sendState(
@@ -250,9 +251,10 @@ export function useSessionComposerControl(
   fallback: ComposerControlFlag | undefined,
   enabled: boolean,
 ) {
+  const fenced = useFencedConversation(conversationId);
   const args = entityIdArgs(
     "conversation_id",
-    enabled && !fallback && viewerId ? conversationId : undefined,
+    enabled && fenced && !fallback && viewerId ? conversationId : undefined,
   );
   const scope = args === "skip" ? undefined : args.conversation_id;
   const live = useLiveComposerControl(scope, viewerId);
