@@ -96,12 +96,29 @@ function binds, the drain sends the queued writes in timestamp order, together
 with the outbox rows, and removes each one from memory when the server accepts
 or refuses it. A write made after the outbox binds goes into the outbox.
 
-**Caution:** a write that is in the queue before the app connects is lost if
-the app is stopped before it connects. Only the outbox survives a reload.
+**Caution:** a write that joins the memory queue before the outbox binds is
+never copied to the outbox. It is lost if the app stops before the drain
+delivers it.
 
-While queued writes remain and no outbox is bound, every new write also goes
-into the queue and is not sent directly, so no write can go out before a write
-made earlier.
+While queued writes remain, no new write is sent directly. If no outbox is
+bound, the new write also goes into the queue. If the outbox is bound, the new
+write goes into the outbox. The drain then sends all of them in timestamp
+order, so no write can go out before a write made earlier.
+
+The drain does not let the durable outbox hold back the queued writes. If the
+outbox load fails, or does not finish within 10 seconds, the drain sends the
+queued writes without the durable rows of that pass. If an outbox removal or
+re-queue does not finish within that time, the drain continues with the next
+row and does not wait on the outbox again in that pass. A removed row that
+did not finish its removal is not sent again: the next drain finishes the
+removal. The drain decides how to remove or re-queue a row by where it came
+from. A row taken from memory is removed only from memory and goes back only
+into memory, and only while it is still there. If a queued write leaves memory
+while it is being sent (it was discarded or replaced by a newer write), the
+drain ignores the result of the send.
+
+The boot gate (`_hasBootOutboxDrained`) opens only after a drain that read a
+bound durable outbox without an error and found it empty.
 
 The queue holds at most 256 writes. The engine refuses a write that would go
 into a full queue with `PreBindQueueFullError`. When the store has an account

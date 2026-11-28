@@ -32,8 +32,10 @@ async function waitFor(cond: () => boolean, timeoutMs = 2000) {
   }
 }
 
-function makeStore(opts?: { cap?: number; account?: { id: string | null } }) {
+function makeStore(opts?: { cap?: number; account?: { id: string | null }; drainStorageTimeoutMs?: number }) {
   const account = opts?.account;
+  const dropped: string[] = [];
+  const continued: string[] = [];
   const config: PlatformConfig = {
     dbName: "test",
     dbVersion: 1,
@@ -48,6 +50,11 @@ function makeStore(opts?: { cap?: number; account?: { id: string | null } }) {
     },
     syncRegistry: {},
     ...(account ? { outboxAccountId: () => account.id } : {}),
+    onDroppedOutboxEntry: (entry) => { dropped.push(entry.id); },
+    receiptContinuations: {
+      resolve: () => ({}),
+      apply: ({ commandId }) => { continued.push(commandId); return true; },
+    },
   };
   let state: any;
   const set = (next: any) => { state = next; };
@@ -92,6 +99,7 @@ function makeStore(opts?: { cap?: number; account?: { id: string | null } }) {
       storageWatchdogMs: 50_000,
       lockManager: null,
       ...(opts?.cap !== undefined ? { preBindWriteCap: opts.cap } : {}),
+      ...(opts?.drainStorageTimeoutMs !== undefined ? { outboxDrainStorageTimeoutMs: opts.drainStorageTimeoutMs } : {}),
     },
   )(set, get, { setState: (partial: any) => { state = { ...state, ...partial }; } });
   state = wrapped;
@@ -101,10 +109,21 @@ function makeStore(opts?: { cap?: number; account?: { id: string | null } }) {
   const outbox = new Map<string, OutboxEntry>();
   return {
     wrapped,
+    dropped,
+    continued,
     sent,
     errors,
     outbox,
     get state() { return state; },
+    bindSettledDispatch(reply: (result: any) => unknown = () => ({})) {
+      const gates: Array<{ resolve: () => void; reject: (error: unknown) => void }> = [];
+      wrapped._setDispatch(async (a: string, args: any[], _patches: any, result: any) => {
+        sent.push({ action: a, args, result });
+        await new Promise<void>((resolve, reject) => gates.push({ resolve, reject }));
+        return reply(result);
+      });
+      return gates;
+    },
     bindHeldDispatch() {
       const gates: Array<() => void> = [];
       wrapped._setDispatch(async (a: string, args: any[], _patches: any, result: any) => {
@@ -538,5 +557,183 @@ describe("discarding the queue", () => {
     s.bindDispatch();
     await sleep(20);
     expect(s.sent).toEqual([]);
+  });
+});
+
+const durableRow = (id: string, ts: number): OutboxEntry =>
+  ({ id, action: "poke", args: [id], patches: undefined, result: undefined, ts, queuedAt: ts }) as OutboxEntry;
+
+describe("a drain whose durable outbox fails or stalls", () => {
+  it("sends the queued writes when the outbox load rejects, and keeps the boot gate closed", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    s.wrapped._setOutbox(
+      async (entry: OutboxEntry) => { s.outbox.set(entry.id, entry); },
+      async (id: string) => { s.outbox.delete(id); },
+      async () => { throw new Error("database closed"); },
+    );
+    s.bindDispatch();
+    await waitFor(() => s.sent.length === 1);
+    await sleep(10);
+    expect(s.wrapped._hasBootOutboxDrained()).toBe(false);
+  });
+
+  it("sends the queued writes when the outbox load hangs", async () => {
+    const s = makeStore({ drainStorageTimeoutMs: 20 });
+    s.wrapped.poke(A);
+    s.wrapped._setOutbox(
+      async (entry: OutboxEntry) => { s.outbox.set(entry.id, entry); },
+      async (id: string) => { s.outbox.delete(id); },
+      () => new Promise<OutboxEntry[]>(() => {}),
+    );
+    s.bindDispatch();
+    await waitFor(() => s.sent.length === 1);
+    await sleep(60);
+    expect(s.wrapped._hasBootOutboxDrained()).toBe(false);
+  });
+
+  it("sends the queued writes after a durable row whose removal hangs, and never sends that row again", async () => {
+    const s = makeStore({ drainStorageTimeoutMs: 20 });
+    s.wrapped.poke(A);
+    s.outbox.set(C, durableRow(C, Date.now() - 1000));
+    s.wrapped._setOutbox(
+      async (entry: OutboxEntry) => { s.outbox.set(entry.id, entry); },
+      () => new Promise<void>(() => {}),
+      async () => [...s.outbox.values()].sort((a, b) => a.ts - b.ts),
+    );
+    s.bindDispatch();
+    await waitFor(() => s.sent.length === 2);
+    s.wrapped._drainOutbox();
+    await sleep(60);
+    expect(sentOf(s).map(([, id]) => id)).toEqual([C, A]);
+  });
+
+  it("sends the queued writes after a durable row whose re-queue hangs", async () => {
+    const s = makeStore({ drainStorageTimeoutMs: 20 });
+    s.wrapped.poke(A);
+    s.outbox.set(C, durableRow(C, Date.now() - 1000));
+    s.wrapped._setOutbox(
+      () => new Promise<void>(() => {}),
+      async (id: string) => { s.outbox.delete(id); },
+      async () => [...s.outbox.values()].sort((a, b) => a.ts - b.ts),
+    );
+    s.bindDispatch((_action, _result) => {
+      if (s.sent.length === 1) throw new Error("Try again later");
+      return {};
+    });
+    await waitFor(() => s.sent.length >= 2);
+    expect(sentOf(s).slice(0, 2).map(([, id]) => id)).toEqual([C, A]);
+  });
+});
+
+describe("a queued write that leaves memory while it is on the wire", () => {
+  it("never goes into the durable outbox when its send then fails", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    s.bindOutbox();
+    const gates = s.bindSettledDispatch();
+    await waitFor(() => gates.length === 1);
+    s.wrapped._discardPreBindWrites();
+    gates.shift()!.reject(new Error("Try again later"));
+    await sleep(20);
+    expect(s.outbox.size).toBe(0);
+  });
+
+  it("is never removed through the durable outbox when its send succeeds", async () => {
+    const s = makeStore();
+    const removed: string[] = [];
+    s.wrapped.poke(A);
+    s.wrapped._setOutbox(
+      async (entry: OutboxEntry) => { s.outbox.set(entry.id, entry); },
+      async (id: string) => { removed.push(id); s.outbox.delete(id); },
+      async () => [...s.outbox.values()].sort((a, b) => a.ts - b.ts),
+    );
+    const gates = s.bindSettledDispatch();
+    await waitFor(() => gates.length === 1);
+    s.wrapped._discardPreBindWrites();
+    gates.shift()!.resolve();
+    await sleep(20);
+    expect(removed).toEqual([]);
+  });
+});
+
+describe("a queued write discarded while the drain runs", () => {
+  it("is not sent when its turn comes", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    s.wrapped.poke(B);
+    const gates = s.bindSettledDispatch();
+    await waitFor(() => gates.length === 1);
+    s.wrapped._discardPreBindWrites();
+    gates.shift()!.resolve();
+    await sleep(20);
+    expect(sentOf(s).map(([, id]) => id)).toEqual([A]);
+  });
+
+  it("is not acknowledged when its receipt comes back", async () => {
+    const s = makeStore();
+    const pending = s.wrapped.createThing(B);
+    const gates = s.bindSettledDispatch((result) => ({
+      commandId: result.commandId,
+      status: "acknowledged",
+      result: { _id: C },
+    }));
+    await waitFor(() => gates.length === 1);
+    s.wrapped._discardPreBindWrites();
+    gates.shift()!.resolve();
+    expect(await outcome(pending)).toEqual({ error: expect.any(PreBindWriteDiscardedError) });
+    await sleep(20);
+    expect(s.continued).toEqual([]);
+  });
+
+  it("is not dropped a second time when its send is refused", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    const gates = s.bindSettledDispatch();
+    await waitFor(() => gates.length === 1);
+    s.wrapped._discardPreBindWrites();
+    gates.shift()!.reject(new Error("Uncaught Error: refused"));
+    await sleep(20);
+    expect(s.dropped).toEqual([]);
+  });
+});
+
+describe("order after the outbox binds while queued writes remain", () => {
+  it("sends a write with no shared cell after the queued writes, through the outbox", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    s.bindOutbox();
+    const gates = s.bindHeldDispatch();
+    await waitFor(() => s.sent.length === 1);
+    s.wrapped.note(B);
+    await sleep(20);
+    expect(s.sent.map((d) => d.action)).toEqual(["poke"]);
+    expect(s.outbox.size).toBe(1);
+    gates.shift()!();
+    await waitFor(() => s.sent.length === 2);
+    gates.shift()!();
+    await waitFor(() => s.outbox.size === 0);
+    expect(s.sent.map((d) => d.action)).toEqual(["poke", "note"]);
+  });
+});
+
+describe("the boot gate", () => {
+  it("stays closed after a drain that had no durable outbox to read", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    s.bindDispatch();
+    await waitFor(() => s.sent.length === 1);
+    await sleep(10);
+    expect(s.wrapped._hasBootOutboxDrained()).toBe(false);
+  });
+
+  it("opens after a drain that read an empty durable outbox", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    s.bindOutbox();
+    s.bindDispatch();
+    await waitFor(() => s.sent.length === 1);
+    await sleep(10);
+    expect(s.wrapped._hasBootOutboxDrained()).toBe(true);
   });
 });

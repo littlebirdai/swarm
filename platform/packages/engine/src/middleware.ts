@@ -503,6 +503,8 @@ export function outboxCoalesceKeyFor(
 // deadline tripped on exactly that and raised the banner on every boot; a
 // full minute is past anything contention explains.
 export const STORAGE_WATCHDOG_MS = 60_000;
+export const OUTBOX_DRAIN_STORAGE_TIMEOUT_MS = 10_000;
+const DRAIN_STORAGE_TIMED_OUT = Symbol("drain storage timed out");
 
 // When the watchdog timer fires far past its deadline, the event loop itself
 // was paused (hidden/frozen tab, system sleep) — the measurement is the pause,
@@ -951,6 +953,7 @@ export type MiddlewareOptions = {
   // Test seams for the storage watchdog — production always uses the exported
   // constants; tests shrink them to avoid real multi-second sleeps.
   storageWatchdogMs?: number;
+  outboxDrainStorageTimeoutMs?: number;
   storageWatchdogMaxLagMs?: number;
   storageWatchdogRecheckMs?: number;
   // Reuse maps already derived from the same registry.
@@ -969,6 +972,7 @@ export function mutativeMiddleware(
   const retryDelays = opts?.retryDelays ?? RETRY_DELAYS;
   const preBindWriteCap = opts?.preBindWriteCap ?? PRE_BIND_WRITE_CAP;
   const watchdogMs = opts?.storageWatchdogMs ?? STORAGE_WATCHDOG_MS;
+  const drainStorageTimeoutMs = opts?.outboxDrainStorageTimeoutMs ?? OUTBOX_DRAIN_STORAGE_TIMEOUT_MS;
   const watchdogMaxLagMs = opts?.storageWatchdogMaxLagMs ?? STORAGE_WATCHDOG_MAX_TIMER_LAG_MS;
   const watchdogRecheckMs = opts?.storageWatchdogRecheckMs ?? STORAGE_WATCHDOG_RECHECK_MS;
   const maps = opts?.registryMaps ?? deriveRegistryMaps(platformConfig.registry);
@@ -1574,32 +1578,70 @@ export function mutativeMiddleware(
       }
       return kept;
     };
-    const loadWithPreBindWrites = (load: OutboxLoadFn | null): OutboxLoadFn => async () => {
-      const durable = load ? await load() : [];
-      const durableIds = new Set(durable.map((entry) => entry.id));
-      const waiting = takePreBindWrites().filter((entry) => !durableIds.has(entry.id));
-      if (waiting.length === 0) return durable;
-      return [...durable, ...waiting].sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
+    const withinDrainStorageLimit = <T>(operation: Promise<T>): Promise<T | typeof DRAIN_STORAGE_TIMED_OUT> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<typeof DRAIN_STORAGE_TIMED_OUT>((resolve) => {
+        timer = setTimeout(() => resolve(DRAIN_STORAGE_TIMED_OUT), drainStorageTimeoutMs);
+      });
+      return Promise.race([operation, limit]).finally(() => clearTimeout(timer));
     };
     async function drainOutbox(countAttempts = true) {
       const captured = dispatchBinding;
       const durableLoad = outboxLoadFn;
       const durableRemove = outboxRemoveFn;
       const durableEnqueue = outboxEnqueueFn;
-      const capturedLoad = preBindWrites.size > 0 ? loadWithPreBindWrites(durableLoad) : durableLoad;
-      const capturedRemove: OutboxRemoveFn = async (id) => {
-        if (retirePreBindWrite(id)) return;
-        await durableRemove?.(id);
+      const fromMemory = new Set<string>();
+      let durableLoadFailed = false;
+      let durableWedged = false;
+      const durableStep = async (operation: Promise<unknown>) => {
+        operation.catch(() => {});
+        if (durableWedged) return;
+        const outcome = await withinDrainStorageLimit(operation).catch(() => undefined);
+        if (outcome === DRAIN_STORAGE_TIMED_OUT) durableWedged = true;
       };
-      const capturedEnqueue: OutboxEnqueueFn = (entry) => {
-        if (preBindWrites.has(entry.id)) {
-          preBindWrites.set(entry.id, entry);
+      const loadDurable = async (): Promise<OutboxEntry[]> => {
+        if (!durableLoad) return [];
+        try {
+          const loaded = await withinDrainStorageLimit(durableLoad());
+          if (loaded !== DRAIN_STORAGE_TIMED_OUT) return loaded;
+        } catch {}
+        durableLoadFailed = true;
+        return [];
+      };
+      const capturedLoad = async (): Promise<OutboxEntry[]> => {
+        const durable = await loadDurable();
+        if (preBindWrites.size === 0) return durable;
+        const durableIds = new Set(durable.map((entry) => entry.id));
+        const waiting = takePreBindWrites().filter((entry) => !durableIds.has(entry.id));
+        for (const entry of waiting) fromMemory.add(entry.id);
+        if (waiting.length === 0) return durable;
+        return [...durable, ...waiting].sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
+      };
+      const goneFromMemory = (id: string) => fromMemory.has(id) && !preBindWrites.has(id);
+      const capturedRemove = async (id: string) => {
+        if (fromMemory.has(id)) {
+          retirePreBindWrite(id);
           return;
         }
-        return durableEnqueue?.(entry);
+        retiredOutboxIds.add(id);
+        retiredSinceDrainLoad.add(id);
+        parkedOutboxIds.delete(id);
+        parkedCells.delete(id);
+        await durableStep(
+          Promise.resolve(durableRemove?.(id)).then(() => {
+            retiredOutboxIds.delete(id);
+          }),
+        );
+      };
+      const requeue = async (entry: OutboxEntry) => {
+        if (fromMemory.has(entry.id)) {
+          if (preBindWrites.has(entry.id)) preBindWrites.set(entry.id, entry);
+          return;
+        }
+        if (durableEnqueue) await durableStep(enqueueOutbox(durableEnqueue, entry));
       };
       const capturedError = dispatchErrorFn;
-      if (!captured || !capturedLoad) return;
+      if (!captured || (!durableLoad && preBindWrites.size === 0)) return;
       // One drain at a time. drainOutbox runs at boot AND on every reconnect /
       // tab-visible / interval tick, so overlapping passes are easy to trigger;
       // serializing them keeps a single in-flight entry from being dispatched
@@ -1681,6 +1723,7 @@ export function mutativeMiddleware(
         for (const entry of entries) {
           // Settled live while an earlier row of this pass was on the wire.
           if (retiredSinceDrainLoad.has(entry.id) || retiredOutboxIds.has(entry.id)) continue;
+          if (goneFromMemory(entry.id)) continue;
           if (inFlightOutboxIds.has(entry.id)) {
             undelivered.add(entry.id);
             continue;
@@ -1709,6 +1752,7 @@ export function mutativeMiddleware(
               entry,
             );
             assertDispatchCurrent(captured);
+            if (goneFromMemory(entry.id)) continue;
             if (isReceiptActionEnvelope(entry.result)) {
               try {
                 const value = unwrapReceiptActionResponse(entry.result, response);
@@ -1728,7 +1772,7 @@ export function mutativeMiddleware(
                   );
                 }
                 rejectReceiptWaiter(entry.id, error);
-                await capturedRemove?.(entry.id);
+                await capturedRemove(entry.id);
                 continue;
               }
             } else {
@@ -1742,14 +1786,15 @@ export function mutativeMiddleware(
                     `Rejected "${entry.action}" receipt could not be reconciled locally`,
                   );
                 }
-                await capturedRemove?.(entry.id);
+                await capturedRemove(entry.id);
                 continue;
               }
             }
-            await capturedRemove?.(entry.id);
+            await capturedRemove(entry.id);
           } catch (e) {
             if (e instanceof StaleDispatchBindingError) return;
             assertDispatchCurrent(captured);
+            if (goneFromMemory(entry.id)) continue;
             // Refused for good is delivered as far as order goes: nothing
             // will replay it, so nothing need wait for it.
             if (!isPermanentDispatchError(e) || isReceiptActionEnvelope(entry.result)) undelivered.add(entry.id);
@@ -1770,7 +1815,7 @@ export function mutativeMiddleware(
               if (!countAttempts) continue;
               const disposition = outboxFailureDisposition(entry);
               assertDispatchCurrent(captured);
-              await enqueueOutbox(capturedEnqueue, disposition.entry).catch(() => {});
+              await requeue(disposition.entry);
               continue;
             }
             // Legacy non-receipt actions still treat a permanent refusal as
@@ -1780,14 +1825,14 @@ export function mutativeMiddleware(
               releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
               platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
               rejectReceiptWaiter(entry.id, e);
-              await capturedRemove?.(entry.id);
+              await capturedRemove(entry.id);
               continue;
             }
             if (!countAttempts) continue;
             const disposition = outboxFailureDisposition(entry);
             assertDispatchCurrent(captured);
             if (disposition.keep) {
-              await enqueueOutbox(capturedEnqueue, disposition.entry).catch(() => {});
+              await requeue(disposition.entry);
             } else {
               // Given up: settled like a refusal, and reported as one.
               const gaveUp = new OutboxGaveUpError(entry.action, e);
@@ -1796,7 +1841,7 @@ export function mutativeMiddleware(
               platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
               capturedError?.(entry.action, gaveUp, entry.args);
               rejectReceiptWaiter(entry.id, gaveUp);
-              await capturedRemove?.(entry.id);
+              await capturedRemove(entry.id);
             }
           }
         }
@@ -1806,12 +1851,14 @@ export function mutativeMiddleware(
         const remaining = await capturedLoad();
         assertDispatchCurrent(captured);
         // A parked row this drain delivered (or dropped) holds nothing back now.
-        if (parkedOutboxIds.size > 0) {
+        if (parkedOutboxIds.size > 0 && !durableLoadFailed) {
           const still = new Set(remaining.map((entry) => entry.id));
           for (const id of parkedOutboxIds) if (!still.has(id)) parkedOutboxIds.delete(id);
           for (const id of parkedCells.keys()) if (!parkedOutboxIds.has(id)) parkedCells.delete(id);
         }
-        bootOutboxDrained = remaining.length === 0 &&
+        bootOutboxDrained = !!durableLoad &&
+          !durableLoadFailed &&
+          remaining.length === 0 &&
           pendingOutboxEnqueues === 0 &&
           drainGeneration === outboxGeneration;
       } catch (e) {
@@ -1894,7 +1941,8 @@ export function mutativeMiddleware(
       const capturedError = dispatchErrorFn;
       const receiptWaiter = usesReceiptEnvelope ? receiptWaiterFor(outboxId) : null;
       let enqueueCompleted = false;
-      const joinsPreBind = !outboxEnqueueFn && (!capturedDispatch || preBindWrites.size > 0);
+      const behindQueuedWrites = preBindWrites.size > 0;
+      const joinsPreBind = !outboxEnqueueFn && (!capturedDispatch || behindQueuedWrites);
       const parkTarget = outboxEnqueueFn ?? (joinsPreBind ? enqueuePreBind : null);
       const refusedBeforeQueue = !joinsPreBind
         ? null
@@ -1925,7 +1973,7 @@ export function mutativeMiddleware(
       // Mark handled: consumers below attach their own handlers, but none
       // may exist yet when a storage failure rejects this promise.
       enqueued?.catch(() => {});
-      if (capturedDispatch && !joinsPreBind) {
+      if (capturedDispatch && !behindQueuedWrites) {
         const send = () => dispatchWithRetry(
           capturedDispatch.fn,
           key,
