@@ -57,12 +57,13 @@ export function startTranscriptIngestLifecycle(
     },
     tick,
     async start(host) {
+      if (stopped) return undefined;
       let loaded: TranscriptIngestFacade;
       try {
         loaded = await deps.load(host);
       } catch (error) {
         deps.logError(
-          "Transcript ingest service failed to start; watcher handoff is off and transcript writes stay on the legacy path",
+          "Transcript ingest service failed to start; watcher handoff is off",
           asError(error),
         );
         return undefined;

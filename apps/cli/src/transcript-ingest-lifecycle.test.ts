@@ -46,7 +46,7 @@ describe("transcript ingest lifecycle", () => {
       expect(await lifecycle.start(host)).toBeUndefined();
       expect(lifecycle.service).toBeUndefined();
       expect(errors).toEqual([
-        "Transcript ingest service failed to start; watcher handoff is off and transcript writes stay on the legacy path: module missing",
+        "Transcript ingest service failed to start; watcher handoff is off: module missing",
       ]);
       lifecycle.tick();
       expect(counts).toEqual({ legacy: 1, heartbeats: 1 });
@@ -137,5 +137,18 @@ describe("transcript ingest lifecycle", () => {
     expect(await starting).toBeUndefined();
     expect(lifecycle.service).toBeUndefined();
     expect(disposed).toBe(1);
+  });
+
+  test("start after stop returns at once without loading the service", async () => {
+    let loads = 0;
+    const { lifecycle } = harness({
+      load: async () => {
+        loads++;
+        return strictStub<TranscriptIngestFacade>("ingest");
+      },
+    });
+    await lifecycle.stop();
+    expect(await lifecycle.start(host)).toBeUndefined();
+    expect(loads).toBe(0);
   });
 });
