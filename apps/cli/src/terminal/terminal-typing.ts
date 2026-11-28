@@ -30,15 +30,15 @@ type Control = {
 };
 type Ack = Pick<Control, "sequence" | "token">;
 export type TerminalTypingTransport = {
-  catalog(): Promise<TypingBinding[]>;
+  targets(onChange: (conversationIds: string[]) => void): () => void;
+  bindings(conversationIds: string[]): Promise<TypingBinding[]>;
   report(
     args: MachinePane & {
       observation: "started" | "ended";
       watch_pane_instance?: string;
     },
   ): Promise<
-    | { status: "ok"; last_pane_instance: number }
-    | { status: "disabled" | "stale" }
+    { status: "ok"; last_pane_instance: number } | { status: "stale" }
   >;
   poll(args: MachinePane & { ack?: Ack }): Promise<
     | {
@@ -46,7 +46,7 @@ export type TerminalTypingTransport = {
         control: Control;
         input?: { pane_instance: number; token: number; data: string };
       }
-    | { status: "disabled" | "stale" }
+    | { status: "stale" }
   >;
 };
 
@@ -67,8 +67,7 @@ const pause = (ms: number, signal: AbortSignal) =>
 const counter = (value: number) => Number.isSafeInteger(value) && value > 0;
 const nextRetryDelay = (ms: number) => Math.min(ms * 2, 30_000);
 
-export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
-  if (!enabled) return async () => {};
+export function startTerminalTyping(deps: Dependencies) {
   const stop = new AbortController();
   const sleep = deps.sleep ?? pause;
   const now = deps.now ?? (() => performance.now());
@@ -87,6 +86,8 @@ export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
       running: Promise<void>;
     }
   >();
+
+  let refreshTargets = () => {};
 
   const halt = () => {
     stop.abort();
@@ -124,6 +125,7 @@ export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
               open = undefined;
               control = undefined;
               acknowledged = false;
+              if (!pane) refreshTargets();
             }
             if (!open && pane && key && !paneKeys.has(key) && !signal.aborted) {
               paneKeys.add(key);
@@ -134,10 +136,6 @@ export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
                   observation: "started",
                   watch_pane_instance: pane.watchIdentity,
                 });
-                if (opened.status === "disabled") {
-                  halt();
-                  return;
-                }
                 if (
                   opened.status === "ok" &&
                   counter(opened.last_pane_instance)
@@ -149,7 +147,10 @@ export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
                       pane_instance: opened.last_pane_instance,
                     },
                   };
-                else failed = true;
+                else {
+                  failed = true;
+                  refreshTargets();
+                }
               } finally {
                 if (!open) paneKeys.delete(key);
               }
@@ -165,10 +166,6 @@ export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
               ...(ack && { ack }),
             });
             if (signal.aborted) return;
-            if (reply.status === "disabled") {
-              halt();
-              return;
-            }
             if (reply.status === "stale") {
               acknowledged = false;
               if (ack) delay = PANE_INPUT_POLL_MS;
@@ -177,6 +174,7 @@ export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
                 await end(open);
                 open = undefined;
                 control = undefined;
+                refreshTargets();
               }
             } else if (reply.status === "ok") {
               const next = reply.control;
@@ -216,6 +214,7 @@ export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
                       open = undefined;
                       control = undefined;
                       acknowledged = false;
+                      refreshTargets();
                     }
                   }
                 }
@@ -236,50 +235,118 @@ export function startTerminalTyping(enabled: boolean, deps: Dependencies) {
     }
   }
 
-  const discover = async () => {
+  let wantedIds: string[] = [];
+  let reconciling: Promise<void> | undefined;
+  let again = false;
+  let changed = new AbortController();
+  let unboundRetry: AbortController | undefined;
+  let unboundDelay = PANE_HEARTBEAT_MS;
+
+  async function bindingsWithRetry(ids: string[], signal: AbortSignal) {
     let retryDelay = PANE_HEARTBEAT_MS;
-    while (!stop.signal.aborted) {
-      let delay = PANE_HEARTBEAT_MS;
+    while (!signal.aborted) {
       try {
-        const rows = await deps.catalog();
-        if (stop.signal.aborted) break;
+        return ids.length > 0 ? await deps.bindings(ids) : [];
+      } catch {
+        await sleep(retryDelay, signal);
+        retryDelay = nextRetryDelay(retryDelay);
+      }
+    }
+    return null;
+  }
+
+  async function retire(drop: (id: string, binding: TypingBinding) => boolean) {
+    const retired: Promise<void>[] = [];
+    for (const [id, current] of trackers) {
+      if (!drop(id, current.binding)) continue;
+      current.stop.abort();
+      retired.push(current.running);
+      trackers.delete(id);
+    }
+    await Promise.all(retired);
+  }
+
+  function retryUnbound(signal: AbortSignal) {
+    unboundRetry?.abort();
+    const retry = new AbortController();
+    unboundRetry = retry;
+    const delay = unboundDelay;
+    unboundDelay = nextRetryDelay(unboundDelay);
+    void sleep(delay, AbortSignal.any([signal, retry.signal])).then(() => {
+      if (!signal.aborted && !retry.signal.aborted) reconcile();
+    });
+  }
+
+  async function applyTargets() {
+    try {
+      do {
+        again = false;
+        const ids = wantedIds;
+        const signal = AbortSignal.any([stop.signal, changed.signal]);
+        await retire((id) => !ids.includes(id));
+        const rows = await bindingsWithRetry(ids, signal);
+        if (!rows || signal.aborted || again) continue;
         const wanted = new Map(
           rows
-            .filter(({ tmux_session }) => exactTypingTarget(tmux_session))
+            .filter(
+              ({ conversation_id, tmux_session }) =>
+                ids.includes(conversation_id) &&
+                exactTypingTarget(tmux_session),
+            )
             .map((row) => [row.conversation_id, row]),
         );
-        const retired: Promise<void>[] = [];
-        for (const [id, current] of trackers) {
+        await retire((id, binding) => {
           const next = wanted.get(id);
-          if (
-            next?.tmux_session === current.binding.tmux_session &&
-            next.agent_started_at === current.binding.agent_started_at
-          )
-            continue;
-          current.stop.abort();
-          retired.push(current.running);
-          trackers.delete(id);
-        }
-        await Promise.all(retired);
+          return (
+            next?.tmux_session !== binding.tmux_session ||
+            next.agent_started_at !== binding.agent_started_at
+          );
+        });
+        if (signal.aborted || again) continue;
         for (const [id, binding] of wanted) {
-          if (stop.signal.aborted) break;
           if (trackers.has(id)) continue;
           const controller = new AbortController();
           const running = track(binding, controller.signal);
           trackers.set(id, { binding, stop: controller, running });
         }
-        retryDelay = PANE_HEARTBEAT_MS;
-      } catch {
-        delay = retryDelay;
-        retryDelay = nextRetryDelay(retryDelay);
-      }
-      if (!stop.signal.aborted) await sleep(delay, stop.signal);
+        if (ids.some((id) => !wanted.has(id))) retryUnbound(signal);
+        else {
+          unboundRetry?.abort();
+          unboundDelay = PANE_HEARTBEAT_MS;
+        }
+      } while (again && !stop.signal.aborted);
+    } finally {
+      reconciling = undefined;
     }
-  };
-  const running = discover();
+  }
+
+  function reconcile() {
+    if (stop.signal.aborted) return;
+    if (reconciling) {
+      again = true;
+      return;
+    }
+    reconciling = applyTargets();
+  }
+  refreshTargets = reconcile;
+
+  const unsubscribe = deps.targets((ids) => {
+    if (
+      ids.length === wantedIds.length &&
+      ids.every((id, index) => id === wantedIds[index])
+    )
+      return;
+    wantedIds = [...ids];
+    changed.abort();
+    changed = new AbortController();
+    unboundDelay = PANE_HEARTBEAT_MS;
+    reconcile();
+  });
   return async () => {
     halt();
-    await running;
+    unboundRetry?.abort();
+    unsubscribe();
+    await reconciling;
     await Promise.all([...trackers.values()].map((tracker) => tracker.running));
   };
 }

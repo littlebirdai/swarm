@@ -36,11 +36,11 @@ const legacy = {
   complete: { counts: [8, 5, 10], state: { status: "completed" } },
   activate: { counts: [8, 5, 9] },
   kill: {
-    counts: [26, 12, 34],
+    counts: [26, 12, 36],
     state: { commands: ["kill_session"], killed: true, status: "completed" },
   },
   "hide kill": {
-    counts: [35, 16, 42],
+    counts: [35, 16, 44],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -59,7 +59,7 @@ const legacy = {
     state: { stashed: true, status: "completed" },
   },
   retire: {
-    counts: [35, 16, 49],
+    counts: [35, 16, 51],
     state: {
       commands: ["kill_session"],
       dismissed: true,

@@ -43,7 +43,7 @@ import { v } from "convex/values";
 import { query, mutation, internalMutation } from "./functions";
 import { requireUserOrToken } from "./lib/auth";
 import { terminalPublisher } from "./lib/terminalPublisher";
-import { usesFencedTerminal } from "./lib/claims";
+import { deviceHasFencedTerminal, usesFencedTerminal } from "./lib/claims";
 import { resolveReachableRunnerDevice } from "./devices";
 import {
   PANE_COMMAND_DEBOUNCE_MS,
@@ -67,17 +67,17 @@ import {
  * Null is the "unknown-device" answer: not yours, not
  * reachable through that conversation, or a conversation/device mismatch.
  */
-export async function resolveQueueUser(
+async function resolveQueueDevice(
   ctx: any,
   userId: any,
   args: { device_id: string; conversation_id?: any },
-): Promise<any | null> {
+): Promise<{ userId: any; device: any } | null> {
   if (args.conversation_id) {
     const conv = await ctx.db.get(args.conversation_id);
     if (!conv) return null;
     const reach = await resolveReachableRunnerDevice(ctx, userId, conv);
     if (!reach || reach.device.device_id !== args.device_id) return null;
-    return reach.runnerUserId;
+    return { userId: reach.runnerUserId, device: reach.device };
   }
   const device = await ctx.db
     .query("devices")
@@ -85,7 +85,15 @@ export async function resolveQueueUser(
       q.eq("user_id", userId).eq("device_id", args.device_id),
     )
     .first();
-  return device ? userId : null;
+  return device ? { userId, device } : null;
+}
+
+export async function resolveQueueUser(
+  ctx: any,
+  userId: any,
+  args: { device_id: string; conversation_id?: any },
+): Promise<any | null> {
+  return (await resolveQueueDevice(ctx, userId, args))?.userId ?? null;
 }
 
 async function findClipboard(
@@ -377,7 +385,9 @@ export const cliPushFrame = mutation({
     // That is what makes delivery exactly-once: a push that never reaches the
     // daemon also never cleared the buffer, so the next one carries the same
     // keystrokes rather than losing them.
-    const fenced = await usesFencedTerminal(ctx, userId, args.device_id);
+    const fenced =
+      !!row.pending_input &&
+      (await usesFencedTerminal(ctx, userId, args.device_id));
     const input = fenced ? "" : (row.pending_input ?? "");
     if (row.pending_input) patch.pending_input = undefined;
 
@@ -422,9 +432,10 @@ export const sendPaneInput = mutation({
     if (hexToBytes(args.data) === null)
       throw new Error("Invalid input encoding");
 
-    const userId = await resolveQueueUser(ctx, viewerId, args);
-    if (!userId) return { ok: false as const, reason: "not-watching" as const };
-    if (await usesFencedTerminal(ctx, userId, args.device_id))
+    const queue = await resolveQueueDevice(ctx, viewerId, args);
+    if (!queue) return { ok: false as const, reason: "not-watching" as const };
+    const { userId } = queue;
+    if (await deviceHasFencedTerminal(ctx, queue.device._id))
       return { ok: false as const, reason: "stale" as const };
     const row = await findRow(ctx, userId, args.device_id, args.target);
     if (!row) return { ok: false as const, reason: "not-watching" as const };

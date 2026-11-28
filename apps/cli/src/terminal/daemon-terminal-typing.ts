@@ -1,9 +1,11 @@
-import { ConvexHttpClient } from "convex/browser";
+import { ConvexClient, ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
+import { recoveringWebSocket } from "@codecast/network";
 import { deviceId } from "../remote/device.js";
 import {
   startTerminalTyping,
   type TerminalTypingTransport,
+  type TypingBinding,
 } from "./terminal-typing.js";
 import { resolveTypingPane, writeTypingPane } from "./tmux-typing-pane.js";
 
@@ -21,25 +23,21 @@ const pollPane = makeFunctionReference<
   Credential & PollArgs,
   Awaited<ReturnType<TerminalTypingTransport["poll"]>>
 >("terminalInput:cliPoll");
-const list = makeFunctionReference<
+const typingTargets = makeFunctionReference<"query", Credential, string[]>(
+  "terminalInput:cliTypingTargets",
+);
+const typingBindings = makeFunctionReference<
   "query",
-  {
-    api_token: string;
-    terminal_typing: boolean;
-  },
-  {
-    conversation_id?: string;
-    tmux_session?: string;
-    agent_started_at?: number;
-  }[]
->("managedSessions:listManagedSessionsForDaemon");
+  Credential & { conversation_ids: string[] },
+  TypingBinding[]
+>("terminalInput:cliTypingBindings");
 
 export function startDaemonTerminalTyping(
   convexUrl: string,
   apiToken: string | undefined,
   observe: (target: string, bytes: ArrayLike<number>) => void,
 ) {
-  if (process.env.CODECAST_TERMINAL_TYPING !== "1" || !apiToken) return;
+  if (!apiToken) return;
   const fetchTyping = Object.assign(
     (
       input: Parameters<typeof fetch>[0],
@@ -59,22 +57,15 @@ export function startDaemonTerminalTyping(
     fetch: fetchTyping,
   });
   const credential = { api_token: apiToken, device_id: deviceId() };
-  return startTerminalTyping(true, {
-    async catalog() {
-      const rows = await client.query(list, {
-        api_token: apiToken,
-        terminal_typing: true,
-      });
-      return rows.flatMap(
-        ({ conversation_id, tmux_session, agent_started_at }) =>
-          conversation_id &&
-          tmux_session &&
-          typeof agent_started_at === "number" &&
-          Number.isFinite(agent_started_at)
-            ? [{ conversation_id, tmux_session, agent_started_at }]
-            : [],
-      );
-    },
+  const live = new ConvexClient(convexUrl, {
+    unsavedChangesWarning: false,
+    webSocketConstructor: recoveringWebSocket({ completeMissingClose: true }),
+  });
+  const stop = startTerminalTyping({
+    targets: (onChange) =>
+      live.onUpdate(typingTargets, credential, onChange, () => {}),
+    bindings: (conversation_ids) =>
+      client.query(typingBindings, { ...credential, conversation_ids }),
     report: (args) =>
       client.mutation(
         reportPane,
@@ -94,4 +85,8 @@ export function startDaemonTerminalTyping(
       return written;
     },
   });
+  return async () => {
+    await stop();
+    await live.close();
+  };
 }

@@ -13,18 +13,13 @@ import { api, internal } from "./_generated/api";
 
 enableTerminalWatchingForTests();
 
-const flag = "CODECAST_TERMINAL_TYPING";
-const previous = process.env[flag];
 const typing = api.terminalInput;
 
 beforeEach(() => {
-  process.env[flag] = "1";
   jest.useFakeTimers();
 });
 afterEach(() => {
   jest.useRealTimers();
-  if (previous === undefined) delete process.env[flag];
-  else process.env[flag] = previous;
 });
 
 type Fixture = Awaited<ReturnType<typeof terminalTypingFixture>>;
@@ -139,6 +134,7 @@ async function seedGrantBatch(f: Fixture) {
           owner_id: f.ids.owner,
           team_id: f.ids.team,
           device: f.ids.device,
+          device_id: deviceId,
           membership: f.ids.membership,
           owner_membership: f.ids.ownerMembership,
           granted_at: Date.now(),
@@ -244,24 +240,6 @@ test("grants issued without an owner membership pin require a fresh grant", asyn
 
 test("the daemon can allocate a fresh pane generation without inheriting queued input", async () => {
   const f = await terminalTypingFixture();
-  const catalog = { api_token: f.token };
-  const legacy = await f.t.query(
-    api.managedSessions.listManagedSessionsForDaemon,
-    catalog,
-  );
-  expect(
-    legacy.find((row) => row.conversation_id === f.ids.conversation_id),
-  ).not.toHaveProperty("agent_started_at");
-  const typingRows = await f.t.query(
-    api.managedSessions.listManagedSessionsForDaemon,
-    {
-      ...catalog,
-      terminal_typing: true,
-    },
-  );
-  expect(
-    typingRows.find((row) => row.conversation_id === f.ids.conversation_id),
-  ).toMatchObject({ agent_started_at: f.machine.agent_started_at });
   await f.report(1);
   const control = await f.grantAndFocus();
   await f.poll(control.sequence);

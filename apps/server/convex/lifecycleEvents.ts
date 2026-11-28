@@ -15,7 +15,7 @@
 // `cron:<name>`). A write with no cause keeps the top of its stack instead,
 // which names the writing function.
 
-import { closeTerminalPane, terminalTypingEnabled } from "./lib/claims";
+import { closeTerminalPane, endConversationTerminalTyping } from "./lib/claims";
 import { deleteSessionHeartbeat } from "./lib/sessionHeartbeat";
 
 const LIFECYCLE_FIELDS = [
@@ -26,6 +26,7 @@ const LIFECYCLE_FIELDS = [
   "inbox_snoozed_until",
   "session_error",
 ] as const;
+const PLACEMENT_FIELDS = ["owner_device_id", "user_id"] as const;
 const TERMINAL_PENDING = new Set(["cancelled", "failed", "undeliverable"]);
 const CAUSE = Symbol.for("codecast.writeCause");
 const MAX_VALUE = 160;
@@ -86,6 +87,25 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
     return changes;
   };
 
+  const placementChanged = (pre: any, next: any, replace: boolean) =>
+    PLACEMENT_FIELDS.some(
+      (field) =>
+        pre?.[field] !== undefined &&
+        (replace || field in next) &&
+        String(pre[field]) !== String(next[field] ?? ""),
+    );
+
+  const endTypingOnChange = async (
+    id: any,
+    killed: boolean,
+    pre: any,
+    next: any,
+    replace: boolean,
+  ) => {
+    if (killed || placementChanged(pre, next ?? {}, replace))
+      await endConversationTerminalTyping(db, id);
+  };
+
   const wrapper: any = {
     ...db,
     [CAUSE]: undefined as string | undefined,
@@ -98,13 +118,18 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
     async patch(id: any, fields: any) {
       if (
         tableOf(id, "conversations") &&
-        LIFECYCLE_FIELDS.some((f) => f in fields)
+        [...LIFECYCLE_FIELDS, ...PLACEMENT_FIELDS].some((f) => f in fields)
       ) {
         const pre = await db.get(id);
         const res = await db.patch(id, fields);
         const changes = conversationChanges(pre, fields, false);
-        if (fields.inbox_killed_at && terminalTypingEnabled())
-          await closeTerminalPane(db, id);
+        await endTypingOnChange(
+          id,
+          !!fields.inbox_killed_at,
+          pre,
+          fields,
+          false,
+        );
         if (Object.keys(changes).length)
           await record({
             conversation_id: String(id),
@@ -139,12 +164,13 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
       const pre = await db.get(id);
       const res = await db.replace(id, doc);
       const changes = conversationChanges(pre, doc ?? {}, true);
-      if (
-        doc?.inbox_killed_at &&
-        changes.inbox_killed_at &&
-        terminalTypingEnabled()
-      )
-        await closeTerminalPane(db, id);
+      await endTypingOnChange(
+        id,
+        !!(doc?.inbox_killed_at && changes.inbox_killed_at),
+        pre,
+        doc,
+        true,
+      );
       if (Object.keys(changes).length)
         await record({
           conversation_id: String(id),
@@ -162,10 +188,11 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
       const res = await db.delete(id);
       if (managed) {
         await deleteSessionHeartbeat({ db }, id);
-        if (pre?.conversation_id && terminalTypingEnabled())
+        if (pre?.conversation_id)
           await closeTerminalPane(db, pre.conversation_id, id);
       }
       if (conversation) {
+        await endConversationTerminalTyping(db, id);
         await record({
           conversation_id: String(id),
           kind: "deleted",

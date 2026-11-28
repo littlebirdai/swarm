@@ -15,41 +15,13 @@ import { terminalTypingFixture as fixture } from "../test-helpers/terminal-typin
 enableTerminalWatchingForTests();
 
 const typing = api.terminalInput;
-const flag = "CODECAST_TERMINAL_TYPING";
-const previous = process.env[flag];
 
 beforeEach(() => {
-  process.env[flag] = "1";
   jest.useFakeTimers();
 });
 
 afterEach(() => {
   jest.useRealTimers();
-  if (previous === undefined) delete process.env[flag];
-  else process.env[flag] = previous;
-});
-
-test("typing is off by default and leaves existing watch and own-device input available", async () => {
-  delete process.env[flag];
-  const f = await fixture();
-  expect(await f.report(1)).toMatchObject({ status: "disabled" });
-  expect(await f.grant()).toBe(false);
-  expect(await f.focus()).toMatchObject({ status: "disabled" });
-  expect(await f.send()).toMatchObject({ status: "stale" });
-  expect(await f.t.run(({ db }) => db.query("claims").collect())).toEqual([]);
-  const legacy = { ...f.args, device_id: deviceId, target };
-  await f.owner.mutation(api.terminalStream.watchPane, legacy);
-  await f.t.mutation(api.terminalStream.cliPushFrame, {
-    api_token: f.token,
-    device_id: deviceId,
-    target,
-  });
-  expect(
-    await f.owner.mutation(api.terminalStream.sendPaneInput, {
-      ...legacy,
-      data: "61",
-    }),
-  ).toEqual({ ok: true });
 });
 
 test("typing grants cannot be created while team watching is disabled", async () => {
@@ -477,7 +449,7 @@ test("report and poll extend the open fence, which expires without a daemon", as
   await f.report(1);
   jest.advanceTimersByTime(20_000);
   await f.report(1);
-  jest.advanceTimersByTime(15_000);
+  jest.advanceTimersByTime(16_000);
   await legacy.push();
   expect(await legacy.send()).toMatchObject({ reason: "stale" });
   expect(await f.focus(f.owner)).toMatchObject({ status: "held" });
