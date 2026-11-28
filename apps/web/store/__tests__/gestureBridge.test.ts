@@ -105,9 +105,7 @@ afterEach(() => {
   setGestureChannelFactory(null);
   // Middleware-injected bindings aren't declared on InboxStoreState (same
   // reason outboxRetention.test.ts reaches for them off the wrapped store).
-  const store = useInboxStore.getState() as any;
-  store._setOutbox(null, null, null);
-  store._setDispatch(null);
+  (useInboxStore.getState() as any)._clearRuntimeBindings();
 });
 
 describe("a close crosses windows as a close", () => {

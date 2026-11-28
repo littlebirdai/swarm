@@ -20,6 +20,7 @@ const convLocks = () =>
   );
 
 const seed = (session = true) => {
+  state()._clearRuntimeBindings();
   useInboxStore.setState({
     pending: {},
     favorites: [],

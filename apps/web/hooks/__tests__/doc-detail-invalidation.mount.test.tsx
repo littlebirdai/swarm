@@ -43,16 +43,12 @@ import {
 } from "../../store/doc-detail-cache";
 import { useSyncDocDetail, useSyncDocsPaginated } from "../use-sync-docs";
 
-const flag = "VITE_CACHE_EVICTION_METADATA";
-const original = process.env[flag];
 const id = "j".repeat(32);
 const row = { _id: id, title: "Doc", content: "Has a body", updated_at: 1 };
 
 afterEach(() => {
   authPrincipal.check();
   resetDetailInvalidations();
-  if (original === undefined) delete process.env[flag];
-  else process.env[flag] = original;
 });
 
 function Body() {
@@ -62,7 +58,6 @@ function Body() {
 }
 
 test("resolved access loss reports authority even when a detail was already evicted", async () => {
-  process.env[flag] = "1";
   const ui = await mountWeb(<Body />, {
     authenticated: true,
     setup(backend) {
@@ -85,7 +80,6 @@ test("resolved access loss reports authority even when a detail was already evic
 });
 
 test("a gap hides the body until a current authority read refills it", async () => {
-  process.env[flag] = "1";
   const current = Promise.withResolvers<typeof row>();
   const ui = await mountWeb(<Body />, {
     authenticated: true,
@@ -134,7 +128,6 @@ test("a gap hides the body until a current authority read refills it", async () 
 });
 
 test("an optimistic archive reports authority only after dispatch confirms it", async () => {
-  process.env[flag] = "1";
   const accepted = Promise.withResolvers<null>();
   const ui = await mountWeb(<Body />, {
     authenticated: true,
@@ -162,7 +155,6 @@ test("an optimistic archive reports authority only after dispatch confirms it", 
 });
 
 test("a confirmed archive undo reauthorizes the body for hydration and subsequent live pushes", async () => {
-  process.env[flag] = "1";
   const ui = await mountWeb(<Body />, {
     authenticated: true,
     dispatch: true,
@@ -201,7 +193,6 @@ test("a confirmed archive undo reauthorizes the body for hydration and subsequen
 });
 
 test("a declined invalidation uses the untagged legacy store drop", async () => {
-  process.env[flag] = "1";
   const ui = await mountWeb(<Body />, {
     authenticated: true,
     setup(backend) {
@@ -220,7 +211,6 @@ test("a declined invalidation uses the untagged legacy store drop", async () => 
 test.each(["stale", "archived"] as const)(
   "hydration stays blocked when the authority read is %s",
   async (answer) => {
-    process.env[flag] = "1";
     const ui = await mountWeb(<Body />, {
       authenticated: true,
       setup(backend) {
@@ -261,8 +251,6 @@ test.each(["stale", "archived"] as const)(
 test.each(["cold", "warm", "old"] as const)(
   "a %s document reader paints from available disk state before the server answers",
   async (cache) => {
-    const oldPinned =
-      cache === "old" && process.env.VITE_TIMED_DOC_CAPS === "1";
     const owner = `cached-doc-${cache}`;
     const ui = await mountWeb(null, {
       authenticated: true,
@@ -302,7 +290,7 @@ test.each(["cold", "warm", "old"] as const)(
         ),
       ).toHaveLength(1);
       expect(ui.container.textContent).toBe(
-        cache === "warm" || oldPinned ? row.content : "No body",
+        cache === "cold" ? "No body" : row.content,
       );
       await act(async () => {
         ui.backend.set(api.taskMining.webGetDocDetail, {
@@ -323,49 +311,45 @@ test.each(["cold", "warm", "old"] as const)(
   },
 );
 
-test.each(["0", "1"])(
-  "a late deferred cache read cannot restore a refused document with eviction metadata %s",
-  async (metadata) => {
-    process.env[flag] = metadata;
-    const disk = Promise.withResolvers<Record<string, unknown>>();
-    const input = spyOn(cacheStorage, "loadCache").mockImplementation(
-      async (keys) =>
-        keys?.length === 1 && keys[0] === "docDetails" ? disk.promise : null,
-    );
-    const ui = await mountWeb(null, {
-      authenticated: true,
-      setup(backend) {
-        localStorage.setItem(
-          AUTH_JWT_STORAGE_KEY,
-          issueFakeToken("deferred-denied"),
-        );
-        backend.set(api.taskMining.webGetDocDetail, pending);
-      },
+test("a late deferred cache read cannot restore a refused document", async () => {
+  const disk = Promise.withResolvers<Record<string, unknown>>();
+  const input = spyOn(cacheStorage, "loadCache").mockImplementation(
+    async (keys) =>
+      keys?.length === 1 && keys[0] === "docDetails" ? disk.promise : null,
+  );
+  const ui = await mountWeb(null, {
+    authenticated: true,
+    setup(backend) {
+      localStorage.setItem(
+        AUTH_JWT_STORAGE_KEY,
+        issueFakeToken("deferred-denied"),
+      );
+      backend.set(api.taskMining.webGetDocDetail, pending);
+    },
+  });
+  try {
+    authPrincipal.check();
+    expect(await authPrincipal.resolve()).toBe("deferred-denied");
+    const report = mock(() => true);
+    setDetailInvalidationReporter(report);
+    await ui.rerender(<Body />);
+    expect(
+      input.mock.calls.filter(
+        ([keys]) => keys?.length === 1 && keys[0] === "docDetails",
+      ),
+    ).toHaveLength(1);
+    await act(async () => {
+      ui.backend.set(api.taskMining.webGetDocDetail, null);
+      flushSyncPublishes();
     });
-    try {
-      authPrincipal.check();
-      expect(await authPrincipal.resolve()).toBe("deferred-denied");
-      const report = mock(() => true);
-      setDetailInvalidationReporter(report);
-      await ui.rerender(<Body />);
-      expect(
-        input.mock.calls.filter(
-          ([keys]) => keys?.length === 1 && keys[0] === "docDetails",
-        ),
-      ).toHaveLength(1);
-      await act(async () => {
-        ui.backend.set(api.taskMining.webGetDocDetail, null);
-        flushSyncPublishes();
-      });
-      expect(report).toHaveBeenCalledTimes(metadata === "1" ? 1 : 0);
-      await act(async () => disk.resolve({ docDetails: { [id]: row } }));
-      expect(ui.container.textContent).toBe("No body");
-    } finally {
-      input.mockRestore();
-      await ui.close();
-    }
-  },
-);
+    expect(report).toHaveBeenCalledTimes(1);
+    await act(async () => disk.resolve({ docDetails: { [id]: row } }));
+    expect(ui.container.textContent).toBe("No body");
+  } finally {
+    input.mockRestore();
+    await ui.close();
+  }
+});
 
 async function mountDeferred(
   owner: string,
@@ -665,54 +649,41 @@ test.each([false, true])(
   },
 );
 
-test.each([
-  "give up",
-  "age out",
-  "unwired",
-  "live refusal",
-  "replay refusal",
-  "no reader",
-] as const)("a dropped archive refreshes the open body (%s)", async (mode) => {
-  process.env[flag] = "1";
-  const refusal = mode === "live refusal" || mode === "replay refusal";
-  const unwired = mode === "unwired" || mode === "no reader";
-  const ui = await mountWeb(mode === "no reader" ? null : <Body />, {
-    authenticated: true,
-    setup(backend) {
-      backend.set(api.taskMining.webGetDocDetail, row);
-    },
-    expectedConsoleErrors:
-      mode === "give up"
-        ? [
-            /dispatch failed after retries: archiveDoc/,
-            /dispatch failed after retries: archiveDoc/,
-          ]
-        : mode === "age out"
-          ? [/dropping .* parked "archiveDoc"/]
-          : refusal
-            ? [/dispatch failed after retries: archiveDoc/]
-            : [],
-  });
-  const state = ui.store.getState();
-  const queue = new Map<string, OutboxEntry>();
-  const store = state as typeof state & {
-    _setOutbox: (
-      enqueue: ((entry: OutboxEntry) => void) | null,
-      remove: ((id: string) => void) | null,
-      load: (() => Promise<OutboxEntry[]>) | null,
-    ) => void;
-  };
-  const retired = Promise.withResolvers<void>();
-  const send = makeDispatchBinding(async () => {
-    throw new Error(
-      refusal ? "Uncaught Error: Not authorized" : "connection down",
-    );
-  });
-  try {
-    setDetailInvalidationReporter(undefined, async () => row);
-    store._setDispatch(null);
-    if (unwired) store._setOutbox(null, null, null);
-    else {
+test.each(["give up", "age out", "live refusal", "replay refusal"] as const)(
+  "a dropped archive refreshes the open body (%s)",
+  async (mode) => {
+    const refusal = mode === "live refusal" || mode === "replay refusal";
+    const ui = await mountWeb(<Body />, {
+      authenticated: true,
+      setup(backend) {
+        backend.set(api.taskMining.webGetDocDetail, row);
+      },
+      expectedConsoleErrors:
+        mode === "give up"
+          ? [
+              /dispatch failed after retries: archiveDoc/,
+              /dispatch failed after retries: archiveDoc/,
+            ]
+          : [/dispatch failed after retries: archiveDoc/],
+    });
+    const state = ui.store.getState();
+    const queue = new Map<string, OutboxEntry>();
+    const store = state as typeof state & {
+      _setOutbox: (
+        enqueue: ((entry: OutboxEntry) => void) | null,
+        remove: ((id: string) => void) | null,
+        load: (() => Promise<OutboxEntry[]>) | null,
+      ) => void;
+    };
+    const retired = Promise.withResolvers<void>();
+    const send = makeDispatchBinding(async () => {
+      throw new Error(
+        refusal ? "Uncaught Error: Not authorized" : "connection down",
+      );
+    });
+    try {
+      setDetailInvalidationReporter(undefined, async () => row);
+      store._setDispatch(null);
       store._setOutbox(
         (entry) => {
           queue.set(
@@ -732,38 +703,89 @@ test.each([
         },
         async () => [...queue.values()],
       );
+      store._setDispatchError(applyDispatchFailure);
+      if (mode === "live refusal") store._setDispatch(send);
+      await act(async () => {
+        state.syncRecord("docs", id, row);
+        withoutUndo(() => {
+          void state.archiveDoc(id);
+        });
+        expect(ui.store.getState().docDetails[id]).toBeUndefined();
+      });
+      if (mode !== "live refusal") {
+        expect(ui.container.textContent).toBe("No body");
+        jest.useFakeTimers();
+        await act(async () => {
+          store._setDispatch(send);
+        });
+        if (mode === "give up")
+          for (const delay of [1000, 2000, 4000])
+            await act(async () => {
+              jest.advanceTimersByTime(delay);
+            });
+      }
+      await act(async () => retired.promise);
+      await act(async () => flushSyncPublishes());
+      expect(ui.store.getState().docs[id]?.title).toBe(row.title);
+      expect(ui.store.getState().pending[`docs:${id}`]).toBeUndefined();
+      expect(ui.container.textContent).toBe(row.content);
+    } finally {
+      jest.useRealTimers();
+      store._setDispatch(null);
+      store._setDispatchError(() => {});
+      store._setOutbox(null, null, null);
     }
-    store._setDispatchError(applyDispatchFailure);
-    if (mode === "live refusal") store._setDispatch(send);
+  },
+);
+
+test("an archive made before dispatch or the outbox binds stays archived after the bind and a later delta", async () => {
+  const ui = await mountWeb(<Body />, {
+    authenticated: true,
+    setup(backend) {
+      backend.set(api.taskMining.webGetDocDetail, row);
+    },
+  });
+  const state = ui.store.getState();
+  const store = state as typeof state & {
+    _setOutbox: (enqueue: null, remove: null, load: null) => void;
+  };
+  const sent: unknown[][] = [];
+  const errors: string[] = [];
+  try {
+    store._setDispatch(null);
+    store._setOutbox(null, null, null);
+    store._setDispatchError((action) => errors.push(action));
     await act(async () => {
       state.syncRecord("docs", id, row);
       withoutUndo(() => {
         void state.archiveDoc(id);
       });
-      expect(ui.store.getState().docDetails[id]).toBeUndefined();
     });
-    if (!unwired && mode !== "live refusal") {
-      expect(ui.container.textContent).toBe("No body");
-      jest.useFakeTimers();
-      await act(async () => {
-        store._setDispatch(send);
+    const delta = () =>
+      act(async () => {
+        ui.store.getState().syncTable("docs", [row], { isDelta: true });
+        flushSyncPublishes();
       });
-      if (mode === "give up")
-        for (const delay of [1000, 2000, 4000])
-          await act(async () => {
-            jest.advanceTimersByTime(delay);
-          });
-    }
-    if (!unwired) await act(async () => retired.promise);
-    await act(async () => flushSyncPublishes());
-    expect(ui.store.getState().docs[id]?.title).toBe(row.title);
-    expect(ui.store.getState().pending[`docs:${id}`]).toBeUndefined();
-    if (mode === "no reader") expect(canHydrateDetail(id)).toBe(true);
-    else expect(ui.container.textContent).toBe(row.content);
+    await delta();
+    expect(ui.store.getState().docs[id]).toBeUndefined();
+    expect(ui.store.getState().pending[`docs:${id}`]?.type).toBe("exclude");
+    await act(async () => {
+      store._setDispatch(
+        makeDispatchBinding(async ({ action, args }) => {
+          sent.push([action, ...(args as unknown[])]);
+          return null;
+        }),
+      );
+    });
+    for (let i = 0; i < 100 && sent.length === 0; i++)
+      await act(async () => new Promise((r) => setTimeout(r, 5)));
+    await delta();
+    expect(sent).toEqual([["archiveDoc", id]]);
+    expect(ui.store.getState().docs[id]).toBeUndefined();
+    expect(ui.container.textContent).toBe("No body");
+    expect(errors).toEqual([]);
   } finally {
-    jest.useRealTimers();
     store._setDispatch(null);
     store._setDispatchError(() => {});
-    store._setOutbox(null, null, null);
   }
 });

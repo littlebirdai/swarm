@@ -404,6 +404,7 @@ describe("answering a decision", () => {
       conversation_id: convId,
       holder: { kind: "user", id: me },
     } as any);
+    (useInboxStore.getState() as any)._clearRuntimeBindings();
     useInboxStore.setState({
       currentUser: { _id: me },
       decisionDetails: {

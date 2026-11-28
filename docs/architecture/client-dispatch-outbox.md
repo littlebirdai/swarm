@@ -85,6 +85,35 @@ receipt paths that own those writes.
 | Unknown action name                                                          | Refused before any patch or side effect. The current store declares no journaled names outside the allowlist.                          |
 | Missing account, unauthorized target, stale precondition, or invalid payload | The relevant validator or handler refuses. A thrown error rolls back that attempt. A returned command rejection is a committed result. |
 
+## Writes before the outbox binds
+
+A window can make writes before the dispatch function or the outbox is bound.
+This occurs at boot, during an account switch, and on the phone while SQLite
+opens. The engine keeps each of these writes in a queue in memory, in call
+order, with its field locks. When the outbox binds, the engine copies each
+queued write into the outbox. When the dispatch function binds, the drain
+sends the queued writes in timestamp order. A write stays in the queue until
+the server accepts or refuses it. While queued writes remain and no outbox is
+bound, a new write also goes into the queue, so the drain can send a write
+that must follow a queued one.
+
+The queue holds at most 256 writes while dispatch is not bound. The engine
+refuses a write past that limit with `PreBindQueueFullError`, releases its
+locks, and calls the dispatch error function. If the error function is not
+bound yet, the engine keeps the report and calls the function when it binds.
+
+The queue belongs to one account. `_clearRuntimeBindings`, the account
+boundary, discards the queued writes and the waiting reports, releases their
+locks, and rejects their callers with `PreBindWriteDiscardedError`. It does
+not report them through the dispatch error function, because that function
+now speaks to the next account. A queued write that carries an account ID
+other than the current one is discarded in the same way before it can go
+into an outbox or to the server.
+
+A journal row that is older than seven days is not replayed. The engine
+releases its locks and reports `OutboxTooStaleError` through the dispatch
+error function.
+
 ## Account and replay
 
 The outbox keeps the signed-in account ID on each new row. The existing row

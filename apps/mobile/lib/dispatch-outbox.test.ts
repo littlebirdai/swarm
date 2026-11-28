@@ -63,7 +63,7 @@ const entry = (id: string, ts: number): MobileDispatchOutboxEntry => ({
 });
 
 function middlewareHarness(
-  outbox: ReturnType<typeof createPrincipalDispatchOutbox>,
+  outbox: ReturnType<typeof createPrincipalDispatchOutbox> | null,
 ) {
   let state: any;
   const wrapped = mutativeMiddleware(
@@ -82,9 +82,59 @@ function middlewareHarness(
     {},
   );
   state = wrapped;
-  wrapped._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
+  if (outbox) wrapped._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
   return wrapped;
 }
+
+describe("a phone boot before SQLite opens and dispatch binds", () => {
+  test("keeps a write, moves it into the principal's outbox, and sends it once dispatch binds", async () => {
+    const store = middlewareHarness(null);
+    expect(
+      await store.createThing("before-open").catch((e: unknown) => e),
+    ).toEqual(new DispatchNotWiredError("createThing", true));
+    const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-a");
+    store._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
+    store._drainOutbox();
+    expect((await outbox.load()).map((row) => row.args)).toEqual([
+      ["before-open"],
+    ]);
+
+    const sent: unknown[] = [];
+    store._setDispatch(async (_action: string, args: unknown) => {
+      sent.push(args);
+    });
+    for (let i = 0; i < 200 && (await outbox.load()).length > 0; i++)
+      await Bun.sleep(2);
+    await Bun.sleep(10);
+    expect(sent).toEqual([["before-open"]]);
+    expect(await outbox.load()).toEqual([]);
+  });
+
+  test("sends a write made after dispatch binds but before SQLite opens", async () => {
+    const store = middlewareHarness(null);
+    const sent: unknown[] = [];
+    store._setDispatch(async (_action: string, args: unknown) => {
+      sent.push(args);
+    });
+    await store.createThing("dispatch-only");
+    expect(sent).toEqual([["dispatch-only"]]);
+  });
+
+  test("an account switch before SQLite opens never writes the old account's write into the new outbox", async () => {
+    const store = middlewareHarness(null);
+    await store.createThing("old-account").catch(() => {});
+    store._clearRuntimeBindings();
+    const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-b");
+    store._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
+    const sent: unknown[] = [];
+    store._setDispatch(async (_action: string, args: unknown) => {
+      sent.push(args);
+    });
+    await Bun.sleep(20);
+    expect(await outbox.load()).toEqual([]);
+    expect(sent).toEqual([]);
+  });
+});
 
 describe("principal-scoped mobile dispatch outbox", () => {
   test("never loads or removes another principal's rows", async () => {
