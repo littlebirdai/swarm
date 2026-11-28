@@ -8,21 +8,15 @@ import {
   start,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
-
-const flag = "CODECAST_FORCED_DEVICE_MOVE_V1";
-const previous = process.env[flag];
 const expires = internal.edgeRunLease.expireMove;
 const replacementBoot = "replacement-source";
 
 beforeEach(() => {
   jest.useFakeTimers({ now: start });
-  process.env[flag] = "1";
 });
 
 afterEach(() => {
   jest.useRealTimers();
-  if (previous === undefined) delete process.env[flag];
-  else process.env[flag] = previous;
 });
 
 async function fixture() {
@@ -194,31 +188,6 @@ test.each(["stop", "replacement boot"] as const)(
     });
     jest.setSystemTime(closedAt - 1);
     expect(await f.settle()).toMatchObject({ status: "stale" });
-  },
-);
-
-test.each(["stop", "replacement boot"] as const)(
-  "the flag off keeps the old window and expiry schedule after %s",
-  async (proof) => {
-    delete process.env[flag];
-    const f = await fixture();
-    const recordedAt = start + 5_000;
-    jest.setSystemTime(recordedAt);
-    const moveId = await f.record();
-    const deadline = recordedAt + 10_000;
-    expect((await f.read())?.device_move?.settlement_deadline).toBe(deadline);
-    expect(await scheduledJobs(f.t, expires)).toMatchObject([
-      { scheduledTime: deadline },
-    ]);
-    const confirmedAt = recordedAt + 1_000;
-    jest.setSystemTime(confirmedAt);
-    await f.confirm(proof, moveId);
-    expect((await f.read())?.device_move).toMatchObject({
-      settlement_deadline: deadline,
-      ...(proof === "stop"
-        ? { source_stopped_at: confirmedAt }
-        : { source_replacement_boot_id: replacementBoot }),
-    });
   },
 );
 

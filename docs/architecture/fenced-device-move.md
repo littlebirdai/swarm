@@ -77,13 +77,11 @@ until the first two steps pass together.
    and window are live, an identical outcome can return a duplicate receipt
    without changing the slot.
 
-   With `CODECAST_FORCED_DEVICE_MOVE_V1` on, the recorded lease determines
-   the deadline. The window ends when that lease expires or 30 seconds
+   The recorded lease determines the deadline. The window ends when that lease expires or 30 seconds
    after the move is recorded, whichever is earlier. An authenticated
    source stop or replacement boot closes it immediately. A missing,
    expired, or released lease gives no window. A forced move closes the
-   window at once. With the flag off, an internal normal move keeps the
-   10-second limit and still ends at lease expiry if that comes first.
+   window at once.
 
 2. **Prepare and activate.** Authorize successor creation from the move
    record and the destination credentials. The source lease token stays
@@ -125,8 +123,7 @@ destination fails after preparation or after a partial retarget.
 
 ## Force a move when the source is unavailable
 
-`CODECAST_FORCED_DEVICE_MOVE_V1` defaults to off. The account that currently
-runs the session can explicitly authorize a forced move after acknowledging
+The account that currently runs the session can explicitly authorize a forced move after acknowledging
 that the source may still be running. The server records who authorized it
 and when.
 The destination still needs its registered boot, exact ready binding, and

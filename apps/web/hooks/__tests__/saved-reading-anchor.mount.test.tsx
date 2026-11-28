@@ -393,6 +393,7 @@ test.each(["flag off", "visible tab", "tab hidden while loading"] as const)(
           for (const query of [
             api.transcripts.webCallsForConversation,
             api.devices.listDevices,
+            api.edgeRunLease.forcedMoveOptions,
             api.sessionOwnership.listOwners,
             api.conversationNav.getUserMessages,
             api.commentTwins.conversationComments,

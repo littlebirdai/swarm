@@ -9,25 +9,14 @@ import {
 import { resolveSessionLaunchDevice } from "../../sessionLaunch";
 import { loadRunLeaseClaim } from "./runLease";
 
-const LEGACY_SETTLEMENT_WINDOW_MS = 10_000;
 const MAX_SETTLEMENT_WINDOW_MS = 30_000;
 export const DEVICE_MOVE_FENCE = "EXECUTION_DEVICE_MOVE_IN_PROGRESS";
-const FORCED_MOVE_FLAG = "CODECAST_FORCED_DEVICE_MOVE_V1";
 type Head = Doc<"conversation_execution_heads">;
 type Move = NonNullable<Head["device_move"]>;
 type Destination = Pick<
   Move,
   "destination_device_id" | "destination_runner_id"
 >;
-
-export function forcedDeviceMoveEnabled() {
-  return process.env[FORCED_MOVE_FLAG] === "1";
-}
-
-export function requireForcedDeviceMoveEnabled() {
-  if (!forcedDeviceMoveEnabled())
-    throw new ConvexError("Forced device moves are disabled");
-}
 
 export function findForceFencedDeviceBinding(
   ctx: Pick<QueryCtx, "db">,
@@ -156,7 +145,6 @@ export async function recordDeviceMove(
   const forcedBy = "forced_by" in args ? args.forced_by : undefined;
   let destinationRunnerId: Id<"users">;
   if ("forced_by" in args) {
-    requireForcedDeviceMoveEnabled();
     const conversation = await ctx.db.get(args.conversation_id);
     if (
       conversation?.user_id !== args.forced_by ||
@@ -375,20 +363,17 @@ export async function recordDeviceMove(
       : null;
   const started = head.active_delivery_state === "delivery-started";
   let settlementDeadline = now;
-  if (started && forcedBy === undefined) {
-    if (!forcedDeviceMoveEnabled()) {
-      settlementDeadline = now + LEGACY_SETTLEMENT_WINDOW_MS;
-    } else if (
-      sourceLease &&
-      sourceLease.released_at === undefined &&
-      sourceLease.expires_at > now
-    ) {
-      settlementDeadline = Math.min(
-        sourceLease.expires_at,
-        now + MAX_SETTLEMENT_WINDOW_MS,
-      );
-    }
-  }
+  if (
+    started &&
+    forcedBy === undefined &&
+    sourceLease &&
+    sourceLease.released_at === undefined &&
+    sourceLease.expires_at > now
+  )
+    settlementDeadline = Math.min(
+      sourceLease.expires_at,
+      now + MAX_SETTLEMENT_WINDOW_MS,
+    );
   const moveId = crypto.randomUUID();
   const move: Move = {
     move_id: moveId,

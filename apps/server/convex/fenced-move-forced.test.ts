@@ -11,9 +11,6 @@ import {
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
-
-const forcedFlag = "CODECAST_FORCED_DEVICE_MOVE_V1";
-const previousForcedFlag = process.env[forcedFlag];
 const device = "forced-move-destination";
 const destinationBoot = "destination-boot";
 const runtime = "destination-runtime";
@@ -21,13 +18,10 @@ const operation = "destination-operation";
 
 beforeEach(() => {
   jest.useFakeTimers({ now: start });
-  process.env[forcedFlag] = "1";
 });
 
 afterEach(() => {
   jest.useRealTimers();
-  if (previousForcedFlag === undefined) delete process.env[forcedFlag];
-  else process.env[forcedFlag] = previousForcedFlag;
 });
 
 async function fixture(crossAccount = false) {
@@ -342,7 +336,6 @@ test("a forced move refuses the old device after it reconnects on the same accou
   );
   if (destinationLease.status !== "granted")
     throw new Error("Expected a destination lease");
-  delete process.env[forcedFlag];
   const snapshot = () =>
     f.t.run(async ({ db }) => ({
       head: await db.get(f.head),
@@ -475,7 +468,6 @@ test("a forced move refuses the old device after it reconnects on the same accou
       destination_device_id: machine,
     }),
   ).rejects.toThrow("EXECUTION_DEVICE_FORCE_FENCED");
-  process.env[forcedFlag] = "1";
   await expect(f.force()).rejects.toThrow(
     "The source epoch changed before the forced move",
   );
@@ -559,16 +551,7 @@ test("a historical head rejection cannot be replayed for a force-fenced epoch", 
   await expect(reject()).rejects.toThrow("delivery epoch was force-fenced");
 });
 
-test("the forced move flag defaults to off", async () => {
-  const f = await fixture();
-  delete process.env[forcedFlag];
-  await expect(f.force()).rejects.toThrow("Forced device moves are disabled");
-  expect(
-    (await f.t.run(({ db }) => db.get(f.head)))?.device_move,
-  ).toBeUndefined();
-});
-
-test("the force flag does not turn lease expiry into normal move proof", async () => {
+test("lease expiry is not normal move proof", async () => {
   const f = await fixture();
   const lease = await f.claim("before-normal-move");
   expect(lease.status).toBe("granted");
@@ -580,7 +563,7 @@ test("the force flag does not turn lease expiry into normal move proof", async (
   );
 });
 
-test("forcing an already prepared move closes settlement and the flag gates activation", async () => {
+test("forcing an already prepared move closes settlement and still activates", async () => {
   const f = await fixture();
   const permit = await f.sourcePermit();
   await f.t.mutation(internal.edgeDelivery.start, permit);
@@ -591,18 +574,11 @@ test("forcing an already prepared move closes settlement and the flag gates acti
   expect(
     (await f.t.run(({ db }) => db.get(f.head)))?.active_delivery_state,
   ).toBe("ambiguous");
-  delete process.env[forcedFlag];
-  await expect(move.begin()).rejects.toThrow(
-    "Forced device moves are disabled",
-  );
-  process.env[forcedFlag] = "1";
   await move.begin();
   await move.ready();
-  delete process.env[forcedFlag];
-  await expect(move.activate()).rejects.toThrow(
-    "Forced device moves are disabled",
-  );
-  expect((await f.t.run(({ db }) => db.get(f.head)))?.current_epoch).toBe(1);
+  await move.retarget();
+  await move.activate();
+  expect((await f.t.run(({ db }) => db.get(f.head)))?.current_epoch).toBe(2);
 });
 
 test("only the running account can force a move to an eligible device", async () => {

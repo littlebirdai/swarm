@@ -1,20 +1,11 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { machine, setupRunLease } from "../test-helpers/run-lease.testkit";
 import { api } from "./_generated/api";
 
-const flag = "CODECAST_FORCED_DEVICE_MOVE_V1";
-const previous = process.env[flag];
-
-beforeEach(() => {
-  process.env[flag] = "1";
-});
-afterEach(() => {
-  if (previous === undefined) delete process.env[flag];
-  else process.env[flag] = previous;
-});
+afterEach(() => {});
 
 test("the running account sees eligible destinations and the recorded request through dispatch", async () => {
   const f = await setupRunLease();
@@ -93,10 +84,6 @@ test("the running account sees eligible destinations and the recorded request th
   expect(
     await owner.query(api.edgeRunLease.forcedMoveOptions, target),
   ).toMatchObject([{ requestedDestination: "Team Mac", destinations: [] }]);
-  delete process.env[flag];
-  expect(await owner.query(api.edgeRunLease.forcedMoveOptions, target)).toEqual(
-    [],
-  );
 });
 
 test.each(["pending epoch", "pending successor"] as const)(

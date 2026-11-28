@@ -18,7 +18,7 @@ import {
 
 const stale = { v: 1, status: "stale" };
 const staleStart = { v: 1, status: "rejected", reason: "stale" };
-const windowMs = 10_000;
+const windowMs = 30_000;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: start });

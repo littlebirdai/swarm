@@ -15,7 +15,6 @@ import { internalMutation, mutation, query } from "./functions";
 import {
   expireMoveSettlement,
   findForceFencedDeviceBinding,
-  forcedDeviceMoveEnabled,
   recordDeviceMove,
 } from "./lib/edge/device-move.state";
 import {
@@ -104,7 +103,6 @@ type ForcedMoveOption = {
 export const forcedMoveOptions = query({
   args: { conversation_id: v.id("conversations") },
   handler: async (ctx, { conversation_id }): Promise<ForcedMoveOption[]> => {
-    if (!forcedDeviceMoveEnabled()) return [];
     const userId = await getAuthUserId(ctx);
     if (!userId) return [];
     const conversation = await ctx.db.get(conversation_id);

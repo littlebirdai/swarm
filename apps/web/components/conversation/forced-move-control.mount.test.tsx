@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { act } from "react";
 import { tickCoarseClocks } from "../../hooks/useCoarseNow";
 import { ConvexError } from "convex/values";
@@ -9,8 +9,6 @@ import { mountWeb } from "../../test-helpers/mountWeb";
 import { flushSyncPublishes } from "../../store/syncTransaction";
 import { DeviceMoveStatusStrip } from "./sessionChrome";
 
-const flag = "VITE_CODECAST_FORCED_DEVICE_MOVE_V1";
-const previous = process.env[flag];
 const builders = webBuilders("forced-move-control.mount.test.tsx");
 const refusal = "The source epoch changed before the forced move";
 const destinations = [
@@ -31,23 +29,10 @@ function moveOptions(conversationId: Id<"conversations">) {
   };
 }
 
-afterEach(() => {
-  if (previous === undefined) delete process.env[flag];
-  else process.env[flag] = previous;
-});
-
 async function mount(
-  outcome:
-    | "off"
-    | "accepted"
-    | "refused"
-    | "structured"
-    | "online"
-    | "transient",
+  outcome: "accepted" | "refused" | "structured" | "online" | "transient",
 ) {
   const refused = outcome === "refused" || outcome === "structured";
-  if (outcome === "off") delete process.env[flag];
-  else process.env[flag] = "1";
   const conversationId = builders.session.build()._id as Id<"conversations">;
   const calls: unknown[][] = [];
   const ui = await mountWeb(
@@ -67,14 +52,12 @@ async function mount(
             ]
           : undefined,
       setup(backend) {
-        if (outcome !== "off") {
-          backend.set(api.edgeRunLease.forcedMoveOptions, [
-            {
-              ...moveOptions(conversationId),
-              offlineAfter: outcome === "online" ? Date.now() + 600_000 : 0,
-            },
-          ]);
-        }
+        backend.set(api.edgeRunLease.forcedMoveOptions, [
+          {
+            ...moveOptions(conversationId),
+            offlineAfter: outcome === "online" ? Date.now() + 600_000 : 0,
+          },
+        ]);
         backend.mutation(api.dispatch.dispatch, ({ action, args }) => {
           if (action !== "forceSessionMove") throw new Error(action);
           calls.push(args);
@@ -127,14 +110,11 @@ async function chooseDestination(
   return dialog;
 }
 
-test.each(["off", "online"] as const)(
-  "force move is hidden when the feature is %s",
-  async (outcome) => {
-    const ui = await mount(outcome);
-    expect(ui.container.textContent).toBe("");
-    expect(ui.calls).toEqual([]);
-  },
-);
+test("force move is hidden while the source is online", async () => {
+  const ui = await mount("online");
+  expect(ui.container.textContent).toBe("");
+  expect(ui.calls).toEqual([]);
+});
 
 test("the review shows the selected device and permanent consequences, and cancel sends nothing", async () => {
   const ui = await mount("accepted");
@@ -226,7 +206,7 @@ test("a destination-only push refreshes the choices and an empty list hides the 
   expect(ui.container.contains(strip)).toBe(false);
 });
 
-test.each(["dismissed", "new epoch", "source online", "flag off"] as const)(
+test.each(["dismissed", "new epoch", "source online"] as const)(
   "the refusal disappears when %s",
   async (cause) => {
     const ui = await mount("refused");
@@ -236,15 +216,7 @@ test.each(["dismissed", "new epoch", "source online", "flag off"] as const)(
     );
     if (cause === "dismissed")
       await act(async () => button(ui.container, "Dismiss").click());
-    else if (cause === "flag off") {
-      delete process.env[flag];
-      await ui.rerender(
-        <DeviceMoveStatusStrip
-          key="flag changed"
-          conversationId={ui.conversationId}
-        />,
-      );
-    } else {
+    else {
       const options = moveOptions(ui.conversationId);
       await act(async () => {
         ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
