@@ -74,6 +74,7 @@ const PACKAGE_AREAS = [
   "tasks",
   "team",
   "time",
+  "transcript-ingest",
   "triggers",
   "usage",
   "vault",

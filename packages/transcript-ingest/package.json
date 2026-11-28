@@ -1,0 +1,22 @@
+{
+  "name": "@codecast/transcript-ingest",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "bun test"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./effect": "./src/effect.ts",
+    "./write": "./src/write.ts"
+  },
+  "dependencies": {
+    "@codecast/convex-errors": "workspace:*",
+    "@codecast/edge-contract": "workspace:*",
+    "@codecast/edge-supervisor": "workspace:*",
+    "@codecast/effect-kit": "workspace:*",
+    "effect": "catalog:"
+  }
+}
