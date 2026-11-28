@@ -123,8 +123,7 @@ export function createPrincipalDispatchOutbox(
 
   return {
     enqueue(entry) {
-      if (entry.accountId !== undefined && entry.accountId !== principalId)
-        return;
+      if (entry.accountId !== principalId) return;
       const encoded = JSON.stringify(entry);
       if (encoded === undefined)
         throw new Error("Dispatch entry could not be serialized");
@@ -146,12 +145,8 @@ export function createPrincipalDispatchOutbox(
       const entries: MobileDispatchOutboxEntry[] = [];
       for (const row of rows) {
         const entry = parseEntry(row.entry_json);
-        if (
-          entry &&
-          entry.id === row.id &&
-          (entry.accountId === undefined || entry.accountId === principalId)
-        ) {
-          entries.push({ ...entry, accountId: principalId });
+        if (entry && entry.id === row.id && entry.accountId === principalId) {
+          entries.push(entry);
           continue;
         }
         // A corrupt row can never be dispatched safely. Quarantine it from the

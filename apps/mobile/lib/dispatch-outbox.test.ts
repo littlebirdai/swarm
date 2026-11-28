@@ -9,8 +9,10 @@ import {
   asyncAction,
   DispatchNotWiredError,
   mutativeMiddleware,
+  PreBindAccountUnknownError,
   sync,
-} from "@codecast/web/store/mutativeMiddleware";
+  type PlatformConfig,
+} from "@platform/engine";
 
 function memoryDatabase(): MobileDispatchDatabase {
   const rows = new Map<
@@ -62,20 +64,46 @@ const entry = (id: string, ts: number): MobileDispatchOutboxEntry => ({
   patches: undefined,
   result: undefined,
   ts,
+  accountId: "user-a",
 });
 
 function middlewareHarness(
   outbox: ReturnType<typeof createPrincipalDispatchOutbox> | null,
+  account: { id: string | null } = { id: "user-a" },
 ) {
+  const config: PlatformConfig = {
+    dbName: "mobile-outbox-test",
+    dbVersion: 1,
+    registry: {
+      records: { persistence: { kind: "collection", key: "records" } },
+      tasks: {
+        persistence: { kind: "collection", key: "tasks" },
+        localFirst: true,
+        dispatchTable: { table: "tasks", kind: "collection" },
+      },
+      pending: { persistence: { kind: "meta", key: "pending" } },
+    },
+    syncRegistry: {},
+    outboxAccountId: () => account.id,
+  };
   let state: any;
   const wrapped = mutativeMiddleware(
     () => ({
       records: {} as Record<string, unknown>,
+      tasks: {} as Record<string, any>,
+      pending: {} as Record<string, any>,
       createThing: asyncAction(function (this: any, id: string) {
         this.records[id] = { id };
       }),
+      seedTask: sync(function (this: any, id: string, title: string) {
+        this.tasks[id] = { _id: id, title };
+      }),
+      renameTask: action(function (this: any, id: string, title: string) {
+        this.tasks[id].title = title;
+      }),
     }),
-    { retryDelays: [] },
+    config,
+    { retryDelays: [], lockManager: null },
   )(
     (next: any) => {
       state = next;
@@ -85,35 +113,43 @@ function middlewareHarness(
   );
   state = wrapped;
   if (outbox) wrapped._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
-  return wrapped;
+  return { store: wrapped, state: () => state };
+}
+
+async function waitUntil(cond: () => Promise<boolean>) {
+  for (let i = 0; i < 500 && !(await cond()); i++) await Bun.sleep(2);
 }
 
 describe("a phone boot before SQLite opens and dispatch binds", () => {
-  test("keeps a write, moves it into the principal's outbox, and sends it once dispatch binds", async () => {
-    const store = middlewareHarness(null);
+  test("keeps a write in memory, never copies it into SQLite, and sends it once dispatch binds", async () => {
+    const { store } = middlewareHarness(null);
     expect(
       await store.createThing("before-open").catch((e: unknown) => e),
     ).toEqual(new DispatchNotWiredError("createThing", true));
     const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-a");
     store._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
-    store._drainOutbox();
-    expect((await outbox.load()).map((row) => row.args)).toEqual([
-      ["before-open"],
-    ]);
+    expect(await outbox.load()).toEqual([]);
 
     const sent: unknown[] = [];
     store._setDispatch(async (_action: string, args: unknown) => {
       sent.push(args);
     });
-    for (let i = 0; i < 200 && (await outbox.load()).length > 0; i++)
-      await Bun.sleep(2);
+    await waitUntil(async () => sent.length > 0);
+    store._drainOutbox();
     await Bun.sleep(10);
     expect(sent).toEqual([["before-open"]]);
     expect(await outbox.load()).toEqual([]);
   });
 
+  test("refuses a write made while no account is known", async () => {
+    const { store } = middlewareHarness(null, { id: null });
+    expect(
+      await store.createThing("no-account").catch((e: unknown) => e),
+    ).toBeInstanceOf(PreBindAccountUnknownError);
+  });
+
   test("sends a write made after dispatch binds but before SQLite opens", async () => {
-    const store = middlewareHarness(null);
+    const { store } = middlewareHarness(null);
     const sent: unknown[] = [];
     store._setDispatch(async (_action: string, args: unknown) => {
       sent.push(args);
@@ -122,10 +158,12 @@ describe("a phone boot before SQLite opens and dispatch binds", () => {
     expect(sent).toEqual([["dispatch-only"]]);
   });
 
-  test("an account switch before SQLite opens never writes the old account's write into the new outbox", async () => {
-    const store = middlewareHarness(null);
+  test("an account switch before SQLite opens never sends the old account's write", async () => {
+    const account = { id: "user-a" as string | null };
+    const { store } = middlewareHarness(null, account);
     await store.createThing("old-account").catch(() => {});
     store._clearRuntimeBindings();
+    account.id = "user-b";
     const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-b");
     store._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
     const sent: unknown[] = [];
@@ -138,36 +176,14 @@ describe("a phone boot before SQLite opens and dispatch binds", () => {
   });
 });
 
-describe("a write moved from the pre-bind queue into SQLite", () => {
+describe("a write parked in SQLite before dispatch binds", () => {
   test("releases its lock when the server refuses it", async () => {
-    let state: any;
-    const store = mutativeMiddleware(
-      () => ({
-        tasks: {} as Record<string, any>,
-        pending: {} as Record<string, any>,
-        seedTask: sync(function (this: any, id: string, title: string) {
-          this.tasks[id] = { _id: id, title };
-        }),
-        renameTask: action(function (this: any, id: string, title: string) {
-          this.tasks[id].title = title;
-        }),
-      }),
-      { retryDelays: [] },
-    )(
-      (next: any) => {
-        state = next;
-      },
-      () => state,
-      {},
-    );
-    state = store;
+    const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-a");
+    const { store, state } = middlewareHarness(outbox);
     const id = "t".repeat(32);
     store.seedTask(id, "server");
     store.renameTask(id, "refused");
-    expect(state.pending[`tasks:${id}:title`]).toBeDefined();
-
-    const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-a");
-    store._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
+    expect(state().pending[`tasks:${id}:title`]).toBeDefined();
     const [stored] = await outbox.load();
     expect(stored?.locks?.map((lock) => lock.key)).toEqual([
       `tasks:${id}:title`,
@@ -176,11 +192,10 @@ describe("a write moved from the pre-bind queue into SQLite", () => {
     store._setDispatch(async () => {
       throw new Error("Uncaught Error: refused");
     });
-    for (let i = 0; i < 200 && (await outbox.load()).length > 0; i++)
-      await Bun.sleep(2);
+    await waitUntil(async () => (await outbox.load()).length === 0);
     expect(await outbox.load()).toEqual([]);
-    expect(state.pending[`tasks:${id}:title`]).toBeUndefined();
-    expect(state.tasks[id].title).toBe("server");
+    expect(state().pending[`tasks:${id}:title`]).toBeUndefined();
+    expect(state().tasks[id].title).toBe("server");
   });
 });
 
@@ -194,7 +209,7 @@ test("keeps the replay order and owner fields of a row", async () => {
     after: ["earlier"],
   };
   outbox.enqueue(row);
-  expect(await outbox.load()).toEqual([{ ...row, accountId: "user-a" }]);
+  expect(await outbox.load()).toEqual([row]);
 });
 
 describe("principal-scoped mobile dispatch outbox", () => {
@@ -203,8 +218,8 @@ describe("principal-scoped mobile dispatch outbox", () => {
     const alice = createPrincipalDispatchOutbox(database, "user-alice");
     const bob = createPrincipalDispatchOutbox(database, "user-bob");
 
-    await alice.enqueue(entry("a", 2));
-    await bob.enqueue(entry("b", 1));
+    await alice.enqueue({ ...entry("a", 2), accountId: "user-alice" });
+    await bob.enqueue({ ...entry("b", 1), accountId: "user-bob" });
 
     expect((await alice.load()).map((row) => row.id)).toEqual(["a"]);
     expect((await bob.load()).map((row) => row.id)).toEqual(["b"]);
@@ -218,15 +233,38 @@ describe("principal-scoped mobile dispatch outbox", () => {
     await outbox.enqueue({
       ...entry("later", 20),
       attempts: 4,
-      accountId: "user-a",
       queuedAt: 19,
     });
     await outbox.enqueue(entry("earlier", 10));
 
     expect(await outbox.load()).toEqual([
-      { ...entry("earlier", 10), accountId: "user-a" },
-      { ...entry("later", 20), attempts: 4, accountId: "user-a", queuedAt: 19 },
+      entry("earlier", 10),
+      { ...entry("later", 20), attempts: 4, queuedAt: 19 },
     ]);
+  });
+
+  test("never stores or loads a row without the principal's account", async () => {
+    const database = memoryDatabase();
+    const outbox = createPrincipalDispatchOutbox(database, "user-a");
+    const unstamped: MobileDispatchOutboxEntry = {
+      id: "unstamped",
+      action: "createSession",
+      args: [],
+      patches: undefined,
+      result: undefined,
+      ts: 1,
+    };
+    outbox.enqueue(unstamped);
+    expect(await database.getAllAsync("", "user-a")).toEqual([]);
+    database.runSync(
+      "INSERT INTO mobile_dispatch_outbox",
+      "user-a",
+      unstamped.id,
+      JSON.stringify(unstamped),
+      unstamped.ts,
+    );
+    expect(await outbox.load()).toEqual([]);
+    expect(await database.getAllAsync("", "user-a")).toEqual([]);
   });
 
   test("rejects an empty principal binding", () => {
@@ -255,7 +293,7 @@ describe("principal-scoped mobile dispatch outbox", () => {
 
   test("middleware reports parked only after the native row exists", async () => {
     const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-a");
-    const store = middlewareHarness(outbox);
+    const { store } = middlewareHarness(outbox);
 
     await expect(store.createThing("intent-a")).rejects.toEqual(
       new DispatchNotWiredError("createThing", true),
@@ -270,7 +308,7 @@ describe("principal-scoped mobile dispatch outbox", () => {
     database.runSync = () => {
       throw new Error("disk unavailable");
     };
-    const store = middlewareHarness(
+    const { store } = middlewareHarness(
       createPrincipalDispatchOutbox(database, "user-a"),
     );
 
@@ -296,8 +334,8 @@ test("a mobile drain forwards the SQLite owner and skips conflicting rows", asyn
   );
   expect((await outbox.load()).map((row) => row.id)).toEqual([valid.id]);
   const delivered = Promise.withResolvers<unknown>();
-  const state = middlewareHarness(outbox);
-  state._setDispatch(
+  const { store } = middlewareHarness(outbox);
+  store._setDispatch(
     async (
       _action: string,
       _args: unknown,
