@@ -240,3 +240,27 @@ test("the daemon can allocate a fresh pane generation without inheriting queued 
     last_pane_instance: 3,
   });
 });
+
+test("a Type rung pinned to another machine cannot type", async () => {
+  const f = await terminalTypingFixture();
+  await f.report(1);
+  expect(await f.grant()).toBe(true);
+  const [row] = await grants(f);
+  await f.t.run(({ db }) => db.patch(row!._id, { device_id: "other-device" }));
+  expect(await f.focus()).toEqual({ status: "forbidden" });
+});
+
+test("a Type rung whose person membership ended cannot type", async () => {
+  const f = await terminalTypingFixture();
+  await f.report(1);
+  expect(await f.grant()).toBe(true);
+  const [row] = await grants(f);
+  const other = await f.t.run(({ db }) =>
+    fixtureRows(db, "terminal person pin").membership(
+      f.ids.viewer,
+      f.ids.otherTeam,
+    ),
+  );
+  await f.t.run(({ db }) => db.patch(row!._id, { membership: other }));
+  expect(await f.focus()).toEqual({ status: "forbidden" });
+});

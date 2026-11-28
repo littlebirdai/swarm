@@ -296,6 +296,23 @@ test.each([false, true])(
   },
 );
 
+test("an agent sender the owner lowered queues again at once", async () => {
+  const f = await launch();
+  await openTurn(f);
+  const steer = (value: boolean) =>
+    f.signedIn.mutation(api.participants.setSenderSteer, {
+      conversation_id: f.conversation,
+      sender_conversation_id: f.sender,
+      steer: value,
+    });
+  expect(await steer(true)).toEqual({ status: "granted" });
+  expect(await steer(false)).toEqual({ status: "lowered" });
+  const queued = await f.send("after-lower");
+  expect(await f.t.run(({ db }) => db.get(queued.message_id!))).toMatchObject({
+    delivery_intent: "queue",
+  });
+});
+
 test("an owner grant cannot steer a turn that has no verified starter", async () => {
   const f = await launch();
   const turn = await openTurn(f, false);
