@@ -58,7 +58,7 @@ type Poll = Parameters<TerminalTypingTransport["poll"]>[0];
 type Reply = Awaited<ReturnType<TerminalTypingTransport["poll"]>>;
 type Report = Parameters<TerminalTypingTransport["report"]>[0];
 type ReportReply = Awaited<ReturnType<TerminalTypingTransport["report"]>>;
-type CatalogReply = Awaited<ReturnType<TerminalTypingTransport["catalog"]>>;
+type BindingsReply = Awaited<ReturnType<TerminalTypingTransport["bindings"]>>;
 const input = (data: string, pane_instance = 1, token = 7) => ({
   data,
   pane_instance,
@@ -86,17 +86,24 @@ function rig(initialInstance = 0) {
   const polls: Poll[] = [];
   const keys: number[][] = [];
   const nativeCalls: string[] = [];
-  const catalogCalls: string[] = [];
+  const bindingCalls: string[][] = [];
   let rows = [binding];
-  let onCatalog: () => CatalogReply = () => rows;
+  let granted: string[] | undefined;
+  let onBindings: () => BindingsReply = () => rows;
+  const listeners = new Set<(ids: string[]) => void>();
   let onReport: (args: Report) => ReportReply = ({ observation }) => ({
     status: "ok",
     last_pane_instance: observation === "started" ? ++instance : instance,
   });
   const transport: TerminalTypingTransport = {
-    async catalog() {
-      catalogCalls.push("catalog");
-      return onCatalog();
+    targets(onChange) {
+      listeners.add(onChange);
+      onChange(granted ?? rows.map(({ conversation_id }) => conversation_id));
+      return () => listeners.delete(onChange);
+    },
+    async bindings(ids) {
+      bindingCalls.push(ids);
+      return onBindings();
     },
     async report(args) {
       reports.push(args);
@@ -108,8 +115,8 @@ function rig(initialInstance = 0) {
     },
   };
   return {
-    start: (enabled = true) =>
-      startTerminalTyping(enabled, {
+    start: () =>
+      startTerminalTyping({
         ...transport,
         now: time.now,
         sleep: time.sleep,
@@ -128,7 +135,13 @@ function rig(initialInstance = 0) {
     polls,
     keys,
     nativeCalls,
-    catalogCalls,
+    bindingCalls,
+    listeners,
+    async grant(ids: string[]) {
+      granted = ids;
+      for (const listener of listeners) listener(ids);
+      await flush();
+    },
     setPane(value: TypingPane | null) {
       pane = value;
     },
@@ -138,8 +151,8 @@ function rig(initialInstance = 0) {
     reportWith(value: typeof onReport) {
       onReport = value;
     },
-    catalogWith(value: typeof onCatalog) {
-      onCatalog = value;
+    bindingsWith(value: typeof onBindings) {
+      onBindings = value;
     },
     reply(value: typeof onPoll) {
       onPoll = value;
@@ -147,15 +160,73 @@ function rig(initialInstance = 0) {
   };
 }
 
-test("flag off leaves the transport and tmux untouched", async () => {
+test("with no granted pane nothing reaches tmux or the pane transport", async () => {
   const f = rig();
-  const stop = f.start(false);
-  await f.advance(PANE_HEARTBEAT_MS);
+  await f.grant([]);
+  const stop = f.start();
+  await f.advance(PANE_HEARTBEAT_MS * 10);
+  expect(f.listeners.size).toBe(1);
   await stop();
-  expect(f.catalogCalls).toEqual([]);
+  expect(f.listeners.size).toBe(0);
+  expect(f.bindingCalls).toEqual([]);
   expect(f.reports).toEqual([]);
   expect(f.polls).toEqual([]);
   expect(f.nativeCalls).toEqual([]);
+});
+
+test("a grant starts the pane loop and a revoke ends it", async () => {
+  const f = rig();
+  await f.grant([]);
+  const stop = f.start();
+  try {
+    await f.grant([binding.conversation_id]);
+    expect(f.bindingCalls).toEqual([[binding.conversation_id]]);
+    expect(f.reports).toMatchObject([
+      { observation: "started", pane_instance: 0 },
+    ]);
+    expect(f.polls).toHaveLength(1);
+    await f.advance(PANE_HEARTBEAT_MS);
+    expect(f.polls).toHaveLength(2);
+    await f.grant([]);
+    expect(f.reports.at(-1)).toMatchObject({
+      observation: "ended",
+      pane_instance: 1,
+    });
+    const polls = f.polls.length;
+    await f.advance(PANE_HEARTBEAT_MS * 10);
+    expect(f.polls).toHaveLength(polls);
+    expect(f.bindingCalls).toEqual([[binding.conversation_id]]);
+  } finally {
+    await stop();
+  }
+});
+
+test("an ended lease keeps the granted pane open and writes nothing", async () => {
+  const f = rig();
+  f.reply(() => ({
+    status: "ok",
+    control: control(1, 1, 7),
+    input: input("61"),
+  }));
+  const stop = f.start();
+  try {
+    await flush();
+    await f.pollAfter();
+    expect(f.keys).toEqual([[97]]);
+    f.reply(() => ({
+      status: "ok",
+      control: control(1, 2, null),
+      input: input("62"),
+    }));
+    await f.pollAfter();
+    await f.advance(PANE_HEARTBEAT_MS);
+    expect(f.keys).toEqual([[97]]);
+    expect(f.reports.map(({ observation }) => observation)).toEqual([
+      "started",
+    ]);
+  } finally {
+    await stop();
+  }
 });
 
 test("writes drained batches in order after acknowledging control, once per response", async () => {
@@ -321,21 +392,15 @@ test("two recorded aliases of one physical tmux pane have one report and poll", 
   }
 });
 
-test("daemon flag off does not construct a Convex client", async () => {
+test("the daemon starts no typing without a device credential", async () => {
   const { startDaemonTerminalTyping } =
     await import("./daemon-terminal-typing.js");
-  const old = process.env.CODECAST_TERMINAL_TYPING;
-  delete process.env.CODECAST_TERMINAL_TYPING;
-  try {
-    expect(
-      startDaemonTerminalTyping("not-a-deployment-url", "test-token", () => {}),
-    ).toBeUndefined();
-  } finally {
-    if (old !== undefined) process.env.CODECAST_TERMINAL_TYPING = old;
-  }
+  expect(
+    startDaemonTerminalTyping("not-a-deployment-url", undefined, () => {}),
+  ).toBeUndefined();
 });
 
-test.each(["catalog", "start"] as const)(
+test.each(["bindings", "start"] as const)(
   "%s retry doubles to 30 seconds and resets after success",
   async (source) => {
     const f = rig();
@@ -343,8 +408,8 @@ test.each(["catalog", "start"] as const)(
     const unavailable = () => {
       if (failing) throw new Error("Unavailable");
     };
-    if (source === "catalog") {
-      f.catalogWith(() => {
+    if (source === "bindings") {
+      f.bindingsWith(() => {
         unavailable();
         return [binding];
       });
@@ -356,8 +421,8 @@ test.each(["catalog", "start"] as const)(
       );
     }
     const calls = () =>
-      source === "catalog"
-        ? f.catalogCalls.length
+      source === "bindings"
+        ? f.bindingCalls.length
         : f.reports.filter(({ observation }) => observation === "started")
             .length;
     const retryAfter = async (delay: number) => {
@@ -383,7 +448,9 @@ test.each(["catalog", "start"] as const)(
         await f.advance(PANE_HEARTBEAT_MS);
         for (const delay of [4_000, 8_000]) await retryAfter(delay);
       } else {
-        for (const delay of [4_000, 4_000, 8_000]) await retryAfter(delay);
+        const before = calls();
+        await f.advance(PANE_HEARTBEAT_MS * 20);
+        expect(calls()).toBe(before);
       }
     } finally {
       await stop();
@@ -424,26 +491,6 @@ test("polling resumes after errors without duplicating or overtaking drained wri
   }
 });
 
-test.each(["started", "poll"] as const)(
-  "disabled %s shuts down discovery and pane polling",
-  async (source) => {
-    const f = rig();
-    if (source === "started") f.reportWith(() => ({ status: "disabled" }));
-    else f.reply(() => ({ status: "disabled" }));
-    const stop = f.start();
-    try {
-      await flush();
-      const before = f.polls.length;
-      expect(before).toBe(source === "poll" ? 1 : 0);
-      await f.advance(30_000);
-      expect(f.catalogCalls).toHaveLength(1);
-      expect(f.polls).toHaveLength(before);
-    } finally {
-      await stop();
-    }
-  },
-);
-
 test("an absent pane stops polling until a new pane opens", async () => {
   const f = rig();
   const stop = f.start();
@@ -482,6 +529,23 @@ test("discovery ignores malformed pane suffixes before reaching tmux", async () 
     expect(f.nativeCalls).toEqual([]);
     expect(f.reports).toEqual([]);
     expect(f.polls).toEqual([]);
+  } finally {
+    await stop();
+  }
+});
+
+test("a binding the server returns for an ungranted conversation starts no loop", async () => {
+  const f = rig();
+  await f.grant([binding.conversation_id]);
+  f.bindingsWith(() => [
+    binding,
+    { ...binding, conversation_id: "ungranted", tmux_session: "cc-other" },
+  ]);
+  const stop = f.start();
+  try {
+    await flush();
+    expect(f.nativeCalls).toEqual([binding.tmux_session]);
+    expect(f.reports).toHaveLength(1);
   } finally {
     await stop();
   }
