@@ -756,6 +756,7 @@ async function mountSessionComposer(
   const ui = await mountComposer(<Probe />, {
     setup(backend, store) {
       backend.set(api.collab.steerClaimState, row);
+      backend.mutation(api.steerBaton.release, { status: "released" });
       store.syncTable("conversations", [
         { _id: row._id, execution_protocol_state: protocol },
       ]);
@@ -765,15 +766,24 @@ async function mountSessionComposer(
   const subscribed = ui.backend.queryRequests.some(
     ({ name }) => name === "collab:steerClaimState",
   );
-  return { reads, subscribed };
+  return { ui, reads, subscribed };
 }
 
 test("the session composer feeds the steer claim without a fallback control", async () => {
   const row = claimState();
-  const { reads, subscribed } = await mountSessionComposer(row, "fenced");
+  const { ui, reads, subscribed } = await mountSessionComposer(row, "fenced");
   expect(subscribed).toBe(true);
   expect(useInboxStore.getState().fencedSteerClaims[row._id]).toBeDefined();
   expect(reads.at(-1)).toBeDefined();
+  await ui.rerender(null);
+  expect(
+    ui.backend.mutations.filter(({ name }) => name === "steerBaton:release"),
+  ).toEqual([
+    {
+      name: "steerBaton:release",
+      args: { conversation_id: row._id, token: row.baton_token },
+    },
+  ]);
 });
 
 test("the session composer of an unfenced conversation opens no steer claim feed", async () => {
