@@ -44803,7 +44803,9 @@ async function main(): Promise<void> {
   };
 
   setupCommandSubscription();
-  const shutdown = async (exitCode = 0) => {
+  let shutdownRun: Promise<void> | undefined;
+  const shutdown = (exitCode = 0) => (shutdownRun ??= runShutdown(exitCode));
+  const runShutdown = async (exitCode: number) => {
     const terminalTypingStopped = stopTerminalTyping?.();
     closeDaemonWorkers();
     stopEvalsBridge();

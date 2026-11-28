@@ -130,6 +130,7 @@ test("an owned Codex run publishes relay session liveness with no setting", asyn
   ) as unknown as typeof WebSocket;
   const controller = new AbortController();
   const logs: string[] = [];
+  let relay: { readonly running: Promise<unknown> } | undefined;
   try {
     startOwnedCodexRelayContact(
       {
@@ -142,7 +143,9 @@ test("an owned Codex run publishes relay session liveness with no setting", asyn
       binding,
       controller.signal,
       () => performance.now() + 60_000,
-      () => {},
+      (started) => {
+        relay = started;
+      },
     );
     await pollUntil(
       () => frames.some((frame) => frame.type === "session_liveness"),
@@ -160,5 +163,6 @@ test("an owned Codex run publishes relay session liveness with no setting", asyn
     expect(logs).toEqual([]);
   } finally {
     controller.abort();
+    await relay?.running.catch(() => {});
   }
 });
