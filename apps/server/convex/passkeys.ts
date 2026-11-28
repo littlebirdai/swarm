@@ -450,6 +450,17 @@ function closedReason(
 
 // ── Enrollment ───────────────────────────────────────────────────────────────
 
+async function tellOwner(ctx: any, userId: Id<"users">, message: string) {
+  await ctx.runMutation(internal.notificationRouter.emit, {
+    event_type: "needs_you",
+    entity_type: "passkey",
+    entity_id: String(userId),
+    direct_recipient_id: userId,
+    push_addressed: true,
+    message,
+  });
+}
+
 export const storePasskey = internalMutation({
   args: {
     challenge_id: v.id("passkey_challenges"),
@@ -499,6 +510,7 @@ export const storePasskey = internalMutation({
         settings_url: `${siteUrl()}/settings/accounts`,
       });
     }
+    await tellOwner(ctx, userId, `Touch ID added: ${args.name}`);
     return { id: String(id), name: args.name, first: !existing.length };
   },
 });
@@ -697,6 +709,16 @@ export const remove = mutation({
     );
     if (refusal) return { error: refusal };
     await ctx.db.delete(got.row._id);
+    const user = await ctx.db.get(got.userId);
+    if (user?.email) {
+      await ctx.scheduler.runAfter(0, internal.emails.send.sendPasskeyRemoved, {
+        email: user.email,
+        passkey_name: got.row.name,
+        removed_at: Date.now(),
+        settings_url: `${siteUrl()}/settings/accounts`,
+      });
+    }
+    await tellOwner(ctx, got.userId, `Touch ID removed: ${got.row.name}`);
     return { removed: true, id: args.id };
   },
 });

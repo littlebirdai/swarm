@@ -12,17 +12,10 @@ export function isDecisionPushRow(row: { data?: any }): boolean {
 
 export function isDecisionNotification(n: {
   type?: string;
-  entity_type?: string;
-  actor_user_id?: unknown;
-  link?: string;
+  decision_waiting?: boolean;
   read?: boolean;
 }): boolean {
-  return (
-    n.type === "needs_you" &&
-    n.entity_type === "conversation" &&
-    !n.actor_user_id &&
-    Boolean(n.link?.startsWith("/decisions"))
-  );
+  return n.type === "needs_you" && Boolean(n.decision_waiting);
 }
 
 type Card = {

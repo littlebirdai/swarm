@@ -323,8 +323,8 @@ Brief tab and the health query one answer. A goal stalls after
 `goal_unmatched_days` with nothing matched at all. The age of a goal with no
 match counts from when the hourly sweep first saw it
 (`org_roles.goal_first_seen`), never from the brief's edit time, because a
-role rewrites its brief at every wake. The notice is the `goal_stall`
-notification, once per person per UTC day (`org_roles.goal_notices`). The
+role rewrites its brief at every wake. The goal-stall bell notice has been
+removed; stalled high goals stay on the role page and in the health query. The
 prompt is one principle in `anchors.bootstrapMessage` and rule 7 of the
 charter; the dry run and its ablation are recorded on ct-52526 (four of four
 samples wrote the matches back with the principle, none of four without).
@@ -414,7 +414,7 @@ projection. The divider is one wire tag, `<session-escalation …>`
 session through the pending message rail (`sayIntoSession`, shared with the
 reparent line), so it lands in the pane and syncs like any message; the web
 draws it through the one `SwitchDivider` (`EscalationDivider`), the phone
-draws the same rule inline. The chime is a `session_idle` notification on the
+draws the same rule inline. The chime is a notification (`needs_you`) on the
 card it reached, delivered by the `escalateSession` mutation from the
 `notify` the core returns; a session under a role no longer rings on its own
 settle (`under_role`), the idle fold keeps an escalation row while it is open

@@ -113,6 +113,7 @@ export async function announceDecisionWaiting(
       conversation_id: decision.conversation_id,
       link: content.link,
       message: content.body,
+      decision_waiting: true,
       read: false,
       created_at: now,
     });

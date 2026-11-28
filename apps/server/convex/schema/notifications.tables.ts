@@ -22,9 +22,12 @@ export const notificationTables = {
         v.literal("conversation"),
         v.literal("artifact"),
         v.literal("chat_channel"),
+        v.literal("device"),
         v.literal("code"),
         v.literal("org_role"),
         v.literal("team"),
+        v.literal("machine"),
+        v.literal("passkey"),
         v.literal("metric_watch"),
         v.literal("deploy"),
       ),
@@ -47,6 +50,7 @@ export const notificationTables = {
     // banner, no push. The needs-input digest writes these while its window is
     // open, then one aggregate row carries the alert for all of them.
     quiet: v.optional(v.boolean()),
+    decision_waiting: v.optional(v.boolean()),
     // How many events this one row stands for, when a burst folded into it
     // (tasks.ts foldMachineAssignment). Absent means one.
     fold_count: v.optional(v.number()),
@@ -202,9 +206,12 @@ export const entitySubscriptionTables = {
       v.literal("conversation"),
       v.literal("artifact"),
       v.literal("chat_channel"),
+      v.literal("device"),
       v.literal("code"),
       v.literal("org_role"),
       v.literal("team"),
+      v.literal("machine"),
+      v.literal("passkey"),
       v.literal("metric_watch"),
       v.literal("deploy"),
     ),

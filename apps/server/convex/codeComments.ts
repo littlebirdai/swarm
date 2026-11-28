@@ -317,6 +317,7 @@ async function fanOutCodeComment(
       actor_user_id: opts.actorId,
       entity_type: "code",
       entity_id: entityId,
+      comment_id: comment._id,
       message,
       direct_recipient_id: userId,
       ...(comment.conversation_id
@@ -376,12 +377,6 @@ async function fanOutCodeComment(
       ? await ctx.db.get(commit.conversation_id)
       : null;
     commitOwner = conversation?.user_id;
-    if (commitOwner)
-      await emit(
-        commitOwner,
-        "needs_you",
-        `${actorName} commented on ${place}`,
-      );
   }
 
   // The thread, in everyone's inbox who is part of it.

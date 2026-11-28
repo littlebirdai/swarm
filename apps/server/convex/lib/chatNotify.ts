@@ -25,15 +25,10 @@ type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 // the channel's gate on top (notificationRouter), and `purgeChatMembership`
 // deletes the rows a departure leaves behind: three layers, because the failure
 // here is a private message read by someone who was removed.
-//
-// A plain channel message produces a notification only for members who set the
-// channel's notify level to "all" (chat_post — Slack's "All new posts"). For
-// everyone else ordinary chatter is unread state only; anything louder by
-// default trains people to ignore the badge.
 export async function notifyChat(
   ctx: MutationCtx,
   opts: {
-    eventType: "chat_mention" | "chat_reply" | "chat_here" | "chat_dm";
+    eventType: "chat_mention" | "chat_reply" | "chat_dm";
     actorUserId: Id<"users">;
     actorName: string;
     channel: Doc<"chat_channels">;
@@ -77,7 +72,7 @@ export async function notifyChat(
     direct_recipient_id: opts.recipientId,
     push_subtitle: opts.pushSubtitle,
     push_body: opts.pushBody,
-    push_addressed: opts.eventType !== "chat_reply",
+    push_addressed: true,
     push: opts.agentLine ? false : undefined,
   });
 }

@@ -3686,25 +3686,22 @@ async function announceChatMessage(
     });
   }
 
-  if (root) {
-    for (const recipientId of await threadParticipants(ctx, root)) {
-      if (notified.has(recipientId.toString())) continue;
-      notified.add(recipientId.toString());
-      await notifyChat(ctx, {
-        eventType: "chat_reply",
-        actorUserId: actorId,
-        agentLine: opts.agentLine,
-        actorName,
-        actorAvatar,
-        channel,
-        messageId,
-        threadRootId: root._id,
-        recipientId,
-        message: `${actorName} replied in a thread in #${channel.name}: ${preview}`,
-        pushSubtitle: channelWhere,
-        pushBody,
-      });
-    }
+  if (root && !notified.has(root.user_id.toString())) {
+    notified.add(root.user_id.toString());
+    await notifyChat(ctx, {
+      eventType: "chat_reply",
+      actorUserId: actorId,
+      agentLine: opts.agentLine,
+      actorName,
+      actorAvatar,
+      channel,
+      messageId,
+      threadRootId: root._id,
+      recipientId: root.user_id,
+      message: `${actorName} replied in a thread in #${channel.name}: ${preview}`,
+      pushSubtitle: channelWhere,
+      pushBody,
+    });
   }
 
   // The reply lands in its participants' Threads inbox — the same audience the
@@ -3721,27 +3718,7 @@ async function announceChatMessage(
     });
   }
 
-  let hereCount = 0;
-  if (here) {
-    for (const recipientId of await presentMembers(ctx, channel, now)) {
-      if (notified.has(recipientId.toString())) continue;
-      notified.add(recipientId.toString());
-      hereCount++;
-      await notifyChat(ctx, {
-        eventType: "chat_here",
-        actorUserId: actorId,
-        agentLine: opts.agentLine,
-        actorName,
-        actorAvatar,
-        channel,
-        messageId,
-        recipientId,
-        message: `${actorName} posted to everyone here in #${channel.name}: ${preview}`,
-        pushSubtitle: `#${channel.name} · @here`,
-        pushBody,
-      });
-    }
-  }
+  const hereCount = 0;
 
   if (channel.kind === "dm") {
     const dmMembers = await channelMemberIds(ctx, channel._id);
@@ -6234,21 +6211,19 @@ export const replyAsAnchor = mutation({
           (patch.created_at as number | undefined) ?? message.created_at,
       });
       const preview = plainPreview(args.content);
-      for (const recipientId of await threadParticipants(ctx, root)) {
-        await notifyChat(ctx, {
-          eventType: "chat_reply",
-          agentLine: true,
-          actorUserId: anchor.bot_user_id,
-          actorName: anchorName,
-          channel,
-          messageId: message._id,
-          threadRootId: root._id,
-          recipientId,
-          message: `${anchorName} answered in #${channel.name}: ${preview}`,
-          pushSubtitle: `thread · #${channel.name}`,
-          pushBody: preview,
-        });
-      }
+      await notifyChat(ctx, {
+        eventType: "chat_reply",
+        agentLine: true,
+        actorUserId: anchor.bot_user_id,
+        actorName: anchorName,
+        channel,
+        messageId: message._id,
+        threadRootId: root._id,
+        recipientId: root.user_id,
+        message: `${anchorName} answered in #${channel.name}: ${preview}`,
+        pushSubtitle: `thread · #${channel.name}`,
+        pushBody: preview,
+      });
     }
     const mentionWakes =
       status === "done"

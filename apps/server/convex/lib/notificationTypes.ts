@@ -10,9 +10,12 @@ export const ENTITY_TYPE = v.union(
   v.literal("conversation"),
   v.literal("artifact"),
   v.literal("chat_channel"),
+  v.literal("device"),
   v.literal("code"),
   v.literal("org_role"),
   v.literal("team"),
+  v.literal("machine"),
+  v.literal("passkey"),
   v.literal("metric_watch"),
   v.literal("deploy"),
 );

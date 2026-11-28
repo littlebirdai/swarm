@@ -35,6 +35,7 @@ import {
 import { advisoryAnswerOpen } from "@codecast/inbox/inboxMembership";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import type { Doc, Id } from "./_generated/dataModel";
+import { emitNotification } from "./notificationRouter";
 import { nextShortId } from "./counters";
 import { internal } from "./_generated/api";
 import {
@@ -1318,6 +1319,7 @@ async function settleResolution(
   ]);
   // A trial card reads its decision's answer; its row only learns the run is past it.
   if (row.trial) await settleTrialCard(ctx, row._id, verdict.status, now);
+  await noticeAnsweredForPeople(ctx, row, verdict, by);
   // An expectations proposal's card applies or drops it (LM5).
   await settleExpectationCard(ctx, row, verdict, by, now);
   // The admins' "Who decides for which areas?" card applies its answer (decisionAreas.ts).
@@ -1406,10 +1408,36 @@ export const failCommandRun = internalMutation({
   },
 });
 
-// Any reader of a decision may answer it, not only the people it was asked
-// of (userMayRead); hosted conversations keep their owner-only rule
-// (hostedAnswerRefusal). When someone outside the people acts, the people
-// hear who answered for them, so an answer they did not give never lands
+async function noticeAnsweredForPeople(
+  ctx: Ctx,
+  row: DecisionRow,
+  verdict: Verdict,
+  by: AnsweredBy,
+) {
+  if (by.kind !== "user" || !by.user_id) return;
+  const people = (row.asked_user_ids ?? [row.user_id]).map(String);
+  if (people.includes(by.id)) return;
+  const question =
+    row.question.length > 120
+      ? `${row.question.slice(0, 117)}...`
+      : row.question;
+  const label = answerLabel(row, verdict);
+  await emitNotification(ctx as any, {
+    event_type: "done",
+    actor_user_id: by.user_id,
+    entity_type: "conversation",
+    entity_id: String(row.conversation_id),
+    conversation_id: row.conversation_id,
+    message:
+      verdict.status === "dismissed" || !label
+        ? `dismissed "${question}" for you`
+        : `answered "${question}" for you: ${label}`,
+    ...(row.short_id ? { link: `/decisions/${row.short_id}` } : {}),
+    recipient_ids: people
+      .map((id) => ctx.db.normalizeId("users", id))
+      .filter((id): id is Id<"users"> => !!id),
+  });
+}
 // A web client resolved the row through the dispatch collection patch (the
 // store's answerDecision). The client already sent the answer message into
 // the session, so nothing is delivered here; the row gets its answered_by

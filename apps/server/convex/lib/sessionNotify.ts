@@ -35,7 +35,10 @@ export async function deliverSessionNotification(
   if (!user) return false;
   if (sessionNotifOptedOut(user.notification_preferences as any, type))
     return false;
-  if (type === "needs_you" && (await cardRangFor(ctx, conversationId, user)))
+  if (
+    (type === "done" || type === "needs_you") &&
+    (await cardRangFor(ctx, conversationId, user))
+  )
     return false;
 
   if (opts?.supersede !== false) {
@@ -68,7 +71,7 @@ export async function deliverSessionNotification(
       user,
       notification_id: notifId,
       type,
-      addressed: opts?.addressed ?? type !== "failed",
+      addressed: opts?.addressed ?? type === "needs_you",
       title,
       body: message,
       data: {

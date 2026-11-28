@@ -121,6 +121,12 @@ export const deviceTables = {
     loop_freeze_1h_ms: v.optional(v.number()),
     loop_freeze_max_ms: v.optional(v.number()),
     loop_freeze_top: v.optional(v.string()),
+    freeze_notify_state: v.optional(
+      v.object({
+        last_notified_at: v.number(),
+        last_hour_ms: v.number(),
+      }),
+    ),
     pending_sync_count: v.optional(v.number()),
     oldest_pending_ms: v.optional(v.number()),
     pending_sync_messages: v.optional(v.number()),

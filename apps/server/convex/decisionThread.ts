@@ -18,9 +18,8 @@
 // conversation_id, never source_comment_id, never origin "quote" or
 // pending_review. The workspace key is written at create time.
 //
-// Notified: the decision's owner, the thread's people and anyone @mentioned
-// who may read the decision, never the author. A person whose thread is
-// already unread is not notified again: one notice per batch of news.
+// Notified: anyone @mentioned who may read the decision, the author of the
+// comment being replied to, and the person who asked a session when it answers.
 
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
@@ -144,6 +143,7 @@ async function fanOut(
   actorId: Id<"users"> | undefined,
   actorName: string,
   mentioned: Id<"users">[] = [],
+  replyToUserId?: Id<"users">,
 ): Promise<void> {
   const teamId = await decisionTeam(ctx, row);
   const thread = await decisionThreadRows(ctx, row._id);
@@ -162,18 +162,6 @@ async function fanOut(
     readers.push(id);
   }
   const rootKey = decisionRootKey(row._id);
-  // Unread before this comment: they already have a notice waiting for this thread.
-  const alreadyUnread = new Set<string>();
-  for (const id of readers) {
-    const read = await ctx.db
-      .query("thread_reads")
-      .withIndex("by_user_kind_root", (q: any) =>
-        q.eq("user_id", id).eq("kind", "decision").eq("root_key", rootKey),
-      )
-      .first();
-    if (read && read.last_activity_at > read.last_read_at)
-      alreadyUnread.add(String(id));
-  }
   await touchThread(ctx as MutationCtx, {
     kind: "decision",
     rootKey,
@@ -191,15 +179,29 @@ async function fanOut(
     comment.content.length > 140
       ? `${comment.content.slice(0, 137)}...`
       : comment.content;
+  const parentAuthor = comment.parent_id
+    ? (await ctx.db.get(comment.parent_id))?.author_user_id
+    : undefined;
+  const direct = new Set<string>(mentioned.map(String));
+  if (parentAuthor && (!actorId || String(parentAuthor) !== String(actorId))) {
+    direct.add(String(parentAuthor));
+  }
+  if (
+    replyToUserId &&
+    (!actorId || String(replyToUserId) !== String(actorId))
+  ) {
+    direct.add(String(replyToUserId));
+  }
   for (const id of readers) {
+    if (!direct.has(String(id))) continue;
     const mention = mentionSet.has(String(id));
-    if (!mention && alreadyUnread.has(String(id))) continue;
     await emitNotification(ctx as any, {
       event_type: "needs_you",
       ...(actorId ? { actor_user_id: actorId } : { actor_name: actorName }),
       entity_type: "conversation",
       entity_id: String(row.conversation_id),
       conversation_id: row.conversation_id,
+      comment_id: comment._id,
       message: `on "${question}": ${words}`,
       ...(row.short_id ? { link: `/decisions/${row.short_id}` } : {}),
       recipient_ids: [id],
@@ -287,6 +289,7 @@ async function askSession(
     content: "",
     client_id: clientId,
     author_kind: "agent",
+    author_user_id: userId,
     agent_status: "thinking",
     decision_session_id: session._id,
     decision_waiting: true,
@@ -433,10 +436,12 @@ export async function commentCore(
       String(sessionRow._id) === String(owner?.conversation._id) ||
       String(sessionRow._id) === String(row.conversation_id)
     ) {
+      const replyToUserId = asked?.author_user_id;
       let comment: CommentRow;
       if (asked) {
         await ctx.db.patch(asked._id, {
           content: text,
+          author_user_id: undefined,
           agent_status: "done",
           decision_waiting: undefined,
           updated_at: now,
@@ -459,6 +464,8 @@ export async function commentCore(
         comment,
         undefined,
         await ownerName(ctx, sessionRow),
+        [],
+        replyToUserId,
       );
       return {
         ok: true,
@@ -670,8 +677,10 @@ export async function relayDecisionReply(
     }
     if (ask.content === text) continue;
     const first = !ask.content;
+    const replyToUserId = ask.author_user_id;
     await ctx.db.patch(ask._id, {
       content: text,
+      author_user_id: undefined,
       agent_status: "done",
       updated_at: now,
       ...(first ? { created_at: message.timestamp } : {}),
@@ -684,6 +693,8 @@ export async function relayDecisionReply(
         (await ctx.db.get(ask._id))!,
         undefined,
         session ? await ownerName(ctx, session) : "The session",
+        [],
+        replyToUserId,
       );
     }
   }

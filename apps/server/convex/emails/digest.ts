@@ -28,6 +28,7 @@ import {
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalMutation } from "../functions";
+import { isDecisionNotification } from "../lib/decisionRing";
 import { MAX_CHANNELS_PER_TEAM, UNREAD_CAP, plainPreview } from "../chatText";
 import { canAccessChannel } from "../chatAccess";
 import { rewriteNotificationMessage } from "../lib/notificationActor";
@@ -61,15 +62,33 @@ export function isEmailWorthyNotification(n: {
   actor_user_id?: unknown;
   comment_id?: unknown;
   entity_type?: string;
+  link?: string;
+  decision_waiting?: boolean;
 }): boolean {
-  return (
-    n.type === "needs_you" &&
-    Boolean(
-      n.actor_user_id ||
-      n.comment_id ||
-      (n.entity_type && n.entity_type !== "conversation"),
-    )
+  if (n.type !== "needs_you") return false;
+  if (
+    isDecisionNotification(n) ||
+    (!n.actor_user_id && n.link?.startsWith("/decisions"))
+  )
+    return false;
+  return Boolean(
+    n.actor_user_id ||
+    n.comment_id ||
+    (n.entity_type && n.entity_type !== "conversation"),
   );
+}
+
+function messageActionPhrase(message: string | undefined): string | null {
+  if (!message) return null;
+  if (
+    message.includes("replied to your comment") ||
+    message.includes("replied on")
+  )
+    return "replied to your comment";
+  if (message.includes("mentioned you")) return "mentioned you";
+  if (message.includes("asks to edit")) return "asks to edit a doc";
+  if (message.includes("commented on")) return "commented";
+  return null;
 }
 
 function digestActionPhrase(n: {
@@ -80,6 +99,17 @@ function digestActionPhrase(n: {
   if (n.entity_type === "chat_channel") return "messaged you in chat";
   if (n.entity_type === "artifact") return "commented on your published page";
   if (n.entity_type === "team") return "asked to join your team";
+  if (n.entity_type === "passkey") return "changed your passkeys";
+  if (n.entity_type === "code") {
+    return messageActionPhrase(n.message) ?? "commented on code";
+  }
+  const derived = messageActionPhrase(n.message);
+  if (derived) {
+    if (n.entity_type === "doc") return `${derived} on a doc`;
+    if (n.entity_type === "task") return `${derived} on a task`;
+    if (n.entity_type === "conversation") return `${derived} on a session`;
+    return derived;
+  }
   if (n.entity_type === "doc") {
     return n.comment_id ? "commented on a doc" : "mentioned you in a doc";
   }
@@ -115,6 +145,22 @@ export function entityUrl(
     if (n.entity_type === "chat_channel") {
       const m = n.chat_message_id ? `?m=${n.chat_message_id}` : "";
       return `${siteUrl}/chat/${n.entity_id}${m}`;
+    }
+    if (n.entity_type === "device") return `${siteUrl}/settings/devices`;
+    if (n.entity_type === "machine")
+      return `${siteUrl}/resources?offload=${encodeURIComponent(n.entity_id)}`;
+    if (n.entity_type === "team") return `${siteUrl}/settings/team`;
+    if (n.entity_type === "passkey") return `${siteUrl}/settings/accounts`;
+    if (n.entity_type === "metric_watch")
+      return `${siteUrl}/ops/metrics/${encodeURIComponent(n.entity_id)}`;
+    if (n.entity_type === "deploy")
+      return `${siteUrl}/deploys?deploy=${encodeURIComponent(n.entity_id)}`;
+    if (n.entity_type === "org_role") return `${siteUrl}/org/${n.entity_id}`;
+    if (n.entity_type === "code") {
+      const pr = n.entity_id.match(/^([^#@]+)#(\d+)$/);
+      if (pr) return `${siteUrl}/pr/${pr[1]}/${pr[2]}`;
+      const commit = n.entity_id.match(/^([^#@]+)@([0-9a-f]+)$/i);
+      if (commit) return `${siteUrl}/commit/${commit[1]}/${commit[2]}`;
     }
   }
   if (n.conversation_id) return `${siteUrl}/conversation/${n.conversation_id}`;
@@ -401,7 +447,9 @@ async function buildDigestForUser(
     n.entity_type === "chat_channel" ||
     Boolean(n.comment_id) ||
     n.entity_type === "artifact" ||
-    n.entity_type === "doc";
+    n.entity_type === "doc" ||
+    n.entity_type === "code" ||
+    Boolean(messageActionPhrase(n.message));
   const personal = worthy.filter(isPersonal);
   const handed = worthy.filter((n) => !isPersonal(n));
 

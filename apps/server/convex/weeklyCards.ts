@@ -252,7 +252,7 @@ export const mondaySweep = internalAction({
         user_id: p.user_id,
         week_key: key,
       });
-      if (has?.notified_at) continue;
+      if (has) continue;
       await buildFor(ctx, p.user_id, "last", tz, "monday");
     }
   },

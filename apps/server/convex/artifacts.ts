@@ -1722,11 +1722,10 @@ export const commenterContext = internalQuery({
   },
 });
 
-// Comment notifications: the owner hears about every comment, a thread's
-// author hears about replies, and @mentions (honored only when the commenter
-// is a verified teammate of the owner — anonymous text can't page people)
-// notify the named teammate. Every notification deep-links to the comment
-// (?c=<id> opens that thread on the page).
+// Comment notifications: a thread's author hears about replies, and @mentions
+// (honored only when the commenter is a verified teammate of the owner —
+// anonymous text can't page people) notify the named teammate. Every notification
+// deep-links to the comment (?c=<id> opens that thread on the page).
 async function emitCommentNotifications(
   ctx: MutationCtx,
   artifact: Doc<"artifacts">,
@@ -1799,13 +1798,6 @@ async function emitCommentNotifications(
       "needs_you",
       o.parentAuthorId,
       `${o.actorName} replied to your comment on "${title}"`,
-    );
-  }
-  if (!o.actedAsOwner && !notified.has(artifact.user_id.toString())) {
-    await emit(
-      "needs_you",
-      artifact.user_id,
-      `${o.actorName} commented on "${title}"`,
     );
   }
   return mentioned;

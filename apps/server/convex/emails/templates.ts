@@ -240,6 +240,42 @@ export function passkeyAdded(args: {
   });
 }
 
+export function passkeyRemoved(args: {
+  email: string;
+  passkeyName: string;
+  removedAt: number;
+  settingsUrl: string;
+}): RenderedEmail {
+  return renderEmail({
+    subject: "Touch ID was removed from your Codecast account",
+    preheader: "If this was you, no action is needed.",
+    eyebrow: "security",
+    heading: "Touch ID removed",
+    blocks: [
+      {
+        kind: "text",
+        value: "A passkey was removed from your Codecast account.",
+      },
+      {
+        kind: "meta",
+        rows: [
+          { label: "account", value: args.email },
+          { label: "passkey", value: args.passkeyName },
+          { label: "when", value: formatWhen(args.removedAt) },
+        ],
+      },
+      { kind: "text", value: "If this was you, no action is needed." },
+      {
+        kind: "text",
+        value:
+          "If this **wasn't** you, review your passkeys and active sessions in Settings now.",
+      },
+      { kind: "button", label: "Review passkeys", url: args.settingsUrl },
+    ],
+    reason: `You received this security notice because a passkey was removed from ${args.email} at codecast.sh.`,
+  });
+}
+
 /** The code that moves an account to a new sign-in address (accountEmail.ts), mailed to that new address. Not the sign-up wording: the account exists, and the code decides which address it answers to. */
 export function confirmNewEmail(args: {
   code: string;

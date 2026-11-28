@@ -87,7 +87,7 @@ function handoffFrom(row: DecisionRow): Id<"users">[] | undefined {
 async function noticeHandoff(
   ctx: Ctx,
   row: DecisionRow,
-  type: "decision_passed" | "decision_escalated",
+  verb: "passed you" | "escalated",
   by: Id<"users">,
   to: Id<"users">[],
   note: string | undefined,
@@ -96,7 +96,6 @@ async function noticeHandoff(
     row.question.length > 120
       ? `${row.question.slice(0, 117)}...`
       : row.question;
-  const verb = type === "decision_escalated" ? "escalated" : "passed you";
   await emitNotification(ctx as any, {
     event_type: "needs_you",
     actor_user_id: by,
@@ -162,14 +161,7 @@ export async function passCore(
     await syncDecisionInbox(ctx, row._id, [target._id], now, true, {
       announce: false,
     });
-    await noticeHandoff(
-      ctx,
-      row,
-      "decision_passed",
-      userId,
-      [target._id],
-      note,
-    );
+    await noticeHandoff(ctx, row, "passed you", userId, [target._id], note);
     await recordHandoffEntry(ctx, row, {
       event: "passed",
       by: userId,
@@ -291,7 +283,7 @@ export async function escalateCore(
     updated_at: now,
   });
   await syncDecisionInbox(ctx, row._id, to, now, true, { announce: false });
-  await noticeHandoff(ctx, row, "decision_escalated", userId, to, note);
+  await noticeHandoff(ctx, row, "escalated", userId, to, note);
   await recordHandoffEntry(ctx, row, {
     event: "escalated",
     by: userId,

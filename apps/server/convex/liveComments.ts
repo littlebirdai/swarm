@@ -170,21 +170,14 @@ export async function notifyLiveComments(
 
     if (c.parent) {
       const root = byKey.get(c.parent);
-      // Everyone already in the thread: its author and each replier.
-      const people = new Set<string>();
       const rootAuthor = personOf(root?.fields?.author);
-      if (rootAuthor) people.add(rootAuthor);
-      for (const r of all)
-        if (r.fields?.parent === c.parent && r.key !== c.key) {
-          const p = personOf(r.fields?.author);
-          if (p) people.add(p);
-        }
-      for (const p of people)
+      if (rootAuthor) {
         await emit(
           "needs_you",
-          p as Id<"users">,
+          rootAuthor as Id<"users">,
           `${caller.name} replied on the ${noun} "${title}"`,
         );
+      }
       // The session the ask went to answers it. An ask whose session was not known yet (handed to the
       // composer, or a start that never resolved its id) is answered by the first agent to reply, which it now names.
       const sentTo = root?.fields?.sent_to;
@@ -210,12 +203,6 @@ export async function notifyLiveComments(
           });
         }
       }
-    } else if (!named && String(doc.user_id) !== String(caller.userId)) {
-      await emit(
-        "needs_you",
-        doc.user_id,
-        `${caller.name} commented on the ${noun} "${title}"`,
-      );
     }
   }
   return followUps;

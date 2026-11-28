@@ -486,9 +486,10 @@ id>`), never the decision's question. `cast decide edit` refuses such a
   never its email. The web runs the ceremony inline.
 - The first passkey needs no grant, since there is nothing to assert with,
   and confirms as soon as it is set up. Every add and remove is emailed
-  ("Touch ID was added", `emails/templates.ts passkeyAdded`) and noticed
-  (`passkey_changed`, on the bell and pushed to the phone, under no mute
-  switch). The web refuses to start enrollment in an agent-driven tab
+  ("Touch ID was added", `emails/templates.ts passkeyAdded`; "Touch ID was
+  removed", `emails/templates.ts passkeyRemoved`) and noticed (`needs_you`
+  with entity `passkey`, on the bell and pushed to the phone unless
+  `needs_you` is off). The web refuses to start enrollment in an agent-driven tab
   (`agentTabGuard`).
 - Web (`lib/passkeyPresence.ts`): a gated press confirms first (`usePresence`,
   single flight per action and target), then calls; a `presence_required`

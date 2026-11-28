@@ -693,21 +693,6 @@ async function executeCreateComment(
       reason: "watching",
       via: "human",
     });
-    const anchorLabel = args.file_path
-      ? `${args.file_path.split("/").pop()}${args.line_number ? `:${args.line_number}` : ""}`
-      : null;
-    await ctx.runMutation(internal.notificationRouter.emit, {
-      event_type: "needs_you",
-      actor_user_id: userId,
-      entity_type: "conversation",
-      entity_id: args.conversation_id.toString(),
-      message: anchorLabel
-        ? `${actorName} commented on ${anchorLabel}`
-        : `${actorName} commented on your conversation`,
-      conversation_id: args.conversation_id,
-      comment_id: commentId,
-      direct_recipient_id: validated.conversation.user_id,
-    });
   }
 
   let pullRequest = validated.pullRequest;

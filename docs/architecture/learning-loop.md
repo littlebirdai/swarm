@@ -148,7 +148,7 @@ Expectation, finding, problem, change, decision, outcome. "Signal", "cause",
 
 How it is built: the data keeps its names (the `signals` table, `task.cause`,
 the `causes` and `signals` map node ids, `cast signal` and its `--fingerprint`
-flag, the `cause_reopened` notification type), and every word a person reads
+flag, the `failed` notification when a cause reopens), and every word a person reads
 maps onto the vocabulary. A signal is a finding (a report, when counted on a
 problem), a cause task is a problem, a fingerprint is a finding's key ("groups
 by" in line settings), and the investigation's mechanism is "why it happens".

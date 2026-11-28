@@ -190,20 +190,31 @@ export async function insertTaskComment(
         await ctx.db.patch(id, { delivered_to_conversation_id: deliveredTo });
     }
     if (notify) {
-      await ctx.runMutation(internal.notificationRouter.emit, {
-        event_type: "needs_you",
-        ephemeral_narrowed: true,
-        ...(run
-          ? { actor_name: run.name }
-          : { actor_user_id: actorId ?? notify.tokenOwner }),
-        entity_type: "task",
-        entity_id: String(taskId),
-        message: `commented on ${task.short_id}: ${fields.text.slice(0, 100)}`,
-        conversation_id: notify.conversationId,
-        recipient_ids: run
-          ? recipients
-          : recipients.filter((r) => String(r) !== String(notify.tokenOwner)),
-      });
+      const directRecipients = run?.ownerOnly
+        ? [
+            run.owner,
+            ...mentioned.filter((m) => String(m) !== String(run.owner)),
+          ]
+        : mentioned;
+      const filteredRecipients = run
+        ? directRecipients
+        : directRecipients.filter(
+            (r) => String(r) !== String(notify.tokenOwner),
+          );
+      if (filteredRecipients.length > 0) {
+        await ctx.runMutation(internal.notificationRouter.emit, {
+          event_type: "needs_you",
+          ephemeral_narrowed: true,
+          ...(run
+            ? { actor_name: run.name }
+            : { actor_user_id: actorId ?? notify.tokenOwner }),
+          entity_type: "task",
+          entity_id: String(taskId),
+          message: `commented on ${task.short_id}: ${fields.text.slice(0, 100)}`,
+          conversation_id: notify.conversationId,
+          recipient_ids: filteredRecipients,
+        });
+      }
     }
   }
   return id;

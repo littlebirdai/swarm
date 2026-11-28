@@ -10,9 +10,12 @@ import {
   fmtCpu,
   sustainedResourcePressure,
   type MachineResourceSnapshot,
+  type ResourceIncident,
   type ResourcePoint,
 } from "@codecast/machines/systemResources";
+import { deviceDisplayName } from "@codecast/machines/deviceName";
 import { isUnattendedConversation } from "@codecast/sessions/unattended";
+import { emitNotification } from "./notificationRouter";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -172,6 +175,7 @@ export async function storeResourceSnapshot(
     : {};
   if (existing) await ctx.db.patch(existing._id, { ...data, ...stamp });
   else await ctx.db.insert("machine_resources", { ...data, ...stamp });
+  if (alert) await notifyOverload(ctx, userId, device, snapshot, alert, now);
   return {
     accepted: true,
     background_sessions,
@@ -284,6 +288,66 @@ export function overloadMessage(input: {
     subtitle: reason,
     body,
   };
+}
+
+async function heaviestSessions(
+  ctx: MutationCtx,
+  snapshot: MachineResourceSnapshot,
+) {
+  const bySession = new Map<string, { cpu: number; rss: number }>();
+  for (const p of snapshot.processes) {
+    if (!p.sessionId) continue;
+    const u = bySession.get(p.sessionId) ?? { cpu: 0, rss: 0 };
+    u.cpu += p.cpu;
+    u.rss += p.rss;
+    bySession.set(p.sessionId, u);
+  }
+  const ranked = [...bySession]
+    .sort((a, b) => b[1].cpu - a[1].cpu || b[1].rss - a[1].rss)
+    .slice(0, 3);
+  return Promise.all(
+    ranked.map(async ([sessionId, u]) => {
+      const managed = await ctx.db
+        .query("managed_sessions")
+        .withIndex("by_session_id", (q) => q.eq("session_id", sessionId))
+        .first();
+      const conv = managed?.conversation_id
+        ? await ctx.db.get(managed.conversation_id)
+        : null;
+      return {
+        title: conv?.title?.trim() || `Session ${sessionId.slice(0, 7)}`,
+        ...u,
+      };
+    }),
+  );
+}
+
+async function notifyOverload(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  device: Doc<"devices">,
+  snapshot: MachineResourceSnapshot,
+  incident: ResourceIncident,
+  now: number,
+) {
+  const machine = deviceDisplayName(device);
+  const words = overloadMessage({
+    machine,
+    incident,
+    sample: snapshot.sample,
+    now,
+    top: await heaviestSessions(ctx, snapshot),
+  });
+  await emitNotification(ctx, {
+    event_type: "failed",
+    entity_type: "machine",
+    entity_id: device.device_id,
+    direct_recipient_id: userId,
+    actor_name: machine,
+    message: words.message,
+    push_subtitle: words.subtitle,
+    push_body: words.body,
+  });
 }
 
 export const report = mutation({

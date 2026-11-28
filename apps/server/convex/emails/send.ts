@@ -15,6 +15,7 @@ import { BRAND, type RenderedEmail } from "./render";
 import {
   emailChanged,
   passkeyAdded,
+  passkeyRemoved,
   passwordChanged,
   teamInvite,
   welcome,
@@ -109,6 +110,27 @@ export const sendPasskeyAdded = internalAction({
         settingsUrl: args.settings_url,
       }),
       "passkey-added",
+    );
+  },
+});
+
+export const sendPasskeyRemoved = internalAction({
+  args: {
+    email: v.string(),
+    passkey_name: v.string(),
+    removed_at: v.number(),
+    settings_url: v.string(),
+  },
+  handler: async (_ctx, args) => {
+    await deliver(
+      args.email,
+      passkeyRemoved({
+        email: args.email,
+        passkeyName: args.passkey_name,
+        removedAt: args.removed_at,
+        settingsUrl: args.settings_url,
+      }),
+      "passkey-removed",
     );
   },
 });

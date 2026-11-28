@@ -93,6 +93,7 @@ import {
   resolveSessionLaunchDevice,
   retainSessionCreator,
 } from "./sessionLaunch";
+import { notifySessionExecutionTaken } from "./sessionAssignmentNotifications";
 import { releasePreviousOwner } from "./sessionRelease";
 import {
   cloudPlacementNeeded,
@@ -1263,6 +1264,15 @@ export async function performReparentSessionToDevice(
     });
   }
 
+  if (crossUser && !onTeamMachine)
+    await notifySessionExecutionTaken(
+      ctx,
+      previousConversation,
+      userId,
+      device.label,
+      priorDevice?.label,
+      !!priorDeviceId && deviceChanged,
+    );
   return {
     ok: true,
     command_id: commandId,

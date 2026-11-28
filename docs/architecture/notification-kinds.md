@@ -31,18 +31,17 @@ Web and phone notification settings offer only the three kinds (`done`, `needs_y
 | `task_completed`            | `needs_you`           | Trigger runs only notify when `needs_attention` is true and ask you to review and decide the next step.                      |
 | `task_assigned`             | `needs_you`           | A task was handed to you to work on or review.                                                                               |
 | `task_unblocked`            | `needs_you`           | An assigned task with no owning session unblocked for you to pick up.                                                        |
-| `session_assigned`          | `needs_you`           | A teammate assigned a session to you (`notifySessionAssigned`). Ownership-change and execution-move notices are deleted.     |
+| `session_assigned`          | `needs_you`           | A teammate assigned a session to you (`notifySessionAssigned`) or took over execution (`notifySessionExecutionTaken`).       |
 | `mention`                   | `needs_you`           | Someone mentioned you or asked to edit a doc (`askToEdit`). Editor-grant notices are deleted.                                |
 | `comment_reply`             | `needs_you`           | Someone replied to your comment in a review or thread.                                                                       |
-| `conversation_comment`      | `needs_you`           | Someone commented on your session or on a commit your session wrote.                                                         |
-| `task_commented`            | `needs_you`           | Only human comments, mentions, blockers, handoffs, and verdicts notify; agent progress notes stay quiet.                     |
-| `doc_commented`             | `needs_you`           | Someone commented on a doc you own or follow.                                                                                |
-| `artifact_commented`        | `needs_you`           | Someone commented on your published page.                                                                                    |
-| `decision_comment`          | `needs_you`           | Someone commented on a decision you own or take part in.                                                                     |
-| `chat_mention`              | `needs_you`           | Someone `@mentioned` you directly in chat.                                                                                   |
-| `chat_dm`                   | `needs_you`           | Someone sent you a direct message.                                                                                           |
-| `chat_here`                 | `needs_you`           | Someone pinged `@here` while you are active.                                                                                 |
-| `chat_reply`                | `needs_you`           | Someone replied in a chat thread you take part in.                                                                           |
+| `conversation_comment`      | `needs_you`           | Someone `@mentioned` you or replied to your comment on a session or commit; unmentioned comments stay quiet.                 |
+| `task_commented`            | `needs_you`           | Someone `@mentioned` you or a run sent a direct `to_owner` note; unmentioned comments on tasks you follow stay quiet.        |
+| `doc_commented`             | `needs_you`           | Someone `@mentioned` you or replied to your comment on a doc; unmentioned comments stay quiet.                               |
+| `artifact_commented`        | `needs_you`           | Someone `@mentioned` you or replied to your comment on a published page; unmentioned comments stay quiet.                    |
+| `decision_comment`          | `needs_you`           | Someone `@mentioned` you or replied to your comment on a decision; unmentioned comments stay quiet.                          |
+| `chat_mention`              | `needs_you`           | Someone `@mentioned` you directly in chat (addressed push).                                                                  |
+| `chat_dm`                   | `needs_you`           | Someone sent you a direct message (addressed push).                                                                          |
+| `chat_reply`                | `needs_you`           | Someone replied to your thread in chat (`root.user_id`); plain bystander replies stay quiet.                                 |
 | `team_join_request`         | `needs_you`           | A person asked to join your team and an admin must approve or decline.                                                       |
 | `session_error`             | `failed`              | A session hit an error, auth block, or usage limit.                                                                          |
 | `task_failed`               | `failed`              | A trigger run failed terminally.                                                                                             |
@@ -57,13 +56,14 @@ Web and phone notification settings offer only the three kinds (`done`, `needs_y
 | `team_session_start`        | deleted               | Informational broadcast that a teammate started coding; does not ask you to act.                                             |
 | `device_shared`             | deleted               | Informational notice that a machine was shared.                                                                              |
 | `weekly_card`               | deleted               | Weekly stats card; fits none of the three kinds.                                                                             |
-| `passkey_changed`           | deleted               | Account security notice (email alert remains).                                                                               |
+| `passkey_changed`           | `needs_you`           | Account security notice (`needs_you` notification plus security email alert on both add and remove).                         |
 | `team_join_approved`        | deleted               | Informational confirmation after joining a team.                                                                             |
 | `task_status_changed`       | deleted               | Task board and Threads carry status moves.                                                                                   |
 | `chat_added`                | deleted               | Informational notice when added to a channel.                                                                                |
 | `chat_post`                 | deleted               | Ordinary channel chatter; unread state lives on the channel rail.                                                            |
-| `daemon_overloaded`         | deleted               | Quiet diagnostic warning with no immediate action.                                                                           |
-| `machine_overloaded`        | deleted               | Resource pressure warning; does not fit the three kinds.                                                                     |
+| `chat_here`                 | deleted               | Channel-wide `@here` broadcast; only direct messages, `@mentions`, and replies to your own comment/thread notify.            |
+| `daemon_overloaded`         | `failed`              | Daemon main loop freeze alert (with re-alert interval).                                                                      |
+| `machine_overloaded`        | `failed`              | Host machine sustained overload alert (with re-alert interval).                                                              |
 | `goal_stall`                | deleted               | Daily role goal reminder; does not fit the three kinds.                                                                      |
-| `decision_answered_for_you` | deleted               | Informational notice that someone else already resolved a decision.                                                          |
+| `decision_answered_for_you` | `done`                | A teammate answered or dismissed a decision that had been asked of you.                                                      |
 | `sessions_need_input`       | deleted               | Hourly digest fold-up row that opened `/inbox` instead of a single session.                                                  |
