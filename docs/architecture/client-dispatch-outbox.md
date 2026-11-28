@@ -94,21 +94,32 @@ order, with its field locks. When the outbox binds, the engine copies each
 queued write into the outbox. When the dispatch function binds, the drain
 sends the queued writes in timestamp order. A write stays in the queue until
 the server accepts or refuses it. While queued writes remain and no outbox is
-bound, a new write also goes into the queue, so the drain can send a write
-that must follow a queued one.
+bound, every new write also goes into the queue and is not sent directly, so
+no write can go out before a write made earlier.
 
-The queue holds at most 256 writes while dispatch is not bound. The engine
-refuses a write past that limit with `PreBindQueueFullError`, releases its
-locks, and calls the dispatch error function. If the error function is not
-bound yet, the engine keeps the report and calls the function when it binds.
+When the drain sends a queued write, it removes the row through the outbox
+that is bound at that time. If the outbox bound during the send, the removal
+waits for the copy of the row to commit first, so no later drain sends the
+row again.
+
+The queue holds at most 256 writes. The engine refuses a write that would go
+into a full queue with `PreBindQueueFullError`, releases its locks, and calls
+the dispatch error function. If the error function is not bound yet, the
+engine keeps the report and calls the function when it binds. The app treats
+`PreBindQueueFullError` and `OutboxTooStaleError` as permanent refusals: it
+tells the person and rolls back the painted change.
 
 The queue belongs to one account. `_clearRuntimeBindings`, the account
-boundary, discards the queued writes and the waiting reports, releases their
-locks, and rejects their callers with `PreBindWriteDiscardedError`. It does
-not report them through the dispatch error function, because that function
-now speaks to the next account. A queued write that carries an account ID
-other than the current one is discarded in the same way before it can go
-into an outbox or to the server.
+boundary, first unbinds the dispatch function, the storage writer and the
+outbox, then discards the queued writes and the waiting reports, releases
+their locks, and rejects their callers with `PreBindWriteDiscardedError`. It
+does not report them through the dispatch error function, because that
+function now speaks to the next account. A queued write whose account ID is
+not the current account ID is discarded in the same way before it can go into
+an outbox or to the server. A write made while the account ID was unknown
+counts as a different account. On the phone, when auth settles with no
+session and no token (a sign-out, a revoked or an expired session),
+`_discardPreBindWrites` discards the queue the same way.
 
 A journal row that is older than seven days is not replayed. The engine
 releases its locks and reports `OutboxTooStaleError` through the dispatch
