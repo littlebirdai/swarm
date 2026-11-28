@@ -77,6 +77,10 @@ export {
   parseRenewResponse,
   parseReleaseRequest,
   parseReleaseResponse,
+  parseMoveSourceStoppedRequest,
+  parseMoveSourceStoppedResponse,
+  type MoveSourceStoppedRequest,
+  type MoveSourceStoppedResponse,
   type ClaimRequest,
   type ClaimResponse,
   type RenewRequest,
@@ -84,12 +88,6 @@ export {
   type ReleaseRequest,
   type ReleaseResponse,
 } from "./claims";
-export {
-  parseMoveSourceStoppedRequest,
-  parseMoveSourceStoppedResponse,
-  type MoveSourceStoppedRequest,
-  type MoveSourceStoppedResponse,
-} from "./moves";
 export {
   parseTakeoverAckRequest,
   parseTakeoverAckResponse,
