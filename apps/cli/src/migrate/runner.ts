@@ -441,7 +441,7 @@ export async function migrateRow(
         rehearsal = await io.rehearse(facts, row.bring_paths ?? []);
       } catch (err) {
         return fail(
-          `the file check before the move could not run (${err instanceof Error ? err.message : String(err)}); the session was left running here. Try the move again once ${facts.to_label ?? "the cloud host"} is reachable`,
+          `the file check before the move could not run (${err instanceof Error ? err.message : String(err)}); the session was left running here. Fix the cause above, then try the move again`,
         );
       }
       if (rehearsal?.blockers.length)

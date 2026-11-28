@@ -3629,7 +3629,7 @@
     "swarm/no-comments": 12
   },
   "apps/cli/src/migrate/runner.test.ts": {
-    "swarm/no-comments": 13
+    "swarm/no-comments": 6
   },
   "apps/cli/src/migrate/runner.ts": {
     "swarm/no-comments": 44
