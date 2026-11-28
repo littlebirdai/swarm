@@ -440,8 +440,7 @@ export class DaemonExecutionRuntime {
           this.stopPilotPoll(conversationId);
           if (poll.singleClaimAttempt) {
             pilot.markParkFailure(error.retryAfterMs);
-            if (pilot !== this.codexOwnedPilot)
-              await pilot.close().catch(() => {});
+            await pilot.close().catch(() => {});
           } else {
             await this.failPilotLeaseRetry(pilot, current.binding, error);
           }
@@ -454,9 +453,7 @@ export class DaemonExecutionRuntime {
               ? error.retryAfterMs
               : undefined,
           );
-          if (pilot !== this.codexOwnedPilot) {
-            await pilot.close().catch(() => {});
-          }
+          await pilot.close().catch(() => {});
         }
         throw error;
       }
@@ -729,8 +726,7 @@ export class DaemonExecutionRuntime {
         if (poll.resumeRequested && error instanceof CodexPilotLeaseBusy) {
           if (poll.singleClaimAttempt) {
             pilot.markParkFailure(error.retryAfterMs);
-            if (pilot !== this.codexOwnedPilot)
-              await pilot.close().catch(() => {});
+            await pilot.close().catch(() => {});
           } else {
             await this.failPilotLeaseRetry(pilot, binding, error);
           }
@@ -742,9 +738,7 @@ export class DaemonExecutionRuntime {
               ? error.retryAfterMs
               : undefined,
           );
-          if (pilot !== this.codexOwnedPilot) {
-            await pilot.close().catch(() => {});
-          }
+          await pilot.close().catch(() => {});
         }
         this.onLog(`[owned-codex] delivery poll failed: ${String(error)}`);
       });

@@ -48,9 +48,9 @@ to that sender and a verified open turn. See [Edge events](edge-events.md).
    Codex session on a device that can run the owned app-server adapter. Register
    that capability on the current daemon boot. Let that adapter accept
    server-assigned conversation IDs and publish `steer-baton-v1` as a ready
-   capability. Today the pilot selects one configured conversation at epoch 1,
-   and the ready mutation accepts only the four base execution capabilities.
-   The daemon work feed only signals new inbox rows for that selected pilot.
+   capability. The owned driver runs each fresh session as its own session
+   pilot whenever the daemon has its device credential. The daemon work feed
+   signals new inbox rows for each ready owned binding of the current run.
    The steer tests set the extra capability directly on the database row.
    Enrollment alone would leave a new session without the intended
    consumer or turn-aware admission.

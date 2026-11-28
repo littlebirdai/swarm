@@ -56,6 +56,27 @@ test("startup claim failure leaves legacy work running and the pilot retries a b
   }
 });
 
+test("an owned checkpoint without the baton capability stays parked and legacy work still drains", async () => {
+  const f = fixture();
+  try {
+    const parked = {
+      ...f.pilotRequest,
+      requiredCapabilities: f.legacyRequest.requiredCapabilities,
+    };
+    const old = f.ready(f.pilotRequest, bindingFor(parked, true));
+    await f.runtime.processWorkUpdate([
+      item(parked, old),
+      item(f.legacyRequest),
+    ]);
+    expect(f.actions).toContain("legacy-deliver:legacy:1:1");
+    expect(f.actions).not.toContain("edge:claim");
+    expect(f.actions).not.toContain("claim-delivery:pilot:1");
+    expect(f.pilot.getProcessIds()).toEqual([]);
+  } finally {
+    await f.dispose();
+  }
+});
+
 test("owned current epoch stops before the legacy successor activates and drains", async () => {
   const f = fixture();
   try {

@@ -378,7 +378,7 @@ test("stop during claimStart persists retryable failure and a restarted runtime 
   }
 });
 
-test("the legacy single-session pilot stays resumable after single-claim busy and exhausted resume", async () => {
+test("an owned session stays parked and resumable after single-claim busy and exhausted resume", async () => {
   const f = fixture();
   const realNow = Date.now;
   let offsetMs = 0;
@@ -395,7 +395,7 @@ test("the legacy single-session pilot stays resumable after single-claim busy an
         nextDeliverySequence: 1,
       },
     ]);
-    expect(f.pilot.closed).toBe(false);
+    expect(f.pilot.ownsThread(f.deliveryThread)).toBe(false);
     expect(f.pilot.parkedRecord("pilot", 1)?.failures).toBe(1);
 
     offsetMs += 5_000;
@@ -409,7 +409,7 @@ test("the legacy single-session pilot stays resumable after single-claim busy an
         nextDeliverySequence: 2,
       },
     ]);
-    expect(f.pilot.closed).toBe(false);
+    expect(f.pilot.ownsThread(f.deliveryThread)).toBe(false);
     expect(f.pilot.parkedRecord("pilot", 1)?.failures).toBe(2);
 
     clock = interceptRetries();
@@ -431,7 +431,7 @@ test("the legacy single-session pilot stays resumable after single-claim busy an
       await f.runtime.processWorkUpdate([]);
     }
     expect(clock.retries).toHaveLength(8);
-    expect(f.pilot.closed).toBe(false);
+    expect(f.pilot.ownsThread(f.deliveryThread)).toBe(false);
     expect(f.pilot.parkedRecord("pilot", 1)?.failures).toBe(1);
 
     const claimsBeforeGen3 = f.actions.filter(

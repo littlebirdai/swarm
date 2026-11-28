@@ -745,11 +745,6 @@ export class CodexOwnedPilot {
       binding,
       message,
     );
-    if (!this.onClose && !this.claim) {
-      await this.cleanup();
-      this.resetUnclaimed();
-      return;
-    }
     await this.close();
   }
 

@@ -682,7 +682,7 @@ test("deferred-wake timers are cancelled on epoch advance and on runtime.forgetC
   }
 });
 
-test("the legacy single-session pilot uses the park record and skips identical updates after failure", async () => {
+test("an owned session uses the park record and skips identical updates after failure", async () => {
   const f = fixture();
   const now = fakeNow();
   let clock: ReturnType<typeof interceptTimers> | undefined;
