@@ -108,7 +108,7 @@ function fakeTimers(...delays: number[]) {
 test.each(["empty inbox", "reconciled inbox"])(
   "an idle owned Codex thread uses no recurring probes or polls with %s",
   async (inbox) => {
-    const f = fixture("pilot", "receipt");
+    const f = fixture("receipt");
     const timers = fakeTimers(2_000, 30_000);
     const tick = async () => {
       timers.tick(2_000);
@@ -173,7 +173,7 @@ test.each(["empty inbox", "reconciled inbox"])(
 );
 
 test("a live delivery wake restarts polling until the server settles the delivery", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const timers = fakeTimers(2_000);
   try {
     f.initial([item(f.pilotRequest)]);
@@ -209,7 +209,7 @@ test("a live delivery wake restarts polling until the server settles the deliver
 test.each(["stale lease at wake", "stale lease at poll", "closed session"])(
   "the delivery poll stops on %s",
   async (event) => {
-    const f = fixture("pilot", "receipt");
+    const f = fixture("receipt");
     const timers = fakeTimers(2_000);
     try {
       f.initial([item(f.pilotRequest)]);
@@ -226,12 +226,13 @@ test.each(["stale lease at wake", "stale lease at poll", "closed session"])(
       await f.runtime.processWorkUpdate([]);
       if (event !== "stale lease at wake") {
         expect(timers.count(2_000)).toBe(1);
-        if (event === "closed session") await f.pilot!.close();
+        expect(f.pilot!.ownsThread(f.deliveryThread)).toBe(true);
+        if (event === "closed session")
+          await f.driver.stop(f.ready(f.pilotRequest));
         else f.setPermitReadStatus("stale");
         timers.tick(2_000);
         await f.runtime.processWorkUpdate([]);
       }
-      expect(f.pilot!.closed).toBe(true);
       expect(f.pilot!.ownsThread(f.deliveryThread)).toBe(false);
       expect(timers.count(2_000)).toBe(0);
       expect(f.actions).not.toContain("claim-delivery:pilot:1");
@@ -248,7 +249,7 @@ test.each(["stale lease at wake", "stale lease at poll", "closed session"])(
 );
 
 test("stream activity skips the probe and one slow reply leaves the active session running", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const timers = fakeTimers(2_000, 5_000, 30_000);
   const probes = () =>
     f.providerRequests().filter(({ method }) => method === "thread/read");
@@ -308,7 +309,7 @@ test("stream activity skips the probe and one slow reply leaves the active sessi
       );
       timers.tick(5_000);
       await renewed(attempt + 2);
-      expect(f.pilot!.closed).toBe(false);
+      expect(f.pilot!.ownsThread(f.deliveryThread)).toBe(true);
     }
   } finally {
     timers.restore();
@@ -334,7 +335,7 @@ async function openTurn(f: ReturnType<typeof fixture>) {
 }
 
 test("three consecutive missed checks stop renewal, publish stopped, and close the session", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const timers = fakeTimers(2_000, 5_000, 30_000);
   const renewals = () =>
     f.actions.filter((action) => action === "edge:renew").length;
@@ -361,7 +362,7 @@ test("three consecutive missed checks stop renewal, publish stopped, and close t
           () => renewals() === attempt + 1 && timers.count(30_000) === 1,
           "the lease is renewed through a missed check",
         );
-        expect(f.pilot!.closed).toBe(false);
+        expect(f.pilot!.ownsThread(f.deliveryThread)).toBe(true);
       }
     }
     await until(
@@ -382,7 +383,7 @@ test("three consecutive missed checks stop renewal, publish stopped, and close t
 test.each(["on wake", "on poll"])(
   "an unexpected delivery failure stops polling %s",
   async (timing) => {
-    const f = fixture("pilot", "receipt");
+    const f = fixture("receipt");
     const timers = fakeTimers(2_000);
     const reads = () =>
       f.actions.filter((action) => action === "edge:permits.next").length;
@@ -412,7 +413,7 @@ test.each(["on wake", "on poll"])(
         await f.runtime.processWorkUpdate([]);
       }
       expect(reads()).toBe(afterFailure);
-      expect(f.pilot!.closed).toBe(false);
+      expect(f.pilot!.ownsThread(f.deliveryThread)).toBe(true);
       expect(f.logs.join("\n")).toContain(
         "cannot acknowledge a takeover fence",
       );
@@ -433,7 +434,7 @@ test.each(["on wake", "on poll"])(
 );
 
 test("the app-server exit sends stopped status and releases ownership", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   try {
     f.initial([item(f.pilotRequest)]);
     await f.runtime.start();
@@ -459,7 +460,7 @@ test("relay contact preserves the owned lease and legacy heartbeat during an out
     });
     return outage.promise;
   });
-  const f = fixture("pilot", "receipt", { grant });
+  const f = fixture("receipt", { grant });
   const immediate = spyOn(globalThis, "setImmediate");
   const timers = fakeTimers(30_000);
   const write = mock(

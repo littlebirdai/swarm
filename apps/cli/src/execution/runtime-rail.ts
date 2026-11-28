@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
   FENCED_RUNTIME_CAPABILITIES,
-  type Delivery,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { ConvexExecutionControlPlane } from "./convexControlPlane.js";
@@ -26,6 +25,15 @@ import {
   type CodexOwnedPilot,
 } from "./codex-owned-pilot.js";
 import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
+import {
+  OWNED_CODEX_CHILD_SWEEP_MS,
+  activeChildKeys,
+} from "./codex-owned-children.js";
+import {
+  drainFencedDeliveries,
+  handOffToSuccessor,
+  type BindingWork,
+} from "./fenced-handoff.js";
 import { defaultConfigDir } from "../config/configDir.js";
 import { parseWork, type ExecutionWorkItem } from "./work-feed-parser.js";
 
@@ -79,6 +87,8 @@ export class DaemonExecutionRuntime {
   private unsubscribe?: () => void;
   private stopped = false;
   private workChain: Promise<void> = Promise.resolve();
+  private activeChildren: ReadonlySet<string> = new Set();
+  private childSweep?: ReturnType<typeof setInterval>;
   private readonly deferredWakes = new Map<
     string,
     {
@@ -135,9 +145,8 @@ export class DaemonExecutionRuntime {
       daemonBootId: this.daemonBootId,
       protocolVersion: FENCED_EXECUTION_PROTOCOL_VERSION,
       capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-      ownedCodexConversationId: this.codexOwnedPilot?.conversationId,
       ownedCodexNewSessions:
-        this.codexOwnedPilot?.acceptsNewSessions &&
+        !!this.codexOwnedPilot &&
         this.drivers.supports("codex", "app-server", STEER_BATON_CAPABILITY),
     };
   }
@@ -156,14 +165,20 @@ export class DaemonExecutionRuntime {
     // Startup recovery is an actual read/process pass before reactive updates;
     // a WebSocket subscription alone can otherwise wait forever on unchanged
     // durable work left by the prior process.
-    await this.processWorkUpdate(
+    await this.applyWorkFeed(
       await this.controlPlane.listExecutionWork(this.handshake()),
     );
     if (this.stopped) return;
+    this.childSweep = setInterval(() => {
+      void this.sweepChildren().catch((error) =>
+        this.onLog(`[owned-codex] child sweep failed: ${String(error)}`),
+      );
+    }, OWNED_CODEX_CHILD_SWEEP_MS);
+    this.childSweep.unref?.();
     this.unsubscribe = this.controlPlane.subscribeExecutionWork(
       this.handshake(),
       (value) => {
-        void this.processWorkUpdate(value).catch((error) => {
+        void this.applyWorkFeed(value).catch((error) => {
           this.onLog(
             `[fenced-execution] work update failed: ${error instanceof Error ? error.message : String(error)}`,
           );
@@ -188,9 +203,43 @@ export class DaemonExecutionRuntime {
   forgetConversation(conversationId: string): void {
     this.stopPilotPoll(conversationId);
     this.codexOwnedPilot?.forgetConversation(conversationId);
+    void this.codexOwnedPilot?.children.closeConversation(conversationId);
+  }
+
+  private async applyWorkFeed(value: unknown): Promise<void> {
+    if (this.stopped) return;
+    const work = parseWork(value);
+    const next = this.workChain.then(async () => {
+      await this.processItems(work);
+      if (this.stopped) return;
+      await this.reconcileWork(work);
+    });
+    this.workChain = next.catch(() => {});
+    return next;
+  }
+
+  private async reconcileWork(work: ExecutionWorkItem[]): Promise<void> {
+    this.activeChildren = activeChildKeys(work);
+    const present = new Set(work.map((item) => item.conversationId));
+    for (const id of [...this.pilotPolls.keys()])
+      if (!present.has(id)) this.stopPilotPoll(id);
+    for (const id of [...this.deferredWakes.keys()])
+      if (!present.has(id)) this.cancelDeferredWake(id);
+    await this.codexOwnedPilot?.children.retain(this.activeChildren);
+  }
+
+  private sweepChildren(): Promise<void> {
+    const pilot = this.codexOwnedPilot;
+    if (this.stopped || !pilot) return Promise.resolve();
+    const next = this.workChain.then(() =>
+      this.stopped ? undefined : pilot.children.retain(this.activeChildren),
+    );
+    this.workChain = next.catch(() => {});
+    return next;
   }
 
   private clearAllTimers(): void {
+    clearInterval(this.childSweep);
     for (const id of [...this.pilotPolls.keys()]) this.stopPilotPoll(id);
     for (const id of [...this.deferredWakes.keys()])
       this.cancelDeferredWake(id);
@@ -199,28 +248,28 @@ export class DaemonExecutionRuntime {
   processWorkUpdate(value: unknown): Promise<void> {
     if (this.stopped) return Promise.resolve();
     const work = parseWork(value);
-    const next = this.workChain.then(async () => {
-      for (const item of work) {
-        if (this.stopped) return;
-        try {
-          await this.processItem(item);
-        } catch (error) {
-          const isPilotWork =
-            this.codexOwnedPilot?.selects(item.conversationId) ||
-            item.bindings.some(
-              ({ binding, request }) =>
-                request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
-                (binding && ownsCodexCheckpoint(binding.handle)),
-            );
-          if (!isPilotWork) throw error;
-          this.onLog(
-            `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
-          );
-        }
-      }
-    });
+    const next = this.workChain.then(() => this.processItems(work));
     this.workChain = next.catch(() => {});
     return next;
+  }
+
+  private async processItems(work: ExecutionWorkItem[]): Promise<void> {
+    for (const item of work) {
+      if (this.stopped) return;
+      try {
+        await this.processItem(item);
+      } catch (error) {
+        const isPilotWork = item.bindings.some(
+          ({ binding, request }) =>
+            request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
+            (binding && ownsCodexCheckpoint(binding.handle)),
+        );
+        if (!isPilotWork) throw error;
+        this.onLog(
+          `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
+        );
+      }
+    }
   }
 
   private async processItem(item: ExecutionWorkItem): Promise<void> {
@@ -253,14 +302,7 @@ export class DaemonExecutionRuntime {
       if (this.stopped) return;
     }
 
-    const ready = new Map<
-      number,
-      {
-        binding: ReadyBinding;
-        request: EnsureBindingRequest;
-        state: "ready" | "stopped" | "quarantined";
-      }
-    >();
+    const ready = new Map<number, BindingWork>();
     for (const work of item.bindings) {
       if (this.stopped) return;
       if (
@@ -395,8 +437,7 @@ export class DaemonExecutionRuntime {
           this.stopPilotPoll(conversationId);
           if (poll.singleClaimAttempt) {
             pilot.markParkFailure(error.retryAfterMs);
-            if (pilot !== this.codexOwnedPilot)
-              await pilot.close().catch(() => {});
+            await pilot.close().catch(() => {});
           } else {
             await this.failPilotLeaseRetry(pilot, current.binding, error);
           }
@@ -409,9 +450,7 @@ export class DaemonExecutionRuntime {
               ? error.retryAfterMs
               : undefined,
           );
-          if (pilot !== this.codexOwnedPilot) {
-            await pilot.close().catch(() => {});
-          }
+          await pilot.close().catch(() => {});
         }
         throw error;
       }
@@ -429,31 +468,24 @@ export class DaemonExecutionRuntime {
 
     if (current && successor && policy) {
       if (currentOwned) this.stopPilotPoll(current.binding.conversationId);
-      if (current.state === "ready") {
-        if (policy === "drain-current" && !currentOwned)
-          await this.drain(current.binding, current.request);
-        const driver = this.drivers.resolve(
-          current.binding.actualAgent,
-          current.binding.transport,
+      try {
+        await handOffToSuccessor(
+          {
+            controlPlane: this.controlPlane,
+            drivers: this.drivers,
+            drain: (binding, request) => this.drain(binding, request),
+          },
+          current,
+          successor.binding,
+          policy,
+          currentOwned,
         );
-        await driver.stop(current.binding);
-        const disposition = await this.controlPlane.publishRuntimeDisposition(
-          current.binding,
-          "stopped",
-          `successor epoch ${successor.binding.epoch} ready`,
+      } catch (error) {
+        await this.codexOwnedPilot?.children.closeUnclaimed(
+          item.conversationId,
+          successor.binding.epoch,
         );
-        if (!disposition.accepted) throw new Error("STALE_RUNTIME_DISPOSITION");
-      }
-      for (let batch = 0; batch < 1024; batch += 1) {
-        const activation = await this.controlPlane.activateSuccessor({
-          current: current.binding,
-          successor: successor.binding,
-        });
-        if (activation.activated) break;
-        if (!activation.remainingCancellations) {
-          throw new Error("SUCCESSOR_ACTIVATION_STALLED");
-        }
-        if (batch === 1023) throw new Error("SUCCESSOR_ACTIVATION_BATCH_LIMIT");
+        throw error;
       }
       this.codexOwnedPilot?.pruneParkedEpochs(
         item.conversationId,
@@ -658,8 +690,7 @@ export class DaemonExecutionRuntime {
         if (poll.resumeRequested && error instanceof CodexPilotLeaseBusy) {
           if (poll.singleClaimAttempt) {
             pilot.markParkFailure(error.retryAfterMs);
-            if (pilot !== this.codexOwnedPilot)
-              await pilot.close().catch(() => {});
+            await pilot.close().catch(() => {});
           } else {
             await this.failPilotLeaseRetry(pilot, binding, error);
           }
@@ -671,9 +702,7 @@ export class DaemonExecutionRuntime {
               ? error.retryAfterMs
               : undefined,
           );
-          if (pilot !== this.codexOwnedPilot) {
-            await pilot.close().catch(() => {});
-          }
+          await pilot.close().catch(() => {});
         }
         this.onLog(`[owned-codex] delivery poll failed: ${String(error)}`);
       });
@@ -701,47 +730,20 @@ export class DaemonExecutionRuntime {
       : text;
   }
 
-  private async drain(
+  private drain(
     binding: ReadyBinding,
     request: EnsureBindingRequest,
   ): Promise<void> {
-    for (let index = 0; index < 1024; index += 1) {
-      const claim = await this.controlPlane.claimNextDelivery(binding);
-      if (!("permit" in claim)) return;
-      const input: Array<Delivery["input"][number]> = [];
-      try {
-        const text = await this.prepareText(claim.delivery.content);
-        input.push({ type: "text", text });
-        for (const storageId of claim.delivery.imageStorageIds) {
-          if (!this.resolveImage)
-            throw new Error("fenced image resolver is unavailable");
-          const localPath = await this.resolveImage(storageId);
-          if (!localPath)
-            throw new Error(`could not resolve fenced image ${storageId}`);
-          input.push({ type: "local-image", path: localPath });
-        }
-      } catch (error) {
-        await this.controlPlane.releaseClaimBeforeEffect(
-          claim.permit,
-          "input preparation failed before delivery/start",
-          error instanceof Error ? error.message : String(error),
-        );
-        return;
-      }
-      const permit = await this.controlPlane.startDelivery(claim.permit);
-      const outcome = await this.coordinator.deliver({
-        binding: request,
-        permit,
-        delivery: {
-          messageId: claim.delivery.messageId,
-          deliveryId: claim.delivery.deliveryId,
-          conversationSequence: claim.delivery.conversationSequence,
-          input,
-        },
-      });
-      if (outcome.state !== "delivered") return;
-    }
-    throw new Error("FENCED_DELIVERY_DRAIN_LIMIT");
+    return drainFencedDeliveries(
+      {
+        controlPlane: this.controlPlane,
+        coordinator: this.coordinator,
+        prepareText: (text) => this.prepareText(text),
+        resolveImage: this.resolveImage,
+      },
+      binding,
+      request,
+    );
   }
 }
 

@@ -28,7 +28,6 @@ export async function executionWorkFor(
     daemon_boot_id: string;
     protocol_version: number;
     capabilities: Doc<"execution_bindings">["required_capabilities"];
-    owned_codex_conversation_id?: string;
     owned_codex_new_sessions?: boolean;
   },
 ) {
@@ -181,12 +180,7 @@ export async function executionWorkFor(
           }
         : undefined;
     if (bindings.length > 0 || pendingIntent) {
-      const watchesInbox = watchesOwnedCodexInbox(
-        args.owned_codex_conversation_id,
-        head,
-        bindings,
-        ownsNewCodex,
-      );
+      const watchesInbox = watchesOwnedCodexInbox(head, bindings, ownsNewCodex);
       const turn =
         watchesInbox && ownsNewCodex && head.current_epoch !== undefined
           ? await ctx.db

@@ -650,7 +650,7 @@ test.each(["lease loss", "close", "restart", "sync error"] as const)(
           () => f.promptMessages.length === 3,
           "question publication starts",
         );
-        const closing = f.pilot.close();
+        const closing = f.driver.stop(f.ready(f.pilotRequest));
         expect(
           await waitFor(() => f.actions.includes("edge:release"), 300, 5),
         ).toBe(false);
@@ -671,7 +671,7 @@ test.each(["lease loss", "close", "restart", "sync error"] as const)(
         });
       } else {
         f.rejectPromptCleanup(true);
-        await f.pilot.close();
+        await f.driver.stop(f.ready(f.pilotRequest));
         expect(f.actions).toContain("edge:release");
         expect(
           f.logs.some((message) =>

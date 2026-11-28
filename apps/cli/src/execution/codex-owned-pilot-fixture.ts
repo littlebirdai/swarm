@@ -47,13 +47,9 @@ type RelayFixture = {
 };
 
 export function fixture(
-  selected: string | null = "pilot",
   useReceiptPeer: false | "receipt" | "receipt-before-reply" = false,
-  manyOrRelay: boolean | RelayFixture = false,
-  relayArg?: RelayFixture,
+  relay?: RelayFixture,
 ) {
-  const many = typeof manyOrRelay === "boolean" ? manyOrRelay : false;
-  const relay = typeof manyOrRelay === "object" ? manyOrRelay : relayArg;
   const directory = mkdtempSync(join(tmpdir(), "owned-codex-recovery-"));
   const appServer = fake(directory, "owned-recovery");
   const peerCommand = [
@@ -75,7 +71,13 @@ export function fixture(
     createFixturePeerIo(directory);
   const actions: string[] = [];
   const logs: string[] = [];
-  const pilotRequest = request("pilot", directory);
+  const pilotRequest: RuntimeStartRequest = {
+    ...request("pilot", directory),
+    requiredCapabilities: [
+      ...FENCED_RUNTIME_CAPABILITIES,
+      STEER_BATON_CAPABILITY,
+    ],
+  };
   const legacyRequest = request("legacy", directory);
   const newRequest: RuntimeStartRequest = {
     ...request("new", directory),
@@ -122,153 +124,147 @@ export function fixture(
     force?: boolean;
   }> = [];
   function createPilot() {
-    return createCodexOwnedPilot(
-      {
-        siteUrl: "https://pilot.invalid",
-        bearer: "fixture-bearer",
-        command: () =>
-          failOpen
-            ? (["/usr/bin/false"] as const)
-            : !useReceiptPeer
-              ? ([appServer.executable] as const)
-              : resumedTurn
-                ? ([
-                    peerCommand[0],
-                    `FIXTURE_RESUME_TURN_ID=${resumedTurn}`,
-                    ...peerCommand.slice(1),
-                  ] as const)
-                : peerCommand,
-        permissions: () => ({
-          sandbox: "read-only",
-          approvalPolicy: "on-request",
-        }),
-        instructions: async () => undefined,
-        display: {
-          syncService: strictStub<SyncService>("syncService", {
-            async addMessages({ messages }) {
-              if (
-                messages.some((message) => message.toolResults) &&
-                promptCleanupError
-              )
-                throw new Error("Prompt sync failed");
-              promptMessages.push(...structuredClone(messages));
-              if (messages.some((message) => message.toolCalls))
-                await questionWrite;
-              return { inserted: messages.length, ids: [] };
-            },
-            async createPermissionRequest(request) {
-              const id = request.fenced_prompt_id!;
-              const rowId = `row-${id}`;
-              promptPermissions.set(rowId, {
-                id,
-                turn: request.fenced_prompt_turn_id!,
-              });
-              return rowId;
-            },
-            async cancelPermissionRequest(rowId) {
-              if (promptCleanupError || rowId === failedPermissionCleanup)
-                throw new Error("Prompt sync failed");
-              const removed = promptPermissions.delete(rowId);
-              if (removed) cancelledPermissions.push(rowId);
-              return removed;
-            },
-            async setSessionError(conversationId, error, opts) {
-              setSessionErrorCalls.push({
-                conversationId,
-                error,
-                onlyIfEquals: opts?.onlyIfEquals,
-                force: opts?.force,
-              });
-              if (error === undefined && errorClearPause) {
-                const pause = errorClearPause;
-                errorClearPause = undefined;
-                pause.started();
-                await pause.resume;
-              }
-              if (error === undefined && errorClearFailures > 0) {
-                errorClearFailures -= 1;
-                if (opts?.throwOnError)
-                  throw (
-                    errorClearFailureError ??
-                    new Error("Transient session error clear failure")
-                  );
-                return;
-              }
-              if (
-                opts?.onlyIfEquals !== undefined &&
-                currentSessionErrors.get(conversationId) !== opts.onlyIfEquals
-              ) {
-                return;
-              }
-              if (error === undefined)
-                currentSessionErrors.delete(conversationId);
-              else currentSessionErrors.set(conversationId, error);
-              sessionErrors.push({
-                conversationId,
-                error,
-                force: opts?.force,
-              });
-            },
-            getClient() {
-              return strictStub<ReturnType<SyncService["getClient"]>>(
-                "prompt query",
-                {
-                  async query() {
-                    const page = [
-                      ...Array.from(promptPermissions, ([rowId, card]) => ({
-                        kind: "permission",
-                        rowId,
-                        ...card,
-                      })),
-                      ...promptMessages.flatMap((message) => {
-                        const question = message.toolCalls?.find(
-                          ({ name }) => name === "AskUserQuestion",
-                        );
-                        if (
-                          !question ||
-                          promptMessages.some(
-                            ({ messageUuid }) =>
-                              messageUuid === `${message.messageUuid}-closed`,
-                          )
-                        )
-                          return [];
-                        return [
-                          {
-                            kind: "question",
-                            messageUuid: message.messageUuid,
-                            id: question.id,
-                            turn: (question.input as { fencedTurnId: string })
-                              .fencedTurnId,
-                          },
-                        ];
-                      }),
-                    ];
-                    return { page, isDone: true, continueCursor: "" } as never;
-                  },
-                },
-              );
-            },
-          }),
-          retryQueue: strictStub<RetryQueue>("retryQueue"),
-          conversationCache: {},
-          mapCodexAppServerThreadStatusToAgentStatus: (status) => {
-            if (status?.type === "active") return "working";
-            if (status?.type === "systemError") return "stopped";
-            if (status?.type === "idle") return "idle";
-            return null;
+    return createCodexOwnedPilot({
+      siteUrl: "https://pilot.invalid",
+      bearer: "fixture-bearer",
+      command: () =>
+        failOpen
+          ? (["/usr/bin/false"] as const)
+          : !useReceiptPeer
+            ? ([appServer.executable] as const)
+            : resumedTurn
+              ? ([
+                  peerCommand[0],
+                  `FIXTURE_RESUME_TURN_ID=${resumedTurn}`,
+                  ...peerCommand.slice(1),
+                ] as const)
+              : peerCommand,
+      permissions: () => ({
+        sandbox: "read-only",
+        approvalPolicy: "on-request",
+      }),
+      instructions: async () => undefined,
+      display: {
+        syncService: strictStub<SyncService>("syncService", {
+          async addMessages({ messages }) {
+            if (
+              messages.some((message) => message.toolResults) &&
+              promptCleanupError
+            )
+              throw new Error("Prompt sync failed");
+            promptMessages.push(...structuredClone(messages));
+            if (messages.some((message) => message.toolCalls))
+              await questionWrite;
+            return { inserted: messages.length, ids: [] };
           },
-          sendAgentStatus: (_sync, _conversation, _runtime, status) =>
-            statuses.push(status),
-          trackTmuxSpawns: async () => {},
-          syncMessagesBatch: async () => {},
+          async createPermissionRequest(request) {
+            const id = request.fenced_prompt_id!;
+            const rowId = `row-${id}`;
+            promptPermissions.set(rowId, {
+              id,
+              turn: request.fenced_prompt_turn_id!,
+            });
+            return rowId;
+          },
+          async cancelPermissionRequest(rowId) {
+            if (promptCleanupError || rowId === failedPermissionCleanup)
+              throw new Error("Prompt sync failed");
+            const removed = promptPermissions.delete(rowId);
+            if (removed) cancelledPermissions.push(rowId);
+            return removed;
+          },
+          async setSessionError(conversationId, error, opts) {
+            setSessionErrorCalls.push({
+              conversationId,
+              error,
+              onlyIfEquals: opts?.onlyIfEquals,
+              force: opts?.force,
+            });
+            if (error === undefined && errorClearPause) {
+              const pause = errorClearPause;
+              errorClearPause = undefined;
+              pause.started();
+              await pause.resume;
+            }
+            if (error === undefined && errorClearFailures > 0) {
+              errorClearFailures -= 1;
+              if (opts?.throwOnError)
+                throw (
+                  errorClearFailureError ??
+                  new Error("Transient session error clear failure")
+                );
+              return;
+            }
+            if (
+              opts?.onlyIfEquals !== undefined &&
+              currentSessionErrors.get(conversationId) !== opts.onlyIfEquals
+            ) {
+              return;
+            }
+            if (error === undefined)
+              currentSessionErrors.delete(conversationId);
+            else currentSessionErrors.set(conversationId, error);
+            sessionErrors.push({
+              conversationId,
+              error,
+              force: opts?.force,
+            });
+          },
+          getClient() {
+            return strictStub<ReturnType<SyncService["getClient"]>>(
+              "prompt query",
+              {
+                async query() {
+                  const page = [
+                    ...Array.from(promptPermissions, ([rowId, card]) => ({
+                      kind: "permission",
+                      rowId,
+                      ...card,
+                    })),
+                    ...promptMessages.flatMap((message) => {
+                      const question = message.toolCalls?.find(
+                        ({ name }) => name === "AskUserQuestion",
+                      );
+                      if (
+                        !question ||
+                        promptMessages.some(
+                          ({ messageUuid }) =>
+                            messageUuid === `${message.messageUuid}-closed`,
+                        )
+                      )
+                        return [];
+                      return [
+                        {
+                          kind: "question",
+                          messageUuid: message.messageUuid,
+                          id: question.id,
+                          turn: (question.input as { fencedTurnId: string })
+                            .fencedTurnId,
+                        },
+                      ];
+                    }),
+                  ];
+                  return { page, isDone: true, continueCursor: "" } as never;
+                },
+              },
+            );
+          },
+        }),
+        retryQueue: strictStub<RetryQueue>("retryQueue"),
+        conversationCache: {},
+        mapCodexAppServerThreadStatusToAgentStatus: (status) => {
+          if (status?.type === "active") return "working";
+          if (status?.type === "systemError") return "stopped";
+          if (status?.type === "idle") return "idle";
+          return null;
         },
-        log: (message) => logs.push(message),
+        sendAgentStatus: (_sync, _conversation, _runtime, status) =>
+          statuses.push(status),
+        trackTmuxSpawns: async () => {},
+        syncMessagesBatch: async () => {},
       },
-      {
-        CODECAST_CODEX_OWNED_PILOT_SESSION: selected ?? undefined,
-        CODECAST_CODEX_OWNED_NEW_SESSIONS: many ? "1" : undefined,
-      },
-    );
+      log: (message) => logs.push(message),
+    });
   }
   const pilot = createPilot();
   let initial: unknown = [];
@@ -283,6 +279,7 @@ export function fixture(
   const emptyAfterDelivery = new Set<string>();
   const bootRegistrations: Record<string, unknown>[] = [];
   const startFailures = new Map<string, FixtureStartFailure>();
+  let failActivation = false;
   const transport: ExecutionConvexTransport = {
     async executionControlQuery() {
       return initial;
@@ -365,6 +362,10 @@ export function fixture(
         return { accepted: true };
       }
       if (name === "activateExecutionSuccessor") {
+        if (failActivation) {
+          failActivation = false;
+          throw new Error("activation failed");
+        }
         actions.push(
           `activate:${args.expected_current_epoch}:${args.successor_epoch}`,
         );
@@ -714,6 +715,9 @@ export function fixture(
     terminalStartAttempts,
     failTerminalStart(mode: typeof terminalStartFailure) {
       terminalStartFailure = mode;
+    },
+    failNextActivation() {
+      failActivation = true;
     },
     rejectSettlements(value: boolean) {
       refuseSettlement = value;

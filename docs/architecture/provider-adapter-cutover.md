@@ -96,13 +96,13 @@ Estimate 180–300 shared production lines plus 100–200 per cloud mirror.
 Build terminal read and paste first, ACP profiles next, then cloud mirrors in
 the order above. Pilot owned Codex in parallel with the terminal read work.
 
-## Own one session behind a flag
+## Own fresh Codex sessions
 
-Start with one fresh managed Codex app-server session at the pinned version.
-Its fenced driver and journal already exist. Persist the driver choice in the
-pilot binding across resume. Reuse auth, checkout, sandbox, and approval inputs.
-Set `CODECAST_CODEX_OWNED_PILOT_SESSION` to the ID of one fresh managed
-conversation to select it for this pilot. The ready binding keeps the provider
+Every fresh local Codex app-server session at the pinned version runs on the
+owned driver. Its fenced driver and journal already exist. Persist the driver
+choice in the binding across resume. Reuse auth, checkout, sandbox, and
+approval inputs. The daemon boot accepts owned Codex sessions whenever its
+owned driver is running. The ready binding keeps the provider
 checkpoint and the launch policy. The event writer claims the run after the
 binding is ready and resumes at the last sequence confirmed by the server.
 The owned binding drains its inbox through the edge delivery routes.

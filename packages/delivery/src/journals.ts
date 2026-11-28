@@ -276,21 +276,23 @@ export function makeJournalStore(options: DeliveryOptions) {
     session: string,
     receipt: DeliveryReceipt,
   ) {
+    if (options.receiptJournal) {
+      yield* Effect.tryPromise({
+        try: (signal) =>
+          options.receiptJournal!.record(session, receipt, signal),
+        catch: (cause) =>
+          new DeliveryError({
+            operation: "journal",
+            code: "receipt_journal_write_failed",
+            cause,
+          }),
+      });
+    }
     setBoundedMap(
       appendedReceipts,
       receiptKey(session, receipt.delivery_id),
       receipt,
     );
-    if (!options.receiptJournal) return;
-    yield* Effect.tryPromise({
-      try: (signal) => options.receiptJournal!.record(session, receipt, signal),
-      catch: (cause) =>
-        new DeliveryError({
-          operation: "journal",
-          code: "receipt_journal_write_failed",
-          cause,
-        }),
-    });
   });
 
   const forgetReceipt = Effect.fnUntraced(function* (

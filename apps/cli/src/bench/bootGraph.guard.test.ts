@@ -811,7 +811,7 @@ describe("command groups stay off the boot graph", () => {
       expect(
         graph.nodes.size,
         "source files on daemon.ts's static graph",
-      ).toBeLessThanOrEqual(625);
+      ).toBeLessThanOrEqual(626);
     },
     GRAPH_WALK_TIMEOUT,
   );
