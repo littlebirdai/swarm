@@ -28265,7 +28265,7 @@
   },
   "apps/web/store/inboxStore.ts": {
     "react/immutability": 2,
-    "swarm/no-comments": 4823
+    "swarm/no-comments": 4693
   },
   "apps/web/store/inboxViewModes.ts": {
     "swarm/no-comments": 4

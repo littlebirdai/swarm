@@ -150,11 +150,9 @@ import {
   withoutUndo,
 } from "@platform/engine";
 import {
-  adoptWorkspaceSnapshot,
   autoAllowed as wsAutoAllowedPure,
   SESSION_LIST_PANE,
   type PersistedWorkspace,
-  type WorkspaceState,
 } from "./workspace";
 import {
   declareViewNav,
@@ -539,25 +537,7 @@ import type {
   SessionMapLayout,
   SessionMapView,
 } from "../components/sessionMap/sessionMapModel";
-import { conversationRefInPath, conversationTabPath } from "../lib/pathLabel";
-import { directConversationId } from "../lib/desktopHandoff";
-import { healTabPaths, isNonTabRoute, shellTabPath } from "../lib/tabRoutes";
-import { tabSafePath, tabSafeTitle } from "../lib/tab-safe-path";
-import {
-  countLeaves,
-  findLeaf as findStageLeaf,
-  insertLeaf as insertStageLeaf,
-  seedLeafId as stageSeedLeafId,
-  moveLeaf as moveStageLeaf,
-  leavesOf as stageLeavesOf,
-  removeLeaf as removeStageLeaf,
-  setBranchSizes as setStageBranchSizes,
-  setLeafPath as setStageLeafPath,
-  MAX_STAGE_LEAVES,
-  type SplitEdge,
-  type SplitTarget,
-  type StageNode,
-} from "./stageSplit";
+import { healTabPaths } from "../lib/tabRoutes";
 import { divertSessionOpen } from "../lib/openIntent";
 import type { PalettePick } from "../lib/palettePick";
 export { isConvexId };
@@ -669,11 +649,17 @@ import {
 } from "./slices/calls-slice";
 import {
   createWorkspaceSlice,
-  persistWorkspace,
   readCriticalUiPrefs,
   writeCriticalUiPrefs,
   type WorkspaceSlice,
 } from "./slices/workspace-slice";
+import {
+  bootLinkTarget,
+  createTabsSlice,
+  syncActiveInboxTabPath,
+  type AppTab,
+  type TabsSlice,
+} from "./slices/tabs-slice";
 // Re-exported so chat surfaces import their selectors from the store, like every
 // other view does, instead of reaching into the slice file.
 export {
@@ -2790,178 +2776,6 @@ export type ClientUI = {
   // are marked new. Per-user → stamped LWW.
   ops_seen_at?: number;
 };
-
-// A tab freezes its WHOLE view, frame included. Content identity (path,
-// session) says what the stage shows; `workspace` carries the panel
-// arrangement — left nav, list, right rail, dock: each slot's pane,
-// presentation and size — exactly as the tab last showed it. Switching away
-// stamps the live arrangement onto the tab; switching back restores it, the
-// same way the tab restores its columns and scroll. A tab with no snapshot
-// yet (a fresh tab) inherits the frame it was opened under.
-export type AppTab = {
-  id: string;
-  title: string;
-  path: string;
-  sessionId?: string;
-  createdAt: number;
-  /** The full panel arrangement as of the last switch away from this tab. */
-  workspace?: WorkspaceState;
-  /** The right rail's conversation at stamp time (sidePanelSessionId). */
-  railSessionId?: string | null;
-  /**
-   * The stage as a split of panes (store/stageSplit). Absent = the ordinary
-   * single-path tab. When present, `path` mirrors the FOCUSED leaf's path —
-   * that invariant is what lets every consumer of a tab's path (highlight,
-   * breadcrumbs, URL sync, titles) stay ignorant of splits. Both chokepoints
-   * that rewrite `path` (updateTab, stampActiveTab) maintain it.
-   */
-  layout?: StageNode;
-  focusedLeafId?: string;
-};
-
-/** How a leaf joins the stage: under a named id (a pane the shell keeps
- *  re-pointing), and whether it takes focus (default) or leaves the focused
- *  pane, `tab.path` and the URL untouched. */
-export type StageInsertOpts = { id?: string; focus?: boolean };
-
-/** `path` and the focused leaf must say the same thing; every path write goes
- *  through here so they cannot drift. */
-function withTabPath(tab: AppTab, raw: string): AppTab {
-  // Every path write lands here, so the address a tab persists is always the storable one (lib/tabSafePath).
-  const path = tabSafePath(raw);
-  if (tab.layout && tab.focusedLeafId) {
-    return {
-      ...tab,
-      path,
-      layout: setStageLeafPath(tab.layout, tab.focusedLeafId, path),
-    };
-  }
-  // A plain tab never holds the pane spelling of a session: the stage would
-  // render it as a bare session pane, which cannot load a row the store lacks
-  // (a teammate's session from a deep link). The inbox spelling loads it.
-  return { ...tab, path: conversationTabPath(path) };
-}
-
-/** A patch applied to a tab, the one way: a path write flows into the focused
- *  leaf (withTabPath) unless the patch replaces the layout itself, a caller's
- *  layout has each leaf take the storable spelling (setLeafPath), as does the
- *  path written beside it, and the title follows the stored path. */
-function patchedTab(t: AppTab, patch: Partial<AppTab>): AppTab {
-  const { path, ...rest } = patch;
-  if (rest.layout)
-    rest.layout = stageLeavesOf(rest.layout).reduce(
-      (root, l) => setStageLeafPath(root, l.id, l.path),
-      rest.layout,
-    );
-  const base =
-    path !== undefined && rest.layout === undefined ? withTabPath(t, path) : t;
-  const next = {
-    ...base,
-    ...rest,
-    ...(path !== undefined && rest.layout !== undefined
-      ? { path: tabSafePath(path) }
-      : {}),
-  };
-  return { ...next, title: tabSafeTitle(next.path, next.title) };
-}
-
-// The session boot lands on when the URL names a conversation: that session if
-// the cache holds it, else null (land nowhere; the inbox loads the link or says
-// it cannot). Undefined when the URL names none, so boot restores the client's
-// own position. Landing on another session while a link resolves was the silent
-// redirect: an unavailable link showed whatever the viewer had open last.
-//
-// A URL that names any other shell page (/questions, /triggers, /tasks) also
-// owns the view, so it is null too: restoring the last conversation there
-// moved the address bar off the page the link pointed at (an approval
-// notification, /start's way into the app). Only the inbox and the app root
-// restore the client's own position.
-export function bootLinkTarget(
-  sessions: Record<string, unknown>,
-  path?: string,
-): string | null | undefined {
-  if (path === undefined) {
-    if (typeof window === "undefined" || !window.location) return undefined;
-    path = window.location.pathname + window.location.search;
-  }
-  const ref = conversationRefInPath(path);
-  if (ref) return sessions[ref] ? ref : null;
-  const page = path.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
-  if (page === "/" || page === "/inbox" || isNonTabRoute(page))
-    return undefined;
-  return null;
-}
-
-// The path to stamp onto a tab from the live browser URL when switching away.
-// Includes the query string so a tab's deep-link (`/inbox?s=<id>`) survives a
-// switch — stamping only `pathname` was silently dropping it.
-//
-// Crucial detail: the inbox canonicalizes its URL to `/conversation/<id>` while a
-// session is open, but an inbox tab must STAY on the inbox route — otherwise its
-// pane re-matches the standalone `<Conversation>` component on the next show,
-// unmounting the whole subtree (and the scroll position with it). So an inbox tab
-// whose live URL is a `/conversation/<id>` keeps the equivalent `/inbox?s=<id>`.
-export function stampedTabPath(tab: AppTab): string {
-  // React Native defines `window` but not `window.location`, so guard on the
-  // actual API (a bare `typeof window` check sails through and then throws).
-  if (typeof window === "undefined" || !window.location) return tab.path;
-  const live = window.location.pathname + window.location.search;
-  const conv = directConversationId(window.location.pathname);
-  if (conv && tab.path.split("?")[0] === "/inbox") return `/inbox?s=${conv}`;
-  // A live URL outside the shell (the app root during boot, a marketing page,
-  // the palette window) is not this tab's content: keep what the tab held, or
-  // the stamp pins the tab to a path the shell cannot render (lib/tabRoutes).
-  if (isNonTabRoute(window.location.pathname)) return tab.path;
-  return live;
-}
-
-// Stamp the active tab with everything a later switch back must restore: its
-// live path, the panel arrangement, and the right rail's conversation.
-function stampActiveTab(
-  draft: {
-    activeTabId: string | null;
-    tabs: AppTab[];
-    workspace: WorkspaceState;
-    sidePanelSessionId: string | null;
-  },
-  patch?: Partial<AppTab>,
-) {
-  if (!draft.activeTabId) return;
-  draft.tabs = draft.tabs.map((t: AppTab) =>
-    t.id === draft.activeTabId
-      ? patchedTab(
-          {
-            ...withTabPath(t, stampedTabPath(t)),
-            workspace: draft.workspace,
-            railSessionId: draft.sidePanelSessionId,
-          },
-          patch ?? {},
-        )
-      : t,
-  );
-}
-
-// The other half of the freeze: put a tab's stamped frame back on screen.
-// Adoption is slot-validated (adoptWorkspaceSnapshot) so a legacy or partial
-// snapshot can never leave the workspace missing a slot, and the persistence
-// mirror is refreshed so a reload paints the frame that is actually visible.
-function restoreTabWorkspace(draft: any, tab: AppTab | undefined) {
-  if (!tab) return;
-  const next = adoptWorkspaceSnapshot(
-    draft.workspace as WorkspaceState,
-    tab.workspace,
-  );
-  if (next !== draft.workspace) {
-    draft.workspace = next;
-    persistWorkspace(draft);
-  }
-  if (
-    tab.railSessionId !== undefined &&
-    tab.railSessionId !== draft.sidePanelSessionId
-  ) {
-    draft.sidePanelSessionId = tab.railSessionId;
-  }
-}
 
 export type ClientState = {
   current_conversation_id?: string;
@@ -7727,6 +7541,7 @@ export interface InboxStoreState
     ComposeSliceState,
     CallsSlice,
     WorkspaceSlice,
+    TabsSlice,
     Omit<
       RegisteredCollectionSlots,
       keyof (ChatSliceState & OrgSliceState & SteerComposerStore & CallsSlice)
@@ -8849,42 +8664,6 @@ export interface InboxStoreState
       archived?: boolean;
     },
   ) => void;
-
-  // -- Tabs --
-  tabs: AppTab[];
-  activeTabId: string | null;
-  openTab: (opts: {
-    path: string;
-    title: string;
-    sessionId?: string;
-    makeActive?: boolean;
-  }) => string;
-  closeTab: (id: string) => void;
-  switchTab: (id: string) => void;
-  updateTab: (id: string, patch: Partial<AppTab>) => void;
-  saveCurrentTabState: (patch?: Partial<AppTab>) => void;
-
-  // -- Stage splits (active tab only: drops, focus and closes happen on the
-  //    visible stage; background tabs keep their layout frozen) --
-  /** Insert `path` as a pane beside `target` (or along a stage edge). Returns
-   *  the new leaf id, or null (cap reached / target gone). */
-  stageInsertLeaf: (
-    target: SplitTarget,
-    edge: SplitEdge,
-    path: string,
-    opts?: StageInsertOpts,
-  ) => string | null;
-  /** Point an existing pane at a different route (pane-local navigation). */
-  stageSetLeafPath: (leafId: string, path: string) => void;
-  stageFocusLeaf: (leafId: string) => void;
-  /** Close a pane; the last survivor collapses the tab back to a plain path. */
-  stageCloseLeaf: (leafId: string) => void;
-  /** This pane takes the whole stage: layout dissolves into a plain tab. */
-  stageExpandLeaf: (leafId: string) => void;
-  /** Rearrange: move an existing pane beside a sibling (or a stage edge) as
-   *  ONE tree operation — identity preserved, no collapse in between. */
-  stageMoveLeaf: (leafId: string, target: SplitTarget, edge: SplitEdge) => void;
-  stageSetSizes: (branchId: string, sizes: number[]) => void;
 
   // -- Recent projects cache --
   recentProjects: Array<{
@@ -11357,33 +11136,6 @@ function recordCurrentConversationPointer(
   }
   draft.clientState.current_conversation_id = id;
   draft.lastFocusedConversationId = id ?? null;
-}
-
-// Keep the active inbox tab's stored `?s=` in lockstep with the session it shows.
-// That path is the source of `paramSessionId` in the inbox (QueuePageClient reads
-// it through the per-tab navigation context). In-pane session selection used to
-// write currentSessionId + the browser URL but NEVER the tab path, so the two
-// drifted; the inbox's "re-assert my tab's session" effect then snapped the view
-// back to the stale param on every sessions heartbeat (~4s). Aligning the path
-// here makes that effect a no-op and lets a tab remember an in-pane navigation
-// across a tab switch. Only inbox tabs carry `?s=`; /tasks, /docs, etc. are left
-// untouched.
-function syncActiveInboxTabPath(draft: Draft, id: string | null) {
-  const tabId = draft.activeTabId;
-  if (!tabId) return;
-  const tab = draft.tabs.find((t) => t.id === tabId);
-  if (!tab || tab.path.split("?")[0] !== "/inbox") return;
-  // A null selection (dismissed the last session) clears the param to a bare
-  // /inbox, so the re-assert effect reads no target instead of `?s=null`.
-  const next = id ? `/inbox?s=${id}` : "/inbox";
-  if (tab.path === next) return;
-  // Through withTabPath, like every path write: a raw write here left a split
-  // tab's focused inbox LEAF on the old ?s= while tab.path moved on, and the
-  // pane's re-assert effect then snapped the view back to the stale session —
-  // the very drift this function exists to prevent.
-  draft.tabs = draft.tabs.map((t) =>
-    t.id === tabId ? withTabPath(t, next) : t,
-  );
 }
 
 // The single "I am now viewing `id`" commit, shared by every navigation primitive
@@ -20338,309 +20090,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     recordSessionView,
   }),
 
-  // =====================
-  // TABS
-  // =====================
-
-  tabs: [],
-  activeTabId: null,
-
-  openTab: action(function (
-    this: Draft,
-    opts: {
-      title: string;
-      path: string;
-      sessionId?: string;
-      makeActive?: boolean;
-    },
-  ) {
-    // A detached tab window renders no tab shell, so a tab opened there would
-    // be invisible here AND appear out of nowhere in the main window (tabs are
-    // shared state). Whatever asked for a tab really asked to show a page —
-    // navigate this window to it instead.
-    if (
-      typeof window !== "undefined" &&
-      (window as any).__CODECAST_ELECTRON__?.isTabWindow === true
-    ) {
-      window.location.assign(opts.path);
-      return "";
-    }
-    // A pathless tab is unrenderable and PERSISTS — it crashed the TabBar on
-    // every boot until the store was hand-repaired. Refuse it at the door.
-    if (!opts?.path || typeof opts.path !== "string") return "";
-    const id = `tab_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    // Only a shell route: the desktop boots at `/`, and a first tab seeded
-    // from that URL rendered a blank stage on every launch (lib/tabRoutes).
-    // And never the /conversation/<id> redirect route — a pane popped out of
-    // a split arrives with that spelling; the tab holds the /inbox?s= form
-    // the redirect would have produced (same rule as closeTab's promotion).
-    const path = conversationTabPath(shellTabPath(opts.path));
-    const tab: AppTab = {
-      id,
-      // The title persists beside the path, so it follows the same storable rule (lib/tabSafePath).
-      title: tabSafeTitle(path, opts.title),
-      path,
-      sessionId: opts.sessionId,
-      createdAt: Date.now(),
-    };
-    this.tabs = [...this.tabs, tab];
-    if (opts.makeActive !== false) {
-      // The tab being left behind keeps its frame; the new tab has no
-      // snapshot yet, so it inherits the frame it was opened under.
-      stampActiveTab(this);
-      this.activeTabId = id;
-    }
-    return id;
-  }),
-
-  closeTab: action(function (this: Draft, id: string) {
-    const idx = this.tabs.findIndex((t: AppTab) => t.id === id);
-    if (idx === -1) return;
-    let newTabs = this.tabs.filter((t: AppTab) => t.id !== id);
-    if (this.activeTabId === id) {
-      const nextTab = newTabs[Math.min(idx, newTabs.length - 1)];
-      this.activeTabId = nextTab?.id ?? null;
-      // A background tab often holds the canonicalized /conversation/<id> path
-      // (stamped from window.location by switchTab), whose pane is a spent
-      // RedirectToInbox — a loading skeleton that already fired its one-shot
-      // redirect while hidden. Every transition onto a tab heals this via a
-      // freshly-mounted redirect targeting the active tab, EXCEPT close, which
-      // just promotes the survivor. Rewrite to the inbox deep-link form the
-      // redirect would have produced so the pane remounts with real content.
-      // NOT for a split tab: its focused conversation LEAF legitimately holds
-      // /conversation/<id> (the pane renderer intercepts that spelling — no
-      // redirect ever mounts), and the raw rewrite would desync tab.path from
-      // the leaf until the next heal converted the pane into a full inbox.
-      if (
-        nextTab &&
-        !nextTab.layout &&
-        conversationTabPath(nextTab.path) !== nextTab.path
-      ) {
-        newTabs = newTabs.map((t: AppTab) =>
-          t.id === nextTab.id ? { ...t, path: conversationTabPath(t.path) } : t,
-        );
-      }
-      this.tabs = newTabs;
-      // Close promotes the survivor without a switchTab, so restore its
-      // frozen frame here — the dying tab's frame dies with it.
-      restoreTabWorkspace(this, nextTab);
-      return;
-    }
-    this.tabs = newTabs;
-  }),
-
-  // Switching tabs swaps the WHOLE frozen view: the outgoing tab is stamped
-  // with the live frame (panes, presentations, sizes, rail subject), and the
-  // incoming tab's stamped frame is put back on screen. A tab that never
-  // stamped one keeps the current frame.
-  switchTab: action(function (this: Draft, id: string) {
-    if (this.activeTabId === id) return;
-    stampActiveTab(this);
-    this.activeTabId = id;
-    restoreTabWorkspace(
-      this,
-      this.tabs.find((t: AppTab) => t.id === id),
-    );
-  }),
-
-  updateTab: action(function (this: Draft, id: string, patch: Partial<AppTab>) {
-    const current = this.tabs.find((t: AppTab) => t.id === id);
-    if (!current) return;
-    // A path outside the shell never lands in a tab (lib/tabRoutes); the tab
-    // keeps what it showed rather than taking a path no pane renders.
-    if (patch.path !== undefined && isNonTabRoute(patch.path)) {
-      const { path: _dropped, ...rest } = patch;
-      patch = rest;
-    }
-    let changed = false;
-    for (const k in patch) {
-      if ((current as any)[k] !== (patch as any)[k]) {
-        changed = true;
-        break;
-      }
-    }
-    if (!changed) return;
-    this.tabs = this.tabs.map((t: AppTab) =>
-      t.id === id ? patchedTab(t, patch) : t,
-    );
-  }),
-
-  saveCurrentTabState: action(function (this: Draft, patch?: Partial<AppTab>) {
-    if (!this.activeTabId) return;
-    stampActiveTab(this, patch);
-  }),
-
-  // =====================
-  // STAGE SPLITS
-  // =====================
-  //
-  // All ops act on the ACTIVE tab — drops, focus and closes only ever happen
-  // on the visible stage. Each op re-establishes the invariant that
-  // `tab.path` mirrors the focused leaf's path; the URL side (replaceState)
-  // belongs to lib/stage.ts, which wraps these for components.
-
-  stageInsertLeaf: action(function (
-    this: Draft,
-    target: SplitTarget,
-    edge: SplitEdge,
-    path: string,
-    opts?: StageInsertOpts,
-  ): string | null {
-    const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
-    if (!tab || isNonTabRoute(path)) return null;
-    // A plain tab grows a layout on first split: its current path becomes the
-    // first leaf, under the id the solo stage already renders it as, so the
-    // split preserves what was on screen — the same cell, not a remount.
-    const firstLeafId = tab.layout ? null : stageSeedLeafId(tab.id);
-    const root: StageNode = tab.layout ?? {
-      type: "leaf",
-      id: firstLeafId!,
-      path: tab.path,
-    };
-    if (countLeaves(root) >= MAX_STAGE_LEAVES) return null;
-    const resolvedTarget =
-      target === "root"
-        ? "root"
-        : tab.layout
-          ? target
-          : { leafId: firstLeafId! };
-    const res = insertStageLeaf(root, resolvedTarget, edge, path, opts?.id);
-    if (!res) return null;
-    // `focus: false` leaves what was on stage exactly as it was: the focused
-    // leaf (the seed, for a plain tab) and so `tab.path` and the URL stand.
-    const focus = opts?.focus !== false;
-    const focusedLeafId = focus
-      ? res.leafId
-      : (tab.focusedLeafId ?? firstLeafId!);
-    this.tabs = this.tabs.map((t: AppTab) =>
-      t.id === tab.id
-        ? focus
-          ? withTabPath({ ...t, layout: res.root, focusedLeafId }, path)
-          : { ...t, layout: res.root, focusedLeafId }
-        : t,
-    );
-    return res.leafId;
-  }),
-
-  stageSetLeafPath: action(function (
-    this: Draft,
-    leafId: string,
-    path: string,
-  ) {
-    const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
-    if (
-      !tab?.layout ||
-      isNonTabRoute(path) ||
-      !findStageLeaf(tab.layout, leafId)
-    )
-      return;
-    const layout = setStageLeafPath(tab.layout, leafId, path);
-    this.tabs = this.tabs.map((t: AppTab) =>
-      t.id === tab.id
-        ? t.focusedLeafId === leafId
-          ? withTabPath({ ...t, layout }, path)
-          : { ...t, layout }
-        : t,
-    );
-  }),
-
-  stageFocusLeaf: action(function (this: Draft, leafId: string) {
-    const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
-    if (!tab?.layout || tab.focusedLeafId === leafId) return;
-    const leaf = findStageLeaf(tab.layout, leafId);
-    if (!leaf) return;
-    this.tabs = this.tabs.map((t: AppTab) =>
-      t.id === tab.id ? { ...t, focusedLeafId: leafId, path: leaf.path } : t,
-    );
-  }),
-
-  stageCloseLeaf: action(function (this: Draft, leafId: string) {
-    const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
-    if (!tab?.layout) return;
-    const next = removeStageLeaf(tab.layout, leafId);
-    if (next === tab.layout) return;
-    if (!next || countLeaves(next) <= 1) {
-      // One pane left: the tab is a plain tab again. Through the inbox
-      // spelling — a tab must never SIT on /conversation/<id> (that route is
-      // a one-shot redirect against global view state; see conversationTabPath).
-      const survivor = next ? stageLeavesOf(next)[0] : null;
-      this.tabs = this.tabs.map((t: AppTab) =>
-        t.id === tab.id
-          ? {
-              ...t,
-              layout: undefined,
-              focusedLeafId: undefined,
-              ...(survivor ? { path: conversationTabPath(survivor.path) } : {}),
-            }
-          : t,
-      );
-      return;
-    }
-    // Focus falls to the first remaining leaf when the focused one closed.
-    const focused =
-      tab.focusedLeafId && findStageLeaf(next, tab.focusedLeafId)
-        ? tab.focusedLeafId
-        : stageLeavesOf(next)[0].id;
-    const path = findStageLeaf(next, focused)!.path;
-    this.tabs = this.tabs.map((t: AppTab) =>
-      t.id === tab.id
-        ? { ...t, layout: next, focusedLeafId: focused, path }
-        : t,
-    );
-  }),
-
-  stageExpandLeaf: action(function (this: Draft, leafId: string) {
-    const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
-    if (!tab?.layout) return;
-    const leaf = findStageLeaf(tab.layout, leafId);
-    if (!leaf) return;
-    // Same rule as the collapse in stageCloseLeaf: a plain tab never sits on
-    // the /conversation/<id> redirect route.
-    this.tabs = this.tabs.map((t: AppTab) =>
-      t.id === tab.id
-        ? {
-            ...t,
-            layout: undefined,
-            focusedLeafId: undefined,
-            path: conversationTabPath(leaf.path),
-          }
-        : t,
-    );
-  }),
-
-  stageMoveLeaf: action(function (
-    this: Draft,
-    leafId: string,
-    target: SplitTarget,
-    edge: SplitEdge,
-  ) {
-    const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
-    if (!tab?.layout) return;
-    // One tree operation (stageSplit.moveLeaf): the leaf keeps its identity
-    // (no cell remount) and the tree never collapses through the plain-tab
-    // state mid-move — the trap where a two-pane rearrange respelled the
-    // stationary pane's path.
-    const next = moveStageLeaf(tab.layout, leafId, target, edge);
-    if (!next) return;
-    const path = findStageLeaf(next, leafId)!.path;
-    this.tabs = this.tabs.map((t: AppTab) =>
-      t.id === tab.id ? { ...t, layout: next, focusedLeafId: leafId, path } : t,
-    );
-  }),
-
-  stageSetSizes: action(function (
-    this: Draft,
-    branchId: string,
-    sizes: number[],
-  ) {
-    const tab = this.tabs.find((t: AppTab) => t.id === this.activeTabId);
-    if (!tab?.layout) return;
-    const layout = setStageBranchSizes(tab.layout, branchId, sizes);
-    if (layout === tab.layout) return;
-    this.tabs = this.tabs.map((t: AppTab) =>
-      t.id === tab.id ? { ...t, layout } : t,
-    );
-  }),
+  ...createTabsSlice(),
 
   // =====================
   // CACHED QUERY DATA
@@ -21364,7 +20814,6 @@ function bootPersistence(): void {
   bootInboxPersistence(
     useInboxStore,
     currentHydrationEpoch,
-    bootLinkTarget,
     resolveInboxHome,
     ensureHydrated,
   );

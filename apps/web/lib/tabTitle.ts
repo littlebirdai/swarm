@@ -1,4 +1,4 @@
-import type { AppTab } from "../store/inboxStore";
+import type { AppTab } from "../store/slices/tabs-slice";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { conversationTitle, pendingAsk } from "./conversationTitle";
 import { untitledSessionName } from "./sessionCard";

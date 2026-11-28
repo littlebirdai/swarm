@@ -36,7 +36,8 @@ mock.module("../RoutePane", () => ({
   ),
 }));
 
-import { useInboxStore, type AppTab } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type { AppTab } from "../../store/slices/tabs-slice";
 import { declareViewNav } from "../../store/viewNav";
 import {
   RevealAncestryCtx,

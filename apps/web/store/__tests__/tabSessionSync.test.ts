@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import { useInboxStore, type AppTab, type InboxSession } from "../inboxStore";
+import { useInboxStore, type InboxSession } from "../inboxStore";
+import type { AppTab } from "../slices/tabs-slice";
 
 // Regression for the "desktop swaps to one session every ~4s" loop.
 //

@@ -2,7 +2,7 @@
 // at /questions (an approval notification, /welcome's way into the app) must
 // not adopt the last focused conversation and move the address bar there.
 import { describe, expect, test } from "bun:test";
-import { bootLinkTarget } from "../inboxStore";
+import { bootLinkTarget } from "../slices/tabs-slice";
 
 const sessions = { jx7bj3h: {} };
 

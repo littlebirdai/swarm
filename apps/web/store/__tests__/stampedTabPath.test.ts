@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { stampedTabPath, type AppTab } from "../inboxStore";
+import { stampedTabPath, type AppTab } from "../slices/tabs-slice";
 
 // stampedTabPath captures the live browser URL onto a tab when it's backgrounded.
 // These pin the two invariants that keep a tab's pane mounted (so its scroll

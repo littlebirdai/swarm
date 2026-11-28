@@ -15,7 +15,8 @@ mock.module("../../hooks/useQueryNoThrow", () => ({
   useQueryNoThrow: () => ({ data: undefined, error: null }),
 }));
 
-import { useInboxStore, type AppTab } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type { AppTab } from "../../store/slices/tabs-slice";
 import { stageRenderLayout } from "../../lib/stage";
 import { tabNavigate } from "../../src/compat/tabRouting";
 import StageSplitView from "../stage/StageSplitView";

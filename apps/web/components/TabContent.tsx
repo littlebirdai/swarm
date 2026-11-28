@@ -2,11 +2,8 @@ import { shellEntryPath } from "../lib/tabRoutes";
 import { useEffect, useMemo, useRef } from "react";
 import { useLocation } from "react-router";
 import { useMountEffect } from "../hooks/useMountEffect";
-import {
-  useInboxStore,
-  useTrackedStore,
-  type AppTab,
-} from "../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../store/inboxStore";
+import type { AppTab } from "../store/slices/tabs-slice";
 import { isPrewarmTab, clearPrewarmTab } from "../lib/openIntent";
 import { tabSessionId } from "../lib/tabTitle";
 import {
