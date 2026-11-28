@@ -5,7 +5,7 @@ import {
   MAX_OWNED_CODEX_CHILDREN,
   OWNED_CODEX_CHILD_IDLE_MS,
   ownedChildKey,
-} from "./codex-owned-pilot.js";
+} from "./codex-owned-children.js";
 
 async function started() {
   const f = fixture("receipt");
@@ -117,15 +117,15 @@ test("an idle child is closed and reattaches on the next wake", async () => {
   const f = await started();
   try {
     const active = new Set([ownedChildKey("pilot", 1)]);
-    await f.pilot.retainChildren(active, new Set(), Date.now());
+    await f.pilot.children.retain(active, new Set(), Date.now());
     expect(f.pilot.getProcessIds()).toHaveLength(1);
-    await f.pilot.retainChildren(
+    await f.pilot.children.retain(
       active,
       new Set(["pilot"]),
       Date.now() + OWNED_CODEX_CHILD_IDLE_MS + 1,
     );
     expect(f.pilot.getProcessIds()).toHaveLength(1);
-    await f.pilot.retainChildren(
+    await f.pilot.children.retain(
       active,
       new Set(),
       Date.now() + OWNED_CODEX_CHILD_IDLE_MS + 1,

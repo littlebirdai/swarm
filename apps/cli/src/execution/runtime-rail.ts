@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
   FENCED_RUNTIME_CAPABILITIES,
-  type Delivery,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { ConvexExecutionControlPlane } from "./convexControlPlane.js";
@@ -22,11 +21,19 @@ import {
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import {
   CodexPilotLeaseBusy,
-  ownedChildKey,
   ownsCodexCheckpoint,
   type CodexOwnedPilot,
 } from "./codex-owned-pilot.js";
 import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
+import {
+  OWNED_CODEX_CHILD_SWEEP_MS,
+  activeChildKeys,
+} from "./codex-owned-children.js";
+import {
+  drainFencedDeliveries,
+  handOffToSuccessor,
+  type BindingWork,
+} from "./fenced-handoff.js";
 import { defaultConfigDir } from "../config/configDir.js";
 import { parseWork, type ExecutionWorkItem } from "./work-feed-parser.js";
 
@@ -48,26 +55,6 @@ export function assertLegacyDeliveryEnvelope(
   ) {
     throw new Error("FENCED_MESSAGE_ON_LEGACY_DELIVERY_RAIL");
   }
-}
-
-const OWNED_CODEX_CHILD_SWEEP_MS = 5 * 60_000;
-const ENDED_BINDING_STATES = new Set(["stopped", "quarantined", "failed"]);
-
-function activeChildKeys(work: readonly ExecutionWorkItem[]): Set<string> {
-  const keys = new Set<string>();
-  for (const item of work) {
-    for (const { state, request } of item.bindings)
-      if (!ENDED_BINDING_STATES.has(state))
-        keys.add(ownedChildKey(item.conversationId, request.target.epoch));
-    if (item.pendingIntent)
-      keys.add(
-        ownedChildKey(
-          item.conversationId,
-          item.pendingIntent.request.target.epoch,
-        ),
-      );
-  }
-  return keys;
 }
 
 export interface DaemonExecutionRuntimeOptions {
@@ -216,7 +203,7 @@ export class DaemonExecutionRuntime {
   forgetConversation(conversationId: string): void {
     this.stopPilotPoll(conversationId);
     this.codexOwnedPilot?.forgetConversation(conversationId);
-    void this.codexOwnedPilot?.closeConversation(conversationId);
+    void this.codexOwnedPilot?.children.closeConversation(conversationId);
   }
 
   private async applyWorkFeed(value: unknown): Promise<void> {
@@ -230,7 +217,7 @@ export class DaemonExecutionRuntime {
     if (this.stopped || !pilot) return Promise.resolve();
     const active = this.activeChildren;
     const next = this.workChain.then(() =>
-      pilot.retainChildren(active, new Set(this.pilotPolls.keys())),
+      pilot.children.retain(active, new Set(this.pilotPolls.keys())),
     );
     this.workChain = next.catch(() => {});
     return next;
@@ -298,14 +285,7 @@ export class DaemonExecutionRuntime {
       if (this.stopped) return;
     }
 
-    const ready = new Map<
-      number,
-      {
-        binding: ReadyBinding;
-        request: EnsureBindingRequest;
-        state: "ready" | "stopped" | "quarantined";
-      }
-    >();
+    const ready = new Map<number, BindingWork>();
     for (const work of item.bindings) {
       if (this.stopped) return;
       if (
@@ -472,14 +452,19 @@ export class DaemonExecutionRuntime {
     if (current && successor && policy) {
       if (currentOwned) this.stopPilotPoll(current.binding.conversationId);
       try {
-        await this.handOffToSuccessor(
+        await handOffToSuccessor(
+          {
+            controlPlane: this.controlPlane,
+            drivers: this.drivers,
+            drain: (binding, request) => this.drain(binding, request),
+          },
           current,
           successor.binding,
           policy,
           currentOwned,
         );
       } catch (error) {
-        await this.codexOwnedPilot?.closeUnclaimed(
+        await this.codexOwnedPilot?.children.closeUnclaimed(
           item.conversationId,
           successor.binding.epoch,
         );
@@ -507,44 +492,6 @@ export class DaemonExecutionRuntime {
     if (current?.state !== "ready") return;
     if (currentOwned) return;
     await this.drain(current.binding, current.request);
-  }
-
-  private async handOffToSuccessor(
-    current: {
-      binding: ReadyBinding;
-      request: EnsureBindingRequest;
-      state: "ready" | "stopped" | "quarantined";
-    },
-    successor: ReadyBinding,
-    policy: "drain-current" | "cancel-unstarted",
-    currentOwned: boolean,
-  ): Promise<void> {
-    if (current.state === "ready") {
-      if (policy === "drain-current" && !currentOwned)
-        await this.drain(current.binding, current.request);
-      const driver = this.drivers.resolve(
-        current.binding.actualAgent,
-        current.binding.transport,
-      );
-      await driver.stop(current.binding);
-      const disposition = await this.controlPlane.publishRuntimeDisposition(
-        current.binding,
-        "stopped",
-        `successor epoch ${successor.epoch} ready`,
-      );
-      if (!disposition.accepted) throw new Error("STALE_RUNTIME_DISPOSITION");
-    }
-    for (let batch = 0; batch < 1024; batch += 1) {
-      const activation = await this.controlPlane.activateSuccessor({
-        current: current.binding,
-        successor,
-      });
-      if (activation.activated) break;
-      if (!activation.remainingCancellations) {
-        throw new Error("SUCCESSOR_ACTIVATION_STALLED");
-      }
-      if (batch === 1023) throw new Error("SUCCESSOR_ACTIVATION_BATCH_LIMIT");
-    }
   }
 
   private cancelDeferredWake(conversationId: string): void {
@@ -766,47 +713,20 @@ export class DaemonExecutionRuntime {
       : text;
   }
 
-  private async drain(
+  private drain(
     binding: ReadyBinding,
     request: EnsureBindingRequest,
   ): Promise<void> {
-    for (let index = 0; index < 1024; index += 1) {
-      const claim = await this.controlPlane.claimNextDelivery(binding);
-      if (!("permit" in claim)) return;
-      const input: Array<Delivery["input"][number]> = [];
-      try {
-        const text = await this.prepareText(claim.delivery.content);
-        input.push({ type: "text", text });
-        for (const storageId of claim.delivery.imageStorageIds) {
-          if (!this.resolveImage)
-            throw new Error("fenced image resolver is unavailable");
-          const localPath = await this.resolveImage(storageId);
-          if (!localPath)
-            throw new Error(`could not resolve fenced image ${storageId}`);
-          input.push({ type: "local-image", path: localPath });
-        }
-      } catch (error) {
-        await this.controlPlane.releaseClaimBeforeEffect(
-          claim.permit,
-          "input preparation failed before delivery/start",
-          error instanceof Error ? error.message : String(error),
-        );
-        return;
-      }
-      const permit = await this.controlPlane.startDelivery(claim.permit);
-      const outcome = await this.coordinator.deliver({
-        binding: request,
-        permit,
-        delivery: {
-          messageId: claim.delivery.messageId,
-          deliveryId: claim.delivery.deliveryId,
-          conversationSequence: claim.delivery.conversationSequence,
-          input,
-        },
-      });
-      if (outcome.state !== "delivered") return;
-    }
-    throw new Error("FENCED_DELIVERY_DRAIN_LIMIT");
+    return drainFencedDeliveries(
+      {
+        controlPlane: this.controlPlane,
+        coordinator: this.coordinator,
+        prepareText: (text) => this.prepareText(text),
+        resolveImage: this.resolveImage,
+      },
+      binding,
+      request,
+    );
   }
 }
 
