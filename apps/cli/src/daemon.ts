@@ -770,10 +770,9 @@ import {
   type ConversationLifecycle,
   type CreateConversationParams,
 } from "./syncService.js";
-import type {
-  TranscriptIngestFacade,
-  TranscriptWatcherHandoffHost,
-} from "@codecast/transcript-ingest";
+import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
+import { startDaemonTranscriptUplink } from "@codecast/transcript-ingest/write";
+import { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js";
 import { subagentPromptParent } from "./agentPromptOrigin.js";
 import { declaredSpawnParent } from "./spawnParents.js";
 import { redactSecrets, maskToken } from "./redact.js";
@@ -39801,22 +39800,16 @@ async function main(): Promise<void> {
   // Every echo this daemon uploads names the delivery it settles. Nothing
   // above has awaited since syncService was built, so no upload precedes it.
   syncService.setDeliveryEchoes(deliveryEchoLedger());
-  const transcriptIngestModule = import("@codecast/transcript-ingest");
-  let transcriptIngest: TranscriptIngestFacade | undefined;
-  const transcriptUplink = transcriptIngestModule.then(
-    ({ startDaemonTranscriptUplink }) =>
-      startDaemonTranscriptUplink(syncService, {
-        convexUrl,
-        account: config.user_id,
-        readConfig,
-        logError,
-        openUplink: (syncTarget, opts) =>
-          import("./daemon-transcript-uplink.js").then(
-            ({ openTranscriptUplink }) =>
-              openTranscriptUplink(syncTarget, opts),
-          ),
-      }),
-  );
+  const transcriptUplink = startDaemonTranscriptUplink(syncService, {
+    convexUrl,
+    account: config.user_id,
+    readConfig,
+    logError,
+    openUplink: (syncTarget, opts) =>
+      import("./daemon-transcript-uplink.js").then(({ openTranscriptUplink }) =>
+        openTranscriptUplink(syncTarget, opts),
+      ),
+  });
 
   // Open the Convex WebSocket now, before the tmux warm restart. That scan
   // awaits every managed pane (133s for 135 sessions on 2026-09-15) and used
@@ -39870,11 +39863,18 @@ async function main(): Promise<void> {
     exitAfterSupervisorFailure,
   );
   void sendHeartbeat().catch(() => {});
-  setInterval(() => {
-    if (transcriptIngest) void transcriptIngest.drain();
-    else transcriptRetryOwners.drain();
-    sendHeartbeat().catch(() => {});
-  }, HEARTBEAT_INTERVAL_MS);
+  const ingestLifecycle = startTranscriptIngestLifecycle({
+    load: (host) =>
+      import("@codecast/transcript-ingest").then(
+        ({ createTranscriptIngestService }) =>
+          createTranscriptIngestService({ host }),
+      ),
+    drainLegacy: () => transcriptRetryOwners.drain(),
+    heartbeat: () => sendHeartbeat(),
+    intervalMs: HEARTBEAT_INTERVAL_MS,
+    log,
+    logError,
+  });
 
   // Hourly re-assert of the settings-level transcript pin (asserted once at
   // boot already) — converges a settings.json rewritten out from under us.
@@ -41059,10 +41059,7 @@ async function main(): Promise<void> {
       }
     },
   });
-  const loadedIngest = await transcriptIngestModule;
-  transcriptIngest = await loadedIngest.createTranscriptIngestService({
-    host: transcriptHandoffHost,
-  });
+  await ingestLifecycle.start(transcriptHandoffHost);
 
   const watcher = new SessionWatcher();
 
@@ -41071,7 +41068,7 @@ async function main(): Promise<void> {
   });
 
   watcher.on("session", (event: SessionEvent) => {
-    transcriptIngest?.handleClaudeSessionEvent(event);
+    ingestLifecycle.service?.handleClaudeSessionEvent(event);
   });
 
   watcher.on("error", (error: Error) => {
@@ -41085,7 +41082,7 @@ async function main(): Promise<void> {
     log,
   });
   claudeCloudRef.on("session", (event: SessionEvent) => {
-    transcriptIngest?.handleClaudeSessionEvent(event);
+    ingestLifecycle.service?.handleClaudeSessionEvent(event);
   });
   claudeCloudRef.on("error", (error: Error) =>
     log(`Claude cloud poll failed: ${error.message}`),
@@ -42312,7 +42309,8 @@ async function main(): Promise<void> {
     // so use the reliable hook path to also trigger a transcript re-read.
     const transcriptPath = hookTranscriptFor(sessionId, data);
     if (transcriptPath) {
-      const existingSync = transcriptIngest?.findClaudeSync(transcriptPath);
+      const existingSync =
+        ingestLifecycle.service?.findClaudeSync(transcriptPath);
       if (existingSync) {
         existingSync.invalidate();
       } else {
@@ -42330,7 +42328,7 @@ async function main(): Promise<void> {
             launchedTranscript(sessionId, transcriptPath),
           )
         )
-          transcriptIngest
+          ingestLifecycle.service
             ?.scheduleClaudeTranscript(transcriptPath, sessionId, projectPath)
             .invalidate();
       }
@@ -42814,7 +42812,8 @@ async function main(): Promise<void> {
     watcher,
     handoff: transcriptHandoffHost,
     syncStaleCursorTranscript: (filePath) =>
-      transcriptIngest!.syncStaleCursorTranscript(filePath),
+      ingestLifecycle.service?.syncStaleCursorTranscript(filePath) ??
+      Promise.resolve(),
   });
 
   const versionCheckInterval = startVersionChecker(syncService);
@@ -42833,7 +42832,7 @@ async function main(): Promise<void> {
   });
 
   cursorWatcher.on("session", (event: CursorSessionEvent) =>
-    transcriptIngest?.handleCursorDatabaseEvent(event),
+    ingestLifecycle.service?.handleCursorDatabaseEvent(event),
   );
 
   cursorWatcher.on("error", (error: Error) => {
@@ -42884,7 +42883,7 @@ async function main(): Promise<void> {
   });
 
   cursorTranscriptWatcher.on("session", (event: CursorTranscriptEvent) => {
-    void transcriptIngest?.handleCursorTranscriptEvent(event);
+    void ingestLifecycle.service?.handleCursorTranscriptEvent(event);
   });
 
   cursorTranscriptWatcher.on("error", (error: Error) => {
@@ -42943,7 +42942,7 @@ async function main(): Promise<void> {
         );
         return;
       }
-      void transcriptIngest
+      void ingestLifecycle.service
         ?.handleTranscriptFileEvent(
           event,
           spec.label,
@@ -43325,7 +43324,7 @@ async function main(): Promise<void> {
     label: string,
     pass: (event: TranscriptDirEvent) => Promise<unknown>,
   ): void =>
-    transcriptIngest?.registerDirWatcher(
+    ingestLifecycle.service?.registerDirWatcher(
       dirWatcher,
       label,
       pass,
@@ -44651,7 +44650,7 @@ async function main(): Promise<void> {
       );
     }
 
-    await transcriptIngest?.dispose();
+    await ingestLifecycle.stop();
     transcriptRetryOwners.stop();
     subagentFinish.stop();
 

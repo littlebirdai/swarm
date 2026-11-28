@@ -626,6 +626,13 @@ const ROWS: Row[] = [
     mustContain: "chooseSessionTranscript",
   },
   {
+    file: D,
+    name: "createTranscriptHandoffHost",
+    kind: "function",
+    minLines: 40,
+    mustContain: "directoryExists",
+  },
+  {
     file: "claudeCloud.ts",
     name: "poll",
     kind: "method",
@@ -917,6 +924,12 @@ const ALLOWLIST = new Map<string, string>([
     "The event loop monitor's tick stamp is what the launchd watchdog reads (supervision.ts daemonTickStale). " +
       "The merge must read the current file and land in the same tick even when the loop is starved; the file is under 1KB. " +
       "Every other reader takes a one second memo, so a burst of watcher events pays this read once.",
+  ],
+  [
+    "daemon.ts:createTranscriptHandoffHost:statSync:fs.statSync(dirPath)",
+    "One stat of a project directory. The Claude transcript handler calls directoryExists only on a miss of its " +
+      "per-path memo, and it must stay synchronous up to chooseSessionTranscript so two events for one session " +
+      "cannot interleave and both register.",
   ],
 ]);
 

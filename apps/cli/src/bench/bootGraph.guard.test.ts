@@ -807,11 +807,11 @@ describe("command groups stay off the boot graph", () => {
       // 623 the same day: antigravityLocal.ts loads only when an agy pane
       // launches or resumes.
       // 624 the same day: agent-clients/src/agentPins.ts, as on index.ts's graph above.
-      // 625 (2026-11-23): packages/inbox/src/closedSession.ts, as on index.ts's graph above.
+      // 625 (2026-11-23): packages/inbox/src/closedSession.ts, as on index.ts's graph above. 627 (2026-11-28): transcript-ingest-lifecycle.ts, the ingest drain tick, start and shutdown split out of daemon.ts.
       expect(
         graph.nodes.size,
         "source files on daemon.ts's static graph",
-      ).toBeLessThanOrEqual(626);
+      ).toBeLessThanOrEqual(627);
     },
     GRAPH_WALK_TIMEOUT,
   );

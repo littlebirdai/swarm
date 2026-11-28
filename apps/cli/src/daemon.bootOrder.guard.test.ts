@@ -99,6 +99,30 @@ describe("daemon boot order", () => {
     ).toBeLessThan(warmAt);
   });
 
+  test("the transcript uplink attaches before boot awaits or uploads anything", () => {
+    const attach = sliceBetween(
+      src,
+      "const syncService = new SyncService(",
+      "const transcriptUplink = startDaemonTranscriptUplink(syncService",
+      mainAt,
+    );
+    expect(
+      codeLines(attach.text).filter(({ line }) => /\bawait\b/.test(line)),
+      "main() awaits between building syncService and attaching the uplink",
+    ).toEqual([]);
+    const attachAt = src.indexOf(
+      "const transcriptUplink = startDaemonTranscriptUplink(syncService",
+      mainAt,
+    );
+    for (const upload of [
+      "repairProjectPaths(syncService",
+      "backfillPlanModeFromJSONL(syncService",
+      "retryQueue.start()",
+    ]) {
+      expect(src.indexOf(upload, mainAt), upload).toBeGreaterThan(attachAt);
+    }
+  });
+
   test("updates and skill discovery cannot hold sync startup behind an unresolved promise", () => {
     const main = src.slice(mainAt);
     expect(main).not.toContain("await checkForForcedUpdate(");
