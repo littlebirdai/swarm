@@ -255,6 +255,8 @@ describe("sim net", () => {
     r.net.enqueue("timer:lease", {
       due: t0 + 120_000,
       passive: true,
+      label: "lease",
+      producer: "lease",
       run: () => void r.log.push("lease"),
     });
     r.put("conn:a", "req");
