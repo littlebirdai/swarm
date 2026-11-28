@@ -2215,7 +2215,6 @@ export const listExecutionWork = query({
     daemon_boot_id: v.string(),
     protocol_version: v.number(),
     capabilities: v.array(capabilityValidator),
-    owned_codex_conversation_id: v.optional(v.string()),
     owned_codex_new_sessions: v.optional(v.boolean()),
     api_token: v.string(),
   },

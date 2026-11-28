@@ -360,25 +360,21 @@ export function executionRequestWire(binding: any): any {
 }
 
 export function watchesOwnedCodexInbox(
-  selectedConversation: string | undefined,
-  head: Pick<
-    Doc<"conversation_execution_heads">,
-    "conversation_id" | "current_epoch"
-  >,
+  head: Pick<Doc<"conversation_execution_heads">, "current_epoch">,
   bindings: readonly { state: string; binding?: ReadyBinding }[],
   ownsNewCodex: boolean,
 ): boolean {
-  return bindings.some(
-    ({ binding, state }) =>
-      state === "ready" &&
-      binding !== undefined &&
-      ((selectedConversation === String(head.conversation_id) &&
-        binding.epoch === 1) ||
-        (ownsNewCodex &&
-          binding.capabilities.includes(STEER_BATON_CAPABILITY))) &&
-      binding.epoch === head.current_epoch &&
-      binding.actualAgent === "codex" &&
-      binding.transport === "app-server" &&
-      binding.handle.startsWith(OWNED_CODEX_CHECKPOINT_PREFIX),
+  return (
+    ownsNewCodex &&
+    bindings.some(
+      ({ binding, state }) =>
+        state === "ready" &&
+        binding !== undefined &&
+        binding.capabilities.includes(STEER_BATON_CAPABILITY) &&
+        binding.epoch === head.current_epoch &&
+        binding.actualAgent === "codex" &&
+        binding.transport === "app-server" &&
+        binding.handle.startsWith(OWNED_CODEX_CHECKPOINT_PREFIX),
+    )
   );
 }

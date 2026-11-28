@@ -1,6 +1,9 @@
 import { expect, jest, test } from "bun:test";
 import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
-import { parsePermitsNextResponse } from "@codecast/edge-contract";
+import {
+  parsePermitsNextResponse,
+  STEER_BATON_CAPABILITY,
+} from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import {
   boot,
@@ -26,7 +29,7 @@ const ownedHandle =
 
 function listWork(
   { t, bearer }: Awaited<ReturnType<typeof setupRunLease>>,
-  ownedCodexConversationId?: string,
+  ownsNewCodex = false,
 ) {
   return t.query(api.executionBindings.listExecutionWork, {
     owner_device_id: machine,
@@ -34,14 +37,31 @@ function listWork(
     protocol_version: 1,
     capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
     api_token: bearer,
-    ...(ownedCodexConversationId
-      ? { owned_codex_conversation_id: ownedCodexConversationId }
-      : {}),
+    ...(ownsNewCodex ? { owned_codex_new_sessions: true } : {}),
+  });
+}
+
+async function acceptOwnedCodex(f: Awaited<ReturnType<typeof setupRunLease>>) {
+  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    api_token: f.bearer,
+    owned_codex_new_sessions: true,
+  });
+  await f.t.run(async ({ db }) => {
+    const binding = (await db.get(f.binding))!;
+    await db.patch(f.binding, {
+      capabilities: [...binding.capabilities, STEER_BATON_CAPABILITY],
+    });
   });
 }
 
 test.each([
   ["legacy Codex", { handle: "thr_legacy" }],
+  [
+    "an owned binding without the baton capability",
+    { handle: ownedHandle, capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES] },
+  ],
   [
     "another agent",
     {
@@ -55,20 +75,22 @@ test.each([
   "%s stays on normal execution work without a pilot wake",
   async (_label, binding) => {
     const f = await setupRunLease();
+    await acceptOwnedCodex(f);
     await f.t.run(({ db }) => db.patch(f.binding, binding));
-    const before = await listWork(f, f.conversation);
+    const before = await listWork(f, true);
     expect(before).toHaveLength(1);
     expect(before[0]).not.toHaveProperty("nextDeliverySequence");
     await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
       action: "sendMessage",
       args: [f.conversation, "from the composer", [], "no-pilot-wake"],
     });
-    expect(await listWork(f, f.conversation)).toEqual(before);
+    expect(await listWork(f, true)).toEqual(before);
   },
 );
 
-test("a composer send changes the selected Codex work result and becomes an edge permit", async () => {
+test("a composer send changes the owned Codex work result and becomes an edge permit", async () => {
   const f = await setupRunLease();
+  await acceptOwnedCodex(f);
   await f.t.run(({ db }) => db.patch(f.binding, { handle: ownedHandle }));
   const claim = await f.claim("live-codex-test");
   if (claim.status !== "granted") throw new Error("Expected a grant");
@@ -95,18 +117,16 @@ test("a composer send changes the selected Codex work result and becomes an edge
     await call("delivery.settle", { ...permit, outcome: "applied" }),
   ).toMatchObject({ status: "recorded" });
 
-  const before = await listWork(f, f.conversation);
+  const before = await listWork(f, true);
   const legacyWork = await listWork(f);
-  const otherSelection = await listWork(f, "other-conversation");
   expect(before[0]?.nextDeliverySequence).toBe(2);
   expect(legacyWork[0]).not.toHaveProperty("nextDeliverySequence");
-  expect(otherSelection).toEqual(legacyWork);
 
   await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
     action: "sendMessage",
     args: [f.conversation, "from the composer", [], "live-codex-message"],
   });
-  expect((await listWork(f, f.conversation))[0]?.nextDeliverySequence).toBe(3);
+  expect((await listWork(f, true))[0]?.nextDeliverySequence).toBe(3);
   expect(await listWork(f)).toEqual(legacyWork);
   expect(await call("permits.next", fence)).toMatchObject({
     status: "permit",
@@ -202,3 +222,13 @@ test.each([
     }
   },
 );
+
+test("an owned binding from an older run gets no pilot wake", async () => {
+  const f = await setupRunLease();
+  await acceptOwnedCodex(f);
+  await f.t.run(({ db }) => db.patch(f.binding, { handle: ownedHandle }));
+  expect((await listWork(f, true))[0]?.nextDeliverySequence).toBeDefined();
+  await f.t.run(({ db }) => db.patch(f.binding, { epoch: 0 }));
+  const work = await listWork(f, true);
+  expect(work[0]).not.toHaveProperty("nextDeliverySequence");
+});
