@@ -79,6 +79,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "the ui keys a client only reads; the phone names them once at boot, a browser names none, so every sim window holds the same empty set",
   },
+  "store/inbox-authority.ts:authoritativeFor": "window",
+  "store/inbox-authority.ts:listeners": NO_REACT,
   "store/inboxStore.ts:_heldOverlayFacts": "window",
   "store/inboxStore.ts:recentlyRequestedPendingMessages": "window",
   "store/inboxStore.ts:resolvedSessionPreparations": "window",
@@ -637,26 +639,14 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("@platform/engine")>(
       "@platform/engine",
     ).__undoStackWindowSlots(),
-  // No seam of its own: the module's getters plus its existing test setter.
-  "store/syncActivity.ts": () => {
-    const m = load<typeof import("../../syncActivity")>("../../syncActivity");
-    type Slots = { _lastApplyMono: number; _applySeq: number };
-    return {
-      fresh: (): Slots => ({
-        _lastApplyMono: Number.NEGATIVE_INFINITY,
-        _applySeq: 0,
-      }),
-      get: (): Slots => ({
-        _lastApplyMono: m.lastSyncApplyMono(),
-        _applySeq: m.syncApplySeq(),
-      }),
-      set: (s: object) =>
-        m.__setSyncActivityForTests(
-          (s as Slots)._lastApplyMono,
-          (s as Slots)._applySeq,
-        ),
-    };
-  },
+  "store/syncActivity.ts": () =>
+    load<typeof import("../../syncActivity")>(
+      "../../syncActivity",
+    ).__syncActivitySimSlots() as SlotSeam,
+  "store/inbox-authority.ts": () =>
+    load<typeof import("../../inbox-authority")>(
+      "../../inbox-authority",
+    ).__inboxAuthoritySimSlots() as SlotSeam,
   "hooks/useBootstrapCollection.ts": () =>
     load<typeof import("../../../hooks/useBootstrapCollection")>(
       "../../../hooks/useBootstrapCollection",

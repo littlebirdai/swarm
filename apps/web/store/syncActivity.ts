@@ -66,12 +66,19 @@ export function syncInflightCount(): number {
 }
 
 /** Test seam: the simulation keeps one activity clock per window and swaps it with the window. */
-export function __setSyncActivityForTests(
-  lastApplyMono: number,
-  applySeq: number,
-): void {
-  _lastApplyMono = lastApplyMono;
-  _applySeq = applySeq;
+export function __syncActivitySimSlots() {
+  type Slots = { _lastApplyMono: number; _applySeq: number };
+  return {
+    fresh: (): Slots => ({
+      _lastApplyMono: Number.NEGATIVE_INFINITY,
+      _applySeq: 0,
+    }),
+    get: (): Slots => ({ _lastApplyMono, _applySeq }),
+    set: (s: Slots) => {
+      _lastApplyMono = s._lastApplyMono;
+      _applySeq = s._applySeq;
+    },
+  };
 }
 
 export function __resetSyncActivityForTests(): void {

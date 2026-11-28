@@ -17,3 +17,13 @@ export function subscribeInboxAuthority(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+
+export function __inboxAuthoritySimSlots() {
+  return {
+    fresh: () => ({ authoritativeFor: null as string | null }),
+    get: () => ({ authoritativeFor }),
+    set: (slots: { authoritativeFor: string | null }) => {
+      authoritativeFor = slots.authoritativeFor;
+    },
+  };
+}
