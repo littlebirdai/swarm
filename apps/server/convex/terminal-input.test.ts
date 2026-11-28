@@ -449,7 +449,7 @@ test("report and poll extend the open fence, which expires without a daemon", as
   await f.report(1);
   jest.advanceTimersByTime(20_000);
   await f.report(1);
-  jest.advanceTimersByTime(15_000);
+  jest.advanceTimersByTime(16_000);
   await legacy.push();
   expect(await legacy.send()).toMatchObject({ reason: "stale" });
   expect(await f.focus(f.owner)).toMatchObject({ status: "held" });

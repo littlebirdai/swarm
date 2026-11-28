@@ -134,6 +134,7 @@ async function seedGrantBatch(f: Fixture) {
           owner_id: f.ids.owner,
           team_id: f.ids.team,
           device: f.ids.device,
+          device_id: deviceId,
           membership: f.ids.membership,
           owner_membership: f.ids.ownerMembership,
           granted_at: Date.now(),

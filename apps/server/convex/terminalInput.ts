@@ -267,12 +267,14 @@ export const setTypingGrant = mutation({
       membership: membership._id,
       owner_membership: ownerMembership._id,
       device: pane.device._id,
+      device_id: pane.device.device_id,
       granted_at: Date.now(),
     };
     if (!prior) await ctx.db.insert("terminal_typing_grants", grant);
     else if (
       prior.owner_id !== grant.owner_id ||
       prior.device !== grant.device ||
+      prior.device_id !== grant.device_id ||
       prior.membership !== grant.membership ||
       prior.owner_membership !== grant.owner_membership ||
       prior.team_id !== grant.team_id
@@ -503,7 +505,9 @@ export const cliTypingTargets = query({
     if (!owner) return [];
     const grants = await ctx.db
       .query("terminal_typing_grants")
-      .withIndex("by_owner", (q) => q.eq("owner_id", owner))
+      .withIndex("by_owner_device", (q) =>
+        q.eq("owner_id", owner).eq("device_id", args.device_id),
+      )
       .take(TYPING_TARGETS_PER_DEVICE);
     return [...new Set(grants.map((grant) => grant.conversation_id))].sort();
   },
@@ -648,7 +652,6 @@ export const cliPoll = mutation({
     )
       return stale;
     const now = Date.now();
-    const live_until = now + PANE_LIVENESS_MS;
     let terminal = row.terminal;
     let token = row.holder ? row.token : null;
     if (
@@ -672,6 +675,10 @@ export const cliPoll = mutation({
     )
       return stale;
 
+    const live_until =
+      (terminal.live_until ?? 0) - now < PANE_LIVENESS_MS / 2
+        ? now + PANE_LIVENESS_MS
+        : terminal.live_until;
     const ack_sequence = args.ack?.sequence ?? terminal.ack_sequence;
     const data =
       token !== null && ack_sequence === control.sequence

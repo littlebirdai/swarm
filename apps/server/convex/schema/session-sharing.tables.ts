@@ -76,10 +76,12 @@ export const sessionSharingTables = {
     membership: v.id("team_memberships"),
     owner_membership: v.optional(v.id("team_memberships")),
     device: v.id("devices"),
+    device_id: v.string(),
     granted_at: v.number(),
   })
     .index("by_conversation_user", ["conversation_id", "user_id"])
     .index("by_owner", ["owner_id", "team_id"])
+    .index("by_owner_device", ["owner_id", "device_id"])
     .index("by_user", ["user_id", "team_id"])
     .index("by_team", ["team_id"]),
 

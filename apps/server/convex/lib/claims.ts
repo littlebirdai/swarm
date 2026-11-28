@@ -56,6 +56,21 @@ export type CallerAuthorizedRevocation = {
   now?: number;
 };
 
+export async function deviceHasFencedTerminal(
+  ctx: { db: DatabaseReader },
+  device: Id<"devices">,
+) {
+  return !!(await ctx.db
+    .query("claims")
+    .withIndex("by_live_terminal_device", (q) =>
+      q
+        .eq("terminal.device", device)
+        .eq("terminal.open", true)
+        .gt("terminal.live_until", Date.now()),
+    )
+    .first());
+}
+
 export async function usesFencedTerminal(
   ctx: { db: DatabaseReader },
   user: Id<"users">,
@@ -67,18 +82,7 @@ export async function usesFencedTerminal(
       q.eq("user_id", user).eq("device_id", deviceId),
     )
     .first();
-  return (
-    !!device &&
-    !!(await ctx.db
-      .query("claims")
-      .withIndex("by_live_terminal_device", (q) =>
-        q
-          .eq("terminal.device", device._id)
-          .eq("terminal.open", true)
-          .gt("terminal.live_until", Date.now()),
-      )
-      .first())
-  );
+  return !!device && (await deviceHasFencedTerminal(ctx, device._id));
 }
 
 export const TASK_LEASE_MS = 5 * 60_000;
@@ -202,6 +206,20 @@ export async function closeTerminalPane(
       ended_at: row.holder ? Date.now() : row.terminal.ended_at,
     },
   });
+}
+
+const TYPING_GRANTS_PER_CONVERSATION = 64;
+
+export async function endConversationTerminalTyping(
+  db: DatabaseWriter,
+  id: Id<"conversations">,
+) {
+  await closeTerminalPane(db, id);
+  const grants = await db
+    .query("terminal_typing_grants")
+    .withIndex("by_conversation_user", (q) => q.eq("conversation_id", id))
+    .take(TYPING_GRANTS_PER_CONVERSATION);
+  for (const grant of grants) await db.delete(grant._id);
 }
 
 export async function deleteTerminalTypingGrant(

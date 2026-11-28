@@ -296,6 +296,7 @@ describe("regulated session delete", () => {
     const followConversation = new Set([
       "session_starts",
       "change_story_inputs",
+      "terminal_typing_grants",
     ]);
     expect(
       [...new Set(seeded.map((s) => s.table))].filter(
