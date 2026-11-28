@@ -624,19 +624,19 @@ test.each(["retry", "dismiss"] as const)(
 );
 
 test.each([
-  ["Allow", "granted"],
-  ["Deny", "denied"],
-  ["Revoke", "revoked"],
+  ["Allow", "drive"],
+  ["Deny", null],
+  ["Revoke", "view"],
 ] as const)(
-  "grant %s paints immediately and accepts the server echo",
-  async (action, status) => {
+  "%s on a participant paints immediately and accepts the server echo",
+  async (action, rung) => {
     const row = claimState();
-    const grant = {
-      grant_id: "grant" as Id<"collab_grants">,
-      grantee_user_id: row.viewer,
-      grantee_name: "A teammate",
-      grantee_image: null,
-      status: action === "Revoke" ? "granted" : "requested",
+    const participant = {
+      participant_id: "participant" as Id<"session_participants">,
+      user_id: row.viewer,
+      name: "A teammate",
+      rung: action === "Revoke" ? ("drive" as const) : null,
+      requested_rung: action === "Revoke" ? null : ("drive" as const),
       updated_at: 1,
     };
     const reply = Promise.withResolvers<{ status: string }>();
@@ -644,29 +644,34 @@ test.each([
       <CollabRequestBanner conversationId={row._id} />,
       {
         setup(backend) {
-          backend.set(api.collab.collabRequests, [grant]);
+          backend.set(api.participants.requests, [participant]);
           backend.set(api.guestSuggestions.listPending, []);
           backend.mutation(api.dispatch.dispatch, () => reply.promise);
         },
       },
     );
     await act(() => button(ui.container, action).click());
-    expect(
-      useInboxStore.getState().collabRequests[grant.grant_id]?.status,
-    ).toBe(status);
-    if (status === "granted")
-      expect(button(ui.container, "Revoke")).toBeTruthy();
+    const stored = () =>
+      useInboxStore.getState().participantRequests[participant.participant_id];
+    expect(stored()?.requested_rung).toBeNull();
+    expect(stored()?.rung).toBe(rung);
+    if (rung === "drive") expect(button(ui.container, "Revoke")).toBeTruthy();
     else expect(ui.container.textContent).not.toContain("A teammate");
+    const echo = { ...participant, rung, requested_rung: null };
     await act(() =>
-      ui.backend.set(
-        api.collab.collabRequests,
-        status === "granted" ? [{ ...grant, status }] : [],
-      ),
+      ui.backend.set(api.participants.requests, rung ? [echo] : []),
     );
-    await act(() => reply.resolve({ status }));
-    expect(
-      useInboxStore.getState().collabRequests[grant.grant_id]?.status,
-    ).toBe(status === "granted" ? status : undefined);
+    await act(() =>
+      reply.resolve({
+        status:
+          action === "Allow"
+            ? "granted"
+            : action === "Deny"
+              ? "refused"
+              : "lowered",
+      }),
+    );
+    expect(stored()?.rung).toBe(rung ?? undefined);
   },
 );
 

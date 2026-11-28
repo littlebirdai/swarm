@@ -423,7 +423,12 @@ test("a direct collaborator send retries with the same identity and gets a new o
     collaborator(conversationId, { enabled: false }),
     {
       setup(backend) {
-        backend.set(api.collab.mySendAccess, { level: "team" });
+        backend.set(api.participants.mine, {
+          rung: "drive",
+          requested_rung: null,
+          access: "team",
+          set_by_owner: false,
+        });
         backend.set(api.devices.getConversationMachine, null);
         backend.mutation(api.pendingMessages.sendSessionMessage, (args) => {
           ids.push(args.client_id!);

@@ -147,7 +147,7 @@ export function makeDispatchBinding(
           useInboxStore.getState().acceptFencedPromptAnswer(args[0]);
         if (
           lockIds?.size &&
-          (action === "controlSteerComposer" || action === "changeCollabGrant")
+          (action === "controlSteerComposer" || action === "changeParticipant")
         )
           useInboxStore
             .getState()

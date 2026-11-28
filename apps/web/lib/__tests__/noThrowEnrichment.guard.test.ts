@@ -55,7 +55,7 @@ const CACHED_ENRICHMENT_QUERIES = [
   "conversationNav.getUserMessages",
   "conversationLookup.resolveConversation",
   "comments.getConversationCommentSummary",
-  "collab.collabRequests",
+  "participants.requests",
   // users.getCurrentUser is fed the same way but still has plain subscribers
   // on auth/team pages (pinned by the raw useQuery ratchet), so it is not
   // listed here yet.

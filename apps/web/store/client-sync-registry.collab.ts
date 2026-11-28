@@ -1,15 +1,15 @@
 import type { ClientSyncRegistryEntry } from "./clientSyncRegistry";
 
 export const COLLAB_SYNC_COLLECTIONS = {
-  collabAccess: {
+  participantAccess: {
     localFirst: true,
     sync: { isDelta: true },
-    feeds: ["collab.mySendAccess"],
+    feeds: ["participants.mine"],
   },
-  collabRequests: {
+  participantRequests: {
     localFirst: true,
     sync: { isDelta: true },
-    feeds: ["collab.collabRequests"],
+    feeds: ["participants.requests"],
   },
   fencedSteerClaims: {
     localFirst: true,
@@ -26,8 +26,8 @@ export const COLLAB_SYNC_COLLECTIONS = {
 } satisfies Record<string, ClientSyncRegistryEntry>;
 
 export const replication = {
-  collabAccess: "local",
-  collabRequests: "local",
+  participantAccess: "local",
+  participantRequests: "local",
   fencedSteerClaims: "local",
   relayTokenDeltas: "local",
 } as const;

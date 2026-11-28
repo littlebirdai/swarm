@@ -113,7 +113,7 @@ export const NEVER_UNDO_POLICY: UndoPolicy = {
   sendMessage: SEND,
   controlSteerComposer: SEND,
   updateComposerOperation: INTERNAL,
-  changeCollabGrant: SEND,
+  changeParticipant: SEND,
   dispatchChatSend: SEND,
   addComment: SEND,
   addTaskComment: SEND,
