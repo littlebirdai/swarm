@@ -8,6 +8,10 @@ import {
   closeDaemonWorkers,
   scanWorkerHost,
 } from "../bridge.js";
+import {
+  handleCursorTranscriptEvent,
+  syncStaleCursorTranscript,
+} from "@codecast/transcript-ingest";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const FixtureSqlite = FixtureDatabase;
 const enabled = process.argv[2] === "true",
@@ -281,13 +285,10 @@ try {
     return filePath;
   };
   const syncs = new Map<string, any>();
+  const host = d.createTranscriptHandoffHost(deps);
   const event = async (id: string) => {
     const filePath = transcript(id);
-    await d.handleCursorTranscriptEvent(
-      { filePath, sessionId: id, eventType: "add" },
-      syncs,
-      deps,
-    );
+    await handleCursorTranscriptEvent(host, { filePath, sessionId: id }, syncs);
     const sync = syncs.get(filePath);
     if (sync) {
       await pollUntil(() => processed.includes(id), "Cursor transcript pass", {
@@ -299,7 +300,7 @@ try {
     }
   };
   const watchdog = (id: string) =>
-    d.syncStaleCursorTranscript(transcript(id), deps);
+    syncStaleCursorTranscript(host, transcript(id));
   for (const caller of [event, watchdog]) {
     const run = async () => {
       round++;
@@ -326,10 +327,10 @@ try {
     processed.length = 0;
     await assert.rejects(watchdog("allowed"));
     const unreadable = transcript("allowed");
-    await d.handleCursorTranscriptEvent(
-      { filePath: unreadable, sessionId: "allowed", eventType: "add" },
+    await handleCursorTranscriptEvent(
+      host,
+      { filePath: unreadable, sessionId: "allowed" },
       syncs,
-      deps,
     );
     assert.ok(
       logged().includes(`Cursor transcript event failed (${unreadable})`),

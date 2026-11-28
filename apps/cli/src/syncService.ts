@@ -2,16 +2,8 @@ import {
   ADD_MESSAGES_BATCH_SIZE,
   chunkMessagesBySize,
 } from "./transcript-batches.js";
-import type {
-  TranscriptAppendWrite,
-  TranscriptAppendResult,
-} from "@codecast/edge-contract";
-import {
-  tryTranscriptUplink,
-  replayTranscriptWrite,
-  withoutDeliveryIds,
-  type SyncTranscriptUplink,
-} from "./transcript-write.js";
+import * as transcriptWrite from "@codecast/transcript-ingest/write";
+import * as deadline from "./workers/ingestDeadline.js";
 import { ConvexHttpClient, ConvexClient } from "convex/browser";
 import {
   WriteBudgetBackoff,
@@ -450,22 +442,25 @@ export class SyncService {
   // pairs echoes itself, so the ids are left off rather than the batch. Asked
   // again after a while, since the deployment catches up without a restart.
   private echoIdsRefusedAt: number | null = null;
-  private transcriptUplink?: SyncTranscriptUplink;
+  private transcriptUplink?: transcriptWrite.SyncTranscriptUplink;
 
   setTranscriptUplink(
-    uplink: SyncTranscriptUplink | undefined,
-    expected?: SyncTranscriptUplink,
+    uplink: transcriptWrite.SyncTranscriptUplink | undefined,
+    expected?: transcriptWrite.SyncTranscriptUplink,
   ): void {
     if (!expected || this.transcriptUplink === expected)
       this.transcriptUplink = uplink;
   }
 
   replayTranscriptWrite(
-    write: TranscriptAppendWrite,
+    write: transcriptWrite.TranscriptAppendWrite,
     bearer: string,
-  ): Promise<TranscriptAppendResult> {
-    return replayTranscriptWrite(write, (payload) =>
-      this.mutate("messages:addMessages", { ...payload, api_token: bearer }),
+  ): Promise<transcriptWrite.TranscriptAppendResult> {
+    return transcriptWrite.replayTranscriptWrite(
+      write,
+      (payload) =>
+        this.mutate("messages:addMessages", { ...payload, api_token: bearer }),
+      deadline,
     );
   }
 
@@ -2030,7 +2025,9 @@ export class SyncService {
             withTimeout(
               this.mutate("messages:addMessages" as any, {
                 conversation_id: params.conversationId,
-                messages: withEchoIds ? batch : batch.map(withoutDeliveryIds),
+                messages: withEchoIds
+                  ? batch
+                  : batch.map(transcriptWrite.withoutDeliveryIds),
                 api_token: this.apiToken,
                 ...(withEchoIds ? { echo_ids: true } : {}),
               }),
@@ -2038,11 +2035,12 @@ export class SyncService {
               `addMessages batch (${batch.length} msgs)`,
             );
           let result: unknown;
-          const uplinkResult = await tryTranscriptUplink(
+          const uplinkResult = await transcriptWrite.tryTranscriptUplink(
             this.transcriptUplink,
             params.conversationId,
             batch,
             !!echoes,
+            deadline,
           );
           if (uplinkResult) result = uplinkResult;
           else if (

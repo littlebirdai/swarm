@@ -770,7 +770,10 @@ import {
   type ConversationLifecycle,
   type CreateConversationParams,
 } from "./syncService.js";
-import { startDaemonTranscriptUplink } from "./transcript-write.js";
+import type {
+  TranscriptIngestFacade,
+  TranscriptWatcherHandoffHost,
+} from "@codecast/transcript-ingest";
 import { subagentPromptParent } from "./agentPromptOrigin.js";
 import { declaredSpawnParent } from "./spawnParents.js";
 import { redactSecrets, maskToken } from "./redact.js";
@@ -37287,272 +37290,110 @@ export async function findWorkspacePathForCursorConversation(
   return workspacePath;
 }
 
-// Every watcher event is held while auth is expired or sync is paused; a held
-// event is dropped, and a paused one says so as `what` (e.g. "Cursor session").
-function transcriptEventHeld(what: string, sessionId: string): boolean {
-  if (readDaemonState()?.authExpired) return true;
-  if (!isSyncPaused()) return false;
-  log(`Sync paused, skipping ${what}: ${sessionId}`);
-  return true;
-}
+const HEARTBEAT_INTERVAL_MS = 30_000;
 
-// The retry owner that runs `key`'s transcript passes. The first event for a
-// key creates it and fixes its pass; a later event finds it, and invalidating
-// it runs another pass. Every watcher that syncs a transcript file goes here.
-export function transcriptRetrySync(
-  syncs: Map<string, InvalidateSync>,
-  key: string,
-  source: TranscriptRetrySource,
-  pass: () => Promise<unknown>,
-): InvalidateSync {
-  return (
-    syncs.get(key) ??
-    transcriptRetryOwners.create(
-      syncs,
-      key,
-      source,
-      async () => {
-        await pass();
-      },
-      MESSAGE_SYNC_DEBOUNCE,
-    )
-  );
-}
-
-// One pass over a Claude transcript, a Cursor transcript or a Cursor database,
-// with the daemon's sync state. The live watchers, the hook path, the watchdog
-// and the unsynced sweep all run these.
-export function syncClaudeTranscript(
+export function createTranscriptHandoffHost(
   deps: TranscriptSyncDeps,
-  filePath: string,
-  sessionId: string,
-  projectPath: string,
-  parentConversationId?: string,
-): Promise<void> {
-  return processSessionFile(
-    filePath,
-    sessionId,
-    projectPath,
-    deps.syncService,
-    deps.config.user_id!,
-    deps.config.team_id,
-    deps.conversationCache,
-    deps.retryQueue,
-    deps.pendingMessages,
-    deps.titleCache,
-    deps.updateState,
-    parentConversationId,
-  );
-}
-export function syncCursorTranscript(
-  deps: TranscriptSyncDeps,
-  filePath: string,
-  sessionId: string,
-): Promise<void> {
-  return processCursorTranscriptFile(
-    filePath,
-    sessionId,
-    deps.syncService,
-    deps.config.user_id!,
-    deps.config.team_id,
-    deps.conversationCache,
-    deps.retryQueue,
-    deps.pendingMessages,
-    deps.updateState,
-  );
-}
-export function syncCursorDatabase(
-  deps: TranscriptSyncDeps,
-  dbPath: string,
-  sessionId: string,
-  workspacePath: string,
-): Promise<void> {
-  return processCursorSession(
-    dbPath,
-    sessionId,
-    workspacePath,
-    deps.syncService,
-    deps.config.user_id!,
-    deps.config.team_id,
-    deps.conversationCache,
-    deps.retryQueue,
-    deps.pendingMessages,
-    deps.updateState,
-  );
-}
-
-// The retry owners of a Claude transcript the live watcher or the hook path
-// admitted, and of a Cursor workspace database (the composer SQLite store).
-export function claudeTranscriptRetrySync(
-  syncs: Map<string, InvalidateSync>,
-  filePath: string,
-  sessionId: string,
-  projectPath: string,
-  deps: TranscriptSyncDeps,
-): InvalidateSync {
-  return transcriptRetrySync(
-    syncs,
-    filePath,
-    { client: "claude", file: path.resolve(filePath), sessionId },
-    () => syncClaudeTranscript(deps, filePath, sessionId, projectPath),
-  );
-}
-export function cursorDatabaseRetrySync(
-  syncs: Map<string, InvalidateSync>,
-  event: Pick<CursorSessionEvent, "dbPath" | "sessionId" | "workspacePath">,
-  deps: TranscriptSyncDeps,
-): InvalidateSync {
-  return transcriptRetrySync(
-    syncs,
-    event.dbPath,
-    {
-      client: "cursorDb",
-      file: path.resolve(event.dbPath),
-      sessionId: event.sessionId,
+  hooks: {
+    onWorkflowSnapshot?: (
+      filePath: string,
+      sessionId: string,
+      workflowRunId: string,
+      projectPath: string,
+    ) => void;
+    onLiveWorkflowFile?: (filePath: string, projectPath: string) => void;
+  } = {},
+): TranscriptWatcherHandoffHost {
+  return {
+    isAuthExpired: () => Boolean(readDaemonState()?.authExpired),
+    isSyncPaused: () => isSyncPaused(),
+    log,
+    logError,
+    onWatcherEvent: (timestamp) => {
+      lastWatcherEventTime = timestamp;
     },
-    () =>
-      syncCursorDatabase(
-        deps,
-        event.dbPath,
-        event.sessionId,
-        event.workspacePath,
+    retryOwners: transcriptRetryOwners,
+    debounceMs: MESSAGE_SYNC_DEBOUNCE,
+    opencodeDbPath,
+    scopeRefusal: (projectPath, launched) =>
+      transcriptScopeRefusal(projectPath, deps.config, launched),
+    launchedTranscript: (sessionId, filePath) =>
+      launchedTranscript(sessionId, filePath),
+    findWorkspacePathForCursorConversation,
+    cursorTranscriptSessionId,
+    resolveTranscriptProjectPath,
+    directoryExists: (dirPath) => {
+      try {
+        return fs.statSync(dirPath).isDirectory();
+      } catch {
+        return false;
+      }
+    },
+    chooseSessionTranscript,
+    onClaudeActivity: () => {
+      selfHealIfTimersStalled("watcher");
+      touchHostActivity();
+    },
+    onWorkflowSnapshot: (filePath, sessionId, workflowRunId, projectPath) => {
+      hooks.onWorkflowSnapshot?.(
+        filePath,
+        sessionId,
+        workflowRunId,
+        projectPath,
+      );
+    },
+    onLiveWorkflowFile: (filePath, projectPath) => {
+      hooks.onLiveWorkflowFile?.(filePath, projectPath);
+    },
+    onLearnSessionFile: (sessionId, filePath) => {
+      learnSessionFile(sessionId, { path: filePath, agentType: "claude" });
+    },
+    syncClaudeTranscript: (
+      filePath,
+      sessionId,
+      projectPath,
+      parentConversationId,
+    ) =>
+      processSessionFile(
+        filePath,
+        sessionId,
+        projectPath,
+        deps.syncService,
+        deps.config.user_id!,
+        deps.config.team_id,
+        deps.conversationCache,
+        deps.retryQueue,
+        deps.pendingMessages,
+        deps.titleCache,
+        deps.updateState,
+        parentConversationId,
       ),
-  );
-}
-
-// A transcript file's event: gated on auth, pause and the project's sync
-// selection (`findWorkspacePath` places the session), then synced through the
-// file's retry owner. Cursor's transcripts and every cloud agent mirror.
-export async function handleTranscriptFileEvent(
-  event: { sessionId: string; filePath: string },
-  label: string,
-  syncs: Map<string, InvalidateSync>,
-  client: string,
-  config: Config,
-  findWorkspacePath: () => Promise<string | null>,
-  pass: () => Promise<void>,
-): Promise<void> {
-  const filePath = event.filePath;
-  lastWatcherEventTime = Date.now();
-
-  if (transcriptEventHeld(`${label} transcript`, event.sessionId)) return;
-
-  const refusal = transcriptScopeRefusal(
-    await findWorkspacePath(),
-    config,
-    launchedTranscript(event.sessionId),
-  );
-  if (refusal) {
-    log(`Skipping ${label} transcript ${event.sessionId}: ${refusal}`);
-    return;
-  }
-
-  transcriptRetrySync(
-    syncs,
-    filePath,
-    { client, file: path.resolve(filePath), sessionId: event.sessionId },
-    pass,
-  ).invalidate();
-}
-
-// The Cursor transcript watcher's event. A failure (an unreadable workspace
-// database, say) is logged here: the watcher's emit has no one to throw to.
-export function handleCursorTranscriptEvent(
-  event: CursorTranscriptEvent,
-  syncs: Map<string, InvalidateSync>,
-  deps: TranscriptSyncDeps,
-): Promise<void> {
-  return handleTranscriptFileEvent(
-    event,
-    "Cursor",
-    syncs,
-    "cursor",
-    deps.config,
-    () => findWorkspacePathForCursorConversation(event.sessionId),
-    () => syncCursorTranscript(deps, event.filePath, event.sessionId),
-  ).catch((error) =>
-    logError(`Cursor transcript event failed (${event.filePath})`, error),
-  );
-}
-
-// The watchdog's pass over a Cursor transcript the live watcher left stale,
-// under the same scope rule as the live event.
-export async function syncStaleCursorTranscript(
-  filePath: string,
-  deps: TranscriptSyncDeps,
-): Promise<void> {
-  const sessionId = cursorTranscriptSessionId(filePath);
-  if (
-    transcriptScopeRefusal(
-      await findWorkspacePathForCursorConversation(sessionId),
-      deps.config,
-      launchedTranscript(sessionId),
-    )
-  )
-    return;
-  log(`Watchdog: Syncing stale Cursor transcript ${sessionId}`);
-  await syncCursorTranscript(deps, filePath, sessionId);
-}
-
-// A Cursor workspace database's event.
-export function handleCursorDatabaseEvent(
-  event: CursorSessionEvent,
-  syncs: Map<string, InvalidateSync>,
-  deps: TranscriptSyncDeps,
-): void {
-  if (transcriptEventHeld("Cursor session", event.sessionId)) return;
-  const refusal = transcriptScopeRefusal(
-    event.workspacePath,
-    deps.config,
-    launchedTranscript(event.sessionId),
-  );
-  if (refusal) {
-    log(`Skipping Cursor session ${event.sessionId}: ${refusal}`);
-    return;
-  }
-  cursorDatabaseRetrySync(syncs, event, deps).invalidate();
-}
-
-// Register one transcript directory watcher (Codex, Gemini, OpenCode, pi, grok,
-// muse): each file's event schedules `pass` through that file's retry owner.
-// OpenCode's events name a session in its one database, so its retry source is
-// the database file.
-export function registerTranscriptDirWatcher(
-  watcher: DirEventWatcher,
-  label: string,
-  pass: (event: TranscriptDirEvent) => Promise<unknown>,
-  watchers: DirEventWatcher[],
-): void {
-  const syncs = new Map<string, InvalidateSync>();
-  watcher.on("ready", () => {
-    log(`${label} watcher ready`);
-  });
-  watcher.on("session", (event) => {
-    if (transcriptEventHeld(`${label} session`, event.sessionId)) return;
-    const file =
-      label === "OpenCode" ? opencodeDbPath() : path.resolve(event.filePath);
-    transcriptRetrySync(
-      syncs,
-      event.filePath,
-      { client: label.toLowerCase(), file, sessionId: event.sessionId },
-      () => pass(event),
-    ).invalidate();
-  });
-  watcher.on("error", (error: Error) => {
-    logError(`${label} watcher error`, error);
-  });
-  watchers.push(watcher);
-  watcher.start();
-}
-
-// The device heartbeat's tick, which also wakes transcript retry owners whose
-// retries are due (a pass that gave up, held by auth or a pause, or deferred).
-export const HEARTBEAT_INTERVAL_MS = 30_000;
-export function heartbeatTick(
-  heartbeat: () => Promise<void> = sendHeartbeat,
-): void {
-  transcriptRetryOwners.drain();
-  heartbeat().catch(() => {});
+    syncCursorTranscript: (filePath, sessionId) =>
+      processCursorTranscriptFile(
+        filePath,
+        sessionId,
+        deps.syncService,
+        deps.config.user_id!,
+        deps.config.team_id,
+        deps.conversationCache,
+        deps.retryQueue,
+        deps.pendingMessages,
+        deps.updateState,
+      ),
+    syncCursorDatabase: (dbPath, sessionId, workspacePath) =>
+      processCursorSession(
+        dbPath,
+        sessionId,
+        workspacePath,
+        deps.syncService,
+        deps.config.user_id!,
+        deps.config.team_id,
+        deps.conversationCache,
+        deps.retryQueue,
+        deps.pendingMessages,
+        deps.updateState,
+      ),
+  };
 }
 
 interface StaleCursorSession {
@@ -37693,6 +37534,8 @@ interface TranscriptSyncDeps {
 
 interface WatchdogDependencies extends TranscriptSyncDeps {
   watcher: SessionWatcher;
+  handoff: TranscriptWatcherHandoffHost;
+  syncStaleCursorTranscript: (filePath: string) => Promise<void>;
 }
 
 function compareVersions(a: string, b: string): number {
@@ -39439,8 +39282,7 @@ function startWatchdog(deps: WatchdogDependencies): NodeJS.Timeout {
             return;
 
           log(`Watchdog: Syncing stale session ${sessionId}`);
-          await syncClaudeTranscript(
-            deps,
+          await deps.handoff.syncClaudeTranscript(
             filePath,
             sessionId,
             projectPath,
@@ -39502,8 +39344,7 @@ function startWatchdog(deps: WatchdogDependencies): NodeJS.Timeout {
           log(
             `Watchdog: Syncing stale Cursor session ${cursorSession.sessionId}`,
           );
-          await syncCursorDatabase(
-            deps,
+          await deps.handoff.syncCursorDatabase(
             cursorSession.dbPath,
             cursorSession.sessionId,
             cursorSession.workspacePath,
@@ -39515,7 +39356,7 @@ function startWatchdog(deps: WatchdogDependencies): NodeJS.Timeout {
       await runBounded(
         staleCursorTranscriptFiles,
         WATCHDOG_CONCURRENCY,
-        (filePath) => syncStaleCursorTranscript(filePath, deps),
+        (filePath) => deps.syncStaleCursorTranscript(filePath),
         "Watchdog worker",
       );
 
@@ -39960,12 +39801,22 @@ async function main(): Promise<void> {
   // Every echo this daemon uploads names the delivery it settles. Nothing
   // above has awaited since syncService was built, so no upload precedes it.
   syncService.setDeliveryEchoes(deliveryEchoLedger());
-  const transcriptUplink = startDaemonTranscriptUplink(syncService, {
-    convexUrl,
-    account: config.user_id,
-    readConfig,
-    logError,
-  });
+  const transcriptIngestModule = import("@codecast/transcript-ingest");
+  let transcriptIngest: TranscriptIngestFacade | undefined;
+  const transcriptUplink = transcriptIngestModule.then(
+    ({ startDaemonTranscriptUplink }) =>
+      startDaemonTranscriptUplink(syncService, {
+        convexUrl,
+        account: config.user_id,
+        readConfig,
+        logError,
+        openUplink: (syncTarget, opts) =>
+          import("./daemon-transcript-uplink.js").then(
+            ({ openTranscriptUplink }) =>
+              openTranscriptUplink(syncTarget, opts),
+          ),
+      }),
+  );
 
   // Open the Convex WebSocket now, before the tmux warm restart. That scan
   // awaits every managed pane (133s for 135 sessions on 2026-09-15) and used
@@ -40019,7 +39870,11 @@ async function main(): Promise<void> {
     exitAfterSupervisorFailure,
   );
   void sendHeartbeat().catch(() => {});
-  setInterval(() => heartbeatTick(), HEARTBEAT_INTERVAL_MS);
+  setInterval(() => {
+    if (transcriptIngest) void transcriptIngest.drain();
+    else transcriptRetryOwners.drain();
+    sendHeartbeat().catch(() => {});
+  }, HEARTBEAT_INTERVAL_MS);
 
   // Hourly re-assert of the settings-level transcript pin (asserted once at
   // boot already) — converges a settings.json rewritten out from under us.
@@ -41183,127 +41038,41 @@ async function main(): Promise<void> {
       .catch((err) => logError("reviews tick failed", err as Error));
   }, 30_000);
 
+  const transcriptHandoffHost = createTranscriptHandoffHost(transcriptDeps, {
+    onWorkflowSnapshot: (filePath, sessionId, workflowRunId, projectPath) => {
+      void processWorkflowSnapshot(
+        filePath,
+        sessionId,
+        workflowRunId,
+        projectPath,
+      );
+    },
+    onLiveWorkflowFile: (filePath, projectPath) => {
+      const liveWf = liveWorkflowRunFromPath(filePath);
+      if (liveWf) {
+        void ingestLiveWorkflowRun(
+          liveWf.runDir,
+          liveWf.runId,
+          liveWf.hostSessionId,
+          projectPath,
+        );
+      }
+    },
+  });
+  const loadedIngest = await transcriptIngestModule;
+  transcriptIngest = await loadedIngest.createTranscriptIngestService({
+    host: transcriptHandoffHost,
+  });
+
   const watcher = new SessionWatcher();
-  const fileSyncs = new Map<string, InvalidateSync>();
-  // One canonical transcript per session UUID. `claude --resume` copies the
-  // prior transcript into the new cwd's project dir, so the same UUID can be
-  // watched under two slugs and sync the SAME conversation twice. We pick the
-  // copy that lives in a real local checkout and skip the stale resume artifact.
-  const canonicalTranscripts = new Map<string, TranscriptCandidate>();
 
   watcher.on("ready", () => {
     log(`Session watcher ready (${watcher.roots().join(", ")})`);
   });
 
-  // One stat per project directory, not one per file event. The handler
-  // below must stay synchronous up to chooseSessionTranscript, or two events
-  // for one session interleave and both register; a project directory that
-  // appears later is seen by the next daemon boot.
-  const projectDirExists = new Map<string, boolean>();
-  const onClaudeTranscript = (event: SessionEvent) => {
-    selfHealIfTimersStalled("watcher");
-    touchHostActivity();
-    const filePath = event.filePath;
-    lastWatcherEventTime = Date.now();
-
-    if (transcriptEventHeld("session", event.sessionId)) return;
-
-    // event.projectPath is the encoded directory name. Resolve the real path —
-    // preferring the transcript's recorded cwd over the (lossy, copyable) slug —
-    // so sync_mode:"selected" matching and the project label are both correct.
-    const projectPath = resolveTranscriptProjectPath(
-      filePath,
-      event.projectPath,
-    );
-
-    const refusal = transcriptScopeRefusal(
-      projectPath,
-      config,
-      launchedTranscript(event.sessionId, filePath),
-    );
-    if (refusal) {
-      log(`Skipping sync for ${refusal}`);
-      return;
-    }
-
-    // Dynamic-workflow run snapshot (not a transcript) → ingest into workflow_runs.
-    if (event.workflowRunId) {
-      void processWorkflowSnapshot(
-        filePath,
-        event.sessionId,
-        event.workflowRunId,
-        projectPath,
-      );
-      return;
-    }
-
-    // Mid-run signal for a dynamic workflow: an agent transcript under
-    // subagents/workflows/<runId>/ changed while no completion snapshot exists
-    // yet. Ingest the journal-derived running model, then fall through — the
-    // transcript itself still syncs as a subagent conversation.
-    const liveWf = liveWorkflowRunFromPath(filePath);
-    if (liveWf)
-      void ingestLiveWorkflowRun(
-        liveWf.runDir,
-        liveWf.runId,
-        liveWf.hostSessionId,
-        projectPath,
-      );
-
-    // Dedup duplicate-UUID transcripts: skip a resume-copy artifact whose
-    // resolved project dir doesn't exist locally when another already-watched
-    // copy lives in a real checkout. Server dedups by message_uuid, so this only
-    // trims redundant writes; it never drops the copy in a real local checkout.
-    let projectExists = projectDirExists.get(projectPath);
-    if (projectExists === undefined) {
-      try {
-        projectExists = fs.statSync(projectPath).isDirectory();
-      } catch {
-        projectExists = false;
-      }
-      projectDirExists.set(projectPath, projectExists);
-    }
-    const incoming: TranscriptCandidate = {
-      filePath,
-      projectPath,
-      projectExists,
-    };
-    const choice = chooseSessionTranscript(
-      incoming,
-      canonicalTranscripts.get(event.sessionId),
-    );
-    if (choice.action === "skip") {
-      const existing = fileSyncs.get(filePath);
-      if (existing) {
-        existing.stop();
-        fileSyncs.delete(filePath);
-      }
-      log(
-        `Skipping duplicate transcript for session ${event.sessionId.slice(0, 8)}: ${choice.reason}`,
-      );
-      return;
-    }
-    // Incoming wins. If it supersedes a stale prior copy (the artifact registered
-    // first because it changed first), stop that copy's sync too.
-    if (choice.supersededFilePath) {
-      const stale = fileSyncs.get(choice.supersededFilePath);
-      if (stale) {
-        stale.stop();
-        fileSyncs.delete(choice.supersededFilePath);
-      }
-    }
-    canonicalTranscripts.set(event.sessionId, incoming);
-    learnSessionFile(event.sessionId, { path: filePath, agentType: "claude" });
-
-    claudeTranscriptRetrySync(
-      fileSyncs,
-      filePath,
-      event.sessionId,
-      projectPath,
-      transcriptDeps,
-    ).invalidate();
-  };
-  watcher.on("session", onClaudeTranscript);
+  watcher.on("session", (event: SessionEvent) => {
+    transcriptIngest?.handleClaudeSessionEvent(event);
+  });
 
   watcher.on("error", (error: Error) => {
     logError("Watcher error", error);
@@ -41311,15 +41080,13 @@ async function main(): Promise<void> {
 
   watcher.start();
 
-  // Claude Code cloud sessions (claude.ai/code): mirrored into Claude JSONL
-  // files and fed through the same handler as local transcripts. The account
-  // setting arrives on the heartbeat, which starts and stops the poller
-  // (applyClaudeCloudSync); boot follows the last value it mirrored.
   claudeCloudRef = new ClaudeCloudWatcher({
     resolveRepoDir: resolveLocalRepoFor,
     log,
   });
-  claudeCloudRef.on("session", onClaudeTranscript);
+  claudeCloudRef.on("session", (event: SessionEvent) => {
+    transcriptIngest?.handleClaudeSessionEvent(event);
+  });
   claudeCloudRef.on("error", (error: Error) =>
     log(`Claude cloud poll failed: ${error.message}`),
   );
@@ -42545,11 +42312,10 @@ async function main(): Promise<void> {
     // so use the reliable hook path to also trigger a transcript re-read.
     const transcriptPath = hookTranscriptFor(sessionId, data);
     if (transcriptPath) {
-      const existingSync = fileSyncs.get(transcriptPath);
+      const existingSync = transcriptIngest?.findClaudeSync(transcriptPath);
       if (existingSync) {
         existingSync.invalidate();
       } else {
-        // Session file exists but watcher never saw it — bootstrap the sync
         const parts = transcriptPath.split(path.sep);
         const projectDirName = parts[parts.length - 2];
         const projectPath = resolveTranscriptProjectPath(
@@ -42564,13 +42330,9 @@ async function main(): Promise<void> {
             launchedTranscript(sessionId, transcriptPath),
           )
         )
-          claudeTranscriptRetrySync(
-            fileSyncs,
-            transcriptPath,
-            sessionId,
-            projectPath,
-            transcriptDeps,
-          ).invalidate();
+          transcriptIngest
+            ?.scheduleClaudeTranscript(transcriptPath, sessionId, projectPath)
+            .invalidate();
       }
     }
   });
@@ -42805,8 +42567,7 @@ async function main(): Promise<void> {
             `${reason}: Syncing ${sessionId}${parentConversationId ? ` (subagent of ${parentConversationId})` : ""}`,
           );
           await retryOnIngestCapacity(() =>
-            syncClaudeTranscript(
-              transcriptDeps,
+            transcriptHandoffHost.syncClaudeTranscript(
               filePath,
               sessionId,
               projectPath,
@@ -43048,7 +42809,13 @@ async function main(): Promise<void> {
       void requestTurnClaimRecovery();
     }, 15_000).unref?.();
   });
-  const watchdogInterval = startWatchdog({ ...transcriptDeps, watcher });
+  const watchdogInterval = startWatchdog({
+    ...transcriptDeps,
+    watcher,
+    handoff: transcriptHandoffHost,
+    syncStaleCursorTranscript: (filePath) =>
+      transcriptIngest!.syncStaleCursorTranscript(filePath),
+  });
 
   const versionCheckInterval = startVersionChecker(syncService);
   const reconciliationInterval = startReconciliation(
@@ -43060,14 +42827,13 @@ async function main(): Promise<void> {
   startWorktreePools();
 
   const cursorWatcher = new CursorWatcher();
-  const cursorSyncs = new Map<string, InvalidateSync>();
 
   cursorWatcher.on("ready", () => {
     log("Cursor watcher ready");
   });
 
   cursorWatcher.on("session", (event: CursorSessionEvent) =>
-    handleCursorDatabaseEvent(event, cursorSyncs, transcriptDeps),
+    transcriptIngest?.handleCursorDatabaseEvent(event),
   );
 
   cursorWatcher.on("error", (error: Error) => {
@@ -43081,19 +42847,12 @@ async function main(): Promise<void> {
     );
   });
 
-  // Consent gate (macOS): scanning Cursor's dir is what raises the login-time
-  // "codecast would like to access data from other apps" prompt, so only scan
-  // when the user opted in or a prior run recorded the grant. `cast cursor on`
-  // flips the pref and restarts the daemon, so the one prompt fires while the
-  // user is watching that command, not at some future login.
   const cursorDecision = cursorWatcherDecision({
     platform: process.platform,
     pref: config.cursor_sync,
     recordedAccess: readDaemonState().cursorAccess,
   });
   if (cursorDecision === "start") {
-    // Fire-and-forget: with an undecided TCC state the probe blocks until the
-    // user answers the permission dialog, and daemon startup must not.
     void (async () => {
       const probe =
         process.platform === "darwin" ? await probeCursorAccess() : "ok";
@@ -43119,48 +42878,29 @@ async function main(): Promise<void> {
   }
 
   const cursorTranscriptWatcher = new CursorTranscriptWatcher();
-  const cursorTranscriptSyncs = new Map<string, InvalidateSync>();
 
   cursorTranscriptWatcher.on("ready", () => {
     log("Cursor transcript watcher ready");
   });
 
   cursorTranscriptWatcher.on("session", (event: CursorTranscriptEvent) => {
-    void handleCursorTranscriptEvent(
-      event,
-      cursorTranscriptSyncs,
-      transcriptDeps,
-    );
+    void transcriptIngest?.handleCursorTranscriptEvent(event);
   });
 
   cursorTranscriptWatcher.on("error", (error: Error) => {
     logError("Cursor transcript watcher error", error);
   });
 
-  // ~/.cursor/projects is a dotfile dir (no TCC gate), so only the explicit
-  // off switch disables transcript sync.
   if (config.cursor_sync !== "off") {
     cursorTranscriptWatcher.start();
   }
 
-  // Cloud agents (cloudAgents/): each provider's agents are mirrored into
-  // transcripts in one format (cloudAgents/transcript.ts), gated like
-  // Cursor's own and synced as sessions of the provider's agent type. Idle
-  // until the provider has credentials on this machine. A mirror always runs
-  // (sessions started from codecast need it); the account's sync setting for
-  // the provider, read on every poll, decides whether it also imports the
-  // account's other agents.
-  const cloudMirrorSyncs = new Map<string, InvalidateSync>();
-  // The branch an agent pushed (or that it pushed none), held until its session
-  // exists: the first mirror pass reports it before the transcript sync creates
-  // the conversation.
   const pendingCloudGit = new Map<string, CloudAgentGit>();
   const applyCloudGit = (agentId: string) => {
     const git = pendingCloudGit.get(agentId);
     const conversationId = conversationCache[agentId];
     if (!git || !conversationId) return;
     pendingCloudGit.delete(agentId);
-    // The provider's branch, or none: nothing a local checkout stamped on the session stays.
     void syncService
       .updateGitState({
         conversation_id: conversationId,
@@ -43173,13 +42913,11 @@ async function main(): Promise<void> {
       })
       .catch(() => undefined)
       .then((saved) => {
-        // Every write to a cloud session's branch is named here, so a branch that lands on the wrong session can be traced.
         if (saved?.updated)
           log(
             `[cloud-git] ${agentId} -> ${conversationId.slice(0, 12)}: ${git.branch ? `branch ${git.branch}` : "no branch"}${git.prUrl ? ` (${git.prUrl})` : ""}`,
           );
         if (saved || pendingCloudGit.has(agentId)) return;
-        // Not saved: held for the agent's next mirror event (a settled agent's comes at the next start).
         pendingCloudGit.set(agentId, git);
         log(
           `[cloud-git] ${agentId}: git state not saved, held for its next mirror event`,
@@ -43205,38 +42943,36 @@ async function main(): Promise<void> {
         );
         return;
       }
-      void handleTranscriptFileEvent(
-        event,
-        spec.label,
-        cloudMirrorSyncs,
-        client,
-        config,
-        async () =>
-          (await readMetaJson(path.dirname(event.filePath)))?.cwd ?? null,
-        async () => {
-          await processTranscriptDeltaSession(
-            { mirror: client },
-            event.filePath,
-            event.sessionId,
-            syncService,
-            config.user_id!,
-            config.team_id,
-            conversationCache,
-            retryQueue,
-            pendingMessages,
-            updateState,
-          );
-          applyCloudGit(event.sessionId);
-        },
-      ).catch((error) =>
-        logError(
-          `${spec.label} mirror event failed (${event.filePath})`,
-          error,
-        ),
-      );
+      void transcriptIngest
+        ?.handleTranscriptFileEvent(
+          event,
+          spec.label,
+          client,
+          async () =>
+            (await readMetaJson(path.dirname(event.filePath)))?.cwd ?? null,
+          async () => {
+            await processTranscriptDeltaSession(
+              { mirror: client },
+              event.filePath,
+              event.sessionId,
+              syncService,
+              config.user_id!,
+              config.team_id,
+              conversationCache,
+              retryQueue,
+              pendingMessages,
+              updateState,
+            );
+            applyCloudGit(event.sessionId);
+          },
+        )
+        .catch((error) =>
+          logError(
+            `${spec.label} mirror event failed (${event.filePath})`,
+            error,
+          ),
+        );
     },
-    // The branch the agent pushed is the session's branch: the header's branch
-    // link and codecast's pull request linking both read git_branch.
     onGit: (git) => {
       pendingCloudGit.set(git.agentId, git);
       applyCloudGit(git.agentId);
@@ -43583,18 +43319,18 @@ async function main(): Promise<void> {
   });
   codexOwnedPilot = startedFenced.codexOwnedPilot;
   const fencedRuntime = startedFenced.fencedRuntime;
-  // The JSONL-dir CLI watchers (codex, gemini, pi, grok, muse) and OpenCode's
-  // store register through registerTranscriptDirWatcher. Claude's sessionWatcher
-  // and Cursor's SQLite watcher are different kinds and register on their own
-  // paths. The first event for a file fixes its pass (sessionId/projectHash are
-  // derived from the path, so later events for the same file carry identical values).
   const dirEventWatchers: DirEventWatcher[] = [];
   const registerJsonlDirWatcher = (
-    watcher: DirEventWatcher,
+    dirWatcher: DirEventWatcher,
     label: string,
     pass: (event: TranscriptDirEvent) => Promise<unknown>,
   ): void =>
-    registerTranscriptDirWatcher(watcher, label, pass, dirEventWatchers);
+    transcriptIngest?.registerDirWatcher(
+      dirWatcher,
+      label,
+      pass,
+      dirEventWatchers,
+    );
 
   registerJsonlDirWatcher(
     new TranscriptDirWatcher(transcriptDirWatcherConfig("codex")),
@@ -44915,15 +44651,7 @@ async function main(): Promise<void> {
       );
     }
 
-    for (const sync of fileSyncs.values()) {
-      sync.stop();
-    }
-    for (const sync of cursorSyncs.values()) {
-      sync.stop();
-    }
-    for (const sync of cursorTranscriptSyncs.values()) {
-      sync.stop();
-    }
+    await transcriptIngest?.dispose();
     transcriptRetryOwners.stop();
     subagentFinish.stop();
 

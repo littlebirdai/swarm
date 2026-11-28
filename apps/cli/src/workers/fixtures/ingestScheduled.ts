@@ -3,6 +3,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { EventEmitter } from "node:events";
 import { Database } from "bun:sqlite";
+import {
+  HEARTBEAT_INTERVAL_MS,
+  claudeTranscriptRetrySync,
+  handleCursorDatabaseEvent,
+  handleCursorTranscriptEvent,
+  heartbeatTick,
+  registerTranscriptDirWatcher,
+} from "@codecast/transcript-ingest";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const until = (check: () => boolean) =>
   pollUntil(check, "scheduled production condition");
@@ -83,23 +91,24 @@ export async function scheduledReview(f: any) {
     cache[id] = "conv-" + id;
     return p;
   };
+  const host = d.createTranscriptHandoffHost(deps);
   const claude = file("scheduled-claude", claudeLine("sc", "scheduled Claude"));
-  d.claudeTranscriptRetrySync(
+  claudeTranscriptRetrySync(
+    host,
     new Map(),
     claude,
     "scheduled-claude",
     home,
-    deps,
   ).invalidate();
   const cursor = file(
     "scheduled-cursor",
     "user:\nhello scheduled Cursor\n\nassistant:\nreply scheduled Cursor\n",
     ".txt",
   );
-  await d.handleCursorTranscriptEvent(
+  await handleCursorTranscriptEvent(
+    host,
     { filePath: cursor, sessionId: "scheduled-cursor" },
     new Map(),
-    deps,
   );
   const dbPath = path.join(home, "scheduled-cursor.db"),
     db = new Database(dbPath);
@@ -123,16 +132,16 @@ export async function scheduledReview(f: any) {
     }),
   ]);
   cache["scheduled-db"] = "conv-scheduled-db";
-  d.handleCursorDatabaseEvent(
+  handleCursorDatabaseEvent(
+    host,
     { dbPath, sessionId: "scheduled-db", workspacePath: home },
     new Map(),
-    deps,
   );
   const register = (
     watcher: any,
     label: string,
     pass: (event: any) => Promise<unknown>,
-  ) => d.registerTranscriptDirWatcher(watcher, label, pass, []);
+  ) => registerTranscriptDirWatcher(host, watcher, label, pass, []);
   class Watcher extends EventEmitter {
     start() {}
   }
@@ -303,8 +312,8 @@ export async function scheduledReview(f: any) {
     process.env.CODECAST_PAUSED = "1";
     // The daemon's heartbeat tick, every 5ms with the clock a full interval on.
     timer = setInterval(() => {
-      now += d.HEARTBEAT_INTERVAL_MS + 1;
-      d.heartbeatTick(async () => {
+      now += HEARTBEAT_INTERVAL_MS + 1;
+      heartbeatTick(owner, async () => {
         beats++;
       });
     }, 5);
