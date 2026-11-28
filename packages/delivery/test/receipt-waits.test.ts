@@ -10,12 +10,12 @@ it.effect(
     Effect.sync(() => {
       const waits = makeReceiptWaits();
       const first = runFor("session-1");
-      waits.expect(first);
+      waits.expect(first, "delivery-1");
       waits.refuse(first);
       expect(waits.refused()).toEqual([first]);
 
       const second = { ...runFor("session-1"), run: 2 };
-      waits.expect(second);
+      waits.expect(second, "delivery-1");
       expect(waits.refused()).toEqual([]);
       expect(waits.awaiting("session-1")).toBe(second);
     }),

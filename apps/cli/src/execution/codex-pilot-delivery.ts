@@ -277,13 +277,6 @@ export class CodexPilotDelivery {
         record: async (sessionId, receipt, signal) => {
           const cp = checkpoint();
           if (!cp || !this.receiptJournal) return;
-          const existing = await this.receiptJournal.find(
-            sessionId,
-            cp,
-            receipt.delivery_id,
-            signal,
-          );
-          if (existing) return;
           await this.receiptJournal.record(sessionId, cp, receipt, signal);
         },
         forget: async (sessionId, deliveryId, signal) => {

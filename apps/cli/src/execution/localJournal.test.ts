@@ -10,6 +10,7 @@ import {
   EXECUTION_JOURNAL_SCHEMA_VERSION,
   ExecutionJournalCorruptError,
   FileExecutionOperationJournal,
+  InMemoryExecutionOperationJournal,
   type ExecutionJournalRecord,
 } from "./local-journal.js";
 
@@ -242,3 +243,33 @@ describe("FileExecutionOperationJournal", () => {
     ).toThrow(/not supported by its agent family/);
   });
 });
+
+test.each(["file", "memory"] as const)(
+  "a conflicting delivery receipt throws and leaves the %s journal's receipt intact",
+  async (kind) => {
+    const journal =
+      kind === "file"
+        ? new FileExecutionOperationJournal(directory)
+        : new InMemoryExecutionOperationJournal();
+    const receipts = journal.deliveryReceipts;
+    const signal = new AbortController().signal;
+    const receipt = {
+      delivery_id: "delivery-1",
+      provider_item_id: "item-1",
+      turn: "turn-1",
+    };
+    await receipts.record("session-1", "checkpoint", receipt, signal);
+    await receipts.record("session-1", "checkpoint", { ...receipt }, signal);
+    await expect(
+      receipts.record(
+        "session-1",
+        "checkpoint",
+        { ...receipt, provider_item_id: "item-2" },
+        signal,
+      ),
+    ).rejects.toThrow("Conflicting owned delivery receipt");
+    expect(
+      await receipts.find("session-1", "checkpoint", "delivery-1", signal),
+    ).toMatchObject(receipt);
+  },
+);

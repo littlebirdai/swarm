@@ -237,7 +237,7 @@ export function makeSettlement(deps: {
       receiptWaits.clear(permit.session);
       yield* clearArtifacts(permit.attempt_id);
     } else if (outcome.retry_after_ms === undefined) {
-      receiptWaits.expect(run);
+      receiptWaits.expect(run, permit.delivery_id);
     }
     const retryAfterMs =
       "retry_after_ms" in outcome ? outcome.retry_after_ms : undefined;

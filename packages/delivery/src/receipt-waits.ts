@@ -4,14 +4,18 @@ import { setBoundedMap } from "./journals";
 export type ReceiptWaits = ReturnType<typeof makeReceiptWaits>;
 
 export function makeReceiptWaits() {
-  const awaiting = new Map<string, PermitsNextRequest>();
+  const awaiting = new Map<
+    string,
+    { run: PermitsNextRequest; deliveryId: string }
+  >();
   const refused = new Map<string, PermitsNextRequest>();
   return {
-    expect: (run: PermitsNextRequest) => {
+    expect: (run: PermitsNextRequest, deliveryId: string) => {
       refused.delete(run.session);
-      setBoundedMap(awaiting, run.session, run);
+      setBoundedMap(awaiting, run.session, { run, deliveryId });
     },
-    awaiting: (session: string) => awaiting.get(session),
+    awaiting: (session: string) => awaiting.get(session)?.run,
+    awaitedDelivery: (session: string) => awaiting.get(session)?.deliveryId,
     refuse: (run: PermitsNextRequest) => {
       setBoundedMap(refused, run.session, run);
     },
