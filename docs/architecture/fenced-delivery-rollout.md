@@ -54,8 +54,8 @@ to that sender and a verified open turn. See [Edge events](edge-events.md).
    The steer tests set the extra capability directly on the database row.
    Enrollment alone would leave a new session without the intended
    consumer or turn-aware admission.
-2. **Enroll new sessions.** A fresh local Codex session enrolls when the turn
-   baton setting is on and the daemon boot accepts owned Codex sessions. The
+2. **Enroll new sessions.** A fresh local Codex session enrolls when the
+   daemon boot accepts owned Codex sessions. The
    server creates the first binding and head in the same transaction as the
    conversation, before the first send, and schedules no legacy start. Every
    other launch keeps the legacy start. The server admits agent input as queue
@@ -63,7 +63,7 @@ to that sender and a verified open turn. See [Edge events](edge-events.md).
    turn is eligible. It checks the grant and turn again before it starts the
    effect. Tests cover creation through each launch route, a granted and an
    ungranted send during an open turn, grant revocation, and the legacy start
-   when the boot does not accept owned Codex sessions or the turn baton is off.
+   when the boot does not accept owned Codex sessions.
 3. **Move the other launch and delivery paths.** Add fenced runtime support
    per adapter and move quick launches, spawns, first-send starts, cloud ends
    of launches, resumes and forks as each path qualifies. Move hosted input

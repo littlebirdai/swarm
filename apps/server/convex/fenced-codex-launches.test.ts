@@ -15,17 +15,12 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { subagentEnded } from "./subagentFleet";
-
-const previousBaton = process.env.SWARM_TURN_BATON;
 beforeEach(() => {
   jest.useFakeTimers();
-  process.env.SWARM_TURN_BATON = "1";
 });
 afterEach(() => {
   jest.clearAllTimers();
   jest.useRealTimers();
-  if (previousBaton === undefined) delete process.env.SWARM_TURN_BATON;
-  else process.env.SWARM_TURN_BATON = previousBaton;
 });
 
 const project_path = "/fixture";
@@ -362,24 +357,20 @@ test.each(paths)(
   },
 );
 
-test.each(
-  paths.flatMap((path) =>
-    (["boot not opted in", "turn baton off"] as const).map(
-      (reason) => [path, reason] as const,
-    ),
-  ),
-)("%s keeps its legacy start when the %s", async (path, reason) => {
-  if (reason === "turn baton off") delete process.env.SWARM_TURN_BATON;
-  const f = await fixture(path, reason !== "boot not opted in");
-  const { conversation, commands } = await f.t.run(async ({ db }) => ({
-    conversation: await db.get(f.conversation),
-    commands: await db.query("daemon_commands").collect(),
-  }));
-  expect(conversation?.execution_protocol_state).toBeUndefined();
-  expect(
-    commands.filter((cmd) => cmd.command === "start_session"),
-  ).toHaveLength(1);
-});
+test.each(paths)(
+  "%s keeps its legacy start when the boot does not accept owned Codex sessions",
+  async (path) => {
+    const f = await fixture(path, false);
+    const { conversation, commands } = await f.t.run(async ({ db }) => ({
+      conversation: await db.get(f.conversation),
+      commands: await db.query("daemon_commands").collect(),
+    }));
+    expect(conversation?.execution_protocol_state).toBeUndefined();
+    expect(
+      commands.filter((cmd) => cmd.command === "start_session"),
+    ).toHaveLength(1);
+  },
+);
 
 async function fencedMergeWorker(ownerDeviceId = machine) {
   const f = await fixture("quick");

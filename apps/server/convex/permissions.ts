@@ -265,7 +265,7 @@ export const getFencedPromptFeed = query({
       ctx,
       conversation_id,
       await getAuthUserId(ctx),
-      process.env.SWARM_TURN_BATON === "1",
+      true,
     ),
 });
 

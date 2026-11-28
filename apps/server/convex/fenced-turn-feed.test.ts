@@ -12,15 +12,10 @@ import {
   start,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
-
-const savedBaton = process.env.SWARM_TURN_BATON;
 beforeEach(() => {
-  process.env.SWARM_TURN_BATON = "1";
   setSystemTime(new Date(start));
 });
 afterEach(() => {
-  if (savedBaton === undefined) delete process.env.SWARM_TURN_BATON;
-  else process.env.SWARM_TURN_BATON = savedBaton;
   setSystemTime();
 });
 

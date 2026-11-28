@@ -252,12 +252,7 @@ export function useSessionComposerControl(
 ) {
   const args = entityIdArgs(
     "conversation_id",
-    enabled &&
-      !fallback &&
-      viewerId &&
-      import.meta.env.VITE_SWARM_TURN_BATON === "1"
-      ? conversationId
-      : undefined,
+    enabled && !fallback && viewerId ? conversationId : undefined,
   );
   const scope = args === "skip" ? undefined : args.conversation_id;
   const live = useLiveComposerControl(scope, viewerId);

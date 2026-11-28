@@ -69,11 +69,7 @@ export function ModernAskUserQuestion({
   const { fencedTurnId } = parsedInput;
   const { ready, rows } = useFencedPromptAddresses(
     conversationId,
-    Boolean(
-      fencedTurnId &&
-      !result &&
-      (onSendMessage || import.meta.env.VITE_SWARM_TURN_BATON === "1"),
-    ),
+    Boolean(fencedTurnId && !result),
   );
   const address = fencedTurnId
     ? findFencedPromptAddress(rows, tool.id, fencedTurnId, "question")

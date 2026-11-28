@@ -12,17 +12,11 @@ import {
   EXECUTION_PROTOCOL_CAPABILITIES,
 } from "./executionBindings";
 
-const flag = "SWARM_TURN_BATON";
-const savedBaton = process.env[flag];
-
 beforeEach(() => {
-  process.env[flag] = "1";
   setSystemTime(new Date(start));
 });
 
 afterEach(() => {
-  if (savedBaton === undefined) delete process.env[flag];
-  else process.env[flag] = savedBaton;
   setSystemTime();
 });
 
@@ -649,29 +643,6 @@ test("a machine may terminally report a steer stale only for a different observe
   });
 });
 
-test("flag-off replay retains the old queue permit and persisted slot", async () => {
-  const f = await fixture();
-  delete process.env[flag];
-  const first = await f.permit();
-  expect(first.selected).toMatchObject({
-    delivery_id: "delivery",
-    seq: 1,
-    intent: "queue",
-    state: "new",
-  });
-  const claimed = await f.rows();
-  expect(await f.next()).toEqual(first.selected);
-  expect(await f.rows()).toEqual(claimed);
-  const started = await f.begin(first.request);
-  expect(started.status).toBe("started");
-  const startedRows = await f.rows();
-  expect(await f.begin(first.request)).toEqual({
-    ...started,
-    status: "already_started",
-  });
-  expect(await f.rows()).toEqual(startedRows);
-});
-
 test("queue start releases the claim if a turn opens, then retries the same delivery after it ends", async () => {
   const f = await fixture();
   await f.turn(null);
@@ -711,8 +682,8 @@ test("queue start releases the claim if a turn opens, then retries the same deli
   });
 });
 
-test.each(["flag off", "capability dropped"] as const)(
-  "an unreserved steer becomes terminal when the baton is disabled (%s)",
+test.each(["capability dropped"] as const)(
+  "an unreserved steer becomes terminal when the baton is lost (%s)",
   async (mode) => {
     const f = await fixture();
     await f.send("old-steer", observed);
@@ -730,7 +701,6 @@ test.each(["flag off", "capability dropped"] as const)(
         });
       }
     });
-    if (mode === "flag off") delete process.env[flag];
     expect((await f.permit()).selected).toMatchObject({
       intent: "queue",
       delivery_id: "next",

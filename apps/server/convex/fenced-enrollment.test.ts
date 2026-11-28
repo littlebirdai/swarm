@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
@@ -11,17 +11,6 @@ import {
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
-
-const previousBaton = process.env.SWARM_TURN_BATON;
-
-beforeEach(() => {
-  process.env.SWARM_TURN_BATON = "1";
-});
-
-afterEach(() => {
-  if (previousBaton === undefined) delete process.env.SWARM_TURN_BATON;
-  else process.env.SWARM_TURN_BATON = previousBaton;
-});
 
 const createArgs = {
   action: "createSession",
@@ -359,26 +348,6 @@ test.each([false, true])(
     expect(await turn.settle(permit)).toMatchObject({ status: "recorded" });
   },
 );
-
-test("an explicit agent send stays unallocated and held when the baton flag is off", async () => {
-  const clientId = "queue-without-baton";
-  const f = await launch();
-  const turn = await openTurn(f);
-  delete process.env.SWARM_TURN_BATON;
-
-  const sent = await f.send(clientId, "sending-session", true);
-  const queued = await f.t.run(({ db }) => db.get(sent.message_id!));
-  expect(queued).toMatchObject({
-    queued: true,
-    status: "held",
-    from_conversation_id: f.sender,
-  });
-  expect(queued?.client_id).toBe(clientId);
-  expect(queued?.delivery_protocol_version).toBeUndefined();
-  expect(queued?.delivery_id).toBeUndefined();
-  expect(queued?.delivery_intent).toBeUndefined();
-  expect(await turn.next()).toMatchObject({ status: "empty" });
-});
 
 test("an explicit agent send without a client ID is refused and writes nothing", async () => {
   const f = await launch();

@@ -6,19 +6,13 @@ import { fixtureRows } from "../test-helpers/rows.testkit";
 import { boot, setupRunLease, start } from "../test-helpers/run-lease.testkit";
 import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-
-const flag = "SWARM_TURN_BATON";
-const saved = process.env[flag];
 const turn = { id: "running-turn", run: 1, start_event_seq: 10 };
 
 beforeEach(() => {
-  process.env[flag] = "1";
   setSystemTime(new Date(start));
 });
 
 afterEach(() => {
-  if (saved === undefined) delete process.env[flag];
-  else process.env[flag] = saved;
   setSystemTime();
 });
 
@@ -332,23 +326,4 @@ test("a runtime without the capability retains the old path", async () => {
     ["normal", undefined, undefined, undefined, 2, "pending"],
     ["queued", undefined, undefined, undefined, undefined, "held"],
   ]);
-});
-
-test("flag off replays the old store send and keeps queued rows unsequenced", async () => {
-  delete process.env[flag];
-  const f = await setup();
-  const first = await f.dispatch("sendMessage", "ordinary-one");
-  await f.dispatch("queueMessage", "queued");
-  await f.dispatch("sendMessage", "ordinary-two");
-  const before = await f.snapshot();
-  expect(before.sequence).toBe(4);
-  expect(before.claim).toBeNull();
-  expect(before.receipts).toHaveLength(2);
-  expect(before.messages.map(recorded)).toEqual([
-    ["ordinary-one", undefined, undefined, undefined, 2, "pending"],
-    ["queued", undefined, undefined, undefined, undefined, "held"],
-    ["ordinary-two", undefined, undefined, undefined, 3, "pending"],
-  ]);
-  expect(await f.dispatch("sendMessage", "ordinary-one")).toEqual(first);
-  expect(await f.snapshot()).toEqual(before);
 });

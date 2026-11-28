@@ -1,8 +1,5 @@
 import { findClaim } from "./lib/claims";
-import {
-  bindingHasBatonCapability,
-  steerBatonEnabled,
-} from "./lib/edge/baton-capabilities.rules";
+import { bindingHasBatonCapability } from "./lib/edge/baton-capabilities.rules";
 import { TAKEOVER_FENCE_CAPABILITY } from "@codecast/edge-contract";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { isConversationSafetyBlocked } from "./conversationSafety";
@@ -268,7 +265,6 @@ function steerOwner(conversation: {
 export const steerClaimState = query({
   args: { conversation_id: v.id("conversations") },
   handler: async (ctx, { conversation_id }) => {
-    if (!steerBatonEnabled()) return null;
     const viewer = await getAuthUserId(ctx);
     if (!viewer) return null;
     const conversation = await ctx.db.get(conversation_id);
@@ -342,7 +338,6 @@ export const takeOverSteer = mutation({
   },
   handler: async (ctx, args) => {
     const refused = { status: "refused" } as const;
-    if (!steerBatonEnabled()) return refused;
     const viewer = await getAuthUserId(ctx);
     const conversation = viewer ? await ctx.db.get(args.conversation_id) : null;
     if (
@@ -371,7 +366,6 @@ export const cancelSteerTakeover = mutation({
   args: { conversation_id: v.id("conversations"), fence_id: v.string() },
   handler: async (ctx, args) => {
     const refused = { status: "refused" } as const;
-    if (!steerBatonEnabled()) return refused;
     const viewer = await getAuthUserId(ctx);
     const conversation = viewer ? await ctx.db.get(args.conversation_id) : null;
     if (!viewer || !conversation || steerOwner(conversation) !== viewer)
@@ -418,7 +412,6 @@ export async function dispatchSteerComposer(
     ),
   ],
 ) {
-  if (process.env.SWARM_TURN_BATON !== "1") return { status: "refused" };
   const target = { conversation_id: convId };
   switch (command.kind) {
     case "ask":

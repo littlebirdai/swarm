@@ -1717,7 +1717,13 @@ describe("cancelFencedDeliveriesOnKill", () => {
         (row: any) => !["old_missing", "old_zero"].includes(row._id),
       ),
     ).toEqual(preserved);
-    expect(db._tables.conversation_execution_heads).toEqual(heads);
+    expect(db._tables.conversation_execution_heads).toEqual(
+      heads.map((head: object) => ({
+        ...head,
+        next_nonterminal_sequence: undefined,
+        updated_at: 99,
+      })),
+    );
     expect(db._tables.delivery_attempts).toEqual(attempts);
     expect(
       await cancelFencedDeliveriesOnKill({ db }, CONVERSATION, 100, 4, 0),

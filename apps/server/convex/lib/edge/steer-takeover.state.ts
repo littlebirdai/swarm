@@ -1,7 +1,4 @@
-import {
-  bindingHasBatonCapability,
-  steerBatonEnabled,
-} from "./baton-capabilities.rules";
+import { bindingHasBatonCapability } from "./baton-capabilities.rules";
 import {
   EDGE_PROTOCOL_VERSION as version,
   STEER_BATON_CAPABILITY,
@@ -30,11 +27,7 @@ export async function readSteerContext(
   { head, binding }: Run,
   now: number,
 ) {
-  if (
-    !steerBatonEnabled() ||
-    !bindingHasBatonCapability(binding, STEER_BATON_CAPABILITY)
-  )
-    return null;
+  if (!bindingHasBatonCapability(binding, STEER_BATON_CAPABILITY)) return null;
   const lease = binding.claim_id
     ? await loadRunLeaseClaim(ctx, binding.conversation_id, binding.claim_id)
     : null;
@@ -90,7 +83,6 @@ export async function readBrowserSteerContext(
   now: number,
 ) {
   if (
-    !steerBatonEnabled() ||
     conversation.execution_protocol_state !== "fenced" ||
     !conversation.owner_device_id
   )

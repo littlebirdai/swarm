@@ -8,21 +8,15 @@ import {
 import { api, internal } from "./_generated/api";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 
-const flag = "SWARM_TURN_BATON";
-const previous = process.env[flag];
-
 beforeEach(() => {
-  process.env[flag] = "1";
   setSystemTime(new Date(start));
 });
 
 afterEach(() => {
-  if (previous === undefined) delete process.env[flag];
-  else process.env[flag] = previous;
   setSystemTime();
 });
 
-test.each(["flag off", "capability dropped"] as const)(
+test.each(["capability dropped"] as const)(
   "drain-current sweeps stale steers in bounded batches when %s",
   async (mode) => {
     const f = await fixture();
@@ -61,7 +55,6 @@ test.each(["flag off", "capability dropped"] as const)(
         });
       }
     });
-    if (mode === "flag off") delete process.env[flag];
 
     const stop = (fencing_token: string) =>
       f.t.mutation(api.executionBindings.publishRuntimeDisposition, {
@@ -201,41 +194,36 @@ async function replaceDaemon(f: Fixture) {
   });
 }
 
-test.each(["baton on", "baton off"] as const)(
-  "boot transfer refuses a queue attempt behind a waiting queue with %s",
-  async (mode) => {
-    const f = await fixture();
-    await f.turn(null);
-    await f.send("waiting-queue", undefined);
-    const edge = { ...f.fence, v: 1 as const, bearer: f.bearer };
-    const wire = await f.t.mutation(internal.edgeDelivery.next, edge);
-    const attemptId = await startQueue(f, wire);
-    await f.t.run(async ({ db }) => {
-      const waiting = await db
-        .query("pending_messages")
-        .withIndex("by_conversation_client_id", (q) =>
-          q
-            .eq("conversation_id", f.conversation)
-            .eq("client_id", "waiting-queue"),
-        )
-        .unique();
-      if (!waiting) throw new Error("Expected waiting queue");
-      await db.patch(waiting._id, { conversation_sequence: 1 });
-      await db.patch(f.message, { conversation_sequence: 2 });
-      await db.patch(attemptId, { conversation_sequence: 2 });
-    });
-    if (mode === "baton off") delete process.env[flag];
+test("boot transfer refuses a queue attempt behind a waiting queue", async () => {
+  const f = await fixture();
+  await f.turn(null);
+  await f.send("waiting-queue", undefined);
+  const edge = { ...f.fence, v: 1 as const, bearer: f.bearer };
+  const wire = await f.t.mutation(internal.edgeDelivery.next, edge);
+  const attemptId = await startQueue(f, wire);
+  await f.t.run(async ({ db }) => {
+    const waiting = await db
+      .query("pending_messages")
+      .withIndex("by_conversation_client_id", (q) =>
+        q
+          .eq("conversation_id", f.conversation)
+          .eq("client_id", "waiting-queue"),
+      )
+      .unique();
+    if (!waiting) throw new Error("Expected waiting queue");
+    await db.patch(waiting._id, { conversation_sequence: 1 });
+    await db.patch(f.message, { conversation_sequence: 2 });
+    await db.patch(attemptId, { conversation_sequence: 2 });
+  });
 
-    const before = await f.rows();
-    await expect(replaceDaemon(f)).rejects.toThrow("DELIVERY_SLOT_INVARIANT");
-    expect(await f.rows()).toEqual(before);
-  },
-);
+  const before = await f.rows();
+  await expect(replaceDaemon(f)).rejects.toThrow("DELIVERY_SLOT_INVARIANT");
+  expect(await f.rows()).toEqual(before);
+});
 
 test.each([
   "queue selection",
   "boot transfer",
-  "boot transfer with flag off",
   "boot transfer with capability dropped",
   "claimed queue head",
   "earlier explicit queue",
@@ -291,7 +279,6 @@ test.each([
 
     if (mode === "queue selection") return;
     const attempt_id = await startQueue(f, wire);
-    if (mode === "boot transfer with flag off") delete process.env[flag];
     if (mode === "boot transfer with capability dropped") {
       await f.t.run(async ({ db }) => {
         const binding = (await db.get(f.binding))!;

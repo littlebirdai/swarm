@@ -14,17 +14,11 @@ import { api, internal } from "./_generated/api";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { isFreshTurnProjection } from "./lib/edge/runLease";
 
-const batonFlag = "SWARM_TURN_BATON";
-const originalBaton = process.env[batonFlag];
-
 beforeEach(() => {
-  process.env[batonFlag] = "1";
   setSystemTime(new Date(start));
 });
 
 afterEach(() => {
-  if (originalBaton === undefined) delete process.env[batonFlag];
-  else process.env[batonFlag] = originalBaton;
   setSystemTime();
 });
 
@@ -425,34 +419,16 @@ test.each([true, false])(
   },
 );
 
-test.each([true, false])(
-  "a disabled baton path keeps the version 1 projection (capable=%p)",
-  async (capable) => {
-    if (capable) delete process.env[batonFlag];
-    const f = await fixture({ capable });
-    const { begin } = await f.reserve();
-    expect((await begin()).status).toBe("started");
-    await f.append(f.started(1, "legacy", { kind: "person", id: f.owner }));
-    expect(await f.projection()).toMatchObject({
-      projection_version: TURN_PROJECTION_VERSION,
-    });
-    expect((await f.projection())?.open_turn).toEqual({
-      id: "legacy",
-      prompt_ids: [],
-    });
-    if (capable) {
-      process.env[batonFlag] = "1";
-      await f.append(f.prompt(2, "legacy"));
-      expect((await f.projection())?.open_turn).toEqual({
-        id: "legacy",
-        prompt_ids: ["approval"],
-        prompt_details: [{ prompt_id: "approval", kind: "permission" }],
-      });
-      await f.append(f.ended(3, "legacy"), f.started(4, "new"));
-      expect(await f.projection()).toMatchObject({
-        projection_version: TURN_STARTER_PROJECTION_VERSION,
-        open_turn: { id: "new", start_event_seq: 4 },
-      });
-    }
-  },
-);
+test("a binding without the baton capability keeps the version 1 projection", async () => {
+  const f = await fixture({ capable: false });
+  const { begin } = await f.reserve();
+  expect((await begin()).status).toBe("started");
+  await f.append(f.started(1, "legacy", { kind: "person", id: f.owner }));
+  expect(await f.projection()).toMatchObject({
+    projection_version: TURN_PROJECTION_VERSION,
+  });
+  expect((await f.projection())?.open_turn).toEqual({
+    id: "legacy",
+    prompt_ids: [],
+  });
+});

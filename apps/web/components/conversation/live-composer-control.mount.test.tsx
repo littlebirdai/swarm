@@ -25,6 +25,7 @@ import { CollabRequestBanner } from "../collab-composer";
 import {
   SteerClaimFeeder,
   useLiveComposerControl,
+  useSessionComposerControl,
 } from "../../hooks/use-live-composer-control";
 import { useInboxStore } from "../../store/inboxStore";
 import { flushSyncPublishes } from "../../store/syncTransaction";
@@ -724,4 +725,30 @@ test("a lease refresh leaves the stored claim and composer selection unchanged",
     useInboxStore.getState().fencedSteerClaims[row._id]?.queue.items,
   ).toHaveLength(1);
   expect(reads).toHaveLength(count);
+});
+
+test("the session composer feeds the steer claim without a fallback control", async () => {
+  const row = claimState();
+  const reads: unknown[] = [];
+  function Probe() {
+    const { control, feeder } = useSessionComposerControl(
+      row._id,
+      row.viewer,
+      undefined,
+      true,
+    );
+    reads.push(control);
+    return feeder;
+  }
+  const ui = await mountComposer(<Probe />, {
+    setup: (backend) => backend.set(api.collab.steerClaimState, row),
+  });
+  await act(async () => flushSyncPublishes());
+  expect(
+    ui.backend.queryRequests.some(
+      ({ name }) => name === "collab:steerClaimState",
+    ),
+  ).toBe(true);
+  expect(useInboxStore.getState().fencedSteerClaims[row._id]).toBeDefined();
+  expect(reads.at(-1)).toBeDefined();
 });

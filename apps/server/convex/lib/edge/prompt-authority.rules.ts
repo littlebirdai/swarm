@@ -17,10 +17,6 @@ type OpenedPrompt = {
   turn: Turn;
 };
 
-export function collaborativePromptAnswersEnabled() {
-  return process.env.SWARM_TURN_BATON === "1";
-}
-
 export async function currentPromptBinding(
   ctx: Pick<QueryCtx, "db">,
   conversation: Doc<"conversations">,
@@ -73,7 +69,6 @@ export async function sharedPromptPermissionsEnabled(
   conversation: Doc<"conversations">,
   preloadedBinding?: Doc<"execution_bindings"> | null,
 ) {
-  if (!collaborativePromptAnswersEnabled()) return false;
   if (preloadedBinding !== undefined) {
     return supportsPromptBaton(preloadedBinding ?? undefined);
   }
@@ -87,8 +82,7 @@ export async function promptAuthority(
   opened: OpenedPrompt,
 ) {
   const { conversation, binding, projectionVersion, turn } = opened;
-  if (!collaborativePromptAnswersEnabled() || !supportsPromptBaton(binding))
-    return null;
+  if (!supportsPromptBaton(binding)) return null;
   const owner = conversation.user_id;
   let holder: Id<"users"> | null = null;
   if (projectionVersion === TURN_STARTER_PROJECTION_VERSION) {

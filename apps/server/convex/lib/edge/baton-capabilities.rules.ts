@@ -6,10 +6,6 @@ type Binding = Pick<
 >;
 type Capability = NonNullable<Binding["edge_capabilities"]>[number];
 
-export function steerBatonEnabled() {
-  return process.env.SWARM_TURN_BATON === "1";
-}
-
 export function bindingHasBatonCapability(
   binding: Binding | null | undefined,
   capability: Capability,

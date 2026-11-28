@@ -13,7 +13,6 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { checkConversationAccess } from "../../privacy";
 import {
-  collaborativePromptAnswersEnabled,
   acceptsRoutineAnswer,
   currentPromptBinding,
   promptAnswerer,
@@ -146,11 +145,7 @@ export async function promptAddress(
   target: PromptTarget,
   actor: Id<"users">,
 ) {
-  const opened = await openPrompt(
-    ctx,
-    target,
-    collaborativePromptAnswersEnabled() ? undefined : actor,
-  );
+  const opened = await openPrompt(ctx, target);
   if (
     !opened ||
     (await promptAccess(ctx, opened, target.prompt_id)).answerer !== actor
@@ -181,8 +176,6 @@ export async function answerablePromptAddresses(
   if (!actor) return { prompts: [], turn: null };
   const conversation = await ctx.db.get(conversationId);
   if (conversation?.execution_protocol_state !== "fenced")
-    return { prompts: [], turn: null };
-  if (conversation.user_id !== actor && !collaborativePromptAnswersEnabled())
     return { prompts: [], turn: null };
   const opened = await openPromptTurn(ctx, conversation);
   if (!opened) return { prompts: [], turn: null };
@@ -293,11 +286,7 @@ export async function queuePromptAnswer(
   actor: Id<"users">,
   answer: Doc<"edge_prompt_answers">["answer"],
 ): Promise<Id<"edge_prompt_answers">> {
-  const opened = await openPrompt(
-    ctx,
-    position,
-    collaborativePromptAnswersEnabled() ? undefined : actor,
-  );
+  const opened = await openPrompt(ctx, position);
   const access =
     opened && (await promptAccess(ctx, opened, position.prompt_id));
   if (!opened || access?.answerer !== actor)

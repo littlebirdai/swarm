@@ -582,123 +582,116 @@ test("skips non-permission tools in pending_permissions and suppresses expired o
 
 test("excludes bot-owned conversations from proposer view and honors sharedFenced gate", async () => {
   const f = await setup();
-  const prevBaton = process.env.SWARM_TURN_BATON;
-  try {
-    process.env.SWARM_TURN_BATON = "1";
-    const { conv, bindingId } = await f.t.run(async ({ db }) => {
-      await db.patch(f.owner, { is_bot: true });
-      const fenced = await db.insert("conversations", {
-        user_id: f.owner,
-        team_id: f.team,
-        is_private: false,
-        team_visibility: "full",
-        session_id: "bot-fenced-sess",
-        agent_type: "codex",
-        started_at: BASE_TIME,
-        updated_at: BASE_TIME + 30_000,
-        message_count: 2,
-        status: "active",
-        execution_protocol_state: "fenced",
-        owner_device_id: "dev-1",
-      });
-      const anchor = await db.insert("messages", {
-        conversation_id: fenced,
-        message_uuid: "bot-anchor",
-        role: "user",
-        nav_prompt: true,
-        content: "Start",
-        timestamp: BASE_TIME,
-      });
-      await db.insert("conversation_read_anchors", {
-        conversation_id: fenced,
-        user_id: f.teammate,
-        anchor: {
-          message_id: anchor,
-          offset: 0,
-          changed_at: BASE_TIME + 100,
-        },
-      });
-      await db.insert("conversation_execution_heads", {
-        conversation_id: fenced,
-        owner_user_id: f.owner,
-        protocol_state: "fenced",
-        protocol_version: 1,
-        current_epoch: 1,
-        admission_epoch: 1,
-        next_conversation_sequence: 2,
-        next_nonterminal_sequence: 1,
-        created_at: BASE_TIME,
-        updated_at: BASE_TIME + 10_000,
-      });
-      const bindingId = await db.insert("execution_bindings", {
-        conversation_id: fenced,
-        owner_user_id: f.owner,
-        owner_device_id: "dev-1",
-        daemon_boot_id: "boot-1",
-        epoch: 1,
-        state: "ready",
-        claim_id: "claim-bot",
-        requested_agent: "codex",
-        transport: "app-server",
-        project_path: "/fixture",
-        configuration_revision: 1,
-        protocol_version: 1,
-        required_capabilities: [],
-        edge_capabilities: [STEER_BATON_CAPABILITY],
-        requires_run_lease: true,
-        created_at: BASE_TIME,
-        updated_at: BASE_TIME + 10_000,
-      });
-      await db.insert("pending_permissions", {
-        conversation_id: f.teamConv,
-        session_id: "bot-non-fenced",
-        tool_name: "Bash",
-        arguments_preview: "ls",
-        intent: "Secret bot command",
-        status: "pending",
-        created_at: BASE_TIME + 60_000,
-        owner_user_id: f.owner,
-      });
-      await db.insert("pending_permissions", {
-        conversation_id: fenced,
-        session_id: "bot-fenced-sess",
-        fenced_prompt_id: "fp-1",
-        fenced_prompt_turn_id: "turn-1",
-        tool_name: "Bash",
-        arguments_preview: "npm test",
-        intent: "Run suite for team",
-        status: "pending",
-        created_at: BASE_TIME + 60_000,
-        owner_user_id: f.owner,
-      });
-      return { conv: fenced, bindingId };
+  const { conv, bindingId } = await f.t.run(async ({ db }) => {
+    await db.patch(f.owner, { is_bot: true });
+    const fenced = await db.insert("conversations", {
+      user_id: f.owner,
+      team_id: f.team,
+      is_private: false,
+      team_visibility: "full",
+      session_id: "bot-fenced-sess",
+      agent_type: "codex",
+      started_at: BASE_TIME,
+      updated_at: BASE_TIME + 30_000,
+      message_count: 2,
+      status: "active",
+      execution_protocol_state: "fenced",
+      owner_device_id: "dev-1",
     });
-
-    const botNonFenced = await f.asTeammate.query(lateJoinSummary.get, {
+    const anchor = await db.insert("messages", {
+      conversation_id: fenced,
+      message_uuid: "bot-anchor",
+      role: "user",
+      nav_prompt: true,
+      content: "Start",
+      timestamp: BASE_TIME,
+    });
+    await db.insert("conversation_read_anchors", {
+      conversation_id: fenced,
+      user_id: f.teammate,
+      anchor: {
+        message_id: anchor,
+        offset: 0,
+        changed_at: BASE_TIME + 100,
+      },
+    });
+    await db.insert("conversation_execution_heads", {
+      conversation_id: fenced,
+      owner_user_id: f.owner,
+      protocol_state: "fenced",
+      protocol_version: 1,
+      current_epoch: 1,
+      admission_epoch: 1,
+      next_conversation_sequence: 2,
+      next_nonterminal_sequence: 1,
+      created_at: BASE_TIME,
+      updated_at: BASE_TIME + 10_000,
+    });
+    const bindingId = await db.insert("execution_bindings", {
+      conversation_id: fenced,
+      owner_user_id: f.owner,
+      owner_device_id: "dev-1",
+      daemon_boot_id: "boot-1",
+      epoch: 1,
+      state: "ready",
+      claim_id: "claim-bot",
+      requested_agent: "codex",
+      transport: "app-server",
+      project_path: "/fixture",
+      configuration_revision: 1,
+      protocol_version: 1,
+      required_capabilities: [],
+      edge_capabilities: [STEER_BATON_CAPABILITY],
+      requires_run_lease: true,
+      created_at: BASE_TIME,
+      updated_at: BASE_TIME + 10_000,
+    });
+    await db.insert("pending_permissions", {
       conversation_id: f.teamConv,
-    });
-    expect(botNonFenced?.open_prompt).toBeNull();
-
-    const sharedFencedSummary = await f.asTeammate.query(lateJoinSummary.get, {
-      conversation_id: conv,
-    });
-    expect(sharedFencedSummary?.open_prompt).toEqual({
-      kind: "permission",
-      source: "pending_permission",
-      label: "Bash",
+      session_id: "bot-non-fenced",
       tool_name: "Bash",
+      arguments_preview: "ls",
+      intent: "Secret bot command",
+      status: "pending",
       created_at: BASE_TIME + 60_000,
+      owner_user_id: f.owner,
     });
+    await db.insert("pending_permissions", {
+      conversation_id: fenced,
+      session_id: "bot-fenced-sess",
+      fenced_prompt_id: "fp-1",
+      fenced_prompt_turn_id: "turn-1",
+      tool_name: "Bash",
+      arguments_preview: "npm test",
+      intent: "Run suite for team",
+      status: "pending",
+      created_at: BASE_TIME + 60_000,
+      owner_user_id: f.owner,
+    });
+    return { conv: fenced, bindingId };
+  });
 
-    await f.t.run(async ({ db }) => {
-      await db.patch(bindingId, { edge_capabilities: [] });
-    });
-    const withoutCap = await f.asTeammate.query(lateJoinSummary.get, {
-      conversation_id: conv,
-    });
-    expect(withoutCap?.open_prompt).toBeNull();
-  } finally {
-    if (prevBaton === undefined) delete process.env.SWARM_TURN_BATON;
-    else process.env.SWARM_TURN_BATON = prevBaton;
-  }
+  const botNonFenced = await f.asTeammate.query(lateJoinSummary.get, {
+    conversation_id: f.teamConv,
+  });
+  expect(botNonFenced?.open_prompt).toBeNull();
+
+  const sharedFencedSummary = await f.asTeammate.query(lateJoinSummary.get, {
+    conversation_id: conv,
+  });
+  expect(sharedFencedSummary?.open_prompt).toEqual({
+    kind: "permission",
+    source: "pending_permission",
+    label: "Bash",
+    tool_name: "Bash",
+    created_at: BASE_TIME + 60_000,
+  });
+
+  await f.t.run(async ({ db }) => {
+    await db.patch(bindingId, { edge_capabilities: [] });
+  });
+  const withoutCap = await f.asTeammate.query(lateJoinSummary.get, {
+    conversation_id: conv,
+  });
+  expect(withoutCap?.open_prompt).toBeNull();
 });

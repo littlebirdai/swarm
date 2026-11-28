@@ -17,15 +17,10 @@ import {
   steerDeliveryFixture,
 } from "../test-helpers/steer-delivery.testkit";
 import { api, internal } from "./_generated/api";
-
-const previousBaton = process.env.SWARM_TURN_BATON;
 beforeEach(() => {
-  process.env.SWARM_TURN_BATON = "1";
   setSystemTime(new Date(start));
 });
 afterEach(() => {
-  if (previousBaton === undefined) delete process.env.SWARM_TURN_BATON;
-  else process.env.SWARM_TURN_BATON = previousBaton;
   setSystemTime();
 });
 
@@ -304,15 +299,6 @@ test("a late fence acknowledgement cannot transfer the baton after the turn ends
   expect(
     await f.t.run(({ db }) => db.query("claims").unique()),
   ).not.toHaveProperty("holder");
-});
-
-test("the flag off refuses the feed and takeover without writing a claim", async () => {
-  const f = await setup();
-  delete process.env.SWARM_TURN_BATON;
-  expect(await f.query()).toBeNull();
-  expect(await f.takeover()).toEqual({ status: "refused" });
-  expect(await f.t.run(({ db }) => db.query("claims").collect())).toEqual([]);
-  expect(await f.next()).toMatchObject({ status: "permit", intent: "queue" });
 });
 
 test("the session store action dispatches a send with the exact observed turn", async () => {

@@ -12,9 +12,6 @@ import {
 } from "./executionBindings";
 
 test("idle admission and permit selection skip large sequenced and unsequenced delivered history", async () => {
-  const flag = "SWARM_TURN_BATON";
-  const previous = process.env[flag];
-  process.env[flag] = "1";
   setSystemTime(new Date(start));
   try {
     const f = await steerDeliveryFixture();
@@ -94,8 +91,6 @@ test("idle admission and permit selection skip large sequenced and unsequenced d
       (await f.rows()).messages.find((row) => row.client_id === "expires"),
     ).toMatchObject({ delivery_status: "rejected" });
   } finally {
-    if (previous === undefined) delete process.env[flag];
-    else process.env[flag] = previous;
     setSystemTime();
   }
 });
@@ -107,9 +102,6 @@ test.each([
 ] as const)(
   "permit selection and settlement use bounded reads with 2,000 rows %s",
   async (mode) => {
-    const flag = "SWARM_TURN_BATON";
-    const previous = process.env[flag];
-    process.env[flag] = "1";
     setSystemTime(new Date(start));
     try {
       const f = await steerDeliveryFixture();
@@ -216,8 +208,6 @@ test.each([
       expect(rejected.result).toEqual({ rejected: true });
       expect(rejected.reads).toBeLessThan(40);
     } finally {
-      if (previous === undefined) delete process.env[flag];
-      else process.env[flag] = previous;
       setSystemTime();
     }
   },

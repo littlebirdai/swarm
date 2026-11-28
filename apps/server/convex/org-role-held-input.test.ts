@@ -109,18 +109,10 @@ for (const standing_session of ["keep", "retire"] as const) {
         head,
       };
     });
-
-    const previous = process.env.SWARM_TURN_BATON;
-    try {
-      if (fenced) process.env.SWARM_TURN_BATON = "1";
-      await asUser(t, user).mutation(api.orgRoles.retire, {
-        role_id: role,
-        standing_session,
-      });
-    } finally {
-      if (previous === undefined) delete process.env.SWARM_TURN_BATON;
-      else process.env.SWARM_TURN_BATON = previous;
-    }
+    await asUser(t, user).mutation(api.orgRoles.retire, {
+      role_id: role,
+      standing_session,
+    });
 
     const kept = standing_session === "keep";
     const state = await t.run(async ({ db }) => ({
