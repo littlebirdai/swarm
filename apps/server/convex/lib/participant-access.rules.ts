@@ -115,7 +115,7 @@ type OpenTurn = NonNullable<Doc<"run_turn_projections">["open_turn"]>;
 export async function impliedTurnDriver(
   ctx: ReadCtx,
   conversationId: Id<"conversations">,
-  turn: Pick<OpenTurn, "starter" | "baton_converted"> | undefined,
+  turn: Pick<OpenTurn, "starter" | "baton_converted"> | null | undefined,
 ): Promise<Id<"users"> | null> {
   if (turn?.starter?.kind !== "person" || turn.baton_converted) return null;
   const starter = ctx.db.normalizeId("users", turn.starter.id);

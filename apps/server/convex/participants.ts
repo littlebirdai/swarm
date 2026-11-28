@@ -255,7 +255,7 @@ export const grant = mutation({
       args.rung,
       owner.caller,
       Date.now(),
-      pins,
+      pins ?? undefined,
     );
     return { status: "granted", rung: row.rung! } as const;
   },
