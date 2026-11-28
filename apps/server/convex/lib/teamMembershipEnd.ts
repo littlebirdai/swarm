@@ -122,7 +122,13 @@ export async function endMembership(
     });
   }
   if (retireScope === "member") {
-    await endTeamLeases(ctx, userId, teamId);
+    const claimsAfter = await endTeamLeases(ctx, userId, teamId, null);
+    if (claimsAfter !== null)
+      await ctx.scheduler?.runAfter(
+        0,
+        internal.participants.endTeamMemberClaims,
+        { team_id: teamId, user_id: userId, after: claimsAfter },
+      );
     const next = await purgeTeamParticipantRows(ctx, userId, teamId, {
       phase: "person",
       cursor: null,

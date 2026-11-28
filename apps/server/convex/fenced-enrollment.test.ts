@@ -296,6 +296,36 @@ test.each([false, true])(
   },
 );
 
+test("a starter who may not steer does not block an owner-authorized agent", async () => {
+  const f = await launch();
+  await openTurn(f);
+  await f.t.run(async ({ db }) => {
+    const projection = await db
+      .query("run_turn_projections")
+      .withIndex("by_conversation_run", (q) =>
+        q.eq("conversation_id", f.conversation).eq("run", 1),
+      )
+      .unique();
+    await db.patch(projection!._id, {
+      open_turn: {
+        ...projection!.open_turn!,
+        starter: { kind: "person", id: f.outsider },
+      },
+    });
+  });
+  expect(
+    await f.signedIn.mutation(api.participants.setSenderSteer, {
+      conversation_id: f.conversation,
+      sender_conversation_id: f.sender,
+      steer: true,
+    }),
+  ).toEqual({ status: "granted" });
+  const sent = await f.send("agent-past-ineligible-starter");
+  expect(await f.t.run(({ db }) => db.get(sent.message_id!))).toMatchObject({
+    delivery_intent: "steer",
+  });
+});
+
 test("an agent sender the owner lowered queues again at once", async () => {
   const f = await launch();
   await openTurn(f);

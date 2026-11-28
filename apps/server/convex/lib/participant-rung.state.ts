@@ -204,10 +204,15 @@ export async function endTeamLeases(
   ctx: WriteCtx,
   userId: Id<"users">,
   teamId: Id<"teams">,
-) {
+  after: number | null,
+): Promise<number | null> {
   const held = await ctx.db
     .query("claims")
-    .withIndex("by_holder", (q) => q.eq("holder", userId))
+    .withIndex("by_holder", (q) =>
+      after === null
+        ? q.eq("holder", userId)
+        : q.eq("holder", userId).gt("_creationTime", after),
+    )
     .take(PURGE_PAGE);
   for (const row of held) {
     if (!row.conversation_id || row.kind === "task") continue;
@@ -215,6 +220,7 @@ export async function endTeamLeases(
     if (!conversation || conversation.team_id === teamId)
       await clearClaim(ctx, row);
   }
+  return held.length === PURGE_PAGE ? held.at(-1)!._creationTime : null;
 }
 
 export async function purgeTeamParticipantRows(
@@ -286,4 +292,43 @@ export async function mergeParticipantRow(
     row.granted_by ?? sessionOwnerOf(conversation),
     now,
   );
+}
+
+export async function releaseGrantsBy(
+  ctx: WriteCtx,
+  grantorId: Id<"users">,
+  budget: number,
+): Promise<number> {
+  const rows = await ctx.db
+    .query("session_participants")
+    .withIndex("by_granted_by_rung", (q) => q.eq("granted_by", grantorId))
+    .take(budget);
+  for (const row of rows) {
+    const conversation = await ctx.db.get(row.conversation_id);
+    if (!conversation) {
+      await ctx.db.delete(row._id);
+      continue;
+    }
+    if (
+      row.user_id &&
+      (row.rung === "view" || row.rung === "suggest") &&
+      conversation.team_id
+    ) {
+      await ctx.db.patch(row._id, { granted_by: undefined });
+      continue;
+    }
+    await ctx.db.delete(row._id);
+    if (!row.user_id || row.rung === undefined) continue;
+    const remaining =
+      (await participantStanding(ctx, row.user_id, conversation))?.rung ??
+      "view";
+    if (remaining !== "owner")
+      await endLeasesAboveRung(
+        ctx,
+        row.conversation_id,
+        row.user_id,
+        remaining,
+      );
+  }
+  return rows.length;
 }

@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, jest, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
@@ -16,6 +16,7 @@ const LAPSE_VARIABLES = [
 ] as const;
 
 afterEach(() => {
+  jest.useRealTimers();
   for (const name of LAPSE_VARIABLES) delete process.env[name];
 });
 
@@ -504,7 +505,7 @@ test("a team purge never deletes a row written after the person left", async () 
   ).toHaveLength(1);
 });
 
-test("deleting an account removes the rungs it granted", async () => {
+test("deleting a former co-owner keeps their lowerings and ends their grants", async () => {
   const w = await world();
   await w.t.run(({ db }) =>
     db.insert("session_owners", {
@@ -515,13 +516,62 @@ test("deleting an account removes the rungs it granted", async () => {
     }),
   );
   expect(
+    await w.change(w.ids.duplicate, "lower", w.ids.teammate, "view"),
+  ).toMatchObject({ status: "lowered" });
+  expect(
     await w.change(w.ids.duplicate, "grant", w.ids.guest, "drive"),
   ).toEqual({ status: "granted", rung: "drive" });
+  await w.t.run(({ db }) =>
+    db.insert("claims", {
+      conversation_id: w.ids.conversation,
+      kind: "steer",
+      holder: w.ids.guest,
+      token: 4,
+      lease_until: Date.now() + 30_000,
+    }),
+  );
   await w.t.mutation(internal.accountDelete.purgeAccount, {
     user_id: w.ids.duplicate,
   });
-  expect(
-    await w.t.run(({ db }) => db.query("session_participants").collect()),
-  ).toEqual([]);
+  expect(await w.mine(w.ids.teammate)).toMatchObject({ rung: "view" });
+  expect(await w.canSend(w.ids.teammate)).toBe(false);
   expect(await w.canSend(w.ids.guest)).toBe(false);
+  const state = await w.t.run(async ({ db }) => ({
+    rows: await db.query("session_participants").collect(),
+    claim: await db.query("claims").unique(),
+  }));
+  expect(state.rows).toMatchObject([{ user_id: w.ids.teammate, rung: "view" }]);
+  expect(state.rows[0]?.granted_by).toBeUndefined();
+  expect(state.claim?.holder).toBeUndefined();
+});
+
+test("leaving the team ends steer claims behind a full page of task claims", async () => {
+  jest.useFakeTimers();
+  const w = await world();
+  await w.t.run(async ({ db }) => {
+    for (let i = 0; i < 100; i++)
+      await db.insert("claims", {
+        kind: "task",
+        holder: w.ids.teammate,
+        token: 1,
+        lease_until: Date.now() + 60_000,
+      });
+    await db.insert("claims", {
+      conversation_id: w.ids.conversation,
+      kind: "steer",
+      holder: w.ids.teammate,
+      token: 1,
+      lease_until: Date.now() + 30_000,
+    });
+  });
+  await w.as(w.ids.owner).mutation(api.teams.removeFromTeam, {
+    team_id: w.ids.team,
+    user_id: w.ids.teammate,
+  });
+  await w.t.finishAllScheduledFunctions(() => jest.runAllTimers());
+  jest.useRealTimers();
+  const steer = await w.t.run(async ({ db }) =>
+    (await db.query("claims").collect()).find((row) => row.kind === "steer"),
+  );
+  expect(steer?.holder).toBeUndefined();
 });

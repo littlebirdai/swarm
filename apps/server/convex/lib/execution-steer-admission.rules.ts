@@ -7,7 +7,10 @@ import {
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { canSendProductMessage } from "../pendingMessages";
-import { senderSteerRevision } from "./participant-access.rules";
+import {
+  impliedTurnDriver,
+  senderSteerRevision,
+} from "./participant-access.rules";
 import type { SendAdmission } from "./pending-message-enqueue.rules";
 import { findClaim, takeoverForTurn } from "./claims";
 import { fail } from "./execution-binding.validators";
@@ -48,10 +51,8 @@ async function allowedAgentSteer(
   const holder =
     activeClaim?.holder !== undefined && activeClaim.lease_until > now
       ? activeClaim.holder
-      : !turn.baton_converted && turn.starter.kind === "person"
-        ? turn.starter.id
-        : undefined;
-  if (holder !== undefined && holder !== owner) return;
+      : await impliedTurnDriver(ctx, conversation._id, turn);
+  if (holder && holder !== owner) return;
   const sender = await ctx.db.get(senderId);
   if (sender?.user_id !== senderUserId) return;
   return senderSteerRevision(ctx, conversation, senderId);

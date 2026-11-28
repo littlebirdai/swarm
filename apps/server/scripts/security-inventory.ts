@@ -100,8 +100,12 @@ const AUTH = [
   "pullRequestVerb",
   "operationToken",
   "requireRepoAccess",
+  "ownerContext",
+  "participantStanding",
 ];
 const JUDGE = [
+  "ownerContext",
+  "participantStanding",
   "canAccessChannel",
   "canAccessComment",
   "canAccessCommit",
@@ -664,7 +668,7 @@ const SKIP_DIRS = new Set([
   "worktrees",
 ]);
 const testFiles: string[] = [];
-(function walkTests(dir: string) {
+function walkTests(dir: string) {
   for (const entry of readdirSync(dir)) {
     if (SKIP_DIRS.has(entry)) continue;
     const p = join(dir, entry);
@@ -677,7 +681,9 @@ const testFiles: string[] = [];
     if (st.isDirectory()) walkTests(p);
     else if (/\.test\.tsx?$/.test(entry)) testFiles.push(p);
   }
-})(join(REPO, "packages"));
+}
+for (const root of ["packages", "apps/server", "apps/web", "apps/cli"])
+  walkTests(join(REPO, root));
 const refIndex = new Map<string, Set<string>>();
 const refRe =
   /\b(?:api|anyApi)\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)|["']([A-Za-z0-9_/]+:[A-Za-z0-9_]+)["']/g;

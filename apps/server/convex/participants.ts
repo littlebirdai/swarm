@@ -18,6 +18,7 @@ import {
 } from "./lib/participant-access.rules";
 import {
   clearRungRequest,
+  endTeamLeases,
   purgeTeamParticipantRows,
   type TypePins,
   writeParticipantRung,
@@ -361,6 +362,28 @@ export const purgeTeamMemberRows = internalMutation({
         0,
         internal.participants.purgeTeamMemberRows,
         { team_id: args.team_id, user_id: args.user_id, ...next },
+      );
+  },
+});
+
+export const endTeamMemberClaims = internalMutation({
+  args: {
+    team_id: v.id("teams"),
+    user_id: v.id("users"),
+    after: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const next = await endTeamLeases(
+      ctx,
+      args.user_id,
+      args.team_id,
+      args.after,
+    );
+    if (next !== null)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.participants.endTeamMemberClaims,
+        { ...args, after: next },
       );
   },
 });
