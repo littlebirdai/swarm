@@ -16,6 +16,7 @@ import {
   activeMoveAttempt,
   DEVICE_MOVE_FENCE,
   expireMoveSettlement,
+  moveSourceEnded,
   registeredBoot,
 } from "./device-move.state";
 import { activateEventRun, clearEventTurn } from "./runEvents";
@@ -275,7 +276,7 @@ export async function prepareRecordedDeviceMove(
 export async function confirmMoveSourceStopped(
   ctx: DbCtx,
   args: MoveAddress & {
-    run?: number;
+    run: number;
     fencing_token: string;
     daemon_boot_id: string;
     runtime_id: string;
@@ -296,12 +297,14 @@ export async function confirmMoveSourceStopped(
     lease.binding_id !== source._id ||
     lease.boot !== source.daemon_boot_id ||
     lease.fencing_token !== args.fencing_token ||
-    (args.run !== undefined && args.run !== source.epoch)
+    args.run !== source.epoch
   )
     throw new ConvexError(
       "Stopping proof must name the source device, runtime, boot and recorded lease",
     );
   if (move.source_stopped_at !== undefined) return "duplicate";
+  if (head.active_delivery_attempt_id !== undefined)
+    throw new ConvexError("The source must finish its turn before it stops");
   if (lease.released_at !== undefined || lease.expires_at <= now)
     throw new ConvexError(
       "A released or expired lease cannot prove a source stop",
@@ -335,6 +338,8 @@ export async function cancelUnprovenMove(
   if (
     !head ||
     !move ||
+    head.protocol_state !== "fenced" ||
+    head.current_epoch !== move.source_epoch ||
     move.move_id !== address.move_id ||
     move.forced !== undefined ||
     move.driver !== undefined ||
@@ -502,7 +507,7 @@ export async function abortDeviceMove(
   )
     throw new ConvexError("Only the source device can abort a move");
   if (
-    move.forced &&
+    (move.forced !== undefined || moveSourceEnded(move)) &&
     (move.driver?.step === "failed" || move.driver?.owner_retried)
   )
     throw new ConvexError(

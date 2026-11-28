@@ -364,3 +364,139 @@ test("the owner cannot choose a destination for a move that has not failed, or w
     }),
   ).rejects.toThrow("The failed move changed");
 });
+
+async function startDelivery(f: Fixture, fencingToken: string) {
+  const fence = {
+    v: 1 as const,
+    session: f.conversation,
+    run: 1,
+    fencing_token: fencingToken,
+    bearer: f.bearer,
+  };
+  const next = await f.t.mutation(internal.edgeDelivery.next, fence);
+  if (next.status !== "permit") throw new Error("Expected a source permit");
+  const permit = {
+    ...fence,
+    delivery_id: next.delivery_id,
+    attempt_id: next.attempt_id,
+    seq: next.seq,
+    intent: next.intent,
+    sender: next.sender,
+  };
+  expect(await f.t.mutation(internal.edgeDelivery.start, permit)).toMatchObject(
+    { status: "started" },
+  );
+  return permit;
+}
+
+test("a move waits for a turn in flight: no source signal and no stop until the attempt settles", async () => {
+  const f = await moveDriverFixture();
+  const lease = await sourceLease(f);
+  const permit = await startDelivery(f, lease.fencing_token);
+  const moveId = await record(f);
+  expect((await sourceWork(f))[0]).not.toHaveProperty("moveSource");
+  expect(await stop(f, moveId, lease.fencing_token)).toMatchObject({
+    body: { status: "stale" },
+  });
+  expect(
+    await f.t.mutation(internal.edgeDelivery.settle, {
+      ...permit,
+      outcome: "applied",
+    }),
+  ).toMatchObject({ status: "recorded" });
+  expect(await sourceWork(f)).toMatchObject([{ moveSource: { moveId } }]);
+  expect(await stop(f, moveId, lease.fencing_token)).toMatchObject({
+    body: { status: "recorded" },
+  });
+});
+
+test("a turn that does not end before the bound cancels the move, and the session stays", async () => {
+  const f = await moveDriverFixture();
+  const lease = await sourceLease(f);
+  await startDelivery(f, lease.fencing_token);
+  const moveId = await record(f);
+  await f.pulse(MOVE_PROOF_WAIT_MS);
+  const head = await f.readHead();
+  expect(head?.device_move).toBeUndefined();
+  expect(head).toMatchObject({ current_epoch: 1, admission_epoch: 1 });
+  expect(await stop(f, moveId, lease.fencing_token)).toMatchObject({
+    body: { status: "stale" },
+  });
+});
+
+test("the owner of a session the head no longer names cannot cancel its move", async () => {
+  const f = await moveDriverFixture();
+  await sourceLease(f);
+  const moveId = await record(f);
+  await f.t.run(({ db }) => db.patch(f.head, { owner_user_id: f.runner }));
+  await expect(
+    asUser(f.t, f.owner).mutation(api.edgeRunLease.cancelMove, {
+      conversation_id: f.conversation,
+      move_id: moveId,
+    }),
+  ).rejects.toThrow("Only the session owner");
+  expect((await f.readHead())?.device_move?.move_id).toBe(moveId);
+});
+
+test("the bound never moves admission backward when the head moved on", async () => {
+  const f = await moveDriverFixture();
+  await sourceLease(f);
+  const moveId = await record(f);
+  await f.t.run(({ db }) =>
+    db.patch(f.head, { current_epoch: 2, admission_epoch: 2 }),
+  );
+  expect(
+    await f.t.mutation(internal.edgeRunLease.expireMoveProof, {
+      conversation_id: f.conversation,
+      move_id: moveId,
+    }),
+  ).toBe(false);
+  expect(await f.readHead()).toMatchObject({
+    admission_epoch: 2,
+    device_move: { move_id: moveId },
+  });
+});
+
+test("a failed normal move cannot be aborted by its source or resumed while it aborts", async () => {
+  const f = await moveDriverFixture(false);
+  const { failed } = await failedMove(f);
+  await expect(
+    f.t.mutation(internal.edgeRunLease.abortMove, {
+      conversation_id: f.conversation,
+      move_id: failed.move_id,
+      bearer: f.bearer,
+    }),
+  ).rejects.toThrow("Only the session owner can choose");
+  await f.t.run(async ({ db }) => {
+    const head = await db.get(f.head);
+    await db.patch(f.head, {
+      device_move: { ...head!.device_move!, phase: "aborting" },
+    });
+  });
+  await expect(
+    asUser(f.t, f.owner).mutation(api.edgeRunLease.chooseMoveDestination, {
+      ...f.target,
+      failed_move: failed,
+    }),
+  ).rejects.toThrow("An aborting move cannot resume");
+});
+
+test("the source signal goes only to a device-bound token for a ready binding", async () => {
+  const f = await moveDriverFixture();
+  await sourceLease(f);
+  await record(f);
+  const unbound = await f.t
+    .query(api.executionBindings.listExecutionWork, {
+      api_token: f.unbound,
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      protocol_version: 1,
+      capabilities,
+    })
+    .catch(() => []);
+  expect(unbound.some((item: any) => "moveSource" in item)).toBe(false);
+  await f.t.run(({ db }) => db.patch(f.binding, { state: "starting" }));
+  expect((await sourceWork(f)).some((item: any) => "moveSource" in item)).toBe(
+    false,
+  );
+});

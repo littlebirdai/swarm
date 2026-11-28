@@ -332,7 +332,18 @@ export const cancelMove = mutation({
   handler: async (ctx, args): Promise<boolean> => {
     const userId = await getAuthUserId(ctx);
     const conversation = await ctx.db.get(args.conversation_id);
-    if (!userId || conversation?.user_id !== userId)
+    const head = await ctx.db
+      .query("conversation_execution_heads")
+      .withIndex("by_conversation", (q) =>
+        q.eq("conversation_id", args.conversation_id),
+      )
+      .unique();
+    if (
+      !userId ||
+      conversation?.execution_protocol_state !== "fenced" ||
+      conversation.user_id !== userId ||
+      head?.owner_user_id !== userId
+    )
       throw new ConvexError("Only the session owner can cancel its move");
     return cancelUnprovenMove(ctx, args, Date.now());
   },
@@ -404,7 +415,7 @@ export const confirmMoveSourceStop = internalMutation({
     bearer: v.string(),
     conversation_id: v.string(),
     move_id: v.string(),
-    run: v.optional(v.number()),
+    run: v.number(),
     daemon_boot_id: v.string(),
     runtime_id: v.string(),
     fencing_token: v.string(),

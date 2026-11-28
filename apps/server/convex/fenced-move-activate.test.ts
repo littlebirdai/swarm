@@ -160,6 +160,7 @@ async function fixture() {
       ) =>
         f.t.mutation(internal.edgeRunLease.confirmMoveSourceStop, {
           ...sourceAddress,
+          run: 1,
           daemon_boot_id: boot,
           runtime_id: "runtime",
           fencing_token,
@@ -541,7 +542,7 @@ test("product sends replay from staged and historical epoch ownership", async ()
   expect(await f.queued()).toEqual(before);
 });
 
-test("a ready destination cannot activate while the recorded source attempt is ambiguous", async () => {
+test("a move waits for the source's turn: the stop proof is refused until the started attempt settles, then the move activates", async () => {
   const f = await fixture();
   const token = await f.lease();
   const fence = {
@@ -566,14 +567,23 @@ test("a ready destination cannot activate while the recorded source attempt is a
   );
   const move = await f.record();
   await move.prepare();
+  await expect(move.stop(token)).rejects.toThrow("must finish its turn");
+  const waiting = (await f.read()).head;
+  expect(waiting?.active_delivery_state).toBe("delivery-started");
+  expect(waiting?.device_move?.source_stopped_at).toBeUndefined();
+  expect(
+    await f.t.mutation(internal.edgeDelivery.settle, {
+      ...permit,
+      outcome: "applied",
+    }),
+  ).toMatchObject({ status: "recorded" });
   await move.stop(token);
   await move.begin();
   await move.ready();
-  expect((await f.read()).head?.active_delivery_state).toBe("ambiguous");
-  await expect(move.activate()).rejects.toThrow(
-    "source delivery attempt is not terminal",
-  );
-  expect((await f.read()).head?.owner_user_id).toBe(f.owner);
+  await move.activate();
+  const { head } = await f.read();
+  expect(head?.active_delivery_state).toBeUndefined();
+  expect(head?.current_epoch).toBe(2);
 });
 
 test("abort pauses sends, restores staged rows, and requires a fresh source lease", async () => {

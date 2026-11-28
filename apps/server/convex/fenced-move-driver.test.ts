@@ -184,6 +184,7 @@ test("a normal recorded move starts driving only after source stop proof", async
     conversation_id: f.conversation,
     move_id,
     bearer: f.bearer,
+    run: 1,
     daemon_boot_id: boot,
     runtime_id: "runtime",
     fencing_token: lease.fencing_token,

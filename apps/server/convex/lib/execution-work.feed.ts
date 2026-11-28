@@ -22,12 +22,14 @@ import { sessionStartOf } from "./sessionStarts";
 function sourceMoveFor(
   head: Doc<"conversation_execution_heads">,
   bindings: {
+    state: string;
     daemonBootMatch: boolean;
     request: { target: { epoch: number } };
   }[],
 ) {
   const move = head.device_move;
   if (
+    head.active_delivery_attempt_id !== undefined ||
     !move?.move_id ||
     move.forced ||
     move.driver ||
@@ -40,7 +42,7 @@ function sourceMoveFor(
   const current = bindings.find(
     ({ request }) => request.target.epoch === move.source_epoch,
   );
-  if (!current?.daemonBootMatch) return undefined;
+  if (!current?.daemonBootMatch || current.state !== "ready") return undefined;
   return { moveId: move.move_id, epoch: move.source_epoch };
 }
 
@@ -204,7 +206,8 @@ export async function executionWorkFor(
             },
           }
         : undefined;
-    const moveSource = move ? undefined : sourceMoveFor(head, bindings);
+    const moveSource =
+      move || !boundToDevice ? undefined : sourceMoveFor(head, bindings);
     if (bindings.length > 0 || pendingIntent) {
       const watchesInbox = watchesOwnedCodexInbox(head, bindings, ownsNewCodex);
       const turn =

@@ -160,7 +160,10 @@ export async function recordDeviceMove(
   const chosenBy = "chosen_by" in args ? args.chosen_by : undefined;
   const ownerBy = forcedBy ?? chosenBy;
   let destinationRunnerId: Id<"users">;
-  if (ownerBy !== undefined) {
+  if ("destination_runner_id" in args) {
+    destinationRunnerId = args.destination_runner_id;
+  } else {
+    const ownerBy = "forced_by" in args ? args.forced_by : args.chosen_by;
     const conversation = await ctx.db.get(args.conversation_id);
     if (conversation?.user_id !== ownerBy || head?.owner_user_id !== ownerBy)
       throw new ConvexError(
@@ -191,8 +194,6 @@ export async function recordDeviceMove(
         "Choose one of your devices or a device shared with your team",
       );
     destinationRunnerId = device.user_id as Id<"users">;
-  } else {
-    destinationRunnerId = args.destination_runner_id;
   }
   await requireDeviceNotForceFenced(
     ctx,
@@ -279,11 +280,15 @@ export async function recordDeviceMove(
     if (sameTarget && !refreshPreparedBinding) {
       const moveId = existing.move_id ?? crypto.randomUUID();
       if (
-        forcedBy !== undefined &&
+        ownerBy !== undefined &&
         existing.phase === "aborting" &&
         !existing.replacement
       )
-        throw new ConvexError("An aborting move cannot be forced");
+        throw new ConvexError(
+          forcedBy
+            ? "An aborting move cannot be forced"
+            : "An aborting move cannot resume",
+        );
       const force = forcedBy !== undefined && existing.forced === undefined;
       if (!existing.move_id || existing.recorded_at === undefined || force)
         await ctx.db.patch(head._id, {
@@ -369,6 +374,10 @@ export async function recordDeviceMove(
     !args.destination_device_id.trim()
   )
     throw new ConvexError("Cannot record a move for this execution head");
+  if (forcedBy === undefined && head.active_delivery_state === "ambiguous")
+    throw new ConvexError(
+      "Resolve the delivery in doubt before the move, or force the move",
+    );
   const [conversation, binding] = await Promise.all([
     ctx.db.get(args.conversation_id),
     ctx.db

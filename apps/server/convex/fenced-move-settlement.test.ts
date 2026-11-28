@@ -72,6 +72,7 @@ async function fixture() {
     if (proof === "stop") {
       await f.t.mutation(internal.edgeRunLease.confirmMoveSourceStop, {
         ...address,
+        run: 1,
         daemon_boot_id: boot,
         runtime_id: "runtime",
         fencing_token: lease.fencing_token,
@@ -174,7 +175,21 @@ test.each(["released", "expired", "missing"] as const)(
   },
 );
 
-test.each(["stop", "replacement boot"] as const)(
+test("a stop proof is refused while the recorded attempt is still in delivery", async () => {
+  const f = await fixture();
+  const moveId = await f.record();
+  jest.setSystemTime(start + 4_000);
+  await expect(f.confirm("stop", moveId)).rejects.toThrow(
+    "must finish its turn",
+  );
+  expect(await f.read()).toMatchObject({
+    device_move: { settlement_deadline: start + leaseMs },
+    active_delivery_state: "delivery-started",
+  });
+  expect(await f.settle()).toMatchObject({ status: "recorded" });
+});
+
+test.each(["replacement boot"] as const)(
   "a confirmed %s shortens the deadline and closes settlement",
   async (proof) => {
     const f = await fixture();
@@ -191,7 +206,7 @@ test.each(["stop", "replacement boot"] as const)(
   },
 );
 
-test.each(["stop", "replacement boot"] as const)(
+test.each(["replacement boot"] as const)(
   "a confirmed %s after the settlement cap cannot extend the deadline",
   async (proof) => {
     const f = await fixture();

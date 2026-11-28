@@ -466,14 +466,30 @@ test("a different current lease cannot settle the recorded attempt", async () =>
   );
 });
 
-test.each(["before", "during"] as const)(
+test("a normal move is not recorded while an attempt is in doubt", async () => {
+  const f = await fixture();
+  const permit = await f.permit(await f.grant());
+  await f.t.mutation(internal.edgeDelivery.start, permit);
+  await f.outlastWindow();
+  expect(
+    await f.t.mutation(internal.edgeDelivery.settle, {
+      ...permit,
+      outcome: "in_doubt",
+    }),
+  ).toEqual({ v: 1, status: "recorded" });
+  const before = await f.rows(permit.attempt_id);
+  await expect(f.record()).rejects.toThrow("Resolve the delivery in doubt");
+  expect(await f.rows(permit.attempt_id)).toEqual(before);
+});
+
+test.each(["during"] as const)(
   "source settlement leaves delivery evidence for an attempt that became ambiguous %s the move",
-  async (when) => {
+  async () => {
     const f = await fixture();
     const permit = await f.permit(await f.grant());
     await f.t.mutation(internal.edgeDelivery.start, permit);
     await f.outlastWindow();
-    if (when === "during") await f.record();
+    await f.record();
     expect(
       await f.t.mutation(internal.edgeDelivery.settle, {
         ...permit,
@@ -481,10 +497,9 @@ test.each(["before", "during"] as const)(
       }),
     ).toEqual({ v: 1, status: "recorded" });
     jest.setSystemTime(start + 1);
-    if (when === "before") await f.record();
     const before = await f.rows(permit.attempt_id);
     expect(before.head?.device_move?.settlement_deadline).toBe(
-      when === "before" ? start + 1 : start + windowMs,
+      start + windowMs,
     );
     expect(before.head?.active_delivery_state).toBe("ambiguous");
     for (const outcome of ["failed", "applied", "rejected"] as const) {
