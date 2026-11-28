@@ -59,6 +59,11 @@ type ParkingPolicy = {
 
 type ParkingCell = { current: ParkingPolicy | undefined };
 
+const monotonicMillis = Effect.map(
+  Clock.monotonicTimeNanos,
+  (nanos) => Number(nanos) / 1e6,
+);
+
 function sameLink(current: LinkSettings, next: LinkSettings) {
   return (
     current.siteUrl === next.siteUrl &&
@@ -96,13 +101,19 @@ const runLink = Effect.fn("Machine.link")(function* (
   const welcome = yield* client.hello(settings().hello).pipe(
     Effect.catchIf(
       (error) => error instanceof EdgeVersionRejected,
-      () => Effect.never,
+      () =>
+        Effect.andThen(
+          Effect.sync(() => {
+            parking.current = undefined;
+          }),
+          Effect.never,
+        ),
     ),
   );
   const policy: ParkingPolicy = {
     budget: welcome.policy.parking?.agent_rss_budget_bytes,
     intervalMs: welcome.policy.heartbeat_interval_ms,
-    confirmedAt: yield* Clock.currentTimeMillis,
+    confirmedAt: yield* monotonicMillis,
   };
   parking.current = policy;
   yield* attachEdgeLinkToBus(fetchBlob);
@@ -120,7 +131,7 @@ const runLink = Effect.fn("Machine.link")(function* (
         if (parking.current === policy) parking.current = undefined;
         return;
       }
-      policy.confirmedAt = yield* Clock.currentTimeMillis;
+      policy.confirmedAt = yield* monotonicMillis;
     }
   });
   const fiber = yield* Effect.forkScoped(heartbeat());
@@ -197,19 +208,23 @@ export function MachineLive(
         );
         link = { snapshot, fiber };
       });
+      const memoryParkingBudget = Effect.fn("Machine.memoryParkingBudget")(
+        function* () {
+          const policy = parking.current;
+          if (!policy) return undefined;
+          const now = yield* monotonicMillis;
+          return now - policy.confirmedAt < 2 * policy.intervalMs
+            ? policy.budget
+            : undefined;
+        },
+      );
       return Machine.of({
         connect: (settings) =>
           connectionLock.withPermit(Effect.uninterruptible(connect(settings))),
         ensureSessionHeartbeat: heartbeatFlush.ensureSession,
         stopSessionHeartbeat: heartbeatFlush.stopSession,
         flushHeartbeats: heartbeatFlush.flushNow,
-        memoryParkingBudget: () =>
-          Effect.map(Clock.currentTimeMillis, (now) => {
-            const policy = parking.current;
-            return policy && now - policy.confirmedAt < 2 * policy.intervalMs
-              ? policy.budget
-              : undefined;
-          }),
+        memoryParkingBudget,
       });
     }),
   ).pipe(Layer.provide(heartbeatFlushLayer), Layer.provideMerge(busLayer));
