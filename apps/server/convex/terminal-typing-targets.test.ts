@@ -149,3 +149,30 @@ test("killing a session deletes its typing grants and closes its pane", async ()
     }),
   ).toEqual([]);
 });
+
+test("moving a session to another machine closes its pane and drops it from the old machine", async () => {
+  const f = await terminalTypingFixture();
+  await f.report(1);
+  expect(await f.grant()).toBe(true);
+  const machine = { api_token: f.token, device_id: deviceId };
+  expect(await f.t.query(typing.cliTypingTargets, machine)).toEqual([
+    f.ids.conversation_id,
+  ]);
+  await f.owner.mutation(api.devices.setConversationOwner, {
+    conversation_id: f.ids.conversation_id,
+    owner_device_id: "other-device",
+  });
+  const state = await f.t.run(async ({ db }) => ({
+    grants: await db.query("terminal_typing_grants").collect(),
+    claim: await db.query("claims").unique(),
+  }));
+  expect(state.grants).toEqual([]);
+  expect(state.claim?.terminal?.open).toBe(false);
+  expect(await f.t.query(typing.cliTypingTargets, machine)).toEqual([]);
+  expect(
+    await f.t.query(typing.cliTypingBindings, {
+      ...machine,
+      conversation_ids: [f.ids.conversation_id],
+    }),
+  ).toEqual([]);
+});
