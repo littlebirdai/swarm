@@ -173,11 +173,26 @@ cleanly, so it gets a fresh epoch like any other destination. The driver
 restores a prepared queue to the source epoch before it prepares the new
 destination.
 
-Two parts are missing before the public entry points can record normal
-moves. The source daemon does not yet act on `moveSource`: the owned Codex
-pilot holds the run lease and must send the proof before it releases the
-lease. A recorded move also moves no files. The destination binding uses the
-source's project path, so a destination without that checkout cannot start.
+After the stop proof and before the destination prepares, the move copies
+the files. The driver queues a `move_files` command on the source computer,
+which copies the session's checkout to the destination with
+`cast remote push-files` and reports the copied folder. The destination
+binding uses that folder. A failed copy, a result without a folder, or no
+result in 30 minutes fails the move, so the session stays parked and the
+owner picks a computer. Resuming on the same computer copies again; another
+computer gets a new copy. The old computer and a forced move need no copy.
+A destination daemon cannot prepare a normal move before its files moved.
+
+The move options query reports a move with the session migration statuses:
+`waiting_idle` while it waits for the turn, `transferring` while the files
+copy, `switching` while the destination prepares, `resuming` while it
+activates, then `failed` or `cancelled`.
+
+`recordOwnerDeviceMove` records a normal move for the session owner. The
+public entry points (`moveToRemote`, `runHere` and the dispatch
+`moveSessionToDevice`) still refuse fenced sessions. They call it once the
+source daemon acts on `moveSource`: the owned Codex pilot holds the run
+lease and must send the proof before it releases the lease.
 
 The driver prepares the destination binding for its registered boot. The
 destination daemon sees the binding in its authenticated execution work feed

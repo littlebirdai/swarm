@@ -11,6 +11,7 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { claimNextDeliveryInDb } from "./executionBindings";
 import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
+import { recordOwnerDeviceMove } from "./lib/edge/device-move-entry.state";
 import {
   MOVE_FILES_MAX_MS,
   MOVE_FILES_POLL_MS,
@@ -715,4 +716,54 @@ test("choosing another computer after a failed move copies the files there", asy
     "driver-target",
     "third-computer",
   ]);
+});
+
+test("the owner's move records a normal move that then runs through to the destination", async () => {
+  const f = await moveDriverFixture();
+  const lease = await sourceLease(f);
+  const moveId = await f.t.run((ctx) =>
+    recordOwnerDeviceMove(
+      ctx,
+      f.owner,
+      f.conversation,
+      "driver-target",
+      Date.now(),
+    ),
+  );
+  expect((await f.readHead())?.device_move).toMatchObject({
+    move_id: moveId,
+    destination_device_id: "driver-target",
+    destination_runner_id: f.runner,
+  });
+  expect(await stop(f, moveId, lease.fencing_token)).toMatchObject({
+    body: { status: "recorded" },
+  });
+  await f.pulse();
+  await finishMoveFiles(f.t);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.announceReady();
+  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+  expect(await f.readHead()).toMatchObject({
+    current_epoch: 2,
+    owner_user_id: f.runner,
+  });
+});
+
+test("the owner's move refuses another person, the device it is on, and an unknown device", async () => {
+  const f = await moveDriverFixture();
+  const move = (user: Id<"users">, device: string) =>
+    f.t.run((ctx) =>
+      recordOwnerDeviceMove(ctx, user, f.conversation, device, Date.now()),
+    );
+  await expect(move(f.runner, "driver-target")).rejects.toThrow(
+    "Only the session owner",
+  );
+  await expect(move(f.owner, machine)).rejects.toThrow(
+    "already on that device",
+  );
+  await expect(move(f.owner, "nowhere")).rejects.toThrow(
+    "Choose one of your devices",
+  );
+  expect((await f.readHead())?.device_move).toBeUndefined();
 });

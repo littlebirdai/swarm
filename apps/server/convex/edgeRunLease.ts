@@ -1,6 +1,7 @@
 import type { Doc } from "./_generated/dataModel";
 import type { MigrationStatus } from "./lib/sessionMigrationPlan";
 import { deviceMoveStatus } from "./lib/edge/device-move-status.rules";
+import { recordNormalMove } from "./lib/edge/device-move-entry.state";
 import {
   driveDeviceMove,
   runDeviceMoveStep,
@@ -19,7 +20,6 @@ import {
   findForceFencedDeviceBinding,
   recordDeviceMove,
 } from "./lib/edge/device-move.state";
-import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
 import {
   abortDeviceMove,
   cancelUnprovenMove,
@@ -72,15 +72,8 @@ const moveTarget = {
 
 export const recordMove = internalMutation({
   args: { ...moveTarget, destination_runner_id: v.id("users") },
-  handler: async (ctx, args): Promise<string> => {
-    const { moveId } = await recordDeviceMove(ctx, args, Date.now());
-    await ctx.scheduler.runAfter(
-      MOVE_PROOF_WAIT_MS,
-      internal.edgeRunLease.expireMoveProof,
-      { conversation_id: args.conversation_id, move_id: moveId },
-    );
-    return moveId;
-  },
+  handler: (ctx, args): Promise<string> =>
+    recordNormalMove(ctx, args, Date.now()),
 });
 
 const DONE_RECEIPT_MS = 30_000;
