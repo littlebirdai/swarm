@@ -249,6 +249,25 @@ describe("sim net", () => {
     expect(DEFAULT_DRAIN_HORIZON_MS).toBe(2 * HIDDEN_OVERRIDE_SETTLE_MS);
   });
 
+  test("drain does not advance the clock to a passive delivery, and advancing past its due time delivers it", async () => {
+    const r = rig();
+    const t0 = r.now();
+    r.net.enqueue("timer:lease", {
+      due: t0 + 120_000,
+      passive: true,
+      run: () => void r.log.push("lease"),
+    });
+    r.put("conn:a", "req");
+    await r.net.drain();
+    expect(r.log).toEqual(["req"]);
+    expect(r.now()).toBe(t0);
+
+    r.put("timer:a", "tick", { due: t0 + 130_000 });
+    await r.net.drain();
+    expect(r.log).toEqual(["req", "tick", "lease"]);
+    expect(r.now()).toBe(t0 + 130_000);
+  });
+
   test("a lagged or offline event never pulls the clock forward", async () => {
     const r = rig();
     const t0 = r.now();

@@ -179,7 +179,7 @@ async function persistSessionHeartbeat(
 }
 
 export async function startInboxLease(
-  ctx: Partial<Pick<MutationCtx, "scheduler">>,
+  ctx: Pick<MutationCtx, "scheduler">,
   {
     _id: id,
     hosted,
@@ -191,7 +191,7 @@ export async function startInboxLease(
   heartbeat: number,
   now: number,
 ) {
-  if (hosted || !ctx.scheduler) return undefined;
+  if (hosted) return undefined;
   const end = heartbeat + HEARTBEAT_ALIVE_MS;
   if (end <= now) return undefined;
   const generation = previousGeneration + 1;
