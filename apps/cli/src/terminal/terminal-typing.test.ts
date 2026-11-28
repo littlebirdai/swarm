@@ -82,6 +82,7 @@ function rig(initialInstance = 0) {
     control: control(pane_instance),
   });
   const time = clock();
+  let clockRead: (() => void) | undefined;
   const reports: Parameters<TerminalTypingTransport["report"]>[0][] = [];
   const polls: Poll[] = [];
   const keys: number[][] = [];
@@ -118,7 +119,12 @@ function rig(initialInstance = 0) {
     start: () =>
       startTerminalTyping({
         ...transport,
-        now: time.now,
+        now: () => {
+          const hook = clockRead;
+          clockRead = undefined;
+          hook?.();
+          return time.now();
+        },
         sleep: time.sleep,
         async resolve(target) {
           nativeCalls.push(target);
@@ -141,6 +147,9 @@ function rig(initialInstance = 0) {
       granted = ids;
       for (const listener of listeners) listener(ids);
       await flush();
+    },
+    onNextClockRead(hook: () => void) {
+      clockRead = hook;
     },
     setPane(value: TypingPane | null) {
       pane = value;
@@ -656,6 +665,65 @@ test("a revoke while a replaced loop ends starts no new loop for that session", 
     expect(
       f.reports.filter(({ observation }) => observation === "started"),
     ).toHaveLength(1);
+  } finally {
+    await stop();
+  }
+});
+
+test("a revoke that lands as a reconcile pass finishes still stops the new loop", async () => {
+  const f = rig();
+  await f.grant([]);
+  const stop = f.start();
+  try {
+    f.onNextClockRead(() => queueMicrotask(() => void f.grant([])));
+    await f.grant([binding.conversation_id]);
+    await f.advance(PANE_HEARTBEAT_MS * 3);
+    expect(f.bindingCalls).toEqual([[binding.conversation_id]]);
+    expect(f.reports).toEqual([]);
+    expect(f.polls).toEqual([]);
+  } finally {
+    await stop();
+  }
+});
+
+test("an unacknowledged stale poll asks for the binding again and retires a removed one", async () => {
+  const f = rig();
+  const stop = f.start();
+  try {
+    await flush();
+    expect(f.bindingCalls).toHaveLength(1);
+    f.bindingsWith(() => []);
+    f.reply(() => ({ status: "stale" }));
+    await f.advance(PANE_HEARTBEAT_MS);
+    await f.pollAfter();
+    expect(f.reports.at(-1)).toMatchObject({ observation: "ended" });
+    expect(f.bindingCalls).toHaveLength(2);
+    const probes = f.nativeCalls.length;
+    const polls = f.polls.length;
+    await f.advance(PANE_HEARTBEAT_MS * 5);
+    expect(f.nativeCalls).toHaveLength(probes);
+    expect(f.polls).toHaveLength(polls);
+  } finally {
+    await stop();
+  }
+});
+
+test("a pane that vanishes before a write asks for the binding again and stops probing tmux", async () => {
+  const f = rig();
+  f.reply(() => ({ status: "ok", control: control(), input: input("61") }));
+  const stop = f.start();
+  try {
+    await flush();
+    expect(f.bindingCalls).toHaveLength(1);
+    f.bindingsWith(() => []);
+    f.setPane(null);
+    await f.pollAfter();
+    expect(f.keys).toEqual([]);
+    expect(f.reports.at(-1)).toMatchObject({ observation: "ended" });
+    expect(f.bindingCalls).toHaveLength(2);
+    const probes = f.nativeCalls.length;
+    await f.advance(PANE_HEARTBEAT_MS * 5);
+    expect(f.nativeCalls).toHaveLength(probes);
   } finally {
     await stop();
   }

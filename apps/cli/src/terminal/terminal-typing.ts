@@ -174,6 +174,7 @@ export function startTerminalTyping(deps: Dependencies) {
                 await end(open);
                 open = undefined;
                 control = undefined;
+                refreshTargets();
               }
             } else if (reply.status === "ok") {
               const next = reply.control;
@@ -213,6 +214,7 @@ export function startTerminalTyping(deps: Dependencies) {
                       open = undefined;
                       control = undefined;
                       acknowledged = false;
+                      refreshTargets();
                     }
                   }
                 }
@@ -276,41 +278,46 @@ export function startTerminalTyping(deps: Dependencies) {
   }
 
   async function applyTargets() {
-    do {
-      again = false;
-      const ids = wantedIds;
-      const signal = AbortSignal.any([stop.signal, changed.signal]);
-      await retire((id) => !ids.includes(id));
-      const rows = await bindingsWithRetry(ids, signal);
-      if (!rows || signal.aborted || again) continue;
-      const wanted = new Map(
-        rows
-          .filter(
-            ({ conversation_id, tmux_session }) =>
-              ids.includes(conversation_id) && exactTypingTarget(tmux_session),
-          )
-          .map((row) => [row.conversation_id, row]),
-      );
-      await retire((id, binding) => {
-        const next = wanted.get(id);
-        return (
-          next?.tmux_session !== binding.tmux_session ||
-          next.agent_started_at !== binding.agent_started_at
+    try {
+      do {
+        again = false;
+        const ids = wantedIds;
+        const signal = AbortSignal.any([stop.signal, changed.signal]);
+        await retire((id) => !ids.includes(id));
+        const rows = await bindingsWithRetry(ids, signal);
+        if (!rows || signal.aborted || again) continue;
+        const wanted = new Map(
+          rows
+            .filter(
+              ({ conversation_id, tmux_session }) =>
+                ids.includes(conversation_id) &&
+                exactTypingTarget(tmux_session),
+            )
+            .map((row) => [row.conversation_id, row]),
         );
-      });
-      if (signal.aborted || again) continue;
-      for (const [id, binding] of wanted) {
-        if (trackers.has(id)) continue;
-        const controller = new AbortController();
-        const running = track(binding, controller.signal);
-        trackers.set(id, { binding, stop: controller, running });
-      }
-      if (ids.some((id) => !wanted.has(id))) retryUnbound(signal);
-      else {
-        unboundRetry?.abort();
-        unboundDelay = PANE_HEARTBEAT_MS;
-      }
-    } while (again && !stop.signal.aborted);
+        await retire((id, binding) => {
+          const next = wanted.get(id);
+          return (
+            next?.tmux_session !== binding.tmux_session ||
+            next.agent_started_at !== binding.agent_started_at
+          );
+        });
+        if (signal.aborted || again) continue;
+        for (const [id, binding] of wanted) {
+          if (trackers.has(id)) continue;
+          const controller = new AbortController();
+          const running = track(binding, controller.signal);
+          trackers.set(id, { binding, stop: controller, running });
+        }
+        if (ids.some((id) => !wanted.has(id))) retryUnbound(signal);
+        else {
+          unboundRetry?.abort();
+          unboundDelay = PANE_HEARTBEAT_MS;
+        }
+      } while (again && !stop.signal.aborted);
+    } finally {
+      reconciling = undefined;
+    }
   }
 
   function reconcile() {
@@ -319,9 +326,7 @@ export function startTerminalTyping(deps: Dependencies) {
       again = true;
       return;
     }
-    reconciling = applyTargets().finally(() => {
-      reconciling = undefined;
-    });
+    reconciling = applyTargets();
   }
   refreshTargets = reconcile;
 
