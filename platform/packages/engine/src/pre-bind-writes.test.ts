@@ -3,7 +3,9 @@ import {
   action,
   asyncAction,
   DispatchNotWiredError,
+  isPermanentDispatchError,
   mutativeMiddleware,
+  OutboxTooStaleError,
   PreBindQueueFullError,
   PreBindWriteDiscardedError,
   receiptAsyncAction,
@@ -41,6 +43,7 @@ function makeStore(opts?: { cap?: number; account?: { id: string | null } }) {
         dispatchTable: { table: "item_rows", kind: "collection" },
       },
       pending: { persistence: { kind: "meta", key: "pending" } },
+      notes: { persistence: { kind: "collection", key: "notes" } },
     },
     syncRegistry: {},
     ...(account ? { outboxAccountId: () => account.id } : {}),
@@ -51,7 +54,11 @@ function makeStore(opts?: { cap?: number; account?: { id: string | null } }) {
   const wrapped = mutativeMiddleware(
     () => ({
       items: {} as Record<string, any>,
+      notes: {} as Record<string, any>,
       pending: {} as Record<string, any>,
+      note: action(function (this: any, id: string) {
+        this.notes[id] = { _id: id };
+      }),
       poke: action(function (this: any, id: string, title = "t") {
         this.items[id] = { _id: id, title };
       }),
@@ -88,6 +95,15 @@ function makeStore(opts?: { cap?: number; account?: { id: string | null } }) {
     errors,
     outbox,
     get state() { return state; },
+    bindHeldDispatch() {
+      const gates: Array<() => void> = [];
+      wrapped._setDispatch(async (a: string, args: any[], _patches: any, result: any) => {
+        sent.push({ action: a, args, result });
+        await new Promise<void>((resolve) => gates.push(resolve));
+        return {};
+      });
+      return gates;
+    },
     bindDispatch(reply: (action: string, result: any) => unknown = () => ({})) {
       wrapped._setDispatch(async (a: string, args: any[], _patches: any, result: any) => {
         sent.push({ action: a, args, result });
@@ -319,5 +335,131 @@ describe("drain and retirement", () => {
     loadGate.shift()!();
     await sleep(20);
     expect(s.sent.map((d) => d.action)).toEqual(["poke"]);
+  });
+});
+
+describe("refusals of queued writes", () => {
+  it("count as permanent, so the app reports them and rolls them back", () => {
+    expect(isPermanentDispatchError(new PreBindQueueFullError("poke", 1))).toBe(true);
+    expect(isPermanentDispatchError(new OutboxTooStaleError("poke", 8 * 86_400_000))).toBe(true);
+  });
+});
+
+describe("order while dispatch is bound and the outbox is not", () => {
+  it("sends a write that shares no cell with the queue after the queued writes", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A, "queued");
+    const gates = s.bindHeldDispatch();
+    await waitFor(() => s.sent.length === 1);
+    s.wrapped.note(B);
+    await sleep(20);
+    expect(s.sent.map((d) => d.action)).toEqual(["poke"]);
+    gates.shift()!();
+    await waitFor(() => s.sent.length === 2);
+    gates.shift()!();
+    await sleep(20);
+    expect(s.sent.map((d) => d.action)).toEqual(["poke", "note"]);
+  });
+
+  it("applies the cap to a write that joins the queue after dispatch binds", async () => {
+    const s = makeStore({ cap: 1 });
+    s.bindErrors();
+    s.wrapped.poke(A);
+    const gates = s.bindHeldDispatch();
+    await waitFor(() => s.sent.length === 1);
+    s.wrapped.note(B);
+    expect(s.errors.map((e) => e.error)).toEqual([expect.any(PreBindQueueFullError)]);
+    gates.shift()!();
+    await sleep(20);
+    expect(s.sent.map((d) => d.action)).toEqual(["poke"]);
+  });
+});
+
+describe("the outbox binding while a queued write is on the wire", () => {
+  it("removes the copied row after the send, so no later drain sends it again", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    const gates = s.bindHeldDispatch();
+    await waitFor(() => s.sent.length === 1);
+    s.bindOutbox();
+    expect(s.outbox.size).toBe(1);
+    gates.shift()!();
+    await waitFor(() => s.outbox.size === 0);
+    s.wrapped._drainOutbox();
+    await sleep(20);
+    gates.forEach((release) => release());
+    expect(s.sent).toHaveLength(1);
+  });
+
+  it("removes a row whose copy commits after the send settled", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    const commits: Array<() => void> = [];
+    s.wrapped._setOutbox(
+      async (entry: OutboxEntry) => {
+        await new Promise<void>((resolve) => commits.push(resolve));
+        s.outbox.set(entry.id, entry);
+      },
+      async (id: string) => { s.outbox.delete(id); },
+      async () => [...s.outbox.values()].sort((a, b) => a.ts - b.ts),
+    );
+    s.bindDispatch();
+    await waitFor(() => s.sent.length === 1);
+    await sleep(10);
+    commits.shift()!();
+    await sleep(20);
+    expect(s.outbox.size).toBe(0);
+    s.wrapped._drainOutbox();
+    await sleep(20);
+    expect(s.sent).toHaveLength(1);
+  });
+});
+
+describe("a queued write made before the account was known", () => {
+  it("is discarded when another account binds, never copied or sent", async () => {
+    const account = { id: null as string | null };
+    const s = makeStore({ account });
+    s.wrapped.poke(A, "no account");
+    account.id = "user-2";
+    s.bindOutbox();
+    s.bindDispatch();
+    await sleep(30);
+    expect(s.outbox.size).toBe(0);
+    expect(s.sent).toEqual([]);
+    expect(s.state.pending[`items:${A}`]).toBeUndefined();
+  });
+});
+
+describe("discarding the queue", () => {
+  it("writes nothing through the outgoing account's storage", async () => {
+    const s = makeStore();
+    const writes: unknown[] = [];
+    s.wrapped._setIDBWrite((patches: unknown) => { writes.push(patches); });
+    s.wrapped.poke(A);
+    await sleep(5);
+    writes.length = 0;
+    s.wrapped._clearRuntimeBindings();
+    await sleep(5);
+    expect(s.state.pending[`items:${A}`]).toBeUndefined();
+    expect(writes).toEqual([]);
+  });
+
+  it("rejects a plain async caller as discarded, not parked", async () => {
+    const s = makeStore();
+    const pending = s.wrapped.pokeAsync(A);
+    s.wrapped._clearRuntimeBindings();
+    expect(await outcome(pending)).toEqual({ error: expect.any(PreBindWriteDiscardedError) });
+  });
+
+  it("on sign-out drops the queued writes and rejects their callers", async () => {
+    const s = makeStore();
+    s.wrapped.poke(A);
+    const receipt = s.wrapped.createThing(B);
+    s.wrapped._discardPreBindWrites();
+    expect(await outcome(receipt)).toEqual({ error: expect.any(PreBindWriteDiscardedError) });
+    expect(s.state.pending[`items:${A}`]).toBeUndefined();
+    s.bindDispatch();
+    await sleep(20);
+    expect(s.sent).toEqual([]);
   });
 });

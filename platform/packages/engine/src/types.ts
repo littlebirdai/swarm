@@ -554,6 +554,7 @@ export type PlatformStoreInternals = {
     load: OutboxLoadFn | null,
   ) => void;
   _clearRuntimeBindings: () => void;
+  _discardPreBindWrites: () => void;
   _setDispatchError: (fn: (action: string, error: unknown, args?: unknown) => void) => void;
   _setStorageHealth: (fn: ((healthy: boolean, elapsedMs: number) => void) | null) => void;
   _setActionTee: (fn: ((actionName: string, patches: any[], state: any, meta?: ActionTeeMeta) => void) | null) => void;

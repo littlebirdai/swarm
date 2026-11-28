@@ -353,7 +353,12 @@ const RETRY_DELAYS = [1000, 2000, 4000];
 //  - backend system errors ("Your request timed out…", "Try again later"):
 //    transient overload, carry neither marker, and stay retryable.
 export function isPermanentDispatchError(error: unknown): boolean {
-  if (error instanceof CommandReceiptRejectedError || error instanceof OutboxGaveUpError) return true;
+  if (
+    error instanceof CommandReceiptRejectedError ||
+    error instanceof OutboxGaveUpError ||
+    error instanceof PreBindQueueFullError ||
+    error instanceof OutboxTooStaleError
+  ) return true;
   // A backend that says "retryable" outranks the text match below. A thrown
   // application error reaches the client with its data attached, so a rate
   // limit — the one refusal that WILL accept the identical payload a moment
@@ -997,6 +1002,8 @@ export function mutativeMiddleware(
     let outboxRemoveFn: OutboxRemoveFn | null = null;
     let outboxLoadFn: OutboxLoadFn | null = null;
     const preBindWrites = new Map<string, OutboxEntry>();
+    const preBindCopies = new Map<string, Promise<void>>();
+    const preBindDiscardWaiters = new Map<string, (error: unknown) => void>();
     const unreportedDispatchErrors: [string, unknown, unknown][] = [];
     const reportDispatchError = (action: string, error: unknown, args?: unknown) => {
       if (dispatchErrorFn) {
@@ -1198,6 +1205,8 @@ export function mutativeMiddleware(
         // Wait for the row to exist (or for its write to have failed) before
         // deleting it, so the delete can't lose the race with its own commit.
         if (enqueued) await enqueued.catch(() => {});
+        const copy = preBindCopies.get(id);
+        if (copy) await copy.catch(() => {});
         await outboxRemoveFn?.(id);
       } catch {
         // The id stays in retiredOutboxIds; the next drain skips dispatching
@@ -1529,12 +1538,20 @@ export function mutativeMiddleware(
       forgetWriter(entry.ts, cellsOf(entry.patches));
       releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
       rejectReceiptWaiter(entry.id, error);
+      const discardWaiter = preBindDiscardWaiters.get(entry.id);
+      preBindDiscardWaiters.delete(entry.id);
+      discardWaiter?.(error);
+    };
+    const discardPreBindQueue = () => {
+      for (const entry of [...preBindWrites.values()]) discardPreBindWrite(entry);
+      unreportedDispatchErrors.length = 0;
     };
     const takePreBindWrites = (): OutboxEntry[] => {
-      const accountId = platformConfig.outboxAccountId?.();
+      const accountOf = platformConfig.outboxAccountId;
+      const accountId = accountOf ? accountOf() : undefined;
       const kept: OutboxEntry[] = [];
       for (const entry of [...preBindWrites.values()]) {
-        if (entry.accountId && entry.accountId !== accountId) discardPreBindWrite(entry);
+        if (accountOf && (entry.accountId ?? null) !== (accountId ?? null)) discardPreBindWrite(entry);
         else kept.push(entry);
       }
       return kept;
@@ -1549,16 +1566,12 @@ export function mutativeMiddleware(
     async function drainOutbox(countAttempts = true) {
       const captured = dispatchBinding;
       const durableLoad = outboxLoadFn;
-      const durableRemove = outboxRemoveFn;
-      const durableEnqueue = outboxEnqueueFn;
       const capturedLoad = preBindWrites.size > 0 ? loadWithPreBindWrites(durableLoad) : durableLoad;
-      const capturedRemove: OutboxRemoveFn = async (id) => {
-        preBindWrites.delete(id);
-        await durableRemove?.(id);
-      };
+      const capturedRemove: OutboxRemoveFn = (id) => retireOutboxEntry(id, null);
       const capturedEnqueue: OutboxEnqueueFn = (entry) => {
-        if (preBindWrites.has(entry.id) || !durableEnqueue) preBindWrites.set(entry.id, entry);
-        return durableEnqueue?.(entry);
+        const liveEnqueue = outboxEnqueueFn;
+        if (preBindWrites.has(entry.id) || !liveEnqueue) preBindWrites.set(entry.id, entry);
+        return liveEnqueue?.(entry);
       };
       const capturedError = dispatchErrorFn;
       if (!captured || !capturedLoad) return;
@@ -1855,8 +1868,9 @@ export function mutativeMiddleware(
       const capturedError = dispatchErrorFn;
       const receiptWaiter = usesReceiptEnvelope ? receiptWaiterFor(outboxId) : null;
       let enqueueCompleted = false;
-      const parkTarget = outboxEnqueueFn ?? (!capturedDispatch || preBindWrites.size > 0 ? enqueuePreBind : null);
-      if (parkTarget === enqueuePreBind && !capturedDispatch && preBindWrites.size >= preBindWriteCap) {
+      const joinsPreBind = !outboxEnqueueFn && (!capturedDispatch || preBindWrites.size > 0);
+      const parkTarget = outboxEnqueueFn ?? (joinsPreBind ? enqueuePreBind : null);
+      if (joinsPreBind && preBindWrites.size >= preBindWriteCap) {
         const refused = new PreBindQueueFullError(key, preBindWriteCap);
         forgetWriter(entry.ts, writes);
         releaseRefusedLocks(key, fieldLocks, outboxId);
@@ -1877,7 +1891,7 @@ export function mutativeMiddleware(
       // Mark handled: consumers below attach their own handlers, but none
       // may exist yet when a storage failure rejects this promise.
       enqueued?.catch(() => {});
-      if (capturedDispatch) {
+      if (capturedDispatch && !joinsPreBind) {
         const send = () => dispatchWithRetry(
           capturedDispatch.fn,
           key,
@@ -2085,9 +2099,17 @@ export function mutativeMiddleware(
             );
             return receiptWaiter.promise;
           }
-          return enqueued.then(() => {
+          const parked = enqueued.then(() => {
             if (dispatchBinding) void drainOutbox(false);
-            throw new DispatchNotWiredError(key, true);
+            return new DispatchNotWiredError(key, true);
+          });
+          if (parkTarget !== enqueuePreBind) return parked.then((error) => { throw error; });
+          return new Promise((_, reject) => {
+            preBindDiscardWaiters.set(outboxId, reject);
+            const settle = (error: unknown) => {
+              if (preBindDiscardWaiters.delete(outboxId)) reject(error);
+            };
+            parked.then(settle, settle);
           });
         }
         void enqueued.then(
@@ -2329,12 +2351,20 @@ export function mutativeMiddleware(
       outboxLoadFn = load;
       markOutboxDirty();
       if (!enqueue) return;
-      for (const entry of takePreBindWrites()) void enqueueOutbox(enqueue, entry).catch(() => {});
+      for (const entry of takePreBindWrites()) {
+        if (retiredOutboxIds.has(entry.id)) continue;
+        const copy = enqueueOutbox(enqueue, entry);
+        preBindCopies.set(entry.id, copy);
+        const forget = () => {
+          if (preBindCopies.get(entry.id) === copy) preBindCopies.delete(entry.id);
+        };
+        copy.then(forget, forget);
+      }
     };
 
+    wrapped._discardPreBindWrites = discardPreBindQueue;
+
     wrapped._clearRuntimeBindings = () => {
-      for (const entry of [...preBindWrites.values()]) discardPreBindWrite(entry);
-      unreportedDispatchErrors.length = 0;
       dispatchEpoch++;
       inFlightOutboxIds.clear();
       dispatchBinding = null;
@@ -2342,6 +2372,7 @@ export function mutativeMiddleware(
       outboxEnqueueFn = null;
       outboxRemoveFn = null;
       outboxLoadFn = null;
+      discardPreBindQueue();
       // The drained flag described the OUTGOING principal's outbox. The successor
       // has its own principal-scoped rows and has replayed none of them, so
       // carrying the flag across would tell boot-eager consumers the replay
