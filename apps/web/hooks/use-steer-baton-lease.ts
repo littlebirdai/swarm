@@ -7,6 +7,7 @@ import { useWatchEffect } from "./useWatchEffect";
 
 export const BATON_RENEW_EVERY_MS = 10_000;
 export const BATON_ACTIVE_WITHIN_MS = 60_000;
+export const BATON_RELEASE_WAIT_MS = 5_000;
 
 type LeaseClient = {
   mutation(reference: unknown, args: unknown): Promise<unknown>;
@@ -40,20 +41,23 @@ function holdSharedLock(
   locks: LockManager,
   name: string,
 ): () => Promise<unknown> {
-  const abort = new AbortController();
   let letGo = () => {};
+  const hold = new Promise<void>((resolve) => (letGo = resolve));
   const held = locks
-    .request(
-      name,
-      { mode: "shared", signal: abort.signal },
-      () => new Promise<void>((resolve) => (letGo = resolve)),
-    )
+    .request(name, { mode: "shared" }, () => hold)
     .catch(() => {});
   return () => {
-    abort.abort();
     letGo();
     return held;
   };
+}
+
+function withinReleaseWait(work: Promise<unknown>): Promise<unknown> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise((resolve) => {
+    timer = setTimeout(resolve, BATON_RELEASE_WAIT_MS);
+  });
+  return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 }
 
 export function holdSteerBaton(
@@ -69,9 +73,9 @@ export function holdSteerBaton(
   const lockName = `steer-baton:${conversationId}:${token}`;
   const letGoOfLock = locks ? holdSharedLock(locks, lockName) : undefined;
   let stopped = false;
-  const sendRelease = () => {
-    if (!online()) return;
-    void convex.mutation(api.steerBaton.release, args).catch(() => {});
+  const sendRelease = (): Promise<unknown> | undefined => {
+    if (!online()) return undefined;
+    return convex.mutation(api.steerBaton.release, args).catch(() => {});
   };
   const stop = (): Promise<unknown> | null => {
     if (stopped) return null;
@@ -84,14 +88,18 @@ export function holdSteerBaton(
   const release = () => {
     const stopping = stop();
     if (!stopping) return;
-    if (!locks) return sendRelease();
+    if (!locks) {
+      void sendRelease();
+      return;
+    }
     void stopping
       .then(() =>
         locks.request(
           lockName,
           { mode: "exclusive", ifAvailable: true },
           (lock) => {
-            if (lock) sendRelease();
+            const sent = lock ? sendRelease() : undefined;
+            return sent ? withinReleaseWait(sent) : undefined;
           },
         ),
       )

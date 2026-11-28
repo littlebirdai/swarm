@@ -260,9 +260,6 @@ describe("alerts about requests", () => {
   });
 });
 
-// A LockManager shared by every "tab" in a test, with the semantics the focus
-// lock relies on: shared holds on a name stack, and an exclusive ifAvailable
-// request for that name gets null while any is held.
 describe("focus across tabs", () => {
   test("a focused tab's view silences banners about it in every tab, until it blurs or moves on", async () => {
     const locks = fakeLockManager();

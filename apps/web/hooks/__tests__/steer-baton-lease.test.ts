@@ -6,6 +6,7 @@ import { replaceGlobals } from "../../test-helpers/globals";
 import { testConvex } from "../../test-helpers/testConvex";
 import {
   BATON_ACTIVE_WITHIN_MS,
+  BATON_RELEASE_WAIT_MS,
   BATON_RENEW_EVERY_MS,
   holdSteerBaton,
 } from "../use-steer-baton-lease";
@@ -37,10 +38,13 @@ type Reply = Promise<{ status: string; remainingMs?: number }>;
 
 let backends: ReturnType<typeof testConvex>[] = [];
 
-function leaseBackend(renew: () => Reply = async () => held) {
+function leaseBackend(
+  renew: () => Reply = async () => held,
+  release: () => Reply = async () => ({ status: "released" }),
+) {
   const backend = testConvex();
   backend.mutation(api.steerBaton.renew, renew);
-  backend.mutation(api.steerBaton.release, { status: "released" });
+  backend.mutation(api.steerBaton.release, release);
   backends.push(backend);
   return {
     client: backend.client,
@@ -195,4 +199,66 @@ test("a slow renewal reply that arrives after the release restarts nothing", asy
   window.dispatchEvent(new Event("pagehide"));
   await settle();
   expect(convex.names()).toEqual(["renew", "release"]);
+});
+
+test("a lock granted after the release still lets go, and the next token keeps its own hold", async () => {
+  const locks = fakeLockManager({ grantLater: true });
+  navigator.locks = locks;
+  const convex = leaseBackend();
+  holdSteerBaton(convex.client, CONVERSATION, 7)();
+  const next = holdSteerBaton(convex.client, CONVERSATION, 8);
+  await settle();
+  expect(convex.calls).toEqual([]);
+  locks.grant();
+  await settle();
+  expect(convex.calls.map((call) => call.args)).toEqual([
+    { conversation_id: CONVERSATION, token: 7 },
+  ]);
+  next();
+  await settle();
+  expect(convex.calls.map((call) => call.args)).toEqual([
+    { conversation_id: CONVERSATION, token: 7 },
+    { conversation_id: CONVERSATION, token: 8 },
+  ]);
+});
+
+test("two windows that close together send one release", async () => {
+  const locks = fakeLockManager({ settleLater: true });
+  navigator.locks = locks;
+  let answer: (value: { status: string }) => void = () => {};
+  const convex = leaseBackend(
+    async () => held,
+    () => new Promise((resolve) => (answer = resolve)),
+  );
+  const first = holdSteerBaton(convex.client, CONVERSATION, 7);
+  const second = holdSteerBaton(convex.client, CONVERSATION, 7);
+  first();
+  second();
+  await settle();
+  locks.settleNext();
+  await settle();
+  expect(convex.names()).toEqual(["release"]);
+  locks.settleNext();
+  await settle();
+  answer({ status: "released" });
+  await settle();
+  expect(convex.names()).toEqual(["release"]);
+});
+
+test("a release that never answers holds the other windows back only for a bounded time", async () => {
+  navigator.locks = fakeLockManager();
+  const convex = leaseBackend(
+    async () => held,
+    () => new Promise(() => {}),
+  );
+  holdSteerBaton(convex.client, CONVERSATION, 7)();
+  await settle();
+  holdSteerBaton(convex.client, CONVERSATION, 7)();
+  await settle();
+  expect(convex.names()).toEqual(["release"]);
+  jest.advanceTimersByTime(BATON_RELEASE_WAIT_MS);
+  await settle();
+  holdSteerBaton(convex.client, CONVERSATION, 7)();
+  await settle();
+  expect(convex.names()).toEqual(["release", "release"]);
 });
