@@ -61,6 +61,10 @@ import type {
 
 const provider = { agent: "codex", version: "0.153.4" } as const;
 const maxConsecutiveLivenessMisses = 3;
+export const MAX_OWNED_CODEX_CHILDREN = 32;
+export const OWNED_CODEX_CHILD_IDLE_MS = 30 * 60_000;
+export const ownedChildKey = (conversationId: string, epoch: number) =>
+  JSON.stringify([conversationId, epoch]);
 
 export class CodexPilotLeaseBusy extends Error {
   constructor(readonly retryAfterMs: number) {
@@ -112,6 +116,7 @@ export class CodexOwnedPilot {
   private renewalTask?: Promise<void>;
   private readonly errorClearer: PilotErrorClearer;
   private streamProgress = 0;
+  private lastActiveAt = Date.now();
   private progressAtRenewal = 0;
   private consecutiveLivenessMisses = 0;
   private controller = new AbortController();
@@ -163,6 +168,51 @@ export class CodexOwnedPilot {
     return this.stopping;
   }
 
+  private isIdle(now: number): boolean {
+    return (
+      !this.delivery.turnOpen &&
+      now - this.lastActiveAt >= OWNED_CODEX_CHILD_IDLE_MS
+    );
+  }
+
+  async retainChildren(
+    active: ReadonlySet<string>,
+    busy: ReadonlySet<string>,
+    now = Date.now(),
+  ): Promise<void> {
+    const closing: Promise<void>[] = [];
+    for (const [key, child] of this.children) {
+      const keep =
+        active.has(key) &&
+        (busy.has(child.conversationId ?? "") || !child.isIdle(now));
+      if (!keep) closing.push(this.closeChild(child));
+    }
+    await Promise.all(closing);
+  }
+
+  async closeConversation(conversationId: string): Promise<void> {
+    await Promise.all(
+      [...this.children.values()]
+        .filter((child) => child.conversationId === conversationId)
+        .map((child) => this.closeChild(child)),
+    );
+  }
+
+  async closeUnclaimed(conversationId: string, epoch: number): Promise<void> {
+    const child = this.children.get(ownedChildKey(conversationId, epoch));
+    if (child && !child.claim) await this.closeChild(child);
+  }
+
+  private closeChild(child: CodexOwnedPilot): Promise<void> {
+    return child
+      .close()
+      .catch((error) =>
+        this.options.log(
+          `[owned-codex] could not close ${child.conversationId}: ${String(error)}`,
+        ),
+      );
+  }
+
   ownsThread(threadId: string): boolean {
     return (
       this.session?.getCheckpoint() === threadId ||
@@ -183,8 +233,14 @@ export class CodexOwnedPilot {
   pilotFor(request: EnsureBindingRequest): CodexOwnedPilot | undefined {
     if (this.stopped || !this.handlesRequest(request)) return;
     const { conversationId, epoch } = request.target;
-    const key = JSON.stringify([conversationId, epoch]);
+    const key = ownedChildKey(conversationId, epoch);
     let child = this.children.get(key);
+    if (!child && this.children.size >= MAX_OWNED_CODEX_CHILDREN) {
+      this.options.log(
+        `[owned-codex] refused ${conversationId}: ${MAX_OWNED_CODEX_CHILDREN} owned Codex sessions are open`,
+      );
+      return;
+    }
     if (!child) {
       child = new CodexOwnedPilot(
         conversationId,
@@ -228,6 +284,7 @@ export class CodexOwnedPilot {
     if (singleClaimAttempt !== undefined)
       pilot.singleClaimOnly = singleClaimAttempt;
     else if (generation > pilot.resumeGeneration) pilot.singleClaimOnly = false;
+    pilot.lastActiveAt = Date.now();
     pilot.resumeGeneration = Math.max(pilot.resumeGeneration, generation);
     pilot.deliverySequence = Math.max(pilot.deliverySequence, deliverySequence);
     return {
@@ -249,7 +306,7 @@ export class CodexOwnedPilot {
     if (this.stopped || !this.handlesRequest(request))
       return { kind: "parked" };
     const { conversationId, epoch } = request.target;
-    const existing = this.children.get(JSON.stringify([conversationId, epoch]));
+    const existing = this.children.get(ownedChildKey(conversationId, epoch));
     if (existing) {
       if (!existing.closed)
         return this.wakePilot(existing, generation, deliverySequence);
@@ -325,7 +382,17 @@ export class CodexOwnedPilot {
               retryable: true,
             },
           });
-        return this.pilotFor(request)?.start(request);
+        const pilot = this.pilotFor(request);
+        if (!pilot)
+          return Promise.resolve({
+            state: "failed-before-effect",
+            failure: {
+              code: "OWNED_CODEX_CAPACITY",
+              message: "Too many owned Codex sessions are open",
+              retryable: true,
+            },
+          });
+        return pilot.start(request);
       },
       stop: (binding) => this.pilotOwning(binding)?.close(),
     });
@@ -613,7 +680,10 @@ export class CodexOwnedPilot {
       promptCards: this.promptCards,
       display: this.display,
       publishDelta: () => this.relay?.publishDelta,
-      onProgress: () => (this.streamProgress += 1),
+      onProgress: () => {
+        this.streamProgress += 1;
+        this.lastActiveAt = Date.now();
+      },
     });
   }
 

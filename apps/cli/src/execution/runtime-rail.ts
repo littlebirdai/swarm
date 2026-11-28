@@ -22,6 +22,7 @@ import {
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import {
   CodexPilotLeaseBusy,
+  ownedChildKey,
   ownsCodexCheckpoint,
   type CodexOwnedPilot,
 } from "./codex-owned-pilot.js";
@@ -47,6 +48,26 @@ export function assertLegacyDeliveryEnvelope(
   ) {
     throw new Error("FENCED_MESSAGE_ON_LEGACY_DELIVERY_RAIL");
   }
+}
+
+const OWNED_CODEX_CHILD_SWEEP_MS = 5 * 60_000;
+const ENDED_BINDING_STATES = new Set(["stopped", "quarantined", "failed"]);
+
+function activeChildKeys(work: readonly ExecutionWorkItem[]): Set<string> {
+  const keys = new Set<string>();
+  for (const item of work) {
+    for (const { state, request } of item.bindings)
+      if (!ENDED_BINDING_STATES.has(state))
+        keys.add(ownedChildKey(item.conversationId, request.target.epoch));
+    if (item.pendingIntent)
+      keys.add(
+        ownedChildKey(
+          item.conversationId,
+          item.pendingIntent.request.target.epoch,
+        ),
+      );
+  }
+  return keys;
 }
 
 export interface DaemonExecutionRuntimeOptions {
@@ -79,6 +100,8 @@ export class DaemonExecutionRuntime {
   private unsubscribe?: () => void;
   private stopped = false;
   private workChain: Promise<void> = Promise.resolve();
+  private activeChildren: ReadonlySet<string> = new Set();
+  private childSweep?: ReturnType<typeof setInterval>;
   private readonly deferredWakes = new Map<
     string,
     {
@@ -155,14 +178,20 @@ export class DaemonExecutionRuntime {
     // Startup recovery is an actual read/process pass before reactive updates;
     // a WebSocket subscription alone can otherwise wait forever on unchanged
     // durable work left by the prior process.
-    await this.processWorkUpdate(
+    await this.applyWorkFeed(
       await this.controlPlane.listExecutionWork(this.handshake()),
     );
     if (this.stopped) return;
+    this.childSweep = setInterval(() => {
+      void this.reconcileChildren().catch((error) =>
+        this.onLog(`[owned-codex] child sweep failed: ${String(error)}`),
+      );
+    }, OWNED_CODEX_CHILD_SWEEP_MS);
+    this.childSweep.unref?.();
     this.unsubscribe = this.controlPlane.subscribeExecutionWork(
       this.handshake(),
       (value) => {
-        void this.processWorkUpdate(value).catch((error) => {
+        void this.applyWorkFeed(value).catch((error) => {
           this.onLog(
             `[fenced-execution] work update failed: ${error instanceof Error ? error.message : String(error)}`,
           );
@@ -187,9 +216,28 @@ export class DaemonExecutionRuntime {
   forgetConversation(conversationId: string): void {
     this.stopPilotPoll(conversationId);
     this.codexOwnedPilot?.forgetConversation(conversationId);
+    void this.codexOwnedPilot?.closeConversation(conversationId);
+  }
+
+  private async applyWorkFeed(value: unknown): Promise<void> {
+    await this.processWorkUpdate(value);
+    await this.reconcileChildren(parseWork(value));
+  }
+
+  private reconcileChildren(work?: ExecutionWorkItem[]): Promise<void> {
+    if (work) this.activeChildren = activeChildKeys(work);
+    const pilot = this.codexOwnedPilot;
+    if (this.stopped || !pilot) return Promise.resolve();
+    const active = this.activeChildren;
+    const next = this.workChain.then(() =>
+      pilot.retainChildren(active, new Set(this.pilotPolls.keys())),
+    );
+    this.workChain = next.catch(() => {});
+    return next;
   }
 
   private clearAllTimers(): void {
+    clearInterval(this.childSweep);
     for (const id of [...this.pilotPolls.keys()]) this.stopPilotPoll(id);
     for (const id of [...this.deferredWakes.keys()])
       this.cancelDeferredWake(id);
@@ -426,31 +474,19 @@ export class DaemonExecutionRuntime {
 
     if (current && successor && policy) {
       if (currentOwned) this.stopPilotPoll(current.binding.conversationId);
-      if (current.state === "ready") {
-        if (policy === "drain-current" && !currentOwned)
-          await this.drain(current.binding, current.request);
-        const driver = this.drivers.resolve(
-          current.binding.actualAgent,
-          current.binding.transport,
+      try {
+        await this.handOffToSuccessor(
+          current,
+          successor.binding,
+          policy,
+          currentOwned,
         );
-        await driver.stop(current.binding);
-        const disposition = await this.controlPlane.publishRuntimeDisposition(
-          current.binding,
-          "stopped",
-          `successor epoch ${successor.binding.epoch} ready`,
+      } catch (error) {
+        await this.codexOwnedPilot?.closeUnclaimed(
+          item.conversationId,
+          successor.binding.epoch,
         );
-        if (!disposition.accepted) throw new Error("STALE_RUNTIME_DISPOSITION");
-      }
-      for (let batch = 0; batch < 1024; batch += 1) {
-        const activation = await this.controlPlane.activateSuccessor({
-          current: current.binding,
-          successor: successor.binding,
-        });
-        if (activation.activated) break;
-        if (!activation.remainingCancellations) {
-          throw new Error("SUCCESSOR_ACTIVATION_STALLED");
-        }
-        if (batch === 1023) throw new Error("SUCCESSOR_ACTIVATION_BATCH_LIMIT");
+        throw error;
       }
       this.codexOwnedPilot?.pruneParkedEpochs(
         item.conversationId,
@@ -474,6 +510,44 @@ export class DaemonExecutionRuntime {
     if (current?.state !== "ready") return;
     if (currentOwned) return;
     await this.drain(current.binding, current.request);
+  }
+
+  private async handOffToSuccessor(
+    current: {
+      binding: ReadyBinding;
+      request: EnsureBindingRequest;
+      state: "ready" | "stopped" | "quarantined";
+    },
+    successor: ReadyBinding,
+    policy: "drain-current" | "cancel-unstarted",
+    currentOwned: boolean,
+  ): Promise<void> {
+    if (current.state === "ready") {
+      if (policy === "drain-current" && !currentOwned)
+        await this.drain(current.binding, current.request);
+      const driver = this.drivers.resolve(
+        current.binding.actualAgent,
+        current.binding.transport,
+      );
+      await driver.stop(current.binding);
+      const disposition = await this.controlPlane.publishRuntimeDisposition(
+        current.binding,
+        "stopped",
+        `successor epoch ${successor.epoch} ready`,
+      );
+      if (!disposition.accepted) throw new Error("STALE_RUNTIME_DISPOSITION");
+    }
+    for (let batch = 0; batch < 1024; batch += 1) {
+      const activation = await this.controlPlane.activateSuccessor({
+        current: current.binding,
+        successor,
+      });
+      if (activation.activated) break;
+      if (!activation.remainingCancellations) {
+        throw new Error("SUCCESSOR_ACTIVATION_STALLED");
+      }
+      if (batch === 1023) throw new Error("SUCCESSOR_ACTIVATION_BATCH_LIMIT");
+    }
   }
 
   private cancelDeferredWake(conversationId: string): void {

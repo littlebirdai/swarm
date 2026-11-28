@@ -279,6 +279,7 @@ export function fixture(
   const emptyAfterDelivery = new Set<string>();
   const bootRegistrations: Record<string, unknown>[] = [];
   const startFailures = new Map<string, FixtureStartFailure>();
+  let failActivation = false;
   const transport: ExecutionConvexTransport = {
     async executionControlQuery() {
       return initial;
@@ -361,6 +362,10 @@ export function fixture(
         return { accepted: true };
       }
       if (name === "activateExecutionSuccessor") {
+        if (failActivation) {
+          failActivation = false;
+          throw new Error("activation failed");
+        }
         actions.push(
           `activate:${args.expected_current_epoch}:${args.successor_epoch}`,
         );
@@ -710,6 +715,9 @@ export function fixture(
     terminalStartAttempts,
     failTerminalStart(mode: typeof terminalStartFailure) {
       terminalStartFailure = mode;
+    },
+    failNextActivation() {
+      failActivation = true;
     },
     rejectSettlements(value: boolean) {
       refuseSettlement = value;

@@ -71,6 +71,10 @@ export class CodexPilotDelivery {
   private readonly appendedReceipts = new Set<string>();
   private readonly images = new Map<string, string>();
   private activeTurn: string | null = null;
+
+  get turnOpen(): boolean {
+    return this.activeTurn !== null;
+  }
   private pendingStarter?: PilotPermit["sender"];
   private headDeliveryId: string | null = null;
   private service?: DeliveryFacade;
