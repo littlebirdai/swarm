@@ -19,6 +19,7 @@ import {
 } from "./lib/edge/device-move.state";
 import {
   abortDeviceMove,
+  cancelUnprovenMove,
   activateDeviceMove,
   confirmMoveSourceBoot,
   confirmMoveSourceStopped,
@@ -66,12 +67,19 @@ const moveTarget = {
   destination_device_id: v.string(),
 };
 
+export const MOVE_PROOF_WAIT_MS = 2 * 60_000;
+
 export const recordMove = internalMutation({
   args: { ...moveTarget, destination_runner_id: v.id("users") },
   handler: async (ctx, args): Promise<string> => {
     const now = Date.now();
     const recorded = await recordDeviceMove(ctx, args, now);
     const { moveId, headId, sourceEpoch, expiresAt } = recorded;
+    await ctx.scheduler.runAfter(
+      MOVE_PROOF_WAIT_MS,
+      internal.edgeRunLease.expireMoveProof,
+      { conversation_id: args.conversation_id, move_id: moveId },
+    );
     if (expiresAt === null) return moveId;
     if (expiresAt <= now) {
       await expireMoveSettlement(ctx, headId, sourceEpoch, now);
@@ -314,6 +322,53 @@ export const forceMove = mutation({
   },
 });
 
+export const expireMoveProof = internalMutation({
+  args: { conversation_id: v.id("conversations"), move_id: v.string() },
+  handler: (ctx, args) => cancelUnprovenMove(ctx, args, Date.now()),
+});
+
+export const cancelMove = mutation({
+  args: { conversation_id: v.id("conversations"), move_id: v.string() },
+  handler: async (ctx, args): Promise<boolean> => {
+    const userId = await getAuthUserId(ctx);
+    const conversation = await ctx.db.get(args.conversation_id);
+    if (!userId || conversation?.user_id !== userId)
+      throw new ConvexError("Only the session owner can cancel its move");
+    return cancelUnprovenMove(ctx, args, Date.now());
+  },
+});
+
+export const chooseMoveDestination = mutation({
+  args: {
+    ...moveTarget,
+    failed_move: v.object({ move_id: v.string(), revision: v.number() }),
+  },
+  handler: async (ctx, args): Promise<string> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId)
+      throw new ConvexError(
+        "Choosing a destination requires the session owner",
+      );
+    const { moveId, resumeDriver } = await recordDeviceMove(
+      ctx,
+      {
+        conversation_id: args.conversation_id,
+        expected_source_epoch: args.expected_source_epoch,
+        destination_device_id: args.destination_device_id,
+        chosen_by: userId,
+        retry_failed_move: args.failed_move,
+      },
+      Date.now(),
+    );
+    await startDeviceMoveDriver(
+      ctx,
+      { conversation_id: args.conversation_id, move_id: moveId },
+      resumeDriver,
+    );
+    return moveId;
+  },
+});
+
 export const expireMove = internalMutation({
   args: {
     head_id: v.id("conversation_execution_heads"),
@@ -346,14 +401,25 @@ export const prepareMove = internalMutation({
 
 export const confirmMoveSourceStop = internalMutation({
   args: {
-    ...moveAddress,
+    bearer: v.string(),
+    conversation_id: v.string(),
+    move_id: v.string(),
+    run: v.optional(v.number()),
     daemon_boot_id: v.string(),
     runtime_id: v.string(),
     fencing_token: v.string(),
   },
-  handler: async (ctx, args): Promise<void> => {
-    await confirmMoveSourceStopped(ctx, args, Date.now());
-    await startDeviceMoveDriver(ctx, args);
+  handler: async (ctx, args): Promise<"recorded" | "duplicate"> => {
+    const conversationId = ctx.db.normalizeId(
+      "conversations",
+      args.conversation_id,
+    );
+    if (!conversationId)
+      throw new ConvexError("The move record is missing or has changed");
+    const address = { ...args, conversation_id: conversationId };
+    const status = await confirmMoveSourceStopped(ctx, address, Date.now());
+    if (status === "recorded") await startDeviceMoveDriver(ctx, address);
+    return status;
   },
 });
 

@@ -121,6 +121,15 @@ export async function registeredBoot(
     .unique();
 }
 
+export function moveSourceEnded(
+  move: Pick<Move, "source_stopped_at" | "source_replacement_boot_id">,
+) {
+  return (
+    move.source_stopped_at !== undefined ||
+    move.source_replacement_boot_id !== undefined
+  );
+}
+
 export async function recordDeviceMove(
   ctx: Pick<MutationCtx, "db">,
   args: (
@@ -129,6 +138,11 @@ export async function recordDeviceMove(
         destination_device_id: string;
         forced_by: Id<"users">;
         retry_failed_move?: { move_id: string; revision: number };
+      }
+    | {
+        destination_device_id: string;
+        chosen_by: Id<"users">;
+        retry_failed_move: { move_id: string; revision: number };
       }
   ) & {
     conversation_id: Id<"conversations">;
@@ -143,26 +157,33 @@ export async function recordDeviceMove(
     )
     .unique();
   const forcedBy = "forced_by" in args ? args.forced_by : undefined;
+  const chosenBy = "chosen_by" in args ? args.chosen_by : undefined;
+  const ownerBy = forcedBy ?? chosenBy;
   let destinationRunnerId: Id<"users">;
-  if ("forced_by" in args) {
+  if (ownerBy !== undefined) {
     const conversation = await ctx.db.get(args.conversation_id);
-    if (
-      conversation?.user_id !== args.forced_by ||
-      head?.owner_user_id !== args.forced_by
-    )
-      throw new ConvexError("Only the current session owner can force a move");
+    if (conversation?.user_id !== ownerBy || head?.owner_user_id !== ownerBy)
+      throw new ConvexError(
+        forcedBy
+          ? "Only the current session owner can force a move"
+          : "Only the current session owner can choose where the move resumes",
+      );
     if (head.current_epoch !== args.expected_source_epoch)
-      throw new ConvexError("The source epoch changed before the forced move");
+      throw new ConvexError(
+        forcedBy
+          ? "The source epoch changed before the forced move"
+          : "The source epoch changed before the owner's choice",
+      );
     if (
       !args.destination_device_id ||
       args.destination_device_id !== args.destination_device_id.trim()
     )
       throw new ConvexError("The destination device ID must be canonical");
-    if (conversation.owner_device_id === args.destination_device_id)
+    if (forcedBy && conversation.owner_device_id === args.destination_device_id)
       throw new ConvexError("A forced move requires a different device");
     const device = await resolveSessionLaunchDevice(
       ctx,
-      args.forced_by,
+      ownerBy,
       args.destination_device_id,
     );
     if (!device)
@@ -179,21 +200,34 @@ export async function recordDeviceMove(
     args.destination_device_id,
   );
   const existing = head?.device_move;
-  const retry = "forced_by" in args ? args.retry_failed_move : undefined;
+  const retry =
+    "retry_failed_move" in args ? args.retry_failed_move : undefined;
   const resumeDriver =
     retry !== undefined &&
     existing?.move_id === retry.move_id &&
     existing.driver?.step === "failed" &&
     existing.driver.revision === retry.revision;
+  if (
+    chosenBy !== undefined &&
+    (!resumeDriver ||
+      existing?.forced !== undefined ||
+      !moveSourceEnded(existing))
+  )
+    throw new ConvexError("The failed move changed before the owner's choice");
   if (head && existing) {
     const target = existing.replacement ?? existing;
     const sameTarget =
       existing.source_epoch === args.expected_source_epoch &&
       target.destination_device_id === args.destination_device_id &&
       target.destination_runner_id === destinationRunnerId;
+    const ownerMayChoose =
+      forcedBy !== undefined
+        ? existing.forced !== undefined
+        : chosenBy !== undefined &&
+          existing.forced === undefined &&
+          moveSourceEnded(existing);
     const replacementDriver =
-      forcedBy !== undefined &&
-      existing.forced &&
+      ownerMayChoose &&
       existing.source_epoch === args.expected_source_epoch &&
       existing.driver?.step === "failed" &&
       resumeDriver &&

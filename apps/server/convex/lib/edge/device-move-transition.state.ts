@@ -275,12 +275,13 @@ export async function prepareRecordedDeviceMove(
 export async function confirmMoveSourceStopped(
   ctx: DbCtx,
   args: MoveAddress & {
+    run?: number;
     fencing_token: string;
     daemon_boot_id: string;
     runtime_id: string;
   },
   now: number,
-) {
+): Promise<"recorded" | "duplicate"> {
   const { head, source, move, auth } = await moveContext(ctx, args);
   const lease =
     move.source_lease_id && (await ctx.db.get(move.source_lease_id));
@@ -294,12 +295,13 @@ export async function confirmMoveSourceStopped(
     !lease ||
     lease.binding_id !== source._id ||
     lease.boot !== source.daemon_boot_id ||
-    lease.fencing_token !== args.fencing_token
+    lease.fencing_token !== args.fencing_token ||
+    (args.run !== undefined && args.run !== source.epoch)
   )
     throw new ConvexError(
       "Stopping proof must name the source device, runtime, boot and recorded lease",
     );
-  if (move.source_stopped_at !== undefined) return;
+  if (move.source_stopped_at !== undefined) return "duplicate";
   if (lease.released_at !== undefined || lease.expires_at <= now)
     throw new ConvexError(
       "A released or expired lease cannot prove a source stop",
@@ -315,6 +317,52 @@ export async function confirmMoveSourceStopped(
     updated_at: now,
   });
   await expireMoveSettlement(ctx, head._id, source.epoch, now);
+  return "recorded";
+}
+
+export async function cancelUnprovenMove(
+  ctx: DbCtx,
+  address: RecordedMoveAddress,
+  now: number,
+): Promise<boolean> {
+  const head = await ctx.db
+    .query("conversation_execution_heads")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", address.conversation_id),
+    )
+    .unique();
+  const move = head?.device_move;
+  if (
+    !head ||
+    !move ||
+    move.move_id !== address.move_id ||
+    move.forced !== undefined ||
+    move.driver !== undefined ||
+    move.phase !== undefined ||
+    move.source_stopped_at !== undefined ||
+    move.source_replacement_boot_id !== undefined
+  )
+    return false;
+  const source = await moveBinding(
+    ctx,
+    head.conversation_id,
+    move.source_epoch,
+  );
+  const lease =
+    move.source_lease_id && (await ctx.db.get(move.source_lease_id));
+  if (lease && lease.released_at === undefined)
+    await ctx.db.patch(lease._id, { released_at: now });
+  if (source) {
+    await ctx.db.patch(source._id, { requires_run_lease: true });
+    await clearEventTurn(ctx, source, now, true);
+  }
+  await expireMoveSettlement(ctx, head._id, move.source_epoch, now);
+  await ctx.db.patch(head._id, {
+    device_move: undefined,
+    admission_epoch: move.source_epoch,
+    updated_at: now,
+  });
+  return true;
 }
 
 export async function confirmMoveSourceBoot(

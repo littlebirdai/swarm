@@ -19,6 +19,31 @@ import {
 } from "./execution-binding.validators";
 import { sessionStartOf } from "./sessionStarts";
 
+function sourceMoveFor(
+  head: Doc<"conversation_execution_heads">,
+  bindings: {
+    daemonBootMatch: boolean;
+    request: { target: { epoch: number } };
+  }[],
+) {
+  const move = head.device_move;
+  if (
+    !move?.move_id ||
+    move.forced ||
+    move.driver ||
+    move.phase !== undefined ||
+    move.source_stopped_at !== undefined ||
+    move.source_replacement_boot_id !== undefined ||
+    move.source_epoch !== head.current_epoch
+  )
+    return undefined;
+  const current = bindings.find(
+    ({ request }) => request.target.epoch === move.source_epoch,
+  );
+  if (!current?.daemonBootMatch) return undefined;
+  return { moveId: move.move_id, epoch: move.source_epoch };
+}
+
 export async function executionWorkFor(
   ctx: QueryCtx,
   userId: Id<"users">,
@@ -179,6 +204,7 @@ export async function executionWorkFor(
             },
           }
         : undefined;
+    const moveSource = move ? undefined : sourceMoveFor(head, bindings);
     if (bindings.length > 0 || pendingIntent) {
       const watchesInbox = watchesOwnedCodexInbox(head, bindings, ownsNewCodex);
       const turn =
@@ -199,6 +225,7 @@ export async function executionWorkFor(
         pendingPolicy: head.pending_policy,
         bindings,
         pendingIntent,
+        ...(moveSource ? { moveSource } : {}),
         ...(watchesInbox
           ? { nextDeliverySequence: head.next_conversation_sequence }
           : {}),
