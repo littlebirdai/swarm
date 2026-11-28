@@ -18,7 +18,7 @@ import {
   participantStanding,
   sessionOwnerOf as steerOwner,
 } from "./lib/participant-access.rules";
-import { atLeast, type GrantedRung } from "./lib/participant-rungs";
+import { atLeast, type GrantedRung } from "./lib/participant-rungs.rules";
 
 export const steerClaimState = query({
   args: { conversation_id: v.id("conversations") },

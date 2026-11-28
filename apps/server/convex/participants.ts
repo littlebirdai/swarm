@@ -8,6 +8,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, mutation, query } from "./functions";
 import { checkConversationAccess } from "./privacy";
 import { sessionRunnerOf } from "./lib/sessionStarts";
+import { isSessionOwner } from "./sessionOwners";
 import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import {
   participantRow,
@@ -28,7 +29,7 @@ import {
   participantRungValidator,
   rungRank,
   type GrantedRung,
-} from "./lib/participant-rungs";
+} from "./lib/participant-rungs.rules";
 
 const PARTICIPANT_LIST_LIMIT = 100;
 const forbidden = { status: "forbidden" } as const;
@@ -56,20 +57,30 @@ async function ownerContext(
   return { caller, conversation, theirs };
 }
 
+function rungCanBeGranted(
+  conversation: Doc<"conversations">,
+  target: ParticipantStanding,
+  rung: GrantedRung,
+) {
+  if (isHostedAgentType(conversation.agent_type) && atLeast(rung, "drive"))
+    return false;
+  return (
+    rung !== "type" ||
+    (target.access === "team" &&
+      !!conversation.team_id &&
+      conversation.team_visibility !== "private")
+  );
+}
+
 function mayGrantRung(
   conversation: Doc<"conversations">,
   caller: Id<"users">,
   target: ParticipantStanding,
   rung: GrantedRung,
 ) {
-  if (isHostedAgentType(conversation.agent_type) && atLeast(rung, "drive"))
-    return false;
-  if (rung !== "type") return true;
   return (
-    conversation.user_id === caller &&
-    target.access === "team" &&
-    !!conversation.team_id &&
-    conversation.team_visibility !== "private"
+    rungCanBeGranted(conversation, target, rung) &&
+    (rung !== "type" || conversation.user_id === caller)
   );
 }
 
@@ -123,12 +134,16 @@ export const mine = query({
         requested_rung: null,
         access: null,
         set_by_owner: false,
+        can_request_drive: false,
       };
     return {
       rung: standing.rung,
       requested_rung: standing.row?.requested_rung ?? null,
       access: standing.access,
       set_by_owner: standing.row?.rung !== undefined,
+      can_request_drive:
+        atLeast(standing.rung, "drive") ||
+        rungCanBeGranted(conversation!, standing, "drive"),
     };
   },
 });
@@ -143,7 +158,8 @@ export const requests = query({
     );
     if (!user || !conversationId) return [];
     const runner = await sessionRunnerOf(ctx.db, conversationId);
-    if (runner !== user) return [];
+    if (runner !== user && !(await isSessionOwner(ctx, conversationId, user)))
+      return [];
     const rows = await ctx.db
       .query("session_participants")
       .withIndex("by_conversation_user", (q) =>
@@ -182,7 +198,13 @@ export const request = mutation({
       user && conversation
         ? await participantStanding(ctx, user, conversation)
         : null;
-    if (!user || !conversation || !standing || standing.access === "owner")
+    if (
+      !user ||
+      !conversation ||
+      !standing ||
+      standing.access === "owner" ||
+      !rungCanBeGranted(conversation, standing, args.rung)
+    )
       return forbidden;
     if (rungRank(standing.rung) >= rungRank(args.rung))
       return { status: "held", rung: standing.rung } as const;
@@ -263,7 +285,7 @@ export const lower = mutation({
   handler: async (ctx, args) => {
     const owner = await ownerContext(ctx, args.conversation_id, args.user_id);
     if (!owner) return forbidden;
-    if (rungRank(args.rung) > rungRank(owner.theirs.rung)) return forbidden;
+    if (rungRank(args.rung) >= rungRank(owner.theirs.rung)) return forbidden;
     await writeParticipantRung(
       ctx,
       args.conversation_id,
@@ -323,15 +345,16 @@ export const purgeTeamMemberRows = internalMutation({
   args: {
     team_id: v.id("teams"),
     user_id: v.id("users"),
-    phase: v.union(v.literal("granted"), v.literal("person")),
+    phase: v.union(v.literal("person"), v.literal("granted")),
     cursor: v.union(v.string(), v.null()),
+    cutoff: v.number(),
   },
   handler: async (ctx, args) => {
     const next = await purgeTeamParticipantRows(
       ctx,
       args.user_id,
       args.team_id,
-      { phase: args.phase, cursor: args.cursor },
+      { phase: args.phase, cursor: args.cursor, cutoff: args.cutoff },
     );
     if (next !== null)
       await ctx.scheduler.runAfter(

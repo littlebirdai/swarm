@@ -165,6 +165,62 @@ test("the starter steers without writes to claims, then the first contender mate
   ]);
 });
 
+test("a starter lowered below Drive loses the implied baton to the next driver", async () => {
+  const f = await setup();
+  const teammate = await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "baton lowered starter");
+    const team = await rows.team();
+    const teammate = await rows.user({ name: "Starter" });
+    await rows.membership(f.owner, team, { visibility: "full" });
+    await rows.membership(teammate, team);
+    await db.patch(f.conversation, { team_id: team, is_private: false });
+    const projection = (await db.get(f.projection))!;
+    await db.patch(f.projection, {
+      open_turn: {
+        ...projection.open_turn!,
+        starter: { kind: "person", id: teammate },
+      },
+    });
+    return teammate;
+  });
+  expect(
+    await asUser(f.t, f.owner).mutation(api.participants.lower, {
+      conversation_id: f.conversation,
+      user_id: teammate,
+      rung: "view",
+    }),
+  ).toEqual({ status: "lowered", rung: "view" });
+  expect((await f.snapshot()).turn?.baton_converted).toBe(true);
+  await f.send("next-driver", { sender: f.other });
+  const after = await f.snapshot();
+  expect(after.claim).toMatchObject({ holder: f.other, token: 1 });
+  expect(after.messages.map(recorded)).toEqual([
+    ["next-driver", "steer", turn, 1, 2, "pending"],
+  ]);
+});
+
+test("a starter who lost Drive without a lower is not the implied holder", async () => {
+  const f = await setup();
+  const teammate = await f.t.run(async ({ db }) => {
+    const teammate = await fixtureRows(db, "baton departed starter").user();
+    const projection = (await db.get(f.projection))!;
+    await db.patch(f.projection, {
+      open_turn: {
+        ...projection.open_turn!,
+        starter: { kind: "person", id: teammate },
+      },
+    });
+    return teammate;
+  });
+  await f.send("next-driver", { sender: f.other });
+  const after = await f.snapshot();
+  expect(after.claim?.holder).toBe(f.other);
+  expect(after.claim?.holder).not.toBe(teammate);
+  expect(after.messages.map(recorded)).toEqual([
+    ["next-driver", "steer", turn, 1, 2, "pending"],
+  ]);
+});
+
 test("the same turn id on another start event rejects without allocating a sequence", async () => {
   const f = await setup();
   const before = await f.snapshot();

@@ -1,10 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { canSendProductMessage } from "./pendingMessages";
-import { ACTION_RUNG, participantLapseSettings } from "./lib/participant-rungs";
+import {
+  ACTION_RUNG,
+  participantLapseSettings,
+} from "./lib/participant-rungs.rules";
 
 const LAPSE_VARIABLES = [
   "PARTICIPANT_DRIVE_IDLE_MS",
@@ -25,8 +28,10 @@ async function world(fields: { agent_type?: string } = {}) {
     const teammate = await rows.user({ name: "Teammate" });
     const guest = await rows.user({ name: "Guest" });
     const stranger = await rows.user({ name: "Stranger" });
-    await rows.membership(owner, team, { visibility: "full" });
+    const duplicate = await rows.user({ name: "Duplicate" });
+    await rows.membership(owner, team, { visibility: "full", role: "admin" });
     await rows.membership(teammate, team);
+    await rows.membership(duplicate, team);
     const conversation = await rows.conversation(owner, {
       team_id: team,
       is_private: false,
@@ -40,7 +45,7 @@ async function world(fields: { agent_type?: string } = {}) {
       token: "participant-link",
       created_at: 1,
     });
-    return { team, owner, teammate, guest, stranger, conversation };
+    return { team, owner, teammate, guest, stranger, duplicate, conversation };
   });
   const as = (user: Id<"users">) => asUser(t, user);
   const target = { conversation_id: ids.conversation };
@@ -92,6 +97,7 @@ test("a teammate drives by default and a link viewer only views", async () => {
     requested_rung: null,
     access: "team",
     set_by_owner: false,
+    can_request_drive: true,
   });
   expect(await w.mine(w.ids.guest)).toMatchObject({
     rung: "view",
@@ -232,6 +238,7 @@ test("a person without session access gets nothing whatever row exists", async (
     requested_rung: null,
     access: null,
     set_by_owner: false,
+    can_request_drive: false,
   });
   expect(await w.canSend(w.ids.stranger)).toBe(false);
   expect(
@@ -308,4 +315,213 @@ test("idle lapse times are server settings with defaults", () => {
     driveIdleMs: 60_000,
     typeIdleMs: 15 * 60_000,
   });
+});
+
+test("an account merge keeps the lower rung and never moves a Type rung", async () => {
+  const w = await world();
+  const merge = (from: Id<"users">, to: Id<"users">) =>
+    w.t.mutation(internal.admin_mergeUser.mergeDuplicateUser, {
+      from_user_id: from,
+      to_user_id: to,
+      dry_run: false,
+    });
+  const rows = () =>
+    w.t.run(({ db }) => db.query("session_participants").collect());
+
+  expect(
+    await w.change(w.ids.owner, "lower", w.ids.duplicate, "suggest"),
+  ).toMatchObject({ status: "lowered" });
+  await merge(w.ids.duplicate, w.ids.teammate);
+  expect(await w.mine(w.ids.teammate)).toMatchObject({ rung: "suggest" });
+  expect((await rows()).map((row) => row.user_id)).toEqual([w.ids.teammate]);
+
+  expect(
+    await w.change(w.ids.owner, "lower", w.ids.teammate, "view"),
+  ).toMatchObject({ status: "lowered" });
+  await merge(w.ids.teammate, w.ids.owner);
+  expect(await rows()).toEqual([]);
+});
+
+test("an account merge drops a Type rung instead of moving it", async () => {
+  const w = await world();
+  expect(
+    await w.change(w.ids.owner, "grant", w.ids.duplicate, "type"),
+  ).toMatchObject({ status: "granted" });
+  await w.t.mutation(internal.admin_mergeUser.mergeDuplicateUser, {
+    from_user_id: w.ids.duplicate,
+    to_user_id: w.ids.teammate,
+    dry_run: false,
+  });
+  expect(await w.mine(w.ids.teammate)).toMatchObject({
+    rung: "drive",
+    set_by_owner: false,
+  });
+  expect(
+    await w.t.run(({ db }) => db.query("session_participants").collect()),
+  ).toEqual([]);
+});
+
+test("lower refuses the current rung, so it cannot wipe a Type rung's pins", async () => {
+  const w = await world();
+  expect(await w.change(w.ids.owner, "lower", w.ids.teammate, "drive")).toEqual(
+    { status: "forbidden" },
+  );
+  expect(await w.change(w.ids.owner, "grant", w.ids.teammate, "type")).toEqual({
+    status: "granted",
+    rung: "type",
+  });
+  expect(await w.change(w.ids.owner, "lower", w.ids.teammate, "type")).toEqual({
+    status: "forbidden",
+  });
+  const [row] = await w.t.run(({ db }) =>
+    db.query("session_participants").collect(),
+  );
+  expect(row).toMatchObject({ rung: "type", device_id: "participant-machine" });
+  expect(row?.membership).toBeDefined();
+});
+
+test("an assigned owner sees the requests they are notified about", async () => {
+  const w = await world();
+  await w
+    .as(w.ids.guest)
+    .mutation(api.participants.request, { ...w.target, rung: "drive" });
+  expect(
+    await w.as(w.ids.duplicate).query(api.participants.requests, w.target),
+  ).toEqual([]);
+  await w.t.run(({ db }) =>
+    db.insert("session_owners", {
+      conversation_id: w.ids.conversation,
+      user_id: w.ids.duplicate,
+      added_by: w.ids.owner,
+      added_at: 1,
+    }),
+  );
+  expect(
+    await w.as(w.ids.duplicate).query(api.participants.requests, w.target),
+  ).toMatchObject([{ user_id: w.ids.guest, requested_rung: "drive" }]);
+});
+
+test("a request for a rung that cannot be granted is refused", async () => {
+  const hosted = await world({ agent_type: "codecast" });
+  expect(await hosted.mine(hosted.ids.teammate)).toMatchObject({
+    can_request_drive: false,
+  });
+  expect(
+    await hosted
+      .as(hosted.ids.teammate)
+      .mutation(api.participants.request, { ...hosted.target, rung: "drive" }),
+  ).toEqual({ status: "forbidden" });
+  const w = await world();
+  expect(await w.mine(w.ids.guest)).toMatchObject({ can_request_drive: true });
+  expect(
+    await w
+      .as(w.ids.guest)
+      .mutation(api.participants.request, { ...w.target, rung: "type" }),
+  ).toEqual({ status: "forbidden" });
+  expect(
+    await w
+      .as(w.ids.teammate)
+      .mutation(api.participants.request, { ...w.target, rung: "type" }),
+  ).toMatchObject({ status: "requested" });
+});
+
+test("leaving the team ends the person's baton and rows in the same write", async () => {
+  const w = await world();
+  await w.t.run(({ db }) =>
+    db.insert("claims", {
+      conversation_id: w.ids.conversation,
+      kind: "steer",
+      holder: w.ids.teammate,
+      token: 2,
+      lease_until: Date.now() + 30_000,
+    }),
+  );
+  await w.t.run(({ db }) =>
+    db.insert("session_participants", {
+      conversation_id: w.ids.conversation,
+      user_id: w.ids.teammate,
+      requested_rung: "type",
+      revision: 0,
+      updated_at: Date.now(),
+    }),
+  );
+  const other = await w.t.run(({ db }) =>
+    fixtureRows(db, "participants second session").conversation(w.ids.owner, {
+      team_id: w.ids.team,
+      is_private: false,
+    }),
+  );
+  await w.t.run(({ db }) =>
+    db.insert("claims", {
+      conversation_id: other,
+      kind: "steer",
+      holder: w.ids.teammate,
+      token: 1,
+      lease_until: Date.now() + 30_000,
+    }),
+  );
+  await w.as(w.ids.owner).mutation(api.teams.removeFromTeam, {
+    team_id: w.ids.team,
+    user_id: w.ids.teammate,
+  });
+  const state = await w.t.run(async ({ db }) => ({
+    claims: (await db.query("claims").collect()).map(
+      (row) => row.holder ?? null,
+    ),
+    rows: await db.query("session_participants").collect(),
+    jobs: (await db.system.query("_scheduled_functions").collect()).filter(
+      (job) => job.name.includes("purgeTeamMemberRows"),
+    ),
+  }));
+  expect(state.claims).toEqual([null, null]);
+  expect(state.rows).toEqual([]);
+  expect(state.jobs).toEqual([]);
+});
+
+test("a team purge never deletes a row written after the person left", async () => {
+  const w = await world();
+  const removedAt = Date.now();
+  await w.t.run(({ db }) =>
+    db.insert("session_participants", {
+      conversation_id: w.ids.conversation,
+      user_id: w.ids.teammate,
+      rung: "suggest",
+      granted_by: w.ids.owner,
+      granted_at: removedAt + 1,
+      revision: 1,
+      updated_at: removedAt + 1,
+    }),
+  );
+  await w.t.mutation(internal.participants.purgeTeamMemberRows, {
+    team_id: w.ids.team,
+    user_id: w.ids.teammate,
+    phase: "person",
+    cursor: null,
+    cutoff: removedAt,
+  });
+  expect(
+    await w.t.run(({ db }) => db.query("session_participants").collect()),
+  ).toHaveLength(1);
+});
+
+test("deleting an account removes the rungs it granted", async () => {
+  const w = await world();
+  await w.t.run(({ db }) =>
+    db.insert("session_owners", {
+      conversation_id: w.ids.conversation,
+      user_id: w.ids.duplicate,
+      added_by: w.ids.owner,
+      added_at: 1,
+    }),
+  );
+  expect(
+    await w.change(w.ids.duplicate, "grant", w.ids.guest, "drive"),
+  ).toEqual({ status: "granted", rung: "drive" });
+  await w.t.mutation(internal.accountDelete.purgeAccount, {
+    user_id: w.ids.duplicate,
+  });
+  expect(
+    await w.t.run(({ db }) => db.query("session_participants").collect()),
+  ).toEqual([]);
+  expect(await w.canSend(w.ids.guest)).toBe(false);
 });

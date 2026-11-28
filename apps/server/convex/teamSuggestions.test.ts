@@ -357,6 +357,28 @@ describe("proposed answers", () => {
     ).toBe("sent");
   });
 
+  test("a teammate the owner lowered to View cannot propose an answer", async () => {
+    const w = world();
+    await ask(w);
+    await w.db.insert("session_participants", {
+      conversation_id: "c1",
+      user_id: "uJordan",
+      rung: "view",
+      granted_by: "uRiley",
+      revision: 1,
+      updated_at: Date.now(),
+    });
+    await expect(
+      proposeAnswerFor(
+        w.as("uJordan") as any,
+        "uJordan" as any,
+        "c1",
+        "toolu_1",
+        pick("1"),
+      ),
+    ).rejects.toThrow("You can't propose answers in this session");
+  });
+
   test("anything a question card would not send is refused", async () => {
     const w = world();
     await ask(w);

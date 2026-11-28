@@ -428,6 +428,7 @@ test("a direct collaborator send retries with the same identity and gets a new o
           requested_rung: null,
           access: "team",
           set_by_owner: false,
+          can_request_drive: true,
         });
         backend.set(api.devices.getConversationMachine, null);
         backend.mutation(api.pendingMessages.sendSessionMessage, (args) => {
@@ -458,3 +459,35 @@ test("a direct collaborator send retries with the same identity and gets a new o
   expect(ids).toHaveLength(3);
   expect(ids[2]).not.toBe(ids[0]);
 });
+
+test.each([
+  [true, "Request to send"],
+  [false, "can send into this session"],
+] as const)(
+  "a collaborator below Drive sees a request only when Drive can be granted (%s)",
+  async (canRequest, text) => {
+    const conversationId = "jx7abcdefghijklmnopqrstuvwxyz013";
+    const ui = await mountComposer(
+      collaborator(conversationId, { enabled: false }),
+      {
+        setup(backend) {
+          backend.set(api.participants.mine, {
+            rung: "suggest",
+            requested_rung: null,
+            access: "team",
+            set_by_owner: false,
+            can_request_drive: canRequest,
+          });
+          backend.set(api.devices.getConversationMachine, null);
+        },
+      },
+    );
+    expect(ui.container.textContent).toContain(text);
+    const buttons = [...ui.container.querySelectorAll("button")].map(
+      (button) => button.textContent,
+    );
+    expect(buttons.some((label) => label?.includes("Request"))).toBe(
+      canRequest,
+    );
+  },
+);

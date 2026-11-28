@@ -831,6 +831,16 @@ export const CollabComposer = memo(function CollabComposer({
                 </>
               ),
             };
+          case "owner_only":
+            return {
+              tone: "muted",
+              icon: <Lock className="w-3 h-3" />,
+              text: (
+                <>
+                  Only <b>{owner}</b> can send into this session.
+                </>
+              ),
+            };
           case "anonymous":
             return {
               tone: "muted",
@@ -1033,7 +1043,8 @@ export const CollabComposer = memo(function CollabComposer({
                     ? "Suggest"
                     : "Send"}
               </button>
-            ) : control ? null : level === "requested" ? (
+            ) : control || level === "owner_only" ? null : level ===
+              "requested" ? (
               <button
                 type="button"
                 disabled

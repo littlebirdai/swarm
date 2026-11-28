@@ -164,3 +164,32 @@ test("moving a session to another machine closes its pane and drops it from the 
     }),
   ).toEqual([]);
 });
+
+test("moving a session clears its Type rung behind many other participant rows", async () => {
+  const f = await terminalTypingFixture();
+  await f.report(1);
+  expect(await f.grant()).toBe(true);
+  await f.t.run(async ({ db }) => {
+    for (let i = 0; i < 70; i++)
+      await db.insert("session_participants", {
+        conversation_id: f.ids.conversation_id,
+        sender_conversation_id: f.ids.conversation_id,
+        rung: "drive",
+        granted_by: f.ids.owner,
+        revision: 1,
+        updated_at: Date.now(),
+      });
+  });
+  await f.owner.mutation(api.devices.setConversationOwner, {
+    conversation_id: f.ids.conversation_id,
+    owner_device_id: "other-device",
+  });
+  const typeRows = await f.t.run(async ({ db }) =>
+    (await db.query("session_participants").collect()).filter(
+      (row) => row.user_id === f.ids.viewer,
+    ),
+  );
+  expect(typeRows).toMatchObject([{ user_id: f.ids.viewer }]);
+  expect(typeRows[0]?.rung).toBeUndefined();
+  expect(typeRows[0]?.device_id).toBeUndefined();
+});

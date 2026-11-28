@@ -628,3 +628,17 @@ test("merging an owner clears buffered keys and receipts without transferring th
     expect(other?.request_id).toBeUndefined();
   });
 });
+
+test("an assigned owner on another person's machine needs a Type rung to type", async () => {
+  const f = await fixture();
+  await f.report(1);
+  await f.t.run(({ db }) =>
+    db.patch(f.ids.conversation_id, { owner_user_id: f.ids.secondViewer }),
+  );
+  expect(await f.focus(f.second, "assigned-owner")).toEqual({
+    status: "forbidden",
+  });
+  expect(await f.focus(f.owner, "machine-owner")).toMatchObject({
+    status: "held",
+  });
+});

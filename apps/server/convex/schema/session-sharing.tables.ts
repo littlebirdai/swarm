@@ -1,7 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { followViewValidator } from "../lib/followView";
-import { participantRungValidator } from "../lib/participant-rungs";
+import { participantRungValidator } from "../lib/participant-rungs.rules";
 
 export const sessionSharingTables = {
   claims: defineTable({
@@ -114,12 +114,12 @@ export const sessionSharingTables = {
     updated_at: v.number(),
   })
     .index("by_conversation_user", ["conversation_id", "user_id"])
+    .index("by_conversation_rung", ["conversation_id", "rung"])
     .index("by_conversation_sender", [
       "conversation_id",
       "sender_conversation_id",
     ])
     .index("by_user", ["user_id"])
-    .index("by_sender", ["sender_conversation_id"])
     .index("by_granted_by_rung", ["granted_by", "rung", "device_id"]),
 
   // An anonymous viewer of a session's share link who gave a name to suggest

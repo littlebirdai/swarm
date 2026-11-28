@@ -150,6 +150,7 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
           rung: prior?.rung ?? null,
           access: prior?.access ?? null,
           set_by_owner: prior?.set_by_owner ?? false,
+          can_request_drive: prior?.can_request_drive ?? true,
           _id: id,
           requested_rung: command.rung,
         } as ParticipantAccess;

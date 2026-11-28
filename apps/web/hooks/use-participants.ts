@@ -13,6 +13,7 @@ export type SendLevel =
   | "requested"
   | "denied"
   | "shared"
+  | "owner_only"
   | "anonymous";
 
 const RANK = ["view", "suggest", "drive", "type", "owner"];
@@ -26,6 +27,7 @@ export function sendLevelOf(
   if (!access.rung || !access.access) return "denied";
   if (access.rung === "owner") return "owner";
   if (drives(access.rung)) return access.access === "team" ? "team" : "granted";
+  if (!access.can_request_drive) return "owner_only";
   if (drives(access.requested_rung)) return "requested";
   return access.set_by_owner ? "denied" : "shared";
 }

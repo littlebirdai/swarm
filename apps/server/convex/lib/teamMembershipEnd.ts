@@ -13,7 +13,10 @@ import { withdrawMember } from "./changesDirty";
 import { purgeChatMembership } from "../chat";
 import { removeFromTeamHosts } from "../teamHosts";
 import { deleteTerminalShare, deleteTerminalViewer } from "./terminalWatchRows";
-import { purgeTeamParticipantRows } from "./participant-rung.state";
+import {
+  endTeamLeases,
+  purgeTeamParticipantRows,
+} from "./participant-rung.state";
 import { scheduleSeatSync } from "./teamSeats";
 
 // An owner row on a session another account runs steers that account's
@@ -119,9 +122,11 @@ export async function endMembership(
     });
   }
   if (retireScope === "member") {
+    await endTeamLeases(ctx, userId, teamId);
     const next = await purgeTeamParticipantRows(ctx, userId, teamId, {
-      phase: "granted",
+      phase: "person",
       cursor: null,
+      cutoff: Date.now(),
     });
     if (next !== null)
       await ctx.scheduler?.runAfter(

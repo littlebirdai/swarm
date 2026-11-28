@@ -305,7 +305,7 @@ export const mergeDuplicateUser = internalMutation({
         for (const row of rows) {
           if (table === "session_participants") {
             if (field === "user_id")
-              await mergeParticipantRow(ctx, row, args.to_user_id);
+              await mergeParticipantRow(ctx, row, args.to_user_id, Date.now());
             else await mergeParticipantGrantor(ctx, row, args.to_user_id);
           } else if (table === "claims") {
             if (field === "holder") {

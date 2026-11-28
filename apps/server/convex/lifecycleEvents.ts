@@ -16,7 +16,7 @@
 // which names the writing function.
 
 import { closeTerminalPane } from "./lib/claims";
-import { endSessionTyping } from "./lib/participant-type-rungs";
+import { endSessionTyping } from "./lib/participant-type-rungs.state";
 import { deleteSessionHeartbeat } from "./lib/sessionHeartbeat";
 
 const LIFECYCLE_FIELDS = [

@@ -3,9 +3,11 @@ import type { DatabaseWriter } from "../_generated/server";
 import { clearClaim, findClaim } from "./claims";
 import {
   participantRow,
+  participantStanding,
   senderParticipantRow,
+  sessionOwnerOf,
 } from "./participant-access.rules";
-import { atLeast, rungRank, type GrantedRung } from "./participant-rungs";
+import { atLeast, rungRank, type GrantedRung } from "./participant-rungs.rules";
 
 type WriteCtx = { db: DatabaseWriter };
 
@@ -19,14 +21,47 @@ async function endHeldClaim(
   if (row?.holder === userId) await clearClaim(ctx, row);
 }
 
+async function endImpliedBaton(
+  ctx: WriteCtx,
+  conversationId: Id<"conversations">,
+  userId: Id<"users">,
+) {
+  const head = await ctx.db
+    .query("conversation_execution_heads")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", conversationId),
+    )
+    .unique();
+  const run = head?.current_epoch;
+  if (run === undefined) return;
+  const projection = await ctx.db
+    .query("run_turn_projections")
+    .withIndex("by_conversation_run", (q) =>
+      q.eq("conversation_id", conversationId).eq("run", run),
+    )
+    .unique();
+  const turn = projection?.open_turn;
+  if (
+    projection &&
+    turn?.starter?.kind === "person" &&
+    turn.starter.id === userId &&
+    !turn.baton_converted
+  )
+    await ctx.db.patch(projection._id, {
+      open_turn: { ...turn, baton_converted: true },
+    });
+}
+
 export async function endLeasesAboveRung(
   ctx: WriteCtx,
   conversationId: Id<"conversations">,
   userId: Id<"users">,
   rung: GrantedRung,
 ) {
-  if (!atLeast(rung, "drive"))
+  if (!atLeast(rung, "drive")) {
     await endHeldClaim(ctx, conversationId, userId, "steer");
+    await endImpliedBaton(ctx, conversationId, userId);
+  }
   if (!atLeast(rung, "type"))
     await endHeldClaim(ctx, conversationId, userId, "terminal");
 }
@@ -151,7 +186,36 @@ async function dropTypeGrant(ctx: WriteCtx, row: Doc<"session_participants">) {
   await ctx.db.delete(row._id);
 }
 
-export type PurgeStep = { phase: "granted" | "person"; cursor: string | null };
+export type PurgeStep = {
+  phase: "person" | "granted";
+  cursor: string | null;
+  cutoff: number;
+};
+
+function grantedTypeRows(ctx: WriteCtx, userId: Id<"users">) {
+  return ctx.db
+    .query("session_participants")
+    .withIndex("by_granted_by_rung", (q) =>
+      q.eq("granted_by", userId).eq("rung", "type"),
+    );
+}
+
+export async function endTeamLeases(
+  ctx: WriteCtx,
+  userId: Id<"users">,
+  teamId: Id<"teams">,
+) {
+  const held = await ctx.db
+    .query("claims")
+    .withIndex("by_holder", (q) => q.eq("holder", userId))
+    .take(PURGE_PAGE);
+  for (const row of held) {
+    if (!row.conversation_id || row.kind === "task") continue;
+    const conversation = await ctx.db.get(row.conversation_id);
+    if (!conversation || conversation.team_id === teamId)
+      await clearClaim(ctx, row);
+  }
+}
 
 export async function purgeTeamParticipantRows(
   ctx: WriteCtx,
@@ -161,11 +225,7 @@ export async function purgeTeamParticipantRows(
 ): Promise<PurgeStep | null> {
   const rows =
     step.phase === "granted"
-      ? ctx.db
-          .query("session_participants")
-          .withIndex("by_granted_by_rung", (q) =>
-            q.eq("granted_by", userId).eq("rung", "type"),
-          )
+      ? grantedTypeRows(ctx, userId)
       : ctx.db
           .query("session_participants")
           .withIndex("by_user", (q) => q.eq("user_id", userId));
@@ -175,6 +235,7 @@ export async function purgeTeamParticipantRows(
     maximumRowsRead: PURGE_PAGE,
   });
   for (const row of page.page) {
+    if (row.updated_at > step.cutoff) continue;
     const conversation = await ctx.db.get(row.conversation_id);
     if (conversation && conversation.team_id !== teamId) continue;
     if (step.phase === "granted") await dropTypeGrant(ctx, row);
@@ -183,8 +244,11 @@ export async function purgeTeamParticipantRows(
       await ctx.db.delete(row._id);
     }
   }
-  if (!page.isDone) return { phase: step.phase, cursor: page.continueCursor };
-  return step.phase === "granted" ? { phase: "person", cursor: null } : null;
+  if (!page.isDone) return { ...step, cursor: page.continueCursor };
+  if (step.phase === "granted") return null;
+  return (await grantedTypeRows(ctx, userId).first())
+    ? { phase: "granted", cursor: null, cutoff: step.cutoff }
+    : null;
 }
 
 export async function mergeParticipantGrantor(
@@ -200,24 +264,26 @@ export async function mergeParticipantRow(
   ctx: WriteCtx,
   row: Doc<"session_participants">,
   toUserId: Id<"users">,
+  now: number,
 ) {
-  const fromUserId = row.user_id!;
-  await endLeasesAboveRung(ctx, row.conversation_id, fromUserId, "view");
-  const survivor = await participantRow(ctx.db, row.conversation_id, toUserId);
-  if (!survivor) {
-    await ctx.db.patch(row._id, { user_id: toUserId });
-    return;
-  }
-  if (
-    row.rung !== undefined &&
-    (survivor.rung === undefined ||
-      rungRank(row.rung) < rungRank(survivor.rung))
-  )
-    await ctx.db.patch(survivor._id, {
-      rung: row.rung,
-      granted_by: row.granted_by,
-      granted_at: row.granted_at,
-      revision: survivor.revision + 1,
-    });
+  await endLeasesAboveRung(ctx, row.conversation_id, row.user_id!, "view");
   await ctx.db.delete(row._id);
+  const carried = row.rung;
+  const conversation = carried ? await ctx.db.get(row.conversation_id) : null;
+  if (!carried || !conversation) return;
+  const survivor = await participantStanding(ctx, toUserId, conversation);
+  if (
+    !survivor ||
+    survivor.access === "owner" ||
+    rungRank(carried) >= rungRank(survivor.rung)
+  )
+    return;
+  await writeParticipantRung(
+    ctx,
+    row.conversation_id,
+    toUserId,
+    carried,
+    row.granted_by ?? sessionOwnerOf(conversation),
+    now,
+  );
 }

@@ -6,6 +6,7 @@ import { ConvexError, v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { claim, findClaim, takeoverForTurn } from "./claims";
+import { impliedTurnDriver } from "./participant-access.rules";
 import { fail } from "./execution-binding.validators";
 
 export const observedTurnValidator = v.object({
@@ -168,10 +169,7 @@ export async function admitFencedHumanSend(
   const resource = { id: conversationId, kind: "steer" } as const;
   const current = await findClaim(ctx.db, resource);
   if (takeoverForTurn(current, run, turn)?.state === "pending") return queue;
-  const starter =
-    turn.starter.kind === "person"
-      ? ctx.db.normalizeId("users", turn.starter.id)
-      : null;
+  const starter = await impliedTurnDriver(ctx, conversationId, turn);
   const steer = (token: number | null): SendAdmission => ({
     delivery_intent: "steer",
     delivery_observed_turn: observed,
@@ -186,7 +184,7 @@ export async function admitFencedHumanSend(
     return current.holder === sender ? steer(current.token) : queue;
   }
 
-  const implied = starter !== null && !turn.baton_converted;
+  const implied = starter !== null;
   if (implied && starter === sender) return steer(null);
   if (!implied && head.active_delivery_attempt_id !== undefined) return queue;
   const result = await claim(ctx, {

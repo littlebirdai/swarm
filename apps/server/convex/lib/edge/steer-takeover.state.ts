@@ -13,6 +13,7 @@ import { findClaim, grantSteerTakeover, takeoverForTurn } from "../claims";
 import { rejectClaimedSteer } from "../execution-delivery.attempts";
 import { pendingByIntent } from "../execution-queue.reads";
 import { isFreshTurnProjection, loadRunLeaseClaim } from "./runLease";
+import { impliedTurnDriver } from "../participant-access.rules";
 
 type Db = Pick<QueryCtx, "db">;
 type Takeover = NonNullable<Doc<"claims">["takeover"]>;
@@ -59,10 +60,9 @@ export async function readSteerContext(
     ? takeoverForTurn(row, binding.epoch, address)
     : undefined;
   const claim = row?.holder && row.lease_until > now ? row : null;
-  const implied =
-    turn?.starter?.kind === "person" && !turn.baton_converted
-      ? ctx.db.normalizeId("users", turn.starter.id)
-      : null;
+  const implied = claim
+    ? null
+    : await impliedTurnDriver(ctx, binding.conversation_id, turn);
   return {
     head,
     binding,

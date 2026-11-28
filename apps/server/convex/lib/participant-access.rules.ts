@@ -8,7 +8,7 @@ import {
   type GrantedRung,
   type Rung,
   type SessionAction,
-} from "./participant-rungs";
+} from "./participant-rungs.rules";
 
 type ReadCtx = { db: DatabaseReader };
 type SessionConversation = Parameters<typeof checkConversationAccess>[2] & {
@@ -108,4 +108,21 @@ export async function senderSteerRevision(
     row.granted_by === sessionOwnerOf(conversation)
     ? row.revision
     : undefined;
+}
+
+type OpenTurn = NonNullable<Doc<"run_turn_projections">["open_turn"]>;
+
+export async function impliedTurnDriver(
+  ctx: ReadCtx,
+  conversationId: Id<"conversations">,
+  turn: Pick<OpenTurn, "starter" | "baton_converted"> | undefined,
+): Promise<Id<"users"> | null> {
+  if (turn?.starter?.kind !== "person" || turn.baton_converted) return null;
+  const starter = ctx.db.normalizeId("users", turn.starter.id);
+  const conversation = starter ? await ctx.db.get(conversationId) : null;
+  return starter &&
+    conversation &&
+    (await mayActInSession(ctx, starter, conversation, "steer"))
+    ? starter
+    : null;
 }

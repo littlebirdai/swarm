@@ -173,14 +173,7 @@ async function typingAccess(
   const standing = await participantStanding(ctx, user, conversation);
   if (
     !standing ||
-    (standing.rung !== "owner" &&
-      !(await holdsTypeGrant(
-        ctx,
-        standing,
-        user,
-        device.user_id,
-        conversation,
-      )))
+    !(await holdsTypeGrant(ctx, standing, user, device.user_id, conversation))
   )
     return null;
   const share = await ctx.db

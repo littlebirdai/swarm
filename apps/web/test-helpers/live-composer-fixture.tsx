@@ -114,6 +114,7 @@ export async function show(
           requested_rung: null,
           access: "shared",
           set_by_owner: false,
+          can_request_drive: true,
         });
         backend.set(api.devices.getConversationMachine, null);
         backend.mutation(
