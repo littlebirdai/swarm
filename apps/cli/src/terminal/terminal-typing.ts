@@ -125,6 +125,7 @@ export function startTerminalTyping(deps: Dependencies) {
               open = undefined;
               control = undefined;
               acknowledged = false;
+              if (!pane) refreshTargets();
             }
             if (!open && pane && key && !paneKeys.has(key) && !signal.aborted) {
               paneKeys.add(key);
@@ -235,53 +236,79 @@ export function startTerminalTyping(deps: Dependencies) {
   let wantedIds: string[] = [];
   let reconciling: Promise<void> | undefined;
   let again = false;
+  let changed = new AbortController();
+  let unboundRetry: AbortController | undefined;
+  let unboundDelay = PANE_HEARTBEAT_MS;
 
-  async function bindingsWithRetry(ids: string[]) {
+  async function bindingsWithRetry(ids: string[], signal: AbortSignal) {
     let retryDelay = PANE_HEARTBEAT_MS;
-    while (!stop.signal.aborted) {
+    while (!signal.aborted) {
       try {
         return ids.length > 0 ? await deps.bindings(ids) : [];
       } catch {
-        await sleep(retryDelay, stop.signal);
+        await sleep(retryDelay, signal);
         retryDelay = nextRetryDelay(retryDelay);
       }
     }
-    return [];
+    return null;
+  }
+
+  async function retire(drop: (id: string, binding: TypingBinding) => boolean) {
+    const retired: Promise<void>[] = [];
+    for (const [id, current] of trackers) {
+      if (!drop(id, current.binding)) continue;
+      current.stop.abort();
+      retired.push(current.running);
+      trackers.delete(id);
+    }
+    await Promise.all(retired);
+  }
+
+  function retryUnbound(signal: AbortSignal) {
+    unboundRetry?.abort();
+    const retry = new AbortController();
+    unboundRetry = retry;
+    const delay = unboundDelay;
+    unboundDelay = nextRetryDelay(unboundDelay);
+    void sleep(delay, AbortSignal.any([signal, retry.signal])).then(() => {
+      if (!signal.aborted && !retry.signal.aborted) reconcile();
+    });
   }
 
   async function applyTargets() {
     do {
       again = false;
-      const rows = await bindingsWithRetry(wantedIds);
-      if (stop.signal.aborted || again) continue;
+      const ids = wantedIds;
+      const signal = AbortSignal.any([stop.signal, changed.signal]);
+      await retire((id) => !ids.includes(id));
+      const rows = await bindingsWithRetry(ids, signal);
+      if (!rows || signal.aborted || again) continue;
       const wanted = new Map(
         rows
           .filter(
             ({ conversation_id, tmux_session }) =>
-              wantedIds.includes(conversation_id) &&
-              exactTypingTarget(tmux_session),
+              ids.includes(conversation_id) && exactTypingTarget(tmux_session),
           )
           .map((row) => [row.conversation_id, row]),
       );
-      const retired: Promise<void>[] = [];
-      for (const [id, current] of trackers) {
+      await retire((id, binding) => {
         const next = wanted.get(id);
-        if (
-          next?.tmux_session === current.binding.tmux_session &&
-          next.agent_started_at === current.binding.agent_started_at
-        )
-          continue;
-        current.stop.abort();
-        retired.push(current.running);
-        trackers.delete(id);
-      }
-      await Promise.all(retired);
+        return (
+          next?.tmux_session !== binding.tmux_session ||
+          next.agent_started_at !== binding.agent_started_at
+        );
+      });
+      if (signal.aborted || again) continue;
       for (const [id, binding] of wanted) {
-        if (stop.signal.aborted) break;
         if (trackers.has(id)) continue;
         const controller = new AbortController();
         const running = track(binding, controller.signal);
         trackers.set(id, { binding, stop: controller, running });
+      }
+      if (ids.some((id) => !wanted.has(id))) retryUnbound(signal);
+      else {
+        unboundRetry?.abort();
+        unboundDelay = PANE_HEARTBEAT_MS;
       }
     } while (again && !stop.signal.aborted);
   }
@@ -305,10 +332,14 @@ export function startTerminalTyping(deps: Dependencies) {
     )
       return;
     wantedIds = [...ids];
+    changed.abort();
+    changed = new AbortController();
+    unboundDelay = PANE_HEARTBEAT_MS;
     reconcile();
   });
   return async () => {
     halt();
+    unboundRetry?.abort();
     unsubscribe();
     await reconciling;
     await Promise.all([...trackers.values()].map((tracker) => tracker.running));

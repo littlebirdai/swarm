@@ -550,3 +550,113 @@ test("a binding the server returns for an ungranted conversation starts no loop"
     await stop();
   }
 });
+
+test("a revoke during a bindings backoff ends the loops and starts none for the revoked session", async () => {
+  const f = rig();
+  const stop = f.start();
+  try {
+    await flush();
+    expect(f.reports).toHaveLength(1);
+    f.bindingsWith(() => {
+      throw new Error("Unavailable");
+    });
+    await f.grant([binding.conversation_id, "later"]);
+    expect(f.bindingCalls).toHaveLength(2);
+    await f.grant([]);
+    expect(f.reports.at(-1)).toMatchObject({ observation: "ended" });
+    f.bindingsWith(() => [binding]);
+    await f.advance(PANE_HEARTBEAT_MS * 20);
+    expect(f.bindingCalls).toHaveLength(2);
+    expect(
+      f.reports.filter(({ observation }) => observation === "started"),
+    ).toHaveLength(1);
+  } finally {
+    await stop();
+  }
+});
+
+test("a granted session without a binding gets its loop when the binding returns", async () => {
+  const f = rig();
+  f.bindingsWith(() => []);
+  const stop = f.start();
+  try {
+    await flush();
+    expect(f.reports).toEqual([]);
+    expect(f.bindingCalls).toHaveLength(1);
+    await f.advance(PANE_HEARTBEAT_MS);
+    expect(f.bindingCalls).toHaveLength(2);
+    f.bindingsWith(() => [binding]);
+    await f.advance(PANE_HEARTBEAT_MS * 2);
+    expect(f.bindingCalls).toHaveLength(3);
+    expect(f.reports).toMatchObject([{ observation: "started" }]);
+    await f.advance(PANE_HEARTBEAT_MS * 20);
+    expect(f.bindingCalls).toHaveLength(3);
+  } finally {
+    await stop();
+  }
+});
+
+test("a pane that disappears asks for its binding once and retires when it is gone", async () => {
+  const f = rig();
+  const stop = f.start();
+  try {
+    await flush();
+    expect(f.bindingCalls).toHaveLength(1);
+    f.bindingsWith(() => []);
+    f.setPane(null);
+    await f.advance(PANE_HEARTBEAT_MS);
+    expect(f.reports.at(-1)).toMatchObject({ observation: "ended" });
+    expect(f.bindingCalls).toHaveLength(2);
+    const probes = f.nativeCalls.length;
+    await f.advance(PANE_HEARTBEAT_MS);
+    expect(f.nativeCalls).toHaveLength(probes);
+  } finally {
+    await stop();
+  }
+});
+
+test("a revoke that keeps another grant ends the revoked loop while bindings still fail", async () => {
+  const f = rig();
+  const stop = f.start();
+  try {
+    await flush();
+    f.bindingsWith(() => {
+      throw new Error("Unavailable");
+    });
+    await f.grant([binding.conversation_id, "later"]);
+    await f.grant(["later"]);
+    expect(f.reports.at(-1)).toMatchObject({ observation: "ended" });
+    const polls = f.polls.length;
+    await f.advance(PANE_HEARTBEAT_MS * 3);
+    expect(f.polls).toHaveLength(polls);
+  } finally {
+    await stop();
+  }
+});
+
+test("a revoke while a replaced loop ends starts no new loop for that session", async () => {
+  const f = rig();
+  const stop = f.start();
+  try {
+    await flush();
+    const ending = Promise.withResolvers<{ status: "stale" }>();
+    f.reportWith(((args: Report) =>
+      args.observation === "ended"
+        ? ending.promise
+        : { status: "ok", last_pane_instance: 2 }) as never);
+    f.bindingsWith(() => [{ ...binding, agent_started_at: 11 }]);
+    await f.grant([binding.conversation_id, "later"]);
+    expect(f.reports.at(-1)).toMatchObject({ observation: "ended" });
+    await f.grant(["later"]);
+    const probes = f.nativeCalls.length;
+    ending.resolve({ status: "stale" });
+    await flush();
+    await f.advance(PANE_HEARTBEAT_MS);
+    expect(f.nativeCalls).toHaveLength(probes);
+    expect(
+      f.reports.filter(({ observation }) => observation === "started"),
+    ).toHaveLength(1);
+  } finally {
+    await stop();
+  }
+});
