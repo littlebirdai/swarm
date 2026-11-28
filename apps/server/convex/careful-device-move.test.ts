@@ -173,6 +173,7 @@ test("a careful move stops the source, then moves the queue and delivers it once
   expect(await sourceWork(f)).toMatchObject([
     { conversationId: f.conversation, moveSource: { moveId, epoch: 1 } },
   ]);
+  expect(await f.next()).toMatchObject([{ status: "waiting_idle" }]);
   expect((await sourceWork(f, "another boot"))[0]).not.toHaveProperty(
     "moveSource",
   );
@@ -191,6 +192,7 @@ test("a careful move stops the source, then moves the queue and delivers it once
   expect((await sourceWork(f))[0]).not.toHaveProperty("moveSource");
   await f.pulse();
   expect(await f.nextBinding()).toBeNull();
+  expect(await f.next()).toMatchObject([{ status: "transferring" }]);
   await finishMoveFiles(f.t);
   await f.pulse(MOVE_FILES_POLL_MS);
   expect(await f.nextBinding()).toBeNull();

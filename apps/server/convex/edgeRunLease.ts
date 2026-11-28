@@ -1,4 +1,6 @@
 import type { Doc } from "./_generated/dataModel";
+import type { MigrationStatus } from "./lib/sessionMigrationPlan";
+import { deviceMoveStatus } from "./lib/edge/device-move-status.rules";
 import {
   driveDeviceMove,
   runDeviceMoveStep,
@@ -90,6 +92,7 @@ type ForcedMoveOption = {
   offlineAfter: number;
   requestedDestination: string | null;
   progress: "requested" | "preparing" | "moving" | "done" | "failed" | null;
+  status: MigrationStatus | null;
   failure: string | null;
   doneUntil?: number;
   failedMove?: { move_id: string; revision: number };
@@ -161,6 +164,7 @@ export const forcedMoveOptions = query({
               epoch: head.current_epoch,
               sourceLabel: "",
               offlineAfter: 0,
+              status: "done",
               failure: null,
               destinations: [],
               ...done,
@@ -261,6 +265,7 @@ export const forcedMoveOptions = query({
                   (move.driver?.retries ?? 0) > 0
                 ? ("preparing" as const)
                 : ("requested" as const),
+        status: move ? deviceMoveStatus(move) : done ? "done" : null,
         failure:
           move?.driver?.step === "failed"
             ? (move.driver.last_error ?? "The device move could not finish")

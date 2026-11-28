@@ -49,6 +49,7 @@ test("the running account sees eligible destinations and the recorded request th
         offlineAfter: 120_010,
         requestedDestination: null,
         progress: null,
+        status: null,
         failure: null,
         destinations: [
           { id: "studio", label: "Studio" },
