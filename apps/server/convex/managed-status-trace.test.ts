@@ -71,14 +71,14 @@ const cases = [
   },
   {
     name: "hosted seed",
-    counts: [5, 1243, 4, 1062, 7],
+    counts: [5, 1243, 4, 988, 7],
     route: "hosted",
     before: null,
     after: "working",
   },
   {
     name: "hosted unmarked",
-    counts: [6, 1617, 3, 944, 5],
+    counts: [6, 1617, 3, 870, 5],
     route: "hosted",
     before: "idle",
     after: "working",
@@ -198,7 +198,7 @@ for (const scenario of cases) {
       ...(ended || scenario.before === "permission_blocked"
         ? ["idleSummary:classifySettle", "notifications:checkNeedsInput"]
         : []),
-      ...(scenario.after === "working" && !stale
+      ...(scenario.after === "working" && !stale && !hosted
         ? ["managedSessions:checkInboxLivenessLease"]
         : []),
     ].sort();

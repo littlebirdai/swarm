@@ -125,22 +125,8 @@ async function run(
         db: {
           ...db,
           query: (table: string) => {
-            const query = db.query(table);
-            if (table !== "session_heartbeats") return query;
-            return {
-              ...query,
-              withIndex(name: string, range: (q: any) => unknown) {
-                const indexed = query.withIndex(name, range);
-                return {
-                  ...indexed,
-                  async collect() {
-                    const rows = await indexed.collect();
-                    heartbeatReads += rows.length;
-                    return rows;
-                  },
-                };
-              },
-            };
+            if (table === "session_heartbeats") heartbeatReads += 1;
+            return db.query(table);
           },
         },
       },

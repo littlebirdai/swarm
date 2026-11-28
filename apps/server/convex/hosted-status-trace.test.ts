@@ -43,12 +43,12 @@ const legacy = {
   },
   "start turn": {
     counts: [21, 14, 33],
-    jobs: [...runJobs, "managedSessions:checkInboxLivenessLease", drain],
+    jobs: [...runJobs, drain],
     state: { agent: "working", turns: ["running"] },
   },
   promote: {
     counts: [17, 10, 26],
-    jobs: [...runJobs, "managedSessions:checkInboxLivenessLease"],
+    jobs: runJobs,
     state: { agent: "working", turns: ["running"] },
   },
   "budget stop": {

@@ -296,17 +296,23 @@ export function conversationSessionsBeatingSince(
   conversationId: Id<"conversations">,
   since: number,
 ) {
-  return ctx.db
-    .query("managed_sessions")
-    .withIndex("by_conversation_id", (q) =>
-      q.eq("conversation_id", conversationId),
-    )
-    .filter((q) =>
-      q.or(
-        q.gt(q.field("last_heartbeat"), since),
-        q.eq(q.field("liveness_lease.expired"), false),
-      ),
-    );
+  const matches = (row: Doc<"managed_sessions">) =>
+    row.last_heartbeat > since || row.liveness_lease?.expired === false;
+  const indexed = () =>
+    ctx.db
+      .query("managed_sessions")
+      .withIndex("by_conversation_id", (q) =>
+        q.eq("conversation_id", conversationId),
+      );
+  return {
+    async collect() {
+      return (await indexed().collect()).filter(matches);
+    },
+    async take(limit: number) {
+      const page = await indexed().take(limit);
+      return page.filter(matches);
+    },
+  };
 }
 
 export async function managedHeartbeatPage(

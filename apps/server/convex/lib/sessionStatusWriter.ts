@@ -110,7 +110,8 @@ export async function applyHeartbeat(
   );
   const status = patch?.agent_status;
   const lease =
-    !session.liveness_lease || session.liveness_lease.expired
+    !session.hosted &&
+    (!session.liveness_lease || session.liveness_lease.expired)
       ? await startInboxLease(ctx, session, at, now)
       : undefined;
   if (status || lease) {
@@ -178,14 +179,19 @@ async function persistSessionHeartbeat(
 }
 
 export async function startInboxLease(
-  ctx: Pick<MutationCtx, "scheduler">,
+  ctx: Partial<Pick<MutationCtx, "scheduler">>,
   {
     _id: id,
+    hosted,
     liveness_lease_generation: previousGeneration = 0,
-  }: Pick<Doc<"managed_sessions">, "_id" | "liveness_lease_generation">,
+  }: Pick<
+    Doc<"managed_sessions">,
+    "_id" | "hosted" | "liveness_lease_generation"
+  >,
   heartbeat: number,
   now: number,
 ) {
+  if (hosted || !ctx.scheduler) return undefined;
   const end = heartbeat + HEARTBEAT_ALIVE_MS;
   if (end <= now) return undefined;
   const generation = previousGeneration + 1;
@@ -208,6 +214,7 @@ export async function checkInboxLease(
 ): Promise<void> {
   const session = await ctx.db.get(id);
   if (
+    session?.hosted ||
     session?.liveness_lease?.end !== end ||
     session.liveness_lease.expired ||
     session.liveness_lease_generation !== generation
@@ -300,7 +307,10 @@ export async function writeAgentStatus(
   );
   if (active) {
     patch.last_heartbeat = at;
-    if (!session.liveness_lease || session.liveness_lease.expired) {
+    if (
+      !session.hosted &&
+      (!session.liveness_lease || session.liveness_lease.expired)
+    ) {
       const lease = await startInboxLease(ctx, session, at, now);
       Object.assign(patch, lease ?? { liveness_lease: undefined });
     }
