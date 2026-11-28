@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { readFileSync } from "node:fs";

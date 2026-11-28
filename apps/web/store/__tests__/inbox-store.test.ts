@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import {
   dropLatchedFeedHasMore,
   hydrateMergeValue,

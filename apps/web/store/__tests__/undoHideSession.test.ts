@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { _resetUndoStacks } from "@platform/engine";
 import { useInboxStore, type InboxSession } from "../inboxStore";

@@ -1,3 +1,4 @@
+import "../../../store/__tests__/fixtures/signedInPrincipal";
 import { useWatchEffect } from "../../useWatchEffect";
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";

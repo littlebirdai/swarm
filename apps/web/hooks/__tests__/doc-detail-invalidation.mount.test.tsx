@@ -742,9 +742,14 @@ test("an archive made before dispatch or the outbox binds stays archived after t
   const ui = await mountWeb(<Body />, {
     authenticated: true,
     setup(backend) {
+      localStorage.setItem(
+        AUTH_JWT_STORAGE_KEY,
+        issueFakeToken("archive-owner"),
+      );
       backend.set(api.taskMining.webGetDocDetail, row);
     },
   });
+  await act(async () => authPrincipal.check());
   const state = ui.store.getState();
   const store = state as typeof state & {
     _setOutbox: (enqueue: null, remove: null, load: null) => void;
@@ -787,5 +792,9 @@ test("an archive made before dispatch or the outbox binds stays archived after t
   } finally {
     store._setDispatch(null);
     store._setDispatchError(() => {});
+    await act(async () => {
+      localStorage.removeItem(AUTH_JWT_STORAGE_KEY);
+      authPrincipal.check();
+    });
   }
 });

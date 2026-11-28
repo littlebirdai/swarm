@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { useInboxStore, type InboxSession } from "../inboxStore";
 import {

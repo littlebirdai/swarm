@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 // Initiative writes on the real store (store/initiativeSlice.ts;
 // docs/architecture/initiatives-projects-role-page.md I1): what each action
 // paints on the draft in the tick of the gesture.

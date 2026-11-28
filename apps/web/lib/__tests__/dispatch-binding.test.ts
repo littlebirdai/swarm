@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { useInboxStore } from "../../store/inboxStore";
 import { toast } from "sonner";
-import { OutboxTooStaleError, PreBindQueueFullError } from "@platform/engine";
+import {
+  OutboxTooStaleError,
+  PreBindAccountUnknownError,
+  PreBindQueueFullError,
+} from "@platform/engine";
 import {
   applyDispatchFailure,
   dispatchRefusalReason,
@@ -198,6 +202,7 @@ describe("applyDispatchFailure", () => {
 
   for (const error of [
     new PreBindQueueFullError("pinSession", 256),
+    new PreBindAccountUnknownError("pinSession"),
     new OutboxTooStaleError("pinSession", 8 * 86_400_000),
   ]) {
     it(`reports a ${error.name} to the person as a refusal`, () => {

@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import { hydrateMergeValue } from "../inbox-hydration";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { create as mutativeCreate } from "mutative";

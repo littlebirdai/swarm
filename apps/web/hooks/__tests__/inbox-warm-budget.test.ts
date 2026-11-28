@@ -1,3 +1,4 @@
+import "../../store/__tests__/fixtures/signedInPrincipal";
 import { expect, spyOn, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import {

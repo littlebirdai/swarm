@@ -17,6 +17,7 @@ const { act } = await import("react");
 const { createRoot } = await import("react-dom/client");
 const { MemoryRouter } = await import("react-router");
 const { replaceGlobals } = await import("../../../test-helpers/globals");
+await import("../../../store/__tests__/fixtures/signedInPrincipal");
 const { useInboxStore } = await import("../../../store/inboxStore");
 const { MOD_ELEMENTS } = await import("@codecast/mods/mods");
 const { ConvexProvider } = await import("convex/react");
