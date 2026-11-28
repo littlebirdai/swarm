@@ -1,8 +1,7 @@
 import { startMachine } from "@codecast/edge-supervisor";
 import {
-  closeEdgeSupervisorForTests,
+  edgeSupervisorForTests,
   heartbeatFlushHostForTests,
-  setEdgeMachineForTests,
 } from "../daemon.js";
 
 export async function startTestHeartbeatSupervisor(): Promise<
@@ -12,10 +11,10 @@ export async function startTestHeartbeatSupervisor(): Promise<
     log: () => {},
     heartbeatFlush: heartbeatFlushHostForTests(),
   });
-  setEdgeMachineForTests(machine);
+  edgeSupervisorForTests.setMachineForTests(machine);
   return async () => {
-    await closeEdgeSupervisorForTests();
-    setEdgeMachineForTests(undefined);
+    await edgeSupervisorForTests.close();
+    edgeSupervisorForTests.setMachineForTests(undefined);
   };
 }
 

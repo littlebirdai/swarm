@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { getFunctionName } from "convex/server";
 import {
+  edgeSupervisorForTests,
   cacheSessionProcess,
   flushHibernationStamps,
   hibernationConcurrencyForTests as internals,
@@ -13,7 +14,6 @@ import {
   runHibernationPass,
   sessionParkStateForTests,
   setActiveConfigForTests,
-  setEdgeMachineForTests,
   setSyncServiceForTests,
   trackSessionPaneForTests,
   type HibernationPassIo,
@@ -164,7 +164,7 @@ test.skipIf(!hasTmux())(
       }),
     } as unknown as SyncService);
     setActiveConfigForTests({ auth_token: "fixture-token" });
-    setEdgeMachineForTests(
+    edgeSupervisorForTests.setMachineForTests(
       strictStub<MachineSupervisor>("edge machine", {
         memoryParkingBudget: async () => budget,
         ensureSessionHeartbeat: async () => {},
@@ -227,7 +227,7 @@ test.skipIf(!hasTmux())(
       expect((await sampleParkingMemory(1, roots))?.usedBytes).toBe(0);
     } finally {
       internals.openPermissionDialogs.delete(f.id);
-      setEdgeMachineForTests(undefined);
+      edgeSupervisorForTests.setMachineForTests(undefined);
       setActiveConfigForTests(null);
     }
   },

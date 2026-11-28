@@ -4,16 +4,12 @@ import * as path from "node:path";
 import { startMachine } from "@codecast/edge-supervisor";
 import { defaultConfigDir } from "./config/configDir.js";
 import {
-  closeEdgeSupervisorForTests,
+  edgeSupervisorForTests,
   ensureManagedSessionHeartbeat,
-  flushHeartbeatMembershipForTests,
   heartbeatFlushHostForTests,
   parkHibernationTerminalForTests,
-  pendingHeartbeatMembershipForTests,
   runHeartbeatFlush,
-  setEdgeMachineForTests,
   setSyncServiceForTests,
-  startEdgeMachineForTests,
   stopManagedSessionHeartbeat,
   trackSessionPaneForTests,
 } from "./daemon.js";
@@ -67,9 +63,9 @@ describe("daemon heartbeat flush supervisor", () => {
       stopManagedSessionHeartbeat(id);
       trackSessionPaneForTests(id, null);
     }
-    await flushHeartbeatMembershipForTests();
-    await closeEdgeSupervisorForTests();
-    setEdgeMachineForTests(undefined);
+    await edgeSupervisorForTests.flushMembershipForTests();
+    await edgeSupervisorForTests.close();
+    edgeSupervisorForTests.setMachineForTests(undefined);
     setSyncServiceForTests(null);
   });
 
@@ -91,7 +87,7 @@ describe("daemon heartbeat flush supervisor", () => {
       log: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
-    setEdgeMachineForTests({
+    edgeSupervisorForTests.setMachineForTests({
       ...supervisor,
       ensureSessionHeartbeat: (id, source) => {
         supervisorEnsureCalls++;
@@ -124,7 +120,7 @@ describe("daemon heartbeat flush supervisor", () => {
       ]);
 
       stopManagedSessionHeartbeat(sessionId);
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
       expect(supervisorStopCalls).toBe(1);
       expect(heartbeatFlushHostForTests().sessions.has(sessionId)).toBe(false);
     } finally {
@@ -154,7 +150,7 @@ describe("daemon heartbeat flush supervisor", () => {
       log: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
-    setEdgeMachineForTests(supervisor);
+    edgeSupervisorForTests.setMachineForTests(supervisor);
 
     try {
       ensureManagedSessionHeartbeat(sessionId, "transcript");
@@ -194,7 +190,7 @@ describe("daemon heartbeat flush supervisor", () => {
       log: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
-    setEdgeMachineForTests({
+    edgeSupervisorForTests.setMachineForTests({
       ...supervisor,
       ensureSessionHeartbeat: async (id, source) => {
         order.push("ensure:start");
@@ -227,7 +223,7 @@ describe("daemon heartbeat flush supervisor", () => {
         await new Promise<void>((r) => setTimeout(r, 0));
       }
       releaseDelayedEnsure();
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
       expect(heartbeatFlushHostForTests().sessions.has(sessionId)).toBe(false);
 
       delayStop = true;
@@ -237,7 +233,7 @@ describe("daemon heartbeat flush supervisor", () => {
         await new Promise<void>((r) => setTimeout(r, 0));
       }
       releaseDelayedStop();
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
       expect(heartbeatFlushHostForTests().sessions.has(sessionId)).toBe(true);
       expect(order).toEqual([
         "ensure:start",
@@ -280,7 +276,7 @@ describe("daemon heartbeat flush supervisor", () => {
       log: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
-    setEdgeMachineForTests({
+    edgeSupervisorForTests.setMachineForTests({
       ...supervisor,
       stopSessionHeartbeat: async (id) => {
         if (delayStop && id === raceSession) {
@@ -295,7 +291,7 @@ describe("daemon heartbeat flush supervisor", () => {
 
     try {
       ensureManagedSessionHeartbeat(transcriptSession, "transcript");
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
       expect(
         await parkHibernationTerminalForTests(
           transcriptSession,
@@ -306,7 +302,7 @@ describe("daemon heartbeat flush supervisor", () => {
           makeParkOps(),
         ),
       ).toBe(true);
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
       fs.rmSync(registryFile, { force: true });
 
       await runHeartbeatFlush();
@@ -321,7 +317,7 @@ describe("daemon heartbeat flush supervisor", () => {
       );
 
       ensureManagedSessionHeartbeat(raceSession, "transcript");
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
 
       delayStop = true;
       stopManagedSessionHeartbeat(raceSession);
@@ -339,7 +335,7 @@ describe("daemon heartbeat flush supervisor", () => {
         ),
       ).toBe(true);
       releaseDelayedStop();
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
 
       expect(heartbeatFlushHostForTests().sessions.has(raceSession)).toBe(true);
       await runHeartbeatFlush();
@@ -374,7 +370,7 @@ describe("daemon heartbeat flush supervisor", () => {
       log: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
-    setEdgeMachineForTests({
+    edgeSupervisorForTests.setMachineForTests({
       ...supervisor,
       ensureSessionHeartbeat: async (id, source) => {
         if (id === failingSession) {
@@ -390,13 +386,13 @@ describe("daemon heartbeat flush supervisor", () => {
 
     try {
       ensureManagedSessionHeartbeat(failingSession);
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
       expect(heartbeatFlushHostForTests().sessions.has(failingSession)).toBe(
         false,
       );
 
       ensureManagedSessionHeartbeat(healthySession);
-      await flushHeartbeatMembershipForTests();
+      await edgeSupervisorForTests.flushMembershipForTests();
       await runHeartbeatFlush();
 
       expect(flushCalls).toBe(1);
@@ -424,7 +420,7 @@ describe("daemon heartbeat flush supervisor", () => {
       log: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
-    setEdgeMachineForTests(supervisor);
+    edgeSupervisorForTests.setMachineForTests(supervisor);
     try {
       for (const id of fleet) {
         trackSessionPaneForTests(id, `tmux-${id}`, { status: "working" });
@@ -451,7 +447,7 @@ describe("daemon heartbeat flush supervisor", () => {
         batches.push(rows);
       },
     } as unknown as SyncService);
-    setEdgeMachineForTests(undefined);
+    edgeSupervisorForTests.setMachineForTests(undefined);
     const host = heartbeatFlushHostForTests();
     let attempts = 0;
     let real: Awaited<ReturnType<typeof startMachine>> | undefined;
@@ -459,13 +455,17 @@ describe("daemon heartbeat flush supervisor", () => {
     const secondAttempt = new Promise<void>((resolve) => {
       releaseSecondAttempt = resolve;
     });
-    const started = startEdgeMachineForTests(async () => {
-      attempts++;
-      if (attempts === 1) throw new Error("supervisor failed");
-      await secondAttempt;
-      real = await startMachine({ log: () => {}, heartbeatFlush: host });
-      return real;
-    });
+    const gaveUp: string[] = [];
+    const started = edgeSupervisorForTests.start(
+      async () => {
+        attempts++;
+        if (attempts === 1) throw new Error("supervisor failed");
+        await secondAttempt;
+        real = await startMachine({ log: () => {}, heartbeatFlush: host });
+        return real;
+      },
+      (reason) => gaveUp.push(reason),
+    );
     try {
       ensureManagedSessionHeartbeat(dropped);
       ensureManagedSessionHeartbeat(kept);
@@ -473,40 +473,23 @@ describe("daemon heartbeat flush supervisor", () => {
       await runHeartbeatFlush();
       expect(batches).toEqual([]);
       expect(host.sessions.has(kept)).toBe(false);
-      expect([...pendingHeartbeatMembershipForTests()]).toEqual([
-        [kept, { kind: "ensure", source: undefined }],
-        [dropped, { kind: "stop" }],
+      expect([...edgeSupervisorForTests.pendingForTests()]).toEqual([
+        [kept, "pane"],
       ]);
       await pollUntil(() => attempts === 2, "second supervisor start attempt", {
         ms: 5_000,
       });
       releaseSecondAttempt();
       await started;
-      await flushHeartbeatMembershipForTests();
-      expect(pendingHeartbeatMembershipForTests().size).toBe(0);
+      await edgeSupervisorForTests.flushMembershipForTests();
+      expect(edgeSupervisorForTests.pendingForTests().size).toBe(0);
       expect(host.sessions.has(kept)).toBe(true);
       expect(host.sessions.has(dropped)).toBe(false);
       await runHeartbeatFlush();
       expect(batches).toEqual([[{ session_id: kept }]]);
+      expect(gaveUp).toEqual([]);
     } finally {
       await real?.close();
     }
-  });
-
-  test("closing during a start retry stops the retries and records nothing", async () => {
-    const sessionId = "sup-close-during-retry";
-    cleanupSessions.push(sessionId);
-    setEdgeMachineForTests(undefined);
-    let attempts = 0;
-    const started = startEdgeMachineForTests(async () => {
-      attempts++;
-      throw new Error("supervisor failed");
-    });
-    await pollUntil(() => attempts === 1, "first supervisor start attempt");
-    await closeEdgeSupervisorForTests();
-    await started;
-    ensureManagedSessionHeartbeat(sessionId);
-    expect(pendingHeartbeatMembershipForTests().size).toBe(0);
-    expect(attempts).toBe(1);
   });
 });

@@ -3,19 +3,26 @@ import type {
   MachineSupervisor,
 } from "@codecast/edge-supervisor";
 
-const START_RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000, 60_000];
+const START_RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 15_000];
+const PENDING_SESSION_CAP = 4_096;
+const CLOSE_START_WAIT_MS = 5_000;
 
-type Membership = { kind: "ensure"; source?: "transcript" } | { kind: "stop" };
+type PendingSource = "pane" | "transcript";
 
 export function createEdgeMachineCoordinator(deps: {
   log: (msg: string) => void;
   retryDelaysMs?: readonly number[];
+  pendingCap?: number;
+  closeStartWaitMs?: number;
 }) {
   const retryDelaysMs = deps.retryDelaysMs ?? START_RETRY_DELAYS_MS;
-  const pending = new Map<string, Membership>();
+  const pendingCap = deps.pendingCap ?? PENDING_SESSION_CAP;
+  const closeStartWaitMs = deps.closeStartWaitMs ?? CLOSE_START_WAIT_MS;
+  const pending = new Map<string, PendingSource>();
+  let pendingConnection: MachineConnection | undefined;
   let machine: MachineSupervisor | undefined;
   let stopped = false;
-  let starting = false;
+  let activeStart: Promise<void> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let wakeRetry: (() => void) | undefined;
   let lastOp: Promise<void> = Promise.resolve();
@@ -33,25 +40,48 @@ export function createEdgeMachineCoordinator(deps: {
       });
   }
 
-  function record(sessionId: string, membership: Membership): void {
-    pending.delete(sessionId);
-    pending.set(sessionId, membership);
+  function connectNow(
+    current: MachineSupervisor,
+    connection: MachineConnection,
+  ): void {
+    void current
+      .connect(connection)
+      .catch(() => deps.log("[EDGE] Supervisor link failed"));
+  }
+
+  function recordEnsure(sessionId: string, source: PendingSource): void {
+    const existing = pending.get(sessionId);
+    if (existing === "pane") return;
+    if (existing === undefined && pending.size >= pendingCap) {
+      const oldest = pending.keys().next().value;
+      if (oldest !== undefined) {
+        pending.delete(oldest);
+        deps.log(
+          `[EDGE] Supervisor not started: dropped the pending heartbeat of session ${oldest} (cap ${pendingCap})`,
+        );
+      }
+    }
+    pending.set(sessionId, source);
   }
 
   function adopt(started: MachineSupervisor): void {
     machine = started;
+    const connection = pendingConnection;
+    pendingConnection = undefined;
+    if (connection) connectNow(started, connection);
     const replay = [...pending];
     pending.clear();
-    for (const [sessionId, membership] of replay)
+    for (const [sessionId, source] of replay)
       send((m) =>
-        membership.kind === "ensure"
-          ? m.ensureSessionHeartbeat(sessionId, membership.source)
-          : m.stopSessionHeartbeat(sessionId),
+        m.ensureSessionHeartbeat(
+          sessionId,
+          source === "transcript" ? "transcript" : undefined,
+        ),
       );
   }
 
   function waitBeforeRetry(ms: number): Promise<void> {
-    return new Promise((resolve) => {
+    return new Promise<void>((resolve) => {
       wakeRetry = resolve;
       retryTimer = setTimeout(resolve, ms);
       retryTimer.unref?.();
@@ -61,52 +91,88 @@ export function createEdgeMachineCoordinator(deps: {
     });
   }
 
-  async function start(open: () => Promise<MachineSupervisor>): Promise<void> {
-    if (starting || machine || stopped) return;
-    starting = true;
-    try {
-      for (let attempt = 0; !stopped; attempt++) {
-        try {
-          const started = await open();
-          if (stopped) {
-            await started.close().catch(() => {});
-            return;
-          }
-          adopt(started);
-          if (attempt > 0)
-            deps.log(`[EDGE] Supervisor started after ${attempt + 1} attempts`);
+  async function runStart(
+    open: () => Promise<MachineSupervisor>,
+    giveUp: (reason: string) => void,
+  ): Promise<void> {
+    for (let attempt = 0; !stopped; attempt++) {
+      try {
+        const started = await open();
+        if (stopped) {
+          await started.close().catch(() => {});
           return;
-        } catch (err) {
-          const delay =
-            retryDelaysMs[Math.min(attempt, retryDelaysMs.length - 1)] ?? 0;
-          deps.log(
-            `[EDGE] Supervisor start failed (attempt ${attempt + 1}), session heartbeats wait for it; retrying in ${delay}ms: ${err instanceof Error ? err.message : String(err)}`,
-          );
-          await waitBeforeRetry(delay);
         }
+        adopt(started);
+        if (attempt > 0)
+          deps.log(`[EDGE] Supervisor started after ${attempt + 1} attempts`);
+        return;
+      } catch (err) {
+        if (stopped) return;
+        const reason = err instanceof Error ? err.message : String(err);
+        const delay = retryDelaysMs[attempt];
+        if (delay === undefined) {
+          deps.log(
+            `[CRITICAL] [EDGE] Supervisor start failed ${attempt + 1} times; session heartbeats cannot run, so the daemon exits for its process supervisor to restart it: ${reason}`,
+          );
+          giveUp(reason);
+          return;
+        }
+        deps.log(
+          `[EDGE] Supervisor start failed (attempt ${attempt + 1}), session heartbeats wait for it; retrying in ${delay}ms: ${reason}`,
+        );
+        await waitBeforeRetry(delay);
       }
-    } finally {
-      starting = false;
     }
+  }
+
+  function start(
+    open: () => Promise<MachineSupervisor>,
+    giveUp: (reason: string) => void,
+  ): Promise<void> {
+    if (activeStart) return activeStart;
+    if (machine || stopped) return Promise.resolve();
+    const run = runStart(open, giveUp).finally(() => {
+      if (activeStart === run) activeStart = undefined;
+    });
+    activeStart = run;
+    return run;
+  }
+
+  async function waitForStart(): Promise<void> {
+    const current = activeStart;
+    if (!current) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<"timeout">((resolve) => {
+      timer = setTimeout(() => resolve("timeout"), closeStartWaitMs);
+      timer.unref?.();
+    });
+    const outcome = await Promise.race([
+      current.then(() => "done" as const),
+      timedOut,
+    ]);
+    clearTimeout(timer);
+    if (outcome === "timeout")
+      deps.log(
+        `[EDGE] Supervisor start did not settle within ${closeStartWaitMs}ms of close`,
+      );
   }
 
   return {
     start,
     connect: (connection: MachineConnection): void => {
-      if (stopped || !machine) return;
-      void machine
-        .connect(connection)
-        .catch(() => deps.log("[EDGE] Supervisor link failed"));
+      if (stopped) return;
+      if (machine) connectNow(machine, connection);
+      else pendingConnection = connection;
     },
     ensureSession: (sessionId: string, source?: "transcript"): void => {
       if (stopped) return;
       if (machine) send((m) => m.ensureSessionHeartbeat(sessionId, source));
-      else record(sessionId, { kind: "ensure", source });
+      else recordEnsure(sessionId, source ?? "pane");
     },
     stopSession: (sessionId: string | undefined): void => {
       if (!sessionId || stopped) return;
       if (machine) send((m) => m.stopSessionHeartbeat(sessionId));
-      else record(sessionId, { kind: "stop" });
+      else pending.delete(sessionId);
     },
     runFlush: async (): Promise<void> => {
       if (stopped || !machine) return;
@@ -121,8 +187,10 @@ export function createEdgeMachineCoordinator(deps: {
     close: async (): Promise<void> => {
       stopped = true;
       pending.clear();
+      pendingConnection = undefined;
       if (retryTimer) clearTimeout(retryTimer);
       wakeRetry?.();
+      await waitForStart();
       const current = machine;
       machine = undefined;
       await current?.close().catch(() => {});
@@ -131,8 +199,9 @@ export function createEdgeMachineCoordinator(deps: {
     setMachineForTests: (next: MachineSupervisor | undefined): void => {
       machine = next;
       stopped = false;
-      starting = false;
+      activeStart = undefined;
       pending.clear();
+      pendingConnection = undefined;
       lastOp = Promise.resolve();
     },
     flushMembershipForTests: () => lastOp,
