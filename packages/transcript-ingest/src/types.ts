@@ -69,15 +69,17 @@ export type TranscriptRetrySource = {
 
 export interface TranscriptInvalidator {
   invalidate(): void;
+  invalidateAndAwait(): Promise<void>;
   stop(): void;
 }
 
-export type TranscriptDebounceOptions =
-  | number
-  | {
-      debounceMs?: number;
-      maxWaitMs?: number;
-    };
+export type TranscriptDebounceOptions = {
+  debounceMs?: number;
+  maxWaitMs?: number;
+  maxRetries?: number;
+  onGiveUp?: (error: unknown) => void;
+  retryable?: (error: unknown) => boolean;
+};
 
 export interface TranscriptRetryOwnerRegistry {
   create(
@@ -98,8 +100,8 @@ export type TranscriptCandidate = {
 };
 
 export type TranscriptChoice =
-  | { action: "skip"; reason: string }
-  | { action: "accept"; supersededFilePath?: string };
+  | { action: "sync"; reason: string; supersededFilePath?: string }
+  | { action: "skip"; reason: string; canonicalFilePath: string };
 
 export type SessionEventLike = {
   sessionId: string;
@@ -111,6 +113,7 @@ export type SessionEventLike = {
 export type TranscriptDirEventLike = {
   sessionId: string;
   filePath: string;
+  eventType: "add" | "change";
   projectHash?: string;
 };
 
@@ -155,7 +158,7 @@ export type TranscriptWatcherHandoffHost = {
   directoryExists(dirPath: string): boolean;
   chooseSessionTranscript(
     incoming: TranscriptCandidate,
-    current?: TranscriptCandidate,
+    canonical: TranscriptCandidate | undefined,
   ): TranscriptChoice;
   onClaudeActivity?(): void;
   onWorkflowSnapshot(
@@ -180,16 +183,6 @@ export type TranscriptWatcherHandoffHost = {
   ): Promise<void>;
 };
 
-export type TranscriptUplinkBridge = {
-  start?(): Promise<void>;
-  submit(
-    write: TranscriptAppendWrite,
-    signal: AbortSignal,
-  ): Promise<TranscriptSubmission>;
-  waitForReplay(conversationId: string, signal: AbortSignal): Promise<void>;
-  close?(): Promise<void>;
-};
-
 export type IngestEnqueueCommand = {
   readonly source: IngestTranscriptSource;
   readonly client: string;
@@ -199,32 +192,12 @@ export type IngestEnqueueCommand = {
   readonly project_path?: string;
 };
 
-export type TranscriptUplinkEvent =
-  | {
-      readonly kind: "detach";
-      readonly message: string;
-      readonly spoolPath?: string;
-    }
-  | { readonly kind: "report"; readonly message: string };
-
 export type TranscriptIngestOptions = {
-  uplink?: TranscriptUplinkBridge;
-  bridgeLimits?: HandlerLimits;
-  commandLimits?: HandlerLimits;
+  cursorEventLimits?: HandlerLimits;
   host?: TranscriptWatcherHandoffHost;
 };
 
 export interface TranscriptIngestFacade {
-  submitWrite(
-    write: TranscriptAppendWrite,
-    signal?: AbortSignal,
-  ): Promise<TranscriptSubmission>;
-  waitForReplay(conversationId: string, signal?: AbortSignal): Promise<void>;
-  attachBusUplink(
-    sync: Pick<TranscriptUplinkSyncTarget, "setTranscriptUplink">,
-    report: (error: Error) => void,
-    signal?: AbortSignal,
-  ): Promise<void>;
   enqueue(command: IngestEnqueueCommand, signal?: AbortSignal): Promise<void>;
   drain(signal?: AbortSignal): Promise<void>;
   stop(key?: string, signal?: AbortSignal): Promise<void>;

@@ -34,6 +34,10 @@ function hostFixture(overrides: Partial<TranscriptWatcherHandoffHost> = {}) {
             calls.push(`invalidate:${key}`);
             void pass();
           },
+          invalidateAndAwait: async () => {
+            calls.push(`invalidate:${key}`);
+            await pass();
+          },
           stop: () => {
             calls.push(`stop:${key}`);
           },
@@ -46,7 +50,7 @@ function hostFixture(overrides: Partial<TranscriptWatcherHandoffHost> = {}) {
       },
       stop: () => {},
     },
-    debounceMs: 50,
+    debounceMs: { debounceMs: 50 },
     opencodeDbPath: () => "/db/opencode.db",
     scopeRefusal: () => null,
     launchedTranscript: () => undefined,
@@ -54,7 +58,7 @@ function hostFixture(overrides: Partial<TranscriptWatcherHandoffHost> = {}) {
     cursorTranscriptSessionId: () => "cur-stale",
     resolveTranscriptProjectPath: (_filePath, dir) => dir,
     directoryExists: () => true,
-    chooseSessionTranscript: () => ({ action: "accept" }),
+    chooseSessionTranscript: () => ({ action: "sync", reason: "first copy" }),
     onWorkflowSnapshot: () => {},
     onLiveWorkflowFile: () => {},
     onLearnSessionFile: () => {},
@@ -128,7 +132,11 @@ test("routes claude, cursor transcript, cursor db, stale cursor, dir watcher, an
     },
     watchers,
   );
-  watcher.emit("session", { filePath: "ses_1", sessionId: "ses_1" });
+  watcher.emit("session", {
+    filePath: "ses_1",
+    sessionId: "ses_1",
+    eventType: "add",
+  });
 
   let beats = 0;
   heartbeatTick(f.host.retryOwners, async () => {

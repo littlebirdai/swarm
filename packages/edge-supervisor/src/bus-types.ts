@@ -10,8 +10,6 @@ import type {
   PermitsNextResponse,
   TakeoverAckRequest,
   TakeoverAckResponse,
-  TranscriptAppendResult,
-  TranscriptAppendWrite,
 } from "@codecast/edge-contract";
 
 export type DeliveryReceipt = {
@@ -85,21 +83,6 @@ export type EdgeBlobResult =
       readonly code: string;
       readonly retry_after_ms?: number;
     };
-
-export type TranscriptUplinkSubmission =
-  | TranscriptAppendResult
-  | { readonly status: "legacy" };
-
-export type TranscriptUplinkBusError = {
-  readonly ok: false;
-  readonly retryable: boolean;
-  readonly message: string;
-  readonly retry_after_ms?: number;
-  readonly fallback_allowed?: boolean;
-  readonly credential_rejected?: boolean;
-  readonly spool_path?: string;
-  readonly startup_read_failure?: boolean;
-};
 
 export type IngestTranscriptSource = "claude" | "cursor" | "cursor_db" | "hook";
 
@@ -229,44 +212,6 @@ export type BusMessage =
       readonly delivery_id: string;
       readonly provider_item_id: string;
       readonly turn: string;
-    }
-  | {
-      readonly kind: "edge.transcript.append";
-      readonly request_id: string;
-      readonly write: TranscriptAppendWrite;
-    }
-  | {
-      readonly kind: "edge.transcript.append.result";
-      readonly request_id: string;
-      readonly ok: true;
-      readonly submission: TranscriptUplinkSubmission;
-    }
-  | ({
-      readonly kind: "edge.transcript.append.result";
-      readonly request_id: string;
-    } & TranscriptUplinkBusError)
-  | {
-      readonly kind: "edge.transcript.replay.wait";
-      readonly request_id: string;
-      readonly conversation_id: string;
-    }
-  | {
-      readonly kind: "edge.transcript.replay.wait.result";
-      readonly request_id: string;
-      readonly ok: true;
-    }
-  | ({
-      readonly kind: "edge.transcript.replay.wait.result";
-      readonly request_id: string;
-    } & TranscriptUplinkBusError)
-  | {
-      readonly kind: "edge.transcript.uplink.detach";
-      readonly message: string;
-      readonly spool_path?: string;
-    }
-  | {
-      readonly kind: "edge.transcript.uplink.report";
-      readonly message: string;
     }
   | {
       readonly kind: "ingest.transcript.enqueue";

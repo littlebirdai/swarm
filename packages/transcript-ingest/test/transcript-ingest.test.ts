@@ -1,7 +1,6 @@
 import { EventEmitter } from "node:events";
 import { expect, test } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
-import type { TranscriptAppendWrite } from "@codecast/edge-contract";
 import * as Effect from "effect/Effect";
 import { TranscriptIngest, SupervisorBus } from "../src/effect";
 import { transcriptIngestServiceLayer } from "../src/service-layer";
@@ -10,7 +9,6 @@ import {
   replayTranscriptWrite,
   tryTranscriptUplink,
   type DirEventWatcherLike,
-  type SyncTranscriptUplink,
   type TranscriptWatcherHandoffHost,
 } from "../src/index";
 
@@ -51,6 +49,11 @@ function createTestHost(overrides: Partial<TranscriptWatcherHandoffHost> = {}) {
             state.invalidated++;
             void pass();
           },
+          invalidateAndAwait: async () => {
+            const state = syncsByMap.get(key)!;
+            state.invalidated++;
+            await pass();
+          },
           stop: () => {
             const state = syncsByMap.get(key)!;
             state.stopped = true;
@@ -67,7 +70,7 @@ function createTestHost(overrides: Partial<TranscriptWatcherHandoffHost> = {}) {
         stopped++;
       },
     },
-    debounceMs: 0,
+    debounceMs: {},
     opencodeDbPath: () => "/tmp/opencode.db",
     scopeRefusal: () => null,
     launchedTranscript: () => undefined,
@@ -77,11 +80,19 @@ function createTestHost(overrides: Partial<TranscriptWatcherHandoffHost> = {}) {
     resolveTranscriptProjectPath: (_filePath, projectDir) => projectDir,
     directoryExists: () => true,
     chooseSessionTranscript: (incoming, current) => {
-      if (!current) return { action: "accept" };
+      if (!current) return { action: "sync", reason: "first copy" };
       if (!incoming.projectExists && current.projectExists) {
-        return { action: "skip", reason: "stale copy" };
+        return {
+          action: "skip",
+          reason: "stale copy",
+          canonicalFilePath: current.filePath,
+        };
       }
-      return { action: "accept", supersededFilePath: current.filePath };
+      return {
+        action: "sync",
+        reason: "promoted copy",
+        supersededFilePath: current.filePath,
+      };
     },
     onWorkflowSnapshot: () => {},
     onLiveWorkflowFile: () => {},
@@ -118,127 +129,36 @@ function createTestHost(overrides: Partial<TranscriptWatcherHandoffHost> = {}) {
   };
 }
 
-it.effect(
-  "routes transcript writes and drain commands across SupervisorBus",
-  () =>
-    Effect.gen(function* () {
-      const writes: TranscriptAppendWrite[] = [];
-      const waited: string[] = [];
-      const ctx = createTestHost();
-      const layer = transcriptIngestServiceLayer({
-        host: ctx.host,
-        uplink: {
-          submit: async (write) => {
-            writes.push(write);
-            return {
-              status: "applied",
-              inserted: write.messages.length,
-              ids: write.messages.map((_, i) => `msg-${i}`),
-            };
-          },
-          waitForReplay: async (conversationId) => {
-            waited.push(conversationId);
-          },
-        },
+it.effect("routes enqueue and drain commands across SupervisorBus", () =>
+  Effect.gen(function* () {
+    const ctx = createTestHost();
+    const layer = transcriptIngestServiceLayer({ host: ctx.host });
+
+    yield* Effect.gen(function* () {
+      const bus = yield* SupervisorBus;
+      yield* bus.publish({
+        kind: "ingest.transcript.enqueue",
+        source: "claude",
+        client: "claude",
+        key: "/repo/a.jsonl",
+        session_id: "ses-1",
+        file_path: "/repo/a.jsonl",
+        project_path: "/repo",
       });
-
-      yield* Effect.gen(function* () {
-        const ingest = yield* TranscriptIngest;
-        const result = yield* ingest.submitWrite({
-          conversation_id: "conv-1",
-          messages: [
-            { role: "user", message_uuid: "uuid-1", content: "hello" },
-          ],
-        });
-        expect(result).toEqual({
-          status: "applied",
-          inserted: 1,
-          ids: ["msg-0"],
-        });
-        expect(writes).toHaveLength(1);
-
-        yield* ingest.waitForReplay("conv-1");
-        expect(waited).toEqual(["conv-1"]);
-
-        const bus = yield* SupervisorBus;
-        yield* bus.publish({
-          kind: "ingest.transcript.enqueue",
-          source: "claude",
-          client: "claude",
-          key: "/repo/a.jsonl",
-          session_id: "ses-1",
-          file_path: "/repo/a.jsonl",
-          project_path: "/repo",
-        });
-        yield* bus.publish({ kind: "ingest.transcript.drain" });
-        yield* Effect.yieldNow;
-        yield* Effect.yieldNow;
-        expect(ctx.claudePasses).toEqual([
-          {
-            filePath: "/repo/a.jsonl",
-            sessionId: "ses-1",
-            projectPath: "/repo",
-          },
-        ]);
-        expect(ctx.drains).toBe(1);
-      }).pipe(Effect.provide(layer));
-    }),
-);
-
-test("Promise facade detaches SyncTranscriptUplink when bridge reports startupReadFailure", async () => {
-  const startupError = Object.assign(new Error("spool unreadable"), {
-    startupReadFailure: true as const,
-    spoolPath: "/tmp/bad-spool.json",
-  });
-  let currentUplink: SyncTranscriptUplink | undefined;
-  const reported: Error[] = [];
-  let submitCalls = 0;
-
-  const facade = await createTranscriptIngestService({
-    uplink: {
-      start: async () => {
-        throw startupError;
-      },
-      submit: async () => {
-        submitCalls++;
-        return { status: "applied", inserted: 1, ids: ["id-1"] };
-      },
-      waitForReplay: async () => {},
-    },
-  });
-
-  try {
-    await facade.attachBusUplink(
-      {
-        setTranscriptUplink: (uplink, expected) => {
-          if (!expected || currentUplink === expected) {
-            currentUplink = uplink;
-          }
+      yield* bus.publish({ kind: "ingest.transcript.drain" });
+      yield* Effect.yieldNow;
+      yield* Effect.yieldNow;
+      expect(ctx.claudePasses).toEqual([
+        {
+          filePath: "/repo/a.jsonl",
+          sessionId: "ses-1",
+          projectPath: "/repo",
         },
-      },
-      (error) => {
-        reported.push(error);
-      },
-    );
-
-    const bound = currentUplink!;
-    expect(bound).toBeDefined();
-    await new Promise((resolve) => setTimeout(resolve, 25));
-    expect(currentUplink).toBeUndefined();
-    expect(reported).toHaveLength(1);
-    expect(reported[0]?.message).toContain(
-      "spool unreadable. Transcript writes fell back to legacy. Spool left for inspection at /tmp/bad-spool.json",
-    );
-    expect(await bound.submit({ conversation_id: "c1", messages: [] })).toEqual(
-      {
-        status: "legacy",
-      },
-    );
-    expect(submitCalls).toBe(0);
-  } finally {
-    await facade.dispose();
-  }
-});
+      ]);
+      expect(ctx.drains).toBe(1);
+    }).pipe(Effect.provide(layer));
+  }),
+);
 
 test("Promise facade handles Claude canonical dedup, dir watchers, and replay fallback", async () => {
   let exists = true;
@@ -278,7 +198,11 @@ test("Promise facade handles Claude canonical dedup, dir watchers, and replay fa
       },
       watchers,
     );
-    emitter.emit("session", { filePath: "/codex/a.jsonl", sessionId: "cx-1" });
+    emitter.emit("session", {
+      filePath: "/codex/a.jsonl",
+      sessionId: "cx-1",
+      eventType: "add",
+    });
     expect(seen).toEqual(["cx-1"]);
     expect(ctx.logs).toContain("Codex watcher ready");
   } finally {
@@ -356,25 +280,27 @@ async function waitFor(check: () => boolean, what: string, timeoutMs = 2_000) {
   }
 }
 
+function cursorEnqueue(name: string) {
+  return {
+    source: "cursor" as const,
+    client: "cursor",
+    key: `/cursor/${name}.txt`,
+    session_id: `cur-${name}`,
+    file_path: `/cursor/${name}.txt`,
+  };
+}
+
 test("a hung Cursor workspace lookup does not stall stop or later bus commands", async () => {
   const ctx = createTestHost({
     findWorkspacePathForCursorConversation: () => new Promise(() => {}),
   });
   const service = await createTranscriptIngestService({
     host: ctx.host,
-    commandLimits: { maxConcurrent: 1 },
+    cursorEventLimits: { maxConcurrent: 1 },
   });
   try {
     service.scheduleClaudeTranscript("/repo/stop.jsonl", "ses-stop", "/repo");
-    for (const name of ["a", "b"]) {
-      await service.enqueue({
-        source: "cursor",
-        client: "cursor",
-        key: `/cursor/${name}.txt`,
-        session_id: `cur-${name}`,
-        file_path: `/cursor/${name}.txt`,
-      });
-    }
+    for (const name of ["a", "b"]) await service.enqueue(cursorEnqueue(name));
     await service.stop("/repo/stop.jsonl");
     await service.enqueue({
       source: "claude",
@@ -387,14 +313,67 @@ test("a hung Cursor workspace lookup does not stall stop or later bus commands",
     await waitFor(
       () =>
         ctx.syncState("/repo/stop.jsonl")?.stopped === true &&
-        ctx.claudePasses.some(
-          (pass) => pass.filePath === "/repo/after.jsonl",
-        ) &&
-        ctx.logs.includes(
-          "Transcript ingest busy; skipped Cursor event /cursor/b.txt",
-        ),
-      "stop, the later enqueue and the busy refusal to run",
+        ctx.claudePasses.some((pass) => pass.filePath === "/repo/after.jsonl"),
+      "stop and the later enqueue to run",
     );
+  } finally {
+    await service.dispose();
+  }
+});
+
+test("a Cursor burst larger than the pool processes every file once", async () => {
+  const lookups: string[] = [];
+  const ctx = createTestHost({
+    findWorkspacePathForCursorConversation: async (sessionId) => {
+      lookups.push(sessionId);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      return "/repo";
+    },
+  });
+  const service = await createTranscriptIngestService({
+    host: ctx.host,
+    cursorEventLimits: { maxConcurrent: 2 },
+  });
+  const names = Array.from({ length: 12 }, (_, index) => `f${index}`);
+  try {
+    for (const name of names) await service.enqueue(cursorEnqueue(name));
+    for (const name of names.slice(6))
+      await service.enqueue(cursorEnqueue(name));
+    await waitFor(
+      () => ctx.cursorPasses.length >= names.length,
+      "every Cursor file to sync",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(ctx.cursorPasses.map((pass) => pass.filePath).sort()).toEqual(
+      names.map((name) => `/cursor/${name}.txt`).sort(),
+    );
+    expect(lookups.sort()).toEqual(names.map((name) => `cur-${name}`).sort());
+    expect(ctx.logs.filter((line) => line.includes("dropped"))).toEqual([]);
+  } finally {
+    await service.dispose();
+  }
+});
+
+test("a Cursor event that times out runs again when a slot frees", async () => {
+  let calls = 0;
+  const ctx = createTestHost({
+    findWorkspacePathForCursorConversation: () => {
+      calls++;
+      return calls === 1 ? new Promise(() => {}) : Promise.resolve("/repo");
+    },
+  });
+  const service = await createTranscriptIngestService({
+    host: ctx.host,
+    cursorEventLimits: { maxConcurrent: 1, handlerTimeoutMs: 20 },
+  });
+  try {
+    await service.enqueue(cursorEnqueue("slow"));
+    await waitFor(
+      () => ctx.cursorPasses.length === 1,
+      "the timed-out Cursor event to run again",
+    );
+    expect(ctx.cursorPasses[0]?.filePath).toBe("/cursor/slow.txt");
+    expect(calls).toBe(2);
   } finally {
     await service.dispose();
   }
