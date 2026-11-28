@@ -1,4 +1,8 @@
 import { isReadingAnchorClaimActive } from "./reading-anchor-claims";
+import {
+  cacheEvictionEnabled,
+  timedDocCapsEnabled,
+} from "../store/cache-eviction";
 import { removeVerifiedArchivedBody } from "./archive-detail-fallback";
 import {
   detailAccountIsCurrent,
@@ -108,12 +112,13 @@ export function makeDispatchBinding(
     const dead = deadRecordingPress(action, args);
     if (dead) return Promise.reject(dead);
     const detailWrite =
-      action === "archiveDoc" || action === "restoreArchivedDoc"
+      cacheEvictionEnabled() &&
+      (action === "archiveDoc" || action === "restoreArchivedDoc")
         ? detailReadPosition()
         : null;
     const docId = detailWrite && typeof args?.[0] === "string" ? args[0] : null;
     const docExclude =
-      action === "restoreArchivedDoc" && docId
+      action === "restoreArchivedDoc" && docId && timedDocCapsEnabled()
         ? useInboxStore.getState().pending[`docs:${docId}`]
         : undefined;
     const detailOwner = detailWrite

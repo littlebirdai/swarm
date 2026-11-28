@@ -22,8 +22,6 @@ import {
 } from "../store/store-eviction";
 import { useConvexSync } from "./useConvexSync";
 import { useQueryNoThrow } from "./useQueryNoThrow";
-import { useWatchEffect } from "./useWatchEffect";
-import { registerLiveTailSync } from "./live-tail-sync";
 import { prefetchStorageImageUrls } from "./useStorageImageUrl";
 import { parseMessageHash } from "../lib/messageHash";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
@@ -1060,18 +1058,6 @@ export function useConversationMessages(
   // and hold the scroll — otherwise it scrolls against stale content and then
   // jumps again when the real page lands. A warm switch never sets this.
   const isLoadingNewer = targetMode ? targetIsLoadingNewer : snapshotLoading;
-  const liveTailSynced =
-    canQuery &&
-    !isLoadingNewer &&
-    (targetMode
-      ? targetAroundData !== null && !targetHasMoreBelow
-      : tailState.id === conversationId &&
-        tailResult != null &&
-        !tailResult.has_more);
-  useWatchEffect(() => {
-    if (prewarm || !canQuery) return;
-    return registerLiveTailSync(conversationId, liveTailSynced);
-  }, [prewarm, canQuery, conversationId, liveTailSynced]);
 
   const loadOlder = useCallback(() => {
     if (targetMode) {

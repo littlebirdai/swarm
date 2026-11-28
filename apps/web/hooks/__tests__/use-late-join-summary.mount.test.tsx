@@ -1,19 +1,26 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { act, Profiler, StrictMode, useRef } from "react";
-import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { getFunctionName } from "convex/server";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { pending } from "../../test-helpers/testConvex";
-import { LateJoinSummaryPanel } from "../../components/conversation/late-join-summary-panel";
 import {
   useLateJoinSummary,
   useLateJoinSummaryController,
   type LateJoinSummary,
 } from "../use-late-join-summary";
 
+const FLAG = "VITE_LATE_JOIN_SUMMARY";
+const previousFlag = process.env[FLAG];
+
+afterEach(() => {
+  if (previousFlag === undefined) delete process.env[FLAG];
+  else process.env[FLAG] = previousFlag;
+});
+
 const conversationId = "j".repeat(32) as Id<"conversations">;
+const otherConversationId = "k".repeat(32) as Id<"conversations">;
 const anchorMsgId = "m".repeat(32) as Id<"messages">;
 const decisionId = "d".repeat(32) as Id<"session_decisions">;
 
@@ -67,6 +74,86 @@ function HookProbe({
   );
 }
 
+test("controller does not call setState on scroll, markReachedBottom, or visitKey reset when flag is off", async () => {
+  delete process.env[FLAG];
+  let controllerRenders = 0;
+
+  function ControllerProbe({ visitKey }: { visitKey: string }) {
+    const jumpDirectionRef = useRef<"start" | "end" | null>(null);
+    const paginationCooldownRef = useRef(0);
+    const scrollToEdgeRef = useRef<(edge: "top" | "bottom") => void>(() => {});
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const ctrl = useLateJoinSummaryController({
+      conversationId: visitKey as Id<"conversations">,
+      visitKey,
+      guest: false,
+      newSessionPage: false,
+      pendingPermissions: undefined,
+      loadedMessageIds: new Set<string>(),
+      scrollToMessageById: () => {},
+      hasMoreBelow: false,
+      setJumpPending: () => {},
+      setUserScrolled: () => {},
+      setGuestStayAtTop: () => {},
+      jumpDirectionRef,
+      paginationCooldownRef,
+      scrollToEdgeRef,
+      containerRef,
+    });
+    return (
+      <div data-cc-ctrl-probe>
+        <button
+          type="button"
+          data-cc-ctrl-scroll
+          onClick={() => {
+            ctrl.noteScrollPosition(false, false, true, false);
+            ctrl.noteScrollPosition(true, false, true, true);
+            ctrl.markReachedBottom();
+          }}
+        >
+          {ctrl.visible ? "1" : "0"}
+        </button>
+      </div>
+    );
+  }
+
+  const ctrlUi = await mountWeb(
+    <Profiler
+      id="ctrl-flag-off"
+      onRender={() => {
+        controllerRenders += 1;
+      }}
+    >
+      <ControllerProbe visitKey={conversationId} />
+    </Profiler>,
+    { authenticated: true, dispatch: true },
+  );
+  try {
+    controllerRenders = 0;
+    const scrollBtn = ctrlUi.container.querySelector<HTMLButtonElement>(
+      "[data-cc-ctrl-scroll]",
+    );
+    await act(async () => {
+      scrollBtn!.click();
+    });
+    expect(controllerRenders).toBe(0);
+
+    await ctrlUi.rerender(
+      <Profiler
+        id="ctrl-flag-off"
+        onRender={() => {
+          controllerRenders += 1;
+        }}
+      >
+        <ControllerProbe visitKey={otherConversationId} />
+      </Profiler>,
+    );
+    expect(controllerRenders).toBe(1);
+  } finally {
+    await ctrlUi.close();
+  }
+});
+
 function countLateJoinQueries(spy: ReturnType<typeof spyOn>) {
   return spy.mock.calls.filter(
     (call: unknown[]) =>
@@ -75,6 +162,7 @@ function countLateJoinQueries(spy: ReturnType<typeof spyOn>) {
 }
 
 test("survives StrictMode double mount, enabled flicker, aborts cleanly on disable or unmount, and retries once", async () => {
+  process.env[FLAG] = "1";
   let querySpy!: ReturnType<typeof spyOn>;
 
   const strictUi = await mountWeb(
@@ -248,168 +336,4 @@ test("survives StrictMode double mount, enabled flicker, aborts cleanly on disab
     failUi.container.querySelector("[data-cc-hook-probe]")?.textContent,
   ).toBe("wait");
   await failUi.close();
-
-  function UnconfirmedAuth() {
-    const client = useConvex();
-    return (
-      <ConvexProviderWithAuth
-        client={client}
-        useAuth={() => ({
-          isLoading: true,
-          isAuthenticated: false,
-          fetchAccessToken: async () => null,
-        })}
-      >
-        <HookProbe convId={conversationId} enabled />
-      </ConvexProviderWithAuth>
-    );
-  }
-  const unauthUi = await mountWeb(<UnconfirmedAuth />, {
-    dispatch: true,
-    setup(backend) {
-      backend.set(api.lateJoinSummary.get, populatedSummary);
-    },
-  });
-  expect(
-    unauthUi.backend.queryRequests.filter(
-      (q) => q.name === "lateJoinSummary:get",
-    ),
-  ).toEqual([]);
-  await unauthUi.close();
-});
-
-function ControllerProbe({
-  convId,
-  latestMessage,
-  conversationUpdatedAt,
-  hasMoreBelow = false,
-  pendingPermissions = [],
-}: {
-  convId: Id<"conversations">;
-  latestMessage: { _id: string; timestamp: number };
-  conversationUpdatedAt?: number;
-  hasMoreBelow?: boolean;
-  pendingPermissions?: readonly unknown[];
-}) {
-  const jumpDirectionRef = useRef<"start" | "end" | null>(null);
-  const paginationCooldownRef = useRef(0);
-  const scrollToEdgeRef = useRef<(edge: "top" | "bottom") => void>(() => {});
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const controller = useLateJoinSummaryController({
-    conversationId: convId,
-    visitKey: String(convId),
-    guest: false,
-    newSessionPage: false,
-    latestMessage,
-    conversationUpdatedAt,
-    pendingPermissions,
-    loadedMessageIds: new Set([latestMessage._id]),
-    scrollToMessageById: () => {},
-    hasMoreBelow,
-    setJumpPending: () => {},
-    setUserScrolled: () => {},
-    setGuestStayAtTop: () => {},
-    jumpDirectionRef,
-    paginationCooldownRef,
-    scrollToEdgeRef,
-    containerRef,
-  });
-  return (
-    <div ref={containerRef}>
-      {controller.visible && controller.summary ? (
-        <LateJoinSummaryPanel
-          summary={controller.summary}
-          onJump={controller.handleJumpAnchor}
-          onJumpPrompt={controller.handleJumpPrompt}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-test("caught-up visit latches so live appends do not trigger lateJoinSummary, while non-message updates at opening do", async () => {
-  const liveMsgId = "l".repeat(32) as Id<"messages">;
-  const caughtUpUi = await mountWeb(
-    <ControllerProbe
-      convId={conversationId}
-      latestMessage={{ _id: anchorMsgId, timestamp: 1_000 }}
-    />,
-    {
-      authenticated: true,
-      dispatch: true,
-      setup(backend, store) {
-        store.syncRecord("sessionReadAnchors", conversationId, {
-          _id: conversationId,
-          user_id: "u".repeat(32),
-          ...populatedSummary.anchor,
-          timestamp: 1_000,
-        });
-        backend.set(api.lateJoinSummary.get, populatedSummary);
-      },
-    },
-  );
-  try {
-    expect(
-      caughtUpUi.backend.queryRequests.filter(
-        (q) => q.name === "lateJoinSummary:get",
-      ),
-    ).toEqual([]);
-    expect(
-      caughtUpUi.container.querySelector("[data-cc-late-join-summary]"),
-    ).toBeNull();
-
-    await caughtUpUi.rerender(
-      <ControllerProbe
-        convId={conversationId}
-        latestMessage={{ _id: liveMsgId, timestamp: 2_000 }}
-        conversationUpdatedAt={2_000}
-      />,
-    );
-    expect(
-      caughtUpUi.backend.queryRequests.filter(
-        (q) => q.name === "lateJoinSummary:get",
-      ),
-    ).toEqual([]);
-    expect(
-      caughtUpUi.container.querySelector("[data-cc-late-join-summary]"),
-    ).toBeNull();
-  } finally {
-    await caughtUpUi.close();
-  }
-
-  const staleByUpdateUi = await mountWeb(
-    <ControllerProbe
-      convId={conversationId}
-      latestMessage={{ _id: anchorMsgId, timestamp: 1_000 }}
-      conversationUpdatedAt={1_500}
-    />,
-    {
-      authenticated: true,
-      dispatch: true,
-      setup(backend, store) {
-        store.syncRecord("sessionReadAnchors", conversationId, {
-          _id: conversationId,
-          user_id: "u".repeat(32),
-          ...populatedSummary.anchor,
-          timestamp: 1_000,
-        });
-        backend.set(api.lateJoinSummary.get, populatedSummary);
-      },
-    },
-  );
-  try {
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(
-      staleByUpdateUi.backend.queryRequests.filter(
-        (q) => q.name === "lateJoinSummary:get",
-      ),
-    ).toHaveLength(1);
-    expect(
-      staleByUpdateUi.container.querySelector("[data-cc-late-join-summary]"),
-    ).not.toBeNull();
-  } finally {
-    await staleByUpdateUi.close();
-  }
 });

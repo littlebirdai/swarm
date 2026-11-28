@@ -1,4 +1,5 @@
 import { detailAuthorityReader } from "../lib/detail-authority-client";
+import { cacheEvictionEnabled } from "../store/cache-eviction";
 import { useSyncExternalStore } from "react";
 import { useAuthPrincipal } from "../lib/authPrincipal";
 import {
@@ -34,9 +35,10 @@ export function useSyncReplication(eligible: boolean): void {
       return startSyncReplication({
         eligible,
         principalId,
-        detailAuthority: principalId
-          ? detailAuthorityReader(principalId)
-          : undefined,
+        detailAuthority:
+          principalId && cacheEvictionEnabled()
+            ? detailAuthorityReader(principalId)
+            : undefined,
       });
   }, [active, eligible, principalId]);
 }

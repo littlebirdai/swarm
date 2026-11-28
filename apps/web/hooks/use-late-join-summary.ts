@@ -3,14 +3,15 @@ import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { useConvex } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
-import { useInboxStore } from "../store/inboxStore";
-import { useLiveTailSynced } from "./live-tail-sync";
-import { useServerAuthenticated } from "./useServerAuthSettled";
 import { useWatchEffect } from "./useWatchEffect";
 
 export type LateJoinSummary = NonNullable<
   FunctionReturnType<typeof api.lateJoinSummary.get>
 >;
+
+export function isLateJoinSummaryEnabled(): boolean {
+  return import.meta.env.VITE_LATE_JOIN_SUMMARY === "1";
+}
 
 export function hasLateJoinUpdates(
   summary: LateJoinSummary | null | undefined,
@@ -31,8 +32,6 @@ export function useLateJoinSummary(
   enabled: boolean,
 ): LateJoinSummary | null | undefined {
   const convex = useConvex();
-  const serverAuthenticated = useServerAuthenticated();
-  const active = serverAuthenticated && enabled;
   const [result, setResult] = useState<{
     conversationId: string;
     summary: LateJoinSummary | null;
@@ -69,7 +68,7 @@ export function useLateJoinSummary(
   }, [conversationId]);
 
   useWatchEffect(() => {
-    if (!active || !conversationId) return;
+    if (!enabled || !conversationId) return;
     const target = String(conversationId);
     if (settledForRef.current === target) return;
 
@@ -126,9 +125,9 @@ export function useLateJoinSummary(
     return () => {
       ac.abort();
     };
-  }, [active, conversationId, convex, retryTick]);
+  }, [enabled, conversationId, convex, retryTick]);
 
-  if (!active || !conversationId) return undefined;
+  if (!enabled || !conversationId) return undefined;
   if (!result || result.conversationId !== String(conversationId)) {
     return undefined;
   }
@@ -140,9 +139,6 @@ export function useLateJoinSummaryController({
   visitKey,
   guest,
   newSessionPage,
-  latestMessage,
-  conversationUpdatedAt,
-  isLoadingNewer,
   pendingPermissions,
   loadedMessageIds,
   scrollToMessageById,
@@ -161,9 +157,6 @@ export function useLateJoinSummaryController({
   visitKey: string | null;
   guest: boolean;
   newSessionPage: boolean;
-  latestMessage?: { _id: string; timestamp: number } | null;
-  conversationUpdatedAt?: number;
-  isLoadingNewer?: boolean;
   pendingPermissions: readonly unknown[] | undefined;
   loadedMessageIds: ReadonlySet<string>;
   scrollToMessageById: (id: string) => void;
@@ -178,74 +171,13 @@ export function useLateJoinSummaryController({
   scrollToEdgeRef: RefObject<(edge: "top" | "bottom") => void>;
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
+  const enabled = isLateJoinSummaryEnabled();
   const [reachedBottom, setReachedBottom] = useState(false);
-  const [caughtUpVisitKey, setCaughtUpVisitKey] = useState<string | null>(null);
   const sawAwayFromBottomRef = useRef(false);
-  const savedAnchor = useInboxStore((s) =>
-    conversationId ? s.sessionReadAnchors[conversationId] : undefined,
-  );
-  const storeUpdatedAt = useInboxStore((s) =>
-    conversationId
-      ? (s.conversations[conversationId] ?? s.sessions[conversationId])
-          ?.updated_at
-      : undefined,
-  );
-  const effectiveUpdatedAt = conversationUpdatedAt ?? storeUpdatedAt;
-  const tailSynced = useLiveTailSynced(
-    conversationId ? String(conversationId) : null,
-  );
-  const hasOpenPermissions =
-    pendingPermissions !== undefined && pendingPermissions.length > 0;
-  const anchorBehindLatest =
-    !!savedAnchor &&
-    (Boolean(hasMoreBelow) ||
-      hasOpenPermissions ||
-      (typeof effectiveUpdatedAt === "number" &&
-        effectiveUpdatedAt > savedAnchor.timestamp) ||
-      (!!latestMessage &&
-        (savedAnchor.timestamp < latestMessage.timestamp ||
-          (savedAnchor.timestamp === latestMessage.timestamp &&
-            savedAnchor.message_id !== latestMessage._id))));
-  const caughtUpThisVisit = visitKey !== null && caughtUpVisitKey === visitKey;
-
-  useWatchEffect(() => {
-    if (
-      !visitKey ||
-      guest ||
-      newSessionPage ||
-      reachedBottom ||
-      caughtUpThisVisit ||
-      isLoadingNewer ||
-      !tailSynced ||
-      !savedAnchor ||
-      hasMoreBelow ||
-      anchorBehindLatest ||
-      !latestMessage
-    ) {
-      return;
-    }
-    setCaughtUpVisitKey(visitKey);
-  }, [
-    visitKey,
-    guest,
-    newSessionPage,
-    reachedBottom,
-    caughtUpThisVisit,
-    isLoadingNewer,
-    tailSynced,
-    savedAnchor,
-    hasMoreBelow,
-    anchorBehindLatest,
-    latestMessage,
-  ]);
 
   const summaryRaw = useLateJoinSummary(
     conversationId,
-    !guest &&
-      !newSessionPage &&
-      !reachedBottom &&
-      !caughtUpThisVisit &&
-      anchorBehindLatest,
+    enabled && !guest && !newSessionPage && !reachedBottom,
   );
 
   const summary = useMemo(() => {
@@ -261,13 +193,15 @@ export function useLateJoinSummaryController({
   }, [summaryRaw, pendingPermissions]);
 
   useWatchEffect(() => {
+    if (!enabled) return;
     setReachedBottom(false);
     sawAwayFromBottomRef.current = false;
-  }, [visitKey]);
+  }, [enabled, visitKey]);
 
   const markReachedBottom = useCallback(() => {
+    if (!enabled) return;
     setReachedBottom(true);
-  }, []);
+  }, [enabled]);
 
   const noteScrollPosition = useCallback(
     (
@@ -276,6 +210,7 @@ export function useLateJoinSummaryController({
       noPendingJump: boolean,
       readerMovingDown: boolean,
     ) => {
+      if (!enabled) return;
       if (!isAtBottom || moreBelow) {
         sawAwayFromBottomRef.current = true;
       } else if (
@@ -285,7 +220,7 @@ export function useLateJoinSummaryController({
         setReachedBottom(true);
       }
     },
-    [],
+    [enabled],
   );
 
   const handleJumpAnchor = useCallback(
@@ -349,7 +284,7 @@ export function useLateJoinSummaryController({
   );
 
   return {
-    visible: !guest && !reachedBottom && hasLateJoinUpdates(summary),
+    visible: enabled && !guest && !reachedBottom && hasLateJoinUpdates(summary),
     summary,
     markReachedBottom,
     noteScrollPosition,

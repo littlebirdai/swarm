@@ -21,6 +21,7 @@
 // are reached through a lazy require on first use, never a static import.
 
 export type SlotClass = "window" | "memo" | "transient" | { shared: string };
+
 const CONSTANT: SlotClass = {
   shared: "constant lookup set, never written after module load",
 };
@@ -68,6 +69,7 @@ const IMAGE_URLS: SlotClass = {
 
 /** The engine's source, as a path under apps/web (the vendored mirror). */
 export const ENGINE = "../../platform/packages/engine/src/";
+
 /** "<path under apps/web>:<binding>" to its class. */
 export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/cache-eviction.ts:current": "transient",
@@ -366,8 +368,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "hooks/use-sync-change-feed.ts:flushTimer": "window",
   "hooks/use-sync-change-feed.ts:shadowApplied": "window",
   "hooks/syncWake.ts:listeners": NO_REACT,
-  "hooks/live-tail-sync.ts:counts": NO_REACT,
-  "hooks/live-tail-sync.ts:listeners": NO_REACT,
   "hooks/useCoarseNow.ts:_clocks": {
     shared:
       "shared coarse-tick subscribers; sim windows tick their digest comparer by hand and subscribe none",
@@ -390,6 +390,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
     shared:
       "the conversations whose prompt index a mounted view already asked for; the sim mounts no React, so it stays empty",
   },
+
   // lib/
   "lib/inputQuiet.ts:lastInputAt": {
     shared:

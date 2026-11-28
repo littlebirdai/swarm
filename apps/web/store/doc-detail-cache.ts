@@ -1,3 +1,5 @@
+import { cacheEvictionEnabled } from "./cache-eviction";
+
 export type DetailInvalidation = {
   ids: string[];
   cause: "access" | "archive" | "crawl";
@@ -84,7 +86,10 @@ export function invalidateDetailReads(ids?: readonly string[]): number {
 }
 
 export function canHydrateDetail(id: string): boolean {
-  return (detailCache.confirmed.get(id) ?? 0) >= detailInvalidationRevision(id);
+  return (
+    !cacheEvictionEnabled() ||
+    (detailCache.confirmed.get(id) ?? 0) >= detailInvalidationRevision(id)
+  );
 }
 
 export function acceptFreshDocDetail(id: string, position: Position): boolean {
@@ -129,7 +134,11 @@ export function reportCompleteDocCrawl(
 }
 
 export function revalidateDroppedDocArchive(id: string): void {
-  if (detailCache.readFresh && detailCache.readers.has(id))
+  if (
+    cacheEvictionEnabled() &&
+    detailCache.readFresh &&
+    detailCache.readers.has(id)
+  )
     invalidateDetailReads([id]);
 }
 
@@ -174,7 +183,11 @@ export function fetchFreshDocDetail(id: string): Promise<CachedResult> {
 export function reportDetailInvalidation(
   evidence: DetailInvalidation,
 ): boolean {
-  return !!evidence.ids.length && (detailCache.report?.(evidence) ?? false);
+  return (
+    cacheEvictionEnabled() &&
+    !!evidence.ids.length &&
+    (detailCache.report?.(evidence) ?? false)
+  );
 }
 
 export function __detailCacheSimSlots() {
