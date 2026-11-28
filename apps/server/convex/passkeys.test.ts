@@ -155,14 +155,8 @@ const scheduledMails = async (t: any) =>
       ctx.db.system.query("_scheduled_functions").collect(),
     )
   ).filter((s: any) => s.name.includes("sendPasskeyAdded"));
-const notices = (t: any) =>
-  t.run(async (ctx: any) =>
-    (await ctx.db.query("notifications").collect()).filter(
-      (n: any) => n.type === "passkey_changed",
-    ),
-  );
 
-test("the first passkey enrolls with no grant and confirms at once; a second spends an add_passkey grant; each is mailed and noticed", async () => {
+test("the first passkey enrolls with no grant and confirms at once; a second spends an add_passkey grant; each is mailed", async () => {
   const { t, as, ana } = await seed();
   expect(await as(ana).query(api.passkeys.list, {})).toEqual([]);
   const first = await softAuthenticator();
@@ -177,14 +171,7 @@ test("the first passkey enrolls with no grant and confirms at once; a second spe
     email: "ana@example.com",
     passkey_name: "MacBook Touch ID",
   });
-  expect(
-    (await notices(t)).map((n: any) => [
-      String(n.recipient_user_id),
-      n.message,
-    ]),
-  ).toEqual([[ana, "Touch ID added: MacBook Touch ID"]]);
 
-  // A second passkey is one more way to confirm as Ana, so it takes the first.
   const second = await softAuthenticator();
   expect(isPresenceRequired(await enroll(as(ana), second, "YubiKey"))).toBe(
     true,
@@ -196,9 +183,7 @@ test("the first passkey enrolls with no grant and confirms at once; a second spe
   expect(
     (await as(ana).query(api.passkeys.list, {})).map((p: any) => p.name).sort(),
   ).toEqual(["MacBook Touch ID", "YubiKey"]);
-  // Every enrollment is mailed and noticed.
   expect(await scheduledMails(t)).toHaveLength(2);
-  expect(await notices(t)).toHaveLength(2);
   // The spent grant does not let a third in.
   expect(
     isPresenceRequired(
@@ -322,9 +307,6 @@ test("a first passkey confirms at once, and removing it takes Touch ID like any 
   expect(
     await as(ana).mutation(api.passkeys.remove, { id, grant }),
   ).toMatchObject({ removed: true });
-  expect((await notices(t)).map((n: any) => n.message)).toContain(
-    "Touch ID removed: Mine",
-  );
 });
 
 test("enrollment from a page that is not the web's origin is refused", async () => {

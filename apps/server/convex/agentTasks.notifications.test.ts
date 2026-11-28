@@ -56,7 +56,7 @@ test("completion through the public mutation produces one actionable bell row ac
     const rows = await ctx.db.query("notifications").collect();
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
-      type: "task_completed",
+      type: "needs_you",
       conversation_id: conversationId,
       read: false,
       message: "Renew the deployment credential. — Verify deployment",

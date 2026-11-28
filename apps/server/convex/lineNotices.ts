@@ -52,7 +52,7 @@ const label = (task: any) => `${task.short_id}: ${task.title ?? ""}`.trim();
 
 async function emit(
   ctx: any,
-  type: "card_waiting" | "change_shipped" | "cause_reopened",
+  type: "done" | "needs_you" | "failed",
   task: any,
   recipients: Id<"users">[],
   message: string,
@@ -70,11 +70,6 @@ async function emit(
   });
 }
 
-/**
- * A card's decision waits on a person (LE11): the person holding it. The
- * notice leads with the card's headline, which says what the change does; a
- * cause's own title can be a long statement of what was observed.
- */
 export async function noticeCardWaiting(
   ctx: any,
   task: any,
@@ -87,7 +82,7 @@ export async function noticeCardWaiting(
     : label(task);
   await emit(
     ctx,
-    "card_waiting",
+    "needs_you",
     task,
     [holderUserId],
     `has a change card waiting on your answer: ${what}`,
@@ -97,11 +92,6 @@ export async function noticeCardWaiting(
 
 const cardLink = (decisionShortId: string) => `/decisions/${decisionShortId}`;
 
-/**
- * A card stops waiting the moment its decision settles, whoever settled it and
- * wherever (answered on the web or the CLI, withdrawn with its run): its
- * unread notice is marked read, so nobody is told a card waits that does not.
- */
 export async function settleCardWaiting(
   ctx: any,
   decision: {
@@ -127,8 +117,6 @@ export async function settleCardWaiting(
   for (const person of people) {
     const notes = await ctx.db
       .query("notifications")
-      // The notice is written in the same transaction as the decision, stamped
-      // in whole ms while _creationTime carries a fraction: floor it.
       .withIndex("by_recipient_created", (q: any) =>
         q
           .eq("recipient_user_id", person)
@@ -136,17 +124,12 @@ export async function settleCardWaiting(
       )
       .collect();
     for (const note of notes) {
-      if (note.type === "card_waiting" && note.link === link && !note.read)
+      if (note.type === "needs_you" && note.link === link && !note.read)
         await ctx.db.patch(note._id, { read: true });
     }
   }
 }
 
-/**
- * The line landed the change for a cause (LE12). Like a waiting card, the
- * notice names the change by its card's headline and opens that card, which
- * shows what shipped; a run with no card opens its own report.
- */
 export async function noticeChangeShipped(
   ctx: any,
   task: any,
@@ -166,7 +149,7 @@ export async function noticeChangeShipped(
     : "";
   await emit(
     ctx,
-    "change_shipped",
+    "done",
     task,
     await causePeople(ctx, task),
     `shipped ${what}${watch}`,
@@ -174,11 +157,10 @@ export async function noticeChangeShipped(
   );
 }
 
-/** A signal came back while the cause was in watch (LE12). */
 export async function noticeCauseReopened(ctx: any, task: any, source: string) {
   await emit(
     ctx,
-    "cause_reopened",
+    "failed",
     task,
     await causePeople(ctx, task),
     `reopened ${label(task)} after ${source} saw it again during the watch`,

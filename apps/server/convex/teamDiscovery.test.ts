@@ -191,7 +191,7 @@ describe("finding and joining", () => {
     ).toEqual({ status: "pending" });
     expect(
       scheduled
-        .filter((s) => s.event_type === "team_join_request")
+        .filter((s) => s.event_type === "needs_you")
         .map((s) => [s.direct_recipient_id, s.message]),
     ).toEqual([[ADMIN, "Cy (cy@acme.dev) asked to join Acme."]]);
     expect((await call(teamsForMyDomain, db, COWORKER)).teams[0].request).toBe(
@@ -229,12 +229,12 @@ describe("finding and joining", () => {
       .first();
     expect(membership?.role).toBe("member");
     expect(
-      done.some(
+      done.filter(
         (s) =>
-          s.event_type === "team_join_approved" &&
+          s.event_type === "team_join_approved" ||
           s.direct_recipient_id === COWORKER,
       ),
-    ).toBe(true);
+    ).toEqual([]);
     // A member no longer sees the team as one to join.
     expect(await call(teamsForMyDomain, db, COWORKER)).toBeNull();
   });

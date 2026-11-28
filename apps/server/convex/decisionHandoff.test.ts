@@ -104,7 +104,9 @@ const inboxOf = (tables: Record<string, any[]>, id: string) =>
     .map((i) => i.user_id)
     .sort();
 const notesOf = (tables: Record<string, any[]>, type: string) =>
-  tables.notifications.filter((n) => n.type === type);
+  tables.notifications.filter(
+    (n) => n.type === type && Boolean(n.actor_user_id),
+  );
 
 describe("pass with a note", () => {
   test("the note is stored on passed_to and reaches the new owner in their notification", async () => {
@@ -128,7 +130,7 @@ describe("pass with a note", () => {
       from: [HOST],
     });
     expect(inboxOf(tables, String(row._id))).toEqual([MATE]);
-    const [n, ...more] = notesOf(tables, "decision_passed");
+    const [n, ...more] = notesOf(tables, "needs_you");
     expect(more).toEqual([]);
     expect(String(n.recipient_user_id)).toBe(MATE);
     expect(n.actor_user_id).toBe(HOST);
@@ -143,7 +145,7 @@ describe("pass with a note", () => {
       await passCore(ctx, HOST, sd, { kind: "user", id: BOT }, "here"),
     ).toEqual({ error: "Pass it to a person or a role" });
     expect(tables.session_decisions[0].passed_to).toBeUndefined();
-    expect(notesOf(tables, "decision_passed")).toEqual([]);
+    expect(notesOf(tables, "needs_you")).toEqual([]);
   });
 
   test("a hosted assistant's question stays with its owner", async () => {
@@ -174,7 +176,7 @@ describe("escalate", () => {
     expect(row.holder).toEqual({ kind: "user", id: MGR });
     expect(row.asked_user_ids).toEqual([MGR]);
     expect(inboxOf(tables, String(row._id))).toEqual([MGR]);
-    const notes = notesOf(tables, "decision_escalated");
+    const notes = notesOf(tables, "needs_you");
     expect(notes.map((n) => String(n.recipient_user_id))).toEqual([MGR]);
     expect(notes[0].message).toContain("Costs money; your call");
   });

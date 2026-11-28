@@ -307,7 +307,7 @@ async function fanOutCodeComment(
 
   const emit = async (
     userId: Id<"users">,
-    eventType: "mention" | "comment_reply" | "conversation_comment",
+    eventType: "needs_you",
     message: string,
   ) => {
     if (notified.has(String(userId)) || !entityId) return;
@@ -325,7 +325,6 @@ async function fanOutCodeComment(
     });
   };
 
-  // People named in the comment, against the repository's team.
   const mentioned = await resolveMentions(
     ctx,
     opts.teamId,
@@ -333,10 +332,8 @@ async function fanOutCodeComment(
     opts.actorId,
   );
   for (const userId of mentioned)
-    await emit(userId, "mention", `${actorName} mentioned you on ${place}`);
+    await emit(userId, "needs_you", `${actorName} mentioned you on ${place}`);
 
-  // Sessions named in the comment: the comment arrives as a message, exactly
-  // as `cast send` would deliver it, gated by the writer's send access.
   const sessions = await resolveSessionMentions(
     ctx,
     comment.content,
@@ -360,16 +357,14 @@ async function fanOutCodeComment(
     });
   }
 
-  // A reply reaches the comment it answers.
   if (opts.parent?.author_user_id) {
     await emit(
       opts.parent.author_user_id,
-      "comment_reply",
+      "needs_you",
       `${actorName} replied to your comment on ${place}`,
     );
   }
 
-  // The session that wrote the commit, when codecast knows it.
   let commitOwner: Id<"users"> | undefined;
   if (comment.ref) {
     const commit = await ctx.db
@@ -384,7 +379,7 @@ async function fanOutCodeComment(
     if (commitOwner)
       await emit(
         commitOwner,
-        "conversation_comment",
+        "needs_you",
         `${actorName} commented on ${place}`,
       );
   }

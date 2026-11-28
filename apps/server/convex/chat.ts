@@ -1595,8 +1595,6 @@ export const createChannel = mutation({
         added_at: now,
       });
       const channel = await ctx.db.get(channelId);
-      const author = await ctx.db.get(userId);
-      const actorName = oneLine(displayName(author), 60);
       for (const memberId of initialMembers) {
         await ctx.db.insert("chat_channel_members", {
           channel_id: channelId,
@@ -1604,18 +1602,6 @@ export const createChannel = mutation({
           added_by: userId,
           added_at: now,
         });
-        if (channel) {
-          await notifyChat(ctx, {
-            eventType: "chat_added",
-            actorUserId: userId,
-            actorName,
-            channel,
-            recipientId: memberId,
-            message: `${actorName} added you to #${name}`,
-            pushSubtitle: `#${name}`,
-            pushBody: "added you to this channel",
-          });
-        }
       }
     }
     // Creating a channel joins it at the default level, like Slack: asking for
@@ -2056,16 +2042,6 @@ export const addChannelMembers = mutation({
         added_at: now,
       });
       added.push(id);
-      await notifyChat(ctx, {
-        eventType: "chat_added",
-        actorUserId: userId,
-        actorName,
-        channel,
-        recipientId: id,
-        message: `${actorName} added you to #${channel.name}`,
-        pushSubtitle: `#${channel.name}`,
-        pushBody: "added you to this channel",
-      });
     }
     // Membership changed shape — bump the channel so every member's client
     // refetches the roster (the rail carries member_ids as a derived field).
@@ -3767,34 +3743,6 @@ async function announceChatMessage(
     }
   }
 
-  // An ordinary channel line reaches only the members who explicitly asked for
-  // it: notifyChat's level gate lets chat_post through at "all" and nothing
-  // else, so this fan-out only names the candidates. Thread replies stay with
-  // their participants (the chat_reply fan-out above); DM rooms have their own
-  // rule below.
-  if (channel.kind !== "dm" && !root) {
-    for (const recipientId of await channelAudience(ctx, channel)) {
-      if (notified.has(recipientId.toString())) continue;
-      notified.add(recipientId.toString());
-      await notifyChat(ctx, {
-        eventType: "chat_post",
-        actorUserId: actorId,
-        agentLine: opts.agentLine,
-        actorName,
-        actorAvatar,
-        channel,
-        messageId,
-        recipientId,
-        message: `${actorName} posted in #${channel.name}: ${preview}`,
-        pushSubtitle: channelWhere,
-        pushBody,
-      });
-    }
-  }
-
-  // A DM line is addressed to everyone in the room by construction — the
-  // exception to "plain chatter never notifies". Anyone already reached above
-  // (a mention outranks) is skipped, so one message is still one notification.
   if (channel.kind === "dm") {
     const dmMembers = await channelMemberIds(ctx, channel._id);
     const dmWhere = inThread

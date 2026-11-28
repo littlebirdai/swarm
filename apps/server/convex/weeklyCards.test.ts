@@ -144,7 +144,7 @@ test("the card is closed to everyone but staff, and to anyone but its owner", as
   ).rejects.toThrow();
 });
 
-test("the Monday sweep builds once for people who opted in and leaves a quiet bell row", async () => {
+test("the Monday sweep builds once for people who opted in", async () => {
   const { t, as, ids, key } = await seed();
   await as(ids.ana).mutation(api.dispatch.dispatch, {
     action: "setWeeklyCardEnabled",
@@ -154,14 +154,8 @@ test("the Monday sweep builds once for people who opted in and leaves a quiet be
   await t.action((anyApi as any).weeklyCards.mondaySweep, {});
   const { cards, notes } = await t.run(async (ctx) => ({
     cards: await ctx.db.query("weekly_cards").collect(),
-    notes: (await ctx.db.query("notifications").collect()).filter(
-      (n: any) => n.type === "weekly_card",
-    ),
+    notes: await ctx.db.query("notifications").collect(),
   }));
   expect(cards.map((c: any) => c.week_key)).toEqual([key]);
-  expect(notes).toHaveLength(1);
-  expect(notes[0]).toMatchObject({
-    entity_type: "weekly_card",
-    entity_id: key,
-  });
+  expect(notes).toHaveLength(0);
 });

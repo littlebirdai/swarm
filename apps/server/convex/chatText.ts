@@ -170,15 +170,8 @@ export function fenceSafe(text: string, max = MAX_CHAT_CONTENT): string {
 //   none     — nothing
 export function notifyLevelAllows(
   level: "all" | "mentions" | "none" | undefined,
-  eventType:
-    | "chat_mention"
-    | "chat_reply"
-    | "chat_here"
-    | "chat_dm"
-    | "chat_added"
-    | "chat_post",
+  eventType: "chat_mention" | "chat_reply" | "chat_here" | "chat_dm",
 ): boolean {
-  if (eventType === "chat_post") return level === "all";
   return level !== "none";
 }
 

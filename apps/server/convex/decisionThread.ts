@@ -195,7 +195,7 @@ async function fanOut(
     const mention = mentionSet.has(String(id));
     if (!mention && alreadyUnread.has(String(id))) continue;
     await emitNotification(ctx as any, {
-      event_type: mention ? "mention" : "decision_comment",
+      event_type: "needs_you",
       ...(actorId ? { actor_user_id: actorId } : { actor_name: actorName }),
       entity_type: "conversation",
       entity_id: String(row.conversation_id),

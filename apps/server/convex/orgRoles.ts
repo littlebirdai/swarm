@@ -85,10 +85,7 @@ import {
 } from "./sessionOwnership";
 import { wakeRoleArgs, type WakeRoleArgs } from "./lib/org-role-wake.rules";
 import { sessionsOwnedBy } from "./lib/orgOwnership";
-import {
-  notifySessionAssigned,
-  notifySessionOwnershipChanged,
-} from "./sessionAssignmentNotifications";
+import { notifySessionAssigned } from "./sessionAssignmentNotifications";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 
@@ -2184,12 +2181,6 @@ export const reparentSession = mutation({
       result.added,
       authUserId,
       args.note?.trim(),
-    );
-    await notifySessionOwnershipChanged(
-      ctx,
-      result.conversation_id,
-      result,
-      authUserId,
     );
     return result;
   },

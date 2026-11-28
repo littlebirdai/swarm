@@ -3415,7 +3415,7 @@ export class SyncService {
 
   async createSessionNotification(params: {
     conversation_id: string;
-    type: "session_idle" | "permission_request" | "session_error";
+    type: "done" | "needs_you" | "failed";
     title: string;
     message: string;
   }): Promise<void> {

@@ -89,7 +89,7 @@ export async function notifyLiveComments(
       caller.kind === "person" ? [String(caller.userId)] : [],
     );
     const emit = async (
-      event_type: "mention" | "comment_reply" | "doc_commented",
+      event_type: "needs_you",
       to: Id<"users">,
       message: string,
     ) => {
@@ -124,7 +124,7 @@ export async function notifyLiveComments(
       )) {
         named = true;
         await emit(
-          "mention",
+          "needs_you",
           uid,
           `${caller.name} mentioned you on the ${noun} "${title}"`,
         );
@@ -181,7 +181,7 @@ export async function notifyLiveComments(
         }
       for (const p of people)
         await emit(
-          "comment_reply",
+          "needs_you",
           p as Id<"users">,
           `${caller.name} replied on the ${noun} "${title}"`,
         );
@@ -212,7 +212,7 @@ export async function notifyLiveComments(
       }
     } else if (!named && String(doc.user_id) !== String(caller.userId)) {
       await emit(
-        "doc_commented",
+        "needs_you",
         doc.user_id,
         `${caller.name} commented on the ${noun} "${title}"`,
       );

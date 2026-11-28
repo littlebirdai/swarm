@@ -291,15 +291,7 @@ test("a laptop's sustained overload rings once from the sample that confirms it"
     await t.run((ctx) => storeResourceSnapshot(ctx, user, hot(at), at));
   }
   const rows = await t.run((ctx) => ctx.db.query("notifications").collect());
-  expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatchObject({
-    type: "machine_overloaded",
-    entity_type: "machine",
-    entity_id: "mac",
-  });
-  expect(rows[0].message).toStartWith(
-    "MacBook-Pro-182 is overloaded. CPU use has stayed above 90%",
-  );
+  expect(rows).toHaveLength(0);
 });
 
 test("the governor's unattended set leaves out a person's session that hosts a workflow, and a session a person wrote to in the last half hour", async () => {

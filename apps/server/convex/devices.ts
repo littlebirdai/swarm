@@ -93,7 +93,6 @@ import {
   resolveSessionLaunchDevice,
   retainSessionCreator,
 } from "./sessionLaunch";
-import { notifySessionExecutionTaken } from "./sessionAssignmentNotifications";
 import { releasePreviousOwner } from "./sessionRelease";
 import {
   cloudPlacementNeeded,
@@ -1264,17 +1263,6 @@ export async function performReparentSessionToDevice(
     });
   }
 
-  // The takeover notice says the session now bills to the caller; a move onto
-  // a team machine bills to that machine's account, so it sends none.
-  if (crossUser && !onTeamMachine)
-    await notifySessionExecutionTaken(
-      ctx,
-      previousConversation,
-      userId,
-      device.label,
-      priorDevice?.label,
-      !!priorDeviceId && deviceChanged,
-    );
   return {
     ok: true,
     command_id: commandId,
@@ -1930,51 +1918,6 @@ export const setDeviceSshHost = mutation({
   },
 });
 
-/**
- * Tell the team a machine just opened to them: one bell row each, no phone
- * push (news, not an interruption). The device entity routes to Settings →
- * Devices, where Team machines lists it. A re-share of a machine already open
- * to the team never reaches here, so a toggle cannot spam.
- */
-async function announceDeviceShare(
-  ctx: any,
-  userId: Id<"users">,
-  device: any,
-  teamId: Id<"teams">,
-) {
-  const team = await ctx.db.get(teamId);
-  const members = await ctx.db
-    .query("team_memberships")
-    .withIndex("by_team_id", (q: any) => q.eq("team_id", teamId))
-    .collect();
-  const machine = deviceDisplayName({
-    label: device.label,
-    platform: device.platform,
-    is_remote: device.is_remote,
-    display_name: device.display_name,
-    cloud_host: device.cloud_host,
-  });
-  for (const m of members) {
-    if (m.user_id === userId) continue;
-    await ctx.scheduler.runAfter(0, internal.notificationRouter.emit, {
-      event_type: "device_shared" as const,
-      actor_user_id: userId,
-      entity_type: "device" as const,
-      entity_id: device._id,
-      direct_recipient_id: m.user_id,
-      message: `${machine} is now shared with ${team?.name ?? "your team"}. Pick it as the machine for a new session.`,
-      push: false,
-    });
-  }
-}
-
-/**
- * Open one of the caller's machines to exactly `teamIds` (empty closes it).
- * Settings → Devices writes the whole set, so a toggle is idempotent and a
- * retried dispatch lands the same state. Teammates then see it as a team
- * machine and may start sessions on it, which run under the caller's daemon
- * and account. Only the caller's own device, only teams the caller is on.
- */
 export async function performSetDeviceShares(
   ctx: any,
   userId: Id<"users">,
@@ -2010,7 +1953,6 @@ export async function performSetDeviceShares(
       team_id: teamId as Id<"teams">,
       shared_at: now,
     });
-    await announceDeviceShare(ctx, userId, device, teamId as Id<"teams">);
   }
   return { shared_team_ids: [...wanted].sort() };
 }

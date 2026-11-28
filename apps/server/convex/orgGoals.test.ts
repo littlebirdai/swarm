@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { performCreateRole, performSetReports } from "./orgRoles";
-import {
-  computeReportingPeople,
-  goalKey,
-  noticeGoalStalls,
-  stampGoalsSeen,
-} from "./orgGoals";
+import { computeReportingPeople, goalKey, stampGoalsSeen } from "./orgGoals";
 
 // A person who reports to a role (docs/architecture/org-roles-run-work.md R6):
 // who may report, the goals read against the live rows, what counts as a
@@ -275,100 +270,5 @@ describe("goals read against the live rows", () => {
       NOW,
     );
     expect(Object.keys(dropped.goal_first_seen)).toHaveLength(2);
-  });
-});
-
-describe("the stall notice", () => {
-  test("one notice per person per UTC day, only for a stalled high goal", async () => {
-    const db = fixtures({
-      org_roles: [
-        {
-          _id: "r1",
-          short_id: "or-1",
-          name: "Chief",
-          handle: "head",
-          reports_user_ids: [MATE],
-          status: "active",
-        },
-      ],
-    });
-    const sent: any[] = [];
-    const ctx = {
-      db,
-      runMutation: async (_fn: any, args: any) => {
-        sent.push(args);
-        return { notified: 1 };
-      },
-    } as any;
-    const goal = (over: Record<string, any>) => ({
-      text: "Close the round",
-      priority: "high",
-      raw: "",
-      refs: [],
-      unresolved: [],
-      moved_at: null,
-      stalled: true,
-      unmatched: false,
-      ...over,
-    });
-    const person = (goals: any[]) => [
-      {
-        user_id: MATE,
-        name: "Mate",
-        has_section: true,
-        goals,
-        sessions_changed: [],
-        sessions_total: 0,
-        stalled_high: 1,
-      },
-    ];
-    expect(
-      await noticeGoalStalls(
-        ctx,
-        await db.get("r1"),
-        null,
-        person([goal({})]),
-        NOW,
-      ),
-    ).toBe(1);
-    expect(sent[0]).toMatchObject({
-      event_type: "goal_stall",
-      entity_type: "org_role",
-      entity_id: "or-1",
-      direct_recipient_id: MATE,
-    });
-    expect(sent[0].message).toContain("Close the round");
-    // A person reads focus, never goals (the brief's goals are their focus).
-    expect(sent[0].message).toContain("high on your focus");
-    expect(sent[0].message).not.toMatch(/\bgoals?\b/);
-    expect(
-      await noticeGoalStalls(
-        ctx,
-        await db.get("r1"),
-        null,
-        person([goal({})]),
-        NOW + H,
-      ),
-    ).toBe(0);
-    expect(
-      await noticeGoalStalls(
-        ctx,
-        await db.get("r1"),
-        null,
-        person([goal({})]),
-        NOW + D,
-      ),
-    ).toBe(1);
-    // A stalled goal that is not high priority is the role's to name, not a notice.
-    expect(
-      await noticeGoalStalls(
-        ctx,
-        await db.get("r1"),
-        null,
-        person([goal({ priority: null })]),
-        NOW + 3 * D,
-      ),
-    ).toBe(0);
-    expect(sent).toHaveLength(2);
   });
 });

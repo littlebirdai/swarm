@@ -526,7 +526,7 @@ describe("live artifacts", () => {
       ],
     });
     expect(await bell(dev)).toEqual([
-      'mention: Rosa mentioned you on the board "Launch timeline"',
+      'needs_you: Rosa mentioned you on the board "Launch timeline"',
     ]);
 
     // A new thread nobody is named in reaches the owner.
@@ -536,7 +536,7 @@ describe("live artifacts", () => {
       ops: [{ k: "cm_2", put: { kind: "comment", text: "Looks right" } }],
     });
     expect(await bell(rosa)).toEqual([
-      'doc_commented: Dev commented on the board "Launch timeline"',
+      'needs_you: Dev commented on the board "Launch timeline"',
     ]);
 
     // Naming a session hands it the comment as an ask and records where it went.
@@ -581,7 +581,7 @@ describe("live artifacts", () => {
       ...agent,
     });
     expect(await bell(rosa)).toContain(
-      'comment_reply: Lay out the timeline replied on the board "Launch timeline"',
+      'needs_you: Lay out the timeline replied on the board "Launch timeline"',
     );
     expect((await state(t, doc, "comments")).cm_3).toMatchObject({
       answered_by_name: "Lay out the timeline",
@@ -1155,7 +1155,7 @@ describe("live artifacts", () => {
     const devBell = (
       await t.run((ctx: any) => ctx.db.query("notifications").collect())
     ).filter((n: any) => String(n.recipient_user_id) === String(dev));
-    expect(devBell.map((n: any) => n.type)).toContain("comment_reply");
+    expect(devBell.map((n: any) => n.type)).toContain("needs_you");
     await as(rosa).mutation(api.liveArtifacts.apply, {
       doc_id: doc,
       layer: "comments",

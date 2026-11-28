@@ -1746,7 +1746,7 @@ async function emitCommentNotifications(
   const actorId = o.actor?._id.toString();
   const notified = new Set<string>(actorId ? [actorId] : []);
   const emit = async (
-    event_type: "mention" | "comment_reply" | "artifact_commented",
+    event_type: "needs_you",
     recipient: Id<"users">,
     message: string,
   ) => {
@@ -1784,7 +1784,7 @@ async function emitCommentNotifications(
             .map((s) => String(s).toLowerCase());
           if (handles.some((h) => mentions.has(h))) {
             await emit(
-              "mention",
+              "needs_you",
               u._id,
               `${o.actorName} mentioned you on "${title}"`,
             );
@@ -1796,14 +1796,14 @@ async function emitCommentNotifications(
   }
   if (o.parentAuthorId && !notified.has(o.parentAuthorId.toString())) {
     await emit(
-      "comment_reply",
+      "needs_you",
       o.parentAuthorId,
       `${o.actorName} replied to your comment on "${title}"`,
     );
   }
   if (!o.actedAsOwner && !notified.has(artifact.user_id.toString())) {
     await emit(
-      "artifact_commented",
+      "needs_you",
       artifact.user_id,
       `${o.actorName} commented on "${title}"`,
     );

@@ -1315,7 +1315,7 @@ export async function onUnblocked(
   const person = assignee ? await ctx.db.get(assignee) : null;
   if (!person || person.is_bot) return;
   await emitNotification(ctx, {
-    event_type: "task_unblocked",
+    event_type: "needs_you",
     actor_name: SENDER,
     ...(by.actorUserId ? { actor_user_id: by.actorUserId } : {}),
     entity_type: "task",

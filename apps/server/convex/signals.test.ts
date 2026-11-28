@@ -619,7 +619,7 @@ describe("signals.ingest", () => {
     );
     expect(notes.map((n: any) => [n.type, n.message])).toEqual([
       [
-        "cause_reopened",
+        "failed",
         expect.stringContaining("sentry saw it again during the watch"),
       ],
     ]);

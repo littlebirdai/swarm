@@ -460,7 +460,7 @@ describe("mentions", () => {
     expect(messagesIn(ctx)[0].mentions).toEqual([BOB]);
     expect(ctx._emitted.length).toBe(1);
     const emit = ctx._emitted[0].args;
-    expect(emit.event_type).toBe("chat_mention");
+    expect(emit.event_type).toBe("needs_you");
     expect(emit.direct_recipient_id).toBe(BOB);
     expect(emit.entity_type).toBe("chat_channel");
     expect(emit.entity_id).toBe(String(CHANNEL));
@@ -554,7 +554,7 @@ describe("the notification fan-out", () => {
     expect(ctx._emitted.length).toBe(0);
   });
 
-  test("notify level 'all' turns a plain line into a chat_post", async () => {
+  test("notify level 'all' no longer turns a plain line into a bell row", async () => {
     const ctx = context(ALICE, {
       chat_reads: [readRow(BOB, "all"), readRow(CAROL, "mentions")],
     });
@@ -562,14 +562,7 @@ describe("the notification fan-out", () => {
       channel_id: CHANNEL,
       content: "morning all",
     });
-    // Bob opted in; Carol sits at the default; Alice wrote it.
-    expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_post",
-    ]);
-    expect(ctx._emitted[0].args.direct_recipient_id).toBe(BOB);
-    expect(ctx._emitted[0].args.push_subtitle).toBe("#general");
-    expect(ctx._emitted[0].args.push_body).toBe("morning all");
-    expect(ctx._emitted[0].args.actor_name).toBe("Alice");
+    expect(ctx._emitted).toEqual([]);
   });
 
   test("chat_post never leaves a thread: replies stay with their participants", async () => {
@@ -605,7 +598,7 @@ describe("the notification fan-out", () => {
     });
     const recipients = ctx._emitted.map((e: any) => e.args.direct_recipient_id);
     expect(recipients).toEqual([BOB]);
-    expect(ctx._emitted[0].args.event_type).toBe("chat_mention");
+    expect(ctx._emitted[0].args.event_type).toBe("needs_you");
     // Banner parts: where + the words alone (the reply is IN a thread).
     expect(ctx._emitted[0].args.push_subtitle).toBe("thread · #general");
     expect(ctx._emitted[0].args.push_body).toBe("answer @bob");
@@ -670,15 +663,15 @@ describe("the notification fan-out", () => {
       thread_root_id: root.message_id,
     });
     expect(quiet._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_reply",
+      "needs_you",
     ]);
     await call(sendMessage, quiet, {
       channel_id: CHANNEL,
       content: "@bob though",
     });
     expect(quiet._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_reply",
-      "chat_mention",
+      "needs_you",
+      "needs_you",
     ]);
   });
 
@@ -708,7 +701,7 @@ describe("the notification fan-out", () => {
       thread_root_id: root.message_id,
     });
     expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_mention",
+      "needs_you",
     ]);
 
     await call(setThreadMuted, as(ctx, BOB), {
@@ -726,7 +719,7 @@ describe("the notification fan-out", () => {
       thread_root_id: root.message_id,
     });
     expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_reply",
+      "needs_you",
     ]);
   });
 
@@ -1554,7 +1547,7 @@ describe("markRead cancels the phone", () => {
         {
           _id: "n1",
           recipient_user_id: BOB,
-          type: "chat_mention",
+          type: "needs_you",
           entity_type: "chat_channel",
           entity_id: String(CHANNEL),
           chat_message_id: messageId,
@@ -1620,7 +1613,7 @@ describe("markRead cancels the phone", () => {
     const backlog = Array.from({ length: 250 }, (_, i) => ({
       _id: `old-${i}`,
       recipient_user_id: BOB,
-      type: "session_idle",
+      type: "done",
       entity_type: "conversation",
       entity_id: "c1",
       message: "…",
@@ -1732,7 +1725,7 @@ describe("leaving a team leaves chat", () => {
         {
           _id: "n1",
           recipient_user_id: BOB,
-          type: "chat_mention",
+          type: "needs_you",
           entity_type: "chat_channel",
           entity_id: String(CHANNEL),
           message: "Alice mentioned you: the plan",
@@ -1743,7 +1736,7 @@ describe("leaving a team leaves chat", () => {
         {
           _id: "n2",
           recipient_user_id: BOB,
-          type: "task_assigned",
+          type: "needs_you",
           entity_type: "task",
           entity_id: "t1",
           message: "assigned",
@@ -3212,7 +3205,7 @@ describe("replyAsAnchor", () => {
       (e: any) => e.args.direct_recipient_id === ALICE,
     );
     expect(emit).toBeTruthy();
-    expect(emit.args.event_type).toBe("chat_reply");
+    expect(emit.args.event_type).toBe("needs_you");
     expect(emit.args.message).not.toContain("\n");
     expect(emit.args.message).not.toContain("‮");
   });
@@ -3584,10 +3577,7 @@ describe("private channels", () => {
     expect(members.members.map((m: any) => m.user_id).sort()).toEqual(
       [ALICE, BOB].sort(),
     );
-    expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_added",
-    ]);
-    expect(ctx._emitted[0].args.direct_recipient_id).toBe(BOB);
+    expect(ctx._emitted).toEqual([]);
     // The access stamp is restricted:<own id>.
     const row = ctx.db._tables.chat_channels.find(
       (c: any) => c._id === made.channel_id,
@@ -3604,9 +3594,7 @@ describe("private channels", () => {
     });
     const members = await call(listChannelMembers, ctx, { channel_id: PRIV });
     expect(members.members.length).toBe(3);
-    expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_added",
-    ]);
+    expect(ctx._emitted).toEqual([]);
     await expect(
       call(addChannelMembers, ctx, {
         channel_id: PRIV,
@@ -3711,7 +3699,7 @@ describe("direct messages", () => {
       content: "plain line, no mention",
     });
     expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_dm",
+      "needs_you",
     ]);
     expect(ctx._emitted[0].args.direct_recipient_id).toBe(BOB);
     // The phone banner: no subtitle on a 1:1 (the title names the person),
@@ -3726,7 +3714,7 @@ describe("direct messages", () => {
       content: "hey @bob",
     });
     expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_mention",
+      "needs_you",
     ]);
     expect(ctx._emitted[0].args.push_body).toBe("hey @bob");
 
@@ -3959,7 +3947,7 @@ describe("the anchor speaking on its own", () => {
       (e: any) => e.args.direct_recipient_id === ALICE,
     );
     expect(notes.length).toBe(1);
-    expect(notes[0].args.event_type).toBe("chat_mention");
+    expect(notes[0].args.event_type).toBe("needs_you");
     expect(notes[0].args.message).toContain("Anchor mentioned you");
   });
 
@@ -3995,7 +3983,7 @@ describe("the anchor speaking on its own", () => {
       ctx._emitted.some(
         (e: any) =>
           e.args.direct_recipient_id === ALICE &&
-          e.args.event_type === "chat_dm",
+          e.args.event_type === "needs_you",
       ),
     ).toBe(true);
     // Alice sees the room; the host (Bob) may read it as the anchor's stand-in;
@@ -4032,7 +4020,7 @@ describe("the anchor speaking on its own", () => {
       ctx._emitted.filter(
         (e: any) =>
           e.args.direct_recipient_id === ALICE &&
-          e.args.event_type === "chat_dm",
+          e.args.event_type === "needs_you",
       ).length,
     ).toBe(2);
     const wake = ctx.db._tables.pending_messages.at(-1).content as string;
@@ -4092,7 +4080,8 @@ describe("the anchor speaking on its own", () => {
     expect(
       ctx._emitted.some(
         (e: any) =>
-          e.args.direct_recipient_id === BOB && e.args.event_type === "chat_dm",
+          e.args.direct_recipient_id === BOB &&
+          e.args.event_type === "needs_you",
       ),
     ).toBe(true);
     // Bob replying wakes his personal anchor.
@@ -4519,7 +4508,7 @@ describe("voice bursts", () => {
     ).toBe(1);
     // And exactly one notification, carrying the words that were spoken.
     expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_dm",
+      "needs_you",
     ]);
     expect(ctx._emitted[0].args.direct_recipient_id).toBe(BOB);
     expect(ctx._emitted[0].args.push_body).toBe("hey are you around?");
@@ -4655,7 +4644,7 @@ describe("voice bursts", () => {
       // And it is scheduled AFTER the message announced: the burst already
       // happened, the words revise it rather than delay it.
       expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-        "chat_dm",
+        "needs_you",
       ]);
     });
 
@@ -5002,7 +4991,7 @@ describe("voice bursts", () => {
     expect(orphan.content).toBe("did you see the");
     expect(orphan.attachments).toBeUndefined();
     expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_dm",
+      "needs_you",
     ]);
     // Nothing was said in the other one, so it is a tombstone — which is what
     // reaches the clients that watched it start.
@@ -5137,7 +5126,7 @@ describe("postCallDigest", () => {
     const told = ctx._emitted
       .map((e: any) => e.args)
       .filter((a: any) => a.direct_recipient_id === BOB);
-    expect(told.map((a: any) => a.event_type)).toEqual(["chat_dm"]);
+    expect(told.map((a: any) => a.event_type)).toEqual(["needs_you"]);
     expect(told[0].actor_name).toBe("Huddle");
     expect(told[0].actor_user_id).toBe(ALICE);
     const rail = (
@@ -5837,16 +5826,16 @@ describe("agent channels: roles and sessions in chat", () => {
   });
 
   test("an agent line rings the bell but never pushes a phone", async () => {
-    const ctx = context(ALICE, seed({ chat_reads: [readRow(BOB, "all")] }));
+    const ctx = context(ALICE);
     await call(sendMessage, ctx, {
       channel_id: CHANNEL,
-      content: "machine line",
+      content: "@bob machine line",
       origin: "agent",
       origin_session_id: "sess-alice",
     });
     await call(sendMessage, ctx, {
       channel_id: CHANNEL,
-      content: "human line",
+      content: "@bob human line",
     });
     const emits = ctx._emitted.filter(
       (e: any) => e.args.direct_recipient_id === BOB,
@@ -6679,8 +6668,7 @@ describe("agent channels: roles and sessions in chat", () => {
       skipped: [],
     });
     const emits = ctx._emitted.filter(
-      (e: any) =>
-        e.args.event_type === "chat_reply" || e.args.event_type === "chat_dm",
+      (e: any) => e.args.event_type === "needs_you",
     );
     expect(emits.length).toBeGreaterThan(0);
     expect(emits.every((e: any) => e.args.push === false)).toBe(true);
@@ -7722,7 +7710,7 @@ describe("session thinking rows", () => {
       (e: any) => String(e.args.chat_message_id) === String(sent.message_id),
     )?.args;
     expect(bell).toMatchObject({
-      event_type: "chat_dm",
+      event_type: "needs_you",
       direct_recipient_id: ALICE,
       actor_user_id: "user-growth-bot",
       actor_name: "Head of Growth",

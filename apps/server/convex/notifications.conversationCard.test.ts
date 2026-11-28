@@ -29,7 +29,7 @@ async function setup() {
     } as any);
     await ctx.db.insert("notifications", {
       recipient_user_id: me,
-      type: "session_idle",
+      type: "done",
       conversation_id: conv,
       message: "done",
       read: false,

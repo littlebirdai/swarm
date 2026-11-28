@@ -389,8 +389,7 @@ async function checkAlerts(ctx: any, row: Doc<"data_queries">): Promise<void> {
     if (!s) continue;
     const before = states[key] ?? "ok";
     states[key] = s.state;
-    // A crossing, a jump from one side to the other, or a recovery is news; staying on a side is not.
-    if (s.state === before) continue;
+    if (s.state === before || s.state === "ok") continue;
     const alert = dashboard.readAlert(block)!;
     const setter = alert.by ? ctx.db.normalizeId("users", alert.by) : null;
     const to: Id<"users"> =
@@ -398,7 +397,7 @@ async function checkAlerts(ctx: any, row: Doc<"data_queries">): Promise<void> {
         ? setter
         : doc.user_id;
     await emitNotification(ctx, {
-      event_type: "metric_alert",
+      event_type: "failed",
       entity_type: "doc",
       entity_id: String(doc._id),
       link: `/docs/${doc._id}?el=${encodeURIComponent(key)}`,

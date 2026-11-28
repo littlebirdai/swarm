@@ -290,9 +290,7 @@ describe("who hears about it", () => {
         client_id: "n1",
       });
       expect(notesTo(tables, MATE)).toHaveLength(0);
-      expect(notesTo(tables, HOST).map((n) => n.type)).toEqual([
-        "decision_comment",
-      ]);
+      expect(notesTo(tables, HOST).map((n) => n.type)).toEqual(["needs_you"]);
 
       await commentCore(ctx, HOST, {
         decision: "sd-9",
@@ -300,10 +298,8 @@ describe("who hears about it", () => {
         client_id: "n2",
       });
       expect(notesTo(tables, HOST)).toHaveLength(1);
-      expect(notesTo(tables, MATE).map((n) => n.type)).toEqual([
-        "decision_comment",
-      ]);
-      expect(notesTo(tables, OTHER).map((n) => n.type)).toEqual(["mention"]);
+      expect(notesTo(tables, MATE).map((n) => n.type)).toEqual(["needs_you"]);
+      expect(notesTo(tables, OTHER).map((n) => n.type)).toEqual(["needs_you"]);
       expect(notesTo(tables, OUTSIDER)).toHaveLength(0);
 
       // Samvit has not read the thread since: one notice covers the batch.
@@ -409,9 +405,7 @@ describe("asking the session", () => {
       agent_status: "done",
     });
     // The person who asked hears the answer.
-    expect(notesTo(tables, MATE).map((n) => n.type)).toEqual([
-      "decision_comment",
-    ]);
+    expect(notesTo(tables, MATE).map((n) => n.type)).toEqual(["needs_you"]);
     await say(ctx, tables, 4, "user", "", {
       tool_results: [{ tool_use_id: "t", content: "ok" }],
     });

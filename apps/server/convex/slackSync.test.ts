@@ -260,14 +260,19 @@ describe("applyInboundMessage", () => {
         },
       ],
     });
-    await call(applyInboundMessage, ctx, base);
+    await call(applyInboundMessage, ctx, {
+      ...base,
+      content: "hello @bob",
+    });
     expect(ctx._emitted.map((e: any) => e.args.event_type)).toEqual([
-      "chat_post",
+      "needs_you",
     ]);
     expect(ctx._emitted[0].args.direct_recipient_id).toBe(BOB);
     expect(ctx._emitted[0].args.actor_name).toBe("Dana");
     expect(ctx._emitted[0].args.actor_avatar).toBe("https://a/b.png");
-    expect(ctx._emitted[0].args.message).toMatch(/^Dana posted in #general:/);
+    expect(ctx._emitted[0].args.message).toMatch(
+      /^Dana mentioned you in #general:/,
+    );
     const bridge = await ctx.db.get(messages(ctx)[0].user_id);
     expect(bridge.name).toMatch(/Slack/);
     expect(ctx._emitted[0].args.actor_user_id).toBe(bridge._id);

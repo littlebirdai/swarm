@@ -484,7 +484,7 @@ describe("comment discussion gating", () => {
     const [comment] = await c.comments();
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({
-      type: "artifact_commented",
+      type: "needs_you",
       entity_type: "artifact",
       entity_id: SLUG,
       actor_name: "Viewer",
@@ -559,7 +559,7 @@ describe("comment identity, threads, and notifications", () => {
     const notes = await c.notes();
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({
-      type: "artifact_commented",
+      type: "needs_you",
       actor_user_id: c.sam,
       recipient_user_id: c.owner,
     });
@@ -573,18 +573,17 @@ describe("comment identity, threads, and notifications", () => {
       comments: [{ text: "@riley what do you think? cc @riley" }],
     });
     const notes = await c.notes();
-    const mentions = notes.filter((note) => note.type === "mention");
+    const mentions = notes.filter((note) => note.recipient_user_id === c.riley);
     expect(mentions).toHaveLength(1);
     expect(mentions[0]).toMatchObject({
-      recipient_user_id: c.riley,
+      type: "needs_you",
       actor_user_id: c.sam,
     });
     expect(mentions[0].message).toContain("Sam mentioned you");
     expect(
       notes.some(
         (note) =>
-          note.type === "artifact_commented" &&
-          note.recipient_user_id === c.owner,
+          note.type === "needs_you" && note.recipient_user_id === c.owner,
       ),
     ).toBe(true);
   });
@@ -596,9 +595,11 @@ describe("comment identity, threads, and notifications", () => {
       comments: [{ text: "@riley spam spam" }],
     });
     const notes = await c.notes();
-    expect(notes.filter((note) => note.type === "mention")).toHaveLength(0);
     expect(
-      notes.filter((note) => note.type === "artifact_commented"),
+      notes.filter((note) => note.recipient_user_id === c.riley),
+    ).toHaveLength(0);
+    expect(
+      notes.filter((note) => note.recipient_user_id === c.owner),
     ).toHaveLength(1);
   });
 
@@ -618,18 +619,17 @@ describe("comment identity, threads, and notifications", () => {
       text: "agreed!",
     });
     const notes = await c.notes();
-    const replies = notes.filter((note) => note.type === "comment_reply");
+    const replies = notes.filter((note) => note.recipient_user_id === c.sam);
     expect(replies).toHaveLength(1);
     expect(replies[0]).toMatchObject({
-      recipient_user_id: c.sam,
+      type: "needs_you",
       actor_name: "Guest",
     });
     expect(replies[0].link).toContain(`?c=${parent}`);
     expect(
       notes.some(
         (note) =>
-          note.type === "artifact_commented" &&
-          note.recipient_user_id === c.owner,
+          note.type === "needs_you" && note.recipient_user_id === c.owner,
       ),
     ).toBe(true);
   });

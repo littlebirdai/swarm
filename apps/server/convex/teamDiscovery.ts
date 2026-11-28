@@ -331,7 +331,7 @@ export const requestToJoin = mutation({
         : user.name || user.email || "Someone";
     for (const admin of admins) {
       await ctx.scheduler.runAfter(0, internal.notificationRouter.emit, {
-        event_type: "team_join_request" as const,
+        event_type: "needs_you" as const,
         actor_user_id: user._id,
         entity_type: "team" as const,
         entity_id: team._id,
@@ -396,14 +396,6 @@ export const decideRequest = mutation({
         `Approved by ${user.name || user.email || "an admin"} (found by work email)`,
         user._id,
       );
-      await ctx.scheduler.runAfter(0, internal.notificationRouter.emit, {
-        event_type: "team_join_approved" as const,
-        actor_user_id: user._id,
-        entity_type: "team" as const,
-        entity_id: team._id,
-        direct_recipient_id: req.user_id,
-        message: `You're in ${team.name}. Its feed shows what everyone's agents are doing.`,
-      });
     }
     return { status: args.approve ? "approved" : "declined" };
   },

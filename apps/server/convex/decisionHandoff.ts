@@ -98,7 +98,7 @@ async function noticeHandoff(
       : row.question;
   const verb = type === "decision_escalated" ? "escalated" : "passed you";
   await emitNotification(ctx as any, {
-    event_type: type,
+    event_type: "needs_you",
     actor_user_id: by,
     entity_type: "conversation",
     entity_id: String(row.conversation_id),

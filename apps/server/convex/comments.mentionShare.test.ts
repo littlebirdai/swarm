@@ -67,7 +67,7 @@ function context(authenticatedUser: string, seed: Record<string, any[]> = {}) {
 const mentionsTo = (ctx: any, userId: string) =>
   ctx._calls.filter(
     (c: any) =>
-      c.args?.event_type === "mention" &&
+      c.args?.event_type === "needs_you" &&
       c.args?.direct_recipient_id === userId,
   );
 

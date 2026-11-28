@@ -171,7 +171,7 @@ describe("enqueuePush routing", () => {
     const ctx = createCtx({ users: [USER] });
     await enqueuePush(ctx, {
       user: USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -189,7 +189,7 @@ describe("enqueuePush routing", () => {
     });
     await enqueuePush(ctx, {
       user: USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -216,7 +216,7 @@ describe("performPushFlush", () => {
     const ctx = createCtx({ users: [USER] });
     await enqueuePush(ctx, {
       user: USER,
-      type: "session_idle",
+      type: "done",
       title: "Session ready",
       body: "fix-auth is waiting",
       data: { conversationId: "c1" },
@@ -236,7 +236,8 @@ describe("performPushFlush", () => {
     const ctx = createCtx({ users: [USER] });
     await enqueuePush(ctx, {
       user: USER,
-      type: "chat_dm",
+      type: "needs_you",
+      addressed: true,
       title: "Samvit",
       subtitle: undefined,
       body: "lunch?",
@@ -257,11 +258,12 @@ describe("performPushFlush", () => {
     const ctx = createCtx({ users: [USER] });
     await enqueuePush(ctx, {
       user: USER,
-      type: "chat_reply",
+      type: "needs_you",
+      addressed: false,
       title: "Jason",
       subtitle: "thread · #team",
       body: "done, shipped",
-      data: {},
+      data: { channelId: "ch1" },
     });
     freezeTime(NOW + AWAY_DEBOUNCE_MS);
     await performPushFlush(ctx, "users_1");
@@ -276,7 +278,7 @@ describe("performPushFlush", () => {
     const ctx = createCtx({ users: [USER] });
     await enqueuePush(ctx, {
       user: USER,
-      type: "chat_mention",
+      type: "needs_you",
       title: "A",
       subtitle: "#team",
       body: "x",
@@ -284,7 +286,7 @@ describe("performPushFlush", () => {
     });
     await enqueuePush(ctx, {
       user: USER,
-      type: "chat_mention",
+      type: "needs_you",
       title: "B",
       subtitle: "#ops",
       body: "y",
@@ -303,7 +305,7 @@ describe("performPushFlush", () => {
     for (let i = 0; i < 20; i++) {
       await enqueuePush(ctx, {
         user: USER,
-        type: "session_error",
+        type: "failed",
         title: "Session error",
         body: `session ${i} hit the usage limit`,
       });
@@ -313,10 +315,9 @@ describe("performPushFlush", () => {
     const pushes = sentPushes(ctx);
     expect(pushes.length).toBe(1);
     expect(pushes[0].args.title).toBe("20 notifications");
-    expect(pushes[0].args.body).toBe("20 session errors");
+    expect(pushes[0].args.body).toBe("20 failed items");
     expect(pushes[0].args.data.type).toBe("aggregate");
     expect(ctx.tables.push_outbox.length).toBe(0);
-    // Later wakeups from the storm's other 19 schedules find nothing.
     await performPushFlush(ctx, "users_1");
     expect(sentPushes(ctx).length).toBe(1);
   });
@@ -326,16 +327,16 @@ describe("performPushFlush", () => {
     const ctx = createCtx({ users: [USER] });
     const mk = (type: string) =>
       enqueuePush(ctx, { user: USER, type, title: "t", body: "b" });
-    await mk("session_idle");
-    await mk("session_idle");
-    await mk("permission_request");
-    await mk("doc_commented");
+    await mk("done");
+    await mk("done");
+    await mk("needs_you");
+    await mk("failed");
     freezeTime(NOW + AWAY_DEBOUNCE_MS);
     await performPushFlush(ctx, "users_1");
     const pushes = sentPushes(ctx);
     expect(pushes.length).toBe(1);
     expect(pushes[0].args.body).toBe(
-      "2 sessions waiting for input · 1 permission request · 1 update",
+      "2 finished updates · 1 item needing you · 1 failed item",
     );
   });
 
@@ -347,11 +348,11 @@ describe("performPushFlush", () => {
     });
     await enqueuePush(ctx, {
       user: USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
-    freezeTime(NOW + AWAY_DEBOUNCE_MS); // held row is due much later
+    freezeTime(NOW + AWAY_DEBOUNCE_MS);
     await performPushFlush(ctx, "users_1");
     expect(sentPushes(ctx).length).toBe(0);
     expect(ctx.tables.push_outbox.length).toBe(1);
@@ -369,7 +370,7 @@ describe("performPushFlush", () => {
     await enqueuePush(ctx, {
       user: USER,
       notification_id: "notifications_1",
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -392,13 +393,12 @@ describe("performPushFlush", () => {
     await enqueuePush(ctx, {
       user: USER,
       notification_id: "notifications_1",
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
     const later = NOW + HOLD_WHILE_ACTIVE_MS;
     freezeTime(later);
-    // Still active at flush time — escalation must fire anyway.
     await ctx.db.patch("user_presence_1", {
       last_seen: later - 1000,
       last_input_at: later - 1000,
@@ -418,7 +418,7 @@ describe("performPushFlush", () => {
     await enqueuePush(ctx, {
       user: USER,
       notification_id: "notifications_1",
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -434,11 +434,10 @@ describe("performPushFlush", () => {
     const ctx = createCtx({ users: [USER] });
     await enqueuePush(ctx, {
       user: USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
-    // Presence appears before the debounce elapses.
     await ctx.db.insert("user_presence", {
       user_id: "users_1",
       surface: "desktop",
@@ -453,8 +452,7 @@ describe("performPushFlush", () => {
     const row = ctx.tables.push_outbox[0];
     expect(row.deferred).toBe(true);
     expect(row.due_at).toBe(NOW + AWAY_DEBOUNCE_MS + HOLD_WHILE_ACTIVE_MS);
-    expect(reflushes(ctx).length).toBeGreaterThan(1); // the deferral rescheduled
-    // At the escalated due time, still unread → send (no second deferral).
+    expect(reflushes(ctx).length).toBeGreaterThan(1);
     freezeTime(NOW + AWAY_DEBOUNCE_MS + HOLD_WHILE_ACTIVE_MS);
     await performPushFlush(ctx, "users_1");
     expect(sentPushes(ctx).length).toBe(1);
@@ -465,7 +463,7 @@ describe("performPushFlush", () => {
     const ctx = createCtx({ users: [{ ...USER }] });
     await enqueuePush(ctx, {
       user: USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -481,7 +479,7 @@ describe("summarizePushBatch", () => {
   test("single row passes through, keeping its deep-link data", () => {
     const out = summarizePushBatch([
       {
-        type: "session_idle",
+        type: "done",
         title: "T",
         body: "B",
         data: { conversationId: "c" },
@@ -495,11 +493,11 @@ describe("summarizePushBatch", () => {
   });
   test("aggregate carries no conversation deep link", () => {
     const out = summarizePushBatch([
-      { type: "session_idle", title: "a", body: "a" },
-      { type: "session_idle", title: "b", body: "b" },
+      { type: "done", title: "a", body: "a" },
+      { type: "done", title: "b", body: "b" },
     ]);
     expect(out.data.conversationId).toBeUndefined();
-    expect(out.body).toBe("2 sessions waiting for input");
+    expect(out.body).toBe("2 finished updates");
   });
 });
 
@@ -590,7 +588,7 @@ describe("machine presence routing", () => {
     );
     await enqueuePush(ctx, {
       user: MACHINE_USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -608,7 +606,7 @@ describe("machine presence routing", () => {
     });
     await enqueuePush(ctx, {
       user: OPTED_OUT_USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -626,7 +624,7 @@ describe("machine presence routing", () => {
     });
     await enqueuePush(ctx, {
       user: USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -635,8 +633,6 @@ describe("machine presence routing", () => {
     expect(row.deferred).toBe(true);
   });
 
-  // The point of machine presence: a held push must NOT escalate to the phone just
-  // because a timer expired while the user is demonstrably still at the machine.
   test("still at the Mac when the hold expires: re-deferred, no push", async () => {
     const later = NOW + HOLD_WHILE_ACTIVE_MS;
     freezeTime(later);
@@ -648,7 +644,7 @@ describe("machine presence routing", () => {
         {
           _id: "push_outbox_1",
           user_id: "users_1",
-          type: "session_idle",
+          type: "done",
           title: "t",
           body: "b",
           created_at: NOW,
@@ -675,9 +671,11 @@ describe("machine presence routing", () => {
         {
           _id: "push_outbox_1",
           user_id: "users_1",
-          type: "chat_dm",
+          type: "needs_you",
+          addressed: true,
           title: "Samvit",
           body: "lunch?",
+          data: { channelId: "ch1" },
           created_at: NOW,
           due_at: later,
           deferred: true,
@@ -690,7 +688,6 @@ describe("machine presence routing", () => {
     expect(ctx.tables.push_outbox).toHaveLength(0);
   });
 
-  // Same state, opted out: the shipped escalation still fires.
   test("opted out, held row past its window: escalates as before", async () => {
     const later = NOW + HOLD_WHILE_ACTIVE_MS;
     freezeTime(later);
@@ -701,7 +698,7 @@ describe("machine presence routing", () => {
         {
           _id: "push_outbox_1",
           user_id: "users_1",
-          type: "session_idle",
+          type: "done",
           title: "t",
           body: "b",
           created_at: NOW,
@@ -715,7 +712,6 @@ describe("machine presence routing", () => {
     expect(ctx.tables.push_outbox).toHaveLength(0);
   });
 
-  // Walked away: the re-defer stops and the batch ships.
   test("opted in, machine now idle: the held batch ships", async () => {
     const later = NOW + HOLD_WHILE_ACTIVE_MS;
     freezeTime(later);
@@ -728,7 +724,7 @@ describe("machine presence routing", () => {
         {
           _id: "push_outbox_1",
           user_id: "users_1",
-          type: "session_idle",
+          type: "done",
           title: "t",
           body: "b",
           created_at: NOW,
@@ -743,15 +739,11 @@ describe("machine presence routing", () => {
   });
 });
 
-// ── Machine hold: the safety properties ──────────────────────────────────────
-// The three the earlier tests missed by only ever using one row and one cycle:
-// bounded scheduling, guaranteed eventual delivery, and one buzz on walk-away.
-
 function outboxRow(id: string, createdAt: number, dueAt: number): Rec {
   return {
     _id: id,
     user_id: "users_1",
-    type: "session_idle",
+    type: "done",
     title: "t",
     body: "b",
     created_at: createdAt,
@@ -852,7 +844,7 @@ describe("machine hold safety properties", () => {
     });
     await enqueuePush(ctx, {
       user: MACHINE_USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -860,8 +852,6 @@ describe("machine hold safety properties", () => {
     expect(ctx.tables.push_outbox[0].deferred).toBe(false);
   });
 
-  // Client alive but its input stale (heads-down in an editor) is the whole
-  // point of the opt-in — that must still hold.
   test("client open but idle + Mac active: holds", async () => {
     freezeTime(NOW);
     const stalePresence = {
@@ -875,7 +865,7 @@ describe("machine hold safety properties", () => {
     });
     await enqueuePush(ctx, {
       user: MACHINE_USER,
-      type: "session_idle",
+      type: "done",
       title: "t",
       body: "b",
     });
@@ -1096,7 +1086,7 @@ describe("performPushFlush ring stamp", () => {
     const ctx = createCtx({ users: [RING_USER] });
     await enqueuePush(ctx, {
       user: RING_USER,
-      type: "session_idle",
+      type: "done",
       title: "Session ready",
       body: "fix-auth is waiting",
       data: { conversationId: "c1" },

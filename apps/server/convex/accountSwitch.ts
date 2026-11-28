@@ -906,7 +906,7 @@ export const blockedNotifyCheck = internalMutation({
     const delivered = await deliverSessionNotificationToParties(
       ctx,
       notice.anchor,
-      "session_error",
+      "failed",
       notice.title,
       notice.message,
     );
@@ -2945,7 +2945,7 @@ export const autoSwitchCheck = internalMutation({
           await deliverSessionNotificationToParties(
             ctx,
             anchor,
-            "session_error",
+            "failed",
             ask,
             `${ask} ${describeDecision(proposal) ?? "Sessions are parked on a usage limit."}`,
           );

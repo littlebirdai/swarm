@@ -128,7 +128,7 @@ describe("a run's comment on its task", () => {
       (n: any) => String(n.recipient_user_id) === String(ashot),
     );
     expect(toAshot).toMatchObject({
-      type: "task_commented",
+      type: "needs_you",
       actor_name: "Change run",
     });
     expect(toAshot!.actor_user_id).toBeUndefined();

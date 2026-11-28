@@ -2,11 +2,11 @@ import { describe, expect, test } from "bun:test";
 import {
   ACTIVE_MS,
   COOLDOWN_MS,
-  EMAIL_WORTHY,
   countableChatMessage,
   digestEligible,
   digestSubject,
   entityUrl,
+  isEmailWorthyNotification,
   notificationEntry,
   sweep,
 } from "./digest";
@@ -15,34 +15,45 @@ import { makeFakeDb } from "../testDb";
 
 const NOW = 1_800_000_000_000;
 
-describe("EMAIL_WORTHY", () => {
-  test("session-state noise is structurally excluded", () => {
-    for (const noisy of [
-      "session_idle",
-      "session_error",
-      "permission_request",
-      "team_session_start",
-      "task_status_changed",
-      "task_completed",
-      "task_failed",
-      "doc_updated",
-      "plan_status_changed",
-      "plan_task_completed",
-    ]) {
-      expect(EMAIL_WORTHY.has(noisy)).toBe(false);
-    }
+describe("isEmailWorthyNotification", () => {
+  test("session-state and decision-card noise is structurally excluded", () => {
+    expect(isEmailWorthyNotification({ type: "done" })).toBe(false);
+    expect(isEmailWorthyNotification({ type: "failed" })).toBe(false);
+    expect(isEmailWorthyNotification({ type: "needs_you" })).toBe(false);
+    expect(
+      isEmailWorthyNotification({
+        type: "needs_you",
+        entity_type: "conversation",
+      }),
+    ).toBe(false);
   });
 
-  test("direct, personal types are included", () => {
-    for (const t of [
-      "mention",
-      "comment_reply",
-      "chat_mention",
-      "task_assigned",
-      "team_invite",
-    ]) {
-      expect(EMAIL_WORTHY.has(t)).toBe(true);
-    }
+  test("direct, personal needs_you rows are included", () => {
+    expect(
+      isEmailWorthyNotification({
+        type: "needs_you",
+        actor_user_id: "users_alice",
+        entity_type: "conversation",
+      }),
+    ).toBe(true);
+    expect(
+      isEmailWorthyNotification({
+        type: "needs_you",
+        entity_type: "chat_channel",
+      }),
+    ).toBe(true);
+    expect(
+      isEmailWorthyNotification({
+        type: "needs_you",
+        entity_type: "task",
+      }),
+    ).toBe(true);
+    expect(
+      isEmailWorthyNotification({
+        type: "needs_you",
+        entity_type: "team",
+      }),
+    ).toBe(true);
   });
 });
 
@@ -152,23 +163,23 @@ describe("entityUrl", () => {
 describe("notificationEntry", () => {
   test("names the actor and action, trims long messages", () => {
     const e = notificationEntry("https://codecast.sh", {
-      type: "chat_mention",
+      type: "needs_you",
       message: "x".repeat(300),
       actor: "Grace",
       entity_type: "chat_channel",
       entity_id: "c1",
     });
-    expect(e.title).toBe("**Grace** mentioned you in chat");
+    expect(e.title).toBe("**Grace** messaged you in chat");
     expect(e.excerpt!.length).toBe(241);
     expect(e.excerpt!.endsWith("…")).toBe(true);
   });
   test("unknown actor falls back to Someone", () => {
     expect(
       notificationEntry("https://codecast.sh", {
-        type: "mention",
+        type: "needs_you",
         message: "hi",
       }).title,
-    ).toBe("**Someone** mentioned you");
+    ).toBe("**Someone** needs your attention");
   });
 });
 
@@ -329,8 +340,12 @@ const user = (over: any = {}) => ({
 const mention = (createdAt: number, over: any = {}) => ({
   _id: `notifications_${Math.random().toString(36).slice(2)}`,
   recipient_user_id: ADA,
+  actor_user_id: "users_grace",
   actor_name: "Grace",
-  type: "mention",
+  entity_type: "doc",
+  entity_id: "docs_1",
+  comment_id: "comments_1",
+  type: "needs_you",
   message: "look at this",
   read: false,
   created_at: createdAt,
@@ -354,14 +369,12 @@ describe("digest sweep", () => {
     expect(c.scheduled[0].to).toBe("ada@example.com");
     expect(c.scheduled[0].sections[0].heading).toBe("Mentions & comments");
     expect(c.scheduled[0].sections[0].entries[0].title).toBe(
-      "**Grace** mentioned you",
+      "**Grace** commented on a doc",
     );
 
     const row = c.tables.users[0];
-    // A fresh token is minted, persisted, and handed to the delivery action.
     expect(row.email_unsub_token).toMatch(/^[a-z0-9]{32}$/);
     expect(c.scheduled[0].unsub_token).toBe(row.email_unsub_token);
-    // The send is stamped, which is what the cooldown reads next sweep.
     expect(row.email_digest_last_sent_at).toBeGreaterThanOrEqual(now);
   });
 
@@ -387,7 +400,7 @@ describe("digest sweep", () => {
     await runSweep(c.ctx);
 
     expect(c.scheduled[0].sections[0].entries[0].title).toBe(
-      "**Aivery** mentioned you",
+      "**Aivery** commented on a doc",
     );
   });
 

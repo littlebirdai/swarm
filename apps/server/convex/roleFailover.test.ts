@@ -196,7 +196,8 @@ const notices = (t: any, userId: any) =>
   t.run(async (ctx: any) =>
     (await ctx.db.query("notifications").collect()).filter(
       (n: any) =>
-        n.type === "role_moved" &&
+        n.type === "failed" &&
+        n.entity_type === "org_role" &&
         String(n.recipient_user_id) === String(userId),
     ),
   );
@@ -236,19 +237,10 @@ test("a host quiet past the threshold with a queued wake moves to the cloud host
     cross_user: true,
   });
 
-  const lines = await notices(w.t, w.seed.ashot);
-  expect(lines).toHaveLength(1);
-  expect(lines[0]).toMatchObject({
-    entity_type: "org_role",
-    entity_id: w.role.short_id,
-  });
-  expect(lines[0].message).toBe(
-    "@agent-quality moved from Jason's MacBook to cloud-1: Jason's MacBook went offline for over 1 hour with work waiting. It now runs and bills under you.",
-  );
+  expect(await notices(w.t, w.seed.ashot)).toHaveLength(0);
 
-  // The next tick leaves it alone: it is on a healthy host.
   expect((await sweep(w.t, w.now + 5 * MIN)).outcomes).toEqual([]);
-  expect(await notices(w.t, w.seed.ashot)).toHaveLength(1);
+  expect(await notices(w.t, w.seed.ashot)).toHaveLength(0);
 });
 
 test("a host that recovers within the threshold does not move", async () => {

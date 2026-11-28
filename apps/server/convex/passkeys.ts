@@ -51,7 +51,6 @@ import { runPresenceLabel } from "./lib/commandRuns";
 import { heldKeysFor } from "./lib/accessKeys";
 import { sha256Hex } from "./lib/hash";
 import { passkeyOrigins, siteUrl } from "./lib/siteUrl";
-import { emitNotification } from "./notificationRouter";
 import {
   PRESENCE_ACTIONS,
   PRESENCE_TTL_MS,
@@ -500,7 +499,6 @@ export const storePasskey = internalMutation({
         settings_url: `${siteUrl()}/settings/accounts`,
       });
     }
-    await tellOwner(ctx, userId, `Touch ID added: ${args.name}`);
     return { id: String(id), name: args.name, first: !existing.length };
   },
 });
@@ -656,25 +654,6 @@ export const presenceFinish = action({
 
 // ── Managing ─────────────────────────────────────────────────────────────────
 
-/** A passkey change, on the bell and pushed to the phone: a channel an agent at the person's laptop cannot dismiss before they see it. */
-async function tellOwner(
-  ctx: any,
-  userId: Id<"users">,
-  message: string,
-  body?: string,
-) {
-  await emitNotification(ctx, {
-    event_type: "passkey_changed",
-    actor_name: "Codecast",
-    entity_type: "passkey",
-    entity_id: String(userId),
-    message,
-    link: "/settings/accounts",
-    recipient_ids: [userId],
-    ...(body ? { push_body: `${message}. ${body}` } : {}),
-  });
-}
-
 async function ownPasskey(
   ctx: any,
   ref: string,
@@ -718,7 +697,6 @@ export const remove = mutation({
     );
     if (refusal) return { error: refusal };
     await ctx.db.delete(got.row._id);
-    await tellOwner(ctx, got.userId, `Touch ID removed: ${got.row.name}`);
     return { removed: true, id: args.id };
   },
 });

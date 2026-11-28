@@ -21,7 +21,7 @@ async function setup() {
     assignments: async () =>
       (
         await world.t.run(({ db }) => db.query("notifications").collect())
-      ).filter((n) => n.type === "task_assigned"),
+      ).filter((n) => n.type === "needs_you"),
   };
 }
 
@@ -38,9 +38,7 @@ describe("tasks.update self-assign guard", () => {
         assignee: "me",
       });
       expect(
-        routed.mock.calls.filter(
-          ([, args]) => args.event_type === "task_assigned",
-        ),
+        routed.mock.calls.filter(([, args]) => args.event_type === "needs_you"),
       ).toEqual([]);
     } finally {
       routed.mockRestore();

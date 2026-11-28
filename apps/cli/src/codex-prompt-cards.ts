@@ -186,7 +186,7 @@ export function codexPromptHandlers(
         syncService
           .createSessionNotification({
             conversation_id: entry.conversationId,
-            type: "permission_request" as any,
+            type: "needs_you",
             title: "codecast - Permission needed",
             message: `${approval.method}: ${JSON.stringify(approval.params).slice(0, 200)}`,
           })

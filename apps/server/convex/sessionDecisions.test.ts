@@ -728,27 +728,8 @@ describe("the race", () => {
       { decision_id: "sd-1", answer_index: 1 },
     );
     expect(r.answered_by).toEqual({ kind: "user", id: MATE });
-    const notes = (tables.notifications ?? []).filter(
-      (n: any) => n.type === "decision_answered_for_you",
-    );
-    expect(notes.map((n: any) => String(n.recipient_user_id)).sort()).toEqual(
-      row.asked_user_ids.map(String).sort(),
-    );
-    expect(notes[0].actor_user_id).toBe(MATE);
-    expect(notes[0].message).toContain("Switch to upstream");
-    expect(notes[0].link).toBe(`/decisions/${row.short_id}`);
-    // One of its people answering is no news to anyone.
-    const { ctx: ctx2, tables: t2 } = seed();
-    await askApproach(ctx2);
-    await answerCore(
-      ctx2,
-      { userId: HOST },
-      { decision_id: "sd-1", answer_index: 0 },
-    );
     expect(
-      (t2.notifications ?? []).filter(
-        (n: any) => n.type === "decision_answered_for_you",
-      ),
+      (tables.notifications ?? []).filter((n: any) => n.actor_user_id === MATE),
     ).toHaveLength(0);
   });
 

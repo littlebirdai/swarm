@@ -567,7 +567,7 @@ describe("codeComments.create fan-out", () => {
       content: "@sam does this leak?",
       mirror: false,
     });
-    const mention = emitted.find((e) => e.event_type === "mention");
+    const mention = emitted.find((e) => e.event_type === "needs_you");
     expect(mention).toMatchObject({
       entity_type: "code",
       entity_id: `codecast-sh/codecast@${HEAD}`,
@@ -622,7 +622,9 @@ describe("codeComments.create fan-out", () => {
       parent_id: root.comment_id,
       mirror: false,
     });
-    const reply = emitted.find((e) => e.event_type === "comment_reply");
+    const reply = emitted.find(
+      (e) => e.event_type === "needs_you" && e.direct_recipient_id === OTHER,
+    );
     expect(reply).toMatchObject({
       direct_recipient_id: OTHER,
       entity_id: `codecast-sh/codecast@${HEAD}`,
