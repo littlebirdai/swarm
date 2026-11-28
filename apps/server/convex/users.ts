@@ -1576,11 +1576,9 @@ export const storePushToken = mutation({
       }),
       ...(user?.notification_preferences === undefined && {
         notification_preferences: {
-          team_session_start: true,
-          mention: true,
-          permission_request: true,
-          session_idle: true,
-          session_error: true,
+          done: true,
+          needs_you: true,
+          failed: true,
         },
       }),
     });
@@ -1592,28 +1590,12 @@ export const updateNotificationPreferences = mutation({
     notifications_enabled: v.optional(v.boolean()),
     notification_preferences: v.optional(
       v.object({
-        team_session_start: v.boolean(),
-        mention: v.boolean(),
-        permission_request: v.boolean(),
-        session_idle: v.optional(v.boolean()),
-        session_error: v.optional(v.boolean()),
-        session_assigned: v.optional(v.boolean()),
-        task_activity: v.optional(v.boolean()),
-        doc_activity: v.optional(v.boolean()),
-        plan_activity: v.optional(v.boolean()),
-        artifact_activity: v.optional(v.boolean()),
-        // This list must hold every key the schema holds. A Convex object
-        // validator REJECTS a field it does not declare, so a key the schema has
-        // and this does not can never be written — and, worse, once such a key
-        // reaches a user row by any other route, the settings page echoes the
-        // stored object back and every toggle on web and mobile fails validation.
-        chat_activity: v.optional(v.boolean()),
+        done: v.optional(v.boolean()),
+        needs_you: v.optional(v.boolean()),
+        failed: v.optional(v.boolean()),
         email_notifications: v.optional(v.boolean()),
-        session_idle_digest: v.optional(v.boolean()),
         live_activity: v.optional(v.boolean()),
         task_agent_comments: v.optional(agentCommentLevelValidator),
-        task_status_changes: v.optional(v.boolean()),
-        machine_alerts: v.optional(v.boolean()),
       }),
     ),
     muted_members: v.optional(v.array(v.id("users"))),

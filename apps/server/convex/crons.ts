@@ -203,11 +203,6 @@ crons.interval(
   { minutes: 5 },
   internal.permissions.expireOfflinePermissions,
 );
-crons.interval(
-  "check daemon loop freeze",
-  { minutes: 5 },
-  internal.daemonLogs.checkDeviceLoopFreeze,
-);
 
 crons.interval(
   // pending_permissions was never pruned — resolved rows matter for ~5 min and

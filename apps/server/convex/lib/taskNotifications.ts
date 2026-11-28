@@ -6,50 +6,6 @@ import { dropThreadRead, taskThreadParticipants } from "../threadReads";
 import { resolveAssigneeToUserId, roleAssigneeOf } from "./taskAssignees";
 import { isEphemeralTask } from "./taskExecution";
 
-// A status change rings nobody by default: the board and the Threads inbox
-// carry it. A reader who opts in (notification_preferences.task_status_changes)
-// hears only the moves that end a task, done or dropped, and only on tasks
-// they take part in (the same participants a comment reaches), like Linear's
-// "status changes" setting.
-const STATUS_NEWS: ReadonlySet<string> = new Set(["done", "dropped"]);
-
-export async function notifyTaskStatus(
-  ctx: any,
-  actorUserId: Id<"users">,
-  task: {
-    _id: Id<"tasks">;
-    short_id: string;
-    user_id: Id<"users">;
-    assignee?: string;
-    source?: string;
-    creation_source?: string;
-  },
-  status: string,
-  conversationId?: Id<"conversations">,
-) {
-  if (!STATUS_NEWS.has(status)) return;
-  const recipients: Id<"users">[] = [];
-  for (const userId of await taskThreadParticipants(ctx, task as any)) {
-    const user = await ctx.db.get(userId);
-    if (user?.notification_preferences?.task_status_changes === true)
-      recipients.push(userId);
-  }
-  if (recipients.length === 0) return;
-  await ctx.runMutation(internal.notificationRouter.emit, {
-    event_type: "task_status_changed",
-    actor_user_id: actorUserId,
-    entity_type: "task",
-    entity_id: task._id.toString(),
-    message: `changed ${task.short_id} to ${status}`,
-    conversation_id: conversationId,
-    recipient_ids: recipients,
-  });
-}
-
-// `via` says who performed the enrolling act. Agents run under the owner's
-// token, so identity alone cannot tell a person's act from an agent's; every
-// caller states it. The rule for CLI mutations: a conversation_id on the
-// call means an agent inside a session; none means a person at the terminal.
 export async function subscribeUser(
   ctx: any,
   userId: Id<"users">,
@@ -149,7 +105,7 @@ export async function announceAssignment(
   if (await isEphemeralTask(ctx, "task", String(o.task._id))) return;
   if (await foldMachineAssignment(ctx, assigneeId, o)) return;
   await ctx.runMutation(internal.notificationRouter.emit, {
-    event_type: "task_assigned",
+    event_type: "needs_you",
     actor_user_id: o.actorUserId,
     entity_type: "task",
     entity_id: o.task._id.toString(),
@@ -158,10 +114,6 @@ export async function announceAssignment(
   });
 }
 
-// An agent or a bot account assigning work does it in bursts (a board sweep
-// handed one person 45 tasks in a minute). While the last such row from the
-// same actor is still unread and recent, a new assignment folds into it: one
-// row that counts, pointing at the newest task, and no second push.
 const ASSIGNMENT_FOLD_WINDOW_MS = 30 * 60 * 1000;
 
 async function foldMachineAssignment(
@@ -187,9 +139,12 @@ async function foldMachineAssignment(
     .take(50);
   const open = recent.find(
     (n: any) =>
-      n.type === "task_assigned" &&
+      n.type === "needs_you" &&
+      n.entity_type === "task" &&
       !n.read &&
-      String(n.actor_user_id) === String(o.actorUserId),
+      String(n.actor_user_id) === String(o.actorUserId) &&
+      typeof n.message === "string" &&
+      n.message.startsWith("assigned you "),
   );
   if (!open) return false;
   const count = (open.fold_count ?? 1) + 1;

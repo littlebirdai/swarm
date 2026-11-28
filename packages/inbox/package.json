@@ -12,7 +12,6 @@
     "./__fixtures__/inboxProjectionGen": "./src/__fixtures__/inboxProjectionGen.ts",
     "./__fixtures__/teamWorldGen": "./src/__fixtures__/teamWorldGen.ts",
     "./closedSession": "./src/closedSession.ts",
-    "./idleDigest": "./src/idleDigest.ts",
     "./inboxFields": "./src/inbox-fields.ts",
     "./inboxMembership": "./src/inboxMembership.ts",
     "./inboxProjection": "./src/inboxProjection.ts",

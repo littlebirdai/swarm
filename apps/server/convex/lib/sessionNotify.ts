@@ -4,49 +4,24 @@
 // module that only rings someone (devices, accountSwitch, the assignment
 // notices) does not import the needs-input check, which reaches agentTasks
 // and the whole function graph behind it (ct-92329).
-import { internal } from "../_generated/api";
-import { IDLE_DIGEST_WINDOW_MS } from "@codecast/inbox/idleDigest";
 import { isAssignedAwayFromOwnerSet } from "@codecast/inbox/inboxProjection";
 import { enqueuePush } from "../pushRouter";
 import { listSessionOwnerIds } from "../sessionOwners";
 import { cardRangFor } from "./decisionRing";
 
-export type SessionNotifType =
-  | "session_idle"
-  | "permission_request"
-  | "session_error"
-  | "session_assigned";
+export type SessionNotifType = "done" | "needs_you" | "failed";
 
 function sessionNotifOptedOut(
   prefs: Record<string, any> | undefined,
   type: SessionNotifType,
 ): boolean {
-  if (type === "session_idle") return prefs?.session_idle === false;
-  if (type === "session_error") return prefs?.session_error === false;
-  // Opt-out, not opt-in: being handed a session is something you need to know
-  // about, so it's on unless explicitly disabled.
-  if (type === "session_assigned") return prefs?.session_assigned === false;
-  return !!prefs && !prefs.permission_request;
+  return prefs?.[type] === false;
 }
 
-// Session-STATE types describe what the session is currently doing (waiting,
-// blocked on a permission, errored) — as opposed to discrete events like
-// "assigned to you" or a comment. A state supersedes the previous one, so the
-// notification list keeps at most ONE of these per (recipient, conversation):
-// stacking a "ready" row for every turn of an active back-and-forth is noise.
-const SESSION_STATE_TYPES = new Set<string>([
-  "session_idle",
-  "permission_request",
-  "session_error",
-]);
-
-export function idleDigestOn(prefs: Record<string, any> | undefined): boolean {
-  return prefs?.session_idle_digest !== false;
+function isSessionStateRow(n: any): boolean {
+  return !n.actor_user_id && !n.entity_type && !n.link;
 }
 
-// Insert the notification row + push for ONE recipient, honoring their prefs.
-// Shared by the api-token mutation below (daemon-driven permission/error
-// notifications) and the server-side needs-input check.
 export async function deliverSessionNotification(
   ctx: any,
   recipientId: any,
@@ -54,62 +29,16 @@ export async function deliverSessionNotification(
   type: SessionNotifType,
   title: string,
   message: string,
-  // The digest's own delivery sets this: the fold-up alert must not be folded
-  // up again.
-  opts?: { bypassDigest?: boolean },
+  opts?: { supersede?: boolean; addressed?: boolean; actorUserId?: any },
 ): Promise<boolean> {
   const user = await ctx.db.get(recipientId);
   if (!user) return false;
   if (sessionNotifOptedOut(user.notification_preferences as any, type))
     return false;
-  // A session parked on a card that rang this person (lib/decisionPush.ts):
-  // "waiting for you" would be the same news again, without the question.
-  // Someone the card did not ring still hears the session wait.
-  if (type === "session_idle" && (await cardRangFor(ctx, conversationId, user)))
+  if (type === "needs_you" && (await cardRangFor(ctx, conversationId, user)))
     return false;
 
-  // Open window → this row joins the fold-up and stays quiet. Closed window →
-  // it alerts now and opens the next one.
-  let quiet = false;
-  if (
-    type === "session_idle" &&
-    !opts?.bypassDigest &&
-    idleDigestOn(user.notification_preferences)
-  ) {
-    const now = Date.now();
-    const state = user.idle_digest_state;
-    const windowEndsAt = (state?.last_alerted_at ?? 0) + IDLE_DIGEST_WINDOW_MS;
-    if (now >= windowEndsAt) {
-      await ctx.db.patch(user._id, {
-        idle_digest_state: { last_alerted_at: now },
-      });
-    } else {
-      quiet = true;
-      // One flush per window. A stamp in the past is a window whose fold-up
-      // already ran, so the next quiet row arms the next one.
-      if (!state?.flush_due_at || state.flush_due_at <= now) {
-        await ctx.db.patch(user._id, {
-          idle_digest_state: {
-            last_alerted_at: state?.last_alerted_at ?? 0,
-            flush_due_at: windowEndsAt,
-          },
-        });
-        await ctx.scheduler.runAfter(
-          windowEndsAt - now,
-          internal.notifications.idleDigestFlush,
-          {
-            user_id: user._id,
-          },
-        );
-      }
-    }
-  }
-
-  // Replace, don't stack: a new state row supersedes the conversation's old
-  // one. Delete + insert (rather than patch) so the row gets a fresh _id —
-  // the desktop's native-banner watcher treats an unseen _id as "new", which
-  // keeps one banner per episode while the in-app list stays at one row.
-  if (SESSION_STATE_TYPES.has(type)) {
+  if (opts?.supersede !== false) {
     const prior = (
       await ctx.db
         .query("notifications")
@@ -119,48 +48,27 @@ export async function deliverSessionNotification(
             .eq("conversation_id", conversationId),
         )
         .collect()
-    ).filter((n: any) => SESSION_STATE_TYPES.has(n.type));
+    ).filter(isSessionStateRow);
 
-    // A quiet row supersedes IN PLACE. Delete-and-insert is how an alerting
-    // row earns a fresh _id (the desktop watcher reads an unseen _id as "new"),
-    // and a quiet row wants exactly the opposite. It also must not orphan the
-    // earlier row's staged push: the outbox drops a push whose notification is
-    // gone, so a second settle minutes after the first used to silently cancel
-    // the alert the first one had already earned.
-    if (quiet && prior.length > 0) {
-      const newest = prior.reduce((a: any, b: any) =>
-        b.created_at > a.created_at ? b : a,
-      );
-      for (const n of prior) {
-        if (n._id !== newest._id) await ctx.db.delete(n._id);
-      }
-      await ctx.db.patch(newest._id, {
-        type,
-        message,
-        read: false,
-        created_at: Date.now(),
-        quiet: true,
-      });
-      return true;
-    }
     for (const n of prior) await ctx.db.delete(n._id);
   }
 
   const notifId = await ctx.db.insert("notifications", {
     recipient_user_id: recipientId,
     type,
+    ...(opts?.actorUserId ? { actor_user_id: opts.actorUserId } : {}),
     conversation_id: conversationId,
     message,
     read: false,
     created_at: Date.now(),
-    ...(quiet ? { quiet: true } : {}),
   });
 
-  if (!quiet && user.push_token && user.notifications_enabled) {
+  if (user.push_token && user.notifications_enabled) {
     await enqueuePush(ctx, {
       user,
       notification_id: notifId,
       type,
+      addressed: opts?.addressed ?? type !== "failed",
       title,
       body: message,
       data: {

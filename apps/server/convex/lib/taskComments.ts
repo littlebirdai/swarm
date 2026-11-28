@@ -191,7 +191,8 @@ export async function insertTaskComment(
     }
     if (notify) {
       await ctx.runMutation(internal.notificationRouter.emit, {
-        event_type: "task_commented",
+        event_type: "needs_you",
+        ephemeral_narrowed: true,
         ...(run
           ? { actor_name: run.name }
           : { actor_user_id: actorId ?? notify.tokenOwner }),

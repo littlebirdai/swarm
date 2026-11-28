@@ -79,39 +79,11 @@ export const accountTables = {
     pinned_agents_known: v.optional(v.array(v.string())),
     notification_preferences: v.optional(
       v.object({
-        team_session_start: v.boolean(),
-        mention: v.boolean(),
-        permission_request: v.boolean(),
-        session_idle: v.optional(v.boolean()),
-        session_error: v.optional(v.boolean()),
-        // Routed by notificationRouter's PREFERENCE_MAP, so it has to be storable
-        // here — a preference key the row cannot hold is a mute that silently
-        // never applies.
-        session_assigned: v.optional(v.boolean()),
-        task_activity: v.optional(v.boolean()),
-        doc_activity: v.optional(v.boolean()),
-        plan_activity: v.optional(v.boolean()),
-        artifact_activity: v.optional(v.boolean()),
-        // Team chat that is not a direct mention: a thread reply, an @here. A
-        // direct @you rides the existing `mention` key. Absent reads as ON, so the
-        // key must exist here or the settings toggle has nowhere to persist and the
-        // mute silently does nothing.
-        chat_activity: v.optional(v.boolean()),
-        // Master switch for the "while you were away" email digest
-        // (emails/digest.ts). Absent reads as ON; the unsubscribe link and the
-        // settings toggle both write false here.
+        done: v.optional(v.boolean()),
+        needs_you: v.optional(v.boolean()),
+        failed: v.optional(v.boolean()),
         email_notifications: v.optional(v.boolean()),
-        // Fold the "a session is waiting for you" alerts into one an hour
-        // (notifications.ts, the idle digest). Absent reads as ON: the first
-        // settle in a quiet hour still alerts at once, and everything that
-        // settles behind it rides one aggregate alert at the window's end.
-        session_idle_digest: v.optional(v.boolean()),
-        // The Lock Screen Live Activity (liveActivity.ts). Absent reads as ON;
-        // false ends the running activity and stops every start.
         live_activity: v.optional(v.boolean()),
-        // Which agent comments on tasks reach this person's Threads inbox
-        // (threadReads.ts taskCommentIsNews). Absent reads as "needs_person":
-        // blockers, reviews and @mentions; progress and notes are the board's.
         task_agent_comments: v.optional(
           v.union(
             v.literal("all"),
@@ -119,30 +91,10 @@ export const accountTables = {
             v.literal("none"),
           ),
         ),
-        // Ring the bell when a task this person takes part in is done or
-        // dropped (tasks.ts notifyTaskStatus). Absent reads as OFF: status
-        // moves are the board's, like Linear's opt-in "status changes".
-        task_status_changes: v.optional(v.boolean()),
-        // A laptop or daemon under sustained load (machine_overloaded,
-        // daemon_overloaded). Absent reads as ON.
-        machine_alerts: v.optional(v.boolean()),
       }),
     ),
-    // Cooldown stamp for the email digest — at most one digest per cooldown
-    // window, and items created before this stamp are never re-emailed.
     email_digest_last_sent_at: v.optional(v.number()),
-    // Bearer for the one-click unsubscribe link. Minted lazily on first digest.
     email_unsub_token: v.optional(v.string()),
-    // Cooldown state for the needs-input digest (notifications.ts). One alert
-    // per window per person: `last_alerted_at` stamps the alert that opened the
-    // current window, `flush_due_at` the scheduled fold-up at its end (absent
-    // once that fold-up has run).
-    idle_digest_state: v.optional(
-      v.object({
-        last_alerted_at: v.number(),
-        flush_due_at: v.optional(v.number()),
-      }),
-    ),
     pr_auto_comment_enabled: v.optional(v.boolean()),
     // Dedupe/cooldown state for the aggregated "sessions blocked" notification
     // (accountSwitch.blockedNotifyCheck). One write per incident, not per park.

@@ -10,18 +10,9 @@ import {
 import {
   deliverSessionNotification,
   deliverSessionNotificationToParties,
-  idleDigestOn,
 } from "./lib/sessionNotify";
-export {
-  deliverSessionNotification,
-  deliverSessionNotificationToParties,
-  idleDigestOn,
-};
+export { deliverSessionNotification, deliverSessionNotificationToParties };
 import { routeUpHears, routeUpWaitingSession } from "./agentTasks";
-import {
-  IDLE_DIGEST_WINDOW_MS,
-  summarizeIdleDigest,
-} from "@codecast/inbox/idleDigest";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { openTasksVouchForWaiting } from "@codecast/sessions/openTasks";
 import { v } from "convex/values";
@@ -229,145 +220,6 @@ export const clearDeadPushToken = internalMutation({
   },
 });
 
-export const notifyTeamSessionStart = internalMutation({
-  args: {
-    conversation_id: v.id("conversations"),
-    user_id: v.id("users"),
-  },
-  handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversation_id);
-    if (!conversation || !conversation.team_id) {
-      return;
-    }
-
-    // Never notify about machine-started sessions, only human-initiated ones:
-    // agent fan-out, and trigger runs (agent_task_id). A repeating run with no
-    // session to nest under is born stashed rather than nested, so the
-    // spawned check alone lets it through.
-    if (
-      isAgentSpawnedConversation(conversation) ||
-      conversation.agent_task_id
-    ) {
-      return;
-    }
-
-    // Fire time = registration + a 60s grace delay (see createConversation),
-    // so of this budget ~4min covers registration lag.
-    const STALE_MS = 5 * 60 * 1000;
-    if (
-      conversation.started_at &&
-      Date.now() - conversation.started_at > STALE_MS
-    ) {
-      return;
-    }
-
-    const readLevel = await teamReadLevel(ctx, conversation);
-    if (readLevel === "none") {
-      return;
-    }
-
-    const user = await ctx.db.get(args.user_id);
-    if (!user) {
-      return;
-    }
-
-    const memberships = await ctx.db
-      .query("team_memberships")
-      .withIndex("by_team_id", (q: any) =>
-        q.eq("team_id", conversation.team_id),
-      )
-      .collect();
-    const memberUsers = await Promise.all(
-      memberships
-        .filter((m: any) => m.user_id.toString() !== args.user_id.toString())
-        .map((m: any) => ctx.db.get(m.user_id)),
-    );
-    const teamMembers = memberUsers.filter(
-      (u: any): u is NonNullable<typeof u> => u !== null,
-    );
-
-    const actorName = user.name || user.email || "Someone";
-    let body =
-      conversation.title ||
-      conversation.project_path?.split("/").pop() ||
-      "New session";
-    // The first prompt is content: it names an untitled session only for a
-    // team the session's content is shared with.
-    if (!conversation.title && readLevel === "content") {
-      const firstMsg = await ctx.db
-        .query("messages")
-        .withIndex("by_conversation_timestamp", (q: any) =>
-          q.eq("conversation_id", args.conversation_id),
-        )
-        .order("asc")
-        .first();
-      if (firstMsg?.content) {
-        body = firstMsg.content.slice(0, 200);
-      }
-    }
-
-    const THROTTLE_MS = 15 * 60 * 1000;
-    const now = Date.now();
-
-    for (const member of teamMembers) {
-      if (member.muted_members?.includes(args.user_id)) {
-        continue;
-      }
-      if (member.notification_preferences?.team_session_start === false) {
-        continue;
-      }
-
-      const notifId = await ctx.db.insert("notifications", {
-        recipient_user_id: member._id,
-        type: "team_session_start",
-        actor_user_id: args.user_id,
-        conversation_id: args.conversation_id,
-        message: body,
-        read: false,
-        created_at: now,
-      });
-
-      if (member.push_token && member.notifications_enabled) {
-        const recentNotifs = await ctx.db
-          .query("notifications")
-          .withIndex("by_recipient_created", (q: any) =>
-            q
-              .eq("recipient_user_id", member._id)
-              .gte("created_at", now - THROTTLE_MS),
-          )
-          .collect();
-        const alreadyPushed = recentNotifs.some(
-          (n: any) =>
-            n.type === "team_session_start" &&
-            n.actor_user_id?.toString() === args.user_id.toString() &&
-            n.conversation_id?.toString() !== args.conversation_id.toString(),
-        );
-
-        if (!alreadyPushed) {
-          await enqueuePush(ctx, {
-            user: member,
-            notification_id: notifId,
-            type: "team_session_start",
-            title: `${actorName} started coding`,
-            body,
-            data: {
-              conversationId: args.conversation_id,
-              type: "team_session_start",
-            },
-          });
-        }
-      }
-    }
-  },
-});
-
-// internal: had zero callers and was a public mutation that let anyone deliver
-// an arbitrary-text notification to any user (spam/phishing). Real notifications
-// are created by the internal mutations and server-side inserts in this file and
-// in agentTasks/notificationRouter.
-// The unions come from notificationRouter, which is where they are declared for
-// `emit`. Two hand-maintained copies of the same list is how this one fell three
-// types behind and would have rejected a caller writing a legitimate row.
 export const create = internalMutation({
   args: {
     recipient_user_id: v.id("users"),
@@ -386,7 +238,7 @@ export const create = internalMutation({
     }
 
     const prefs = recipient.notification_preferences;
-    if (args.type === "mention" && prefs && !prefs.mention) {
+    if (prefs && (prefs as any)[args.type] === false) {
       return null;
     }
 
@@ -574,33 +426,6 @@ export const markAllAsRead = mutation({
   },
 });
 
-// ── The needs-input digest ───────────────────────────────────────────────────
-//
-// One alert an hour, not one per session. A fleet of sessions settling over an
-// afternoon used to raise a desktop banner and a phone push EACH, because every
-// settle writes its own notification row and the banner is driven off row
-// arrivals. The rows are worth keeping — each one is the clickable record of a
-// session waiting — so the fold-up happens to the ALERT, not to the list: rows
-// written while a window is open carry `quiet`, which the desktop banner and
-// the push both skip, and one aggregate row at the window's end carries the
-// alert for all of them.
-//
-// The first settle in a quiet hour still alerts at once and OPENS the window,
-// so a lone session waiting on you is as immediate as it ever was. Alerts are
-// therefore always at least a window apart. On by default; the switch is
-// `session_idle_digest` (absent reads as ON).
-// The window and the wording live in the shared contracts, so the fold-up the
-// phone shows and the one the web bell renders are the same fold-up.
-export { IDLE_DIGEST_WINDOW_MS };
-
-/** Display name for a session in the aggregate line. */
-function sessionLabelOf(conv: any): string {
-  return (
-    conv?.title?.trim() || conv?.project_path?.split("/").pop() || "Session"
-  );
-}
-
-/** The session a push is about, by name: its title, else its project folder. */
 function sessionPushTitle(conv: {
   title?: string;
   project_path?: string;
@@ -612,11 +437,7 @@ export const createSessionNotification = mutation({
   args: {
     api_token: v.string(),
     conversation_id: v.id("conversations"),
-    type: v.union(
-      v.literal("session_idle"),
-      v.literal("permission_request"),
-      v.literal("session_error"),
-    ),
+    type: NOTIFICATION_TYPE,
     title: v.string(),
     message: v.string(),
   },
@@ -631,11 +452,10 @@ export const createSessionNotification = mutation({
       return { error: "Not found" };
     }
 
-    // A daemon titles every permission push alike; the person needs to know
-    // which session is asking.
+    const sessionTitle = sessionPushTitle(conversation);
     const title =
-      args.type === "permission_request"
-        ? `${sessionPushTitle(conversation)} · needs permission`
+      args.type === "needs_you" && !args.title.includes(sessionTitle)
+        ? `${sessionTitle} · ${args.title}`
         : args.title;
     const delivered = await deliverSessionNotificationToParties(
       ctx,
@@ -645,15 +465,10 @@ export const createSessionNotification = mutation({
       args.message,
     );
 
-    // Stamp the needs-input dedupe key so the server-side check
-    // (checkNeedsInput) stands down for the episode this push already covered:
-    // "session_idle" here is the legacy no-hook watcher path, and a
-    // "permission_request" push covers the permission_blocked flavor even if
-    // the pending_permissions record is slow to land.
     const dedupeKind =
-      args.type === "session_idle"
+      args.type === "done"
         ? "idle"
-        : args.type === "permission_request"
+        : args.type === "needs_you"
           ? "permission_blocked"
           : null;
     if (dedupeKind) {
@@ -662,7 +477,7 @@ export const createSessionNotification = mutation({
       });
     }
 
-    if (delivered && args.type === "session_idle") {
+    if (delivered && args.type === "done") {
       await ctx.scheduler.runAfter(
         0,
         internal.idleSummary.generateIdleSummary,
@@ -1129,10 +944,18 @@ export async function performNeedsInputCheck(
     conv.idle_summary ??
     "Waiting for your input";
 
+  const sessionType =
+    awaitingInput ||
+    kind === "permission_blocked" ||
+    conv.thread_state_status === "blocked" ||
+    (isSettleVerdictCurrent(conv) && conv.settle_verdict === "needs_input")
+      ? "needs_you"
+      : "done";
+
   const delivered = await deliverSessionNotificationToParties(
     ctx,
     conv,
-    "session_idle",
+    sessionType,
     title,
     message,
   );
@@ -1174,123 +997,6 @@ export function auqQuestionPreview(lastMsg: any): string | null {
     return null;
   }
 }
-
-// The fold-up. Runs at the end of an open window and delivers ONE alert for
-// every session that started waiting inside it.
-//
-// Two facts are re-read rather than trusted: a session the person already
-// answered (its message count moved past the episode the row announced) and a
-// session they stashed are dropped, so the alert never names work that is no
-// longer waiting. When nothing survives, the window closes WITHOUT stamping an
-// alert — a quiet hour must not spend the next hour's budget, so the next
-// session to settle alerts at once.
-//
-// Exported plain for the fake-db tests, same pattern as performNeedsInputCheck.
-export async function performIdleDigestFlush(
-  ctx: any,
-  userId: any,
-): Promise<{ notified: boolean; reason?: string; count?: number }> {
-  const user = await ctx.db.get(userId);
-  if (!user) return { notified: false, reason: "no_user" };
-  const state = user.idle_digest_state;
-  const now = Date.now();
-  const since = state?.last_alerted_at ?? 0;
-  const windowEndsAt = since + IDLE_DIGEST_WINDOW_MS;
-  // The window moved after this flush was armed (an alert landed inside it).
-  // Wait out the rest rather than alerting early.
-  if (now < windowEndsAt) {
-    await ctx.db.patch(user._id, {
-      idle_digest_state: { last_alerted_at: since, flush_due_at: windowEndsAt },
-    });
-    await ctx.scheduler.runAfter(
-      windowEndsAt - now,
-      internal.notifications.idleDigestFlush,
-      {
-        user_id: user._id,
-      },
-    );
-    return { notified: false, reason: "early" };
-  }
-
-  const rows = await ctx.db
-    .query("notifications")
-    .withIndex("by_recipient_created", (q: any) =>
-      q.eq("recipient_user_id", user._id).gte("created_at", since),
-    )
-    .collect();
-  const waiting = rows.filter(
-    (n: any) => n.quiet && n.type === "session_idle" && !n.read,
-  );
-
-  const titles: string[] = [];
-  for (const row of waiting) {
-    const conv = row.conversation_id
-      ? await ctx.db.get(row.conversation_id)
-      : null;
-    if (
-      !conv ||
-      conv.inbox_killed_at ||
-      conv.inbox_stashed_at ||
-      conv.inbox_dismissed_at
-    )
-      continue;
-    // Rows written before hosted conversations stood down above.
-    if (isHostedAgentType(conv.agent_type)) continue;
-    // The episode this row announced, still current: the dedupe key names the
-    // message count the session settled at, so a reply (which grows the count)
-    // reads as answered.
-    if (
-      !String(conv.needs_input_notified_key ?? "").startsWith(
-        `${conv.message_count || 0}:`,
-      )
-    )
-      continue;
-    titles.push(sessionLabelOf(conv));
-  }
-
-  if (titles.length === 0) {
-    // Close the window without spending an alert.
-    await ctx.db.patch(user._id, {
-      idle_digest_state: { last_alerted_at: since },
-    });
-    return { notified: false, reason: "nothing_waiting" };
-  }
-
-  // Replace, don't stack: the bell holds at most one fold-up, and the fresh
-  // _id is what the desktop banner watcher reads as "new".
-  for (const row of rows) {
-    if (row.type === "sessions_need_input") await ctx.db.delete(row._id);
-  }
-
-  const { title, message } = summarizeIdleDigest(titles);
-  // Stamp BEFORE delivering so a racing second flush can't double-alert.
-  await ctx.db.patch(user._id, { idle_digest_state: { last_alerted_at: now } });
-  const notifId = await ctx.db.insert("notifications", {
-    recipient_user_id: user._id,
-    type: "sessions_need_input",
-    // No conversation on purpose: the alert points at the inbox, not at one
-    // session out of several.
-    message,
-    read: false,
-    created_at: now,
-  });
-  if (user.push_token && user.notifications_enabled) {
-    await enqueuePush(ctx, {
-      user,
-      notification_id: notifId,
-      type: "sessions_need_input",
-      title,
-      body: message,
-      data: { type: "sessions_need_input", count: titles.length },
-    });
-  }
-  return { notified: true, count: titles.length };
-}
-
-export const idleDigestFlush = internalMutation({
-  args: { user_id: v.id("users") },
-  handler: (ctx, args) => performIdleDigestFlush(ctx, args.user_id),
-});
 
 export const checkNeedsInput = internalMutation({
   args: {

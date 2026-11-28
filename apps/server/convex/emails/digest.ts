@@ -56,44 +56,41 @@ export {
   digestEligible,
 } from "@platform/email";
 
-/** Direct, personal notification types. Everything else never emails. */
-export const EMAIL_WORTHY = new Set([
-  "mention",
-  "comment_reply",
-  "conversation_comment",
-  "task_commented",
-  "doc_commented",
-  "artifact_commented",
-  "chat_mention",
-  "chat_reply",
-  "chat_here",
-  "chat_dm",
-  "chat_added",
-  "task_assigned",
-  "session_assigned",
-  "team_invite",
-]);
+export function isEmailWorthyNotification(n: {
+  type: string;
+  actor_user_id?: unknown;
+  comment_id?: unknown;
+  entity_type?: string;
+}): boolean {
+  return (
+    n.type === "needs_you" &&
+    Boolean(
+      n.actor_user_id ||
+      n.comment_id ||
+      (n.entity_type && n.entity_type !== "conversation"),
+    )
+  );
+}
 
-// ---------------------------------------------------------------------------
-// Pure helpers (unit tested in digest.test.ts)
-// ---------------------------------------------------------------------------
-
-const TITLE_BY_TYPE: Record<string, string> = {
-  mention: "mentioned you",
-  comment_reply: "replied to your comment",
-  conversation_comment: "commented on a session",
-  task_commented: "commented on a task",
-  doc_commented: "commented on a doc",
-  artifact_commented: "commented on your published page",
-  chat_mention: "mentioned you in chat",
-  chat_reply: "replied in a thread",
-  chat_here: "pinged @here",
-  chat_dm: "sent you a direct message",
-  chat_added: "added you to a channel",
-  task_assigned: "assigned you a task",
-  session_assigned: "assigned you a session",
-  team_invite: "invited you to a team",
-};
+function digestActionPhrase(n: {
+  entity_type?: string;
+  comment_id?: unknown;
+  message?: string;
+}): string {
+  if (n.entity_type === "chat_channel") return "messaged you in chat";
+  if (n.entity_type === "artifact") return "commented on your published page";
+  if (n.entity_type === "team") return "asked to join your team";
+  if (n.entity_type === "doc") {
+    return n.comment_id ? "commented on a doc" : "mentioned you in a doc";
+  }
+  if (n.entity_type === "task") {
+    return n.comment_id ? "commented on a task" : "handed you a task";
+  }
+  if (n.entity_type === "conversation") {
+    return n.comment_id ? "commented on a session" : "handed you a session";
+  }
+  return "needs your attention";
+}
 
 /** Mirror of web lib/notificationTypes.ts notificationRoute, as absolute URLs. */
 export function entityUrl(
@@ -133,11 +130,12 @@ export function notificationEntry(
     link?: string;
     entity_type?: string;
     entity_id?: string;
+    comment_id?: unknown;
     chat_message_id?: string;
     conversation_id?: string;
   },
 ): DigestEntry {
-  const action = TITLE_BY_TYPE[n.type] ?? "sent you an update";
+  const action = digestActionPhrase(n);
   return {
     title: `**${n.actor ?? "Someone"}** ${action}`,
     excerpt: n.message.length > 240 ? `${n.message.slice(0, 240)}…` : n.message,
@@ -251,7 +249,7 @@ export const sweep = internalMutation({
 
           const ids: string[] = [];
           for (const n of recentNotifs) {
-            if (!n.read && EMAIL_WORTHY.has(n.type))
+            if (!n.read && isEmailWorthyNotification(n))
               ids.push(n.recipient_user_id.toString());
           }
           // A trial's decisions wait in the trial's own stack, never in an email.
@@ -371,12 +369,9 @@ async function buildDigestForUser(
     )
     .collect();
   const worthy = notifRows.filter(
-    (n) => !n.read && n.created_at <= cutoff && EMAIL_WORTHY.has(n.type),
+    (n) => !n.read && n.created_at <= cutoff && isEmailWorthyNotification(n),
   );
 
-  // Resolve actor display names. A snapshot on the row (a Slack person, an
-  // anonymous commenter) wins over the live user, which for Slack inbound is
-  // the workspace bridge rather than who posted.
   const actorNames = new Map<string, string>();
   for (const n of worthy) {
     const key = n.actor_user_id?.toString();
@@ -396,26 +391,19 @@ async function buildDigestForUser(
       link: n.link,
       entity_type: n.entity_type,
       entity_id: n.entity_id,
+      comment_id: n.comment_id,
       chat_message_id: n.chat_message_id?.toString(),
       conversation_id: n.conversation_id?.toString(),
     });
   };
 
-  const personalTypes = new Set([
-    "mention",
-    "comment_reply",
-    "conversation_comment",
-    "task_commented",
-    "doc_commented",
-    "artifact_commented",
-    "chat_mention",
-    "chat_reply",
-    "chat_here",
-    "chat_dm",
-    "chat_added",
-  ]);
-  const personal = worthy.filter((n) => personalTypes.has(n.type));
-  const handed = worthy.filter((n) => !personalTypes.has(n.type));
+  const isPersonal = (n: Doc<"notifications">): boolean =>
+    n.entity_type === "chat_channel" ||
+    Boolean(n.comment_id) ||
+    n.entity_type === "artifact" ||
+    n.entity_type === "doc";
+  const personal = worthy.filter(isPersonal);
+  const handed = worthy.filter((n) => !isPersonal(n));
 
   // --- Pending decisions (cast decide) ---
   const pendingDecisions = await ownedPendingDecisions(ctx, userId);
@@ -601,9 +589,9 @@ export const unsubscribeByToken = internalMutation({
         await ctx.db.patch(userId, {
           notification_preferences: {
             ...(user.notification_preferences ?? {
-              team_session_start: true,
-              mention: true,
-              permission_request: true,
+              done: true,
+              needs_you: true,
+              failed: true,
             }),
             email_notifications: false,
           },

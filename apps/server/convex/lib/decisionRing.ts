@@ -6,7 +6,24 @@ import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
 
 type Ctx = { db: any };
 
-export const DECISION_PUSH_TYPE = "decision_waiting";
+export function isDecisionPushRow(row: { data?: any }): boolean {
+  return Array.isArray(row.data?.decision_ids);
+}
+
+export function isDecisionNotification(n: {
+  type?: string;
+  entity_type?: string;
+  actor_user_id?: unknown;
+  link?: string;
+  read?: boolean;
+}): boolean {
+  return (
+    n.type === "needs_you" &&
+    n.entity_type === "conversation" &&
+    !n.actor_user_id &&
+    Boolean(n.link?.startsWith("/decisions"))
+  );
+}
 
 type Card = {
   _id: any;
@@ -73,20 +90,18 @@ async function cardsWaitingOn(
   return n;
 }
 
-/** Whether this person's "waiting for you" would repeat a card that already rang them. */
 export async function cardRangFor(
   ctx: Ctx,
   conversationId: Id<"conversations">,
-  user: { _id: Id<"users">; notification_preferences?: { mention?: boolean } },
+  user: {
+    _id: Id<"users">;
+    notification_preferences?: { needs_you?: boolean };
+  },
 ): Promise<boolean> {
-  if (user.notification_preferences?.mention === false) return false;
+  if (user.notification_preferences?.needs_you === false) return false;
   return (await cardsWaitingOn(ctx, conversationId, user._id)) > 0;
 }
 
-/**
- * The bell stops claiming a card waits once none of this session's cards waits
- * on the person: answered, withdrawn, or handed to someone else.
- */
 export async function settleDecisionWaiting(
   ctx: Ctx,
   conversationId: Id<"conversations">,
@@ -102,7 +117,7 @@ export async function settleDecisionWaiting(
             .eq("conversation_id", conversationId),
         )
         .collect()
-    ).filter((n: any) => n.type === DECISION_PUSH_TYPE && !n.read);
+    ).filter((n: any) => isDecisionNotification(n) && !n.read);
     if (notes.length === 0) continue;
     if ((await cardsWaitingOn(ctx, conversationId, userId as Id<"users">)) > 0)
       continue;

@@ -41,7 +41,7 @@ import {
 import type { Id } from "./_generated/dataModel";
 import { PUSH_TYPE_LABELS } from "./lib/pushPrivacy";
 import {
-  DECISION_PUSH_TYPE,
+  isDecisionPushRow,
   liveDecisionPush,
   settleDecisionWaiting,
 } from "./lib/decisionRing";
@@ -69,12 +69,18 @@ export const BATCH_SLACK_MS = 25_000;
 // the oldest pending push has waited this long the whole batch escalates anyway
 // — the hold is a wait, never a black hole.
 export const MAX_MACHINE_HOLD_MS = 60 * 60_000;
-// A DM / @you / @here is addressed to the person. Machine-wide presence would
-// hold those until they walk away from the Mac (or an hour), so a chat they
-// missed in the toast never reached the phone. These types take the one
-// 3-minute client hold, then escalate — reading the channel still cancels
-// the outbox (chat.cancelChatPushes).
-const ADDRESSED_CHAT = new Set(["chat_mention", "chat_dm", "chat_here"]);
+function isChatPushRow(row: { data?: any }): boolean {
+  return Boolean(
+    row.data?.channelId || row.data?.entity_type === "chat_channel",
+  );
+}
+
+function isAddressedPushRow(row: {
+  type?: string;
+  addressed?: boolean;
+}): boolean {
+  return row.addressed ?? row.type === "needs_you";
+}
 
 export {
   isDesktopActivePresence,
@@ -133,9 +139,7 @@ export function summarizePushBatch(
   let total = 0;
   for (const r of rows) {
     const key = r.type && PUSH_TYPE_LABELS[r.type] ? r.type : "other";
-    // A card push carries every card its session asked in one turn.
-    const n =
-      r.type === DECISION_PUSH_TYPE ? r.data?.decision_ids?.length || 1 : 1;
+    const n = isDecisionPushRow(r) ? r.data?.decision_ids?.length || 1 : 1;
     counts.set(key, (counts.get(key) ?? 0) + n);
     total += n;
   }
@@ -370,12 +374,11 @@ export async function enqueuePush(
     };
     notification_id?: any;
     type?: string;
+    addressed?: boolean;
     title: string;
     subtitle?: string;
     body: string;
     data?: any;
-    // Not before this: a decision card's push waits for its session's turn to
-    // end (lib/decisionPush.ts), which releases it sooner.
     hold_until?: number;
   },
 ): Promise<void> {
@@ -390,14 +393,13 @@ export async function enqueuePush(
     user_id: opts.user._id,
     notification_id: opts.notification_id,
     type: opts.type,
+    ...(opts.addressed !== undefined ? { addressed: opts.addressed } : {}),
     title: opts.title,
     subtitle: opts.subtitle,
     body: opts.body,
     data: opts.data,
     created_at: now,
     due_at: dueAt,
-    // Held-while-active rows have already had their one deferral; away-path
-    // rows get at most one more if the user sits down before the debounce.
     deferred: active,
   });
   await ctx.scheduler.runAfter(dueAt - now, internal.pushRouter.flush, {
@@ -454,7 +456,7 @@ export async function performPushFlush(ctx: any, userId: any): Promise<void> {
     // A card push says only what still waits on the person: cards answered
     // or handed elsewhere since it was staged drop out, and with none left
     // the push does too.
-    if (row.type === DECISION_PUSH_TYPE) {
+    if (isDecisionPushRow(row)) {
       const live = await liveDecisionPush(ctx, row);
       if (!live) {
         await ctx.db.delete(row._id);
@@ -476,17 +478,8 @@ export async function performPushFlush(ctx: any, userId: any): Promise<void> {
         });
       }
     }
-    // Hold this round if either: the user is at the computer with machine-wide
-    // presence on (keeps re-deferring, so the push waits until they actually
-    // walk away instead of escalating on a timer), or the user came back to the
-    // desktop while this sat in the away debounce (one escalating hold — the
-    // shipped behavior, unchanged for opted-out users).
-    //
-    // Addressed chat skips the machine hold (see ADDRESSED_CHAT): one
-    // 3-minute client hold, then the phone, instead of waiting until they
-    // walk away.
     const holdForThis =
-      (holdForMachine && !ADDRESSED_CHAT.has(row.type)) ||
+      (holdForMachine && !(isChatPushRow(row) && isAddressedPushRow(row))) ||
       (!row.deferred && clientActive);
     if (holdForThis) {
       await ctx.db.patch(row._id, {
@@ -527,34 +520,9 @@ export async function performPushFlush(ctx: any, userId: any): Promise<void> {
   if (sendable.length === 0) return;
 
   const { title, body, data } = summarizePushBatch(sendable);
-  // A single row keeps its subtitle ("#team"); a batch has no one "where".
   const subtitle = sendable.length === 1 ? sendable[0].subtitle : undefined;
-  // Chat banners ride their own Android channel and, when addressed to the
-  // person (a mention, a DM line, @here), the time-sensitive interruption
-  // level — a message TO you should raise a Focus-respecting banner, not sit
-  // in the summary tray.
-  const CHAT_TYPES = new Set([
-    "chat_mention",
-    "chat_reply",
-    "chat_here",
-    "chat_dm",
-    "chat_added",
-    "chat_post",
-  ]);
-  // Addressed to this person by construction — a direct mention, or a session
-  // of theirs that stopped and is waiting on them. Those ride the
-  // time-sensitive interruption level so they break through a Focus mode; an
-  // agent that has stopped is the one thing the human cannot afford to miss.
-  const ADDRESSED = new Set([
-    "chat_mention",
-    "chat_dm",
-    "chat_here",
-    "session_idle",
-    "permission_request",
-    DECISION_PUSH_TYPE,
-  ]);
-  const isChat = sendable.some((r: any) => CHAT_TYPES.has(r.type));
-  const addressed = sendable.some((r: any) => ADDRESSED.has(r.type));
+  const isChat = sendable.some((r: any) => isChatPushRow(r));
+  const addressed = sendable.some((r: any) => isAddressedPushRow(r));
   // The icon badge is the bell's own number, so the phone and the app agree.
   const unread = await ctx.db
     .query("notifications")

@@ -15,7 +15,7 @@ import { runWorkflowOf } from "./runGraph";
 import { releaseTaskClaimIfHeld } from "./taskClaims";
 import { insertTaskComment } from "./taskComments";
 import { byUser, recordTaskChange } from "./taskHistory";
-import { announceAssignment, notifyTaskStatus } from "./taskNotifications";
+import { announceAssignment } from "./taskNotifications";
 import { releaseBoundSessions } from "./taskOwner";
 import { recalcPlanProgress } from "./taskSubtasks";
 import { patchTask } from "./taskWrite";
@@ -100,7 +100,6 @@ export async function afterStatusMove(
 ): Promise<void> {
   if (!next || next === task.status) return;
   if (task.plan_id) await recalcPlanProgress(ctx, task.plan_id, task._id, next);
-  await notifyTaskStatus(ctx, actorUserId, task, next, conversationId);
   await afterStatusEdges(ctx, task, next, { actorUserId, conversationId });
   if (task.cause && isTerminalTaskStatus(next)) {
     const closed = await ctx.db.get(task._id);

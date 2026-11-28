@@ -33,64 +33,39 @@ type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 export async function notifyChat(
   ctx: MutationCtx,
   opts: {
-    eventType:
-      | "chat_mention"
-      | "chat_reply"
-      | "chat_here"
-      | "chat_dm"
-      | "chat_added"
-      | "chat_post";
+    eventType: "chat_mention" | "chat_reply" | "chat_here" | "chat_dm";
     actorUserId: Id<"users">;
     actorName: string;
     channel: Doc<"chat_channels">;
     messageId?: Id<"chat_messages">;
-    // The thread the message lives in, when it is a reply. Rides the push
-    // payload so a phone tap can land IN the thread, where the words are.
     threadRootId?: Id<"chat_messages">;
     recipientId: Id<"users">;
     message: string;
-    // The phone banner's parts. `message` stays the bell's full sentence;
-    // the banner reads like a messaging app — title (actor) is added by the
-    // router, subtitle says where, body is the words alone.
     pushSubtitle?: string;
     pushBody?: string;
-    /** A line a machine wrote (a bot author, or origin "agent"): the bell rings,
-     *  the phone stays quiet (agent-channels.md C3). */
     agentLine?: boolean;
-    /** Face to store on the row when it is not the actor user's own — a Slack
-     *  person speaking through the workspace bridge, a session-typed line. */
     actorAvatar?: string;
   },
 ): Promise<void> {
   if (opts.recipientId.toString() === opts.actorUserId.toString()) return;
   const recipient = await ctx.db.get(opts.recipientId);
-  // Bots have no bell and no phone; waking one is the anchor path, not this one.
   if (!recipient || recipient.is_bot) return;
-  // The full access check, not just team membership: a @mention of someone
-  // outside a private room must never deliver words they cannot read.
   if (!(await canAccessChannel(ctx, opts.recipientId, opts.channel))) return;
-  // The per-channel mute, applied where the notification is WRITTEN. Storing a
-  // level and honouring it only in the client's toast would leave the bell and
-  // the phone loud, which is the one place a mute has to work: a muted channel
-  // must not buzz a pocket.
   const read = await ctx.db
     .query("chat_reads")
     .withIndex("by_user_channel", (q: any) =>
       q.eq("user_id", opts.recipientId).eq("channel_id", opts.channel._id),
     )
     .first();
-  // No row means the member has never opened this channel, which reads as
-  // "mentions only" — the same default the rail shows.
   if (!notifyLevelAllows(read?.notify_level ?? "mentions", opts.eventType))
     return;
-  // A thread the member muted keeps its replies quiet; a mention still lands.
   if (
     opts.eventType === "chat_reply" &&
     isThreadMuted(read?.muted_threads, opts.threadRootId)
   )
     return;
   await ctx.runMutation(internal.notificationRouter.emit, {
-    event_type: opts.eventType,
+    event_type: "needs_you",
     actor_user_id: opts.actorUserId,
     actor_name: opts.actorName,
     actor_avatar: opts.actorAvatar,
@@ -102,6 +77,7 @@ export async function notifyChat(
     direct_recipient_id: opts.recipientId,
     push_subtitle: opts.pushSubtitle,
     push_body: opts.pushBody,
+    push_addressed: opts.eventType !== "chat_reply",
     push: opts.agentLine ? false : undefined,
   });
 }
