@@ -197,6 +197,9 @@ test("the first passkey enrolls with no grant and confirms at once; a second spe
     "Touch ID added: MacBook Touch ID",
     "Touch ID added: YubiKey",
   ]);
+  expect(addedNotices.every((n: any) => n.actor_name === "Codecast")).toBe(
+    true,
+  );
   // The spent grant does not let a third in.
   expect(
     isPresenceRequired(
@@ -323,6 +326,9 @@ test("a first passkey confirms at once, and removing it takes Touch ID like any 
   const removedNotices = await passkeyNotices(t, ana);
   expect(removedNotices.map((n: any) => n.message)).toContain(
     "Touch ID removed: Mine",
+  );
+  expect(removedNotices.every((n: any) => n.actor_name === "Codecast")).toBe(
+    true,
   );
   const removedMails = await scheduledMails(t, "sendPasskeyRemoved");
   expect(removedMails).toHaveLength(1);

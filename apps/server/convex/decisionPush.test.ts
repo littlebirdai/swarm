@@ -13,7 +13,10 @@ import {
   releaseDecisionPushes,
   DECISION_TURN_HOLD_MS,
 } from "./lib/decisionPush";
-import { deliverSessionNotificationToParties } from "./lib/sessionNotify";
+import {
+  deliverSessionNotification,
+  deliverSessionNotificationToParties,
+} from "./lib/sessionNotify";
 
 function world(status?: string) {
   const w = seed({
@@ -256,6 +259,30 @@ describe("a session parked on a card does not also ring as waiting", () => {
     expect(
       tables.notifications.filter((n: any) => n.type === "done"),
     ).toHaveLength(0);
+  });
+
+  test("person-caused notices (session takeover or assignment) still ring while a blocking card is open", async () => {
+    const { ctx, tables } = world("working");
+    const conv = tables.conversations.find(
+      (c: any) => c._id === "conversations_plain",
+    );
+    await ask(ctx, "Ship the billing fix now?");
+    expect(
+      await deliverSessionNotification(
+        ctx,
+        HOST,
+        conv._id,
+        "needs_you",
+        "Billing fix",
+        "took over execution",
+        { supersede: false, actorUserId: BOSS },
+      ),
+    ).toBe(true);
+    expect(
+      tables.notifications.filter(
+        (n: any) => n.type === "needs_you" && n.actor_user_id === BOSS,
+      ),
+    ).toHaveLength(1);
   });
 });
 

@@ -9,18 +9,22 @@ import { mountWeb } from "../../test-helpers/mountWeb";
 
 const NOW = 1_760_000_000_000;
 
-function sampleUser() {
-  const { teamMember } = webBuilders("notificationsPage.mount.test.tsx");
-  return teamMember.build({
-    name: "Ada",
-    email: "ada@example.test",
+function sampleUser(
+  notification_preferences: Record<string, any> = {
+    done: true,
+    needs_you: true,
+    failed: true,
+  },
+) {
+  const { teamMember } = webBuilders("notifications-page.mount.test.tsx");
+  return {
+    ...teamMember.build({
+      name: "Ada",
+      email: "ada@example.test",
+    }),
     notifications_enabled: true,
-    notification_preferences: {
-      done: true,
-      needs_you: true,
-      failed: true,
-    },
-  });
+    notification_preferences,
+  };
 }
 
 function sampleRows(userId: any) {
@@ -169,22 +173,16 @@ describe("NotificationsSettingsPage", () => {
     expect(text).not.toContain("Idle Digest");
   });
 
-  test("toggling a kind sends only that key so cached legacy keys never reach updateNotificationSettings", async () => {
+  test("toggling a kind sends only that key and merges into existing store preferences", async () => {
     const dispatched: any[] = [];
-    const { teamMember } = webBuilders("notifications-page.mount.test.tsx");
-    const user = teamMember.build({
-      name: "Ada",
-      email: "ada@example.test",
-      notifications_enabled: true,
-      notification_preferences: {
-        session_idle: true,
-        task_activity: true,
-        done: true,
-        needs_you: true,
-        failed: true,
-      } as any,
+    const user = sampleUser({
+      session_idle: true,
+      task_activity: true,
+      done: true,
+      needs_you: true,
+      failed: false,
     });
-    const { container } = await mountWeb(<NotificationsSettingsPage />, {
+    const { container, store } = await mountWeb(<NotificationsSettingsPage />, {
       path: "/settings/notifications",
       authenticated: true,
       dispatch: true,
@@ -200,17 +198,38 @@ describe("NotificationsSettingsPage", () => {
     const doneToggle = container.querySelector(
       '[aria-label="Done"]',
     ) as HTMLElement | null;
+    const failedToggle = container.querySelector(
+      '[aria-label="Failed"]',
+    ) as HTMLElement | null;
     expect(doneToggle).toBeTruthy();
+    expect(failedToggle).toBeTruthy();
     await act(async () => {
       doneToggle!.click();
     });
     expect(dispatched).toHaveLength(1);
-    expect(dispatched[0]).toMatchObject({
-      action: "updateNotificationSettings",
-      args: [{ notification_preferences: { done: false } }],
-    });
     expect(dispatched[0].args[0].notification_preferences).toEqual({
       done: false,
     });
+    expect(store.getState().currentUser.notification_preferences).toMatchObject(
+      {
+        done: false,
+        needs_you: true,
+        failed: false,
+      },
+    );
+    await act(async () => {
+      failedToggle!.click();
+    });
+    expect(dispatched).toHaveLength(2);
+    expect(dispatched[1].args[0].notification_preferences).toEqual({
+      failed: true,
+    });
+    expect(store.getState().currentUser.notification_preferences).toMatchObject(
+      {
+        done: false,
+        needs_you: true,
+        failed: true,
+      },
+    );
   });
 });

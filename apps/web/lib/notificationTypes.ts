@@ -188,3 +188,22 @@ export function timeAgo(timestamp: number): string {
   if (days < 7) return `${days}d ago`;
   return new Date(timestamp).toLocaleDateString();
 }
+
+export function mergeNotificationSettingsPatch(
+  target: Record<string, any>,
+  patch: Record<string, any>,
+): void {
+  const prefs = patch.notification_preferences;
+  Object.assign(
+    target,
+    prefs
+      ? {
+          ...patch,
+          notification_preferences: {
+            ...(target.notification_preferences ?? {}),
+            ...prefs,
+          },
+        }
+      : patch,
+  );
+}

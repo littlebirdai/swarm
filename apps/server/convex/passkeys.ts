@@ -455,6 +455,7 @@ async function tellOwner(ctx: any, userId: Id<"users">, message: string) {
     event_type: "needs_you",
     entity_type: "passkey",
     entity_id: String(userId),
+    actor_name: "Codecast",
     direct_recipient_id: userId,
     push_addressed: true,
     message,

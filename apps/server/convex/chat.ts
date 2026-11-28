@@ -169,12 +169,7 @@ import { mayHandTo } from "./chatHandoff";
 import { onRoomLine, roomTakesTurns, type RoundResult } from "./chatRounds";
 import { openaiFetch } from "./lib/openai";
 import { upsertRead, touchThreadReads } from "./lib/chatReadState";
-import {
-  notifyChat,
-  threadParticipants,
-  channelAudience,
-  presentMembers,
-} from "./lib/chatNotify";
+import { notifyChat, channelAudience } from "./lib/chatNotify";
 
 type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 

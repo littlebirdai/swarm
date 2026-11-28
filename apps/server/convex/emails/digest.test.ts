@@ -252,6 +252,42 @@ describe("notificationEntry", () => {
         message: "commented on the doc: looks good",
       }).title,
     ).toBe("**Sam** commented on a doc");
+    expect(
+      notificationEntry("https://codecast.sh", {
+        type: "needs_you",
+        actor: "Sam",
+        entity_type: "doc",
+        entity_id: "d1",
+        message: 'Sam asks to edit "Launch plan"',
+      }).title,
+    ).toBe("**Sam** asks to edit a doc");
+    expect(
+      notificationEntry("https://codecast.sh", {
+        type: "needs_you",
+        actor: "Sam",
+        entity_type: "artifact",
+        entity_id: "page-1",
+        message: "Sam mentioned you on your page: check section 2",
+      }).title,
+    ).toBe("**Sam** mentioned you on your published page");
+    expect(
+      notificationEntry("https://codecast.sh", {
+        type: "needs_you",
+        actor: "Sam",
+        entity_type: "artifact",
+        entity_id: "page-1",
+        message: "Sam replied to your comment on your page: agreed",
+      }).title,
+    ).toBe("**Sam** replied to your comment on your published page");
+    expect(
+      notificationEntry("https://codecast.sh", {
+        type: "needs_you",
+        actor: "Sam",
+        entity_type: "artifact",
+        entity_id: "page-1",
+        message: "Sam commented on your page: nice",
+      }).title,
+    ).toBe("**Sam** commented on your published page");
   });
 });
 

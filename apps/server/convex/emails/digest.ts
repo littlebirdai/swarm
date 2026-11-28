@@ -97,7 +97,6 @@ function digestActionPhrase(n: {
   message?: string;
 }): string {
   if (n.entity_type === "chat_channel") return "messaged you in chat";
-  if (n.entity_type === "artifact") return "commented on your published page";
   if (n.entity_type === "team") return "asked to join your team";
   if (n.entity_type === "passkey") return "changed your passkeys";
   if (n.entity_type === "code") {
@@ -105,11 +104,18 @@ function digestActionPhrase(n: {
   }
   const derived = messageActionPhrase(n.message);
   if (derived) {
+    if (derived === "asks to edit a doc") return derived;
+    if (n.entity_type === "artifact") {
+      return derived === "commented"
+        ? "commented on your published page"
+        : `${derived} on your published page`;
+    }
     if (n.entity_type === "doc") return `${derived} on a doc`;
     if (n.entity_type === "task") return `${derived} on a task`;
     if (n.entity_type === "conversation") return `${derived} on a session`;
     return derived;
   }
+  if (n.entity_type === "artifact") return "commented on your published page";
   if (n.entity_type === "doc") {
     return n.comment_id ? "commented on a doc" : "mentioned you in a doc";
   }

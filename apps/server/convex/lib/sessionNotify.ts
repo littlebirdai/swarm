@@ -35,7 +35,9 @@ export async function deliverSessionNotification(
   if (!user) return false;
   if (sessionNotifOptedOut(user.notification_preferences as any, type))
     return false;
+  const isSessionState = !opts?.actorUserId && opts?.supersede !== false;
   if (
+    isSessionState &&
     (type === "done" || type === "needs_you") &&
     (await cardRangFor(ctx, conversationId, user))
   )

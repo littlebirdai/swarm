@@ -150,8 +150,12 @@ async function fanOut(
   const people = thread
     .filter((c) => c.author_kind !== "agent" && c.author_user_id)
     .map((c) => c.author_user_id!);
-  const mentionSet = new Set(mentioned.map(String));
-  const candidates = [...decisionOwnerPeople(row), ...people, ...mentioned];
+  const candidates = [
+    ...decisionOwnerPeople(row),
+    ...people,
+    ...mentioned,
+    ...(replyToUserId ? [replyToUserId] : []),
+  ];
   const readers: Id<"users">[] = [];
   const seen = new Set<string>(actorId ? [String(actorId)] : []);
   for (const id of candidates) {
@@ -194,7 +198,6 @@ async function fanOut(
   }
   for (const id of readers) {
     if (!direct.has(String(id))) continue;
-    const mention = mentionSet.has(String(id));
     await emitNotification(ctx as any, {
       event_type: "needs_you",
       ...(actorId ? { actor_user_id: actorId } : { actor_name: actorName }),

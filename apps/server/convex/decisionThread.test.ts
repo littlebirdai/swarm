@@ -430,6 +430,24 @@ describe("asking the session", () => {
     expect(threadRows(tables)).toHaveLength(2);
   });
 
+  test("a reader who is neither owner nor prior commenter hears the answer when they click Ask", async () => {
+    const { ctx, tables } = seed();
+    const asked: any = await atNow(() =>
+      askCore(ctx, OTHER, { decision: "sd-9", client_id: "ask-other" }),
+    );
+    expect(asked.ok).toBe(true);
+    await say(
+      ctx,
+      tables,
+      1,
+      "user",
+      frame("Jason asks you about this decision."),
+      { client_id: "ask-other" },
+    );
+    await say(ctx, tables, 2, "assistant", "Safe to ship.");
+    expect(notesTo(tables, OTHER).map((n) => n.type)).toEqual(["needs_you"]);
+  });
+
   test("an @mention of a session asks it; Ask with no session says so", async () => {
     const { ctx, tables } = seed();
     const r: any = await commentCore(ctx, MATE, {

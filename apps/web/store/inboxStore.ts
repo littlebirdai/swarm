@@ -57,6 +57,7 @@ import {
   type FollowerRow,
   type ViewAnchor,
 } from "../lib/follow";
+import { mergeNotificationSettingsPatch } from "../lib/notificationTypes";
 import { settingsDataKey } from "../lib/settingsData";
 import {
   crawlScopesClearedBy,
@@ -20247,7 +20248,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     patch: Record<string, any>,
   ) {
     if (!this.currentUser) return;
-    Object.assign(this.currentUser as any, patch);
+    mergeNotificationSettingsPatch(this.currentUser as any, patch);
   }),
   setAgentPermissionModes: action(function (
     this: Draft,
