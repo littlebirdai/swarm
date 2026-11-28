@@ -288,31 +288,22 @@ export async function managedSessionsBeatingSince(
   );
 }
 
-// One conversation's candidate sessions. The caller bounds
-// the read (take or collect) and resolves each beat through heartbeatsFor; like
-// managedSessionsBeatingSince, the legacy range is only the candidate filter.
 export function conversationSessionsBeatingSince(
   ctx: Reader,
   conversationId: Id<"conversations">,
   since: number,
 ) {
-  const matches = (row: Doc<"managed_sessions">) =>
-    row.last_heartbeat > since || row.liveness_lease?.expired === false;
-  const indexed = () =>
-    ctx.db
-      .query("managed_sessions")
-      .withIndex("by_conversation_id", (q) =>
-        q.eq("conversation_id", conversationId),
-      );
-  return {
-    async collect() {
-      return (await indexed().collect()).filter(matches);
-    },
-    async take(limit: number) {
-      const page = await indexed().take(limit);
-      return page.filter(matches);
-    },
-  };
+  return ctx.db
+    .query("managed_sessions")
+    .withIndex("by_conversation_id", (q) =>
+      q.eq("conversation_id", conversationId),
+    )
+    .filter((q) =>
+      q.or(
+        q.gt(q.field("last_heartbeat"), since),
+        q.eq(q.field("liveness_lease.expired"), false),
+      ),
+    );
 }
 
 export async function managedHeartbeatPage(

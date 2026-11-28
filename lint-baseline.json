@@ -9050,7 +9050,7 @@
     "swarm/no-comments": 4
   },
   "apps/server/convex/conversations.projection.test.ts": {
-    "swarm/no-comments": 101
+    "swarm/no-comments": 94
   },
   "apps/server/convex/conversations.projection.testkit.ts": {
     "swarm/no-comments": 6
@@ -10694,7 +10694,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/lib/sessionHeartbeat.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 4
   },
   "apps/server/convex/lib/sessionIdentityFields.ts": {
     "swarm/no-comments": 1

@@ -1083,12 +1083,19 @@ describe("base, crawl and byIds channels carry no projection or liveness", () =>
 });
 
 describe("overlay read budget", () => {
-  test("stamping adds no reads: the execution's reads are the scan, the maps, the pending-decide set and one newest-message read per non-idle row", async () => {
+  test("indexed liveness bounds managed_sessions queries and documents read to the working set without reading session_heartbeats", async () => {
+    const expiredHistory = Array.from({ length: 20 }, (_, i) => ({
+      _id: `ms_old_${i}`,
+      user_id: ME,
+      conversation_id: `conversations_old_${i}`,
+      last_heartbeat: EPOCH - 2 * H,
+      liveness_lease: { end: EPOCH - H, expired: true },
+    }));
     const tables = {
       conversations: [
-        conv("settled"), // idle at the epoch: no probe
-        conv("live", { updated_at: EPOCH - 10_000 }), // not idle: one AUQ probe
-        conv("nolastrole", { last_message_role: undefined }), // fallback read, reused as the probe
+        conv("settled"),
+        conv("live", { updated_at: EPOCH - 10_000 }),
+        conv("nolastrole", { last_message_role: undefined }),
         conv("pinned", { inbox_pinned_at: EPOCH - H }),
         conv("dismissed", { inbox_dismissed_at: EPOCH - H }),
       ],
@@ -1101,26 +1108,25 @@ describe("overlay read budget", () => {
           agent_status: "working",
           agent_status_updated_at: EPOCH - 10_000,
         },
+        ...expiredHistory,
       ],
     };
-    const { ctx, ops } = countingCtx(db(tables));
+    const { ctx, ops, docs } = countingCtx(db(tables));
     await computeSessionsLiveness(ctx, ME as any);
     const by = (prefix: string) =>
       ops.filter((o) => o.startsWith(prefix)).length;
-    expect(by("managed_sessions")).toBe(1);
-    expect(by("session_heartbeats")).toBe(1);
+    expect(by("managed_sessions")).toBe(3 + tables.conversations.length);
+    expect(by("session_heartbeats")).toBe(0);
     expect(by("session_decisions")).toBe(1);
     expect(by("decision_inbox")).toBe(1);
     expect(by("agent_tasks")).toBe(0);
-    // One newest-message read for the non-idle row, one for the un-backfilled
-    // row (shared by its fallback and its probe), none for settled rows.
     expect(by("messages")).toBe(2);
-    // The scan: recent x2 ranges, the subagent window, pinned, adopted,
-    // dismissed x2, stashed x2, snoozed x2, owners.
     expect(by("conversations")).toBe(11);
     expect(by("session_owners")).toBe(1);
     expect(by("get")).toBe(0);
-    expect(ops.length).toBe(18);
+    expect(docs.managed_sessions).toBe(2);
+    expect(docs.session_heartbeats ?? 0).toBe(0);
+    expect(ops.length).toBe(24);
   });
 });
 

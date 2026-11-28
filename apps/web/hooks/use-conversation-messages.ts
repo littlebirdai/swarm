@@ -1066,7 +1066,7 @@ export function useConversationMessages(
     (targetMode
       ? targetAroundData !== null && !targetHasMoreBelow
       : tailState.id === conversationId &&
-        tailResult !== undefined &&
+        tailResult != null &&
         !tailResult.has_more);
   useWatchEffect(() => {
     if (prewarm || !canQuery) return;
