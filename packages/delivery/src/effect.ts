@@ -663,21 +663,13 @@ export class Delivery extends Context.Service<
           run: number,
           receipt: DeliveryReceipt,
         ) {
-          const pendingRun = receiptWaits.awaiting(session);
-          const awaited =
-            pendingRun?.run === run &&
-            receiptWaits.awaitedDelivery(session) === receipt.delivery_id;
-          if (
-            !awaited &&
-            !activeDeliveries.has(
-              deliveryKey({ session, run }, receipt.delivery_id),
-            )
-          )
-            return;
           yield* journals
             .saveReceipt(session, receipt)
             .pipe(Effect.catch(() => Effect.void));
-          if (awaited && pendingRun) yield* wakeForReceipt(pendingRun);
+          const pendingRun = receiptWaits.awaiting(session);
+          if (pendingRun && pendingRun.run === run) {
+            yield* wakeForReceipt(pendingRun);
+          }
         });
 
         yield* Effect.forkScoped(

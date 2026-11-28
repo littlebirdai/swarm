@@ -112,7 +112,7 @@ function fillTheQueue() {
   });
 }
 
-for (const clearing of ["stop", "settle"] as const) {
+for (const clearing of ["stop", "settle", "failure"] as const) {
   it.effect(
     `receipt wakes cleared by ${clearing} never push a live refused receipt wake out`,
     () =>
@@ -143,7 +143,10 @@ for (const clearing of ["stop", "settle"] as const) {
           );
           for (const session of stale) {
             yield* delivery.deliverNext(runFor(session));
-            yield* receiptFor(session, "delivery-1");
+            yield* receiptFor(
+              session,
+              clearing === "failure" ? "delivery-other" : "delivery-1",
+            );
             yield* untilTrue(
               () =>
                 logs.includes(
