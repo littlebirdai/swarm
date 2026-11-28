@@ -93,6 +93,7 @@ function setupConversationBackend(
   backend.set(api.conversationReads.getConversationGitDiff, {
     git_diff: SAMPLE_DIFF,
     git_diff_staged: null,
+    git_status: null,
   });
   backend.mutation(api.users.requestTerminalEndpoints, {
     commands: [],
