@@ -133,7 +133,7 @@ export function stampedTabPath(tab: AppTab): string {
   return live;
 }
 
-export function stampActiveTab(
+function stampActiveTab(
   draft: {
     activeTabId: string | null;
     tabs: AppTab[];
@@ -157,7 +157,7 @@ export function stampActiveTab(
   );
 }
 
-export function restoreTabWorkspace(
+function restoreTabWorkspace(
   draft: {
     workspace: WorkspaceState;
     sidePanelSessionId: string | null;
