@@ -19,7 +19,7 @@ test.each([1, 50])(
     expect(sharedChanges).toBeGreaterThan(shared.length);
     expect(report.scopeWrites).toEqual({
       team: shared.length + report.writes.doc,
-      user: model.activity.length + report.writes.doc + people,
+      user: model.activity.length + report.writes.doc + report.writes.message,
     });
     expect(report.measurements).toHaveLength(people);
     if (people > 1) {
@@ -82,7 +82,7 @@ test.each([1, 50])(
     const shared = model.activity.filter(({ privateTask }) => !privateTask);
     expect(report.scopeWrites).toEqual({
       team: shared.length + report.writes.doc,
-      user: model.activity.length + report.writes.doc + people,
+      user: model.activity.length + report.writes.doc + report.writes.message,
       interest: shared.length + report.writes.doc,
     });
     expect(report.measurements).toHaveLength(people);
