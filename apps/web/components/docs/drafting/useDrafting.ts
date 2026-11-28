@@ -44,7 +44,7 @@ export function useDrafting(docId: string) {
   const [trim, setTrim] = useState<TrimSummary | null>(null);
   const runLab = useAction(api.docLab.run);
 
-  const { detail } = useDocDetail(docId);
+  const { detail } = useDocDetail(docId, false);
   const s = useTrackedStore([
     (st) => st.clientState.ui?.doc_drafting,
     (st) => (st.docs[docId] as any)?.overflow,

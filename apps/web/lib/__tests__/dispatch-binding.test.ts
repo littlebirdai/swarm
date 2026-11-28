@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { useInboxStore } from "../../store/inboxStore";
 import { toast } from "sonner";
+import { OutboxTooStaleError, PreBindQueueFullError } from "@platform/engine";
 import {
   applyDispatchFailure,
   dispatchRefusalReason,
@@ -194,6 +195,25 @@ describe("applyDispatchFailure", () => {
       err.mockRestore();
     }
   });
+
+  for (const error of [
+    new PreBindQueueFullError("pinSession", 256),
+    new OutboxTooStaleError("pinSession", 8 * 86_400_000),
+  ]) {
+    it(`reports a ${error.name} to the person as a refusal`, () => {
+      const err = spyOn(console, "error").mockImplementation(() => {});
+      try {
+        useInboxStore.setState({ lastDispatchFailure: null } as any);
+        applyDispatchFailure("pinSession", error, [ID]);
+        expect(store().lastDispatchFailure).toMatchObject({
+          action: "pinSession",
+          message: error.message,
+        });
+      } finally {
+        err.mockRestore();
+      }
+    });
+  }
 
   it("leaves a send the server already holds (COMMAND_ID_REUSED) alone", () => {
     const err = spyOn(console, "error").mockImplementation(() => {});

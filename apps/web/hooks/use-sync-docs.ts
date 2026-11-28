@@ -406,8 +406,6 @@ function useSyncDocDetailWithCache(id?: string, subscribe = true) {
     if (id) return pinDetailRows("docDetails", [id]);
   }, [id, account]);
 
-  const applied = useRef<object | null>(null);
-
   useWatchEffect(() => {
     if (subscribe && id && authenticated && syncRevision)
       refreshInvalidatedDocDetail(id);
@@ -418,10 +416,6 @@ function useSyncDocDetailWithCache(id?: string, subscribe = true) {
     useCallback(
       (detail: any) => {
         if (!id) return;
-        if (detail && typeof detail === "object") {
-          if (applied.current === detail) return;
-          applied.current = detail;
-        }
         if (detail === null || detail?.archived_at !== undefined) {
           noteDeferredDocEdit(id, "denied");
           const reported =
