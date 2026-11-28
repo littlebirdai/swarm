@@ -56,28 +56,6 @@ test("startup claim failure leaves legacy work running and the pilot retries a b
   }
 });
 
-test("retargeted pilot leaves the old checkpoint parked and drains the next legacy conversation", async () => {
-  const f = fixture("retargeted");
-  try {
-    const old = f.ready(f.pilotRequest, bindingFor(f.pilotRequest, true));
-    const activate = spyOn(f.pilot, "activate");
-    await f.runtime.processWorkUpdate([
-      item(f.pilotRequest, old),
-      item(f.legacyRequest),
-    ]);
-    expect(activate).not.toHaveBeenCalled();
-    expect(f.actions).toContain("legacy-deliver:legacy:1:1");
-    expect(f.actions).not.toContain("edge:claim");
-    expect(f.actions).not.toContain("claim-delivery:pilot:1");
-    await f.driver.stop(old);
-    await f.driver.quarantine(old, "retargeted");
-    expect(f.actions).toContain("legacy-stop:pilot");
-    expect(f.actions).toContain("legacy-quarantine:pilot");
-  } finally {
-    await f.dispose();
-  }
-});
-
 test("owned current epoch stops before the legacy successor activates and drains", async () => {
   const f = fixture();
   try {

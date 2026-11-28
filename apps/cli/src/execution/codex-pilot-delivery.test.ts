@@ -99,13 +99,13 @@ async function reportReceiptWhileSettlementRefused(
 }
 
 test("a live work update sends a newly queued message through the owned bridge", async () => {
-  const f = fixture("pilot", "receipt-before-reply");
+  const f = fixture("receipt-before-reply");
   try {
     f.initial([item(f.pilotRequest)]);
     await f.runtime.start();
     expect(providerSends(f)).toEqual([]);
     const { args, onUpdate } = f.workSubscription();
-    expect(args.owned_codex_conversation_id).toBe("pilot");
+    expect(args.owned_codex_new_sessions).toBe(true);
 
     f.enqueue(1);
     onUpdate([
@@ -132,7 +132,7 @@ test("a live work update sends a newly queued message through the owned bridge",
 });
 
 test("a negotiated owned session attributes a queue delivery's turn to its sender", async () => {
-  const f = fixture("pilot", "receipt-before-reply", true);
+  const f = fixture("receipt-before-reply");
   try {
     f.initial([item(f.newRequest)]);
     await f.runtime.start();
@@ -157,7 +157,7 @@ test("a negotiated owned session attributes a queue delivery's turn to its sende
 test.each(["poll", "wake"])(
   "a %s in flight serializes the poll and two close delivery wakes",
   async (first) => {
-    const f = fixture("pilot", "receipt-before-reply");
+    const f = fixture("receipt-before-reply");
     const schedule = globalThis.setTimeout;
     const polls: (() => void)[] = [];
     const timers = spyOn(globalThis, "setTimeout").mockImplementation(((
@@ -219,7 +219,7 @@ test.each(["poll", "wake"])(
 );
 
 test("a live wake after lease loss does not try the legacy drain", async () => {
-  const f = fixture("pilot", "receipt-before-reply");
+  const f = fixture("receipt-before-reply");
   try {
     f.initial([item(f.pilotRequest)]);
     await f.runtime.start();
@@ -242,7 +242,7 @@ test("a live wake after lease loss does not try the legacy drain", async () => {
 });
 
 test("the pilot settles two identical messages with separate durable receipts", async () => {
-  const f = fixture("pilot", "receipt-before-reply");
+  const f = fixture("receipt-before-reply");
   const { deliveryReceipts } = new FileExecutionOperationJournal(
     f.journalDirectory,
   );
@@ -327,7 +327,7 @@ test("the pilot settles two identical messages with separate durable receipts", 
 });
 
 test("a missing receipt holds the slot until the server settles that delivery", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const work = [item(f.pilotRequest)];
   try {
     await f.runtime.processWorkUpdate(work);
@@ -379,7 +379,7 @@ test("a missing receipt holds the slot until the server settles that delivery", 
 });
 
 test("a late receipt settles an in-doubt delivery without another work update or a new send", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const work = [item(f.pilotRequest)];
   try {
     await f.runtime.processWorkUpdate(work);
@@ -414,7 +414,7 @@ test("a late receipt settles an in-doubt delivery without another work update or
 });
 
 test("a receipt arriving after the server clears its attempt is removed", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const work = [item(f.pilotRequest)];
   try {
     await f.runtime.processWorkUpdate(work);
@@ -442,7 +442,7 @@ test("a receipt arriving after the server clears its attempt is removed", async 
 test.each(["started", "replacement"] as const)(
   "cancel-unstarted settles a %s delivery before activating the successor",
   async (mode) => {
-    const f = fixture("pilot", "receipt");
+    const f = fixture("receipt");
     const work = [item(f.pilotRequest)];
     try {
       await f.runtime.processWorkUpdate(work);
@@ -500,7 +500,7 @@ test.each(["started", "replacement"] as const)(
 );
 
 test("the pilot replays its journal receipt on restart and never resends the started attempt", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const { deliveryReceipts } = new FileExecutionOperationJournal(
     f.journalDirectory,
   );
@@ -571,7 +571,7 @@ test("the pilot replays its journal receipt on restart and never resends the sta
 test.each(["live", "restarted"] as const)(
   "a %s pilot settles a replacement attempt from the same delivery receipt",
   async (mode) => {
-    const f = fixture("pilot", "receipt");
+    const f = fixture("receipt");
     const work = item(f.pilotRequest);
     const replay = Promise.withResolvers<void>();
     try {
@@ -643,7 +643,7 @@ test.each(["live", "restarted"] as const)(
 test.each(["idle", "active"] as const)(
   "a journal receipt settles without fetching unavailable blobs in an %s session",
   async (state) => {
-    const f = fixture("pilot", "receipt");
+    const f = fixture("receipt");
     const work = [item(f.pilotRequest)];
     try {
       await f.runtime.processWorkUpdate(work);
@@ -698,7 +698,7 @@ test.each(["idle", "active"] as const)(
 );
 
 test("a restart without a receipt holds the started attempt without resending", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   try {
     const work = [item(f.pilotRequest)];
     await f.runtime.processWorkUpdate(work);
@@ -726,7 +726,7 @@ test("a restart without a receipt holds the started attempt without resending", 
 });
 
 test("an in-doubt image stays readable until the server releases its delivery", async () => {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const work = [item(f.pilotRequest)];
   try {
     await f.runtime.processWorkUpdate(work);

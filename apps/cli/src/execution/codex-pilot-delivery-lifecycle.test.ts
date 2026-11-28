@@ -43,7 +43,7 @@ function abortAwareJournal(): DeliveryReceiptJournal {
 }
 
 function setup() {
-  const f = fixture("pilot", "receipt");
+  const f = fixture("receipt");
   const binding = bindingFor(f.pilotRequest, true);
   const journal = abortAwareJournal();
   const delivery = new CodexPilotDelivery(

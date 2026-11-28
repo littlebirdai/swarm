@@ -83,7 +83,6 @@ function isPermanentClearError(error: unknown): boolean {
 export function createOwnedPilotDriver(
   legacy: RuntimeDriver,
   owned: {
-    acceptsNewSessions: boolean;
     ownsCheckpoint: (handle: string) => boolean;
     start: (
       request: RuntimeStartRequest,
@@ -95,9 +94,7 @@ export function createOwnedPilotDriver(
     id: "codex-app-server-with-owned-pilot-v1",
     transport: legacy.transport,
     supportedAgents: legacy.supportedAgents,
-    capabilities: owned.acceptsNewSessions
-      ? [...legacy.capabilities, STEER_BATON_CAPABILITY]
-      : legacy.capabilities,
+    capabilities: [...legacy.capabilities, STEER_BATON_CAPABILITY],
     start: (request) => owned.start(request) ?? legacy.start(request),
     adopt: (request) =>
       request.knownHandle && owned.ownsCheckpoint(request.knownHandle.handle)

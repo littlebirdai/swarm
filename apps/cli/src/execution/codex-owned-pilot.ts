@@ -74,17 +74,12 @@ export function ownsCodexCheckpoint(handle: string): boolean {
 
 export function createCodexOwnedPilot(
   options: PilotOptions,
-  env: Readonly<Record<string, string | undefined>> = process.env,
 ): CodexOwnedPilot | undefined {
-  const conversationId =
-    env.CODECAST_CODEX_OWNED_PILOT_SESSION?.trim() || undefined;
-  const acceptsNewSessions = env.CODECAST_CODEX_OWNED_NEW_SESSIONS === "1";
-  if (!conversationId && !acceptsNewSessions) return;
   if (!options.bearer) {
     options.log("[owned-codex] pilot requires daemon auth");
     return;
   }
-  return new CodexOwnedPilot(conversationId, options, acceptsNewSessions);
+  return new CodexOwnedPilot(undefined, options);
 }
 
 export class CodexOwnedPilot {
@@ -127,7 +122,6 @@ export class CodexOwnedPilot {
   constructor(
     readonly conversationId: string | undefined,
     private readonly options: PilotOptions,
-    readonly acceptsNewSessions = false,
     private readonly epoch = 1,
     private readonly onClose?: (pilot: CodexOwnedPilot) => void,
     private readonly registry = new ParkedPilotRegistry(),
@@ -148,16 +142,6 @@ export class CodexOwnedPilot {
 
   markParkFailure(retryAfterMs?: number): void {
     this.parkFailure = { retryAfterMs };
-    if (!this.onClose && this.conversationId) {
-      this.registry.parkFailure(
-        this.conversationId,
-        this.epoch,
-        this.resumeGeneration,
-        this.deliverySequence,
-        retryAfterMs,
-        Date.now(),
-      );
-    }
   }
 
   forgetConversation(conversationId: string): void {
@@ -187,14 +171,10 @@ export class CodexOwnedPilot {
   }
 
   private handlesRequest(request: EnsureBindingRequest): boolean {
-    const { conversationId, epoch, requestedAgent, transport } = request.target;
-    const needsBaton = request.requiredCapabilities.includes(
-      STEER_BATON_CAPABILITY,
-    );
-    if (!needsBaton && this.selects(conversationId, epoch)) return true;
+    const { requestedAgent, transport } = request.target;
     return (
-      this.acceptsNewSessions &&
-      needsBaton &&
+      this.conversationId === undefined &&
+      request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) &&
       requestedAgent === "codex" &&
       transport === "app-server"
     );
@@ -203,19 +183,12 @@ export class CodexOwnedPilot {
   pilotFor(request: EnsureBindingRequest): CodexOwnedPilot | undefined {
     if (this.stopped || !this.handlesRequest(request)) return;
     const { conversationId, epoch } = request.target;
-    if (
-      !request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) &&
-      this.selects(conversationId, epoch)
-    )
-      return this;
-
     const key = JSON.stringify([conversationId, epoch]);
     let child = this.children.get(key);
     if (!child) {
       child = new CodexOwnedPilot(
         conversationId,
         this.options,
-        false,
         epoch,
         (closed) => {
           this.children.delete(key);
@@ -276,28 +249,17 @@ export class CodexOwnedPilot {
     if (this.stopped || !this.handlesRequest(request))
       return { kind: "parked" };
     const { conversationId, epoch } = request.target;
-    const legacySelected =
-      !request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) &&
-      this.selects(conversationId, epoch);
-    if (legacySelected) {
-      if (this.closed) return { kind: "parked" };
-      if (this.deliveryReady)
-        return this.wakePilot(this, generation, deliverySequence);
-    } else {
-      const existing = this.children.get(
-        JSON.stringify([conversationId, epoch]),
-      );
-      if (existing) {
-        if (!existing.closed)
-          return this.wakePilot(existing, generation, deliverySequence);
-        if (
-          generation <= existing.resumeGeneration &&
-          deliverySequence <= existing.deliverySequence
-        )
-          return { kind: "parked" };
-        await existing.close();
-        if (this.stopped) return { kind: "parked" };
-      }
+    const existing = this.children.get(JSON.stringify([conversationId, epoch]));
+    if (existing) {
+      if (!existing.closed)
+        return this.wakePilot(existing, generation, deliverySequence);
+      if (
+        generation <= existing.resumeGeneration &&
+        deliverySequence <= existing.deliverySequence
+      )
+        return { kind: "parked" };
+      await existing.close();
+      if (this.stopped) return { kind: "parked" };
     }
     const decision = this.registry.wakeDecision(
       conversationId,
@@ -307,7 +269,7 @@ export class CodexOwnedPilot {
       Date.now(),
     );
     if (decision.kind !== "wake") return decision;
-    const pilot = legacySelected ? this : this.pilotFor(request);
+    const pilot = this.pilotFor(request);
     if (!pilot) return { kind: "parked" };
     return this.wakePilot(
       pilot,
@@ -321,8 +283,7 @@ export class CodexOwnedPilot {
     const child = this.children.get(
       JSON.stringify([binding.conversationId, binding.epoch]),
     );
-    if (child?.owns(binding)) return child;
-    return this.owns(binding) ? this : undefined;
+    return child?.owns(binding) ? child : undefined;
   }
 
   getProcessId(): number | undefined {
@@ -352,7 +313,6 @@ export class CodexOwnedPilot {
 
   register(legacy: RuntimeDriver): RuntimeDriver {
     return createOwnedPilotDriver(legacy, {
-      acceptsNewSessions: this.acceptsNewSessions,
       ownsCheckpoint: ownsCodexCheckpoint,
       start: (request) => {
         if (!this.handlesRequest(request)) return;

@@ -135,9 +135,8 @@ export class DaemonExecutionRuntime {
       daemonBootId: this.daemonBootId,
       protocolVersion: FENCED_EXECUTION_PROTOCOL_VERSION,
       capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-      ownedCodexConversationId: this.codexOwnedPilot?.conversationId,
       ownedCodexNewSessions:
-        this.codexOwnedPilot?.acceptsNewSessions &&
+        !!this.codexOwnedPilot &&
         this.drivers.supports("codex", "app-server", STEER_BATON_CAPABILITY),
     };
   }
@@ -205,13 +204,11 @@ export class DaemonExecutionRuntime {
         try {
           await this.processItem(item);
         } catch (error) {
-          const isPilotWork =
-            this.codexOwnedPilot?.selects(item.conversationId) ||
-            item.bindings.some(
-              ({ binding, request }) =>
-                request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
-                (binding && ownsCodexCheckpoint(binding.handle)),
-            );
+          const isPilotWork = item.bindings.some(
+            ({ binding, request }) =>
+              request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
+              (binding && ownsCodexCheckpoint(binding.handle)),
+          );
           if (!isPilotWork) throw error;
           this.onLog(
             `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,

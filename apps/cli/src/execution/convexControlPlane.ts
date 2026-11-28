@@ -37,7 +37,6 @@ type ExecutionWorkHandshake = {
   daemonBootId: string;
   protocolVersion: number;
   capabilities: readonly string[];
-  ownedCodexConversationId?: string;
   ownedCodexNewSessions?: boolean;
 };
 
@@ -48,9 +47,6 @@ function executionWorkArguments(handshake: ExecutionWorkHandshake) {
     protocol_version: handshake.protocolVersion,
     capabilities: [...handshake.capabilities],
     ...(handshake.ownedCodexNewSessions && { owned_codex_new_sessions: true }),
-    ...(handshake.ownedCodexConversationId === undefined
-      ? {}
-      : { owned_codex_conversation_id: handshake.ownedCodexConversationId }),
   };
 }
 

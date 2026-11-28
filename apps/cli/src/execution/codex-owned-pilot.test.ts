@@ -6,7 +6,10 @@ import {
   FENCED_RUNTIME_CAPABILITIES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import type { CanonicalEvent } from "@codecast/edge-contract";
+import {
+  STEER_BATON_CAPABILITY,
+  type CanonicalEvent,
+} from "@codecast/edge-contract";
 import { fake, until } from "../../../../tests/codex-driver-parity/peers.js";
 import { parkingMemoryRoots, sampleParkingMemory } from "../memory-parking.js";
 import type { RetryQueue } from "../retryQueue.js";
@@ -18,9 +21,7 @@ import { CodexAppServerRuntimeDriver } from "./drivers/codex-app-server.js";
 import { InMemoryExecutionOperationJournal } from "./local-journal.js";
 import { DaemonExecutionRuntime } from "./runtime-rail.js";
 
-const flag = {
-  CODECAST_CODEX_OWNED_PILOT_SESSION: "pilot-conversation",
-};
+const pilotConversation = "pilot-conversation";
 const options = {
   siteUrl: "https://pilot.invalid",
   bearer: "fixture-bearer",
@@ -57,14 +58,13 @@ const legacy = new CodexAppServerRuntimeDriver({
   },
 });
 
-test("the owned pilot requires a session or new-sessions opt-in and leaves the legacy driver selected otherwise", () => {
-  for (const env of [{}, { CODECAST_CODEX_OWNED_NEW_SESSIONS: "0" }]) {
-    const pilot = createCodexOwnedPilot(
-      { ...options, command: () => ["unused"] },
-      env,
-    );
-    expect(pilot?.register(legacy) ?? legacy).toBe(legacy);
-  }
+test("the owned pilot requires daemon auth and leaves the legacy driver selected otherwise", () => {
+  const pilot = createCodexOwnedPilot({
+    ...options,
+    bearer: undefined,
+    command: () => ["unused"],
+  });
+  expect(pilot).toBeUndefined();
 });
 
 test("the enabled pilot starts an owned session and resumes its checkpoint with one start event", async () => {
@@ -170,22 +170,19 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
     },
     command: () => [appServer.executable] as const,
   };
-  const first = createCodexOwnedPilot(pilotOptions, flag)!;
-  const resumed = createCodexOwnedPilot(
-    {
-      ...pilotOptions,
-      permissions: () => ({
-        sandbox: "danger-full-access",
-        approvalPolicy: "never",
-      }),
-    },
-    flag,
-  )!;
+  const first = createCodexOwnedPilot(pilotOptions)!;
+  const resumed = createCodexOwnedPilot({
+    ...pilotOptions,
+    permissions: () => ({
+      sandbox: "danger-full-access",
+      approvalPolicy: "never",
+    }),
+  })!;
   const journal = new InMemoryExecutionOperationJournal();
   function run(boot: string, pilot: typeof first) {
     const request = {
       target: {
-        conversationId: flag.CODECAST_CODEX_OWNED_PILOT_SESSION,
+        conversationId: pilotConversation,
         epoch: 1,
         requestedAgent: "codex",
         transport: "app-server",
@@ -194,7 +191,10 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
       configuration: { revision: 1, model: "test-model" },
       ownerDeviceId: "device-1",
       daemonBootId: boot,
-      requiredCapabilities: [...FENCED_RUNTIME_CAPABILITIES],
+      requiredCapabilities: [
+        ...FENCED_RUNTIME_CAPABILITIES,
+        STEER_BATON_CAPABILITY,
+      ],
       protocolVersion: 1,
       trigger: "recovery",
     };
@@ -228,7 +228,10 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
             operationId: String(args.operation_id),
             appliedConfigurationRevision: 1,
             protocolVersion: 1,
-            capabilities: [...FENCED_RUNTIME_CAPABILITIES],
+            capabilities: [
+              ...FENCED_RUNTIME_CAPABILITIES,
+              STEER_BATON_CAPABILITY,
+            ],
           };
           return { accepted: true };
         }
@@ -337,12 +340,10 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
       ],
     });
     await until(() => titles.length === 1, "resumed title reaches the daemon");
-    expect(titles).toEqual([
-      [flag.CODECAST_CODEX_OWNED_PILOT_SESSION, "Resumed title", "context"],
-    ]);
+    expect(titles).toEqual([[pilotConversation, "Resumed title", "context"]]);
     expect(statuses.slice(1)).toEqual([
       {
-        conversation: flag.CODECAST_CODEX_OWNED_PILOT_SESSION,
+        conversation: pilotConversation,
         thread: appServer.thread,
         event: "turn.started",
       },
