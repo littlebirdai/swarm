@@ -68,7 +68,6 @@ export const runtimeIdentity: RuntimeIdentity = {
   processIdentity: "owned runtime",
   build: "fixture-build",
   runtime: "fixture-runtime",
-  workerSetting: true,
   workerRouting: "fixture-observed",
   configHash: "fixture-config",
 };

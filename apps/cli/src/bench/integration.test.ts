@@ -61,7 +61,6 @@ test("actual load bench uses private tmux doctor stubs, independent HTTP and exa
       return {
         ...identity,
         processIdentity,
-        workerSetting: null,
         workerRouting: "independent fake HTTP endpoint; no daemon workers",
         configHash: null,
       };

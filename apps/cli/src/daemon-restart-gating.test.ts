@@ -339,7 +339,9 @@ describe("daemon restart gating", () => {
     // Both exit paths use it. The hard exit timer used to unlink the two files
     // outright, so a second daemon that timed out on the way out erased the
     // live daemon's stamps and turned the veto off for every later gate.
-    expect(daemon.split("clearDaemonStampsIfUnheld();").length - 1).toBe(2);
+    expect(daemon.split("clearDaemonStampsIfUnheld();").length - 1).toBe(3);
+    const supervisorExit = functionBody(daemon, "exitAfterSupervisorFailure");
+    expect(supervisorExit).toContain("clearDaemonStampsIfUnheld();");
     const hardExit = daemon.slice(
       daemon.indexOf("Hard exit after shutdown timeout"),
     );

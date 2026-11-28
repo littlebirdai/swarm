@@ -2236,7 +2236,7 @@
     "swarm/no-comments": 6
   },
   "apps/cli/src/daemon.heartbeat-status.test.ts": {
-    "swarm/no-comments": 31
+    "swarm/no-comments": 24
   },
   "apps/cli/src/daemon.herd-take.test.ts": {
     "swarm/no-comments": 2

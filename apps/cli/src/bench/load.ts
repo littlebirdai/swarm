@@ -22,7 +22,6 @@ export interface RuntimeIdentity {
   processIdentity: string | null;
   build: string | null;
   runtime: string | null;
-  workerSetting: boolean | null;
   workerRouting: string | null;
   configHash: string | null;
 }
@@ -281,7 +280,6 @@ const unknownRuntime = (pid: number | null): RuntimeIdentity => ({
   processIdentity: null,
   build: null,
   runtime: null,
-  workerSetting: null,
   workerRouting: null,
   configHash: null,
 });

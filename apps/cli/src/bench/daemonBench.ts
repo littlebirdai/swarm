@@ -69,10 +69,9 @@ export interface BenchContext {
     dirty: { path: string; status: string; sha256: string | null }[];
     error: string | null;
   };
-  diskWorkerSetting: boolean;
 }
 export interface BenchReport {
-  schema: 2;
+  schema: 3;
   startedAt: string;
   finishedAt: string;
   context: BenchContext | null;
@@ -126,7 +125,6 @@ export async function observeRuntime(
     processIdentity: pid === afterPid ? processIdentity : null,
     build: pid === afterPid && processIdentity ? build?.trim() || null : null,
     runtime: deps.readDaemonState()?.runtimeVersion ?? null,
-    workerSetting: null,
     workerRouting: null,
     configHash: null,
   };
@@ -196,7 +194,6 @@ export async function benchContext(
       ? "available (private credential omitted)"
       : `unavailable: ${identity.reason}`,
     source,
-    diskWorkerSetting: deps.config.daemon_workers === true,
   };
 }
 
@@ -227,7 +224,7 @@ export async function runDaemonBench(
     `${startedAt.replaceAll(":", "-")}-${process.pid}`,
   );
   const r: BenchReport = {
-    schema: 2,
+    schema: 3,
     startedAt,
     finishedAt: startedAt,
     context: null,
@@ -387,11 +384,7 @@ export async function runDaemonBench(
     reasons.push("source manifest drift or missing");
   if (!r.observe?.termSessions)
     reasons.push("authenticated terminal evidence missing");
-  if (
-    !r.context?.runtime.workerRouting ||
-    r.context.runtime.workerSetting === null ||
-    !r.context.runtime.configHash
-  )
+  if (!r.context?.runtime.workerRouting || !r.context.runtime.configHash)
     reasons.push("running configuration/routing not established");
   reasons.push(
     "coordinated boot blackout and independent F3 acceptance not established",
