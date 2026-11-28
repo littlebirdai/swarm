@@ -1595,25 +1595,25 @@ describe("archiveDoc stays gone under delta (docs now protected)", () => {
   // docs:<id> exclude. A later docs delta sync that still returns the doc must
   // NOT resurrect it — the same guarantee sessions kill got, via the unified
   // collection spec rather than a hand-edited PROTECTED_COLLECTIONS list.
-  beforeEach(() => {
-    useInboxStore.setState({ docs: {}, docDetails: {}, pending: {} } as any);
-  });
-
   it("an archived doc is not re-added by a later docs delta sync", () => {
+    useInboxStore.setState({ docs: {}, docDetails: {}, pending: {} } as any);
     const store = useInboxStore.getState();
-    const doc = {
-      _id: "d0000000000000000000000000000001",
-      title: "X",
-      updated_at: 1,
-    } as any;
-    store.syncTable("docs", [doc], { isDelta: true });
-    expect(useInboxStore.getState().docs[doc._id]).toBeDefined();
-
-    store.archiveDoc(doc._id);
-    expect(useInboxStore.getState().docs[doc._id]).toBeUndefined();
-
-    store.syncTable("docs", [doc], { isDelta: true }); // server still returns it
-    expect(useInboxStore.getState().docs[doc._id]).toBeUndefined();
+    store._setDispatch(async () => null);
+    try {
+      const doc = {
+        _id: "d0000000000000000000000000000001",
+        title: "X",
+        updated_at: 1,
+      } as any;
+      store.syncTable("docs", [doc], { isDelta: true });
+      expect(useInboxStore.getState().docs[doc._id]).toBeDefined();
+      store.archiveDoc(doc._id);
+      expect(useInboxStore.getState().docs[doc._id]).toBeUndefined();
+      store.syncTable("docs", [doc], { isDelta: true });
+      expect(useInboxStore.getState().docs[doc._id]).toBeUndefined();
+    } finally {
+      store._setDispatch(null);
+    }
   });
 });
 
