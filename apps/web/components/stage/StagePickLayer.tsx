@@ -11,11 +11,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { X } from "lucide-react";
-import {
-  useInboxStore,
-  useTrackedStore,
-  type AppTab,
-} from "../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
+import type { AppTab } from "../../store/slices/tabs-slice";
 import { stageGeometry } from "../../store/stageSplit";
 import { placeStagePick, tabStageLayout } from "../../lib/stage";
 import { pathLabel } from "../../lib/pathLabel";

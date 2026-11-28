@@ -127,7 +127,6 @@ export const sessionStructuralSig: any = () => null;
 export const sessionsWakeSig: any = () => null;
 export const showsBlockedBadge: any = () => null;
 export const sortSessions: any = () => null;
-export const stampedTabPath: any = () => null;
 export const store: any = () => null;
 export const syncLogScopeMetaKey: any = () => null;
 export const toggleFilterTerm: any = () => null;

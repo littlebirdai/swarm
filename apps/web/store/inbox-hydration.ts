@@ -7,6 +7,7 @@ import type { StoreApi } from "zustand";
 import type { InboxStoreState, Message } from "./inboxStore";
 import { queuedMessagesFromPending } from "./pendingMessageJournal";
 import { healTabPaths } from "../lib/tabRoutes";
+import { bootLinkTarget } from "./slices/tabs-slice";
 import {
   declareViewNav,
   freshHomeLaunchPending,
@@ -231,9 +232,6 @@ async function hydrateInboxCacheFromIDB(
   useInboxStore: HydrationStore,
   currentHydrationEpoch: () => number,
   epoch: number,
-  bootLinkTarget: (
-    sessions: InboxStoreState["sessions"],
-  ) => string | null | undefined,
   resolveInboxHome: (
     ui: InboxStoreState["clientState"]["ui"],
   ) => "board" | "feed",
@@ -584,9 +582,6 @@ async function hydrateInboxCacheFromIDB(
 export function bootInboxPersistence(
   useInboxStore: HydrationStore,
   currentHydrationEpoch: () => number,
-  bootLinkTarget: (
-    sessions: InboxStoreState["sessions"],
-  ) => string | null | undefined,
   resolveInboxHome: (
     ui: InboxStoreState["clientState"]["ui"],
   ) => "board" | "feed",
@@ -598,7 +593,6 @@ export function bootInboxPersistence(
       useInboxStore,
       currentHydrationEpoch,
       epoch,
-      bootLinkTarget,
       resolveInboxHome,
       ensureHydrated,
     ).catch((error) => {

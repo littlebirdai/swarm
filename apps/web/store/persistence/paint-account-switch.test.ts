@@ -38,7 +38,6 @@ test.each(["resolved", "rejected"] as const)(
           typeof bootInboxPersistence
         >[0],
         () => accountEpoch,
-        () => null,
         () => "feed",
         async () => false,
       );
@@ -86,7 +85,6 @@ test("an active account hydrates its critical cache after the paint read fails",
         typeof bootInboxPersistence
       >[0],
       () => 1,
-      () => null,
       () => "feed",
       async () => false,
     );
@@ -142,7 +140,6 @@ test("callbacks registered during boot use the current storage methods", async (
         typeof bootInboxPersistence
       >[0],
       () => epoch,
-      () => null,
       () => "feed",
       async () => false,
     );
@@ -190,7 +187,6 @@ test("a critical cache rejection from the old account leaves the new account alo
         typeof bootInboxPersistence
       >[0],
       () => accountEpoch,
-      () => null,
       () => "feed",
       async () => false,
     );

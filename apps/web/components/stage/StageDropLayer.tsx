@@ -11,7 +11,7 @@
 // real tree (predictDrop), so what you see is what you get.
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import type { AppTab } from "../../store/inboxStore";
+import type { AppTab } from "../../store/slices/tabs-slice";
 import {
   findLeaf,
   predictDrop,

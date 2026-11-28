@@ -9,7 +9,8 @@
 // calling startPaneDrag in its onDragStart, and the stage's drop layer
 // understands it with no further wiring.
 
-import { useInboxStore, type AppTab } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import type { AppTab } from "../store/slices/tabs-slice";
 import {
   besideLeafId,
   countLeaves,

@@ -24,11 +24,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { PaneControls } from "./PaneControls";
-import {
-  useInboxStore,
-  useTrackedStore,
-  type AppTab,
-} from "../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
+import type { AppTab } from "../../store/slices/tabs-slice";
 import {
   findBranch,
   stageGeometry,

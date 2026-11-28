@@ -17,11 +17,8 @@ import {
   AppWindow,
   PanelsTopLeft,
 } from "lucide-react";
-import {
-  useInboxStore,
-  useTrackedStore,
-  type AppTab,
-} from "../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../store/inboxStore";
+import type { AppTab } from "../store/slices/tabs-slice";
 import { useShortcutAction, withShortcut } from "../shortcuts";
 import { activeWorkspaceKey } from "../lib/workspaceScope";
 import {

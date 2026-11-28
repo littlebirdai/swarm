@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import { useInboxStore, type AppTab } from "../inboxStore";
+import { useInboxStore } from "../inboxStore";
+import type { AppTab } from "../slices/tabs-slice";
 import { leavesOf, findLeaf } from "../stageSplit";
 import { healTabPaths } from "../../lib/tabRoutes";
 import { declareViewNav } from "../viewNav";

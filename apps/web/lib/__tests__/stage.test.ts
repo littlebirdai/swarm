@@ -7,7 +7,8 @@ import {
   expect,
   it,
 } from "bun:test";
-import { useInboxStore, type AppTab } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type { AppTab } from "../../store/slices/tabs-slice";
 import { besideLeafId, leavesOf, seedLeafId } from "../../store/stageSplit";
 import {
   openBeside,
