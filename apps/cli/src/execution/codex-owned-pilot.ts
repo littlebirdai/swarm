@@ -51,10 +51,7 @@ import {
   writeOwnedPilotEvents,
   type ParkRecord,
 } from "./codex-pilot-cleanup.js";
-import {
-  CodexOwnedChildren,
-  OWNED_CODEX_CHILD_IDLE_MS,
-} from "./codex-owned-children.js";
+import { CodexOwnedChildren } from "./codex-owned-children.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 import type { RuntimeDriver } from "./driver.js";
 import type {
@@ -116,7 +113,6 @@ export class CodexOwnedPilot {
   private renewalTask?: Promise<void>;
   private readonly errorClearer: PilotErrorClearer;
   private streamProgress = 0;
-  private lastActiveAt = Date.now();
   private progressAtRenewal = 0;
   private consecutiveLivenessMisses = 0;
   private controller = new AbortController();
@@ -197,13 +193,6 @@ export class CodexOwnedPilot {
     };
   }
 
-  isIdle(now: number): boolean {
-    return (
-      !this.delivery.turnOpen &&
-      now - this.lastActiveAt >= OWNED_CODEX_CHILD_IDLE_MS
-    );
-  }
-
   ownsThread(threadId: string): boolean {
     return (
       this.session?.getCheckpoint() === threadId ||
@@ -236,7 +225,6 @@ export class CodexOwnedPilot {
     if (singleClaimAttempt !== undefined)
       pilot.singleClaimOnly = singleClaimAttempt;
     else if (generation > pilot.resumeGeneration) pilot.singleClaimOnly = false;
-    pilot.lastActiveAt = Date.now();
     pilot.resumeGeneration = Math.max(pilot.resumeGeneration, generation);
     pilot.deliverySequence = Math.max(pilot.deliverySequence, deliverySequence);
     return {
@@ -330,17 +318,8 @@ export class CodexOwnedPilot {
               retryable: true,
             },
           });
-        const pilot = this.pilotFor(request);
-        if (!pilot)
-          return Promise.resolve({
-            state: "failed-before-effect",
-            failure: {
-              code: "OWNED_CODEX_CAPACITY",
-              message: "Too many owned Codex sessions are open",
-              retryable: true,
-            },
-          });
-        return pilot.start(request);
+        const { conversationId, epoch } = request.target;
+        return this.children.acquire(conversationId, epoch).start(request);
       },
       stop: (binding) => this.pilotOwning(binding)?.close(),
     });
@@ -628,10 +607,7 @@ export class CodexOwnedPilot {
       promptCards: this.promptCards,
       display: this.display,
       publishDelta: () => this.relay?.publishDelta,
-      onProgress: () => {
-        this.streamProgress += 1;
-        this.lastActiveAt = Date.now();
-      },
+      onProgress: () => (this.streamProgress += 1),
     });
   }
 

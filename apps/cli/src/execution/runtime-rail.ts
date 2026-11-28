@@ -170,7 +170,7 @@ export class DaemonExecutionRuntime {
     );
     if (this.stopped) return;
     this.childSweep = setInterval(() => {
-      void this.reconcileChildren().catch((error) =>
+      void this.sweepChildren().catch((error) =>
         this.onLog(`[owned-codex] child sweep failed: ${String(error)}`),
       );
     }, OWNED_CODEX_CHILD_SWEEP_MS);
@@ -207,17 +207,32 @@ export class DaemonExecutionRuntime {
   }
 
   private async applyWorkFeed(value: unknown): Promise<void> {
-    await this.processWorkUpdate(value);
-    await this.reconcileChildren(parseWork(value));
+    if (this.stopped) return;
+    const work = parseWork(value);
+    const next = this.workChain.then(async () => {
+      await this.processItems(work);
+      if (this.stopped) return;
+      await this.reconcileWork(work);
+    });
+    this.workChain = next.catch(() => {});
+    return next;
   }
 
-  private reconcileChildren(work?: ExecutionWorkItem[]): Promise<void> {
-    if (work) this.activeChildren = activeChildKeys(work);
+  private async reconcileWork(work: ExecutionWorkItem[]): Promise<void> {
+    this.activeChildren = activeChildKeys(work);
+    const present = new Set(work.map((item) => item.conversationId));
+    for (const id of [...this.pilotPolls.keys()])
+      if (!present.has(id)) this.stopPilotPoll(id);
+    for (const id of [...this.deferredWakes.keys()])
+      if (!present.has(id)) this.cancelDeferredWake(id);
+    await this.codexOwnedPilot?.children.retain(this.activeChildren);
+  }
+
+  private sweepChildren(): Promise<void> {
     const pilot = this.codexOwnedPilot;
     if (this.stopped || !pilot) return Promise.resolve();
-    const active = this.activeChildren;
     const next = this.workChain.then(() =>
-      pilot.children.retain(active, new Set(this.pilotPolls.keys())),
+      this.stopped ? undefined : pilot.children.retain(this.activeChildren),
     );
     this.workChain = next.catch(() => {});
     return next;
@@ -233,26 +248,28 @@ export class DaemonExecutionRuntime {
   processWorkUpdate(value: unknown): Promise<void> {
     if (this.stopped) return Promise.resolve();
     const work = parseWork(value);
-    const next = this.workChain.then(async () => {
-      for (const item of work) {
-        if (this.stopped) return;
-        try {
-          await this.processItem(item);
-        } catch (error) {
-          const isPilotWork = item.bindings.some(
-            ({ binding, request }) =>
-              request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
-              (binding && ownsCodexCheckpoint(binding.handle)),
-          );
-          if (!isPilotWork) throw error;
-          this.onLog(
-            `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
-          );
-        }
-      }
-    });
+    const next = this.workChain.then(() => this.processItems(work));
     this.workChain = next.catch(() => {});
     return next;
+  }
+
+  private async processItems(work: ExecutionWorkItem[]): Promise<void> {
+    for (const item of work) {
+      if (this.stopped) return;
+      try {
+        await this.processItem(item);
+      } catch (error) {
+        const isPilotWork = item.bindings.some(
+          ({ binding, request }) =>
+            request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
+            (binding && ownsCodexCheckpoint(binding.handle)),
+        );
+        if (!isPilotWork) throw error;
+        this.onLog(
+          `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
+        );
+      }
+    }
   }
 
   private async processItem(item: ExecutionWorkItem): Promise<void> {

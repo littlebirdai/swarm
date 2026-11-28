@@ -2,8 +2,6 @@ import type { ParkedPilotRegistry } from "./codex-pilot-cleanup.js";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { ExecutionWorkItem } from "./work-feed-parser.js";
 
-export const MAX_OWNED_CODEX_CHILDREN = 32;
-export const OWNED_CODEX_CHILD_IDLE_MS = 30 * 60_000;
 export const OWNED_CODEX_CHILD_SWEEP_MS = 5 * 60_000;
 export const ownedChildKey = (conversationId: string, epoch: number) =>
   JSON.stringify([conversationId, epoch]);
@@ -54,15 +52,9 @@ export class CodexOwnedChildren {
     return this.children.values();
   }
 
-  acquire(conversationId: string, epoch: number): CodexOwnedPilot | undefined {
+  acquire(conversationId: string, epoch: number): CodexOwnedPilot {
     const key = ownedChildKey(conversationId, epoch);
     let child = this.children.get(key);
-    if (!child && this.children.size >= MAX_OWNED_CODEX_CHILDREN) {
-      this.log(
-        `[owned-codex] refused ${conversationId}: ${MAX_OWNED_CODEX_CHILDREN} owned Codex sessions are open`,
-      );
-      return;
-    }
     if (!child) {
       child = this.create(
         conversationId,
@@ -96,19 +88,12 @@ export class CodexOwnedChildren {
     return child;
   }
 
-  async retain(
-    active: ReadonlySet<string>,
-    busy: ReadonlySet<string>,
-    now = Date.now(),
-  ): Promise<void> {
-    const closing: Promise<void>[] = [];
-    for (const [key, child] of this.children) {
-      const keep =
-        active.has(key) &&
-        (busy.has(child.conversationId ?? "") || !child.isIdle(now));
-      if (!keep) closing.push(this.closeChild(child));
-    }
-    await Promise.all(closing);
+  async retain(active: ReadonlySet<string>): Promise<void> {
+    await Promise.all(
+      [...this.children]
+        .filter(([key]) => !active.has(key))
+        .map(([, child]) => this.closeChild(child)),
+    );
   }
 
   async closeConversation(conversationId: string): Promise<void> {
@@ -117,6 +102,7 @@ export class CodexOwnedChildren {
         .filter((child) => child.conversationId === conversationId)
         .map((child) => this.closeChild(child)),
     );
+    this.registry.forgetConversation(conversationId);
   }
 
   async closeUnclaimed(conversationId: string, epoch: number): Promise<void> {
