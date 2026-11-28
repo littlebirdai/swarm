@@ -325,6 +325,7 @@ export async function recordDeviceMove(
         device_move: {
           ...existing,
           move_id: moveId,
+          files: undefined,
           ...(abandonedMoveId
             ? {
                 phase: "aborting",

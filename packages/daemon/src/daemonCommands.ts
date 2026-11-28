@@ -29,6 +29,7 @@ export const DAEMON_COMMANDS = [
   "run_workflow",
   "reinstall",
   "move_to_device",
+  "move_files",
   // The offload review asked this machine to rehearse moves of its sessions
   // (move_rehearsals rows of one request). Runs as a detached
   // `cast migrate rehearse --request <id>` child that reports each row itself.

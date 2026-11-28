@@ -1,3 +1,4 @@
+import { filesCopied } from "../test-helpers/move-files.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { asUser } from "../test-helpers/database.testkit";
@@ -85,10 +86,12 @@ async function fixture(crossAccount = false) {
       abort: () => f.t.mutation(internal.edgeRunLease.abortMove, source),
       restore: () => f.t.mutation(internal.edgeRunLease.retargetMove, source),
       prepare: () =>
-        f.t.mutation(internal.edgeRunLease.prepareMove, {
-          ...address,
-          daemon_boot_id: destinationBoot,
-        }),
+        filesCopied(f.t, f.conversation).then(() =>
+          f.t.mutation(internal.edgeRunLease.prepareMove, {
+            ...address,
+            daemon_boot_id: destinationBoot,
+          }),
+        ),
       begin: () =>
         f.t.mutation(api.executionBindings.claimExecutionStart, {
           ...binding,

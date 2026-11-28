@@ -253,6 +253,14 @@ export const sessionDeliveryTables = {
         destination_runner_id: v.id("users"),
         next_epoch: v.number(),
         settlement_deadline: v.number(),
+        files: v.optional(
+          v.object({
+            command_id: v.id("daemon_commands"),
+            requested_at: v.number(),
+            project_path: v.optional(v.string()),
+            copied_at: v.optional(v.number()),
+          }),
+        ),
         driver: v.optional(
           v.object({
             revision: v.number(),

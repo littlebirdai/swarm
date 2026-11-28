@@ -1,3 +1,4 @@
+import { filesCopied } from "../test-helpers/move-files.testkit";
 import { expect, test } from "bun:test";
 import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
@@ -355,12 +356,14 @@ test("preparing a device move requires the destination boot to offer owned Codex
       owned_codex_new_sessions,
     });
   const prepare = () =>
-    f.t.mutation(internal.edgeRunLease.prepareMove, {
-      conversation_id: f.conversation,
-      move_id,
-      bearer: destinationBearer,
-      daemon_boot_id: destinationBoot,
-    });
+    filesCopied(f.t, f.conversation).then(() =>
+      f.t.mutation(internal.edgeRunLease.prepareMove, {
+        conversation_id: f.conversation,
+        move_id,
+        bearer: destinationBearer,
+        daemon_boot_id: destinationBoot,
+      }),
+    );
 
   await register(false);
   await expect(prepare()).rejects.toThrow(

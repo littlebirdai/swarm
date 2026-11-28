@@ -1,3 +1,4 @@
+import { filesCopied } from "../test-helpers/move-files.testkit";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { expect, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
@@ -77,11 +78,13 @@ async function recordMove(f: Awaited<ReturnType<typeof setupRunLease>>) {
     move_id: move.move_id,
   };
   const prepare = () =>
-    f.t.mutation(internal.edgeRunLease.prepareMove, {
-      ...address,
-      bearer,
-      daemon_boot_id,
-    });
+    filesCopied(f.t, f.conversation).then(() =>
+      f.t.mutation(internal.edgeRunLease.prepareMove, {
+        ...address,
+        bearer,
+        daemon_boot_id,
+      }),
+    );
   return { destination, bearer, address, prepare };
 }
 
