@@ -7605,7 +7605,8 @@ const ConversationViewInner = function ConversationView(
                                             chatOn={chatOn}
                                             callsAvailable={callsAvailable}
                                             tmuxSession={
-                                              managedSession?.tmux_session ?? undefined
+                                              managedSession?.tmux_session ??
+                                              undefined
                                             }
                                             filePathBase={filePathBase}
                                             parentLinkId={parentLinkId}
