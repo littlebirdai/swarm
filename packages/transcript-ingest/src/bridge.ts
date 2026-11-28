@@ -1,51 +1,28 @@
 import {
   SupervisorBus,
   makeHandlerPool,
+  transcriptUplinkBusError,
+  transcriptUplinkDetach,
   type BusMessage,
   type HandlerLimits,
   type TranscriptUplinkBusError,
+  type TranscriptUplinkFailureFields,
 } from "@codecast/edge-supervisor/effect";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
-import type { TranscriptUplinkBridge } from "./types";
+import type { TranscriptSubmission, TranscriptUplinkBridge } from "./types";
 import { isStartupReadFailure } from "./write";
 
 function mapBridgeFailure(error: unknown): TranscriptUplinkBusError {
-  if (isStartupReadFailure(error)) {
-    return {
-      ok: false,
-      retryable: false,
-      message: error.message,
-      ...(error.spoolPath ? { spool_path: error.spoolPath } : {}),
-      startup_read_failure: true,
-    };
-  }
-  const fields = error as {
-    retryable?: unknown;
-    retryAfterMs?: unknown;
-    fallbackAllowed?: unknown;
-    credentialRejected?: unknown;
-    spoolPath?: unknown;
-  } | null;
-  return {
-    ok: false,
-    retryable:
-      typeof fields?.retryable === "boolean" ? fields.retryable : false,
+  const fields =
+    typeof error === "object" && error !== null
+      ? (error as Omit<TranscriptUplinkFailureFields, "message">)
+      : {};
+  return transcriptUplinkBusError({
+    ...fields,
     message: error instanceof Error ? error.message : String(error),
-    ...(typeof fields?.retryAfterMs === "number"
-      ? { retry_after_ms: fields.retryAfterMs }
-      : {}),
-    ...(typeof fields?.fallbackAllowed === "boolean"
-      ? { fallback_allowed: fields.fallbackAllowed }
-      : {}),
-    ...(typeof fields?.credentialRejected === "boolean"
-      ? { credential_rejected: fields.credentialRejected }
-      : {}),
-    ...(typeof fields?.spoolPath === "string"
-      ? { spool_path: fields.spoolPath }
-      : {}),
-  };
+  });
 }
 
 const bridgeBusy: TranscriptUplinkBusError = {
@@ -68,51 +45,48 @@ export function transcriptIngestBridgeLayer(
       const publishQuietly = (message: BusMessage) =>
         bus.publish(message).pipe(Effect.catch(() => Effect.void));
 
-      let startupFailure: TranscriptUplinkBusError | undefined;
+      let detached = false;
+      let closing: Promise<void> | undefined;
+      const closeOnce = () => {
+        if (!uplink.close) return Promise.resolve();
+        closing ??= uplink.close().catch(() => {});
+        return closing;
+      };
+      yield* Effect.addFinalizer(() => Effect.promise(closeOnce));
 
-      if (uplink.close) {
-        const close = uplink.close;
-        yield* Effect.addFinalizer(() =>
-          Effect.tryPromise({
-            try: () => close(),
-            catch: () => undefined,
-          }).pipe(Effect.catch(() => Effect.void)),
-        );
-      }
-
-      const startGate = uplink.start
-        ? Effect.tryPromise({
-            try: () => uplink.start!(),
-            catch: mapBridgeFailure,
-          }).pipe(
-            Effect.tapError((mapped) =>
-              Effect.sync(() => {
-                startupFailure = mapped;
-              }).pipe(
-                Effect.flatMap(() =>
-                  mapped.startup_read_failure
-                    ? publishQuietly({
-                        kind: "edge.transcript.uplink.detach",
-                        message: mapped.message,
-                        ...(mapped.spool_path
-                          ? { spool_path: mapped.spool_path }
-                          : {}),
-                      })
-                    : Effect.void,
-                ),
-              ),
-            ),
-          )
-        : Effect.void;
+      const detach = (error: Error & { spoolPath?: string }) =>
+        Effect.suspend(() => {
+          if (detached) return Effect.void;
+          detached = true;
+          void closeOnce();
+          return publishQuietly(
+            transcriptUplinkDetach(error.message, error.spoolPath),
+          );
+        });
 
       if (uplink.start) {
+        const start = uplink.start;
         yield* Effect.forkScoped(
-          startGate.pipe(Effect.catch(() => Effect.void)),
+          Effect.tryPromise({
+            try: () => start(),
+            catch: (error) => error,
+          }).pipe(
+            Effect.catch((error) =>
+              isStartupReadFailure(error)
+                ? detach(error)
+                : publishQuietly({
+                    kind: "edge.transcript.uplink.report",
+                    message:
+                      error instanceof Error ? error.message : String(error),
+                  }),
+            ),
+          ),
         );
       }
 
       const serve = <T>(
         run: (signal: AbortSignal) => Promise<T>,
+        legacy: T,
         reply: (
           result:
             | { readonly ok: true; readonly value: T }
@@ -122,22 +96,29 @@ export function transcriptIngestBridgeLayer(
       ) =>
         pool.dispatch(
           Effect.suspend(() =>
-            startupFailure
-              ? Effect.fail(startupFailure)
+            detached
+              ? Effect.succeed(legacy)
               : Effect.tryPromise({
                   try: run,
-                  catch: mapBridgeFailure,
-                }),
+                  catch: (error) => error,
+                }).pipe(
+                  Effect.catch((error) =>
+                    isStartupReadFailure(error)
+                      ? detach(error).pipe(Effect.as(legacy))
+                      : Effect.fail(mapBridgeFailure(error)),
+                  ),
+                ),
           ).pipe(
             Effect.result,
-            Effect.flatMap((outcome) => {
-              if (outcome._tag === "Success") {
-                return publishQuietly(
-                  reply({ ok: true, value: outcome.success }),
-                );
-              }
-              return publishQuietly(reply(outcome.failure));
-            }),
+            Effect.flatMap((outcome) =>
+              publishQuietly(
+                reply(
+                  outcome._tag === "Success"
+                    ? { ok: true, value: outcome.success }
+                    : outcome.failure,
+                ),
+              ),
+            ),
           ),
           publishQuietly(busy),
         );
@@ -148,8 +129,9 @@ export function transcriptIngestBridgeLayer(
             const message = yield* PubSub.take(subscription);
             switch (message.kind) {
               case "edge.transcript.append":
-                yield* serve(
+                yield* serve<TranscriptSubmission>(
                   (signal) => uplink.submit(message.write, signal),
+                  { status: "legacy" },
                   (result) =>
                     result.ok
                       ? {
@@ -171,9 +153,10 @@ export function transcriptIngestBridgeLayer(
                 );
                 break;
               case "edge.transcript.replay.wait":
-                yield* serve(
+                yield* serve<void>(
                   (signal) =>
                     uplink.waitForReplay(message.conversation_id, signal),
+                  undefined,
                   (result) =>
                     result.ok
                       ? {

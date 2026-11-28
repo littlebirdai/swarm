@@ -199,9 +199,18 @@ export type IngestEnqueueCommand = {
   readonly project_path?: string;
 };
 
+export type TranscriptUplinkEvent =
+  | {
+      readonly kind: "detach";
+      readonly message: string;
+      readonly spoolPath?: string;
+    }
+  | { readonly kind: "report"; readonly message: string };
+
 export type TranscriptIngestOptions = {
   uplink?: TranscriptUplinkBridge;
   bridgeLimits?: HandlerLimits;
+  commandLimits?: HandlerLimits;
   host?: TranscriptWatcherHandoffHost;
 };
 

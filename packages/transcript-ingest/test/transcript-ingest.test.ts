@@ -347,3 +347,55 @@ it.effect("suspends enqueue handling until drain/stop fibers clean up", () =>
     }).pipe(Effect.provide(layer));
   }),
 );
+
+async function waitFor(check: () => boolean, what: string, timeoutMs = 2_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+test("a hung Cursor workspace lookup does not stall stop or later bus commands", async () => {
+  const ctx = createTestHost({
+    findWorkspacePathForCursorConversation: () => new Promise(() => {}),
+  });
+  const service = await createTranscriptIngestService({
+    host: ctx.host,
+    commandLimits: { maxConcurrent: 1 },
+  });
+  try {
+    service.scheduleClaudeTranscript("/repo/stop.jsonl", "ses-stop", "/repo");
+    for (const name of ["a", "b"]) {
+      await service.enqueue({
+        source: "cursor",
+        client: "cursor",
+        key: `/cursor/${name}.txt`,
+        session_id: `cur-${name}`,
+        file_path: `/cursor/${name}.txt`,
+      });
+    }
+    await service.stop("/repo/stop.jsonl");
+    await service.enqueue({
+      source: "claude",
+      client: "claude",
+      key: "/repo/after.jsonl",
+      session_id: "ses-after",
+      file_path: "/repo/after.jsonl",
+      project_path: "/repo",
+    });
+    await waitFor(
+      () =>
+        ctx.syncState("/repo/stop.jsonl")?.stopped === true &&
+        ctx.claudePasses.some(
+          (pass) => pass.filePath === "/repo/after.jsonl",
+        ) &&
+        ctx.logs.includes(
+          "Transcript ingest busy; skipped Cursor event /cursor/b.txt",
+        ),
+      "stop, the later enqueue and the busy refusal to run",
+    );
+  } finally {
+    await service.dispose();
+  }
+});

@@ -1,11 +1,15 @@
 import { makeFacade } from "@codecast/effect-kit/effect";
-import * as Effect from "effect/Effect";
-import { TranscriptIngest, toLegacyUplinkError } from "./effect";
+import {
+  TranscriptIngest,
+  TranscriptIngestError,
+  toLegacyUplinkError,
+} from "./effect";
 import { transcriptIngestServiceLayer } from "./service-layer";
 import type {
   SyncTranscriptUplink,
   TranscriptIngestFacade,
   TranscriptIngestOptions,
+  TranscriptSubmission,
 } from "./types";
 
 export {
@@ -42,6 +46,7 @@ export type {
   TranscriptSubmission,
   TranscriptUplinkBridge,
   TranscriptUplinkClientLike,
+  TranscriptUplinkEvent,
   TranscriptUplinkOpener,
   TranscriptUplinkStartOptions,
   TranscriptUplinkSyncTarget,
@@ -61,7 +66,7 @@ export async function createTranscriptIngestService(
   signal?: AbortSignal,
 ): Promise<TranscriptIngestFacade> {
   const facade = makeFacade(transcriptIngestServiceLayer(options));
-  let service: Effect.Effect.Success<typeof TranscriptIngest>;
+  let service: TranscriptIngest["Service"];
   try {
     service = await facade.run(TranscriptIngest, signal);
   } catch (error) {
@@ -75,40 +80,53 @@ export async function createTranscriptIngestService(
       facade.run(service.waitForReplay(conversationId), callerSignal),
     attachBusUplink: async (sync, report, callerSignal) => {
       let detached = false;
-      const binding: SyncTranscriptUplink = {
-        submit: async (write) => {
-          if (detached) return { status: "legacy" };
-          try {
-            return await facade.run(service.submitWrite(write), callerSignal);
-          } catch (error) {
-            if (detached) return { status: "legacy" };
-            throw toLegacyUplinkError(error);
-          }
-        },
-        waitForReplay: async (conversationId) => {
-          if (detached) return;
-          try {
-            await facade.run(
-              service.waitForReplay(conversationId),
-              callerSignal,
-            );
-          } catch (error) {
-            if (detached) return;
-            throw toLegacyUplinkError(error);
-          }
-        },
-      };
-      service.onDetach((message, spoolPath) => {
+      let stopListening: (() => void) | undefined;
+      const detach = (message: string, spoolPath?: string) => {
         if (detached) return;
         detached = true;
+        stopListening?.();
         sync.setTranscriptUplink(undefined, binding);
         report(
           new Error(
             `${message}. Transcript writes fell back to legacy${spoolPath ? `. Spool left for inspection at ${spoolPath}` : ""}`,
           ),
         );
-      });
+      };
+      const run = async <T>(call: () => Promise<T>, legacy: T): Promise<T> => {
+        if (detached) return legacy;
+        try {
+          return await call();
+        } catch (error) {
+          if (
+            error instanceof TranscriptIngestError &&
+            error.startupReadFailure
+          ) {
+            detach(error.message, error.spoolPath);
+            return legacy;
+          }
+          if (detached) return legacy;
+          throw toLegacyUplinkError(error);
+        }
+      };
+      const binding: SyncTranscriptUplink = {
+        submit: (write) =>
+          run<TranscriptSubmission>(
+            () => facade.run(service.submitWrite(write), callerSignal),
+            { status: "legacy" },
+          ),
+        waitForReplay: (conversationId) =>
+          run<void>(
+            () =>
+              facade.run(service.waitForReplay(conversationId), callerSignal),
+            undefined,
+          ),
+      };
       sync.setTranscriptUplink(binding);
+      stopListening = service.onUplinkEvent((event) => {
+        if (event.kind === "detach") detach(event.message, event.spoolPath);
+        else if (!detached) report(new Error(event.message));
+      });
+      if (detached) stopListening();
     },
     enqueue: (command, callerSignal) =>
       facade.run(service.enqueue(command), callerSignal),

@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { TranscriptAppendWrite } from "@codecast/edge-contract";
 import {
   SupervisorBus,
+  makeHandlerPool,
+  type BusMessage,
   type TranscriptUplinkBusError,
 } from "@codecast/edge-supervisor/effect";
 import * as Context from "effect/Context";
@@ -28,8 +30,11 @@ import type {
   TranscriptIngestOptions,
   TranscriptInvalidator,
   TranscriptSubmission,
+  TranscriptUplinkEvent,
   TranscriptWatcherHandoffHost,
 } from "./types";
+
+const MAX_RECORDED_UPLINK_REPORTS = 16;
 
 export class TranscriptIngestError extends TaggedError(
   "TranscriptIngestError",
@@ -99,9 +104,7 @@ export class TranscriptIngest extends Context.Service<
     enqueue(command: IngestEnqueueCommand): Effect.Effect<void>;
     drain(): Effect.Effect<void>;
     stop(key?: string): Effect.Effect<void>;
-    onDetach(
-      listener: (message: string, spoolPath?: string) => void,
-    ): () => void;
+    onUplinkEvent(listener: (event: TranscriptUplinkEvent) => void): () => void;
     handleClaudeSessionEvent(event: SessionEventLike): void;
     findClaudeSync(filePath: string): TranscriptInvalidator | undefined;
     scheduleClaudeTranscript(
@@ -136,7 +139,9 @@ export class TranscriptIngest extends Context.Service<
     stopAllSyncs(): void;
   }
 >()("@codecast/transcript-ingest/TranscriptIngest") {
-  static layer(options: Pick<TranscriptIngestOptions, "host"> = {}) {
+  static layer(
+    options: Pick<TranscriptIngestOptions, "host" | "commandLimits"> = {},
+  ) {
     return Layer.effect(
       TranscriptIngest,
       Effect.gen(function* () {
@@ -148,9 +153,12 @@ export class TranscriptIngest extends Context.Service<
         const cursorDbSyncs = new Map<string, TranscriptInvalidator>();
         const cloudSyncs = new Map<string, TranscriptInvalidator>();
         const dirSyncMaps: Array<Map<string, TranscriptInvalidator>> = [];
-        const attachedDetachers = new Set<
-          (message: string, spoolPath?: string) => void
+        const uplinkListeners = new Set<
+          (event: TranscriptUplinkEvent) => void
         >();
+        let detachEvent: TranscriptUplinkEvent | undefined;
+        const reportEvents: TranscriptUplinkEvent[] = [];
+        const commandPool = makeHandlerPool(options.commandLimits);
 
         const stopSyncMap = (syncs: Map<string, TranscriptInvalidator>) => {
           for (const sync of syncs.values()) sync.stop();
@@ -165,7 +173,12 @@ export class TranscriptIngest extends Context.Service<
           for (const map of dirSyncMaps) stopSyncMap(map);
         };
 
-        yield* Effect.addFinalizer(() => Effect.sync(stopAllSyncs));
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            uplinkListeners.clear();
+            stopAllSyncs();
+          }),
+        );
 
         const requireHost = (): TranscriptWatcherHandoffHost => {
           if (!host)
@@ -258,135 +271,155 @@ export class TranscriptIngest extends Context.Service<
             .pipe(Effect.catch(() => Effect.void));
         });
 
-        const dispatchBusCommand = Effect.fn(
-          "TranscriptIngest.dispatchBusCommand",
-        )(function* (
-          message:
-            | {
-                readonly kind: "ingest.transcript.enqueue";
-                readonly source: IngestEnqueueCommand["source"];
-                readonly client: string;
-                readonly key: string;
-                readonly session_id: string;
-                readonly file_path: string;
-                readonly project_path?: string;
-              }
-            | { readonly kind: "ingest.transcript.drain" }
-            | { readonly kind: "ingest.transcript.stop"; readonly key?: string }
-            | {
-                readonly kind: "edge.transcript.uplink.detach";
-                readonly message: string;
-                readonly spool_path?: string;
-              },
-        ) {
+        const emitUplinkEvent = (event: TranscriptUplinkEvent) => {
+          if (event.kind === "detach") {
+            if (detachEvent) return;
+            detachEvent = event;
+          } else {
+            reportEvents.push(event);
+            if (reportEvents.length > MAX_RECORDED_UPLINK_REPORTS)
+              reportEvents.shift();
+          }
+          for (const listener of [...uplinkListeners]) listener(event);
+        };
+
+        const guarded = (label: string, run: () => void) =>
+          Effect.try({
+            try: run,
+            catch: (error) => error,
+          }).pipe(
+            Effect.catch((error) =>
+              Effect.sync(() => host?.logError(label, error)),
+            ),
+          );
+
+        const stopKey = (key: string | undefined) => {
+          if (!key) {
+            stopAllSyncs();
+            return;
+          }
+          for (const map of [
+            claudeSyncs,
+            cursorSyncs,
+            cursorDbSyncs,
+            cloudSyncs,
+            ...dirSyncMaps,
+          ]) {
+            const found = map.get(key);
+            if (found) {
+              found.stop();
+              map.delete(key);
+            }
+          }
+        };
+
+        const enqueueCursor = (
+          ingestHost: TranscriptWatcherHandoffHost,
+          event: CursorTranscriptEventLike,
+        ) =>
+          commandPool.dispatch(
+            Effect.tryPromise({
+              try: () =>
+                handleCursorTranscriptEvent(ingestHost, event, cursorSyncs),
+              catch: (error) => error,
+            }).pipe(Effect.catch(() => Effect.void)),
+            Effect.sync(() =>
+              ingestHost.log(
+                `Transcript ingest busy; skipped Cursor event ${event.filePath}`,
+              ),
+            ),
+          );
+
+        const dispatchBusCommand = (message: BusMessage) => {
           switch (message.kind) {
             case "edge.transcript.uplink.detach":
-              yield* Effect.sync(() => {
-                for (const detach of attachedDetachers) {
-                  detach(message.message, message.spool_path);
-                }
-              });
-              break;
+              return guarded("Transcript uplink detach listener failed", () =>
+                emitUplinkEvent({
+                  kind: "detach",
+                  message: message.message,
+                  ...(message.spool_path
+                    ? { spoolPath: message.spool_path }
+                    : {}),
+                }),
+              );
+            case "edge.transcript.uplink.report":
+              return guarded("Transcript uplink report listener failed", () =>
+                emitUplinkEvent({ kind: "report", message: message.message }),
+              );
             case "ingest.transcript.drain":
-              yield* Effect.sync(() => {
-                host?.retryOwners.drain();
-              });
-              break;
+              return guarded("Transcript ingest drain failed", () =>
+                host?.retryOwners.drain(),
+              );
             case "ingest.transcript.stop":
-              yield* Effect.sync(() => {
-                if (!message.key) {
-                  stopAllSyncs();
-                  return;
-                }
-                for (const map of [
-                  claudeSyncs,
-                  cursorSyncs,
-                  cursorDbSyncs,
-                  cloudSyncs,
-                  ...dirSyncMaps,
-                ]) {
-                  const found = map.get(message.key);
-                  if (found) {
-                    found.stop();
-                    map.delete(message.key);
-                  }
-                }
-              });
-              break;
-            case "ingest.transcript.enqueue":
-              if (!host) break;
-              if (message.source === "claude") {
-                yield* Effect.sync(() => {
-                  claudeHandler?.({
+              return guarded("Transcript ingest stop failed", () =>
+                stopKey(message.key),
+              );
+            case "ingest.transcript.enqueue": {
+              if (!host) return Effect.void;
+              const label = `Transcript ingest enqueue failed (${message.file_path})`;
+              switch (message.source) {
+                case "claude":
+                  return guarded(label, () =>
+                    claudeHandler?.({
+                      sessionId: message.session_id,
+                      filePath: message.file_path,
+                      projectPath: message.project_path ?? "",
+                    }),
+                  );
+                case "hook":
+                  return guarded(label, () =>
+                    claudeTranscriptRetrySync(
+                      host,
+                      claudeSyncs,
+                      message.file_path,
+                      message.session_id,
+                      message.project_path ?? "",
+                    ).invalidate(),
+                  );
+                case "cursor":
+                  return enqueueCursor(host, {
                     sessionId: message.session_id,
                     filePath: message.file_path,
-                    projectPath: message.project_path ?? "",
                   });
-                });
-              } else if (message.source === "hook") {
-                yield* Effect.sync(() => {
-                  claudeTranscriptRetrySync(
-                    host,
-                    claudeSyncs,
-                    message.file_path,
-                    message.session_id,
-                    message.project_path ?? "",
-                  ).invalidate();
-                });
-              } else if (message.source === "cursor") {
-                yield* Effect.tryPromise({
-                  try: () =>
-                    handleCursorTranscriptEvent(
+                case "cursor_db":
+                  return guarded(label, () =>
+                    handleCursorDatabaseEvent(
                       host,
                       {
+                        dbPath: message.file_path,
                         sessionId: message.session_id,
-                        filePath: message.file_path,
+                        workspacePath: message.project_path ?? "",
                       },
-                      cursorSyncs,
+                      cursorDbSyncs,
                     ),
-                  catch: () => undefined,
-                }).pipe(Effect.catch(() => Effect.void));
-              } else if (message.source === "cursor_db") {
-                yield* Effect.sync(() => {
-                  handleCursorDatabaseEvent(
-                    host,
-                    {
-                      dbPath: message.file_path,
-                      sessionId: message.session_id,
-                      workspacePath: message.project_path ?? "",
-                    },
-                    cursorDbSyncs,
                   );
-                });
               }
-              break;
+              return Effect.void;
+            }
+            default:
+              return Effect.void;
           }
-        });
+        };
 
         yield* Effect.forkScoped(
           Effect.forever(
             Effect.gen(function* () {
               const message = yield* PubSub.take(subscription);
-              if (
-                message.kind === "edge.transcript.uplink.detach" ||
-                message.kind === "ingest.transcript.drain" ||
-                message.kind === "ingest.transcript.stop" ||
-                message.kind === "ingest.transcript.enqueue"
-              ) {
-                yield* dispatchBusCommand(message);
-              }
+              yield* dispatchBusCommand(message);
             }),
             { disableYield: true },
           ),
           { startImmediately: true },
         );
 
-        const onDetach = (
-          listener: (message: string, spoolPath?: string) => void,
+        const onUplinkEvent = (
+          listener: (event: TranscriptUplinkEvent) => void,
         ) => {
-          attachedDetachers.add(listener);
+          for (const event of reportEvents) listener(event);
+          if (detachEvent) listener(detachEvent);
+          uplinkListeners.add(listener);
           return () => {
-            attachedDetachers.delete(listener);
+            uplinkListeners.delete(listener);
           };
         };
 
@@ -396,7 +429,7 @@ export class TranscriptIngest extends Context.Service<
           enqueue,
           drain,
           stop,
-          onDetach,
+          onUplinkEvent,
           handleClaudeSessionEvent: (event) => {
             if (!claudeHandler)
               throw new Error("TranscriptIngest watcher host unavailable");
