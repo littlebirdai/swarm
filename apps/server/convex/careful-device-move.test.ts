@@ -10,7 +10,7 @@ import { boot, machine, start } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { claimNextDeliveryInDb } from "./executionBindings";
-import { MOVE_PROOF_WAIT_MS } from "./edgeRunLease";
+import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
 
 beforeEach(() => {
   jest.useFakeTimers({ now: start });
@@ -289,7 +289,7 @@ test("the owner cancels a move that waits for its source, and nobody else can", 
   expect(await cancel(f.owner)).toBe(true);
   expect((await f.readHead())?.device_move).toBeUndefined();
   expect(await renewSource(f, lease.fencing_token)).toMatchObject({
-    status: "stale",
+    status: "renewed",
   });
   expect(await cancel(f.owner)).toBe(false);
 });
@@ -418,7 +418,11 @@ test("a turn that does not end before the bound cancels the move, and the sessio
   await f.pulse(MOVE_PROOF_WAIT_MS);
   const head = await f.readHead();
   expect(head?.device_move).toBeUndefined();
-  expect(head).toMatchObject({ current_epoch: 1, admission_epoch: 1 });
+  expect(head).toMatchObject({
+    current_epoch: 1,
+    admission_epoch: 1,
+    active_delivery_state: "delivery-started",
+  });
   expect(await stop(f, moveId, lease.fencing_token)).toMatchObject({
     body: { status: "stale" },
   });
@@ -485,18 +489,55 @@ test("the source signal goes only to a device-bound token for a ready binding", 
   const f = await moveDriverFixture();
   await sourceLease(f);
   await record(f);
-  const unbound = await f.t
-    .query(api.executionBindings.listExecutionWork, {
-      api_token: f.unbound,
-      owner_device_id: machine,
-      daemon_boot_id: boot,
-      protocol_version: 1,
-      capabilities,
-    })
-    .catch(() => []);
-  expect(unbound.some((item: any) => "moveSource" in item)).toBe(false);
+  const unbound = await f.t.query(api.executionBindings.listExecutionWork, {
+    api_token: f.unbound,
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    protocol_version: 1,
+    capabilities,
+  });
+  expect(unbound).toHaveLength(1);
+  expect(unbound[0]).toMatchObject({ conversationId: f.conversation });
+  expect(unbound[0]).not.toHaveProperty("moveSource");
   await f.t.run(({ db }) => db.patch(f.binding, { state: "starting" }));
   expect((await sourceWork(f)).some((item: any) => "moveSource" in item)).toBe(
     false,
   );
+});
+
+test("a turn longer than the source lease ends normally, then the stop proof moves the session", async () => {
+  const f = await moveDriverFixture();
+  const lease = await sourceLease(f);
+  const permit = await startDelivery(f, lease.fencing_token);
+  const moveId = await record(f);
+  for (const at of [20_000, 45_000]) {
+    jest.setSystemTime(start + at);
+    expect(await renewSource(f, lease.fencing_token)).toMatchObject({
+      status: "renewed",
+    });
+  }
+  await f.pulse(10_000);
+  expect((await f.readHead())?.active_delivery_state).toBe("delivery-started");
+  expect(
+    await f.t.mutation(internal.edgeDelivery.settle, {
+      ...permit,
+      outcome: "applied",
+    }),
+  ).toMatchObject({ status: "recorded" });
+  jest.advanceTimersByTime(1_000);
+  expect(await stop(f, moveId, lease.fencing_token)).toMatchObject({
+    body: { status: "recorded" },
+  });
+  await f.pulse();
+  await f.announceReady();
+  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+  expect(await f.readHead()).toMatchObject({
+    current_epoch: 2,
+    owner_user_id: f.runner,
+  });
+  expect(
+    await f.t.run(({ db }) =>
+      db.get(permit.attempt_id as Id<"delivery_attempts">),
+    ),
+  ).toMatchObject({ state: "delivered" });
 });

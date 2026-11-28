@@ -2,7 +2,8 @@ import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
-import { moveSourceEnded, registeredBoot } from "./device-move.state";
+import { registeredBoot } from "./device-move.state";
+import { moveSourceEnded } from "./device-move-proof.rules";
 import {
   activateRecordedDeviceMove,
   assertSourceEnded,

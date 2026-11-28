@@ -16,9 +16,9 @@ import {
   activeMoveAttempt,
   DEVICE_MOVE_FENCE,
   expireMoveSettlement,
-  moveSourceEnded,
   registeredBoot,
 } from "./device-move.state";
+import { moveSourceEnded } from "./device-move-proof.rules";
 import { activateEventRun, clearEventTurn } from "./runEvents";
 
 type DbCtx = Pick<MutationCtx, "db">;
@@ -348,20 +348,6 @@ export async function cancelUnprovenMove(
     move.source_replacement_boot_id !== undefined
   )
     return false;
-  const source = await moveBinding(
-    ctx,
-    head.conversation_id,
-    move.source_epoch,
-  );
-  const lease =
-    move.source_lease_id && (await ctx.db.get(move.source_lease_id));
-  if (lease && lease.released_at === undefined)
-    await ctx.db.patch(lease._id, { released_at: now });
-  if (source) {
-    await ctx.db.patch(source._id, { requires_run_lease: true });
-    await clearEventTurn(ctx, source, now, true);
-  }
-  await expireMoveSettlement(ctx, head._id, move.source_epoch, now);
   await ctx.db.patch(head._id, {
     device_move: undefined,
     admission_epoch: move.source_epoch,

@@ -9,6 +9,7 @@ import {
   start,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
+import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import type { Id } from "./_generated/dataModel";
 import {
@@ -178,16 +179,20 @@ test("lease claim rejects replay and a fresh claim after the move", async () => 
   expect(await f.claim("replacement")).toEqual(stale);
 });
 
-test("lease renew leaves the source lease deadline intact", async () => {
+test("the source renews its lease while the move waits for its proof, and not after", async () => {
   const f = await fixture();
   const { fencing_token } = await f.grant();
   const request = f.requestFence(fencing_token);
   await f.record();
   jest.setSystemTime(start + 1);
+  expect(
+    await f.t.mutation(internal.edgeRunLease.renew, request),
+  ).toMatchObject({ status: "renewed" });
+  expect((await f.rows()).lease?.expires_at).toBe(start + 1 + leaseMs);
+  jest.setSystemTime(start + MOVE_PROOF_WAIT_MS);
   expect(await f.t.mutation(internal.edgeRunLease.renew, request)).toEqual(
     stale,
   );
-  expect((await f.rows()).lease?.expires_at).toBe(start + leaseMs);
 });
 
 test("event append rejects the source before the cursor advances", async () => {
@@ -368,7 +373,9 @@ test("execution permit start cannot replay without the source lease after a move
       api_token: f.api_token,
     }),
   ).rejects.toThrow(DEVICE_MOVE_FENCE);
-  expect((await f.rows(permit.attempt_id)).attempt?.state).toBe("ambiguous");
+  expect((await f.rows(permit.attempt_id)).attempt?.state).toBe(
+    "delivery-started",
+  );
 });
 
 test("execution ambiguity and risk resend cannot bypass the move fence", async () => {
@@ -396,7 +403,7 @@ test("execution ambiguity and risk resend cannot bypass the move fence", async (
     }),
   ).rejects.toThrow(DEVICE_MOVE_FENCE);
   expect((await f.rows(permit.attempt_id)).message?.delivery_status).toBe(
-    "ambiguous",
+    "delivery-started",
   );
 });
 
@@ -482,38 +489,35 @@ test("a normal move is not recorded while an attempt is in doubt", async () => {
   expect(await f.rows(permit.attempt_id)).toEqual(before);
 });
 
-test.each(["during"] as const)(
-  "source settlement leaves delivery evidence for an attempt that became ambiguous %s the move",
-  async () => {
-    const f = await fixture();
-    const permit = await f.permit(await f.grant());
-    await f.t.mutation(internal.edgeDelivery.start, permit);
-    await f.outlastWindow();
-    await f.record();
+test("source settlement leaves delivery evidence for an attempt that became ambiguous during the move", async () => {
+  const f = await fixture();
+  const permit = await f.permit(await f.grant());
+  await f.t.mutation(internal.edgeDelivery.start, permit);
+  await f.outlastWindow();
+  await f.record();
+  expect(
+    await f.t.mutation(internal.edgeDelivery.settle, {
+      ...permit,
+      outcome: "in_doubt",
+    }),
+  ).toEqual({ v: 1, status: "recorded" });
+  jest.setSystemTime(start + 1);
+  const before = await f.rows(permit.attempt_id);
+  expect(before.head?.device_move?.settlement_deadline).toBe(
+    start + MOVE_PROOF_WAIT_MS,
+  );
+  expect(before.head?.active_delivery_state).toBe("ambiguous");
+  for (const outcome of ["failed", "applied", "rejected"] as const) {
     expect(
       await f.t.mutation(internal.edgeDelivery.settle, {
         ...permit,
-        outcome: "in_doubt",
+        outcome,
+        resolution_evidence: "source report",
       }),
-    ).toEqual({ v: 1, status: "recorded" });
-    jest.setSystemTime(start + 1);
-    const before = await f.rows(permit.attempt_id);
-    expect(before.head?.device_move?.settlement_deadline).toBe(
-      start + windowMs,
-    );
-    expect(before.head?.active_delivery_state).toBe("ambiguous");
-    for (const outcome of ["failed", "applied", "rejected"] as const) {
-      expect(
-        await f.t.mutation(internal.edgeDelivery.settle, {
-          ...permit,
-          outcome,
-          resolution_evidence: "source report",
-        }),
-      ).toEqual(stale);
-    }
-    expect(await f.rows(permit.attempt_id)).toEqual(before);
-  },
-);
+    ).toEqual(stale);
+  }
+  expect(await f.rows(permit.attempt_id)).toEqual(before);
+});
 
 test.each(["applied", "failed", "in_doubt"] as const)(
   "an exact %s replay is read-only and needs a live move window",
@@ -541,7 +545,7 @@ test.each(["applied", "failed", "in_doubt"] as const)(
     ).toEqual(stale);
     expect(await f.rows(permit.attempt_id)).toEqual(recorded);
 
-    jest.setSystemTime(start + windowMs);
+    jest.setSystemTime(start + MOVE_PROOF_WAIT_MS);
     expect(await settle({ outcome })).toEqual(stale);
     expect(await f.rows(permit.attempt_id)).toEqual(recorded);
   },
@@ -597,7 +601,7 @@ test.each(["attempt", "slot", "recorded attempt"] as const)(
   },
 );
 
-test("releasing the source lease closes settlement and permits immediate expiry", async () => {
+test("releasing the source lease closes settlement, and expiry leaves the attempt of an unproven move alone", async () => {
   const f = await fixture();
   const permit = await f.permit(await f.grant());
   await f.t.mutation(internal.edgeDelivery.start, permit);
@@ -619,108 +623,31 @@ test("releasing the source lease closes settlement and permits immediate expiry"
   ).toEqual(stale);
   expect(await f.claim("replacement")).toEqual(stale);
   expect(await f.rows(permit.attempt_id)).toEqual(released);
-
   await expect(f.verifyMoveSettlement(permit)).rejects.toThrow(
     DEVICE_MOVE_FENCE,
   );
-
   await f.t.mutation(internal.edgeRunLease.expireMove, {
     head_id: f.head,
     source_epoch: 1,
   });
-  expect(await f.rows(permit.attempt_id)).toMatchObject({
-    head: {
-      active_delivery_state: "ambiguous",
-      active_delivery_attempt_id: permit.attempt_id,
-    },
-    message: { delivery_status: "ambiguous" },
-    attempt: { state: "ambiguous", failure_code: "MOVE_SETTLEMENT_EXPIRED" },
-  });
+  expect(await f.rows(permit.attempt_id)).toEqual(released);
 });
 
-test("expiry leaves a live window alone and applies only once after the deadline", async () => {
+test("a normal move schedules no settlement expiry, and expiry never makes its attempt ambiguous", async () => {
   const f = await fixture();
   const permit = await f.permit(await f.grant());
   await f.t.mutation(internal.edgeDelivery.start, permit);
-  await f.outlastWindow();
   await f.record();
-  const expire = (source_epoch: number) =>
-    f.t.mutation(internal.edgeRunLease.expireMove, {
-      head_id: f.head,
-      source_epoch,
-    });
+  expect(await scheduledJobs(f.t, internal.edgeRunLease.expireMove)).toEqual(
+    [],
+  );
   const before = await f.rows(permit.attempt_id);
-  jest.setSystemTime(start + windowMs - 1);
-  await expire(1);
-  expect(await f.rows(permit.attempt_id)).toEqual(before);
-
-  jest.setSystemTime(start + windowMs + 1);
-  await expire(2);
-  expect(await f.rows(permit.attempt_id)).toEqual(before);
-  await expire(1);
-  const expired = await f.rows(permit.attempt_id);
-  expect(expired).toMatchObject({
-    head: {
-      active_delivery_state: "ambiguous",
-      active_delivery_attempt_id: permit.attempt_id,
-    },
-    message: { delivery_status: "ambiguous" },
-    attempt: { state: "ambiguous", failure_code: "MOVE_SETTLEMENT_EXPIRED" },
-  });
-  jest.setSystemTime(start + windowMs + 2);
-  await expire(1);
-  expect(await f.rows(permit.attempt_id)).toEqual(expired);
-});
-
-test.each([
-  {
-    boundary: "move deadline",
-    recordAt: start,
-    expiresAt: start + windowMs,
-    leaseOutlastsWindow: true,
-  },
-  {
-    boundary: "lease expiry",
-    recordAt: start + leaseMs - 1_000,
-    expiresAt: start + leaseMs,
-    leaseOutlastsWindow: false,
-  },
-])(
-  "settlement closes and becomes ambiguous at the $boundary",
-  async ({ recordAt, expiresAt, leaseOutlastsWindow }) => {
-    const f = await fixture();
-    const permit = await f.permit(await f.grant());
-    await f.t.mutation(internal.edgeDelivery.start, permit);
-    if (leaseOutlastsWindow) await f.outlastWindow();
-    jest.setSystemTime(recordAt);
-    await f.record();
-    const jobs = await scheduledJobs(f.t, internal.edgeRunLease.expireMove);
-    expect(jobs.map((job) => job.scheduledTime)).toEqual([expiresAt]);
-    jest.setSystemTime(expiresAt);
-    expect(
-      await f.t.mutation(internal.edgeDelivery.settle, {
-        ...permit,
-        outcome: "applied",
-      }),
-    ).toEqual(stale);
-    jest.setSystemTime(recordAt);
-    await f.t.finishAllScheduledFunctions(() =>
-      jest.advanceTimersByTime(expiresAt - recordAt),
-    );
-    const after = await f.rows(permit.attempt_id);
-    expect(after.head?.active_delivery_state).toBe("ambiguous");
-    expect(after.head?.active_delivery_attempt_id).toBe(permit.attempt_id);
-    expect(after.message?.delivery_status).toBe("ambiguous");
-    expect(after.attempt).toMatchObject({
-      state: "ambiguous",
-      failure_code: "MOVE_SETTLEMENT_EXPIRED",
+  for (const at of [start + leaseMs, start + MOVE_PROOF_WAIT_MS + 1]) {
+    jest.setSystemTime(at);
+    await f.t.mutation(internal.edgeRunLease.expireMove, {
+      head_id: f.head,
+      source_epoch: 1,
     });
-    expect(
-      await f.t.mutation(internal.edgeDelivery.settle, {
-        ...permit,
-        outcome: "applied",
-        resolution_evidence: "late daemon report",
-      }),
-    ).toEqual(stale);
-  },
-);
+    expect(await f.rows(permit.attempt_id)).toEqual(before);
+  }
+});

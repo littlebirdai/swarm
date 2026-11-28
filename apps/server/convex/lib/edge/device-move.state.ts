@@ -8,8 +8,8 @@ import {
 } from "../delivery-slot.state";
 import { resolveSessionLaunchDevice } from "../../sessionLaunch";
 import { loadRunLeaseClaim } from "./runLease";
+import { MOVE_PROOF_WAIT_MS, moveSourceEnded } from "./device-move-proof.rules";
 
-const MAX_SETTLEMENT_WINDOW_MS = 30_000;
 export const DEVICE_MOVE_FENCE = "EXECUTION_DEVICE_MOVE_IN_PROGRESS";
 type Head = Doc<"conversation_execution_heads">;
 type Move = NonNullable<Head["device_move"]>;
@@ -119,15 +119,6 @@ export async function registeredBoot(
       q.eq("user_id", runner).eq("owner_device_id", device),
     )
     .unique();
-}
-
-export function moveSourceEnded(
-  move: Pick<Move, "source_stopped_at" | "source_replacement_boot_id">,
-) {
-  return (
-    move.source_stopped_at !== undefined ||
-    move.source_replacement_boot_id !== undefined
-  );
 }
 
 export async function recordDeviceMove(
@@ -306,7 +297,6 @@ export async function recordDeviceMove(
         moveId,
         headId: head._id,
         sourceEpoch: existing.source_epoch,
-        expiresAt: force ? now : null,
         resumeDriver: force || resumeDriver,
       };
     }
@@ -357,7 +347,6 @@ export async function recordDeviceMove(
         moveId,
         headId: head._id,
         sourceEpoch: existing.source_epoch,
-        expiresAt: null,
         resumeDriver,
       };
     }
@@ -413,10 +402,7 @@ export async function recordDeviceMove(
     sourceLease.released_at === undefined &&
     sourceLease.expires_at > now
   )
-    settlementDeadline = Math.min(
-      sourceLease.expires_at,
-      now + MAX_SETTLEMENT_WINDOW_MS,
-    );
+    settlementDeadline = now + MOVE_PROOF_WAIT_MS;
   const moveId = crypto.randomUUID();
   const move: Move = {
     move_id: moveId,
@@ -440,16 +426,7 @@ export async function recordDeviceMove(
       completed_at: now,
     });
   }
-  const expiresAt =
-    sourceLease && sourceLease.released_at === undefined
-      ? Math.min(move.settlement_deadline, sourceLease.expires_at)
-      : now;
-  return {
-    moveId,
-    headId: head._id,
-    sourceEpoch: binding.epoch,
-    expiresAt: started ? expiresAt : null,
-  };
+  return { moveId, headId: head._id, sourceEpoch: binding.epoch };
 }
 
 export async function activeMoveAttempt(
@@ -489,6 +466,7 @@ export async function expireMoveSettlement(
   if (
     !head ||
     !move ||
+    (move.forced === undefined && !moveSourceEnded(move)) ||
     move.source_epoch !== sourceEpoch ||
     head.active_delivery_attempt_id !== move.attempt_id ||
     head.active_delivery_state !== "delivery-started"
