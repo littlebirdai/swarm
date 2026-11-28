@@ -85,6 +85,7 @@ function world(opts: {
   hostRoom?: { refuse?: string; small?: string };
   rehearsalBlockers?: string[];
   rehearsalMissing?: string[];
+  rehearsalError?: string;
   cancelAfterPolls?: number;
   deviceOnline?: boolean;
 }) {
@@ -194,6 +195,7 @@ function world(opts: {
     hostRoom: async () => opts.hostRoom ?? {},
     rehearse: async (f, bring) => {
       calls.push(["rehearse", bring]);
+      if (opts.rehearsalError) throw new Error(opts.rehearsalError);
       return {
         session_id: f.session_id,
         destination_id: f.to_device_id,
@@ -555,6 +557,22 @@ describe("migrateRow — a session to the cloud", () => {
     expect(out.outcome).toBe("failed");
     expect(out.detail).toContain("both changed a.ts");
     expect(out.detail).toContain("left running here");
+    expect(
+      w.calls.some((c) => c[0] === "quiesce" || c[0] === "transferToCloud"),
+    ).toBe(false);
+  });
+
+  test("a move whose file check cannot run stops before the session is stopped and asks the person", async () => {
+    const w = world({
+      statuses: ["idle"],
+      rehearsalError: "ssh: connect to host timed out",
+    });
+    const out = await migrateRow(w.io, w.batch, row(), new SharedTreeLedger());
+    expect(out.outcome).toBe("failed");
+    expect(out.detail).toContain("file check before the move could not run");
+    expect(out.detail).toContain("ssh: connect to host timed out");
+    expect(out.detail).toContain("left running here");
+    expect(out.detail).toContain("Try the move again");
     expect(
       w.calls.some((c) => c[0] === "quiesce" || c[0] === "transferToCloud"),
     ).toBe(false);
