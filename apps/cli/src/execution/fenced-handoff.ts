@@ -23,7 +23,10 @@ export interface FencedDrainDeps {
 export interface SuccessorHandoffDeps {
   controlPlane: ConvexExecutionControlPlane;
   drivers: RuntimeDriverRegistry;
-  drain: (binding: ReadyBinding, request: EnsureBindingRequest) => Promise<void>;
+  drain: (
+    binding: ReadyBinding,
+    request: EnsureBindingRequest,
+  ) => Promise<void>;
 }
 
 export async function drainFencedDeliveries(
