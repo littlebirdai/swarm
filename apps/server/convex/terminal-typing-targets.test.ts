@@ -5,14 +5,8 @@ import {
 } from "@platform/auth/tokenFormat";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { terminalTypingFixture } from "../test-helpers/terminal-typing.testkit";
-import {
-  deviceId,
-  enableTerminalWatchingForTests,
-  target,
-} from "../test-helpers/terminal-watch.testkit";
+import { deviceId, target } from "../test-helpers/terminal-watch.testkit";
 import { api } from "./_generated/api";
-
-enableTerminalWatchingForTests();
 
 const typing = api.terminalInput;
 
