@@ -15,6 +15,7 @@ import {
 import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import type { FunctionReturnType } from "convex/server";
 import { act } from "react";
 import { db } from "../../store/persistence/db";
 import { setHydrating } from "../../store/persistence/hydration";
@@ -623,6 +624,10 @@ test.each(["retry", "dismiss"] as const)(
   },
 );
 
+type ParticipantRow = FunctionReturnType<
+  typeof api.participants.requests
+>[number];
+
 test.each([
   ["Allow", "drive"],
   ["Deny", null],
@@ -631,12 +636,13 @@ test.each([
   "%s on a participant paints immediately and accepts the server echo",
   async (action, rung) => {
     const row = claimState();
-    const participant = {
+    const participant: ParticipantRow = {
       participant_id: "participant" as Id<"session_participants">,
       user_id: row.viewer,
       name: "A teammate",
-      rung: action === "Revoke" ? ("drive" as const) : null,
-      requested_rung: action === "Revoke" ? null : ("drive" as const),
+      image: undefined,
+      rung: action === "Revoke" ? "drive" : null,
+      requested_rung: action === "Revoke" ? null : "drive",
       updated_at: 1,
     };
     const reply = Promise.withResolvers<{ status: string }>();
@@ -657,7 +663,7 @@ test.each([
     expect(stored()?.rung).toBe(rung);
     if (rung === "drive") expect(button(ui.container, "Revoke")).toBeTruthy();
     else expect(ui.container.textContent).not.toContain("A teammate");
-    const echo = { ...participant, rung, requested_rung: null };
+    const echo: ParticipantRow = { ...participant, rung, requested_rung: null };
     await act(() =>
       ui.backend.set(api.participants.requests, rung ? [echo] : []),
     );
@@ -671,7 +677,7 @@ test.each([
               : "lowered",
       }),
     );
-    expect(stored()?.rung).toBe(rung ?? undefined);
+    expect(stored()?.rung ?? null).toBe(rung);
   },
 );
 

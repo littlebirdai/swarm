@@ -108,6 +108,12 @@ function createDb(seed: Record<string, Rec[]>) {
         async first() {
           return ordered()[0] ?? null;
         },
+        async unique() {
+          const rows = ordered();
+          if (rows.length > 1)
+            throw new Error(`unique() matched ${rows.length} ${table} rows`);
+          return rows[0] ?? null;
+        },
         async take(n: number) {
           return ordered().slice(0, n);
         },
