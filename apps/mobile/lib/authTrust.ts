@@ -57,6 +57,14 @@ export function shouldClearMemoryFor(
   return memoryPrincipal !== trustedPrincipalId;
 }
 
+export function confirmedSignedOut(opts: {
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  hasToken: boolean;
+}): boolean {
+  return !opts.isLoading && !opts.isAuthenticated && !opts.hasToken;
+}
+
 export type AuthRenderDecision = "children" | "blank" | "storage-failure";
 
 // What the provider renders. "blank" covers: the ms-long read of the trust

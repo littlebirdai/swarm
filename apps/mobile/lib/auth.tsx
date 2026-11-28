@@ -34,6 +34,7 @@ import { openPrincipalDispatchOutbox } from "./dispatch-outbox";
 import * as SplashScreen from "expo-splash-screen";
 import {
   authRenderDecision,
+  confirmedSignedOut,
   localBootTrust,
   shouldClearMemoryFor,
   shouldReleaseSplash,
@@ -143,6 +144,17 @@ function RealAuthProvider({ children }: { children: ReactNode }) {
   } | null>(null);
   const [outboxOpenAttempt, setOutboxOpenAttempt] = useState(0);
   const dispatchGeneration = useRef(0);
+  const signedOut = confirmedSignedOut({
+    isLoading,
+    isAuthenticated,
+    hasToken: accessToken != null,
+  });
+  useEffect(() => {
+    if (!signedOut) return;
+    (
+      useInboxStore.getState() as unknown as { _discardPreBindWrites(): void }
+    )._discardPreBindWrites();
+  }, [signedOut]);
   const hydrated = useInboxStore((s) => s.clientStateInitialized);
 
   // These gates run during render: a token/account change cannot wait for an

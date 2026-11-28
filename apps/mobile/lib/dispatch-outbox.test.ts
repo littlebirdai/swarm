@@ -5,9 +5,11 @@ import {
   type MobileDispatchOutboxEntry,
 } from "./dispatch-outbox";
 import {
+  action,
   asyncAction,
   DispatchNotWiredError,
   mutativeMiddleware,
+  sync,
 } from "@codecast/web/store/mutativeMiddleware";
 
 function memoryDatabase(): MobileDispatchDatabase {
@@ -134,6 +136,65 @@ describe("a phone boot before SQLite opens and dispatch binds", () => {
     expect(await outbox.load()).toEqual([]);
     expect(sent).toEqual([]);
   });
+});
+
+describe("a write moved from the pre-bind queue into SQLite", () => {
+  test("releases its lock when the server refuses it", async () => {
+    let state: any;
+    const store = mutativeMiddleware(
+      () => ({
+        tasks: {} as Record<string, any>,
+        pending: {} as Record<string, any>,
+        seedTask: sync(function (this: any, id: string, title: string) {
+          this.tasks[id] = { _id: id, title };
+        }),
+        renameTask: action(function (this: any, id: string, title: string) {
+          this.tasks[id].title = title;
+        }),
+      }),
+      { retryDelays: [] },
+    )(
+      (next: any) => {
+        state = next;
+      },
+      () => state,
+      {},
+    );
+    state = store;
+    const id = "t".repeat(32);
+    store.seedTask(id, "server");
+    store.renameTask(id, "refused");
+    expect(state.pending[`tasks:${id}:title`]).toBeDefined();
+
+    const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-a");
+    store._setOutbox(outbox.enqueue, outbox.remove, outbox.load);
+    const [stored] = await outbox.load();
+    expect(stored?.locks?.map((lock) => lock.key)).toEqual([
+      `tasks:${id}:title`,
+    ]);
+
+    store._setDispatch(async () => {
+      throw new Error("Uncaught Error: refused");
+    });
+    for (let i = 0; i < 200 && (await outbox.load()).length > 0; i++)
+      await Bun.sleep(2);
+    expect(await outbox.load()).toEqual([]);
+    expect(state.pending[`tasks:${id}:title`]).toBeUndefined();
+    expect(state.tasks[id].title).toBe("server");
+  });
+});
+
+test("keeps the replay order and owner fields of a row", async () => {
+  const outbox = createPrincipalDispatchOutbox(memoryDatabase(), "user-a");
+  const row = {
+    ...entry("ordered", 5),
+    owner: "window-1",
+    operationSchemaVersion: 1,
+    coalesceKey: "key",
+    after: ["earlier"],
+  };
+  outbox.enqueue(row);
+  expect(await outbox.load()).toEqual([{ ...row, accountId: "user-a" }]);
 });
 
 describe("principal-scoped mobile dispatch outbox", () => {
