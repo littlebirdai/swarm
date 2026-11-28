@@ -34,6 +34,7 @@ export {
   OutboxGaveUpError,
   DispatchNotWiredError,
   PreBindQueueFullError,
+  PreBindAccountUnknownError,
   PreBindWriteDiscardedError,
   OutboxTooStaleError,
   PRE_BIND_WRITE_CAP,

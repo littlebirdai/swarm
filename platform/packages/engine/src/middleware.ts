@@ -75,6 +75,14 @@ export class PreBindQueueFullError extends DispatchNotWiredError {
   }
 }
 
+export class PreBindAccountUnknownError extends DispatchNotWiredError {
+  constructor(action: string) {
+    super(action, false);
+    this.message = `"${action}" was refused: the account is not known before the dispatch or the outbox binds`;
+    this.name = "PreBindAccountUnknownError";
+  }
+}
+
 export class PreBindWriteDiscardedError extends DispatchNotWiredError {
   constructor(action: string) {
     super(action, false);
@@ -357,6 +365,7 @@ export function isPermanentDispatchError(error: unknown): boolean {
     error instanceof CommandReceiptRejectedError ||
     error instanceof OutboxGaveUpError ||
     error instanceof PreBindQueueFullError ||
+    error instanceof PreBindAccountUnknownError ||
     error instanceof OutboxTooStaleError
   ) return true;
   // A backend that says "retryable" outranks the text match below. A thrown
@@ -1002,7 +1011,6 @@ export function mutativeMiddleware(
     let outboxRemoveFn: OutboxRemoveFn | null = null;
     let outboxLoadFn: OutboxLoadFn | null = null;
     const preBindWrites = new Map<string, OutboxEntry>();
-    const preBindCopies = new Map<string, Promise<void>>();
     const preBindDiscardWaiters = new Map<string, (error: unknown) => void>();
     const unreportedDispatchErrors: [string, unknown, unknown][] = [];
     const reportDispatchError = (action: string, error: unknown, args?: unknown) => {
@@ -1192,21 +1200,27 @@ export function mutativeMiddleware(
     // the older one; an older row that completes late retires itself.
     const coalescedOutboxIds = new Map<string, { id: string; ts: number }>();
 
+    const retirePreBindWrite = (id: string) => {
+      if (!preBindWrites.delete(id)) return false;
+      if (draining) retiredSinceDrainLoad.add(id);
+      parkedOutboxIds.delete(id);
+      parkedCells.delete(id);
+      return true;
+    };
+
     const retireOutboxEntry = async (
       id: string,
       enqueued: Promise<unknown> | null,
     ) => {
+      if (retirePreBindWrite(id)) return;
       retiredOutboxIds.add(id);
       if (draining) retiredSinceDrainLoad.add(id);
       parkedOutboxIds.delete(id);
       parkedCells.delete(id);
-      preBindWrites.delete(id);
       try {
         // Wait for the row to exist (or for its write to have failed) before
         // deleting it, so the delete can't lose the race with its own commit.
         if (enqueued) await enqueued.catch(() => {});
-        const copy = preBindCopies.get(id);
-        if (copy) await copy.catch(() => {});
         await outboxRemoveFn?.(id);
       } catch {
         // The id stays in retiredOutboxIds; the next drain skips dispatching
@@ -1530,6 +1544,9 @@ export function mutativeMiddleware(
     const enqueuePreBind: OutboxEnqueueFn = (entry) => {
       preBindWrites.set(entry.id, entry);
     };
+    const rollBackRefusedReceipt = (action: string, result: unknown, id: string) => {
+      if (isReceiptActionEnvelope(result)) void applyReceiptRejection(action, result.localResult, id);
+    };
     const discardPreBindWrite = (entry: OutboxEntry) => {
       const error = new PreBindWriteDiscardedError(entry.action);
       preBindWrites.delete(entry.id);
@@ -1537,6 +1554,7 @@ export function mutativeMiddleware(
       parkedCells.delete(entry.id);
       forgetWriter(entry.ts, cellsOf(entry.patches));
       releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
+      rollBackRefusedReceipt(entry.action, entry.result, entry.id);
       rejectReceiptWaiter(entry.id, error);
       const discardWaiter = preBindDiscardWaiters.get(entry.id);
       preBindDiscardWaiters.delete(entry.id);
@@ -1551,7 +1569,7 @@ export function mutativeMiddleware(
       const accountId = accountOf ? accountOf() : undefined;
       const kept: OutboxEntry[] = [];
       for (const entry of [...preBindWrites.values()]) {
-        if (accountOf && (entry.accountId ?? null) !== (accountId ?? null)) discardPreBindWrite(entry);
+        if (accountOf && (!entry.accountId || !accountId || entry.accountId !== accountId)) discardPreBindWrite(entry);
         else kept.push(entry);
       }
       return kept;
@@ -1566,12 +1584,19 @@ export function mutativeMiddleware(
     async function drainOutbox(countAttempts = true) {
       const captured = dispatchBinding;
       const durableLoad = outboxLoadFn;
+      const durableRemove = outboxRemoveFn;
+      const durableEnqueue = outboxEnqueueFn;
       const capturedLoad = preBindWrites.size > 0 ? loadWithPreBindWrites(durableLoad) : durableLoad;
-      const capturedRemove: OutboxRemoveFn = (id) => retireOutboxEntry(id, null);
+      const capturedRemove: OutboxRemoveFn = async (id) => {
+        if (retirePreBindWrite(id)) return;
+        await durableRemove?.(id);
+      };
       const capturedEnqueue: OutboxEnqueueFn = (entry) => {
-        const liveEnqueue = outboxEnqueueFn;
-        if (preBindWrites.has(entry.id) || !liveEnqueue) preBindWrites.set(entry.id, entry);
-        return liveEnqueue?.(entry);
+        if (preBindWrites.has(entry.id)) {
+          preBindWrites.set(entry.id, entry);
+          return;
+        }
+        return durableEnqueue?.(entry);
       };
       const capturedError = dispatchErrorFn;
       if (!captured || !capturedLoad) return;
@@ -1635,6 +1660,7 @@ export function mutativeMiddleware(
             const tooStale = new OutboxTooStaleError(entry.action, outboxAge(entry));
             forgetWriter(entry.ts, cellsOf(entry.patches));
             releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
+            rollBackRefusedReceipt(entry.action, entry.result, entry.id);
             void retireOutboxEntry(entry.id, null);
             platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
             reportDispatchError(entry.action, tooStale, entry.args);
@@ -1744,7 +1770,7 @@ export function mutativeMiddleware(
               if (!countAttempts) continue;
               const disposition = outboxFailureDisposition(entry);
               assertDispatchCurrent(captured);
-              if (capturedEnqueue) await enqueueOutbox(capturedEnqueue, disposition.entry);
+              await enqueueOutbox(capturedEnqueue, disposition.entry).catch(() => {});
               continue;
             }
             // Legacy non-receipt actions still treat a permanent refusal as
@@ -1761,7 +1787,7 @@ export function mutativeMiddleware(
             const disposition = outboxFailureDisposition(entry);
             assertDispatchCurrent(captured);
             if (disposition.keep) {
-              if (capturedEnqueue) await enqueueOutbox(capturedEnqueue, disposition.entry);
+              await enqueueOutbox(capturedEnqueue, disposition.entry).catch(() => {});
             } else {
               // Given up: settled like a refusal, and reported as one.
               const gaveUp = new OutboxGaveUpError(entry.action, e);
@@ -1870,10 +1896,18 @@ export function mutativeMiddleware(
       let enqueueCompleted = false;
       const joinsPreBind = !outboxEnqueueFn && (!capturedDispatch || preBindWrites.size > 0);
       const parkTarget = outboxEnqueueFn ?? (joinsPreBind ? enqueuePreBind : null);
-      if (joinsPreBind && preBindWrites.size >= preBindWriteCap) {
-        const refused = new PreBindQueueFullError(key, preBindWriteCap);
+      const refusedBeforeQueue = !joinsPreBind
+        ? null
+        : platformConfig.outboxAccountId && !accountId
+          ? new PreBindAccountUnknownError(key)
+          : preBindWrites.size >= preBindWriteCap
+            ? new PreBindQueueFullError(key, preBindWriteCap)
+            : null;
+      if (refusedBeforeQueue) {
+        const refused = refusedBeforeQueue;
         forgetWriter(entry.ts, writes);
         releaseRefusedLocks(key, fieldLocks, outboxId);
+        rollBackRefusedReceipt(key, dispatchResult, outboxId);
         platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
         reportDispatchError(key, refused, actionArgs);
         if (receiptWaiter) {
@@ -2350,16 +2384,6 @@ export function mutativeMiddleware(
       outboxRemoveFn = remove;
       outboxLoadFn = load;
       markOutboxDirty();
-      if (!enqueue) return;
-      for (const entry of takePreBindWrites()) {
-        if (retiredOutboxIds.has(entry.id)) continue;
-        const copy = enqueueOutbox(enqueue, entry);
-        preBindCopies.set(entry.id, copy);
-        const forget = () => {
-          if (preBindCopies.get(entry.id) === copy) preBindCopies.delete(entry.id);
-        };
-        copy.then(forget, forget);
-      }
     };
 
     wrapped._discardPreBindWrites = discardPreBindQueue;
@@ -2368,6 +2392,7 @@ export function mutativeMiddleware(
       dispatchEpoch++;
       inFlightOutboxIds.clear();
       dispatchBinding = null;
+      actionTeeFn = null;
       idbWriteFn = null;
       outboxEnqueueFn = null;
       outboxRemoveFn = null;
