@@ -164,8 +164,6 @@ const ingestTranscriptSourceSchema = Schema.Literals([
   "claude",
   "cursor",
   "cursor_db",
-  "dir",
-  "cloud",
   "hook",
 ]);
 
@@ -346,6 +344,10 @@ export const BusMessageSchemas = {
     kind: Schema.Literal("edge.transcript.uplink.detach"),
     message: Schema.String,
     spool_path: Schema.optionalKey(nonEmpty),
+  }),
+  "edge.transcript.uplink.report": Schema.Struct({
+    kind: Schema.Literal("edge.transcript.uplink.report"),
+    message: Schema.String,
   }),
   "ingest.transcript.enqueue": Schema.Struct({
     kind: Schema.Literal("ingest.transcript.enqueue"),

@@ -30,6 +30,11 @@ export {
 export { attachEdgeLinkToBus, type EdgeBlobFetcher } from "./edge-link-bus";
 export { attachTranscriptUplinkToBus } from "./transcript-uplink-bus";
 export {
+  transcriptUplinkBusError,
+  transcriptUplinkDetach,
+  type TranscriptUplinkFailureFields,
+} from "./transcript-uplink-error";
+export {
   HeartbeatFlush,
   type HeartbeatBatchSender,
   type HeartbeatFlushHost,

@@ -117,7 +117,7 @@ it.effect("publishes detach notice when spool startup read fails", () =>
             },
             save: async () => {},
             clear: async () => {},
-            quarantine: async () => `${temp.path}.bad`,
+            quarantine: async () => {},
           },
           send: async () => ({
             v: EDGE_PROTOCOL_VERSION,

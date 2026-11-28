@@ -101,13 +101,7 @@ export type TranscriptUplinkBusError = {
   readonly startup_read_failure?: boolean;
 };
 
-export type IngestTranscriptSource =
-  | "claude"
-  | "cursor"
-  | "cursor_db"
-  | "dir"
-  | "cloud"
-  | "hook";
+export type IngestTranscriptSource = "claude" | "cursor" | "cursor_db" | "hook";
 
 export type BusMessage =
   | {
@@ -269,6 +263,10 @@ export type BusMessage =
       readonly kind: "edge.transcript.uplink.detach";
       readonly message: string;
       readonly spool_path?: string;
+    }
+  | {
+      readonly kind: "edge.transcript.uplink.report";
+      readonly message: string;
     }
   | {
       readonly kind: "ingest.transcript.enqueue";

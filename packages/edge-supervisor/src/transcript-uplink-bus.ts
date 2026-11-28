@@ -7,29 +7,10 @@ import * as PubSub from "effect/PubSub";
 import { SupervisorBus } from "./bus";
 import type { BusMessage, TranscriptUplinkBusError } from "./bus-types";
 import { makeHandlerPool, type HandlerLimits } from "./handler-pool";
-
-function mapUplinkError(
-  error: TranscriptUplinkError,
-): TranscriptUplinkBusError {
-  return {
-    ok: false,
-    retryable: error.retryable,
-    message: error.message,
-    ...(error.retryAfterMs === undefined
-      ? {}
-      : { retry_after_ms: error.retryAfterMs }),
-    ...(error.fallbackAllowed === undefined
-      ? {}
-      : { fallback_allowed: error.fallbackAllowed }),
-    ...(error.credentialRejected === undefined
-      ? {}
-      : { credential_rejected: error.credentialRejected }),
-    ...(error.spoolPath === undefined ? {} : { spool_path: error.spoolPath }),
-    ...(error.startupReadFailure === undefined
-      ? {}
-      : { startup_read_failure: error.startupReadFailure }),
-  };
-}
+import {
+  transcriptUplinkBusError,
+  transcriptUplinkDetach,
+} from "./transcript-uplink-error";
 
 const uplinkBusy: TranscriptUplinkBusError = {
   ok: false,
@@ -61,15 +42,14 @@ export const attachTranscriptUplinkToBus = Effect.fn(
       yield* publishQuietly(reply({ ok: true, value: outcome.success }));
       return;
     }
-    const mapped = mapUplinkError(outcome.failure);
+    const mapped = transcriptUplinkBusError(outcome.failure);
     if (outcome.failure.startupReadFailure) {
-      yield* publishQuietly({
-        kind: "edge.transcript.uplink.detach",
-        message: outcome.failure.message,
-        ...(outcome.failure.spoolPath === undefined
-          ? {}
-          : { spool_path: outcome.failure.spoolPath }),
-      });
+      yield* publishQuietly(
+        transcriptUplinkDetach(
+          outcome.failure.message,
+          outcome.failure.spoolPath,
+        ),
+      );
     }
     yield* publishQuietly(reply(mapped));
   });
@@ -78,14 +58,13 @@ export const attachTranscriptUplinkToBus = Effect.fn(
     uplink.ready.pipe(
       Effect.catch((error) =>
         error.startupReadFailure
-          ? publishQuietly({
-              kind: "edge.transcript.uplink.detach",
+          ? publishQuietly(
+              transcriptUplinkDetach(error.message, error.spoolPath),
+            )
+          : publishQuietly({
+              kind: "edge.transcript.uplink.report",
               message: error.message,
-              ...(error.spoolPath === undefined
-                ? {}
-                : { spool_path: error.spoolPath }),
-            })
-          : Effect.void,
+            }),
       ),
     ),
   );
