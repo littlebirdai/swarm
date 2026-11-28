@@ -389,10 +389,21 @@ describe("buildCargo", () => {
   test("churn-exempt fields never ride cargo, even inside a semantic patch", () => {
     const c = buildCargo(
       "conversations",
-      { pending_api_error: true, last_message_preview: "A", model: "x" },
+      { pending_api_error: true, message_count: 3, last_user_message_at: 9 },
       { full: false },
     );
     expect(c.patch).toEqual({ pending_api_error: true });
+  });
+  test("the inbox row's stream fields ride cargo", () => {
+    const fields = {
+      last_message_preview: "A",
+      model: "x",
+      effort: "high",
+      image_preview_url: "https://example.invalid/i.png",
+    };
+    expect(buildCargo("conversations", fields, { full: false }).patch).toEqual(
+      fields,
+    );
   });
   test("oversized patch drops cargo to partial", () => {
     const c = buildCargo(

@@ -136,6 +136,27 @@ describe("planCargoApply — sessions adapter", () => {
     });
     expect(p.unset).toEqual([]); // sessions null instead of delete
   });
+  test("the stream fields of a message flush land on the inbox row", () => {
+    const p = planCargoApply(
+      "sessions",
+      {
+        patch: {
+          last_message_preview: "Ship it",
+          model: "claude-sonnet-5-5",
+          effort: "high",
+          image_preview_url: "https://example.invalid/i.png",
+        },
+      },
+      {},
+    );
+    expect(p.fields).toMatchObject({
+      last_user_message: "Ship it",
+      model: "claude-sonnet-5-5",
+      effort: "high",
+      image_preview_url: "https://example.invalid/i.png",
+    });
+    expect(p.refetch).toBe(false);
+  });
   test("derived twins recompute from the merged row with the shared helpers", () => {
     const existing = {
       updated_at: 100,

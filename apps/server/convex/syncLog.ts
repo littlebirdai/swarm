@@ -93,17 +93,12 @@ export const CHURN_ONLY_FIELDS: Record<string, ReadonlySet<string>> = {
     "last_heartbeat",
     "last_metrics_at",
     "last_active_at",
-    "model",
-    "effort",
     // The message-flush convPatch (messages.ts addMessage/addMessages) writes
-    // these on ~every batch — inbox-card cosmetics the live snapshot floor
-    // re-delivers. Without them the exemption is defeated in practice: prod
-    // measured ~0.7 conversation upserts/sec on one user scope, nearly all
-    // from this path. pending_api_error*/loop_state stay non-exempt on
-    // purpose — the patch includes them only on genuine transitions.
+    // these on ~every batch. Without them the exemption is defeated in
+    // practice: prod measured ~0.7 conversation upserts/sec on one user scope,
+    // nearly all from this path. pending_api_error*/loop_state stay non-exempt
+    // on purpose — the patch includes them only on genuine transitions.
     "last_user_message_at",
-    "last_message_preview",
-    "image_preview_url",
     "recent_files",
     // The activity line (what the agent does now) is stamped on every tool
     // call batch and cleared on settle; the liveness overlay carries it.
