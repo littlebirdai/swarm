@@ -22,6 +22,7 @@ const OUTCOME_LOGGED_COMMANDS = new Set([
   "fork_session",
   "hibernate_session",
   "move_to_device",
+  "move_files",
   "switch_account",
   "escape",
   "rewind",
@@ -296,6 +297,7 @@ export async function executeRemoteCommand(
         );
         break;
       case "move_to_device":
+      case "move_files":
       case "cloud_spawn":
       case "cloud_live_sync":
       case "cloud_host_action":

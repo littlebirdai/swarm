@@ -428,6 +428,29 @@ export function registerRemoteCommand(program: Command): void {
       }
     });
 
+  remote
+    .command("push-files")
+    .description(
+      "Copy a session's checkout to another computer, for a careful device move",
+    )
+    .requiredOption("--path <dir>", "The session's folder on this computer")
+    .requiredOption("--to-device <id>", "The destination's codecast device id")
+    .action(async (opts: { path: string; toDevice: string }) => {
+      const { pushSessionFiles, realMoveFilesDeps } =
+        await import("./move-files.js");
+      try {
+        const remotePath = await pushSessionFiles(
+          opts.path,
+          opts.toDevice,
+          await realMoveFilesDeps((line) => console.error(`  ${line}`)),
+        );
+        console.log(JSON.stringify({ remote_path: remotePath }));
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exit(1);
+      }
+    });
+
   // cast remote move <session> — atomic live handoff local -> Mac
   remote
     .command("move <sessionId>")

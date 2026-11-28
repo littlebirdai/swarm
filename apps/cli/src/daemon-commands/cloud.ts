@@ -10,6 +10,17 @@ import {
 } from "../browser/cloudHost.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 
+export function copiedFolder(stdout: string): string | null {
+  const line = stdout.trim().split("\n").at(-1);
+  if (!line) return null;
+  try {
+    const parsed = JSON.parse(line) as { remote_path?: unknown };
+    return typeof parsed.remote_path === "string" ? parsed.remote_path : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleCloudCommand(
   daemon: Pick<
     DaemonCommandDeps,
@@ -103,6 +114,35 @@ export async function handleCloudCommand(
         log(
           `[MOVE] FAILED ${sessionId.slice(0, 8)} -> ${toDeviceId.slice(0, 8)}: ${commandOutcome.error}`,
         );
+      }
+      break;
+    }
+    case "move_files": {
+      const parsed = commandArgs ? JSON.parse(commandArgs) : {};
+      const projectPath: string | undefined = parsed.project_path;
+      const toDeviceId: string | undefined = parsed.to_device_id;
+      if (!projectPath || !toDeviceId) {
+        commandOutcome.error = "move_files: missing project_path/to_device_id";
+        break;
+      }
+      const copied = await runCastCommand([
+        "remote",
+        "push-files",
+        "--path",
+        projectPath,
+        "--to-device",
+        toDeviceId,
+      ]);
+      const remotePath = copiedFolder(copied.stdout);
+      if (copied.code === 0 && remotePath) {
+        commandOutcome.result = JSON.stringify({ remote_path: remotePath });
+        log(
+          `[MOVE] files of ${projectPath} copied to ${toDeviceId.slice(0, 8)}`,
+        );
+      } else {
+        const detail = childErrorDetail(copied.stderr, copied.stdout);
+        commandOutcome.error = `copy failed (exit ${copied.code})${detail ? `: ${detail}` : ""}`;
+        log(`[MOVE] FAILED to copy ${projectPath}: ${commandOutcome.error}`);
       }
       break;
     }
