@@ -26,7 +26,9 @@ The log does not yet carry these inputs:
 
 Before foreground rollout, publish or derive those inputs and prove parity for capped windows, plan handoffs, children, and owner changes. Team rows need a separate access and redaction contract. The ordinary inbox feeds cover these cases today.
 
-The handoff offer ("This session was handed off to an implementation session") reads the current session's row from the store, so it does not depend on the live list. It still needs `implementation_session` on the row, which is a joined field.
+The handoff offer ("This session was handed off to an implementation session") reads the row of the session on screen from the store, so it does not depend on the live list. It still needs `implementation_session` on the row, which is a joined field. The offer starts to watch only after the window gets its first authoritative inbox rows: the first server list or snapshot in the sync host, or the replication snapshot in a follower. Thus a cached row that boot restores cannot make an offer. One window shows each offer: the focused window, else the sync host. Each pair of session and implementation session gets the offer one time only.
+
+When a co-owner is removed, the log row and any pending outbox row in that person's scope lose their cargo and access stamp. A former co-owner who reads the log later gets an upsert without cargo, and the by-ID query refuses it.
 
 ## Digest and recovery
 

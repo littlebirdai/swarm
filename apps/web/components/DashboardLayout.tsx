@@ -102,6 +102,7 @@ import { useSyncOrgTreeFeeder } from "../hooks/useSyncOrgTree";
 import { featurePageRedirect, useWorkspaceFeature } from "../lib/teamFeatures";
 import { useSyncSettings } from "../hooks/useSyncSettings";
 import { useIsSyncHost, useSyncReplication } from "../hooks/use-sync-role";
+import { useHandoffOffer } from "../hooks/use-handoff-offer";
 import { useSessionCommandResults } from "../hooks/useSessionCommands";
 import { useSyncLandedReach } from "../hooks/useSessionShipState";
 import { useEnsureDispatch } from "../hooks/useEnsureDispatch";
@@ -818,6 +819,7 @@ function InboxWarmLoop() {
  *  badge, the call surfaces. */
 function WindowOnlyEffects() {
   useChatToasts();
+  useHandoffOffer();
   return (
     <>
       <Suspense fallback={null}>

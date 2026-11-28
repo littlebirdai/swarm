@@ -17,6 +17,7 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { JSDOM } from "jsdom";
 import { closeDomWindow } from "../../test-helpers/domGlobals";
 import type { SyncReplicationStatus } from "../sync-replication";
+import { inboxAuthoritativeFor } from "../inbox-authority";
 
 const dom = new JSDOM("", { url: "https://example.test/" });
 const globals = globalThis as Record<string, unknown>;
@@ -192,6 +193,7 @@ test("a joining follower applies the host snapshot without writing to IndexedDB"
   connectHost(hostRows);
 
   mutations = [];
+  expect(inboxAuthoritativeFor()).toBeNull();
   startSyncReplication({ eligible: true, principalId: TEST_PRINCIPAL });
   // Feeders can still answer while the new window is waiting for its role.
   state().syncTable(
@@ -201,6 +203,7 @@ test("a joining follower applies the host snapshot without writing to IndexedDB"
   );
   await waitFor(() => state().syncRole === "follower");
   expect(state().sessions[rows[0]._id]?.title).toBe("From the host");
+  expect(inboxAuthoritativeFor()).toBe(TEST_PRINCIPAL);
   state().syncTable("sessions", [{ ...rows[1], title: "Late feeder result" }], {
     isDelta: true,
   });

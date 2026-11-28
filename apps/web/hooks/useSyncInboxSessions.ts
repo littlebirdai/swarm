@@ -33,7 +33,6 @@ import { onSyncWake } from "./syncWake";
 import { startLivenessHold } from "./liveness-hold";
 import { subscribeCoarseTick } from "./useCoarseNow";
 import { useWatchEffect } from "./useWatchEffect";
-import { useHandoffOffer } from "./use-handoff-offer";
 import {
   cancelReconcileCrawl,
   crawlResetsFor,
@@ -586,8 +585,6 @@ export function useSyncInboxSessions(logSnapshot = false) {
     ),
     45_000,
   );
-
-  useHandoffOffer();
 
   // Publish the inbox's first-load state so the header SyncStatusChip spins
   // during the cold-open "data syncing in" phase. The live subscription returns

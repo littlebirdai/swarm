@@ -7,6 +7,7 @@ import { declareViewNav } from "../../store/viewNav";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { waitForDom } from "../../test-helpers/waitForDom";
 import { useHandoffOffer } from "../use-handoff-offer";
+import { applyInboxListPayload } from "../useLiveInboxSessions";
 
 const PLAN = "p".repeat(32);
 const IMPLEMENTATION = "q".repeat(32);
@@ -43,39 +44,48 @@ async function settledToasts() {
   );
 }
 
-async function mountOnPlan() {
+const implementation = { _id: IMPLEMENTATION, title: "Build", started_at: 2 };
+const activePlan = { _id: PLAN, title: "Plan", started_at: 1 };
+const handedOffPlan = {
+  ...activePlan,
+  inbox_dismissed_at: 5,
+  implementation_session: { _id: IMPLEMENTATION, title: "Build" },
+};
+
+async function mountSignedIn(viewer: string) {
   const ui = await mountWeb(<Offer />, boot);
   const store = () => ui.store.getState();
   await act(async () => {
-    store().syncRecord("sessions", IMPLEMENTATION, {
-      _id: IMPLEMENTATION,
-      title: "Build",
-      started_at: 2,
-    } as any);
+    store().syncTable("currentUser", { _id: viewer } as any);
     flushSyncPublishes();
-    store().syncRecord("sessions", PLAN, {
-      _id: PLAN,
-      title: "Plan",
-      started_at: 1,
-    } as any);
-    flushSyncPublishes();
-    store().navigateToSession(PLAN);
   });
-  return { ui, store };
+  const serverList = async (sessions: Record<string, unknown>[]) => {
+    await act(async () => {
+      applyInboxListPayload({ sessions });
+      flushSyncPublishes();
+    });
+  };
+  const cache = async (row: Record<string, unknown>) => {
+    await act(async () => {
+      store().syncRecord("sessions", String(row._id), row as any);
+      flushSyncPublishes();
+    });
+  };
+  return { ui, store, serverList, cache };
+}
+
+async function mountOnPlan(viewer: string) {
+  const mounted = await mountSignedIn(viewer);
+  await mounted.serverList([implementation, activePlan]);
+  await act(async () => {
+    mounted.store().navigateToSession(PLAN);
+  });
+  return mounted;
 }
 
 test("the current session handed off elsewhere offers the implementation, and Open goes there", async () => {
-  const { ui, store } = await mountOnPlan();
-  await act(async () => {
-    store().syncRecord("sessions", PLAN, {
-      _id: PLAN,
-      title: "Plan",
-      started_at: 1,
-      inbox_dismissed_at: 5,
-      implementation_session: { _id: IMPLEMENTATION, title: "Build" },
-    } as any);
-    flushSyncPublishes();
-  });
+  const { ui, store, serverList } = await mountOnPlan("viewer-open");
+  await serverList([implementation, handedOffPlan]);
   await act(() => waitForDom(document.body, () => toasts().length === 1));
   const open = [...toasts()[0]!.querySelectorAll("button")].find(
     (button) => button.textContent === "Open",
@@ -86,75 +96,104 @@ test("the current session handed off elsewhere offers the implementation, and Op
 });
 
 test("the offer waits for an implementation that arrives after the dismissal, and comes once", async () => {
-  const { ui, store } = await mountOnPlan();
-  await act(async () => {
-    store().syncRecord("sessions", PLAN, {
-      _id: PLAN,
-      started_at: 1,
-      inbox_dismissed_at: 5,
-    } as any);
-    flushSyncPublishes();
-  });
+  const { ui, cache } = await mountOnPlan("viewer-wait");
+  await cache({ _id: PLAN, started_at: 1, inbox_dismissed_at: 5 });
   expect(toasts()).toHaveLength(0);
-  await act(async () => {
-    store().syncRecord("sessions", PLAN, {
-      _id: PLAN,
-      started_at: 1,
-      inbox_dismissed_at: 5,
-      implementation_session: { _id: IMPLEMENTATION },
-    } as any);
-    flushSyncPublishes();
+  await cache({
+    _id: PLAN,
+    started_at: 1,
+    inbox_dismissed_at: 5,
+    implementation_session: { _id: IMPLEMENTATION },
   });
   await act(() => waitForDom(document.body, () => toasts().length === 1));
-  await act(async () => {
-    store().syncRecord("sessions", PLAN, {
-      _id: PLAN,
-      started_at: 1,
-      inbox_dismissed_at: 6,
-      implementation_session: { _id: OTHER, title: "Another" },
-    } as any);
-    flushSyncPublishes();
+  await cache({
+    _id: PLAN,
+    started_at: 1,
+    inbox_dismissed_at: 6,
+    implementation_session: { _id: OTHER, title: "Another" },
   });
   await settledToasts();
   expect(toasts()).toHaveLength(1);
   await ui.close();
 });
 
-test("opening a session that was already handed off offers nothing", async () => {
-  const ui = await mountWeb(<Offer />, boot);
-  const store = () => ui.store.getState();
+test("a handoff restored and dismissed again is not offered a second time", async () => {
+  const { ui, serverList } = await mountOnPlan("viewer-twice");
+  await serverList([implementation, handedOffPlan]);
+  await act(() => waitForDom(document.body, () => toasts().length === 1));
+  await serverList([implementation, activePlan]);
+  await serverList([
+    implementation,
+    { ...handedOffPlan, inbox_dismissed_at: 9 },
+  ]);
+  await settledToasts();
+  expect(toasts()).toHaveLength(1);
+  await ui.close();
+});
+
+test("opening a session that was already handed off offers nothing until it is handed off again", async () => {
+  const { ui, store, serverList } = await mountSignedIn("viewer-peek");
+  await serverList([implementation, { ...handedOffPlan, _id: OTHER }]);
   await act(async () => {
-    store().syncRecord("sessions", OTHER, {
-      _id: OTHER,
-      started_at: 1,
-      inbox_dismissed_at: 5,
-      implementation_session: { _id: IMPLEMENTATION },
-    } as any);
-    flushSyncPublishes();
     store().navigateToSession(OTHER);
   });
   expect(store().viewingDismissedId).toBe(OTHER);
   await settledToasts();
   expect(toasts()).toHaveLength(0);
+  await serverList([implementation, { ...activePlan, _id: OTHER }]);
+  await serverList([
+    implementation,
+    {
+      ...handedOffPlan,
+      _id: OTHER,
+      implementation_session: { _id: PLAN, title: "Again" },
+    },
+  ]);
+  await act(() => waitForDom(document.body, () => toasts().length === 1));
   await ui.close();
 });
 
 test("a window that boots onto a session already handed off offers nothing", async () => {
-  const ui = await mountWeb(<Offer />, boot);
-  const store = () => ui.store.getState();
+  const { ui, store, serverList } = await mountSignedIn("viewer-boot");
+  await serverList([implementation, { ...handedOffPlan, _id: OTHER }]);
   await act(async () => {
-    store().syncRecord("sessions", OTHER, {
-      _id: OTHER,
-      started_at: 1,
-      inbox_dismissed_at: 5,
-      implementation_session: { _id: IMPLEMENTATION },
-    } as any);
-    flushSyncPublishes();
     declareViewNav("boot-restore");
     ui.store.setState({ currentSessionId: OTHER });
   });
   expect(store().currentSessionId).toBe(OTHER);
   await settledToasts();
   expect(toasts()).toHaveLength(0);
+  await ui.close();
+});
+
+test("a warm reload whose cached row is active offers nothing when the first server list says it was handed off", async () => {
+  const { ui, store, cache, serverList } = await mountSignedIn("viewer-warm");
+  await cache(implementation);
+  await cache(activePlan);
+  await act(async () => {
+    declareViewNav("boot-restore");
+    ui.store.setState({ currentSessionId: PLAN });
+  });
+  expect(store().currentSessionId).toBe(PLAN);
+  await serverList([implementation, handedOffPlan]);
+  await settledToasts();
+  expect(toasts()).toHaveLength(0);
+  await ui.close();
+});
+
+test("an unfocused follower window leaves the offer to another window", async () => {
+  const { ui, serverList } = await mountOnPlan("viewer-follower");
+  const hasFocus = document.hasFocus;
+  document.hasFocus = () => false;
+  try {
+    await act(async () => {
+      ui.store.setState({ syncRole: "follower" });
+    });
+    await serverList([implementation, handedOffPlan]);
+    await settledToasts();
+    expect(toasts()).toHaveLength(0);
+  } finally {
+    document.hasFocus = hasFocus;
+  }
   await ui.close();
 });
