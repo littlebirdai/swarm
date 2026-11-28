@@ -1,11 +1,9 @@
-import { afterEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { machine, setupRunLease } from "../test-helpers/run-lease.testkit";
 import { api } from "./_generated/api";
-
-afterEach(() => {});
 
 test("the running account sees eligible destinations and the recorded request through dispatch", async () => {
   const f = await setupRunLease();

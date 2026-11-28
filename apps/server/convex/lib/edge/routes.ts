@@ -155,16 +155,9 @@ function workAction<T>(
     operation?: "renew" | "blob" | "relay_grant" | "transcript";
     maxBodyBytes?: number;
     batches?: (body: T) => number;
-    enabled?: () => boolean;
   },
 ) {
   return httpAction(async (ctx, request) => {
-    if (options?.enabled?.() === false) {
-      const { pathname } = new URL(request.url);
-      return new Response(`No HttpAction routed for ${pathname}`, {
-        status: 404,
-      });
-    }
     const bearer = request.headers
       .get("Authorization")
       ?.match(/^Bearer (\S+)$/i)?.[1];
