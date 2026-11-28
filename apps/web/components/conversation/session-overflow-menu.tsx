@@ -48,6 +48,16 @@ import type {
   HandoffLinkDetails,
 } from "./types";
 
+function startSessionHuddle(conversationId: string) {
+  const roomKey = sessionRoomKey(conversationId);
+  void import("../../lib/calls/huddleStart").then((m) =>
+    m.requestHuddleStart({
+      roomKey,
+      hint: "Talk to this session — what you say reaches the agent as you speak",
+    }),
+  );
+}
+
 export interface SessionOverflowMenuProps {
   conversation: ConversationData;
   guest: boolean;
@@ -135,23 +145,19 @@ export function SessionOverflowMenu({
   onOpenSessionControl,
   onToggleMap,
 }: SessionOverflowMenuProps) {
+  "use no memo";
   const subagentChildren = conversation?.child_conversations;
   const subagentMenuSig = useMemo(() => {
     if (!subagentChildren) return "";
-    let sig = "";
-    for (const c of subagentChildren)
-      if (c.is_subagent) sig += `${c._id}\u0000${c.title ?? ""}\n`;
-    return sig;
+    const pairs: Array<[string, string]> = [];
+    for (const c of subagentChildren) {
+      if (c.is_subagent) pairs.push([c._id, c.title ?? ""]);
+    }
+    return pairs.length > 0 ? JSON.stringify(pairs) : "";
   }, [subagentChildren]);
   const subagentMenuItems = useMemo(() => {
     if (!subagentMenuSig) return null;
-    const subagents = subagentMenuSig
-      .slice(0, -1)
-      .split("\n")
-      .map((row) => {
-        const sep = row.indexOf("\u0000");
-        return { _id: row.slice(0, sep), title: row.slice(sep + 1) };
-      });
+    const subagents = JSON.parse(subagentMenuSig) as Array<[string, string]>;
     return (
       <>
         <DropdownMenuItem
@@ -160,9 +166,9 @@ export function SessionOverflowMenu({
         >
           Subagents ({subagents.length})
         </DropdownMenuItem>
-        {subagents.map((child) => (
-          <DropdownMenuItem key={child._id} asChild>
-            <Link href={convLink(child._id)} className="text-xs">
+        {subagents.map(([id, title]) => (
+          <DropdownMenuItem key={id} asChild>
+            <Link href={convLink(id)} className="text-xs">
               <svg
                 className="w-3 h-3 mr-1.5 text-sol-cyan flex-shrink-0"
                 fill="none"
@@ -176,7 +182,7 @@ export function SessionOverflowMenu({
                   d="M13 7l5 5m0 0l-5 5m5-5H6"
                 />
               </svg>
-              <span className="truncate">{child.title}</span>
+              <span className="truncate">{title}</span>
             </Link>
           </DropdownMenuItem>
         ))}
@@ -479,13 +485,7 @@ export function SessionOverflowMenu({
         {!guest && callsAvailable && conversation?._id && (
           <DropdownMenuItem
             onSelect={() => {
-              const roomKey = sessionRoomKey(String(conversation._id));
-              void import("../../lib/calls/huddleStart").then((m) =>
-                m.requestHuddleStart({
-                  roomKey,
-                  hint: "Talk to this session — what you say reaches the agent as you speak",
-                }),
-              );
+              startSessionHuddle(String(conversation._id));
             }}
           >
             <Headphones className="w-3 h-3 mr-1.5" />

@@ -1,7 +1,7 @@
 // The cloud agent behind a conversation and the owner's actions on it, as one
 // hook every surface shares (the header chip, the session menu, the command
 // palette). The menus that render them are in ./index.tsx.
-import type { ComponentType } from "react";
+import { useMemo, type ComponentType } from "react";
 import { toast } from "sonner";
 import {
   Archive,
@@ -44,17 +44,29 @@ export function useCloudAgentOfConversation(
     live?.sessionId,
     live?.model,
   );
-  if (!spec) return null;
   const agentId =
-    live?.sessionId && isCloudAgentId(spec, live.sessionId)
+    spec && live?.sessionId && isCloudAgentId(spec, live.sessionId)
       ? live.sessionId
       : null;
-  return {
-    spec,
-    agentId,
-    launch: cloudAgentLaunch(live?.agentType, live?.model),
-    archived: !!live?.cloudAgentArchived,
-  };
+  const launch = spec ? cloudAgentLaunch(live?.agentType, live?.model) : null;
+  const archived = !!live?.cloudAgentArchived;
+  const launchModel = launch?.model;
+  const launchAsk = launch?.ask;
+  const launchAttempts = launch?.attempts;
+  return useMemo(() => {
+    if (!spec) return null;
+    return {
+      spec,
+      agentId,
+      launch:
+        launchModel !== undefined &&
+        launchAsk !== undefined &&
+        launchAttempts !== undefined
+          ? { model: launchModel, ask: launchAsk, attempts: launchAttempts }
+          : null,
+      archived,
+    };
+  }, [spec, agentId, launchModel, launchAsk, launchAttempts, archived]);
 }
 
 /**
@@ -170,33 +182,43 @@ export function useCloudAgentActions(
       else toast.success(text);
     },
   );
-  const items: CloudAgentActionItem[] =
-    !cloud?.agentId || !canAct
-      ? []
-      : (cloud.spec.actions ?? [])
-          .filter(
-            (action) => action !== (cloud.archived ? "archive" : "unarchive"),
-          )
-          .map((action) => ({
-            action,
-            label: CLOUD_AGENT_ACTIONS[action].label,
-            title: CLOUD_AGENT_ACTIONS[action].title,
-            Icon: ACTION_ICONS[action],
-            ...(CLOUD_AGENT_ACTIONS[action].needsChanges && cloud.launch?.ask
-              ? { disabledReason: ASK_HAS_NO_CHANGES }
-              : {}),
-          }));
+  const items = useMemo<CloudAgentActionItem[]>(
+    () =>
+      !cloud?.agentId || !canAct
+        ? []
+        : (cloud.spec.actions ?? [])
+            .filter(
+              (action) => action !== (cloud.archived ? "archive" : "unarchive"),
+            )
+            .map((action) => ({
+              action,
+              label: CLOUD_AGENT_ACTIONS[action].label,
+              title: CLOUD_AGENT_ACTIONS[action].title,
+              Icon: ACTION_ICONS[action],
+              ...(CLOUD_AGENT_ACTIONS[action].needsChanges && cloud.launch?.ask
+                ? { disabledReason: ASK_HAS_NO_CHANGES }
+                : {}),
+            })),
+    [cloud, canAct],
+  );
   // The command palette's session actions: the ones that can run now.
-  const palette = items
-    .filter((i) => !i.disabledReason)
-    .map((i) => ({
-      key: `cloud_${i.action}`,
-      label: `${cloud!.spec.label}: ${i.label}`,
-      icon: i.Icon,
-      available: !pending,
-      run: () => void run(i.action),
-    }));
-  return { cloud, items, run, pending, palette, problem, deviceId };
+  const palette = useMemo(
+    () =>
+      items
+        .filter((i) => !i.disabledReason)
+        .map((i) => ({
+          key: `cloud_${i.action}`,
+          label: `${cloud!.spec.label}: ${i.label}`,
+          icon: i.Icon,
+          available: !pending,
+          run: () => void run(i.action),
+        })),
+    [items, cloud, pending, run],
+  );
+  return useMemo(
+    () => ({ cloud, items, run, pending, palette, problem, deviceId }),
+    [cloud, items, run, pending, palette, problem, deviceId],
+  );
 }
 
 export type CloudAgentActions = ReturnType<typeof useCloudAgentActions>;

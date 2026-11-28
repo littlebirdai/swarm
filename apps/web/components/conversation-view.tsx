@@ -2404,7 +2404,7 @@ const ConversationViewInner = function ConversationView(
     [onJumpToTimestamp, setDensity],
   );
 
-  const handleCopyAll = () => {
+  const handleCopyAll = useCallback(() => {
     if (!convexConvId) {
       toast.error("No messages to copy");
       return;
@@ -2485,7 +2485,7 @@ const ConversationViewInner = function ConversationView(
         );
       })
       .catch(() => toast.error("Failed to copy to clipboard"));
-  };
+  }, [convex, convexConvId]);
 
   const buildResumeCommand = useCallback(
     (targetAgent: "claude" | "codex"): string | null => {
@@ -5207,13 +5207,14 @@ const ConversationViewInner = function ConversationView(
     notify: restartNotify,
   });
 
-  const togglePublicProfilePin = () => {
-    if (!conversation || !isOwner) return;
-    const pinned = !!conversation.profile_pinned_at;
+  const togglePublicProfilePin = useCallback(() => {
+    const convId = conversation?._id;
+    if (!convId || !isOwner) return;
+    const pinned = !!conversation?.profile_pinned_at;
     void (
       pinned
-        ? unpinFromProfile({ conversation_id: conversation._id as any })
-        : pinToProfile({ conversation_id: conversation._id as any })
+        ? unpinFromProfile({ conversation_id: convId as any })
+        : pinToProfile({ conversation_id: convId as any })
     )
       .then(() =>
         toast.success(
@@ -5230,7 +5231,13 @@ const ConversationViewInner = function ConversationView(
             : "Failed to update profile pin",
         );
       });
-  };
+  }, [
+    conversation?._id,
+    conversation?.profile_pinned_at,
+    isOwner,
+    pinToProfile,
+    unpinFromProfile,
+  ]);
 
   const codeRouter = useRouter();
   const codeRepository = conversation ? sessionRepository(conversation) : null;
