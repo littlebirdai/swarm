@@ -572,6 +572,7 @@ describe("codeComments.create fan-out", () => {
       entity_type: "code",
       entity_id: `codecast-sh/codecast@${HEAD}`,
       direct_recipient_id: OTHER,
+      comment_id: expect.any(String),
       message: "Ashot mentioned you on foo.ts:42",
     });
     // The commit's own session belongs to the actor, so no second notice.
@@ -628,6 +629,7 @@ describe("codeComments.create fan-out", () => {
     expect(reply).toMatchObject({
       direct_recipient_id: OTHER,
       entity_id: `codecast-sh/codecast@${HEAD}`,
+      comment_id: expect.any(String),
     });
   });
 

@@ -159,3 +159,36 @@ test("the Monday sweep builds once for people who opted in", async () => {
   expect(cards.map((c: any) => c.week_key)).toEqual([key]);
   expect(notes).toHaveLength(0);
 });
+
+test("the Monday sweep skips an existing card even if notified_at is unset", async () => {
+  const { t, as, ids, key } = await seed();
+  await as(ids.ana).mutation(api.dispatch.dispatch, {
+    action: "setWeeklyCardEnabled",
+    args: [true],
+  });
+  await t.run(async (ctx) => {
+    await ctx.db.insert("weekly_cards", {
+      user_id: ids.ana,
+      week_key: key,
+      window_start: 1,
+      window_end: 2,
+      timezone: "America/Los_Angeles",
+      stats: {
+        sessions: 1,
+        prompts: 1,
+        hours: 1,
+        decisions: 0,
+        projects: [],
+        days: [],
+      },
+      generated_at: Date.now(),
+    } as any);
+  });
+  await t.action((anyApi as any).weeklyCards.mondaySweep, {});
+  const { cards, notes } = await t.run(async (ctx) => ({
+    cards: await ctx.db.query("weekly_cards").collect(),
+    notes: await ctx.db.query("notifications").collect(),
+  }));
+  expect(cards).toHaveLength(1);
+  expect(notes).toHaveLength(0);
+});

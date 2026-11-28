@@ -54,7 +54,12 @@ describe("notificationTypes", () => {
     expect(notificationRoute("code", "codecast-sh/swarm#42")).toBe(
       "/pr/codecast-sh/swarm/42",
     );
-    expect(notificationRoute("device", "d-1")).toBeNull();
+    expect(notificationRoute("device", "d-1")).toBe("/settings/devices");
+    expect(notificationRoute("machine", "mac-1")).toBe(
+      "/resources?offload=mac-1",
+    );
+    expect(notificationRoute("passkey", "u-1")).toBe("/settings/accounts");
+    expect(notificationRoute("weekly_card", "2026-W47")).toBeNull();
     expect(
       notificationHref({
         link: "/decisions/sd-4",

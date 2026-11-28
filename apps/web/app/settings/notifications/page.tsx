@@ -127,11 +127,10 @@ export default function NotificationsSettingsPage() {
 
   const handleToggleType = useCallback(
     (type: NotifType) => {
-      const current = { ...DEFAULT_PREFS, ...prefs };
+      const currentVal = (prefs as any)?.[type] ?? DEFAULT_PREFS[type];
       updatePrefs({
         notification_preferences: {
-          ...current,
-          [type]: !((current as any)[type] ?? true),
+          [type]: !currentVal,
         },
       });
     },
@@ -156,13 +155,11 @@ export default function NotificationsSettingsPage() {
     (level: string) => {
       updatePrefs({
         notification_preferences: {
-          ...DEFAULT_PREFS,
-          ...prefs,
           task_agent_comments: level,
         },
       });
     },
-    [prefs, updatePrefs],
+    [updatePrefs],
   );
 
   if (!user) return null;

@@ -111,8 +111,8 @@ async function setup() {
 }
 
 describe("a run's comment on its task", () => {
-  test("a blocker from the run's own session is signed by the run, and its notification names the run, not Jason", async () => {
-    const { comment, read, runSession, ashot, jason } = await setup();
+  test("a blocker from the run's own session is signed by the run and creates no follower bell notice", async () => {
+    const { comment, read, runSession } = await setup();
     await comment({
       text: "The run stopped: Check failed. The problem is open again.",
       comment_type: "blocker",
@@ -124,21 +124,7 @@ describe("a run's comment on its task", () => {
       comment_type: "blocker",
     });
     expect(comments[0].author_user_id).toBeUndefined();
-    const toAshot = notifications.find(
-      (n: any) => String(n.recipient_user_id) === String(ashot),
-    );
-    expect(toAshot).toMatchObject({
-      type: "needs_you",
-      actor_name: "Change run",
-    });
-    expect(toAshot!.actor_user_id).toBeUndefined();
-    expect(toAshot!.conversation_id).toBeUndefined();
-    // Jason runs the machine, not the comment: he hears his run's blocker too.
-    expect(
-      notifications.some(
-        (n: any) => String(n.recipient_user_id) === String(jason),
-      ),
-    ).toBe(true);
+    expect(notifications).toHaveLength(0);
   });
 
   test("a note for the run's owner reaches Jason alone", async () => {
@@ -164,15 +150,11 @@ describe("a run's comment on its task", () => {
   });
 
   test("a person commenting by hand is still the person", async () => {
-    const { comment, read, ashot, jason } = await setup();
+    const { comment, read, jason } = await setup();
     await comment({ text: "Looks good", comment_type: "note" });
     const { comments, notifications } = await read();
     expect(comments[0]).toMatchObject({ author: "Jason Benn" });
     expect(String(comments[0].author_user_id)).toBe(String(jason));
-    expect(
-      notifications.find(
-        (n: any) => String(n.recipient_user_id) === String(ashot),
-      ),
-    ).toMatchObject({ actor_user_id: jason });
+    expect(notifications).toHaveLength(0);
   });
 });

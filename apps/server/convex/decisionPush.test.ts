@@ -237,13 +237,33 @@ describe("a session parked on a card does not also ring as waiting", () => {
       ),
     ).toBe(true);
   });
+
+  test("a done notice also stands down while an open blocking card is already ringing the person", async () => {
+    const { ctx, tables } = world("working");
+    const conv = tables.conversations.find(
+      (c: any) => c._id === "conversations_plain",
+    );
+    await ask(ctx, "Ship the billing fix now?");
+    expect(
+      await deliverSessionNotificationToParties(
+        ctx,
+        conv,
+        "done",
+        "Billing fix",
+        "Done",
+      ),
+    ).toBe(false);
+    expect(
+      tables.notifications.filter((n: any) => n.type === "done"),
+    ).toHaveLength(0);
+  });
 });
 
 describe("the bell stops claiming a card waits once it does not", () => {
   const unreadCardNotes = (tables: any) =>
     tables.notifications.filter(
       (n: any) =>
-        n.type === "needs_you" && n.link?.startsWith("/decisions") && !n.read,
+        n.type === "needs_you" && n.decision_waiting === true && !n.read,
     );
 
   test("withdrawing every card of the group marks it read; one of two still waiting keeps it unread", async () => {
@@ -283,6 +303,38 @@ describe("the bell stops claiming a card waits once it does not", () => {
     await performPushFlush(ctx, HOST);
     expect(tables.push_ring).toHaveLength(0);
     expect(unreadCardNotes(tables)).toHaveLength(0);
+  });
+
+  test("settling a card does not mark agent or teammate comment replies on /decisions read", async () => {
+    const { ctx, tables } = world("working");
+    const card = await ask(ctx, "Ship the billing fix now?");
+    const conv = tables.conversations.find(
+      (c: any) => c._id === "conversations_plain",
+    );
+    tables.notifications.push({
+      _id: "notifications_agent_reply",
+      recipient_user_id: HOST,
+      type: "needs_you",
+      entity_type: "conversation",
+      entity_id: String(conv._id),
+      conversation_id: conv._id,
+      link: `/decisions/${card.short_id}`,
+      comment_id: "decision_thread_comments_1",
+      message: "replied on your decision thread",
+      read: false,
+      created_at: Date.now(),
+    });
+    await withdrawCore(
+      ctx,
+      tables.session_decisions.find((d: any) => d._id === card.id),
+      Date.now(),
+    );
+    expect(unreadCardNotes(tables)).toHaveLength(0);
+    expect(
+      tables.notifications.find(
+        (n: any) => n._id === "notifications_agent_reply",
+      ).read,
+    ).toBe(false);
   });
 });
 

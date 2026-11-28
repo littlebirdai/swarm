@@ -313,21 +313,12 @@ export function useNotificationToggles() {
 
   const toggleType = useCallback(
     (type: NotificationType) => {
-      const currentPrefs = currentUser?.notification_preferences || {
-        done: true,
-        needs_you: true,
-        failed: true,
-      };
-
-      const currentVal = (currentPrefs as any)[type] ?? true;
+      const currentVal =
+        (currentUser?.notification_preferences as any)?.[type] ?? true;
       if (type === "live_activity" && currentVal)
         liveActivityNative?.endAll().catch(() => {});
       updatePrefs({
         notification_preferences: {
-          ...currentPrefs,
-          done: currentPrefs.done ?? true,
-          needs_you: currentPrefs.needs_you ?? true,
-          failed: currentPrefs.failed ?? true,
           [type]: !currentVal,
         },
       });

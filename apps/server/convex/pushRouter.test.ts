@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import schema from "./schema";
+import { deliverSessionNotification } from "./lib/sessionNotify";
 import {
   enqueuePush,
   performPushFlush,
@@ -1101,5 +1102,30 @@ describe("performPushFlush ring stamp", () => {
     // The routing payload survives the merge — a replayed copy still deep-links.
     expect(sent.data.conversationId).toBe("c1");
     expect(row.data.conversationId).toBe("c1");
+  });
+});
+
+describe("sessionNotify addressed defaults", () => {
+  test("done and failed enqueue non-addressed pushes while needs_you is addressed", async () => {
+    freezeTime(NOW);
+    const ctx = createCtx({ users: [USER] });
+    for (const type of ["done", "failed", "needs_you"] as const) {
+      await deliverSessionNotification(
+        ctx,
+        "users_1",
+        "conversations_1",
+        type,
+        "Session",
+        `msg-${type}`,
+      );
+      freezeTime(NOW + AWAY_DEBOUNCE_MS);
+      await performPushFlush(ctx, "users_1");
+      freezeTime(NOW);
+    }
+    const pushes = sentPushes(ctx);
+    expect(pushes).toHaveLength(3);
+    expect(pushes[0].args.interruption_level).toBeUndefined();
+    expect(pushes[1].args.interruption_level).toBeUndefined();
+    expect(pushes[2].args.interruption_level).toBe("time-sensitive");
   });
 });

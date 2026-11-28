@@ -529,15 +529,13 @@ describe("live artifacts", () => {
       'needs_you: Rosa mentioned you on the board "Launch timeline"',
     ]);
 
-    // A new thread nobody is named in reaches the owner.
+    // A new thread nobody is named in stays out of the bell.
     await as(dev).mutation(api.liveArtifacts.apply, {
       doc_id: doc,
       layer: "comments",
       ops: [{ k: "cm_2", put: { kind: "comment", text: "Looks right" } }],
     });
-    expect(await bell(rosa)).toEqual([
-      'needs_you: Dev commented on the board "Launch timeline"',
-    ]);
+    expect(await bell(rosa)).toEqual([]);
 
     // Naming a session hands it the comment as an ask and records where it went.
     await as(rosa).mutation(api.liveArtifacts.apply, {

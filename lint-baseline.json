@@ -8402,7 +8402,7 @@
     "swarm/no-comments": 9
   },
   "apps/server/convex/artifacts.ts": {
-    "swarm/no-comments": 296
+    "swarm/no-comments": 295
   },
   "apps/server/convex/artifactsHttp.test.ts": {
     "swarm/no-comments": 18
@@ -8747,10 +8747,10 @@
     "swarm/no-comments": 48
   },
   "apps/server/convex/chatText.test.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 8
   },
   "apps/server/convex/chatText.ts": {
-    "swarm/no-comments": 82
+    "swarm/no-comments": 75
   },
   "apps/server/convex/chatTyping.ts": {
     "swarm/no-comments": 25
@@ -9212,10 +9212,10 @@
     "swarm/no-comments": 14
   },
   "apps/server/convex/decisionThread.test.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 12
   },
   "apps/server/convex/decisionThread.ts": {
-    "swarm/no-comments": 61
+    "swarm/no-comments": 59
   },
   "apps/server/convex/decisionThreadBackfill.ts": {
     "swarm/no-comments": 20
@@ -9920,7 +9920,7 @@
     "swarm/no-comments": 3
   },
   "apps/server/convex/lib/chatNotify.ts": {
-    "swarm/no-comments": 28
+    "swarm/no-comments": 23
   },
   "apps/server/convex/lib/chatQuota.ts": {
     "swarm/no-comments": 43
@@ -11060,7 +11060,7 @@
     "swarm/no-comments": 35
   },
   "apps/server/convex/liveComments.ts": {
-    "swarm/no-comments": 28
+    "swarm/no-comments": 27
   },
   "apps/server/convex/liveFlowQuiet.test.ts": {
     "swarm/no-comments": 4
@@ -11363,7 +11363,7 @@
     "swarm/no-comments": 4
   },
   "apps/server/convex/notifications.needsInput.test.ts": {
-    "swarm/no-comments": 66
+    "swarm/no-comments": 64
   },
   "apps/server/convex/notifications.needsInput.testkit.ts": {
     "swarm/no-comments": 14
@@ -12224,7 +12224,7 @@
     "swarm/no-comments": 81
   },
   "apps/server/convex/sessionDecisions.ts": {
-    "swarm/no-comments": 492
+    "swarm/no-comments": 488
   },
   "apps/server/convex/sessionDelete.ts": {
     "swarm/no-comments": 9
@@ -12587,7 +12587,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/taskComments.runVoice.test.ts": {
-    "swarm/no-comments": 5
+    "swarm/no-comments": 4
   },
   "apps/server/convex/taskComments.ts": {
     "swarm/no-comments": 8

@@ -477,21 +477,11 @@ describe("comment discussion gating", () => {
     expect(comments[0]).toMatchObject({ text: "nice page", delivered: false });
   });
 
-  test("an anonymous comment notifies the owner, with the viewer name and a deep link", async () => {
+  test("an unmentioned anonymous comment stays out of the bell", async () => {
     const c = await setup();
     await c.submit();
     const notes = await c.notes();
-    const [comment] = await c.comments();
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatchObject({
-      type: "needs_you",
-      entity_type: "artifact",
-      entity_id: SLUG,
-      actor_name: "Viewer",
-      recipient_user_id: c.owner,
-    });
-    expect(notes[0].actor_user_id).toBeUndefined();
-    expect(notes[0].link).toContain(`/a/${SLUG}?c=${comment._id}`);
+    expect(notes).toHaveLength(0);
   });
 
   test("comments off rejects new posts", async () => {
@@ -549,20 +539,14 @@ describe("comment identity, threads, and notifications", () => {
     expect(comment.author_user_id).toBeUndefined();
   });
 
-  test("a teammate's comment notifies the owner as that account", async () => {
+  test("a teammate's unmentioned root comment creates no notification", async () => {
     const c = await setup({}, true);
     await c.submit({
       author_name: "",
       identity_token: "tok-sam",
       comments: [{ text: "shipping it" }],
     });
-    const notes = await c.notes();
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatchObject({
-      type: "needs_you",
-      actor_user_id: c.sam,
-      recipient_user_id: c.owner,
-    });
+    expect(await c.notes()).toHaveLength(0);
   });
 
   test("@mentions from a verified teammate notify the mentioned teammate, once", async () => {
@@ -580,12 +564,9 @@ describe("comment identity, threads, and notifications", () => {
       actor_user_id: c.sam,
     });
     expect(mentions[0].message).toContain("Sam mentioned you");
-    expect(
-      notes.some(
-        (note) =>
-          note.type === "needs_you" && note.recipient_user_id === c.owner,
-      ),
-    ).toBe(true);
+    expect(notes.some((note) => note.recipient_user_id === c.owner)).toBe(
+      false,
+    );
   });
 
   test("@mentions from an anonymous viewer are ignored", async () => {
@@ -594,13 +575,7 @@ describe("comment identity, threads, and notifications", () => {
       author_name: "Rando",
       comments: [{ text: "@riley spam spam" }],
     });
-    const notes = await c.notes();
-    expect(
-      notes.filter((note) => note.recipient_user_id === c.riley),
-    ).toHaveLength(0);
-    expect(
-      notes.filter((note) => note.recipient_user_id === c.owner),
-    ).toHaveLength(1);
+    expect(await c.notes()).toHaveLength(0);
   });
 
   test("replies thread under the top-level comment and notify its author", async () => {
@@ -626,12 +601,9 @@ describe("comment identity, threads, and notifications", () => {
       actor_name: "Guest",
     });
     expect(replies[0].link).toContain(`?c=${parent}`);
-    expect(
-      notes.some(
-        (note) =>
-          note.type === "needs_you" && note.recipient_user_id === c.owner,
-      ),
-    ).toBe(true);
+    expect(notes.some((note) => note.recipient_user_id === c.owner)).toBe(
+      false,
+    );
   });
 
   test("replying to a reply attaches to the thread's top-level comment", async () => {

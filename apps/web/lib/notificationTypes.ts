@@ -135,7 +135,11 @@ export function notificationRoute(
       ? `/chat/${entityId}?m=${chatMessageId}`
       : `/chat/${entityId}`;
   }
+  if (entityType === "device") return "/settings/devices";
+  if (entityType === "machine")
+    return `/resources?offload=${encodeURIComponent(entityId)}`;
   if (entityType === "team") return "/settings/team";
+  if (entityType === "passkey") return "/settings/accounts";
   if (entityType === "metric_watch")
     return `/ops/metrics/${encodeURIComponent(entityId)}`;
   if (entityType === "deploy")

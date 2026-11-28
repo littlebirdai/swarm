@@ -149,12 +149,20 @@ async function askFirstSecret(
   return made.id as string;
 }
 
-const scheduledMails = async (t: any) =>
+const scheduledMails = async (t: any, fn = "sendPasskeyAdded") =>
   (
     await t.run((ctx: any) =>
       ctx.db.system.query("_scheduled_functions").collect(),
     )
-  ).filter((s: any) => s.name.includes("sendPasskeyAdded"));
+  ).filter((s: any) => s.name.includes(fn));
+
+const passkeyNotices = async (t: any, userId: string) =>
+  (await t.run((ctx: any) => ctx.db.query("notifications").collect())).filter(
+    (n: any) =>
+      String(n.recipient_user_id) === userId &&
+      n.type === "needs_you" &&
+      n.entity_type === "passkey",
+  );
 
 test("the first passkey enrolls with no grant and confirms at once; a second spends an add_passkey grant; each is mailed", async () => {
   const { t, as, ana } = await seed();
@@ -184,6 +192,11 @@ test("the first passkey enrolls with no grant and confirms at once; a second spe
     (await as(ana).query(api.passkeys.list, {})).map((p: any) => p.name).sort(),
   ).toEqual(["MacBook Touch ID", "YubiKey"]);
   expect(await scheduledMails(t)).toHaveLength(2);
+  const addedNotices = await passkeyNotices(t, ana);
+  expect(addedNotices.map((n: any) => n.message)).toEqual([
+    "Touch ID added: MacBook Touch ID",
+    "Touch ID added: YubiKey",
+  ]);
   // The spent grant does not let a third in.
   expect(
     isPresenceRequired(
@@ -307,6 +320,16 @@ test("a first passkey confirms at once, and removing it takes Touch ID like any 
   expect(
     await as(ana).mutation(api.passkeys.remove, { id, grant }),
   ).toMatchObject({ removed: true });
+  const removedNotices = await passkeyNotices(t, ana);
+  expect(removedNotices.map((n: any) => n.message)).toContain(
+    "Touch ID removed: Mine",
+  );
+  const removedMails = await scheduledMails(t, "sendPasskeyRemoved");
+  expect(removedMails).toHaveLength(1);
+  expect(removedMails[0].args[0]).toMatchObject({
+    email: "ana@example.com",
+    passkey_name: "Mine",
+  });
 });
 
 test("enrollment from a page that is not the web's origin is refused", async () => {

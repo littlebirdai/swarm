@@ -26,6 +26,20 @@ describe("isEmailWorthyNotification", () => {
         entity_type: "conversation",
       }),
     ).toBe(false);
+    expect(
+      isEmailWorthyNotification({
+        type: "needs_you",
+        decision_waiting: true,
+        link: "/decisions/sd-1",
+      }),
+    ).toBe(false);
+    expect(
+      isEmailWorthyNotification({
+        type: "needs_you",
+        entity_type: "task",
+        link: "/decisions/sd-1",
+      }),
+    ).toBe(false);
   });
 
   test("direct, personal needs_you rows are included", () => {
@@ -152,6 +166,35 @@ describe("entityUrl", () => {
       entityUrl(site, { entity_type: "chat_channel", entity_id: "c1" }),
     ).toBe("https://codecast.sh/chat/c1");
   });
+  test("code, org, infra and settings entity routes mirror web routes", () => {
+    expect(entityUrl(site, { entity_type: "team", entity_id: "t1" })).toBe(
+      "https://codecast.sh/settings/team",
+    );
+    expect(
+      entityUrl(site, { entity_type: "code", entity_id: "org/repo#42" }),
+    ).toBe("https://codecast.sh/pr/org/repo/42");
+    expect(
+      entityUrl(site, { entity_type: "code", entity_id: "org/repo@deadbeef" }),
+    ).toBe("https://codecast.sh/commit/org/repo/deadbeef");
+    expect(entityUrl(site, { entity_type: "device", entity_id: "d1" })).toBe(
+      "https://codecast.sh/settings/devices",
+    );
+    expect(entityUrl(site, { entity_type: "machine", entity_id: "m1" })).toBe(
+      "https://codecast.sh/resources?offload=m1",
+    );
+    expect(entityUrl(site, { entity_type: "passkey", entity_id: "p1" })).toBe(
+      "https://codecast.sh/settings/accounts",
+    );
+    expect(
+      entityUrl(site, { entity_type: "metric_watch", entity_id: "mw-1" }),
+    ).toBe("https://codecast.sh/ops/metrics/mw-1");
+    expect(entityUrl(site, { entity_type: "deploy", entity_id: "dp-1" })).toBe(
+      "https://codecast.sh/deploys?deploy=dp-1",
+    );
+    expect(
+      entityUrl(site, { entity_type: "org_role", entity_id: "or-1" }),
+    ).toBe("https://codecast.sh/org/or-1");
+  });
   test("conversation fallback, then notifications page", () => {
     expect(entityUrl(site, { conversation_id: "cv1" })).toBe(
       "https://codecast.sh/conversation/cv1",
@@ -180,6 +223,35 @@ describe("notificationEntry", () => {
         message: "hi",
       }).title,
     ).toBe("**Someone** needs your attention");
+  });
+  test("derives reply, mention, and comment phrases even without comment_id", () => {
+    expect(
+      notificationEntry("https://codecast.sh", {
+        type: "needs_you",
+        actor: "Sam",
+        entity_type: "code",
+        entity_id: "org/repo@abc",
+        message: "Sam replied to your comment on foo.ts: yes",
+      }).title,
+    ).toBe("**Sam** replied to your comment");
+    expect(
+      notificationEntry("https://codecast.sh", {
+        type: "needs_you",
+        actor: "Sam",
+        entity_type: "task",
+        entity_id: "t1",
+        message: "mentioned you on ct-1: check this",
+      }).title,
+    ).toBe("**Sam** mentioned you on a task");
+    expect(
+      notificationEntry("https://codecast.sh", {
+        type: "needs_you",
+        actor: "Sam",
+        entity_type: "doc",
+        entity_id: "d1",
+        message: "commented on the doc: looks good",
+      }).title,
+    ).toBe("**Sam** commented on a doc");
   });
 });
 

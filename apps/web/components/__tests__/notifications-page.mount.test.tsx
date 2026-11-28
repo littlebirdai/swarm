@@ -168,4 +168,49 @@ describe("NotificationsSettingsPage", () => {
     expect(text).not.toContain("Task Status Changes");
     expect(text).not.toContain("Idle Digest");
   });
+
+  test("toggling a kind sends only that key so cached legacy keys never reach updateNotificationSettings", async () => {
+    const dispatched: any[] = [];
+    const { teamMember } = webBuilders("notifications-page.mount.test.tsx");
+    const user = teamMember.build({
+      name: "Ada",
+      email: "ada@example.test",
+      notifications_enabled: true,
+      notification_preferences: {
+        session_idle: true,
+        task_activity: true,
+        done: true,
+        needs_you: true,
+        failed: true,
+      } as any,
+    });
+    const { container } = await mountWeb(<NotificationsSettingsPage />, {
+      path: "/settings/notifications",
+      authenticated: true,
+      dispatch: true,
+      setup: (backend, store) => {
+        backend.mutation(api.dispatch.dispatch, (args: any) => {
+          dispatched.push(args);
+          return null;
+        });
+        store.syncTable("currentUser", user as any);
+        flushSyncPublishes();
+      },
+    });
+    const doneToggle = container.querySelector(
+      '[aria-label="Done"]',
+    ) as HTMLElement | null;
+    expect(doneToggle).toBeTruthy();
+    await act(async () => {
+      doneToggle!.click();
+    });
+    expect(dispatched).toHaveLength(1);
+    expect(dispatched[0]).toMatchObject({
+      action: "updateNotificationSettings",
+      args: [{ notification_preferences: { done: false } }],
+    });
+    expect(dispatched[0].args[0].notification_preferences).toEqual({
+      done: false,
+    });
+  });
 });

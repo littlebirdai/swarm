@@ -122,8 +122,6 @@ describe("needs-input push — settled idle", () => {
     expect(dup.reason).toBe("dup");
     expect(tables.notifications.length).toBe(1);
 
-    // Next turn ends: message_count grew — the key changes, so it pushes
-    // again while replacing the conversation's previous state row.
     tables.conversations[0].message_count = 6;
     const firstRowId = tables.notifications[0]._id;
     const next = await performNeedsInputCheck(ctx as any, {

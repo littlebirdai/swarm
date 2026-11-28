@@ -228,13 +228,7 @@ describe("finding and joining", () => {
       )
       .first();
     expect(membership?.role).toBe("member");
-    expect(
-      done.filter(
-        (s) =>
-          s.event_type === "team_join_approved" ||
-          s.direct_recipient_id === COWORKER,
-      ),
-    ).toEqual([]);
+    expect(done.filter((s) => s.direct_recipient_id === COWORKER)).toEqual([]);
     // A member no longer sees the team as one to join.
     expect(await call(teamsForMyDomain, db, COWORKER)).toBeNull();
   });

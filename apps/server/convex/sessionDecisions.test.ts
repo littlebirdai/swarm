@@ -728,9 +728,16 @@ describe("the race", () => {
       { decision_id: "sd-1", answer_index: 1 },
     );
     expect(r.answered_by).toEqual({ kind: "user", id: MATE });
+    const notices = (tables.notifications ?? []).filter(
+      (n: any) => n.actor_user_id === MATE,
+    );
+    expect(notices.length).toBeGreaterThanOrEqual(1);
     expect(
-      (tables.notifications ?? []).filter((n: any) => n.actor_user_id === MATE),
-    ).toHaveLength(0);
+      notices.every(
+        (n: any) => n.type === "done" && n.entity_type === "conversation",
+      ),
+    ).toBe(true);
+    expect(notices.some((n: any) => n.recipient_user_id === HOST)).toBe(true);
   });
 
   test("a line run's change card: the lead on its ladder answers it without a grant, in any category, while its switch is on", async () => {

@@ -68,21 +68,19 @@ async function setup(bobPrefs?: Doc<"users">["notification_preferences"]) {
   return { t, ...ids, bell };
 }
 
-describe("task comments ring whom the Threads inbox files them for", () => {
-  test("a person's comment reaches followers by their own hand, not ones an agent enrolled", async () => {
-    const { t, bell, bob } = await setup();
+describe("task comments ring only direct asks (@mentions)", () => {
+  test("a plain unmentioned comment stays out of the bell for followers", async () => {
+    const { t, bell } = await setup();
     await t.mutation(api.taskComments.addComment, {
       api_token: TOKEN,
       short_id: "ct-1",
       text: "looks good",
     });
-    expect((await bell("needs_you")).map((n) => n.recipient_user_id)).toEqual([
-      bob,
-    ]);
+    expect(await bell("needs_you")).toHaveLength(0);
   });
 
-  test("an agent's progress note rings nobody; its blocker rings the followers", async () => {
-    const { t, bell, bob } = await setup();
+  test("an agent's progress note or unmentioned blocker stays out of the bell", async () => {
+    const { t, bell } = await setup();
     await t.mutation(api.taskComments.addComment, {
       api_token: TOKEN,
       short_id: "ct-1",
@@ -97,13 +95,11 @@ describe("task comments ring whom the Threads inbox files them for", () => {
       comment_type: "blocker",
       conversation_id: "sess-1",
     });
-    expect((await bell("needs_you")).map((n) => n.recipient_user_id)).toEqual([
-      bob,
-    ]);
+    expect(await bell("needs_you")).toHaveLength(0);
   });
 
-  test("on an ephemeral task only a blocker or an @mention rings (TG9)", async () => {
-    const { t, task, bell, bob, carol } = await setup();
+  test("on an ephemeral task only an @mention rings", async () => {
+    const { t, task, bell, carol } = await setup();
     await t.run(({ db }) => db.patch(task, { ephemeral: true }));
     await t.mutation(api.taskComments.addComment, {
       api_token: TOKEN,
@@ -119,14 +115,6 @@ describe("task comments ring whom the Threads inbox files them for", () => {
     expect((await bell("needs_you")).map((n) => n.recipient_user_id)).toEqual([
       carol,
     ]);
-    await t.mutation(api.taskComments.addComment, {
-      api_token: TOKEN,
-      short_id: "ct-1",
-      text: "need a prod key",
-      comment_type: "blocker",
-      conversation_id: "sess-1",
-    });
-    expect(await bell("needs_you", bob)).toHaveLength(1);
   });
 
   test("a bot account's note counts as an agent's even from a terminal", async () => {
