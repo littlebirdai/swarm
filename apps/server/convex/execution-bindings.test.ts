@@ -1706,7 +1706,7 @@ describe("cancelFencedDeliveriesOnKill", () => {
     const attempts = structuredClone(db._tables.delivery_attempts);
     expect(
       await cancelFencedDeliveriesOnKill({ db }, CONVERSATION, 99, 4, 0),
-    ).toEqual({ cancelled: 2, inFlight: 2 });
+    ).toEqual({ cancelled: 2, inFlight: 2, more: true });
     for (const id of ["old_missing", "old_zero"])
       expect(await db.get(id)).toMatchObject({
         status: "cancelled",
@@ -1727,7 +1727,7 @@ describe("cancelFencedDeliveriesOnKill", () => {
     expect(db._tables.delivery_attempts).toEqual(attempts);
     expect(
       await cancelFencedDeliveriesOnKill({ db }, CONVERSATION, 100, 4, 0),
-    ).toEqual({ cancelled: 0, inFlight: 2 });
+    ).toEqual({ cancelled: 0, inFlight: 2, more: false });
   });
 
   test("terminalizes unstarted deliveries, unwinds a claimed one, releases the head slot", async () => {
@@ -1739,7 +1739,7 @@ describe("cancelFencedDeliveriesOnKill", () => {
     expect(claim.permit.deliveryId).toBe("msg-1");
 
     const result = await cancelFencedDeliveriesOnKill(ctx, CONVERSATION, 99);
-    expect(result).toEqual({ cancelled: 2, inFlight: 0 });
+    expect(result).toEqual({ cancelled: 2, inFlight: 0, more: false });
 
     // Both rows are terminal, by the epoch machinery's own vocabulary.
     for (const id of [firstId, secondId]) {
@@ -1768,7 +1768,7 @@ describe("cancelFencedDeliveriesOnKill", () => {
     // Never throws — a kill must not be abortable by the delivery state (the
     // epoch path fails hard here; this one reports and moves on).
     const result = await cancelFencedDeliveriesOnKill(ctx, CONVERSATION, 99);
-    expect(result).toEqual({ cancelled: 0, inFlight: 1 });
+    expect(result).toEqual({ cancelled: 0, inFlight: 1, more: false });
     const row: any = await db.get(messageId);
     expect(row.delivery_status).toBe("delivery-started");
     expect(row.status).not.toBe("cancelled");

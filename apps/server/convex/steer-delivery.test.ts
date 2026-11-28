@@ -404,7 +404,7 @@ test("kill cancels a fenced queue-for-later row without touching the handed stee
     await f.t.run((ctx) =>
       cancelFencedDeliveriesOnKill(ctx, f.conversation, start),
     ),
-  ).toEqual({ cancelled: 2, inFlight: 1 });
+  ).toEqual({ cancelled: 2, inFlight: 1, more: false });
   const state = await f.rows();
   expect(state.messages[1]).toMatchObject({
     status: "cancelled",
