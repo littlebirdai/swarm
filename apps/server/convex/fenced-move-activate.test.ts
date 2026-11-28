@@ -753,6 +753,42 @@ test("abort refuses a started destination and accepts an exact pre-effect dispos
   });
 });
 
+test("a ready destination cannot activate while the recorded source attempt is ambiguous", async () => {
+  const f = await fixture();
+  const token = await f.lease();
+  const fence = {
+    v: 1,
+    session: f.conversation,
+    run: 1,
+    fencing_token: token,
+    bearer: f.sourceBearer,
+  } as const;
+  const next = await f.t.mutation(internal.edgeDelivery.next, fence);
+  if (next.status !== "permit") throw new Error("Expected a source permit");
+  expect(
+    await f.t.mutation(internal.edgeDelivery.start, {
+      ...fence,
+      delivery_id: next.delivery_id,
+      attempt_id: next.attempt_id,
+      seq: next.seq,
+      intent: next.intent,
+      sender: next.sender,
+    }),
+  ).toMatchObject({ status: "started" });
+  const move = await f.record();
+  await move.prepare();
+  jest.setSystemTime(start + 1);
+  await f.register(f.sourceBearer, machine, "source-next-boot");
+  await move.replacement("source-next-boot");
+  await move.begin();
+  await move.ready();
+  expect((await f.read()).head?.active_delivery_state).toBe("ambiguous");
+  await expect(move.activate()).rejects.toThrow(
+    "source delivery attempt is not terminal",
+  );
+  expect((await f.read()).head?.owner_user_id).toBe(f.owner);
+});
+
 test("activation rechecks boot proof if the source registers another boot", async () => {
   const f = await fixture();
   const move = await f.record();
