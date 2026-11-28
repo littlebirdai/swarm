@@ -223,12 +223,71 @@ test.each([
   },
 );
 
-test("an owned binding from an older run gets no pilot wake", async () => {
-  const f = await setupRunLease();
+async function nextEpochOwnedBinding(
+  f: Awaited<ReturnType<typeof setupRunLease>>,
+  fields: Record<string, unknown> = {},
+) {
   await acceptOwnedCodex(f);
-  await f.t.run(({ db }) => db.patch(f.binding, { handle: ownedHandle }));
-  expect((await listWork(f, true))[0]?.nextDeliverySequence).toBeDefined();
-  await f.t.run(({ db }) => db.patch(f.binding, { epoch: 0 }));
-  const work = await listWork(f, true);
-  expect(work[0]).not.toHaveProperty("nextDeliverySequence");
+  await f.t.run(async ({ db }) => {
+    const current = (await db.get(f.binding))!;
+    await db.patch(f.binding, { handle: "thr_legacy" });
+    const { _id, _creationTime, claim_id, ...copy } = current;
+    await db.insert("execution_bindings", {
+      ...copy,
+      epoch: 2,
+      handle: ownedHandle,
+      ...fields,
+    });
+  });
+}
+
+const pilotWakeFields = [
+  "nextDeliverySequence",
+  "resumeGeneration",
+  "openTurn",
+] as const;
+
+test("a ready pending successor gets no pilot wake before it activates", async () => {
+  const f = await setupRunLease();
+  await nextEpochOwnedBinding(f);
+  await f.t.run(({ db }) =>
+    db.patch(f.head, { pending_epoch: 2, resume_generation: 3 }),
+  );
+  const [work] = await listWork(f, true);
+  expect(
+    work?.bindings.map(
+      (binding: { request: { target: { epoch: number } } }) =>
+        binding.request.target.epoch,
+    ),
+  ).toEqual([1, 2]);
+  for (const field of pilotWakeFields) expect(work).not.toHaveProperty(field);
+});
+
+test("a device move destination binding gets no pilot wake before it activates", async () => {
+  const f = await setupRunLease();
+  const move_id = "owned-move";
+  await nextEpochOwnedBinding(f, { move_id });
+  await f.t.run(({ db }) =>
+    db.patch(f.head, {
+      resume_generation: 3,
+      device_move: {
+        move_id,
+        phase: "preparing",
+        source_epoch: 1,
+        destination_device_id: machine,
+        destination_runner_id: f.owner,
+        next_epoch: 2,
+        settlement_deadline: Date.now(),
+        driver: { revision: 1, step: "activate", retries: 0, moved: 0 },
+      },
+    }),
+  );
+  const [work] = await listWork(f, true);
+  expect(
+    work?.bindings.map(
+      (binding: { request: { target: { epoch: number } } }) =>
+        binding.request.target.epoch,
+    ),
+  ).toEqual([2]);
+  for (const field of pilotWakeFields) expect(work).not.toHaveProperty(field);
 });
