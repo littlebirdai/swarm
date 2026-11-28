@@ -1,11 +1,6 @@
 import { expect, test } from "bun:test";
 import { api, internal } from "./_generated/api";
-import {
-  enableTerminalWatchingForTests,
-  terminalWatchFixture,
-} from "../test-helpers/terminal-watch.testkit";
-
-enableTerminalWatchingForTests();
+import { terminalWatchFixture } from "../test-helpers/terminal-watch.testkit";
 
 const watch = api.terminalWatch;
 
