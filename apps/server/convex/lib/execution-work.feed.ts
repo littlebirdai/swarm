@@ -3,7 +3,6 @@ import { registeredDaemonBoot } from "./execution-daemon.state";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { isConversationSafetyBlocked } from "../conversationSafety";
-import { forcedDeviceMoveEnabled } from "./edge/device-move.state";
 import {
   bindingEvidenceWire,
   executionBinding,
@@ -94,7 +93,6 @@ export async function executionWorkFor(
       );
     }
     const move = moving.has(head._id) ? head.device_move : undefined;
-    if (move?.forced && !forcedDeviceMoveEnabled()) continue;
     const epochs = move
       ? [move.next_epoch]
       : [

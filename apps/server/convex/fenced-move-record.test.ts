@@ -18,7 +18,8 @@ import {
 
 const stale = { v: 1, status: "stale" };
 const staleStart = { v: 1, status: "rejected", reason: "stale" };
-const windowMs = 10_000;
+const windowMs = 30_000;
+const longLeaseExpiry = start + 2 * windowMs;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: start });
@@ -87,6 +88,12 @@ async function fixture() {
         now: Date.now(),
       });
     });
+  const outlastWindow = () =>
+    f.t.run(async ({ db }) => {
+      const lease = await db.query("run_leases").unique();
+      if (!lease) throw new Error("Expected the source lease");
+      await db.patch(lease._id, { expires_at: longLeaseExpiry });
+    });
   const accountFence = {
     conversation_id: f.conversation,
     execution_epoch: 1,
@@ -103,6 +110,7 @@ async function fixture() {
     permit,
     rows,
     verifyMoveSettlement,
+    outlastWindow,
     accountFence,
     api_token: f.bearer,
   };
@@ -406,6 +414,7 @@ test("only the recorded started attempt can settle during the window", async () 
   expect(current.delivery_id).toBe(old.delivery_id);
   expect(current.seq).toBe(old.seq);
   await f.t.mutation(internal.edgeDelivery.start, current);
+  await f.outlastWindow();
   await f.record();
   jest.setSystemTime(start + windowMs - 1);
   expect(
@@ -463,6 +472,7 @@ test.each(["before", "during"] as const)(
     const f = await fixture();
     const permit = await f.permit(await f.grant());
     await f.t.mutation(internal.edgeDelivery.start, permit);
+    await f.outlastWindow();
     if (when === "during") await f.record();
     expect(
       await f.t.mutation(internal.edgeDelivery.settle, {
@@ -496,6 +506,7 @@ test.each(["applied", "failed", "in_doubt"] as const)(
     const f = await fixture();
     const permit = await f.permit(await f.grant());
     await f.t.mutation(internal.edgeDelivery.start, permit);
+    await f.outlastWindow();
     await f.record();
     const settle = (args: {
       outcome: "applied" | "failed" | "in_doubt";
@@ -616,6 +627,7 @@ test("expiry leaves a live window alone and applies only once after the deadline
   const f = await fixture();
   const permit = await f.permit(await f.grant());
   await f.t.mutation(internal.edgeDelivery.start, permit);
+  await f.outlastWindow();
   await f.record();
   const expire = (source_epoch: number) =>
     f.t.mutation(internal.edgeRunLease.expireMove, {
@@ -646,18 +658,25 @@ test("expiry leaves a live window alone and applies only once after the deadline
 });
 
 test.each([
-  { boundary: "move deadline", recordAt: start, expiresAt: start + windowMs },
+  {
+    boundary: "move deadline",
+    recordAt: start,
+    expiresAt: start + windowMs,
+    leaseOutlastsWindow: true,
+  },
   {
     boundary: "lease expiry",
     recordAt: start + leaseMs - 1_000,
     expiresAt: start + leaseMs,
+    leaseOutlastsWindow: false,
   },
 ])(
   "settlement closes and becomes ambiguous at the $boundary",
-  async ({ recordAt, expiresAt }) => {
+  async ({ recordAt, expiresAt, leaseOutlastsWindow }) => {
     const f = await fixture();
     const permit = await f.permit(await f.grant());
     await f.t.mutation(internal.edgeDelivery.start, permit);
+    if (leaseOutlastsWindow) await f.outlastWindow();
     jest.setSystemTime(recordAt);
     await f.record();
     const jobs = await scheduledJobs(f.t, internal.edgeRunLease.expireMove);

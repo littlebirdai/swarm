@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { expect, setSystemTime, test } from "bun:test";
 import {
   STEER_BATON_CAPABILITY,
   type CanonicalEvent,
@@ -14,17 +14,7 @@ import {
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-
-const baton = "SWARM_TURN_BATON";
-const saved = process.env[baton];
 installEdgePromptTestClock();
-beforeEach(() => {
-  process.env[baton] = "1";
-});
-afterEach(() => {
-  if (saved === undefined) delete process.env[baton];
-  else process.env[baton] = saved;
-});
 
 const routine = { answers: { choice: { answers: ["Short"] } } };
 const approval = { behavior: "allow" } as const;
@@ -420,13 +410,4 @@ test("the owner can answer after the holder expires and stale holders and prompt
     stale,
   );
   expect(await f.rows()).toHaveLength(1);
-});
-
-test("flag off preserves the original owner-only prompt feed and answer", async () => {
-  const f = await setup();
-  delete process.env[baton];
-  expect(await f.holderSeat.feed()).toEqual({ prompts: [], turn: null });
-  expect((await f.ownerSeat.feed()).prompts[0]).not.toHaveProperty("answerer");
-  await expect(f.holderSeat.answer("routine", routine)).rejects.toThrow(stale);
-  await f.ownerSeat.answer("routine", routine);
 });

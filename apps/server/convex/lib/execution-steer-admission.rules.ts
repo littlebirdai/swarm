@@ -35,10 +35,7 @@ export function batonEnabled(
     "capabilities" | "edge_capabilities"
   > | null,
 ): boolean {
-  return (
-    process.env.SWARM_TURN_BATON === "1" &&
-    bindingHasBatonCapability(binding, STEER_BATON_CAPABILITY) === true
-  );
+  return bindingHasBatonCapability(binding, STEER_BATON_CAPABILITY) === true;
 }
 
 export async function readBatonTurn(

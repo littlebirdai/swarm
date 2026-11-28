@@ -349,9 +349,10 @@ export async function appendRunEvents(
       turn_ids: row?.turn_ids ?? [],
       open_turn: row?.open_turn ?? null,
     } as const;
-    const batonEnabled =
-      process.env.SWARM_TURN_BATON === "1" &&
-      bindingHasBatonCapability(binding, STEER_BATON_CAPABILITY);
+    const batonEnabled = bindingHasBatonCapability(
+      binding,
+      STEER_BATON_CAPABILITY,
+    );
     const {
       opened,
       open_turn: projectedTurn,

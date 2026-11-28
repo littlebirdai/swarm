@@ -1267,12 +1267,7 @@ export function DeviceMoveStatusStrip({
         onCancel={cancel}
         restoredLabel={restoredLabel}
       />
-      {import.meta.env.VITE_CODECAST_FORCED_DEVICE_MOVE_V1 === "1" && (
-        <ForcedMoveControl
-          key={conversationId}
-          conversationId={conversationId}
-        />
-      )}
+      <ForcedMoveControl key={conversationId} conversationId={conversationId} />
     </>
   );
 }

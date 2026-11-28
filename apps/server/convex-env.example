@@ -33,8 +33,6 @@ RELAY_HMAC_KEY=
 RELAY_PUBLIC_URL=
 
 # Feature flags. Set to 1 to turn a feature on. All are off when unset.
-SWARM_TURN_BATON=
-CODECAST_TEAM_TERMINAL_WATCH=
 CODECAST_SESSION_READ_ANCHORS=
 # A byte count, not 1: the machine memory budget for parked sessions.
 CODECAST_EDGE_MEMORY_PARKING_BYTES=

@@ -2,7 +2,7 @@ import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
-import { forcedDeviceMoveEnabled, registeredBoot } from "./device-move.state";
+import { registeredBoot } from "./device-move.state";
 import {
   activateRecordedDeviceMove,
   assertSourceEnded,
@@ -60,9 +60,9 @@ export async function startDeviceMoveDriver(
     return;
   const { head, move } = state;
   if (
-    move.forced
-      ? !forcedDeviceMoveEnabled()
-      : move.source_stopped_at === undefined && !move.source_replacement_boot_id
+    !move.forced &&
+    move.source_stopped_at === undefined &&
+    !move.source_replacement_boot_id
   )
     return;
   const driver: Driver = {
@@ -197,11 +197,7 @@ export async function driveDeviceMove(
       error instanceof ConvexError && typeof error.data === "string"
         ? error.data
         : "The server could not advance the device move";
-    if (
-      next.retries >= MAX_ATTEMPTS ||
-      (state.move.forced && !forcedDeviceMoveEnabled())
-    )
-      next.step = "failed";
+    if (next.retries >= MAX_ATTEMPTS) next.step = "failed";
     delay = Math.min(MAX_BACKOFF_MS, 1_000 * 2 ** (next.retries - 1));
   }
   const head = await ctx.db.get(state.head._id);

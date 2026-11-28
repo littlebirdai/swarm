@@ -5,9 +5,6 @@ import { fixtureRows } from "../test-helpers/rows.testkit";
 import { boot, setupRunLease, start } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
-
-const flag = "CODECAST_FORCED_DEVICE_MOVE_V1";
-const previous = process.env[flag];
 const device = "driver-target";
 const targetBoot = "target-boot";
 const capabilities = [...EXECUTION_PROTOCOL_CAPABILITIES];
@@ -15,13 +12,10 @@ const run = internal.edgeRunLease.driveMove;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: start });
-  process.env[flag] = "1";
 });
 
 afterEach(() => {
   jest.useRealTimers();
-  if (previous === undefined) delete process.env[flag];
-  else process.env[flag] = previous;
 });
 
 async function fixture(register = true, crossAccount = true) {

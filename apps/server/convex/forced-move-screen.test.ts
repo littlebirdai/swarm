@@ -1,20 +1,9 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { machine, setupRunLease } from "../test-helpers/run-lease.testkit";
 import { api } from "./_generated/api";
-
-const flag = "CODECAST_FORCED_DEVICE_MOVE_V1";
-const previous = process.env[flag];
-
-beforeEach(() => {
-  process.env[flag] = "1";
-});
-afterEach(() => {
-  if (previous === undefined) delete process.env[flag];
-  else process.env[flag] = previous;
-});
 
 test("the running account sees eligible destinations and the recorded request through dispatch", async () => {
   const f = await setupRunLease();
@@ -93,10 +82,6 @@ test("the running account sees eligible destinations and the recorded request th
   expect(
     await owner.query(api.edgeRunLease.forcedMoveOptions, target),
   ).toMatchObject([{ requestedDestination: "Team Mac", destinations: [] }]);
-  delete process.env[flag];
-  expect(await owner.query(api.edgeRunLease.forcedMoveOptions, target)).toEqual(
-    [],
-  );
 });
 
 test.each(["pending epoch", "pending successor"] as const)(
@@ -176,4 +161,17 @@ test("a previously force-fenced device is excluded from the move options", async
       acknowledge_source_may_still_run: true,
     }),
   ).rejects.toThrow("This device was fenced");
+});
+
+test("an unfenced conversation answers no move options after one read", async () => {
+  const f = await setupRunLease({ documentsRead: 1 });
+  const outsider = await f.t.run(async ({ db }) => {
+    await db.patch(f.conversation, { execution_protocol_state: undefined });
+    return fixtureRows(db, "unfenced move options outsider").user();
+  });
+  expect(
+    await asUser(f.t, outsider).query(api.edgeRunLease.forcedMoveOptions, {
+      conversation_id: f.conversation,
+    }),
+  ).toEqual([]);
 });

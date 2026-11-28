@@ -1,6 +1,5 @@
 import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
 import { applyHeartbeat } from "../sessionStatusWriter";
-import { steerBatonEnabled } from "./baton-capabilities.rules";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import {
   TURN_PROJECTION_VERSION,
@@ -185,18 +184,14 @@ export async function claimRunLease(
     return stale;
 
   const { binding, head } = owned;
-  const baton = steerBatonEnabled();
-  const registration =
-    baton || binding.requires_run_lease
-      ? await ctx.db
-          .query("execution_daemon_boots")
-          .withIndex("by_user_device", (q) =>
-            q
-              .eq("user_id", binding.owner_user_id)
-              .eq("owner_device_id", binding.owner_device_id),
-          )
-          .unique()
-      : null;
+  const registration = await ctx.db
+    .query("execution_daemon_boots")
+    .withIndex("by_user_device", (q) =>
+      q
+        .eq("user_id", binding.owner_user_id)
+        .eq("owner_device_id", binding.owner_device_id),
+    )
+    .unique();
   if (registration && registration.daemon_boot_id !== args.boot) return stale;
   const now = Date.now();
   const requested = await loadRunLeaseClaim(
@@ -242,10 +237,7 @@ export async function claimRunLease(
     await ctx.db.patch(binding._id, { claim_id: args.claim_id });
   }
   const hello = registration?.edge_baton_hello;
-  if (
-    baton &&
-    (hello?.boot === args.boot || binding.edge_capabilities !== undefined)
-  ) {
+  if (hello?.boot === args.boot || binding.edge_capabilities !== undefined) {
     const capabilities = hello?.boot === args.boot ? hello.capabilities : [];
     if (
       JSON.stringify(binding.edge_capabilities) !== JSON.stringify(capabilities)

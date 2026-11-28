@@ -134,7 +134,6 @@ import {
 } from "@codecast/messages/jointMessage";
 import { quotesWaiting, stampQuotesSent } from "./quoteDrafts";
 import { pendingMessageMatchesProductIntent } from "./lib/pending-message-intent.rules";
-import { reportSenderGrantIfNeeded } from "./lib/senderGrantReport";
 
 export {
   MESSAGES_VIEW_CONTRACT_ID,
@@ -622,7 +621,6 @@ export async function enqueuePendingMessage(
     fromUserId,
     fields.content,
   );
-  await reportSenderGrantIfNeeded(ctx, conversation, fromUserId, fields);
 
   // A run's own log has no agent: a turn there would only start a fresh one
   // that asks what it is for (jx73gnf, 2026-10-23). Whatever is sent stays on
@@ -635,7 +633,6 @@ export async function enqueuePendingMessage(
       isWorkflowRunLog(conversation));
   const admission =
     !held &&
-    process.env.SWARM_TURN_BATON === "1" &&
     conversation.execution_protocol_state === "fenced" &&
     fields.human &&
     fields.client_id &&
@@ -649,7 +646,6 @@ export async function enqueuePendingMessage(
           fields.queue ? undefined : fields.observed_turn,
         )
       : !held &&
-          process.env.SWARM_TURN_BATON === "1" &&
           fields.client_id &&
           !fields.human &&
           fields.from_conversation_id &&
@@ -2191,6 +2187,7 @@ export async function cancelQueuedMessagesOnKill(
   }
   let budget = KILL_CANCEL_BUDGET;
   let cancelled = 0;
+  let fencedRemain = false;
   // Only a FENCED conversation can hold fenced rows, and that sweep is the
   // expensive one — gate it on the conversation's own marker rather than paying
   // a scan on every ordinary kill.
@@ -2204,6 +2201,7 @@ export async function cancelQueuedMessagesOnKill(
     );
     cancelled += fenced.cancelled;
     budget -= fenced.cancelled;
+    fencedRemain = fenced.more && fenced.cancelled > 0;
   }
   for (const status of NON_TERMINAL_PENDING_STATUSES) {
     // DRAIN, don't sample: a queue deeper than one page must not survive a kill.
@@ -2240,7 +2238,7 @@ export async function cancelQueuedMessagesOnKill(
   await clearHasPendingIfQuiet(ctx, conversationId);
   // Spent the whole budget → there may be more. Finish it in its own transaction;
   // a continuation that finds nothing left simply stops.
-  if (budget <= 0 && ctx.scheduler) {
+  if ((budget <= 0 || fencedRemain) && ctx.scheduler) {
     await ctx.scheduler.runAfter(
       0,
       internal.pendingMessages.continueKillCancellation,

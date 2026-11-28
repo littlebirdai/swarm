@@ -16,9 +16,7 @@ import {
   activeMoveAttempt,
   DEVICE_MOVE_FENCE,
   expireMoveSettlement,
-  forcedDeviceMoveEnabled,
   registeredBoot,
-  requireForcedDeviceMoveEnabled,
 } from "./device-move.state";
 import { activateEventRun, clearEventTurn } from "./runEvents";
 
@@ -108,10 +106,7 @@ export async function assertSourceEnded(
   ctx: DbCtx,
   { move, source }: RecordedMove,
 ) {
-  if (move.forced) {
-    requireForcedDeviceMoveEnabled();
-    return;
-  }
+  if (move.forced) return;
   if (move.source_stopped_at !== undefined) return;
   const registered = await registeredBoot(
     ctx,
@@ -315,9 +310,7 @@ export async function confirmMoveSourceStopped(
     device_move: {
       ...move,
       source_stopped_at: now,
-      ...(forcedDeviceMoveEnabled() && {
-        settlement_deadline: Math.min(move.settlement_deadline, now),
-      }),
+      settlement_deadline: Math.min(move.settlement_deadline, now),
     },
     updated_at: now,
   });
@@ -354,9 +347,7 @@ export async function confirmMoveSourceBoot(
     device_move: {
       ...move,
       source_replacement_boot_id: args.daemon_boot_id,
-      ...(forcedDeviceMoveEnabled() && {
-        settlement_deadline: Math.min(move.settlement_deadline, now),
-      }),
+      settlement_deadline: Math.min(move.settlement_deadline, now),
     },
     updated_at: now,
   });

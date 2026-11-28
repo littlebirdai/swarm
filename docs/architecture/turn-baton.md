@@ -1,7 +1,7 @@
 # Steer admission in the delivery kernel
 
-This design applies to fenced sessions with the turn baton flag on and a
-daemon that supports `steer-baton-v1`. The current kernel reserves the
+This design applies to fenced sessions on a daemon that supports
+`steer-baton-v1`. The current kernel reserves the
 oldest nonterminal row. If that row must wait for the turn to end, the
 kernel cannot reserve a later steer. Select the oldest **eligible** row
 and keep the existing session-wide delivery slot.
@@ -67,7 +67,7 @@ under the original rules before issuing a queue permit to its successor.
 | Turn projection  | Store the verified starter, start event sequence, and `baton_converted` with the open turn. Set the marker when an explicit claim becomes authoritative for that turn, including one already active at turn start. Drop the marker when the turn ends or its projection resets. The existing conversation-and-run index locates the projection. The start event sequence distinguishes a reused turn ID after boot transfer. |
 | Execution head   | Keep one admission counter, one oldest nonterminal sequence, and one active delivery attempt ID. Use the existing conversation index.                                                                                                                                                                                                                                                                                        |
 
-With the baton flag and run capability enabled, the event writer records the
+With the run capability enabled, the event writer records the
 sequence of the accepted `turn.started` event. The machine appends the event
 while the queue delivery that opened the turn still owns the active started
 slot. The server matches the reported starter to that delivery's sender in
@@ -91,8 +91,7 @@ after existing allocated sequences and before new admissions. Preserve
 their client IDs and mark them as queue. If older rows lack a delivery ID,
 mint it once in that transaction. Use the existing row as the migration
 receipt so a restart cannot allocate a second sequence. Leave held notes
-outside this conversion. Keep the flag-off path and its read and write
-counts the same.
+outside this conversion.
 
 ## Kernel changes and proof
 
@@ -111,7 +110,7 @@ The module names below follow the execution binding split.
 
 Add kernel cases beside the existing [execution binding tests](../../apps/server/convex/execution-bindings.test.ts)
 and run the same key cases through the [edge routes](../../apps/server/convex/edge-delivery.test.ts).
-Compare transaction metrics with the flag off. Add a two-sender case that
+Compare transaction metrics with a run that lacks the capability. Add a two-sender case that
 checks both delivery order and the persisted inbox sequences.
 
 ## What the models check

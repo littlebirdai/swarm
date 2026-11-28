@@ -133,6 +133,7 @@ async function mountConversation({
         for (const query of [
           api.transcripts.webCallsForConversation,
           api.devices.listDevices,
+          api.edgeRunLease.forcedMoveOptions,
           api.sessionOwnership.listOwners,
           api.conversationNav.getUserMessages,
           api.commentTwins.conversationComments,
@@ -204,6 +205,7 @@ test("absent when VITE_LATE_JOIN_SUMMARY flag is off and triggers no scroll or s
         for (const query of [
           api.transcripts.webCallsForConversation,
           api.devices.listDevices,
+          api.edgeRunLease.forcedMoveOptions,
           api.sessionOwnership.listOwners,
           api.conversationNav.getUserMessages,
           api.commentTwins.conversationComments,
@@ -656,6 +658,7 @@ test("jumps locally to a loaded message folded in condensed density without remo
         for (const query of [
           api.transcripts.webCallsForConversation,
           api.devices.listDevices,
+          api.edgeRunLease.forcedMoveOptions,
           api.sessionOwnership.listOwners,
           api.conversationNav.getUserMessages,
           api.commentTwins.conversationComments,

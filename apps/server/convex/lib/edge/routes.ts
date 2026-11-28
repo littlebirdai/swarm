@@ -36,7 +36,6 @@ import { httpAction, type ActionCtx } from "../../_generated/server";
 import { machineRelayGrantConfig } from "../../relayGrants";
 import { readBodyCapped } from "../tokenHttp";
 import { MAX_EDGE_BLOB_BYTES } from "./blob-policy.rules";
-import { steerBatonEnabled } from "./baton-capabilities.rules";
 import type { AppendResult } from "./runEvents";
 
 const policy = {
@@ -105,7 +104,7 @@ function linkAction<T extends { machine: string; boot: string }>(
 
     const response = reply(parsed.value);
     const batonHello =
-      steerBatonEnabled() && "policy" in response
+      "policy" in response
         ? {
             boot: parsed.value.boot,
             capabilities: response.policy.capabilities.filter(
@@ -156,16 +155,9 @@ function workAction<T>(
     operation?: "renew" | "blob" | "relay_grant" | "transcript";
     maxBodyBytes?: number;
     batches?: (body: T) => number;
-    enabled?: () => boolean;
   },
 ) {
   return httpAction(async (ctx, request) => {
-    if (options?.enabled?.() === false) {
-      const { pathname } = new URL(request.url);
-      return new Response(`No HttpAction routed for ${pathname}`, {
-        status: 404,
-      });
-    }
     const bearer = request.headers
       .get("Authorization")
       ?.match(/^Bearer (\S+)$/i)?.[1];
@@ -311,9 +303,8 @@ export function registerEdgeRoutes(http: HttpRouter) {
           }),
           capabilities: [
             ...policy.capabilities,
-            ...(steerBatonEnabled() ? [STEER_BATON_CAPABILITY] : []),
-            ...(steerBatonEnabled() &&
-            body.capabilities.includes(STEER_BATON_CAPABILITY)
+            STEER_BATON_CAPABILITY,
+            ...(body.capabilities.includes(STEER_BATON_CAPABILITY)
               ? [TAKEOVER_FENCE_CAPABILITY]
               : []),
             ...(machineRelayGrantConfig()
@@ -451,11 +442,8 @@ export function registerEdgeRoutes(http: HttpRouter) {
   http.route({
     path: "/edge/v1/takeover.ack",
     method: "POST",
-    handler: workAction(
-      parseTakeoverAckRequest,
-      (ctx, bearer, body) =>
-        ctx.runMutation(internal.edgeDelivery.takeoverAck, { ...body, bearer }),
-      { enabled: steerBatonEnabled },
+    handler: workAction(parseTakeoverAckRequest, (ctx, bearer, body) =>
+      ctx.runMutation(internal.edgeDelivery.takeoverAck, { ...body, bearer }),
     ),
   });
   http.route({

@@ -1,4 +1,3 @@
-import { steerBatonEnabled } from "./lib/edge/baton-capabilities.rules";
 import {
   EDGE_ERROR_CODES,
   EDGE_PROTOCOL_VERSION as v1,
@@ -232,14 +231,12 @@ export const next = internalMutation({
     withFence<PermitsNextResponse>(stale, async () => {
       const run = await runContext(ctx, args);
       if (!run) return stale;
-      if (steerBatonEnabled()) {
-        const takeover = await takeoverPermit(
-          ctx,
-          await readSteerContext(ctx, run, run.fence.now),
-          args.fencing_token,
-        );
-        if (takeover) return takeover;
-      }
+      const takeover = await takeoverPermit(
+        ctx,
+        await readSteerContext(ctx, run, run.fence.now),
+        args.fencing_token,
+      );
+      if (takeover) return takeover;
       const result = await claimNextDeliveryInDb(ctx, run.owner, run.fence);
       if (result.state === "empty" || result.state === "waiting-for-successor")
         return { v: v1, status: "empty" };
@@ -318,7 +315,6 @@ export const takeoverAck = internalMutation({
   },
   handler: (ctx, args): Promise<TakeoverAckResponse> =>
     withFence<TakeoverAckResponse>(stale, async () => {
-      if (!steerBatonEnabled()) return stale;
       const run = await runContext(ctx, args);
       return run
         ? acknowledgeSteerTakeover(

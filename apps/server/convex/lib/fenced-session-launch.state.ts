@@ -30,7 +30,6 @@ export async function enrollFreshOwnedCodex(
   now: number,
 ): Promise<boolean> {
   if (
-    process.env.SWARM_TURN_BATON !== "1" ||
     !launch.project_path?.trim() ||
     launch.isolated ||
     launch.worktree_name ||

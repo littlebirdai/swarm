@@ -25,6 +25,7 @@ import { CollabRequestBanner } from "../collab-composer";
 import {
   SteerClaimFeeder,
   useLiveComposerControl,
+  useSessionComposerControl,
 } from "../../hooks/use-live-composer-control";
 import { useInboxStore } from "../../store/inboxStore";
 import { flushSyncPublishes } from "../../store/syncTransaction";
@@ -724,4 +725,50 @@ test("a lease refresh leaves the stored claim and composer selection unchanged",
     useInboxStore.getState().fencedSteerClaims[row._id]?.queue.items,
   ).toHaveLength(1);
   expect(reads).toHaveLength(count);
+});
+
+async function mountSessionComposer(
+  row: SteerClaimState,
+  protocol: "fenced" | undefined,
+) {
+  const reads: unknown[] = [];
+  function Probe() {
+    const { control, feeder } = useSessionComposerControl(
+      row._id,
+      row.viewer,
+      undefined,
+      true,
+    );
+    reads.push(control);
+    return feeder;
+  }
+  const ui = await mountComposer(<Probe />, {
+    setup(backend, store) {
+      backend.set(api.collab.steerClaimState, row);
+      store.syncTable("conversations", [
+        { _id: row._id, execution_protocol_state: protocol },
+      ]);
+    },
+  });
+  await act(async () => flushSyncPublishes());
+  const subscribed = ui.backend.queryRequests.some(
+    ({ name }) => name === "collab:steerClaimState",
+  );
+  return { reads, subscribed };
+}
+
+test("the session composer feeds the steer claim without a fallback control", async () => {
+  const row = claimState();
+  const { reads, subscribed } = await mountSessionComposer(row, "fenced");
+  expect(subscribed).toBe(true);
+  expect(useInboxStore.getState().fencedSteerClaims[row._id]).toBeDefined();
+  expect(reads.at(-1)).toBeDefined();
+});
+
+test("the session composer of an unfenced conversation opens no steer claim feed", async () => {
+  const row = claimState();
+  const { reads, subscribed } = await mountSessionComposer(row, undefined);
+  expect(subscribed).toBe(false);
+  expect(useInboxStore.getState().fencedSteerClaims[row._id]).toBeUndefined();
+  expect(reads.at(-1)).toBeUndefined();
 });

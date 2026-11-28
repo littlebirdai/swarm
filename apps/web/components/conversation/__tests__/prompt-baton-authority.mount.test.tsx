@@ -64,75 +64,59 @@ function button(container: HTMLElement, label: string) {
 }
 
 test("a routine card names its answerer and can close for a non-answering viewer", async () => {
-  const flag = "VITE_SWARM_TURN_BATON";
-  const previous = process.env[flag];
-  process.env[flag] = "1";
-  try {
-    const row = address();
-    const web = await mountWeb(<Question />, {
-      authenticated: true,
-      dispatch: true,
-      setup(backend) {
-        backend.set(
-          query,
-          promptFeed([
-            { ...row, answerer: { name: "Baton holder", can_answer: false } },
-          ]),
-        );
-        backend.mutation(api.dispatch.dispatch, null);
-      },
-    });
-    expect(web.container.textContent).toContain("Answers · Baton holder");
-    expect(button(web.container, "Short").disabled).toBe(true);
-    await act(async () => button(web.container, "Short").click());
-    expect(web.backend.mutations).toHaveLength(0);
-    await act(async () => web.backend.set(query, promptFeed([])));
-    expect(web.container.textContent).toContain("Question closed");
-    expect(web.container.querySelector("[data-cc-ask-settled]")).toBeTruthy();
-  } finally {
-    if (previous === undefined) delete process.env[flag];
-    else process.env[flag] = previous;
-  }
+  const row = address();
+  const web = await mountWeb(<Question />, {
+    authenticated: true,
+    dispatch: true,
+    setup(backend) {
+      backend.set(
+        query,
+        promptFeed([
+          { ...row, answerer: { name: "Baton holder", can_answer: false } },
+        ]),
+      );
+      backend.mutation(api.dispatch.dispatch, null);
+    },
+  });
+  expect(web.container.textContent).toContain("Answers · Baton holder");
+  expect(button(web.container, "Short").disabled).toBe(true);
+  await act(async () => button(web.container, "Short").click());
+  expect(web.backend.mutations).toHaveLength(0);
+  await act(async () => web.backend.set(query, promptFeed([])));
+  expect(web.container.textContent).toContain("Question closed");
+  expect(web.container.querySelector("[data-cc-ask-settled]")).toBeTruthy();
 });
 
 test("a baton holder submits a routine question through its exact address without a send callback", async () => {
-  const flag = "VITE_SWARM_TURN_BATON";
-  const previous = process.env[flag];
-  process.env[flag] = "1";
-  try {
-    const row = address();
-    const web = await mountWeb(<Question />, {
-      authenticated: true,
-      dispatch: true,
-      setup(backend) {
-        backend.set(
-          query,
-          promptFeed([
-            { ...row, answerer: { name: "Baton holder", can_answer: true } },
-          ]),
-        );
-        backend.mutation(api.dispatch.dispatch, null);
+  const row = address();
+  const web = await mountWeb(<Question />, {
+    authenticated: true,
+    dispatch: true,
+    setup(backend) {
+      backend.set(
+        query,
+        promptFeed([
+          { ...row, answerer: { name: "Baton holder", can_answer: true } },
+        ]),
+      );
+      backend.mutation(api.dispatch.dispatch, null);
+    },
+  });
+  expect(web.container.textContent).toContain("Answers · You");
+  await act(async () => button(web.container, "Short").click());
+  expect(web.backend.mutations).toHaveLength(1);
+  expect(web.backend.mutations[0]?.args).toMatchObject({
+    action: "answerFencedPrompt",
+    args: [
+      row._id,
+      {
+        run: row.run,
+        turn_id: row.turn_id,
+        lease_id: row.lease_id,
+        prompt_id: row.prompt_id,
       },
-    });
-    expect(web.container.textContent).toContain("Answers · You");
-    await act(async () => button(web.container, "Short").click());
-    expect(web.backend.mutations).toHaveLength(1);
-    expect(web.backend.mutations[0]?.args).toMatchObject({
-      action: "answerFencedPrompt",
-      args: [
-        row._id,
-        {
-          run: row.run,
-          turn_id: row.turn_id,
-          lease_id: row.lease_id,
-          prompt_id: row.prompt_id,
-        },
-      ],
-    });
-  } finally {
-    if (previous === undefined) delete process.env[flag];
-    else process.env[flag] = previous;
-  }
+    ],
+  });
 });
 
 test.each(["classic", "modern"] as const)(

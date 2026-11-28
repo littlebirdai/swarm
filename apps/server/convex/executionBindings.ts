@@ -1052,8 +1052,7 @@ export async function abandonAmbiguousAndResendInDb(
     quiet: message.quiet,
     resendOfDeliveryId: fence.deliveryId,
   });
-  if (process.env.SWARM_TURN_BATON === "1")
-    await ctx.db.patch(messageId, { delivery_intent: "queue" });
+  await ctx.db.patch(messageId, { delivery_intent: "queue" });
   // The same stash rule as the send it resends (enqueuePendingMessage): a hidden stash survives a machine wake and a quiet handover.
   const machineWake = message.origin === "scheduler";
   await ctx.db.patch(fence.conversationId, {
@@ -1184,7 +1183,7 @@ export async function cancelFencedDeliveriesOnKill(
   now: number = Date.now(),
   limit: number = 300,
   maxKillGeneration?: number,
-): Promise<{ cancelled: number; inFlight: number }> {
+): Promise<{ cancelled: number; inFlight: number; more: boolean }> {
   const head = await executionHead(ctx, conversationId);
   // Read the NON-TERMINAL queue through the status index, never the whole
   // by_conversation_id history: pending_messages is dominated by terminal
@@ -1192,16 +1191,16 @@ export async function cancelFencedDeliveriesOnKill(
   // session into a transaction that throws (the documented anti-pattern behind
   // collectOldLegacyPendingMessages). Capped for the same reason — the caller
   // schedules a continuation for anything left over.
-  const baton = process.env.SWARM_TURN_BATON === "1";
   const messages: any[] = [];
+  let scanned = 0;
   for (const status of [
     "pending",
     "injected",
     "failed",
     "undeliverable",
-    ...(baton ? ["held" as const] : []),
+    "held",
   ] as const) {
-    if (messages.length >= limit) break;
+    if (scanned >= limit) break;
     const query = ctx.db.query("pending_messages");
     const rows = await (
       maxKillGeneration === undefined
@@ -1214,7 +1213,8 @@ export async function cancelFencedDeliveriesOnKill(
               .eq("status", status)
               .lte("kill_generation", maxKillGeneration),
           )
-    ).take(limit - messages.length);
+    ).take(limit - scanned);
+    scanned += rows.length;
     for (const row of rows) {
       if (row.delivery_protocol_version !== undefined) messages.push(row);
     }
@@ -1268,8 +1268,8 @@ export async function cancelFencedDeliveriesOnKill(
       updated_at: now,
     });
   }
-  if (head && cancelled && baton) await advanceNonterminalHead(ctx, head, now);
-  return { cancelled, inFlight };
+  if (head && cancelled) await advanceNonterminalHead(ctx, head, now);
+  return { cancelled, inFlight, more: scanned >= limit };
 }
 
 export async function activateExecutionSuccessorInDb(
