@@ -9,6 +9,7 @@ import { useNowWhen } from "../../hooks/useCoarseNow";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useParticipantRequests } from "../../hooks/use-participants";
+import { useShallow } from "zustand/react/shallow";
 import { useInboxStore } from "../../store/inboxStore";
 
 const RENEW_MS = 20_000;
@@ -36,12 +37,7 @@ export function TeamTerminal({
   if (status?.role === "owner")
     return <TeamTerminalOwner conversationId={conversationId} />;
   if (status?.role === "viewer")
-    return (
-      <TeamTerminalViewer
-        conversationId={conversationId}
-        share={status.share}
-      />
-    );
+    return <TeamTerminalViewer conversationId={conversationId} />;
   return (
     <div role="status" className="px-3 py-1 text-meta text-sol-text-muted">
       {status === undefined && !error
@@ -59,10 +55,18 @@ function TeamTerminalOwner({
   const { data: watchers } = useQueryNoThrow(api.terminalWatch.watchers, {
     conversation_id: conversationId,
   });
-  const participants = useParticipantRequests(conversationId);
-  const lowered = new Set(
-    participants.filter((row) => row.rung !== "type").map((row) => row._id),
+  useParticipantRequests(conversationId);
+  const lowering = useInboxStore(
+    useShallow((state) =>
+      (watchers ?? [])
+        .filter(
+          (watcher) =>
+            state.pending[`participantRequests:${watcher.participant_id}:rung`],
+        )
+        .map((watcher) => watcher.participant_id),
+    ),
   );
+  const lowered = new Set<string>(lowering);
   const receivedAt = useReceiptTime(watchers);
   const liveWatchers = (now: number) =>
     receivedAt === undefined
@@ -122,10 +126,8 @@ type ViewerProps = {
 
 function TeamTerminalViewer({
   conversationId,
-  share,
 }: {
   conversationId: Id<"conversations">;
-  share: Id<"terminal_watch_shares"> | null;
 }) {
   const [watching, setWatching] = useState<Id<"terminal_watch_shares"> | null>(
     null,
@@ -147,7 +149,7 @@ function TeamTerminalViewer({
     if (!on) setWatching(null);
   }, []);
   const join = async () => {
-    const target = share ?? (await open(args));
+    const target = await open(args);
     if (!target || !(await watch({ ...args, share: target, renew: false })))
       return null;
     return target;

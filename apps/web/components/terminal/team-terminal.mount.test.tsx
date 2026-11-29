@@ -14,32 +14,47 @@ const conversationArgs = { conversation_id: conversationId };
 const leaseArgs = { ...conversationArgs, share };
 const apiWatch = api.terminalWatch;
 
-test("the owner sees who watches and stops a viewer with one press", async () => {
+test("the owner stops a watcher with one press, and a stale cached rung never hides one", async () => {
+  const conversation =
+    "jx7teamterminalownerconversation" as Id<"conversations">;
+  const watcher = {
+    user_id: viewer,
+    participant_id: participant,
+    name: "Ana",
+    expires_at: 1,
+    remaining_ms: 50_000,
+  };
+  const row = {
+    participant_id: participant,
+    user_id: viewer,
+    name: "Ana",
+    image: undefined,
+    rung: "drive" as const,
+    requested_rung: null,
+    requested_at: null,
+    updated_at: 1,
+  };
+  const reply = Promise.withResolvers<{ status: string }>();
   const { container, backend } = await mountWeb(
-    <ConversationTerminalSplit convKey={conversationId} teamTerminal />,
+    <ConversationTerminalSplit convKey={conversation} teamTerminal />,
     {
       dispatch: true,
       setup: (backend) => {
         backend.set(apiWatch.status, { role: "owner" });
-        backend.set(apiWatch.watchers, [
-          {
-            user_id: viewer,
-            participant_id: participant,
-            name: "Ana",
-            expires_at: 1,
-            remaining_ms: 50_000,
-          },
-        ]);
-        backend.mutation(api.dispatch.dispatch, { status: "lowered" });
+        backend.set(apiWatch.watchers, [watcher]);
+        backend.set(api.participants.requests, [row]);
+        backend.mutation(api.dispatch.dispatch, () => reply.promise);
       },
     },
   );
-  expect(backend.queryRequests).toEqual([]);
   await act(async () => button(container, "Team terminal").click());
+  const viewers = () =>
+    container.querySelector('[aria-label="Terminal viewers"]')?.textContent;
   expect(container.textContent).not.toContain("Share terminal");
-  expect(
-    container.querySelector('[aria-label="Terminal viewers"]')?.textContent,
-  ).toContain("Ana");
+  expect(viewers()).toContain("Ana");
+  await act(async () =>
+    backend.set(api.participants.requests, [{ ...row, rung: "type" }]),
+  );
   await act(async () =>
     container
       .querySelector<HTMLButtonElement>('[aria-label="Stop Ana watching"]')!
@@ -50,13 +65,36 @@ test("the owner sees who watches and stops a viewer with one press", async () =>
     args: [
       {
         kind: "lower",
-        conversationId,
+        conversationId: conversation,
         participantId: participant,
         userId: viewer,
         rung: "drive",
       },
     ],
   });
+  expect(viewers()).not.toContain("Ana");
+});
+
+test("Watch terminal opens a fresh binding even when the status names an old one", async () => {
+  const fresh = "team-watch-fresh" as Id<"terminal_watch_shares">;
+  const { container, backend } = await mountWeb(
+    <ConversationTerminalSplit convKey={conversationId} teamTerminal />,
+    {
+      setup: (backend) => {
+        backend.set(apiWatch.status, { role: "viewer", share });
+        backend.set(apiWatch.screen, null);
+        backend.mutation(apiWatch.open, fresh);
+        backend.mutation(apiWatch.watch, ({ share: id }) => id === fresh);
+        backend.mutation(apiWatch.leave, true);
+      },
+    },
+  );
+  await act(async () => button(container, "Team terminal").click());
+  await act(async () => button(container, "Watch terminal").click());
+  expect(backend.mutations.map((call) => call.args).slice(0, 2)).toEqual([
+    conversationArgs,
+    { ...conversationArgs, share: fresh, renew: false },
+  ]);
 });
 
 test("a Type holder opens the terminal, then watches the binding it made", async () => {
@@ -93,6 +131,7 @@ test("a teammate opens a screen-only pane and revocation clears it", async () =>
     {
       setup: (backend) => {
         backend.set(apiWatch.status, { role: "viewer", share });
+        backend.mutation(apiWatch.open, share);
         backend.set(apiWatch.screen, {
           connecting: false,
           text: "redacted screen",
@@ -121,6 +160,7 @@ test("a teammate opens a screen-only pane and revocation clears it", async () =>
     ),
   );
   expect(backend.mutations.map((call) => call.args)).toEqual([
+    conversationArgs,
     { ...leaseArgs, renew: false },
   ]);
   await act(async () =>
@@ -137,6 +177,7 @@ test("a teammate opens a screen-only pane and revocation clears it", async () =>
   expect(container.textContent).not.toContain("redacted screen");
   expect(container.textContent).toContain("Watch terminal");
   expect(backend.mutations.map((call) => call.args)).toEqual([
+    conversationArgs,
     { ...leaseArgs, renew: false },
     leaseArgs,
   ]);
