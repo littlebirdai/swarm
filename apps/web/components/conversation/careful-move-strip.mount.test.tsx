@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { act } from "react";
+import { act, type ReactNode } from "react";
+import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import { ConvexError } from "convex/values";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -10,6 +11,8 @@ import {
   requestSessionMove,
 } from "../../lib/session-commands";
 import { flushSyncPublishes } from "../../store/syncTransaction";
+import { useInboxStore } from "../../store/inboxStore";
+import { pending } from "../../test-helpers/testConvex";
 import { DeviceMoveStatusStrip } from "./sessionChrome";
 
 const builders = webBuilders("careful-move-strip.mount.test.tsx");
@@ -45,38 +48,80 @@ function refusal(message: string) {
   return error;
 }
 
-async function mount(status: Status | null, answer: Answer = () => true) {
+async function fetchAccessToken() {
+  const claims = Buffer.from(JSON.stringify({ iat: 1, exp: 3601 })).toString(
+    "base64url",
+  );
+  return "eyJhbGciOiJIUzI1NiJ9." + claims + ".test";
+}
+
+function Identity({
+  authenticated,
+  children,
+}: {
+  authenticated: boolean;
+  children: ReactNode;
+}) {
+  const client = useConvex();
+  return (
+    <ConvexProviderWithAuth
+      client={client}
+      useAuth={() => ({
+        isAuthenticated: authenticated,
+        isLoading: false,
+        fetchAccessToken,
+      })}
+    >
+      {children}
+    </ConvexProviderWithAuth>
+  );
+}
+
+type Seed = (conversationId: Id<"conversations">) => void;
+
+async function mount(
+  status: Status | null | typeof pending,
+  answer: Answer = () => true,
+  seed?: Seed,
+) {
   const conversationId = builders.session.build()._id as Id<"conversations">;
   const calls: { action: string; args: unknown[] }[] = [];
   const refused = answer("probe") instanceof Error;
-  const ui = await mountWeb(
-    <DeviceMoveStatusStrip conversationId={conversationId} />,
-    {
-      authenticated: true,
-      dispatch: true,
-      expectedConsoleErrors: refused
-        ? [
-            /\[CONVEX M\(dispatch:dispatch\)\].*/,
-            /\[sync\] dispatch failed after retries: .*/,
-          ]
-        : undefined,
-      setup(backend, store) {
-        store.syncTable("conversations", [
-          { _id: conversationId, execution_protocol_state: "fenced" },
-        ]);
-        backend.set(
-          api.edgeRunLease.forcedMoveOptions,
-          status ? [option(conversationId, status)] : [],
-        );
-        backend.mutation(api.dispatch.dispatch, ({ action, args }) => {
-          calls.push({ action, args });
-          return answer(action);
-        });
-        backend.set(api.sessionCommands.forConversation, []);
-        backend.set(api.sessionMigrations.listBatches, []);
-      },
-    },
+  const strip = (authenticated: boolean) => (
+    <Identity authenticated={authenticated}>
+      <DeviceMoveStatusStrip conversationId={conversationId} />
+    </Identity>
   );
+  const ui = await mountWeb(strip(true), {
+    authenticated: true,
+    dispatch: true,
+    expectedConsoleErrors: refused
+      ? [
+          /\[CONVEX M\(dispatch:dispatch\)\].*/,
+          /\[sync\] dispatch failed after retries: .*/,
+        ]
+      : undefined,
+    setup(backend, store) {
+      store.syncTable("conversations", [
+        { _id: conversationId, execution_protocol_state: "fenced" },
+      ]);
+      seed?.(conversationId);
+      backend.set(
+        api.edgeRunLease.forcedMoveOptions,
+        status === pending
+          ? pending
+          : status
+            ? [option(conversationId, status)]
+            : [],
+      );
+      backend.mutation(api.dispatch.dispatch, ({ action, args }) => {
+        calls.push({ action, args });
+        return answer(action);
+      });
+      backend.set(api.sessionCommands.forConversation, []);
+      backend.set(api.sessionMigrations.listBatches, []);
+    },
+  });
   const show = (next: Status | null) =>
     act(async () =>
       ui.backend.set(
@@ -94,7 +139,16 @@ async function mount(status: Status | null, answer: Answer = () => true) {
     );
     return open;
   };
-  return { ...ui, conversationId, calls, show, openCommandFeeds };
+  const authenticate = (authenticated: boolean) =>
+    ui.rerender(strip(authenticated));
+  return {
+    ...ui,
+    conversationId,
+    calls,
+    show,
+    openCommandFeeds,
+    authenticate,
+  };
 }
 
 function button(root: ParentNode, name: string) {
@@ -379,4 +433,66 @@ test("a new move after a finished one says where it is going", async () => {
   });
   expect(ui.container.textContent).toContain("Moving session to Laptop…");
   expect(ui.container.textContent).not.toContain("Now running on Studio");
+});
+
+test("a recorded move whose options arrive after mount is not judged by the cached options", async () => {
+  const ui = await mount(pending, recorded("move-1"), (conversationId) => {
+    const store = useInboxStore.getState();
+    store.syncTable("forcedMoveOptions", [
+      { ...option(conversationId, "done"), moveId: "move-0" },
+    ]);
+    store.syncRecord("sessionCommands", "cached-move", {
+      _id: "cached-move",
+      kind: "move",
+      command: "resume_session",
+      conversation_id: conversationId,
+      to_device_id: "laptop",
+      to_label: "Laptop",
+      to_remote: false,
+      requested_at: Date.now() - MOVE_ECHO_GRACE_MS - 6_000,
+      executed_at: Date.now() - MOVE_ECHO_GRACE_MS - 5_000,
+      result: "recorded",
+      error: null,
+      move_id: "move-1",
+    });
+  });
+  expect(ui.container.textContent).toContain("Moving session to Laptop…");
+  expect(ui.container.textContent).not.toContain("Studio");
+  await act(async () =>
+    ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
+      {
+        ...option(ui.conversationId, "done"),
+        requestedDestination: "Laptop",
+        requestedDeviceId: "laptop",
+      },
+    ]),
+  );
+  await act(async () => flushSyncPublishes());
+  expect(moveGestures(ui)).toEqual([
+    expect.objectContaining({
+      _id: "cached-move",
+      confirmed_at: expect.any(Number),
+    }),
+  ]);
+  expect(ui.container.textContent).toContain("Now running on Laptop");
+  expect(ui.container.textContent).not.toContain("Studio");
+});
+
+test("a recorded move is not retired while the server identity is lost", async () => {
+  const ui = await mount(null, recorded("move-1"));
+  await requestMove(ui);
+  await ui.authenticate(false);
+  await act(async () => ui.backend.set(api.edgeRunLease.forcedMoveOptions, []));
+  const [gesture] = moveGestures(ui);
+  await act(async () =>
+    ui.store.getState().syncRecord("sessionCommands", gesture!._id, {
+      ...gesture!,
+      executed_at: Date.now() - MOVE_ECHO_GRACE_MS - 1_000,
+    }),
+  );
+  await act(async () => flushSyncPublishes());
+  expect(moveGestures(ui)).toEqual([
+    expect.objectContaining({ move_id: "move-1" }),
+  ]);
+  expect(ui.container.textContent).toContain("Moving session to Studio…");
 });
