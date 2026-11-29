@@ -4,6 +4,7 @@ export async function postCommandResult(
   commandId: string,
   result?: string,
   error?: string,
+  bootId?: string,
 ): Promise<void> {
   await fetch(`${siteUrl}/cli/command-result`, {
     method: "POST",
@@ -13,6 +14,7 @@ export async function postCommandResult(
       command_id: commandId,
       result,
       error,
+      boot_id: bootId,
     }),
   });
 }

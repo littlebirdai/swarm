@@ -352,13 +352,15 @@ export async function executeRemoteCommand(
 
   // Report result
   try {
-    await postCommandResult(
-      siteUrl,
-      config.auth_token,
-      commandId,
-      commandOutcome.result,
-      commandOutcome.error,
-    );
+    if (!commandOutcome.unreported)
+      await postCommandResult(
+        siteUrl,
+        config.auth_token,
+        commandId,
+        commandOutcome.result,
+        commandOutcome.error,
+        daemon.bootId,
+      );
   } catch (err) {
     // The server keeps the command pending and may redeliver it.
     log(

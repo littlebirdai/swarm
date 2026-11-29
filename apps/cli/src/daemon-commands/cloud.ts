@@ -10,17 +10,19 @@ import {
 } from "../browser/cloudHost.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 
-export const copyGroups = new Map<number, number>();
+const liveCopies = new Set<number>();
+const abortedCopies = new Set<number>();
 
-export function killCopyGroups(
-  groups: Iterable<readonly [number, number]>,
-  now = Date.now(),
-): void {
-  for (const [pgid, until] of groups) {
-    if (!Number.isSafeInteger(pgid) || pgid <= 1 || !(now < until)) continue;
-    try {
-      process.kill(-pgid, "SIGKILL");
-    } catch {}
+function killGroup(pgid: number): void {
+  try {
+    process.kill(-pgid, "SIGKILL");
+  } catch {}
+}
+
+export function abortCopies(): void {
+  for (const pgid of liveCopies) {
+    abortedCopies.add(pgid);
+    killGroup(pgid);
   }
 }
 
@@ -48,7 +50,6 @@ export async function handleCloudCommand(
     | "log"
     | "refreshLocalProjectRoots"
     | "runCastCommand"
-    | "trackCopyGroup"
     | "startMigrateChild"
     | "startMigrationRunner"
     | "stopLocalSessionBackends"
@@ -69,7 +70,6 @@ export async function handleCloudCommand(
     log,
     refreshLocalProjectRoots,
     runCastCommand,
-    trackCopyGroup,
     startMigrateChild,
     startMigrationRunner,
     stopLocalSessionBackends,
@@ -148,7 +148,7 @@ export async function handleCloudCommand(
         commandOutcome.error = "move_files: the copy deadline passed";
         break;
       }
-      let untrack = () => {};
+      let pgid = 0;
       const copied = await runCastCommand(
         [
           "remote",
@@ -163,10 +163,16 @@ export async function handleCloudCommand(
         {
           timeoutMs,
           killGroup: true,
-          onSpawn: (pid) => (untrack = trackCopyGroup(pid, expiresAt)),
+          onSpawn: (pid) => liveCopies.add((pgid = pid)),
         },
       );
-      untrack();
+      if (pgid) killGroup(pgid);
+      liveCopies.delete(pgid);
+      if (abortedCopies.delete(pgid)) {
+        commandOutcome.unreported = true;
+        log(`[MOVE] copy of ${projectPath} stopped by shutdown`);
+        break;
+      }
       const remotePath = copiedFolder(copied.stdout);
       if (copied.code === 0 && remotePath) {
         commandOutcome.result = JSON.stringify({ remote_path: remotePath });

@@ -1,3 +1,4 @@
+import { spawn } from "../proc.js";
 import { realpathSync } from "node:fs";
 import * as path from "node:path";
 import type { RemoteHost } from "./session-move.js";
@@ -14,7 +15,7 @@ export type MoveFilesDeps = {
 
 function pathInside(root: string, localPath: string): string[] {
   const rel = path.relative(root, localPath);
-  if (rel.startsWith("..") || path.isAbsolute(rel))
+  if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel))
     throw new Error(`${localPath} is not inside ${root}`);
   return rel ? rel.split(path.sep) : [];
 }
@@ -60,11 +61,30 @@ export async function realMoveFilesDeps(
   };
 }
 
-export function stopAtDeadline(
+export function runUntilDeadline(
+  args: string[],
   deadline: number,
-  stop: () => void = () => process.kill(0, "SIGKILL"),
-): ReturnType<typeof setTimeout> {
-  const timer = setTimeout(stop, Math.max(0, deadline - Date.now()));
-  timer.unref();
-  return timer;
+  invocation: { cmd: string; prefixArgs: string[] },
+): Promise<number> {
+  return new Promise((resolve) => {
+    const child = spawn(invocation.cmd, [...invocation.prefixArgs, ...args], {
+      detached: true,
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    const stopGroup = () => {
+      try {
+        if (child.pid) process.kill(-child.pid, "SIGKILL");
+      } catch {}
+    };
+    const timer = setTimeout(stopGroup, Math.max(0, deadline - Date.now()));
+    child.on("error", () => {
+      clearTimeout(timer);
+      resolve(1);
+    });
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      stopGroup();
+      resolve(code ?? 1);
+    });
+  });
 }

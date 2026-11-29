@@ -203,10 +203,12 @@ export type ClaimAnswer = {
 export type CommandOutcome = {
   result?: string;
   error?: string;
+  unreported?: true;
   afterReport?: () => void;
 };
 
 export interface DaemonCommandDeps {
+  readonly bootId: string;
   readonly accountLifecycleGate: AccountLifecycleGate;
   readonly activeConfig: Config | null;
   readonly applyServerSyncSettings: (data: {
@@ -573,7 +575,6 @@ export interface DaemonCommandDeps {
       onSpawn?: (pid: number) => void;
     },
   ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
-  readonly trackCopyGroup: (pgid: number, until: number) => () => void;
   readonly runSelfUpdate: (why: string, at?: number) => Promise<void>;
   readonly sanitizeBinaryArgs: (args: string[]) => string[];
   readonly saveConversationCache: (cache: ConversationCache) => void;

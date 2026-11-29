@@ -194,12 +194,16 @@ The `move_files` command lives as long as the copy may take (30 minutes), not
 the 5 minutes of other daemon commands. Its claim holds for that time, so a
 second daemon on the source computer cannot run it again. The source daemon
 runs it beside other commands, and it stops the whole copy process group at
-the deadline that the command carries. `cast remote push-files` also takes
-that deadline and stops its own process group when it passes. The daemon
-records the copy's process group with its held claims: a clean shutdown stops
-the copy before it releases the claim, and after a crash the next daemon
-stops the old copy before it releases the stranded claim. A result that
-arrives after the row closed changes nothing.
+the deadline that the command carries, and again when the copy exits, so no
+child of the copy outlives it. `cast remote push-files --deadline` runs the
+copy in a child process group and stops that group at the deadline, so a copy
+that outlives its daemon still ends on time. A clean shutdown stops the copy,
+reports no result and releases the claim, so the next daemon copies again.
+After a crash, the next daemon does not release a stranded `move_files`
+claim: the old copy ends at its deadline, and the claim and the command
+expire with it. The server takes a `move_files` result only from the boot
+that holds its claim, and changes nothing for a result that arrives after
+the row closed.
 
 A forced move skips the copy. While a normal move runs, the owner can force it
 only until its source stops or is replaced. Once the driver fails, the owner

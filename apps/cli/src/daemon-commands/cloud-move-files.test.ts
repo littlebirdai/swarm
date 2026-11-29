@@ -4,11 +4,8 @@ import { join } from "node:path";
 import type { Config } from "../config/types.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { releaseStrandedCommandClaims } from "../daemon.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
-import { copiedFolder, handleCloudCommand, killCopyGroups } from "./cloud.js";
+import { abortCopies, copiedFolder, handleCloudCommand } from "./cloud.js";
 import { executeRemoteCommand } from "./dispatch.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 
@@ -16,7 +13,6 @@ function daemon(result: { code: number; stdout: string; stderr: string }) {
   const calls: string[][] = [];
   const options: unknown[] = [];
   const logs: string[] = [];
-  const groups: string[] = [];
   const deps = strictStub<DaemonCommandDeps>("daemon", {
     runCastCommand: async (
       args: string[],
@@ -24,18 +20,13 @@ function daemon(result: { code: number; stdout: string; stderr: string }) {
     ) => {
       calls.push(args);
       options.push(opts);
-      opts?.onSpawn?.(4242);
       return result;
-    },
-    trackCopyGroup: (pgid: number, until: number) => {
-      groups.push(`track ${pgid} ${until}`);
-      return () => groups.push(`untrack ${pgid}`);
     },
     log: (line: string) => {
       logs.push(line);
     },
   });
-  return { deps, calls, options, logs, groups };
+  return { deps, calls, options, logs };
 }
 
 const args = JSON.stringify({
@@ -72,10 +63,6 @@ test("move_files copies through cast remote push-files and returns the copied fo
       killGroup: true,
       onSpawn: expect.any(Function),
     },
-  ]);
-  expect(d.groups).toEqual([
-    `track 4242 ${JSON.parse(args).expires_at}`,
-    "untrack 4242",
   ]);
   const { timeoutMs } = d.options[0] as { timeoutMs: number };
   expect(timeoutMs).toBeGreaterThan(0);
@@ -137,6 +124,7 @@ test("the daemon routes move_files to the copy and reports its result", async ()
       dropClaim: () => {},
       takePrimedClaim: async () => ({ claimed: true }),
       holdClaim: () => {},
+      bootId: "boot-1",
     });
     await executeRemoteCommand(
       deps,
@@ -159,7 +147,10 @@ test("the daemon routes move_files to the copy and reports its result", async ()
     ),
   ).toBe(true);
   expect(reported).toMatchObject([
-    { result: JSON.stringify({ remote_path: "/home/me/src/app" }) },
+    {
+      result: JSON.stringify({ remote_path: "/home/me/src/app" }),
+      boot_id: "boot-1",
+    },
   ]);
 });
 
@@ -184,6 +175,9 @@ test("a copy past its deadline does not start, and the daemon runs the copy besi
 function copyGroup() {
   const child = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
   child.unref();
+  const exited = new Promise<void>((resolve) =>
+    child.on("exit", () => resolve()),
+  );
   const alive = () => {
     try {
       process.kill(-child.pid!, 0);
@@ -192,37 +186,68 @@ function copyGroup() {
       return false;
     }
   };
-  return { pgid: child.pid!, alive };
+  return { pid: child.pid!, alive, exited };
 }
 
-test("a copy group is stopped while its deadline lasts, and an expired or unsafe group id is left alone", async () => {
-  const live = copyGroup();
-  const expired = copyGroup();
-  try {
-    killCopyGroups([
-      [live.pgid, Date.now() + 60_000],
-      [expired.pgid, Date.now() - 1],
-      [1, Date.now() + 60_000],
-      [0, Date.now() + 60_000],
-    ]);
-    await pollUntil(() => !live.alive(), "the live copy group stops");
-    expect(expired.alive()).toBe(true);
-  } finally {
-    killCopyGroups([[expired.pgid, Date.now() + 60_000]]);
-  }
+test("a finished copy leaves no process of its group behind", async () => {
+  const group = copyGroup();
+  const deps = strictStub<DaemonCommandDeps>("daemon", {
+    runCastCommand: async (
+      _args: string[],
+      opts?: { onSpawn?: (pid: number) => void },
+    ) => {
+      opts?.onSpawn?.(group.pid);
+      return { code: 0, stdout: '{"remote_path":"/r"}', stderr: "" };
+    },
+    log: () => {},
+  });
+  const outcome: CommandOutcome = {};
+  await handleCloudCommand(deps, outcome, "move_files", args);
+  expect(outcome.result).toBe(JSON.stringify({ remote_path: "/r" }));
+  await pollUntil(() => !group.alive(), "the copy group stops");
 });
 
-test("the next daemon stops a copy the previous daemon left running before it frees its claim", async () => {
-  const copy = copyGroup();
-  const dir = mkdtempSync(join(tmpdir(), "claims-"));
-  writeFileSync(
-    join(dir, "daemon.claims.deadbeef.json"),
-    JSON.stringify({
-      boot_id: "deadbeef",
-      ids: [],
-      groups: [[copy.pgid, Date.now() + 60_000]],
-    }),
+test("a copy that shutdown stops reports nothing, so the next daemon copies again", async () => {
+  const reported: unknown[] = [];
+  const fetchTarget: {
+    fetch(...args: Parameters<typeof fetch>): ReturnType<typeof fetch>;
+  } = globalThis;
+  const fetchMock = spyOn(fetchTarget, "fetch").mockImplementation(
+    async (_input, init) => {
+      reported.push(JSON.parse(String(init?.body)));
+      return new Response("{}");
+    },
   );
-  await releaseStrandedCommandClaims({}, dir, "0ff1ce");
-  await pollUntil(() => !copy.alive(), "the stranded copy group stops");
+  const group = copyGroup();
+  try {
+    const deps = strictStub<DaemonCommandDeps>("daemon", {
+      bootId: "boot-1",
+      runCastCommand: async (
+        _args: string[],
+        opts?: { onSpawn?: (pid: number) => void },
+      ) => {
+        opts?.onSpawn?.(group.pid);
+        abortCopies();
+        await group.exited;
+        return { code: null, stdout: "", stderr: "" };
+      },
+      log: () => {},
+      dropClaim: () => {},
+      takePrimedClaim: async () => ({ claimed: true }),
+      holdClaim: () => {},
+    });
+    await executeRemoteCommand(
+      deps,
+      "command-1",
+      "move_files",
+      strictStub<Config>("config", {
+        convex_url: "https://fixture.convex.cloud",
+        auth_token: "token",
+      }),
+      args,
+    );
+  } finally {
+    fetchMock.mockRestore();
+  }
+  expect(reported).toEqual([]);
 });

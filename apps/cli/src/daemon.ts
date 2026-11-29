@@ -4,7 +4,7 @@ import {
   commandLogContext,
   executeRemoteCommand,
 } from "./daemon-commands/dispatch.js";
-import { copyGroups, killCopyGroups } from "./daemon-commands/cloud.js";
+import { abortCopies } from "./daemon-commands/cloud.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
@@ -5337,20 +5337,15 @@ function forgetProcessedCommand(commandId: string): void {
 // command stays hidden from this device's next daemon for the full two
 // minutes, so a resume or a kill lands that late.
 const heldClaimIds = new Set<string>();
+const heldCopyIds = new Set<string>();
 
 /** Mirror the held set to disk under this process's boot id. Only the boot id
  *  that took a lease can give it back, so the next daemon needs the id as much
  *  as it needs the list. Writes are tiny and only happen when a command is
  *  claimed or reported. */
-function trackCopyGroup(pgid: number, until: number): () => void {
-  copyGroups.set(pgid, until);
-  persistHeldClaims();
-  return () => void (copyGroups.delete(pgid) && persistHeldClaims());
-}
-
 function persistHeldClaims(): void {
   try {
-    if (heldClaimIds.size === 0 && copyGroups.size === 0) {
+    if (heldClaimIds.size === 0) {
       fs.unlinkSync(heldClaimsFile(BOOT_ID));
       return;
     }
@@ -5360,7 +5355,7 @@ function persistHeldClaims(): void {
         boot_id: BOOT_ID,
         device_id: deviceId(),
         ids: [...heldClaimIds],
-        groups: [...copyGroups],
+        copies: [...heldClaimIds].filter((id) => heldCopyIds.has(id)),
       }),
       { mode: 0o600 },
     );
@@ -5418,8 +5413,7 @@ async function releaseHeldCommandClaims(
   config: Config,
   budgetMs = 1_500,
 ): Promise<number> {
-  killCopyGroups(copyGroups);
-  copyGroups.clear();
+  abortCopies();
   if (heldClaimIds.size === 0) return 0;
   if (!config.auth_token || !config.convex_url) return 0;
   const siteUrl = config.convex_url.replace(".cloud", ".site");
@@ -5466,10 +5460,14 @@ export async function releaseStrandedCommandClaims(
     let ids: string[] = [];
     try {
       const record = JSON.parse(fs.readFileSync(file, "utf-8"));
+      const copies = new Set(
+        Array.isArray(record?.copies) ? record.copies : [],
+      );
       ids = Array.isArray(record?.ids)
-        ? record.ids.filter((id: unknown) => typeof id === "string")
+        ? record.ids.filter(
+            (id: unknown) => typeof id === "string" && !copies.has(id),
+          )
         : [];
-      if (Array.isArray(record?.groups)) killCopyGroups(record.groups);
     } catch {}
     // Read once. A second boot must not re-release commands the fleet has
     // moved on from, and an unreadable record is never going to become
@@ -5609,6 +5607,7 @@ export async function executeCommandBatch(
   for (const cmd of fresh) {
     processedCommandIds.add(cmd.id);
     processedPollCommandIds.add(cmd.id);
+    if (cmd.command === "move_files") heldCopyIds.add(cmd.id);
   }
   const switches = fresh.flatMap((cmd) => {
     const conversationId = agentSwitchConversationId(cmd);
@@ -45088,6 +45087,7 @@ function getDaemonExecInfo(): { executablePath: string; args: string[] } {
 }
 
 const daemonCommandDeps: DaemonCommandDeps = {
+  bootId: BOOT_ID,
   accountLifecycleGate,
   get activeConfig() {
     return activeConfig;
@@ -45223,7 +45223,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   resumeSessionCache,
   runApprovedCast,
   runCastCommand,
-  trackCopyGroup,
   runSelfUpdate,
   sanitizeBinaryArgs,
   saveConversationCache,

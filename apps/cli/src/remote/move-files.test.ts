@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -13,7 +14,7 @@ import {
   movedProjectPath,
   pushSessionFiles,
   realMoveFilesDeps,
-  stopAtDeadline,
+  runUntilDeadline,
 } from "./move-files.js";
 import type { RemoteHost } from "./session-move.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
@@ -128,15 +129,60 @@ test("a session reached through a symlink copies the real checkout and lands in 
   }
 });
 
-test("a copy stops itself at the deadline it was given", async () => {
-  const stops: string[] = [];
-  stopAtDeadline(Date.now() + 20, () => stops.push("soon"));
-  stopAtDeadline(Date.now() - 1_000, () => stops.push("late"));
-  const never = stopAtDeadline(Date.now() + 60_000, () => stops.push("never"));
+test("a child folder whose name starts with two dots is inside the checkout", () => {
+  expect(movedProjectPath("/src/app", "/src/app/..foo", "/r")).toBe("/r/..foo");
+  expect(() => movedProjectPath("/src/app", "/src/other", "/r")).toThrow(
+    "not inside",
+  );
+  expect(() => movedProjectPath("/src/app", "/src", "/r")).toThrow(
+    "not inside",
+  );
+});
+
+test("a copy run with a deadline is stopped at it, with every process it started", async () => {
+  const base = mkdtempSync(join(tmpdir(), "move-deadline-"));
   try {
-    await pollUntil(() => stops.length === 2, "both due deadlines fire");
-    expect(stops.sort()).toEqual(["late", "soon"]);
+    const pidFile = join(base, "grandchild");
+    const started = Date.now();
+    const code = await runUntilDeadline([pidFile], Date.now() + 300, {
+      cmd: "sh",
+      prefixArgs: ["-c", 'sleep 30 & echo $! > "$1"; wait', "copy"],
+    });
+    expect(code).not.toBe(0);
+    expect(Date.now() - started).toBeLessThan(10_000);
+    const grandchild = Number(readFileSync(pidFile, "utf8"));
+    await pollUntil(() => {
+      try {
+        process.kill(grandchild, 0);
+        return false;
+      } catch {
+        return true;
+      }
+    }, "the copy's own child stops");
   } finally {
-    clearTimeout(never);
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("a copy that ends before its deadline keeps its exit code and leaves nothing behind", async () => {
+  const base = mkdtempSync(join(tmpdir(), "move-deadline-"));
+  try {
+    const pidFile = join(base, "grandchild");
+    const code = await runUntilDeadline([pidFile], Date.now() + 60_000, {
+      cmd: "sh",
+      prefixArgs: ["-c", 'sleep 30 & echo $! > "$1"; exit 3', "copy"],
+    });
+    expect(code).toBe(3);
+    const grandchild = Number(readFileSync(pidFile, "utf8"));
+    await pollUntil(() => {
+      try {
+        process.kill(grandchild, 0);
+        return false;
+      } catch {
+        return true;
+      }
+    }, "the copy's leftover child stops");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
   }
 });

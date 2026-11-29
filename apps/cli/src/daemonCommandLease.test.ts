@@ -121,6 +121,21 @@ describe("leases stranded by the previous daemon", () => {
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 
+  test("a stranded copy keeps its lease, so no second copy starts before its deadline", async () => {
+    const calls = stubFetch(() => ({ released: true }));
+    const dir = tmpDir();
+    fs.writeFileSync(
+      path.join(dir, "daemon.claims.deadbeef.json"),
+      JSON.stringify({
+        boot_id: "deadbeef",
+        ids: ["x", "copy"],
+        copies: ["copy"],
+      }),
+    );
+    expect(await releaseStrandedCommandClaims(config, dir, "0ff1ce")).toBe(1);
+    expect(calls.map((c) => c.command_id)).toEqual(["x"]);
+  });
+
   test("our own file is left alone", async () => {
     const calls = stubFetch(() => ({ released: true }));
     const dir = tmpDir();

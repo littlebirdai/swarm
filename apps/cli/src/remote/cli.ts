@@ -438,10 +438,27 @@ export function registerRemoteCommand(program: Command): void {
     .option("--deadline <ms>", "Stop the copy and its children at this time")
     .action(
       async (opts: { path: string; toDevice: string; deadline?: string }) => {
-        const { pushSessionFiles, realMoveFilesDeps, stopAtDeadline } =
+        const { pushSessionFiles, realMoveFilesDeps, runUntilDeadline } =
           await import("./move-files.js");
         const deadline = Number(opts.deadline);
-        if (Number.isFinite(deadline)) stopAtDeadline(deadline);
+        if (Number.isFinite(deadline)) {
+          const { resolveCastInvocation } =
+            await import("../castInvocation.js");
+          process.exit(
+            await runUntilDeadline(
+              [
+                "remote",
+                "push-files",
+                "--path",
+                opts.path,
+                "--to-device",
+                opts.toDevice,
+              ],
+              deadline,
+              resolveCastInvocation(),
+            ),
+          );
+        }
         try {
           const remotePath = await pushSessionFiles(
             opts.path,
