@@ -423,6 +423,7 @@ describe("daemon restart gating", () => {
       "switch_claude_backend",
       "export_folder",
       "export_session",
+      "move_files",
     ]);
     // And the old per-path loops are gone: one call site, inside the batch.
     expect(

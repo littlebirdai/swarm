@@ -5432,7 +5432,7 @@ async function releaseHeldCommandClaims(
       }),
     ),
   );
-  for (const id of unreleasedClaims(ids, results)) heldClaimIds.add(id);
+  for (const id of unreleasedClaims(ids, results)) holdClaim(id);
   persistHeldClaims();
   return results.filter((r) => r?.released).length;
 }
