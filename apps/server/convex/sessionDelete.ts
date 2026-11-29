@@ -9,10 +9,7 @@ import {
   conversationRowEffects,
 } from "./lib/conversationRows";
 import { isRegulatedTeam } from "./lib/accessLog";
-import {
-  terminalWatchRows,
-  terminalWatchBlocks,
-} from "./lib/terminalWatchRows";
+import { terminalWatchRows } from "./lib/terminalWatchRows";
 import { purgeChildren, type PurgeCounts } from "./lib/purgeTree";
 import { mayDeleteRegulated, startDeletion } from "./regulatedDeletion";
 import { releaseSessionTaskClaim } from "./lib/taskClaims";
@@ -48,7 +45,7 @@ export const purgeConversationRows = internalMutation({
       const counts: PurgeCounts = {};
       const outcome = await purgeChildren(
         ctx,
-        [terminalWatchRows, terminalWatchBlocks],
+        [terminalWatchRows],
         { _id: args.conversation_id },
         { left: budget },
         counts,

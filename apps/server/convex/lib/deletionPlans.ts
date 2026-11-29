@@ -21,7 +21,7 @@ import {
   deleteCallFrameShares,
 } from "./callRecordingRuns";
 import { purgeThread } from "../threadReads";
-import { terminalWatchRows, terminalWatchBlocks } from "./terminalWatchRows";
+import { terminalWatchRows } from "./terminalWatchRows";
 import { killConversation } from "./sessionRestartHelpers";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -132,7 +132,6 @@ function plans() {
       }),
     ),
     terminalWatchRows,
-    terminalWatchBlocks,
     // Beyond the ordinary session purge: the content a regulated delete
     // must also reach.
     under("tree_snapshots", "by_conversation_taken", "conversation_id", HEAVY),

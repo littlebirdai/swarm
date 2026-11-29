@@ -16,18 +16,20 @@ import {
 
 const watch = api.terminalWatch;
 
-test("only the machine owner can turn on watching for one session", async () => {
+test("a teammate watches the terminal only with the Type rung", async () => {
   const { args, t, owner, viewer, enable, ids } = await terminalWatchFixture();
-  expect(await owner.query(watch.status, args)).toEqual({
-    role: "owner",
-    enabled: false,
-    available: true,
-  });
+  expect(await owner.query(watch.status, args)).toBeNull();
   expect(await viewer.query(watch.status, args)).toBeNull();
+  expect(await viewer.mutation(watch.open, args)).toBeNull();
   expect(
-    await viewer.mutation(watch.setSharing, { ...args, enabled: true }),
-  ).toBe(false);
+    await t.run(({ db }) => db.query("daemon_commands").collect()),
+  ).toHaveLength(0);
   const lease = await enable();
+  expect(await viewer.query(watch.status, args)).toEqual({
+    role: "viewer",
+    share: lease.share,
+  });
+  expect(await owner.query(watch.status, args)).toEqual({ role: "owner" });
   expect(await owner.query(watch.screen, lease)).toBeNull();
   expect(await viewer.query(watch.screen, lease)).toBeNull();
   expect(await t.query(watch.status, args)).toBeNull();
@@ -112,6 +114,7 @@ test("the viewer gets only the screen and cannot reach the interactive relay", a
   ).toMatchObject({ ok: false });
   expect(await viewer.query(watch.watchers, args)).toEqual([]);
   expect(await viewer.query(watch.screen, lease)).toEqual({
+    connecting: false,
     text: frame,
     revision: expect.any(Number),
     stale_in_ms: expect.any(Number),
@@ -133,6 +136,7 @@ test("the viewer gets only the screen and cannot reach the interactive relay", a
   expect(await owner.query(watch.watchers, args)).toEqual([
     {
       user_id: ids.viewer,
+      participant_id: expect.any(String),
       name: "Viewer",
       expires_at: expect.any(Number),
       remaining_ms: expect.any(Number),
@@ -146,22 +150,33 @@ test("the viewer gets only the screen and cannot reach the interactive relay", a
   ).toBe("61");
 });
 
-test("stopping one viewer leaves others watching and blocks the stopped viewer rejoining", async () => {
-  const { t, owner, viewer, args, ids, start } = await terminalWatchFixture();
+test("lowering one viewer's rung ends their watch at once and leaves others watching", async () => {
+  const { t, owner, viewer, args, ids, start, grantType } =
+    await terminalWatchFixture();
   const { lease } = await start();
+  await grantType(ids.secondViewer);
   const second = asUser(t, ids.secondViewer);
   expect(await second.mutation(watch.watch, { ...lease, renew: false })).toBe(
     true,
   );
   expect(
-    await viewer.mutation(watch.stopViewer, {
+    await viewer.mutation(api.participants.lower, {
       ...args,
-      viewer: ids.secondViewer,
+      user_id: ids.secondViewer,
+      rung: "drive",
     }),
-  ).toBe(false);
+  ).toEqual({ status: "forbidden" });
   expect(
-    await owner.mutation(watch.stopViewer, { ...args, viewer: ids.viewer }),
-  ).toBe(true);
+    await owner.mutation(api.participants.lower, {
+      ...args,
+      user_id: ids.viewer,
+      rung: "drive",
+    }),
+  ).toEqual({ status: "lowered", rung: "drive" });
+  const rows = await t.run(({ db }) =>
+    db.query("terminal_watch_viewers").collect(),
+  );
+  expect(rows.map((row) => row.user_id)).toEqual([ids.secondViewer]);
   expect(await viewer.query(watch.screen, lease)).toBeNull();
   expect(await viewer.mutation(watch.watch, { ...lease, renew: false })).toBe(
     false,
@@ -174,22 +189,19 @@ test("stopping one viewer leaves others watching and blocks the stopped viewer r
   ).toEqual([ids.secondViewer]);
 });
 
-test("turning sharing off stops every viewer and the old grant cannot renew", async () => {
-  const { t, owner, viewer, args, ids, start, enable } =
-    await terminalWatchFixture();
+test("lowering the last viewer stops the machine and deletes the screen", async () => {
+  const { t, owner, viewer, args, ids, start } = await terminalWatchFixture();
   const { lease, push } = await start();
-  const second = asUser(t, ids.secondViewer);
-  expect(await second.mutation(watch.watch, { ...lease, renew: false })).toBe(
-    true,
-  );
+  await owner.mutation(api.participants.lower, {
+    ...args,
+    user_id: ids.viewer,
+    rung: "drive",
+  });
   expect(
-    await owner.mutation(watch.setSharing, { ...args, enabled: false }),
-  ).toBe(true);
-  expect(await viewer.query(watch.screen, lease)).toBeNull();
-  expect(await second.query(watch.screen, lease)).toBeNull();
+    await t.run(({ db }) => db.query("terminal_watch_screens").collect()),
+  ).toEqual([]);
   expect(await t.mutation(watch.cliPush, push)).toEqual({ stop: true });
   expect(await owner.query(watch.watchers, args)).toEqual([]);
-  expect((await enable()).share).not.toBe(lease.share);
   expect(await viewer.mutation(watch.watch, { ...lease, renew: true })).toBe(
     false,
   );
@@ -245,7 +257,7 @@ test.each(accessChanges)(
     const { lease } = await start();
     await change(fixture);
     expect(await viewer.query(watch.screen, lease)).toBeNull();
-    expect(await viewer.query(watch.status, args)).toBeNull();
+    expect((await viewer.query(watch.status, args))?.share ?? null).toBeNull();
     expect(await viewer.mutation(watch.watch, { ...lease, renew: true })).toBe(
       false,
     );
@@ -264,9 +276,7 @@ test("the daemon reporting a replaced pane revokes the grant without publishing 
     }),
   ).toEqual({ stop: true });
   expect(await viewer.query(watch.screen, lease)).toBeNull();
-  expect(await owner.query(watch.status, args)).toMatchObject({
-    enabled: false,
-  });
+  expect(await owner.query(watch.status, args)).toBeNull();
 });
 
 test("presence writes at most once per renewal window and expired viewers are pruned", async () => {
@@ -327,8 +337,9 @@ test("a share cannot be used to watch another conversation and retries do not di
   ).toMatchObject({ ok: true });
 });
 
-test("viewer rows are capped per grant and a stopped viewer cannot consume another row", async () => {
-  const { t, ids, owner, viewer, args, start } = await terminalWatchFixture();
+test("viewer rows are capped per binding and a lowered viewer cannot consume another row", async () => {
+  const { t, ids, owner, viewer, args, start, grantType } =
+    await terminalWatchFixture();
   const { lease } = await start();
   const more = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "many terminal viewers");
@@ -341,6 +352,7 @@ test("viewer rows are capped per grant and a stopped viewer cannot consume anoth
     }
     return accounts;
   });
+  for (const user of more) await grantType(user);
   for (const user of more.slice(0, 23)) {
     expect(
       await asUser(t, user).mutation(watch.watch, { ...lease, renew: false }),
@@ -352,7 +364,11 @@ test("viewer rows are capped per grant and a stopped viewer cannot consume anoth
       renew: false,
     }),
   ).toBe(false);
-  await owner.mutation(watch.stopViewer, { ...args, viewer: ids.viewer });
+  await owner.mutation(api.participants.lower, {
+    ...args,
+    user_id: ids.viewer,
+    rung: "drive",
+  });
   expect(await viewer.mutation(watch.watch, { ...lease, renew: false })).toBe(
     false,
   );
@@ -378,9 +394,7 @@ test("a team agent machine keeps the existing relay for its session owner", asyn
     await db.patch(ids.owner, { is_bot: true, team_id: session!.team_id });
     await db.patch(ids.conversation_id, { owner_user_id: ids.viewer });
   });
-  expect(
-    await viewer.mutation(watch.setSharing, { ...args, enabled: true }),
-  ).toBe(false);
+  expect(await viewer.mutation(watch.open, args)).toBeNull();
   expect(await viewer.query(watch.status, args)).toBeNull();
   expect(
     await viewer.mutation(api.terminalStream.watchPane, {
@@ -503,20 +517,21 @@ test("a publisher needs a token bound to the exact runner device", async () => {
   ).toMatchObject({ stop: true });
 });
 
-test("the owner binds the pane before any viewer can join, and a different first frame ends sharing", async () => {
-  const { t, owner, viewer, token, args } = await terminalWatchFixture();
-  expect(
-    await owner.mutation(watch.setSharing, { ...args, enabled: true }),
-  ).toBe(true);
-  const pending = await t.run(({ db }) =>
-    db.query("terminal_watch_shares").first(),
-  );
-  const share = pending!._id;
+test("the machine binds the pane before the screen streams, and a different first frame ends watching", async () => {
+  const { t, viewer, token, args, grantType } = await terminalWatchFixture();
+  await grantType();
+  const share = (await viewer.mutation(watch.open, args))!;
   const lease = { ...args, share };
-  expect(await viewer.query(watch.status, args)).toBeNull();
   expect(await viewer.mutation(watch.watch, { ...lease, renew: false })).toBe(
-    false,
+    true,
   );
+  expect(await viewer.query(watch.screen, lease)).toMatchObject({
+    connecting: true,
+    text: null,
+  });
+  expect(
+    await t.run(({ db }) => db.query("terminal_watch_screens").collect()),
+  ).toEqual([]);
   const run = { api_token: token, device_id: deviceId, share };
   expect(
     await t.mutation(watch.cliBind, { ...run, pane_instance: "original" }),
@@ -524,12 +539,10 @@ test("the owner binds the pane before any viewer can join, and a different first
   expect(
     await t.mutation(watch.cliBind, { ...run, pane_instance: "different" }),
   ).toBe(false);
-  expect(await viewer.mutation(watch.watch, { ...lease, renew: false })).toBe(
-    true,
-  );
   const screen = await t.run(({ db }) =>
     db.query("terminal_watch_screens").first(),
   );
+  expect(screen).not.toBeNull();
   expect(
     await t.mutation(watch.cliPush, {
       ...run,
@@ -572,31 +585,6 @@ test("a private visibility override revokes a screen even when the public bit st
   expect(await viewer.query(watch.screen, lease)).toBeNull();
 });
 
-test("a block survives a new grant and the owner can unblock the viewer in one write", async () => {
-  const { t, owner, viewer, args, ids, start, enable } =
-    await terminalWatchFixture();
-  const { push } = await start();
-  await owner.mutation(watch.stopViewer, { ...args, viewer: ids.viewer });
-  expect(
-    await t.run(({ db }) => db.query("terminal_watch_screens").collect()),
-  ).toEqual([]);
-  expect(await t.mutation(watch.cliPush, push)).toEqual({ stop: true });
-  await owner.mutation(watch.setSharing, { ...args, enabled: false });
-  const next = await enable();
-  expect(await viewer.mutation(watch.watch, { ...next, renew: false })).toBe(
-    false,
-  );
-  expect(await owner.query(watch.blockedViewers, args)).toEqual([
-    { user_id: ids.viewer, name: "Viewer" },
-  ]);
-  expect(
-    await owner.mutation(watch.unblockViewer, { ...args, viewer: ids.viewer }),
-  ).toBe(true);
-  expect(await viewer.mutation(watch.watch, { ...next, renew: false })).toBe(
-    true,
-  );
-});
-
 test("explicit leave deletes the last screen and stops its publisher", async () => {
   const { t, viewer, start } = await terminalWatchFixture();
   const { lease, push } = await start();
@@ -611,17 +599,19 @@ test("explicit leave deletes the last screen and stops its publisher", async () 
 test.each([
   "owner account",
   "viewer account",
-  "blocked viewer account",
+  "lowered viewer account",
   "owner membership",
   "team",
 ] as const)("terminal rows are purged after %s removal", async (which) => {
-  const { t, owner, ids, start } = await terminalWatchFixture();
+  const { t, owner, ids, start, grantType } = await terminalWatchFixture();
   const { lease } = await start();
+  await grantType(ids.secondViewer);
   const second = asUser(t, ids.secondViewer);
   await second.mutation(watch.watch, { ...lease, renew: false });
-  await owner.mutation(watch.stopViewer, {
+  await owner.mutation(api.participants.lower, {
     conversation_id: ids.conversation_id,
-    viewer: ids.secondViewer,
+    user_id: ids.secondViewer,
+    rung: "drive",
   });
   if (which === "team") {
     const team = await t.run(({ db }) => db.get(ids.team));
@@ -639,7 +629,7 @@ test.each([
       user_id:
         which === "owner account"
           ? ids.owner
-          : which === "blocked viewer account"
+          : which === "lowered viewer account"
             ? ids.secondViewer
             : ids.viewer,
     });
@@ -652,33 +642,21 @@ test.each([
     shares: await db.query("terminal_watch_shares").collect(),
     screens: await db.query("terminal_watch_screens").collect(),
     viewers: await db.query("terminal_watch_viewers").collect(),
-    blocks: await db.query("terminal_watch_blocks").collect(),
   }));
-  const stillWatched = which === "blocked viewer account";
+  const stillWatched = which === "lowered viewer account";
   expect(contents.screens).toHaveLength(stillWatched ? 1 : 0);
   expect(contents.viewers).toHaveLength(stillWatched ? 1 : 0);
   expect(contents.shares).toHaveLength(
     which === "viewer account" || stillWatched ? 1 : 0,
   );
-  expect(contents.blocks).toHaveLength(
-    which === "viewer account" || which === "owner membership" ? 1 : 0,
-  );
 });
 
 test("a regulated delete counts all terminal rows from a live grant", async () => {
   const { t, owner, ids, start } = await terminalWatchFixture();
-  const { lease } = await start();
+  await start();
   await t.run(({ db }) =>
     db.patch(ids.team, { policy: { regulated_data: true } }),
   );
-  await asUser(t, ids.secondViewer).mutation(watch.watch, {
-    ...lease,
-    renew: false,
-  });
-  await owner.mutation(watch.stopViewer, {
-    conversation_id: ids.conversation_id,
-    viewer: ids.secondViewer,
-  });
   await owner.mutation(api.sessionDelete.deleteSession, {
     conversation_id: ids.conversation_id,
   });
@@ -695,27 +673,20 @@ test("a regulated delete counts all terminal rows from a live grant", async () =
     terminal_watch_shares: 1,
     terminal_watch_viewers: 1,
     terminal_watch_screens: 1,
-    terminal_watch_blocks: 1,
   });
 });
 
-test("expired legacy revoked presence is purged without deleting the block", async () => {
-  const { t, owner, ids, args, start } = await terminalWatchFixture();
-  const { lease } = await start();
-  await owner.mutation(watch.stopViewer, { ...args, viewer: ids.viewer });
-  await t.run(({ db }) =>
-    db.insert("terminal_watch_viewers", {
-      share: lease.share,
-      user_id: ids.viewer,
-      revoked: true,
-      expires_at: Date.now() - 1,
-    }),
-  );
+test("expired revoked presence is purged", async () => {
+  const { t, start } = await terminalWatchFixture();
+  await start();
+  await t.run(async ({ db }) => {
+    for (const row of await db.query("terminal_watch_viewers").collect())
+      await db.patch(row._id, { revoked: true, expires_at: Date.now() - 1 });
+  });
   await t.mutation(internal.terminalWatch.pruneExpired, {});
   expect(
     await t.run(({ db }) => db.query("terminal_watch_viewers").collect()),
   ).toEqual([]);
-  expect(await owner.query(watch.blockedViewers, args)).toHaveLength(1);
 });
 
 test("leaving and rejoining as the only viewer does not reset the dispatch window", async () => {

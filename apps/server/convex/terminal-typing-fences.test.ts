@@ -112,6 +112,13 @@ test("a bound watch generation cannot change within a pane instance", async () =
 });
 
 const budgets = { documentsRead: 350, documentsWritten: 225 };
+const grantsOf = async (
+  db: Parameters<Parameters<Fixture["t"]["run"]>[0]>[0]["db"],
+  f: Fixture,
+) =>
+  (await db.query("session_participants").collect()).filter(
+    (row) => row.conversation_id === f.ids.conversation_id,
+  );
 const grants = (f: Fixture) =>
   f.t.run(async ({ db }) =>
     (await db.query("session_participants").collect()).filter(
@@ -120,6 +127,9 @@ const grants = (f: Fixture) =>
   );
 
 async function seedGrantBatch(f: Fixture) {
+  await f.t.run(async ({ db }) => {
+    for (const row of await grantsOf(db, f)) await db.delete(row._id);
+  });
   for (let page = 0; page < 5; page++) {
     await f.t.run(async ({ db }) => {
       const rows = fixtureRows(db, `terminal typing cleanup page ${page}`);
@@ -180,13 +190,12 @@ test.each(["owner", "viewer"] as const)(
         { visibility: "full" },
       ),
     );
-    const lease = departing === "owner" ? await f.enable() : f.lease;
     expect(
       await f.viewer.mutation(api.terminalWatch.watch, {
-        ...lease,
+        ...f.lease,
         renew: false,
       }),
-    ).toBe(true);
+    ).toBe(false);
     expect(await f.focus(f.viewer, "rejoined-before-cleanup", 1)).toEqual({
       status: "forbidden",
     });
@@ -194,7 +203,13 @@ test.each(["owner", "viewer"] as const)(
     expect((await claim(f))?.terminal?.pending_input).toBeUndefined();
     await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
     expect(await grants(f)).toEqual([]);
-    expect(await f.grant()).toBe(true);
+    const lease = await f.enable();
+    expect(
+      await f.viewer.mutation(api.terminalWatch.watch, {
+        ...lease,
+        renew: false,
+      }),
+    ).toBe(true);
     expect(await f.focus(f.viewer, "granted-again", 1)).toMatchObject({
       status: "held",
     });

@@ -22,10 +22,8 @@ import {
   withHeldClaim,
 } from "./lib/claims";
 import { terminalPublisher } from "./lib/terminalPublisher";
-import {
-  participantStanding,
-  type ParticipantStanding,
-} from "./lib/participant-access.rules";
+import { participantStanding } from "./lib/participant-access.rules";
+import { holdsTypeGrant } from "./lib/terminal-type-grant.rules";
 
 type ReadCtx = Pick<QueryCtx, "db">;
 type TerminalState = NonNullable<Doc<"claims">["terminal"]>;
@@ -128,34 +126,6 @@ async function reportedPane(ctx: ReadCtx, args: PaneArgs) {
     : null;
 }
 
-async function holdsTypeGrant(
-  ctx: ReadCtx,
-  standing: ParticipantStanding,
-  user: Id<"users">,
-  machineOwner: Id<"users">,
-  conversation: Doc<"conversations">,
-) {
-  const row = standing.row;
-  if (
-    standing.rung !== "type" ||
-    !row?.membership ||
-    !row.grantor_membership ||
-    row.granted_by !== machineOwner ||
-    row.device_id !== conversation.owner_device_id
-  )
-    return false;
-  const [membership, grantorMembership] = await Promise.all([
-    ctx.db.get(row.membership),
-    ctx.db.get(row.grantor_membership),
-  ]);
-  return (
-    membership?.user_id === user &&
-    membership.team_id === conversation.team_id &&
-    grantorMembership?.user_id === machineOwner &&
-    grantorMembership.team_id === conversation.team_id
-  );
-}
-
 async function typingAccess(
   ctx: ReadCtx,
   pane: Pane,
@@ -193,13 +163,6 @@ async function typingAccess(
     share.target !== target
   )
     return null;
-  const blocked = await ctx.db
-    .query("terminal_watch_blocks")
-    .withIndex("by_conversation_user", (q) =>
-      q.eq("conversation_id", conversation._id).eq("user_id", user),
-    )
-    .first();
-  if (blocked) return null;
   const viewer = await ctx.db
     .query("terminal_watch_viewers")
     .withIndex("by_share_user", (q) =>

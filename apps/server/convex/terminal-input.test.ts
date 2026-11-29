@@ -20,6 +20,7 @@ afterEach(() => {
 test("one typist wins a simultaneous focus; the Drive rung alone cannot type", async () => {
   const f = await fixture();
   expect(await f.report(1)).toMatchObject({ status: "ok" });
+  expect(await f.grant(f.ids.viewer, false)).toBe(true);
   expect(await f.focus()).toMatchObject({ status: "forbidden" });
   expect(
     await f.viewer.mutation(api.participants.grant, {
@@ -32,6 +33,8 @@ test("one typist wins a simultaneous focus; the Drive rung alone cannot type", a
   expect(await f.grant(f.ids.outsider)).toBe(false);
   expect(await f.grant()).toBe(true);
   expect(await f.grant(f.ids.secondViewer)).toBe(true);
+  await f.watchAgain(f.viewer);
+  await f.watchAgain(f.second);
   const result = await Promise.all([
     f.focus(f.viewer, "first"),
     f.focus(f.second, "second"),
@@ -488,13 +491,12 @@ test.each(["owner", "viewer"] as const)(
         { visibility: "full" },
       );
     });
-    const lease = departing === "owner" ? await f.enable() : f.lease;
     expect(
       await f.viewer.mutation(api.terminalWatch.watch, {
-        ...lease,
+        ...f.lease,
         renew: false,
       }),
-    ).toBe(true);
+    ).toBe(false);
     expect(await f.focus(f.viewer, "rejoined", 1)).toEqual({
       status: "forbidden",
     });
@@ -531,7 +533,7 @@ test("a deleted team's typist loses the lease before the machine collects keys",
   });
 });
 
-test.each(["blocked", "expired", "revoked"] as const)(
+test.each(["expired", "revoked"] as const)(
   "%s watch presence cannot keep a typing lease busy or release buffered input",
   async (state) => {
     const f = await fixture();
@@ -547,17 +549,10 @@ test.each(["blocked", "expired", "revoked"] as const)(
         )
         .unique();
       if (!presence) throw new Error("Expected live watch presence");
-      if (state === "blocked")
-        await db.insert("terminal_watch_blocks", {
-          ...f.args,
-          team_id: f.ids.team,
-          user_id: f.ids.viewer,
-        });
-      else
-        await db.patch(
-          presence._id,
-          state === "expired" ? { expires_at: Date.now() } : { revoked: true },
-        );
+      await db.patch(
+        presence._id,
+        state === "expired" ? { expires_at: Date.now() } : { revoked: true },
+      );
     });
     expect(await f.viewer.query(typing.status, f.args)).toBeNull();
     expect(await f.owner.query(typing.status, f.args)).toMatchObject({

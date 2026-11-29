@@ -37,7 +37,7 @@ export type SessionAction =
 
 export const ACTION_RUNG: Record<SessionAction, Rung> = {
   read: "view",
-  watch_terminal: "view",
+  watch_terminal: "type",
   suggest: "suggest",
   queue: "drive",
   steer: "drive",

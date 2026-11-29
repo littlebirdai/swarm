@@ -27,13 +27,6 @@ export const terminalWatchRows: PurgeNode = {
   ],
 };
 
-export const terminalWatchBlocks: PurgeNode = {
-  table: "terminal_watch_blocks",
-  index: "by_conversation_user",
-  field: "conversation_id",
-  value: (conversation) => conversation._id,
-};
-
 export function terminalWatchScreen(
   db: DatabaseReader,
   share: Id<"terminal_watch_shares">,

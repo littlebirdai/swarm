@@ -87,7 +87,7 @@ async function world(fields: { agent_type?: string } = {}) {
 test("each action needs its rung on the ladder", () => {
   expect(ACTION_RUNG).toEqual({
     read: "view",
-    watch_terminal: "view",
+    watch_terminal: "type",
     suggest: "suggest",
     queue: "drive",
     steer: "drive",

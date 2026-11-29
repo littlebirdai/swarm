@@ -77,28 +77,36 @@ export async function terminalWatchFixture(
   const viewer = asUser(t, ids.viewer);
   const apiWatch = api.terminalWatch;
 
-  async function enable() {
+  async function grantType(user = ids.viewer) {
     expect(
-      await owner.mutation(apiWatch.setSharing, { ...args, enabled: true }),
-    ).toBe(true);
+      await owner.mutation(api.participants.grant, {
+        ...args,
+        user_id: user,
+        rung: "type",
+      }),
+    ).toMatchObject({ status: "granted" });
+  }
+
+  async function enable(as = viewer, user = ids.viewer) {
+    await grantType(user);
+    const share = await as.mutation(apiWatch.open, args);
+    expect(share).not.toBeNull();
+    const row = await t.run(({ db }) => db.get(share!));
+    if (row?.bound_at) return { ...args, share: share! };
     const command = await t.run(({ db }) =>
       db.query("daemon_commands").order("desc").first(),
     );
     const bind = JSON.parse(command!.args!).team_watch;
-    expect(bind).toMatchObject({ target, bind: true });
+    expect(bind).toMatchObject({ target, bind: true, share });
     expect(
       await t.mutation(apiWatch.cliBind, {
         api_token: token,
         device_id: deviceId,
-        share: bind.share,
+        share: share!,
         pane_instance: "pane-generation",
       }),
     ).toBe(true);
-    return {
-      ...args,
-      share:
-        bind.share as import("../convex/_generated/dataModel").Id<"terminal_watch_shares">,
-    };
+    return { ...args, share: share! };
   }
 
   async function start() {
@@ -130,5 +138,5 @@ export async function terminalWatchFixture(
     return { lease, push };
   }
 
-  return { t, args, ids, owner, viewer, enable, start, token };
+  return { t, args, ids, owner, viewer, enable, grantType, start, token };
 }

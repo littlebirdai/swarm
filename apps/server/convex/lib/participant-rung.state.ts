@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseWriter } from "../_generated/server";
 import { clearClaim, findClaim } from "./claims";
+import { deleteTerminalViewer } from "./terminalWatchRows";
 import {
   participantRow,
   participantStanding,
@@ -62,8 +63,31 @@ export async function endLeasesAboveRung(
     await endHeldClaim(ctx, conversationId, userId, "steer");
     await endImpliedBaton(ctx, conversationId, userId);
   }
-  if (!atLeast(rung, "type"))
+  if (!atLeast(rung, "type")) {
     await endHeldClaim(ctx, conversationId, userId, "terminal");
+    await endTerminalWatch(ctx, conversationId, userId);
+  }
+}
+
+async function endTerminalWatch(
+  ctx: WriteCtx,
+  conversationId: Id<"conversations">,
+  userId: Id<"users">,
+) {
+  const share = await ctx.db
+    .query("terminal_watch_shares")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", conversationId),
+    )
+    .unique();
+  if (!share) return;
+  const rows = await ctx.db
+    .query("terminal_watch_viewers")
+    .withIndex("by_share_user", (q) =>
+      q.eq("share", share._id).eq("user_id", userId),
+    )
+    .collect();
+  for (const row of rows) await deleteTerminalViewer(ctx.db, row);
 }
 
 export type TypePins = {

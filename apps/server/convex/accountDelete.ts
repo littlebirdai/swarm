@@ -28,7 +28,6 @@ const FIRST: ReadonlyArray<readonly [string, string, string]> = [
   ["api_tokens", "by_user_id", "user_id"],
 ];
 const AFTER_CONVERSATIONS: ReadonlyArray<readonly [string, string, string]> = [
-  ["terminal_watch_blocks", "by_user_team", "user_id"],
   ["session_participants", "by_user", "user_id"],
   ["decisions", "by_user_id", "user_id"],
   ["patterns", "by_user_id", "user_id"],
