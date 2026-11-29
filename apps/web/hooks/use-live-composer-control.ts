@@ -141,7 +141,7 @@ export function useLiveComposerControl(
         takeover_pending: row.takeover_pending,
         drive_requested: row.drive_requested,
         can_send: row.can_send,
-        othersWaiting: row.queue.items.some((item) => item.sender !== viewerId),
+        othersWaiting: row.queue.others_waiting,
         delivery:
           row.delivery ??
           (row.queue.items.some((item) => item.sender === viewerId)

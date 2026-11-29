@@ -83,9 +83,28 @@ test("the steer feed denies unauthorized viewers and only the owner can take ove
     can_send: true,
     can_steer: false,
     can_take_over: true,
-    queue: { items: [{ id: f.message, sender: f.owner }], more: false },
+    queue: {
+      items: [{ id: f.message, sender: f.owner }],
+      more: false,
+      others_waiting: true,
+    },
   });
   expect(await f.t.run(({ db }) => db.query("claims").collect())).toEqual([]);
+});
+
+test("others_waiting counts only messages from people other than the viewer, past the shown page", async () => {
+  const f = await setup();
+  const asOwner = () =>
+    asUser(f.t, f.owner).query(api.collab.steerClaimState, f.args);
+  for (let i = 0; i < 24; i++) await f.send(`own-${i}`, undefined);
+  expect((await asOwner())?.queue).toMatchObject({
+    more: true,
+    others_waiting: false,
+  });
+  await f.send("from-another", undefined, f.other);
+  const queue = (await asOwner())?.queue;
+  expect(queue?.items.every((item) => item.sender === f.owner)).toBe(true);
+  expect(queue?.others_waiting).toBe(true);
 });
 
 test("the owner takes an unstarted baton immediately and retires the exact fence on ack", async () => {

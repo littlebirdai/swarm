@@ -56,7 +56,7 @@ export function claimState(): SteerClaimState {
     can_steer: true,
     drive_requested: false,
     fresh_for_ms: 30000,
-    queue: { items: [], more: false },
+    queue: { items: [], more: false, others_waiting: false },
   };
 }
 export const driver = { id: "c".repeat(32) as Id<"users">, name: "Ana" };
