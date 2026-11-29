@@ -8,7 +8,7 @@ import { flushSyncPublishes } from "../../store/syncTransaction";
 import { button } from "../../test-helpers/composer-control-fixture";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { ParticipantRequestActions } from "./participant-request-actions";
-import { grantLedger } from "../consequential/access-request-ledger";
+import { grantLedger } from "../../lib/access-request-ledger";
 
 type Row = FunctionReturnType<typeof api.participants.requests>[number];
 type Call = { action: string; args: unknown[] };
