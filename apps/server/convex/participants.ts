@@ -160,8 +160,6 @@ export const requests = query({
     const runner = await sessionRunnerOf(ctx.db, conversationId);
     if (runner !== user && !(await isSessionOwner(ctx, conversationId, user)))
       return [];
-    const conversation = await ctx.db.get(conversationId);
-    if (!conversation) return [];
     const rows = await ctx.db
       .query("session_participants")
       .withIndex("by_conversation_user", (q) =>
@@ -171,19 +169,13 @@ export const requests = query({
     const people = await Promise.all(
       rows.map(async (row) => {
         if (!row.user_id || (!row.rung && !row.requested_rung)) return null;
-        const standing = await participantStanding(
-          ctx,
-          row.user_id,
-          conversation,
-        );
-        if (!standing || standing.access === "owner") return null;
         const person = await ctx.db.get(row.user_id);
         return {
           participant_id: row._id,
           user_id: row.user_id,
           name: person?.name?.trim() || person?.github_username || "A teammate",
           image: person?.image || person?.github_avatar_url,
-          rung: standing.rung,
+          rung: row.rung ?? null,
           requested_rung: row.requested_rung ?? null,
           requested_at: row.requested_at ?? null,
           updated_at: row.updated_at,

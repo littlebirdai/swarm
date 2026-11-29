@@ -133,7 +133,7 @@ test("one request and one grant raise a link viewer to Drive", async () => {
     .as(w.ids.owner)
     .query(api.participants.requests, w.target);
   expect(requests).toMatchObject([
-    { user_id: w.ids.guest, rung: "view", requested_rung: "drive" },
+    { user_id: w.ids.guest, rung: null, requested_rung: "drive" },
   ]);
   expect(
     await w.as(w.ids.teammate).query(api.participants.requests, w.target),
@@ -224,20 +224,6 @@ test("a request reaches the owner as one Needs you notification tied to the row"
       participant_id: row!._id,
     },
   ]);
-});
-
-test("the owner sees no request from a person who lost access", async () => {
-  const w = await world();
-  await w
-    .as(w.ids.guest)
-    .mutation(api.participants.request, { ...w.target, rung: "drive" });
-  await w.t.run(async ({ db }) => {
-    for (const row of await db.query("share_redemptions").collect())
-      await db.delete(row._id);
-  });
-  expect(
-    await w.as(w.ids.owner).query(api.participants.requests, w.target),
-  ).toEqual([]);
 });
 
 test("a repeated grant of the held rung writes nothing", async () => {

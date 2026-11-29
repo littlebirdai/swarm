@@ -30,11 +30,10 @@ export function grantLedger(
   request: Pick<ParticipantRequest, "name" | "rung" | "requested_rung">,
 ): SwitchLedger {
   const asked = request.requested_rung ?? "drive";
-  const now = request.rung ?? "view";
   return {
     name: `Grant ${RUNG_NAME[asked]}`,
     subject: request.name,
-    shift: [RUNG_NAME[now], RUNG_NAME[asked]],
+    shift: request.rung ? [RUNG_NAME[request.rung], RUNG_NAME[asked]] : null,
     figures: [],
     rows: [
       { k: "Person", v: request.name },
