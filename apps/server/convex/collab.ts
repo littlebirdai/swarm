@@ -224,6 +224,7 @@ export type ParticipantCommand =
       kind: "refuse";
       conversationId: Id<"conversations">;
       userId: Id<"users">;
+      requestedAt: number;
     };
 
 export function dispatchParticipant(
@@ -252,6 +253,7 @@ export function dispatchParticipant(
       return runMutation(api.participants.refuse, {
         conversation_id: command.conversationId,
         user_id: command.userId,
+        requested_at: command.requestedAt,
       });
   }
 }

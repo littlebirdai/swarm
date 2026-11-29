@@ -133,7 +133,7 @@ test("one request and one grant raise a link viewer to Drive", async () => {
     .as(w.ids.owner)
     .query(api.participants.requests, w.target);
   expect(requests).toMatchObject([
-    { user_id: w.ids.guest, rung: null, requested_rung: "drive" },
+    { user_id: w.ids.guest, rung: "view", requested_rung: "drive" },
   ]);
   expect(
     await w.as(w.ids.teammate).query(api.participants.requests, w.target),
@@ -167,26 +167,90 @@ test("one request and one grant raise a link viewer to Drive", async () => {
 
 test("the owner refuses a request without changing the rung", async () => {
   const w = await world();
-  await w
-    .as(w.ids.guest)
-    .mutation(api.participants.request, { ...w.target, rung: "drive" });
-  expect(
-    await w.as(w.ids.teammate).mutation(api.participants.refuse, {
+  const ask = () =>
+    w
+      .as(w.ids.guest)
+      .mutation(api.participants.request, { ...w.target, rung: "drive" });
+  const refuse = (caller: Id<"users">, requested_at: number) =>
+    w.as(caller).mutation(api.participants.refuse, {
       ...w.target,
       user_id: w.ids.guest,
-    }),
-  ).toEqual({ status: "forbidden" });
+      requested_at,
+    });
+  jest.useFakeTimers({ now: 1_000 });
+  await ask();
+  const [first] = await w
+    .as(w.ids.owner)
+    .query(api.participants.requests, w.target);
+  expect(await refuse(w.ids.teammate, first!.requested_at!)).toEqual({
+    status: "forbidden",
+  });
   expect(await w.mine(w.ids.guest)).toMatchObject({ requested_rung: "drive" });
-  expect(
-    await w.as(w.ids.owner).mutation(api.participants.refuse, {
-      ...w.target,
-      user_id: w.ids.guest,
-    }),
-  ).toEqual({ status: "refused", rung: "view" });
+  expect(await refuse(w.ids.owner, first!.requested_at!)).toEqual({
+    status: "refused",
+    rung: "view",
+  });
   expect(await w.mine(w.ids.guest)).toMatchObject({
     rung: "view",
     requested_rung: null,
   });
+  jest.setSystemTime(2_000);
+  await ask();
+  expect(await refuse(w.ids.owner, first!.requested_at!)).toEqual({
+    status: "stale",
+    rung: "view",
+  });
+  expect(await w.mine(w.ids.guest)).toMatchObject({ requested_rung: "drive" });
+});
+
+test("a request reaches the owner as one Needs you notification tied to the row", async () => {
+  const w = await world();
+  const ask = () =>
+    w
+      .as(w.ids.guest)
+      .mutation(api.participants.request, { ...w.target, rung: "drive" });
+  await ask();
+  await ask();
+  const [row] = await w.t.run(({ db }) =>
+    db.query("session_participants").collect(),
+  );
+  const notes = await w.t.run(({ db }) => db.query("notifications").collect());
+  expect(notes).toMatchObject([
+    {
+      recipient_user_id: w.ids.owner,
+      type: "needs_you",
+      actor_user_id: w.ids.guest,
+      conversation_id: w.ids.conversation,
+      participant_id: row!._id,
+    },
+  ]);
+});
+
+test("the owner sees no request from a person who lost access", async () => {
+  const w = await world();
+  await w
+    .as(w.ids.guest)
+    .mutation(api.participants.request, { ...w.target, rung: "drive" });
+  await w.t.run(async ({ db }) => {
+    for (const row of await db.query("share_redemptions").collect())
+      await db.delete(row._id);
+  });
+  expect(
+    await w.as(w.ids.owner).query(api.participants.requests, w.target),
+  ).toEqual([]);
+});
+
+test("a repeated grant of the held rung writes nothing", async () => {
+  const w = await world();
+  await w.change(w.ids.owner, "grant", w.ids.guest, "drive");
+  expect(await w.change(w.ids.owner, "grant", w.ids.guest, "drive")).toEqual({
+    status: "granted",
+    rung: "drive",
+  });
+  const [row] = await w.t.run(({ db }) =>
+    db.query("session_participants").collect(),
+  );
+  expect(row).toMatchObject({ rung: "drive", revision: 1 });
 });
 
 test("a lowered rung takes effect at once and ends the person's baton", async () => {
