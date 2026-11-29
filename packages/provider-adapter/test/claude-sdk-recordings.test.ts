@@ -380,6 +380,7 @@ function clearWithJournal(
   );
 }
 
+const noAbort = new AbortController().signal;
 const waiting = {
   status: "in-doubt",
   reason: "best-effort",
@@ -413,13 +414,23 @@ clearWithJournal(
     expect(announced).toBeGreaterThan(
       reset.findIndex(({ kind }) => kind === "receipt"),
     );
-    const before = await journal.find(fake.spec.session, previous, "clear");
-    expect(before).toBeDefined();
-    expect(await journal.find(fake.spec.session, checkpoint, "clear")).toEqual(
-      before,
+    const before = await journal.find(
+      fake.spec.session,
+      previous,
+      "clear",
+      noAbort,
     );
+    expect(before).toBeDefined();
     expect(
-      await journal.find(fake.spec.session, checkpoint, steer.delivery_id),
+      await journal.find(fake.spec.session, checkpoint, "clear", noAbort),
+    ).toEqual(before);
+    expect(
+      await journal.find(
+        fake.spec.session,
+        checkpoint,
+        steer.delivery_id,
+        noAbort,
+      ),
     ).toBeUndefined();
     expect(await session.steer(input("clear", "/clear"))).toEqual({
       status: "duplicate",
@@ -459,7 +470,9 @@ clearWithJournal(
           "checkpoint" in (event.body.data as object),
       ),
     ).toBe(false);
-    expect(await journal.find(scope.session, previous, "clear")).toBeDefined();
+    expect(
+      await journal.find(scope.session, previous, "clear", noAbort),
+    ).toBeDefined();
   },
   (journal, session) => ({
     ...journal,

@@ -20,6 +20,7 @@ import { journalAt } from "./receipt-journal";
 
 installClaudeFixtureHooks();
 
+const noAbort = new AbortController().signal;
 const turn = "claude-sdk:1:1";
 const receipt = { delivery_id: steer.delivery_id };
 const waiting = {
@@ -115,7 +116,7 @@ it.effect("a consumed Claude input commits its receipt before the event", () =>
     await new Promise<void>((resolve) => setImmediate(resolve));
     expect(arrived.map(({ kind }) => kind)).not.toContain("receipt");
     expect(
-      await journal.read(fake.spec.session, session.getCheckpoint()),
+      await journal.read(fake.spec.session, session.getCheckpoint(), noAbort),
     ).toEqual([]);
     commit.resolve();
     const seen = await reading;
@@ -126,7 +127,7 @@ it.effect("a consumed Claude input commits its receipt before the event", () =>
     ]);
     expect(seen[2]).toMatchObject({ body: receipt, turn });
     expect(
-      await journal.read(fake.spec.session, session.getCheckpoint()),
+      await journal.read(fake.spec.session, session.getCheckpoint(), noAbort),
     ).toEqual([{ ...receipt, provider_item_id: uuid, turn }]);
     expect(
       await session.steer({ ...steer, expected: { ...steer.expected, turn } }),
@@ -180,7 +181,7 @@ it.effect(
         code: "delivery-seen",
       });
       expect(
-        await journal.read(fake.spec.session, session.getCheckpoint()),
+        await journal.read(fake.spec.session, session.getCheckpoint(), noAbort),
       ).toEqual([]);
       expect(fake.observed()).toHaveLength(1);
     }),
