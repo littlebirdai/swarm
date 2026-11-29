@@ -287,14 +287,11 @@ export class CodexOwnedPilot {
   async stopSourceForMove(
     binding: ReadyBinding,
     moveId: string,
-  ): Promise<boolean> {
+  ): Promise<void> {
     const pilot = this.pilotOwning(binding);
-    if (!pilot) return false;
-    if (pilot.sourceMove || pilot.stopping || !pilot.claim) return true;
-    pilot.sourceMove = { moveId, binding };
-    await pilot.draining?.catch(() => {});
+    if (!pilot) return;
+    pilot.sourceMove ??= { moveId, binding };
     await pilot.close();
-    return true;
   }
 
   getProcessId(): number | undefined {
@@ -734,7 +731,11 @@ export class CodexOwnedPilot {
         );
         return undefined;
       });
-      if (proof && proof.status !== "stale") return proof;
+      if (proof && proof.status !== "stale") {
+        if (this.conversationId)
+          this.registry.markMoved(this.conversationId, this.epoch);
+        return proof;
+      }
     }
     return this.edge(
       "release",
@@ -745,6 +746,7 @@ export class CodexOwnedPilot {
   }
 
   private async closeOwned(): Promise<void> {
+    if (this.sourceMove) await this.draining?.catch(() => {});
     this.controller.abort();
     clearTimeout(this.renewal);
     this.errorClearer.cancel();

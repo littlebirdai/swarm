@@ -279,16 +279,19 @@ export class DaemonExecutionRuntime {
       item.currentEpoch,
     );
     const moveSource = item.moveSource;
-    const source = moveSource
-      ? item.bindings.find(({ binding }) => binding?.epoch === moveSource.epoch)
-          ?.binding
-      : undefined;
-    if (
-      moveSource &&
-      source &&
-      (await this.codexOwnedPilot?.stopSourceForMove(source, moveSource.moveId))
-    )
+    if (moveSource) {
+      this.stopPilotPoll(item.conversationId);
+      this.cancelDeferredWake(item.conversationId);
+      const source = item.bindings.find(
+        ({ binding }) => binding?.epoch === moveSource.epoch,
+      )?.binding;
+      if (source)
+        await this.codexOwnedPilot?.stopSourceForMove(
+          source,
+          moveSource.moveId,
+        );
       return;
+    }
     const deferred = this.deferredWakes.get(item.conversationId);
     if (deferred && deferred.item.currentEpoch < item.currentEpoch) {
       this.cancelDeferredWake(item.conversationId);
