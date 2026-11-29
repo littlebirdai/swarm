@@ -405,6 +405,8 @@ export function fixture(
   let permitRead: { started(): void; resume: Promise<void> } | undefined;
   let lease = "edge-lease";
   const claimResponses: Response[] = [];
+  const moveStops: Record<string, unknown>[] = [];
+  const moveStopStatus: string[] = [];
   const releasing = Promise.withResolvers<void>();
   let release: Promise<void> | undefined;
   const eventCursors = new Map<string, number>();
@@ -581,6 +583,11 @@ export function fixture(
             ],
           });
         }
+        if (operation === "move.source-stopped") {
+          moveStops.push(structuredClone(body));
+          const status = moveStopStatus.shift() ?? "recorded";
+          return Response.json({ v: 1, status });
+        }
         if (operation === "release") {
           expect(body.fencing_token).toBe(lease);
           releasedSessions.push(body.session);
@@ -748,6 +755,8 @@ export function fixture(
       return { restarted, work: result };
     },
     claimResponses,
+    moveStops,
+    moveStopStatus,
     releasing,
     pauseRelease(gate: Promise<void>) {
       release = gate;
