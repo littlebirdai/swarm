@@ -142,3 +142,37 @@ test("a move that arrives while the pilot closes still proves the stop", async (
     await f.dispose();
   }
 });
+
+test("a stop proof that fails in transport is sent again and the lease is not released", async () => {
+  const f = fixture();
+  try {
+    const owned = await claimed(f);
+    f.moveStopStatus.push("503");
+    await f.runtime.processWorkUpdate([
+      {
+        ...item(f.pilotRequest, owned),
+        moveSource: { moveId: "move-1", epoch: owned.epoch },
+      },
+    ]);
+    expect(f.moveStops).toHaveLength(2);
+    expect(f.actions).not.toContain("edge:release");
+  } finally {
+    await f.dispose();
+  }
+});
+
+test("a newer move replaces the one a closing pilot had", async () => {
+  const f = fixture();
+  try {
+    const owned = await claimed(f);
+    const child = f.pilot.children.get(owned.conversationId, owned.epoch);
+    const closing = child!.close();
+    const first = f.pilot.stopSourceForMove(owned, "move-old");
+    await f.pilot.stopSourceForMove(owned, "move-new");
+    await first;
+    await closing;
+    expect(f.moveStops.map((stop) => stop.move_id)).toEqual(["move-new"]);
+  } finally {
+    await f.dispose();
+  }
+});

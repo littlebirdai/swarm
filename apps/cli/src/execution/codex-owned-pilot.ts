@@ -290,7 +290,7 @@ export class CodexOwnedPilot {
   ): Promise<void> {
     const pilot = this.pilotOwning(binding);
     if (!pilot) return;
-    pilot.sourceMove ??= { moveId, binding };
+    pilot.sourceMove = { moveId, binding };
     await pilot.close();
   }
 
@@ -713,36 +713,39 @@ export class CodexOwnedPilot {
 
   private async proveStopOrRelease(claim: ClaimGrant): Promise<unknown> {
     const move = this.sourceMove;
-    if (move) {
-      const proof = await this.edge(
-        "move.source-stopped",
-        {
-          v,
-          ...deliveryFence(claim),
-          move_id: move.moveId,
-          boot: move.binding.daemonBootId,
-          runtime: move.binding.runtimeId,
-        },
-        parseMoveSourceStoppedResponse,
+    const release = () =>
+      this.edge(
+        "release",
+        { v, ...deliveryFence(claim) },
+        parseReleaseResponse,
         AbortSignal.timeout(10_000),
-      ).catch((error) => {
-        this.options.log(
-          `[owned-codex] move stop proof failed: ${String(error)}`,
+      );
+    if (!move) return release();
+    const request = {
+      v,
+      ...deliveryFence(claim),
+      move_id: move.moveId,
+      boot: move.binding.daemonBootId,
+      runtime: move.binding.runtimeId,
+    };
+    for (let delay = 500; ; delay = Math.min(delay * 2, 5_000)) {
+      try {
+        const proof = await this.edge(
+          "move.source-stopped",
+          request,
+          parseMoveSourceStoppedResponse,
+          AbortSignal.timeout(10_000),
         );
-        return undefined;
-      });
-      if (proof && proof.status !== "stale") {
+        if (proof.status === "stale") return release();
         if (this.conversationId)
           this.registry.markMoved(this.conversationId, this.epoch);
         return proof;
+      } catch (error) {
+        this.options.log(`[owned-codex] stop proof failed: ${String(error)}`);
+        if (performance.now() + delay >= this.leaseDeadline) return undefined;
+        await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
-    return this.edge(
-      "release",
-      { v, ...deliveryFence(claim) },
-      parseReleaseResponse,
-      AbortSignal.timeout(10_000),
-    );
   }
 
   private async closeOwned(): Promise<void> {

@@ -586,6 +586,8 @@ export function fixture(
         if (operation === "move.source-stopped") {
           moveStops.push(structuredClone(body));
           const status = moveStopStatus.shift() ?? "recorded";
+          if (/^\d+$/.test(status))
+            return new Response(null, { status: +status });
           return Response.json({ v: 1, status });
         }
         if (operation === "release") {
