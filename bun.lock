@@ -85,6 +85,7 @@
         "@codecast/tasks": "workspace:*",
         "@codecast/team": "workspace:*",
         "@codecast/time": "workspace:*",
+        "@codecast/transcript-ingest": "workspace:*",
         "@codecast/triggers": "workspace:*",
         "@codecast/usage": "workspace:*",
         "@codecast/vault": "workspace:*",
@@ -1280,6 +1281,17 @@
         "@types/bun": "^1.3.3",
       },
     },
+    "packages/transcript-ingest": {
+      "name": "@codecast/transcript-ingest",
+      "version": "0.0.1",
+      "dependencies": {
+        "@codecast/convex-errors": "workspace:*",
+        "@codecast/edge-contract": "workspace:*",
+        "@codecast/edge-supervisor": "workspace:*",
+        "@codecast/effect-kit": "workspace:*",
+        "effect": "catalog:",
+      },
+    },
     "packages/triggers": {
       "name": "@codecast/triggers",
       "version": "0.0.1",
@@ -1851,6 +1863,8 @@
     "@codecast/test-relay-grants": ["@codecast/test-relay-grants@workspace:tests/relay-grants"],
 
     "@codecast/time": ["@codecast/time@workspace:packages/time"],
+
+    "@codecast/transcript-ingest": ["@codecast/transcript-ingest@workspace:packages/transcript-ingest"],
 
     "@codecast/triggers": ["@codecast/triggers@workspace:packages/triggers"],
 

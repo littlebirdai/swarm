@@ -3,6 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { EventEmitter } from "node:events";
 import { Database } from "bun:sqlite";
+import {
+  HEARTBEAT_INTERVAL_MS,
+  claudeTranscriptRetrySync,
+  cursorDatabaseRetrySync,
+  heartbeatTick,
+  registerTranscriptDirWatcher,
+} from "@codecast/transcript-ingest";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const until = (check: () => boolean) =>
   pollUntil(check, "retained work scheduled condition", { every: 2 });
@@ -100,14 +107,15 @@ export async function coreScheduled({
     updateState: () => {},
     syncService,
   };
+  const host = d.createTranscriptHandoffHost(deps);
   const instantiate = (file: string, id: string) =>
-    d.claudeTranscriptRetrySync(new Map(), file, id, home, deps);
+    claudeTranscriptRetrySync(host, new Map(), file, id, home);
   let timer: ReturnType<typeof setInterval> | undefined,
     beats = 0;
   const startTicks = () => {
     timer = setInterval(() => {
-      now += d.HEARTBEAT_INTERVAL_MS + 1;
-      d.heartbeatTick(async () => {
+      now += HEARTBEAT_INTERVAL_MS + 1;
+      heartbeatTick(owner, async () => {
         beats++;
       });
     }, 5);
@@ -249,11 +257,11 @@ export async function coreScheduled({
         core.saveDaemonState({ authExpired: false, authFailureCount: 0 });
         let sync: any;
         if (client === "cursorDb")
-          sync = d.cursorDatabaseRetrySync(
-            new Map(),
-            { dbPath: file, sessionId: id, workspacePath: home },
-            deps,
-          );
+          sync = cursorDatabaseRetrySync(host, new Map(), {
+            dbPath: file,
+            sessionId: id,
+            workspacePath: home,
+          });
         else sync = instantiate(file, id);
         assert.equal(owner.drain(), 0);
         assert.equal(getPosition(file), 0);
@@ -322,7 +330,7 @@ export async function coreScheduled({
       watcher: any,
       label: string,
       pass: (event: any) => Promise<unknown>,
-    ) => d.registerTranscriptDirWatcher(watcher, label, pass, []);
+    ) => registerTranscriptDirWatcher(host, watcher, label, pass, []);
     class Watcher extends EventEmitter {
       start() {}
     }

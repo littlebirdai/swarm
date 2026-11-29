@@ -7,6 +7,10 @@ import {
   withTranscriptDeadline,
   currentTranscriptDeadline,
 } from "../ingestDeadline.js";
+import {
+  HEARTBEAT_INTERVAL_MS,
+  heartbeatTick,
+} from "@codecast/transcript-ingest";
 import { getSyncRecord, updateSyncRecord } from "../../syncLedger.js";
 import { pollUntil } from "../../test-helpers/pollUntil.js";
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -539,8 +543,8 @@ export async function custodyReview(f: any) {
   let timer: ReturnType<typeof setInterval> | undefined;
   try {
     timer = setInterval(() => {
-      now += d.HEARTBEAT_INTERVAL_MS + 1;
-      d.heartbeatTick(async () => {});
+      now += HEARTBEAT_INTERVAL_MS + 1;
+      heartbeatTick(owner, async () => {});
     }, 5);
     await until(
       () =>

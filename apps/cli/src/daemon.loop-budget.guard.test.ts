@@ -58,6 +58,8 @@ type Row = {
 const D = "daemon.ts";
 const SUPERVISOR_FLUSH =
   "../../../packages/edge-supervisor/src/heartbeat-flush.ts";
+const TRANSCRIPT_INGEST_HANDOFF =
+  "../../../packages/transcript-ingest/src/handoff.ts";
 const MAIN = "async function main(";
 const ROWS: Row[] = [
   {
@@ -206,7 +208,7 @@ const ROWS: Row[] = [
   // through one handler, handed the place lookup its caller owns: Cursor's
   // above, and the mirror's meta.json read below.
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_HANDOFF,
     name: "handleTranscriptFileEvent",
     kind: "function",
     minLines: 15,
@@ -216,53 +218,53 @@ const ROWS: Row[] = [
   // pause, the retry owner, Cursor's two stores, the directory watchers), the
   // watchdog's stale Cursor pass, the heartbeat tick and the retry executor.
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_HANDOFF,
     name: "transcriptEventHeld",
     kind: "function",
     minLines: 5,
     mustContain: "isSyncPaused",
   },
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_HANDOFF,
     name: "transcriptRetrySync",
     kind: "function",
     minLines: 3,
-    mustContain: "transcriptRetryOwners.create",
+    mustContain: "owners.create",
   },
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_HANDOFF,
     name: "handleCursorTranscriptEvent",
     kind: "function",
     minLines: 3,
     mustContain: "logError",
   },
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_HANDOFF,
     name: "syncStaleCursorTranscript",
     kind: "function",
     minLines: 5,
-    mustContain: "await findWorkspacePathForCursorConversation",
+    mustContain: "findWorkspacePathForCursorConversation",
   },
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_HANDOFF,
     name: "handleCursorDatabaseEvent",
     kind: "function",
     minLines: 8,
-    mustContain: "transcriptScopeRefusal",
+    mustContain: "scopeRefusal",
   },
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_HANDOFF,
     name: "registerTranscriptDirWatcher",
     kind: "function",
     minLines: 15,
     mustContain: "transcriptEventHeld",
   },
   {
-    file: D,
+    file: TRANSCRIPT_INGEST_HANDOFF,
     name: "heartbeatTick",
     kind: "function",
     minLines: 3,
-    mustContain: "transcriptRetryOwners.drain",
+    mustContain: "retryOwners.drain",
   },
   {
     file: D,
@@ -617,13 +619,18 @@ const ROWS: Row[] = [
     mustContain: "listFilesByMtime",
   },
   {
-    file: D,
-    name: "onClaudeTranscript",
-    find: "const onClaudeTranscript",
-    kind: "call",
-    from: MAIN,
+    file: TRANSCRIPT_INGEST_HANDOFF,
+    name: "createClaudeTranscriptHandler",
+    kind: "function",
     minLines: 40,
     mustContain: "chooseSessionTranscript",
+  },
+  {
+    file: D,
+    name: "createTranscriptHandoffHost",
+    kind: "function",
+    minLines: 40,
+    mustContain: "directoryExists",
   },
   {
     file: "claudeCloud.ts",
@@ -645,7 +652,7 @@ const ROWS: Row[] = [
     kind: "call",
     from: MAIN,
     minLines: 15,
-    mustContain: "claudeTranscriptRetrySync",
+    mustContain: "scheduleClaudeTranscript",
   },
   {
     file: D,
@@ -919,9 +926,10 @@ const ALLOWLIST = new Map<string, string>([
       "Every other reader takes a one second memo, so a burst of watcher events pays this read once.",
   ],
   [
-    "daemon.ts:onClaudeTranscript:statSync:projectExists",
-    "One stat of a project directory, memoized per path. The handler must stay synchronous up to " +
-      "chooseSessionTranscript so two events for one session cannot interleave and both register.",
+    "daemon.ts:createTranscriptHandoffHost:statSync:fs.statSync(dirPath)",
+    "One stat of a project directory. The Claude transcript handler calls directoryExists only on a miss of its " +
+      "per-path memo, and it must stay synchronous up to chooseSessionTranscript so two events for one session " +
+      "cannot interleave and both register.",
   ],
 ]);
 

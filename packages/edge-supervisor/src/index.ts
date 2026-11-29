@@ -11,6 +11,7 @@ export type {
   DeliveryReceipt,
   EdgeBlobResult,
   EdgeBusResult,
+  IngestTranscriptSource,
   ProviderDeliverInput,
   ProviderDeliverOutcome,
   ProviderRecoverOutcome,

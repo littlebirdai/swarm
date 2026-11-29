@@ -128,6 +128,13 @@ const expectedTurnSchema = Schema.Struct({
   turn: nonEmpty,
 });
 
+const ingestTranscriptSourceSchema = Schema.Literals([
+  "claude",
+  "cursor",
+  "cursor_db",
+  "hook",
+]);
+
 export const BusMessageSchemas = {
   "delivery.wake": Schema.Struct({
     kind: Schema.Literal("delivery.wake"),
@@ -265,6 +272,22 @@ export const BusMessageSchemas = {
     delivery_id: nonEmpty,
     provider_item_id: nonEmpty,
     turn: nonEmpty,
+  }),
+  "ingest.transcript.enqueue": Schema.Struct({
+    kind: Schema.Literal("ingest.transcript.enqueue"),
+    source: ingestTranscriptSourceSchema,
+    client: nonEmpty,
+    key: nonEmpty,
+    session_id: nonEmpty,
+    file_path: nonEmpty,
+    project_path: Schema.optionalKey(Schema.String),
+  }),
+  "ingest.transcript.drain": Schema.Struct({
+    kind: Schema.Literal("ingest.transcript.drain"),
+  }),
+  "ingest.transcript.stop": Schema.Struct({
+    kind: Schema.Literal("ingest.transcript.stop"),
+    key: Schema.optionalKey(nonEmpty),
   }),
 } as const;
 

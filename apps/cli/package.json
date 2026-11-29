@@ -82,6 +82,7 @@
     "@codecast/tasks": "workspace:*",
     "@codecast/team": "workspace:*",
     "@codecast/time": "workspace:*",
+    "@codecast/transcript-ingest": "workspace:*",
     "@codecast/triggers": "workspace:*",
     "@codecast/usage": "workspace:*",
     "@codecast/vault": "workspace:*",

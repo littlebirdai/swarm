@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withTranscriptDeadline } from "./workers/ingestDeadline";
 import { SyncService } from "./syncService";
-import { attachTranscriptUplink } from "./transcript-write";
+import { attachTranscriptUplink } from "@codecast/transcript-ingest/write";
 
 const input = {
   conversationId: "conversation",

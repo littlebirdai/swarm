@@ -163,7 +163,7 @@ describe("the hook status sink", () => {
       "persistHookStatus(sessionId, data)",
       "handleStatusData(sessionId, data)",
       "existingSync.invalidate()",
-      "claudeTranscriptRetrySync(",
+      "scheduleClaudeTranscript(",
     ]) {
       expect(body.indexOf(effect), effect).toBeGreaterThan(admitAt);
     }

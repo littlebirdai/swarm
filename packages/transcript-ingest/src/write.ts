@@ -1,21 +1,32 @@
-import type { TranscriptUplinkClient } from "@codecast/edge-client";
-import {
-  fitsTranscriptUplink,
-  type TranscriptAppendWrite,
-  type TranscriptAppendResult,
-} from "@codecast/edge-contract";
 import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
 import {
-  checkTranscriptDeadline,
-  outsideTranscriptDeadline,
-} from "./workers/ingestDeadline.js";
+  fitsTranscriptUplink,
+  type TranscriptAppendResult,
+  type TranscriptAppendWrite,
+} from "@codecast/edge-contract";
+import type {
+  SyncTranscriptUplink,
+  TranscriptDeadlineHooks,
+  TranscriptUplinkClientLike,
+  TranscriptUplinkStartOptions,
+  TranscriptUplinkSyncTarget,
+} from "./types";
 
-export type SyncTranscriptUplink = Pick<
-  TranscriptUplinkClient,
-  "submit" | "waitForReplay"
->;
+export type {
+  SyncTranscriptUplink,
+  TranscriptDeadlineHooks,
+  TranscriptSubmission,
+  TranscriptUplinkClientLike,
+  TranscriptUplinkOpener,
+  TranscriptUplinkStartOptions,
+  TranscriptUplinkSyncTarget,
+} from "./types";
+export type {
+  TranscriptAppendResult,
+  TranscriptAppendWrite,
+} from "@codecast/edge-contract";
 
-function isStartupReadFailure(
+export function isStartupReadFailure(
   error: unknown,
 ): error is Error & { startupReadFailure: true; spoolPath?: string } {
   return (
@@ -25,13 +36,8 @@ function isStartupReadFailure(
 }
 
 export function attachTranscriptUplink(
-  sync: {
-    setTranscriptUplink(
-      uplink: SyncTranscriptUplink | undefined,
-      expected?: SyncTranscriptUplink,
-    ): void;
-  },
-  opening: Promise<TranscriptUplinkClient>,
+  sync: Pick<TranscriptUplinkSyncTarget, "setTranscriptUplink">,
+  opening: Promise<TranscriptUplinkClientLike>,
   report: (error: Error) => void,
 ): void {
   let detached = false;
@@ -47,10 +53,10 @@ export function attachTranscriptUplink(
       }
       detached = true;
       sync.setTranscriptUplink(undefined, binding);
-      const path = error.spoolPath;
+      const spoolPath = error.spoolPath;
       report(
         new Error(
-          `${error.message}. Transcript writes fell back to legacy${path ? `. Spool left for inspection at ${path}` : ""}`,
+          `${error.message}. Transcript writes fell back to legacy${spoolPath ? `. Spool left for inspection at ${spoolPath}` : ""}`,
           { cause: error.cause },
         ),
       );
@@ -58,7 +64,7 @@ export function attachTranscriptUplink(
       return false;
     });
   const run = async <T>(
-    call: (uplink: TranscriptUplinkClient) => Promise<T>,
+    call: (uplink: TranscriptUplinkClientLike) => Promise<T>,
     legacy: T,
   ) => {
     try {
@@ -81,46 +87,26 @@ export function attachTranscriptUplink(
 }
 
 export function startDaemonTranscriptUplink(
-  sync: {
-    setApiToken(token: string): void;
-    setTranscriptUplink(
-      uplink: SyncTranscriptUplink | undefined,
-      expected?: SyncTranscriptUplink,
-    ): void;
-    replayTranscriptWrite(
-      write: TranscriptAppendWrite,
-      bearer: string,
-    ): Promise<TranscriptAppendResult>;
-  },
-  options: {
-    convexUrl: string;
-    account: string | undefined;
-    readConfig: () => {
-      user_id?: string;
-      convex_url?: string;
-      auth_token?: string;
-    } | null;
-    logError: (message: string, error: Error) => void;
-  },
-) {
-  const { convexUrl, account, readConfig, logError } = options;
+  sync: TranscriptUplinkSyncTarget,
+  options: TranscriptUplinkStartOptions,
+): Promise<TranscriptUplinkClientLike> | undefined {
+  const { convexUrl, account, readConfig, logError, openUplink } = options;
   if (!account) return undefined;
-  const opening = import("./daemon-transcript-uplink.js").then(
-    ({ openTranscriptUplink }) =>
-      openTranscriptUplink(sync, {
-        convexUrl,
-        account,
-        bearer: () => {
-          const latest = readConfig();
-          if (
-            latest?.user_id !== account ||
-            (latest?.convex_url || process.env.CONVEX_URL) !== convexUrl
-          )
-            return null;
-          if (latest?.auth_token) sync.setApiToken(latest.auth_token);
-          return latest?.auth_token ?? null;
-        },
-      }),
+  const opening = Promise.resolve().then(() =>
+    openUplink(sync, {
+      convexUrl,
+      account,
+      bearer: () => {
+        const latest = readConfig();
+        if (
+          latest?.user_id !== account ||
+          (latest?.convex_url || process.env.CONVEX_URL) !== convexUrl
+        )
+          return null;
+        if (latest?.auth_token) sync.setApiToken(latest.auth_token);
+        return latest?.auth_token ?? null;
+      },
+    }),
   );
   attachTranscriptUplink(sync, opening, (error) =>
     logError("Transcript uplink startup failed", error),
@@ -140,6 +126,7 @@ export async function tryTranscriptUplink(
   conversationId: string,
   batch: Array<{ message_uuid?: string; delivery_ids?: unknown }>,
   echoes: boolean,
+  deadline?: TranscriptDeadlineHooks,
 ) {
   if (!uplink || !batch.every((message) => message.message_uuid)) return;
   const write = {
@@ -151,7 +138,7 @@ export async function tryTranscriptUplink(
   };
   if (!fitsTranscriptUplink(write)) return;
 
-  checkTranscriptDeadline();
+  (deadline?.check ?? deadline?.checkTranscriptDeadline)?.();
   const result = await uplink.submit(write);
   if (result.status === "refused")
     throw new Error("Transcript write refused for this conversation");
@@ -163,11 +150,16 @@ export async function replayTranscriptWrite(
   mutate: (
     payload: TranscriptAppendWrite,
   ) => Promise<{ inserted: number; ids: string[] }>,
+  deadline?: TranscriptDeadlineHooks,
 ): Promise<TranscriptAppendResult> {
+  const run =
+    deadline?.outside ??
+    deadline?.outsideTranscriptDeadline ??
+    ((fn: () => Promise<unknown>) => fn());
   const send = (payload: TranscriptAppendWrite) =>
-    outsideTranscriptDeadline(() => mutate(payload));
+    run(() => mutate(payload)) as Promise<{ inserted: number; ids: string[] }>;
   try {
-    let result;
+    let result: { inserted: number; ids: string[] };
     try {
       result = await send(write);
     } catch (error) {

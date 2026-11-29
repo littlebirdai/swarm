@@ -84,6 +84,8 @@ export type EdgeBlobResult =
       readonly retry_after_ms?: number;
     };
 
+export type IngestTranscriptSource = "claude" | "cursor" | "cursor_db" | "hook";
+
 export type BusMessage =
   | {
       readonly kind: "delivery.wake";
@@ -210,6 +212,22 @@ export type BusMessage =
       readonly delivery_id: string;
       readonly provider_item_id: string;
       readonly turn: string;
+    }
+  | {
+      readonly kind: "ingest.transcript.enqueue";
+      readonly source: IngestTranscriptSource;
+      readonly client: string;
+      readonly key: string;
+      readonly session_id: string;
+      readonly file_path: string;
+      readonly project_path?: string;
+    }
+  | {
+      readonly kind: "ingest.transcript.drain";
+    }
+  | {
+      readonly kind: "ingest.transcript.stop";
+      readonly key?: string;
     };
 
 export type BusMessageKind = BusMessage["kind"];
