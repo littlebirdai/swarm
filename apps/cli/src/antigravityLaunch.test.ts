@@ -18,12 +18,12 @@ import {
   classifyLivePaneFor,
   isAntigravityTrustDialog,
 } from "./tmuxPaneState.js";
+import { sessionProcessGrepToken } from "@codecast/session-process";
 import {
   buildBlankLaunchArgs,
   classifyStartedPane,
   classifyTranscriptTailFor,
   planTrustPromptStep,
-  sessionProcessGrepToken,
 } from "./daemon.js";
 import type { Config } from "./config/types.js";
 

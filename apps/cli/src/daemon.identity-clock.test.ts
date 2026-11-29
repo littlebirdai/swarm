@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { describeProcessIdentity } from "./daemon.js";
+import { describeProcessIdentity } from "@codecast/session-process";
 import { registrationPredatesProcess } from "./sessionProcessMatcher.js";
 
 // The identity verdict dates a process by `ps -o etime=` minus the clock. That

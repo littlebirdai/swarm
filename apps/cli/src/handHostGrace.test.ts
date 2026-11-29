@@ -113,16 +113,20 @@ describe("the delivery path asks before its last-resort resume", () => {
     path.join(path.dirname(fileURLToPath(import.meta.url)), "daemon.ts"),
     "utf8",
   );
+  const discoverySrc = fs.readFileSync(
+    path.join(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../../packages/session-process/src/discovery.ts",
+    ),
+    "utf8",
+  );
 
   test("the dead-process registry cleanup remembers the claim it deletes", () => {
-    const body = functionBlock(src, "findSessionProcessImpl").text;
-    const cleanupAt = body.indexOf("Process is dead, clean up stale registry");
-    expect(cleanupAt).toBeGreaterThan(-1);
-    expect(body.indexOf("rememberDeadClaim(sessionId, reg)")).toBeGreaterThan(
-      -1,
-    );
-    expect(body.indexOf("rememberDeadClaim(sessionId, reg)")).toBeLessThan(
-      body.indexOf("fs.unlinkSync(registryFile)", cleanupAt),
+    const body = functionBlock(discoverySrc, "findSessionProcessImpl").text;
+    const rememberAt = body.indexOf("cache.rememberDeadClaim(sessionId, reg)");
+    expect(rememberAt).toBeGreaterThan(-1);
+    expect(rememberAt).toBeLessThan(
+      body.indexOf("fs.unlinkSync(registryFile)", rememberAt),
     );
   });
 
