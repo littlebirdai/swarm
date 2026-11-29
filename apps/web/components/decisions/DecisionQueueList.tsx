@@ -21,9 +21,11 @@ import {
   useInboxStore,
   useTrackedStore,
   getProjectName,
-  type SessionDecisionItem,
-  type HandledDecisionItem,
 } from "../../store/inboxStore";
+import type {
+  SessionDecisionItem,
+  HandledDecisionItem,
+} from "../../store/slices/decisions-slice";
 import { useCollectionRows } from "../../hooks/useCollectionRows";
 import { useDecisionQueue } from "../../hooks/useDecisionQueue";
 import { useSyncDecisionStacks } from "../../hooks/useSyncDecisionStacks";

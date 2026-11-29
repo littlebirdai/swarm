@@ -3,7 +3,8 @@
 // one is working. Every surface paints from the store: the inbox feeders
 // (useSyncCore) bring the conversations and the decision queue.
 import { useMemo } from "react";
-import type { InboxSession, SessionDecisionItem } from "../../store/inboxStore";
+import type { InboxSession } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { useCollectionRows } from "../../hooks/useCollectionRows";
 import { useInboxStore } from "../../store/inboxStore";
 import { useNowWhen } from "../../hooks/useCoarseNow";

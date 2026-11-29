@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Check, Square, CheckSquare } from "lucide-react";
 import type {
   SessionDecisionItem,
   DecisionAnswerInput,
-} from "../../store/inboxStore";
+} from "../../store/slices/decisions-slice";
 import { KeyCap } from "../KeyboardShortcutsHelp";
 import {
   DecisionOptionList,

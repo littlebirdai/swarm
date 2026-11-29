@@ -1,7 +1,7 @@
 import type {
   DecisionAnswerInput,
   SessionDecisionItem,
-} from "../store/inboxStore";
+} from "../store/slices/decisions-slice";
 
 // A decision's answer in progress (decisions-as-documents.md D1 / D4), as kept
 // in the store's `drafts` by useDecisionDraft, and the rules that turn it into

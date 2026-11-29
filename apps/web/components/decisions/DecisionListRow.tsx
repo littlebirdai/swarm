@@ -13,7 +13,7 @@ import {
   UserRoundPlus,
   Users,
 } from "lucide-react";
-import type { SessionDecisionItem } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import type { ItemRowState } from "../ListRowShell";
 import { ShortId } from "../ShortId";
 import { ageShort } from "../../lib/lineFlow";

@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
-import { rosterEscalationTargets, useInboxStore } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { rosterEscalationTargets } from "../../store/slices/decisions-slice";
 import { windowOrgTree } from "../../store/orgSlice";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useTeamRosterIdentity } from "../../hooks/useTeamRoster";

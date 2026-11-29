@@ -1,7 +1,5 @@
-import {
-  useInboxStore,
-  type SessionDecisionItem,
-} from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
+import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import type { ThreadInboxRow } from "../../../store/threadTypes";
 import type { ThreadCardModel } from "../../../lib/threadCards";
 import { DecisionDiscussion } from "../../decisions/DecisionDiscussion";

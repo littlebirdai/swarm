@@ -22,7 +22,8 @@ import type {
   ThreadLastReply,
 } from "../store/threadTypes";
 import type { ChatRailChannel } from "../store/chatSlice";
-import type { InboxSession, SessionDecisionItem } from "../store/inboxStore";
+import type { InboxSession } from "../store/inboxStore";
+import type { SessionDecisionItem } from "../store/slices/decisions-slice";
 
 export type ThreadCardKind = ThreadKind | "dm" | "session" | "question";
 

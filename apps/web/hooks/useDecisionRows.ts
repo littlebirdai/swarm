@@ -5,7 +5,7 @@
 // it. `mine` adds the viewer's own queue from every workspace, which is what
 // Mine reads.
 import { useMemo } from "react";
-import type { SessionDecisionItem } from "../store/inboxStore";
+import type { SessionDecisionItem } from "../store/slices/decisions-slice";
 import { useCollectionRows } from "./useCollectionRows";
 import { useActiveWorkspaceKey } from "./useWorkspaceCollection";
 import { inViewerQueue } from "../lib/decisionQueue";

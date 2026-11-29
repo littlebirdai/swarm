@@ -35,12 +35,12 @@ import {
   type ChangeCard,
   type ChangeVerdict,
 } from "@codecast/line/changeCard";
-import {
-  useInboxStore,
-  type DecisionAnswerInput,
-  type DecisionDetailItem,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type {
+  DecisionAnswerInput,
+  DecisionDetailItem,
+  SessionDecisionItem,
+} from "../../store/slices/decisions-slice";
 import { KeyCap } from "../KeyboardShortcutsHelp";
 import {
   useDecisionDraft,

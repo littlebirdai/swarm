@@ -1,10 +1,8 @@
 import { api } from "@codecast/convex/convex/_generated/api";
 import { expect, test } from "bun:test";
 import { act, type ReactElement } from "react";
-import {
-  useInboxStore,
-  type SessionDecisionItem,
-} from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
+import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";
 import { withTeamRoster } from "../../../test-helpers/teamRoster";

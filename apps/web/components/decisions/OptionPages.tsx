@@ -1,10 +1,8 @@
 "use client";
 
 import { ArrowUpRight, Check, Columns2 } from "lucide-react";
-import {
-  useTrackedStore,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { useTrackedStore } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { pageFrameSrc, pageShareUrl } from "../../lib/publishedPageUrls";
 import { PageThumb } from "../PageThumb";
 import { usePageInfo } from "../../hooks/usePageInfo";

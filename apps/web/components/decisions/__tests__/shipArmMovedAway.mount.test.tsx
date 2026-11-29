@@ -10,7 +10,7 @@ import {
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { testToasts } from "../../../test-helpers/testToasts";
 import { waitForPopupClose } from "../../../test-helpers/waitForPopupClose";
-import type { SessionDecisionItem } from "../../../store/inboxStore";
+import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import { DecisionAnswerControls } from "../DecisionAnswerControls";
 
 const card: ChangeCard = JSON.parse(

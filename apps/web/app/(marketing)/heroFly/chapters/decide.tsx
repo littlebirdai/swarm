@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { DecisionCompactCardView } from "@/components/decisions/DecisionCompactCard";
 import { DecisionRecordedAnswer } from "@/components/decisions/DecisionAnswerControls";
-import type { DecisionAnswerInput } from "@/store/inboxStore";
+import type { DecisionAnswerInput } from "@/store/slices/decisions-slice";
 import { ANSWER, ASKED_AGO, ASKING, DECISION } from "../fixtures/decide";
 import { fly, useFilmTime } from "../filmClock";
 import { Veil } from "../film";

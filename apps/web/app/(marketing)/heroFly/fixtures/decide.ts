@@ -8,7 +8,7 @@
  */
 
 import type { EntityFixture } from "@/lib/entityDisplay";
-import type { SessionDecisionItem } from "@/store/inboxStore";
+import type { SessionDecisionItem } from "@/store/slices/decisions-slice";
 import { EVIDENCE, OBJECTS, SESSIONS } from "./story";
 
 export const entities: Record<string, EntityFixture> = {};

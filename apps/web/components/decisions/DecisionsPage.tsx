@@ -26,7 +26,7 @@ import {
   useSyncTeamLineDecisions,
 } from "../../hooks/useSyncSessionDecisions";
 import { isFlowDecision } from "../../lib/decisions/decisionRows";
-import type { SessionDecisionItem } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { modernButton } from "../ui/modernLook";
 
 const routeOf = (d: SessionDecisionItem) => `/decisions/${d.short_id ?? d._id}`;

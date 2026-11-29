@@ -14,9 +14,11 @@ import {
   useInboxStore,
   useTrackedStore,
   getProjectName,
-  type SessionDecisionItem,
-  type DecisionAnswerInput,
 } from "../../store/inboxStore";
+import type {
+  SessionDecisionItem,
+  DecisionAnswerInput,
+} from "../../store/slices/decisions-slice";
 import {
   DecisionAnswerControls,
   DecisionRecordedAnswer,

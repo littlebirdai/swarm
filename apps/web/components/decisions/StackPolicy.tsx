@@ -5,11 +5,11 @@ import Link from "next/link";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { toast } from "sonner";
 import { CalendarClock, ShieldCheck, Timer } from "lucide-react";
-import {
-  useInboxStore,
-  type DecisionStackItem,
-  type StackPolicyPatch,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type {
+  DecisionStackItem,
+  StackPolicyPatch,
+} from "../../store/slices/stacks-and-goals-slice";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 
 const api = _api as any;

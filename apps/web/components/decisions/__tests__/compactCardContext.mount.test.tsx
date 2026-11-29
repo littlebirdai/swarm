@@ -3,10 +3,8 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { act, type ComponentProps, type ReactNode } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  useInboxStore,
-  type SessionDecisionItem,
-} from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
+import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import { expectAbsent, expectPresent } from "../../../test-helpers/domExpect";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";

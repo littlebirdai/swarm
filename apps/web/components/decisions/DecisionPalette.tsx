@@ -17,11 +17,11 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useInboxStore } from "../../store/inboxStore";
 import {
   rosterEscalationTargets,
-  useInboxStore,
   type SessionDecisionItem,
-} from "../../store/inboxStore";
+} from "../../store/slices/decisions-slice";
 import { windowOrgTree } from "../../store/orgSlice";
 import { useTeamRosterIdentity } from "../../hooks/useTeamRoster";
 import { useRolesAndPeopleOptions } from "../../hooks/useRolesAndPeopleOptions";

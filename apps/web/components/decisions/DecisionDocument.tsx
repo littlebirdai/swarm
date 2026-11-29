@@ -10,11 +10,11 @@ import {
   MessageSquare,
   MessagesSquare,
 } from "lucide-react";
-import {
-  useInboxStore,
-  type SessionDecisionItem,
-  type DecisionDetailItem,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type {
+  SessionDecisionItem,
+  DecisionDetailItem,
+} from "../../store/slices/decisions-slice";
 import {
   useSyncTaskEvidence,
   useTaskEvidenceByShortId,

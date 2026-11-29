@@ -6,7 +6,8 @@ import { describe, expect, it } from "bun:test";
 import { HOSTED_AGENT_TYPE } from "@codecast/hosted-assistant/assistant";
 import { awaitingOkIds, sessionHasOpenQuestion } from "../../lib/decisionQueue";
 import { buildDecisionQueue } from "../../hooks/useDecisionQueue";
-import { type InboxSession, type SessionDecisionItem } from "../inboxStore";
+import { type InboxSession } from "../inboxStore";
+import type { SessionDecisionItem } from "../slices/decisions-slice";
 
 const ME = "user1";
 const CONV = "conv_hosted_routine_0000000000000";

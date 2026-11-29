@@ -21,7 +21,8 @@ import {
   type PlanId,
   type PlanSpec,
 } from "@codecast/hosted-assistant/assistant";
-import type { InboxSession, SessionDecisionItem } from "../../store/inboxStore";
+import type { InboxSession } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import {
   isTriggerFailing,
   lastRunHeadline,

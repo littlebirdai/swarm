@@ -13,12 +13,9 @@ import {
   Layers,
   X,
 } from "lucide-react";
-import {
-  useInboxStore,
-  useTrackedStore,
-  type DecisionStackItem,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
+import type { DecisionStackItem } from "../../store/slices/stacks-and-goals-slice";
 import { stackCursor, advisoryDefaults } from "../../lib/decisionGroups";
 import { DecisionCompactCard } from "./DecisionCompactCard";
 import { decisionHref } from "../../lib/decisionLinks";

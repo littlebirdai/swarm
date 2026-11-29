@@ -16,8 +16,8 @@ import {
   railRowPlacement,
   useTrackedStore,
   type InboxSession,
-  type SessionDecisionItem,
 } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { makeCollectionSig } from "../../store/wakeSig";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useViewerIdentity } from "../../hooks/useTeamRoster";

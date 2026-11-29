@@ -20,7 +20,7 @@ import {
   LINE_SIGNAL_CAP,
   LINE_SIGNAL_WINDOW_MS,
 } from "@codecast/line/lineProfile";
-import type { SessionDecisionItem } from "../store/inboxStore";
+import type { SessionDecisionItem } from "../store/slices/decisions-slice";
 import { useSyncTeamLineDecisions } from "./useSyncSessionDecisions";
 import { useInboxStore } from "../store/inboxStore";
 import { useSyncCollection } from "./useSyncCollection";

@@ -16,10 +16,8 @@ import * as Notifications from "expo-notifications";
 import { Text } from "@/components/Themed";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
-import {
-  useInboxStore,
-  type SessionDecisionItem,
-} from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
+import type { SessionDecisionItem } from "@codecast/web/store/slices/decisions-slice";
 import {
   LANE_COPY,
   answerNotes,

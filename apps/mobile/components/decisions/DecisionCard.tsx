@@ -30,11 +30,11 @@ import {
 } from "@/components/decisions/AnswerControls";
 import { openLink } from "@/lib/links";
 import { confirmPresence } from "@/lib/presence";
-import {
-  useInboxStore,
-  type DecisionAnswerInput,
-  type SessionDecisionItem,
-} from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
+import type {
+  DecisionAnswerInput,
+  SessionDecisionItem,
+} from "@codecast/web/store/slices/decisions-slice";
 import { decisionQueueItems } from "@codecast/web/lib/decisionQueue";
 import { useDecisionDraft } from "@codecast/web/hooks/useDecisionDraft";
 import {

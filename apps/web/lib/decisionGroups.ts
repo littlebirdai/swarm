@@ -8,10 +8,8 @@
 //
 // Pure so the order is testable: the queue's order silently becomes the
 // reader's priorities, and a grouping that shifts under them is unusable.
-import type {
-  SessionDecisionItem,
-  DecisionStackItem,
-} from "../store/inboxStore";
+import type { SessionDecisionItem } from "../store/slices/decisions-slice";
+import type { DecisionStackItem } from "../store/slices/stacks-and-goals-slice";
 
 export type DecisionGroup =
   | {

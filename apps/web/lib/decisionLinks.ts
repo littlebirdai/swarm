@@ -2,7 +2,7 @@ import { flowName } from "@codecast/flows/flowPool";
 import type {
   DecisionDetailItem,
   SessionDecisionItem,
-} from "../store/inboxStore";
+} from "../store/slices/decisions-slice";
 import { inViewerQueue } from "./decisionQueue";
 
 // The route of a decision's document page: its short id when it has one.

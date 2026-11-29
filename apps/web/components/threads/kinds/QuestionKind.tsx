@@ -1,9 +1,7 @@
 import { useCallback, useState } from "react";
 import { CornerDownRight, Fingerprint, X } from "lucide-react";
-import {
-  useInboxStore,
-  type SessionDecisionItem,
-} from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
+import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import { sessionLabel } from "../../../lib/notificationTypes";
 import type { ThreadCardModel } from "../../../lib/threadCards";
 import { AgentIcon } from "../../ConversationList";

@@ -22,12 +22,12 @@ import { useDocDetail } from "../../../hooks/use-sync-docs";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import {
   useInboxStore,
-  type DecisionStackItem,
   type DocItem,
   type PlanItem,
-  type SessionDecisionItem,
   type TaskItem,
 } from "../../../store/inboxStore";
+import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
+import type { DecisionStackItem } from "../../../store/slices/stacks-and-goals-slice";
 import { useCollectionRows } from "../../../hooks/useCollectionRows";
 import { useSyncDecisionStacks } from "../../../hooks/useSyncDecisionStacks";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";

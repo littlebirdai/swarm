@@ -10,11 +10,11 @@ import {
   useSyncSignals,
   useWorkspaceSignals,
 } from "../../hooks/useSyncSignals";
-import {
-  useInboxStore,
-  type DecisionAnswerInput,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type {
+  DecisionAnswerInput,
+  SessionDecisionItem,
+} from "../../store/slices/decisions-slice";
 import { formatTimeAgo } from "../../lib/messageNavigator";
 import { findingGist } from "../../lib/line/loopSteps";
 import { cn } from "../../lib/utils";

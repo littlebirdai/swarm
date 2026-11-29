@@ -14,12 +14,11 @@ import {
   buildSingleAnswerPayload,
   pollKeyForOption,
 } from "../../lib/pollPayload";
+import { useInboxStore, type InboxSession } from "../inboxStore";
 import {
   answersForOthers,
-  useInboxStore,
-  type InboxSession,
   type SessionDecisionItem,
-} from "../inboxStore";
+} from "../slices/decisions-slice";
 
 const convexId = (seed: string) => seed.padEnd(32, "0").slice(0, 32);
 
@@ -591,5 +590,100 @@ describe("SessionDecisionCard writes only on gestures", () => {
         }
       }
     }
+  });
+});
+
+describe("passing a decision to a role", () => {
+  beforeEach(() => {
+    useInboxStore.setState({
+      sessionDecisions: {},
+      decisionDetails: {},
+      orgTree: null,
+      orgScope: null,
+      clientState: { ui: {} },
+    } as any);
+  });
+
+  it("populates holder_role when orgTree is windowed to the active workspace", () => {
+    const row = decision("d-role-in", {
+      status: "pending",
+      holder: { kind: "user", id: "u1" },
+    });
+    useInboxStore.setState({
+      currentUser: { _id: "u1", name: "Me" },
+      clientState: { ui: { active_team_id: "t1" } },
+      orgScope: null,
+      orgTree: {
+        workspace: { kind: "team", id: "t1", name: "Acme" },
+        people: [],
+        roles: [
+          {
+            _id: "r1",
+            short_id: "or-1",
+            name: "Security",
+            handle: "security",
+            status: "active",
+          },
+        ],
+        anchors: [],
+      },
+      sessionDecisions: { "d-role-in": row },
+      decisionDetails: {
+        "d-role-in": {
+          decision: row,
+          asked_users: [],
+          holder_role: null,
+          ladder: [],
+        },
+      },
+    } as any);
+
+    useInboxStore
+      .getState()
+      .passDecision("d-role-in", { kind: "role", id: "r1" });
+
+    const detail = useInboxStore.getState().decisionDetails["d-role-in"];
+    expect(detail.holder_role).toEqual({
+      _id: "r1",
+      short_id: "or-1",
+      name: "Security",
+      handle: "security",
+      status: "active",
+    });
+    expect(detail.ladder.map((h: any) => h.role_id)).toEqual(["r1"]);
+  });
+
+  it("ignores a stale orgTree from another workspace", () => {
+    const row = decision("d-role-out", {
+      status: "pending",
+      holder: { kind: "user", id: "u1" },
+    });
+    useInboxStore.setState({
+      currentUser: { _id: "u1", name: "Me" },
+      clientState: { ui: { active_team_id: "t1" } },
+      orgScope: null,
+      orgTree: {
+        workspace: { kind: "team", id: "t-other", name: "Other" },
+        people: [],
+        roles: [{ _id: "r-other", short_id: "or-9", name: "OtherRole" }],
+        anchors: [],
+      },
+      sessionDecisions: { "d-role-out": row },
+      decisionDetails: {
+        "d-role-out": {
+          decision: row,
+          asked_users: [],
+          holder_role: null,
+          ladder: [],
+        },
+      },
+    } as any);
+
+    useInboxStore
+      .getState()
+      .passDecision("d-role-out", { kind: "role", id: "r-other" });
+
+    const detail = useInboxStore.getState().decisionDetails["d-role-out"];
+    expect(detail.holder_role).toBeNull();
   });
 });
