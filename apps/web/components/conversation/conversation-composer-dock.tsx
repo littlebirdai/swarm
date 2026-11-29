@@ -88,8 +88,8 @@ export interface ConversationComposerDockProps {
   selectedMessageContent: string | null;
   selectedMessageUuid: string | null;
   onClearSelection: () => void;
-  onForkFromMessage: (uuid: string) => void;
-  onForkTail: () => Promise<string | null>;
+  onForkFromMessage?: (uuid: string) => void;
+  onForkTail?: () => Promise<string | null>;
   onSendEscape: () => void;
   onOpenNavigator: () => void;
   populateInputRef: MutableRefObject<
@@ -146,7 +146,7 @@ export interface ConversationComposerDockProps {
     content: string,
   ) => void;
   onRewindCurrent: (messageUuid: string, indexFromEnd: number) => void;
-  onForkReply: (text: string) => void;
+  onForkReply?: (text: string) => void;
   decisionItem: QueueItem | null;
   pendingDecisions: QueueItem[];
   decisionStepper: DecisionStepper | null;
