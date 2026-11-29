@@ -4010,9 +4010,10 @@ const ConversationViewInner = function ConversationView(
     };
 
     scrollContainer.addEventListener("scroll", handleScroll);
-    requestAnimationFrame(handleScroll);
+    const scrollRafId = requestAnimationFrame(handleScroll);
 
     return () => {
+      cancelAnimationFrame(scrollRafId);
       scrollContainer.removeEventListener("scroll", handleScroll);
     };
   });
@@ -4327,8 +4328,12 @@ const ConversationViewInner = function ConversationView(
   }, [timeline.length, initialScrollDone]);
 
   const stopLegacyLandingRef = useRef<(() => void) | null>(null);
+  const stopLandingCooldownRef = useRef<(() => void) | null>(null);
   useLayoutEffect(
-    () => () => stopLegacyLandingRef.current?.(),
+    () => () => {
+      stopLegacyLandingRef.current?.();
+      stopLandingCooldownRef.current?.();
+    },
     [conversation?._id],
   );
 
@@ -4350,6 +4355,15 @@ const ConversationViewInner = function ConversationView(
       setInitialScrollDone(true);
       return;
     }
+    const scheduleLandingCooldown = (el: HTMLDivElement) => {
+      stopLandingCooldownRef.current?.();
+      const timer = setTimeout(() => {
+        stopLandingCooldownRef.current = null;
+        paginationCooldownRef.current = 0;
+        if (el.isConnected) el.dispatchEvent(new Event("scroll"));
+      }, 1000);
+      stopLandingCooldownRef.current = () => clearTimeout(timer);
+    };
     const sc = containerRef.current;
     if (sc && edge === "top") {
       // Stay at offset 0. Do not run scrollToEdge's retry ladder: that would
@@ -4360,10 +4374,7 @@ const ConversationViewInner = function ConversationView(
       sc.scrollTop = 0;
       lastScrollTopRef.current = 0;
       navScrollProgress.set(0);
-      setTimeout(() => {
-        paginationCooldownRef.current = 0;
-        sc.dispatchEvent(new Event("scroll"));
-      }, 1000);
+      scheduleLandingCooldown(sc);
       setInitialScrollDone(true);
       return;
     }
@@ -4385,10 +4396,7 @@ const ConversationViewInner = function ConversationView(
           holdMs: 8000,
         });
         lastScrollTopRef.current = sc.scrollTop;
-        setTimeout(() => {
-          paginationCooldownRef.current = 0;
-          sc.dispatchEvent(new Event("scroll"));
-        }, 1000);
+        scheduleLandingCooldown(sc);
         setInitialScrollDone(true);
         return;
       }
@@ -4413,10 +4421,7 @@ const ConversationViewInner = function ConversationView(
       stopLegacyLandingRef.current = stop;
       // Fallback: clear cooldown after virtualizer has had time to measure,
       // then re-run scroll handler so pagination fires if we're already near top.
-      setTimeout(() => {
-        paginationCooldownRef.current = 0;
-        sc.dispatchEvent(new Event("scroll"));
-      }, 1000);
+      scheduleLandingCooldown(sc);
     }
     setInitialScrollDone(true);
   }, [
