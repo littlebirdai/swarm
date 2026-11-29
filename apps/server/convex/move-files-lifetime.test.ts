@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
-import { moveDriverFixture } from "../test-helpers/move-driver.testkit";
+import { presentToken } from "@platform/auth/tokenFormat";
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import {
+  device,
+  moveDriverFixture,
+  targetBoot,
+} from "../test-helpers/move-driver.testkit";
 import { boot, machine, start } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -180,4 +186,64 @@ test("the move status only moves forward through the turn, the copy, the hand-of
     "resuming",
     "none",
   ]);
+});
+
+test("a source that dies after its stop proof does not trap the session: the owner forces the failed move to another computer", async () => {
+  const f = await moveDriverFixture();
+  const backup = "backup-computer";
+  const backupToken = presentToken("move-backup-token", backup);
+  await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "dead source backup");
+    await rows.device(f.owner, { device_id: backup, label: "Backup" });
+    const token = await rows.token(f.owner, "move-backup-token");
+    await db.patch(token, { device_id: backup });
+  });
+  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    api_token: backupToken,
+    owner_device_id: backup,
+    daemon_boot_id: targetBoot,
+  });
+  await copying(f);
+  expect(await f.next()).toMatchObject([{ destinations: [] }]);
+  jest.setSystemTime(start + MOVE_FILES_COMMAND_TTL_MS + 1);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  const [failed] = await f.next();
+  expect(failed).toMatchObject({
+    status: "failed",
+    destinations: expect.arrayContaining([{ id: backup, label: "Backup" }]),
+  });
+  await expect(f.force(backup)).rejects.toThrow();
+  await f.force(backup, failed!.failedMove);
+  expect((await f.readHead())?.device_move).toMatchObject({
+    forced: { by_user_id: f.owner },
+    destination_device_id: backup,
+  });
+  expect((await f.readHead())?.device_move?.files).toBeUndefined();
+  await f.pulse();
+  await f.announceReady(backup, backupToken, 2);
+  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+  expect(await f.readHead()).toMatchObject({
+    current_epoch: 2,
+    last_device_move: { destination_device_id: backup, forced: true },
+  });
+  expect(
+    (await f.t.run(({ db }) => db.query("daemon_commands").collect())).filter(
+      (row) => row.command === "move_files",
+    ),
+  ).toHaveLength(1);
+});
+
+test("forcing a failed copy to the same computer drops the unfinished copy and starts there", async () => {
+  const f = await moveDriverFixture();
+  await copying(f);
+  jest.setSystemTime(start + MOVE_FILES_COMMAND_TTL_MS + 1);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  const [failed] = await f.next();
+  await f.force(device, failed!.failedMove);
+  expect((await f.readHead())?.device_move?.files).toBeUndefined();
+  await f.pulse();
+  expect((await f.nextBinding())?.project_path).toBe("/fixture");
+  await f.announceReady();
+  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+  expect((await f.readHead())?.current_epoch).toBe(2);
 });

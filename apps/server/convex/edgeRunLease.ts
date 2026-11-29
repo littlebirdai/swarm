@@ -1,3 +1,4 @@
+import { moveSourceEnded } from "./lib/edge/device-move-proof.rules";
 import type { Doc } from "./_generated/dataModel";
 import type { MigrationStatus } from "./lib/sessionMigrationPlan";
 import { deviceMoveStatus } from "./lib/edge/device-move-status.rules";
@@ -193,9 +194,9 @@ export const forcedMoveOptions = query({
         )
         .map(({ device }) => device),
     ];
-    const failed = move?.forced && move.driver?.step === "failed";
+    const failed = move?.driver?.step === "failed";
     const candidates =
-      move?.forced && !failed
+      move && !failed && (move.forced !== undefined || moveSourceEnded(move))
         ? []
         : eligible.filter(
             (device) =>
@@ -263,8 +264,7 @@ export const forcedMoveOptions = query({
           move?.driver?.step === "failed"
             ? (move.driver.last_error ?? "The device move could not finish")
             : null,
-        ...(move?.forced &&
-          move.move_id &&
+        ...(move?.move_id &&
           move.driver?.step === "failed" && {
             failedMove: {
               move_id: move.move_id,

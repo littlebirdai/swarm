@@ -13,7 +13,15 @@ export function deviceMoveStatus(
   if (move.forced === undefined && !moveSourceEnded(move))
     return "waiting_idle";
   if (move.driver?.step === "activate") return "resuming";
-  if (!move.files?.project_path && moveNeedsFiles(move, sourceDeviceId))
+  const destination =
+    move.replacement?.destination_device_id ?? move.destination_device_id;
+  if (
+    !move.files?.project_path &&
+    moveNeedsFiles(
+      { forced: move.forced, destination_device_id: destination },
+      sourceDeviceId,
+    )
+  )
     return "transferring";
   return "switching";
 }

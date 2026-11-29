@@ -25,37 +25,50 @@ const copy = (copied: boolean) => ({
   ...(copied && { project_path: "/r", copied_at: 3 }),
 });
 
-test("a careful move reads as waiting for the turn, moving files, then resuming", () => {
-  expect(deviceMoveStatus(base)).toBe("waiting_idle");
+const source = "laptop";
+const status = (move: Move) => deviceMoveStatus(move, source);
+
+test("a careful move reads as waiting for the turn, moving files, handing off, then resuming", () => {
+  expect(status(base)).toBe("waiting_idle");
   const stopped = { ...base, source_stopped_at: 2 };
-  expect(deviceMoveStatus({ ...stopped, driver: driver("prepare") })).toBe(
-    "switching",
+  expect(status({ ...stopped, driver: driver("prepare") })).toBe(
+    "transferring",
   );
   expect(
-    deviceMoveStatus({
-      ...stopped,
-      driver: driver("prepare"),
-      files: copy(false),
-    }),
+    status({ ...stopped, driver: driver("prepare"), files: copy(false) }),
   ).toBe("transferring");
   expect(
-    deviceMoveStatus({
-      ...stopped,
-      driver: driver("retarget"),
-      files: copy(true),
-    }),
+    status({ ...stopped, driver: driver("retarget"), files: copy(true) }),
   ).toBe("switching");
-  expect(deviceMoveStatus({ ...stopped, driver: driver("activate") })).toBe(
-    "resuming",
-  );
-  expect(deviceMoveStatus({ ...stopped, driver: driver("failed") })).toBe(
-    "failed",
-  );
+  expect(status({ ...stopped, driver: driver("activate") })).toBe("resuming");
+  expect(status({ ...stopped, driver: driver("failed") })).toBe("failed");
   expect(
-    deviceMoveStatus({
-      ...base,
-      forced: { by_user_id: "u" as Id<"users">, at: 1 },
+    status({ ...base, forced: { by_user_id: "u" as Id<"users">, at: 1 } }),
+  ).toBe("switching");
+});
+
+test("a move back to the source computer needs no copy, also while a replacement restores the queue", () => {
+  const stopped = { ...base, source_stopped_at: 2 };
+  expect(
+    status({
+      ...stopped,
+      destination_device_id: source,
+      driver: driver("prepare"),
     }),
   ).toBe("switching");
-  expect(deviceMoveStatus({ ...base, phase: "aborting" })).toBe("cancelled");
+  const replacement = {
+    ...stopped,
+    phase: "aborting" as const,
+    replacement: {
+      destination_device_id: source,
+      destination_runner_id: base.destination_runner_id,
+      abandoned_move_id: "move-0",
+    },
+  };
+  expect(status({ ...replacement, driver: driver("restore") })).toBe(
+    "switching",
+  );
+  expect(status({ ...replacement, driver: driver("prepare") })).toBe(
+    "switching",
+  );
 });

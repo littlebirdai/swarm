@@ -214,7 +214,8 @@ export async function recordDeviceMove(
       target.destination_runner_id === destinationRunnerId;
     const ownerMayChoose =
       forcedBy !== undefined
-        ? existing.forced !== undefined
+        ? existing.forced !== undefined ||
+          (resumeDriver && moveSourceEnded(existing))
         : chosenBy !== undefined &&
           existing.forced === undefined &&
           moveSourceEnded(existing);
@@ -281,7 +282,7 @@ export async function recordDeviceMove(
             : "An aborting move cannot resume",
         );
       const force = forcedBy !== undefined && existing.forced === undefined;
-      if (force && moveSourceEnded(existing))
+      if (force && moveSourceEnded(existing) && !resumeDriver)
         throw new ConvexError(
           "The source already stopped for this move, so it cannot be forced",
         );
@@ -330,6 +331,10 @@ export async function recordDeviceMove(
           ...existing,
           move_id: moveId,
           files: undefined,
+          ...(forcedBy !== undefined &&
+            existing.forced === undefined && {
+              forced: { by_user_id: forcedBy, at: now },
+            }),
           ...(abandonedMoveId
             ? {
                 phase: "aborting",

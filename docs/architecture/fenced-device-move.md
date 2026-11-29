@@ -194,12 +194,20 @@ The `move_files` command lives as long as the copy may take (30 minutes), not
 the 5 minutes of other daemon commands. Its claim holds for that time, so a
 second daemon on the source computer cannot run it again. The source daemon
 runs it beside other commands, and it stops the whole copy process group at
-the deadline that the command carries. A result that arrives after the row
-closed changes nothing.
+the deadline that the command carries. `cast remote push-files` also takes
+that deadline and stops its own process group when it passes. The daemon
+records the copy's process group with its held claims: a clean shutdown stops
+the copy before it releases the claim, and after a crash the next daemon
+stops the old copy before it releases the stranded claim. A result that
+arrives after the row closed changes nothing.
 
-A forced move skips the copy. The owner can force a normal move only until
-its source stops or is replaced. After that, the owner chooses a computer for
-a failed move instead.
+A forced move skips the copy. While a normal move runs, the owner can force it
+only until its source stops or is replaced. Once the driver fails, the owner
+can force the failed move (`forceMove` with `retry_failed_move`) to the same
+computer or to another one, also when the source is gone. The driver then
+drops a copy that did not finish and keeps a copied folder. The move screen
+offers forced destinations only while a normal move waits for its source, or
+after a move fails.
 
 `recordOwnerDeviceMove` records a normal move for the session owner. It
 refuses a session held for a safety review and a destination ID that is not
