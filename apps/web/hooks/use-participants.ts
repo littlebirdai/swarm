@@ -3,7 +3,10 @@ import { useShallow } from "zustand/react/shallow";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { useInboxStore } from "../store/inboxStore";
-import type { ParticipantAccess } from "../store/steer-composer-state";
+import type {
+  ParticipantAccess,
+  ParticipantRequest,
+} from "../store/steer-composer-state";
 import { entityIdArgs, useSyncCollection } from "./useSyncCollection";
 
 export type SendLevel =
@@ -81,4 +84,49 @@ export function useParticipantRequests(conversationId: string) {
         .sort((a, b) => b.updated_at - a.updated_at),
     ),
   );
+}
+
+export function useParticipantRequest(
+  conversationId: string,
+  participantId: string,
+) {
+  return useParticipantRequests(conversationId).find(
+    (row) => row._id === participantId,
+  );
+}
+
+export function openAccessRequest(
+  request: ParticipantRequest | undefined,
+  requestedAt: number | undefined,
+) {
+  return request?.requested_rung &&
+    request.requested_at !== null &&
+    request.requested_at === requestedAt
+    ? request
+    : null;
+}
+
+export function answerAccessRequest(
+  row: ParticipantRequest,
+  answer: "grant" | "refuse",
+  notificationId?: string,
+) {
+  if (!row.requested_rung || row.requested_at === null) return;
+  const store = useInboxStore.getState();
+  const target = {
+    conversationId: row.conversation_id,
+    participantId: row._id,
+    userId: String(row.user_id),
+  };
+  const requestedAt = row.requested_at;
+  return store
+    .changeParticipant(
+      answer === "grant"
+        ? { kind: "grant", ...target, rung: row.requested_rung, requestedAt }
+        : { kind: "refuse", ...target, requestedAt },
+    )
+    .then(() => {
+      if (notificationId)
+        useInboxStore.getState().markNotificationRead(notificationId);
+    });
 }

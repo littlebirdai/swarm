@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { useParticipantRequests } from "../../hooks/use-participants";
-import { useInboxStore } from "../../store/inboxStore";
+import {
+  answerAccessRequest,
+  openAccessRequest,
+  useParticipantRequest,
+} from "../../hooks/use-participants";
 import type { ParticipantRequest } from "../../store/steer-composer-state";
 import { SwitchReview } from "../consequential/ConsequentialSwitch";
 import { grantLedger, RUNG_NAME } from "../../lib/access-request-ledger";
@@ -16,15 +19,9 @@ export function ParticipantRequestActions({
   requestedAt: number | undefined;
   notificationId: string;
 }) {
-  const requests = useParticipantRequests(conversationId);
-  const request = requests.find((row) => row._id === participantId);
+  const request = useParticipantRequest(conversationId, participantId);
   const [review, setReview] = useState<ParticipantRequest | null>(null);
-  const open =
-    request?.requested_rung &&
-    request.requested_at !== null &&
-    request.requested_at === requestedAt
-      ? request
-      : null;
+  const open = openAccessRequest(request, requestedAt);
   if (!open && !review) return null;
 
   const current =
@@ -35,26 +32,8 @@ export function ParticipantRequestActions({
     open.rung === review.rung
       ? open
       : null;
-  const answer = (row: ParticipantRequest, kind: "grant" | "refuse") => {
-    if (!row.requested_rung || row.requested_at === null) return;
-    const store = useInboxStore.getState();
-    const target = {
-      conversationId,
-      participantId: row._id,
-      userId: String(row.user_id),
-    };
-    const requestedAt = row.requested_at;
-    void store
-      .changeParticipant(
-        kind === "grant"
-          ? { kind: "grant", ...target, rung: row.requested_rung, requestedAt }
-          : { kind: "refuse", ...target, requestedAt },
-      )
-      .then(
-        () => useInboxStore.getState().markNotificationRead(notificationId),
-        () => {},
-      );
-  };
+  const answer = (row: ParticipantRequest, kind: "grant" | "refuse") =>
+    void answerAccessRequest(row, kind, notificationId)?.catch(() => {});
   const confirm = () => {
     if (!current) return;
     setReview(null);

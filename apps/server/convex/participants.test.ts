@@ -216,6 +216,12 @@ test("the owner refuses a request without changing the rung", async () => {
 
 test("a request reaches the owner as one Needs you notification tied to the row", async () => {
   const w = await world();
+  await w.t.run(({ db }) =>
+    db.patch(w.ids.owner, {
+      push_token: "owner-token",
+      notifications_enabled: true,
+    }),
+  );
   const ask = () =>
     w
       .as(w.ids.guest)
@@ -233,6 +239,16 @@ test("a request reaches the owner as one Needs you notification tied to the row"
       actor_user_id: w.ids.guest,
       conversation_id: w.ids.conversation,
       participant_id: row!._id,
+    },
+  ]);
+  const pushes = await w.t.run(({ db }) => db.query("push_outbox").collect());
+  expect(pushes).toMatchObject([
+    {
+      user_id: w.ids.owner,
+      data: {
+        conversationId: w.ids.conversation,
+        participantId: row!._id,
+      },
     },
   ]);
 });
