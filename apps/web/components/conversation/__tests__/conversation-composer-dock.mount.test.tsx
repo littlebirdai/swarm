@@ -1,15 +1,50 @@
 import { expect, test } from "bun:test";
+import type { FunctionReturnType } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";
 import { ConversationView } from "../../conversation-view";
-import type { ConversationData, Message } from "../types";
+import type { ConversationData } from "../types";
 
 const conversationId = "d".repeat(32) as Id<"conversations">;
 const ownerId = "u".repeat(32) as Id<"users">;
 const otherId = "o".repeat(32) as Id<"users">;
+
+type WorkflowRunRow = NonNullable<
+  FunctionReturnType<typeof api.workflow_runs.get>
+>;
+
+function makeWorkflowRun(
+  runId: Id<"workflow_runs">,
+  overrides: Record<string, unknown> = {},
+): WorkflowRunRow {
+  const now = Date.now();
+  return {
+    _id: runId,
+    _creationTime: now,
+    user_id: ownerId,
+    status: "completed",
+    node_statuses: [],
+    created_at: now,
+    updated_at: now,
+    task_short_id: undefined,
+    task_title: undefined,
+    plan_short_id: undefined,
+    workflow_name: "Deploy pipeline",
+    workflow_slug: undefined,
+    takes_change: false,
+    workflow_label: undefined,
+    current_node_label: undefined,
+    gate_decision_short_id: undefined,
+    gate_decision_status: undefined,
+    gate_answer: undefined,
+    line_outcome: undefined,
+    superseded: null,
+    ...overrides,
+  };
+}
 
 function makeConversation(
   overrides: Partial<ConversationData> = {},
@@ -26,20 +61,27 @@ function makeConversation(
     thread_state_msg_count: 2,
     thread_state_status: "paused",
     message_count: 2,
-    fork_children: [{ _id: "f".repeat(32), title: "Fork child" }],
+    fork_children: [
+      {
+        _id: "f".repeat(32),
+        title: "Fork child",
+        started_at: 10_000,
+        username: "test",
+      },
+    ],
     messages: [
       {
         _id: "msg-1",
         timestamp: 10_000,
         role: "user",
         content: "Start task",
-      } as Message,
+      },
       {
         _id: "msg-2",
         timestamp: 11_000,
         role: "assistant",
         content: "Ready",
-      } as Message,
+      },
     ],
     ...overrides,
   };
@@ -173,10 +215,10 @@ test("ConversationComposerDock replaces composer with permissions dock while run
             request_id: "req-1",
             tool_name: "Bash",
             tool_input: JSON.stringify({ command: "ls" }),
-            status: "pending",
+            status: "pending" as const,
             created_at: Date.now(),
           },
-        ] as any);
+        ]);
       },
     },
   );
@@ -184,15 +226,15 @@ test("ConversationComposerDock replaces composer with permissions dock while run
   const permDock = ui.container.querySelector("[data-cc-permission-dock]");
   expect(permDock).not.toBeNull();
   expect(permDock!.textContent).toContain("Bash");
-  expect(ui.container.querySelector("textarea")).toBeNull();
+  expect(ui.container.querySelector("textarea") === null).toBe(true);
 });
 
 test("ConversationComposerDock renders workflow gate banner and RunLogEndedBar", async () => {
-  const runId = "r".repeat(32);
+  const runId = "r".repeat(32) as Id<"workflow_runs">;
   const ui = await mountWeb(
     <ConversationView
       conversation={makeConversation({
-        workflow_run_id: runId as any,
+        workflow_run_id: runId,
         is_workflow_primary: true,
         session_id: `wf-${runId}`,
       })}
@@ -212,7 +254,7 @@ test("ConversationComposerDock renders workflow gate banner and RunLogEndedBar",
             gate_prompt: "Approve deployment?",
             gate_choices: [{ key: "y", label: "[y] Ship", target: "ship" }],
           },
-        ] as any);
+        ]);
       },
     },
   );
@@ -222,15 +264,10 @@ test("ConversationComposerDock renders workflow gate banner and RunLogEndedBar",
   expect(ui.container.querySelector("textarea")).not.toBeNull();
 
   await act(async () => {
-    ui.backend.set(api.workflow_runs.get, {
-      _id: runId,
-      status: "completed",
-      workflow_name: "Deploy pipeline",
-      updated_at: Date.now(),
-    });
+    ui.backend.set(api.workflow_runs.get, makeWorkflowRun(runId));
   });
 
-  expect(ui.container.querySelector("textarea")).toBeNull();
+  expect(ui.container.querySelector("textarea") === null).toBe(true);
   expect(ui.container.textContent).not.toContain("Approve deployment?");
   const endedBar = ui.container.querySelector("[data-run-log-ended]");
   expect(endedBar).not.toBeNull();
