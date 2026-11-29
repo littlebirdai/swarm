@@ -54,7 +54,6 @@ export function claimState(): SteerClaimState {
     can_take_over: true,
     can_send: true,
     can_steer: true,
-    drive_requested: false,
     fresh_for_ms: 30000,
     queue: { items: [], more: false, others_waiting: false },
   };
@@ -109,13 +108,7 @@ export async function show(
         installSignedInPrincipal(signedInViewer);
         authPrincipal.check();
         backend.set(api.collab.steerClaimState, row);
-        backend.set(api.participants.mine, {
-          rung: "view",
-          requested_rung: null,
-          access: "shared",
-          set_by_owner: false,
-          can_request_drive: true,
-        });
+        backend.set(api.participants.mine, viewerAccess(null));
         backend.set(api.devices.getConversationMachine, null);
         backend.mutation(
           api.dispatch.dispatch,
@@ -132,6 +125,27 @@ export async function show(
       await settleRecoveryWrites();
     },
   };
+}
+
+export function viewerAccess(
+  requested_rung: "drive" | null,
+  set_by_owner = false,
+) {
+  return {
+    rung: "view" as const,
+    requested_rung,
+    access: "shared" as const,
+    set_by_owner,
+    can_request_drive: true,
+  };
+}
+
+export async function publishAccess(
+  ui: Awaited<ReturnType<typeof show>>,
+  access: ReturnType<typeof viewerAccess>,
+) {
+  await act(() => ui.backend.set(api.participants.mine, access));
+  await act(async () => flushSyncPublishes());
 }
 
 export async function publishClaim(

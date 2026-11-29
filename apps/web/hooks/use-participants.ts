@@ -17,7 +17,7 @@ export type SendLevel =
   | "anonymous";
 
 const RANK = ["view", "suggest", "drive", "type", "owner"];
-const drives = (rung: string | null | undefined) =>
+export const drives = (rung: string | null | undefined) =>
   !!rung && RANK.indexOf(rung) >= RANK.indexOf("drive");
 
 export function sendLevelOf(

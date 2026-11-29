@@ -18,6 +18,7 @@ import {
 } from "../store/steer-composer-state";
 import { useFencedConversation } from "./use-fenced-conversation";
 import { useSteerBatonLease } from "./use-steer-baton-lease";
+import { drives, useParticipantAccess } from "./use-participants";
 import { entityIdArgs, useSyncCollection } from "./useSyncCollection";
 
 function sendState(
@@ -55,8 +56,6 @@ function toStoreCommand(
         ...(command.kind === "send" &&
           command.expected.address && { observed: command.expected.address }),
       };
-    case "ask":
-      return { kind: "ask" };
     case "takeover":
       if (command.expected.address && command.expected.batonToken !== undefined)
         return {
@@ -117,6 +116,7 @@ export function useLiveComposerControl(
   scope: string | undefined,
   viewerId: string | undefined,
 ): ComposerControlFlag | undefined {
+  useParticipantAccess(scope);
   const row = useInboxStore(
     useShallow((state) => {
       const row = scope ? state.fencedSteerClaims[scope] : undefined;
@@ -139,7 +139,7 @@ export function useLiveComposerControl(
           ),
         fence_id: row.fence_id,
         takeover_pending: row.takeover_pending,
-        drive_requested: row.drive_requested,
+        driveRequested: drives(state.participantAccess[scope]?.requested_rung),
         can_send: row.can_send,
         othersWaiting: row.queue.others_waiting,
         delivery:
@@ -184,7 +184,7 @@ export function useLiveComposerControl(
           canTakeOver: row.can_take_over,
           canCancelTakeover: row.fence_id !== null,
           takeoverPending: row.takeover_pending,
-          driveRequested: row.drive_requested,
+          driveRequested: row.driveRequested,
           othersWaiting: row.othersWaiting,
           sendState: sendState(
             row.delivery,
@@ -214,13 +214,25 @@ export function useLiveComposerControl(
               await store.sendEscape(scope);
               return "accepted";
             }
+            if (command.kind === "ask") {
+              const store = useInboxStore.getState();
+              if (drives(store.participantAccess[scope]?.requested_rung))
+                return "refused";
+              const result = (await store.changeParticipant({
+                kind: "request",
+                conversationId: scope,
+                rung: "drive",
+              })) as { status?: string } | undefined;
+              return result?.status === "requested" || result?.status === "held"
+                ? "accepted"
+                : "refused";
+            }
             const call = toStoreCommand(command, row.fence_id);
             if (!call) return "refused";
             const store = useInboxStore.getState();
             const current = store.fencedSteerClaims[scope];
             if (!current || current.viewer !== viewerId) return "refused";
             if (
-              (call.kind === "ask" && current.drive_requested) ||
               (call.kind === "takeover" && current.takeover_pending) ||
               (call.kind === "cancel" && current.fence_id !== call.fenceId)
             )
@@ -229,13 +241,9 @@ export function useLiveComposerControl(
               ? store.sendSteerComposer(scope, call)
               : store.controlSteerComposer(scope, call));
             if (
-              [
-                "acknowledged",
-                "pending",
-                "granted",
-                "cancelled",
-                "requested",
-              ].includes(result.status)
+              ["acknowledged", "pending", "granted", "cancelled"].includes(
+                result.status,
+              )
             )
               return "accepted";
             return result.status === "stale" || result.code === "STALE_TURN"

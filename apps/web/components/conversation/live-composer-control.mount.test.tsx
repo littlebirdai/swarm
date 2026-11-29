@@ -2,10 +2,12 @@ import {
   claimState,
   driver,
   principalStorage,
+  publishAccess,
   publishClaim,
   settleRecoveryWrites,
   show,
   signedInViewer,
+  viewerAccess,
   type DropFiles,
 } from "../../test-helpers/live-composer-fixture";
 import {
@@ -120,29 +122,22 @@ test("a viewer asks to drive through the store and sees the pending grant", asyn
   await act(() => button(ui.container, "Ask to drive").click());
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
   expect(
-    useInboxStore.getState().fencedSteerClaims[row._id]?.drive_requested,
-  ).toBe(true);
-  const lock = `fencedSteerClaims:${row._id}:drive_requested`;
-  expect(useInboxStore.getState().pending[lock]).toMatchObject({
-    type: "field",
-    value: true,
+    useInboxStore.getState().participantAccess[row._id]?.requested_rung,
+  ).toBe("drive");
+  expect(
+    useInboxStore.getState().fencedSteerClaims[row._id],
+  ).not.toHaveProperty("drive_requested");
+  expect(ui.backend.mutations.at(-1)?.args).toMatchObject({
+    action: "changeParticipant",
+    args: [{ kind: "request", conversationId: row._id, rung: "drive" }],
   });
   await publishClaim(ui, { ...row, fresh_for_ms: 29000 });
-  expect(useInboxStore.getState().pending[lock]).toMatchObject({
-    seen: [false],
-  });
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
-  expect(ui.backend.mutations.at(-1)?.args).toMatchObject({
-    action: "controlSteerComposer",
-    args: [row._id, { kind: "ask" }],
-  });
-  await publishClaim(ui, {
-    ...row,
-    drive_requested: true,
-  });
+  await publishAccess(ui, viewerAccess("drive"));
   await act(() => reply.resolve({ status: "requested" }));
-  expect(useInboxStore.getState().pending[lock]).toBeUndefined();
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
+  await publishAccess(ui, viewerAccess(null, true));
+  expect(button(ui.container, "Ask to drive").disabled).toBe(false);
 });
 
 test("takeover requires confirmation for the exact instance and cancel passes the fence id", async () => {
@@ -638,7 +633,7 @@ test("a server echo keeps a drive request when its dispatch response is lost", a
   store._setDispatchError(() => {});
   store._setDispatch(() => reply.promise);
   await act(() => button(ui.container, "Ask to drive").click());
-  await publishClaim(ui, { ...row, drive_requested: true });
+  await publishAccess(ui, viewerAccess("drive"));
   await act(() => reply.reject(new Error("Connection lost")));
   for (const delay of [1000, 2000, 4000]) await ui.clock!.advance(delay);
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
@@ -656,7 +651,12 @@ test("a lease refresh leaves the stored claim and composer selection unchanged",
       <SteerClaimFeeder scope={row._id} viewerId={row.viewer} />
       <Probe />
     </>,
-    { setup: (backend) => backend.set(api.collab.steerClaimState, row) },
+    {
+      setup(backend) {
+        backend.set(api.collab.steerClaimState, row);
+        backend.set(api.participants.mine, viewerAccess(null));
+      },
+    },
   );
   await act(async () => flushSyncPublishes());
   const before = useInboxStore.getState().fencedSteerClaims[row._id];
@@ -712,6 +712,7 @@ async function mountSessionComposer(
   const ui = await mountComposer(<Probe />, {
     setup(backend, store) {
       backend.set(api.collab.steerClaimState, row);
+      backend.set(api.participants.mine, null);
       backend.mutation(api.steerBaton.release, { status: "released" });
       store.syncTable("conversations", [
         { _id: row._id, execution_protocol_state: protocol },

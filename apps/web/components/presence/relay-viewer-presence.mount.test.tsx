@@ -113,7 +113,6 @@ function defaultSteerClaim(
     can_take_over: false,
     fence_id: null,
     takeover_pending: false,
-    drive_requested: false,
     can_send: true,
     delivery: null,
     queue: { items: [], count: 0 },
@@ -320,6 +319,7 @@ async function mountSessionSurface(opts: {
       });
       backend.set(api.relayGrants.viewerTarget, opts.viewerTarget);
       backend.set(api.relayGrants.viewerIdentities, opts.identities ?? []);
+      backend.set(api.participants.mine, null);
       backend.set(
         api.docSync.getPresence,
         (opts.legacyPresenceRows ?? []) as never,

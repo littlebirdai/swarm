@@ -13,7 +13,6 @@ export type SteerClaimState = NonNullable<
 >;
 export type SteerTurn = NonNullable<SteerClaimState["turn"]>;
 export type SteerComposerCommand =
-  | { kind: "ask" }
   | { kind: "cancel"; fenceId: string }
   | {
       kind: "takeover";
@@ -171,9 +170,6 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
       const row = this.fencedSteerClaims[id];
       if (!row) return;
       switch (command.kind) {
-        case "ask":
-          row.drive_requested = true;
-          return;
         case "takeover":
           row.takeover_pending = true;
           return;
@@ -186,7 +182,7 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
     sendSteerComposer: (id: string, command: SteeringSend) =>
       get()._dispatch("controlSteerComposer", [id, command]),
     retireSteerControl: sync(function (this: Draft, id: string) {
-      for (const field of ["takeover_pending", "fence_id", "drive_requested"])
+      for (const field of ["takeover_pending", "fence_id"])
         delete this.pending[`fencedSteerClaims:${id}:${field}`];
     }),
     settleCollabCommand: sync(function (
