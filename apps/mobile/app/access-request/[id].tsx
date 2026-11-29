@@ -14,7 +14,7 @@ import {
   accessRequestState,
   useParticipantRequest,
 } from "@codecast/web/hooks/use-participants";
-import { RUNG_NAME } from "@codecast/web/components/consequential/access-request-ledger";
+import { RUNG_NAME } from "@codecast/web/lib/access-request-ledger";
 
 export default function AccessRequestScreen() {
   const Theme = useTheme();

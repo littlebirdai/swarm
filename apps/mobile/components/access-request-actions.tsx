@@ -6,7 +6,7 @@ import { answerAccessRequest } from "@codecast/web/hooks/use-participants";
 import {
   grantLedger,
   RUNG_NAME,
-} from "@codecast/web/components/consequential/access-request-ledger";
+} from "@codecast/web/lib/access-request-ledger";
 import { ledgerLines } from "@codecast/web/components/consequential/roleOnline";
 import type { ParticipantRequest } from "@codecast/web/store/steer-composer-state";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
