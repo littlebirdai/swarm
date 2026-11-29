@@ -2,7 +2,6 @@ import type {
   InitiativeMetric,
   InitiativeRow,
 } from "@codecast/goals/initiative";
-import type { OrgTree } from "../../components/org/orgTypes";
 import {
   attachProjectStubDraft,
   detachProjectStubDraft,
@@ -18,7 +17,7 @@ import {
   projectLeadScopeOutcome,
   pushRoleFieldsIntent,
   windowOrgTree,
-  type OrgSliceState,
+  type OrgSliceData,
 } from "../orgSlice";
 import { writeAsServerShape } from "../serverShape";
 import type { PendingEntry } from "../syncProtocol";
@@ -89,21 +88,11 @@ export type ProjectItem = {
   updated_at: number;
 };
 
-export type PlansProjectsDraft = Pick<
-  OrgSliceState,
-  | "orgTree"
-  | "orgTreeServer"
-  | "orgScope"
-  | "orgIntents"
-  | "orgHealth"
-  | "orgProposals"
-  | "orgProposalChanges"
-> & {
+export type PlansProjectsDraft = OrgSliceData & {
   plans: Record<string, PlanItem>;
   projects: Record<string, ProjectItem>;
   initiatives: Record<string, InitiativeRow>;
   pending: Record<string, PendingEntry>;
-  orgTree: OrgTree | null;
   clientState: { ui?: { active_team_id?: string | null } };
   currentUser: { _id?: string | number } | null;
 };
