@@ -60,6 +60,7 @@ import { SessionStatusSlot } from "./SessionStatusSlot";
 import { ConversationHeaderSearch } from "./conversation-header-search";
 import { DormantWakeChip } from "./dormant-wake-chip";
 import { SessionOverflowMenu } from "./session-overflow-menu";
+import type { ScrollProgressSignal } from "./scrollProgressSignal";
 import {
   ConversationMetadata,
   ConversationTaskProgress,
@@ -140,10 +141,7 @@ export interface ConversationHeaderProps {
   senderContext: SenderContext;
   navigatorCurrentId: string | null;
   activeStickyId: string | null;
-  navScrollProgress: {
-    get: () => number;
-    subscribe: (listener: () => void) => () => void;
-  };
+  navScrollProgress: ScrollProgressSignal;
   onNavigatorSelect: (messageId: string) => void;
   highlightQuery?: string;
   isLocalSearchOpen: boolean;
