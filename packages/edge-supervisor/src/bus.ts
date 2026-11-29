@@ -289,6 +289,25 @@ export const BusMessageSchemas = {
     kind: Schema.Literal("ingest.transcript.stop"),
     key: Schema.optionalKey(nonEmpty),
   }),
+  "session.process.register": Schema.Struct({
+    kind: Schema.Literal("session.process.register"),
+    session_id: nonEmpty,
+    agent_type: nonEmpty,
+  }),
+  "session.process.reconcile": Schema.Struct({
+    kind: Schema.Literal("session.process.reconcile"),
+    platform: Schema.optionalKey(nonEmpty),
+  }),
+  "session.process.validate": Schema.Struct({
+    kind: Schema.Literal("session.process.validate"),
+  }),
+  "session.process.reap_orphans": Schema.Struct({
+    kind: Schema.Literal("session.process.reap_orphans"),
+  }),
+  "session.process.forget": Schema.Struct({
+    kind: Schema.Literal("session.process.forget"),
+    session_id: nonEmpty,
+  }),
 } as const;
 
 export class BusValidationError extends TaggedError("BusValidationError")<{
