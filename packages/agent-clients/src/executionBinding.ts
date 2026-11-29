@@ -31,7 +31,7 @@ export type OwnedAgent = keyof typeof OWNED_RUNTIMES;
 export const OWNED_AGENTS = Object.keys(OWNED_RUNTIMES) as OwnedAgent[];
 
 export function isOwnedAgent(agent: string): agent is OwnedAgent {
-  return Object.hasOwn(OWNED_RUNTIMES, agent);
+  return Object.prototype.hasOwnProperty.call(OWNED_RUNTIMES, agent);
 }
 
 export function ownedRuntimeTarget(
