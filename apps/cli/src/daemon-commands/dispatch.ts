@@ -47,7 +47,33 @@ export function commandLogContext(args: string | undefined): string {
   }
 }
 
+const copyRuns = new Set<Promise<void>>();
+
+export async function settleCopyRuns(budgetMs: number): Promise<void> {
+  await Promise.race([
+    Promise.allSettled([...copyRuns]),
+    new Promise((resolve) => setTimeout(resolve, budgetMs)),
+  ]);
+}
+
 export async function executeRemoteCommand(
+  daemon: DaemonCommandDeps,
+  commandId: string,
+  command: string,
+  config: Config,
+  commandArgs?: string,
+): Promise<void> {
+  const run = runRemoteCommand(daemon, commandId, command, config, commandArgs);
+  if (command !== "move_files") return run;
+  copyRuns.add(run);
+  try {
+    await run;
+  } finally {
+    copyRuns.delete(run);
+  }
+}
+
+async function runRemoteCommand(
   daemon: DaemonCommandDeps,
   commandId: string,
   command: string,
@@ -189,11 +215,14 @@ export async function executeRemoteCommand(
   }
   const runArgs =
     command === "move_files" && typeof claim?.remaining_ms === "number"
-      ? withCopyDeadline(commandArgs, claim.remaining_ms)
+      ? withCopyDeadline(
+          commandArgs,
+          (claim.sentAt ?? Date.now()) + claim.remaining_ms,
+        )
       : commandArgs;
   // Held from here until the result is reported, so a graceful stop in between
   // gives the command back instead of stranding it for the grace window.
-  if (claim?.claimed) holdClaim(commandId);
+  if (claim?.claimed && command !== "move_files") holdClaim(commandId);
 
   try {
     switch (command) {
@@ -361,40 +390,49 @@ export async function executeRemoteCommand(
 
   // Report result
   const reportUntil = command === "move_files" ? copyDeadline(runArgs) : 0;
+  const shutdown = daemon.copyShutdown;
+  let reported = false;
   for (let delay = 1_000; ; delay = Math.min(delay * 2, 30_000)) {
+    const left = reportUntil ? reportUntil - Date.now() : 10_000;
     try {
-      if (!commandOutcome.unreported)
-        await postCommandResult(
-          siteUrl,
-          config.auth_token,
-          commandId,
-          commandOutcome.result,
-          commandOutcome.error,
-          daemon.bootId,
-        );
+      await postCommandResult(
+        siteUrl,
+        config.auth_token,
+        commandId,
+        commandOutcome.result,
+        commandOutcome.error,
+        daemon.bootId,
+        AbortSignal.timeout(Math.max(1, Math.min(10_000, left))),
+      );
+      reported = true;
       break;
     } catch (err) {
       log(
         `[CMD] ${command} (${commandId}) result not reported: ${err instanceof Error ? err.message : String(err)}`,
         "warn",
       );
-      if (Date.now() + delay >= reportUntil) break;
-      await new Promise((resolve) => setTimeout(resolve, delay));
+      if (shutdown.aborted || Date.now() + delay >= reportUntil) break;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, delay);
+        shutdown.addEventListener(
+          "abort",
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true },
+        );
+      });
+      if (shutdown.aborted) break;
     }
   }
-  if (!commandOutcome.unreported) dropClaim(commandId);
+  if (reported) dropClaim(commandId);
   commandOutcome.afterReport?.();
 }
 
-function withCopyDeadline(
-  args: string | undefined,
-  remainingMs: number,
-): string {
+function withCopyDeadline(args: string | undefined, deadline: number): string {
   const parsed = args ? JSON.parse(args) : {};
-  return JSON.stringify({
-    ...parsed,
-    expires_at: Date.now() + remainingMs,
-  });
+  return JSON.stringify({ ...parsed, expires_at: deadline });
 }
 
 function copyDeadline(args: string | undefined): number {

@@ -197,6 +197,7 @@ export interface ClaudeSessionInfo {
 export type ClaimAnswer = {
   claimed?: boolean;
   remaining_ms?: number;
+  sentAt?: number;
   released?: boolean;
   reason?: string;
 } | null;
@@ -204,13 +205,12 @@ export type ClaimAnswer = {
 export type CommandOutcome = {
   result?: string;
   error?: string;
-  unreported?: true;
   afterReport?: () => void;
 };
 
 export interface DaemonCommandDeps {
   readonly bootId: string;
-  readonly copiesStopped: () => boolean;
+  readonly copyShutdown: AbortSignal;
   readonly accountLifecycleGate: AccountLifecycleGate;
   readonly activeConfig: Config | null;
   readonly applyServerSyncSettings: (data: {

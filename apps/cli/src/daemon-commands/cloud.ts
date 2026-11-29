@@ -12,6 +12,8 @@ import {
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 
 const MOVE_FILES_DEADLINE_GRACE_MS = 30_000;
+export const COPY_STOPPED_BY_RESTART =
+  "the copy stopped because the daemon restarted";
 const liveCopies = new Set<number>();
 const abortedCopies = new Set<number>();
 
@@ -19,17 +21,6 @@ function killGroup(pgid: number): void {
   try {
     process.kill(-pgid, "SIGKILL");
   } catch {}
-}
-
-export function heldClaimsRecord(
-  held: ReadonlySet<string>,
-  copies: ReadonlySet<string>,
-  copiesStopped: boolean,
-): { ids: string[]; copies: string[] } {
-  return {
-    ids: [...held],
-    copies: copiesStopped ? [] : [...held].filter((id) => copies.has(id)),
-  };
 }
 
 export function unreleasedClaims(
@@ -70,7 +61,7 @@ export async function handleCloudCommand(
     | "log"
     | "refreshLocalProjectRoots"
     | "runCastCommand"
-    | "copiesStopped"
+    | "copyShutdown"
     | "startMigrateChild"
     | "startMigrationRunner"
     | "stopLocalSessionBackends"
@@ -165,8 +156,8 @@ export async function handleCloudCommand(
         break;
       }
       const timeoutMs = expiresAt - Date.now();
-      if (daemon.copiesStopped()) {
-        commandOutcome.unreported = true;
+      if (daemon.copyShutdown.aborted) {
+        commandOutcome.error = COPY_STOPPED_BY_RESTART;
         break;
       }
       if (timeoutMs <= 0) {
@@ -198,7 +189,7 @@ export async function handleCloudCommand(
         },
       );
       if (aborted) {
-        commandOutcome.unreported = true;
+        commandOutcome.error = COPY_STOPPED_BY_RESTART;
         log(`[MOVE] copy of ${projectPath} stopped by shutdown`);
         break;
       }
