@@ -28,6 +28,7 @@ import {
 } from "../../lib/notificationTypes";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { AssistantMark } from "../simple/AssistantMark";
+import { ParticipantRequestActions } from "./participant-request-actions";
 
 export function AgentIcon({
   agentType,
@@ -137,13 +138,20 @@ export function NotificationRow({
   const typeColor = typeColors[notification.type] || "text-sol-text-muted";
   const av = size === "page" ? "w-10 h-10" : "w-9 h-9";
 
-  return (
+  const request =
+    notification.participant_id && notification.conversation_id
+      ? {
+          conversationId: String(notification.conversation_id),
+          participantId: String(notification.participant_id),
+        }
+      : null;
+  const row = (
     <button
       onClick={() => onOpen(notification)}
       onContextMenu={
         onContextMenu ? (e) => onContextMenu(e, notification) : undefined
       }
-      className={`w-full text-left transition-colors hover:bg-sol-bg-alt px-5 py-4 border-b border-sol-border/50 ${!notification.read ? "bg-sol-bg-alt/40" : size === "page" ? "bg-sol-bg" : ""}`}
+      className={`w-full text-left transition-colors hover:bg-sol-bg-alt px-5 py-4 ${request ? "" : "border-b border-sol-border/50 "}${!notification.read ? "bg-sol-bg-alt/40" : size === "page" ? "bg-sol-bg" : ""}`}
     >
       <div className="flex items-start gap-3">
         {actorSession ? (
@@ -253,5 +261,15 @@ export function NotificationRow({
         </div>
       </div>
     </button>
+  );
+  if (!request) return row;
+  return (
+    <div className="border-b border-sol-border/50">
+      {row}
+      <ParticipantRequestActions
+        {...request}
+        notificationId={String(notification._id)}
+      />
+    </div>
   );
 }

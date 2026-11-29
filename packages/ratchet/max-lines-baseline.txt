@@ -522,7 +522,7 @@ apps/web/components/castCommand.ts 1200
 apps/web/components/changes/ChangesPage.tsx 950
 apps/web/components/chat/ChatMessage.tsx 1000
 apps/web/components/chat/SlackSyncDialog.tsx 1100
-apps/web/components/collab-composer.tsx 1300
+apps/web/components/collab-composer.tsx 1255
 apps/web/components/company/CompanyDocument.mount.test.tsx 1000
 apps/web/components/company/CompanyDocument.tsx 1150
 apps/web/components/company/companyModel.ts 950

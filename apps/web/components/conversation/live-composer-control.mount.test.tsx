@@ -60,7 +60,7 @@ test("the store-backed Send action sends the observed instance and shows Saved",
   expect(useInboxStore.getState().fencedSteerClaims[row._id]).toMatchObject({
     holder: row.holder,
   });
-  expect(ui.container.textContent).toContain("Driving · You");
+  expect(ui.container.textContent).not.toContain("Driving");
   await ui.type("Steer this turn");
   await ui.press("Enter");
   expect(ui.backend.mutations.at(-1)?.args).toMatchObject({
@@ -299,7 +299,7 @@ test("a sender who drives cannot interrupt without session command access", asyn
     owner: false,
     can_take_over: false,
   });
-  expect(ui.container.textContent).toContain("Driving · You");
+  expect(ui.container.textContent).not.toContain("Driving");
   expect(ui.container.textContent).not.toContain("Interrupt");
   await ui.press("Escape");
   expect(ui.backend.mutations.some(({ args }) => isEscape(args))).toBe(false);
@@ -628,58 +628,43 @@ type ParticipantRow = FunctionReturnType<
   typeof api.participants.requests
 >[number];
 
-test.each([
-  ["Allow", "drive"],
-  ["Deny", null],
-  ["Revoke", "view"],
-] as const)(
-  "%s on a participant paints immediately and accepts the server echo",
-  async (action, rung) => {
-    const row = claimState();
-    const participant: ParticipantRow = {
-      participant_id: "participant" as Id<"session_participants">,
-      user_id: row.viewer,
-      name: "A teammate",
-      image: undefined,
-      rung: action === "Revoke" ? "drive" : null,
-      requested_rung: action === "Revoke" ? null : "drive",
-      updated_at: 1,
-    };
-    const reply = Promise.withResolvers<{ status: string }>();
-    const ui = await mountComposer(
-      <CollabRequestBanner conversationId={row._id} />,
-      {
-        setup(backend) {
-          backend.set(api.participants.requests, [participant]);
-          backend.set(api.guestSuggestions.listPending, []);
-          backend.mutation(api.dispatch.dispatch, () => reply.promise);
-        },
+test("Revoke on a participant paints immediately and accepts the server echo", async () => {
+  const row = claimState();
+  const participant: ParticipantRow = {
+    participant_id: "participant" as Id<"session_participants">,
+    user_id: row.viewer,
+    name: "A teammate",
+    image: undefined,
+    rung: "drive",
+    requested_rung: null,
+    requested_at: null,
+    updated_at: 1,
+  };
+  const reply = Promise.withResolvers<{ status: string }>();
+  const ui = await mountComposer(
+    <CollabRequestBanner conversationId={row._id} />,
+    {
+      setup(backend) {
+        backend.set(api.participants.requests, [participant]);
+        backend.set(api.guestSuggestions.listPending, []);
+        backend.mutation(api.dispatch.dispatch, () => reply.promise);
       },
-    );
-    await act(() => button(ui.container, action).click());
-    const stored = () =>
-      useInboxStore.getState().participantRequests[participant.participant_id];
-    expect(stored()?.requested_rung).toBeNull();
-    expect(stored()?.rung).toBe(rung);
-    if (rung === "drive") expect(button(ui.container, "Revoke")).toBeTruthy();
-    else expect(ui.container.textContent).not.toContain("A teammate");
-    const echo: ParticipantRow = { ...participant, rung, requested_rung: null };
-    await act(() =>
-      ui.backend.set(api.participants.requests, rung ? [echo] : []),
-    );
-    await act(() =>
-      reply.resolve({
-        status:
-          action === "Allow"
-            ? "granted"
-            : action === "Deny"
-              ? "refused"
-              : "lowered",
-      }),
-    );
-    expect(stored()?.rung ?? null).toBe(rung);
-  },
-);
+    },
+  );
+  expect(ui.container.textContent).not.toContain("Allow");
+  await act(() => button(ui.container, "Revoke").click());
+  const stored = () =>
+    useInboxStore.getState().participantRequests[participant.participant_id];
+  expect(stored()?.rung).toBe("view");
+  expect(ui.container.textContent).not.toContain("A teammate");
+  await act(() =>
+    ui.backend.set(api.participants.requests, [
+      { ...participant, rung: "view" },
+    ]),
+  );
+  await act(() => reply.resolve({ status: "lowered" }));
+  expect(stored()?.rung).toBe("view");
+});
 
 test("a server echo keeps a drive request when its dispatch response is lost", async () => {
   const row = {
@@ -735,7 +720,19 @@ test("a lease refresh leaves the stored claim and composer selection unchanged",
   expect(
     useInboxStore.getState().fencedSteerClaims[row._id]?.queue.items,
   ).toHaveLength(1);
-  expect(reads).toHaveLength(count);
+  const waiting = reads.length;
+  expect(waiting).toBe(count + 1);
+  await publishClaim(ui, {
+    ...row,
+    queue: {
+      items: [
+        { id: "queued" as Id<"pending_messages">, sender: driver.id },
+        { id: "queued-again" as Id<"pending_messages">, sender: driver.id },
+      ],
+      more: false,
+    },
+  });
+  expect(reads).toHaveLength(waiting);
 });
 
 async function mountSessionComposer(

@@ -49,6 +49,7 @@ export type ParticipantCommand =
       conversationId: string;
       participantId: string;
       userId: string;
+      requestedAt: number;
     };
 export type ParticipantAccess = FunctionReturnType<
   typeof api.participants.mine
@@ -216,7 +217,7 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
         const settled =
           command.kind === "request"
             ? result.status !== "requested"
-            : result.status === "forbidden";
+            : result.status === "forbidden" || result.status === "stale";
         if (!settled) return;
         if (command.kind === "request") {
           const id = command.conversationId;
