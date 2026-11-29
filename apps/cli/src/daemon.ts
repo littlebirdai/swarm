@@ -4,7 +4,11 @@ import {
   commandLogContext,
   executeRemoteCommand,
 } from "./daemon-commands/dispatch.js";
-import { abortCopies } from "./daemon-commands/cloud.js";
+import {
+  abortCopies,
+  heldClaimsRecord,
+  unreleasedClaims,
+} from "./daemon-commands/cloud.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
@@ -5338,6 +5342,7 @@ function forgetProcessedCommand(commandId: string): void {
 // minutes, so a resume or a kill lands that late.
 const heldClaimIds = new Set<string>();
 const heldCopyIds = new Set<string>();
+let copiesStopped = false;
 
 /** Mirror the held set to disk under this process's boot id. Only the boot id
  *  that took a lease can give it back, so the next daemon needs the id as much
@@ -5354,8 +5359,7 @@ function persistHeldClaims(): void {
       JSON.stringify({
         boot_id: BOOT_ID,
         device_id: deviceId(),
-        ids: [...heldClaimIds],
-        copies: [...heldClaimIds].filter((id) => heldCopyIds.has(id)),
+        ...heldClaimsRecord(heldClaimIds, heldCopyIds, copiesStopped),
       }),
       { mode: 0o600 },
     );
@@ -5413,6 +5417,7 @@ async function releaseHeldCommandClaims(
   config: Config,
   budgetMs = 1_500,
 ): Promise<number> {
+  copiesStopped = true;
   abortCopies();
   if (heldClaimIds.size === 0) return 0;
   if (!config.auth_token || !config.convex_url) return 0;
@@ -5427,9 +5432,7 @@ async function releaseHeldCommandClaims(
       }),
     ),
   );
-  // The disk record goes only once the releases have landed. A hard kill in
-  // the middle of this leaves it behind on purpose: the next daemon then
-  // finishes the job instead of the leases sitting out the grace window.
+  for (const id of unreleasedClaims(ids, results)) heldClaimIds.add(id);
   persistHeldClaims();
   return results.filter((r) => r?.released).length;
 }
@@ -45092,6 +45095,7 @@ function getDaemonExecInfo(): { executablePath: string; args: string[] } {
 
 const daemonCommandDeps: DaemonCommandDeps = {
   bootId: BOOT_ID,
+  copiesStopped: () => copiesStopped,
   accountLifecycleGate,
   get activeConfig() {
     return activeConfig;

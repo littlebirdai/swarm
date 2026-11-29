@@ -12,7 +12,13 @@ import type { Config } from "../config/types.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { runCastCommand } from "../daemon.js";
-import { abortCopies, copiedFolder, handleCloudCommand } from "./cloud.js";
+import {
+  abortCopies,
+  copiedFolder,
+  handleCloudCommand,
+  heldClaimsRecord,
+  unreleasedClaims,
+} from "./cloud.js";
 import { executeRemoteCommand } from "./dispatch.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 
@@ -21,6 +27,7 @@ function daemon(result: { code: number; stdout: string; stderr: string }) {
   const options: unknown[] = [];
   const logs: string[] = [];
   const deps = strictStub<DaemonCommandDeps>("daemon", {
+    copiesStopped: () => false,
     runCastCommand: async (
       args: string[],
       opts?: { onSpawn?: (pid: number) => void },
@@ -68,6 +75,7 @@ test("move_files copies through cast remote push-files and returns the copied fo
     {
       timeoutMs: expect.any(Number),
       killGroup: true,
+      env: { CAST_COPY_GROUP_LEADER: "1" },
       onSpawn: expect.any(Function),
       onExit: expect.any(Function),
     },
@@ -121,6 +129,7 @@ test("the daemon routes move_files to the copy and reports its result", async ()
   );
   try {
     const deps = strictStub<DaemonCommandDeps>("daemon", {
+      copiesStopped: () => false,
       runCastCommand: async () => ({
         code: 0,
         stdout: '{"remote_path":"/home/me/src/app"}',
@@ -240,6 +249,7 @@ test("a copy that shutdown stops reports nothing and leaves no process behind", 
   const invocation = copyScript(dir);
   try {
     const deps = strictStub<DaemonCommandDeps>("daemon", {
+      copiesStopped: () => false,
       bootId: "boot-1",
       runCastCommand: (
         args: string[],
@@ -290,6 +300,7 @@ test.each([
     const forgotten: string[] = [];
     const ran: string[][] = [];
     const deps = strictStub<DaemonCommandDeps>("daemon", {
+      copiesStopped: () => false,
       bootId: "boot-1",
       runCastCommand: async (args: string[]) => {
         ran.push(args);
@@ -320,6 +331,7 @@ test("the daemon never signals a copy's group after the copy exited", async () =
   group.unref();
   try {
     const deps = strictStub<DaemonCommandDeps>("daemon", {
+      copiesStopped: () => false,
       runCastCommand: async (
         _args: string[],
         opts?: { onSpawn?: (pid: number) => void; onExit?: () => void },
@@ -338,4 +350,111 @@ test("the daemon never signals a copy's group after the copy exited", async () =
   } finally {
     process.kill(-group.pid!, "SIGKILL");
   }
+});
+
+function routed(
+  claim: Record<string, unknown> | null,
+  over: Partial<DaemonCommandDeps> = {},
+) {
+  const ran: { args: string[]; timeoutMs?: number }[] = [];
+  const dropped: string[] = [];
+  const deps = strictStub<DaemonCommandDeps>("daemon", {
+    copiesStopped: () => false,
+    bootId: "boot-1",
+    runCastCommand: async (args: string[], opts?: { timeoutMs?: number }) => {
+      ran.push({ args, timeoutMs: opts?.timeoutMs });
+      return { code: 0, stdout: '{"remote_path":"/r"}', stderr: "" };
+    },
+    log: () => {},
+    takePrimedClaim: async () => claim,
+    holdClaim: () => {},
+    dropClaim: (id: string) => dropped.push(id),
+    ...over,
+  });
+  const run = (commandArgs = args) =>
+    executeRemoteCommand(
+      deps,
+      "command-1",
+      "move_files",
+      strictStub<Config>("config", {
+        convex_url: "https://fixture.convex.cloud",
+        auth_token: "token",
+      }),
+      commandArgs,
+    );
+  return { ran, dropped, run };
+}
+
+function reports(...statuses: number[]) {
+  const sent: unknown[] = [];
+  const fetchTarget: {
+    fetch(...args: Parameters<typeof fetch>): ReturnType<typeof fetch>;
+  } = globalThis;
+  const mock = spyOn(fetchTarget, "fetch").mockImplementation(
+    async (_input, init) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return new Response("{}", { status: statuses.shift() ?? 200 });
+    },
+  );
+  return { sent, restore: () => mock.mockRestore() };
+}
+
+test("a copy's deadline comes from the time the server says is left, not the local clock", async () => {
+  const fetched = reports();
+  try {
+    const d = routed({ claimed: true, remaining_ms: 60_000 });
+    await d.run(
+      JSON.stringify({ ...JSON.parse(args), expires_at: Date.now() - 1_000 }),
+    );
+    expect(d.ran).toHaveLength(1);
+    const deadline = Number(d.ran[0]!.args.at(-1));
+    expect(deadline).toBeGreaterThan(Date.now() + 50_000);
+    expect(deadline).toBeLessThanOrEqual(Date.now() + 60_000);
+  } finally {
+    fetched.restore();
+  }
+});
+
+test("a copy whose daemon is stopping does not start, reports nothing and keeps its claim for the next daemon", async () => {
+  const fetched = reports();
+  try {
+    const d = routed({ claimed: true }, { copiesStopped: () => true });
+    await d.run();
+    expect(d.ran).toEqual([]);
+    expect(d.dropped).toEqual([]);
+    expect(fetched.sent).toEqual([]);
+  } finally {
+    fetched.restore();
+  }
+});
+
+test("a copy's result that the server does not accept is sent again", async () => {
+  const fetched = reports(503);
+  try {
+    const d = routed({ claimed: true });
+    await d.run();
+    expect(fetched.sent).toHaveLength(2);
+    expect(d.dropped).toEqual(["command-1"]);
+  } finally {
+    fetched.restore();
+  }
+});
+
+test("a stopping daemon keeps the claims it could not give back and keeps no copy back", () => {
+  expect(
+    unreleasedClaims(
+      ["a", "b", "c"],
+      [{ released: true }, null, { released: false }],
+    ),
+  ).toEqual(["b", "c"]);
+  const held = new Set(["copy", "other"]);
+  const copies = new Set(["copy"]);
+  expect(heldClaimsRecord(held, copies, false)).toEqual({
+    ids: ["copy", "other"],
+    copies: ["copy"],
+  });
+  expect(heldClaimsRecord(held, copies, true)).toEqual({
+    ids: ["copy", "other"],
+    copies: [],
+  });
 });

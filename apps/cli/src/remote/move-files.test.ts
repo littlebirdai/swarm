@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -7,6 +7,7 @@ import {
   realpathSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -186,6 +187,48 @@ test("a copy that ends before its deadline keeps its exit code, and nothing is s
     const grandchild = Number(readFileSync(pidFile, "utf8"));
     expect(gone(grandchild)).toBe(false);
     process.kill(grandchild, "SIGKILL");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("a copy run by hand stops only its own work at the deadline, never a sibling in its group", async () => {
+  const base = mkdtempSync(join(tmpdir(), "move-sibling-"));
+  try {
+    const script = join(base, "copy.ts");
+    const pidFile = join(base, "grandchild");
+    const siblingFile = join(base, "sibling");
+    writeFileSync(
+      script,
+      [
+        `import { runUntilDeadline } from ${JSON.stringify(join(import.meta.dir, "move-files.ts"))};`,
+        `process.exit(await runUntilDeadline([${JSON.stringify(pidFile)}], Date.now() + 500, {`,
+        '  cmd: "sh",',
+        `  prefixArgs: ["-c", 'sleep 30 & echo $! > "$1"; wait', "copy"],`,
+        "}));",
+      ].join("\n"),
+    );
+    const env = { ...process.env };
+    delete env.CAST_COPY_GROUP_LEADER;
+    const group = spawn(
+      "sh",
+      [
+        "-c",
+        'sleep 30 & echo $! > "$1"; exec "$2" "$3"',
+        "group",
+        siblingFile,
+        process.execPath,
+        script,
+      ],
+      { detached: true, stdio: "ignore", env },
+    );
+    const exited = new Promise((resolve) => group.on("exit", resolve));
+    await exited;
+    const sibling = Number(readFileSync(siblingFile, "utf8"));
+    const grandchild = Number(readFileSync(pidFile, "utf8"));
+    await pollUntil(() => gone(grandchild), "the copy's own work stops");
+    expect(gone(sibling)).toBe(false);
+    process.kill(sibling, "SIGKILL");
   } finally {
     rmSync(base, { recursive: true, force: true });
   }

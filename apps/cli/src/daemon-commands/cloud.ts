@@ -1,3 +1,4 @@
+import { COPY_GROUP_LEADER_ENV } from "../castInvocation.js";
 import { isCloudAgentActionName } from "@codecast/agent-clients/cloudAgents";
 import { CLOUD_START_RUN_MS } from "@codecast/cloud-hosts/cloudPlacement";
 import { childErrorDetail } from "../proc.js";
@@ -18,6 +19,24 @@ function killGroup(pgid: number): void {
   try {
     process.kill(-pgid, "SIGKILL");
   } catch {}
+}
+
+export function heldClaimsRecord(
+  held: ReadonlySet<string>,
+  copies: ReadonlySet<string>,
+  copiesStopped: boolean,
+): { ids: string[]; copies: string[] } {
+  return {
+    ids: [...held],
+    copies: copiesStopped ? [] : [...held].filter((id) => copies.has(id)),
+  };
+}
+
+export function unreleasedClaims(
+  ids: readonly string[],
+  answers: ReadonlyArray<{ released?: boolean } | null>,
+): string[] {
+  return ids.filter((_, index) => !answers[index]?.released);
 }
 
 export function abortCopies(): void {
@@ -51,6 +70,7 @@ export async function handleCloudCommand(
     | "log"
     | "refreshLocalProjectRoots"
     | "runCastCommand"
+    | "copiesStopped"
     | "startMigrateChild"
     | "startMigrationRunner"
     | "stopLocalSessionBackends"
@@ -145,6 +165,10 @@ export async function handleCloudCommand(
         break;
       }
       const timeoutMs = expiresAt - Date.now();
+      if (daemon.copiesStopped()) {
+        commandOutcome.unreported = true;
+        break;
+      }
       if (timeoutMs <= 0) {
         commandOutcome.error = "move_files: the copy deadline passed";
         break;
@@ -165,6 +189,7 @@ export async function handleCloudCommand(
         {
           timeoutMs: timeoutMs + MOVE_FILES_DEADLINE_GRACE_MS,
           killGroup: true,
+          env: { [COPY_GROUP_LEADER_ENV]: "1" },
           onSpawn: (pid) => liveCopies.add((pgid = pid)),
           onExit: () => {
             liveCopies.delete(pgid);

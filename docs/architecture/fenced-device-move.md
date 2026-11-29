@@ -194,17 +194,24 @@ The `move_files` command lives as long as the copy may take (30 minutes), not
 the 5 minutes of other daemon commands. Its claim holds for that time, so a
 second daemon on the source computer cannot run it again. The source daemon
 runs it beside other commands. Each copy is one process group: the daemon
-starts `cast remote push-files --deadline` as the group leader, and the copy
-work runs in that same group. At the deadline the leader stops its own group,
-so a copy that outlives its daemon still ends on time. A `push-files` that a
-person runs by hand does not lead a group, so it puts the copy work in a group
-of its own and stops only that group. The daemon's own timeout comes 30
-seconds after the deadline, so the copy's deadline acts first. Nothing
-signals a group after its leader exited. A clean shutdown stops the group,
-reports no result and releases the claim, so the next daemon copies again.
-After a crash, the next daemon does not release a stranded `move_files`
-claim: the old copy ends at its deadline, and the claim and the command
-expire with it.
+starts `cast remote push-files --deadline` as the leader of a dedicated group
+and says so with the `CAST_COPY_GROUP_LEADER` environment variable, and the
+copy work runs in that same group. At the deadline the leader stops its own
+group, so a copy that outlives its daemon still ends on time. Without that
+variable, as when a person runs `push-files` by hand, it puts the copy work in
+a group of its own and stops only that group. The deadline is the time the
+server's claim answer says is left, counted on the source computer's clock,
+so clock skew does not move it. The daemon's own timeout comes 30 seconds
+after the deadline, so the copy's deadline acts first. Nothing signals a
+group after its leader exited. A clean shutdown stops the group, reports no
+result and releases the claim, so the next daemon copies again; a copy whose
+claim arrives during the shutdown does not start, and its claim stays in the
+claims file for the next daemon to release, as does any claim the shutdown
+could not release. After a crash, the next daemon does not release a stranded
+`move_files` claim: the old copy ends at its deadline, and the claim and the
+command expire with it. A copy's result that the server does not accept is
+sent again, with a growing pause, until it is accepted or the deadline
+passes.
 
 A `move_files` command runs only with a granted claim: a claim request that
 fails or is refused leaves the command for the next poll. Only the device the

@@ -187,6 +187,10 @@ export async function executeRemoteCommand(
     log(`[CLAIM] skipping ${command} (${commandId}): ${claim.reason}`);
     return;
   }
+  const runArgs =
+    command === "move_files" && typeof claim?.remaining_ms === "number"
+      ? withCopyDeadline(commandArgs, claim.remaining_ms)
+      : commandArgs;
   // Held from here until the result is reported, so a graceful stop in between
   // gives the command back instead of stranding it for the grace window.
   if (claim?.claimed) holdClaim(commandId);
@@ -314,7 +318,7 @@ export async function executeRemoteCommand(
       case "rehearse_moves":
       case "cloud_agent_login":
       case "cloud_agent_action":
-        await handleCloudCommand(daemon, commandOutcome, command, commandArgs);
+        await handleCloudCommand(daemon, commandOutcome, command, runArgs);
         break;
       case "start_session":
         await handleStartSessionCommand(
@@ -356,26 +360,48 @@ export async function executeRemoteCommand(
   );
 
   // Report result
-  try {
-    if (!commandOutcome.unreported)
-      await postCommandResult(
-        siteUrl,
-        config.auth_token,
-        commandId,
-        commandOutcome.result,
-        commandOutcome.error,
-        daemon.bootId,
+  const reportUntil = command === "move_files" ? copyDeadline(runArgs) : 0;
+  for (let delay = 1_000; ; delay = Math.min(delay * 2, 30_000)) {
+    try {
+      if (!commandOutcome.unreported)
+        await postCommandResult(
+          siteUrl,
+          config.auth_token,
+          commandId,
+          commandOutcome.result,
+          commandOutcome.error,
+          daemon.bootId,
+        );
+      break;
+    } catch (err) {
+      log(
+        `[CMD] ${command} (${commandId}) result not reported: ${err instanceof Error ? err.message : String(err)}`,
+        "warn",
       );
-  } catch (err) {
-    // The server keeps the command pending and may redeliver it.
-    log(
-      `[CMD] ${command} (${commandId}) result not reported: ${err instanceof Error ? err.message : String(err)}`,
-      "warn",
-    );
-  } finally {
-    // The lease dies with the report either way: a reported command carries an
-    // executed_at, and the server refuses to release one of those.
-    dropClaim(commandId);
+      if (Date.now() + delay >= reportUntil) break;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
   }
+  if (!commandOutcome.unreported) dropClaim(commandId);
   commandOutcome.afterReport?.();
+}
+
+function withCopyDeadline(
+  args: string | undefined,
+  remainingMs: number,
+): string {
+  const parsed = args ? JSON.parse(args) : {};
+  return JSON.stringify({
+    ...parsed,
+    expires_at: Date.now() + remainingMs,
+  });
+}
+
+function copyDeadline(args: string | undefined): number {
+  try {
+    const expiresAt: unknown = args ? JSON.parse(args).expires_at : undefined;
+    return typeof expiresAt === "number" ? expiresAt : 0;
+  } catch {
+    return 0;
+  }
 }

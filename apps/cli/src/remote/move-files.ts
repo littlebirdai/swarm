@@ -1,3 +1,4 @@
+import { COPY_GROUP_LEADER_ENV } from "../castInvocation.js";
 import { spawn } from "../proc.js";
 import { realpathSync } from "node:fs";
 import * as path from "node:path";
@@ -61,20 +62,11 @@ export async function realMoveFilesDeps(
   };
 }
 
-export function leadsOwnGroup(): boolean {
-  try {
-    process.kill(-process.pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function runUntilDeadline(
   args: string[],
   deadline: number,
   invocation: { cmd: string; prefixArgs: string[] },
-  leader = leadsOwnGroup(),
+  leader = process.env[COPY_GROUP_LEADER_ENV] === "1",
 ): Promise<number> {
   return new Promise((resolve) => {
     const child = spawn(invocation.cmd, [...invocation.prefixArgs, ...args], {

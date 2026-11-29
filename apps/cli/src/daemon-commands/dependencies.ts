@@ -196,6 +196,7 @@ export interface ClaudeSessionInfo {
 // them ran. Starting them together makes a batch cost one round trip.
 export type ClaimAnswer = {
   claimed?: boolean;
+  remaining_ms?: number;
   released?: boolean;
   reason?: string;
 } | null;
@@ -209,6 +210,7 @@ export type CommandOutcome = {
 
 export interface DaemonCommandDeps {
   readonly bootId: string;
+  readonly copiesStopped: () => boolean;
   readonly accountLifecycleGate: AccountLifecycleGate;
   readonly activeConfig: Config | null;
   readonly applyServerSyncSettings: (data: {

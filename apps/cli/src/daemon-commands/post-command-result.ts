@@ -6,7 +6,7 @@ export async function postCommandResult(
   error?: string,
   bootId?: string,
 ): Promise<void> {
-  await fetch(`${siteUrl}/cli/command-result`, {
+  const response = await fetch(`${siteUrl}/cli/command-result`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -17,4 +17,6 @@ export async function postCommandResult(
       boot_id: bootId,
     }),
   });
+  if (!response.ok)
+    throw new Error(`command result not accepted: HTTP ${response.status}`);
 }
