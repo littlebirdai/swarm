@@ -72,7 +72,7 @@ export function makeSessionProcessOwnership(host: SessionProcessHost) {
 
   async function freshCodexOwnershipFiles(): Promise<Map<string, string[]>> {
     const own = host.ownership;
-    if (!own) return new Map();
+    if (!own) throw new Error("Session ownership host unavailable");
     const home = host.homeDir();
     const generation = own.sessionFileIndexGeneration();
     if (
@@ -103,7 +103,8 @@ export function makeSessionProcessOwnership(host: SessionProcessHost) {
 
   function codexRolloutsNow(home: string): Promise<Map<string, string[]>> {
     const own = host.ownership;
-    if (!own) return Promise.resolve(new Map());
+    if (!own)
+      return Promise.reject(new Error("Session ownership host unavailable"));
     if (codexRolloutWalk?.home === home) return codexRolloutWalk.pending;
     const entry = { home, pending: own.walkCodexRollouts(home) };
     codexRolloutWalk = entry;

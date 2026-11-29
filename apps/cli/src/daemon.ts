@@ -9584,14 +9584,11 @@ export async function killLocalPanesForConversation(
   sessionIdHint: string | undefined,
   context: string,
 ): Promise<number> {
-  const service = await ensureSessionProcess();
-  return service
-    ? service.killLocalPanesForConversation(
-        conversationId,
-        sessionIdHint,
-        context,
-      )
-    : 0;
+  return (await requireSessionProcess()).killLocalPanesForConversation(
+    conversationId,
+    sessionIdHint,
+    context,
+  );
 }
 
 function paneFollowsFleet(conversationId: string): boolean | null {
@@ -23934,9 +23931,9 @@ async function stopLocalSessionBackends(
   conversationId: string,
   sessionId: string | undefined,
 ): Promise<void> {
-  const service = await ensureSessionProcess();
-  if (!service) return;
-  await service.stopLocalSessionBackends(conversationId, sessionId);
+  await (
+    await requireSessionProcess()
+  ).stopLocalSessionBackends(conversationId, sessionId);
 }
 
 function makeAppServerTurnProgress(
@@ -27165,8 +27162,8 @@ export async function inspectHibernationTarget(
   )
     return refuseTarget(sessionId, "session-index-cold");
   try {
-    const service = await ensureSessionProcess();
-    if (await service?.hasCodexOwnershipRollout(sessionId))
+    const service = await requireSessionProcess();
+    if (await service.hasCodexOwnershipRollout(sessionId))
       return refuseTarget(sessionId, "codex-owned");
   } catch {
     return refuseTarget(sessionId, "codex-ownership-unreadable");

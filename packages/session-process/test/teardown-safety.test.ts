@@ -663,4 +663,35 @@ describe("session teardown ownership and isolation", () => {
         }
       }),
   );
+
+  test("missing ownership or teardown host fails instead of answering false or empty", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "teardown-missing-host-"));
+    try {
+      const harness = createTeardownHarness({
+        dir,
+        rollouts: new Map(),
+        rolloutMeta: new Map(),
+        processBySession: new Map(),
+      });
+      const { ownership: _own, teardown: _td, ...bareHost } = harness.host;
+      const service = await createSessionProcessService({ host: bareHost });
+      try {
+        expect(() => service.derivedPaneNamesForConversation("conv_1")).toThrow(
+          "SessionProcess teardown host unavailable",
+        );
+        let rejected: unknown = null;
+        await service.hasCodexOwnershipRollout("sess-1").catch((err) => {
+          rejected = err;
+        });
+        expect(rejected).toBeInstanceOf(Error);
+        expect((rejected as Error).message).toBe(
+          "Session ownership host unavailable",
+        );
+      } finally {
+        await service.dispose();
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

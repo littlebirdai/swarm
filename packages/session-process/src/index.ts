@@ -182,8 +182,10 @@ export async function createSessionProcessService(
       assertActive();
       service.clearCachedSessionSync(sessionId);
     },
-    sessionProcessOwnership: (sessionId, opts) =>
-      runCall(() => service.sessionProcessOwnership(sessionId, opts)),
+    sessionProcessOwnership: (sessionId, opts) => {
+      assertActive();
+      return service.sessionProcessOwnership(sessionId, opts);
+    },
     acquireSessionProcessOwnership: (sessionId, callerSignal) =>
       runCall(
         () => service.acquireSessionProcessOwnership(sessionId, callerSignal),
@@ -217,8 +219,10 @@ export async function createSessionProcessService(
         callerSignal,
       );
     },
-    paneFollowsFleet: (conversationId) =>
-      runCall(() => service.paneFollowsFleet(conversationId)),
+    paneFollowsFleet: (conversationId) => {
+      assertActive();
+      return service.paneFollowsFleet(conversationId);
+    },
     killConversationBackends: (
       conversationId,
       sessionIdHint,

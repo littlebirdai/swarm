@@ -444,8 +444,11 @@ export function makeSessionProcessTeardown(
 
   return {
     derivedPaneNamesForConversation(conversationId: string): string[] {
-      const ids = host.teardown?.localAgentClientIds ?? [];
-      return derivedPaneNamesFromAgentIds(ids, conversationId);
+      const { teardownHost } = requireTeardownHost();
+      return derivedPaneNamesFromAgentIds(
+        teardownHost.localAgentClientIds,
+        conversationId,
+      );
     },
     killLocalPanesForConversation(
       conversationId: string,
