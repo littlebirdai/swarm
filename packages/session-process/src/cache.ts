@@ -32,8 +32,9 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
   const sessionProcessCache =
     host.processCache ?? new Map<string, CachedSessionProcess>();
   const registryProbeCache = new Map<string, { at: number; reg: unknown }>();
-  const registeredTmuxBySession = new Map<string, string>();
-  const deadClaims = new Map<string, unknown>();
+  const registeredTmuxBySession =
+    host.registeredTmuxBySession ?? new Map<string, string>();
+  const deadClaims = host.deadClaims ?? new Map<string, unknown>();
 
   let hookClaimsByPid = new Map<number, HookClaimEntry[]>();
   let hookClaimsIndexedAt = 0;

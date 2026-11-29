@@ -9,7 +9,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./effect": "./src/effect.ts"
+    "./effect": "./src/effect.ts",
+    "./identity": "./src/identity.ts"
   },
   "dependencies": {
     "@codecast/async": "workspace:*",

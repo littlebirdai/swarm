@@ -14,6 +14,7 @@ export {
 } from "./identity";
 export type {
   CachedSessionProcess,
+  CodexProcessCandidate,
   HookClaimEntry,
   HookClaimFileEntry,
   ManagedSessionCatalogRow,

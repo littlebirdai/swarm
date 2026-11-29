@@ -766,6 +766,7 @@ import type {
   HookClaimEntry,
   SessionProcessFacade,
 } from "@codecast/session-process";
+import { isHookRegistration } from "@codecast/session-process/identity";
 import { startSessionProcessLifecycle } from "./session-process-lifecycle.js";
 import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
 import { startDaemonTranscriptUplink } from "@codecast/transcript-ingest/write";
@@ -2812,6 +2813,8 @@ async function loadSessionProcessHost() {
       Boolean(codexOwnedPilot?.ownsThread(sessionId)),
     cwdMatchCandidates,
     processCache: sessionProcessCache,
+    registeredTmuxBySession,
+    deadClaims,
   });
 }
 
@@ -4626,6 +4629,7 @@ export function herdTakeDeps(
       // Forgotten before the kill: a health check that read the cache earlier must not find a dead pane and
       // reconstitute over the transcript, and the tmux placement must not be re-registered with the server.
       resumeSessionCache.delete(sessionId);
+      registeredTmuxBySession.delete(sessionId);
       sessionProcessLifecycle.service?.clearCachedSessionSync(sessionId);
       sessionProcessCache.delete(sessionId);
       // The kill ends the tmux copy's hold on the login; the herdr copy takes it over from here, and the
@@ -17281,10 +17285,6 @@ async function psSnapshotLines(args: string[]): Promise<string[]> {
   return service ? service.psSnapshotLines(args) : [];
 }
 
-function deadClaimFor(sessionId: string): unknown {
-  return sessionProcessLifecycle.service?.getDeadClaim(sessionId);
-}
-
 // Session-control commands (escape / rewind / send_keys) must act on the SAME
 // pane a message injection lands in, so they resolve through the delivery
 // resolver first and only then fall back to the pid -> tty -> pane scan. On
@@ -29809,6 +29809,8 @@ interface CachedProcessInfo {
 }
 
 const sessionProcessCache = new Map<string, CachedProcessInfo>();
+const registeredTmuxBySession = new Map<string, string>();
+const deadClaims = new Map<string, unknown>();
 
 function registryRegistrationFor(sessionId: string): unknown {
   const service = sessionProcessLifecycle.service;
@@ -34508,7 +34510,8 @@ async function deliverMessageIntoSession(
     detectedType === "codex"
       ? { wait: false as const }
       : waitForHandHost({
-          claim: deadClaimFor(sessionId) ?? registryRegistrationFor(sessionId),
+          claim:
+            deadClaims.get(sessionId) ?? registryRegistrationFor(sessionId),
           bootAtMs: MACHINE_BOOTED_AT,
           nowMs: Date.now(),
         });

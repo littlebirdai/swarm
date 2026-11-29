@@ -48,6 +48,12 @@ export type ProcessIdentityVerdict = {
   reason?: string;
 };
 
+export type CodexProcessCandidate = {
+  pid: number;
+  tty: string;
+  tmuxTarget: string | null;
+};
+
 export type ManagedSessionCatalogRow = {
   session_id: string;
   tmux_session?: string | null;
@@ -99,7 +105,8 @@ export type SessionProcessHost = {
   ) => number | null;
   processDeclaredSessionId: (identity: {
     argvId: string | null;
-    claims: HookClaimEntry[];
+    claims: readonly HookClaimEntry[];
+    processStartSec: number | null;
   }) => string | null;
   judgeProcessIdentity: (input: {
     sessionId: string;
@@ -127,11 +134,9 @@ export type SessionProcessHost = {
   agentBinaryFor: (agentType: string) => string;
   isResumeInvocation: (agentType: string, line: string) => boolean;
   hasCodexSessionFileOpen: (lsofOut: string, sessionId: string) => boolean;
-  choosePreferredCodexCandidate: <
-    T extends { pid: number; tty: string; tmuxTarget: string | null },
-  >(
-    candidates: T[],
-  ) => T | null;
+  choosePreferredCodexCandidate: (
+    candidates: CodexProcessCandidate[],
+  ) => CodexProcessCandidate | null;
   findCursorCliChat: (
     home: string,
     sessionId: string,
@@ -140,7 +145,10 @@ export type SessionProcessHost = {
   isDaemonGuessForSubagent: (reg: unknown, jsonlPath: string | null) => boolean;
   findSessionJsonlPath: (sessionId: string) => string | null;
   readFileHeadLines: (filePath: string) => string;
-  extractCwd: (content: string) => string | null;
+  extractCwd: (
+    content: string,
+    opts?: { quiet?: boolean },
+  ) => string | null | undefined;
   extractCodexCwd: (content: string) => string | null;
   cwdMatchCandidates: (
     jsonlPath: string,
@@ -171,6 +179,8 @@ export type SessionProcessHost = {
   isInWakeGrace: () => boolean;
   ownsCodexThread: (sessionId: string) => boolean;
   processCache?: Map<string, CachedSessionProcess>;
+  registeredTmuxBySession?: Map<string, string>;
+  deadClaims?: Map<string, unknown>;
 };
 
 export type SessionProcessOptions = {

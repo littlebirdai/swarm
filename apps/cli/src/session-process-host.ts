@@ -5,7 +5,7 @@ import type {
   SessionProcessLogLevel,
 } from "@codecast/session-process";
 import {
-  AGENT_CLIENTS,
+  LOCAL_AGENT_CLIENTS,
   type AgentClientId,
 } from "@codecast/agent-clients/agentClients";
 import { extractCodexCwd } from "./codexSessionMeta.js";
@@ -78,7 +78,16 @@ export type SessionProcessHostBindings = {
   ownsCodexThread: (sessionId: string) => boolean;
   cwdMatchCandidates: SessionProcessHost["cwdMatchCandidates"];
   processCache: Map<string, CachedSessionProcess>;
+  registeredTmuxBySession: Map<string, string>;
+  deadClaims: Map<string, unknown>;
 };
+
+const localClientBinaries = new Map<string, string>(
+  Object.entries(LOCAL_AGENT_CLIENTS).map(([id, descriptor]) => [
+    id,
+    descriptor.binary,
+  ]),
+);
 
 export function buildSessionProcessHost(
   bindings: SessionProcessHostBindings,
@@ -131,7 +140,7 @@ export function buildSessionProcessHost(
     registrySupersedesCachedPid,
     isStaleLaunchToken: bindings.isStaleLaunchToken,
     agentBinaryFor: (agentType) =>
-      AGENT_CLIENTS[agentType as AgentClientId]?.binary ?? agentType,
+      localClientBinaries.get(agentType) ?? agentType,
     isResumeInvocation: (agentType, line) =>
       isResumeInvocation(agentType as AgentClientId, line),
     hasCodexSessionFileOpen,
@@ -158,5 +167,7 @@ export function buildSessionProcessHost(
     isInWakeGrace: bindings.isInWakeGrace,
     ownsCodexThread: bindings.ownsCodexThread,
     processCache: bindings.processCache,
+    registeredTmuxBySession: bindings.registeredTmuxBySession,
+    deadClaims: bindings.deadClaims,
   };
 }
