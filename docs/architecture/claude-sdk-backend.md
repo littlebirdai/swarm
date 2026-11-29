@@ -33,6 +33,12 @@ the Agent SDK, the session runs on the fenced runtime. The setting changes
 nothing for Codex. The check is in `enrollFreshOwnedRuntime`
 (`apps/server/convex/lib/fenced-session-launch.state.ts`).
 
+A fenced session cannot switch backends. The server refuses
+`sessionCommands.switchBackend` for any conversation under the execution
+protocol, so no second host starts on the same session. The session reports
+the Agent SDK as its backend, and the app shows the Agent SDK pill without
+the move to a terminal and hides the "Runs in" rows.
+
 ## Switching a live session
 
 A Claude conversation moves between the backends without losing its session:
