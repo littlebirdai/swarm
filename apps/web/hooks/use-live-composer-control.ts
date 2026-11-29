@@ -17,6 +17,7 @@ import {
   type SteerComposerCommand,
 } from "../store/steer-composer-state";
 import { useFencedConversation } from "./use-fenced-conversation";
+import { useSteerBatonLease } from "./use-steer-baton-lease";
 import { entityIdArgs, useSyncCollection } from "./useSyncCollection";
 
 function sendState(
@@ -258,6 +259,7 @@ export function useSessionComposerControl(
   );
   const scope = args === "skip" ? undefined : args.conversation_id;
   const live = useLiveComposerControl(scope, viewerId);
+  useSteerBatonLease(scope, viewerId);
   const control = enabled ? (fallback ?? live) : undefined;
   return {
     control:

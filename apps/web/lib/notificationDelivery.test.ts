@@ -13,6 +13,7 @@ import {
   type ClaimResult,
 } from "./notificationDelivery";
 import { AGENT_TAB_KEY } from "./desktopHandoff";
+import { fakeLockManager } from "../test-helpers/fake-lock-manager";
 import { replaceGlobals } from "../test-helpers/globals";
 
 const claim: AlertClaim = {
@@ -259,33 +260,9 @@ describe("alerts about requests", () => {
   });
 });
 
-// A LockManager shared by every "tab" in a test, with the semantics the focus
-// lock relies on: shared holds on a name stack, and an exclusive ifAvailable
-// request for that name gets null while any is held.
-function lockManager() {
-  const shared = new Map<string, number>();
-  return {
-    async request(
-      name: string,
-      opts: { mode?: string; ifAvailable?: boolean },
-      cb: (lock: object | null) => unknown,
-    ) {
-      if (opts.mode === "shared") {
-        shared.set(name, (shared.get(name) ?? 0) + 1);
-        try {
-          return await cb({});
-        } finally {
-          shared.set(name, shared.get(name)! - 1);
-        }
-      }
-      return cb(opts.ifAvailable && (shared.get(name) ?? 0) > 0 ? null : {});
-    },
-  };
-}
-
 describe("focus across tabs", () => {
   test("a focused tab's view silences banners about it in every tab, until it blurs or moves on", async () => {
-    const locks = lockManager();
+    const locks = fakeLockManager();
     const listeners = new Map<string, () => void>();
     let focused = true;
     let view: string | null = "/conversation/c1";

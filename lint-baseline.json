@@ -3629,7 +3629,7 @@
     "swarm/no-comments": 12
   },
   "apps/cli/src/migrate/runner.test.ts": {
-    "swarm/no-comments": 13
+    "swarm/no-comments": 6
   },
   "apps/cli/src/migrate/runner.ts": {
     "swarm/no-comments": 44
@@ -25854,7 +25854,7 @@
     "swarm/no-comments": 17
   },
   "apps/web/lib/notificationDelivery.test.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 4
   },
   "apps/web/lib/notificationDelivery.ts": {
     "swarm/no-comments": 9

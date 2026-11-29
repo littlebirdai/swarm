@@ -122,7 +122,6 @@ apps/cli/src/lineProfileCommand.ts 900
 apps/cli/src/lineReplay.ts 850
 apps/cli/src/lineTrialCommand.ts 1050
 apps/cli/src/liveArtifactCommand.ts 1250
-apps/cli/src/migrate/runner.test.ts 950
 apps/cli/src/modCommand.ts 850
 apps/cli/src/orgInit.test.ts 1250
 apps/cli/src/orgInitRun.ts 1150

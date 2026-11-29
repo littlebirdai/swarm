@@ -383,3 +383,57 @@ test("a runtime without the capability retains the old path", async () => {
     ["queued", undefined, undefined, undefined, undefined, "held"],
   ]);
 });
+
+test("a link viewer at View or Suggest cannot claim the baton or drive a turn", async () => {
+  const f = await setup();
+  const viewer = await f.t.run(async ({ db }) => {
+    const viewer = await fixtureRows(db, "baton link viewer").user();
+    await db.patch(f.conversation, { share_token: "baton-link" });
+    await db.insert("share_redemptions", {
+      conversation_id: f.conversation,
+      user_id: viewer,
+      token: "baton-link",
+      created_at: start,
+    });
+    return viewer;
+  });
+  const refused = {
+    status: "rejected",
+    rejection: { code: "FORBIDDEN" },
+  };
+  setSystemTime(new Date(start + 30_001));
+  expect(await f.send("viewer-view", { sender: viewer })).toMatchObject(
+    refused,
+  );
+  expect(
+    await asUser(f.t, f.owner).mutation(api.participants.grant, {
+      conversation_id: f.conversation,
+      user_id: viewer,
+      rung: "suggest",
+    }),
+  ).toMatchObject({ rung: "suggest" });
+  expect(await f.send("viewer-suggest", { sender: viewer })).toMatchObject(
+    refused,
+  );
+  const after = await f.snapshot();
+  expect(after.claim).toBeNull();
+  expect(after.turn?.baton_converted).toBeUndefined();
+  expect(after.messages).toEqual([]);
+
+  await f.t.run(({ db }) =>
+    db.insert("claims", {
+      conversation_id: f.conversation,
+      kind: "steer",
+      holder: viewer,
+      token: 1,
+      lease_until: start + 60_000,
+    }),
+  );
+  expect(
+    await asUser(f.t, viewer).mutation(api.steerBaton.renew, {
+      conversation_id: f.conversation,
+      token: 1,
+    }),
+  ).toEqual({ status: "stale" });
+  expect((await f.snapshot()).claim?.lease_until).toBe(start + 60_000);
+});

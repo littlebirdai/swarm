@@ -849,6 +849,7 @@ import type * as sources_sentryShape from "../sources/sentryShape.js";
 import type * as sources_vendorProjects from "../sources/vendorProjects.js";
 import type * as sources_vendorReplay from "../sources/vendorReplay.js";
 import type * as spawn from "../spawn.js";
+import type * as steerBaton from "../steerBaton.js";
 import type * as storyMode from "../storyMode.js";
 import type * as subagentFleet from "../subagentFleet.js";
 import type * as suggestionOutcomes from "../suggestionOutcomes.js";
@@ -1775,6 +1776,7 @@ declare const fullApi: ApiFromModules<{
   "sources/vendorProjects": typeof sources_vendorProjects;
   "sources/vendorReplay": typeof sources_vendorReplay;
   spawn: typeof spawn;
+  steerBaton: typeof steerBaton;
   storyMode: typeof storyMode;
   subagentFleet: typeof subagentFleet;
   suggestionOutcomes: typeof suggestionOutcomes;
