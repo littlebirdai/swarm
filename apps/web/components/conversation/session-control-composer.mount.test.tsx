@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { mountWeb } from "../../test-helpers/mountWeb";
+import { pending } from "../../test-helpers/testConvex";
 import { useInboxStore } from "../../store/inboxStore";
 import { act } from "react";
 import { armJointSend, setJointCandidates } from "../../lib/joint-send";
@@ -528,4 +529,26 @@ test("a refused request to send puts the request button back", async () => {
     useInboxStore.getState().participantAccess[conversationId]?.requested_rung,
   ).toBeNull();
   expect(request()).toBeTruthy();
+});
+
+test("a request before the access row loads plants no stub that a snapshot could reset", async () => {
+  const conversationId = "jx7abcdefghijklmnopqrstuvwxyz015";
+  await mountComposer(collaborator(conversationId, { enabled: false }), {
+    dispatch: true,
+    setup(backend) {
+      backend.set(api.participants.mine, pending);
+      backend.set(api.devices.getConversationMachine, null);
+      backend.mutation(api.dispatch.dispatch, { status: "requested" });
+    },
+  });
+  await act(async () => {
+    await useInboxStore.getState().changeParticipant({
+      kind: "request",
+      conversationId,
+      rung: "drive",
+    });
+  });
+  expect(useInboxStore.getState().participantAccess[conversationId]).toBe(
+    undefined,
+  );
 });

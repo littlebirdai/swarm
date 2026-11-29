@@ -241,7 +241,7 @@ test("a grant that answers a request applies only to that open request", async (
   const w = await world();
   const grant = (
     requested_at: number | null,
-    rung: "drive" | "type" = "drive",
+    rung: "drive" | "suggest" = "drive",
   ) =>
     w.as(w.ids.owner).mutation(api.participants.grant, {
       ...w.target,
@@ -254,7 +254,10 @@ test("a grant that answers a request applies only to that open request", async (
     .as(w.ids.guest)
     .mutation(api.participants.request, { ...w.target, rung: "drive" });
   expect(await grant(999)).toEqual({ status: "stale", rung: "view" });
-  expect(await grant(1_000, "type")).toMatchObject({ status: "forbidden" });
+  expect(await grant(1_000, "suggest")).toEqual({
+    status: "stale",
+    rung: "view",
+  });
   await w.as(w.ids.owner).mutation(api.participants.refuse, {
     ...w.target,
     user_id: w.ids.guest,
@@ -272,6 +275,29 @@ test("a grant that answers a request applies only to that open request", async (
   const notes = await w.t.run(({ db }) => db.query("notifications").collect());
   expect(notes.map((note) => note.participant_requested_at)).toEqual([
     1_000, 2_000,
+  ]);
+});
+
+test("a refused request on the default rung still comes back as a settled row", async () => {
+  const w = await world();
+  jest.useFakeTimers({ now: 1_000 });
+  await w
+    .as(w.ids.guest)
+    .mutation(api.participants.request, { ...w.target, rung: "drive" });
+  await w.as(w.ids.owner).mutation(api.participants.refuse, {
+    ...w.target,
+    user_id: w.ids.guest,
+    requested_at: 1_000,
+  });
+  expect(
+    await w.as(w.ids.owner).query(api.participants.requests, w.target),
+  ).toMatchObject([
+    {
+      user_id: w.ids.guest,
+      rung: null,
+      requested_rung: null,
+      requested_at: null,
+    },
   ]);
 });
 

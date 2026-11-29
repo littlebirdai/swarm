@@ -161,3 +161,62 @@ test("a settled request syncs into the store and shows no answer", async () => {
   });
   expect(ui.container.textContent).toBe("");
 });
+
+test("after a refusal on the default rung, the same person's next request can be answered", async () => {
+  const first = { ...request, rung: null, requested_at: 500 };
+  const ui = await mountWeb(
+    <>
+      <div data-notice="first">
+        <ParticipantRequestActions
+          conversationId={CONVERSATION}
+          participantId={request.participant_id}
+          requestedAt={500}
+          notificationId={NOTIFICATION}
+        />
+      </div>
+      <div data-notice="second">
+        <ParticipantRequestActions
+          conversationId={CONVERSATION}
+          participantId={request.participant_id}
+          requestedAt={900}
+          notificationId="notification-second"
+        />
+      </div>
+    </>,
+    {
+      authenticated: true,
+      dispatch: true,
+      setup(backend) {
+        backend.set(api.participants.requests, [first]);
+        backend.mutation(api.dispatch.dispatch, (args: any) =>
+          args.action === "changeParticipant" ? { status: "refused" } : null,
+        );
+      },
+    },
+  );
+  const notice = (name: string) =>
+    ui.container.querySelector<HTMLElement>(`[data-notice="${name}"]`)!;
+  await act(() => button(notice("first"), "Refuse").click());
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
+  await act(() =>
+    ui.backend.set(api.participants.requests, [
+      { ...first, requested_rung: null, requested_at: null },
+    ]),
+  );
+  await act(async () => flushSyncPublishes());
+  await act(() =>
+    ui.backend.set(api.participants.requests, [
+      { ...first, requested_rung: "drive", requested_at: 900 },
+    ]),
+  );
+  await act(async () => flushSyncPublishes());
+  expect(stored()).toMatchObject({
+    requested_rung: "drive",
+    requested_at: 900,
+  });
+  expect(button(notice("second"), "Grant Drive")).toBeTruthy();
+  expect(button(notice("second"), "Refuse")).toBeTruthy();
+  expect(notice("first").textContent).toBe("");
+});

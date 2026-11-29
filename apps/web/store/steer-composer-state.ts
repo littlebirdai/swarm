@@ -156,15 +156,6 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
         const id = command.conversationId;
         const prior = this.participantAccess[id];
         if (prior) prior.requested_rung = command.rung;
-        else
-          this.participantAccess[id] = {
-            rung: null as ParticipantAccess["rung"],
-            access: null as ParticipantAccess["access"],
-            set_by_owner: false as boolean,
-            can_request_drive: true as boolean,
-            _id: id,
-            requested_rung: command.rung,
-          } as ParticipantAccess;
       } else {
         const row = this.participantRequests[command.participantId];
         if (!row) return;

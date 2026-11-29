@@ -168,7 +168,7 @@ export const requests = query({
       .take(PARTICIPANT_LIST_LIMIT);
     const people = await Promise.all(
       rows.map(async (row) => {
-        if (!row.user_id || (!row.rung && !row.requested_rung)) return null;
+        if (!row.user_id) return null;
         const person = await ctx.db.get(row.user_id);
         return {
           participant_id: row._id,
