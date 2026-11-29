@@ -381,6 +381,44 @@ for (const frame of ["init", "result"] as const)
     );
 
 it.effect(
+  "a retry that wrote nothing before the process stopped is never reported accepted",
+  () =>
+    owned(async (fake, open) => {
+      const journal = journalAt(fake.spec.cwd);
+      let finds = 0;
+      const release = Promise.withResolvers<void>();
+      const session = await open({
+        ...journal,
+        async find(...args) {
+          finds += 1;
+          if (finds === 2) {
+            await release.promise;
+            return undefined;
+          }
+          return journal.find(...args);
+        },
+      });
+      const events = session.events[Symbol.asyncIterator]();
+      const first = session.steer(steer);
+      const retry = session.steer(steer);
+      await fake.wrote(1);
+      fake.frames(
+        runningFrame,
+        lifecycle("started", fake.observed()[0]!.uuid!),
+      );
+      await collect(events, (event) => event.kind === "receipt");
+      await fake.contract.processExit();
+      await collect(events, (event) => event.kind === "session.ended");
+      release.resolve();
+      expect(["accepted", "in-doubt"]).toContain((await first).status);
+      const outcome = await retry;
+      expect(outcome.status).not.toBe("accepted");
+      expect(outcome.status).not.toBe("duplicate");
+      expect(fake.observed()).toHaveLength(1);
+    }),
+);
+
+it.effect(
   "a /clear after a failed carry carries from the published checkpoint",
   () =>
     owned(async (fake, open) => {

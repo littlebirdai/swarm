@@ -335,6 +335,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
     if (!text.trim() && !images.length)
       return refused("empty-input", "Claude SDK prompt is empty");
 
+    let sent = false;
     const written = yield* Effect.result(
       transport
         .write<DeliveryOutcome>(() => {
@@ -361,6 +362,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
           const reserved = receipts.reserve(request.delivery_id);
           if (reserved) return Result.fail(reserved);
           const uuid = turns.send(request, text);
+          sent = true;
           return Result.succeed([
             {
               type: "user",
@@ -382,6 +384,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
     const failure = written._tag === "Failure" ? written.failure : undefined;
     if (failure !== undefined && !(failure instanceof AdapterError))
       return failure;
+    if (failure && !sent) return failedAction(failure);
     const receipt = yield* receipts
       .find(turns.checkpoint(), request.delivery_id)
       .pipe(Effect.catch(() => Effect.succeed(undefined)));
