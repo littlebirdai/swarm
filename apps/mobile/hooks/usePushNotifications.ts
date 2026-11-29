@@ -220,6 +220,10 @@ export function usePushNotifications() {
           chat_message_id: str(data.messageId),
           conversation_id: str(data.conversationId),
           participant_id: str(data.participantId),
+          participant_requested_at:
+            typeof data.participantRequestedAt === "number"
+              ? data.participantRequestedAt
+              : undefined,
         }),
       );
     };

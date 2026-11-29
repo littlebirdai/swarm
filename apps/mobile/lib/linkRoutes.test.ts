@@ -572,8 +572,17 @@ describe("mobileNotificationRoute", () => {
         entity_id: "jx7c6zk",
         conversation_id: "jx7c6zk",
         participant_id: "pt-1",
+        participant_requested_at: 500,
       } as any),
-    ).toBe("/access-request/pt-1?conversation=jx7c6zk");
+    ).toBe("/access-request/pt-1?conversation=jx7c6zk&requested=500");
+    expect(
+      mobileNotificationRoute({
+        entity_type: "conversation",
+        entity_id: "jx7c6zk",
+        conversation_id: "jx7c6zk",
+        participant_id: "pt-1",
+      }),
+    ).toBe("/session/jx7c6zk");
     expect(
       mobileNotificationRoute({
         entity_type: "conversation",

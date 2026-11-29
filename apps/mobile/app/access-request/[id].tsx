@@ -19,12 +19,17 @@ import { RUNG_NAME } from "@codecast/web/components/consequential/access-request
 export default function AccessRequestScreen() {
   const Theme = useTheme();
   const router = useRouter();
-  const { id, conversation } = useLocalSearchParams<{
+  const { id, conversation, requested } = useLocalSearchParams<{
     id: string;
     conversation: string;
+    requested: string;
   }>();
   const feed = useParticipantRequest(conversation ?? "", id ?? "");
-  const state = accessRequestState(feed.request, feed.ready);
+  const state = accessRequestState(
+    feed.request,
+    feed.ready,
+    requested ? Number(requested) : undefined,
+  );
   const openSession = () =>
     conversation && router.push(`/session/${conversation}` as never);
   if (state.kind === "loading")
@@ -59,7 +64,9 @@ export default function AccessRequestScreen() {
             <FactRow label="Now">{RUNG_NAME[request.rung]}</FactRow>
           ) : null}
         </Facts>
-        {request ? <AccessRequestActions request={request} /> : null}
+        {state.kind === "open" ? (
+          <AccessRequestActions request={state.request} />
+        ) : null}
         <RNView style={objectStyles.verbs}>
           <ActionButton
             icon="comments"

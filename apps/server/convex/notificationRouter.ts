@@ -301,6 +301,7 @@ export async function emitNotification(
           messageId: args.chat_message_id,
           threadRootId: args.chat_thread_root_id,
           participantId: args.participant_id,
+          participantRequestedAt: args.participant_requested_at,
         },
       });
     }

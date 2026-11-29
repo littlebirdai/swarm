@@ -107,8 +107,10 @@ export type AccessRequestState =
 export function accessRequestState(
   request: ParticipantRequest | undefined,
   ready: boolean,
+  requestedAt: number | undefined,
 ): AccessRequestState {
-  if (request?.requested_rung) return { kind: "open", request };
+  const open = openAccessRequest(request, requestedAt);
+  if (open) return { kind: "open", request: open };
   if (!ready && !request) return { kind: "loading" };
   return { kind: "none", request };
 }

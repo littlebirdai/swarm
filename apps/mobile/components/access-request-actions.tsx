@@ -13,7 +13,12 @@ import { useInboxStore } from "@codecast/web/store/inboxStore";
 
 function stillOpen(row: ParticipantRequest) {
   const live = useInboxStore.getState().participantRequests[row._id];
-  return !!live?.requested_rung && live.requested_at === row.requested_at;
+  return (
+    !!live?.requested_rung &&
+    live.requested_at === row.requested_at &&
+    live.requested_rung === row.requested_rung &&
+    live.rung === row.rung
+  );
 }
 
 function failed() {

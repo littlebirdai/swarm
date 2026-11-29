@@ -248,6 +248,7 @@ test("a request reaches the owner as one Needs you notification tied to the row"
       data: {
         conversationId: w.ids.conversation,
         participantId: row!._id,
+        participantRequestedAt: row!.requested_at,
       },
     },
   ]);

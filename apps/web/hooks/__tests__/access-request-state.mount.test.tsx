@@ -30,7 +30,7 @@ async function mount(cached: Row[] | null) {
   const states: AccessRequestState["kind"][] = [];
   function Probe() {
     const feed = useParticipantRequest(CONVERSATION, row.participant_id);
-    states.push(accessRequestState(feed.request, feed.ready).kind);
+    states.push(accessRequestState(feed.request, feed.ready, 500).kind);
     return null;
   }
   const ui = await mountWeb(<Probe />, {
@@ -73,6 +73,14 @@ test("a cached answered request paints as no open request without loading", () =
     accessRequestState(
       { ...row, requested_rung: null, _id: "p", conversation_id: "c" },
       false,
+      500,
+    ).kind,
+  ).toBe("none");
+  expect(
+    accessRequestState(
+      { ...row, requested_at: 900, _id: "p", conversation_id: "c" },
+      true,
+      500,
     ).kind,
   ).toBe("none");
 });

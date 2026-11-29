@@ -26,7 +26,10 @@ import {
 import { openAppRoute } from "@/lib/links";
 import { mobileNotificationRoute } from "@/lib/linkRoutes";
 import { AccessRequestActions } from "@/components/access-request-actions";
-import { useParticipantRequest } from "@codecast/web/hooks/use-participants";
+import {
+  openAccessRequest,
+  useParticipantRequest,
+} from "@codecast/web/hooks/use-participants";
 import { cleanNotificationBody } from "@codecast/web/lib/notificationText";
 import {
   notificationActor,
@@ -64,6 +67,7 @@ type Notification = {
   entity_id?: string;
   chat_message_id?: string;
   participant_id?: string;
+  participant_requested_at?: number;
   link?: string;
   // Anonymous actors (artifact page commenters) carry identity on the row.
   actor_name?: string;
@@ -231,6 +235,7 @@ function NotificationItem({
           <NotificationAccessRequest
             conversationId={String(notification.conversation_id)}
             participantId={notification.participant_id}
+            requestedAt={notification.participant_requested_at}
             notificationId={String(notification._id)}
           />
         ) : null}
@@ -242,14 +247,17 @@ function NotificationItem({
 function NotificationAccessRequest({
   conversationId,
   participantId,
+  requestedAt,
   notificationId,
 }: {
   conversationId: string;
   participantId: string;
+  requestedAt: number | undefined;
   notificationId: string;
 }) {
-  const { request } = useParticipantRequest(conversationId, participantId);
-  if (!request?.requested_rung) return null;
+  const { request: row } = useParticipantRequest(conversationId, participantId);
+  const request = openAccessRequest(row, requestedAt);
+  if (!request) return null;
   return (
     <RNView style={styles.requestActions}>
       <AccessRequestActions request={request} notificationId={notificationId} />

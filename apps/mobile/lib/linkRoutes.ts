@@ -359,9 +359,10 @@ export function mobileNotificationRoute(n: {
   chat_message_id?: string;
   conversation_id?: string;
   participant_id?: string;
+  participant_requested_at?: number | string;
 }): string {
-  if (n.participant_id && n.conversation_id)
-    return `/access-request/${n.participant_id}?conversation=${n.conversation_id}`;
+  if (n.participant_id && n.conversation_id && n.participant_requested_at)
+    return `/access-request/${n.participant_id}?conversation=${n.conversation_id}&requested=${n.participant_requested_at}`;
   const candidates = [
     notificationHref(n),
     notificationHref({ ...n, link: undefined }),
