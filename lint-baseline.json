@@ -17077,7 +17077,7 @@
   },
   "apps/web/components/conversation-view.tsx": {
     "react-hooks/exhaustive-deps": 16,
-    "swarm/no-comments": 948,
+    "swarm/no-comments": 937,
     "swarm/no-native-title-with-aria-label": 4,
     "swarm/no-raw-resize-observer": 3
   },
