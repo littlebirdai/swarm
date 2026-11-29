@@ -83,6 +83,7 @@ export async function terminalWatchFixture(
         ...args,
         user_id: user,
         rung: "type",
+        requested_at: null,
       }),
     ).toMatchObject({ status: "granted" });
   }

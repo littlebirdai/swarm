@@ -638,3 +638,23 @@ test("an assigned owner on another person's machine needs a Type rung to type", 
     status: "held",
   });
 });
+
+test("a typist with a share link loses the lease when team content becomes summary", async () => {
+  const f = await fixture();
+  await f.report(1);
+  const control = await f.grantAndFocus();
+  await f.poll(control.sequence);
+  await f.t.run(async ({ db }) => {
+    await db.insert("share_redemptions", {
+      conversation_id: f.ids.conversation_id,
+      user_id: f.ids.viewer,
+      token: "guest-link",
+      created_at: Date.now(),
+    });
+    await db.patch(f.ids.conversation_id, { team_visibility: "summary" });
+  });
+  expect(await f.send()).toEqual({ status: "stale" });
+  expect(await f.focus(f.viewer, "after-summary", 1)).toEqual({
+    status: "forbidden",
+  });
+});

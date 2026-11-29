@@ -16,6 +16,7 @@ export async function holdsTypeGrant(
 ) {
   const row = standing.row;
   if (
+    standing.access !== "team" ||
     standing.rung !== "type" ||
     !row?.membership ||
     !row.grantor_membership ||

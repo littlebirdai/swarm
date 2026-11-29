@@ -251,13 +251,15 @@ const accessChanges: [string, (fixture: Fixture) => Promise<unknown>][] = [
 ];
 test.each(accessChanges)(
   "%s revokes the screen and the next renewal",
-  async (_label, change) => {
+  async (label, change) => {
     const fixture = await terminalWatchFixture();
     const { args, viewer, owner, start } = fixture;
     const { lease } = await start();
     await change(fixture);
     expect(await viewer.query(watch.screen, lease)).toBeNull();
-    expect((await viewer.query(watch.status, args))?.share ?? null).toBeNull();
+    expect(await viewer.query(watch.status, args)).toEqual(
+      label === "pane target changed" ? { role: "viewer", share: null } : null,
+    );
     expect(await viewer.mutation(watch.watch, { ...lease, renew: true })).toBe(
       false,
     );
@@ -651,7 +653,7 @@ test.each([
   );
 });
 
-test("a regulated delete counts all terminal rows from a live grant", async () => {
+test("a regulated delete leaves no terminal rows from a live binding", async () => {
   const { t, owner, ids, start } = await terminalWatchFixture();
   await start();
   await t.run(({ db }) =>
@@ -668,12 +670,12 @@ test("a regulated delete counts all terminal rows from a live grant", async () =
     }),
   ).toEqual({ done: true });
   expect(
-    await t.run(async ({ db }) => (await db.get(deletion!._id))?.counts),
-  ).toMatchObject({
-    terminal_watch_shares: 1,
-    terminal_watch_viewers: 1,
-    terminal_watch_screens: 1,
-  });
+    await t.run(async ({ db }) => ({
+      shares: await db.query("terminal_watch_shares").collect(),
+      viewers: await db.query("terminal_watch_viewers").collect(),
+      screens: await db.query("terminal_watch_screens").collect(),
+    })),
+  ).toEqual({ shares: [], viewers: [], screens: [] });
 });
 
 test("expired revoked presence is purged", async () => {

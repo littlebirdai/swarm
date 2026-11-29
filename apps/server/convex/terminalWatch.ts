@@ -82,7 +82,8 @@ async function currentShare(
     conversation.team_id !== share.team_id ||
     conversation.session_id !== share.session_id ||
     conversation.team_visibility === "private" ||
-    !(await isTeamMember(ctx, share.owner_id, share.team_id))
+    !(await isTeamMember(ctx, share.owner_id, share.team_id)) ||
+    (await teamReadLevel(ctx, conversation)) !== "content"
   )
     return false;
   const pane = await currentPane(ctx, conversation);
@@ -132,6 +133,23 @@ async function liveShare(ctx: ReadCtx, conversation: Doc<"conversations">) {
     (await currentShare(ctx, conversation, share))
     ? share
     : null;
+}
+
+async function hasAllowedViewer(
+  ctx: ReadCtx,
+  share: Share,
+  conversation: Doc<"conversations">,
+  now: number,
+) {
+  const viewers = await terminalWatchViewers(ctx.db, share._id).collect();
+  for (const viewer of viewers)
+    if (
+      !viewer.revoked &&
+      viewer.expires_at > now &&
+      (await canWatch(ctx, viewer.user_id, conversation))
+    )
+      return true;
+  return false;
 }
 
 async function requestStream(ctx: MutationCtx, share: Share, now: number) {
@@ -428,8 +446,7 @@ export const cliBind = mutation({
       bound_at: now,
       bind_expires_at: undefined,
     });
-    const viewers = await terminalWatchViewers(ctx.db, share._id).collect();
-    if (viewers.some((row) => !row.revoked && row.expires_at > now))
+    if (await hasAllowedViewer(ctx, share, conversation, now))
       await requestStream(
         ctx,
         { ...share, pane_instance: args.pane_instance, bound_at: now },
@@ -466,19 +483,7 @@ export const cliPush = mutation({
       return { stop: true };
     }
     const now = Date.now();
-    const viewers = await terminalWatchViewers(ctx.db, share._id).collect();
-    let watched = false;
-    for (const viewer of viewers) {
-      if (
-        !viewer.revoked &&
-        viewer.expires_at > now &&
-        (await canWatch(ctx, viewer.user_id, conversation))
-      ) {
-        watched = true;
-        break;
-      }
-    }
-    if (!watched) {
+    if (!(await hasAllowedViewer(ctx, share, conversation, now))) {
       await deleteTerminalWatchScreen(ctx.db, screen, share);
       return { stop: true };
     }
