@@ -573,6 +573,7 @@ export interface DaemonCommandDeps {
       inheritEnv?: boolean;
       onStdoutLine?: (line: string) => void;
       onSpawn?: (pid: number) => void;
+      onExit?: () => void;
     },
   ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
   readonly runSelfUpdate: (why: string, at?: number) => Promise<void>;

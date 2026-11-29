@@ -61,30 +61,43 @@ export async function realMoveFilesDeps(
   };
 }
 
+export function leadsOwnGroup(): boolean {
+  try {
+    process.kill(-process.pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function runUntilDeadline(
   args: string[],
   deadline: number,
   invocation: { cmd: string; prefixArgs: string[] },
+  leader = leadsOwnGroup(),
 ): Promise<number> {
   return new Promise((resolve) => {
     const child = spawn(invocation.cmd, [...invocation.prefixArgs, ...args], {
-      detached: true,
+      detached: !leader,
       stdio: ["ignore", "inherit", "inherit"],
     });
-    const stopGroup = () => {
+    let running = true;
+    const stopAtDeadline = () => {
+      const group = leader ? process.pid : child.pid;
       try {
-        if (child.pid) process.kill(-child.pid, "SIGKILL");
+        if (running && group) process.kill(-group, "SIGKILL");
       } catch {}
     };
-    const timer = setTimeout(stopGroup, Math.max(0, deadline - Date.now()));
-    child.on("error", () => {
+    const timer = setTimeout(
+      stopAtDeadline,
+      Math.max(0, deadline - Date.now()),
+    );
+    const done = (code: number) => {
+      running = false;
       clearTimeout(timer);
-      resolve(1);
-    });
-    child.on("exit", (code) => {
-      clearTimeout(timer);
-      stopGroup();
-      resolve(code ?? 1);
-    });
+      resolve(code);
+    };
+    child.on("error", () => done(1));
+    child.on("exit", (code) => done(code ?? 1));
   });
 }

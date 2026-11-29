@@ -9227,7 +9227,7 @@ async function runApprovedCast(
   });
 }
 
-function runCastCommand(
+export function runCastCommand(
   args: string[],
   opts: {
     timeoutMs?: number;
@@ -9237,7 +9237,9 @@ function runCastCommand(
     inheritEnv?: boolean;
     onStdoutLine?: (line: string) => void;
     onSpawn?: (pid: number) => void;
+    onExit?: () => void;
   } = {},
+  invocation = resolveCastInvocation(),
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   const timeoutMs = opts.timeoutMs ?? 30 * 60 * 1000;
   // Each complete stdout line as it arrives, for a caller following the
@@ -9256,7 +9258,7 @@ function runCastCommand(
       }
     }
   };
-  const { cmd, prefixArgs } = resolveCastInvocation();
+  const { cmd, prefixArgs } = invocation;
   return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
@@ -9308,10 +9310,12 @@ function runCastCommand(
     });
     child.on("error", (err) => {
       clearTimeout(timer);
+      opts.onExit?.();
       resolve({ code: -1, stdout, stderr: `${stderr}${String(err)}` });
     });
     child.on("exit", (code) => {
       clearTimeout(timer);
+      opts.onExit?.();
       resolve({ code, stdout, stderr });
     });
   });

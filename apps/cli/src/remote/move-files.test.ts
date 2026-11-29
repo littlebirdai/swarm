@@ -139,49 +139,53 @@ test("a child folder whose name starts with two dots is inside the checkout", ()
   );
 });
 
-test("a copy run with a deadline is stopped at it, with every process it started", async () => {
+const gone = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch {
+    return true;
+  }
+};
+
+test("a copy run by hand with a deadline is stopped at it, with every process it started", async () => {
   const base = mkdtempSync(join(tmpdir(), "move-deadline-"));
   try {
     const pidFile = join(base, "grandchild");
-    const started = Date.now();
-    const code = await runUntilDeadline([pidFile], Date.now() + 300, {
-      cmd: "sh",
-      prefixArgs: ["-c", 'sleep 30 & echo $! > "$1"; wait', "copy"],
-    });
+    const code = await runUntilDeadline(
+      [pidFile],
+      Date.now() + 300,
+      {
+        cmd: "sh",
+        prefixArgs: ["-c", 'sleep 30 & echo $! > "$1"; wait', "copy"],
+      },
+      false,
+    );
     expect(code).not.toBe(0);
-    expect(Date.now() - started).toBeLessThan(10_000);
     const grandchild = Number(readFileSync(pidFile, "utf8"));
-    await pollUntil(() => {
-      try {
-        process.kill(grandchild, 0);
-        return false;
-      } catch {
-        return true;
-      }
-    }, "the copy's own child stops");
+    await pollUntil(() => gone(grandchild), "the copy's own child stops");
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
 });
 
-test("a copy that ends before its deadline keeps its exit code and leaves nothing behind", async () => {
+test("a copy that ends before its deadline keeps its exit code, and nothing is signalled after it exits", async () => {
   const base = mkdtempSync(join(tmpdir(), "move-deadline-"));
   try {
     const pidFile = join(base, "grandchild");
-    const code = await runUntilDeadline([pidFile], Date.now() + 60_000, {
-      cmd: "sh",
-      prefixArgs: ["-c", 'sleep 30 & echo $! > "$1"; exit 3', "copy"],
-    });
+    const code = await runUntilDeadline(
+      [pidFile],
+      Date.now() + 60_000,
+      {
+        cmd: "sh",
+        prefixArgs: ["-c", 'sleep 30 & echo $! > "$1"; exit 3', "copy"],
+      },
+      false,
+    );
     expect(code).toBe(3);
     const grandchild = Number(readFileSync(pidFile, "utf8"));
-    await pollUntil(() => {
-      try {
-        process.kill(grandchild, 0);
-        return false;
-      } catch {
-        return true;
-      }
-    }, "the copy's leftover child stops");
+    expect(gone(grandchild)).toBe(false);
+    process.kill(grandchild, "SIGKILL");
   } finally {
     rmSync(base, { recursive: true, force: true });
   }

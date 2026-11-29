@@ -10,6 +10,7 @@ import {
 } from "../browser/cloudHost.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 
+const MOVE_FILES_DEADLINE_GRACE_MS = 30_000;
 const liveCopies = new Set<number>();
 const abortedCopies = new Set<number>();
 
@@ -149,6 +150,7 @@ export async function handleCloudCommand(
         break;
       }
       let pgid = 0;
+      let aborted = false;
       const copied = await runCastCommand(
         [
           "remote",
@@ -161,14 +163,16 @@ export async function handleCloudCommand(
           String(expiresAt),
         ],
         {
-          timeoutMs,
+          timeoutMs: timeoutMs + MOVE_FILES_DEADLINE_GRACE_MS,
           killGroup: true,
           onSpawn: (pid) => liveCopies.add((pgid = pid)),
+          onExit: () => {
+            liveCopies.delete(pgid);
+            aborted = abortedCopies.delete(pgid);
+          },
         },
       );
-      if (pgid) killGroup(pgid);
-      liveCopies.delete(pgid);
-      if (abortedCopies.delete(pgid)) {
+      if (aborted) {
         commandOutcome.unreported = true;
         log(`[MOVE] copy of ${projectPath} stopped by shutdown`);
         break;

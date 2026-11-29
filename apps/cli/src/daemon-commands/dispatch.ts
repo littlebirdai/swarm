@@ -169,6 +169,11 @@ export async function executeRemoteCommand(
   // The request is bounded for the same reason the heartbeat is: a socket that
   // opens and never answers must not stall the batch behind it.
   const claim = await takePrimedClaim(commandId, siteUrl, config.auth_token);
+  if (command === "move_files" && !claim?.claimed) {
+    if (claim?.reason !== "already_executed") forgetProcessedCommand(commandId);
+    log(`[CLAIM] skipping ${command} (${commandId}): not claimed`);
+    return;
+  }
   if (
     claim &&
     claim.claimed === false &&

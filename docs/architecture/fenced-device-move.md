@@ -193,17 +193,25 @@ so the screen shows no move for it.
 The `move_files` command lives as long as the copy may take (30 minutes), not
 the 5 minutes of other daemon commands. Its claim holds for that time, so a
 second daemon on the source computer cannot run it again. The source daemon
-runs it beside other commands, and it stops the whole copy process group at
-the deadline that the command carries, and again when the copy exits, so no
-child of the copy outlives it. `cast remote push-files --deadline` runs the
-copy in a child process group and stops that group at the deadline, so a copy
-that outlives its daemon still ends on time. A clean shutdown stops the copy,
+runs it beside other commands. Each copy is one process group: the daemon
+starts `cast remote push-files --deadline` as the group leader, and the copy
+work runs in that same group. At the deadline the leader stops its own group,
+so a copy that outlives its daemon still ends on time. A `push-files` that a
+person runs by hand does not lead a group, so it puts the copy work in a group
+of its own and stops only that group. The daemon's own timeout comes 30
+seconds after the deadline, so the copy's deadline acts first. Nothing
+signals a group after its leader exited. A clean shutdown stops the group,
 reports no result and releases the claim, so the next daemon copies again.
 After a crash, the next daemon does not release a stranded `move_files`
 claim: the old copy ends at its deadline, and the claim and the command
-expire with it. The server takes a `move_files` result only from the boot
-that holds its claim, and changes nothing for a result that arrives after
-the row closed.
+expire with it.
+
+A `move_files` command runs only with a granted claim: a claim request that
+fails or is refused leaves the command for the next poll. Only the device the
+command names can claim it, by the device its token is bound to, and a claim
+holds against every other daemon. The server takes a `move_files` result only
+from the boot that holds its claim on that device, and changes nothing for a
+result that arrives after the row closed.
 
 A forced move skips the copy. While a normal move runs, the owner can force it
 only until its source stops or is replaced. Once the driver fails, the owner

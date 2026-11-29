@@ -1,10 +1,17 @@
 import { expect, spyOn, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Config } from "../config/types.js";
 import { strictStub } from "../test-helpers/strictStub.js";
-import { spawn } from "node:child_process";
 import { pollUntil } from "../test-helpers/pollUntil.js";
+import { runCastCommand } from "../daemon.js";
 import { abortCopies, copiedFolder, handleCloudCommand } from "./cloud.js";
 import { executeRemoteCommand } from "./dispatch.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
@@ -62,11 +69,12 @@ test("move_files copies through cast remote push-files and returns the copied fo
       timeoutMs: expect.any(Number),
       killGroup: true,
       onSpawn: expect.any(Function),
+      onExit: expect.any(Function),
     },
   ]);
   const { timeoutMs } = d.options[0] as { timeoutMs: number };
-  expect(timeoutMs).toBeGreaterThan(0);
-  expect(timeoutMs).toBeLessThanOrEqual(60_000);
+  expect(timeoutMs).toBeGreaterThan(60_000);
+  expect(timeoutMs).toBeLessThanOrEqual(90_000);
   expect(outcome).toEqual({
     result: JSON.stringify({ remote_path: "/home/me/src/app" }),
   });
@@ -172,42 +180,53 @@ test("a copy past its deadline does not start, and the daemon runs the copy besi
   );
 });
 
-function copyGroup() {
-  const child = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
-  child.unref();
-  const exited = new Promise<void>((resolve) =>
-    child.on("exit", () => resolve()),
+const copyScript = (dir: string) => {
+  const script = join(dir, "copy.ts");
+  writeFileSync(
+    script,
+    [
+      `import { runUntilDeadline } from ${JSON.stringify(join(import.meta.dir, "..", "remote", "move-files.ts"))};`,
+      "const argv = process.argv.slice(2);",
+      'const deadline = Number(argv[argv.indexOf("--deadline") + 1]);',
+      'const pidFile = argv[argv.indexOf("--path") + 1];',
+      "process.exit(await runUntilDeadline([pidFile], deadline, {",
+      '  cmd: "sh",',
+      `  prefixArgs: ["-c", 'sleep 30 & echo $! > "$1"; wait', "copy"],`,
+      "}));",
+    ].join("\n"),
   );
-  const alive = () => {
-    try {
-      process.kill(-child.pid!, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  return { pid: child.pid!, alive, exited };
-}
+  return { cmd: process.execPath, prefixArgs: [script] };
+};
 
-test("a finished copy leaves no process of its group behind", async () => {
-  const group = copyGroup();
-  const deps = strictStub<DaemonCommandDeps>("daemon", {
-    runCastCommand: async (
-      _args: string[],
-      opts?: { onSpawn?: (pid: number) => void },
-    ) => {
-      opts?.onSpawn?.(group.pid);
-      return { code: 0, stdout: '{"remote_path":"/r"}', stderr: "" };
-    },
-    log: () => {},
-  });
-  const outcome: CommandOutcome = {};
-  await handleCloudCommand(deps, outcome, "move_files", args);
-  expect(outcome.result).toBe(JSON.stringify({ remote_path: "/r" }));
-  await pollUntil(() => !group.alive(), "the copy group stops");
+const gone = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch {
+    return true;
+  }
+};
+
+test("a copy started by the daemon is stopped at its deadline with every process in it", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "move-copy-"));
+  try {
+    const pidFile = join(dir, "grandchild");
+    const result = await runCastCommand(
+      ["--path", pidFile, "--deadline", String(Date.now() + 800)],
+      { killGroup: true, timeoutMs: 60_000 },
+      copyScript(dir),
+    );
+    expect(result.code).not.toBe(0);
+    const grandchild = Number(readFileSync(pidFile, "utf8"));
+    await pollUntil(() => gone(grandchild), "the copy's grandchild stops");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
-test("a copy that shutdown stops reports nothing, so the next daemon copies again", async () => {
+test("a copy that shutdown stops reports nothing and leaves no process behind", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "move-copy-"));
+  const pidFile = join(dir, "grandchild");
   const reported: unknown[] = [];
   const fetchTarget: {
     fetch(...args: Parameters<typeof fetch>): ReturnType<typeof fetch>;
@@ -218,23 +237,67 @@ test("a copy that shutdown stops reports nothing, so the next daemon copies agai
       return new Response("{}");
     },
   );
-  const group = copyGroup();
+  const invocation = copyScript(dir);
   try {
     const deps = strictStub<DaemonCommandDeps>("daemon", {
       bootId: "boot-1",
-      runCastCommand: async (
-        _args: string[],
-        opts?: { onSpawn?: (pid: number) => void },
-      ) => {
-        opts?.onSpawn?.(group.pid);
-        abortCopies();
-        await group.exited;
-        return { code: null, stdout: "", stderr: "" };
-      },
+      runCastCommand: (
+        args: string[],
+        opts?: Parameters<typeof runCastCommand>[1],
+      ) =>
+        runCastCommand(
+          args.map((arg) => (arg === "/Users/me/src/app" ? pidFile : arg)),
+          opts,
+          invocation,
+        ),
       log: () => {},
       dropClaim: () => {},
       takePrimedClaim: async () => ({ claimed: true }),
       holdClaim: () => {},
+    });
+    const running = executeRemoteCommand(
+      deps,
+      "command-1",
+      "move_files",
+      strictStub<Config>("config", {
+        convex_url: "https://fixture.convex.cloud",
+        auth_token: "token",
+      }),
+      args,
+    );
+    await pollUntil(
+      () => existsSync(pidFile) && readFileSync(pidFile, "utf8").trim() !== "",
+      "the copy starts",
+    );
+    const grandchild = Number(readFileSync(pidFile, "utf8"));
+    abortCopies();
+    await running;
+    await pollUntil(() => gone(grandchild), "the copy's grandchild stops");
+    expect(reported).toEqual([]);
+  } finally {
+    fetchMock.mockRestore();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test.each([
+  ["no answer", null],
+  ["an unauthorized answer", { claimed: false, reason: "unauthorized" }],
+  ["an answer for another daemon", { claimed: false, reason: "held_by_other" }],
+] as const)(
+  "a copy whose claim got %s does not run, and the next poll asks again",
+  async (_name, answer) => {
+    const forgotten: string[] = [];
+    const ran: string[][] = [];
+    const deps = strictStub<DaemonCommandDeps>("daemon", {
+      bootId: "boot-1",
+      runCastCommand: async (args: string[]) => {
+        ran.push(args);
+        return { code: 0, stdout: "", stderr: "" };
+      },
+      log: () => {},
+      takePrimedClaim: async () => answer,
+      forgetProcessedCommand: (id: string) => forgotten.push(id),
     });
     await executeRemoteCommand(
       deps,
@@ -246,8 +309,33 @@ test("a copy that shutdown stops reports nothing, so the next daemon copies agai
       }),
       args,
     );
+    expect(ran).toEqual([]);
+    expect(forgotten).toEqual(["command-1"]);
+  },
+);
+
+test("the daemon never signals a copy's group after the copy exited", async () => {
+  const { spawn } = await import("node:child_process");
+  const group = spawn("sleep", ["30"], { detached: true, stdio: "ignore" });
+  group.unref();
+  try {
+    const deps = strictStub<DaemonCommandDeps>("daemon", {
+      runCastCommand: async (
+        _args: string[],
+        opts?: { onSpawn?: (pid: number) => void; onExit?: () => void },
+      ) => {
+        opts?.onSpawn?.(group.pid!);
+        opts?.onExit?.();
+        return { code: 0, stdout: '{"remote_path":"/r"}', stderr: "" };
+      },
+      log: () => {},
+    });
+    const outcome: CommandOutcome = {};
+    await handleCloudCommand(deps, outcome, "move_files", args);
+    abortCopies();
+    expect(outcome.result).toBe(JSON.stringify({ remote_path: "/r" }));
+    expect(gone(group.pid!)).toBe(false);
   } finally {
-    fetchMock.mockRestore();
+    process.kill(-group.pid!, "SIGKILL");
   }
-  expect(reported).toEqual([]);
 });
