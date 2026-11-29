@@ -115,6 +115,28 @@ describe("push payloads leaving for Expo", () => {
 });
 
 describe("stripPushContent", () => {
+  test("an access request push keeps the ids that open its answer screen", () => {
+    const stripped = stripPushContent(
+      {
+        title: "Robin",
+        body: "Robin asks to drive in this session",
+        data: {
+          type: "needs_you",
+          conversationId: "c1",
+          participantId: "p1",
+          participantRequestedAt: 500,
+        },
+      },
+      null,
+    );
+    expect(stripped.data).toMatchObject({
+      conversationId: "c1",
+      participantId: "p1",
+      participantRequestedAt: 500,
+    });
+    expect(stripped.body).not.toContain("Robin");
+  });
+
   test("chat, calls and batches keep their routing but lose their words", () => {
     const chat = stripPushContent(
       {
