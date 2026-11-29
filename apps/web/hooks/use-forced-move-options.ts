@@ -23,19 +23,23 @@ export function useForcedMoveOptions(conversationId: string) {
   );
   const fenced = useFencedConversation(conversationId);
   const live = fenced && isConvexId(conversationId);
-  if (!live && appliedFor !== null) setAppliedFor(null);
-  useSyncCollection(
+  const identityLost = useServerIdentityLost();
+  if (
+    (!live || identityLost || appliedFor !== conversationId) &&
+    appliedFor !== null
+  )
+    setAppliedFor(null);
+  const { ready } = useSyncCollection(
     "forcedMoveOptions",
     api.edgeRunLease.forcedMoveOptions,
     live ? { conversation_id: conversationId as Id<"conversations"> } : "skip",
     { dropAbsent, onApplied },
   );
-  const identityLost = useServerIdentityLost();
   const options = useInboxStore(
     (s): MoveOptions | undefined => s.forcedMoveOptions[conversationId],
   );
   return {
     options,
-    loaded: live && !identityLost && appliedFor === conversationId,
+    loaded: live && ready && !identityLost && appliedFor === conversationId,
   };
 }

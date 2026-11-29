@@ -495,4 +495,22 @@ test("a recorded move is not retired while the server identity is lost", async (
     expect.objectContaining({ move_id: "move-1" }),
   ]);
   expect(ui.container.textContent).toContain("Moving session to Studio…");
+  await ui.authenticate(true);
+  await act(async () => flushSyncPublishes());
+  expect(moveGestures(ui)).toEqual([
+    expect.objectContaining({ move_id: "move-1" }),
+  ]);
+  expect(ui.container.textContent).toContain("Moving session to Studio…");
+  await act(async () =>
+    ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
+      option(ui.conversationId, "done"),
+    ]),
+  );
+  await act(async () => flushSyncPublishes());
+  expect(moveGestures(ui)).toEqual([
+    expect.objectContaining({
+      move_id: "move-1",
+      confirmed_at: expect.any(Number),
+    }),
+  ]);
 });
