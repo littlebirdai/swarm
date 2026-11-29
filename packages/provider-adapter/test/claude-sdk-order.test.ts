@@ -68,7 +68,11 @@ function exercise(seed: number, order?: Order) {
         }
       }),
     () => {},
-    { observe: () => undefined, release: () => {} },
+    {
+      observe: () => undefined,
+      release: () => {},
+      rotate: () => Effect.succeed(true),
+    },
   );
 
   function frame(body: Body) {

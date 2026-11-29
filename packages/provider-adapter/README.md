@@ -101,6 +101,12 @@ checkpoint and emits the receipts named in `inDoubtDeliveryIds` once, after
 initialize. A retry of a committed delivery returns `duplicate` with no new
 send. Without a journal, every write stays `in-doubt`.
 
+A `/clear` gives the session a new checkpoint. The adapter copies the
+committed receipts of the active turn to the new checkpoint in the journal
+before `getCheckpoint()` returns it and before the checkpoint context event.
+No second receipt event is emitted. If the copy fails, the session keeps the
+old checkpoint, so a retry finds the receipt and is not sent again.
+
 Interrupt returns on its acknowledgement. Queued input can survive it.
 Result, idle, or exit ends a turn. Idle without a result emits `no-result`.
 Initialize and interrupt replies time out after 30 seconds. Controls

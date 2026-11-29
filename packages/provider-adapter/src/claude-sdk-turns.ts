@@ -23,6 +23,7 @@ export type ConsumedInput = {
     deliveryId: string,
   ): Effect.Effect<void> | undefined;
   release(deliveryId: string): void;
+  rotate(from: string, to: string, turn: string): Effect.Effect<boolean>;
 };
 
 export function claudeTurns(
@@ -42,6 +43,7 @@ export function claudeTurns(
     | { id: string; error?: { class: string; message: string } }
     | undefined;
   let reset = false;
+  let published = checkpoint;
   let sendsAtResult: string[] | undefined;
   const event = (payload: DurablePayload) =>
     durable(payload, active?.id ?? null);
@@ -120,9 +122,28 @@ export function claudeTurns(
       (frame.type === "result" ||
         (frame.type === "system" && frame.subtype === "init"))
     ) {
-      checkpoint = frame.session_id;
+      const previous = checkpoint;
+      const next = frame.session_id;
+      checkpoint = next;
       reset = false;
-      work.push(event({ kind: "context", body: { data: { checkpoint } } }));
+      const announce = event({
+        kind: "context",
+        body: { data: { checkpoint: next } },
+      });
+      const carried = active
+        ? consumed.rotate(previous, next, active.id)
+        : Effect.succeed(true);
+      work.push(
+        carried.pipe(
+          Effect.flatMap((moved) =>
+            moved
+              ? Effect.sync(() => {
+                  published = next;
+                }).pipe(Effect.andThen(announce))
+              : Effect.void,
+          ),
+        ),
+      );
     }
     if (frame.session_id !== checkpoint) return false;
     if (frame.type === "system") {
@@ -258,7 +279,7 @@ export function claudeTurns(
     finish,
     remember,
     active: () => active?.id ?? null,
-    checkpoint: () => checkpoint,
+    checkpoint: () => published,
     seenDelivery: (id: string) =>
       seen.has(`delivery:${id}`) ||
       [...sends.values()].some((send) => send.request.delivery_id === id),

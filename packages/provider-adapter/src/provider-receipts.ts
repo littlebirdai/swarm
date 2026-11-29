@@ -148,6 +148,35 @@ export const providerReceipts = Effect.fn("provider.receipts")(function* (
     );
   }
 
+  const carry = Effect.fn("provider.receipts.carry")(function* (
+    from: string,
+    to: string,
+    turn: string,
+  ) {
+    if (!journal) return;
+    const records = yield* Effect.tryPromise({
+      try: (signal) => journal.read(spec.session, from, signal),
+      catch: (cause) =>
+        processError(
+          "receipt-read-failed",
+          "Could not read delivery receipts",
+          cause,
+        ),
+    });
+    for (const record of records) {
+      if (record.turn !== turn) continue;
+      yield* Effect.tryPromise({
+        try: (signal) => journal.record(spec.session, to, record, signal),
+        catch: (cause) =>
+          processError(
+            "receipt-write-failed",
+            "Could not carry the delivery receipt",
+            cause,
+          ),
+      });
+    }
+  });
+
   const inDoubtIds = new Set(
     "checkpoint" in spec ? spec.inDoubtDeliveryIds : [],
   );
@@ -165,5 +194,6 @@ export const providerReceipts = Effect.fn("provider.receipts")(function* (
     reserve,
     reject,
     observe,
+    carry,
   };
 });

@@ -153,6 +153,11 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
             ),
           ),
       release: receipts.reject,
+      rotate: (from, to, turn) =>
+        receipts.carry(from, to, turn).pipe(
+          Effect.as(true),
+          Effect.catch(() => Effect.succeed(false)),
+        ),
     },
   );
 
