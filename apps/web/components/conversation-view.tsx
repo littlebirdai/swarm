@@ -1,17 +1,13 @@
 import { useSessionComposerControl } from "../hooks/use-live-composer-control";
 import {
-  HandoffLinkChip,
   SessionHandoffCard,
   SessionHandoffNotice,
 } from "./conversation/SessionHandoff";
 import { ChangesProvider } from "./changes/ChangesContext";
 import { WebBranchFeed } from "./changes/WebBranchFeed";
-import { RunThroughFlow } from "./line/widgets/RunThroughFlow";
 import { RunLogEndedBar, isEndedRunLog } from "./conversation/RunLogEndedBar";
-import { CloudAgentLink } from "./cloudAgents";
 import { useCloudAgentActions } from "./cloudAgents/sessionAgent";
-import { firstUserPromptOf, forkFamilyOf } from "../hooks/useForkTree";
-import { conversationTitle, hostedTitle } from "../lib/conversationTitle";
+import { forkFamilyOf } from "../hooks/useForkTree";
 import { sessionRepository } from "../lib/repoNavigation";
 import { repoTreeHref, repoCommitsHref } from "../lib/repoView";
 import {
@@ -26,7 +22,6 @@ import {
   useSyncConversationPullRequestLinks,
   useSyncConversationPullRequests,
 } from "../hooks/useSyncTimeline";
-import { BranchCodeLink } from "./repo/RepositoryLinks";
 import { captureException } from "@sentry/react";
 import {
   RefreshCw as PaletteRestart,
@@ -65,7 +60,6 @@ import {
   usePaneShortcutAction,
   isMac,
   hasOpenModal,
-  withShortcut,
 } from "../shortcuts";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import {
@@ -83,14 +77,10 @@ import { isRemoteImageSrc } from "../lib/trustedImageOrigins";
 import { getShareTokenScope, shareTokenArg } from "../lib/shareTokenScope";
 import { ReferenceScopeContext } from "../lib/entityDisplay";
 import { useRecordConversationOpen } from "../lib/accessLogOpen";
-import { BrowserPaneOfferChip } from "./browser/BrowserPaneOfferChip";
-import { SessionCanvasToggle } from "./conversation/SessionCanvasToggle";
 import { BrowserSessionContext } from "../hooks/useBrowserTabActions";
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import {
   isCommandMessage,
-  cleanContent,
-  cleanTitle,
   extractFilePaths,
   isHiddenSystemNotice,
   isLimitNoticeSuperseded,
@@ -210,37 +200,16 @@ import {
 import { extractFileChanges } from "../lib/fileChangeExtractor";
 import { CommitCard } from "./CommitCard";
 import { PRCard } from "./PRCard";
-import { AnchorHeaderFact } from "./anchor/AnchorHeaderPill";
-import { SessionCallPill } from "./calls/SessionCallPill";
-import { useSqueezeToFit } from "../hooks/useSqueezeToFit";
 import { useIsModernStyle } from "../hooks/useVisualStyle";
-import { BackControl } from "./nav/BackControl";
-import {
-  ConversationHeaderBar,
-  ConversationHeaderTitle,
-} from "./conversation/ConversationHeaderBar";
-import { HEADER_CHIP } from "../lib/headerChip";
-import { SessionStatusSlot } from "./conversation/SessionStatusSlot";
-import { DormantWakeChip } from "./conversation/dormant-wake-chip";
-import { RewindStagedChip } from "./conversation/RewindToHere";
 import { sessionDisconnected } from "./conversation/agentStatusPill";
 import { useMutation, useConvex } from "convex/react";
 import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
 import { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { ConversationAssignmentBadge } from "./AssignmentBadge";
-import { LocalMirrorChip } from "./LocalMirror";
-import {
-  AssignedToYouBanner,
-  useOwnersFromStore,
-  type HandoffInfo,
-} from "./OwnersBadge";
+import { useOwnersFromStore, type HandoffInfo } from "./OwnersBadge";
 import { ThreadSuggestions } from "./org/SuggestionSet";
 import { LateJoinSummaryPanel } from "./conversation/late-join-summary-panel";
 import { useLateJoinSummaryController } from "../hooks/use-late-join-summary";
-import { TmuxAttachPill } from "./TmuxAttachPill";
 import { useAttachCopy } from "../hooks/useAttachCopy";
-import { SessionDaemonChip, SessionHooksOffChip } from "./DaemonStatusChip";
-import { BrowserWatchSplit } from "./browser/BrowserWatchSplit";
 import { PermissionStack, PERMISSION_SKIP_TOOLS } from "./permission-card";
 import {
   PermissionProposals,
@@ -286,9 +255,6 @@ import {
   GalleryMessageScope,
   type GalleryImage,
 } from "./ImageGallery";
-import { PlanBadge } from "./PlanTaskHoverCard";
-import { TaskContextPanel } from "./work/TaskContextPanel";
-import { ContextRail } from "./ContextRail";
 import { EntityIdPill } from "./EntityIdPill";
 import { ThreadStatePanel } from "./ThreadStatePanel";
 import { HighlightContext } from "./HighlightContext";
@@ -306,7 +272,6 @@ import {
 import { useDeferUntilSettled } from "../hooks/use-defer-until-settled";
 import { FilePathContext } from "../lib/filePathLinks";
 import { WorktreesProvider } from "./worktree/WorktreesContext";
-import { SessionWorktreePills } from "./worktree/WorktreePill";
 import {
   isStickyEligible,
   pickStickyFallback,
@@ -330,7 +295,6 @@ import { RelayStreamingReplies } from "./conversation/relay-streaming-replies";
 import { SharedQueue } from "./conversation/SharedQueue";
 import { ReaderFaces, ReadingMarks } from "./conversation/ReadingMarks";
 import { composerPresenceEnabled } from "../lib/composerPresence";
-import { ConversationViewers } from "./presence/ViewerFaces";
 import {
   mountedTranscriptRow,
   observeComposerBand,
@@ -376,8 +340,6 @@ import {
 import { useMessageSelection } from "../hooks/useMessageSelection";
 import { ForkMapBox, ForkMapFallback, BranchMapLayers } from "./ForkTreePanel";
 import { setupDesktopDrag, desktopHeaderClass } from "../lib/desktop";
-import { useTitlebarHead } from "../hooks/useTitlebarHead";
-import { MessageNavButton } from "./MessageBrowserPopover";
 import { resolveMessageSender } from "../lib/messageSender";
 import { useSenderContext } from "../hooks/useSenderContext";
 import { createScrollProgressSignal } from "./conversation/scrollProgressSignal";
@@ -388,21 +350,12 @@ import type { MentionItem } from "./editor/MentionList";
 import {
   MessageSquare,
   CornerDownRight,
-  Split,
   Workflow,
-  Loader2,
   Bot,
   Forward,
-  ChevronLeft,
 } from "lucide-react";
 import { openForwardToChat } from "../lib/forwardToChat";
 import { useCallsAvailable, useTeamFeature } from "../lib/teamFeatures";
-import { CursorPopover, useContextMenu } from "./ui/context-menu";
-import { IdentityFace, SessionMark } from "./identity";
-import { CharacterPicker } from "./identity/CharacterPicker";
-import { type IdentityRow } from "../lib/sessionIdentity";
-import { useConversationIdentityRow } from "../hooks/useLiveIdentityRow";
-import { SessionIdentityLine } from "./identity/SessionIdentityLine";
 import { buildMentionItems } from "../hooks/useMentionQuery";
 import {
   ECHO_SKEW_MS,
@@ -495,21 +448,15 @@ import {
   formatMessagePartsForCopy,
   formatRelativeTime,
 } from "../lib/conversationFormat";
-import { PeerTransferStrip } from "./conversation/PeerTransferStrip";
 import {
-  ConversationMetadata,
-  ConversationTaskProgress,
-  DeviceMoveStatusStrip,
   EdgeMessagesIndicator,
   HandoffMarker,
   MessagesUnavailableState,
-  RestartStatusStrip,
   SummaryOnlyState,
-  SessionGalleryButton,
   ThreadTailLoader,
   TimelineRule,
 } from "./conversation/sessionChrome";
-import { SessionOverflowMenu } from "./conversation/session-overflow-menu";
+import { ConversationHeader } from "./conversation/conversation-header";
 import { HeaderModelControl } from "./SessionControlMenu";
 import { useEffortKeys } from "../hooks/useEffortKeys";
 import {
@@ -602,14 +549,6 @@ const api = _typedApi as any;
 const CommentDock = lazyNamed(
   () => import("./comments/CommentDock"),
   "CommentDock",
-);
-const ConversationTerminalSplit = lazyNamed(
-  () => import("./terminal/session-terminal"),
-  "ConversationTerminalSplit",
-);
-const SessionHuddleButton = lazyNamed(
-  () => import("./calls/OccupancyChip"),
-  "SessionHuddleButton",
 );
 
 const EMPTY_PENDING: any[] = [];
@@ -797,16 +736,6 @@ const ConversationViewInner = function ConversationView(
       readerMovingDown: boolean,
     ) => void
   >(() => {});
-  const renamingSessionId = useInboxStore((s) => s.renamingSessionId);
-  const isRenaming = renamingSessionId === conversation?._id;
-  const [renameDraft, setRenameDraft] = useState("");
-  const renameInputRef = useRef<HTMLInputElement>(null);
-  useWatchEffect(() => {
-    if (isRenaming) {
-      setRenameDraft(cleanTitle(conversation?.title || ""));
-      setTimeout(() => renameInputRef.current?.select(), 0);
-    }
-  }, [isRenaming]);
   const [highlightedMessageId, setHighlightedMessageId] = useState<
     string | null
   >(null);
@@ -991,16 +920,6 @@ const ConversationViewInner = function ConversationView(
   const stickyDisabled = stickyPrefDisabled || !stickyPrompt;
   const updateUI = useInboxStore((s) => s.updateClientUI);
   const headerRef = useRef<HTMLElement>(null);
-  // Zen mode on desktop: the head ROW is the window titlebar (drag +
-  // traffic-light inset). The ref goes on the inner cc-panel__head — the
-  // element that paints the head background and bottom border — so the inset
-  // padding shares its surface; on the outer wrapper the padding area showed
-  // the wrapper's own darker background as a 78px block with a hard seam.
-  const titlebarHeadRef = useTitlebarHead<HTMLDivElement>();
-  // The header row sheds chip detail level by level until the title fits
-  // (see hooks/useSqueezeToFit and the .cq-sq* tiers in globals.css).
-  const squeezeRowRef = useRef<HTMLDivElement>(null);
-  useSqueezeToFit(squeezeRowRef, 7);
   const modernStyle = useIsModernStyle();
   // Subagents carry parent_conversation_id; visible children (agent-team
   // teammates, spawns) carry spawned_by_conversation_id. The header chip and
@@ -1270,11 +1189,6 @@ const ConversationViewInner = function ConversationView(
   // ConversationView (~120ms) on every heartbeat for a LIVE session. A shallow compare
   // re-renders only when one of these six fields actually changes.
   const managedSession = useManagedSessionFields(effectiveConversationId);
-  // Who this session is (docs/architecture/session-characters.md S3): the
-  // header wears the same face as its inbox card, at 22 px, and clicking it
-  // opens the character picker. The assistant turns read the same row.
-  const identityRow = useConversationIdentityRow(effectiveConversationId);
-  const headerCharacterPicker = useContextMenu<IdentityRow[]>();
   const isSessionLive = !!managedSession?.is_connected;
   // The command palette's "Copy tmux attach command" — the same gesture as the
   // header pill's copy button, so it copies the same command for the same machine.
@@ -4964,15 +4878,6 @@ const ConversationViewInner = function ConversationView(
     }, [feedDensity, setDensity]),
   );
 
-  // A hosted conversation is called by the hosted rule (its ask until the
-  // assistant names it), so a turn that failed before naming it never reads
-  // "New Session".
-  const title = isHostedAgentType(conversation?.agent_type)
-    ? hostedTitle(conversation as any, null, () =>
-        firstUserPromptOf(messages),
-      ) || conversationTitle(null)
-    : cleanTitle(conversation?.title || "New Session");
-  const truncatedTitle = title.length > 60 ? title.slice(0, 57) + "..." : title;
   const latestMessageTimestamp = useMemo(() => {
     for (let i = timeline.length - 1; i >= 0; i--) {
       const item = timeline[i];
@@ -6700,6 +6605,13 @@ const ConversationViewInner = function ConversationView(
   const openSessionControl = useCallback(() => {
     setSessionControlOpen(true);
   }, []);
+  const handleNavigatorSelect = useCallback(
+    (messageId: string) => {
+      setNavigatorCurrentId(messageId);
+      scrollToMessageById(messageId);
+    },
+    [scrollToMessageById],
+  );
   // The pinned thread state (`cast state`) is one node with two homes: under
   // the owner composer's status line when that composer is mounted, else in
   // the feed/composer seam (see the render below).
@@ -6904,862 +6816,110 @@ const ConversationViewInner = function ConversationView(
                                         </div>
                                       </div>
                                     )}
-                                  <ConversationHeaderBar
+                                  <ConversationHeader
+                                    conversation={conversation}
+                                    messages={messages}
                                     headerRef={bindHeader}
-                                    headRef={titlebarHeadRef}
-                                    squeezeRowRef={squeezeRowRef}
-                                    className={`${embedded ? "sticky top-0 z-20 bg-sol-bg-alt" : ""} ${!embedded ? deskClass : ""} ${isImageLightboxActive ? "invisible" : ""} ${hideHeader ? "hidden" : ""}`}
-                                    lead={
-                                      <>
-                                        {/* The inbox's way back from a conversation to its home (the
-                board or the feed of your sessions). Modern shows it only at
-                phone width, where the session list is off screen: wider, the
-                list sits beside the conversation and the top bar carries Back,
-                and a named step before the title read as the session's parent
-                (components/nav/BackControl). */}
-                                        {onBack && modernStyle && (
-                                          <BackControl
-                                            compact
-                                            className="md:hidden"
-                                          />
-                                        )}
-                                        {onBack && !modernStyle && (
-                                          <button
-                                            type="button"
-                                            onClick={onBack}
-                                            aria-label="Back to all sessions"
-                                            title="All sessions"
-                                            data-cc-conv-back
-                                            className="-ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sol-text-dim hover:bg-sol-bg-highlight hover:text-sol-text"
-                                          >
-                                            <ChevronLeft
-                                              className="h-4 w-4"
-                                              aria-hidden
-                                            />
-                                          </button>
-                                        )}
-                                        {headerLeft}
-                                        {/* On a phone a hosted conversation has a plain way back to the
-                inbox, rather than only the menu. */}
-                                        {!onBack &&
-                                          !embedded &&
-                                          isHostedAgentType(
-                                            conversation?.agent_type,
-                                          ) && (
-                                            <Link
-                                              href="/inbox"
-                                              aria-label="Back to Inbox"
-                                              data-cc-conv-back
-                                              className="sm:hidden -ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sol-text-dim hover:bg-sol-bg-highlight hover:text-sol-text"
-                                            >
-                                              <ChevronLeft
-                                                className="h-4 w-4"
-                                                aria-hidden
-                                              />
-                                            </Link>
-                                          )}
-                                        {/* Modern's title leads with the session's mark, which is this face. */}
-                                        {identityRow && !modernStyle && (
-                                          <IdentityFace
-                                            row={identityRow}
-                                            size={22}
-                                            className="flex-shrink-0"
-                                            onPick={(e) =>
-                                              headerCharacterPicker.open(
-                                                e,
-                                                [identityRow],
-                                                { force: true },
-                                              )
-                                            }
-                                            side="bottom"
-                                            align="start"
-                                          />
-                                        )}
-                                      </>
+                                    embedded={embedded}
+                                    deskClass={deskClass}
+                                    isImageLightboxActive={
+                                      isImageLightboxActive
                                     }
-                                    title={
-                                      hideHeaderTitle &&
-                                      !isRenaming ? null : isRenaming ? (
-                                        <input
-                                          ref={renameInputRef}
-                                          value={renameDraft}
-                                          onChange={(e) =>
-                                            setRenameDraft(e.target.value)
-                                          }
-                                          onBlur={() => {
-                                            const trimmed = renameDraft.trim();
-                                            if (
-                                              trimmed &&
-                                              trimmed !==
-                                                cleanTitle(
-                                                  conversation?.title || "",
-                                                )
-                                            ) {
-                                              useInboxStore
-                                                .getState()
-                                                .renameSession(
-                                                  conversation!._id,
-                                                  trimmed,
-                                                );
-                                            }
-                                            useInboxStore.setState({
-                                              renamingSessionId: null,
-                                            });
-                                          }}
-                                          onKeyDown={(e) => {
-                                            if (e.key === "Enter") {
-                                              e.currentTarget.blur();
-                                            }
-                                            if (e.key === "Escape") {
-                                              useInboxStore.setState({
-                                                renamingSessionId: null,
-                                              });
-                                            }
-                                          }}
-                                          className="text-xs sm:text-sm font-medium text-sol-text-secondary flex-1 min-w-0 bg-transparent border-b border-sol-cyan focus:outline-none"
-                                        />
-                                      ) : (
-                                        <ConversationHeaderTitle
-                                          lead={
-                                            modernStyle && conversation ? (
-                                              <SessionMark
-                                                session={conversation as any}
-                                                size={20}
-                                                className="flex-shrink-0"
-                                                onPick={
-                                                  identityRow
-                                                    ? (e) =>
-                                                        headerCharacterPicker.open(
-                                                          e,
-                                                          [identityRow],
-                                                          { force: true },
-                                                        )
-                                                    : undefined
-                                                }
-                                              />
-                                            ) : undefined
-                                          }
-                                          text={
-                                            identityRow ? (
-                                              <SessionIdentityLine
-                                                row={identityRow}
-                                                title={truncatedTitle}
-                                                className="max-w-full align-bottom"
-                                              />
-                                            ) : (
-                                              truncatedTitle
-                                            )
-                                          }
-                                          tooltip={
-                                            conversation?.messages?.[0]?.content
-                                              ? (cleanContent(
-                                                  conversation.messages[0]
-                                                    .content,
-                                                )?.slice(0, 200) ?? undefined)
-                                              : undefined
-                                          }
-                                          onDoubleClick={() => {
-                                            if (isOwner)
-                                              useInboxStore.setState({
-                                                renamingSessionId:
-                                                  conversation!._id,
-                                              });
-                                          }}
-                                        />
-                                      )
+                                    hideHeader={hideHeader}
+                                    hideHeaderTitle={hideHeaderTitle}
+                                    onBack={onBack}
+                                    headerLeft={headerLeft}
+                                    headerExtra={headerExtra}
+                                    headerEnd={headerEnd}
+                                    subHeaderContent={subHeaderContent}
+                                    guest={guest}
+                                    isOwner={isOwner}
+                                    effectiveIsOwner={effectiveIsOwner}
+                                    simpleViewPref={simpleViewPref}
+                                    minimalStyle={minimalStyle}
+                                    showSessionContext={showSessionContext}
+                                    stickyDisabled={stickyDisabled}
+                                    diffExpanded={diffExpanded}
+                                    density={density}
+                                    hasAnyThinking={hasAnyThinking}
+                                    showThinking={showThinking}
+                                    hasLocalAgent={hasLocalAgent}
+                                    isHeaderRestarting={isHeaderRestarting}
+                                    chatOn={chatOn}
+                                    callsAvailable={callsAvailable}
+                                    agentStatus={managedSession?.agent_status}
+                                    tmuxSession={managedSession?.tmux_session}
+                                    managedSessionId={
+                                      managedSession?.session_id
                                     }
-                                    titlePills={
-                                      conversation &&
-                                      !guest && (
-                                        <>
-                                          <SessionCallPill
-                                            conversationId={conversation._id.toString()}
-                                          />
-                                          <BrowserPaneOfferChip
-                                            conversationId={conversation._id.toString()}
-                                          />
-                                        </>
-                                      )
+                                    isSessionDisconnected={
+                                      isSessionDisconnected
                                     }
-
-                                    // A hosted conversation says its state once, in the composer's status
-                                    // line (HostedStatusLine) or its approval card, never as a header pill.
-                                    status={
-                                      isHostedAgentType(
-                                        conversation?.agent_type,
-                                      ) ? null : (
-                                        <>
-                                          <SessionStatusSlot
-                                            conversationId={conversation?._id}
-                                            agentStatus={
-                                              managedSession?.agent_status
-                                            }
-                                            disconnected={isSessionDisconnected}
-                                            live={isConversationLive}
-                                            onRestart={handleRestartSession}
-                                          />
-                                          <DormantWakeChip
-                                            conversationId={conversation?._id}
-                                          />
-                                          <RewindStagedChip
-                                            conversationId={conversation?._id}
-                                            forkedFrom={
-                                              conversation?.forked_from
-                                            }
-                                          />
-                                        </>
-                                      )
+                                    isConversationLive={isConversationLive}
+                                    isSessionLive={isSessionLive}
+                                    composerHostsControl={composerHostsControl}
+                                    sessionControlOpen={sessionControlOpen}
+                                    onSessionControlOpenChange={
+                                      setSessionControlOpen
                                     }
-
-                                    // The facts strip: what this session is (agent and model), where
-                                    // its code sits, and what it is for (task, plan, workflow run),
-                                    // as one run of dim text with dots between. The pills' own
-                                    // colours are stripped by [data-cc-facts] in globals.css; only
-                                    // things that are alive keep a tint on this row. Simple view
-                                    // keeps the strip (it owns the model picker) but dims it; the
-                                    // plan, task and workflow drop away there.
-                                    facts={
-                                      conversation && (
-                                        <>
-                                          <ConversationMetadata
-                                            agentType={conversation.agent_type}
-                                            model={conversation.model}
-                                            effort={
-                                              (conversation as any).effort
-                                            }
-                                            startedAt={conversation.started_at}
-                                            messageCount={
-                                              conversation.message_count
-                                            }
-                                            shortId={conversation.short_id}
-                                            conversationId={conversation._id}
-                                            canEditModel={
-                                              effectiveIsOwner &&
-                                              !composerHostsControl
-                                            }
-                                            controlOpen={sessionControlOpen}
-                                            onControlOpenChange={
-                                              setSessionControlOpen
-                                            }
-                                          />
-                                          {/* Ahead of the branch: on a phone the strip truncates, and what runs the session matters more than its branch.
-                    A share guest gets what ran and when; the rest links into a workspace they cannot open. */}
-                                          {!guest && (
-                                            <>
-                                              <AnchorHeaderFact
-                                                conversationId={conversation._id.toString()}
-                                              />
-                                              <CloudAgentLink
-                                                actions={cloudAgentActions}
-                                              />
-                                              <BranchCodeLink
-                                                session={conversation}
-                                              />
-                                              <SessionWorktreePills
-                                                session={conversation}
-                                                repository={codeRepository}
-                                                className="text-meta max-w-[180px]"
-                                              />
-                                              {(conversation as any)
-                                                ?.active_plan && (
-                                                <span
-                                                  data-simple-hide
-                                                  className="contents"
-                                                >
-                                                  <PlanBadge
-                                                    plan={
-                                                      (conversation as any)
-                                                        .active_plan
-                                                    }
-                                                  />
-                                                </span>
-                                              )}
-                                              {/* A workflow run in flight inside this session. The launch card
-                sits wherever the run was armed — often far above the tail —
-                so the header carries the standing signal, linking to the run's
-                live view. Server truth via the conversation's stamped run. */}
-                                              {(conversation as any)
-                                                ?.workflow_run_id &&
-                                                !(conversation as any)
-                                                  ?.is_workflow_sub &&
-                                                [
-                                                  "pending",
-                                                  "running",
-                                                  "paused",
-                                                ].includes(
-                                                  (conversation as any)
-                                                    ?.workflow_run_status,
-                                                ) && (
-                                                  <span
-                                                    data-simple-hide
-                                                    className="contents"
-                                                  >
-                                                    <Link
-                                                      href={`/workflows/runs/${(conversation as any).workflow_run_id}`}
-                                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-meta flex-shrink-0 bg-sol-cyan/10 text-sol-cyan border border-sol-cyan/20 hover:bg-sol-cyan/20 transition-colors max-w-[180px]"
-                                                      title={`Workflow ${(conversation as any).workflow_run_status}${(conversation as any).workflow_run_name ? `: ${(conversation as any).workflow_run_name}` : ""} — open the live run`}
-                                                    >
-                                                      <span className="w-1 h-1 rounded-full bg-sol-cyan animate-pulse motion-reduce:animate-none" />
-                                                      <Workflow className="w-2.5 h-2.5 flex-shrink-0" />
-                                                      <span className="truncate">
-                                                        {(conversation as any)
-                                                          .workflow_run_name ||
-                                                          "workflow"}
-                                                      </span>
-                                                    </Link>
-                                                  </span>
-                                                )}
-                                            </>
-                                          )}
-                                        </>
-                                      )
+                                    codeRepository={codeRepository}
+                                    cloudAgentActions={cloudAgentActions}
+                                    parentLinkId={parentLinkId}
+                                    handedOffFrom={handedOffFrom}
+                                    handedOffTo={handedOffTo}
+                                    forkFamily={forkFamily}
+                                    treePopoverOpen={treePopoverOpen}
+                                    conversationTeamId={conversationTeamId}
+                                    lastBrowserPage={lastBrowserPage}
+                                    sessionGalleryItems={sessionGalleryItems}
+                                    filePathBase={filePathBase}
+                                    latestUsage={latestUsage}
+                                    restartPhase={restartPhase}
+                                    restartStripStage={restartStripStage}
+                                    restartFailure={restartFailure}
+                                    restartStartedAt={restartStartedAt}
+                                    senderContext={senderContext}
+                                    navigatorCurrentId={navigatorCurrentId}
+                                    activeStickyId={activeStickyMsg?.id ?? null}
+                                    navScrollProgress={navScrollProgress}
+                                    onNavigatorSelect={handleNavigatorSelect}
+                                    highlightQuery={highlightQuery}
+                                    isLocalSearchOpen={isLocalSearchOpen}
+                                    localSearchInputRef={localSearchInputRef}
+                                    localSearchQuery={localSearchQuery}
+                                    onLocalSearchQueryChange={
+                                      setLocalSearchQuery
                                     }
-                                    actions={
-                                      conversation && (
-                                        <>
-                                          {/* Lineage chips (parent, handoffs, branch map) open sessions a share guest cannot read. */}
-                                          {!guest && parentLinkId && (
-                                            <Link
-                                              href={convLink(parentLinkId)}
-                                              onClick={(e) => {
-                                                // Plain left-click is an instant, store-driven switch (same as the
-                                                // BranchSelector chips) — bypass the /conversation redirector so the
-                                                // parent loads from cache without the resolveConversation + skeleton
-                                                // bounce. Modified clicks fall through to the Link for open-in-new-tab.
-                                                if (
-                                                  e.metaKey ||
-                                                  e.ctrlKey ||
-                                                  e.shiftKey ||
-                                                  e.altKey ||
-                                                  e.button !== 0
-                                                )
-                                                  return;
-                                                e.preventDefault();
-                                                navigateToSession(parentLinkId);
-                                              }}
-                                              className={`cq-sq6 ${HEADER_CHIP}`}
-                                              title="View parent conversation"
-                                            >
-                                              <svg
-                                                className="w-3 h-3"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                              >
-                                                <path
-                                                  strokeLinecap="round"
-                                                  strokeLinejoin="round"
-                                                  strokeWidth={2}
-                                                  d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
-                                                />
-                                              </svg>
-                                              <span className="cq-sq2">
-                                                Parent
-                                              </span>
-                                            </Link>
-                                          )}
-
-                                          {!guest && handedOffFrom && (
-                                            <HandoffLinkChip
-                                              details={handedOffFrom}
-                                              direction="from"
-                                              convLink={convLink}
-                                              navigateToSession={
-                                                navigateToSession
-                                              }
-                                            />
-                                          )}
-                                          {!guest && handedOffTo && (
-                                            <HandoffLinkChip
-                                              details={handedOffTo}
-                                              direction="to"
-                                              convLink={convLink}
-                                              navigateToSession={
-                                                navigateToSession
-                                              }
-                                            />
-                                          )}
-
-                                          {!guest && forkFamily && (
-                                            <button
-                                              data-branch-map-toggle
-                                              onClick={toggleMap}
-                                              className={`cq-sq6 ${HEADER_CHIP} ${treePopoverOpen ? "bg-sol-bg-alt text-sol-text" : ""}`}
-                                              title={withShortcut(
-                                                `Branch map: ${forkFamily.heading}`,
-                                                "conv.toggleTree",
-                                              )}
-                                            >
-                                              <Split className="w-3 h-3" />
-                                              {forkFamily.count > 1 && (
-                                                <span className="tabular-nums">
-                                                  {forkFamily.count}
-                                                </span>
-                                              )}
-                                            </button>
-                                          )}
-
-                                          {/* Run this session's change through a flow of the pool (flows.md FL4). */}
-                                          {!guest &&
-                                            isOwner &&
-                                            conversation?._id && (
-                                              <RunThroughFlow
-                                                conversationId={String(
-                                                  conversation._id,
-                                                )}
-                                                sessionTitle={
-                                                  conversation.title ||
-                                                  "This session"
-                                                }
-                                              />
-                                            )}
-
-                                          {/* The runner: which machine, whose account, is its daemon
-                    delivering, and the terminal one click away. Three pills
-                    joined into one by [data-cc-runner] in globals.css, so
-                    "where is this running" reads as one thing. */}
-                                          <span
-                                            data-cc-runner
-                                            data-cc-keep="live"
-                                            className="inline-flex items-center flex-shrink-0"
-                                          >
-                                            <ConversationAssignmentBadge
-                                              conversation={conversation}
-                                              isOwner={isOwner}
-                                              guest={guest}
-                                              compact={simpleViewPref}
-                                            />
-                                            {conversation?._id && !guest && (
-                                              <>
-                                                <SessionDaemonChip
-                                                  conversationId={String(
-                                                    conversation._id,
-                                                  )}
-                                                />
-                                                <SessionHooksOffChip
-                                                  conversationId={String(
-                                                    conversation._id,
-                                                  )}
-                                                />
-                                              </>
-                                            )}
-                                            {/* Kept in simple view (dimmed, copy sub-button hidden inside
-                    the pill): the live tmux badge is how you reach the
-                    terminal split, which simple view users still want. */}
-                                            {!guest && (
-                                              <span
-                                                data-simple-dim
-                                                className="inline-flex items-stretch"
-                                              >
-                                                <TmuxAttachPill
-                                                  tmuxSession={
-                                                    managedSession?.tmux_session
-                                                  }
-                                                  agentType={
-                                                    conversation?.agent_type
-                                                  }
-                                                  isLive={isSessionLive}
-                                                  conversationKey={conversation?._id.toString()}
-                                                  canSwitchBackend={isOwner}
-                                                />
-                                              </span>
-                                            )}
-                                          </span>
-                                          {/* Where a cloud session's edits land on a laptop, when mirrored (LocalMirror.tsx). */}
-                                          {conversation?._id && !guest && (
-                                            <LocalMirrorChip
-                                              conversationId={String(
-                                                conversation._id,
-                                              )}
-                                              compact={simpleViewPref}
-                                            />
-                                          )}
-
-                                          {/* Who has this session open right now: teammates' faces off
-                    the roster's viewing field. A solo session shows nothing. */}
-                                          {conversation?._id && !guest && (
-                                            <ConversationViewers
-                                              conversationId={String(
-                                                conversation._id,
-                                              )}
-                                              className="cq-sq4"
-                                            />
-                                          )}
-
-                                          {/* A live huddle on this session. The idle start button is
-                    hidden in the header (globals.css); the menu starts one. */}
-                                          {conversation._id &&
-                                            !guest &&
-                                            callsAvailable && (
-                                              <span
-                                                data-cc-keep="live"
-                                                className="contents"
-                                              >
-                                                <Suspense fallback={null}>
-                                                  <SessionHuddleButton
-                                                    conversationId={String(
-                                                      conversation._id,
-                                                    )}
-                                                  />
-                                                </Suspense>
-                                              </span>
-                                            )}
-
-                                          {/* Hairline between the live pills and the plain icon
-                    actions — the two families read as one soup without it. */}
-                                          <span
-                                            aria-hidden
-                                            className="w-px h-3.5 bg-sol-border/60 mx-0.5 flex-shrink-0"
-                                          />
-
-                                          {(highlightQuery ||
-                                            isLocalSearchOpen) && (
-                                            <div
-                                              data-cc-keep
-                                              className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-amber-200/50 dark:bg-amber-800/30 text-amber-800 dark:text-amber-200"
-                                            >
-                                              <svg
-                                                className="w-3 h-3 shrink-0"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                              >
-                                                <path
-                                                  strokeLinecap="round"
-                                                  strokeLinejoin="round"
-                                                  strokeWidth={2}
-                                                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                                />
-                                              </svg>
-                                              {isLocalSearchOpen ? (
-                                                <input
-                                                  ref={localSearchInputRef}
-                                                  type="text"
-                                                  value={localSearchQuery}
-                                                  onChange={(e) =>
-                                                    setLocalSearchQuery(
-                                                      e.target.value,
-                                                    )
-                                                  }
-                                                  onKeyDown={(e) => {
-                                                    if (e.key === "Escape")
-                                                      onClearHighlight();
-                                                    if (e.key === "Enter") {
-                                                      e.preventDefault();
-                                                      e.shiftKey
-                                                        ? goToPrevMatch()
-                                                        : goToNextMatch();
-                                                    }
-                                                  }}
-                                                  placeholder="Search messages..."
-                                                  data-cc-conv-search-input
-                                                  className="bg-transparent border-none outline-none text-xs placeholder:text-amber-600/50 dark:placeholder:text-amber-400/50"
-                                                  autoFocus
-                                                />
-                                              ) : (
-                                                <span className="max-w-[100px] truncate">
-                                                  {highlightQuery}
-                                                </span>
-                                              )}
-                                              {searchStatus === "searching" && (
-                                                <Loader2 className="w-3 h-3 shrink-0 animate-spin opacity-70" />
-                                              )}
-                                              {matchInstances.length > 0 && (
-                                                <>
-                                                  <span className="text-meta opacity-70 ml-1 tabular-nums whitespace-nowrap">
-                                                    {currentMatchIndex + 1}/
-                                                    {matchInstances.length}
-                                                  </span>
-                                                  <button
-                                                    onClick={goToPrevMatch}
-                                                    className="p-0.5 hover:bg-amber-300/50 dark:hover:bg-amber-700/40 rounded transition-colors"
-                                                    title="Previous match (Shift+Enter)"
-                                                  >
-                                                    <svg
-                                                      className="w-3 h-3"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M5 15l7-7 7 7"
-                                                      />
-                                                    </svg>
-                                                  </button>
-                                                  <button
-                                                    onClick={goToNextMatch}
-                                                    className="p-0.5 hover:bg-amber-300/50 dark:hover:bg-amber-700/40 rounded transition-colors"
-                                                    title="Next match (Enter)"
-                                                  >
-                                                    <svg
-                                                      className="w-3 h-3"
-                                                      fill="none"
-                                                      viewBox="0 0 24 24"
-                                                      stroke="currentColor"
-                                                    >
-                                                      <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M19 9l-7 7-7-7"
-                                                      />
-                                                    </svg>
-                                                  </button>
-                                                </>
-                                              )}
-                                              {matchInstances.length === 0 &&
-                                                highlightQuery &&
-                                                searchStatus === "done" && (
-                                                  <span className="text-meta opacity-70 ml-1 whitespace-nowrap">
-                                                    No matches
-                                                  </span>
-                                                )}
-                                              {searchStatus === "error" && (
-                                                <span className="text-meta ml-1 whitespace-nowrap text-sol-red">
-                                                  Search failed
-                                                </span>
-                                              )}
-                                              {isLocalSearchOpen &&
-                                                !guest &&
-                                                localSearchQuery.trim().length >
-                                                  2 && (
-                                                  <button
-                                                    onClick={() => {
-                                                      void askSideQuestion(
-                                                        askConversationId,
-                                                        localSearchQuery,
-                                                      );
-                                                      onClearHighlight();
-                                                      openAskPanel();
-                                                    }}
-                                                    className="ml-1 px-1 rounded text-meta font-medium whitespace-nowrap hover:bg-amber-300/50 dark:hover:bg-amber-700/40 transition-colors"
-                                                    title="Ask this session instead of searching it"
-                                                  >
-                                                    Ask
-                                                  </button>
-                                                )}
-                                              <button
-                                                onClick={onClearHighlight}
-                                                className="p-0.5 hover:bg-amber-300/50 dark:hover:bg-amber-700/40 rounded transition-colors ml-1"
-                                                title="Clear search"
-                                              >
-                                                <svg
-                                                  className="w-3 h-3"
-                                                  fill="none"
-                                                  viewBox="0 0 24 24"
-                                                  stroke="currentColor"
-                                                >
-                                                  <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M6 18L18 6M6 6l12 12"
-                                                  />
-                                                </svg>
-                                              </button>
-                                            </div>
-                                          )}
-
-                                          {sessionGalleryItems.length > 0 && (
-                                            <SessionGalleryButton
-                                              items={sessionGalleryItems}
-                                            />
-                                          )}
-                                          {!guest && conversation?._id && (
-                                            <SessionCanvasToggle
-                                              conversationId={String(
-                                                conversation._id,
-                                              )}
-                                            />
-                                          )}
-
-                                          {/* Copy link, send to chat, search, a huddle, density and the
-                    project's files live in the share popover (headerExtra) and
-                    in the menu below, not as bare icons: share and the menu are
-                    the row's only plain actions. */}
-                                          {headerExtra}
-
-                                          <SessionOverflowMenu
-                                            conversation={conversation}
-                                            guest={guest}
-                                            isOwner={isOwner}
-                                            effectiveIsOwner={effectiveIsOwner}
-                                            modernStyle={modernStyle}
-                                            simpleViewPref={simpleViewPref}
-                                            minimalStyle={minimalStyle}
-                                            showSessionContext={
-                                              showSessionContext
-                                            }
-                                            stickyDisabled={stickyDisabled}
-                                            diffExpanded={diffExpanded}
-                                            density={density}
-                                            hasAnyThinking={hasAnyThinking}
-                                            showThinking={showThinking}
-                                            hasLocalAgent={hasLocalAgent}
-                                            isHeaderRestarting={
-                                              isHeaderRestarting
-                                            }
-                                            chatOn={chatOn}
-                                            callsAvailable={callsAvailable}
-                                            tmuxSession={
-                                              managedSession?.tmux_session ??
-                                              undefined
-                                            }
-                                            filePathBase={filePathBase}
-                                            parentLinkId={parentLinkId}
-                                            handedOffFrom={handedOffFrom}
-                                            handedOffTo={handedOffTo}
-                                            latestUsage={latestUsage}
-                                            cloudAgentActions={
-                                              cloudAgentActions
-                                            }
-                                            convLink={convLink}
-                                            navigateToSession={
-                                              navigateToSession
-                                            }
-                                            onCopyLink={copyConversationLink}
-                                            onCopyTmuxAttach={copyTmuxAttach}
-                                            onCopyAll={handleCopyAll}
-                                            onCopyResumeCommand={
-                                              handleCopyResumeCommand
-                                            }
-                                            onOpenSearch={openLocalSearch}
-                                            onOpenAskPanel={openAskPanel}
-                                            onSetDensity={setDensity}
-                                            onToggleThinking={toggleThinking}
-                                            onToggleStickyHeaders={
-                                              toggleStickyHeaders
-                                            }
-                                            onToggleSessionContext={
-                                              toggleSessionContext
-                                            }
-                                            onToggleDiff={toggleDiff}
-                                            onTogglePublicProfilePin={
-                                              togglePublicProfilePin
-                                            }
-                                            onRestartSession={
-                                              handleRestartSession
-                                            }
-                                            onOpenSessionControl={
-                                              openSessionControl
-                                            }
-                                            onToggleMap={toggleMap}
-                                          />
-                                        </>
-                                      )
+                                    onClearHighlight={onClearHighlight}
+                                    onPrevMatch={goToPrevMatch}
+                                    onNextMatch={goToNextMatch}
+                                    searchStatus={searchStatus}
+                                    matchCount={matchInstances.length}
+                                    currentMatchIndex={currentMatchIndex}
+                                    convLink={convLink}
+                                    navigateToSession={navigateToSession}
+                                    onCopyLink={copyConversationLink}
+                                    onCopyTmuxAttach={copyTmuxAttach}
+                                    onCopyAll={handleCopyAll}
+                                    onCopyResumeCommand={
+                                      handleCopyResumeCommand
                                     }
-                                    end={headerEnd}
-                                    strips={
-                                      <>
-                                        {conversation?._id && !guest && (
-                                          <ConversationTaskProgress
-                                            conversationId={conversation._id}
-                                          />
-                                        )}
-                                        <RestartStatusStrip
-                                          phase={restartPhase}
-                                          stage={restartStripStage}
-                                          failure={restartFailure}
-                                          startedAt={restartStartedAt}
-                                          onRetry={handleRestartSession}
-                                        />
-                                        {conversation?._id && !guest && (
-                                          <DeviceMoveStatusStrip
-                                            conversationId={conversation._id}
-                                          />
-                                        )}
-                                        {conversation?._id &&
-                                          !guest &&
-                                          isOwner && (
-                                            <PeerTransferStrip
-                                              conversationId={conversation._id}
-                                              onRetry={handleRestartSession}
-                                            />
-                                          )}
-                                      </>
+                                    onOpenSearch={openLocalSearch}
+                                    onOpenAskPanel={openAskPanel}
+                                    onSetDensity={setDensity}
+                                    onToggleThinking={toggleThinking}
+                                    onToggleStickyHeaders={toggleStickyHeaders}
+                                    onToggleSessionContext={
+                                      toggleSessionContext
                                     }
-                                  >
-                                    {conversation && (
-                                      <div className="absolute top-full right-3 mt-24 z-30">
-                                        <MessageNavButton
-                                          conversationId={conversation._id}
-                                          senders={senderContext}
-                                          currentMessageId={
-                                            navigatorCurrentId ??
-                                            activeStickyMsg?.id ??
-                                            null
-                                          }
-                                          loadedMessages={messages}
-                                          scrollProgress={navScrollProgress}
-                                          onScrollToMessage={(messageId) => {
-                                            setNavigatorCurrentId(messageId);
-                                            scrollToMessageById(messageId);
-                                          }}
-                                        />
-                                      </div>
-                                    )}
-                                    {/* Live tmux view (opened from the tmux pill), docked across the top,
-            above the trigger/plan/workflow strips in subHeaderContent.
-            INSIDE the header on purpose: headerHeight's ResizeObserver counts
-            it, so the sticky prompt card, files-changed pill and jump toast
-            all anchor below the terminal — including live during a resize
-            drag. */}
-                                    {conversation && !guest && (
-                                      <ErrorBoundary
-                                        name="ConversationTerminal"
-                                        level="inline"
-                                        fallback={null}
-                                      >
-                                        <Suspense fallback={null}>
-                                          <ConversationTerminalSplit
-                                            convKey={conversation._id.toString()}
-                                            teamTerminal={!!conversationTeamId}
-                                            tmuxSession={
-                                              managedSession?.tmux_session
-                                            }
-                                          />
-                                        </Suspense>
-                                        <BrowserWatchSplit
-                                          convKey={conversation._id.toString()}
-                                          sessionUuid={
-                                            managedSession?.session_id
-                                          }
-                                          tmuxSession={
-                                            managedSession?.tmux_session
-                                          }
-                                          lastPage={lastBrowserPage}
-                                        />
-                                      </ErrorBoundary>
-                                    )}
-                                    {/* What this session belongs to, on one row: the task it owns (the
-            task page carries this session the same way, so each face holds
-            the other), then the trigger, plan and workflow strips in
-            subHeaderContent. */}
-                                    <ContextRail>
-                                      {conversation &&
-                                        !guest &&
-                                        (conversation as any).active_task && (
-                                          <TaskContextPanel
-                                            task={
-                                              (conversation as any).active_task
-                                            }
-                                            sessionId={conversation._id.toString()}
-                                          />
-                                        )}
-                                      {subHeaderContent}
-                                    </ContextRail>
-                                    {/* Unacked handoff strip. Lives INSIDE the header so headerHeight's
-            ResizeObserver counts it and the sticky-message overlay (anchored at
-            top: headerHeight) lands below instead of covering it. */}
-                                    {conversation && !guest && (
-                                      <AssignedToYouBanner
-                                        conversationId={conversation._id.toString()}
-                                      />
-                                    )}
-                                  </ConversationHeaderBar>
+                                    onToggleDiff={toggleDiff}
+                                    onTogglePublicProfilePin={
+                                      togglePublicProfilePin
+                                    }
+                                    onRestartSession={handleRestartSession}
+                                    onOpenSessionControl={openSessionControl}
+                                    onToggleMap={toggleMap}
+                                  />
 
                                   {askOpen && !guest && conversation?._id && (
                                     <AskSessionPanel
@@ -9561,15 +8721,6 @@ const ConversationViewInner = function ConversationView(
                                       </Button>
                                     </div>
                                   )}
-                                  {/* The header face's picker (session-characters.md S2), one instance. */}
-                                  <CursorPopover state={headerCharacterPicker}>
-                                    {(rows) => (
-                                      <CharacterPicker
-                                        rows={rows as any}
-                                        onDone={headerCharacterPicker.close}
-                                      />
-                                    )}
-                                  </CursorPopover>
                                   <SelectionQuoteToolbar
                                     conversationId={conversation?._id ?? ""}
                                   />

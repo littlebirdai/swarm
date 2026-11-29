@@ -21,6 +21,7 @@ Each feature module owns one surface or interaction:
 ## React Compiler opt-outs
 
 - `apps/web/components/conversation/session-overflow-menu.tsx` (`SessionOverflowMenu`) uses `"use no memo"` because `convLink` reads mutable share-token state during render. Compiling it would freeze share-scoped links.
+- `apps/web/components/conversation/conversation-header.tsx` (`ConversationHeader`) uses `"use no memo"` because `convLink` reads mutable share-token state and `withShortcut` reads shortcut bindings during render. Compiling it would freeze share-scoped links and shortcut tooltips.
 
 ## Moving a feature out of the shell
 
@@ -29,4 +30,4 @@ Each feature module owns one surface or interaction:
 3. Lower the line pin for `apps/web/components/conversation-view.tsx` in `packages/ratchet/max-lines-baseline.txt` to the new line count, rounded up to the next multiple of 50.
 4. Run `bun run lint:prune` when moved code changes lint baseline counts.
 
-`apps/web/components/conversation/session-overflow-menu.tsx` and `apps/web/components/conversation/late-join-summary-panel.tsx` follow this pattern.
+`apps/web/components/conversation/conversation-header.tsx`, `apps/web/components/conversation/conversation-header-search.tsx`, `apps/web/components/conversation/session-overflow-menu.tsx`, and `apps/web/components/conversation/late-join-summary-panel.tsx` follow this pattern.
