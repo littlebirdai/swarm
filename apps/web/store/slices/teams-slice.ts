@@ -363,7 +363,7 @@ export function createTeamsSlice(
       userId: string,
     ) {
       if (this.clientState.ui?.active_team_id !== teamId) return;
-      this.teamMembers = teamMembersOf(this).filter(
+      this.teamMembers = (this.teamMembers ?? []).filter(
         (m: any) => String(m?._id) !== userId,
       );
     }) as unknown as TeamsSliceActions["removeTeamMember"],
