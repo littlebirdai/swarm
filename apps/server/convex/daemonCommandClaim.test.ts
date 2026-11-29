@@ -212,3 +212,19 @@ describe("the claim endpoint is a normal CLI route", () => {
     expect(http).not.toContain('path: "/cli/command-claim"');
   });
 });
+
+test("a live copy claim is held against every other daemon, also on another device", () => {
+  const now = 10_000;
+  expect(
+    decideCommandClaim(
+      {
+        command: "move_files",
+        claimed_by: "source-boot",
+        claimed_device: "source",
+        claimed_at: now,
+      },
+      { bootId: "other-boot", deviceId: "other" },
+      now,
+    ),
+  ).toBe("held_by_other");
+});

@@ -111,6 +111,7 @@ test("a copy outlives the five minute command lifetime and its claim, then close
     api_token: f.bearer,
     command_id: command,
     result: JSON.stringify({ remote_path: "/late/copy" }),
+    boot_id: "first-daemon",
   });
   const closed = await read(f, command);
   expect(closed?.error).toBe("expired_ttl");
@@ -260,20 +261,49 @@ test("only the daemon that holds the copy's claim can report its result", async 
     boot_id: "first-daemon",
     device_id: machine,
   });
-  const report = (boot_id?: string) =>
+  const report = (
+    boot_id?: string,
+    remote_path = MOVED_PROJECT_PATH,
+    api_token = f.bearer,
+  ) =>
     f.t.mutation(api.users.reportCommandResult, {
-      api_token: f.bearer,
+      api_token,
       command_id: command,
-      result: JSON.stringify({ remote_path: MOVED_PROJECT_PATH }),
+      result: JSON.stringify({ remote_path }),
       boot_id,
     });
   await report("second-daemon");
   await report();
+  await report("first-daemon", MOVED_PROJECT_PATH, f.wrongDevice);
+  await report("first-daemon", MOVED_PROJECT_PATH, f.unbound);
   expect((await read(f, command))?.executed_at).toBeUndefined();
   await report("first-daemon");
-  expect(await read(f, command)).toMatchObject({
+  const accepted = await read(f, command);
+  expect(accepted).toMatchObject({
     result: JSON.stringify({ remote_path: MOVED_PROJECT_PATH }),
   });
+  await report("first-daemon", "/second/answer");
+  expect(await read(f, command)).toEqual(accepted);
+});
+
+test("a copy can be claimed only from the device it was sent to, and only once", async () => {
+  const f = await moveDriverFixture();
+  const command = await copying(f);
+  const claim = (api_token: string, boot_id: string) =>
+    f.t.mutation(api.users.claimDaemonCommand, {
+      api_token,
+      command_id: command,
+      boot_id,
+      device_id: machine,
+    });
+  expect(await claim(f.wrongDevice, "other-device")).toMatchObject({
+    claimed: false,
+  });
+  expect(await claim(f.unbound, "unbound")).toMatchObject({ claimed: false });
+  expect(await claim(f.bearer, "first-daemon")).toMatchObject({
+    claimed: true,
+  });
+  expect(await read(f, command)).toMatchObject({ claimed_by: "first-daemon" });
 });
 
 test("choosing the same computer again keeps a folder that was already copied", async () => {

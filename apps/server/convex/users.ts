@@ -96,6 +96,7 @@ import { patchConversationVisibility } from "./lib/conversationVisibility";
 import {
   acceptsCommandResult,
   canReleaseCommandClaim,
+  commandDeviceMatches,
   commandVisibleToClaimer,
   decideCommandClaim,
 } from "./lib/daemonCommandClaim";
@@ -1143,6 +1144,8 @@ export const claimDaemonCommand = mutation({
       return { claimed: false, reason: "not_found" };
     }
 
+    if (!(await commandDeviceMatches(ctx, args.api_token, command)))
+      return { claimed: false, reason: "held_by_other" };
     const claimer = { bootId: args.boot_id, deviceId: args.device_id };
     const now = Date.now();
 
@@ -1222,7 +1225,10 @@ export const reportCommandResult = mutation({
     }
     if (await dropLateExportAnswer(ctx, command, args.result))
       return { success: true };
-    if (!acceptsCommandResult(command, args.boot_id)) return { success: true };
+    if (
+      !(await acceptsCommandResult(ctx, args.api_token, command, args.boot_id))
+    )
+      return { success: true };
     await ctx.db.patch(args.command_id, {
       executed_at: Date.now(),
       result: args.result,

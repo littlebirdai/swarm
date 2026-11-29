@@ -1,3 +1,4 @@
+import { verifyDeviceApiToken } from "@platform/auth/convex";
 import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
 // A claim is an exclusive lease on one daemon command, held by one process on
 // one device.
@@ -46,6 +47,7 @@ export interface ClaimableCommand {
  *  (ct-57972, 2026-10-13). For these, a hold anywhere is a hold. */
 export const EXCLUSIVE_COMMANDS: ReadonlySet<string> = new Set([
   "run_workflow",
+  "move_files",
 ]);
 
 /** Who is asking. The boot id names the process, the device names the machine.
@@ -115,14 +117,27 @@ export function canReleaseCommandClaim(
   );
 }
 
-export function acceptsCommandResult(
-  row: ClaimableCommand,
+export async function commandDeviceMatches(
+  ctx: Parameters<typeof verifyDeviceApiToken>[0],
+  apiToken: string,
+  row: ClaimableCommand & { target_device_id?: string },
+): Promise<boolean> {
+  if (row.command !== "move_files") return true;
+  const bound = await verifyDeviceApiToken(ctx, apiToken);
+  return bound !== null && bound.deviceId === row.target_device_id;
+}
+
+export async function acceptsCommandResult(
+  ctx: Parameters<typeof verifyDeviceApiToken>[0],
+  apiToken: string,
+  row: ClaimableCommand & { target_device_id?: string },
   bootId: string | undefined,
-): boolean {
+): Promise<boolean> {
+  if (row.command !== "move_files") return true;
   return (
-    row.command !== "move_files" ||
-    (row.executed_at === undefined &&
-      row.claimed_by !== undefined &&
-      row.claimed_by === bootId)
+    row.executed_at === undefined &&
+    row.claimed_by !== undefined &&
+    row.claimed_by === bootId &&
+    (await commandDeviceMatches(ctx, apiToken, row))
   );
 }
