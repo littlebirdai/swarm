@@ -218,14 +218,16 @@ export function useLiveComposerControl(
               const store = useInboxStore.getState();
               if (drives(store.participantAccess[scope]?.requested_rung))
                 return "refused";
-              const result = (await store.changeParticipant({
-                kind: "request",
-                conversationId: scope,
-                rung: "drive",
-              })) as { status?: string } | undefined;
-              return result?.status === "requested" || result?.status === "held"
-                ? "accepted"
-                : "refused";
+              return store
+                .changeParticipant({
+                  kind: "request",
+                  conversationId: scope,
+                  rung: "drive",
+                })
+                .then(
+                  () => "accepted" as const,
+                  () => "refused" as const,
+                );
             }
             const call = toStoreCommand(command, row.fence_id);
             if (!call) return "refused";

@@ -140,6 +140,28 @@ test("a viewer asks to drive through the store and sees the pending grant", asyn
   expect(button(ui.container, "Ask to drive").disabled).toBe(false);
 });
 
+test("a refused ask to drive puts the button back", async () => {
+  const row = {
+    ...claimState(),
+    owner: false,
+    holder: driver,
+    can_send: false,
+    can_steer: false,
+    can_take_over: false,
+  };
+  const ui = await show(row, "forbidden");
+  useInboxStore.getState()._setDispatchError(() => {});
+  await act(() => button(ui.container, "Ask to drive").click());
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
+  expect(
+    useInboxStore.getState().participantAccess[row._id]?.requested_rung ?? null,
+  ).toBeNull();
+  expect(button(ui.container, "Ask to drive").disabled).toBe(false);
+  expect(ui.container.textContent).toContain("Control request refused");
+});
+
 test("takeover requires confirmation for the exact instance and cancel passes the fence id", async () => {
   const row = { ...claimState(), holder: driver, can_steer: false };
   const ui = await show(row);
