@@ -300,8 +300,11 @@ test("a copy can be claimed only from the device it was sent to, and only once",
     claimed: false,
   });
   expect(await claim(f.unbound, "unbound")).toMatchObject({ claimed: false });
-  expect(await claim(f.bearer, "first-daemon")).toMatchObject({
+  jest.setSystemTime(start + 10 * 60_000);
+  const created = (await read(f, command))!._creationTime;
+  expect(await claim(f.bearer, "first-daemon")).toEqual({
     claimed: true,
+    remaining_ms: created + MOVE_FILES_COMMAND_TTL_MS - Date.now(),
   });
   expect(await read(f, command)).toMatchObject({ claimed_by: "first-daemon" });
 });

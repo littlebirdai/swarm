@@ -1171,7 +1171,9 @@ export const claimDaemonCommand = mutation({
       claimed_at: now,
       claimed_device: args.device_id,
     });
-    return { claimed: true };
+    if (command.command !== "move_files") return { claimed: true };
+    const until = command._creationTime + daemonCommandTtlMs(command.command);
+    return { claimed: true, remaining_ms: Math.max(0, until - now) };
   },
 });
 
