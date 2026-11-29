@@ -14,6 +14,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+export const COPY_GROUP_LEADER_ENV = "CAST_COPY_GROUP_LEADER";
+
 /**
  * The entry that sits beside THIS module, which is where it actually is:
  * `src/castInvocation.ts` -> `src/main.ts`, and in a bundled build

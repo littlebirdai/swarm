@@ -3,7 +3,9 @@ import * as memoryParking from "./memory-parking.js";
 import {
   commandLogContext,
   executeRemoteCommand,
+  settleCopyRuns,
 } from "./daemon-commands/dispatch.js";
+import { abortCopies, unreleasedClaims } from "./daemon-commands/cloud.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
@@ -5336,6 +5338,7 @@ function forgetProcessedCommand(commandId: string): void {
 // command stays hidden from this device's next daemon for the full two
 // minutes, so a resume or a kill lands that late.
 const heldClaimIds = new Set<string>();
+const copyShutdown = new AbortController();
 
 /** Mirror the held set to disk under this process's boot id. Only the boot id
  *  that took a lease can give it back, so the next daemon needs the id as much
@@ -5377,7 +5380,13 @@ async function requestCommandClaim(
   apiToken: string,
   commandId: string,
   opts: { release?: boolean; timeoutMs?: number; bootId?: string } = {},
-): Promise<{ claimed?: boolean; released?: boolean; reason?: string } | null> {
+): Promise<{
+  claimed?: boolean;
+  released?: boolean;
+  reason?: string;
+  sentAt?: number;
+} | null> {
+  const sentAt = Date.now();
   try {
     const response = await fetch(`${siteUrl}/cli/command-claim`, {
       method: "POST",
@@ -5397,7 +5406,7 @@ async function requestCommandClaim(
       }),
     });
     if (!response.ok) return null;
-    return await response.json();
+    return { ...(await response.json()), sentAt };
   } catch {
     return null;
   }
@@ -5410,6 +5419,9 @@ async function releaseHeldCommandClaims(
   config: Config,
   budgetMs = 1_500,
 ): Promise<number> {
+  copyShutdown.abort();
+  abortCopies();
+  await settleCopyRuns(budgetMs);
   if (heldClaimIds.size === 0) return 0;
   if (!config.auth_token || !config.convex_url) return 0;
   const siteUrl = config.convex_url.replace(".cloud", ".site");
@@ -5423,9 +5435,7 @@ async function releaseHeldCommandClaims(
       }),
     ),
   );
-  // The disk record goes only once the releases have landed. A hard kill in
-  // the middle of this leaves it behind on purpose: the next daemon then
-  // finishes the job instead of the leases sitting out the grace window.
+  for (const id of unreleasedClaims(ids, results)) holdClaim(id);
   persistHeldClaims();
   return results.filter((r) => r?.released).length;
 }
@@ -5579,6 +5589,7 @@ const DETACHED_COMMANDS: ReadonlySet<string> = new Set([
   "switch_claude_backend",
   "export_folder",
   "export_session",
+  "move_files",
 ]);
 
 /** Run one delivery batch: drop what this daemon already handled, claim the
@@ -9216,7 +9227,7 @@ async function runApprovedCast(
   });
 }
 
-function runCastCommand(
+export function runCastCommand(
   args: string[],
   opts: {
     timeoutMs?: number;
@@ -9225,7 +9236,10 @@ function runCastCommand(
     cwd?: string;
     inheritEnv?: boolean;
     onStdoutLine?: (line: string) => void;
+    onSpawn?: (pid: number) => void;
+    onExit?: () => void;
   } = {},
+  invocation = resolveCastInvocation(),
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   const timeoutMs = opts.timeoutMs ?? 30 * 60 * 1000;
   // Each complete stdout line as it arrives, for a caller following the
@@ -9244,7 +9258,7 @@ function runCastCommand(
       }
     }
   };
-  const { cmd, prefixArgs } = resolveCastInvocation();
+  const { cmd, prefixArgs } = invocation;
   return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
@@ -9271,6 +9285,7 @@ function runCastCommand(
       resolve({ code: -1, stdout, stderr: String(err) });
       return;
     }
+    if (child.pid) opts.onSpawn?.(child.pid);
     const timer = setTimeout(() => {
       if (opts.killGroup && child.pid) {
         try {
@@ -9295,10 +9310,12 @@ function runCastCommand(
     });
     child.on("error", (err) => {
       clearTimeout(timer);
+      opts.onExit?.();
       resolve({ code: -1, stdout, stderr: `${stderr}${String(err)}` });
     });
     child.on("exit", (code) => {
       clearTimeout(timer);
+      opts.onExit?.();
       resolve({ code, stdout, stderr });
     });
   });
@@ -45074,6 +45091,8 @@ function getDaemonExecInfo(): { executablePath: string; args: string[] } {
 }
 
 const daemonCommandDeps: DaemonCommandDeps = {
+  bootId: BOOT_ID,
+  copyShutdown: copyShutdown.signal,
   accountLifecycleGate,
   get activeConfig() {
     return activeConfig;

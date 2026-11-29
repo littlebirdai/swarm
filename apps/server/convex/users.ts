@@ -83,6 +83,7 @@ import { isTestArtifactPath } from "@codecast/agent-clients/testArtifacts";
 import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
 import {
   DAEMON_COMMAND_TTL_MS,
+  daemonCommandTtlMs,
   WORK_STARTING_DAEMON_COMMANDS,
 } from "@codecast/daemon/daemonCommands";
 import {
@@ -93,7 +94,9 @@ import {
 } from "./lib/access";
 import { patchConversationVisibility } from "./lib/conversationVisibility";
 import {
+  acceptsCommandResult,
   canReleaseCommandClaim,
+  commandDeviceMatches,
   commandVisibleToClaimer,
   decideCommandClaim,
 } from "./lib/daemonCommandClaim";
@@ -1011,7 +1014,8 @@ export const daemonHeartbeat = mutation({
       )
       .take(50);
     for (const stale of staleCommands) {
-      if (!(now - stale._creationTime >= DAEMON_COMMAND_TTL_MS)) continue;
+      if (!(now - stale._creationTime >= daemonCommandTtlMs(stale.command)))
+        continue;
       await ctx.db.patch(stale._id, {
         executed_at: now,
         error: "expired_ttl",
@@ -1140,6 +1144,8 @@ export const claimDaemonCommand = mutation({
       return { claimed: false, reason: "not_found" };
     }
 
+    if (!(await commandDeviceMatches(ctx, args.api_token, command)))
+      return { claimed: false, reason: "held_by_other" };
     const claimer = { bootId: args.boot_id, deviceId: args.device_id };
     const now = Date.now();
 
@@ -1165,7 +1171,9 @@ export const claimDaemonCommand = mutation({
       claimed_at: now,
       claimed_device: args.device_id,
     });
-    return { claimed: true };
+    if (command.command !== "move_files") return { claimed: true };
+    const until = command._creationTime + daemonCommandTtlMs(command.command);
+    return { claimed: true, remaining_ms: Math.max(0, until - now) };
   },
 });
 
@@ -1205,6 +1213,7 @@ export const reportCommandResult = mutation({
     command_id: v.id("daemon_commands"),
     result: v.optional(v.string()),
     error: v.optional(v.string()),
+    boot_id: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const auth = await verifyApiToken(ctx, args.api_token, false);
@@ -1217,6 +1226,10 @@ export const reportCommandResult = mutation({
       return { error: "Command not found" };
     }
     if (await dropLateExportAnswer(ctx, command, args.result))
+      return { success: true };
+    if (
+      !(await acceptsCommandResult(ctx, args.api_token, command, args.boot_id))
+    )
       return { success: true };
     await ctx.db.patch(args.command_id, {
       executed_at: Date.now(),
@@ -4415,7 +4428,6 @@ export const getMyPendingCommands = query({
       return [];
     }
 
-    const COMMAND_TTL_MS = DAEMON_COMMAND_TTL_MS;
     const now = Date.now();
     const commands = await ctx.db
       .query("daemon_commands")
@@ -4436,7 +4448,7 @@ export const getMyPendingCommands = query({
     const reserved = !!self && isReservedDevice(self);
 
     return commands
-      .filter((c) => now - c._creationTime < COMMAND_TTL_MS)
+      .filter((c) => now - c._creationTime < daemonCommandTtlMs(c.command))
       .filter(
         (c) =>
           // Rollout-safe: a daemon that doesn't identify itself sees everything.

@@ -196,6 +196,8 @@ export interface ClaudeSessionInfo {
 // them ran. Starting them together makes a batch cost one round trip.
 export type ClaimAnswer = {
   claimed?: boolean;
+  remaining_ms?: number;
+  sentAt?: number;
   released?: boolean;
   reason?: string;
 } | null;
@@ -207,6 +209,8 @@ export type CommandOutcome = {
 };
 
 export interface DaemonCommandDeps {
+  readonly bootId: string;
+  readonly copyShutdown: AbortSignal;
   readonly accountLifecycleGate: AccountLifecycleGate;
   readonly activeConfig: Config | null;
   readonly applyServerSyncSettings: (data: {
@@ -570,6 +574,8 @@ export interface DaemonCommandDeps {
       cwd?: string;
       inheritEnv?: boolean;
       onStdoutLine?: (line: string) => void;
+      onSpawn?: (pid: number) => void;
+      onExit?: () => void;
     },
   ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
   readonly runSelfUpdate: (why: string, at?: number) => Promise<void>;

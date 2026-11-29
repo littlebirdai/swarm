@@ -29,6 +29,7 @@ export const DAEMON_COMMANDS = [
   "run_workflow",
   "reinstall",
   "move_to_device",
+  "move_files",
   // The offload review asked this machine to rehearse moves of its sessions
   // (move_rehearsals rows of one request). Runs as a detached
   // `cast migrate rehearse --request <id>` child that reports each row itself.
@@ -313,3 +314,11 @@ export const WORK_STARTING_DAEMON_COMMANDS: ReadonlySet<string> = new Set([
 /** How long a command waits for its daemon: one not picked up by then is
  *  closed with error "expired_ttl" and never runs. */
 export const DAEMON_COMMAND_TTL_MS = 5 * 60 * 1000;
+
+export const MOVE_FILES_COMMAND_TTL_MS = 30 * 60 * 1000;
+
+export function daemonCommandTtlMs(command: string): number {
+  return command === "move_files"
+    ? MOVE_FILES_COMMAND_TTL_MS
+    : DAEMON_COMMAND_TTL_MS;
+}

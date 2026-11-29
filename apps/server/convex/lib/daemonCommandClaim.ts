@@ -1,3 +1,5 @@
+import { verifyDeviceApiToken } from "@platform/auth/convex";
+import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
 // A claim is an exclusive lease on one daemon command, held by one process on
 // one device.
 //
@@ -25,6 +27,10 @@
  *  strands its command for at most two minutes. */
 export const CLAIM_GRACE_MS = 120_000;
 
+function claimHoldMs(command: string | undefined): number {
+  return command === "move_files" ? MOVE_FILES_COMMAND_TTL_MS : CLAIM_GRACE_MS;
+}
+
 export interface ClaimableCommand {
   command?: string;
   executed_at?: number;
@@ -41,6 +47,7 @@ export interface ClaimableCommand {
  *  (ct-57972, 2026-10-13). For these, a hold anywhere is a hold. */
 export const EXCLUSIVE_COMMANDS: ReadonlySet<string> = new Set([
   "run_workflow",
+  "move_files",
 ]);
 
 /** Who is asking. The boot id names the process, the device names the machine.
@@ -78,7 +85,7 @@ export function decideCommandClaim(
     !EXCLUSIVE_COMMANDS.has(row.command ?? "")
   )
     return "grant";
-  if (now - (row.claimed_at ?? 0) >= CLAIM_GRACE_MS) return "grant";
+  if (now - (row.claimed_at ?? 0) >= claimHoldMs(row.command)) return "grant";
   return "held_by_other";
 }
 
@@ -107,5 +114,30 @@ export function canReleaseCommandClaim(
     row.executed_at === undefined &&
     !!row.claimed_by &&
     row.claimed_by === claimer.bootId
+  );
+}
+
+export async function commandDeviceMatches(
+  ctx: Parameters<typeof verifyDeviceApiToken>[0],
+  apiToken: string,
+  row: ClaimableCommand & { target_device_id?: string },
+): Promise<boolean> {
+  if (row.command !== "move_files") return true;
+  const bound = await verifyDeviceApiToken(ctx, apiToken);
+  return bound !== null && bound.deviceId === row.target_device_id;
+}
+
+export async function acceptsCommandResult(
+  ctx: Parameters<typeof verifyDeviceApiToken>[0],
+  apiToken: string,
+  row: ClaimableCommand & { target_device_id?: string },
+  bootId: string | undefined,
+): Promise<boolean> {
+  if (row.command !== "move_files") return true;
+  return (
+    row.executed_at === undefined &&
+    row.claimed_by !== undefined &&
+    row.claimed_by === bootId &&
+    (await commandDeviceMatches(ctx, apiToken, row))
   );
 }

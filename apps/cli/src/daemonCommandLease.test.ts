@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -43,7 +43,10 @@ describe("batch claims", () => {
     // All three requests are already out before the first command runs.
     expect(calls.map((c) => c.command_id).sort()).toEqual(["a", "b", "c"]);
 
-    expect(await takePrimedClaim("a", SITE, TOKEN)).toEqual({ claimed: true });
+    expect(await takePrimedClaim("a", SITE, TOKEN)).toEqual({
+      claimed: true,
+      sentAt: expect.any(Number),
+    });
     expect(calls.length).toBe(3); // the primed answer, not a second ask
     await takePrimedClaim("b", SITE, TOKEN);
     await takePrimedClaim("c", SITE, TOKEN);
@@ -61,6 +64,7 @@ describe("batch claims", () => {
     const calls = stubFetch(() => ({ claimed: true }));
     expect(await takePrimedClaim("solo", SITE, TOKEN)).toEqual({
       claimed: true,
+      sentAt: expect.any(Number),
     });
     expect(calls.length).toBe(1);
   });
@@ -119,6 +123,22 @@ describe("leases stranded by the previous daemon", () => {
     }
     // Read once. A second boot must not re-release commands the fleet has moved on from.
     expect(fs.readdirSync(dir)).toEqual([]);
+  });
+
+  test("a primed claim remembers when it was asked, not when it was read", async () => {
+    stubFetch(() => ({ claimed: true, remaining_ms: 60_000 }));
+    const asked = Date.now();
+    primeCommandClaims(["slow"], SITE, TOKEN);
+    const realNow = Date.now;
+    const later = spyOn(Date, "now").mockImplementation(
+      () => realNow() + 30_000,
+    );
+    try {
+      const claim = await takePrimedClaim("slow", SITE, TOKEN);
+      expect(claim?.sentAt).toBeLessThan(asked + 5_000);
+    } finally {
+      later.mockRestore();
+    }
   });
 
   test("our own file is left alone", async () => {

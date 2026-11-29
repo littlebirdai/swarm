@@ -1,5 +1,6 @@
 import { presentToken } from "@platform/auth/tokenFormat";
 import { asUser } from "./database.testkit";
+import { filesCopied } from "./move-files.testkit";
 import { fixtureRows } from "./rows.testkit";
 import { boot, setupRunLease } from "./run-lease.testkit";
 import { api, internal } from "../convex/_generated/api";
@@ -108,11 +109,13 @@ export async function moveActivationFixture() {
           typeof targetAddress & { daemon_boot_id: string }
         > = {},
       ) =>
-        f.t.mutation(internal.edgeRunLease.prepareMove, {
-          ...targetAddress,
-          daemon_boot_id: destinationBoot,
-          ...overrides,
-        }),
+        filesCopied(f.t, f.conversation).then(() =>
+          f.t.mutation(internal.edgeRunLease.prepareMove, {
+            ...targetAddress,
+            daemon_boot_id: destinationBoot,
+            ...overrides,
+          }),
+        ),
       begin: (overrides: Partial<typeof startArgs> = {}) =>
         f.t.mutation(api.executionBindings.claimExecutionStart, {
           ...startArgs,

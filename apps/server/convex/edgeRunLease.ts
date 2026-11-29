@@ -1,4 +1,8 @@
+import { moveSourceEnded } from "./lib/edge/device-move-proof.rules";
 import type { Doc } from "./_generated/dataModel";
+import type { MigrationStatus } from "./lib/sessionMigrationPlan";
+import { deviceMoveStatus } from "./lib/edge/device-move-status.rules";
+import { recordNormalMove } from "./lib/edge/device-move-entry.state";
 import {
   driveDeviceMove,
   runDeviceMoveStep,
@@ -17,7 +21,6 @@ import {
   findForceFencedDeviceBinding,
   recordDeviceMove,
 } from "./lib/edge/device-move.state";
-import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
 import {
   abortDeviceMove,
   cancelUnprovenMove,
@@ -70,15 +73,8 @@ const moveTarget = {
 
 export const recordMove = internalMutation({
   args: { ...moveTarget, destination_runner_id: v.id("users") },
-  handler: async (ctx, args): Promise<string> => {
-    const { moveId } = await recordDeviceMove(ctx, args, Date.now());
-    await ctx.scheduler.runAfter(
-      MOVE_PROOF_WAIT_MS,
-      internal.edgeRunLease.expireMoveProof,
-      { conversation_id: args.conversation_id, move_id: moveId },
-    );
-    return moveId;
-  },
+  handler: (ctx, args): Promise<string> =>
+    recordNormalMove(ctx, args, Date.now()),
 });
 
 const DONE_RECEIPT_MS = 30_000;
@@ -90,6 +86,7 @@ type ForcedMoveOption = {
   offlineAfter: number;
   requestedDestination: string | null;
   progress: "requested" | "preparing" | "moving" | "done" | "failed" | null;
+  status: MigrationStatus | null;
   failure: string | null;
   doneUntil?: number;
   failedMove?: { move_id: string; revision: number };
@@ -161,6 +158,7 @@ export const forcedMoveOptions = query({
               epoch: head.current_epoch,
               sourceLabel: "",
               offlineAfter: 0,
+              status: "done",
               failure: null,
               destinations: [],
               ...done,
@@ -196,9 +194,9 @@ export const forcedMoveOptions = query({
         )
         .map(({ device }) => device),
     ];
-    const failed = move?.forced && move.driver?.step === "failed";
+    const failed = move?.driver?.step === "failed";
     const candidates =
-      move?.forced && !failed
+      move && !failed && (move.forced !== undefined || moveSourceEnded(move))
         ? []
         : eligible.filter(
             (device) =>
@@ -244,15 +242,15 @@ export const forcedMoveOptions = query({
         sourceLabel: source?.display_name || source?.label || "Old computer",
         offlineAfter: source ? source.last_seen + DEVICE_ONLINE_MS : 0,
         requestedDestination:
-          move?.forced && target
+          (move?.forced || failed) && target
             ? requested?.display_name ||
               requested?.label ||
               target.destination_device_id
             : null,
-        progress: !move?.forced
-          ? null
-          : move.driver?.step === "failed"
-            ? ("failed" as const)
+        progress: failed
+          ? ("failed" as const)
+          : !move?.forced
+            ? null
             : move.driver?.step === "restore" ||
                 move.driver?.step === "activate" ||
                 (move.driver?.moved ?? 0) > 0
@@ -261,12 +259,12 @@ export const forcedMoveOptions = query({
                   (move.driver?.retries ?? 0) > 0
                 ? ("preparing" as const)
                 : ("requested" as const),
+        status: move ? deviceMoveStatus(move, sourceId) : done ? "done" : null,
         failure:
           move?.driver?.step === "failed"
             ? (move.driver.last_error ?? "The device move could not finish")
             : null,
-        ...(move?.forced &&
-          move.move_id &&
+        ...(move?.move_id &&
           move.driver?.step === "failed" && {
             failedMove: {
               move_id: move.move_id,

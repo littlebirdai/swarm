@@ -3288,7 +3288,7 @@ http.route({
 
     try {
       const body = await request.json();
-      const { api_token, command_id, result, error } = body;
+      const { api_token, command_id, result, error, boot_id } = body;
 
       if (!api_token || !command_id) {
         return new Response(
@@ -3305,6 +3305,7 @@ http.route({
         command_id,
         result,
         error,
+        boot_id: typeof boot_id === "string" ? boot_id : undefined,
       });
 
       return new Response(JSON.stringify(res), {

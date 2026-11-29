@@ -22,6 +22,7 @@ const OUTCOME_LOGGED_COMMANDS = new Set([
   "fork_session",
   "hibernate_session",
   "move_to_device",
+  "move_files",
   "switch_account",
   "escape",
   "rewind",
@@ -46,7 +47,33 @@ export function commandLogContext(args: string | undefined): string {
   }
 }
 
+const copyRuns = new Set<Promise<void>>();
+
+export async function settleCopyRuns(budgetMs: number): Promise<void> {
+  await Promise.race([
+    Promise.allSettled([...copyRuns]),
+    new Promise((resolve) => setTimeout(resolve, budgetMs)),
+  ]);
+}
+
 export async function executeRemoteCommand(
+  daemon: DaemonCommandDeps,
+  commandId: string,
+  command: string,
+  config: Config,
+  commandArgs?: string,
+): Promise<void> {
+  const run = runRemoteCommand(daemon, commandId, command, config, commandArgs);
+  if (command !== "move_files") return run;
+  copyRuns.add(run);
+  try {
+    await run;
+  } finally {
+    copyRuns.delete(run);
+  }
+}
+
+async function runRemoteCommand(
   daemon: DaemonCommandDeps,
   commandId: string,
   command: string,
@@ -168,6 +195,11 @@ export async function executeRemoteCommand(
   // The request is bounded for the same reason the heartbeat is: a socket that
   // opens and never answers must not stall the batch behind it.
   const claim = await takePrimedClaim(commandId, siteUrl, config.auth_token);
+  if (command === "move_files" && !claim?.claimed) {
+    if (claim?.reason !== "already_executed") forgetProcessedCommand(commandId);
+    log(`[CLAIM] skipping ${command} (${commandId}): not claimed`);
+    return;
+  }
   if (
     claim &&
     claim.claimed === false &&
@@ -181,9 +213,16 @@ export async function executeRemoteCommand(
     log(`[CLAIM] skipping ${command} (${commandId}): ${claim.reason}`);
     return;
   }
+  const runArgs =
+    command === "move_files" && typeof claim?.remaining_ms === "number"
+      ? withCopyDeadline(
+          commandArgs,
+          (claim.sentAt ?? Date.now()) + claim.remaining_ms,
+        )
+      : commandArgs;
   // Held from here until the result is reported, so a graceful stop in between
   // gives the command back instead of stranding it for the grace window.
-  if (claim?.claimed) holdClaim(commandId);
+  if (claim?.claimed && command !== "move_files") holdClaim(commandId);
 
   try {
     switch (command) {
@@ -296,6 +335,7 @@ export async function executeRemoteCommand(
         );
         break;
       case "move_to_device":
+      case "move_files":
       case "cloud_spawn":
       case "cloud_live_sync":
       case "cloud_host_action":
@@ -307,7 +347,7 @@ export async function executeRemoteCommand(
       case "rehearse_moves":
       case "cloud_agent_login":
       case "cloud_agent_action":
-        await handleCloudCommand(daemon, commandOutcome, command, commandArgs);
+        await handleCloudCommand(daemon, commandOutcome, command, runArgs);
         break;
       case "start_session":
         await handleStartSessionCommand(
@@ -349,24 +389,57 @@ export async function executeRemoteCommand(
   );
 
   // Report result
-  try {
-    await postCommandResult(
-      siteUrl,
-      config.auth_token,
-      commandId,
-      commandOutcome.result,
-      commandOutcome.error,
-    );
-  } catch (err) {
-    // The server keeps the command pending and may redeliver it.
-    log(
-      `[CMD] ${command} (${commandId}) result not reported: ${err instanceof Error ? err.message : String(err)}`,
-      "warn",
-    );
-  } finally {
-    // The lease dies with the report either way: a reported command carries an
-    // executed_at, and the server refuses to release one of those.
-    dropClaim(commandId);
+  const reportUntil = command === "move_files" ? copyDeadline(runArgs) : 0;
+  const shutdown = daemon.copyShutdown;
+  let reported = false;
+  for (let delay = 1_000; ; delay = Math.min(delay * 2, 30_000)) {
+    const left = reportUntil ? reportUntil - Date.now() : 10_000;
+    try {
+      await postCommandResult(
+        siteUrl,
+        config.auth_token,
+        commandId,
+        commandOutcome.result,
+        commandOutcome.error,
+        daemon.bootId,
+        AbortSignal.timeout(Math.max(1, Math.min(10_000, left))),
+      );
+      reported = true;
+      break;
+    } catch (err) {
+      log(
+        `[CMD] ${command} (${commandId}) result not reported: ${err instanceof Error ? err.message : String(err)}`,
+        "warn",
+      );
+      if (shutdown.aborted || Date.now() + delay >= reportUntil) break;
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, delay);
+        shutdown.addEventListener(
+          "abort",
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          { once: true },
+        );
+      });
+      if (shutdown.aborted) break;
+    }
   }
+  if (reported) dropClaim(commandId);
   commandOutcome.afterReport?.();
+}
+
+function withCopyDeadline(args: string | undefined, deadline: number): string {
+  const parsed = args ? JSON.parse(args) : {};
+  return JSON.stringify({ ...parsed, expires_at: deadline });
+}
+
+function copyDeadline(args: string | undefined): number {
+  try {
+    const expiresAt: unknown = args ? JSON.parse(args).expires_at : undefined;
+    return typeof expiresAt === "number" ? expiresAt : 0;
+  } catch {
+    return 0;
+  }
 }

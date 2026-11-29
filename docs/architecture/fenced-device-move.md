@@ -173,11 +173,82 @@ cleanly, so it gets a fresh epoch like any other destination. The driver
 restores a prepared queue to the source epoch before it prepares the new
 destination.
 
-Two parts are missing before the public entry points can record normal
-moves. The source daemon does not yet act on `moveSource`: the owned Codex
-pilot holds the run lease and must send the proof before it releases the
-lease. A recorded move also moves no files. The destination binding uses the
-source's project path, so a destination without that checkout cannot start.
+After the stop proof and before the destination prepares, the move copies
+the files. The driver queues a `move_files` command on the source computer,
+which copies the session's checkout to the destination with
+`cast remote push-files` and reports the copied folder. The destination
+binding uses that folder. A failed copy, a result without a folder, or no
+result in 30 minutes fails the move, so the session stays parked and the
+owner picks a computer. Resuming on the same computer copies again; another
+computer gets a new copy. The old computer and a forced move need no copy.
+A destination daemon cannot prepare a normal move before its files moved.
+
+The move options query reports a move with the session migration statuses:
+`waiting_idle` while it waits for the turn, `transferring` from the source
+stop until the files are copied, `switching` while the destination prepares,
+`resuming` while it activates, and `failed` when the driver fails. The status
+only moves forward, also on a retry. A cancelled or aborting move has no row,
+so the screen shows no move for it.
+
+The `move_files` command lives as long as the copy may take (30 minutes), not
+the 5 minutes of other daemon commands. Its claim holds for that time, so a
+second daemon on the source computer cannot run it again. The source daemon
+runs it beside other commands. Each copy is one process group: the daemon
+starts `cast remote push-files --deadline` as the leader of a dedicated group
+and says so with the `CAST_COPY_GROUP_LEADER` environment variable, and the
+copy work runs in that same group. At the deadline the leader stops its own
+group, so a copy that outlives its daemon still ends on time. Without that
+variable, as when a person runs `push-files` by hand, it puts the copy work in
+a group of its own and stops only that group. The deadline is the time at
+which the daemon sent its claim request plus the time the server's claim answer
+says is left, counted on the source computer's clock. Clock skew does not move
+it, and a slow command ahead of the copy in the same batch does not move it
+past the server's expiry. The daemon's own timeout comes 30 seconds after the
+deadline, so the copy's deadline acts first. Nothing signals a group after its
+leader exited.
+
+A copy does not continue after its daemon restarts. A clean shutdown stops the
+groups of the copies that this boot started. For each copy, the daemon makes
+one report attempt with the error "the copy stopped because the daemon
+restarted", and it does not release the claim. The server then fails the move,
+and the owner uses Try again. If that one report attempt fails, the move fails
+when the command expires at its 30-minute limit. A copy whose claim arrives
+during the shutdown does not start, and it reports the same error. The daemon
+never writes a `move_files` claim to the claims file, so the next daemon does
+not release one. After a crash, the old copy ends at its deadline, and the
+claim and the command expire with it.
+
+The daemon drops a copy's claim only after the server accepted its result. A
+result that the server does not accept is sent again, with a growing pause,
+until it is accepted or the deadline passes. Each attempt has a timeout that
+is not longer than the time that is left. The retry stops when shutdown
+starts, and a shutdown also ends a pause between attempts.
+
+A `move_files` command runs only with a granted claim: a claim request that
+fails or is refused leaves the command for the next poll. Only the device the
+command names can claim it, by the device its token is bound to, and a claim
+holds against every other daemon. The server takes a `move_files` result only
+from the boot that holds its claim on that device, and changes nothing for a
+result that arrives after the row closed.
+
+A forced move skips the copy. While a normal move runs, the owner can force it
+only until its source stops or is replaced. Once the driver fails, the owner
+can force the failed move (`forceMove` with `retry_failed_move`) to the same
+computer or to another one, also when the source is gone. The driver then
+drops a copy that did not finish and keeps a copied folder. The move screen
+offers forced destinations only while a normal move waits for its source, or
+after a move fails.
+
+`recordOwnerDeviceMove` records a normal move for the session owner. It
+refuses a session held for a safety review and a destination ID that is not
+canonical. When the session already has a move, a request for the same
+destination returns that move and schedules nothing new. It refuses a failed
+move (the owner chooses a computer for it), a move that is being cancelled,
+a forced move and a move to another destination. The
+public entry points (`moveToRemote`, `runHere` and the dispatch
+`moveSessionToDevice`) still refuse fenced sessions. They call it once the
+source daemon acts on `moveSource`: the owned Codex pilot holds the run
+lease and must send the proof before it releases the lease.
 
 The driver prepares the destination binding for its registered boot. The
 destination daemon sees the binding in its authenticated execution work feed

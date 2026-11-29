@@ -24,6 +24,7 @@ function moveOptions(conversationId: Id<"conversations">) {
     offlineAfter: 0,
     requestedDestination: null as string | null,
     progress: null,
+    status: null,
     failure: null,
     destinations,
   };
@@ -302,6 +303,7 @@ test("a failed move lets the owner choose a computer and confirm again", async (
         offlineAfter: Date.now() + 600_000,
         requestedDestination: "Studio",
         progress: "failed",
+        status: "failed",
         failedMove: { move_id: "failed-move", revision: 10 },
         failure: "The destination daemon did not connect",
         destinations: [
@@ -342,6 +344,7 @@ test("an expired receipt gives way to the offline move action without a new serv
         offlineAfter: 0,
         requestedDestination: "Studio",
         progress: "done",
+        status: "done",
         doneUntil: Date.now() - 1,
         failure: null,
         destinations: [{ id: "team-mac", label: "Team Mac" }],

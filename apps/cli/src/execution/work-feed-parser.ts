@@ -169,6 +169,7 @@ export interface ExecutionWorkItem {
     policy: "drain-current" | "cancel-unstarted";
     request: EnsureBindingRequest;
   };
+  moveSource?: { moveId: string; epoch: number };
 }
 
 export function parseWork(value: unknown): ExecutionWorkItem[] {
@@ -215,6 +216,14 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
         request: parseEnsureRequest(intent.request),
       };
     }
+    let moveSource: ExecutionWorkItem["moveSource"];
+    if (item.moveSource !== undefined) {
+      const raw = object(item.moveSource, "move source");
+      moveSource = {
+        moveId: string(raw.moveId, "move id"),
+        epoch: integer(raw.epoch, "move source epoch"),
+      };
+    }
     const pendingPolicy = item.pendingPolicy;
     if (
       pendingPolicy !== undefined &&
@@ -248,6 +257,7 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
       ...(pendingPolicy === undefined ? {} : { pendingPolicy }),
       bindings,
       ...(pendingIntent ? { pendingIntent } : {}),
+      ...(moveSource ? { moveSource } : {}),
     };
   });
 }

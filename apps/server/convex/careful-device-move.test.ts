@@ -11,6 +11,13 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { claimNextDeliveryInDb } from "./executionBindings";
 import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
+import { recordOwnerDeviceMove } from "./lib/edge/device-move-entry.state";
+import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { MOVE_FILES_POLL_MS } from "./lib/edge/device-move-files.state";
+import {
+  MOVED_PROJECT_PATH,
+  finishMoveFiles,
+} from "../test-helpers/move-files.testkit";
 
 beforeEach(() => {
   jest.useFakeTimers({ now: start });
@@ -134,13 +141,18 @@ function ownSourceComputer(f: Fixture) {
   });
 }
 
-async function failedMove(f: Fixture) {
+async function failedMove(
+  f: Fixture,
+  files: { error?: string; remotePath?: string } = {},
+) {
   await ownSourceComputer(f);
   const lease = await sourceLease(f);
   const moveId = await record(f);
   expect(await stop(f, moveId, lease.fencing_token)).toMatchObject({
     body: { status: "recorded" },
   });
+  await f.pulse();
+  await finishMoveFiles(f.t, files);
   await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   const head = await f.readHead();
   expect(head?.device_move?.driver).toMatchObject({ step: "failed" });
@@ -160,6 +172,7 @@ test("a careful move stops the source, then moves the queue and delivers it once
   expect(await sourceWork(f)).toMatchObject([
     { conversationId: f.conversation, moveSource: { moveId, epoch: 1 } },
   ]);
+  expect(await f.next()).toMatchObject([{ status: "waiting_idle" }]);
   expect((await sourceWork(f, "another boot"))[0]).not.toHaveProperty(
     "moveSource",
   );
@@ -177,6 +190,16 @@ test("a careful move stops the source, then moves the queue and delivers it once
   });
   expect((await sourceWork(f))[0]).not.toHaveProperty("moveSource");
   await f.pulse();
+  expect(await f.nextBinding()).toBeNull();
+  expect(await f.next()).toMatchObject([{ status: "transferring" }]);
+  await finishMoveFiles(f.t);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  expect(await f.nextBinding()).toBeNull();
+  expect((await f.readHead())?.device_move?.files?.project_path).toBe(
+    MOVED_PROJECT_PATH,
+  );
+  await f.pulse(MOVE_FILES_POLL_MS);
+  expect((await f.nextBinding())?.project_path).toBe(MOVED_PROJECT_PATH);
   await f.announceReady();
   await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
 
@@ -349,6 +372,12 @@ test("after a failed destination the owner can resume on that destination once i
     current_epoch: 2,
     owner_user_id: f.runner,
   });
+  expect(
+    (await f.t.run(({ db }) => db.query("daemon_commands").collect())).filter(
+      (row) => row.command === "move_files",
+    ),
+  ).toHaveLength(1);
+  expect((await f.nextBinding())?.project_path).toBe(MOVED_PROJECT_PATH);
 });
 
 test("the owner cannot choose a destination for a move that has not failed, or whose source never stopped", async () => {
@@ -519,6 +548,9 @@ test("a turn longer than the source lease ends normally, then the stop proof mov
   await f.pulse(10_000);
   expect((await f.readHead())?.active_delivery_state).toBe("delivery-started");
   expect(
+    await f.t.run(({ db }) => db.query("daemon_commands").collect()),
+  ).toEqual([]);
+  expect(
     await f.t.mutation(internal.edgeDelivery.settle, {
       ...permit,
       outcome: "applied",
@@ -529,6 +561,9 @@ test("a turn longer than the source lease ends normally, then the stop proof mov
     body: { status: "recorded" },
   });
   await f.pulse();
+  await finishMoveFiles(f.t);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.pulse(MOVE_FILES_POLL_MS);
   await f.announceReady();
   await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   expect(await f.readHead()).toMatchObject({
@@ -540,4 +575,177 @@ test("a turn longer than the source lease ends normally, then the stop proof mov
       db.get(permit.attempt_id as Id<"delivery_attempts">),
     ),
   ).toMatchObject({ state: "delivered" });
+});
+
+test("the source copies the files before the destination prepares, as a command on the source computer", async () => {
+  const f = await moveDriverFixture();
+  const lease = await sourceLease(f);
+  const moveId = await record(f);
+  await stop(f, moveId, lease.fencing_token);
+  await f.pulse();
+  const commands = await f.t.run(({ db }) =>
+    db.query("daemon_commands").collect(),
+  );
+  const copy = commands.filter((row) => row.command === "move_files");
+  expect(copy).toHaveLength(1);
+  expect(copy[0]).toMatchObject({
+    user_id: f.owner,
+    target_device_id: machine,
+  });
+  expect(JSON.parse(copy[0]!.args!)).toEqual({
+    conversation_id: f.conversation,
+    move_id: moveId,
+    project_path: "/fixture",
+    to_device_id: "driver-target",
+    expires_at: copy[0]!.created_at + MOVE_FILES_COMMAND_TTL_MS,
+  });
+  await f.pulse(MOVE_FILES_POLL_MS * 3);
+  expect(
+    (await f.t.run(({ db }) => db.query("daemon_commands").collect())).filter(
+      (row) => row.command === "move_files",
+    ),
+  ).toHaveLength(1);
+  expect(await f.nextBinding()).toBeNull();
+  expect((await f.readHead())?.device_move?.driver?.retries).toBe(0);
+});
+
+test("a copy that fails parks the session, and the owner can resume on the old computer without a copy", async () => {
+  const f = await moveDriverFixture();
+  const { failed } = await failedMove(f, { error: "rsync: connection closed" });
+  const head = await f.readHead();
+  expect(head?.device_move?.driver?.last_error).toBe(
+    "The files could not move: rsync: connection closed",
+  );
+  expect(await f.nextBinding()).toBeNull();
+  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    api_token: f.bearer,
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+  });
+  await asUser(f.t, f.owner).mutation(api.edgeRunLease.chooseMoveDestination, {
+    ...f.target,
+    destination_device_id: machine,
+    failed_move: failed,
+  });
+  await f.pulse();
+  expect((await f.nextBinding())?.project_path).toBe("/fixture");
+});
+
+test("resuming after a failed copy copies again", async () => {
+  const f = await moveDriverFixture();
+  const { failed } = await failedMove(f, { error: "rsync: connection closed" });
+  await asUser(f.t, f.owner).mutation(api.edgeRunLease.chooseMoveDestination, {
+    ...f.target,
+    failed_move: failed,
+  });
+  await f.pulse();
+  const copies = (
+    await f.t.run(({ db }) => db.query("daemon_commands").collect())
+  ).filter((row) => row.command === "move_files");
+  expect(copies).toHaveLength(2);
+  await finishMoveFiles(f.t);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.announceReady();
+  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+  expect(await f.readHead()).toMatchObject({ current_epoch: 2 });
+});
+
+test("a source that reports no destination folder fails the copy", async () => {
+  const f = await moveDriverFixture();
+  await failedMove(f, { remotePath: "relative/path" });
+  expect((await f.readHead())?.device_move?.driver?.last_error).toBe(
+    "The files could not move: the source reported no destination folder",
+  );
+});
+
+test("a destination cannot prepare a normal move before the files moved", async () => {
+  const f = await moveDriverFixture();
+  const lease = await sourceLease(f);
+  const moveId = await record(f);
+  await stop(f, moveId, lease.fencing_token);
+  await expect(
+    f.t.mutation(internal.edgeRunLease.prepareMove, {
+      conversation_id: f.conversation,
+      move_id: moveId,
+      bearer: f.targetToken,
+      daemon_boot_id: targetBoot,
+    }),
+  ).rejects.toThrow("files have not moved");
+});
+
+test("choosing another computer after a failed move copies the files there", async () => {
+  const f = await moveDriverFixture(false);
+  const { failed } = await failedMove(f);
+  await f.t.run(async ({ db }) => {
+    await fixtureRows(db, "careful third computer").device(f.owner, {
+      device_id: "third-computer",
+      label: "Desk",
+      last_seen: start,
+    });
+  });
+  await asUser(f.t, f.owner).mutation(api.edgeRunLease.chooseMoveDestination, {
+    ...f.target,
+    destination_device_id: "third-computer",
+    failed_move: failed,
+  });
+  expect((await f.readHead())?.device_move?.files).toBeUndefined();
+  await f.pulse();
+  const copies = (
+    await f.t.run(({ db }) => db.query("daemon_commands").collect())
+  ).filter((row) => row.command === "move_files");
+  expect(copies.map((row) => JSON.parse(row.args!).to_device_id)).toEqual([
+    "driver-target",
+    "third-computer",
+  ]);
+});
+
+test("the owner's move records a normal move that then runs through to the destination", async () => {
+  const f = await moveDriverFixture();
+  const lease = await sourceLease(f);
+  const moveId = await f.t.run((ctx) =>
+    recordOwnerDeviceMove(
+      ctx,
+      f.owner,
+      f.conversation,
+      "driver-target",
+      Date.now(),
+    ),
+  );
+  expect((await f.readHead())?.device_move).toMatchObject({
+    move_id: moveId,
+    destination_device_id: "driver-target",
+    destination_runner_id: f.runner,
+  });
+  expect(await stop(f, moveId, lease.fencing_token)).toMatchObject({
+    body: { status: "recorded" },
+  });
+  await f.pulse();
+  await finishMoveFiles(f.t);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.announceReady();
+  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+  expect(await f.readHead()).toMatchObject({
+    current_epoch: 2,
+    owner_user_id: f.runner,
+  });
+});
+
+test("the owner's move refuses another person, the device it is on, and an unknown device", async () => {
+  const f = await moveDriverFixture();
+  const move = (user: Id<"users">, device: string) =>
+    f.t.run((ctx) =>
+      recordOwnerDeviceMove(ctx, user, f.conversation, device, Date.now()),
+    );
+  await expect(move(f.runner, "driver-target")).rejects.toThrow(
+    "Only the session owner",
+  );
+  await expect(move(f.owner, machine)).rejects.toThrow(
+    "already on that device",
+  );
+  await expect(move(f.owner, "nowhere")).rejects.toThrow(
+    "Choose one of your devices",
+  );
+  expect((await f.readHead())?.device_move).toBeUndefined();
 });

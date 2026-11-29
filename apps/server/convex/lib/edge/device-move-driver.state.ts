@@ -4,6 +4,7 @@ import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { registeredBoot } from "./device-move.state";
 import { moveSourceEnded } from "./device-move-proof.rules";
+import { MOVE_FILES_POLL_MS, moveFilesStep } from "./device-move-files.state";
 import {
   activateRecordedDeviceMove,
   assertSourceEnded,
@@ -22,6 +23,8 @@ type Driver = NonNullable<Move["driver"]>;
 type Ticket = RecordedMoveAddress & { revision: number };
 type StepResult =
   | { kind: "prepared" }
+  | { kind: "waiting" }
+  | { kind: "failed"; reason: string }
   | { kind: "retargeted"; moved: number; done: boolean }
   | { kind: "restored"; done: boolean }
   | { kind: "activated" };
@@ -85,8 +88,10 @@ export async function startDeviceMoveDriver(
     last_error: undefined,
     owner_retried: prior ? true : undefined,
   };
+  const retryFiles =
+    ownerRequested && move.files && move.files.project_path === undefined;
   await ctx.db.patch(head._id, {
-    device_move: { ...move, driver },
+    device_move: { ...move, driver, ...(retryFiles && { files: undefined }) },
     last_device_move: undefined,
   });
   await ctx.scheduler.runAfter(0, internal.edgeRunLease.driveMove, {
@@ -113,6 +118,8 @@ export async function runDeviceMoveStep(
   const now = Date.now();
   switch (driver.step) {
     case "prepare": {
+      const files = await moveFilesStep(ctx, state, now);
+      if (files.kind !== "ready") return files;
       const boot = await registeredBoot(
         ctx,
         move.destination_runner_id,
@@ -120,7 +127,13 @@ export async function runDeviceMoveStep(
       );
       if (!boot)
         throw new ConvexError("Waiting for the destination daemon to connect");
-      await prepareRecordedDeviceMove(ctx, state, boot.daemon_boot_id, now);
+      await prepareRecordedDeviceMove(
+        ctx,
+        state,
+        boot.daemon_boot_id,
+        now,
+        files.projectPath,
+      );
       return { kind: "prepared" };
     }
     case "restore": {
@@ -184,7 +197,12 @@ export async function driveDeviceMove(
     if (outcome.kind === "activated") return;
     next.retries = 0;
     next.last_error = undefined;
-    if (outcome.kind === "prepared") {
+    if (outcome.kind === "waiting") {
+      delay = MOVE_FILES_POLL_MS;
+    } else if (outcome.kind === "failed") {
+      next.step = "failed";
+      next.last_error = outcome.reason;
+    } else if (outcome.kind === "prepared") {
       next.step = "retarget";
       next.prepared_at = now;
     } else if (outcome.kind === "restored") {

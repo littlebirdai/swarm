@@ -1,3 +1,5 @@
+import { finishMoveFiles } from "../test-helpers/move-files.testkit";
+import { MOVE_FILES_POLL_MS } from "./lib/edge/device-move-files.state";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { asUser, scheduledJobs } from "../test-helpers/database.testkit";
@@ -190,6 +192,9 @@ test("a normal recorded move starts driving only after source stop proof", async
     fencing_token: lease.fencing_token,
   });
   await f.pulse();
+  await finishMoveFiles(f.t);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.pulse(MOVE_FILES_POLL_MS);
   await f.announceReady();
   await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   expect((await f.readHead())?.current_epoch).toBe(2);

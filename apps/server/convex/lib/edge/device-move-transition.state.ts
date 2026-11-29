@@ -20,6 +20,7 @@ import {
 } from "./device-move.state";
 import { moveSourceEnded } from "./device-move-proof.rules";
 import { activateEventRun, clearEventTurn } from "./runEvents";
+import { moveNeedsFiles } from "./device-move-files.state";
 
 type DbCtx = Pick<MutationCtx, "db">;
 export type RecordedMoveAddress = {
@@ -209,7 +210,19 @@ export async function prepareDeviceMove(
     throw new ConvexError(
       "The session owner must choose where the failed move resumes",
     );
-  return prepareRecordedDeviceMove(ctx, state, args.daemon_boot_id, now);
+  const { move, source } = state;
+  const copied = move.files?.project_path;
+  if (moveNeedsFiles(move, source.owner_device_id) && !copied)
+    throw new ConvexError(
+      "The session's files have not moved to the destination yet",
+    );
+  return prepareRecordedDeviceMove(
+    ctx,
+    state,
+    args.daemon_boot_id,
+    now,
+    copied ?? source.project_path,
+  );
 }
 
 export async function prepareRecordedDeviceMove(
@@ -217,6 +230,7 @@ export async function prepareRecordedDeviceMove(
   state: RecordedMove,
   daemonBootId: string,
   now: number,
+  projectPath: string = state.source.project_path,
 ) {
   const { conversation, head, move, source } = state;
   const boot = await registeredBoot(
@@ -250,7 +264,7 @@ export async function prepareRecordedDeviceMove(
       daemonBootId: daemonBootId,
       requestedAgent: source.requested_agent,
       transport: source.transport,
-      projectPath: source.project_path,
+      projectPath,
       isolation: wireIsolation(source.isolation),
       configurationRevision: source.configuration_revision + 1,
       model: source.model,

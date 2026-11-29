@@ -1,3 +1,4 @@
+import { COPY_GROUP_LEADER_ENV } from "../castInvocation.js";
 import { isCloudAgentActionName } from "@codecast/agent-clients/cloudAgents";
 import { CLOUD_START_RUN_MS } from "@codecast/cloud-hosts/cloudPlacement";
 import { childErrorDetail } from "../proc.js";
@@ -9,6 +10,43 @@ import {
   noteDialError,
 } from "../browser/cloudHost.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
+
+const MOVE_FILES_DEADLINE_GRACE_MS = 30_000;
+export const COPY_STOPPED_BY_RESTART =
+  "the copy stopped because the daemon restarted";
+const liveCopies = new Set<number>();
+const abortedCopies = new Set<number>();
+
+function killGroup(pgid: number): void {
+  try {
+    process.kill(-pgid, "SIGKILL");
+  } catch {}
+}
+
+export function unreleasedClaims(
+  ids: readonly string[],
+  answers: ReadonlyArray<{ released?: boolean } | null>,
+): string[] {
+  return ids.filter((_, index) => !answers[index]?.released);
+}
+
+export function abortCopies(): void {
+  for (const pgid of liveCopies) {
+    abortedCopies.add(pgid);
+    killGroup(pgid);
+  }
+}
+
+export function copiedFolder(stdout: string): string | null {
+  const line = stdout.trim().split("\n").at(-1);
+  if (!line) return null;
+  try {
+    const parsed = JSON.parse(line) as { remote_path?: unknown };
+    return typeof parsed.remote_path === "string" ? parsed.remote_path : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function handleCloudCommand(
   daemon: Pick<
@@ -23,6 +61,7 @@ export async function handleCloudCommand(
     | "log"
     | "refreshLocalProjectRoots"
     | "runCastCommand"
+    | "copyShutdown"
     | "startMigrateChild"
     | "startMigrationRunner"
     | "stopLocalSessionBackends"
@@ -103,6 +142,67 @@ export async function handleCloudCommand(
         log(
           `[MOVE] FAILED ${sessionId.slice(0, 8)} -> ${toDeviceId.slice(0, 8)}: ${commandOutcome.error}`,
         );
+      }
+      break;
+    }
+    case "move_files": {
+      const parsed = commandArgs ? JSON.parse(commandArgs) : {};
+      const projectPath: string | undefined = parsed.project_path;
+      const toDeviceId: string | undefined = parsed.to_device_id;
+      const expiresAt: unknown = parsed.expires_at;
+      if (!projectPath || !toDeviceId || typeof expiresAt !== "number") {
+        commandOutcome.error =
+          "move_files: missing project_path/to_device_id/expires_at";
+        break;
+      }
+      const timeoutMs = expiresAt - Date.now();
+      if (daemon.copyShutdown.aborted) {
+        commandOutcome.error = COPY_STOPPED_BY_RESTART;
+        break;
+      }
+      if (timeoutMs <= 0) {
+        commandOutcome.error = "move_files: the copy deadline passed";
+        break;
+      }
+      let pgid = 0;
+      let aborted = false;
+      const copied = await runCastCommand(
+        [
+          "remote",
+          "push-files",
+          "--path",
+          projectPath,
+          "--to-device",
+          toDeviceId,
+          "--deadline",
+          String(expiresAt),
+        ],
+        {
+          timeoutMs: timeoutMs + MOVE_FILES_DEADLINE_GRACE_MS,
+          killGroup: true,
+          env: { [COPY_GROUP_LEADER_ENV]: "1" },
+          onSpawn: (pid) => liveCopies.add((pgid = pid)),
+          onExit: () => {
+            liveCopies.delete(pgid);
+            aborted = abortedCopies.delete(pgid);
+          },
+        },
+      );
+      if (aborted) {
+        commandOutcome.error = COPY_STOPPED_BY_RESTART;
+        log(`[MOVE] copy of ${projectPath} stopped by shutdown`);
+        break;
+      }
+      const remotePath = copiedFolder(copied.stdout);
+      if (copied.code === 0 && remotePath) {
+        commandOutcome.result = JSON.stringify({ remote_path: remotePath });
+        log(
+          `[MOVE] files of ${projectPath} copied to ${toDeviceId.slice(0, 8)}`,
+        );
+      } else {
+        const detail = childErrorDetail(copied.stderr, copied.stdout);
+        commandOutcome.error = `copy failed (exit ${copied.code})${detail ? `: ${detail}` : ""}`;
+        log(`[MOVE] FAILED to copy ${projectPath}: ${commandOutcome.error}`);
       }
       break;
     }
