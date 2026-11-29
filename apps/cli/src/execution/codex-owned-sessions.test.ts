@@ -20,9 +20,9 @@ test("a registered boot owns two Codex sessions and leaves an unmarked session o
     expect(f.logs).toEqual([]);
 
     expect(f.bootRegistrations).toEqual([
-      expect.objectContaining({ owned_codex_new_sessions: true }),
+      expect.objectContaining({ owned_agents: ["codex"] }),
     ]);
-    expect(f.workSubscription().args.owned_codex_new_sessions).toBe(true);
+    expect(f.workSubscription().args.owned_agents).toEqual(["codex"]);
     expect(f.permitSessions).toContain("pilot");
     expect(f.permitSessions).toContain("new");
     expect(f.permitSessions).not.toContain("legacy");
