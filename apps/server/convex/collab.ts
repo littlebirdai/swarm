@@ -84,7 +84,7 @@ export const steerClaimState = query({
           run.holderExpiresAt ?? run.lease.expires_at,
         ) - now,
       ),
-      queue: await steerQueue(ctx, run),
+      queue: await steerQueue(ctx, run, viewer),
     };
   },
 });
@@ -215,7 +215,14 @@ export async function dispatchSteerComposer(
 export type ParticipantCommand =
   | { kind: "request"; conversationId: Id<"conversations">; rung: GrantedRung }
   | {
-      kind: "grant" | "lower";
+      kind: "grant";
+      conversationId: Id<"conversations">;
+      userId: Id<"users">;
+      rung: GrantedRung;
+      requestedAt: number | null;
+    }
+  | {
+      kind: "lower";
       conversationId: Id<"conversations">;
       userId: Id<"users">;
       rung: GrantedRung;
@@ -242,6 +249,7 @@ export function dispatchParticipant(
         conversation_id: command.conversationId,
         user_id: command.userId,
         rung: command.rung,
+        requested_at: command.requestedAt,
       });
     case "lower":
       return runMutation(api.participants.lower, {

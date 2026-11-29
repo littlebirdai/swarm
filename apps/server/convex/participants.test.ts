@@ -69,7 +69,18 @@ async function world(fields: { agent_type?: string } = {}) {
     user_id: Id<"users">,
     rung: "view" | "suggest" | "drive" | "type",
   ) =>
-    as(caller).mutation(api.participants[kind], { ...target, user_id, rung });
+    kind === "grant"
+      ? as(caller).mutation(api.participants.grant, {
+          ...target,
+          user_id,
+          rung,
+          requested_at: null,
+        })
+      : as(caller).mutation(api.participants.lower, {
+          ...target,
+          user_id,
+          rung,
+        });
   return { t, ids, as, target, mine, canSend, send, change };
 }
 
@@ -224,6 +235,56 @@ test("a request reaches the owner as one Needs you notification tied to the row"
       participant_id: row!._id,
     },
   ]);
+});
+
+test("a grant that answers a request applies only to that open request", async () => {
+  const w = await world();
+  const grant = (
+    requested_at: number | null,
+    rung: "drive" | "type" = "drive",
+  ) =>
+    w.as(w.ids.owner).mutation(api.participants.grant, {
+      ...w.target,
+      user_id: w.ids.guest,
+      rung,
+      requested_at,
+    });
+  jest.useFakeTimers({ now: 1_000 });
+  await w
+    .as(w.ids.guest)
+    .mutation(api.participants.request, { ...w.target, rung: "drive" });
+  expect(await grant(999)).toEqual({ status: "stale", rung: "view" });
+  expect(await grant(1_000, "type")).toMatchObject({ status: "forbidden" });
+  await w.as(w.ids.owner).mutation(api.participants.refuse, {
+    ...w.target,
+    user_id: w.ids.guest,
+    requested_at: 1_000,
+  });
+  expect(await grant(1_000)).toEqual({ status: "stale", rung: "view" });
+  expect(await w.mine(w.ids.guest)).toMatchObject({ rung: "view" });
+  jest.setSystemTime(2_000);
+  await w
+    .as(w.ids.guest)
+    .mutation(api.participants.request, { ...w.target, rung: "drive" });
+  expect(await grant(1_000)).toEqual({ status: "stale", rung: "view" });
+  expect(await w.mine(w.ids.guest)).toMatchObject({ requested_rung: "drive" });
+  expect(await grant(2_000)).toEqual({ status: "granted", rung: "drive" });
+  const notes = await w.t.run(({ db }) => db.query("notifications").collect());
+  expect(notes.map((note) => note.participant_requested_at)).toEqual([
+    1_000, 2_000,
+  ]);
+});
+
+test("granting the rung a person holds by default writes nothing", async () => {
+  const w = await world();
+  expect(await w.change(w.ids.owner, "grant", w.ids.guest, "view")).toEqual({
+    status: "granted",
+    rung: "view",
+  });
+  expect(await w.mine(w.ids.guest)).toMatchObject({ set_by_owner: false });
+  expect(
+    await w.t.run(({ db }) => db.query("session_participants").collect()),
+  ).toEqual([]);
 });
 
 test("a repeated grant of the held rung writes nothing", async () => {

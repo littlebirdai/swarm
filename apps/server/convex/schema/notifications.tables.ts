@@ -40,6 +40,7 @@ export const notificationTables = {
     // is for pages outside the app and web opens it in a new tab.
     chat_message_id: v.optional(v.id("chat_messages")),
     participant_id: v.optional(v.id("session_participants")),
+    participant_requested_at: v.optional(v.number()),
     // Deep link the notification opens (e.g. codecast.sh/a/<slug>?c=<comment>
     // — the artifact page opens that comment thread). Takes precedence over
     // the entity_type route when present.

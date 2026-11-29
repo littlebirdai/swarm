@@ -26,6 +26,7 @@ test("one typist wins a simultaneous focus; the Drive rung alone cannot type", a
       ...f.args,
       user_id: f.ids.viewer,
       rung: "type",
+      requested_at: null,
     }),
   ).toEqual({ status: "forbidden" });
   expect(await f.grant(f.ids.outsider)).toBe(false);
