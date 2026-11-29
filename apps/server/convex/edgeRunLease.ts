@@ -129,6 +129,7 @@ export const forcedMoveOptions = query({
           | "requestedDeviceId"
           | "doneAt"
           | "doneUntil"
+          | "moveId"
         >
       | undefined;
     if (
@@ -157,6 +158,7 @@ export const forcedMoveOptions = query({
         progress: receipt.forced ? "done" : null,
         doneAt: receipt.activated_at,
         doneUntil: receipt.activated_at + DONE_RECEIPT_MS,
+        ...(!receipt.forced && { moveId: receipt.move_id }),
       };
     }
     if (!isOwner)

@@ -194,6 +194,7 @@ test("the move screen reports a waiting normal move and its finished receipt", a
     {
       progress: null,
       status: "done",
+      moveId,
       requestedDestination: "Studio",
       requestedDeviceId: device,
       doneAt: Date.now(),
