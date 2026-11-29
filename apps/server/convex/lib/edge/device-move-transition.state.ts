@@ -1,3 +1,4 @@
+import { isOwnedAgent } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
 import { ConvexError } from "convex/values";
@@ -242,7 +243,10 @@ export async function prepareRecordedDeviceMove(
     throw new ConvexError("The destination boot is not registered");
   if (
     source.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
-    !boot.owned_agents?.includes(source.requested_agent)
+    !(
+      isOwnedAgent(source.requested_agent) &&
+      boot.owned_agents?.includes(source.requested_agent)
+    )
   )
     throw new ConvexError(
       `The destination daemon boot did not offer owned ${source.requested_agent} sessions`,
