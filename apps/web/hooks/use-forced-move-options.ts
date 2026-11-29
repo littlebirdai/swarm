@@ -6,7 +6,7 @@ import { isConvexId, useInboxStore } from "../store/inboxStore";
 import { useFencedConversation } from "./use-fenced-conversation";
 import { useSyncCollection } from "./useSyncCollection";
 
-type MoveOptions = FunctionReturnType<
+export type MoveOptions = FunctionReturnType<
   typeof api.edgeRunLease.forcedMoveOptions
 >[number];
 
@@ -16,7 +16,7 @@ export function useForcedMoveOptions(conversationId: string) {
     [conversationId],
   );
   const fenced = useFencedConversation(conversationId);
-  useSyncCollection(
+  const { ready } = useSyncCollection(
     "forcedMoveOptions",
     api.edgeRunLease.forcedMoveOptions,
     fenced && isConvexId(conversationId)
@@ -24,7 +24,8 @@ export function useForcedMoveOptions(conversationId: string) {
       : "skip",
     { dropAbsent },
   );
-  return useInboxStore(
+  const options = useInboxStore(
     (s): MoveOptions | undefined => s.forcedMoveOptions[conversationId],
   );
+  return { options, loaded: ready };
 }

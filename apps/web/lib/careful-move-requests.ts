@@ -1,10 +1,53 @@
 import { useInboxStore } from "../store/inboxStore";
 import { isParkedDispatchError } from "../store/mutativeMiddleware";
 import {
+  CLIENT_SERVER_SKEW_MS,
+  DISPATCH_REFUSED,
   newRequestId,
   recordSessionCommandDispatchError,
+  type MoveEcho,
+  type SessionCommandRow,
   settleSessionCommand,
 } from "./session-commands";
+
+export function carefulMoveSpeaks(
+  careful: { phase: string; deviceId?: string; doneAt?: number } | null,
+  gesture: SessionCommandRow | undefined,
+  echo: MoveEcho,
+): boolean {
+  if (!careful) return false;
+  if (echo) return echo !== "pending";
+  if (careful.phase !== "restored" || !gesture || gesture.confirmed_at)
+    return true;
+  const doneAt = careful.doneAt ?? 0;
+  return gesture.result === DISPATCH_REFUSED
+    ? doneAt >= gesture.requested_at
+    : careful.deviceId === gesture.to_device_id &&
+        doneAt >= gesture.requested_at - CLIENT_SERVER_SKEW_MS;
+}
+
+export function settleMoveGesture(
+  gesture: SessionCommandRow,
+  echo: MoveEcho,
+  carefulSpeaks: boolean,
+  carefulPhase: string | undefined,
+): boolean {
+  const store = useInboxStore.getState();
+  if (echo === "pending") return true;
+  if (echo) {
+    if (echo === "echoed" && carefulPhase === "restored")
+      store.confirmSessionCommand(gesture._id);
+    else store.dismissSessionCommand(gesture._id);
+    return true;
+  }
+  if (!carefulSpeaks) return false;
+  const refused = gesture.result === DISPATCH_REFUSED;
+  if (carefulPhase === "restored" && !refused)
+    store.confirmSessionCommand(gesture._id);
+  else if (carefulPhase === "restored" || !refused)
+    store.dismissSessionCommand(gesture._id);
+  return true;
+}
 
 export const MOVE_NOT_CANCELLED =
   "The source already stopped, so the move goes on";

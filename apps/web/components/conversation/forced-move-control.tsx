@@ -43,7 +43,7 @@ export function ForcedMoveControl({
 }: {
   conversationId: string;
 }) {
-  const options = useForcedMoveOptions(conversationId);
+  const { options } = useForcedMoveOptions(conversationId);
   const request = useInboxStore((s) =>
     latestSessionCommand(
       s.sessionCommands,

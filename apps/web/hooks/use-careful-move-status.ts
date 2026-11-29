@@ -1,12 +1,18 @@
 import { useCoarseNow } from "./useCoarseNow";
-import { useForcedMoveOptions } from "./use-forced-move-options";
+import {
+  type MoveOptions,
+  useForcedMoveOptions,
+} from "./use-forced-move-options";
 import type { RestartPhase, RestartStage } from "./useSessionRestart";
 import {
   requestCarefulMoveCancel,
   requestCarefulMoveRetry,
 } from "../lib/careful-move-requests";
 import { moveStatusDetail } from "../lib/migrationPlan";
-import { latestSessionCommand } from "../lib/session-commands";
+import {
+  latestSessionCommand,
+  type SessionCommandRow,
+} from "../lib/session-commands";
 import { useInboxStore } from "../store/inboxStore";
 
 export type CarefulMoveStatus = {
@@ -21,10 +27,12 @@ export type CarefulMoveStatus = {
   doneAt: number | undefined;
 };
 
-export function useCarefulMoveStatus(
-  conversationId: string | undefined,
-): CarefulMoveStatus | null {
-  const options = useForcedMoveOptions(conversationId ?? "");
+export function useCarefulMoveStatus(conversationId: string | undefined): {
+  careful: CarefulMoveStatus | null;
+  echoedMoveId: string | undefined;
+  loaded: boolean;
+} {
+  const { options, loaded } = useForcedMoveOptions(conversationId ?? "");
   const request = useInboxStore((s) =>
     conversationId
       ? latestSessionCommand(
@@ -40,6 +48,20 @@ export function useCarefulMoveStatus(
     (options?.progress === "failed" && options.moveId !== undefined);
   const status = normal ? options.status : null;
   const now = useCoarseNow(status === "done" ? 1_000 : 60_000);
+  return {
+    careful: carefulMoveStatus(conversationId, options, status, request, now),
+    echoedMoveId: options?.moveId,
+    loaded,
+  };
+}
+
+function carefulMoveStatus(
+  conversationId: string | undefined,
+  options: MoveOptions | undefined,
+  status: MoveOptions["status"],
+  request: SessionCommandRow | undefined,
+  now: number,
+): CarefulMoveStatus | null {
   if (!conversationId || !options || !status || status === "cancelled")
     return null;
   const dest = options.requestedDestination ?? "the other device";

@@ -150,6 +150,22 @@ export const isRestartRow = (row: SessionCommandRow) =>
 
 export const CLIENT_SERVER_SKEW_MS = 10_000;
 
+export const MOVE_ECHO_GRACE_MS = 15_000;
+
+export type MoveEcho = "pending" | "echoed" | "retired" | null;
+
+export function recordedMoveEcho(
+  gesture: SessionCommandRow | undefined,
+  echoedMoveId: string | undefined,
+  loaded: boolean,
+  now: number,
+): MoveEcho {
+  if (!gesture?.move_id || gesture.confirmed_at) return null;
+  if (echoedMoveId === gesture.move_id) return "echoed";
+  const settledAt = gesture.executed_at ?? gesture.requested_at;
+  return loaded && now - settledAt > MOVE_ECHO_GRACE_MS ? "retired" : "pending";
+}
+
 /** One conversation's restart/move pipeline rows since `since` (10s
  *  of client/server clock skew allowed), oldest first. */
 export function conversationCommandRows(
@@ -356,8 +372,16 @@ export function deviceMoveStatusOf(
   resumed?: SessionCommandRow;
 } {
   const idle = { phase: "idle" as const, stage: null, failure: null };
-  if (!gesture || gesture.move_id) return idle;
+  if (!gesture) return idle;
   const dest = gesture.to_label ?? gesture.to_device_id ?? "the other device";
+  if (gesture.move_id)
+    return gesture.confirmed_at
+      ? idle
+      : {
+          phase: "restarting",
+          stage: { label: `Moving session to ${dest}…`, tone: "active" },
+          failure: null,
+        };
   const failed = (failure: string) =>
     now < sessionCommandDeadline(gesture) + MOVE_FAILED_LINGER_MS
       ? { phase: "failed" as const, stage: null, failure }

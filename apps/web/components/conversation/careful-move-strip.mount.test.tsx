@@ -5,7 +5,10 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { webBuilders } from "../../test-helpers/builders";
 import { mountWeb } from "../../test-helpers/mountWeb";
-import { requestSessionMove } from "../../lib/session-commands";
+import {
+  MOVE_ECHO_GRACE_MS,
+  requestSessionMove,
+} from "../../lib/session-commands";
 import { flushSyncPublishes } from "../../store/syncTransaction";
 import { DeviceMoveStatusStrip } from "./sessionChrome";
 
@@ -81,7 +84,17 @@ async function mount(status: Status | null, answer: Answer = () => true) {
         next ? [option(conversationId, next)] : [],
       ),
     );
-  return { ...ui, conversationId, calls, show };
+  const openCommandFeeds = async () => {
+    let open = 0;
+    await act(async () =>
+      ui.backend.set(api.sessionCommands.forConversation, () => {
+        open += 1;
+        return [];
+      }),
+    );
+    return open;
+  };
+  return { ...ui, conversationId, calls, show, openCommandFeeds };
 }
 
 function button(root: ParentNode, name: string) {
@@ -289,39 +302,81 @@ test("a refused move to another computer gives way to the finished move", async 
   ).toEqual([]);
 });
 
-test("a finished move confirms its own gesture across a few seconds of clock skew", async () => {
-  const ui = await mount("done", (action) =>
-    action === "moveSessionToDevice" ? { ok: true, move_id: "move-1" } : true,
+const recorded = (moveId: string) => (action: string) =>
+  action === "moveSessionToDevice"
+    ? { ok: true, command_id: null, move_id: moveId }
+    : true;
+
+async function requestMove(
+  ui: Awaited<ReturnType<typeof mount>>,
+  target = studio,
+) {
+  await act(async () => {
+    await requestSessionMove(ui.conversationId, target);
+  });
+  await act(async () => flushSyncPublishes());
+}
+
+const moveGestures = (ui: Awaited<ReturnType<typeof mount>>) =>
+  Object.values(ui.store.getState().sessionCommands).filter(
+    (row) => row.kind === "move",
   );
+
+test("a recorded move shows that it is moving until the options name it", async () => {
+  const ui = await mount(null, recorded("move-1"));
+  await requestMove(ui);
+  expect(ui.container.textContent).toContain("Moving session to Studio…");
+  expect(moveGestures(ui)).toEqual([
+    expect.objectContaining({ move_id: "move-1" }),
+  ]);
+  expect(await ui.openCommandFeeds()).toBe(0);
+});
+
+test("the options naming the recorded move take over the strip", async () => {
+  const ui = await mount(null, recorded("move-1"));
+  await requestMove(ui);
+  await ui.show("transferring");
+  expect(ui.container.textContent).toContain(
+    "Moving to Studio · copying work and transcript",
+  );
+  expect(ui.container.textContent).not.toContain("Moving session to");
+  expect(moveGestures(ui)).toEqual([]);
+});
+
+test("a finished move confirms its own gesture across a few seconds of clock skew", async () => {
+  const ui = await mount(null, recorded("move-1"));
+  await requestMove(ui);
   await act(async () =>
     ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
       { ...option(ui.conversationId, "done"), doneAt: Date.now() - 5_000 },
     ]),
   );
-  await act(async () => {
-    await requestSessionMove(ui.conversationId, studio);
-  });
-  const gesture = Object.values(ui.store.getState().sessionCommands).find(
-    (row) => row.kind === "move",
-  );
-  expect(gesture?.confirmed_at).toBeNumber();
+  expect(moveGestures(ui)[0]?.confirmed_at).toBeNumber();
   expect(ui.container.textContent).toContain("Now running on Studio");
 });
 
-test("a recorded move with no move status left retires its gesture", async () => {
-  const ui = await mount(null, (action) =>
-    action === "moveSessionToDevice"
-      ? { ok: true, command_id: null, move_id: "move-1" }
-      : true,
+test("a recorded move that the options never name retires after the echo grace", async () => {
+  const ui = await mount(null, recorded("move-1"));
+  await requestMove(ui);
+  const [gesture] = moveGestures(ui);
+  await act(async () =>
+    ui.store.getState().syncRecord("sessionCommands", gesture!._id, {
+      ...gesture!,
+      executed_at: Date.now() - MOVE_ECHO_GRACE_MS - 1_000,
+    }),
   );
-  await act(async () => {
-    await requestSessionMove(ui.conversationId, studio);
-  });
   await act(async () => flushSyncPublishes());
-  expect(
-    Object.values(ui.store.getState().sessionCommands).filter(
-      (row) => row.kind === "move",
-    ),
-  ).toEqual([]);
+  expect(moveGestures(ui)).toEqual([]);
   expect(ui.container.textContent).toBe("");
+});
+
+test("a new move after a finished one says where it is going", async () => {
+  const ui = await mount("done", recorded("move-2"));
+  await requestMove(ui, {
+    device_id: "laptop",
+    is_remote: false,
+    label: "Laptop",
+  });
+  expect(ui.container.textContent).toContain("Moving session to Laptop…");
+  expect(ui.container.textContent).not.toContain("Now running on Studio");
 });

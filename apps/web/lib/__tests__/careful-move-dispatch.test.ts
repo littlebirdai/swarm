@@ -104,9 +104,11 @@ describe("a move of a fenced session that the move status owns", () => {
     const row = store().sessionCommands["move-gesture"];
     expect(row).toMatchObject({ move_id: "move-1", result: "recorded" });
     expect(awaitingResult(row)).toBe(false);
-    expect(deviceMoveStatusOf(row, [], Date.now() + 3 * 60_000).phase).toBe(
-      "idle",
-    );
+    expect(deviceMoveStatusOf(row, [], Date.now() + 3 * 60_000)).toEqual({
+      phase: "restarting",
+      stage: { label: "Moving session to studio…", tone: "active" },
+      failure: null,
+    });
   });
 
   it("is not waited on as a daemon result, nor is a cancel or a retry", () => {
