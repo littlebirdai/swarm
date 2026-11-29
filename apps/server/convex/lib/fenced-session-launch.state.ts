@@ -45,6 +45,8 @@ export async function enrollFreshOwnedRuntime(
     launch.stable_exclude?.length
   )
     return false;
+  const person = await ctx.db.get(userId);
+  if (agent === "claude" && person?.claude_backend === "tmux") return false;
   const target = await resolveOwnerDevice(ctx, userId, {
     projectPath: launch.project_path,
     gitRoot: launch.git_root,
@@ -64,8 +66,7 @@ export async function enrollFreshOwnedRuntime(
   const boot = await registeredDaemonBoot(ctx, userId, target);
   if (!bootOwnsAgent(boot, agent)) return false;
 
-  const defaultModel =
-    launch.model ?? (await ctx.db.get(userId))?.default_models?.[agent];
+  const defaultModel = launch.model ?? person?.default_models?.[agent];
   const model = defaultModel && findModelOption(agent, defaultModel)?.cliAlias;
   await initializeFencedExecutionInDb(ctx, userId, {
     conversationId,

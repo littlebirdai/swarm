@@ -23,6 +23,7 @@ const ownedCapabilities = [
 async function launch(
   agent_type: "claude_code" | "codex",
   owned: OwnedAgent[],
+  claudeBackend?: "sdk" | "tmux",
 ) {
   const f = await setupRunLease();
   await f.t.run(async ({ db }) => {
@@ -40,6 +41,10 @@ async function launch(
       owned_agents,
     });
   await register(owned);
+  if (claudeBackend)
+    await asUser(f.t, f.owner).mutation(api.users.setClaudeBackend, {
+      backend: claudeBackend,
+    });
   const conversation = (await asUser(f.t, f.owner).mutation(
     api.dispatch.dispatch,
     {
@@ -148,6 +153,37 @@ test.each([
     expect(state.commands).toMatchObject([
       { command: "start_session", target_device_id: machine },
     ]);
+  },
+);
+
+test.each([
+  ["claude_code", "unset", true],
+  ["claude_code", "sdk", true],
+  ["claude_code", "tmux", false],
+  ["codex", "tmux", true],
+] as const)(
+  "a %s launch with the Claude setting %s enrolls on the owned runtime: %p",
+  async (agentType, setting, enrolled) => {
+    const f = await launch(
+      agentType,
+      ["codex", "claude"],
+      setting === "unset" ? undefined : setting,
+    );
+    const state = await f.inspect();
+    if (enrolled) {
+      expect(state.conversation?.execution_protocol_state).toBe("fenced");
+      expect(state.commands).toHaveLength(0);
+      expect(state.bindings).toMatchObject([
+        { requested_agent: agentType === "codex" ? "codex" : "claude" },
+      ]);
+    } else {
+      expect(state.conversation?.execution_protocol_state).toBeUndefined();
+      expect(state.head).toBeNull();
+      expect(state.bindings).toHaveLength(0);
+      expect(state.commands).toMatchObject([
+        { command: "start_session", target_device_id: machine },
+      ]);
+    }
   },
 );
 
