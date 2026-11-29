@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
+import { replaceGlobals } from "../../../test-helpers/globals";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";
 import { ShareControl } from "../../ShareControl";
@@ -11,6 +12,7 @@ import type { ConversationData, Message } from "../types";
 const conversationId = "h".repeat(32) as Id<"conversations">;
 const parentId = "p".repeat(32) as Id<"conversations">;
 const userId = "u".repeat(32) as Id<"users">;
+const deviceId = "dev-head-1";
 
 function makeConversation(
   overrides: Partial<ConversationData> = {},
@@ -18,6 +20,7 @@ function makeConversation(
   return {
     _id: conversationId,
     user_id: userId,
+    owner_device_id: deviceId,
     short_id: "cx-head1",
     title: "Header extraction check",
     agent_type: "claude",
@@ -36,17 +39,30 @@ function makeConversation(
         _id: "msg-1",
         timestamp: 10_000,
         role: "user",
-        content: "First user prompt for tooltip",
+        content: "First header prompt for tooltip",
       } as Message,
       {
         _id: "msg-2",
         timestamp: 11_000,
         role: "assistant",
-        content: "Checking header",
+        content: "Checking header matches",
       } as Message,
     ],
     ...overrides,
   };
+}
+
+function setInputValue(
+  ui: Awaited<ReturnType<typeof mountWeb>>,
+  input: HTMLInputElement,
+  value: string,
+) {
+  const setter = Object.getOwnPropertyDescriptor(
+    ui.dom.window.HTMLInputElement.prototype,
+    "value",
+  )?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new ui.dom.window.Event("input", { bubbles: true }));
 }
 
 function setupBackend(
@@ -58,9 +74,13 @@ function setupBackend(
   >[1],
 ) {
   store.syncTable("currentUser", { _id: userId });
+  store.syncTable("clientState", {
+    ui: { visual_style: "classic", simple_view: false },
+  });
+  store.syncTable("conversations", [makeConversation()]);
   for (const query of [
     api.transcripts.webCallsForConversation,
-    api.devices.listDevices,
+    api.devices.ownerDeviceDisplay,
     api.sessionOwnership.listOwners,
     api.conversationNav.getUserMessages,
     api.commentTwins.conversationComments,
@@ -83,9 +103,29 @@ function setupBackend(
   ]) {
     backend.set(query, pending);
   }
+  backend.set(api.devices.listDevices, [
+    {
+      device_id: deviceId,
+      label: "studio-mac",
+      display_name: "Studio Mac",
+      platform: "darwin",
+      last_seen: Date.now(),
+      is_remote: false,
+      online: true,
+      local_project_roots: [],
+    },
+  ]);
+  backend.set(api.messages.findAllMessagesByContent, {
+    matches: [
+      { message_id: "msg-1", timestamp: 10_000, match_count: 1 },
+      { message_id: "msg-2", timestamp: 11_000, match_count: 1 },
+    ],
+    next_after_ts: null,
+  });
   backend.mutation(api.users.requestTerminalEndpoints, {
     commands: [],
   });
+  backend.mutation(api.dispatch.dispatch, null);
 }
 
 test("ConversationHeader renders title, branch link, device badge, ShareControl, parent link, branch map, and overflow menu", async () => {
@@ -111,6 +151,10 @@ test("ConversationHeader renders title, branch link, device badge, ShareControl,
     },
   );
 
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
   const header = ui.container.querySelector("header[data-sv-convhead]");
   expect(header).not.toBeNull();
   expect(header!.querySelector("[data-cc-conv-title]")?.textContent).toBe(
@@ -118,7 +162,9 @@ test("ConversationHeader renders title, branch link, device badge, ShareControl,
   );
   expect(header!.querySelector("[data-cc-facts]")).not.toBeNull();
   expect(header!.textContent).toContain("refactor/header");
-  expect(header!.querySelector("[data-cc-runner]")).not.toBeNull();
+  const runnerDevice = header!.querySelector("[data-runner-device]");
+  expect(runnerDevice).not.toBeNull();
+  expect(runnerDevice!.textContent).toContain("Studio Mac");
   expect(
     header!.querySelector('button[aria-label="Share session"]'),
   ).not.toBeNull();
@@ -142,76 +188,199 @@ test("ConversationHeader renders title, branch link, device badge, ShareControl,
   ).not.toBeNull();
 });
 
-test("ConversationHeader supports inline rename and local search", async () => {
-  const ui = await mountWeb(
-    <ConversationView
-      conversation={makeConversation()}
-      backHref="/"
-      initialDensity="full"
-      showMessageInput={false}
-      autoFocusInput={false}
-    />,
-    {
-      authenticated: true,
-      dispatch: true,
-      setup: setupBackend,
+test("ConversationHeader handles IME-safe inline rename via Enter and blur and local search match stepping", async () => {
+  const restoreCss = replaceGlobals({
+    CSS: (globalThis as { CSS?: unknown }).CSS ?? {
+      escape: (s: string) => s,
     },
-  );
-
-  const titleEl = ui.container.querySelector("[data-cc-conv-title]");
-  expect(titleEl).not.toBeNull();
-
-  await act(async () => {
-    titleEl!.dispatchEvent(
-      new window.MouseEvent("dblclick", { bubbles: true }),
+  });
+  try {
+    const ui = await mountWeb(
+      <ConversationView
+        conversation={makeConversation()}
+        backHref="/"
+        initialDensity="full"
+        showMessageInput={false}
+        autoFocusInput={false}
+      />,
+      {
+        authenticated: true,
+        dispatch: true,
+        setup: setupBackend,
+      },
     );
-  });
 
-  const renameInput = ui.container.querySelector<HTMLInputElement>(
-    'header[data-sv-convhead] input[class*="border-b"]',
-  );
-  expect(renameInput).not.toBeNull();
-  expect(renameInput!.value).toBe("Header extraction check");
+    const openRename = async () => {
+      const titleEl = ui.container.querySelector("[data-cc-conv-title]");
+      expect(titleEl).not.toBeNull();
+      await act(async () => {
+        titleEl!.dispatchEvent(
+          new window.MouseEvent("dblclick", { bubbles: true }),
+        );
+      });
+      const input = ui.container.querySelector<HTMLInputElement>(
+        'header[data-sv-convhead] input[class*="border-b"]',
+      );
+      expect(input).not.toBeNull();
+      input!.focus();
+      return input!;
+    };
 
-  await act(async () => {
-    renameInput!.dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    let renameInput = await openRename();
+    expect(renameInput.value).toBe("Header extraction check");
+
+    await act(async () => {
+      setInputValue(ui, renameInput, "Composed draft");
+    });
+    await act(async () => {
+      renameInput.dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: "Escape",
+          isComposing: true,
+          bubbles: true,
+        }),
+      );
+      renameInput.dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: "Enter",
+          keyCode: 229,
+          bubbles: true,
+        }),
+      );
+    });
+    expect(
+      ui.container.querySelector(
+        'header[data-sv-convhead] input[class*="border-b"]',
+      ),
+    ).not.toBeNull();
+    expect(ui.store.getState().conversations[conversationId]?.title).toBe(
+      "Header extraction check",
     );
-  });
-  expect(ui.container.querySelector("[data-cc-conv-title]")?.textContent).toBe(
-    "Header extraction check",
-  );
 
-  const menuTrigger = ui.container.querySelector<HTMLButtonElement>(
-    'button[aria-label="Session menu"]',
-  );
-  await act(async () => {
-    menuTrigger!.dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    await act(async () => {
+      setInputValue(ui, renameInput, "Renamed via Enter");
+    });
+    await act(async () => {
+      renameInput.dispatchEvent(
+        new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    expect(
+      ui.container.querySelector(
+        'header[data-sv-convhead] input[class*="border-b"]',
+      ),
+    ).toBeNull();
+    expect(ui.store.getState().conversations[conversationId]?.title).toBe(
+      "Renamed via Enter",
     );
-  });
-  const searchItem = [
-    ...document.body.querySelectorAll('[role="menuitem"]'),
-  ].find((el) => el.textContent?.includes("Search in conversation"));
-  expect(searchItem).toBeDefined();
 
-  await act(async () => {
-    (searchItem as HTMLElement).click();
-  });
-
-  const searchInput = ui.container.querySelector<HTMLInputElement>(
-    "input[data-cc-conv-search-input]",
-  );
-  expect(searchInput).not.toBeNull();
-
-  await act(async () => {
-    searchInput!.dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    await ui.rerender(
+      <ConversationView
+        conversation={makeConversation({ title: "Renamed via Enter" })}
+        backHref="/"
+        initialDensity="full"
+        showMessageInput={false}
+        autoFocusInput={false}
+      />,
     );
-  });
-  expect(
-    ui.container.querySelector("input[data-cc-conv-search-input]"),
-  ).toBeNull();
+
+    renameInput = await openRename();
+    await act(async () => {
+      setInputValue(ui, renameInput, "Renamed via blur");
+    });
+    await act(async () => {
+      renameInput.blur();
+    });
+    expect(
+      ui.container.querySelector(
+        'header[data-sv-convhead] input[class*="border-b"]',
+      ),
+    ).toBeNull();
+    expect(ui.store.getState().conversations[conversationId]?.title).toBe(
+      "Renamed via blur",
+    );
+
+    const renameDispatches = ui.backend.mutations.filter(
+      (m) =>
+        m.name === "dispatch:dispatch" &&
+        (m.args as { action?: string })?.action === "renameSession",
+    );
+    expect(renameDispatches).toHaveLength(2);
+
+    const menuTrigger = ui.container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Session menu"]',
+    );
+    await act(async () => {
+      menuTrigger!.dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: "ArrowDown",
+          bubbles: true,
+        }),
+      );
+    });
+    const searchItem = [
+      ...document.body.querySelectorAll('[role="menuitem"]'),
+    ].find((el) => el.textContent?.includes("Search in conversation"));
+    expect(searchItem).toBeDefined();
+
+    await act(async () => {
+      (searchItem as HTMLElement).click();
+    });
+
+    const searchInput = ui.container.querySelector<HTMLInputElement>(
+      "input[data-cc-conv-search-input]",
+    );
+    expect(searchInput).not.toBeNull();
+
+    await act(async () => {
+      setInputValue(ui, searchInput!, "header");
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+
+    const header = ui.container.querySelector("header[data-sv-convhead]")!;
+    expect(header.textContent).toContain("1/2");
+
+    await act(async () => {
+      searchInput!.dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: "Escape",
+          isComposing: true,
+          bubbles: true,
+        }),
+      );
+      searchInput!.dispatchEvent(
+        new window.KeyboardEvent("keydown", {
+          key: "Enter",
+          keyCode: 229,
+          bubbles: true,
+        }),
+      );
+    });
+    expect(
+      ui.container.querySelector("input[data-cc-conv-search-input]"),
+    ).not.toBeNull();
+    expect(header.textContent).toContain("1/2");
+
+    await act(async () => {
+      searchInput!.dispatchEvent(
+        new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    expect(header.textContent).toContain("2/2");
+
+    await act(async () => {
+      searchInput!.dispatchEvent(
+        new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    expect(
+      ui.container.querySelector("input[data-cc-conv-search-input]"),
+    ).toBeNull();
+  } finally {
+    restoreCss();
+  }
 });
 
 test("ConversationHeader hides workspace chips for guest viewers", async () => {
@@ -232,6 +401,10 @@ test("ConversationHeader hides workspace chips for guest viewers", async () => {
       setup: setupBackend,
     },
   );
+
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
   const header = ui.container.querySelector("header[data-sv-convhead]");
   expect(header).not.toBeNull();
