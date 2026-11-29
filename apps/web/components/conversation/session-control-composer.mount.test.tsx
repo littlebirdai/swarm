@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { mountWeb } from "../../test-helpers/mountWeb";
+import { useInboxStore } from "../../store/inboxStore";
 import { act } from "react";
 import { armJointSend, setJointCandidates } from "../../lib/joint-send";
 import {
@@ -494,3 +495,37 @@ test.each([
     );
   },
 );
+
+test("a refused request to send puts the request button back", async () => {
+  const conversationId = "jx7abcdefghijklmnopqrstuvwxyz014";
+  const ui = await mountComposer(
+    collaborator(conversationId, { enabled: false }),
+    {
+      dispatch: true,
+      expectedConsoleErrors: [/Access change refused/],
+      setup(backend) {
+        backend.set(api.participants.mine, {
+          rung: "view",
+          requested_rung: null,
+          access: "shared",
+          set_by_owner: false,
+          can_request_drive: true,
+        });
+        backend.set(api.devices.getConversationMachine, null);
+        backend.mutation(api.dispatch.dispatch, { status: "forbidden" });
+      },
+    },
+  );
+  const request = () =>
+    [...ui.container.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Request to send",
+    );
+  await act(async () => request()!.click());
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
+  expect(
+    useInboxStore.getState().participantAccess[conversationId]?.requested_rung,
+  ).toBeNull();
+  expect(request()).toBeTruthy();
+});
