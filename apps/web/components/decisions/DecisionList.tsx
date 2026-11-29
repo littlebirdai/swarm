@@ -25,10 +25,8 @@ import {
   type ListGroup,
   type ListTab,
 } from "../GenericListView";
-import {
-  useInboxStore,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { useTeamRosterIdentity } from "../../hooks/useTeamRoster";
 import { useRolesAndPeopleOptions } from "../../hooks/useRolesAndPeopleOptions";
 import { useCoarseNow } from "../../hooks/useCoarseNow";

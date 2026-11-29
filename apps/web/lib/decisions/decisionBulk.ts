@@ -5,10 +5,8 @@
 // and rides the same dispatch a single row's press does.
 
 import { approvesPersonsAct } from "@codecast/decisions/commandRun";
-import {
-  useInboxStore,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { isOpen, type DecisionOwner } from "./decisionRows";
 
 type Rows = ReadonlyArray<SessionDecisionItem>;

@@ -38,11 +38,8 @@ import {
   type ChatSendArgs,
   type DecideArgs,
 } from "../../castCommand";
-import {
-  useInboxStore,
-  useTrackedStore,
-  type SessionDecisionItem,
-} from "../../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../../store/inboxStore";
+import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { DocDates } from "../../DocDates";

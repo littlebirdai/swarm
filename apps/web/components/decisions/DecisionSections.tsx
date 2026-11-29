@@ -9,7 +9,7 @@ import { Layers, ShieldCheck, User } from "lucide-react";
 import type {
   SessionDecisionItem,
   DecisionDetailItem,
-} from "../../store/inboxStore";
+} from "../../store/slices/decisions-slice";
 import { formatTimeAgo } from "../../lib/messageNavigator";
 import { MarkdownRenderer } from "../tools/MarkdownRenderer";
 import { PublishedPageEmbed } from "../PublishedPageEmbed";

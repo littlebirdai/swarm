@@ -10,7 +10,8 @@ import {
   Layers,
   ShieldCheck,
 } from "lucide-react";
-import { useInboxStore, type DecisionStackItem } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type { DecisionStackItem } from "../../store/slices/stacks-and-goals-slice";
 import { useSyncDecisionStacks } from "../../hooks/useSyncDecisionStacks";
 import { useCollectionRows } from "../../hooks/useCollectionRows";
 import { useCoarseNow } from "../../hooks/useCoarseNow";

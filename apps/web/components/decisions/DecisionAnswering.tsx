@@ -18,15 +18,14 @@ import { AlertTriangle, ShieldCheck, Undo2 } from "lucide-react";
 import { autonomyOn } from "@codecast/org/roleAutonomy";
 import { advisoryAnswerOpen } from "@codecast/inbox/inboxMembership";
 import { CARD_GATE_NODE_ID } from "@codecast/line/changeCard";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
 import {
   answersForOthers,
   mayAnswerFromDocument,
-  useInboxStore,
-  useTrackedStore,
   type SessionDecisionItem,
   type DecisionDetailItem,
   type DecisionAnswerInput,
-} from "../../store/inboxStore";
+} from "../../store/slices/decisions-slice";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import {
   useDecisionDetail,

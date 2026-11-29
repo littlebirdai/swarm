@@ -4,10 +4,8 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
 import { decisionAnswerLabel } from "@codecast/decisions/decisionAnswers";
 import { useCollectionRows } from "../../hooks/useCollectionRows";
-import {
-  useTrackedStore,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { useTrackedStore } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { decisionHref } from "../../lib/decisionLinks";
 import { DecisionCompactCard } from "./DecisionCompactCard";
 import { sig } from "../../hooks/useTaskDecisions";

@@ -36,12 +36,12 @@ import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { APPROVAL_ANSWERS } from "@codecast/hosted-assistant/assistant";
 import { byImpact } from "@codecast/decisions/decisionImpact";
 import { nestParentIdOf } from "@codecast/convex/convex/ccAccountsShared";
+import type { InboxSession } from "../store/inboxStore";
 import type {
   DecisionKind,
   DecisionOption,
-  InboxSession,
   SessionDecisionItem,
-} from "../store/inboxStore";
+} from "../store/slices/decisions-slice";
 import { agentStatusAt } from "./liveness";
 
 export type QueueItemSource = "decide" | "ask" | "permission";

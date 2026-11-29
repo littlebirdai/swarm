@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ConvexProvider } from "convex/react";
 import { MemoryRouter } from "react-router";
 import { mockInboxStore } from "../__tests__/mockInboxStore";
-import type { SessionDecisionItem } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { offlineConvexClient } from "../../test-helpers/offlineConvex";
 
 process.env.TZ = "UTC";

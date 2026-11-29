@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { InboxSession, SessionDecisionItem } from "../inboxStore";
+import type { InboxSession } from "../inboxStore";
+import type { SessionDecisionItem } from "../slices/decisions-slice";
 import { placeSections } from "./placeTestHarness";
 
 // The QUESTIONS bucket at the chokepoint (sync-convergence C3/C5). The former

@@ -14,12 +14,11 @@ import {
   buildSingleAnswerPayload,
   pollKeyForOption,
 } from "../../lib/pollPayload";
+import { useInboxStore, type InboxSession } from "../inboxStore";
 import {
   answersForOthers,
-  useInboxStore,
-  type InboxSession,
   type SessionDecisionItem,
-} from "../inboxStore";
+} from "../slices/decisions-slice";
 
 const convexId = (seed: string) => seed.padEnd(32, "0").slice(0, 32);
 

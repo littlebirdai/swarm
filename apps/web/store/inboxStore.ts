@@ -18,16 +18,6 @@ import * as deferredCache from "./deferred-cache-policy";
 import { createSteerComposerSlice } from "./steer-composer-state";
 import { resetDetailInvalidations } from "./doc-detail-cache";
 import { planSyncChange } from "@codecast/team/syncPlan";
-import { approvesCommandRun } from "@codecast/decisions/commandRun";
-import {
-  GOAL_IDLE_LIMIT_MS,
-  GOAL_MAX_ROUNDS,
-  GOAL_MAX_STALLS,
-  GOAL_RESUME_RESET,
-  goalCanPause,
-  goalCanResume,
-  sessionGoalOf,
-} from "@codecast/messages/sessionGoal";
 import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
 import { pinnableAgentIds } from "@codecast/agent-clients/agentPins";
 import type { InitiativeMetric } from "@codecast/goals/initiative";
@@ -114,16 +104,8 @@ export {
   isSessionStashed,
 } from "../lib/sessionRetirement";
 import { create } from "zustand";
-import {
-  decisionCommentStub,
-  decisionCommentStubId,
-  type DecisionCommentRow,
-  type DecisionThreadItem,
-} from "./decisionThreadTypes";
-import type { SideAnswerRow } from "@codecast/sessions/sessionAsk";
 import type { SavedReadingAnchor } from "../hooks/use-saved-reading-anchor";
 import { createReadingAnchorsSlice } from "./reading-anchors-slice";
-import { sideAnswerStub, sideAnswerStubId } from "./sideAnswerTypes";
 import { useSyncExternalStore, useRef } from "react";
 import {
   mutativeMiddleware,
@@ -225,12 +207,7 @@ import {
   type LiveFacts,
   type UserRest,
 } from "@codecast/inbox/inboxProjection";
-import {
-  formatDecisionAnswer,
-  parseDecisionAnswer,
-  decisionAnswerLabel,
-} from "@codecast/decisions/decisionAnswers";
-import { advisoryAnswerOpen } from "@codecast/inbox/inboxMembership";
+import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
 import { isInboxRowField } from "@codecast/inbox/inboxFields";
 import { CONVERSATION_FIELD_TWINS } from "@codecast/sessions/conversationFields";
 import {
@@ -332,9 +309,7 @@ export {
   type InboxOverlayDeps,
 } from "./inboxOverlays";
 export { monotonicNow } from "./syncActivity";
-import { cancelDraftWrite } from "../lib/pendingDraftWrites";
 import {
-  decisionDraftKey,
   pendingDecisionConvIds,
   sessionHasOpenQuestion,
   type QuestionResolutions,
@@ -349,8 +324,6 @@ import type { LocalMirror } from "@codecast/cloud-hosts/localMirror";
 import type { OpenTaskReport } from "@codecast/sessions/openTasks";
 import { permissionRuleKey } from "@codecast/policy/permissionRules";
 import type { BrowserPaneOffer } from "@codecast/browser/browserPaneOffer";
-import { cardVerdictIndexes } from "@codecast/line/changeCard";
-import { escalationTargetIds } from "@codecast/decisions/decisionEscalation";
 import {
   isAgentSpawnedConversation,
   isAgentTeamWorker,
@@ -568,7 +541,6 @@ import {
   ORG_SYNC_REGISTRY,
   projectLeadScopeOutcome,
   pushRoleFieldsIntent,
-  windowOrgTree,
   type OrgSliceState,
 } from "./orgSlice";
 import { writeAsServerShape } from "./serverShape";
@@ -636,6 +608,17 @@ import {
   type TabsSlice,
 } from "./slices/tabs-slice";
 import { createDevicesSlice, type DevicesSlice } from "./slices/devices-slice";
+import {
+  answerDecisionDraft,
+  createDecisionsSlice,
+  type DecisionsSlice,
+  type DecisionsSliceDeps,
+  type SessionDecisionItem,
+} from "./slices/decisions-slice";
+import {
+  createStacksAndGoalsSlice,
+  type StacksAndGoalsSlice,
+} from "./slices/stacks-and-goals-slice";
 // Re-exported so chat surfaces import their selectors from the store, like every
 // other view does, instead of reaching into the slice file.
 export {
@@ -1746,238 +1729,6 @@ export interface CapabilityBindingRow {
   updated_at: number;
 }
 
-export type DecisionOption = {
-  label: string;
-  description?: string;
-  body_md?: string;
-  evidence?: Array<{ label: string; url: string }>;
-  cost?: string;
-  risk?: string;
-  // A published page the option is judged by (the-line.md L6): the document
-  // page renders these as a comparison row above the option list.
-  page_slug?: string;
-};
-export type DecisionKind = "single" | "multi" | "rank" | "form";
-// What the web hands answerDecision: one index (single), a typed answer, a
-// list of indexes (multi / rank) or a key→value map (form), or a dismissal.
-// `presence`: the Touch ID grant string an Ask first Approve spends; it rides
-// the dispatch's arguments to the server's gate and is written to no row.
-export type DecisionAnswerInput =
-  | { index?: number; text?: string; json?: any; presence?: string }
-  | { dismiss: true };
-export type DecisionFormField = {
-  key: string;
-  label: string;
-  type: "text" | "number" | "select" | "bool";
-  options?: string[];
-};
-export type DecisionHop = {
-  role_id: string;
-  recommendation?: number;
-  note?: string;
-  at: number;
-  passed_at?: number;
-};
-// `via`: the session that carried a person's answer at their word (cast decide answer --for-human).
-export type DecisionParty = {
-  kind: "user" | "role" | "policy";
-  id: string;
-  via?: string;
-};
-
-export type SessionDecisionItem = {
-  _id: string;
-  short_id?: string;
-  conversation_id: string;
-  session_id: string;
-  user_id?: string;
-  question: string;
-  context_md?: string;
-  options: DecisionOption[];
-  report_slug?: string;
-  /** A change card (the-line-end-to-end.md LE10) the decision is about. */
-  card?: import("@codecast/line/changeCard").ChangeCard;
-  /** `cast decide --run`: the command the card runs on a person's Run, and how that went. */
-  run?: import("@codecast/decisions/commandRun").CommandRun;
-  blocking: boolean;
-  default_option?: number;
-  /** How much getting it answered matters, 1-5, as the asker judged it, and why (packages/decisions/src/decisionImpact.ts). */
-  impact?: number;
-  impact_reason?: string;
-  /** A pointer card (a staffing proposal's): answering clears it and
-   *  delivers nothing into the session. */
-  silent?: boolean;
-  // withdrawn: the agent took its question back (`cast decide cancel`).
-  status: "pending" | "answered" | "dismissed" | "withdrawn";
-  answer_index?: number;
-  answer_text?: string;
-  // multi: number[] (indexes); rank: number[] (ordered); form: Record<key, value>.
-  answer_json?: any;
-  // W2 (docs/architecture/decisions-as-documents.md): the document, the
-  // routing, the task binding and the stack.
-  kind?: DecisionKind;
-  category?: string;
-  category_proposed?: string;
-  doc_id?: string;
-  form?: { fields: DecisionFormField[] };
-  task_id?: string;
-  station?: string;
-  stack_id?: string;
-  // A gate on the line (the-line.md L4): the run this question pauses.
-  workflow_run_id?: string;
-  gate_node_id?: string;
-  /** Asked by a trial run (convex lib/trialDecision): its answer records what the person would have done and ships nothing. */
-  trial?: boolean;
-  holder?: { kind: "user" | "role"; id: string };
-  holder_key?: string;
-  /** A person handed it to a teammate or a role (convex decisionHandoff), with their note; null when nobody did. */
-  passed_to?: {
-    by?: string;
-    id: string;
-    kind: "user" | "role";
-    note?: string;
-  } | null;
-  /** Sent up to the owner's manager, else the admins (convex escalateCore): who, why, when, to whom. */
-  escalated?: { at: number; by: string; note: string; to: string[] } | null;
-  /** Whether it sits in the viewer's own queue (convex decisionRowsForViewer). A row the team's line decisions
-   *  brought in that is not the viewer's says false; the queue surfaces read inViewerQueue. */
-  in_queue?: boolean;
-  /** The workspace the team's line decisions read it from (sessionDecisions.listOpenForLines); that feed prunes by it. */
-  line_workspace?: string;
-  /** A line decision's problem: the worst finding's severity, 1 to 10, when a judge scored one. */
-  problem_severity?: number | null;
-  asked_user_ids?: string[];
-  hops?: DecisionHop[];
-  answered_by?: DecisionParty;
-  grant_id?: string;
-  scope_keys?: string[];
-  reopened_from?: { grant_id: string; answer_index?: number; at: number };
-  created_at: number;
-  // conversation.message_count at ask time; live count minus this is
-  // "messages since the ask", correct beyond the loaded window.
-  asked_message_count?: number;
-  // Last `cast decide edit`; created_at is the ask time (queue age).
-  updated_at?: number;
-  resolved_at?: number;
-  // Who asked, as a snapshot (see schema); the live session row wins at render.
-  session_title?: string;
-  project_path?: string;
-} & DecisionRowStamps;
-
-// What the stack page hands setStackPolicy: the mutation's own argument names.
-export type StackPolicyPatch = {
-  auto_default_after_ms?: number;
-  clear_auto_default?: boolean;
-  due_at?: number;
-  clear_due?: boolean;
-  delegate?: string;
-};
-
-// A decision stack (decisionStacks.listStacks row): an ordered set of
-// decisions one person clears in one sitting, with its progress counted
-// server side so the queue groups without loading every member.
-export type DecisionStackItem = {
-  _id: string;
-  short_id?: string;
-  title: string;
-  team_id?: string;
-  scope_user_id?: string;
-  owner_user_id: string;
-  role_id?: string;
-  // due_at (the-line.md L10): when the person means to have cleared it; the
-  // queue shows it on the group header and sorts overdue stacks first.
-  policy: {
-    auto_default_after_ms?: number;
-    delegate_role_id?: string;
-    due_at?: number;
-  };
-  status: "open" | "done";
-  decision_ids: string[];
-  // The optimistic stub's key; the list feed's altKey supersedes onto it.
-  client_key?: string;
-  total: number;
-  resolved: number;
-  pending: number;
-  next_decision_id?: string;
-  next_short_id?: string;
-  created_at: number;
-  updated_at: number;
-};
-
-// "Handled without you" (sessionDecisions.listHandledByRoles): a decision a
-// role answered under a grant, with the role and the grant for the disagree
-// and reopen controls.
-export type HandledDecisionItem = SessionDecisionItem & {
-  role: {
-    _id: string;
-    short_id?: string;
-    name: string;
-    handle?: string;
-    status?: string;
-    host_user_id?: string;
-  } | null;
-  grant: {
-    _id: string;
-    role_id: string;
-    category: string;
-    scope_key: string;
-    expires_at: number;
-    revoked_at?: number;
-  } | null;
-};
-
-// The document page's context (sessionDecisions.getWithDoc), keyed by the
-// decision id: the doc body, the task, the stack, the ladder with role names,
-// the people, the holder role, and the grant offer.
-// A decision's team thread (convex decisionThread.ts): store/decisionThreadTypes.ts.
-export type {
-  DecisionThreadItem,
-  DecisionCommentRow,
-  DecisionThreadOwnerVia,
-} from "./decisionThreadTypes";
-
-export type DecisionDetailItem = {
-  _id: string;
-  decision: SessionDecisionItem;
-  doc: {
-    _id: string;
-    title?: string;
-    content?: string;
-    updated_at?: number;
-  } | null;
-  task: {
-    _id: string;
-    short_id?: string;
-    title: string;
-    status?: string;
-    status_id?: string;
-    project_id?: string;
-  } | null;
-  stack: {
-    _id: string;
-    short_id?: string;
-    title: string;
-    decision_ids: string[];
-    policy?: DecisionStackItem["policy"];
-    status: string;
-  } | null;
-  ladder: Array<DecisionHop & { role: HandledDecisionItem["role"] }>;
-  asked_users: Array<{ _id: string; name: string; avatar_url?: string }>;
-  holder_role: HandledDecisionItem["role"];
-  grant_offer: {
-    role_id: string;
-    role_name: string;
-    category: string;
-    scope_key: string;
-    agreements: number;
-    askers: number;
-    may_grant: boolean;
-  } | null;
-  grant: HandledDecisionItem["grant"];
-  /** Why a pending decision no longer stands and what replaced it (line-versions.md LV1); null while current. */
-  superseded?: import("@codecast/line/superseded").Superseded;
-};
-
 // conversation_id → bucket_id lookup, derived at read time from the assignment
 // rows (never stored — see the liveEntities rule on derived snapshots).
 const convBucketMaps = new WeakMap<
@@ -2319,7 +2070,6 @@ import type {
   DocViewPrefs,
   PlanViewPrefs,
   DecisionViewPrefs,
-  DecisionRowStamps,
   SavedView,
   SavedViewRow,
   InboxViewMode,
@@ -7518,9 +7268,16 @@ export interface InboxStoreState
     CallsSlice,
     WorkspaceSlice,
     TabsSlice,
+    DecisionsSlice,
+    StacksAndGoalsSlice,
     Omit<
       RegisteredCollectionSlots,
-      keyof (ChatSliceState & OrgSliceState & SteerComposerStore & CallsSlice)
+      keyof (ChatSliceState &
+        OrgSliceState &
+        SteerComposerStore &
+        CallsSlice &
+        DecisionsSlice &
+        StacksAndGoalsSlice)
     > {
   sessions: Record<string, InboxSession>;
   pending: Record<string, PendingEntry>;
@@ -8757,107 +8514,6 @@ export interface InboxStoreState
     slug: string;
     hash: string;
   }) => void;
-
-  // -- Decision queue (cast decide) --
-  sessionDecisions: Record<string, SessionDecisionItem>;
-  decisionStacks: Record<string, DecisionStackItem>;
-  handledDecisions: Record<string, HandledDecisionItem>;
-  decisionDetails: Record<string, DecisionDetailItem>;
-  decisionThreads: Record<string, DecisionThreadItem>;
-  decisionComments: Record<string, DecisionCommentRow>;
-  sideAnswers: Record<string, SideAnswerRow>;
-  askSideQuestion: (
-    conversationId: string,
-    question: string,
-    clientId: string,
-  ) => Promise<unknown>;
-  dropSideAnswer: (clientId: string) => void;
-  // A comment in a decision's team thread, relayed to the session that owns it (decisionThread.ts).
-  // Resolves with the server's answer; a refusal comes back as { error } (lib/decisionThread sendDecisionComment).
-  commentOnDecision: (
-    decisionId: string,
-    text: string,
-    clientId: string,
-    parentId?: string,
-  ) => Promise<unknown>;
-  // Takes back a stub the server refused.
-  dropDecisionComment: (clientId: string) => void;
-  // Ask the decision's session about its thread: a "thinking" placeholder its answer fills.
-  askDecisionSession: (
-    decisionId: string,
-    clientId: string,
-  ) => Promise<unknown>;
-  editDecisionComment: (commentId: string, text: string) => Promise<unknown>;
-  deleteDecisionComment: (commentId: string) => Promise<unknown>;
-  resolveDecisionThread: (decisionId: string, resolved: boolean) => void;
-  // Resolve a decision locally (status flips instantly; patch rides the
-  // outbox) and, for answers, send the chosen option into the session as a
-  // normal user message. `text` is the free-form escape hatch. The promise is
-  // the dispatch's: a card that held its buttons reads a refusal from it.
-  answerDecision: (
-    decisionId: string,
-    answer: DecisionAnswerInput,
-  ) => Promise<unknown>;
-  adoptDecision: (decisionId: string) => void;
-  startShip: (
-    target: { kind: "task" | "conversation" | "pull_request"; id: string },
-    clientKey: string,
-    decisionId?: string,
-  ) => void;
-  // "Disagree and reopen" (D2): the row goes back to pending held by the
-  // viewer, leaves "Handled without you", and the reopenDecision side effect
-  // does the server write.
-  reopenDecision: (decisionId: string) => void;
-  // Hands an open question to a teammate (it leaves this viewer's queue) or a
-  // role (it stays here, held by the role); the passDecision side effect.
-  passDecision: (
-    decisionId: string,
-    to: { kind: "user" | "role"; id: string },
-    note?: string,
-  ) => void;
-  // Up to the owner's manager, else the admins, with a required note; the escalateDecision side effect.
-  escalateDecision: (decisionId: string, note: string) => void;
-  unassignDecision: (decisionId: string) => void;
-  // Stack verbs (D5): the draft moves first, named side effects follow.
-  reorderStack: (stackId: string, decisionIds: string[]) => void;
-  removeFromStack: (stackId: string, decisionId: string) => void;
-  // The stack's policy (D5, the-line.md L10): auto default, due, delegate.
-  // One write path for the stack page's controls; the draft paints the
-  // policy the server will write, the setStackPolicy side effect writes it.
-  // The mutation refuses with { error } instead of throwing (an unknown
-  // delegate handle, a due in the past), so the caller awaits the result.
-  setStackPolicy: (
-    stackId: string,
-    args: StackPolicyPatch,
-  ) => Promise<{ error?: string } | null | undefined>;
-  // "Group into a stack": a stub row keyed by client_key (altKey supersedes
-  // when the server row syncs) and stack_id stamped on the members.
-  createStackWith: (input: {
-    title: string;
-    decision_ids: string[];
-    team_id?: string;
-    client_key: string;
-  }) => void;
-  // A session's goal (convex sessionGoals.ts): /goal paints a stub keyed by
-  // client_key (altKey supersedes it) and clears the session's previous goal;
-  // pause, resume and clear flip the row. Each rides its named side effect.
-  setSessionGoal: (
-    conversationId: string,
-    objective: string,
-    clientKey: string,
-  ) => void;
-  pauseSessionGoal: (conversationId: string) => void;
-  resumeSessionGoal: (conversationId: string) => void;
-  clearSessionGoal: (conversationId: string) => void;
-  // Local marks that a session's open AskUserQuestion / permission ask was
-  // handled here (answered, dismissed, or evicted). Ephemeral by design — not
-  // persisted, so a reload re-reads server truth. Every question surface reads
-  // it through sessionHasOpenQuestion so none can disagree (lib/decisionQueue).
-  questionResolutions: QuestionResolutions;
-  // `sends` = how many messages the resolving gesture itself puts into the
-  // conversation (1 for an answer, 0 for a dismissal/eviction), so the mark
-  // doesn't expire on its own echo.
-  resolveSessionQuestion: (convId: string, opts?: { sends?: number }) => void;
 
   // -- Manual session buckets --
   buckets: Record<string, BucketItem>;
@@ -10179,15 +9835,6 @@ const STORE_SYNC_OPTS: Record<string, SyncOpts> = {
       "graph_status",
     ],
   },
-  // The decision queue. NOT delta: listForUser returns the complete visible
-  // window (pending + 24h of resolved) on every push, so absence means the
-  // row aged out — delta mode would pin cleared decisions in the queue
-  // forever. localFirst pending-protection covers the answer flip until the
-  // server echo confirms it.
-  sessionDecisions: {},
-  decisionStacks: {},
-  handledDecisions: {},
-  decisionDetails: {},
   // NOT delta: savedViews.webList returns the complete visible set on every
   // push, so absence means removed. Delta mode would treat a deleted or
   // un-shared view as "unchanged" and leave it on the rail forever.
@@ -12225,6 +11872,15 @@ function dropSessionInDraft(
   return true;
 }
 
+const decisionDeps = (get: any): DecisionsSliceDeps => ({
+  dropDraft,
+  deliverDecisionAnswer: (conversationId, content) => {
+    const s = get();
+    const clientId = s.addOptimisticMessage(conversationId, content);
+    s.sendMessage(conversationId, content, undefined, clientId);
+  },
+});
+
 const inboxStoreConfig = (set: any, get: any) => ({
   // -- Initial state --
   // Every registered collection starts as {} by registration alone; explicit
@@ -13195,441 +12851,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     this: Draft,
     _opts: { device_id: string; slug: string; hash: string },
   ) {}),
-
-  // -- Decision queue (cast decide) --
-  sessionDecisions: {},
-  decisionStacks: {},
-  handledDecisions: {},
-  decisionDetails: {},
-  decisionThreads: {},
-  decisionComments: {},
-  // Side answers (lib/sideAnswers): the question paints pending at once; the
-  // askSideQuestion side effect stores it and schedules the answer, and the
-  // feed's row with the same client id supersedes the stub. A refusal is
-  // returned, not thrown, and takes the stub back (lib/sideAnswers).
-  sideAnswers: {},
-  askSideQuestion: asyncAction(function (
-    this: Draft,
-    conversationId: string,
-    question: string,
-    clientId: string,
-  ) {
-    const stub = sideAnswerStub({ conversationId, question, clientId });
-    this.sideAnswers[stub._id] = stub;
-  }),
-  dropSideAnswer: sync(function (this: Draft, clientId: string) {
-    delete this.sideAnswers[sideAnswerStubId(clientId)];
-  }),
-  questionResolutions: {},
-  // sync(): local-only bookkeeping — the mark never dispatches; server truth
-  // arrives on its own rail (awaiting_input / agent_status) and expires it.
-  resolveSessionQuestion: sync(function (
-    this: Draft,
-    convId: string,
-    opts?: { sends?: number },
-  ) {
-    const row = this.sessions[convId];
-    this.questionResolutions[convId] = {
-      at: Date.now(),
-      message_count: (row?.message_count ?? 0) + (opts?.sends ?? 0),
-    };
-  }),
-  answerDecision: action(function (
-    this: Draft,
-    decisionId: string,
-    answer: DecisionAnswerInput,
-  ) {
-    // Answered from a surface that read the decision's document (a session opened on it, its page): adopt that copy first.
-    adoptDecisionDraft(this, decisionId);
-    answerDecisionDraft(this, decisionId, answer);
-  }),
-  // The comment paints at once as a stub; the commentOnDecision side effect
-  // writes the row and relays it to the session that owns the decision, and
-  // the thread feed's row with the same client id supersedes the stub. A
-  // refusal (commentCore's { error }) is returned, not thrown, so the caller
-  // awaits it and takes the stub back (lib/decisionThread sendDecisionComment).
-  commentOnDecision: asyncAction(function (
-    this: Draft,
-    decisionId: string,
-    text: string,
-    clientId: string,
-    parentId?: string,
-  ) {
-    const me = (this as any).currentUser as
-      | { _id?: string; name?: string }
-      | undefined;
-    const stub = decisionCommentStub({
-      decisionId,
-      text,
-      clientId,
-      parentId,
-      me,
-    });
-    this.decisionComments[stub._id] = stub;
-  }),
-  dropDecisionComment: sync(function (this: Draft, clientId: string) {
-    delete this.decisionComments[decisionCommentStubId(clientId)];
-  }),
-  askDecisionSession: asyncAction(function (
-    this: Draft,
-    decisionId: string,
-    clientId: string,
-  ) {
-    const stub = decisionCommentStub({
-      decisionId,
-      text: "",
-      clientId,
-      me: undefined,
-    });
-    this.decisionComments[stub._id] = {
-      ...stub,
-      author_kind: "agent",
-      agent_status: "thinking",
-      author_name: "",
-    };
-  }),
-  editDecisionComment: asyncAction(function (
-    this: Draft,
-    commentId: string,
-    text: string,
-  ) {
-    const row = this.decisionComments[commentId];
-    if (row) {
-      row.content = text.trim();
-      row.updated_at = Date.now();
-    }
-  }),
-  deleteDecisionComment: asyncAction(function (this: Draft, commentId: string) {
-    delete this.decisionComments[commentId];
-  }),
-  resolveDecisionThread: action(function (
-    this: Draft,
-    decisionId: string,
-    resolved: boolean,
-  ) {
-    const now = Date.now();
-    for (const row of Object.values(this.decisionComments))
-      if (row.decision_id === decisionId)
-        row.resolved_at = resolved ? now : undefined;
-  }),
-  // A decision the viewer may answer but whose queue row they lack: a role on
-  // its ladder heard it first (org-staffing.md S28), or it was asked of
-  // somebody else, so no inbox row put it in sessionDecisions, yet the server
-  // takes the viewer's answer. The document page's copy becomes the row, here and
-  // not inside answerDecision, because the answer reaches the server only as
-  // field patches on a row that already exists.
-  adoptDecision: sync(function (this: Draft, decisionId: string) {
-    adoptDecisionDraft(this, decisionId);
-  }),
-
-  // One Ship control (docs/architecture/ship.md): every Ship press, the
-  // change card's included. The press paints on the target's shipTargets row
-  // and rides the startShip side effect (convex/ship.ts). A press that answers
-  // a line run's change card answers it here on the decision rail, exactly as
-  // the card's own answer does, and names the card so the server records the
-  // run against it.
-  startShip: action(function (
-    this: Draft,
-    target: { kind: "task" | "conversation" | "pull_request"; id: string },
-    clientKey: string,
-    decisionId?: string,
-  ) {
-    if (decisionId) {
-      const row = this.sessionDecisions[decisionId];
-      const ship = row ? cardVerdictIndexes(row.options)?.ship : undefined;
-      if (ship !== undefined)
-        answerDecisionDraft(this, decisionId, { index: ship });
-    }
-    const key = `${target.kind}:${target.id}`;
-    const slot = (this as any).shipTargets as Record<string, any>;
-    const prev = slot[key];
-    slot[key] = {
-      ...(prev ?? { _id: key, target, plan: null, pr_id: null, line: null }),
-      run: {
-        id: clientKey,
-        client_key: clientKey,
-        procedure: prev?.plan?.procedure ?? null,
-        conversation_id: null,
-        short_id: null,
-        decision_id: decisionId ?? null,
-        workflow_run_id: null,
-        created_at: Date.now(),
-      },
-    };
-  }),
-
-  reopenDecision: action(function (this: Draft, decisionId: string) {
-    const row = this.sessionDecisions[decisionId];
-    const me = String(this.currentUser?._id ?? "");
-    if (row) {
-      if (row.status !== "answered" || row.answered_by?.kind !== "role") return;
-      row.status = "pending";
-      row.answer_index = undefined;
-      row.answer_text = undefined;
-      row.answer_json = undefined;
-      row.resolved_at = undefined;
-      row.answered_by = undefined;
-      row.reopened_from = row.grant_id
-        ? {
-            grant_id: row.grant_id,
-            answer_index: row.answer_index,
-            at: Date.now(),
-          }
-        : row.reopened_from;
-      row.grant_id = undefined;
-      row.holder = { kind: "user", id: me };
-      row.holder_key = `user:${me}`;
-      row.updated_at = Date.now();
-    }
-    delete this.handledDecisions[decisionId];
-    const detail = this.decisionDetails[decisionId];
-    if (detail && row) detail.decision = { ...row };
-  }),
-  passDecision: action(function (
-    this: Draft,
-    decisionId: string,
-    to: { kind: "user" | "role"; id: string },
-    note?: string,
-  ) {
-    const row =
-      this.sessionDecisions[decisionId] ??
-      this.decisionDetails[decisionId]?.decision;
-    if (!row || row.status !== "pending") return;
-    const now = Date.now();
-    const said = note?.trim();
-    const me = String(this.currentUser?._id ?? "");
-    row.passed_to = {
-      by: me,
-      id: to.id,
-      kind: to.kind,
-      ...(said ? { note: said } : {}),
-    };
-    row.escalated = null;
-    // Given to a person, it leaves every other queue and enters theirs.
-    if (to.kind === "user") row.in_queue = to.id === me;
-    row.holder = { kind: to.kind, id: to.id };
-    row.holder_key = `${to.kind}:${to.id}`;
-    if (to.kind === "user") row.asked_user_ids = [to.id];
-    else if (!(row.hops ?? []).some((h) => h.role_id === to.id))
-      row.hops = [...(row.hops ?? []), { role_id: to.id, at: now }];
-    row.updated_at = now;
-    const detail = this.decisionDetails[decisionId];
-    if (!detail) return;
-    if (detail.decision !== row) detail.decision = { ...row };
-    if (to.kind === "user") {
-      const m = teamMembersOf(this).find((u: any) => String(u._id) === to.id);
-      detail.asked_users = [
-        { _id: to.id, name: m?.name ?? m?.email ?? "a teammate" },
-      ];
-      return;
-    }
-    const r = this.orgTree?.roles.find((x) => String(x._id) === to.id);
-    const role = r
-      ? {
-          _id: String(r._id),
-          short_id: r.short_id,
-          name: r.name,
-          handle: r.handle,
-          status: r.status,
-        }
-      : null;
-    detail.holder_role = role;
-    if (!detail.ladder.some((h) => h.role_id === to.id))
-      detail.ladder = [...detail.ladder, { role_id: to.id, at: now, role }];
-  }),
-  // Sent up (convex escalateCore) to whom the same rule picks from this roster; the echo settles it.
-  escalateDecision: action(function (
-    this: Draft,
-    decisionId: string,
-    note: string,
-  ) {
-    const row =
-      this.sessionDecisions[decisionId] ??
-      this.decisionDetails[decisionId]?.decision;
-    const said = note.trim();
-    if (!row || row.status !== "pending" || !said) return;
-    const me = String(this.currentUser?._id ?? "");
-    const owner = row.holder?.kind === "user" ? row.holder.id : me;
-    const to = rosterEscalationTargets(
-      owner,
-      windowOrgTree({
-        orgTree: this.orgTree,
-        orgScope: this.orgScope,
-        clientState: this.clientState,
-        currentUser: this.currentUser,
-      })?.people,
-      teamMembersOf(this),
-      me,
-    );
-    const now = Date.now();
-    row.escalated = { at: now, by: me, note: said, to };
-    if (to.length) {
-      row.passed_to = { by: me, id: to[0], kind: "user", note: said };
-      row.holder = { kind: "user", id: to[0] };
-      row.holder_key = `user:${to[0]}`;
-      row.asked_user_ids = to;
-    }
-    row.in_queue = to.includes(me);
-    row.updated_at = now;
-    const detail = this.decisionDetails[decisionId];
-    if (detail && detail.decision !== row) detail.decision = { ...row };
-  }),
-  // A pass or an escalation taken back (convex unassignCore): nobody holds it,
-  // and the server routes it again; the unassignDecision side effect.
-  unassignDecision: action(function (this: Draft, decisionId: string) {
-    const row = this.sessionDecisions[decisionId];
-    if (!row || row.status !== "pending" || !row.passed_to) return;
-    row.passed_to = null;
-    row.escalated = null;
-    row.updated_at = Date.now();
-  }),
-  reorderStack: action(function (
-    this: Draft,
-    stackId: string,
-    decisionIds: string[],
-  ) {
-    const stack = this.decisionStacks[stackId];
-    if (!stack) return;
-    stack.decision_ids = decisionIds;
-    stack.updated_at = Date.now();
-  }),
-  setStackPolicy: asyncAction(function (
-    this: Draft,
-    stackId: string,
-    args: StackPolicyPatch,
-  ) {
-    const stack = this.decisionStacks[stackId];
-    if (!stack) return;
-    // Assigning `policy` locks the whole object until the server echoes an
-    // equal one (the engine compares the JSON text). Convex returns objects
-    // with sorted keys and no undefined values, so the painted object is
-    // built the same way; a stale key order would keep the lock forever.
-    // A delegate is a handle the server resolves into delegate_role_id, so
-    // a delegate only write leaves the draft alone and paints from the echo:
-    // locking a policy without the delegate keys would never retire.
-    const next: Record<string, number | string | undefined> = {
-      ...stack.policy,
-    };
-    let touched = false;
-    if (args.clear_auto_default) {
-      next.auto_default_after_ms = undefined;
-      touched = true;
-    } else if (args.auto_default_after_ms !== undefined) {
-      next.auto_default_after_ms = args.auto_default_after_ms;
-      touched = true;
-    }
-    if (args.clear_due) {
-      next.due_at = undefined;
-      touched = true;
-    } else if (args.due_at !== undefined) {
-      next.due_at = args.due_at;
-      touched = true;
-    }
-    if (!touched) return;
-    const policy: DecisionStackItem["policy"] = {};
-    for (const key of Object.keys(next).sort())
-      if (next[key] !== undefined) (policy as any)[key] = next[key];
-    stack.policy = policy;
-  }),
-  removeFromStack: action(function (
-    this: Draft,
-    stackId: string,
-    decisionId: string,
-  ) {
-    const stack = this.decisionStacks[stackId];
-    if (stack) {
-      stack.decision_ids = stack.decision_ids.filter((id) => id !== decisionId);
-      stack.total = stack.decision_ids.length;
-      stack.pending = Math.max(
-        0,
-        stack.pending -
-          (this.sessionDecisions[decisionId]?.status === "pending" ? 1 : 0),
-      );
-      stack.updated_at = Date.now();
-    }
-    const row = this.sessionDecisions[decisionId];
-    if (row && row.stack_id === stackId) row.stack_id = undefined;
-  }),
-  setSessionGoal: action(function (
-    this: Draft,
-    conversationId: string,
-    objective: string,
-    clientKey: string,
-  ) {
-    // The newest row is the session's goal, so the stub supersedes the old one
-    // on screen; the server clears the old row, and only the newest is fed back.
-    // Newer than the goal it replaces whatever this client's clock says, so the pill shows it at once.
-    const previous = sessionGoalOf(this.sessionGoals, conversationId);
-    const now = Math.max(Date.now(), (previous?.created_at ?? 0) + 1);
-    this.sessionGoals[clientKey] = {
-      _id: clientKey,
-      client_key: clientKey,
-      conversation_id: conversationId,
-      objective: objective.trim(),
-      status: "active",
-      rounds: 0,
-      max_rounds: GOAL_MAX_ROUNDS,
-      stalls: 0,
-      max_stalls: GOAL_MAX_STALLS,
-      idle_limit_ms: GOAL_IDLE_LIMIT_MS,
-      last_activity_at: now,
-      created_at: now,
-      updated_at: now,
-    };
-  }),
-  pauseSessionGoal: action(function (this: Draft, conversationId: string) {
-    const goal = sessionGoalOf(this.sessionGoals, conversationId);
-    if (!goal || !goalCanPause(goal)) return;
-    goal.status = "paused";
-    goal.reason = "Paused by the person";
-  }),
-  resumeSessionGoal: action(function (this: Draft, conversationId: string) {
-    const goal = sessionGoalOf(this.sessionGoals, conversationId);
-    if (!goal || !goalCanResume(goal)) return;
-    Object.assign(goal, GOAL_RESUME_RESET);
-  }),
-  clearSessionGoal: action(function (this: Draft, conversationId: string) {
-    const goal = sessionGoalOf(this.sessionGoals, conversationId);
-    if (!goal || goal.status === "cleared") return;
-    goal.status = "cleared";
-  }),
-  createStackWith: action(function (
-    this: Draft,
-    input: {
-      title: string;
-      decision_ids: string[];
-      team_id?: string;
-      client_key: string;
-    },
-  ) {
-    const now = Date.now();
-    const me = String(this.currentUser?._id ?? "");
-    const members = input.decision_ids.filter(
-      (id) => this.sessionDecisions[id],
-    );
-    this.decisionStacks[input.client_key] = {
-      _id: input.client_key,
-      client_key: input.client_key,
-      title: input.title,
-      team_id: input.team_id,
-      scope_user_id: input.team_id ? undefined : me,
-      owner_user_id: me,
-      policy: {},
-      status: "open",
-      decision_ids: members,
-      total: members.length,
-      resolved: members.filter(
-        (id) => this.sessionDecisions[id]?.status !== "pending",
-      ).length,
-      pending: members.filter(
-        (id) => this.sessionDecisions[id]?.status === "pending",
-      ).length,
-      created_at: now,
-      updated_at: now,
-    };
-    for (const id of members)
-      this.sessionDecisions[id].stack_id = input.client_key;
-  }),
 
   // -- Manual session buckets --
   buckets: {},
@@ -19632,7 +18853,11 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ...createDevicesSlice(),
   // Trial cards (store/trialSlice.ts): a trial run's gate, answered on /trial.
   ...createTrialSlice(),
-  ...createExpectationsSlice(answerDecisionDraft),
+  ...createDecisionsSlice(decisionDeps(get)),
+  ...createStacksAndGoalsSlice(),
+  ...createExpectationsSlice((draft, decisionId, answer) =>
+    answerDecisionDraft(draft, decisionId, answer, decisionDeps(get)),
+  ),
 
   // Ops writes (store/opsSlice.ts): group triage, sources, app grants.
   ...createOpsSlice(),
@@ -19736,144 +18961,6 @@ function patchMyProfileInDraft(draft: any, patch: MyProfilePatch) {
     (m) => m && String(m._id) === meId,
   );
   if (me) Object.assign(me, patch);
-}
-
-/**
- * Anyone the server let read the decision may answer it (sessionDecisions
- * userMayRead); when it is held by somebody else, the page warns and the
- * server tells its people who answered for them.
- */
-export function mayAnswerFromDocument(
-  detail: DecisionDetailItem,
-  meId: string,
-): boolean {
-  return !!meId && !!detail;
-}
-
-/** Answering would act for somebody else: a role holds it, or the viewer is not one of its people. */
-export function answersForOthers(
-  detail: DecisionDetailItem,
-  meId: string,
-): boolean {
-  return (
-    detail.decision.holder?.kind === "role" ||
-    !detail.asked_users.some((u) => u._id === meId)
-  );
-}
-
-/**
- * A decision answered on the draft: the row flips and, for a decision not
- * bound to a run, the answer goes into the session as a message. The
- * answerDecision action and a Ship press on a change card both answer here.
- */
-/** A decision's document copy becomes its row when the viewer may answer it and holds no queue row (adoptDecision). */
-function adoptDecisionDraft(draft: Draft, decisionId: string): void {
-  const detail = draft.decisionDetails[decisionId];
-  if (
-    draft.sessionDecisions[decisionId] ||
-    !detail ||
-    !mayAnswerFromDocument(detail, String(draft.currentUser?._id ?? ""))
-  )
-    return;
-  draft.sessionDecisions[decisionId] = { ...detail.decision };
-}
-
-function answerDecisionDraft(
-  draft: Draft,
-  decisionId: string,
-  answer: DecisionAnswerInput,
-): void {
-  const row = draft.sessionDecisions[decisionId];
-  // Pending, or an advisory answer a person is changing (advisoryAnswerOpen):
-  // the agent went ahead on its default, so a new pick is one more message.
-  if (
-    !row ||
-    (row.status !== "pending" &&
-      ("dismiss" in answer || !advisoryAnswerOpen(row)))
-  )
-    return;
-  // A typed answer still waiting for its pause must not write the draft back.
-  cancelDraftWrite(decisionDraftKey(decisionId));
-  dropDraft(draft, decisionDraftKey(decisionId));
-  const now = Date.now();
-  if ("dismiss" in answer) {
-    row.status = "dismissed";
-    row.resolved_at = now;
-    return;
-  }
-  row.status = "answered";
-  row.answer_index =
-    answer.index ?? (Array.isArray(answer.json) ? answer.json[0] : undefined);
-  row.answer_text = answer.text;
-  row.answer_json = answer.json;
-  row.resolved_at = now;
-  // The chosen option enters the session as a normal user message so the
-  // parked agent resumes with it — same rail as typing into the composer,
-  // reusing the standard optimistic-bubble + outbox send pair (the mobile
-  // AUQ answer path does the identical two-step). Deferred to after this
-  // draft commits because both are themselves decorated store functions.
-  // The one-line label is the shared contract the server uses for its own
-  // answers (decisionAnswerLabel), so a multi, rank or form answer reads
-  // the same whichever path delivered it.
-  const answerText = decisionAnswerLabel(row, {
-    answer_index: row.answer_index,
-    answer_text: answer.text,
-    answer_json: answer.json,
-  });
-  // Wire format (shared contracts): "Decision: <answer>" plus a tag naming
-  // the decision and its question, so the bubble can render the answer
-  // against its ask and link back to the `cast decide` call.
-  // A silent card (a staffing proposal's pointer, org-staffing.md S4) is
-  // cleared by the answer and delivers nothing: the author is not woken.
-  const content =
-    answerText && !row.silent
-      ? formatDecisionAnswer({
-          id: decisionId,
-          question: row.question,
-          answer: answerText,
-        })
-      : undefined;
-  const convId = row.conversation_id;
-  // A Run on a `cast decide --run` card (commandRun.ts) is the server's to
-  // deliver, with the command's output, once the machine has run it.
-  const runs = !!row.run && approvesCommandRun(row, row.answer_index ?? -1);
-  if (row.run?.state === "waiting")
-    row.run = { ...row.run, state: runs ? "queued" : "skipped", at: now };
-  // A decision bound to a run (the-line.md L4) is the server's to deliver:
-  // its run consumes the answer as the open gate, or, when the run is past
-  // it, the server sends the same message (settleClientResolution).
-  if (content && !row.workflow_run_id && !runs) {
-    queueMicrotask(() => {
-      const s = useInboxStore.getState();
-      const clientId = s.addOptimisticMessage(convId, content);
-      s.sendMessage(convId, content, undefined, clientId);
-    });
-  }
-}
-
-/** Whom an escalation reaches, from the roster a client holds: the manager on the org tree, the members on the team roster. */
-export function rosterEscalationTargets(
-  ownerId: string,
-  people:
-    | ReadonlyArray<{ user_id: string; reports_to_user_id?: string | null }>
-    | null
-    | undefined,
-  members: ReadonlyArray<any> | null | undefined,
-  byId?: string,
-): string[] {
-  const managerId = (people ?? []).find(
-    (p) => String(p.user_id) === ownerId,
-  )?.reports_to_user_id;
-  return escalationTargetIds(
-    ownerId,
-    managerId,
-    (members ?? []).map((m) => ({
-      user_id: String(m._id),
-      role: m.role,
-      is_bot: m.is_bot,
-    })),
-    byId,
-  );
 }
 
 export const useInboxStore = survivingInboxStore ?? createInboxStore();

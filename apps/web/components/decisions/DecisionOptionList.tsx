@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ExternalLink, Fingerprint, Lock } from "lucide-react";
-import type { DecisionOption } from "../../store/inboxStore";
+import type { DecisionOption } from "../../store/slices/decisions-slice";
 import { KeyCap } from "../KeyboardShortcutsHelp";
 import { MarkdownRenderer } from "../tools/MarkdownRenderer";
 

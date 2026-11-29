@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useCollectionRows } from "./useCollectionRows";
-import { type SessionDecisionItem } from "../store/inboxStore";
+import type { SessionDecisionItem } from "../store/slices/decisions-slice";
 import { heldDecisionFor, type LineTask } from "../lib/taskLine";
 
 // Decisions bound to a task (docs/architecture/decisions-as-documents.md D3,

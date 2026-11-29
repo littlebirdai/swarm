@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { useInboxStore, type DecisionStackItem } from "../inboxStore";
+import { useInboxStore } from "../inboxStore";
+import type { DecisionStackItem } from "../slices/stacks-and-goals-slice";
 
 // The stack page's one write path (the-line.md L10): setStackPolicy paints
 // the policy on the draft and rides the named dispatch side effect. The

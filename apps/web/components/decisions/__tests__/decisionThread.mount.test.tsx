@@ -1,7 +1,7 @@
 import { api } from "@codecast/convex/convex/_generated/api";
 import { expect, test } from "bun:test";
 import { act, type ReactNode } from "react";
-import type { SessionDecisionItem } from "../../../store/inboxStore";
+import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import { expectAbsent, expectPresent } from "../../../test-helpers/domExpect";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";

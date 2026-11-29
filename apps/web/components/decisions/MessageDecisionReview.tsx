@@ -2,11 +2,11 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Layers, X } from "lucide-react";
-import {
-  useInboxStore,
-  type DecisionDetailItem,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type {
+  DecisionDetailItem,
+  SessionDecisionItem,
+} from "../../store/slices/decisions-slice";
 import { askedOfViewer } from "../../lib/decisionQueue";
 import {
   latestDecisionNamers,

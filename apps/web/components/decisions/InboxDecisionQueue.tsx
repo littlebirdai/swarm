@@ -3,11 +3,8 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import {
-  getProjectName,
-  type InboxSession,
-  type SessionDecisionItem,
-} from "../../store/inboxStore";
+import { getProjectName, type InboxSession } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 import { useInboxStore } from "../../store/inboxStore";
 import { useCollectionRows } from "../../hooks/useCollectionRows";
 import { useDecisionQueue } from "../../hooks/useDecisionQueue";

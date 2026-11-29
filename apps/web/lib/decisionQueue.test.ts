@@ -7,7 +7,8 @@ import {
   sortQueue,
   type QueueItem,
 } from "./decisionQueue";
-import type { InboxSession, SessionDecisionItem } from "../store/inboxStore";
+import type { InboxSession } from "../store/inboxStore";
+import type { SessionDecisionItem } from "../store/slices/decisions-slice";
 
 const T0 = 1_700_000_000_000;
 

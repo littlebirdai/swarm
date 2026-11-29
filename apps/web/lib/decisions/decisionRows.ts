@@ -8,7 +8,7 @@ import {
   type DecisionOwnerRef,
 } from "@codecast/decisions/decisionAreas";
 import { byImpact } from "@codecast/decisions/decisionImpact";
-import type { SessionDecisionItem } from "../../store/inboxStore";
+import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
 
 type Row = Pick<
   SessionDecisionItem,

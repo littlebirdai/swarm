@@ -24,11 +24,11 @@ import { gateDoc } from "@codecast/line/changeCard";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { MessageSquare, PanelRight, X } from "lucide-react";
+import type { InboxSession } from "../../../store/inboxStore";
 import type {
   DecisionDetailItem,
-  InboxSession,
   SessionDecisionItem,
-} from "../../../store/inboxStore";
+} from "../../../store/slices/decisions-slice";
 import { useInboxStore } from "../../../store/inboxStore";
 import {
   useDecisionDetail,

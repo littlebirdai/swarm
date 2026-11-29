@@ -14,11 +14,8 @@ import {
   type DecisionAnswerMessage,
 } from "@codecast/decisions/decisionAnswers";
 import { api } from "@codecast/convex/convex/_generated/api";
-import {
-  type SessionDecisionItem,
-  useInboxStore,
-  isConvexId,
-} from "../store/inboxStore";
+import { useInboxStore, isConvexId } from "../store/inboxStore";
+import type { SessionDecisionItem } from "../store/slices/decisions-slice";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
 import { useJumpToDecisionAsk } from "../hooks/useJumpToDecisionAsk";
 import { MarkdownRenderer } from "./tools/MarkdownRenderer";

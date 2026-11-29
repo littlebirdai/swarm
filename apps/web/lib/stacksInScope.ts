@@ -1,4 +1,4 @@
-import { type DecisionStackItem } from "../store/inboxStore";
+import type { DecisionStackItem } from "../store/slices/stacks-and-goals-slice";
 
 /** Stacks that hold at least one decision bound to a task in scope (the-line.md L10). */
 export function stacksInScope(

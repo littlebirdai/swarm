@@ -21,12 +21,12 @@ import { MarkdownContent } from "@/components/MarkdownRenderer";
 import { CollapsibleBody } from "@/components/CollapsibleBody";
 import { QueueChip, askingSessionLine } from "@/components/decisions/QueueMeta";
 import { openLink } from "@/lib/links";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
 import {
   rosterEscalationTargets,
-  useInboxStore,
   type DecisionAnswerInput,
   type SessionDecisionItem,
-} from "@codecast/web/store/inboxStore";
+} from "@codecast/web/store/slices/decisions-slice";
 import { windowOrgTree } from "@codecast/web/store/orgSlice";
 import { useDecisionQueue } from "@codecast/web/hooks/useDecisionQueue";
 import { decisionQueueItems } from "@codecast/web/lib/decisionQueue";
