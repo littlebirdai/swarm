@@ -174,10 +174,13 @@ test("the move status only moves forward through the turn, the copy, the hand-of
     await seen();
   }
   await f.announceReady();
-  for (let step = 0; step < 6; step++) {
+  for (let step = 0; step < 4; step++) {
     await f.pulse(MOVE_FILES_POLL_MS);
     await seen();
   }
+  expect(await f.next(f.runner)).toMatchObject([
+    { status: "done", progress: null },
+  ]);
   expect(statuses).toEqual([
     "waiting_idle",
     "transferring",

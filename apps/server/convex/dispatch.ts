@@ -5,6 +5,8 @@ import {
   type ParticipantCommand,
 } from "./collab";
 import {
+  cancelSessionMove,
+  chooseSessionMoveDestination,
   forceSessionMove,
   moveSessionToDevice,
 } from "./lib/device-move-dispatch.effects";
@@ -2496,6 +2498,10 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     await moveSessionToDevice(ctx, userId, args),
   forceSessionMove: async (ctx, userId, args) =>
     await forceSessionMove(ctx, userId, args),
+  cancelSessionMove: async (ctx, userId, args) =>
+    await cancelSessionMove(ctx, userId, args),
+  chooseSessionMoveDestination: async (ctx, userId, args) =>
+    await chooseSessionMoveDestination(ctx, userId, args),
 
   // A cloud session's live mirror into a laptop worktree: the web stamps
   // local_mirror starting/stopping on the draft; this queues the laptop job.

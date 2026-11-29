@@ -7,6 +7,7 @@ import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
 import {
   EDGE_PROTOCOL_VERSION as v,
   STEER_BATON_CAPABILITY,
+  parseMoveSourceStoppedResponse,
   parseReleaseResponse,
   parseRenewResponse,
   type CanonicalEvent,
@@ -118,6 +119,8 @@ export class CodexOwnedPilot {
   private controller = new AbortController();
   private relay?: ReturnType<typeof startRelayLiveness>;
   private leaseDeadline = 0;
+  private sourceMove?: { moveId: string; binding: ReadyBinding };
+  private draining?: Promise<boolean>;
   readonly children: CodexOwnedChildren;
 
   constructor(
@@ -279,6 +282,16 @@ export class CodexOwnedPilot {
   private pilotOwning(binding: ReadyBinding): CodexOwnedPilot | undefined {
     const child = this.children.get(binding.conversationId, binding.epoch);
     return child?.owns(binding) ? child : undefined;
+  }
+
+  async stopSourceForMove(
+    binding: ReadyBinding,
+    moveId: string,
+  ): Promise<void> {
+    const pilot = this.pilotOwning(binding);
+    if (!pilot) return;
+    pilot.sourceMove = { moveId, binding };
+    await pilot.close();
   }
 
   getProcessId(): number | undefined {
@@ -568,13 +581,14 @@ export class CodexOwnedPilot {
     if (
       !this.deliveryReady ||
       this.stopping ||
+      this.sourceMove ||
       !session ||
       !claim ||
       !this.owns(binding)
     )
       return false;
     try {
-      return await this.delivery.drain(
+      this.draining = this.delivery.drain(
         binding,
         coordinator,
         session,
@@ -583,6 +597,7 @@ export class CodexOwnedPilot {
         this.controller.signal,
         sendNew,
       );
+      return await this.draining;
     } catch (error) {
       if (error instanceof CodexPilotLeaseLost) await this.close();
       throw error;
@@ -696,7 +711,45 @@ export class CodexOwnedPilot {
     this.registry.clearAll();
   }
 
+  private async proveStopOrRelease(claim: ClaimGrant): Promise<unknown> {
+    const move = this.sourceMove;
+    const release = () =>
+      this.edge(
+        "release",
+        { v, ...deliveryFence(claim) },
+        parseReleaseResponse,
+        AbortSignal.timeout(10_000),
+      );
+    if (!move) return release();
+    const request = {
+      v,
+      ...deliveryFence(claim),
+      move_id: move.moveId,
+      boot: move.binding.daemonBootId,
+      runtime: move.binding.runtimeId,
+    };
+    for (let delay = 500; ; delay = Math.min(delay * 2, 5_000)) {
+      try {
+        const proof = await this.edge(
+          "move.source-stopped",
+          request,
+          parseMoveSourceStoppedResponse,
+          AbortSignal.timeout(10_000),
+        );
+        if (proof.status === "stale") return release();
+        if (this.conversationId)
+          this.registry.markMoved(this.conversationId, this.epoch);
+        return proof;
+      } catch (error) {
+        this.options.log(`[owned-codex] stop proof failed: ${String(error)}`);
+        if (performance.now() + delay >= this.leaseDeadline) return undefined;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
+  }
+
   private async closeOwned(): Promise<void> {
+    if (this.sourceMove) await this.draining?.catch(() => {});
     this.controller.abort();
     clearTimeout(this.renewal);
     this.errorClearer.cancel();
@@ -716,15 +769,7 @@ export class CodexOwnedPilot {
       promptCards: this.promptCards,
       syncService: this.options.display.syncService,
       delivery: this.delivery,
-      releaseLease: claim
-        ? () =>
-            this.edge(
-              "release",
-              { v, ...deliveryFence(claim) },
-              parseReleaseResponse,
-              AbortSignal.timeout(10_000),
-            )
-        : undefined,
+      releaseLease: claim ? () => this.proveStopOrRelease(claim) : undefined,
     });
     if (disposed) this.adapter = undefined;
     if (!stopped) {

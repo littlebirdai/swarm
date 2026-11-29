@@ -271,11 +271,7 @@ export async function recordDeviceMove(
         )?.daemon_boot_id !== prepared.daemon_boot_id);
     if (sameTarget && !refreshPreparedBinding) {
       const moveId = existing.move_id ?? crypto.randomUUID();
-      if (
-        ownerBy !== undefined &&
-        existing.phase === "aborting" &&
-        !existing.replacement
-      )
+      if (existing.phase === "aborting" && !existing.replacement)
         throw new ConvexError(
           forcedBy
             ? "An aborting move cannot be forced"

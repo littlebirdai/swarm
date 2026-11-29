@@ -43,7 +43,7 @@ export function ForcedMoveControl({
 }: {
   conversationId: string;
 }) {
-  const options = useForcedMoveOptions(conversationId);
+  const { options } = useForcedMoveOptions(conversationId);
   const request = useInboxStore((s) =>
     latestSessionCommand(
       s.sessionCommands,
@@ -73,7 +73,9 @@ export function ForcedMoveControl({
     progress === "done" &&
     options?.doneUntil !== undefined &&
     now >= options.doneUntil;
-  const echoedDestination = options?.requestedDestination;
+  const echoedDestination = options?.progress
+    ? options.requestedDestination
+    : null;
   const requestLabel = currentRequest?.to_label;
   const requested = receiptExpired
     ? undefined
@@ -108,9 +110,11 @@ export function ForcedMoveControl({
       </div>
     );
   }
+  const carefulFailure = failed && options?.moveId !== undefined;
   if (
     !options ||
-    (!failed && (!offline || (!options.destinations.length && !refusal)))
+    (!failed && (!offline || (!options.destinations.length && !refusal))) ||
+    (carefulFailure && !options.destinations.length)
   )
     return null;
   const target = options.destinations.find((d) => d.id === selected);
@@ -131,7 +135,7 @@ export function ForcedMoveControl({
 
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-1.5 text-[12px] text-sol-text-muted">
-      {failed && (
+      {failed && !carefulFailure && (
         <span role="alert">
           Move to {requested} failed
           {options.failure && (

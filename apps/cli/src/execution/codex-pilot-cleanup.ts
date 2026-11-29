@@ -129,6 +129,7 @@ export type ParkRecord = {
   deliverySequence: number;
   failures: number;
   notBeforeMs: number;
+  moved?: true;
 };
 
 export type ParkWakeDecision =
@@ -187,6 +188,21 @@ export class ParkedPilotRegistry {
       ),
       failures: 0,
       notBeforeMs: 0,
+      ...(existing?.moved && { moved: true }),
+    });
+  }
+
+  markMoved(conversationId: string, epoch: number): void {
+    const key = parkKey(conversationId, epoch);
+    const existing = this.parked.get(key);
+    this.put(key, {
+      conversationId,
+      epoch,
+      generation: existing?.generation ?? 0,
+      deliverySequence: existing?.deliverySequence ?? 0,
+      failures: 0,
+      notBeforeMs: 0,
+      moved: true,
     });
   }
 
@@ -213,6 +229,7 @@ export class ParkedPilotRegistry {
       ),
       failures,
       notBeforeMs: now + parkBackoffMs(failures, retryAfterMs),
+      ...(existing?.moved && { moved: true }),
     };
     this.put(key, record);
     return record;
@@ -251,6 +268,7 @@ export class ParkedPilotRegistry {
   ): ParkWakeDecision {
     const record = this.parked.get(parkKey(conversationId, epoch));
     if (!record) return { kind: "wake", singleClaimAttempt: false };
+    if (record.moved) return { kind: "parked" };
     if (generation > record.generation) {
       return { kind: "wake", singleClaimAttempt: false };
     }

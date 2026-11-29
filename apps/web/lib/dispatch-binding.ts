@@ -35,6 +35,10 @@ import {
   recordSessionCommandDispatchError,
   SESSION_COMMAND_ACTIONS,
 } from "./session-commands";
+import {
+  recordCarefulMoveGesture,
+  settleCarefulMoveRequest,
+} from "./careful-move-requests";
 import { deadRecordingPress } from "./calls/recordingPress";
 import { storableActionArgs } from "./tab-safe-path";
 import { getWriteLog, recordWrite } from "../store/writeLog";
@@ -138,6 +142,14 @@ export function makeDispatchBinding(
           throw error;
         }
         settle({ ok: true });
+        if (
+          (action === "cancelSessionMove" ||
+            action === "chooseSessionMoveDestination") &&
+          typeof args?.[0] === "string"
+        )
+          settleCarefulMoveRequest(args[0], res);
+        if (action === "moveSessionToDevice" && typeof args?.[0] === "string")
+          recordCarefulMoveGesture(args[0], res);
         if (action === "answerFencedPrompt" && typeof args?.[0] === "string")
           useInboxStore.getState().acceptFencedPromptAnswer(args[0]);
         if (
@@ -306,6 +318,8 @@ export function makeDispatchBinding(
 // "didn't go through" line would tell the person the same refusal twice.
 const CALLER_REPORTED_ACTIONS = new Set([
   "forceSessionMove",
+  "cancelSessionMove",
+  "chooseSessionMoveDestination",
   "setRoomRecording",
   "deleteCallRecording",
   "setCallShareVideo",
@@ -449,7 +463,7 @@ export function applyDispatchFailure(
   // land it), so it's the user's only chance to hear their action didn't
   // take: record it for the platform's feedback surface to render.
   if (
-    action === "forceSessionMove" &&
+    (action === "forceSessionMove" || SESSION_COMMAND_ACTIONS.has(action)) &&
     Array.isArray(args) &&
     typeof args[0] === "string"
   )
@@ -489,14 +503,6 @@ export function applyDispatchFailure(
       const before = useInboxStore.getState().pendingMessageStatus;
       useInboxStore.getState().rollbackRelease(args[0]);
       offerRollbackToHost(action, "pendingMessageStatus", "inflight", before);
-    }
-    // A refused daemon command has no echo coming: its painted row ends failed.
-    if (
-      SESSION_COMMAND_ACTIONS.has(action) &&
-      Array.isArray(args) &&
-      typeof args[0] === "string"
-    ) {
-      recordSessionCommandDispatchError(args[0], error);
     }
     if (typeof error === "object" && error !== null)
       reportedFailures.add(error);

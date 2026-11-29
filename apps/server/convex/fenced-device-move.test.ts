@@ -107,8 +107,8 @@ test.each(cases)(
   },
 );
 
-test("moveToRemote refuses before it queues a file transfer", async () => {
-  for (const state of [undefined, "fenced"] as const) {
+test("moveToRemote refuses a quiescing session before it queues a file transfer", async () => {
+  for (const state of [undefined, "legacy-quiescing"] as const) {
     const f = await moveFixture({ execution_protocol_state: state });
     await f.t.run(async ({ db }) => {
       const device = await db
@@ -490,8 +490,8 @@ test("mergeDuplicateUser finds a fenced head within its document read budget", a
   ).rejects.toMatchObject({ data: refusal });
 });
 
-test("migration quiesce and restore refuse a session fenced after begin", async () => {
-  for (const state of [undefined, "fenced"] as const) {
+test("migration quiesce and restore refuse a session that starts quiescing after begin", async () => {
+  for (const state of [undefined, "legacy-quiescing"] as const) {
     const f = await moveFixture();
     await f.t.run(async ({ db }) => {
       for (const device of await db.query("devices").collect()) {

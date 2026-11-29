@@ -156,13 +156,14 @@ async function failedMove(
   await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   const head = await f.readHead();
   expect(head?.device_move?.driver).toMatchObject({ step: "failed" });
-  return {
-    lease,
-    failed: {
-      move_id: head!.device_move!.move_id!,
-      revision: head!.device_move!.driver!.revision,
-    },
+  const failed = {
+    move_id: head!.device_move!.move_id!,
+    revision: head!.device_move!.driver!.revision,
   };
+  expect(await f.next()).toMatchObject([
+    { progress: "failed", status: "failed", failedMove: failed },
+  ]);
+  return { lease, failed };
 }
 
 test("a careful move stops the source, then moves the queue and delivers it once on the destination", async () => {

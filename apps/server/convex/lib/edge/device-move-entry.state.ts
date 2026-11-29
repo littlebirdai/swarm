@@ -2,6 +2,7 @@ import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
+import { findConversationByAnyRefWhere } from "../../conversationSessionLookup";
 import { resolveSessionLaunchDevice } from "../../sessionLaunch";
 import { isConversationSafetyBlocked } from "../../conversationSafety";
 import { recordDeviceMove } from "./device-move.state";
@@ -93,4 +94,34 @@ export async function recordOwnerDeviceMove(
     },
     now,
   );
+}
+
+export async function ownerMove(
+  ctx: Pick<MutationCtx, "db" | "scheduler">,
+  userId: Id<"users">,
+  args: { conversation_id: string; device_id?: string; to_device_id?: string },
+) {
+  const destinationDeviceId = args.device_id ?? args.to_device_id;
+  if (!destinationDeviceId) return null;
+  const conversation = await findConversationByAnyRefWhere(
+    ctx,
+    args.conversation_id,
+    (candidate) => candidate.user_id === userId,
+  );
+  if (conversation?.execution_protocol_state !== "fenced") return null;
+  const moveId = await recordOwnerDeviceMove(
+    ctx,
+    userId,
+    conversation._id,
+    destinationDeviceId,
+    Date.now(),
+  );
+  const source: string | null = conversation.owner_device_id ?? null;
+  return {
+    ok: true as const,
+    command_id: null,
+    move_id: moveId,
+    source,
+    dest: destinationDeviceId,
+  };
 }

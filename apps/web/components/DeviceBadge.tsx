@@ -23,6 +23,11 @@ import { wakesOnUse } from "../lib/machinePicker";
 import { useSyncDevices } from "../hooks/useSyncDevices";
 import type { RestartPhase, RestartStage } from "../hooks/useSessionRestart";
 import { useConversationCommands } from "../hooks/useSessionCommands";
+import { useCarefulMoveStatus } from "../hooks/use-careful-move-status";
+import {
+  carefulMoveSpeaks,
+  settleMoveGesture,
+} from "../lib/careful-move-requests";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 import { useSyncCollection } from "../hooks/useSyncCollection";
 import {
@@ -39,6 +44,7 @@ import {
   DISPATCH_REFUSED,
   deviceMoveStatusOf,
   latestSessionCommand,
+  recordedMoveEcho,
   requestSessionMove,
   sessionCommandTimedOut,
   type MoveTarget,
@@ -528,12 +534,16 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
         )
       : undefined,
   );
+  const { careful, echoedMoveId, loaded } =
+    useCarefulMoveStatus(conversationId);
+  const carefulPhase = careful?.phase;
+  const daemonMove =
+    gesture && !gesture.move_id && !gesture.confirmed_at ? gesture : undefined;
   const migration = useConversationMigration(
     conversationId,
-    !!gesture && !gesture.to_remote && !gesture.confirmed_at,
+    !!daemonMove && !daemonMove.to_remote,
   );
-  const open =
-    !!gesture && !gesture.confirmed_at && gesture.result !== DISPATCH_REFUSED;
+  const open = !!daemonMove && daemonMove.result !== DISPATCH_REFUSED;
   // Tick fast only while the strip shows something; a settled move is idle.
   const busy =
     deviceMoveStatusOf(gesture, [], Date.now()).phase !== "idle" ||
@@ -543,6 +553,8 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
     Date.now() - (migration.row.finished_at ?? migration.row.updated_at) <
       MIGRATION_FAILED_LINGER_MS;
   const now = useCoarseNow(busy || recentMigration ? 1_000 : 60_000);
+  const echo = recordedMoveEcho(gesture, echoedMoveId, loaded, now);
+  const carefulSpeaks = carefulMoveSpeaks(careful, gesture, echo);
   const rows = useConversationCommands(
     conversationId,
     open && !sessionCommandTimedOut(gesture!, now) && !migration,
@@ -570,6 +582,7 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
   // since the migration line says what happened.
   useWatchEffect(() => {
     if (!gesture || gesture.confirmed_at) return;
+    if (settleMoveGesture(gesture, echo, carefulSpeaks, carefulPhase)) return;
     if (resumed && !migrationSpeaks) {
       useInboxStore.getState().confirmSessionCommand(gesture._id);
       return;
@@ -579,10 +592,18 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
       useInboxStore.getState().confirmSessionCommand(gesture._id);
     else if (view.phase === "failed" || gesture.result === DISPATCH_REFUSED)
       useInboxStore.getState().dismissSessionCommand(gesture._id);
-  }, [gesture, resumed, migrationSpeaks, view?.phase]);
+  }, [
+    gesture,
+    resumed,
+    migrationSpeaks,
+    view?.phase,
+    carefulSpeaks,
+    carefulPhase,
+    echo,
+  ]);
 
   const batchId = migration?.batch.batch_id;
-  return useMemo(() => {
+  const status = useMemo(() => {
     const idle = {
       phase: "idle" as RestartPhase,
       stage: null,
@@ -626,6 +647,7 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
     (view as any)?.startedAt,
     batchId,
   ]);
+  return carefulSpeaks && careful ? careful : status;
 }
 
 function migrationStatus(view: MigrationMoveView, batchId: string) {

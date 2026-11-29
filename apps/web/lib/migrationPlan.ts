@@ -243,6 +243,24 @@ export type MigrationMoveView =
   | { phase: "done"; label: string }
   | { phase: "failed"; label: string };
 
+export function moveStatusDetail(
+  status: Exclude<MigrationRowStatus, "done" | "failed" | "cancelled">,
+  names: { dest: string; from: string; executor: string },
+  unclaimed: boolean,
+): string {
+  const detail = {
+    queued: unclaimed
+      ? `waiting for ${names.executor} to start it`
+      : "starting",
+    waiting_idle: "waiting for the current turn to end",
+    quiescing: `stopping the agent on ${names.from}`,
+    transferring: "copying work and transcript",
+    switching: "handing off",
+    resuming: `starting on ${names.dest}`,
+  };
+  return detail[status];
+}
+
 /**
  * What a conversation's move between machines says right now, from its
  * migration row: one line of where it stands, or null once it has settled
@@ -272,24 +290,11 @@ export function migrationMoveView(
       : null;
   }
   const unclaimed = status === "queued" && batchLooksUnclaimed(m.batch, now);
-  const detail: Record<
-    Exclude<MigrationRowStatus, "done" | "failed" | "cancelled">,
-    string
-  > = {
-    queued: unclaimed
-      ? `waiting for ${names.executor} to start it`
-      : "starting",
-    waiting_idle: "waiting for the current turn to end",
-    quiescing: `stopping the agent on ${names.from}`,
-    transferring: "copying work and transcript",
-    switching: "handing off",
-    resuming: `starting on ${names.dest}`,
-  };
   return {
     phase: "moving",
     status,
     label: `Moving to ${names.dest}`,
-    detail: detail[status],
+    detail: moveStatusDetail(status, names, unclaimed),
     tone: unclaimed ? "warn" : "active",
     startedAt: m.row.started_at ?? m.batch.created_at,
     cancellable: status === "queued" || status === "waiting_idle",

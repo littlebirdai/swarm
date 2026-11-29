@@ -94,6 +94,7 @@ export type SyncCollectionOpts<T = any> = {
   coalesceMs?: number;
   /** Circuit-break a subscription that never resolves (see useQueryNoThrow). */
   breakAfterMs?: number;
+  onApplied?: () => void;
 };
 
 export type SyncCollectionResult = {
@@ -119,9 +120,9 @@ export function applyCollectionFeed(
   select?: (data: any) => any,
   syncOpts?: SyncCollectionOpts["syncOpts"],
   dropAbsent?: SyncCollectionOpts["dropAbsent"],
-): void {
+): boolean {
   const rows = select ? select(data) : data;
-  if (rows === undefined || rows === null) return;
+  if (rows === undefined || rows === null) return false;
   const store = useInboxStore.getState();
   if (dropAbsent) {
     const sent = new Set((rows as any[]).map((r) => String(r._id)));
@@ -136,6 +137,7 @@ export function applyCollectionFeed(
     rows,
     typeof syncOpts === "function" ? syncOpts(data) : syncOpts,
   );
+  return true;
 }
 
 export function useSyncCollection<Query extends FunctionReference<"query">>(
@@ -158,12 +160,15 @@ export function useSyncCollection<Query extends FunctionReference<"query">>(
   const select = opts?.select;
   const syncOpts = opts?.syncOpts;
   const dropAbsent = opts?.dropAbsent;
+  const onApplied = opts?.onApplied;
   useConvexSync(
     data,
     useCallback(
-      (payload: any) =>
-        applyCollectionFeed(key, payload, select, syncOpts, dropAbsent),
-      [key, select, syncOpts, dropAbsent],
+      (payload: any) => {
+        if (applyCollectionFeed(key, payload, select, syncOpts, dropAbsent))
+          onApplied?.();
+      },
+      [key, select, syncOpts, dropAbsent, onApplied],
     ),
     opts?.coalesceMs ? { coalesceMs: opts.coalesceMs } : undefined,
   );

@@ -19,6 +19,7 @@ export type SessionCommandKind =
   | "repair"
   | "move"
   | "force-move"
+  | "careful-move"
   | "switch"
   | "line_edit"
   | "interrupt"
@@ -54,6 +55,8 @@ export type SessionCommandRow = {
   // A rewind step (lib/rewindFiles): which one, and the message it rewinds to.
   op?: string;
   message_ts?: number;
+  move_id?: string;
+  revision?: number;
 };
 
 // The store actions whose first argument is a sessionCommands request id.
@@ -65,6 +68,8 @@ export const SESSION_COMMAND_ACTIONS = new Set([
   "editLineProfile",
   "switchClaudeBackend",
   "rewindFiles",
+  "cancelSessionMove",
+  "chooseSessionMoveDestination",
 ]);
 
 // Marks a row the server refused outright (no daemon will ever answer it).
@@ -143,6 +148,24 @@ export function latestSessionCommand(
 export const isRestartRow = (row: SessionCommandRow) =>
   row.kind === "restart" || row.kind === "repair";
 
+export const CLIENT_SERVER_SKEW_MS = 10_000;
+
+export const MOVE_ECHO_GRACE_MS = 15_000;
+
+export type MoveEcho = "pending" | "echoed" | "retired" | null;
+
+export function recordedMoveEcho(
+  gesture: SessionCommandRow | undefined,
+  echoedMoveId: string | undefined,
+  loaded: boolean,
+  now: number,
+): MoveEcho {
+  if (!gesture?.move_id || gesture.confirmed_at) return null;
+  if (echoedMoveId === gesture.move_id) return "echoed";
+  const settledAt = gesture.executed_at ?? gesture.requested_at;
+  return loaded && now - settledAt > MOVE_ECHO_GRACE_MS ? "retired" : "pending";
+}
+
 /** One conversation's restart/move pipeline rows since `since` (10s
  *  of client/server clock skew allowed), oldest first. */
 export function conversationCommandRows(
@@ -154,7 +177,7 @@ export function conversationCommandRows(
     .filter(
       (row) =>
         row.conversation_id === conversationId &&
-        row.requested_at >= since - 10_000,
+        row.requested_at >= since - CLIENT_SERVER_SKEW_MS,
     )
     .sort((a, b) => a.requested_at - b.requested_at);
 }
@@ -186,7 +209,10 @@ export function recordSessionCommandDispatchError(
   if (!isRefusedDispatchError(error)) return;
   const kind = useInboxStore.getState().sessionCommands[requestId]?.kind;
   settleSessionCommand(requestId, {
-    error: kind === "force-move" ? humanizeConvexError(error) : String(error),
+    error:
+      kind === "force-move" || kind === "careful-move"
+        ? humanizeConvexError(error)
+        : String(error),
     result: DISPATCH_REFUSED,
   });
 }
@@ -348,6 +374,14 @@ export function deviceMoveStatusOf(
   const idle = { phase: "idle" as const, stage: null, failure: null };
   if (!gesture) return idle;
   const dest = gesture.to_label ?? gesture.to_device_id ?? "the other device";
+  if (gesture.move_id)
+    return gesture.confirmed_at
+      ? idle
+      : {
+          phase: "restarting",
+          stage: { label: `Moving session to ${dest}…`, tone: "active" },
+          failure: null,
+        };
   const failed = (failure: string) =>
     now < sessionCommandDeadline(gesture) + MOVE_FAILED_LINGER_MS
       ? { phase: "failed" as const, stage: null, failure }
