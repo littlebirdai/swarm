@@ -67,6 +67,7 @@ import { useCloudAgentOfConversation } from "./cloudAgents/sessionAgent";
 import { BackendRunsInRows } from "./ClaudeBackendControl";
 import { useClaudeBackend } from "../hooks/useSessionCommands";
 import { canSwitchClaudeBackend } from "../lib/claudeBackendControl";
+import { useFencedConversation } from "../hooks/use-fenced-conversation";
 
 // The unified session control: one panel behind the conversation-header badge
 // holding everything that moves a session between rails — model and effort
@@ -408,10 +409,12 @@ export function SessionControlPanel({
     (model ? (cloudAgentLaunch(agentType, model)?.attempts ?? 0) : 0) > 1 ||
     isCloudAgentBranch(agentType, sessionId);
   const { dispatchAction } = useShortcuts();
+  const fenced = useFencedConversation(conversationId);
   const showBackend = canSwitchClaudeBackend(
     agentType,
     sessionId,
     messageCount,
+    fenced,
   );
   const { backend } = useClaudeBackend(conversationId);
 

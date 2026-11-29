@@ -33,13 +33,14 @@ const HINTS: Record<ClaudeBackend, string> = {
   sdk: "Never parked when idle",
 };
 
-/** Only a started local Claude or Grok session has a backend to move. */
+/** Only a started local Claude or Grok session off the fenced runtime has a backend to move. */
 export function canSwitchClaudeBackend(
   agentType: string | undefined,
   sessionId: string | null | undefined,
   messageCount: number | undefined,
+  fenced: boolean,
 ): boolean {
-  if (isHostedAgentType(agentType) || !hasDirectBackend(agentType))
+  if (fenced || isHostedAgentType(agentType) || !hasDirectBackend(agentType))
     return false;
   return !!sessionId && (messageCount ?? 0) > 0;
 }

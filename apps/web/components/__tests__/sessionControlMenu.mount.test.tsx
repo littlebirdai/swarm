@@ -49,6 +49,7 @@ async function mount(
     fields?: Partial<InboxSession>;
     pinnedAgents?: string[];
     refused?: boolean;
+    fenced?: boolean;
   } = {},
 ) {
   const closes: number[] = [];
@@ -95,6 +96,10 @@ async function mount(
           ...options.fields,
         },
       ]);
+      if (options.fenced)
+        store.syncTable("conversations", [
+          { _id: session._id, execution_protocol_state: "fenced" },
+        ]);
       if (options.refused)
         store.syncTable("sessionCommands", [
           {
@@ -405,4 +410,16 @@ test("a refused switch says why under the rows; a blank or non-Claude session sh
   await blank.close();
   await mount({ agentType: "codex" }, { fields });
   expectAbsent(q("[data-backend-rows]"));
+});
+
+test("a Claude session on the fenced runtime offers no backend switch", async () => {
+  await mount(
+    {},
+    {
+      fenced: true,
+      fields: { agent_status: "idle", claude_backend: "sdk" },
+    },
+  );
+  expectAbsent(q("[data-backend-rows]"));
+  expectAbsent(q("[data-backend-row]"));
 });
