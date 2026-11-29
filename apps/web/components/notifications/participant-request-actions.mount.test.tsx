@@ -64,10 +64,10 @@ test("Grant opens the review and writes nothing until the owner confirms", async
   expect(ui.container.textContent).not.toContain("Grant Drive");
 });
 
-test("Refuse sends the request it answers", async () => {
+test("Refuse is one press and sends the request it answers", async () => {
   const ui = await mount();
   await act(() => button(ui.container, "Refuse").click());
-  await act(() => ui.confirm().click());
+  expect(ui.dialog()).toBeNull();
   expect(stored()).toMatchObject({ rung: "view", requested_rung: null });
   await act(async () => {});
   expect(JSON.stringify(ui.calls)).toContain('"requestedAt":500');
