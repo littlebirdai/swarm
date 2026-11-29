@@ -38439,6 +38439,7 @@ async function main(): Promise<void> {
     userId: config.user_id,
   });
   syncServiceRef = syncService;
+  syncService.setDeliveryEchoes(deliveryEchoLedger());
   // Before any transcript is read: redactSecrets replaces this machine's real
   // secret values from here on (known-value-redaction.ts).
   startKnownValueRedaction({
@@ -38468,7 +38469,6 @@ async function main(): Promise<void> {
     }),
     log,
   });
-  resumeStartedSessionDiscovery();
   if (
     !(await ensureSessionProcessOrExit(
       sessionProcessLifecycle,
@@ -38478,6 +38478,7 @@ async function main(): Promise<void> {
   ) {
     return;
   }
+  resumeStartedSessionDiscovery();
 
   // Listen NOW, before the forced update check, the warm restart scan and the
   // skills sweep. Everything between daemon_start and this line used to be
@@ -38492,9 +38493,6 @@ async function main(): Promise<void> {
     config.auth_token,
     observePaneInput,
   );
-  // Every echo this daemon uploads names the delivery it settles. Nothing
-  // above has awaited since syncService was built, so no upload precedes it.
-  syncService.setDeliveryEchoes(deliveryEchoLedger());
   const transcriptUplink = startDaemonTranscriptUplink(syncService, {
     convexUrl,
     account: config.user_id,

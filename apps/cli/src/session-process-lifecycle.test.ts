@@ -139,6 +139,18 @@ describe("session process lifecycle", () => {
     expect(daemonSource).not.toContain("requireSessionProcess");
     expect(daemonSource).not.toContain("sessionProcessLifecycle.service?.");
     expect(
+      daemonSource.indexOf("syncService.setDeliveryEchoes(", mainAt),
+    ).toBeGreaterThan(mainAt);
+    expect(
+      daemonSource.indexOf("syncService.setDeliveryEchoes(", mainAt),
+    ).toBeLessThan(bootCallAt);
+    expect(
+      daemonSource.indexOf("resumeStartedSessionDiscovery()", mainAt),
+    ).toBeGreaterThan(bootCallAt);
+    expect(
+      daemonSource.indexOf("hookServer = startHookServer(", mainAt),
+    ).toBeGreaterThan(bootCallAt);
+    expect(
       daemonSource.indexOf("const watchdogInterval = startWatchdog(", mainAt),
     ).toBeGreaterThan(bootCallAt);
     expect(
