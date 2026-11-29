@@ -26,6 +26,7 @@
     "components/conversation/__tests__/session-overflow-menu.mount.test.tsx",
     "components/conversation/__tests__/conversation-header.mount.test.tsx",
     "components/conversation/__tests__/conversation-composer-dock.mount.test.tsx",
+    "components/conversation/__tests__/conversation-scroll-tools.mount.test.tsx",
     "components/conversation/__tests__/relay-token-deltas.mount.test.tsx",
     "components/terminal/team-terminal.mount.test.tsx",
     "components/relay-presence-provider.mount.test.tsx",
