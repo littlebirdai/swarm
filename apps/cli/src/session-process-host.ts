@@ -16,6 +16,7 @@ import {
   argvSessionId,
   choosePreferredCodexCandidate,
   hasCodexSessionFileOpen,
+  isHookRegistration,
   isRecognizedAgentComm,
   isResumeInvocation,
   judgeProcessIdentity,
@@ -78,7 +79,6 @@ export type SessionProcessHostBindings = {
   ownsCodexThread: (sessionId: string) => boolean;
   cwdMatchCandidates: SessionProcessHost["cwdMatchCandidates"];
   processCache: Map<string, CachedSessionProcess>;
-  registeredTmuxBySession: Map<string, string>;
   deadClaims: Map<string, unknown>;
 };
 
@@ -166,8 +166,9 @@ export function buildSessionProcessHost(
     listManagedSessions: bindings.listManagedSessions,
     isInWakeGrace: bindings.isInWakeGrace,
     ownsCodexThread: bindings.ownsCodexThread,
+    isHookRegistration,
+    killProcess: (pid, signal) => process.kill(pid, signal),
     processCache: bindings.processCache,
-    registeredTmuxBySession: bindings.registeredTmuxBySession,
     deadClaims: bindings.deadClaims,
   };
 }

@@ -110,6 +110,7 @@ export async function indexHookClaims(
   dir: string,
   previous: Map<string, HookClaimFileEntry>,
   nowMs = Date.now(),
+  checkHookRegistration: (reg: unknown) => boolean = isHookRegistration,
 ): Promise<{
   files: Map<string, HookClaimFileEntry>;
   byPid: Map<number, HookClaimEntry[]>;
@@ -146,7 +147,7 @@ export async function indexHookClaims(
         const reg = JSON.parse(await fs.promises.readFile(full, "utf-8"));
         entry = { mtimeMs, pid: null, claim: null };
         if (
-          isHookRegistration(reg) &&
+          checkHookRegistration(reg) &&
           typeof reg.pid === "number" &&
           typeof reg.ts === "number"
         ) {
@@ -171,47 +172,9 @@ export async function indexHookClaims(
   return { files, byPid, pruned };
 }
 
-function defaultArgvSessionId(argv: string): string | null {
-  const m = argv.match(/(?:--resume|--session-id)\s+([a-f0-9-]{8,})/i);
-  return m ? m[1] : null;
-}
-
-function defaultProcessStartSecFromEtime(
-  etime: string,
-  sampledAtMs: number,
-): number | null {
-  const trimmed = etime.trim();
-  if (!trimmed) return null;
-  const dash = trimmed.indexOf("-");
-  const days = dash === -1 ? 0 : parseInt(trimmed.slice(0, dash), 10);
-  const rest = dash === -1 ? trimmed : trimmed.slice(dash + 1);
-  const parts = rest.split(":").map((part) => parseInt(part, 10));
-  if (Number.isNaN(days) || parts.some(Number.isNaN)) return null;
-  let secs = days * 86_400;
-  if (parts.length === 2) secs += parts[0]! * 60 + parts[1]!;
-  else if (parts.length === 3)
-    secs += parts[0]! * 3600 + parts[1]! * 60 + parts[2]!;
-  else return null;
-  return Math.floor(sampledAtMs / 1000) - secs;
-}
-
-export function describeProcessIdentity(
+export async function describeProcessIdentity(
   pid: number,
   deps: ProcessIdentityDeps,
-): Promise<ProcessIdentityResult> {
-  return describeProcessIdentityWithParsers(pid, deps);
-}
-
-export async function describeProcessIdentityWithParsers(
-  pid: number,
-  deps: ProcessIdentityDeps,
-  parsers: {
-    argvSessionId?: (argv: string) => string | null;
-    processStartSecFromEtime?: (
-      etime: string,
-      sampledAtMs: number,
-    ) => number | null;
-  } = {},
 ): Promise<ProcessIdentityResult> {
   let etime = "";
   let argv = "";
@@ -225,12 +188,10 @@ export async function describeProcessIdentityWithParsers(
     const sp = line.indexOf(" ");
     etime = sp === -1 ? line : line.slice(0, sp);
     argv = sp === -1 ? "" : line.slice(sp + 1).trim();
-    processStartSec = (
-      parsers.processStartSecFromEtime ?? defaultProcessStartSecFromEtime
-    )(etime, sampledAtMs);
+    processStartSec = deps.processStartSecFromEtime(etime, sampledAtMs);
   } catch {}
   return {
-    argvId: (parsers.argvSessionId ?? defaultArgvSessionId)(argv),
+    argvId: deps.argvSessionId(argv),
     claims: await deps.claims(pid),
     processStartSec,
   };

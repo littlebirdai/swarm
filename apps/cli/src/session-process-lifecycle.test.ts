@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type {
   SessionProcessFacade,
   SessionProcessHost,
 } from "@codecast/session-process";
+import { staleSessionVerdictFromProbe } from "./daemon.js";
 import {
   startSessionProcessLifecycle,
   type SessionProcessLifecycleDeps,
@@ -95,5 +98,46 @@ describe("session process lifecycle", () => {
     expect(disposed).toBe(1);
     expect(lifecycle.service).toBeUndefined();
     expect(await lifecycle.start(host)).toBeUndefined();
+  });
+
+  test("failed dynamic load leaves probe unverifiable and skips teardown paths", async () => {
+    const { lifecycle } = harness({
+      load: async () => {
+        throw new Error("dynamic import failed");
+      },
+    });
+    const probe = async () => {
+      const service = await lifecycle.ensure(() => host);
+      if (!service) throw new Error("Session process service unavailable");
+      return service.findSessionProcess("sess-1", "claude");
+    };
+    const liveness = async () => {
+      const service = await lifecycle.ensure(() => host);
+      return service ? service.tmuxAgentLiveness("cc-sess-1", "sess-1") : null;
+    };
+
+    try {
+      const verdict = await staleSessionVerdictFromProbe(
+        { status: "idle", ageMs: 60 * 60 * 1000, predatesBoot: true },
+        probe,
+      );
+      expect(verdict).toBe("unverifiable");
+      expect(await liveness()).toBeNull();
+    } finally {
+      await lifecycle.stop();
+    }
+
+    const daemonSource = readFileSync(
+      join(import.meta.dir, "daemon.ts"),
+      "utf8",
+    );
+    expect(daemonSource).toContain("void ensureSessionProcess();");
+    expect(daemonSource).toContain(
+      "ensureSessionProcess()\n      .then((service) => service?.reconcileLiveness())",
+    );
+    expect(daemonSource).toContain("if (!syncServiceRef) return;");
+    expect(daemonSource).toContain(
+      "const alive = await tmuxAgentLiveness(tmuxSession);\n              if (alive === false) return;",
+    );
   });
 });

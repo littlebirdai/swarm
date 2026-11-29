@@ -470,6 +470,15 @@ export interface ProcessSessionClaim {
   launchToken?: string;
 }
 
+export function isHookRegistration(reg: unknown): boolean {
+  return (
+    !!reg &&
+    typeof reg === "object" &&
+    typeof (reg as { term?: unknown }).term === "string" &&
+    (reg as { src?: unknown }).src !== "daemon"
+  );
+}
+
 const ARGV_ID = "([A-Za-z0-9][A-Za-z0-9._-]{7,})(?=\\s|$)";
 // `--session-id <id>` names the session the process WRITES — an assigned id for a
 // fresh launch, or the child of a native fork (`--resume <parent> --fork-session
@@ -799,15 +808,20 @@ export function discoverLiveProcesses(): LiveProcess[] {
     });
   };
 
-  const findSessionByCwd = (pid: number): string | null => {
-    let cwd: string | null = null;
+  const cwdOfPid = (pid: number): string | null => {
     try {
       const out = execSync(`lsof -d cwd -a -p ${pid} -F n 2>/dev/null`, {
         encoding: "utf-8",
       });
       const line = out.split("\n").find((l) => l.startsWith("n"));
-      if (line) cwd = line.slice(1);
-    } catch {}
+      return line ? line.slice(1) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const findSessionByCwd = (pid: number): string | null => {
+    const cwd = cwdOfPid(pid);
     if (!cwd) return null;
 
     let best: string | null = null;
@@ -844,14 +858,7 @@ export function discoverLiveProcesses(): LiveProcess[] {
   };
 
   const findCodexSessionByCwd = (pid: number): string | null => {
-    let cwd: string | null = null;
-    try {
-      const out = execSync(`lsof -d cwd -a -p ${pid} -F n 2>/dev/null`, {
-        encoding: "utf-8",
-      });
-      const line = out.split("\n").find((l) => l.startsWith("n"));
-      if (line) cwd = line.slice(1);
-    } catch {}
+    const cwd = cwdOfPid(pid);
     if (!cwd) return null;
 
     const { extractCodexCwd } = require("./parser.js");

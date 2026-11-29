@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
-  describeProcessIdentityWithParsers,
+  describeProcessIdentity as describeIdentity,
   indexHookClaims,
   isHookRegistration,
 } from "./identity";
@@ -32,9 +32,10 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
   const sessionProcessCache =
     host.processCache ?? new Map<string, CachedSessionProcess>();
   const registryProbeCache = new Map<string, { at: number; reg: unknown }>();
-  const registeredTmuxBySession =
-    host.registeredTmuxBySession ?? new Map<string, string>();
+  const registeredTmuxBySession = new Map<string, string>();
   const deadClaims = host.deadClaims ?? new Map<string, unknown>();
+  const now = () => (host.now ?? Date.now)();
+  const checkHookRegistration = host.isHookRegistration ?? isHookRegistration;
 
   let hookClaimsByPid = new Map<number, HookClaimEntry[]>();
   let hookClaimsIndexedAt = 0;
@@ -62,7 +63,7 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
           const reg = JSON.parse(
             await fs.promises.readFile(path.join(dir, file.name), "utf8"),
           );
-          if (!isHookRegistration(reg)) continue;
+          if (!checkHookRegistration(reg)) continue;
           if (
             !Number.isInteger(reg.pid) ||
             reg.pid <= 1 ||
@@ -80,14 +81,19 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
         return null;
       }
     }
-    if (Date.now() - hookClaimsIndexedAt >= HOOK_CLAIM_INDEX_TTL_MS) {
+    if (now() - hookClaimsIndexedAt >= HOOK_CLAIM_INDEX_TTL_MS) {
       hookClaimsIndexing ??= (async () => {
         const dir = path.join(host.configDir, "session-registry");
-        const started = Date.now();
-        const next = await indexHookClaims(dir, hookClaimFiles, started);
+        const started = now();
+        const next = await indexHookClaims(
+          dir,
+          hookClaimFiles,
+          started,
+          checkHookRegistration,
+        );
         hookClaimFiles = next.files;
         hookClaimsByPid = next.byPid;
-        hookClaimsIndexedAt = Date.now();
+        hookClaimsIndexedAt = now();
         const took = hookClaimsIndexedAt - started;
         if (next.pruned > 0 || took > 5_000)
           host.log(
@@ -107,13 +113,12 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
       exec: (cmd) =>
         host.execCommand(cmd, { timeout: 3000, killSignal: "SIGKILL" }),
       claims: (p) => hookClaimsForPid(p),
-      now: Date.now,
-    },
-  ): Promise<ProcessIdentityResult> {
-    return describeProcessIdentityWithParsers(pid, deps, {
+      now,
       argvSessionId: host.argvSessionId,
       processStartSecFromEtime: host.processStartSecFromEtime,
-    });
+    },
+  ): Promise<ProcessIdentityResult> {
+    return describeIdentity(pid, deps);
   }
 
   async function processDeclaredSession(pid: number): Promise<string | null> {
@@ -176,7 +181,7 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
 
   function registryRegistrationFor(sessionId: string): unknown {
     const hit = registryProbeCache.get(sessionId);
-    if (hit && Date.now() - hit.at < REGISTRY_PROBE_TTL_MS) return hit.reg;
+    if (hit && now() - hit.at < REGISTRY_PROBE_TTL_MS) return hit.reg;
     let reg: unknown = null;
     try {
       reg = JSON.parse(
@@ -189,7 +194,7 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
       reg = null;
     }
     if (registryProbeCache.size > 1000) registryProbeCache.clear();
-    registryProbeCache.set(sessionId, { at: Date.now(), reg });
+    registryProbeCache.set(sessionId, { at: now(), reg });
     return reg;
   }
 
@@ -232,27 +237,34 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
       tty: info.tty,
       tmuxTarget,
       termProgram,
-      lastVerified: Date.now(),
-      filledAt: Date.now(),
+      lastVerified: now(),
+      filledAt: now(),
     });
     registryProbeCache.delete(sessionId);
     const tmuxName = tmuxTarget?.split(":")[0];
     if (tmuxName && registeredTmuxBySession.get(sessionId) !== tmuxName) {
-      if (registeredTmuxBySession.size > 2000) registeredTmuxBySession.clear();
-      registeredTmuxBySession.set(sessionId, tmuxName);
-      host
-        .registerManagedSession(sessionId, info.pid, tmuxName)
-        ?.then((res) => {
-          if (
-            res &&
-            typeof res === "object" &&
-            (res as { notOwner?: boolean }).notOwner &&
-            registeredTmuxBySession.get(sessionId) === tmuxName
-          ) {
-            registeredTmuxBySession.delete(sessionId);
-          }
-        })
-        .catch(() => {});
+      const pending = host.registerManagedSession(
+        sessionId,
+        info.pid,
+        tmuxName,
+      );
+      if (pending) {
+        if (registeredTmuxBySession.size > 2000)
+          registeredTmuxBySession.clear();
+        registeredTmuxBySession.set(sessionId, tmuxName);
+        pending
+          .then((res) => {
+            if (
+              res &&
+              typeof res === "object" &&
+              (res as { notOwner?: boolean }).notOwner &&
+              registeredTmuxBySession.get(sessionId) === tmuxName
+            ) {
+              registeredTmuxBySession.delete(sessionId);
+            }
+          })
+          .catch(() => {});
+      }
     }
   }
 
@@ -295,12 +307,12 @@ export function makeSessionProcessCache(host: SessionProcessHost) {
     if (dropSupersededProcessCacheEntry(sessionId)) return null;
     const cached = sessionProcessCache.get(sessionId);
     if (!cached) return null;
-    if (Date.now() - cached.lastVerified > PROCESS_CACHE_TTL_MS) {
+    if (now() - cached.lastVerified > PROCESS_CACHE_TTL_MS) {
       if (await cachedProcessGone(sessionId, cached, "cache")) {
         sessionProcessCache.delete(sessionId);
         return null;
       }
-      cached.lastVerified = Date.now();
+      cached.lastVerified = now();
     }
     if (!cached.tty) cached.tty = await ttyOfPid(cached.pid);
     return {

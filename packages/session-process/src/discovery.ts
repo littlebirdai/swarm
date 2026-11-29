@@ -16,6 +16,11 @@ export function makeSessionProcessDiscovery(
   host: SessionProcessHost,
   cache: SessionProcessCacheState,
 ) {
+  const now = () => (host.now ?? Date.now)();
+  const killProcess =
+    host.killProcess ??
+    ((pid: number, signal?: NodeJS.Signals) => process.kill(pid, signal));
+  const checkHookRegistration = host.isHookRegistration ?? isHookRegistration;
   const psSnapshots = new Map<string, { ts: number; lines: string[] }>();
   const psSnapshotInflight = new Map<string, Promise<string[]>>();
   const findSessionProcessInflight = new Map<
@@ -26,11 +31,10 @@ export function makeSessionProcessDiscovery(
   async function psSnapshotLines(args: string[]): Promise<string[]> {
     const key = args.join(" ");
     const cached = psSnapshots.get(key);
-    if (cached && Date.now() - cached.ts < PS_SNAPSHOT_TTL_MS)
-      return cached.lines;
+    if (cached && now() - cached.ts < PS_SNAPSHOT_TTL_MS) return cached.lines;
     const inflight = psSnapshotInflight.get(key);
     if (inflight) return inflight;
-    const startedAt = Date.now();
+    const startedAt = now();
     const run = (async () => {
       try {
         const { stdout } = await host.execFile("ps", args, {
@@ -46,8 +50,8 @@ export function makeSessionProcessDiscovery(
           const oldest = psSnapshots.keys().next().value;
           if (oldest !== undefined) psSnapshots.delete(oldest);
         }
-        psSnapshots.set(key, { ts: Date.now(), lines });
-        const took = Date.now() - startedAt;
+        psSnapshots.set(key, { ts: now(), lines });
+        const took = now() - startedAt;
         if (took > 2_000)
           host.log(
             `[PS-SNAPSHOT] ps ${key} took ${took}ms (${lines.length} lines)`,
@@ -77,7 +81,7 @@ export function makeSessionProcessDiscovery(
     const killed: string[] = [];
     for (const { pid, args } of orphans) {
       try {
-        process.kill(pid, "SIGKILL");
+        killProcess(pid, "SIGKILL");
         killed.push(`${pid} ${args.slice(0, 80)}`);
       } catch {}
     }
@@ -431,7 +435,7 @@ export function makeSessionProcessDiscovery(
         : null;
       if (jsonlPath) {
         const jsonlStat = fs.statSync(jsonlPath);
-        const recentlyModified = Date.now() - jsonlStat.mtimeMs < 60_000;
+        const recentlyModified = now() - jsonlStat.mtimeMs < 60_000;
 
         if (recentlyModified) {
           const jsonlContent = host.readFileHeadLines(jsonlPath);
@@ -578,11 +582,11 @@ export function makeSessionProcessDiscovery(
 
       if (fs.existsSync(registryFile)) {
         const stat = fs.statSync(registryFile);
-        if (Date.now() - stat.mtimeMs < 300_000) return;
+        if (now() - stat.mtimeMs < 300_000) return;
         try {
           const reg = JSON.parse(fs.readFileSync(registryFile, "utf-8"));
           if (
-            isHookRegistration(reg) &&
+            checkHookRegistration(reg) &&
             typeof reg.pid === "number" &&
             (() => {
               try {
@@ -607,7 +611,7 @@ export function makeSessionProcessDiscovery(
               JSON.stringify({
                 pid: result.pid,
                 tty: result.tty,
-                ts: Math.floor(Date.now() / 1000),
+                ts: Math.floor(now() / 1000),
                 src: "daemon",
               }),
             );

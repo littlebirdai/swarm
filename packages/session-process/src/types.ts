@@ -34,6 +34,11 @@ export type ProcessIdentityDeps = {
   exec: (cmd: string) => Promise<{ stdout: string }>;
   claims: (pid: number) => Promise<HookClaimEntry[]>;
   now: () => number;
+  argvSessionId: (argv: string) => string | null;
+  processStartSecFromEtime: (
+    etime: string,
+    sampledAtMs: number,
+  ) => number | null;
 };
 
 export type ProcessIdentityResult = {
@@ -178,8 +183,10 @@ export type SessionProcessHost = {
     | undefined;
   isInWakeGrace: () => boolean;
   ownsCodexThread: (sessionId: string) => boolean;
+  isHookRegistration?: (reg: unknown) => boolean;
+  now?: () => number;
+  killProcess?: (pid: number, signal?: NodeJS.Signals) => void;
   processCache?: Map<string, CachedSessionProcess>;
-  registeredTmuxBySession?: Map<string, string>;
   deadClaims?: Map<string, unknown>;
 };
 
@@ -201,50 +208,70 @@ export type SessionProcessFacade = {
   findSessionProcess(
     sessionId: string,
     agentType?: string,
+    signal?: AbortSignal,
   ): Promise<SessionProcessInfo | null>;
   getCachedSessionProcess(
     sessionId: string,
+    signal?: AbortSignal,
   ): Promise<SessionProcessInfo | null>;
   cacheSessionProcess(
     sessionId: string,
     info: SessionProcessInfo,
     tmuxTarget?: string,
   ): void;
-  isTmuxAgentAlive(tmuxSession: string, sessionId?: string): Promise<boolean>;
+  isTmuxAgentAlive(
+    tmuxSession: string,
+    sessionId?: string,
+    signal?: AbortSignal,
+  ): Promise<boolean>;
   tmuxAgentLiveness(
     tmuxSession: string,
     sessionId?: string,
+    signal?: AbortSignal,
   ): Promise<boolean | null>;
   findAgentPidInTree(
     rootPid: number,
     maxDepth?: number,
+    signal?: AbortSignal,
   ): Promise<number | null>;
-  isAgentProcess(pid: number): Promise<boolean>;
-  agentProcessVerdict(pid: number): Promise<boolean | null>;
-  ttyOfPid(pid: number): Promise<string>;
+  isAgentProcess(pid: number, signal?: AbortSignal): Promise<boolean>;
+  agentProcessVerdict(
+    pid: number,
+    signal?: AbortSignal,
+  ): Promise<boolean | null>;
+  ttyOfPid(pid: number, signal?: AbortSignal): Promise<string>;
   describeProcessIdentity(
     pid: number,
     deps?: ProcessIdentityDeps,
+    signal?: AbortSignal,
   ): Promise<ProcessIdentityResult>;
-  hookClaimsForPid(pid: number): Promise<HookClaimEntry[]>;
+  hookClaimsForPid(
+    pid: number,
+    signal?: AbortSignal,
+  ): Promise<HookClaimEntry[]>;
   hookClaimsForPid(
     pid: number,
     opts: { fresh: true; registryDir?: string },
+    signal?: AbortSignal,
   ): Promise<HookClaimEntry[] | null>;
-  processDeclaredSession(pid: number): Promise<string | null>;
+  processDeclaredSession(
+    pid: number,
+    signal?: AbortSignal,
+  ): Promise<string | null>;
   rejectsForeignProcess(
     sessionId: string,
     pid: number,
     via: string,
     registeredAtSec?: number,
+    signal?: AbortSignal,
   ): Promise<boolean>;
   registryRegistrationFor(sessionId: string): unknown;
   dropSupersededProcessCacheEntry(sessionId: string): boolean;
-  psSnapshotLines(args: string[]): Promise<string[]>;
+  psSnapshotLines(args: string[], signal?: AbortSignal): Promise<string[]>;
   getDeadClaim(sessionId: string): unknown;
-  runReconcileNow(platform?: string): Promise<void>;
-  runValidateCacheNow(): Promise<void>;
-  runReapOrphanedTmuxClientsNow(): Promise<void>;
+  runReconcileNow(platform?: string, signal?: AbortSignal): Promise<void>;
+  runValidateCacheNow(signal?: AbortSignal): Promise<void>;
+  runReapOrphanedTmuxClientsNow(signal?: AbortSignal): Promise<void>;
   runRegisterOpportunisticNow(sessionId: string, agentType: string): void;
   clearCachedSessionSync(sessionId: string): void;
   dispose(): Promise<void>;

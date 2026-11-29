@@ -701,6 +701,7 @@ import {
   planSessionTeardown,
   resolveSpawnerSessionId,
   classifyProcessOwnership,
+  isHookRegistration,
   shortId,
   argvSessionId,
   judgeProcessIdentity,
@@ -766,7 +767,6 @@ import type {
   HookClaimEntry,
   SessionProcessFacade,
 } from "@codecast/session-process";
-import { isHookRegistration } from "@codecast/session-process/identity";
 import { startSessionProcessLifecycle } from "./session-process-lifecycle.js";
 import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
 import { startDaemonTranscriptUplink } from "@codecast/transcript-ingest/write";
@@ -2813,13 +2813,18 @@ async function loadSessionProcessHost() {
       Boolean(codexOwnedPilot?.ownsThread(sessionId)),
     cwdMatchCandidates,
     processCache: sessionProcessCache,
-    registeredTmuxBySession,
     deadClaims,
   });
 }
 
 function ensureSessionProcess(): Promise<SessionProcessFacade | undefined> {
   return sessionProcessLifecycle.ensure(loadSessionProcessHost);
+}
+
+async function requireSessionProcess(): Promise<SessionProcessFacade> {
+  const service = await ensureSessionProcess();
+  if (!service) throw new Error("Session process service unavailable");
+  return service;
 }
 
 // Cloud agent providers (cloudAgents/): each one's mirror watcher, started
@@ -4629,7 +4634,6 @@ export function herdTakeDeps(
       // Forgotten before the kill: a health check that read the cache earlier must not find a dead pane and
       // reconstitute over the transcript, and the tmux placement must not be re-registered with the server.
       resumeSessionCache.delete(sessionId);
-      registeredTmuxBySession.delete(sessionId);
       sessionProcessLifecycle.service?.clearCachedSessionSync(sessionId);
       sessionProcessCache.delete(sessionId);
       // The kill ends the tmux copy's hold on the login; the herdr copy takes it over from here, and the
@@ -4696,7 +4700,9 @@ export function herdTakeDeps(
       sessionProcessCache.delete(sessionId);
       return pollUntilUp(
         async () => {
-          const proc = await findSessionProcess(sessionId, "claude");
+          const proc = await findSessionProcess(sessionId, "claude").catch(
+            () => null,
+          );
           if (proc?.termProgram === "herdr") {
             void syncServiceRef?.registerManagedSession(
               sessionId,
@@ -17223,6 +17229,7 @@ function tryRegisterSessionProcess(
   sessionId: string,
   agentType: AgentClientId,
 ): void {
+  if (!syncServiceRef) return;
   const service = sessionProcessLifecycle.service;
   if (!service) return;
   void service.registerOpportunistic(sessionId, agentType).catch(() => {});
@@ -17238,8 +17245,10 @@ async function findSessionProcess(
   sessionId: string,
   agentType: AgentClientId = "claude",
 ): Promise<ClaudeSessionInfo | null> {
-  const service = await ensureSessionProcess();
-  return service ? service.findSessionProcess(sessionId, agentType) : null;
+  return (await requireSessionProcess()).findSessionProcess(
+    sessionId,
+    agentType,
+  );
 }
 
 async function hookClaimsForPid(pid: number): Promise<HookClaimEntry[]>;
@@ -17251,38 +17260,18 @@ async function hookClaimsForPid(
   pid: number,
   opts?: { fresh: true; registryDir?: string },
 ): Promise<HookClaimEntry[] | null> {
-  const service = await ensureSessionProcess();
-  if (!service) return opts?.fresh ? null : [];
+  const service = await requireSessionProcess();
   return opts
     ? service.hookClaimsForPid(pid, opts)
     : service.hookClaimsForPid(pid);
 }
 
 async function processDeclaredSession(pid: number): Promise<string | null> {
-  const service = await ensureSessionProcess();
-  return service ? service.processDeclaredSession(pid) : null;
-}
-
-async function ttyOfPid(pid: number): Promise<string> {
-  const service = await ensureSessionProcess();
-  return service ? service.ttyOfPid(pid) : "";
-}
-
-async function rejectsForeignProcess(
-  sessionId: string,
-  pid: number,
-  via: string,
-  registeredAtSec?: number,
-): Promise<boolean> {
-  const service = await ensureSessionProcess();
-  return service
-    ? service.rejectsForeignProcess(sessionId, pid, via, registeredAtSec)
-    : false;
+  return (await requireSessionProcess()).processDeclaredSession(pid);
 }
 
 async function psSnapshotLines(args: string[]): Promise<string[]> {
-  const service = await ensureSessionProcess();
-  return service ? service.psSnapshotLines(args) : [];
+  return (await requireSessionProcess()).psSnapshotLines(args);
 }
 
 // Session-control commands (escape / rewind / send_keys) must act on the SAME
@@ -29809,22 +29798,12 @@ interface CachedProcessInfo {
 }
 
 const sessionProcessCache = new Map<string, CachedProcessInfo>();
-const registeredTmuxBySession = new Map<string, string>();
 const deadClaims = new Map<string, unknown>();
 
 function registryRegistrationFor(sessionId: string): unknown {
-  const service = sessionProcessLifecycle.service;
-  if (service) return service.registryRegistrationFor(sessionId);
-  try {
-    return JSON.parse(
-      fs.readFileSync(
-        path.join(CONFIG_DIR, "session-registry", `${sessionId}.json`),
-        "utf-8",
-      ),
-    );
-  } catch {
-    return null;
-  }
+  return (
+    sessionProcessLifecycle.service?.registryRegistrationFor(sessionId) ?? null
+  );
 }
 
 function dropSupersededProcessCacheEntry(sessionId: string): boolean {
@@ -29840,37 +29819,17 @@ export function cacheSessionProcess(
   info: ClaudeSessionInfo,
   tmuxTarget?: string,
 ): void {
-  const service = sessionProcessLifecycle.service;
-  if (service) {
-    service.cacheSessionProcess(sessionId, info, tmuxTarget);
-    return;
-  }
-  const prior = sessionProcessCache.get(sessionId);
-  const termProgram =
-    info.termProgram ??
-    (prior?.pid === info.pid ? prior.termProgram : undefined) ??
-    terminalProgramOf(info.pid);
-  sessionProcessCache.set(sessionId, {
-    pid: info.pid,
-    tty: info.tty,
+  sessionProcessLifecycle.service?.cacheSessionProcess(
+    sessionId,
+    info,
     tmuxTarget,
-    termProgram,
-    lastVerified: Date.now(),
-    filledAt: Date.now(),
-  });
-  const tmuxName = tmuxTarget?.split(":")[0];
-  if (tmuxName && syncServiceRef) {
-    syncServiceRef
-      .registerManagedSession(sessionId, info.pid, tmuxName)
-      .catch(() => {});
-  }
+  );
 }
 
 export async function getCachedSessionProcess(
   sessionId: string,
 ): Promise<ClaudeSessionInfo | null> {
-  const service = await ensureSessionProcess();
-  return service ? service.getCachedSessionProcess(sessionId) : null;
+  return (await requireSessionProcess()).getCachedSessionProcess(sessionId);
 }
 
 async function validateProcessCache(): Promise<void> {
@@ -31124,7 +31083,7 @@ async function relocateForeignOccupant(
         timeout: 3000,
         killSignal: "SIGKILL",
       });
-      homeLive = await isTmuxAgentAlive(home, occupant);
+      homeLive = (await tmuxAgentLiveness(home, occupant)) !== false;
     } catch {}
     if (homeLive) {
       log(
@@ -32139,8 +32098,8 @@ async function autoResumeSessionInner(
       }
     }
     if (!ready) {
-      const alive = await isTmuxAgentAlive(tmuxSession).catch(() => false);
-      if (!alive) {
+      const alive = await isTmuxAgentAlive(tmuxSession).catch(() => null);
+      if (alive === false) {
         await assertResumePaneReplaceable(tmuxSession);
         logDelivery(
           `Agent ${shortId} startup timed out after ${Date.now() - startTime}ms and agent is not alive, marking stopped`,
@@ -32761,12 +32720,16 @@ async function postDeliveryHealthCheck(
   // — a missing agent process or empty pane is not enough signal to tear
   // down a session out from under the user. They drive repair from the UI's
   // Kill & restart action when something looks wrong.
-  const alive = await isTmuxAgentAlive(tmuxSession);
-  if (alive) {
+  const alive = await tmuxAgentLiveness(tmuxSession);
+  if (alive === true) {
     log(`Health check: session ${sessionId.slice(0, 8)} is healthy`);
     try {
       await syncService.setSessionError(conversationId);
     } catch {}
+  } else if (alive === null) {
+    log(
+      `Health check: session ${sessionId.slice(0, 8)} liveness unknown in ${tmuxSession}`,
+    );
   } else {
     log(
       `Health check: session ${sessionId.slice(0, 8)} agent looks idle/missing in ${tmuxSession}; not auto-killing (use Kill & restart in UI if wedged)`,
@@ -32831,7 +32794,7 @@ async function findLiveTmuxForConversation(
     )) {
       if (
         (await matchesTmuxConversation(name, conversationId, tmuxExec)) &&
-        (await isTmuxAgentAlive(name))
+        (await tmuxAgentLiveness(name)) !== false
       ) {
         candidates.push({ tmuxSession: name, conversationId, alive: true });
         break;
@@ -32843,7 +32806,7 @@ async function findLiveTmuxForConversation(
           await findTmuxSessionsById(conversationId, tmuxExec, "conversation")
         ).filter(isManagedTmuxName);
     for (const name of names) {
-      const alive = await isTmuxAgentAlive(name);
+      const alive = (await tmuxAgentLiveness(name)) !== false;
       candidates.push({ tmuxSession: name, conversationId, alive });
     }
     const match = pickReusableConversationTmux(candidates, conversationId);
@@ -35013,8 +34976,10 @@ async function isTmuxAgentAlive(
   tmuxSession: string,
   sessionId?: string,
 ): Promise<boolean> {
-  const service = await ensureSessionProcess();
-  return service ? service.isTmuxAgentAlive(tmuxSession, sessionId) : false;
+  return (await requireSessionProcess()).isTmuxAgentAlive(
+    tmuxSession,
+    sessionId,
+  );
 }
 
 async function tmuxAgentLiveness(
@@ -35036,11 +35001,6 @@ async function findAgentPidInTree(
 async function agentProcessVerdict(pid: number): Promise<boolean | null> {
   const service = await ensureSessionProcess();
   return service ? service.agentProcessVerdict(pid) : null;
-}
-
-async function isAgentProcess(pid: number): Promise<boolean> {
-  const service = await ensureSessionProcess();
-  return service ? service.isAgentProcess(pid) : false;
 }
 
 let skipRespawn = false;
@@ -39037,13 +38997,15 @@ async function main(): Promise<void> {
   // Re-establish session→pid liveness mapping (esp. for idle sessions that don't
   // write JSONL) so the Sessions page can tell live-idle from dead. Run once
   // shortly after boot so the page recovers fast post-restart, then on a timer.
-  await ensureSessionProcess();
+  void ensureSessionProcess();
 
   setTimeout(() => {
     reconcileSessionLiveness().catch(() => {});
   }, 10_000);
   setInterval(() => {
-    void sessionProcessLifecycle.service?.reconcileLiveness().catch(() => {});
+    void ensureSessionProcess()
+      .then((service) => service?.reconcileLiveness())
+      .catch(() => {});
   }, LIVENESS_RECONCILE_INTERVAL_MS);
 
   // Send initial heartbeat
@@ -39114,8 +39076,8 @@ async function main(): Promise<void> {
           bootPacing.reattachConcurrency,
           async (tmuxSession) => {
             try {
-              const alive = await isTmuxAgentAlive(tmuxSession);
-              if (!alive) return;
+              const alive = await tmuxAgentLiveness(tmuxSession);
+              if (alive === false) return;
 
               const [sessionId, tmuxConvId, tmuxAgentType, tmuxProjectPath] =
                 await Promise.all([
