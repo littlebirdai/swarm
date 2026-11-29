@@ -44,6 +44,7 @@ function shareFor(ctx: ReadCtx, conversationId: Id<"conversations">) {
 }
 
 async function currentPane(ctx: ReadCtx, conversation: Doc<"conversations">) {
+  if (conversation.inbox_killed_at) return null;
   const device = (await runnerDeviceOf(
     ctx,
     conversation,

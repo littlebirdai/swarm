@@ -59,10 +59,11 @@ function TeamTerminalOwner({
   const lowering = useInboxStore(
     useShallow((state) =>
       (watchers ?? [])
-        .filter(
-          (watcher) =>
-            state.pending[`participantRequests:${watcher.participant_id}:rung`],
-        )
+        .filter((watcher) => {
+          const entry =
+            state.pending[`participantRequests:${watcher.participant_id}:rung`];
+          return entry?.type === "field" && entry.value !== "type";
+        })
         .map((watcher) => watcher.participant_id),
     ),
   );

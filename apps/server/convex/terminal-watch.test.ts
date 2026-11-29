@@ -248,6 +248,13 @@ const accessChanges: [string, (fixture: Fixture) => Promise<unknown>][] = [
     "owner left the team",
     ({ t, ids }) => t.run(({ db }) => db.delete(ids.ownerMembership)),
   ],
+  [
+    "session was killed",
+    ({ t, ids }) =>
+      t.run(({ db }) =>
+        db.patch(ids.conversation_id, { inbox_killed_at: Date.now() }),
+      ),
+  ],
 ];
 test.each(accessChanges)(
   "%s revokes the screen and the next renewal",

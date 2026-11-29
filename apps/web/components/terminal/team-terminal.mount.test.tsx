@@ -5,6 +5,7 @@ import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { button } from "../../test-helpers/composer-control-fixture";
 import { ConversationTerminalSplit } from "./session-terminal";
+import { useInboxStore } from "../../store/inboxStore";
 
 const conversationId = "team-watch-conversation" as Id<"conversations">;
 const share = "team-watch-grant" as Id<"terminal_watch_shares">;
@@ -73,6 +74,45 @@ test("the owner stops a watcher with one press, and a stale cached rung never hi
     ],
   });
   expect(viewers()).not.toContain("Ana");
+});
+
+test("a pending grant of Type keeps the watcher on the owner's list", async () => {
+  const conversation =
+    "jx7teamterminalgrantconversation" as Id<"conversations">;
+  const { container } = await mountWeb(
+    <ConversationTerminalSplit convKey={conversation} teamTerminal />,
+    {
+      setup: (backend) => {
+        backend.set(apiWatch.status, { role: "owner" });
+        backend.set(apiWatch.watchers, [
+          {
+            user_id: viewer,
+            participant_id: participant,
+            name: "Ana",
+            expires_at: 1,
+            remaining_ms: 50_000,
+          },
+        ]);
+        backend.set(api.participants.requests, []);
+      },
+    },
+  );
+  await act(async () =>
+    useInboxStore.setState((state) => ({
+      pending: {
+        ...state.pending,
+        [`participantRequests:${participant}:rung`]: {
+          type: "field",
+          value: "type",
+          ts: 1,
+        },
+      },
+    })),
+  );
+  await act(async () => button(container, "Team terminal").click());
+  expect(
+    container.querySelector('[aria-label="Terminal viewers"]')?.textContent,
+  ).toContain("Ana");
 });
 
 test("Watch terminal opens a fresh binding even when the status names an old one", async () => {
