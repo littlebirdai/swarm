@@ -140,7 +140,6 @@ import {
 import { toast } from "sonner";
 import { toastWriteError } from "../lib/dispatch-binding";
 import { goalFrameLine, goalMessageBody } from "@codecast/messages/sessionGoal";
-import { ConsequentialSwitch } from "./consequential/ConsequentialSwitch";
 import {
   isJumpReadyToScroll,
   shouldFollowStreaming,
@@ -230,13 +229,11 @@ import {
 import { useAckActiveConversation } from "../hooks/useAckActiveConversation";
 import type { SentFileData } from "./tools/SentFileBlock";
 import { dropScrapedProseTwins } from "../lib/proseTwins";
-import { MessagePromptPreview } from "./MessagePromptPreview";
 import {
   ImageGalleryProvider,
   GalleryMessageScope,
   type GalleryImage,
 } from "./ImageGallery";
-import { EntityIdPill } from "./EntityIdPill";
 import { HighlightContext } from "./HighlightContext";
 import {
   instancesFromMatches,
@@ -271,7 +268,13 @@ import {
 } from "./sessionMessage";
 import { GhostDrafts } from "./conversation/GhostDrafts";
 import { RelayStreamingReplies } from "./conversation/relay-streaming-replies";
-import { ReaderFaces, ReadingMarks } from "./conversation/ReadingMarks";
+import { ReaderFaces } from "./conversation/ReadingMarks";
+import { ConversationScrollTools } from "./conversation/conversation-scroll-tools";
+import { ConversationShareBar } from "./conversation/conversation-share-bar";
+import {
+  ConversationStickyPrompt,
+  type StickyMessage,
+} from "./conversation/conversation-sticky-prompt";
 import { composerPresenceEnabled } from "../lib/composerPresence";
 import {
   mountedTranscriptRow,
@@ -324,8 +327,6 @@ import { AskSessionPanel } from "./conversation/AskSessionPanel";
 import { askSideQuestion } from "../lib/sideAnswers";
 import { openSessionAtMessage } from "../lib/openSessionAtMessage";
 import type { MentionItem } from "./editor/MentionList";
-import { CornerDownRight, Workflow, Bot, Forward } from "lucide-react";
-import { openForwardToChat } from "../lib/forwardToChat";
 import { useCallsAvailable, useTeamFeature } from "../lib/teamFeatures";
 import { buildMentionItems } from "../hooks/useMentionQuery";
 import {
@@ -352,8 +353,6 @@ import {
   HostedAskingContext,
   HostedCardShownContext,
 } from "../lib/conversationBlockContexts";
-import { UserIcon } from "./conversation/blocks/shared";
-import { agentColorMap } from "../lib/conversationBlockStyles";
 import { VaultReadyLine } from "./conversation/blocks/VaultRequestCard";
 import {
   AgentSwitchDivider,
@@ -361,7 +360,6 @@ import {
   ContextRecoveryDivider,
   ChatWakeBlock,
   CommandMessageBlock,
-  SlashCommandChip,
   CompactionSummaryBlock,
   EscalationDivider,
   FoldedPromptBlock,
@@ -401,8 +399,6 @@ import {
   canAnchorForkChips,
   classifyUserMessage,
   directUserOf,
-  cleanStickyContent,
-  stickyCommand,
   extractCompactionSummaryContent,
   isAlwaysVisibleToolCall,
   isHiddenStubMessage,
@@ -471,7 +467,6 @@ import { keyScopeHasFocus } from "../shortcuts/keyOwnership";
 import { FeatureUpsell } from "./agentFeatures/FeatureUpsell";
 import { useOfferedFeatures } from "./agentFeatures/useFeatureOffer";
 import { pickFeatureMoment, type MomentFeature } from "../lib/featureMoments";
-import { Button } from "./ui/button";
 import { attributeMeasurementsByKey } from "../lib/virtualList/attributeByKey";
 import {
   createScrollHold,
@@ -862,16 +857,10 @@ const ConversationViewInner = function ConversationView(
   const [selectedMessageIds, setSelectedMessageIds] = useState<Set<string>>(
     new Set(),
   );
-  const [isCreatingShareLink, setIsCreatingShareLink] = useState(false);
-  const [shareIncludeConversation, setShareIncludeConversation] =
-    useState(false);
   const chatOn = useTeamFeature("chat");
   const callsAvailable = useCallsAvailable();
   const [isImageLightboxActive, setIsImageLightboxActive] = useState(false);
   const [stickyMsgVisible, setStickyMsgVisible] = useState(false);
-  const [stickyExpanded, setStickyExpanded] = useState(false);
-  const [stickyClamped, setStickyClamped] = useState(false);
-  const stickyTextRef = useRef<HTMLDivElement>(null);
   const prevStickyMsgIdRef = useRef<string | null>(null);
   const prevStickyIdxRef = useRef<number | null>(null);
   const stickyGapRef = useRef<{ prevIdx: number } | null>(null);
@@ -991,7 +980,6 @@ const ConversationViewInner = function ConversationView(
     return `/conversation/${id}${token ? `?share=${encodeURIComponent(token)}` : ""}`;
   }, []);
 
-  const generateShareLink = useMutation(api.messages.generateMessageShareLink);
   const pinToProfile = useMutation(api.conversationSharing.pinToProfile);
   const unpinFromProfile = useMutation(
     api.conversationSharing.unpinFromProfile,
@@ -1433,68 +1421,10 @@ const ConversationViewInner = function ConversationView(
     });
   }, []);
 
-  const handleCancelShareSelection = useCallback(() => {
+  const handleCloseShareSelection = useCallback(() => {
     setShareSelectionMode(false);
     setSelectedMessageIds(new Set());
-    setShareIncludeConversation(false);
   }, []);
-
-  const handleConfirmShare = useCallback(
-    async (destination?: "chat") => {
-      if (selectedMessageIds.size === 0) return;
-
-      setIsCreatingShareLink(true);
-      try {
-        const sortedIds = Array.from(selectedMessageIds).sort((a, b) => {
-          const msgA = messages.find((m) => m._id === a);
-          const msgB = messages.find((m) => m._id === b);
-          return (msgA?.timestamp || 0) - (msgB?.timestamp || 0);
-        });
-
-        const token = await generateShareLink({
-          message_id: sortedIds[0] as Id<"messages">,
-          context_before: 0,
-          context_after: 0,
-          message_ids: sortedIds as Id<"messages">[],
-          include_conversation_link: shareIncludeConversation || undefined,
-        });
-
-        const url = `${shareOrigin()}/share/message/${token}`;
-        if (destination === "chat") {
-          openForwardToChat({
-            url,
-            label: selectedMessageIds.size > 1 ? "messages" : "message",
-            previewTitle: conversation?.title,
-            previewText: sortedIds
-              .map((id) => messages.find((m) => m._id === id)?.content)
-              .filter(Boolean)
-              .join("\n\n"),
-          });
-        } else {
-          await copyToClipboard(url);
-          toast.success(
-            shareIncludeConversation
-              ? "Share link copied! The full conversation is now public via its link."
-              : "Share link copied!",
-          );
-        }
-        setShareSelectionMode(false);
-        setSelectedMessageIds(new Set());
-        setShareIncludeConversation(false);
-      } catch (err) {
-        toast.error("Failed to create share link");
-      } finally {
-        setIsCreatingShareLink(false);
-      }
-    },
-    [
-      selectedMessageIds,
-      messages,
-      generateShareLink,
-      shareIncludeConversation,
-      conversation?.title,
-    ],
-  );
 
   const toolCallChangeSelectionMap = useMemo(() => {
     const fileChanges = extractFileChanges(messages as any);
@@ -1956,67 +1886,24 @@ const ConversationViewInner = function ConversationView(
     userMsgKindMap,
   });
 
-  const [activeStickyMsg, setActiveStickyMsgRaw] = useState<{
-    index: number;
-    content: string;
-    id: string;
-    fromUserId?: string;
-  } | null>(null);
+  const [activeStickyMsg, setActiveStickyMsgRaw] =
+    useState<StickyMessage | null>(null);
   const [navigatorCurrentId, setNavigatorCurrentId] = useState<string | null>(
     null,
   );
-  const setActiveStickyMsg = useCallback(
-    (
-      val: {
-        index: number;
-        content: string;
-        id: string;
-        fromUserId?: string;
-      } | null,
-    ) => {
-      setActiveStickyMsgRaw((prev) => {
-        if (prev === val) return prev;
-        if (prev === null || val === null) return val;
-        if (
-          prev.index === val.index &&
-          prev.id === val.id &&
-          prev.content === val.content
-        )
-          return prev;
-        return val;
-      });
-    },
-    [],
-  );
-
-  const stickyMessageId = activeStickyMsg?.id;
-  const stickyImages = useMemo(() => {
-    if (!stickyMessageId) return undefined;
-    return (
-      messages.find((message) => message._id === stickyMessageId)?.images ??
-      serverUserMessages?.find((message) => message._id === stickyMessageId)
-        ?.images
-    );
-  }, [stickyMessageId, messages, serverUserMessages]);
-
-  // Collapse and re-measure clamping whenever the sticky switches to a different message.
-  useWatchEffect(() => {
-    setStickyExpanded(false);
-  }, [activeStickyMsg?.id]);
-  // Read in the next frame, where the browser lays the page out anyway: read
-  // here, right after the commit that swapped the text, it forced one more.
-  useWatchEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const el = stickyTextRef.current;
-      setStickyClamped(el ? el.scrollHeight > el.clientHeight + 1 : false);
+  const setActiveStickyMsg = useCallback((val: StickyMessage | null) => {
+    setActiveStickyMsgRaw((prev) => {
+      if (prev === val) return prev;
+      if (prev === null || val === null) return val;
+      if (
+        prev.index === val.index &&
+        prev.id === val.id &&
+        prev.content === val.content
+      )
+        return prev;
+      return val;
     });
-    return () => cancelAnimationFrame(frame);
-  }, [
-    activeStickyMsg?.id,
-    activeStickyMsg?.content,
-    stickyMsgVisible,
-    stickyExpanded,
-  ]);
+  }, []);
 
   // Track the sticky prompt card's height (stickyHeightRef, read by the sticky
   // scroll check and by the render's insets, which must never read layout)
@@ -5283,9 +5170,6 @@ const ConversationViewInner = function ConversationView(
   // The pinned prompt floats over the top of the transcript; while a band is
   // open here it would cover the band's close strip, so it steps aside.
   const showSticky = stickyMsgVisible && !!activeStickyMsg && !hostingReveal;
-  const stickyCmd = activeStickyMsg
-    ? stickyCommand(activeStickyMsg.content)
-    : null;
   const { browserRowMap, lastBrowserPage, browserSession, chatWakeMap } =
     useBrowserAndWakeRows({
       conversation,
@@ -6564,6 +6448,93 @@ const ConversationViewInner = function ConversationView(
   useWatchEffect(() => {
     lateJoinNoteScrollRef.current = lateJoin.noteScrollPosition;
   }, [lateJoin.noteScrollPosition]);
+  const handleSelectStickyPrompt = useCallback(() => {
+    if (!activeStickyMsg) return;
+    if (activeStickyMsg.index >= 0) {
+      virtualizer.scrollToIndex(activeStickyMsg.index, { align: "start" });
+    } else if (
+      activeStickyMsg.id &&
+      activeStickyMsg.id !== "__fallback__" &&
+      conversation?._id
+    ) {
+      useInboxStore.getState().requestNavigate(conversation._id, {
+        scrollToMessageId: activeStickyMsg.id,
+      });
+    } else if (onJumpToStart) {
+      jumpDirectionRef.current = "start";
+      setJumpPending("start");
+      onJumpToStart();
+    }
+  }, [
+    activeStickyMsg,
+    virtualizer,
+    conversation?._id,
+    onJumpToStart,
+    setJumpPending,
+  ]);
+  const handleDismissStickyPrompt = useCallback(
+    (id: string) => {
+      dismissedStickyIdsRef.current.add(id);
+      setStickyMsgVisible(false);
+      setActiveStickyMsg(null);
+    },
+    [setActiveStickyMsg],
+  );
+  const handleJumpTopClick = useCallback(() => {
+    if (jumpPending === "start") {
+      handleCancelJump();
+    } else if (hasMoreAbove && onJumpToStart) {
+      jumpDirectionRef.current = "start";
+      setJumpPending("start");
+      onJumpToStart();
+    } else {
+      setUserScrolled(true);
+      paginationCooldownRef.current = Date.now() + 1000;
+      scrollToEdgeRef.current("top");
+    }
+  }, [
+    jumpPending,
+    handleCancelJump,
+    hasMoreAbove,
+    onJumpToStart,
+    setJumpPending,
+    setUserScrolled,
+  ]);
+  const handleJumpBottomClick = useCallback(() => {
+    if (jumpPending === "end") {
+      handleCancelJump();
+    } else if (hasMoreBelow && onJumpToEnd) {
+      lateJoin.markReachedBottom();
+      jumpDirectionRef.current = "end";
+      setJumpPending("end");
+      setGuestStayAtTop(false);
+      onJumpToEnd();
+    } else {
+      lateJoin.markReachedBottom();
+      setGuestStayAtTop(false);
+      setUserScrolled(false);
+      paginationCooldownRef.current = Date.now() + 1000;
+      scrollToEdgeRef.current("bottom");
+    }
+  }, [
+    jumpPending,
+    handleCancelJump,
+    hasMoreBelow,
+    onJumpToEnd,
+    lateJoin,
+    setJumpPending,
+    setGuestStayAtTop,
+    setUserScrolled,
+  ]);
+  const handleJumpToReaderMessage = useCallback(
+    (id: string) => {
+      if (!conversation?._id) return;
+      useInboxStore.getState().requestNavigate(conversation._id, {
+        scrollToMessageId: id,
+      });
+    },
+    [conversation?._id],
+  );
   const [newSessionFootSlot, setNewSessionFootSlot] =
     useState<HTMLElement | null>(null);
   const [newSessionBelowSlot, setNewSessionBelowSlot] =
@@ -6820,241 +6791,17 @@ const ConversationViewInner = function ConversationView(
                                   )}
 
                                   {showSticky && activeStickyMsg && (
-                                    <div
-                                      ref={stickyElRef}
-                                      className="absolute left-0 right-0 z-[15] px-2 sm:px-3 md:px-4 pt-1 cursor-pointer"
-                                      style={{ top: headerHeight }}
-                                      onClick={() => {
-                                        if (activeStickyMsg.index >= 0) {
-                                          virtualizer.scrollToIndex(
-                                            activeStickyMsg.index,
-                                            { align: "start" },
-                                          );
-                                        } else if (
-                                          activeStickyMsg.id &&
-                                          activeStickyMsg.id !==
-                                            "__fallback__" &&
-                                          conversation?._id
-                                        ) {
-                                          useInboxStore
-                                            .getState()
-                                            .requestNavigate(conversation._id, {
-                                              scrollToMessageId:
-                                                activeStickyMsg.id,
-                                            });
-                                        } else if (onJumpToStart) {
-                                          jumpDirectionRef.current = "start";
-                                          setJumpPending("start");
-                                          onJumpToStart();
-                                        }
-                                      }}
-                                    >
-                                      <div className="conv-col mx-auto">
-                                        <div
-                                          data-sv-sticky
-                                          className="bg-[color-mix(in_srgb,var(--sol-blue)_10%,var(--sol-bg))] px-4 py-3 rounded-b-lg border border-sol-blue/30 shadow-lg relative group"
-                                        >
-                                          <div
-                                            data-sv-sticky-tools
-                                            className="absolute top-1.5 right-1.5 flex items-center gap-0.5"
-                                          >
-                                            {(stickyClamped ||
-                                              stickyExpanded) && (
-                                              <button
-                                                className="p-0.5 rounded hover:bg-sol-blue/20 text-sol-text-dim hover:text-sol-text opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
-                                                title={
-                                                  stickyExpanded
-                                                    ? "Collapse"
-                                                    : "Show full message"
-                                                }
-                                                aria-label={
-                                                  stickyExpanded
-                                                    ? "Collapse"
-                                                    : "Show full message"
-                                                }
-                                                onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  setStickyExpanded((v) => !v);
-                                                }}
-                                              >
-                                                <svg
-                                                  className="w-3.5 h-3.5"
-                                                  fill="none"
-                                                  viewBox="0 0 24 24"
-                                                  stroke="currentColor"
-                                                >
-                                                  <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d={
-                                                      stickyExpanded
-                                                        ? "M5 15l7-7 7 7"
-                                                        : "M19 9l-7 7-7-7"
-                                                    }
-                                                  />
-                                                </svg>
-                                              </button>
-                                            )}
-                                            <button
-                                              className="p-0.5 rounded hover:bg-sol-blue/20 text-sol-text-dim hover:text-sol-text opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
-                                              title="Dismiss"
-                                              aria-label="Dismiss"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                dismissedStickyIdsRef.current.add(
-                                                  activeStickyMsg!.id,
-                                                );
-                                                setStickyMsgVisible(false);
-                                                setActiveStickyMsg(null);
-                                              }}
-                                            >
-                                              <svg
-                                                className="w-3.5 h-3.5"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                              >
-                                                <path
-                                                  strokeLinecap="round"
-                                                  strokeLinejoin="round"
-                                                  strokeWidth={2}
-                                                  d="M6 18L18 6M6 6l12 12"
-                                                />
-                                              </svg>
-                                            </button>
-                                          </div>
-                                          <div
-                                            data-sv-sticky-who
-                                            className="flex items-center gap-2 mb-1"
-                                          >
-                                            {(() => {
-                                              const kind = userMsgKindMap.get(
-                                                activeStickyMsg.id,
-                                              );
-                                              if (
-                                                kind?.kind === "session_message"
-                                              ) {
-                                                // A subagent's report names an agent, not a session — a pill would
-                                                // resolve nothing, so it keeps the badge the card gives it.
-                                                if (kind.variant === "agent") {
-                                                  return (
-                                                    <>
-                                                      <Bot className="w-4 h-4 text-sol-violet" />
-                                                      <span className="text-sol-violet text-xs">
-                                                        Report from
-                                                      </span>
-                                                      <span
-                                                        className={`px-1.5 py-0.5 rounded border text-meta font-mono ${agentColorMap.purple}`}
-                                                      >
-                                                        {kind.from}
-                                                      </span>
-                                                    </>
-                                                  );
-                                                }
-                                                return (
-                                                  <>
-                                                    <CornerDownRight className="w-4 h-4 text-sol-cyan" />
-                                                    <span className="text-sol-cyan text-xs">
-                                                      Message from
-                                                    </span>
-                                                    <EntityIdPill
-                                                      shortId={kind.from}
-                                                    />
-                                                  </>
-                                                );
-                                              }
-                                              // A workflow agent's brief came from the script, not the person.
-                                              if (
-                                                kind?.kind === "workflow_frame"
-                                              ) {
-                                                return (
-                                                  <>
-                                                    <Workflow className="w-4 h-4 text-sol-cyan" />
-                                                    <span className="text-sol-cyan text-xs">
-                                                      {kind.frame ===
-                                                      "user request"
-                                                        ? "Request"
-                                                        : "Workflow task"}
-                                                    </span>
-                                                  </>
-                                                );
-                                              }
-                                              const stickySender =
-                                                resolveMessageSender(
-                                                  {
-                                                    fromUserId:
-                                                      activeStickyMsg.fromUserId
-                                                        ? String(
-                                                            activeStickyMsg.fromUserId,
-                                                          )
-                                                        : undefined,
-                                                    wireFrom:
-                                                      kind?.kind ===
-                                                      "direct_user"
-                                                        ? kind.from
-                                                        : undefined,
-                                                  },
-                                                  senderContext,
-                                                );
-                                              return (
-                                                <>
-                                                  <UserIcon
-                                                    avatarUrl={
-                                                      stickySender.image
-                                                    }
-                                                  />
-                                                  <span className="text-sol-blue text-xs font-medium">
-                                                    {stickySender.name}
-                                                  </span>
-                                                </>
-                                              );
-                                            })()}
-                                          </div>
-                                          <div
-                                            data-sv-sticky-body
-                                            className="pl-8 pr-4"
-                                          >
-                                            {stickyCmd && (
-                                              <SlashCommandChip
-                                                cmdName={stickyCmd.cmdName}
-                                                className={
-                                                  stickyCmd.args ? "mb-1.5" : ""
-                                                }
-                                              />
-                                            )}
-                                            {(!stickyCmd || stickyCmd.args) && (
-                                              <MessagePromptPreview
-                                                content={
-                                                  stickyCmd
-                                                    ? stickyCmd.args
-                                                    : cleanStickyContent(
-                                                        activeStickyMsg.content,
-                                                      )
-                                                }
-                                                images={stickyImages}
-                                                messageId={
-                                                  activeStickyMsg.id &&
-                                                  activeStickyMsg.id !==
-                                                    "__fallback__"
-                                                    ? activeStickyMsg.id
-                                                    : undefined
-                                                }
-                                                variant="sticky"
-                                                compactQuotes={!stickyExpanded}
-                                                textRef={stickyTextRef}
-                                                textClassName={`text-sm text-sol-text whitespace-pre-wrap ${stickyExpanded ? "max-h-[50vh] overflow-y-auto cursor-auto select-text" : "line-clamp-3"}`}
-                                                onTextClick={
-                                                  stickyExpanded
-                                                    ? (e) => e.stopPropagation()
-                                                    : undefined
-                                                }
-                                              />
-                                            )}
-                                          </div>
-                                        </div>
-                                      </div>
-                                    </div>
+                                    <ConversationStickyPrompt
+                                      stickyElRef={stickyElRef}
+                                      activeStickyMsg={activeStickyMsg}
+                                      headerHeight={headerHeight}
+                                      messages={messages}
+                                      serverUserMessages={serverUserMessages}
+                                      userMsgKindMap={userMsgKindMap}
+                                      senderContext={senderContext}
+                                      onSelect={handleSelectStickyPrompt}
+                                      onDismiss={handleDismissStickyPrompt}
+                                    />
                                   )}
 
                                   {diffExpanded &&
@@ -7836,377 +7583,42 @@ const ConversationViewInner = function ConversationView(
                                     targetNonce={targetNonce}
                                     onScrollToMessage={scrollToMessageById}
                                   />
-                                  {timeline.length > 0 &&
-                                    conversation &&
-                                    composerPresenceEnabled(conversation) && (
-                                      <ReadingMarks
-                                        conversationId={conversation._id.toString()}
-                                        scrollRef={containerRef}
-                                        messageIds={timelineMessageIds}
-                                        onJump={(id) =>
-                                          useInboxStore
-                                            .getState()
-                                            .requestNavigate(conversation._id, {
-                                              scrollToMessageId: id,
-                                            })
-                                        }
-                                        top={headerHeight}
-                                        bottom={messageInputHeight}
-                                      />
-                                    )}
+                                  <ConversationScrollTools
+                                    timelineLength={timeline.length}
+                                    conversationId={conversation?._id}
+                                    presenceEnabled={
+                                      !!conversation &&
+                                      composerPresenceEnabled(conversation)
+                                    }
+                                    containerRef={containerRef}
+                                    timelineMessageIds={timelineMessageIds}
+                                    scrollProgressRef={scrollProgressRef}
+                                    headerHeight={headerHeight}
+                                    messageInputHeight={messageInputHeight}
+                                    commentRailW={commentRailW}
+                                    hasMoreAbove={hasMoreAbove}
+                                    hasMoreBelow={hasMoreBelow}
+                                    isLoadingOlder={isLoadingOlder}
+                                    isLoadingNewer={isLoadingNewer}
+                                    jumpPending={jumpPending}
+                                    isNearTop={isNearTop}
+                                    isNearBottom={isNearBottom}
+                                    isScrollable={isScrollable}
+                                    userScrolled={userScrolled}
+                                    guestStayAtTop={guestStayAtTop}
+                                    onJumpToTop={handleJumpTopClick}
+                                    onJumpToBottom={handleJumpBottomClick}
+                                    onJumpToMessage={handleJumpToReaderMessage}
+                                  />
 
-                                  {timeline.length > 0 && (
-                                    <div
-                                      data-cc-scroll-tools
-                                      className="absolute right-3 sm:right-8 z-30 flex items-stretch gap-2.5"
-                                      style={{
-                                        bottom: Math.max(
-                                          messageInputHeight + 16,
-                                          115,
-                                        ),
-                                        transform: commentRailW
-                                          ? `translateX(-${commentRailW}px)`
-                                          : undefined,
-                                        transition: "transform 160ms ease",
-                                      }}
-                                    >
-                                      <div className="flex flex-col gap-2">
-                                        <button
-                                          onClick={() => {
-                                            if (jumpPending === "start") {
-                                              handleCancelJump();
-                                            } else if (
-                                              hasMoreAbove &&
-                                              onJumpToStart
-                                            ) {
-                                              jumpDirectionRef.current =
-                                                "start";
-                                              setJumpPending("start");
-                                              onJumpToStart();
-                                            } else {
-                                              setUserScrolled(true);
-                                              paginationCooldownRef.current =
-                                                Date.now() + 1000;
-                                              scrollToEdgeRef.current("top");
-                                            }
-                                          }}
-                                          className={`group p-1.5 sm:p-2 rounded-full bg-sol-bg-alt border border-sol-border shadow-lg hover:bg-sol-cyan hover:text-white transition-all ${(!isNearTop && isScrollable) || hasMoreAbove || jumpPending === "start" ? "opacity-100" : "opacity-0 pointer-events-none"}`}
-                                          tabIndex={
-                                            (!isNearTop && isScrollable) ||
-                                            hasMoreAbove ||
-                                            jumpPending === "start"
-                                              ? undefined
-                                              : -1
-                                          }
-                                          aria-hidden={
-                                            (!isNearTop && isScrollable) ||
-                                            hasMoreAbove ||
-                                            jumpPending === "start"
-                                              ? undefined
-                                              : true
-                                          }
-                                          aria-label={
-                                            jumpPending === "start"
-                                              ? "Cancel jump to top"
-                                              : "Scroll to top"
-                                          }
-                                          title={
-                                            jumpPending === "start"
-                                              ? "Cancel"
-                                              : undefined
-                                          }
-                                        >
-                                          {isLoadingOlder ||
-                                          jumpPending === "start" ? (
-                                            <>
-                                              {/* Spinner by default; reveal a cancel (×) on hover so the
-                        in-flight jump can be aborted by clicking it. */}
-                                              <svg
-                                                className="w-4 h-4 sm:w-5 sm:h-5 animate-spin group-hover:hidden"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                              >
-                                                <circle
-                                                  className="opacity-25"
-                                                  cx="12"
-                                                  cy="12"
-                                                  r="10"
-                                                  stroke="currentColor"
-                                                  strokeWidth="4"
-                                                />
-                                                <path
-                                                  className="opacity-75"
-                                                  fill="currentColor"
-                                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                                                />
-                                              </svg>
-                                              <svg
-                                                className="w-4 h-4 sm:w-5 sm:h-5 hidden group-hover:block"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                              >
-                                                <path
-                                                  strokeLinecap="round"
-                                                  strokeLinejoin="round"
-                                                  strokeWidth={2}
-                                                  d="M6 18L18 6M6 6l12 12"
-                                                />
-                                              </svg>
-                                            </>
-                                          ) : (
-                                            <svg
-                                              className="w-4 h-4 sm:w-5 sm:h-5"
-                                              fill="none"
-                                              viewBox="0 0 24 24"
-                                              stroke="currentColor"
-                                            >
-                                              <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M5 10l7-7m0 0l7 7m-7-7v18"
-                                              />
-                                            </svg>
-                                          )}
-                                        </button>
-                                        <button
-                                          onClick={() => {
-                                            if (jumpPending === "end") {
-                                              handleCancelJump();
-                                            } else if (
-                                              hasMoreBelow &&
-                                              onJumpToEnd
-                                            ) {
-                                              lateJoin.markReachedBottom();
-                                              jumpDirectionRef.current = "end";
-                                              setJumpPending("end");
-                                              setGuestStayAtTop(false);
-                                              onJumpToEnd();
-                                            } else {
-                                              lateJoin.markReachedBottom();
-                                              setGuestStayAtTop(false);
-                                              setUserScrolled(false);
-                                              paginationCooldownRef.current =
-                                                Date.now() + 1000;
-                                              scrollToEdgeRef.current("bottom");
-                                            }
-                                          }}
-                                          className={`group p-1.5 sm:p-2 rounded-full bg-sol-bg-alt border border-sol-border shadow-lg transition-all hover:bg-sol-cyan hover:text-white ${((userScrolled || guestStayAtTop) && !isNearBottom && isScrollable) || hasMoreBelow || jumpPending === "end" ? "opacity-100" : "opacity-0 pointer-events-none"}`}
-                                          tabIndex={
-                                            ((userScrolled || guestStayAtTop) &&
-                                              !isNearBottom &&
-                                              isScrollable) ||
-                                            hasMoreBelow ||
-                                            jumpPending === "end"
-                                              ? undefined
-                                              : -1
-                                          }
-                                          aria-hidden={
-                                            ((userScrolled || guestStayAtTop) &&
-                                              !isNearBottom &&
-                                              isScrollable) ||
-                                            hasMoreBelow ||
-                                            jumpPending === "end"
-                                              ? undefined
-                                              : true
-                                          }
-                                          aria-label={
-                                            jumpPending === "end"
-                                              ? "Cancel jump to bottom"
-                                              : "Scroll to bottom"
-                                          }
-                                          title={
-                                            jumpPending === "end"
-                                              ? "Cancel"
-                                              : undefined
-                                          }
-                                        >
-                                          {(isLoadingNewer && hasMoreBelow) ||
-                                          jumpPending === "end" ? (
-                                            <>
-                                              {/* Spinner ONLY for a genuine in-flight load of more content
-                        below (target mode: isLoadingNewer && hasMoreBelow) or an
-                        explicit jump-to-end. In normal mode hasMoreBelow is always
-                        false, so the initial-page LoadingFirstPage (which drives
-                        isLoadingNewer) can no longer surface a spurious spinner on
-                        a fresh open — the button shows the static down-chevron.
-                        Reveal a cancel (×) on hover so an in-flight jump can be
-                        aborted by clicking it. */}
-                                              <svg
-                                                className="w-4 h-4 sm:w-5 sm:h-5 animate-spin group-hover:hidden"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                              >
-                                                <circle
-                                                  className="opacity-25"
-                                                  cx="12"
-                                                  cy="12"
-                                                  r="10"
-                                                  stroke="currentColor"
-                                                  strokeWidth="4"
-                                                />
-                                                <path
-                                                  className="opacity-75"
-                                                  fill="currentColor"
-                                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                                                />
-                                              </svg>
-                                              <svg
-                                                className="w-4 h-4 sm:w-5 sm:h-5 hidden group-hover:block"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                              >
-                                                <path
-                                                  strokeLinecap="round"
-                                                  strokeLinejoin="round"
-                                                  strokeWidth={2}
-                                                  d="M6 18L18 6M6 6l12 12"
-                                                />
-                                              </svg>
-                                            </>
-                                          ) : (
-                                            <svg
-                                              className="w-4 h-4 sm:w-5 sm:h-5"
-                                              fill="none"
-                                              viewBox="0 0 24 24"
-                                              stroke="currentColor"
-                                            >
-                                              <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={2}
-                                                d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                                              />
-                                            </svg>
-                                          )}
-                                        </button>
-                                      </div>
-                                      {(isScrollable ||
-                                        hasMoreAbove ||
-                                        hasMoreBelow) && (
-                                        <div className="hidden sm:block w-2 self-stretch bg-sol-bg-highlight rounded-full overflow-hidden">
-                                          <div
-                                            data-cc-scroll-progress
-                                            ref={scrollProgressRef}
-                                            className="w-full bg-sol-green/80 rounded-full"
-                                            style={{
-                                              height: "0%",
-                                              transition:
-                                                "height 0.15s ease-out",
-                                            }}
-                                          />
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-
-                                  {shareSelectionMode && (
-                                    // Anchored in this pane (main is relative), not the window: a split
-                                    // pane keeps its own bar, and on a phone the bar wraps instead of
-                                    // running off both edges.
-                                    <div className="absolute bottom-4 inset-x-4 mx-auto w-fit z-50 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 bg-sol-bg-alt border border-sol-border rounded-lg shadow-xl px-4 py-3">
-                                      <span className="text-sm text-sol-text-secondary">
-                                        {selectedMessageIds.size} message
-                                        {selectedMessageIds.size !== 1
-                                          ? "s"
-                                          : ""}{" "}
-                                        selected
-                                      </span>
-                                      {/* Linking the full conversation makes it readable by anyone with
-              the link: turning it on is a reviewed press, turning it off one. */}
-                                      <ConsequentialSwitch
-                                        on={shareIncludeConversation}
-                                        ledger={{
-                                          name: "Link full conversation",
-                                          subject:
-                                            conversation?.title ||
-                                            "This conversation",
-                                          figures: [],
-                                          rows: [
-                                            {
-                                              k: "Shared page",
-                                              v: "Links the whole conversation",
-                                              tone: "warn",
-                                            },
-                                            {
-                                              k: "Who reads it",
-                                              v: "Anyone with the link",
-                                              tone: "warn",
-                                            },
-                                            {
-                                              k: "Selected",
-                                              v: `${selectedMessageIds.size} message${selectedMessageIds.size !== 1 ? "s" : ""}`,
-                                            },
-                                          ],
-                                          confirm: "Link full conversation",
-                                          keep: "Not now",
-                                        }}
-                                        onTurnOn={() =>
-                                          setShareIncludeConversation(true)
-                                        }
-                                        onTurnOff={() =>
-                                          setShareIncludeConversation(false)
-                                        }
-                                        trigger={({ on, press, reviewing }) => (
-                                          <label
-                                            className="flex items-center gap-1.5 text-sm text-sol-text-secondary cursor-pointer select-none"
-                                            title="Add a link to the full conversation on the shared page. This makes the conversation viewable by anyone with that link."
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              checked={on}
-                                              onChange={press}
-                                              aria-haspopup="dialog"
-                                              aria-expanded={reviewing}
-                                              className="accent-[var(--sol-cyan)]"
-                                            />
-                                            Link full conversation
-                                            {on && (
-                                              <span className="text-xs text-sol-text-dim">
-                                                (becomes public)
-                                              </span>
-                                            )}
-                                          </label>
-                                        )}
-                                      />
-                                      <button
-                                        onClick={handleCancelShareSelection}
-                                        className="px-3 py-1.5 text-sm text-sol-text-dim hover:text-sol-text-secondary transition-colors"
-                                      >
-                                        Cancel
-                                      </button>
-                                      {chatOn && (
-                                        <button
-                                          onClick={() =>
-                                            handleConfirmShare("chat")
-                                          }
-                                          disabled={
-                                            selectedMessageIds.size === 0 ||
-                                            isCreatingShareLink
-                                          }
-                                          className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-sol-bg hover:bg-sol-border text-sol-text-secondary rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                          <Forward className="w-4 h-4" />
-                                          Send to chat
-                                        </button>
-                                      )}
-                                      <Button
-                                        variant="cyan"
-                                        size="sm"
-                                        onClick={() => handleConfirmShare()}
-                                        disabled={
-                                          selectedMessageIds.size === 0 ||
-                                          isCreatingShareLink
-                                        }
-                                      >
-                                        {isCreatingShareLink
-                                          ? "Creating..."
-                                          : "Copy share link"}
-                                      </Button>
-                                    </div>
-                                  )}
+                                  <ConversationShareBar
+                                    open={shareSelectionMode}
+                                    selectedMessageIds={selectedMessageIds}
+                                    messages={messages}
+                                    conversationTitle={conversation?.title}
+                                    chatOn={chatOn}
+                                    onClose={handleCloseShareSelection}
+                                  />
                                   <SelectionQuoteToolbar
                                     conversationId={conversation?._id ?? ""}
                                   />
