@@ -81,7 +81,7 @@ function context(
     teams: [],
     team_memberships: [],
     session_owners: [],
-    collab_grants: [],
+    session_participants: [],
     conversations: [],
     messages: [],
     pending_messages: [],
@@ -362,13 +362,15 @@ describe("messages.send/v2 durable command", () => {
           conversations: [
             conversation(CONVERSATION, OWNER, { share_token: "shared" }),
           ],
-          collab_grants: [
+          session_participants: [
             {
-              _id: "grant-member",
+              _id: "participant-granted",
               conversation_id: CONVERSATION,
-              grantee_user_id: MEMBER,
-              owner_user_id: OWNER,
-              status: "granted",
+              user_id: MEMBER,
+              rung: "drive",
+              granted_by: OWNER,
+              revision: 1,
+              updated_at: 1,
             },
           ],
           // A grantee necessarily opened the share link signed in — the
@@ -414,13 +416,15 @@ describe("messages.send/v2 durable command", () => {
           conversations: [
             conversation(CONVERSATION, OWNER, { share_token: "shared" }),
           ],
-          collab_grants: [
+          session_participants: [
             {
-              _id: "grant-member",
+              _id: "participant-revoked",
               conversation_id: CONVERSATION,
-              grantee_user_id: MEMBER,
-              owner_user_id: OWNER,
-              status: "revoked",
+              user_id: MEMBER,
+              rung: "view",
+              granted_by: OWNER,
+              revision: 1,
+              updated_at: 1,
             },
           ],
         },
@@ -625,13 +629,15 @@ describe("messages.byConversation/v2 command coverage", () => {
         conversations: [
           conversation(CONVERSATION, OWNER, { share_token: "shared" }),
         ],
-        collab_grants: [
+        session_participants: [
           {
-            _id: "grant-member",
+            _id: "participant-revoked",
             conversation_id: CONVERSATION,
-            grantee_user_id: MEMBER,
-            owner_user_id: OWNER,
-            status: "revoked",
+            user_id: MEMBER,
+            rung: "view",
+            granted_by: OWNER,
+            revision: 1,
+            updated_at: 1,
           },
         ],
       }),
@@ -692,13 +698,15 @@ describe("messages.byConversation/v2 command coverage", () => {
       conversations: [
         conversation(CONVERSATION, OWNER, { share_token: "shared" }),
       ],
-      collab_grants: [
+      session_participants: [
         {
-          _id: "grant-member",
+          _id: "participant-granted",
           conversation_id: CONVERSATION,
-          grantee_user_id: MEMBER,
-          owner_user_id: OWNER,
-          status: "granted",
+          user_id: MEMBER,
+          rung: "drive",
+          granted_by: OWNER,
+          revision: 1,
+          updated_at: 1,
         },
       ],
       // Redemption of the current token — see the send-rule seed above.

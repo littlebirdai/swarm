@@ -109,7 +109,13 @@ export async function show(
         installSignedInPrincipal(signedInViewer);
         authPrincipal.check();
         backend.set(api.collab.steerClaimState, row);
-        backend.set(api.collab.mySendAccess, { level: "shared" });
+        backend.set(api.participants.mine, {
+          rung: "view",
+          requested_rung: null,
+          access: "shared",
+          set_by_owner: false,
+          can_request_drive: true,
+        });
         backend.set(api.devices.getConversationMachine, null);
         backend.mutation(
           api.dispatch.dispatch,

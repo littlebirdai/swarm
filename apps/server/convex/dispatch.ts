@@ -1,8 +1,8 @@
 import { launchDispatchedSession } from "./lib/fenced-session-launch.state";
 import {
-  dispatchCollabGrant,
+  dispatchParticipant,
   dispatchSteerComposer,
-  type CollabGrantCommand,
+  type ParticipantCommand,
 } from "./collab";
 import {
   forceSessionMove,
@@ -2359,8 +2359,8 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       messageId,
       intoId,
     }),
-  changeCollabGrant: (ctx, _userId, [command]: [CollabGrantCommand]) =>
-    dispatchCollabGrant(ctx.runMutation!, command),
+  changeParticipant: (ctx, _userId, [command]: [ParticipantCommand]) =>
+    dispatchParticipant(ctx.runMutation!, command),
   controlSteerComposer: (ctx, _userId, args) =>
     dispatchSteerComposer(
       ctx.runMutation!,

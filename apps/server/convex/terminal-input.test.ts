@@ -17,17 +17,17 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test("one typist wins a simultaneous focus; a read grant alone cannot type", async () => {
+test("one typist wins a simultaneous focus; the Drive rung alone cannot type", async () => {
   const f = await fixture();
   expect(await f.report(1)).toMatchObject({ status: "ok" });
   expect(await f.focus()).toMatchObject({ status: "forbidden" });
   expect(
-    await f.viewer.mutation(typing.setTypingGrant, {
+    await f.viewer.mutation(api.participants.grant, {
       ...f.args,
       user_id: f.ids.viewer,
-      enabled: true,
+      rung: "type",
     }),
-  ).toBe(false);
+  ).toEqual({ status: "forbidden" });
   expect(await f.grant(f.ids.outsider)).toBe(false);
   expect(await f.grant()).toBe(true);
   expect(await f.grant(f.ids.secondViewer)).toBe(true);
@@ -263,7 +263,7 @@ test("a new read connection cannot revive the old typing lease", async () => {
   });
 });
 
-test("session deletion removes grants as well as the typing claim", async () => {
+test("session deletion removes participant rows as well as the typing claim", async () => {
   const f = await fixture();
   await f.report(1);
   await f.grantAndFocus();
@@ -274,32 +274,9 @@ test("session deletion removes grants as well as the typing claim", async () => 
   });
   await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
   expect(
-    await f.t.run(({ db }) => db.query("terminal_typing_grants").collect()),
+    await f.t.run(({ db }) => db.query("session_participants").collect()),
   ).toEqual([]);
   expect(await f.t.run(({ db }) => db.query("claims").collect())).toEqual([]);
-});
-
-test("team deletion removes grants stamped with that team even if the session moved", async () => {
-  const f = await fixture();
-  expect(await f.grant()).toBe(true);
-  await f.t.run(async ({ db }) => {
-    await db.patch(f.ids.team, {
-      name: "Old terminal team",
-      policy: { regulated_data: true },
-    });
-    await db.patch(f.ids.conversation_id, { team_id: f.ids.otherTeam });
-  });
-  await f.owner.mutation(api.regulatedDeletion.destroyTeam, {
-    team_id: f.ids.team,
-    confirm_name: "Old terminal team",
-  });
-  await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
-  expect(
-    await f.t.run(({ db }) => db.get(f.ids.conversation_id)),
-  ).not.toBeNull();
-  expect(
-    await f.t.run(({ db }) => db.query("terminal_typing_grants").collect()),
-  ).toEqual([]);
 });
 
 test("account deletion clears a grantee's buffered keys and retains the fence", async () => {
@@ -312,7 +289,7 @@ test("account deletion clears a grantee's buffered keys and retains the fence", 
     user_id: f.ids.viewer,
   });
   expect(
-    await f.t.run(({ db }) => db.query("terminal_typing_grants").collect()),
+    await f.t.run(({ db }) => db.query("session_participants").collect()),
   ).toEqual([]);
   const claim = await f.t.run(({ db }) => db.query("claims").unique());
   expect(claim?.holder).toBeUndefined();
@@ -321,26 +298,8 @@ test("account deletion clears a grantee's buffered keys and retains the fence", 
   expect(claim?.terminal?.sequence).toBeGreaterThan(control.sequence);
 });
 
-test("account deletion removes grants from a former machine owner", async () => {
-  const f = await fixture();
-  expect(await f.grant()).toBe(true);
-  await f.t.run(({ db }) =>
-    db.patch(f.ids.conversation_id, { user_id: f.ids.secondViewer }),
-  );
-  await f.t.mutation(internal.accountDelete.purgeAccount, {
-    user_id: f.ids.owner,
-  });
-  await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
-  expect(
-    await f.t.run(({ db }) => db.get(f.ids.conversation_id)),
-  ).not.toBeNull();
-  expect(
-    await f.t.run(({ db }) => db.query("terminal_typing_grants").collect()),
-  ).toEqual([]);
-});
-
 test.each(["owner", "viewer"] as const)(
-  "account merge revokes grants involving the source %s",
+  "account merge ends the typing lease of the source %s",
   async (source) => {
     const f = await fixture();
     await f.report(1);
@@ -352,9 +311,10 @@ test.each(["owner", "viewer"] as const)(
       to_user_id: f.ids.secondViewer,
       dry_run: false,
     });
-    expect(
-      await f.t.run(({ db }) => db.query("terminal_typing_grants").collect()),
-    ).toEqual([]);
+    const typeRows = await f.t.run(({ db }) =>
+      db.query("session_participants").collect(),
+    );
+    expect(typeRows.filter((row) => row.user_id === f.ids[source])).toEqual([]);
     const claim = await f.t.run(({ db }) => db.query("claims").unique());
     expect(claim?.holder).toBeUndefined();
     expect(claim?.terminal?.pending_input).toBeUndefined();
@@ -401,7 +361,7 @@ test.each(["ended", "killed", "unregistered"] as const)(
 
     const claim = await f.t.run(({ db }) => db.query("claims").unique());
     expect(claim?.terminal?.open).toBe(false);
-    expect(claim?.terminal?.grant).toBeUndefined();
+    expect(claim?.terminal?.participant).toBeUndefined();
     expect(claim?.terminal?.pending_input).toBeUndefined();
     expect(claim?.holder).toBeUndefined();
     expect(await f.send()).toEqual({ status: "stale" });
@@ -503,7 +463,7 @@ async function promoteSecond(f: Awaited<ReturnType<typeof fixture>>) {
 }
 
 test.each(["owner", "viewer"] as const)(
-  "a removed %s cannot restore an old grant by rejoining",
+  "a removed %s cannot restore an old Type rung by rejoining",
   async (departing) => {
     const f = await fixture();
     await f.report(1);
@@ -515,8 +475,9 @@ test.each(["owner", "viewer"] as const)(
       team_id: f.ids.team,
       user_id: f.ids[departing],
     });
+    await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
     await f.t.run(async ({ db }) => {
-      expect(await db.query("terminal_typing_grants").collect()).toEqual([]);
+      expect(await db.query("session_participants").collect()).toEqual([]);
       const claim = await db.query("claims").unique();
       expect(claim?.holder).toBeUndefined();
       expect(claim?.terminal?.pending_input).toBeUndefined();
@@ -539,7 +500,7 @@ test.each(["owner", "viewer"] as const)(
   },
 );
 
-test("team watch purge drains orphan typing grants and their buffered input", async () => {
+test("a deleted team's typist loses the lease before the machine collects keys", async () => {
   const f = await fixture();
   await f.report(1);
   const control = await f.grantAndFocus();
@@ -561,26 +522,12 @@ test("team watch purge drains orphan typing grants and their buffered input", as
   await f.t.mutation(internal.terminalWatch.purgeTeamRows, {
     team_id: f.ids.team,
   });
+  expect(await f.poll()).not.toHaveProperty("input");
   await f.t.run(async ({ db }) => {
-    expect(await db.query("terminal_typing_grants").collect()).toEqual([]);
     const claim = await db.query("claims").unique();
     expect(claim?.holder).toBeUndefined();
     expect(claim?.terminal?.pending_input).toBeUndefined();
   });
-});
-
-test("a legacy grant pinned to an ended membership fails after an out-of-band rejoin", async () => {
-  const f = await fixture();
-  await f.report(1);
-  expect(await f.grant()).toBe(true);
-  await f.t.run(async ({ db }) => {
-    await db.delete(f.ids.membership);
-    await fixtureRows(db, "terminal stale grant").membership(
-      f.ids.viewer,
-      f.ids.team,
-    );
-  });
-  expect(await f.focus()).toEqual({ status: "forbidden" });
 });
 
 test.each(["blocked", "expired", "revoked"] as const)(
@@ -679,5 +626,19 @@ test("merging an owner clears buffered keys and receipts without transferring th
     expect(other?.holder).toBe(f.ids.viewer);
     expect(other?.request_holder).toBeUndefined();
     expect(other?.request_id).toBeUndefined();
+  });
+});
+
+test("an assigned owner on another person's machine needs a Type rung to type", async () => {
+  const f = await fixture();
+  await f.report(1);
+  await f.t.run(({ db }) =>
+    db.patch(f.ids.conversation_id, { owner_user_id: f.ids.secondViewer }),
+  );
+  expect(await f.focus(f.second, "assigned-owner")).toEqual({
+    status: "forbidden",
+  });
+  expect(await f.focus(f.owner, "machine-owner")).toMatchObject({
+    status: "held",
   });
 });

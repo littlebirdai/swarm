@@ -226,13 +226,6 @@ export const sessionDeliveryTables = {
     last_pane_instance: v.optional(v.number()),
     current_epoch: v.optional(v.number()),
     resume_generation: v.optional(v.number()),
-    agent_steer_grant: v.optional(
-      v.object({
-        sender_id: v.union(v.id("conversations"), v.null()),
-        by_user_id: v.id("users"),
-        revision: v.number(),
-      }),
-    ),
     pending_epoch: v.optional(v.number()),
     device_move: v.optional(
       v.object({

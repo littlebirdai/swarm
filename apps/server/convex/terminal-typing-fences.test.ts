@@ -113,7 +113,11 @@ test("a bound watch generation cannot change within a pane instance", async () =
 
 const budgets = { documentsRead: 350, documentsWritten: 225 };
 const grants = (f: Fixture) =>
-  f.t.run(({ db }) => db.query("terminal_typing_grants").collect());
+  f.t.run(async ({ db }) =>
+    (await db.query("session_participants").collect()).filter(
+      (row) => row.rung === "type",
+    ),
+  );
 
 async function seedGrantBatch(f: Fixture) {
   for (let page = 0; page < 5; page++) {
@@ -123,16 +127,17 @@ async function seedGrantBatch(f: Fixture) {
         const conversation_id = await rows.conversation(f.ids.owner, {
           team_id: f.ids.team,
         });
-        await db.insert("terminal_typing_grants", {
+        await db.insert("session_participants", {
           conversation_id,
           user_id: f.ids.viewer,
-          owner_id: f.ids.owner,
-          team_id: f.ids.team,
-          device: f.ids.device,
-          device_id: deviceId,
-          membership: f.ids.membership,
-          owner_membership: f.ids.ownerMembership,
+          rung: "type",
+          granted_by: f.ids.owner,
           granted_at: Date.now(),
+          membership: f.ids.membership,
+          grantor_membership: f.ids.ownerMembership,
+          device_id: deviceId,
+          revision: 1,
+          updated_at: Date.now(),
         });
       }
     });
@@ -145,7 +150,7 @@ async function seedGrantBatch(f: Fixture) {
 }
 
 test.each(["owner", "viewer"] as const)(
-  "departing %s grants are fenced immediately and purged in bounded pages",
+  "departing %s Type rungs are fenced immediately and purged in bounded pages",
   async (departing) => {
     const f = await terminalTypingFixture(budgets);
     await seedGrantBatch(f);
@@ -162,16 +167,13 @@ test.each(["owner", "viewer"] as const)(
       team_id: f.ids.team,
       user_id: f.ids[departing],
     });
-    const pin = departing === "owner" ? "owner_membership" : "membership";
     const remaining = await grants(f);
-    expect(remaining).toHaveLength(150);
+    expect(remaining).toHaveLength(departing === "viewer" ? 150 : 250);
     expect(
-      remaining.find((row) => row.conversation_id === f.ids.conversation_id)?.[
-        pin
-      ],
-    ).toBe(departing === "owner" ? f.ids.ownerMembership : f.ids.membership);
+      remaining.some((row) => row.conversation_id === f.ids.conversation_id),
+    ).toBe(true);
 
-    const newMembership = await f.t.run(({ db }) =>
+    await f.t.run(({ db }) =>
       fixtureRows(db, "terminal member rejoins before purge").membership(
         f.ids[departing],
         f.ids.team,
@@ -188,48 +190,30 @@ test.each(["owner", "viewer"] as const)(
     expect(await f.focus(f.viewer, "rejoined-before-cleanup", 1)).toEqual({
       status: "forbidden",
     });
-    expect(await f.grant()).toBe(true);
-    expect((await claim(f))?.holder).toBeUndefined();
+    expect(await f.poll()).not.toHaveProperty("input");
     expect((await claim(f))?.terminal?.pending_input).toBeUndefined();
     await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
-    expect(await grants(f)).toMatchObject([
-      { conversation_id: f.ids.conversation_id, [pin]: newMembership },
-    ]);
+    expect(await grants(f)).toEqual([]);
+    expect(await f.grant()).toBe(true);
+    expect(await f.focus(f.viewer, "granted-again", 1)).toMatchObject({
+      status: "held",
+    });
   },
 );
 
-test("retiring a team defers 250 typing grants to the bounded team purge", async () => {
-  const f = await terminalTypingFixture(budgets);
-  await seedGrantBatch(f);
-  const team = await f.t.run(({ db }) => db.get(f.ids.team));
-  expect(
-    await f.owner.mutation(api.teams.deleteTeam, {
-      team_id: f.ids.team,
-      confirm_name: team!.name,
-    }),
-  ).toMatchObject({ deleted: true });
-  expect(await grants(f)).toHaveLength(250);
-  await f.t.mutation(internal.terminalWatch.purgeTeamRows, {
-    team_id: f.ids.team,
-  });
-  expect(await grants(f)).toHaveLength(150);
-  await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
-  expect(await grants(f)).toEqual([]);
-  expect((await claim(f))?.holder).toBeUndefined();
-  expect((await claim(f))?.terminal?.pending_input).toBeUndefined();
-});
-
-test("grants issued without an owner membership pin require a fresh grant", async () => {
+test("a Type rung whose grantor membership ended needs a fresh grant", async () => {
   const f = await terminalTypingFixture();
   await f.report(1);
   expect(await f.grant()).toBe(true);
   const [old] = await grants(f);
-  await f.t.run(({ db }) => db.patch(old._id, { owner_membership: undefined }));
+  await f.t.run(({ db }) =>
+    db.patch(old!._id, { grantor_membership: undefined }),
+  );
   expect(await f.focus()).toEqual({ status: "forbidden" });
   expect(await f.grant()).toBe(true);
   expect(await f.focus()).toMatchObject({ status: "held", token: 1 });
   expect(await grants(f)).toMatchObject([
-    { owner_membership: f.ids.ownerMembership },
+    { grantor_membership: f.ids.ownerMembership },
   ]);
 });
 
@@ -255,4 +239,28 @@ test("the daemon can allocate a fresh pane generation without inheriting queued 
     status: "ok",
     last_pane_instance: 3,
   });
+});
+
+test("a Type rung pinned to another machine cannot type", async () => {
+  const f = await terminalTypingFixture();
+  await f.report(1);
+  expect(await f.grant()).toBe(true);
+  const [row] = await grants(f);
+  await f.t.run(({ db }) => db.patch(row!._id, { device_id: "other-device" }));
+  expect(await f.focus()).toEqual({ status: "forbidden" });
+});
+
+test("a Type rung whose person membership ended cannot type", async () => {
+  const f = await terminalTypingFixture();
+  await f.report(1);
+  expect(await f.grant()).toBe(true);
+  const [row] = await grants(f);
+  const other = await f.t.run(({ db }) =>
+    fixtureRows(db, "terminal person pin").membership(
+      f.ids.viewer,
+      f.ids.otherTeam,
+    ),
+  );
+  await f.t.run(({ db }) => db.patch(row!._id, { membership: other }));
+  expect(await f.focus()).toEqual({ status: "forbidden" });
 });

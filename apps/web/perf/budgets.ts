@@ -113,7 +113,7 @@ await test(
           "domMutations",
         ]),
         asked: r.detail.query,
-        grantsBeforeAuth: r.detail.subscribe.includes("collab:collabRequests"),
+        grantsBeforeAuth: r.detail.subscribe.includes("participants:requests"),
       }).toEqual({
         // A cached window of 200 rows needs no snapshot, backfill or reread.
         convexQueries: 0,

@@ -19,7 +19,7 @@ type TerminalResource = {
 export type ClaimResource = SteerResource | TerminalResource | TaskResource;
 export type TerminalAccess = Pick<
   NonNullable<Doc<"claims">["terminal"]>,
-  "viewer" | "grant"
+  "viewer" | "participant"
 >;
 
 type ClaimRequest = { requestId: string; expectedToken: number };
@@ -166,7 +166,7 @@ export function nextTerminalControl(terminal: TerminalState): TerminalState {
     ack_sequence: undefined,
     pending_input: undefined,
     viewer: undefined,
-    grant: undefined,
+    participant: undefined,
   };
 }
 
@@ -206,33 +206,6 @@ export async function closeTerminalPane(
       ended_at: row.holder ? Date.now() : row.terminal.ended_at,
     },
   });
-}
-
-const TYPING_GRANTS_PER_CONVERSATION = 64;
-
-export async function endConversationTerminalTyping(
-  db: DatabaseWriter,
-  id: Id<"conversations">,
-) {
-  await closeTerminalPane(db, id);
-  const grants = await db
-    .query("terminal_typing_grants")
-    .withIndex("by_conversation_user", (q) => q.eq("conversation_id", id))
-    .take(TYPING_GRANTS_PER_CONVERSATION);
-  for (const grant of grants) await db.delete(grant._id);
-}
-
-export async function deleteTerminalTypingGrant(
-  db: DatabaseWriter,
-  grant: Doc<"terminal_typing_grants">,
-) {
-  const row = await findClaim(db, {
-    kind: "terminal",
-    id: grant.conversation_id,
-  });
-  if (row?.holder === grant.user_id && row.terminal?.grant === grant._id)
-    await clearTerminalClaim({ db }, row);
-  await db.delete(grant._id);
 }
 
 function isValidPaneInstance(instance: number): boolean {
@@ -334,7 +307,8 @@ export async function claim(
         terminal: {
           ...nextTerminalControl(row.terminal),
           viewer: input.kind === "terminal" ? input.viewer : undefined,
-          grant: input.kind === "terminal" ? input.grant : undefined,
+          participant:
+            input.kind === "terminal" ? input.participant : undefined,
           started_at: now,
           ended_at: undefined,
         },

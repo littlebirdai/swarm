@@ -13,7 +13,7 @@ import {
   parseJointMessage,
 } from "@codecast/messages/jointMessage";
 
-// In-memory db in the shape pendingMessages.collabGrant.test.ts uses: index
+// In-memory db: index
 // names ignored, eq constraints matched.
 type Rec = Record<string, any>;
 function createDb(seed: Record<string, Rec[]>) {
@@ -65,6 +65,12 @@ function createDb(seed: Record<string, Rec[]>) {
         },
         async first() {
           return run()[0] ?? null;
+        },
+        async unique() {
+          const rows = run();
+          if (rows.length > 1)
+            throw new Error(`unique() matched ${rows.length} ${table} rows`);
+          return rows[0] ?? null;
         },
         async take(k: number) {
           return run().slice(0, k);

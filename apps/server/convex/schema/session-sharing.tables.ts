@@ -1,6 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { followViewValidator } from "../lib/followView";
+import { participantRungValidator } from "../lib/participant-rungs.rules";
 
 export const sessionSharingTables = {
   claims: defineTable({
@@ -40,7 +41,7 @@ export const sessionSharingTables = {
         agent_started_at: v.number(),
         watch_pane_instance: v.optional(v.string()),
         viewer: v.optional(v.id("terminal_watch_viewers")),
-        grant: v.optional(v.id("terminal_typing_grants")),
+        participant: v.optional(v.id("session_participants")),
         open: v.boolean(),
         live_until: v.optional(v.number()),
         sequence: v.number(),
@@ -67,23 +68,6 @@ export const sessionSharingTables = {
       "terminal.open",
       "terminal.live_until",
     ]),
-
-  terminal_typing_grants: defineTable({
-    conversation_id: v.id("conversations"),
-    team_id: v.id("teams"),
-    owner_id: v.id("users"),
-    user_id: v.id("users"),
-    membership: v.id("team_memberships"),
-    owner_membership: v.optional(v.id("team_memberships")),
-    device: v.id("devices"),
-    device_id: v.string(),
-    granted_at: v.number(),
-  })
-    .index("by_conversation_user", ["conversation_id", "user_id"])
-    .index("by_owner", ["owner_id", "team_id"])
-    .index("by_owner_device", ["owner_id", "device_id"])
-    .index("by_user", ["user_id", "team_id"])
-    .index("by_team", ["team_id"]),
 
   share_redemptions: defineTable({
     conversation_id: v.id("conversations"),
@@ -114,25 +98,29 @@ export const sessionSharingTables = {
     .index("by_user", ["user_id"])
     .index("by_expiry", ["expires_at"]),
 
-  collab_grants: defineTable({
+  session_participants: defineTable({
     conversation_id: v.id("conversations"),
-    grantee_user_id: v.id("users"),
-    // The conversation owner whose session is acted on — the one who must approve.
-    owner_user_id: v.id("users"),
-    status: v.union(
-      v.literal("requested"),
-      v.literal("granted"),
-      v.literal("denied"),
-      v.literal("revoked"),
-    ),
-    // Snapshot of the requester so the approve/deny card renders without a join.
-    grantee_name: v.optional(v.string()),
-    grantee_image: v.optional(v.string()),
-    created_at: v.number(),
+    user_id: v.optional(v.id("users")),
+    sender_conversation_id: v.optional(v.id("conversations")),
+    rung: v.optional(participantRungValidator),
+    requested_rung: v.optional(participantRungValidator),
+    requested_at: v.optional(v.number()),
+    granted_by: v.optional(v.id("users")),
+    granted_at: v.optional(v.number()),
+    membership: v.optional(v.id("team_memberships")),
+    grantor_membership: v.optional(v.id("team_memberships")),
+    device_id: v.optional(v.string()),
+    revision: v.number(),
     updated_at: v.number(),
   })
-    .index("by_conversation", ["conversation_id"])
-    .index("by_conversation_grantee", ["conversation_id", "grantee_user_id"]),
+    .index("by_conversation_user", ["conversation_id", "user_id"])
+    .index("by_conversation_rung", ["conversation_id", "rung"])
+    .index("by_conversation_sender", [
+      "conversation_id",
+      "sender_conversation_id",
+    ])
+    .index("by_user", ["user_id"])
+    .index("by_granted_by_rung", ["granted_by", "rung", "device_id"]),
 
   // An anonymous viewer of a session's share link who gave a name to suggest
   // messages (guestSuggestions.ts). They prove it with the secret their

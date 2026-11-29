@@ -133,7 +133,7 @@ function context(
     managed_sessions: [],
     directory_team_mappings: [],
     session_owners: [],
-    collab_grants: [],
+    session_participants: [],
     change_log: [],
     ...seed,
   });

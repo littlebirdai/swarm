@@ -15,7 +15,8 @@
 // `cron:<name>`). A write with no cause keeps the top of its stack instead,
 // which names the writing function.
 
-import { closeTerminalPane, endConversationTerminalTyping } from "./lib/claims";
+import { closeTerminalPane } from "./lib/claims";
+import { endSessionTyping } from "./lib/participant-type-rungs.state";
 import { deleteSessionHeartbeat } from "./lib/sessionHeartbeat";
 
 const LIFECYCLE_FIELDS = [
@@ -103,7 +104,7 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
     replace: boolean,
   ) => {
     if (killed || placementChanged(pre, next ?? {}, replace))
-      await endConversationTerminalTyping(db, id);
+      await endSessionTyping(db, id);
   };
 
   const wrapper: any = {
@@ -192,7 +193,7 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
           await closeTerminalPane(db, pre.conversation_id, id);
       }
       if (conversation) {
-        await endConversationTerminalTyping(db, id);
+        await closeTerminalPane(db, id);
         await record({
           conversation_id: String(id),
           kind: "deleted",

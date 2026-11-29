@@ -535,7 +535,6 @@
     "convex/pendingMessageWrites.test.ts": 31,
     "convex/pending-messages.test.ts": 55,
     "convex/pendingMessages.cliQueue.test.ts": 31,
-    "convex/pendingMessages.collabGrant.test.ts": 32,
     "convex/pendingMessages.daemonMatrix.test.ts": 35,
     "convex/pendingMessages.engageAck.test.ts": 31,
     "convex/pendingMessages.holdForPrompt.test.ts": 34,

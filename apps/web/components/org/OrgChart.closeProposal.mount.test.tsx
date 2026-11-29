@@ -75,7 +75,7 @@ function mount(path: string, opts: { tab?: boolean; trail?: boolean } = {}) {
         backend.set(api.conversationReads.getTranscriptWatermark, pending);
         backend.set(api.conversationNav.getUserMessages, pending);
         backend.set(api.accountSwitch.listAccountProfiles, pending);
-        backend.set(api.collab.mySendAccess, pending);
+        backend.set(api.participants.mine, pending);
         backend.set(api.commentTwins.conversationComments, pending);
         backend.set(api.commits.getCommitsForConversation, pending);
         backend.set(api.conversationPages.list, pending);

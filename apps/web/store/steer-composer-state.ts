@@ -34,17 +34,29 @@ type SteeringControl = Exclude<SteerComposerCommand, { kind: "send" }>;
 type SteeringSend = Extract<SteerComposerCommand, { kind: "send" }>;
 export type SteerComposerResult = { status: string; code?: string };
 
-export type CollabGrantCommand =
-  | { kind: "request"; conversationId: string }
-  | { kind: "decide"; grantId: string; allow: boolean }
-  | { kind: "revoke"; grantId: string };
-export type CollabAccess = FunctionReturnType<
-  typeof api.collab.mySendAccess
+type GrantedRung = "view" | "suggest" | "drive" | "type";
+export type ParticipantCommand =
+  | { kind: "request"; conversationId: string; rung: GrantedRung }
+  | {
+      kind: "grant" | "lower";
+      conversationId: string;
+      participantId: string;
+      userId: string;
+      rung: GrantedRung;
+    }
+  | {
+      kind: "refuse";
+      conversationId: string;
+      participantId: string;
+      userId: string;
+    };
+export type ParticipantAccess = FunctionReturnType<
+  typeof api.participants.mine
 > & {
   _id: string;
 };
-export type CollabRequest = FunctionReturnType<
-  typeof api.collab.collabRequests
+export type ParticipantRequest = FunctionReturnType<
+  typeof api.participants.requests
 >[number] & {
   _id: string;
   conversation_id: string;
@@ -78,14 +90,14 @@ export type ComposerOperation = {
 
 type State = {
   fencedSteerClaims: Record<string, SteerClaimState>;
-  collabAccess: Record<string, CollabAccess>;
-  collabRequests: Record<string, CollabRequest>;
+  participantAccess: Record<string, ParticipantAccess>;
+  participantRequests: Record<string, ParticipantRequest>;
   composerOperations: Record<string, ComposerOperation>;
 };
 type Draft = State & Pick<InboxStoreState, "pending">;
 type SteerComposerSlice = State & {
   updateComposerOperation: (id: string, value: ComposerOperation) => void;
-  changeCollabGrant: (command: CollabGrantCommand) => Promise<unknown>;
+  changeParticipant: (command: ParticipantCommand) => Promise<unknown>;
   controlSteerComposer: (
     convId: string,
     command: SteeringControl,
@@ -117,8 +129,8 @@ export function canStopSteerCommand(row: SteerClaimState, expected: SteerTurn) {
 export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
   return {
     fencedSteerClaims: {},
-    collabAccess: {},
-    collabRequests: {},
+    participantAccess: {},
+    participantRequests: {},
     composerOperations: {},
     updateComposerOperation: sync(function (
       this: State,
@@ -127,26 +139,26 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
     ) {
       this.composerOperations[id] = value;
     }),
-    changeCollabGrant: asyncAction(function (
+    changeParticipant: asyncAction(function (
       this: Draft,
-      command: CollabGrantCommand,
+      command: ParticipantCommand,
     ) {
       if (command.kind === "request") {
         const id = command.conversationId;
-        this.collabAccess[id] = {
-          ...this.collabAccess[id],
+        const prior = this.participantAccess[id];
+        this.participantAccess[id] = {
+          rung: prior?.rung ?? null,
+          access: prior?.access ?? null,
+          set_by_owner: prior?.set_by_owner ?? false,
+          can_request_drive: prior?.can_request_drive ?? true,
           _id: id,
-          level: "requested",
-        };
+          requested_rung: command.rung,
+        } as ParticipantAccess;
       } else {
-        const row = this.collabRequests[command.grantId];
-        if (row)
-          row.status =
-            command.kind === "revoke"
-              ? "revoked"
-              : command.allow
-                ? "granted"
-                : "denied";
+        const row = this.participantRequests[command.participantId];
+        if (!row) return;
+        row.requested_rung = null;
+        if (command.kind !== "refuse") row.rung = command.rung;
       }
     }),
     controlSteerComposer: asyncAction(function (
@@ -198,29 +210,22 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
         const row = this.fencedSteerClaims[id];
         if (retire(`fencedSteerClaims:${id}:takeover_pending`) && row)
           row.takeover_pending = false;
-      } else if (action === "changeCollabGrant") {
-        const [command] = args as [CollabGrantCommand];
-        if (
-          command.kind === "request" &&
-          "level" in result &&
-          result.level !== "requested"
-        ) {
+      } else if (action === "changeParticipant") {
+        const [command] = args as [ParticipantCommand];
+        if (!("status" in result)) return;
+        const settled =
+          command.kind === "request"
+            ? result.status !== "requested"
+            : result.status === "forbidden";
+        if (!settled) return;
+        if (command.kind === "request") {
           const id = command.conversationId;
-          if (
-            retire(`collabAccess:${id}:level`) ||
-            retire(`collabAccess:${id}`)
-          )
-            this.collabAccess[id] = { ...(result as CollabAccess), _id: id };
-        } else if (
-          command.kind !== "request" &&
-          "status" in result &&
-          (result.status === "revoked" ||
-            result.status === "denied" ||
-            result.status === "gone")
-        ) {
-          const id = command.grantId;
-          if (retire(`collabRequests:${id}:status`))
-            delete this.collabRequests[id];
+          retire(`participantAccess:${id}:requested_rung`);
+          retire(`participantAccess:${id}`);
+        } else {
+          const id = command.participantId;
+          retire(`participantRequests:${id}:rung`);
+          retire(`participantRequests:${id}:requested_rung`);
         }
       }
     }),

@@ -8,7 +8,7 @@ import {
 } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { makeSessionStartsDb, sessionStartOf } from "./lib/sessionStarts";
-import { collabRequests } from "./collab";
+import { requests as participantRequests } from "./participants";
 import { listForTeam } from "./decisionTeamList";
 import { getMessageStatus } from "./pendingMessages";
 import { listForUser, listOpenForLines } from "./sessionDecisions";
@@ -283,26 +283,28 @@ test("message status keeps sender and owner access without subscribing to their 
 test("collaboration requests follow the runner without subscribing to the transcript", async () => {
   const { t, owner, teammate, guest, outsider, conversation, patch } =
     await setup();
-  const grant = await t.run(({ db }) =>
-    db.insert("collab_grants", {
+  const participant = await t.run(({ db }) =>
+    db.insert("session_participants", {
       conversation_id: conversation,
-      owner_user_id: owner,
-      grantee_user_id: guest,
-      status: "requested",
-      created_at: 3,
+      user_id: guest,
+      requested_rung: "drive",
+      requested_at: 3,
+      revision: 0,
       updated_at: 3,
     }),
   );
   const args = { conversation_id: conversation };
   const requests = (viewer: Id<"users">) =>
-    asUser(t, viewer).query(api.collab.collabRequests, args);
+    asUser(t, viewer).query(api.participants.requests, args);
   const runnerRead = (viewer: Id<"users">) =>
-    readWithoutConversation(t, viewer, conversation, collabRequests, args);
+    readWithoutConversation(t, viewer, conversation, participantRequests, args);
   const expected = [
     {
-      grant_id: grant,
-      grantee_user_id: guest,
-      status: "requested",
+      participant_id: participant,
+      user_id: guest,
+      name: "A teammate",
+      rung: null,
+      requested_rung: "drive",
       updated_at: 3,
     },
   ];

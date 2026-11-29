@@ -28,6 +28,7 @@ import {
 import { effectiveMembershipVisibility } from "./teamVisibility";
 import { derivePresenceState, PRESENCE_FRESH_MS } from "./presenceState";
 import { performSessionSend } from "./pendingMessages";
+import { mayActInSession } from "./lib/participant-access.rules";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import { parseJointMessage } from "@codecast/messages/jointMessage";
 
@@ -306,7 +307,10 @@ async function proposerContext(
     throw new Error("You own this session: answer it directly");
   // Owners and teammates who read the session's detail; a share link's send
   // grant, or a summary-level share, does not reach its prompts.
-  if (!(await viewerSeesDetail(ctx, userId, conversation)))
+  if (
+    !(await viewerSeesDetail(ctx, userId, conversation)) ||
+    !(await mayActInSession(ctx, userId, conversation, "suggest"))
+  )
     throw new Error("You can't propose answers in this session");
   const author = await ctx.db.get(userId);
   if (!author || author.is_bot)

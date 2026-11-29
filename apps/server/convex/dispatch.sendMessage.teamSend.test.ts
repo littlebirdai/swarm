@@ -67,6 +67,12 @@ function createDb(seed: Record<string, Rec[]>) {
         async first() {
           return run()[0] ?? null;
         },
+        async unique() {
+          const rows = run();
+          if (rows.length > 1)
+            throw new Error(`unique() matched ${rows.length} ${table} rows`);
+          return rows[0] ?? null;
+        },
         async take(n: number) {
           return run().slice(0, n);
         },

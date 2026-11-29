@@ -10,6 +10,7 @@ import {
 } from "./lib/terminalWatchRows";
 import { deleteBookmarkWithRevision } from "./bookmarkViewWrites";
 import { nextTerminalControl } from "./lib/claims";
+import { releaseGrantsBy } from "./lib/participant-rung.state";
 import {
   releaseClearedTaskClaim,
   releaseSessionTaskClaim,
@@ -28,8 +29,7 @@ const FIRST: ReadonlyArray<readonly [string, string, string]> = [
 ];
 const AFTER_CONVERSATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ["terminal_watch_blocks", "by_user_team", "user_id"],
-  ["terminal_typing_grants", "by_owner", "owner_id"],
-  ["terminal_typing_grants", "by_user", "user_id"],
+  ["session_participants", "by_user", "user_id"],
   ["decisions", "by_user_id", "user_id"],
   ["patterns", "by_user_id", "user_id"],
   ["sync_cursors", "by_user_id", "user_id"],
@@ -198,6 +198,9 @@ export async function purgeAccountPass(
     .take(budget);
   for (const b of bookmarks) await deleteBookmarkWithRevision(ctx, b);
   budget -= bookmarks.length;
+  if (budget <= 0) return true;
+
+  budget -= await releaseGrantsBy(ctx, userId, budget);
   if (budget <= 0) return true;
 
   budget = await deleteOwned(ctx, userId, AFTER_CONVERSATIONS, budget);

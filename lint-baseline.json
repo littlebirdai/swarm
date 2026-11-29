@@ -8848,9 +8848,6 @@
   "apps/server/convex/codeComments.ts": {
     "swarm/no-comments": 94
   },
-  "apps/server/convex/collab.ts": {
-    "swarm/no-comments": 39
-  },
   "apps/server/convex/commentStore.test.ts": {
     "swarm/no-comments": 10
   },
@@ -11665,9 +11662,6 @@
   "apps/server/convex/pendingMessages.cliQueue.test.ts": {
     "swarm/no-comments": 3
   },
-  "apps/server/convex/pendingMessages.collabGrant.test.ts": {
-    "swarm/no-comments": 11
-  },
   "apps/server/convex/pendingMessages.daemonMatrix.test.ts": {
     "swarm/no-comments": 63
   },
@@ -11702,7 +11696,7 @@
     "swarm/no-comments": 48
   },
   "apps/server/convex/pendingMessages.ts": {
-    "swarm/no-comments": 548
+    "swarm/no-comments": 541
   },
   "apps/server/convex/permissionRules.test.ts": {
     "swarm/no-comments": 6
@@ -12146,7 +12140,7 @@
     "swarm/no-comments": 32
   },
   "apps/server/convex/schema/session-sharing.tables.ts": {
-    "swarm/no-comments": 112
+    "swarm/no-comments": 110
   },
   "apps/server/convex/schema/signals.tables.ts": {
     "swarm/no-comments": 65
@@ -13127,7 +13121,7 @@
     "swarm/no-comments": 46
   },
   "apps/server/scripts/security-inventory.ts": {
-    "swarm/no-comments": 44
+    "swarm/no-comments": 39
   },
   "apps/vscode-extension/src/extension.ts": {
     "swarm/no-comments": 43,

@@ -1,0 +1,84 @@
+import { useCallback } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { api } from "@codecast/convex/convex/_generated/api";
+import type { FunctionReturnType } from "convex/server";
+import { useInboxStore } from "../store/inboxStore";
+import type { ParticipantAccess } from "../store/steer-composer-state";
+import { entityIdArgs, useSyncCollection } from "./useSyncCollection";
+
+export type SendLevel =
+  | "owner"
+  | "team"
+  | "granted"
+  | "requested"
+  | "denied"
+  | "shared"
+  | "owner_only"
+  | "anonymous";
+
+const RANK = ["view", "suggest", "drive", "type", "owner"];
+const drives = (rung: string | null | undefined) =>
+  !!rung && RANK.indexOf(rung) >= RANK.indexOf("drive");
+
+export function sendLevelOf(
+  access: ParticipantAccess | undefined,
+): SendLevel | undefined {
+  if (!access) return undefined;
+  if (!access.rung || !access.access) return "denied";
+  if (access.rung === "owner") return "owner";
+  if (drives(access.rung)) return access.access === "team" ? "team" : "granted";
+  if (!access.can_request_drive) return "owner_only";
+  if (drives(access.requested_rung)) return "requested";
+  return access.set_by_owner ? "denied" : "shared";
+}
+
+export function useParticipantAccess(conversationId: string | undefined) {
+  const select = useCallback(
+    (access: FunctionReturnType<typeof api.participants.mine> | undefined) =>
+      access && conversationId
+        ? [{ ...access, _id: conversationId }]
+        : undefined,
+    [conversationId],
+  );
+  useSyncCollection(
+    "participantAccess",
+    api.participants.mine,
+    entityIdArgs("conversation_id", conversationId),
+    { select },
+  );
+  return useInboxStore((state) =>
+    conversationId
+      ? sendLevelOf(state.participantAccess[conversationId])
+      : undefined,
+  );
+}
+
+export function useParticipantRequests(conversationId: string) {
+  const select = useCallback(
+    (rows: FunctionReturnType<typeof api.participants.requests> | undefined) =>
+      rows?.map((row) => ({
+        ...row,
+        _id: row.participant_id,
+        conversation_id: conversationId,
+      })),
+    [conversationId],
+  );
+  const dropAbsent = useCallback(
+    (row: { conversation_id: string }) =>
+      row.conversation_id === conversationId,
+    [conversationId],
+  );
+  useSyncCollection(
+    "participantRequests",
+    api.participants.requests,
+    entityIdArgs("conversation_id", conversationId),
+    { select, dropAbsent },
+  );
+  return useInboxStore(
+    useShallow((state) =>
+      Object.values(state.participantRequests)
+        .filter((row) => row.conversation_id === conversationId)
+        .sort((a, b) => b.updated_at - a.updated_at),
+    ),
+  );
+}

@@ -13,9 +13,10 @@ import {
 import { RelayPresenceContext } from "../lib/relay-presence-context";
 import { isRelayViewerPresenceUnknown } from "../store/relay-viewer-presence-slice";
 import {
-  useCollabRequests,
-  useCollabSendLevel,
-} from "../hooks/use-collab-grants";
+  useParticipantRequests,
+  useParticipantAccess,
+  type SendLevel,
+} from "../hooks/use-participants";
 import { useMutation, useConvexAuth } from "convex/react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -353,17 +354,6 @@ function personName(user: any): string {
 // composer reflects that grant state — request → wait → send — and always offers
 // "fork instead" (the pre-existing path that copies the session as your own).
 
-type SendLevel =
-  | "owner"
-  | "team"
-  | "granted"
-  | "requested"
-  | "denied"
-  | "revoked"
-  | "shared"
-  | "anonymous"
-  | "denied_access";
-
 function ownerLabel(conversation: ConversationData): string {
   return (
     conversation.user?.name ||
@@ -396,7 +386,7 @@ export const CollabComposer = memo(function CollabComposer({
   const draftScope = useRef<string | null>(null);
   const activeControl = !!control;
   const visibleScope = useRef<string | null>(convKey);
-  const access = useCollabSendLevel(
+  const access = useParticipantAccess(
     isAuthenticated && !control?.facts.live ? convKey : undefined,
   );
   const sendToSession = useMutation(api.pendingMessages.sendSessionMessage);
@@ -583,7 +573,11 @@ export const CollabComposer = memo(function CollabComposer({
   function handleRequest() {
     void useInboxStore
       .getState()
-      .changeCollabGrant({ kind: "request", conversationId: convKey })
+      .changeParticipant({
+        kind: "request",
+        conversationId: convKey,
+        rung: "drive",
+      })
       .catch((error) => toast.error(serverErrorText(error)));
   }
 
@@ -828,13 +822,22 @@ export const CollabComposer = memo(function CollabComposer({
               ),
             };
           case "denied":
-          case "revoked":
             return {
               tone: "muted",
               icon: <Lock className="w-3 h-3" />,
               text: (
                 <>
                   <b>{owner}</b> hasn't granted you send access.
+                </>
+              ),
+            };
+          case "owner_only":
+            return {
+              tone: "muted",
+              icon: <Lock className="w-3 h-3" />,
+              text: (
+                <>
+                  Only <b>{owner}</b> can send into this session.
                 </>
               ),
             };
@@ -1040,7 +1043,8 @@ export const CollabComposer = memo(function CollabComposer({
                     ? "Suggest"
                     : "Send"}
               </button>
-            ) : control ? null : level === "requested" ? (
+            ) : control || level === "owner_only" ? null : level ===
+              "requested" ? (
               <button
                 type="button"
                 disabled
@@ -1056,9 +1060,7 @@ export const CollabComposer = memo(function CollabComposer({
                 className="shrink-0 h-8 px-3 rounded-full transition-colors flex items-center gap-1.5 text-xs font-medium border border-sol-cyan/50 bg-sol-cyan/15 text-sol-cyan hover:bg-sol-cyan/25 disabled:opacity-50"
               >
                 <ShieldQuestion className="w-3.5 h-3.5" />
-                {level === "denied" || level === "revoked"
-                  ? "Request again"
-                  : "Request to send"}
+                {level === "denied" ? "Request again" : "Request to send"}
               </button>
             )}
           </div>
@@ -1071,15 +1073,40 @@ export const CollabComposer = memo(function CollabComposer({
 // ── Owner's approve/deny banner ──────────────────────────────────────────────
 // Rendered above the owner's own composer. Subscribes to the pending/granted
 // collaborators for this session; one tap approves or denies. Approving lights up
-// the requester's Send button live (they subscribe via mySendAccess).
+// the requester's Send button live (they subscribe via participants.mine).
 export const CollabRequestBanner = memo(function CollabRequestBanner({
   conversationId,
 }: {
   conversationId: string;
 }) {
-  const requests = useCollabRequests(conversationId);
-  const pending = requests.filter((r) => r.status === "requested");
-  const granted = requests.filter((r) => r.status === "granted");
+  const requests = useParticipantRequests(conversationId);
+  const pending = requests.filter((r) => r.requested_rung);
+  const granted = requests.filter(
+    (r) => !r.requested_rung && (r.rung === "drive" || r.rung === "type"),
+  );
+  const decide = (
+    r: (typeof requests)[number],
+    kind: "grant" | "refuse" | "lower",
+  ) =>
+    void useInboxStore
+      .getState()
+      .changeParticipant(
+        kind === "refuse"
+          ? {
+              kind,
+              conversationId,
+              participantId: r._id,
+              userId: String(r.user_id),
+            }
+          : {
+              kind,
+              conversationId,
+              participantId: r._id,
+              userId: String(r.user_id),
+              rung: kind === "grant" ? (r.requested_rung ?? "drive") : "view",
+            },
+      )
+      .catch((error) => toast.error(serverErrorText(error)));
   const meId = useInboxStore((s) =>
     s.currentUser?._id ? String(s.currentUser._id) : null,
   );
@@ -1097,40 +1124,22 @@ export const CollabRequestBanner = memo(function CollabRequestBanner({
         ))}
         {pending.map((r) => (
           <div
-            key={r.grant_id}
+            key={r._id}
             className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-sol-cyan/30 bg-sol-cyan/10 shadow-lg"
           >
-            <Avatar name={r.grantee_name} image={r.grantee_image} />
+            <Avatar name={r.name} image={r.image} />
             <span className="text-xs text-sol-text flex-1 min-w-0 truncate">
-              <b className="text-sol-cyan">{r.grantee_name || "A teammate"}</b>{" "}
-              wants to send messages and run commands here
+              <b className="text-sol-cyan">{r.name}</b> wants to send messages
+              and run commands here
             </span>
             <button
-              onClick={() =>
-                void useInboxStore
-                  .getState()
-                  .changeCollabGrant({
-                    kind: "decide",
-                    grantId: r.grant_id,
-                    allow: true,
-                  })
-                  .catch((error) => toast.error(serverErrorText(error)))
-              }
+              onClick={() => decide(r, "grant")}
               className="shrink-0 h-7 px-3 rounded-full text-xs font-medium border border-sol-green/50 bg-sol-green/20 text-sol-green hover:bg-sol-green/30 disabled:opacity-50 transition-colors"
             >
               Allow
             </button>
             <button
-              onClick={() =>
-                void useInboxStore
-                  .getState()
-                  .changeCollabGrant({
-                    kind: "decide",
-                    grantId: r.grant_id,
-                    allow: false,
-                  })
-                  .catch((error) => toast.error(serverErrorText(error)))
-              }
+              onClick={() => decide(r, "refuse")}
               className="shrink-0 h-7 px-3 rounded-full text-xs font-medium border border-sol-border text-sol-text-muted hover:bg-sol-bg-alt disabled:opacity-50 transition-colors"
             >
               Deny
@@ -1139,24 +1148,16 @@ export const CollabRequestBanner = memo(function CollabRequestBanner({
         ))}
         {granted.map((r) => (
           <div
-            key={r.grant_id}
+            key={r._id}
             className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-sol-border/40 bg-sol-bg-alt/50"
           >
-            <Avatar name={r.grantee_name} image={r.grantee_image} />
+            <Avatar name={r.name} image={r.image} />
             <span className="text-meta text-sol-text-muted flex-1 min-w-0 truncate">
-              <b className="text-sol-text">{r.grantee_name || "A teammate"}</b>{" "}
-              can send into this session
+              <b className="text-sol-text">{r.name}</b> can send into this
+              session
             </span>
             <button
-              onClick={() =>
-                void useInboxStore
-                  .getState()
-                  .changeCollabGrant({
-                    kind: "revoke",
-                    grantId: r.grant_id,
-                  })
-                  .catch((error) => toast.error(serverErrorText(error)))
-              }
+              onClick={() => decide(r, "lower")}
               className="shrink-0 h-6 px-2.5 rounded-full text-meta font-medium border border-sol-border text-sol-text-dim hover:text-sol-red hover:border-sol-red/40 disabled:opacity-50 transition-colors"
             >
               Revoke

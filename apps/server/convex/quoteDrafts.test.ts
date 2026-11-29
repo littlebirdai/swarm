@@ -58,7 +58,7 @@ function context(user: string | null, seed: Record<string, any[]> = {}) {
     ],
     directory_team_mappings: [],
     session_owners: [],
-    collab_grants: [],
+    session_participants: [],
     // Shared with the team, so a teammate can read the conversation: the
     // quotes on it must stay its author's anyway.
     conversations: [

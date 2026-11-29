@@ -11,7 +11,11 @@ import {
   isConversationComment,
 } from "./lib/conversationCommentRows";
 import { moveBookmarkPrincipalWithRevision } from "./bookmarkViewWrites";
-import { clearTerminalClaim, deleteTerminalTypingGrant } from "./lib/claims";
+import { clearTerminalClaim } from "./lib/claims";
+import {
+  mergeParticipantGrantor,
+  mergeParticipantRow,
+} from "./lib/participant-rung.state";
 import { releaseClearedTaskClaim } from "./lib/taskClaims";
 import { mergeReadAnchor } from "./lib/conversationReadAnchors";
 
@@ -40,8 +44,12 @@ const USER_REFS: Array<{ table: string; field: string; index: string | null }> =
       field: "owner_user_id",
       index: "by_owner",
     },
-    { table: "terminal_typing_grants", field: "owner_id", index: "by_owner" },
-    { table: "terminal_typing_grants", field: "user_id", index: "by_user" },
+    { table: "session_participants", field: "user_id", index: "by_user" },
+    {
+      table: "session_participants",
+      field: "granted_by",
+      index: "by_granted_by_rung",
+    },
     { table: "claims", field: "holder", index: "by_holder" },
     { table: "claims", field: "request_holder", index: "by_request_holder" },
     { table: "run_event_cursors", field: "owner_user_id", index: "by_owner" },
@@ -295,8 +303,10 @@ export const mergeDuplicateUser = internalMutation({
       totalUpdated += rows.length;
       if (!args.dry_run) {
         for (const row of rows) {
-          if (table === "terminal_typing_grants") {
-            await deleteTerminalTypingGrant(ctx.db, row);
+          if (table === "session_participants") {
+            if (field === "user_id")
+              await mergeParticipantRow(ctx, row, args.to_user_id, Date.now());
+            else await mergeParticipantGrantor(ctx, row, args.to_user_id);
           } else if (table === "claims") {
             if (field === "holder") {
               if (row.kind === "task") await releaseClearedTaskClaim(ctx, row);

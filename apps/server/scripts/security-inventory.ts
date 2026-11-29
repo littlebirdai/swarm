@@ -17,6 +17,14 @@
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import {
+  AUTH,
+  JUDGE,
+  QUOTA,
+  REVOCATION,
+  TOKEN,
+} from "./security-inventory-signals";
+import { testReferenceIndex } from "./security-inventory-tests";
 
 const CONVEX_DIR = resolve(import.meta.dir, "../convex");
 const REPO = resolve(import.meta.dir, "../../..");
@@ -53,143 +61,6 @@ const INTERNAL_CTORS = new Set([
   "internalAction",
   "rawInternalMutation",
 ]);
-
-// Signals read out of a handler body. Each list is a name that, when it
-// appears as a call, tells us something about the trust boundary.
-const AUTH = [
-  "getAuthUserId",
-  "requireUser",
-  "requireAuth",
-  "requireCaller",
-  "requireWorkspaceCaller",
-  "authenticateExecutionDaemon",
-  "verifyApiToken",
-  "createDataContext",
-  "requireTeamMembership",
-  "requireTeamAdmin",
-  "requireRole",
-  "requireAdmin",
-  "checkScope",
-  "requireHuman",
-  "requireViewer",
-  "requireIdentity",
-  "getViewerId",
-  "currentUserId",
-  "requireSessionCommandTarget",
-  "getAuthenticatedUserId",
-  "getAuthenticatedUserIdReadOnly",
-  "requireUserOrToken",
-  "requireCliUser",
-  "caller",
-  "authUser",
-  "requireConversationExecution",
-  "requireTeamForWrite",
-  "resolveTeamForRead",
-  "requireCallerUser",
-  "callerUserId",
-  "requireCliCaller",
-  "requireDaemon",
-  "requireDevice",
-  "requireRunner",
-  "requireAuthenticatedUser",
-  "requireAuthUserId",
-  "requireUserId",
-  "setSystemConfig",
-  "buildWebDocList",
-  "listHiddenSessionsLite",
-  "pullRequestVerb",
-  "operationToken",
-  "requireRepoAccess",
-];
-const JUDGE = [
-  "canAccessChannel",
-  "canAccessComment",
-  "canAccessCommit",
-  "canAccessConversation",
-  "canAccessDoc",
-  "canAccessInitiative",
-  "canAccessPlan",
-  "canAccessProject",
-  "canAccessPullRequest",
-  "canAccessTask",
-  "canAccess",
-  "checkConversationAccess",
-  "requireAccessibleConversation",
-  "requireAccessibleDoc",
-  "requireAccessibleInitiative",
-  "requireAccessiblePlan",
-  "requireAccessibleProject",
-  "requireAccessiblePullRequest",
-  "requireAccessibleTask",
-  "requireTeamMembership",
-  "requireTeamAdmin",
-  "requireRole",
-  "requireSameWorkspace",
-  "requireWorkspaceMatch",
-  "requireSessionCommandTarget",
-  "createDataContext",
-  "scopedFetch",
-  "getManageableTask",
-  "requireInstallationRevoker",
-  "verifyInstallerControlsInstallation",
-  "requireInitiative",
-  "requireWorkspaceFeature",
-  "requireTeamFeature",
-  "checkScope",
-  "assertOwner",
-  "assertMember",
-  "assertTeamMember",
-  "requireOwner",
-  "requireConversationOwner",
-  "requireMembership",
-  "isTeamMember",
-  "isMember",
-  "hasTeamAccess",
-  "userCanAccess",
-  "accessibleTeamIds",
-  "viewerTeamIds",
-  "canSee",
-  "canView",
-  "canEdit",
-  "canManage",
-  "canOwnerOrTeamAccess",
-  "requireOwnComment",
-  "requireConversation",
-  "senderOrOwnerCanAct",
-  "userCanAdminAnchor",
-  "visibleAnchorsForUser",
-  "accessibleStack",
-  "requireConversationExecution",
-  "resolveTeamForRead",
-  "requireTeamForWrite",
-  "assignConversationToBucketForUser",
-  "requireOwnedConversation",
-  "requireOwned",
-  "ownedBy",
-  "requireStackOwner",
-  "requireDecisionOwner",
-  "requireDoc",
-  "requireTask",
-  "requirePlan",
-  "requireProject",
-  "requireBucket",
-  "requireChannelMember",
-  "requireDmMember",
-  "requireCallMember",
-  "requireAnchorAdmin",
-  "requireAnchorAccess",
-  "requireDeviceOwner",
-  "requireInstallationOwner",
-  "requireIntegrationOwner",
-  "requireRepoAccess",
-  "requireAccessibleRepo",
-  "requireAccessibleCommit",
-  "readableDecision",
-  "requireAccess",
-  "pullRequestVerb",
-  "operationToken",
-  "getManageableTask",
-];
 
 // An action has no db and authenticates by asking a query. The query it asks
 // is the judge; a call to an internal query whose name says as much, or to a
@@ -341,42 +212,6 @@ const MANUAL: Record<string, { authClass: Row["authClass"]; reason: string }> =
       reason: "getCurrentUser must equal requesting_user_id",
     },
   };
-
-const TOKEN = [
-  "verifyApiToken",
-  "secretMatches",
-  "verifyLinearSignature",
-  "verifyState",
-  "verifyStateWith",
-  "presentToken",
-  "share_token",
-  "invite_code",
-  "timingSafeEqual",
-  "verifySignature",
-  "hmac",
-  "webhook_secret",
-  "bearer",
-];
-const QUOTA = [
-  "checkRateLimit",
-  "rateLimit",
-  "rate_limit",
-  "quota",
-  "MAX_",
-  "limit",
-];
-const REVOCATION = [
-  "revoked",
-  "revoked_at",
-  "is_revoked",
-  "disabled",
-  "removed_at",
-  "left_at",
-  "deleted_at",
-  "is_active",
-  "expires_at",
-  "expired",
-];
 
 interface Row {
   id: string; // api path, "module.name" or "dir/module.name"
@@ -645,53 +480,7 @@ for (const route of routes) {
     });
 }
 
-// Which tests call each public function: api.<module>.<name>, anyApi.<module>.<name>,
-// "<module>:<name>". One pass over the test files builds an index of every
-// reference; each row then looks itself up instead of scanning every file.
-const SKIP_DIRS = new Set([
-  "node_modules",
-  "_generated",
-  ".git",
-  "dist",
-  "build",
-  "out",
-  "ios",
-  "android",
-  ".expo",
-  ".vite",
-  "coverage",
-  ".codecast",
-  "worktrees",
-]);
-const testFiles: string[] = [];
-(function walkTests(dir: string) {
-  for (const entry of readdirSync(dir)) {
-    if (SKIP_DIRS.has(entry)) continue;
-    const p = join(dir, entry);
-    let st;
-    try {
-      st = statSync(p);
-    } catch {
-      continue;
-    }
-    if (st.isDirectory()) walkTests(p);
-    else if (/\.test\.tsx?$/.test(entry)) testFiles.push(p);
-  }
-})(join(REPO, "packages"));
-const refIndex = new Map<string, Set<string>>();
-const refRe =
-  /\b(?:api|anyApi)\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+)|["']([A-Za-z0-9_/]+:[A-Za-z0-9_]+)["']/g;
-for (const p of testFiles) {
-  const rel = relative(REPO, p);
-  const s = readFileSync(p, "utf8");
-  let x: RegExpExecArray | null;
-  refRe.lastIndex = 0;
-  while ((x = refRe.exec(s))) {
-    const key = x[1] ?? x[2]!;
-    if (!refIndex.has(key)) refIndex.set(key, new Set());
-    refIndex.get(key)!.add(rel);
-  }
-}
+const refIndex = testReferenceIndex(REPO);
 for (const row of rows) {
   if (row.exposure !== "public") continue;
   const dotted = row.module.replace(/\//g, ".") + "." + row.name;

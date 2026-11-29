@@ -104,7 +104,7 @@ function world(
       notifications: [],
       entity_subscriptions: [],
       authority_events: [],
-      collab_grants: [],
+      session_participants: [],
       share_redemptions: [],
     },
     { indexes: schemaIndexes(schema as any), creationTime: () => ++clock },
@@ -355,6 +355,28 @@ describe("proposed answers", () => {
       (await run(listMine)(w.as("uJordan"), { conversation_id: "c1" }))[0]
         .status,
     ).toBe("sent");
+  });
+
+  test("a teammate the owner lowered to View cannot propose an answer", async () => {
+    const w = world();
+    await ask(w);
+    await w.db.insert("session_participants", {
+      conversation_id: "c1",
+      user_id: "uJordan",
+      rung: "view",
+      granted_by: "uRiley",
+      revision: 1,
+      updated_at: Date.now(),
+    });
+    await expect(
+      proposeAnswerFor(
+        w.as("uJordan") as any,
+        "uJordan" as any,
+        "c1",
+        "toolu_1",
+        pick("1"),
+      ),
+    ).rejects.toThrow("You can't propose answers in this session");
   });
 
   test("anything a question card would not send is refused", async () => {
@@ -817,11 +839,13 @@ describe("proposed permission answers", () => {
       token: "tok",
       created_at: Date.now(),
     });
-    await w.db.insert("collab_grants", {
+    await w.db.insert("session_participants", {
       conversation_id: "c1",
-      grantee_user_id: "uSam",
-      status: "granted",
-      created_at: Date.now(),
+      user_id: "uSam",
+      rung: "drive",
+      granted_by: "uRiley",
+      revision: 1,
+      updated_at: Date.now(),
     });
     expect(
       await run(getPendingPermissions)(w.as("uSam"), {
@@ -1189,12 +1213,13 @@ test("a share link's grantee is never held: no roster tells them the owner is he
     token: "tok",
     created_at: Date.now(),
   });
-  await w.db.insert("collab_grants", {
+  await w.db.insert("session_participants", {
     conversation_id: "c1",
-    grantee_user_id: "uSam",
-    owner_user_id: "uRiley",
-    status: "granted",
-    created_at: Date.now(),
+    user_id: "uSam",
+    rung: "drive",
+    granted_by: "uRiley",
+    revision: 1,
+    updated_at: Date.now(),
   });
   const res = await send(w, "uSam", "hi");
   expect(res.message_id).toBeTruthy();
