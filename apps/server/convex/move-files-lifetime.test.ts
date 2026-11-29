@@ -331,3 +331,45 @@ test("choosing the same computer again keeps a folder that was already copied", 
     MOVED_PROJECT_PATH,
   );
 });
+
+test("a copy stopped by a daemon restart fails the move, and the owner can try again", async () => {
+  const f = await moveDriverFixture();
+  const command = await copying(f);
+  await f.t.mutation(api.users.claimDaemonCommand, {
+    api_token: f.bearer,
+    command_id: command,
+    boot_id: "first-daemon",
+    device_id: machine,
+  });
+  await f.t.mutation(api.users.reportCommandResult, {
+    api_token: f.bearer,
+    command_id: command,
+    error: "the copy stopped because the daemon restarted",
+    boot_id: "first-daemon",
+  });
+  await f.pulse(MOVE_FILES_POLL_MS);
+  const head = await f.readHead();
+  expect(head?.device_move?.driver).toMatchObject({
+    step: "failed",
+    last_error:
+      "The files could not move: the copy stopped because the daemon restarted",
+  });
+  const [option] = await f.next();
+  expect(option).toMatchObject({
+    status: "failed",
+    failedMove: {
+      move_id: head!.device_move!.move_id,
+      revision: head!.device_move!.driver!.revision,
+    },
+  });
+  await f.ownerClient.mutation(api.edgeRunLease.chooseMoveDestination, {
+    ...f.target,
+    failed_move: option!.failedMove!,
+  });
+  await f.pulse();
+  expect(
+    (await f.t.run(({ db }) => db.query("daemon_commands").collect())).filter(
+      (row) => row.command === "move_files",
+    ),
+  ).toHaveLength(2);
+});
