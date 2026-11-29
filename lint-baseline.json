@@ -17093,8 +17093,8 @@
   "apps/web/components/conversation-view.tsx": {
     "react-hooks/exhaustive-deps": 17,
     "swarm/ime-safe-key-handlers": 4,
-    "swarm/no-comments": 1005,
-    "swarm/no-native-title-with-aria-label": 6,
+    "swarm/no-comments": 992,
+    "swarm/no-native-title-with-aria-label": 5,
     "swarm/no-raw-resize-observer": 3
   },
   "apps/web/components/conversation/AskSessionPanel.tsx": {
