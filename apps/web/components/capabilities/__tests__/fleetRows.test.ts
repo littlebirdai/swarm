@@ -35,8 +35,6 @@ import {
 } from "../../../store/capabilities";
 import { type CapabilityDevice, type CatalogEntry } from "../CapabilityCard";
 
-// ---------------------------------------------------------------- fixtures
-
 /** A machine in the roster. `reportedAt: null` is the store's "never sent an
  *  inventory"; a number is a report that ARRIVED, which is not the same as one
  *  we could read — that distinction is carried by the report map. */
