@@ -252,6 +252,7 @@ export const grant = mutation({
       return forbidden;
     if (rungRank(args.rung) < rungRank(owner.theirs.rung)) return forbidden;
     if (
+      args.rung !== "type" &&
       owner.theirs.row?.rung === args.rung &&
       owner.theirs.row.requested_rung === undefined
     )
