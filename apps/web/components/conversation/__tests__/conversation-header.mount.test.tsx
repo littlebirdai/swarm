@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { FunctionReturnType } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
@@ -7,12 +8,71 @@ import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";
 import { ShareControl } from "../../ShareControl";
 import { ConversationView } from "../../conversation-view";
-import type { ConversationData, Message } from "../types";
+import type { ConversationData } from "../types";
 
 const conversationId = "h".repeat(32) as Id<"conversations">;
 const parentId = "p".repeat(32) as Id<"conversations">;
 const userId = "u".repeat(32) as Id<"users">;
+const msg1Id = `${"m".repeat(31)}1` as Id<"messages">;
+const msg2Id = `${"m".repeat(31)}2` as Id<"messages">;
 const deviceId = "dev-head-1";
+
+type DeviceRow = FunctionReturnType<typeof api.devices.listDevices>[number];
+
+function makeDevice(overrides: Partial<DeviceRow> = {}): DeviceRow {
+  return {
+    device_id: deviceId,
+    label: "studio-mac",
+    display_name: "Studio Mac",
+    icon: undefined,
+    icon_color: undefined,
+    platform: "darwin",
+    hostname: undefined,
+    ssh_host: undefined,
+    shared_team_ids: [],
+    managed: undefined,
+    last_seen: Date.now(),
+    is_remote: false,
+    line_host: false,
+    local_project_roots: [],
+    settings: undefined,
+    cli_version: undefined,
+    update_available: undefined,
+    update_required: false,
+    can_self_update: undefined,
+    distribution: undefined,
+    update_requested_at: undefined,
+    update_state: undefined,
+    update_error: undefined,
+    model_inventory: undefined,
+    provider_key_pubkey: undefined,
+    managed_provider_ids: [],
+    cloud_agent_blocks: undefined,
+    git_plane: undefined,
+    git_pubkey: undefined,
+    host_readiness: undefined,
+    cloud_host: undefined,
+    wake_requested_at: undefined,
+    cloud_wake: undefined,
+    cloud_autoscale: undefined,
+    daemon_started_at: undefined,
+    loop_freeze_ms: undefined,
+    loop_freeze_1h_ms: undefined,
+    loop_freeze_max_ms: undefined,
+    loop_freeze_top: undefined,
+    pending_sync_count: undefined,
+    oldest_pending_ms: undefined,
+    pending_sync_messages: undefined,
+    pending_sync_conversations: undefined,
+    sync_no_progress_ms: undefined,
+    tailnet: undefined,
+    direct_links_off: undefined,
+    reserved_for: undefined,
+    peer_links: [],
+    online: true,
+    ...overrides,
+  };
+}
 
 function makeConversation(
   overrides: Partial<ConversationData> = {},
@@ -32,21 +92,23 @@ function makeConversation(
       {
         _id: "f".repeat(32),
         title: "Forked branch",
+        started_at: 10_000,
+        username: "test",
       },
     ],
     messages: [
       {
-        _id: "msg-1",
+        _id: msg1Id,
         timestamp: 10_000,
         role: "user",
         content: "First header prompt for tooltip",
-      } as Message,
+      },
       {
-        _id: "msg-2",
+        _id: msg2Id,
         timestamp: 11_000,
         role: "assistant",
         content: "Checking header matches",
-      } as Message,
+      },
     ],
     ...overrides,
   };
@@ -103,22 +165,11 @@ function setupBackend(
   ]) {
     backend.set(query, pending);
   }
-  backend.set(api.devices.listDevices, [
-    {
-      device_id: deviceId,
-      label: "studio-mac",
-      display_name: "Studio Mac",
-      platform: "darwin",
-      last_seen: Date.now(),
-      is_remote: false,
-      online: true,
-      local_project_roots: [],
-    },
-  ]);
+  backend.set(api.devices.listDevices, [makeDevice()]);
   backend.set(api.messages.findAllMessagesByContent, {
     matches: [
-      { message_id: "msg-1", timestamp: 10_000, match_count: 1 },
-      { message_id: "msg-2", timestamp: 11_000, match_count: 1 },
+      { message_id: msg1Id, timestamp: 10_000, match_count: 1 },
+      { message_id: msg2Id, timestamp: 11_000, match_count: 1 },
     ],
     next_after_ts: null,
   });
