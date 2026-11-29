@@ -548,6 +548,25 @@ test("a backend switch is refused for another agent, a session that never starte
   expect(f.db._tables.daemon_commands).toHaveLength(0);
 });
 
+test.each(["fenced", "legacy-quiescing"] as const)(
+  "a backend switch is refused for a %s conversation and queues nothing",
+  async (state) => {
+    const { switchBackend } = await import("./sessionCommands");
+    const f = fixture();
+    f.db._tables.conversations[0].agent_type = "claude_code";
+    f.db._tables.conversations[0].execution_protocol_state = state;
+    for (const backend of ["sdk", "tmux"])
+      await expect(
+        (switchBackend as any)._handler(f.ctx, {
+          conversation_id: "conv",
+          backend,
+          request_id: `switch-${backend}`,
+        }),
+      ).rejects.toThrow("fenced runtime");
+    expect(f.db._tables.daemon_commands).toHaveLength(0);
+  },
+);
+
 test("a rewind step goes to the owning device, binds to its request id, and only the runner may ask", async () => {
   const f = fixture();
   const ask = {

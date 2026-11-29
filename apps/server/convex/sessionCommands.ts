@@ -92,6 +92,10 @@ export const switchBackend = mutation({
     if (!hasDirectBackend(conv.agent_type))
       throw new Error("Only Claude and Grok sessions have a backend to switch");
     if (!conv.session_id) throw new Error("This session has not started yet");
+    if (conv.execution_protocol_state)
+      throw new Error(
+        "This session runs on the fenced runtime and cannot switch backends",
+      );
     const existing = await findSessionCommandByRequest(
       ctx,
       conv.user_id,
