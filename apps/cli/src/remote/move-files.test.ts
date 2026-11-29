@@ -1,5 +1,19 @@
 import { expect, test } from "bun:test";
-import { movedProjectPath, pushSessionFiles } from "./move-files.js";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  movedProjectPath,
+  pushSessionFiles,
+  realMoveFilesDeps,
+} from "./move-files.js";
 import type { RemoteHost } from "./session-move.js";
 
 const host: RemoteHost = {
@@ -36,6 +50,7 @@ test("the whole checkout crosses, and the copied folder comes back", async () =>
     "studio-device",
     {
       hostFor: async (device) => (device === "studio-device" ? host : null),
+      realpath: (p) => p,
       rootOf: () => "/Users/me/src/app",
       push: async (target, root) => {
         expect(target).toBe(host);
@@ -50,6 +65,7 @@ test("the whole checkout crosses, and the copied folder comes back", async () =>
 
 test("an unknown destination or a failed copy stops with its reason", async () => {
   const deps = {
+    realpath: (p: string) => p,
     rootOf: (p: string) => p,
     push: async () => ({ remote: "/r", error: "rsync: connection closed" }),
   };
@@ -59,4 +75,53 @@ test("an unknown destination or a failed copy stops with its reason", async () =
   await expect(
     pushSessionFiles("/a", "studio", { ...deps, hostFor: async () => host }),
   ).rejects.toThrow("rsync: connection closed");
+});
+
+test("a session reached through a symlink copies the real checkout and lands in its subfolder", async () => {
+  const base = mkdtempSync(join(tmpdir(), "move-files-"));
+  try {
+    const repo = join(base, "app");
+    mkdirSync(join(repo, "web"), { recursive: true });
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", repo, ...args], { stdio: "ignore" });
+    git("init", "-q");
+    git(
+      "-c",
+      "user.email=fixture",
+      "-c",
+      "user.name=a",
+      "commit",
+      "-q",
+      "--allow-empty",
+      "-m",
+      "init",
+    );
+    const link = join(base, "link");
+    symlinkSync(repo, link);
+    const real = await realMoveFilesDeps(() => {});
+    const pushed: string[] = [];
+    const deps = {
+      ...real,
+      hostFor: async () => host,
+      push: async (_target: RemoteHost, root: string) => {
+        pushed.push(root);
+        return { remote: "/home/me/src/app" };
+      },
+    };
+    expect(
+      await pushSessionFiles(join(link, "web"), "studio-device", deps),
+    ).toBe("/home/me/src/app/web");
+    expect(pushed).toEqual([realpathSync.native(repo)]);
+    const outside = join(base, "outside");
+    mkdirSync(outside);
+    await expect(
+      pushSessionFiles(outside, "studio-device", {
+        ...deps,
+        rootOf: () => repo,
+      }),
+    ).rejects.toThrow("is not inside");
+    expect(pushed).toHaveLength(1);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
 });
