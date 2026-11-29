@@ -1,0 +1,75 @@
+import { Image, ScrollView, StyleSheet, View as RNView } from "react-native";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Text as RNText } from "@/components/Themed";
+import {
+  ActionButton,
+  Facts,
+  FactRow,
+  objectStyles,
+} from "@/components/objects/ObjectParts";
+import { AccessRequestActions } from "@/components/access-request-actions";
+import { themedStyles, useTheme } from "@/constants/Theme";
+import { useParticipantRequest } from "@codecast/web/hooks/use-participants";
+import { RUNG_NAME } from "@codecast/web/components/consequential/access-request-ledger";
+
+export default function AccessRequestScreen() {
+  const Theme = useTheme();
+  const router = useRouter();
+  const { id, conversation } = useLocalSearchParams<{
+    id: string;
+    conversation: string;
+  }>();
+  const request = useParticipantRequest(conversation ?? "", id ?? "");
+  const openSession = () =>
+    conversation && router.push(`/session/${conversation}` as never);
+
+  return (
+    <>
+      <Stack.Screen options={{ title: "Access request" }} />
+      <ScrollView
+        style={objectStyles.container}
+        contentContainerStyle={objectStyles.content}
+        testID="access-request-screen"
+      >
+        <RNView style={styles.who}>
+          {request?.image ? (
+            <Image source={{ uri: request.image }} style={styles.avatar} />
+          ) : null}
+          <RNText style={[objectStyles.title, styles.name]}>
+            {request?.name ?? "Access request"}
+          </RNText>
+        </RNView>
+        <Facts>
+          {request?.requested_rung ? (
+            <FactRow label="Asks for">
+              {RUNG_NAME[request.requested_rung]}
+            </FactRow>
+          ) : (
+            <FactRow label="Request">No open request</FactRow>
+          )}
+          {request?.rung ? (
+            <FactRow label="Now">{RUNG_NAME[request.rung]}</FactRow>
+          ) : null}
+        </Facts>
+        {request ? <AccessRequestActions request={request} /> : null}
+        <RNView style={objectStyles.verbs}>
+          <ActionButton
+            icon="comments"
+            label="Open session"
+            color={Theme.accent}
+            onPress={openSession}
+            testID="access-request-open-session"
+          />
+        </RNView>
+      </ScrollView>
+    </>
+  );
+}
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    who: { flexDirection: "row", alignItems: "center", gap: 12 },
+    avatar: { width: 40, height: 40, borderRadius: 20 },
+    name: { flex: 1 },
+  }),
+);

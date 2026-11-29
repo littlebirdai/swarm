@@ -564,6 +564,25 @@ describe("mobileNotificationRoute", () => {
     ).toBe("/deploy/dp-2374");
   });
 
+  test("an access request opens its answer screen, from the row and from the push", () => {
+    expect(
+      mobileNotificationRoute({
+        type: "needs_you",
+        entity_type: "conversation",
+        entity_id: "jx7c6zk",
+        conversation_id: "jx7c6zk",
+        participant_id: "pt-1",
+      } as any),
+    ).toBe("/access-request/pt-1?conversation=jx7c6zk");
+    expect(
+      mobileNotificationRoute({
+        entity_type: "conversation",
+        entity_id: "jx7c6zk",
+        conversation_id: "jx7c6zk",
+      }),
+    ).toBe("/session/jx7c6zk");
+  });
+
   test("a stored path link opens its native screen", () => {
     expect(
       mobileNotificationRoute({

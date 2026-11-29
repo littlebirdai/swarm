@@ -25,6 +25,8 @@ import {
 } from "@/components/identity";
 import { openAppRoute } from "@/lib/links";
 import { mobileNotificationRoute } from "@/lib/linkRoutes";
+import { AccessRequestActions } from "@/components/access-request-actions";
+import { useParticipantRequest } from "@codecast/web/hooks/use-participants";
 import { cleanNotificationBody } from "@codecast/web/lib/notificationText";
 import {
   notificationActor,
@@ -61,6 +63,7 @@ type Notification = {
     | "code";
   entity_id?: string;
   chat_message_id?: string;
+  participant_id?: string;
   link?: string;
   // Anonymous actors (artifact page commenters) carry identity on the row.
   actor_name?: string;
@@ -224,8 +227,33 @@ function NotificationItem({
         <RNText style={styles.notificationMessage} numberOfLines={3}>
           {cleanNotificationBody(notification.message, 200)}
         </RNText>
+        {notification.participant_id && notification.conversation_id ? (
+          <NotificationAccessRequest
+            conversationId={String(notification.conversation_id)}
+            participantId={notification.participant_id}
+            notificationId={String(notification._id)}
+          />
+        ) : null}
       </RNView>
     </TouchableOpacity>
+  );
+}
+
+function NotificationAccessRequest({
+  conversationId,
+  participantId,
+  notificationId,
+}: {
+  conversationId: string;
+  participantId: string;
+  notificationId: string;
+}) {
+  const request = useParticipantRequest(conversationId, participantId);
+  if (!request?.requested_rung) return null;
+  return (
+    <RNView style={styles.requestActions}>
+      <AccessRequestActions request={request} notificationId={notificationId} />
+    </RNView>
   );
 }
 
@@ -574,6 +602,9 @@ const styles = themedStyles((Theme) =>
     metaType: {
       fontSize: 12,
       flexShrink: 1,
+    },
+    requestActions: {
+      marginTop: Spacing.sm,
     },
     notificationMessage: {
       fontSize: 14,

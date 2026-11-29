@@ -219,6 +219,7 @@ export function usePushNotifications() {
           entity_id: str(data.entity_id),
           chat_message_id: str(data.messageId),
           conversation_id: str(data.conversationId),
+          participant_id: str(data.participantId),
         }),
       );
     };
