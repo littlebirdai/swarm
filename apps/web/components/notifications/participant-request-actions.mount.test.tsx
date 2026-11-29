@@ -8,6 +8,7 @@ import { flushSyncPublishes } from "../../store/syncTransaction";
 import { button } from "../../test-helpers/composer-control-fixture";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { ParticipantRequestActions } from "./participant-request-actions";
+import { grantLedger } from "../consequential/access-request-ledger";
 
 type Row = FunctionReturnType<typeof api.participants.requests>[number];
 type Call = { action: string; args: unknown[] };
@@ -219,4 +220,17 @@ test("after a refusal on the default rung, the same person's next request can be
   expect(button(notice("second"), "Grant Drive")).toBeTruthy();
   expect(button(notice("second"), "Refuse")).toBeTruthy();
   expect(notice("first").textContent).toBe("");
+});
+
+test("a Type grant warns that the terminal screen may show secrets", () => {
+  const rows = grantLedger({
+    name: "Robin",
+    rung: "drive",
+    requested_rung: "type",
+  }).rows.map((row) => `${row.k}: ${row.v}`);
+  expect(rows).toContain("Sees: Your terminal screen");
+  expect(rows).toContain("Secrets: Automatic hiding can miss secrets");
+  expect(
+    grantLedger({ name: "Robin", rung: "view", requested_rung: "drive" }).rows,
+  ).toHaveLength(2);
 });
