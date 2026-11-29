@@ -422,14 +422,18 @@ test("a copy's deadline comes from the time the server says is left, not the loc
 });
 
 test("a copy whose claim arrives during shutdown does not start and reports the restart once", async () => {
-  const fetched = reports();
+  const fetched = reports(503, 503);
   const shutdown = new AbortController();
   shutdown.abort();
   try {
     const d = routed({ claimed: true }, { copyShutdown: shutdown.signal });
+    const started = Date.now();
     await d.run();
+    expect(Date.now() - started).toBeLessThan(900);
     expect(d.ran).toEqual([]);
+    expect(fetched.sent).toHaveLength(1);
     expect(fetched.sent).toMatchObject([{ error: COPY_STOPPED_BY_RESTART }]);
+    expect(d.dropped).toEqual([]);
   } finally {
     fetched.restore();
   }
