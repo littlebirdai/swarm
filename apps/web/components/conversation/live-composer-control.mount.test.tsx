@@ -38,6 +38,7 @@ import {
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { pending } from "../../test-helpers/testConvex";
 import { replaceGlobals } from "../../test-helpers/globals";
+import { NO_PARTICIPANT_ACCESS } from "../../test-helpers/participant-access";
 
 const mountComposer = createComposerMount(mountWeb);
 
@@ -751,7 +752,7 @@ async function mountSessionComposer(
   const ui = await mountComposer(<Probe />, {
     setup(backend, store) {
       backend.set(api.collab.steerClaimState, row);
-      backend.set(api.participants.mine, null);
+      backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
       backend.mutation(api.steerBaton.release, { status: "released" });
       store.syncTable("conversations", [
         { _id: row._id, execution_protocol_state: protocol },

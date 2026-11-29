@@ -23,6 +23,7 @@ import { GhostDrafts } from "../conversation/GhostDrafts";
 import { ReaderFaces, ReadingMarks } from "../conversation/ReadingMarks";
 import { RelayPresenceProvider } from "../relay-presence-provider";
 import { ConversationViewers } from "./ViewerFaces";
+import { NO_PARTICIPANT_ACCESS } from "../../test-helpers/participant-access";
 
 type RelaySessionHub = { kind: "session"; id: string };
 
@@ -197,7 +198,7 @@ test("ghost drafts, guest suggestions, joint send, and waitsToJoin shared draft 
         tier: "member",
       });
       backend.set(api.relayGrants.viewerIdentities, []);
-      backend.set(api.participants.mine, null);
+      backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
       backend.set(api.docSync.getPresence, presenceRows as never);
       backend.set(api.docSync.getSnapshot, {
         version: 1,
@@ -332,7 +333,7 @@ test("multiple viewer surfaces share one ref-counted subscription without connec
         tier: "member",
       });
       backend.set(api.relayGrants.viewerIdentities, []);
-      backend.set(api.participants.mine, null);
+      backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
       backend.set(api.docSync.getPresence, []);
       backend.set(api.sessionOwnership.listOwners, {
         short_id: "conv-short",
@@ -432,7 +433,7 @@ test("mixed member and shared tiers mint grants in separate batches", async () =
               : ("member" as const),
         }));
         backend.set(api.relayGrants.viewerIdentities, []);
-        backend.set(api.participants.mine, null);
+        backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
         backend.mutation(api.relayGrants.mint, ({ hubs }) => {
           mintBatches.push(hubs.map((h) => ({ id: h.id })));
           return ok;
@@ -647,7 +648,7 @@ test("relay failure drops UI to Presence unknown with viewer guard, preserves st
         tier: "member",
       });
       backend.set(api.relayGrants.viewerIdentities, []);
-      backend.set(api.participants.mine, null);
+      backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
       backend.set(api.docSync.getPresence, []);
       backend.set(api.sessionOwnership.listOwners, {
         short_id: "conv-short",
