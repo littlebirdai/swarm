@@ -6,6 +6,7 @@ import type {
   DeliveryReceiptJournal,
   ProviderEvent,
 } from "@codecast/provider-contract";
+import { waitFor } from "@codecast/test-helpers/waitFor";
 import * as Effect from "effect/Effect";
 import { createProviderAdapter, type ProviderOwnedSession } from "../src";
 import {
@@ -69,8 +70,8 @@ function owned(
 async function collect(
   events: AsyncIterator<ProviderEvent>,
   until: (event: ProviderEvent) => boolean,
+  seen: ProviderEvent[] = [],
 ) {
-  const seen: ProviderEvent[] = [];
   for (;;) {
     const next = await events.next();
     if (next.done) return seen;
@@ -97,8 +98,22 @@ it.effect("a consumed Claude input commits its receipt before the event", () =>
     await fake.wrote(1);
     const uuid = fake.observed()[0]!.uuid!;
     fake.frames(runningFrame, lifecycle("started", uuid));
-    const reading = collect(events, (event) => event.kind === "receipt");
+    const arrived: ProviderEvent[] = [];
+    const reading = collect(
+      events,
+      (event) => event.kind === "receipt",
+      arrived,
+    );
     await committing.promise;
+    expect(
+      await waitFor(
+        () => arrived.some(({ kind }) => kind === "message.user"),
+        2_000,
+        5,
+      ),
+    ).toBe(true);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(arrived.map(({ kind }) => kind)).not.toContain("receipt");
     expect(
       await journal.read(fake.spec.session, session.getCheckpoint()),
     ).toEqual([]);
@@ -236,4 +251,40 @@ it.effect("an evicted Claude receipt still deduplicates from the journal", () =>
     ).toEqual({ status: "duplicate", receipt: { delivery_id: "delivery-0" } });
     expect(fake.observed()).toHaveLength(0);
   }),
+);
+
+it.effect(
+  "a concurrent retry of a Claude delivery is never reported accepted",
+  () =>
+    owned(async (fake, open) => {
+      const journal = journalAt(fake.spec.cwd);
+      let finds = 0;
+      const release = Promise.withResolvers<void>();
+      const session = await open({
+        ...journal,
+        async find(...args) {
+          finds += 1;
+          if (finds > 2) await release.promise;
+          return journal.find(...args);
+        },
+      });
+      const events = session.events[Symbol.asyncIterator]();
+      const first = session.steer(steer);
+      const second = session.steer(steer);
+      await fake.wrote(1);
+      fake.frames(
+        runningFrame,
+        lifecycle("started", fake.observed()[0]!.uuid!),
+      );
+      await collect(events, (event) => event.kind === "receipt");
+      release.resolve();
+      const [winner, retry] = await Promise.all([first, second]);
+      expect(["accepted", "in-doubt"]).toContain(winner!.status);
+      expect(retry!.status).not.toBe("accepted");
+      expect(
+        retry!.status === "duplicate" ||
+          ("code" in retry! && retry.code === "receipt-pending"),
+      ).toBe(true);
+      expect(fake.observed()).toHaveLength(1);
+    }),
 );

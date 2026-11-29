@@ -340,6 +340,8 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         .write<DeliveryOutcome>(() => {
           const rejected = checkTurn(request.expected, turns.active());
           if (rejected) return Result.fail(rejected);
+          const replay = receipts.retry(request.delivery_id);
+          if (replay) return Result.fail(replay);
           if (turns.seenDelivery(request.delivery_id))
             return Result.fail(
               inDoubt(
@@ -377,15 +379,17 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         })
         .pipe(Effect.raceFirst(incoming.stopped)),
     );
+    const failure = written._tag === "Failure" ? written.failure : undefined;
+    if (failure !== undefined && !(failure instanceof AdapterError))
+      return failure;
     const receipt = yield* receipts
       .find(turns.checkpoint(), request.delivery_id)
       .pipe(Effect.catch(() => Effect.succeed(undefined)));
-    if (receipt) return { status: "accepted", receipt };
-    if (written._tag === "Success")
-      return receipts.enabled ? waitingReceipt : noReceipt;
-    return written.failure instanceof AdapterError
-      ? failedAction(written.failure)
-      : written.failure;
+    const accepted = receipt && ({ status: "accepted", receipt } as const);
+    if (failure instanceof AdapterError)
+      return accepted ?? failedAction(failure);
+    if (accepted) return accepted;
+    return receipts.enabled ? waitingReceipt : noReceipt;
   });
 
   const interrupt = Effect.fn("claude-sdk.interrupt")(function* (
