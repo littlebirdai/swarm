@@ -2,6 +2,9 @@
 // who launched it, whether it is a finished review, and the root of its fork
 // lineage. Import-free, split out of parser.ts for its max-lines cap.
 
+export const TRAILING_UUID_JSONL_RE =
+  /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i;
+
 export function extractCodexCwd(content: string): string | undefined {
   const lines = content.split("\n");
   for (const line of lines) {

@@ -41,6 +41,15 @@ afterEach(() => {
   else process.env.CODECAST_DIR = savedCodecastDir;
 });
 
+const teardownSrc = fs.readFileSync(
+  import.meta.dir + "/../../../packages/session-process/src/teardown.ts",
+  "utf8",
+);
+const kill = teardownSrc.slice(
+  teardownSrc.indexOf("async function killConversationBackends("),
+  teardownSrc.indexOf("async function killConversationBackendsForAgentSwitch("),
+);
+
 test("daemon GC is opt-in for retirement, never account or agent recycling", () => {
   const source = fs.readFileSync(import.meta.dir + "/daemon.ts", "utf8");
   const commandDir = path.join(import.meta.dir, "daemon-commands");
@@ -49,10 +58,6 @@ test("daemon GC is opt-in for retirement, never account or agent recycling", () 
     .filter((file) => file.endsWith(".ts"))
     .map((file) => fs.readFileSync(path.join(commandDir, file), "utf8"))
     .join("\n");
-  const kill = source.slice(
-    source.indexOf("async function killConversationBackends("),
-    source.indexOf("async function killConversationBackendsForAgentSwitch("),
-  );
   expect(kill).toContain("retireWorkspace = false");
   expect(kill).toContain(
     "if (\n    retireWorkspace &&\n    gcCwd &&\n    (teardown.killedAppServer ||\n      teardown.killedSdk ||\n      teardownPlan.reapPidTree)",
@@ -894,14 +899,7 @@ describe("releaseSessionMadeWorktrees", () => {
   }, 60_000);
 
   test("both kill paths release the made trees before the session's own, whose release can take its cwd away", () => {
-    const source = fs.readFileSync(
-      path.join(import.meta.dir, "daemon.ts"),
-      "utf8",
-    );
-    const kill = source.slice(
-      source.indexOf("async function killConversationBackends("),
-      source.indexOf("async function killConversationBackendsForAgentSwitch("),
-    );
+    const source = fs.readFileSync(import.meta.dir + "/daemon.ts", "utf8");
     const reap = source.slice(
       source.indexOf("const gcCwd = opts.gcWorktree"),
       source.indexOf("async function reapOrphanEngines("),

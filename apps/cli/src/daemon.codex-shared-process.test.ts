@@ -342,7 +342,10 @@ describe("the guards are actually wired into the kill sites", () => {
   // policy is actually consulted. Together they close the gap that let S1 through,
   // where the reap was gated and the cached-resume-tmux kill was not.
   const daemonSrc = fs.readFileSync(
-    path.join(import.meta.dir, "daemon.ts"),
+    path.resolve(
+      import.meta.dir,
+      "../../../packages/session-process/src/teardown.ts",
+    ),
     "utf-8",
   );
 
@@ -362,7 +365,7 @@ describe("the guards are actually wired into the kill sites", () => {
     expect(start).toBeGreaterThan(-1);
     // Up to the next top-level `\nasync function ` / `\nfunction ` declaration.
     const rest = daemonSrc.slice(start + signature.length);
-    const end = rest.search(/\n(?:async )?function /);
+    const end = rest.search(/\n(?:export )?(?:async )?function /);
     return codeOnly(end === -1 ? rest : rest.slice(0, end));
   }
 

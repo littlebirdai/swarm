@@ -13,9 +13,13 @@ import {
 } from "./codexTurnRecovery.js";
 
 const source = fs.readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
+const teardownSource = fs.readFileSync(
+  new URL("../../../packages/session-process/src/teardown.ts", import.meta.url),
+  "utf8",
+);
 
 test("kill tears down with the Codex record kept", () => {
-  const kill = functionBlock(source, "killConversationBackends").text;
+  const kill = functionBlock(teardownSource, "killConversationBackends").text;
   expect(kill).toMatch(
     /teardownConversationBackendsLive\([^)]*keepCodexResume: true/,
   );

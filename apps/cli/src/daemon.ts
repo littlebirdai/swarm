@@ -72,7 +72,6 @@ import {
 } from "./tmuxDeliveryJournal.js";
 import {
   AGENT_CLIENTS,
-  LOCAL_AGENT_CLIENTS,
   agentReconstitutes,
   fromConvexAgentType,
   localAgentClient,
@@ -672,6 +671,7 @@ import {
   extractCodexForkRoot,
   extractCodexSessionMetadata,
   isCodexProgramLaunch,
+  TRAILING_UUID_JSONL_RE,
 } from "./codexSessionMeta.js";
 import {
   headlessRunStaysOutOfInbox,
@@ -700,7 +700,6 @@ import {
   parsePidPpidMap,
   planSessionTeardown,
   resolveSpawnerSessionId,
-  classifyProcessOwnership,
   isHookRegistration,
   shortId,
   argvSessionId,
@@ -2817,6 +2816,90 @@ async function loadSessionProcessHost() {
     cwdMatchCandidates,
     processCache: sessionProcessCache,
     deadClaims,
+    ownership: {
+      isSessionFileIndexReady: () => sessionFileIndexReady,
+      sessionFileIndexHome: () => sessionFileIndexHome,
+      sessionFileIndexGeneration: () => sessionFileIndexGeneration,
+      getCodexRolloutPath: (sessionId) => codexRolloutIndex?.get(sessionId),
+      hasCodexRolloutPath: (sessionId) =>
+        Boolean(codexRolloutIndex?.has(sessionId)),
+      getSessionFileInfo: (sessionId) => sessionFileIndex?.get(sessionId),
+      ensureSessionFileIndex,
+      findSessionFile: (sessionId) => findSessionFile(sessionId),
+      freshSessionObservation,
+      learnSessionFile,
+      readCodexSessionMetaHead,
+      readCodexSessionMetaHeadAsync,
+      runBounded,
+    },
+    teardown: {
+      validateTmuxTarget,
+      getTmuxSessionOption,
+      killTmuxSessionAndTree,
+      reapPidTree,
+      isPidAlive,
+      detectSessionAgentType,
+      buildReverseConversationCache,
+      startedSessionTmuxFor: (conversationId) =>
+        startedSessionTmux.get(conversationId),
+      persistedAppServerCwdFor: (conversationId) =>
+        persistedAppServerThreads.get(conversationId)?.cwd,
+      claudeSdkCwdFor: (conversationId) =>
+        claudeSdkBackend?.specFor(conversationId)?.cwd,
+      forgetClaudeSdkSession: async (conversationId) => {
+        await claudeSdkBackend?.stop(conversationId, { forget: true });
+      },
+      teardownConversationBackendsLive,
+      forgetProcessExecutionConversation,
+      markSessionCompletedAndStopStatus: (conversationId, threadId) => {
+        if (!syncServiceRef) return;
+        syncServiceRef
+          .markSessionCompleted(conversationId)
+          .catch(logConvexFailure);
+        sendAgentStatus(syncServiceRef, conversationId, threadId, "stopped");
+      },
+      sendStoppedAgentStatus: (conversationId, sessionId) => {
+        if (!syncServiceRef) return;
+        sendAgentStatus(syncServiceRef, conversationId, sessionId, "stopped");
+      },
+      tmuxPaneCwd,
+      reapOrphanEngines: (sessionId) =>
+        reapOrphanEngines(sessionId).catch((e) =>
+          reaperLog(
+            `engine reap for ${shortId(sessionId)} failed: ${(e as Error)?.message ?? e}`,
+            false,
+          ),
+        ),
+      clearSessionTrackingForKill,
+      clearSessionRuntimeTracking: (sessionId) => {
+        stopManagedSessionHeartbeat(sessionId);
+        stopCodexPermissionPoller(sessionId);
+        forgetHibernationPark(sessionId);
+        sessionProcessCache.delete(sessionId);
+        resumeInFlight.delete(sessionId);
+        resumeInFlightStarted.delete(sessionId);
+      },
+      clearConversationDeliveryAndResumeState,
+      releaseSessionMadeWorktrees: (sessionId, cwd) =>
+        releaseSessionMadeWorktrees(sessionId, cwd, log),
+      releaseSessionWorktree: (cwd, conversationId) =>
+        releaseSessionWorktree(
+          cwd,
+          log,
+          (p) =>
+            syncServiceRef
+              ? syncServiceRef.isWorktreeShared(conversationId, p)
+              : Promise.reject(new Error("No session roster")),
+          runTreesInUseVia(liveWorkflowRunIds),
+        ),
+      resumeSessionCache,
+      paneFollowsFleetAccount: (paneNames) => {
+        const pane = liveClaudeSessions().find((s) => paneNames.has(s.id));
+        return pane
+          ? { matched: true, followsFleet: pane.account === FLEET_GATE_ACCOUNT }
+          : { matched: false, followsFleet: false };
+      },
+    },
   });
 }
 
@@ -9457,27 +9540,6 @@ export function resumeOwnerVerdict(input: {
   return "proceed";
 }
 
-// Every tmux name start_session could have minted for a conversation
-// (cc-<agent>-<convId.slice(-12)>), for EVERY launchable agent — sourced from the
-// shared registry, because the old hardcoded ["claude","codex","cursor","gemini"]
-// silently leaked opencode and pi panes, and this sweep is the ONLY teardown on
-// the owner-defer path: a missing id there means a permanently unkillable pane.
-export function derivedPaneNamesForConversation(
-  conversationId: string,
-): string[] {
-  const convSuffix = conversationId.slice(-12);
-  return Object.keys(LOCAL_AGENT_CLIENTS).map(
-    (agent) => `cc-${agent}-${convSuffix}`,
-  );
-}
-
-// Everything killConversationBackends clears per session, in one place so the
-// owner-defer sweep can't drift from it. resumeInFlight matters most: a resume
-// that passed the lifecycle/owner gates BEFORE the kill is still holding a
-// promise, and leaving its entry behind lets the next delivery join that stale
-// promise and adopt the pane it recreates. (This narrows the window; it cannot
-// cancel a resume already in flight — one that lands after the sweep is caught by
-// the next health check or reaper pass.)
 export function clearSessionTrackingForKill(
   sessionId: string | null | undefined,
 ): void {
@@ -9517,102 +9579,25 @@ export function sessionKillTrackingSnapshot(
   };
 }
 
-/**
- * Kill every tmux pane for a conversation that is PHYSICALLY on this machine,
- * regardless of who the conversation records as its owner. A pane in this
- * daemon's own tmux server is always safe to tear down, and an owner-mismatched
- * one is otherwise unkillable from anywhere: the owner device has no pane to
- * kill and this device refuses the command (2026-08-03 — pane on the laptop,
- * owner_device_id=nose, both daemons declined, the agent ran on untouched).
- *
- * Two ownership-independent sweeps, both keyed off ids alone (no lookup tables,
- * so they reach a pane that outlived every in-memory map — e.g. across a daemon
- * restart):
- *   1. any pane stamped with this session id (@codecast_session_id)
- *   2. the deterministic cc-<agent>-<convId.slice(-12)> name start_session mints
- * Each stops tracking BEFORE the kill, or heartbeatHealthCheck sees the vanished
- * tmux and RECONSTITUTES the agent. Returns how many panes were killed.
- */
 export async function killLocalPanesForConversation(
   conversationId: string,
   sessionIdHint: string | undefined,
   context: string,
 ): Promise<number> {
-  let killed = 0;
-  const stopTracking = (id: string | null | undefined) =>
-    clearSessionTrackingForKill(id);
-
-  const sessionId =
-    sessionIdHint ??
-    buildReverseConversationCache(readConversationCache())[conversationId];
-  // UNCONDITIONALLY, before any pane lookup — finding no pane is not the same as
-  // having nothing to clear, and is in fact THE race this exists for: a resume
-  // that passed the gates is mid-flight and its pane does not exist YET, so a
-  // sweep that only cleared state next to a kill would leave resumeInFlight set
-  // and let that resume complete into a killed conversation. (The loops below
-  // still call it for the id stamped on a pane, which can differ from this one.)
-  clearSessionTrackingForKill(sessionId);
-  if (sessionId) {
-    try {
-      for (const tmuxName of await findTmuxSessionsById(sessionId, tmuxExec)) {
-        if (!validateTmuxTarget(tmuxName)) continue;
-        stopTracking(sessionId);
-        await killTmuxSessionAndTree(tmuxName);
-        log(
-          `[${context}] Killed local tmux ${tmuxName} (+process tree) for session ${sessionId.slice(0, 8)}`,
-        );
-        killed++;
-      }
-    } catch {}
-  }
-
-  // agentType isn't in the kill args, so try every prefix; has-session guards
-  // each (cheap, idempotent). The session id lives on the tmux itself, so we can
-  // stop the right heartbeat even when no lookup table maps this conversation.
-  for (const derivedName of derivedPaneNamesForConversation(conversationId)) {
-    if (!validateTmuxTarget(derivedName)) continue;
-    try {
-      await tmuxExec(["has-session", "-t", derivedName], { timeout: 3000 });
-    } catch {
-      continue; // no such session
-    }
-    const derivedSessionId =
-      (
-        await getTmuxSessionOption(derivedName, "@codecast_session_id")
-      )?.trim() || null;
-    stopTracking(derivedSessionId);
-    await killTmuxSessionAndTree(derivedName);
-    log(
-      `[${context}] Killed tmux ${derivedName} by derived name (session ${derivedSessionId?.slice(0, 8) ?? "?"}) for conversation ${conversationId.slice(0, 12)}`,
-    );
-    killed++;
-  }
-  return killed;
+  const service = await ensureSessionProcess();
+  return service
+    ? service.killLocalPanesForConversation(
+        conversationId,
+        sessionIdHint,
+        context,
+      )
+    : 0;
 }
 
-// Tear down every backend bound to a conversation (app-server thread and/or
-// tmux pane + process tree), stopping heartbeats BEFORE each kill (or
-// heartbeatHealthCheck sees the vanished tmux and RECONSTITUTES the agent),
-// then wipe delivery/resume caches so the next pending message cleanly
-// auto-resumes. Shared by kill_session and switch_account — the latter recycles
-// limit-blocked sessions so a fresh `claude --resume` re-reads the just-swapped
-// account credential. Extracted verbatim from the kill_session command body.
-/** Whether a conversation's live Claude pane reads the fleet store: true when
- *  it launched on it, false when it holds a credential of its own (a pane from
- *  before the store, or a pinned one), null when no live pane is known (a
- *  continue then resumes it, and the resume lands on the store). */
 function paneFollowsFleet(conversationId: string): boolean | null {
-  const sessionId = buildReverseConversationCache(readConversationCache())[
-    conversationId
-  ];
-  const names = new Set(
-    [
-      startedSessionTmux.get(conversationId)?.tmuxSession,
-      sessionId ? resumeSessionCache.get(sessionId) : undefined,
-    ].filter(Boolean),
+  return (
+    sessionProcessLifecycle.service?.paneFollowsFleet(conversationId) ?? null
   );
-  const pane = liveClaudeSessions().find((s) => names.has(s.id));
-  return pane ? pane.account === FLEET_GATE_ACCOUNT : null;
 }
 
 async function killConversationBackends(
@@ -9621,289 +9606,28 @@ async function killConversationBackends(
   retireWorkspace = false,
   opts: { keepTurnClaims?: boolean } = {},
 ): Promise<{ result?: string; error?: string }> {
-  let result: string | undefined;
-  let error: string | undefined;
-
-  // The worktree this session ran in, read BEFORE anything is torn down: the
-  // started registry names the launch cwd, and a re-adopted pane knows its own.
-  // Released at the end when it is a codecast worktree holding no work
-  // (worktreeGc.ts) — killing a session is the one moment a worktree stops
-  // being anybody's.
-  let gcCwd: string | undefined =
-    startedSessionTmux.get(conversationId)?.projectPath ??
-    persistedAppServerThreads.get(conversationId)?.cwd ??
-    claudeSdkBackend?.specFor(conversationId)?.cwd;
-
-  // Tear down every backend bound to this conversation (app-server thread
-  // and/or tmux), then stamp the kill-specific server status. Shared with
-  // start_session so "one backend per conversation" is enforced identically
-  // -- and so a split-brained conversation gets BOTH backends killed, not
-  // just the first one matched.
-  const teardown = await teardownConversationBackendsLive(conversationId, {
-    interruptActiveTurn: true,
-    keepSdkBinding: true,
-    keepCodexResume: true,
-    keepTurnClaims: opts.keepTurnClaims,
-  });
-  forgetProcessExecutionConversation(conversationId);
-  if (teardown.killedAppServer && teardown.appServerThreadId) {
-    if (syncServiceRef) {
-      syncServiceRef
-        .markSessionCompleted(conversationId)
-        .catch(logConvexFailure);
-      sendAgentStatus(
-        syncServiceRef,
+  const service = await ensureSessionProcess();
+  return service
+    ? service.killConversationBackends(
         conversationId,
-        teardown.appServerThreadId,
-        "stopped",
-      );
-    }
-    log(
-      `[REMOTE] Killed app-server thread ${teardown.appServerThreadId.slice(0, 8)} for conversation ${conversationId.slice(0, 12)}`,
-    );
-    result = "killed_app_server";
-  }
-  if (teardown.killedTmux) {
-    result = "killed_tmux";
-  }
-  if (teardown.killedSdk) {
-    // Stopped, not completed: as for a tmux pane, the server's kill decides that, and an account
-    // recycle (switch_account) resumes the session through this same teardown.
-    if (syncServiceRef)
-      sendAgentStatus(
-        syncServiceRef,
-        conversationId,
-        teardown.killedSdk,
-        "stopped",
-      );
-    result = "killed_sdk";
-  }
-
-  const cache = readConversationCache();
-  const reverse = buildReverseConversationCache(cache);
-  // The caller can carry the session_id (from the conversation row, or the
-  // client's cached copy of a deleted row) — fall back to it when the local
-  // conversation cache has no mapping (remapped or ghost conversations).
-  const sessionId = reverse[conversationId] ?? sessionIdHint;
-  // A Codex subagent thread has NO process of its own — it runs inside its parent
-  // TUI's process, so findSessionProcess resolves it to the PARENT's pid and tty
-  // (see sessionProcessOwnership). Destroying that on one nested card's behalf
-  // SIGKILLs the parent agent and every sibling thread. Reachable from three user
-  // gestures today, including a plain `cast dismiss`.
-  //
-  // The plan covers BOTH process-destroying actions here, not just the reap.
-  // resumeSessionCache is keyed by session id but its VALUE can be the PARENT's
-  // tmux name: resolveLiveTmuxTarget resolves a subagent through the borrowed pid
-  // to the parent's pane and caches that. So "resume a subagent card, then kill or
-  // dismiss it" would kill the parent's tmux even with the reap guarded. Guarding
-  // only the reap is not enough — see killCachedResumeTmux below.
-  //
-  // Only PROCESS teardown is skipped. Everything else still runs, so the card
-  // retires exactly like any other kill: heartbeats stop, caches clear,
-  // delivery/resume state is wiped, and the caller acks with no error. The honest
-  // residual is that the thread keeps running inside the parent until it finishes
-  // — a subagent genuinely cannot be killed independently of its parent.
-  //
-  // This deliberately no-ops the per-child kill_session that
-  // cascadeHideToNestedChildren enqueues when a PARENT is killed: the parent's own
-  // kill_session reaps the shared process once, so the children have nothing left
-  // to do. Do not "restore" their reaps — they would each re-kill the same
-  // already-dead tree, and the guard is what makes killing a child alone safe. The
-  // parent's own kill is unaffected: it owns its process, so it takes the branch
-  // below and tears its tree down normally.
-  const teardownPlan = planSessionTeardown(
-    sessionId ? await acquireSessionProcessOwnership(sessionId) : "unknown",
-  );
-  let sessionPid: number | undefined;
-  if (sessionId && !result && !teardownPlan.reapPidTree) {
-    log(
-      `[REMOTE] Skipping process teardown for ${shortId(sessionId)}: does not own its process (conversation ${conversationId.slice(0, 12)})`,
-    );
-  } else if (sessionId && !result) {
-    const proc = await findSessionProcess(
-      sessionId,
-      detectSessionAgentType(sessionId),
-    );
-    if (proc) {
-      sessionPid = proc.pid;
-      const tmuxTarget = await findTmuxPaneForTty(proc.tty);
-      if (tmuxTarget && validateTmuxTarget(tmuxTarget)) {
-        const tmuxSessionName = tmuxTarget.split(":")[0];
-        gcCwd ??= await tmuxPaneCwd(tmuxTarget);
-        await killTmuxSessionAndTree(tmuxSessionName);
-        await reapPidTree(proc.pid); // belt-and-suspenders for anything outside the pane
-        result = "killed_tmux";
-        log(
-          `[REMOTE] Killed tmux ${tmuxSessionName} + process tree for conversation ${conversationId.slice(0, 12)}`,
-        );
-      } else {
-        const n = await reapPidTree(proc.pid);
-        if (n > 0) {
-          result = "killed_sigkill";
-          log(
-            `[REMOTE] SIGKILLed pid ${proc.pid} + descendants (${n} procs) for conversation ${conversationId.slice(0, 12)}`,
-          );
-        } else {
-          error = `Failed to kill pid ${proc.pid}`;
-        }
-      }
-    }
-  }
-
-  if (sessionId) {
-    const cachedTmux = resumeSessionCache.get(sessionId);
-    if (
-      cachedTmux &&
-      validateTmuxTarget(cachedTmux) &&
-      !teardownPlan.killCachedResumeTmux
-    ) {
-      // The cached name is the PARENT's tmux, reached through the borrowed pid.
-      // Forget the mapping without killing anything — the parent owns that pane.
-      resumeSessionCache.delete(sessionId);
-      log(
-        `[REMOTE] Dropped cached resume tmux ${cachedTmux} for ${shortId(sessionId)} without killing it (session does not own that pane)`,
-      );
-    } else if (cachedTmux && validateTmuxTarget(cachedTmux)) {
-      await killTmuxSessionAndTree(cachedTmux);
-      log(
-        `[REMOTE] Killed cached resume tmux ${cachedTmux} (+process tree) for session ${shortId(sessionId)}`,
-      );
-      resumeSessionCache.delete(sessionId);
-      if (!result) result = "killed_tmux";
-    }
-    stopManagedSessionHeartbeat(sessionId);
-    stopCodexPermissionPoller(sessionId);
-    forgetHibernationPark(sessionId);
-    // Its browser tabs too: a killed agent never drives them again. Not awaited.
-    void reapOrphanEngines(sessionId).catch((e) =>
-      reaperLog(
-        `engine reap for ${shortId(sessionId)} failed: ${(e as Error)?.message ?? e}`,
-        false,
-      ),
-    );
-    sessionProcessCache.delete(sessionId);
-    resumeInFlight.delete(sessionId);
-    resumeInFlightStarted.delete(sessionId);
-  }
-
-  // Last-resort sweep of anything still standing locally: a second pane for this
-  // session, or an idle pre-warmed agent that outlived the in-memory
-  // startedSessionTmux map (e.g. across a daemon restart) and has no live process
-  // for findSessionProcess to match — the lookups above all miss it, yet its tmux
-  // is right there under the derived name. Ownership-independent, so it is also
-  // what the owner-skip path in executeRemoteCommand runs on its own.
-  if (
-    (await killLocalPanesForConversation(conversationId, sessionId, "REMOTE")) >
-      0 &&
-    !result
-  ) {
-    result = "killed_tmux";
-  }
-
-  // A kill is verified, not requested: the process the session ran in is
-  // gone when the command reports done. One that outlived its pane's reap
-  // (a tree that left the pane, a SIGTERM it ignored) is reaped once more, and
-  // one that still stands is the command's error, never a quiet "killed".
-  if (sessionPid && isPidAlive(sessionPid)) {
-    await reapPidTree(sessionPid);
-    if (isPidAlive(sessionPid))
-      error = `pid ${sessionPid} of session ${shortId(sessionId!)} survived the kill`;
-  }
-
-  // A kill is a clean slate. Wipe per-session/per-conversation caches that
-  // would otherwise block a subsequent resume or silently suppress the next
-  // injected message.
-  await clearConversationDeliveryAndResumeState(
-    conversationId,
-    sessionId,
-    "REMOTE",
-  );
-
-  if (
-    retireWorkspace &&
-    gcCwd &&
-    (teardown.killedAppServer ||
-      teardown.killedSdk ||
-      teardownPlan.reapPidTree) &&
-    !error
-  ) {
-    // First the trees it made that its pane's cwd never shows (workspaces it acquired, its Claude Code
-    // subagents' worktrees): its own tree's release can take gcCwd away, and the repo is found from it.
-    if (sessionId)
-      await releaseSessionMadeWorktrees(sessionId, gcCwd, log).catch((err) =>
-        log(
-          `[WORKTREE-GC] made-worktree release failed: ${String(err).slice(0, 120)}`,
-        ),
-      );
-    const verdict = await releaseSessionWorktree(
-      gcCwd,
-      log,
-      (p) =>
-        syncServiceRef
-          ? syncServiceRef.isWorktreeShared(conversationId, p)
-          : Promise.reject(new Error("No session roster")),
-      runTreesInUseVia(liveWorkflowRunIds),
-    );
-    log(
-      `[WORKTREE-GC] ${verdict.action}${"reason" in verdict ? `: ${verdict.reason}` : ""}`,
-    );
-    // Its folder is gone, so an SDK session can no longer resume where it ran: a later Restart
-    // finds its folder the way a tmux resume does.
-    if (verdict.action === "released" && teardown.killedSdk)
-      await claudeSdkBackend?.stop(conversationId, { forget: true });
-  }
-
-  if (!result) result = sessionId ? "no_process" : "no_session";
-  return { result, error };
+        sessionIdHint,
+        retireWorkspace,
+        opts,
+      )
+    : { error: "Session process service unavailable" };
 }
 
 async function killConversationBackendsForAgentSwitch(
   conversationId: string,
   sessionIdHint?: string,
 ): Promise<{ result?: string; error?: string }> {
-  const cache = readConversationCache();
-  const sessionId =
-    buildReverseConversationCache(cache)[conversationId] ?? sessionIdHint;
-  const startedTmux = startedSessionTmux.get(conversationId)?.tmuxSession;
-  const teardown = await teardownConversationBackendsLive(conversationId, {
-    interruptActiveTurn: true,
-  });
-  let result = teardown.killedAppServer
-    ? "killed_app_server"
-    : teardown.killedTmux
-      ? "killed_tmux"
-      : undefined;
-
-  if (sessionId) {
-    const plan = planSessionTeardown(
-      await acquireSessionProcessOwnership(sessionId),
-    );
-    const cachedTmux = resumeSessionCache.get(sessionId);
-    if (
-      cachedTmux &&
-      cachedTmux !== startedTmux &&
-      validateTmuxTarget(cachedTmux) &&
-      plan.killCachedResumeTmux
-    ) {
-      await killTmuxSessionAndTree(cachedTmux);
-      result = "killed_tmux";
-      log(
-        `[AGENT-SWITCH] Killed cached tmux ${cachedTmux} for ${shortId(sessionId)}`,
-      );
-    } else if (!result && (!cachedTmux || !plan.killCachedResumeTmux)) {
-      return killConversationBackends(conversationId, sessionIdHint);
-    }
-    clearSessionTrackingForKill(sessionId);
-  } else if (!result) {
-    return killConversationBackends(conversationId, sessionIdHint);
-  }
-
-  await clearConversationDeliveryAndResumeState(
-    conversationId,
-    sessionId,
-    "AGENT-SWITCH",
-  );
-  return { result: result ?? "no_process" };
+  const service = await ensureSessionProcess();
+  return service
+    ? service.killConversationBackendsForAgentSwitch(
+        conversationId,
+        sessionIdHint,
+      )
+    : { error: "Session process service unavailable" };
 }
 
 /** The cwd of a tmux pane, or undefined when tmux cannot say. */
@@ -12112,287 +11836,31 @@ function resolveCodexForkRoot(filePath: string): string | undefined {
 // SIGKILL during the exact race the guard exists for. Callers choose the safe
 // direction for their side: destructive paths fail closed, metrics fail open.
 //
-type OwnershipObservation = {
-  home: string;
-  path: string;
-  identity: string;
-  ownership: ProcessOwnership;
-};
-const sessionOwnershipCache = new Map<string, OwnershipObservation>();
-const ownershipFileIdentity = (stat: fs.Stats) =>
-  `${stat.dev}:${stat.ino}:${stat.birthtimeMs}:${stat.ctimeMs}:${stat.size}`;
-
 export function sessionProcessOwnership(
   sessionId: string,
   opts?: { staleOk?: boolean },
 ): ProcessOwnership {
-  const home = process.env.HOME || "";
-  if (sessionFileIndexHome !== home || !sessionFileIndexReady) return "unknown";
-  const rollout = codexRolloutIndex?.get(sessionId);
-  if (!rollout) return "unknown";
-  const memo = sessionOwnershipCache.get(sessionId);
-  if (opts?.staleOk)
-    return memo?.home === home && memo.path === rollout
-      ? memo.ownership
-      : "unknown";
-  try {
-    const before = fs.statSync(rollout);
-    const meta = extractCodexSessionMetadata(readCodexSessionMetaHead(rollout));
-    if (
-      !before.isFile() ||
-      meta?.id !== sessionId ||
-      ownershipFileIdentity(before) !==
-        ownershipFileIdentity(fs.statSync(rollout))
-    )
-      return "unknown";
-    return classifyProcessOwnership(meta);
-  } catch {
-    return "unknown";
-  }
-}
-
-/** Every Codex rollout under `home`, by session id: one walk of ~/.codex/sessions. */
-async function walkCodexRollouts(home: string): Promise<Map<string, string[]>> {
-  const files = new Map<string, string[]>();
-  const job: ScanJob = {
-    name: "walk",
-    root: path.join(home, ".codex", "sessions"),
-    policy: { files: "jsonl" },
-    stats: false,
-    requireComplete: true,
-  };
-  const apply = (rows: ScanRow[]) => {
-    for (const row of rows)
-      if (row.type === "file") {
-        const id = row.name.match(TRAILING_UUID_JSONL_RE)?.[1];
-        if (id) files.set(id, [...(files.get(id) ?? []), row.path]);
-      }
-  };
-  if (daemonWorkersEnabled()) await visitScan(job, apply);
-  else {
-    const { scanPages } = await import("./workers/scanJobs.js");
-    for await (const rows of scanPages(job)) {
-      apply(rows);
-      await yieldScanBatch();
-    }
-  }
-  return files;
-}
-
-let codexOwnershipScan:
-  | {
-      home: string;
-      generation: number;
-      pending: Promise<Map<string, string[]>>;
-    }
-  | undefined;
-async function freshCodexOwnershipFiles(): Promise<Map<string, string[]>> {
-  const home = process.env.HOME || "",
-    generation = sessionFileIndexGeneration;
-  if (
-    codexOwnershipScan?.home === home &&
-    codexOwnershipScan.generation === generation
-  )
-    return codexOwnershipScan.pending;
-  const pending = (async () => {
-    const files = await walkCodexRollouts(home);
-    if (
-      home !== (process.env.HOME || "") ||
-      generation !== sessionFileIndexGeneration ||
-      !sessionFileIndexReady
-    )
-      throw new ScanCancelled("ownership evidence changed");
-    return files;
-  })();
-  const entry = { home, generation, pending };
-  codexOwnershipScan = entry;
-  try {
-    return await pending;
-  } finally {
-    if (codexOwnershipScan === entry) codexOwnershipScan = undefined;
-  }
-}
-
-// The rollout walk alone, bound to HOME and not to the session-file index: a
-// refresh of the Claude index says nothing about ~/.codex/sessions. Concurrent
-// asks share one walk.
-let codexRolloutWalk:
-  | { home: string; pending: Promise<Map<string, string[]>> }
-  | undefined;
-function codexRolloutsNow(home: string): Promise<Map<string, string[]>> {
-  if (codexRolloutWalk?.home === home) return codexRolloutWalk.pending;
-  const entry = { home, pending: walkCodexRollouts(home) };
-  codexRolloutWalk = entry;
-  void entry.pending
-    .finally(() => {
-      if (codexRolloutWalk === entry) codexRolloutWalk = undefined;
-    })
-    .catch(() => {});
-  return entry.pending;
-}
-
-async function observeCodexOwnership(
-  sessionId: string,
-  rollout: string,
-  home: string,
-): Promise<ProcessOwnership> {
-  const before = await fs.promises.stat(rollout);
-  const meta = extractCodexSessionMetadata(
-    await readCodexSessionMetaHeadAsync(rollout),
+  return (
+    sessionProcessLifecycle.service?.sessionProcessOwnership(sessionId, opts) ??
+    "unknown"
   );
-  const after = await fs.promises.stat(rollout);
-  if (
-    home !== (process.env.HOME || "") ||
-    !before.isFile() ||
-    meta?.id !== sessionId ||
-    ownershipFileIdentity(before) !== ownershipFileIdentity(after)
-  )
-    return "unknown";
-  const ownership = classifyProcessOwnership(meta);
-  sessionOwnershipCache.set(sessionId, {
-    home,
-    path: rollout,
-    identity: ownershipFileIdentity(after),
-    ownership,
-  });
-  return ownership;
 }
-
-/** A Codex rollout was seen under this id, and none is there now: it was
- *  deleted, moved or cannot be read, so the process it named may still be
- *  borrowed. Neither path may read its absence as ownership. */
-const codexRolloutRemembered = (sessionId: string, home: string): boolean =>
-  !!codexRolloutIndex?.has(sessionId) ||
-  sessionOwnershipCache.get(sessionId)?.home === home;
 
 export async function acquireSessionProcessOwnership(
   sessionId: string,
   signal?: AbortSignal,
 ): Promise<ProcessOwnership> {
-  const home = process.env.HOME || "";
-  if (!home || signal?.aborted) return "unknown";
-  // Borrowing is a Codex shape: a subagent thread runs inside its parent's
-  // process. A top-level Claude transcript names a process of its own, so it
-  // is owned unless a Codex rollout under the same id says otherwise, and
-  // that takes only the rollout walk. The path below waits out a full refresh
-  // of the session-file index and answers "unknown" whenever the index moves
-  // meanwhile, which under load is every time: kills skipped a hand's
-  // teardown for 15 minutes and left it running (agentwatch Propose,
-  // 2026-10-16, 232 skipped teardowns that day).
-  const known = findSessionFile(sessionId);
-  if (
-    known?.agentType === "claude" &&
-    !known.path.split(path.sep).includes("subagents")
-  ) {
-    try {
-      const rollouts = await codexRolloutsNow(home);
-      if (signal?.aborted || home !== (process.env.HOME || ""))
-        return "unknown";
-      const paths = rollouts.get(sessionId);
-      if (!paths)
-        return codexRolloutRemembered(sessionId, home) ? "unknown" : "owned";
-      if (paths.length !== 1) return "unknown";
-      const ownership = await observeCodexOwnership(sessionId, paths[0], home);
-      return signal?.aborted ? "unknown" : ownership;
-    } catch {
-      return "unknown";
-    }
-  }
-  await ensureSessionFileIndex();
-  const generation = sessionFileIndexGeneration;
-  const current = () =>
-    !signal?.aborted &&
-    home === (process.env.HOME || "") &&
-    generation === sessionFileIndexGeneration &&
-    sessionFileIndexReady;
-  if (!current()) return "unknown";
-  try {
-    const paths = (await freshCodexOwnershipFiles()).get(sessionId);
-    if (!current()) return "unknown";
-    if (paths) {
-      if (paths.length !== 1) return "unknown";
-      const ownership = await observeCodexOwnership(sessionId, paths[0], home);
-      return current() ? ownership : "unknown";
-    }
-    if (codexRolloutRemembered(sessionId, home)) return "unknown";
-    const file =
-      sessionFileIndex?.get(sessionId) ??
-      (await freshSessionObservation(sessionId, false));
-    if (!file || file.agentType === "codex") return "unknown";
-    await fs.promises.access(file.path, fs.constants.R_OK);
-    const stat = await fs.promises.stat(file.path);
-    if (!current() || !stat.isFile()) return "unknown";
-    learnSessionFile(sessionId, file);
-    return "owned";
-  } catch {
-    return "unknown";
-  }
+  const service = await ensureSessionProcess();
+  return service
+    ? service.acquireSessionProcessOwnership(sessionId, signal)
+    : "unknown";
 }
 
-/** Metrics fail OPEN: only a session we positively know to be a borrower is
- *  denied credit for its subtree. An undecided session keeps reporting — the
- *  worst case is a transiently double-counted tree, not a lost signal. */
-const borrowsUnknownUntil = new Map<string, number>();
-const BORROWS_UNKNOWN_MEMO_MS = 5 * 60_000;
-function sessionBorrowsProcess(sessionId: string): boolean {
-  const until = borrowsUnknownUntil.get(
-    `${process.env.HOME || ""}:${sessionId}`,
-  );
-  if (until !== undefined && until > Date.now()) return false;
-  // staleOk: metrics fail open and re-ask; index staleness is within the same
-  // few minutes this memo already tolerates. The kill guard asks fresh.
-  const ownership = sessionProcessOwnership(sessionId, { staleOk: true });
-  if (ownership === "unknown")
-    borrowsUnknownUntil.set(
-      `${process.env.HOME || ""}:${sessionId}`,
-      Date.now() + BORROWS_UNKNOWN_MEMO_MS,
-    );
-  else borrowsUnknownUntil.delete(`${process.env.HOME || ""}:${sessionId}`);
-  return ownership === "borrowed";
-}
-
-/**
- * The borrowers among `sessionIds`, for the metrics tick. Everything the sync
- * verdict would read from disk is loaded first, off the loop: the session
- * file index (a cold index rebuilt synchronously, 6s at boot under load) and
- * the codex metadata head of every undecided rollout. The verdict itself
- * then answers from memory. A rollout whose head did not decode is memoized
- * as undecided here, so the sync path never re-reads it on the tick.
- */
 export async function classifySharedPidSessions(
   sessionIds: string[],
 ): Promise<Set<string>> {
-  await ensureSessionFileIndex();
-  const now = Date.now();
-  const home = process.env.HOME || "";
-  const undecided = sessionIds.filter(
-    (id) => !((borrowsUnknownUntil.get(`${home}:${id}`) ?? 0) > now),
-  );
-  await runBounded(
-    undecided,
-    4,
-    async (id) => {
-      const rollout =
-        sessionFileIndexHome === home ? codexRolloutIndex?.get(id) : undefined;
-      if (!rollout) return;
-      try {
-        const stat = await fs.promises.stat(rollout);
-        const memo = sessionOwnershipCache.get(id);
-        if (
-          memo?.home === home &&
-          memo.path === rollout &&
-          memo.identity === ownershipFileIdentity(stat)
-        )
-          return;
-        sessionOwnershipCache.delete(id);
-        await observeCodexOwnership(id, rollout, home);
-      } catch {
-        sessionOwnershipCache.delete(id);
-      }
-    },
-    "Ownership prime",
-  );
-  return new Set(sessionIds.filter(sessionBorrowsProcess));
+  const service = await ensureSessionProcess();
+  return service ? service.classifySharedPidSessions(sessionIds) : new Set();
 }
 
 // ── Agent-team "spawned by" linking ──────────────────────────────────────────
@@ -23247,8 +22715,7 @@ export function resetSessionFileIndexForTests(): void {
   sessionFileIndexReady = false;
   sessionFileIndexCompleteHome = null;
   recentSessionScans.clear();
-  sessionOwnershipCache.clear();
-  borrowsUnknownUntil.clear();
+  sessionProcessLifecycle.service?.clearOwnershipCacheSync();
   sessionFileIndex = null;
   codexRolloutIndex = null;
   workflowTranscriptIndex = null;
@@ -23276,11 +22743,6 @@ function indexSessionFile(
   if (!index.has(sessionId))
     index.set(sessionId, { path: filePath, agentType });
 }
-
-// The trailing uuid in a codex rollout (`<name>-<ts>-<uuid>.jsonl`) or pi
-// (`<ISO-ts>_<uuid>.jsonl`) filename — the session id both stores key by.
-const TRAILING_UUID_JSONL_RE =
-  /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i;
 
 // One transcript store per client: where it lives, how deep to look, and how
 // a file's path names its session. Both index builders below walk exactly
@@ -23558,6 +23020,7 @@ export function refreshSessionFileIndex(): Promise<void> {
   const generation = ++sessionFileIndexGeneration;
   sessionFileIndexRefreshHome = home;
   const startedAt = Date.now();
+  const serviceReady = ensureSessionProcess().catch(() => undefined);
   const pending = buildSessionFileIndexAsync(
     home,
     controller.signal,
@@ -23586,7 +23049,8 @@ export function refreshSessionFileIndex(): Promise<void> {
       );
     },
   )
-    .then((built) => {
+    .then(async (built) => {
+      await serviceReady;
       if (
         !controller.signal.aborted &&
         generation === sessionFileIndexGeneration &&
@@ -23823,6 +23287,7 @@ export async function refreshRecentSessionFileForTests(
   sessionId: string,
   codexOnly = false,
 ): Promise<void> {
+  await ensureSessionProcess().catch(() => undefined);
   recentSessionObservation(sessionId, codexOnly);
   await recentSessionScans.get(`${codexOnly}:${sessionId}`)?.pending;
 }
@@ -24469,67 +23934,9 @@ async function stopLocalSessionBackends(
   conversationId: string,
   sessionId: string | undefined,
 ): Promise<void> {
-  await teardownConversationBackendsLive(conversationId, {
-    interruptActiveTurn: true,
-  }).catch(() => {});
-  if (!sessionId) return;
-  // Same borrowed-pid hazard as killConversationBackends, and the same TWO unsafe
-  // actions: reaping the resolved pid tree, and killing the tmux in
-  // resumeSessionCache. Both can belong to the PARENT — the cache is keyed by
-  // session id, but resolveLiveTmuxTarget fills it by resolving a subagent through
-  // the borrowed pid to the parent's PANE, so the value is the parent's tmux name.
-  // The session id being ours says nothing about who owns what it points at.
-  // This is what keeps move_to_device / release_session from stranding a user's
-  // running parent TUI. The tmux-name sweep further down is genuinely safe
-  // unguarded: it matches names derived from THIS session's id, which a parent's
-  // tmux never carries.
-  const teardownPlan = planSessionTeardown(
-    await acquireSessionProcessOwnership(sessionId),
-  );
-  try {
-    if (teardownPlan.reapPidTree) {
-      const proc = await findSessionProcess(
-        sessionId,
-        detectSessionAgentType(sessionId),
-      );
-      if (proc) {
-        const tmuxTarget = await findTmuxPaneForTty(proc.tty);
-        if (tmuxTarget && validateTmuxTarget(tmuxTarget)) {
-          await killTmuxSessionAndTree(tmuxTarget.split(":")[0]).catch(
-            () => {},
-          );
-        }
-        await reapPidTree(proc.pid).catch(() => 0);
-      }
-    }
-  } catch {
-    /* best-effort */
-  }
-  const cachedTmux = resumeSessionCache.get(sessionId);
-  if (cachedTmux && validateTmuxTarget(cachedTmux)) {
-    if (teardownPlan.killCachedResumeTmux) {
-      await killTmuxSessionAndTree(cachedTmux).catch(() => {});
-    } else {
-      log(
-        `Dropped cached resume tmux ${cachedTmux} for ${shortId(sessionId)} without killing it (session does not own that pane)`,
-      );
-    }
-    resumeSessionCache.delete(sessionId);
-  }
-  stopManagedSessionHeartbeat(sessionId);
-  stopCodexPermissionPoller(sessionId);
-  forgetHibernationPark(sessionId);
-  sessionProcessCache.delete(sessionId);
-  resumeInFlight.delete(sessionId);
-  resumeInFlightStarted.delete(sessionId);
-  try {
-    for (const tmuxName of await findTmuxSessionsById(sessionId, tmuxExec)) {
-      if (!validateTmuxTarget(tmuxName)) continue;
-      await killTmuxSessionAndTree(tmuxName).catch(() => {});
-    }
-  } catch {
-    /* best-effort */
-  }
+  const service = await ensureSessionProcess();
+  if (!service) return;
+  await service.stopLocalSessionBackends(conversationId, sessionId);
 }
 
 function makeAppServerTurnProgress(
@@ -27758,7 +27165,8 @@ export async function inspectHibernationTarget(
   )
     return refuseTarget(sessionId, "session-index-cold");
   try {
-    if ((await freshCodexOwnershipFiles()).has(sessionId))
+    const service = await ensureSessionProcess();
+    if (await service?.hasCodexOwnershipRollout(sessionId))
       return refuseTarget(sessionId, "codex-owned");
   } catch {
     return refuseTarget(sessionId, "codex-ownership-unreadable");
@@ -32774,8 +32182,12 @@ async function findLiveTmuxForConversation(
       conversationId: string | null;
       alive: boolean;
     }> = [];
-    for (const name of derivedPaneNamesForConversation(conversationId).filter(
-      (name) => hasSessionServer(name),
+    const derivedPaneNames =
+      (await ensureSessionProcess())?.derivedPaneNamesForConversation(
+        conversationId,
+      ) ?? [];
+    for (const name of derivedPaneNames.filter((name) =>
+      hasSessionServer(name),
     )) {
       if (
         (await matchesTmuxConversation(name, conversationId, tmuxExec)) &&
