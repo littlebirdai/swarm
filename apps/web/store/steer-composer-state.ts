@@ -38,7 +38,15 @@ type GrantedRung = "view" | "suggest" | "drive" | "type";
 export type ParticipantCommand =
   | { kind: "request"; conversationId: string; rung: GrantedRung }
   | {
-      kind: "grant" | "lower";
+      kind: "grant";
+      conversationId: string;
+      participantId: string;
+      userId: string;
+      rung: GrantedRung;
+      requestedAt: number | null;
+    }
+  | {
+      kind: "lower";
       conversationId: string;
       participantId: string;
       userId: string;
@@ -211,23 +219,6 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
         const row = this.fencedSteerClaims[id];
         if (retire(`fencedSteerClaims:${id}:takeover_pending`) && row)
           row.takeover_pending = false;
-      } else if (action === "changeParticipant") {
-        const [command] = args as [ParticipantCommand];
-        if (!("status" in result)) return;
-        const settled =
-          command.kind === "request"
-            ? result.status !== "requested"
-            : result.status === "forbidden" || result.status === "stale";
-        if (!settled) return;
-        if (command.kind === "request") {
-          const id = command.conversationId;
-          retire(`participantAccess:${id}:requested_rung`);
-          retire(`participantAccess:${id}`);
-        } else {
-          const id = command.participantId;
-          retire(`participantRequests:${id}:rung`);
-          retire(`participantRequests:${id}:requested_rung`);
-        }
       }
     }),
   } as unknown as SteerComposerSlice;

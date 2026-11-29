@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
 import { useParticipantRequests } from "../../hooks/use-participants";
-import { serverErrorText } from "../../lib/errorCause";
 import { useInboxStore } from "../../store/inboxStore";
 import type { ParticipantRequest } from "../../store/steer-composer-state";
 import {
@@ -48,20 +46,33 @@ export function grantLedger(
 export function ParticipantRequestActions({
   conversationId,
   participantId,
+  requestedAt,
   notificationId,
 }: {
   conversationId: string;
   participantId: string;
+  requestedAt: number | undefined;
   notificationId: string;
 }) {
   const requests = useParticipantRequests(conversationId);
   const request = requests.find((row) => row._id === participantId);
   const [review, setReview] = useState<ParticipantRequest | null>(null);
-  const open = request?.requested_rung ? request : null;
+  const open =
+    request?.requested_rung &&
+    request.requested_at !== null &&
+    request.requested_at === requestedAt
+      ? request
+      : null;
   if (!open && !review) return null;
 
   const current =
-    review && open?.requested_at === review.requested_at ? open : null;
+    review &&
+    open &&
+    open.requested_at === review.requested_at &&
+    open.requested_rung === review.requested_rung &&
+    open.rung === review.rung
+      ? open
+      : null;
   const answer = (row: ParticipantRequest, kind: "grant" | "refuse") => {
     if (!row.requested_rung || row.requested_at === null) return;
     const store = useInboxStore.getState();
@@ -70,14 +81,17 @@ export function ParticipantRequestActions({
       participantId: row._id,
       userId: String(row.user_id),
     };
+    const requestedAt = row.requested_at;
     void store
       .changeParticipant(
         kind === "grant"
-          ? { kind: "grant", ...target, rung: row.requested_rung }
-          : { kind: "refuse", ...target, requestedAt: row.requested_at },
+          ? { kind: "grant", ...target, rung: row.requested_rung, requestedAt }
+          : { kind: "refuse", ...target, requestedAt },
       )
-      .catch((error) => toast.error(serverErrorText(error)));
-    store.markNotificationRead(notificationId);
+      .then(
+        () => useInboxStore.getState().markNotificationRead(notificationId),
+        () => {},
+      );
   };
   const confirm = () => {
     if (!current) return;

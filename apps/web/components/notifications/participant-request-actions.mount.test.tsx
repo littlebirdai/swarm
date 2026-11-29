@@ -4,13 +4,16 @@ import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { act } from "react";
 import { useInboxStore } from "../../store/inboxStore";
+import { flushSyncPublishes } from "../../store/syncTransaction";
 import { button } from "../../test-helpers/composer-control-fixture";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { ParticipantRequestActions } from "./participant-request-actions";
 
 type Row = FunctionReturnType<typeof api.participants.requests>[number];
+type Call = { action: string; args: unknown[] };
 
 const CONVERSATION = "j57abcdefghjkmnpqrstvwxyz0123456";
+const NOTIFICATION = "notification-request";
 const request: Row = {
   participant_id: "participant-request" as Id<"session_participants">,
   user_id: "requester" as Id<"users">,
@@ -22,45 +25,82 @@ const request: Row = {
   updated_at: 500,
 };
 
-async function mount(rows: Row[] = [request]) {
-  const calls: unknown[][] = [];
+async function mount(
+  rows: Row[] = [request],
+  reply: { status: string } = { status: "granted" },
+  notice: { requestedAt?: number } = { requestedAt: 500 },
+) {
+  const requestedAt = notice.requestedAt;
+  const calls: Call[] = [];
   const ui = await mountWeb(
     <ParticipantRequestActions
       conversationId={CONVERSATION}
       participantId={request.participant_id}
-      notificationId="notification-request"
+      requestedAt={requestedAt}
+      notificationId={NOTIFICATION}
     />,
     {
       authenticated: true,
       dispatch: true,
-      setup(backend) {
+      expectedConsoleErrors:
+        reply.status === "stale" ? [/dispatch failed/] : [],
+      setup(backend, store) {
         backend.set(api.participants.requests, rows);
         backend.mutation(api.dispatch.dispatch, (args: any) => {
-          calls.push(args.args);
-          return { status: "granted", rung: "drive" };
+          calls.push({ action: args.action, args: args.args });
+          return args.action === "changeParticipant" ? reply : null;
         });
+        store.syncTable("notifications", [
+          { _id: NOTIFICATION, read: false, created_at: 1, message: "asks" },
+        ] as never);
+        flushSyncPublishes();
       },
     },
   );
   const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
   const confirm = () =>
     dialog()!.querySelector<HTMLButtonElement>("[data-switch-confirm]")!;
-  return { ...ui, calls, dialog, confirm };
+  const settle = () =>
+    act(async () => {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    });
+  return { ...ui, calls, dialog, confirm, settle };
 }
 
 const stored = () =>
   useInboxStore.getState().participantRequests[request.participant_id];
+const notificationRead = () =>
+  (useInboxStore.getState().notifications as Record<string, any>)[NOTIFICATION]
+    ?.read;
+const answers = (calls: Call[]) =>
+  calls.filter((call) => call.action === "changeParticipant");
 
-test("Grant opens the review and writes nothing until the owner confirms", async () => {
+test("Grant asks first, then sends the request it answers and marks the notification read", async () => {
   const ui = await mount();
   await act(() => button(ui.container, "Grant Drive").click());
   expect(stored()?.requested_rung).toBe("drive");
   expect(ui.calls).toEqual([]);
-  const dialog = ui.dialog();
-  expect(dialog?.textContent).toContain("Send and steer");
+  expect(ui.dialog()?.textContent).toContain("Send and steer");
   expect(ui.confirm().title).toBe("Grant Drive");
   await act(() => ui.confirm().click());
   expect(stored()).toMatchObject({ rung: "drive", requested_rung: null });
+  await ui.settle();
+  expect(answers(ui.calls)).toEqual([
+    {
+      action: "changeParticipant",
+      args: [
+        {
+          kind: "grant",
+          conversationId: CONVERSATION,
+          participantId: request.participant_id,
+          userId: request.user_id,
+          rung: "drive",
+          requestedAt: 500,
+        },
+      ],
+    },
+  ]);
+  expect(notificationRead()).toBe(true);
   expect(ui.container.textContent).not.toContain("Grant Drive");
 });
 
@@ -69,23 +109,55 @@ test("Refuse is one press and sends the request it answers", async () => {
   await act(() => button(ui.container, "Refuse").click());
   expect(ui.dialog()).toBeNull();
   expect(stored()).toMatchObject({ rung: "view", requested_rung: null });
-  await act(async () => {});
-  expect(JSON.stringify(ui.calls)).toContain('"requestedAt":500');
+  await ui.settle();
+  expect(answers(ui.calls)[0]?.args[0]).toMatchObject({
+    kind: "refuse",
+    requestedAt: 500,
+  });
+  expect(notificationRead()).toBe(true);
 });
 
-test("a request that changed under the review cannot be confirmed", async () => {
+test("a stale answer puts the request back and leaves the notification unread", async () => {
+  const ui = await mount([request], { status: "stale" });
+  await act(() => button(ui.container, "Refuse").click());
+  await ui.settle();
+  expect(stored()).toMatchObject({ rung: "view", requested_rung: "drive" });
+  expect(notificationRead()).toBe(false);
+  expect(button(ui.container, "Refuse")).toBeTruthy();
+});
+
+test.each([
+  ["a newer request", { requested_at: 900 }],
+  ["a new rung asked for", { requested_rung: "type" as const }],
+  ["a rung changed elsewhere", { rung: "suggest" as const }],
+])("%s under the review cannot be confirmed", async (_label, change) => {
   const ui = await mount();
   await act(() => button(ui.container, "Grant Drive").click());
   await act(() =>
-    ui.backend.set(api.participants.requests, [
-      { ...request, requested_rung: "type", requested_at: 900 },
-    ]),
+    ui.backend.set(api.participants.requests, [{ ...request, ...change }]),
   );
+  await act(async () => flushSyncPublishes());
+  expect(ui.dialog()).not.toBeNull();
   expect(ui.confirm().title).toBe("The request changed");
   expect(ui.confirm().disabled).toBe(true);
+  expect(answers(ui.calls)).toEqual([]);
 });
 
-test("a settled request shows no answer", async () => {
+test("an answered notification stays closed when the person asks again", async () => {
+  const ui = await mount([{ ...request, requested_at: 900 }]);
+  expect(ui.container.textContent).toBe("");
+});
+
+test("a notification without its request time shows no answer", async () => {
+  const ui = await mount([request], undefined, {});
+  expect(ui.container.textContent).toBe("");
+});
+
+test("a settled request syncs into the store and shows no answer", async () => {
   const ui = await mount([{ ...request, requested_rung: null }]);
+  expect(stored()).toMatchObject({
+    _id: request.participant_id,
+    requested_rung: null,
+  });
   expect(ui.container.textContent).toBe("");
 });

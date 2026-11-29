@@ -137,13 +137,26 @@ export function makeDispatchBinding(
           settle({ err: error });
           throw error;
         }
+        if (
+          action === "changeParticipant" &&
+          (res?.status === "stale" ||
+            res?.status === "forbidden" ||
+            res?.status === "held")
+        ) {
+          const error = new CommandReceiptRejectedError({
+            code: "PARTICIPANT_CHANGE_REFUSED",
+            message:
+              res.status === "stale"
+                ? "The request changed"
+                : "Access change refused",
+          });
+          settle({ err: error });
+          throw error;
+        }
         settle({ ok: true });
         if (action === "answerFencedPrompt" && typeof args?.[0] === "string")
           useInboxStore.getState().acceptFencedPromptAnswer(args[0]);
-        if (
-          lockIds?.size &&
-          (action === "controlSteerComposer" || action === "changeParticipant")
-        )
+        if (lockIds?.size && action === "controlSteerComposer")
           useInboxStore
             .getState()
             .settleCollabCommand(action, args, res, lockIds);

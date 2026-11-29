@@ -143,6 +143,9 @@ export function NotificationRow({
       ? {
           conversationId: String(notification.conversation_id),
           participantId: String(notification.participant_id),
+          requestedAt: notification.participant_requested_at as
+            | number
+            | undefined,
         }
       : null;
   const row = (

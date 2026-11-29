@@ -578,7 +578,7 @@ export const CollabComposer = memo(function CollabComposer({
         conversationId: convKey,
         rung: "drive",
       })
-      .catch((error) => toast.error(serverErrorText(error)));
+      .catch(() => {});
   }
 
   async function handleSend(together = false, queue = false) {
@@ -1093,7 +1093,7 @@ export const CollabRequestBanner = memo(function CollabRequestBanner({
         userId: String(r.user_id),
         rung: "view",
       })
-      .catch((error) => toast.error(serverErrorText(error)));
+      .catch(() => {});
   const meId = useInboxStore((s) =>
     s.currentUser?._id ? String(s.currentUser._id) : null,
   );

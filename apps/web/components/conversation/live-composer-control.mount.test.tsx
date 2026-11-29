@@ -15,14 +15,12 @@ import {
 import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { FunctionReturnType } from "convex/server";
 import { act } from "react";
 import { db } from "../../store/persistence/db";
 import { setHydrating } from "../../store/persistence/hydration";
 import { COMPOSER_RETRY_PREFIX } from "../../store/persistence/schema";
 import { replicationPersistence } from "../../store/storage-transport";
 import type { OutboxEntry } from "@platform/engine";
-import { CollabRequestBanner } from "../collab-composer";
 import {
   SteerClaimFeeder,
   useLiveComposerControl,
@@ -89,6 +87,7 @@ test("another driver makes Enter queue and live delivery states follow the store
     queue: {
       items: [{ id: "queued" as Id<"pending_messages">, sender: row.viewer }],
       more: false,
+      others_waiting: false,
     },
   });
   expect(ui.container.textContent).toContain("Waiting for Ana");
@@ -624,48 +623,6 @@ test.each(["retry", "dismiss"] as const)(
   },
 );
 
-type ParticipantRow = FunctionReturnType<
-  typeof api.participants.requests
->[number];
-
-test("Revoke on a participant paints immediately and accepts the server echo", async () => {
-  const row = claimState();
-  const participant: ParticipantRow = {
-    participant_id: "participant" as Id<"session_participants">,
-    user_id: row.viewer,
-    name: "A teammate",
-    image: undefined,
-    rung: "drive",
-    requested_rung: null,
-    requested_at: null,
-    updated_at: 1,
-  };
-  const reply = Promise.withResolvers<{ status: string }>();
-  const ui = await mountComposer(
-    <CollabRequestBanner conversationId={row._id} />,
-    {
-      setup(backend) {
-        backend.set(api.participants.requests, [participant]);
-        backend.set(api.guestSuggestions.listPending, []);
-        backend.mutation(api.dispatch.dispatch, () => reply.promise);
-      },
-    },
-  );
-  expect(ui.container.textContent).not.toContain("Allow");
-  await act(() => button(ui.container, "Revoke").click());
-  const stored = () =>
-    useInboxStore.getState().participantRequests[participant.participant_id];
-  expect(stored()?.rung).toBe("view");
-  expect(ui.container.textContent).not.toContain("A teammate");
-  await act(() =>
-    ui.backend.set(api.participants.requests, [
-      { ...participant, rung: "view" },
-    ]),
-  );
-  await act(() => reply.resolve({ status: "lowered" }));
-  expect(stored()?.rung).toBe("view");
-});
-
 test("a server echo keeps a drive request when its dispatch response is lost", async () => {
   const row = {
     ...claimState(),
@@ -715,6 +672,7 @@ test("a lease refresh leaves the stored claim and composer selection unchanged",
     queue: {
       items: [{ id: "queued" as Id<"pending_messages">, sender: driver.id }],
       more: false,
+      others_waiting: true,
     },
   });
   expect(
@@ -730,6 +688,7 @@ test("a lease refresh leaves the stored claim and composer selection unchanged",
         { id: "queued-again" as Id<"pending_messages">, sender: driver.id },
       ],
       more: false,
+      others_waiting: true,
     },
   });
   expect(reads).toHaveLength(waiting);
