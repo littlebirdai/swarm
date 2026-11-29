@@ -149,6 +149,36 @@ The server schedules a forced move when the owner requests it. For a normal
 recorded move, the server schedules work after it verifies the source stop
 or replacement boot. Public entry points still refuse normal moves.
 
+### The source stop of a normal move
+
+While a normal move waits for its source, the execution work feed gives the
+source daemon a `moveSource` entry with the move ID and the source epoch.
+Only the boot that holds the current binding gets it. The daemon stops that
+runtime and sends `POST /edge/v1/move.source-stopped` with its run lease,
+boot and runtime, before it releases the lease. The server answers
+`recorded`, `duplicate` or `stale`; any mismatch is `stale`, so the daemon
+does not retry a proof the server refused.
+
+A move that gets no proof ends two minutes after it was recorded. The server
+releases the source lease, marks an attempt in doubt if one was started, and
+restores admission to the source epoch. The session stays where it is, and
+the source needs a new lease to run again. The owner can cancel a waiting
+move the same way with `edgeRunLease.cancelMove`.
+
+After a proven stop, a failed driver leaves the session parked. Messages
+wait. The owner chooses a computer with `edgeRunLease.chooseMoveDestination`,
+which names the failed move and its revision. The owner can choose the same
+destination, another computer, or the old computer: its runtime stopped
+cleanly, so it gets a fresh epoch like any other destination. The driver
+restores a prepared queue to the source epoch before it prepares the new
+destination.
+
+Two parts are missing before the public entry points can record normal
+moves. The source daemon does not yet act on `moveSource`: the owned Codex
+pilot holds the run lease and must send the proof before it releases the
+lease. A recorded move also moves no files. The destination binding uses the
+source's project path, so a destination without that checkout cannot start.
+
 The driver prepares the destination binding for its registered boot. The
 destination daemon sees the binding in its authenticated execution work feed
 and publishes readiness through its usual startup calls. Each scheduled

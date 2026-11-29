@@ -7,6 +7,7 @@ import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
   parseTakeoverAckRequest,
+  parseMoveSourceStoppedRequest,
   negotiateEdgeVersion,
   parseBlobsGetRequest,
   parseClaimRequest,
@@ -444,6 +445,34 @@ export function registerEdgeRoutes(http: HttpRouter) {
     method: "POST",
     handler: workAction(parseTakeoverAckRequest, (ctx, bearer, body) =>
       ctx.runMutation(internal.edgeDelivery.takeoverAck, { ...body, bearer }),
+    ),
+  });
+  http.route({
+    path: "/edge/v1/move.source-stopped",
+    method: "POST",
+    handler: workAction(
+      parseMoveSourceStoppedRequest,
+      async (ctx, bearer, body) => {
+        try {
+          const status = await ctx.runMutation(
+            internal.edgeRunLease.confirmMoveSourceStop,
+            {
+              bearer,
+              conversation_id: body.session,
+              move_id: body.move_id,
+              run: body.run,
+              daemon_boot_id: body.boot,
+              runtime_id: body.runtime,
+              fencing_token: body.fencing_token,
+            },
+          );
+          return { v: EDGE_PROTOCOL_VERSION, status };
+        } catch (error) {
+          if (error instanceof ConvexError)
+            return { v: EDGE_PROTOCOL_VERSION, status: "stale" as const };
+          throw error;
+        }
+      },
     ),
   });
   http.route({

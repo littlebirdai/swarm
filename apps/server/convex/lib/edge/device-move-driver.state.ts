@@ -3,6 +3,7 @@ import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { registeredBoot } from "./device-move.state";
+import { moveSourceEnded } from "./device-move-proof.rules";
 import {
   activateRecordedDeviceMove,
   assertSourceEnded,
@@ -55,7 +56,11 @@ export async function startDeviceMoveDriver(
   const prior = state.move.driver;
   if (
     prior &&
-    !(ownerRequested && state.move.forced && prior.step === "failed")
+    !(
+      ownerRequested &&
+      prior.step === "failed" &&
+      (state.move.forced !== undefined || moveSourceEnded(state.move))
+    )
   )
     return;
   const { head, move } = state;

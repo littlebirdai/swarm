@@ -8,6 +8,7 @@ import {
   start,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
+import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
 const expires = internal.edgeRunLease.expireMove;
 const replacementBoot = "replacement-source";
 
@@ -72,6 +73,7 @@ async function fixture() {
     if (proof === "stop") {
       await f.t.mutation(internal.edgeRunLease.confirmMoveSourceStop, {
         ...address,
+        run: 1,
         daemon_boot_id: boot,
         runtime_id: "runtime",
         fencing_token: lease.fencing_token,
@@ -91,61 +93,56 @@ async function fixture() {
   return { ...f, lease, record, read, expire, settle, confirm };
 }
 
-async function extendSourceLease(f: Awaited<ReturnType<typeof fixture>>) {
-  await f.t.run(async ({ db }) => {
-    const lease = await db.query("run_leases").unique();
-    if (!lease) throw new Error("Expected a stored lease");
-    await db.patch(lease._id, { expires_at: start + 120_000 });
-  });
-}
+const renew = (f: Awaited<ReturnType<typeof fixture>>) =>
+  f.t.mutation(
+    internal.edgeRunLease.renew,
+    f.requestFence(f.lease.fencing_token),
+  );
 
-test.each([5_000, 24_000])(
-  "the unrenewed lease sets the settlement deadline after %d ms",
-  async (elapsed) => {
-    const f = await fixture();
-    const deadline = start + leaseMs;
-    jest.setSystemTime(start + elapsed);
-    await f.record();
-    expect((await f.read())?.device_move?.settlement_deadline).toBe(deadline);
-    expect(await scheduledJobs(f.t, expires)).toMatchObject([
-      { scheduledTime: deadline },
-    ]);
-    jest.setSystemTime(deadline - 1);
-    await f.expire();
-    expect((await f.read())?.active_delivery_state).toBe("delivery-started");
-    jest.setSystemTime(deadline);
-    expect(await f.settle()).toMatchObject({ status: "stale" });
-    await f.expire();
-    expect((await f.read())?.active_delivery_state).toBe("ambiguous");
-  },
-);
-
-test("a stored lease longer than the settlement limit cannot extend the window", async () => {
+test("a normal move lets the source renew and settle a turn longer than its lease", async () => {
   const f = await fixture();
-  const recordedAt = start + 2_000;
-  await extendSourceLease(f);
-  jest.setSystemTime(recordedAt);
+  jest.setSystemTime(start + 5_000);
   await f.record();
-  const deadline = recordedAt + 30_000;
+  const deadline = start + 5_000 + MOVE_PROOF_WAIT_MS;
   expect((await f.read())?.device_move?.settlement_deadline).toBe(deadline);
-  expect(await scheduledJobs(f.t, expires)).toMatchObject([
-    { scheduledTime: deadline },
-  ]);
-  jest.setSystemTime(deadline);
-  expect(await f.settle()).toMatchObject({ status: "stale" });
+  expect(await scheduledJobs(f.t, expires)).toEqual([]);
+  for (const at of [20_000, 45_000, 70_000]) {
+    jest.setSystemTime(start + at);
+    expect(await renew(f)).toMatchObject({ status: "renewed" });
+  }
+  jest.setSystemTime(start + leaseMs + 1);
   await f.expire();
-  expect((await f.read())?.active_delivery_state).toBe("ambiguous");
-});
-
-test("the source can settle its recorded attempt after the old ten-second limit", async () => {
-  const f = await fixture();
-  await f.record();
-  jest.setSystemTime(start + 15_000);
+  expect((await f.read())?.active_delivery_state).toBe("delivery-started");
+  jest.setSystemTime(start + 90_000);
   expect(await f.settle()).toMatchObject({ status: "recorded" });
 });
 
+test("after its proof bound the source can neither renew nor settle, and the attempt is left as it was", async () => {
+  const f = await fixture();
+  const moveId = await f.record();
+  for (let at = 20_000; at < MOVE_PROOF_WAIT_MS; at += 20_000) {
+    jest.setSystemTime(start + at);
+    expect(await renew(f)).toMatchObject({ status: "renewed" });
+  }
+  jest.setSystemTime(start + MOVE_PROOF_WAIT_MS);
+  expect(await renew(f)).toMatchObject({ status: "stale" });
+  expect(await f.settle()).toMatchObject({ status: "stale" });
+  await f.expire();
+  expect((await f.read())?.active_delivery_state).toBe("delivery-started");
+  expect(
+    await f.t.mutation(internal.edgeRunLease.expireMoveProof, {
+      conversation_id: f.conversation,
+      move_id: moveId,
+    }),
+  ).toBe(true);
+  expect(await f.read()).toMatchObject({
+    active_delivery_state: "delivery-started",
+  });
+  expect((await f.read())?.device_move).toBeUndefined();
+});
+
 test.each(["released", "expired", "missing"] as const)(
-  "settlement stays closed when the source lease is %s",
+  "a move recorded when the source lease is %s gives no window and leaves the attempt alone",
   async (state) => {
     const f = await fixture();
     if (state === "released") {
@@ -168,51 +165,57 @@ test.each(["released", "expired", "missing"] as const)(
     await f.record();
     expect(await f.read()).toMatchObject({
       device_move: { settlement_deadline: Date.now() },
-      active_delivery_state: "ambiguous",
+      active_delivery_state: "delivery-started",
     });
+    expect(await f.settle()).toMatchObject({ status: "stale" });
     expect(await scheduledJobs(f.t, expires)).toEqual([]);
   },
 );
 
-test.each(["stop", "replacement boot"] as const)(
-  "a confirmed %s shortens the deadline and closes settlement",
-  async (proof) => {
-    const f = await fixture();
-    const moveId = await f.record();
-    const closedAt = start + 4_000;
-    jest.setSystemTime(closedAt);
-    await f.confirm(proof, moveId);
-    expect(await f.read()).toMatchObject({
-      device_move: { settlement_deadline: closedAt },
-      active_delivery_state: "ambiguous",
-    });
-    jest.setSystemTime(closedAt - 1);
-    expect(await f.settle()).toMatchObject({ status: "stale" });
-  },
-);
+test("a stop proof is refused while the recorded attempt is still in delivery", async () => {
+  const f = await fixture();
+  const moveId = await f.record();
+  jest.setSystemTime(start + 4_000);
+  await expect(f.confirm("stop", moveId)).rejects.toThrow(
+    "must finish its turn",
+  );
+  expect(await f.read()).toMatchObject({
+    device_move: { settlement_deadline: start + MOVE_PROOF_WAIT_MS },
+    active_delivery_state: "delivery-started",
+  });
+  expect(await f.settle()).toMatchObject({ status: "recorded" });
+});
 
-test.each(["stop", "replacement boot"] as const)(
-  "a confirmed %s after the settlement cap cannot extend the deadline",
-  async (proof) => {
-    const f = await fixture();
-    await extendSourceLease(f);
-    const moveId = await f.record();
-    const deadline = start + 30_000;
-    expect((await f.read())?.device_move?.settlement_deadline).toBe(deadline);
-    const confirmedAt = deadline + 1_000;
-    jest.setSystemTime(confirmedAt);
-    await f.confirm(proof, moveId);
-    expect(await f.read()).toMatchObject({
-      device_move: {
-        settlement_deadline: deadline,
-        ...(proof === "stop"
-          ? { source_stopped_at: confirmedAt }
-          : { source_replacement_boot_id: replacementBoot }),
-      },
-      active_delivery_state: "ambiguous",
-    });
-  },
-);
+test("a confirmed replacement boot shortens the deadline and closes settlement", async () => {
+  const f = await fixture();
+  const moveId = await f.record();
+  const closedAt = start + 4_000;
+  jest.setSystemTime(closedAt);
+  await f.confirm("replacement boot", moveId);
+  expect(await f.read()).toMatchObject({
+    device_move: { settlement_deadline: closedAt },
+    active_delivery_state: "ambiguous",
+  });
+  jest.setSystemTime(closedAt - 1);
+  expect(await f.settle()).toMatchObject({ status: "stale" });
+});
+
+test("a replacement boot after the source renewed past its first lease still puts the attempt in doubt", async () => {
+  const f = await fixture();
+  const moveId = await f.record();
+  jest.setSystemTime(start + 20_000);
+  expect(await renew(f)).toMatchObject({ status: "renewed" });
+  const confirmedAt = start + leaseMs + 10_000;
+  jest.setSystemTime(confirmedAt);
+  await f.confirm("replacement boot", moveId);
+  expect(await f.read()).toMatchObject({
+    device_move: {
+      settlement_deadline: confirmedAt,
+      source_replacement_boot_id: replacementBoot,
+    },
+    active_delivery_state: "ambiguous",
+  });
+});
 
 test("a stale epoch stop cannot shorten the settlement window", async () => {
   const f = await fixture();

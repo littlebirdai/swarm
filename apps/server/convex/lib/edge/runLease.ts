@@ -14,6 +14,7 @@ import {
 } from "./runEvents";
 import { ConvexError } from "convex/values";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
+import { sourceMayKeepWorking } from "./device-move-proof.rules";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
 
@@ -167,6 +168,16 @@ export async function ownedRun(ctx: Pick<QueryCtx, "db">, args: Address) {
     : null;
 }
 
+export async function renewableRun(ctx: Pick<QueryCtx, "db">, args: Address) {
+  const owned = await runForDeliverySettlement(ctx, args);
+  const move = owned?.head.device_move;
+  return owned &&
+    owned.conversationDeviceId === owned.binding.owner_device_id &&
+    (!move || sourceMayKeepWorking(move, owned.binding.epoch, Date.now()))
+    ? owned
+    : null;
+}
+
 const stale = { v: RUN_LEASE_VERSION, status: "stale" } as const;
 
 export async function claimRunLease(
@@ -282,7 +293,7 @@ export async function currentClaim(
 
 export async function renewRunLease(ctx: MutationCtx, args: Fence) {
   const now = Date.now();
-  const current = await currentClaim(ctx, args, now);
+  const current = await currentClaim(ctx, args, now, renewableRun);
   if (!current) return stale;
   const { binding, lease } = current;
   const expiresAt = now + LEASE_MS;

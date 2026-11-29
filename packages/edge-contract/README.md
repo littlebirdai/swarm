@@ -343,6 +343,24 @@ and `status`.
 | `duplicate` | The server already accepted the same acknowledgment under the same run claim.           |
 | `stale`     | The run claim or fence no longer matches. The acknowledgment cannot transfer the baton. |
 
+### Source stop for a device move
+
+The owner can move a session to another computer. The server records the
+move and blocks new work for the source run. The source daemon stops the
+runtime of that run. Then it sends `POST /edge/v1/move.source-stopped`
+with the device-bound bearer token, while its run lease is still live.
+The request names `session`, `run`, `fencing_token`, `move_id`, `boot`,
+and `runtime`. The server prepares the destination only after it accepts
+this proof. The daemon must not release the lease before it sends the
+proof: a released or expired lease proves nothing. Retries use the same
+values.
+
+| Status      | Meaning                                                                          |
+| ----------- | -------------------------------------------------------------------------------- |
+| `recorded`  | The server accepted the stop. The source must not run this session again.        |
+| `duplicate` | The server already accepted the same stop for this move.                         |
+| `stale`     | The move, run lease, boot or runtime no longer matches. The proof has no effect. |
+
 ### Resolving an in-doubt attempt
 
 An attempt settled as `in_doubt` stays open. The daemon sends another

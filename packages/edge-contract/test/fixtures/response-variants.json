@@ -168,5 +168,15 @@
       "v": 1,
       "status": "rate_limited"
     }
+  ],
+  "move.source-stopped": [
+    {
+      "v": 1,
+      "status": "duplicate"
+    },
+    {
+      "v": 1,
+      "status": "stale"
+    }
   ]
 }

@@ -8,8 +8,8 @@ import {
 } from "../delivery-slot.state";
 import { resolveSessionLaunchDevice } from "../../sessionLaunch";
 import { loadRunLeaseClaim } from "./runLease";
+import { MOVE_PROOF_WAIT_MS, moveSourceEnded } from "./device-move-proof.rules";
 
-const MAX_SETTLEMENT_WINDOW_MS = 30_000;
 export const DEVICE_MOVE_FENCE = "EXECUTION_DEVICE_MOVE_IN_PROGRESS";
 type Head = Doc<"conversation_execution_heads">;
 type Move = NonNullable<Head["device_move"]>;
@@ -130,6 +130,11 @@ export async function recordDeviceMove(
         forced_by: Id<"users">;
         retry_failed_move?: { move_id: string; revision: number };
       }
+    | {
+        destination_device_id: string;
+        chosen_by: Id<"users">;
+        retry_failed_move: { move_id: string; revision: number };
+      }
   ) & {
     conversation_id: Id<"conversations">;
     expected_source_epoch: number;
@@ -143,26 +148,36 @@ export async function recordDeviceMove(
     )
     .unique();
   const forcedBy = "forced_by" in args ? args.forced_by : undefined;
+  const chosenBy = "chosen_by" in args ? args.chosen_by : undefined;
+  const ownerBy = forcedBy ?? chosenBy;
   let destinationRunnerId: Id<"users">;
-  if ("forced_by" in args) {
+  if ("destination_runner_id" in args) {
+    destinationRunnerId = args.destination_runner_id;
+  } else {
+    const ownerBy = "forced_by" in args ? args.forced_by : args.chosen_by;
     const conversation = await ctx.db.get(args.conversation_id);
-    if (
-      conversation?.user_id !== args.forced_by ||
-      head?.owner_user_id !== args.forced_by
-    )
-      throw new ConvexError("Only the current session owner can force a move");
+    if (conversation?.user_id !== ownerBy || head?.owner_user_id !== ownerBy)
+      throw new ConvexError(
+        forcedBy
+          ? "Only the current session owner can force a move"
+          : "Only the current session owner can choose where the move resumes",
+      );
     if (head.current_epoch !== args.expected_source_epoch)
-      throw new ConvexError("The source epoch changed before the forced move");
+      throw new ConvexError(
+        forcedBy
+          ? "The source epoch changed before the forced move"
+          : "The source epoch changed before the owner's choice",
+      );
     if (
       !args.destination_device_id ||
       args.destination_device_id !== args.destination_device_id.trim()
     )
       throw new ConvexError("The destination device ID must be canonical");
-    if (conversation.owner_device_id === args.destination_device_id)
+    if (forcedBy && conversation.owner_device_id === args.destination_device_id)
       throw new ConvexError("A forced move requires a different device");
     const device = await resolveSessionLaunchDevice(
       ctx,
-      args.forced_by,
+      ownerBy,
       args.destination_device_id,
     );
     if (!device)
@@ -170,8 +185,6 @@ export async function recordDeviceMove(
         "Choose one of your devices or a device shared with your team",
       );
     destinationRunnerId = device.user_id as Id<"users">;
-  } else {
-    destinationRunnerId = args.destination_runner_id;
   }
   await requireDeviceNotForceFenced(
     ctx,
@@ -179,21 +192,34 @@ export async function recordDeviceMove(
     args.destination_device_id,
   );
   const existing = head?.device_move;
-  const retry = "forced_by" in args ? args.retry_failed_move : undefined;
+  const retry =
+    "retry_failed_move" in args ? args.retry_failed_move : undefined;
   const resumeDriver =
     retry !== undefined &&
     existing?.move_id === retry.move_id &&
     existing.driver?.step === "failed" &&
     existing.driver.revision === retry.revision;
+  if (
+    chosenBy !== undefined &&
+    (!resumeDriver ||
+      existing?.forced !== undefined ||
+      !moveSourceEnded(existing))
+  )
+    throw new ConvexError("The failed move changed before the owner's choice");
   if (head && existing) {
     const target = existing.replacement ?? existing;
     const sameTarget =
       existing.source_epoch === args.expected_source_epoch &&
       target.destination_device_id === args.destination_device_id &&
       target.destination_runner_id === destinationRunnerId;
+    const ownerMayChoose =
+      forcedBy !== undefined
+        ? existing.forced !== undefined
+        : chosenBy !== undefined &&
+          existing.forced === undefined &&
+          moveSourceEnded(existing);
     const replacementDriver =
-      forcedBy !== undefined &&
-      existing.forced &&
+      ownerMayChoose &&
       existing.source_epoch === args.expected_source_epoch &&
       existing.driver?.step === "failed" &&
       resumeDriver &&
@@ -245,11 +271,15 @@ export async function recordDeviceMove(
     if (sameTarget && !refreshPreparedBinding) {
       const moveId = existing.move_id ?? crypto.randomUUID();
       if (
-        forcedBy !== undefined &&
+        ownerBy !== undefined &&
         existing.phase === "aborting" &&
         !existing.replacement
       )
-        throw new ConvexError("An aborting move cannot be forced");
+        throw new ConvexError(
+          forcedBy
+            ? "An aborting move cannot be forced"
+            : "An aborting move cannot resume",
+        );
       const force = forcedBy !== undefined && existing.forced === undefined;
       if (!existing.move_id || existing.recorded_at === undefined || force)
         await ctx.db.patch(head._id, {
@@ -267,7 +297,6 @@ export async function recordDeviceMove(
         moveId,
         headId: head._id,
         sourceEpoch: existing.source_epoch,
-        expiresAt: force ? now : null,
         resumeDriver: force || resumeDriver,
       };
     }
@@ -318,7 +347,6 @@ export async function recordDeviceMove(
         moveId,
         headId: head._id,
         sourceEpoch: existing.source_epoch,
-        expiresAt: null,
         resumeDriver,
       };
     }
@@ -335,6 +363,10 @@ export async function recordDeviceMove(
     !args.destination_device_id.trim()
   )
     throw new ConvexError("Cannot record a move for this execution head");
+  if (forcedBy === undefined && head.active_delivery_state === "ambiguous")
+    throw new ConvexError(
+      "Resolve the delivery in doubt before the move, or force the move",
+    );
   const [conversation, binding] = await Promise.all([
     ctx.db.get(args.conversation_id),
     ctx.db
@@ -370,10 +402,7 @@ export async function recordDeviceMove(
     sourceLease.released_at === undefined &&
     sourceLease.expires_at > now
   )
-    settlementDeadline = Math.min(
-      sourceLease.expires_at,
-      now + MAX_SETTLEMENT_WINDOW_MS,
-    );
+    settlementDeadline = now + MOVE_PROOF_WAIT_MS;
   const moveId = crypto.randomUUID();
   const move: Move = {
     move_id: moveId,
@@ -397,16 +426,7 @@ export async function recordDeviceMove(
       completed_at: now,
     });
   }
-  const expiresAt =
-    sourceLease && sourceLease.released_at === undefined
-      ? Math.min(move.settlement_deadline, sourceLease.expires_at)
-      : now;
-  return {
-    moveId,
-    headId: head._id,
-    sourceEpoch: binding.epoch,
-    expiresAt: started ? expiresAt : null,
-  };
+  return { moveId, headId: head._id, sourceEpoch: binding.epoch };
 }
 
 export async function activeMoveAttempt(
@@ -446,6 +466,7 @@ export async function expireMoveSettlement(
   if (
     !head ||
     !move ||
+    (move.forced === undefined && !moveSourceEnded(move)) ||
     move.source_epoch !== sourceEpoch ||
     head.active_delivery_attempt_id !== move.attempt_id ||
     head.active_delivery_state !== "delivery-started"

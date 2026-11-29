@@ -75,6 +75,30 @@ export const parseRenewResponse = parser(renewResponse);
 export const parseReleaseRequest = parser(releaseRequest);
 export const parseReleaseResponse = parser(releaseResponse);
 
+const moveSourceStoppedRequest = object({
+  v: readV1,
+  ...fence,
+  move_id: nonEmptyString,
+  boot: nonEmptyString,
+  runtime: nonEmptyString,
+});
+const moveSourceStoppedResponse = response(
+  responseObject({
+    v: readV1,
+    status: oneOf("recorded", "duplicate", "stale"),
+  }),
+);
+
+export type MoveSourceStoppedRequest = ReturnType<
+  typeof moveSourceStoppedRequest
+>;
+export type MoveSourceStoppedResponse = ReturnType<
+  typeof moveSourceStoppedResponse
+>;
+
+export const parseMoveSourceStoppedRequest = parser(moveSourceStoppedRequest);
+export const parseMoveSourceStoppedResponse = parser(moveSourceStoppedResponse);
+
 const readRelayGrantSessions = array(object(fence));
 const maxRelayGrantSessions = Math.max(
   1,
