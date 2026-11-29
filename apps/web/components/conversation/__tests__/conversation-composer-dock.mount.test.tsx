@@ -112,9 +112,10 @@ test("ConversationComposerDock mounts MessageInput, thread state panel, and fork
   const threadState = ui.container.querySelector("[data-cc-thread-state]");
   expect(threadState).not.toBeNull();
   expect(threadState!.textContent).toContain("Waiting on user confirmation");
+  expect(threadState!.closest("[data-sv-composer]")).not.toBeNull();
 
   const branchBtn = ui.container.querySelector<HTMLButtonElement>(
-    "[data-branch-map-toggle]",
+    "[data-sv-composer] [data-branch-map-toggle]",
   );
   expect(branchBtn).not.toBeNull();
   await act(async () => {
@@ -142,6 +143,13 @@ test("ConversationComposerDock mounts NonOwnerMessageInput and external thread s
   const threadState = ui.container.querySelector("[data-cc-thread-state]");
   expect(threadState).not.toBeNull();
   expect(threadState!.textContent).toContain("Waiting on user confirmation");
+  expect(threadState!.closest("[data-sv-composer]") === null).toBe(true);
+  expect(ui.container.querySelector("[data-sv-composer]") === null).toBe(true);
+  const nonHeaderBranchToggles = Array.from(
+    ui.container.querySelectorAll("[data-branch-map-toggle]"),
+  ).filter((el) => !el.closest("header"));
+  expect(nonHeaderBranchToggles.length).toBe(0);
+  expect(ui.container.querySelector("[data-chat-input]")).not.toBeNull();
   expect(ui.container.querySelector("textarea")).not.toBeNull();
 });
 
@@ -224,4 +232,7 @@ test("ConversationComposerDock renders workflow gate banner and RunLogEndedBar",
 
   expect(ui.container.querySelector("textarea")).toBeNull();
   expect(ui.container.textContent).not.toContain("Approve deployment?");
+  const endedBar = ui.container.querySelector("[data-run-log-ended]");
+  expect(endedBar).not.toBeNull();
+  expect(endedBar!.textContent).toContain("This run has ended.");
 });
