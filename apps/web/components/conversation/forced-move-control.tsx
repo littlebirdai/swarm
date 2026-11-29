@@ -110,9 +110,11 @@ export function ForcedMoveControl({
       </div>
     );
   }
+  const carefulFailure = failed && options?.moveId !== undefined;
   if (
     !options ||
-    (!failed && (!offline || (!options.destinations.length && !refusal)))
+    (!failed && (!offline || (!options.destinations.length && !refusal))) ||
+    (carefulFailure && !options.destinations.length)
   )
     return null;
   const target = options.destinations.find((d) => d.id === selected);
@@ -133,7 +135,7 @@ export function ForcedMoveControl({
 
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-1.5 text-[12px] text-sol-text-muted">
-      {failed && (
+      {failed && !carefulFailure && (
         <span role="alert">
           Move to {requested} failed
           {options.failure && (

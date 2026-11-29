@@ -161,7 +161,7 @@ async function failedMove(
     revision: head!.device_move!.driver!.revision,
   };
   expect(await f.next()).toMatchObject([
-    { progress: null, status: "failed", failedMove: failed },
+    { progress: "failed", status: "failed", failedMove: failed },
   ]);
   return { lease, failed };
 }

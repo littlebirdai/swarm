@@ -24,11 +24,12 @@ function option(conversationId: Id<"conversations">, status: Status) {
     offlineAfter: Date.now() + 600_000,
     requestedDestination: "Studio",
     requestedDeviceId: "studio",
-    progress: null,
+    progress: status === "failed" ? ("failed" as const) : null,
     status,
     failure: status === "failed" ? "The files did not copy" : null,
     destinations: [],
-    ...(status === "failed" ? { failedMove } : { moveId: "move-1" }),
+    moveId: "move-1",
+    ...(status === "failed" ? { failedMove } : {}),
     ...(status === "done"
       ? { doneAt: Date.now() - 1_000, doneUntil: Date.now() + 29_000 }
       : {}),
@@ -211,4 +212,22 @@ test("an earlier move's receipt does not answer for a new move to another comput
   );
   expect(gesture?.confirmed_at).toBeUndefined();
   expect(ui.container.textContent).not.toContain("Now running on Studio");
+});
+
+test("a failed normal move shows its failure once, with the retry and the forced choices", async () => {
+  const ui = await mount("failed");
+  await ui.show("failed");
+  await act(async () =>
+    ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
+      {
+        ...option(ui.conversationId, "failed"),
+        destinations: [{ id: "backup", label: "Backup" }],
+      },
+    ]),
+  );
+  const text = ui.container.textContent ?? "";
+  expect(text.split("Move to Studio failed").length - 1).toBe(1);
+  expect(names(ui.container)).toEqual(
+    expect.arrayContaining(["Try again", "Choose a computer"]),
+  );
 });

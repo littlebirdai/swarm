@@ -35,7 +35,10 @@ export function useCarefulMoveStatus(
         )
       : undefined,
   );
-  const status = options?.progress === null ? options.status : null;
+  const normal =
+    options?.progress === null ||
+    (options?.progress === "failed" && options.moveId !== undefined);
+  const status = normal ? options.status : null;
   const now = useCoarseNow(status === "done" ? 1_000 : 60_000);
   if (!conversationId || !options || !status || status === "cancelled")
     return null;
