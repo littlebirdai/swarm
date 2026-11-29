@@ -86,6 +86,7 @@ type ForcedMoveOption = {
   offlineAfter: number;
   requestedDestination: string | null;
   requestedDeviceId?: string;
+  doneAt?: number;
   progress: "requested" | "preparing" | "moving" | "done" | "failed" | null;
   status: MigrationStatus | null;
   failure: string | null;
@@ -123,7 +124,11 @@ export const forcedMoveOptions = query({
     let done:
       | Pick<
           ForcedMoveOption,
-          "progress" | "requestedDestination" | "doneUntil"
+          | "progress"
+          | "requestedDestination"
+          | "requestedDeviceId"
+          | "doneAt"
+          | "doneUntil"
         >
       | undefined;
     if (
@@ -148,7 +153,9 @@ export const forcedMoveOptions = query({
           device?.display_name ||
           device?.label ||
           receipt.destination_device_id,
+        requestedDeviceId: receipt.destination_device_id,
         progress: receipt.forced ? "done" : null,
+        doneAt: receipt.activated_at,
         doneUntil: receipt.activated_at + DONE_RECEIPT_MS,
       };
     }

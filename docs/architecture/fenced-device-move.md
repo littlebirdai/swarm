@@ -167,7 +167,10 @@ After the provider confirms the stop, it sends
 `POST /edge/v1/move.source-stopped` with its run lease, boot and runtime. The
 proof releases the lease. The server answers `recorded`, `duplicate` or
 `stale`; any mismatch is `stale`, and the pilot then releases the lease itself
-and does not retry the proof.
+and does not retry the proof. A work entry with `moveSource` never wakes
+or claims the source, and it stops the pilot's lease retry. After the server
+records the proof, the pilot keeps that epoch parked until a newer epoch
+exists.
 
 A move that gets no proof ends two minutes after it was recorded. The server
 removes the move and restores admission to the source epoch. The source lease

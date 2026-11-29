@@ -195,7 +195,53 @@ test("the move screen reports a waiting normal move and its finished receipt", a
       progress: null,
       status: "done",
       requestedDestination: "Studio",
+      requestedDeviceId: device,
+      doneAt: Date.now(),
       doneUntil: Date.now() + 30_000,
     },
   ]);
+});
+
+test("the move screen offers only the forced moves the server accepts", async () => {
+  const f = await moveDriverFixture();
+  const options = () =>
+    f.ownerClient.query(api.edgeRunLease.forcedMoveOptions, {
+      conversation_id: f.conversation,
+    });
+  const moveId = await ownerMove(f);
+  expect((await options())[0]?.destinations.map(({ id }) => id)).toEqual([
+    device,
+  ]);
+  await changeMove(f, (move) => ({
+    ...move,
+    source_stopped_at: Date.now(),
+    driver: { revision: 1, step: "prepare", retries: 0, moved: 0 },
+  }));
+  expect(await options()).toMatchObject([{ destinations: [] }]);
+  await expect(f.force()).rejects.toThrow("cannot be forced");
+  await changeMove(f, (move) => ({
+    ...move,
+    driver: { revision: 1, step: "failed", retries: 0, moved: 0 },
+  }));
+  expect(await options()).toMatchObject([
+    {
+      status: "failed",
+      destinations: [{ id: device }],
+      failedMove: { move_id: moveId, revision: 1 },
+    },
+  ]);
+  await expect(f.force()).rejects.toThrow("cannot be forced");
+  expect(await f.force(device, { move_id: moveId, revision: 1 })).toBe(moveId);
+});
+
+test("a replay of a recorded move refuses one that is being cancelled", async () => {
+  const f = await moveDriverFixture();
+  await ownerMove(f);
+  await changeMove(f, (move) => ({ ...move, phase: "aborting" }));
+  await expect(
+    f.t.mutation(internal.edgeRunLease.recordMove, {
+      ...f.target,
+      destination_runner_id: f.runner,
+    }),
+  ).rejects.toThrow("An aborting move cannot resume");
 });
