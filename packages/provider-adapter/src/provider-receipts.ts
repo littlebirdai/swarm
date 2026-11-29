@@ -17,7 +17,7 @@ export function deliveryClientId(deliveryId: string) {
   return clientPrefix + deliveryId;
 }
 
-export const appServerReceipts = Effect.fn("app-server.receipts")(function* (
+export const providerReceipts = Effect.fn("provider.receipts")(function* (
   spec: StartSpec | ResumeSpec,
   journal: DeliveryReceiptJournal | undefined,
 ) {
@@ -50,7 +50,7 @@ export const appServerReceipts = Effect.fn("app-server.receipts")(function* (
 
   for (const { delivery_id } of entries) remember({ delivery_id });
 
-  const find = Effect.fn("app-server.receipts.find")(function* (
+  const find = Effect.fn("provider.receipts.find")(function* (
     checkpoint: string,
     deliveryId: string,
   ) {
