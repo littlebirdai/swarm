@@ -27,3 +27,14 @@ export function sameValue(a: unknown, b: unknown): boolean {
       return false;
   return true;
 }
+
+export function valueEqual(a: any, b: any): boolean {
+  if (Object.is(a, b)) return true;
+  if (a == null || b == null || typeof a !== "object" || typeof b !== "object")
+    return false;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
