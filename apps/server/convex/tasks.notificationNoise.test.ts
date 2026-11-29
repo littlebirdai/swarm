@@ -68,28 +68,26 @@ async function setup(bobPrefs?: Doc<"users">["notification_preferences"]) {
   return { t, ...ids, bell };
 }
 
-describe("task comments ring whom the Threads inbox files them for", () => {
-  test("a person's comment reaches followers by their own hand, not ones an agent enrolled", async () => {
-    const { t, bell, bob } = await setup();
+describe("task comments ring only direct asks (@mentions)", () => {
+  test("a plain unmentioned comment stays out of the bell for followers", async () => {
+    const { t, bell } = await setup();
     await t.mutation(api.taskComments.addComment, {
       api_token: TOKEN,
       short_id: "ct-1",
       text: "looks good",
     });
-    expect(
-      (await bell("task_commented")).map((n) => n.recipient_user_id),
-    ).toEqual([bob]);
+    expect(await bell("needs_you")).toHaveLength(0);
   });
 
-  test("an agent's progress note rings nobody; its blocker rings the followers", async () => {
-    const { t, bell, bob } = await setup();
+  test("an agent's progress note or unmentioned blocker stays out of the bell", async () => {
+    const { t, bell } = await setup();
     await t.mutation(api.taskComments.addComment, {
       api_token: TOKEN,
       short_id: "ct-1",
       text: "rebased",
       conversation_id: "sess-1",
     });
-    expect(await bell("task_commented")).toHaveLength(0);
+    expect(await bell("needs_you")).toHaveLength(0);
     await t.mutation(api.taskComments.addComment, {
       api_token: TOKEN,
       short_id: "ct-1",
@@ -97,36 +95,26 @@ describe("task comments ring whom the Threads inbox files them for", () => {
       comment_type: "blocker",
       conversation_id: "sess-1",
     });
-    expect(
-      (await bell("task_commented")).map((n) => n.recipient_user_id),
-    ).toEqual([bob]);
+    expect(await bell("needs_you")).toHaveLength(0);
   });
 
-  test("on an ephemeral task only a blocker or an @mention rings (TG9)", async () => {
-    const { t, task, bell, bob, carol } = await setup();
+  test("on an ephemeral task only an @mention rings", async () => {
+    const { t, task, bell, carol } = await setup();
     await t.run(({ db }) => db.patch(task, { ephemeral: true }));
     await t.mutation(api.taskComments.addComment, {
       api_token: TOKEN,
       short_id: "ct-1",
       text: "looks good",
     });
-    expect(await bell("task_commented")).toHaveLength(0);
+    expect(await bell("needs_you")).toHaveLength(0);
     await t.mutation(api.taskComments.addComment, {
       api_token: TOKEN,
       short_id: "ct-1",
       text: "@carol this needs your approval",
     });
-    expect(
-      (await bell("task_commented")).map((n) => n.recipient_user_id),
-    ).toEqual([carol]);
-    await t.mutation(api.taskComments.addComment, {
-      api_token: TOKEN,
-      short_id: "ct-1",
-      text: "need a prod key",
-      comment_type: "blocker",
-      conversation_id: "sess-1",
-    });
-    expect(await bell("task_commented", bob)).toHaveLength(1);
+    expect((await bell("needs_you")).map((n) => n.recipient_user_id)).toEqual([
+      carol,
+    ]);
   });
 
   test("a bot account's note counts as an agent's even from a terminal", async () => {
@@ -136,47 +124,7 @@ describe("task comments ring whom the Threads inbox files them for", () => {
       short_id: "ct-1",
       text: "READY FOR DECISION: waited 18 days",
     });
-    expect(await bell("task_commented")).toHaveLength(0);
-  });
-});
-
-describe("status changes are quiet unless the reader opts into closes", () => {
-  test("no status move rings by default", async () => {
-    const { t, bell } = await setup();
-    await t.mutation(api.taskUpdate.update, {
-      api_token: TOKEN,
-      short_id: "ct-1",
-      status: "in_progress",
-    });
-    await t.mutation(api.taskUpdate.update, {
-      api_token: TOKEN,
-      short_id: "ct-1",
-      status: "done",
-    });
-    expect(await bell("task_status_changed")).toHaveLength(0);
-  });
-
-  test("an opted-in participant hears done, not in_progress", async () => {
-    const { t, bell, bob } = await setup({
-      team_session_start: true,
-      mention: true,
-      permission_request: true,
-      task_status_changes: true,
-    });
-    await t.mutation(api.taskUpdate.update, {
-      api_token: TOKEN,
-      short_id: "ct-1",
-      status: "in_progress",
-    });
-    expect(await bell("task_status_changed")).toHaveLength(0);
-    await t.mutation(api.taskUpdate.update, {
-      api_token: TOKEN,
-      short_id: "ct-1",
-      status: "done",
-    });
-    expect(
-      (await bell("task_status_changed")).map((n) => n.recipient_user_id),
-    ).toEqual([bob]);
+    expect(await bell("needs_you")).toHaveLength(0);
   });
 });
 
@@ -190,7 +138,7 @@ describe("machine assignment bursts fold into one row", () => {
         assignee: "bob",
       });
     }
-    const rows = await bell("task_assigned", bob);
+    const rows = await bell("needs_you", bob);
     expect(rows).toHaveLength(1);
     expect(rows[0].fold_count).toBe(3);
     expect(rows[0].message).toContain("assigned you 3 tasks, latest ct-3");
@@ -205,6 +153,6 @@ describe("machine assignment bursts fold into one row", () => {
         assignee: "bob",
       });
     }
-    expect(await bell("task_assigned", bob)).toHaveLength(2);
+    expect(await bell("needs_you", bob)).toHaveLength(2);
   });
 });

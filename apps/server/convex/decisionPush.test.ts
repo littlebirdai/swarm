@@ -13,8 +13,10 @@ import {
   releaseDecisionPushes,
   DECISION_TURN_HOLD_MS,
 } from "./lib/decisionPush";
-import { deliverSessionNotificationToParties } from "./lib/sessionNotify";
-import { emitNotification } from "./notificationRouter";
+import {
+  deliverSessionNotification,
+  deliverSessionNotificationToParties,
+} from "./lib/sessionNotify";
 
 function world(status?: string) {
   const w = seed({
@@ -69,7 +71,7 @@ describe("a card waiting on you rings your phone", () => {
     expect(r.error).toBeUndefined();
     const [row] = hostOutbox(tables);
     expect(row).toMatchObject({
-      type: "decision_waiting",
+      type: "needs_you",
       title: "Billing fix",
       body: "Ship the billing fix now?",
     });
@@ -79,7 +81,9 @@ describe("a card waiting on you rings your phone", () => {
     });
     expect(row.due_at - Date.now()).toBeLessThanOrEqual(AWAY_DEBOUNCE_MS);
     expect(
-      tables.notifications.filter((n: any) => n.type === "decision_waiting"),
+      tables.notifications.filter(
+        (n: any) => n.type === "needs_you" && n.link?.startsWith("/decisions"),
+      ),
     ).toHaveLength(1);
   });
 
@@ -99,7 +103,9 @@ describe("a card waiting on you rings your phone", () => {
       DECISION_TURN_HOLD_MS - 5_000,
     );
     expect(
-      tables.notifications.filter((n: any) => n.type === "decision_waiting"),
+      tables.notifications.filter(
+        (n: any) => n.type === "needs_you" && n.link?.startsWith("/decisions"),
+      ),
     ).toHaveLength(1);
 
     const now = Date.now();
@@ -130,7 +136,7 @@ describe("a card waiting on you rings your phone", () => {
     await performPushFlush(ctx, HOST);
     expect(tables.push_ring).toHaveLength(1);
     expect(tables.push_ring[0]).toMatchObject({
-      type: "decision_waiting",
+      type: "needs_you",
       title: "Billing fix",
       body: "Refund the two affected customers?",
     });
@@ -148,10 +154,10 @@ describe("a card waiting on you rings your phone", () => {
     expect(hostOutbox(t2)).toHaveLength(0);
   });
 
-  test("muting mentions mutes card pushes, like every other decision notice", async () => {
+  test("muting needs_you mutes card pushes", async () => {
     const { ctx, tables } = world();
     tables.users.find((u: any) => u._id === HOST).notification_preferences = {
-      mention: false,
+      needs_you: false,
     };
     await ask(ctx, "Ship the billing fix now?");
     expect(hostOutbox(tables)).toHaveLength(0);
@@ -159,7 +165,7 @@ describe("a card waiting on you rings your phone", () => {
 });
 
 describe("a session parked on a card does not also ring as waiting", () => {
-  test("session_idle stands down while a blocking card is open, and rings once it is not", async () => {
+  test("needs_you session notification stands down while a blocking card is open, and rings once it is not", async () => {
     const { ctx, tables } = world();
     const conv = tables.conversations.find(
       (c: any) => c._id === "conversations_plain",
@@ -169,17 +175,16 @@ describe("a session parked on a card does not also ring as waiting", () => {
       await deliverSessionNotificationToParties(
         ctx,
         conv,
-        "session_idle",
+        "needs_you",
         "Billing fix",
-        "Done",
+        "Waiting",
       ),
     ).toBe(false);
-    // Errors are different news and still ring.
     expect(
       await deliverSessionNotificationToParties(
         ctx,
         conv,
-        "session_error",
+        "failed",
         "Billing fix",
         "Signed out",
       ),
@@ -193,9 +198,9 @@ describe("a session parked on a card does not also ring as waiting", () => {
       await deliverSessionNotificationToParties(
         ctx,
         conv,
-        "session_idle",
+        "needs_you",
         "Billing fix",
-        "Done",
+        "Waiting",
       ),
     ).toBe(true);
   });
@@ -206,20 +211,19 @@ describe("a session parked on a card does not also ring as waiting", () => {
       (c: any) => c._id === "conversations_plain",
     );
     tables.users.find((u: any) => u._id === HOST).notification_preferences = {
-      mention: false,
+      needs_you: false,
     };
     await ask(ctx, "Ship the billing fix now?");
     expect(
       await deliverSessionNotificationToParties(
         ctx,
         conv,
-        "session_idle",
+        "done",
         "Billing fix",
         "Done",
       ),
     ).toBe(true);
 
-    // Not in their queue (a role holds it, or it went to someone else): same.
     const w = world();
     const conv2 = w.tables.conversations.find(
       (c: any) => c._id === "conversations_plain",
@@ -230,18 +234,63 @@ describe("a session parked on a card does not also ring as waiting", () => {
       await deliverSessionNotificationToParties(
         w.ctx,
         conv2,
-        "session_idle",
+        "needs_you",
+        "Billing fix",
+        "Waiting",
+      ),
+    ).toBe(true);
+  });
+
+  test("a done notice also stands down while an open blocking card is already ringing the person", async () => {
+    const { ctx, tables } = world("working");
+    const conv = tables.conversations.find(
+      (c: any) => c._id === "conversations_plain",
+    );
+    await ask(ctx, "Ship the billing fix now?");
+    expect(
+      await deliverSessionNotificationToParties(
+        ctx,
+        conv,
+        "done",
         "Billing fix",
         "Done",
       ),
+    ).toBe(false);
+    expect(
+      tables.notifications.filter((n: any) => n.type === "done"),
+    ).toHaveLength(0);
+  });
+
+  test("person-caused notices (session takeover or assignment) still ring while a blocking card is open", async () => {
+    const { ctx, tables } = world("working");
+    const conv = tables.conversations.find(
+      (c: any) => c._id === "conversations_plain",
+    );
+    await ask(ctx, "Ship the billing fix now?");
+    expect(
+      await deliverSessionNotification(
+        ctx,
+        HOST,
+        conv._id,
+        "needs_you",
+        "Billing fix",
+        "took over execution",
+        { supersede: false, actorUserId: BOSS },
+      ),
     ).toBe(true);
+    expect(
+      tables.notifications.filter(
+        (n: any) => n.type === "needs_you" && n.actor_user_id === BOSS,
+      ),
+    ).toHaveLength(1);
   });
 });
 
 describe("the bell stops claiming a card waits once it does not", () => {
   const unreadCardNotes = (tables: any) =>
     tables.notifications.filter(
-      (n: any) => n.type === "decision_waiting" && !n.read,
+      (n: any) =>
+        n.type === "needs_you" && n.decision_waiting === true && !n.read,
     );
 
   test("withdrawing every card of the group marks it read; one of two still waiting keeps it unread", async () => {
@@ -282,6 +331,38 @@ describe("the bell stops claiming a card waits once it does not", () => {
     expect(tables.push_ring).toHaveLength(0);
     expect(unreadCardNotes(tables)).toHaveLength(0);
   });
+
+  test("settling a card does not mark agent or teammate comment replies on /decisions read", async () => {
+    const { ctx, tables } = world("working");
+    const card = await ask(ctx, "Ship the billing fix now?");
+    const conv = tables.conversations.find(
+      (c: any) => c._id === "conversations_plain",
+    );
+    tables.notifications.push({
+      _id: "notifications_agent_reply",
+      recipient_user_id: HOST,
+      type: "needs_you",
+      entity_type: "conversation",
+      entity_id: String(conv._id),
+      conversation_id: conv._id,
+      link: `/decisions/${card.short_id}`,
+      comment_id: "decision_thread_comments_1",
+      message: "replied on your decision thread",
+      read: false,
+      created_at: Date.now(),
+    });
+    await withdrawCore(
+      ctx,
+      tables.session_decisions.find((d: any) => d._id === card.id),
+      Date.now(),
+    );
+    expect(unreadCardNotes(tables)).toHaveLength(0);
+    expect(
+      tables.notifications.find(
+        (n: any) => n._id === "notifications_agent_reply",
+      ).read,
+    ).toBe(false);
+  });
 });
 
 describe("acts a person takes on a card do not ring their own phone", () => {
@@ -321,9 +402,10 @@ describe("the desk hold keeps a turn's cards together", () => {
     tables.push_outbox.push({
       _id: "push_outbox_other",
       user_id: HOST,
-      type: "chat_dm",
+      type: "needs_you",
       title: "Ashot",
       body: "hey",
+      data: { channelId: "c1" },
       created_at: now,
       due_at: now,
       deferred: false,
@@ -337,7 +419,7 @@ describe("the desk hold keeps a turn's cards together", () => {
 });
 
 describe("a change card rings once, through the line's own notice", () => {
-  test("a run's card held by a person is the line's card_waiting, never a second decision push", async () => {
+  test("a run's card held by a person is the line's notice, never a second decision push", async () => {
     const { ctx, tables } = world();
     const id = await ctx.db.insert("session_decisions", {
       conversation_id: "conversations_plain",
@@ -358,7 +440,9 @@ describe("a change card rings once, through the line's own notice", () => {
     await syncDecisionInbox(ctx, id, [HOST], Date.now());
     expect(hostOutbox(tables)).toHaveLength(0);
     expect(
-      tables.notifications.filter((n: any) => n.type === "decision_waiting"),
+      tables.notifications.filter(
+        (n: any) => n.type === "needs_you" && n.link?.startsWith("/decisions"),
+      ),
     ).toHaveLength(0);
     expect(
       lineNoticesCard({
@@ -368,36 +452,5 @@ describe("a change card rings once, through the line's own notice", () => {
         holder: { kind: "role" },
       }),
     ).toBe(false);
-  });
-});
-
-describe("machine alerts have their own switch", () => {
-  test("machine_alerts off mutes an overloaded machine without muting session errors", async () => {
-    const { ctx, tables } = world();
-    tables.users.find((u: any) => u._id === HOST).notification_preferences = {
-      machine_alerts: false,
-      session_error: true,
-    };
-    const overload = await emitNotification(ctx, {
-      event_type: "machine_overloaded",
-      entity_type: "machine",
-      entity_id: "dev1",
-      direct_recipient_id: HOST,
-      actor_name: "jb-m5-max",
-      message: "CPU 99%",
-    } as any);
-    expect(overload.notified).toBe(0);
-    const conv = tables.conversations.find(
-      (c: any) => c._id === "conversations_plain",
-    );
-    expect(
-      await deliverSessionNotificationToParties(
-        ctx,
-        conv,
-        "session_error",
-        "Billing fix",
-        "Signed out",
-      ),
-    ).toBe(true);
   });
 });

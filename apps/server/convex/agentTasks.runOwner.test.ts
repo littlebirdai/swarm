@@ -867,7 +867,7 @@ describe("a run's notification opens the run", () => {
     });
     expect(tables.notifications).toHaveLength(1);
     expect(tables.notifications[0]).toMatchObject({
-      type: "task_completed",
+      type: "needs_you",
       conversation_id: RUN,
     });
   });
@@ -892,7 +892,7 @@ describe("a run's notification opens the run", () => {
     );
     await fail(ctx, { error: "Exceeded max runtime (10min)" });
     expect(tables.notifications[0]).toMatchObject({
-      type: "task_failed",
+      type: "failed",
       conversation_id: RUN,
     });
   });
@@ -943,9 +943,7 @@ describe("a run's notification opens the run", () => {
     const { ctx, tables } = await world(
       { created_by_conversation_id: undefined },
       {
-        users: [
-          { ...user, notification_preferences: { task_activity: false } },
-        ],
+        users: [{ ...user, notification_preferences: { needs_you: false } }],
         notifications: [],
       },
     );
@@ -967,7 +965,7 @@ describe("a run's notification opens the run", () => {
             _id: "notifications_read",
             recipient_user_id: USER,
             entity_id: "agent_tasks_owned",
-            type: "task_completed",
+            type: "needs_you",
             read: true,
             message: "Earlier report",
             conversation_id: RUN,
@@ -1012,7 +1010,7 @@ describe("a run's notification opens the run", () => {
     });
     expect(tables.notifications).toHaveLength(1);
     expect(tables.notifications[0]).toMatchObject({
-      type: "task_failed",
+      type: "failed",
       link: "https://codecast.sh/triggers/agent_tasks_owned",
     });
   });

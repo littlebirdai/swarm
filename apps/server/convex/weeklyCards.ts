@@ -22,7 +22,6 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { workspaceKey } from "./lib/accessKeys";
 import { dayStartUtc } from "./lib/userSend";
 import { isKnownTimeZone } from "@codecast/time";
-import { emitNotification } from "./notificationRouter";
 import {
   buildWeekCard,
   deviceKindOf,
@@ -240,30 +239,6 @@ export const mondayAudience = internalQuery({
   },
 });
 
-export const notifyReady = internalMutation({
-  args: { user_id: v.id("users"), card_id: v.id("weekly_cards") },
-  handler: async (ctx, { user_id, card_id }) => {
-    const card = await ctx.db.get(card_id);
-    if (!card || card.notified_at) return;
-    await ctx.db.patch(card_id, { notified_at: Date.now() });
-    const s = card.stats as WeekCardStats;
-    await emitNotification(ctx, {
-      event_type: "weekly_card",
-      actor_name: "Codecast",
-      entity_type: "weekly_card",
-      entity_id: card.week_key,
-      message: `Your week: ${s.sessions} sessions, ${s.agent_hours}h with an agent working`,
-      recipient_ids: [user_id],
-      quiet: true,
-    });
-  },
-});
-
-/**
- * Hourly: for each opted-in person whose local Monday has begun, build last
- * week's card once and tell them it is ready. A person whose week has not
- * turned yet is skipped until it has.
- */
 export const mondaySweep = internalAction({
   args: {},
   handler: async (ctx) => {
@@ -277,14 +252,8 @@ export const mondaySweep = internalAction({
         user_id: p.user_id,
         week_key: key,
       });
-      if (has?.notified_at) continue;
-      const id =
-        has?._id ?? (await buildFor(ctx, p.user_id, "last", tz, "monday"));
-      if (id)
-        await ctx.runMutation(internal.weeklyCards.notifyReady, {
-          user_id: p.user_id,
-          card_id: id,
-        });
+      if (has) continue;
+      await buildFor(ctx, p.user_id, "last", tz, "monday");
     }
   },
 });

@@ -460,38 +460,10 @@ export const checkDaemonHealth = internalMutation({
   },
 });
 
-// ---------------------------------------------------------------------------
-// Loop-freeze SLO alert: one aggregated notification per machine per incident
-// ---------------------------------------------------------------------------
-
-// More than two minutes of the last hour blocked is the bar. Under it the web
-// still shows "under load"; past it a person should know, because every
-// delivery and echo on that machine is running late.
 export const LOOP_FREEZE_ALERT_MS = 120_000;
-// The same cooldown accountSwitch uses for blocked sessions: past it, a WORSE
-// hour announces itself again.
 export const FREEZE_NOTIFY_COOLDOWN_MS = 30 * 60 * 1000;
-// A machine that keeps breaching the bar without ever beating its own peak is
-// still broken, and the person still needs to hear about it. It just does not
-// need to hear about it every half hour, so a breach that is not worse waits
-// this long instead.
 export const FREEZE_RENOTIFY_MS = 6 * 60 * 60 * 1000;
 
-/** The whole decision, so the cron handler stays a loop over rows.
- * Three cases past the bar, and the split matters because the founder's own
- * laptop is the chronic case:
- * - The number has not moved at all. That is an old daemon that stopped
- *   reporting and left its last value frozen on the row, so it never alerts
- *   again. A bare cooldown would announce that stale number forever.
- * - The number is worse than the one we announced. That is a deteriorating
- *   machine, and it gets the short cooldown.
- * - The number moved but is not worse. That is a machine sitting between the
- *   bar and its own past peak, which the earlier "worse than last time" rule
- *   silenced for the life of the row. It re-alerts on the long interval.
- * The handler also clears the stamp once a recovered machine has stayed under
- * the bar past the cooldown, so a recovered machine alerts again on its next
- * incident however small. A frozen value never falls under the bar, so it is
- * never cleared. */
 export function shouldNotifyDeviceFreeze(input: {
   hourMs: number | undefined;
   thresholdMs: number;
@@ -512,9 +484,6 @@ export function shouldNotifyDeviceFreeze(input: {
 
 const secs = (ms: number) => `${Math.round(ms / 1000)}s`;
 
-/** Runs on the same 5 minute cron as checkDaemonHealth, as its own entry so a
- * failure in one alert never stops the other. The cron cadence IS the debounce,
- * so there is no scheduler hop here. */
 export const checkDeviceLoopFreeze = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -527,12 +496,6 @@ export const checkDeviceLoopFreeze = internalMutation({
         ? configured
         : LOOP_FREEZE_ALERT_MS;
 
-    // Only a machine that is beating right now can alert, so read the ten
-    // minute window rather than the whole day. The user doc's last_heartbeat
-    // lags the device's last_seen by at most the 50s user doc throttle, so ten
-    // minutes covers every device inside the two minute online bar with room to
-    // spare, and it keeps this tick from reading rows daemonHeartbeat is
-    // writing every 30 seconds.
     const activeUsers = await recentlyActiveDaemonUsers(ctx, now, 10 * 60_000);
 
     let notified = 0;
@@ -549,13 +512,6 @@ export const checkDeviceLoopFreeze = internalMutation({
         const hourMs = device.loop_freeze_1h_ms;
         const online = now - device.last_seen < DEVICE_ONLINE_MS;
 
-        // The incident is over: forget the stamp so the next one alerts on its
-        // own merits. Without this the stored hour total only ever ratchets
-        // upward, and a machine's second real incident goes unreported for the
-        // life of the row because it was smaller than the first.
-        // Only past the cooldown, though. A machine hovering at the bar dips
-        // under it every few ticks, and clearing on the dip would hand the next
-        // tick a clean slate and alert again five minutes later, forever.
         if ((hourMs ?? 0) < thresholdMs) {
           const stamp = device.freeze_notify_state;
           if (
@@ -591,28 +547,17 @@ export const checkDeviceLoopFreeze = internalMutation({
           `The daemon's event loop was frozen ${secs(hourMs!)} in the last hour.${worst}${cause}` +
           ` Deliveries and echoes on this machine are delayed, not lost.`;
 
-        // Stamp BEFORE delivering so a racing tick cannot deliver twice.
         await ctx.db.patch(device._id, {
           freeze_notify_state: { last_notified_at: now, last_hour_ms: hourMs! },
         });
-        // The router drops the row when the recipient muted the preference this
-        // event maps to, so count what it actually wrote. The stamp stays where
-        // it is: a muted user has been told as far as this machine is
-        // concerned, and re-running the decision every tick would only build a
-        // backlog of rows nobody sees.
         const res = await ctx.runMutation(internal.notificationRouter.emit, {
-          event_type: "daemon_overloaded" as const,
+          event_type: "failed" as const,
           entity_type: "device" as const,
           entity_id: device._id,
           direct_recipient_id: user._id,
           actor_name: machine,
           message,
-          // Bell only. A slow daemon is a diagnostic with nothing for the
-          // person to do in the moment, so it never raises a banner or a push.
           quiet: true,
-          // No `link`: that field is for pages OUTSIDE the app and the bell
-          // opens it in a new tab. The device entity routes in-app to
-          // /settings/devices through notificationRoute.
         });
         notified += res?.notified ?? 0;
       }

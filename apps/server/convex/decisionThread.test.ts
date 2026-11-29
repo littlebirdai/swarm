@@ -277,9 +277,8 @@ describe("a comment on a decision", () => {
 });
 
 describe("who hears about it", () => {
-  test("the owner, the thread's people and @mentions who can read it, never the author, once per batch", async () => {
+  test("only @mentions and comment replies who can read it, never the author or bystanders", async () => {
     const { ctx, tables } = seed();
-    // Each write a millisecond after the last, as real ones are.
     const realNow = Date.now;
     let clock = NOW;
     Date.now = () => ++clock;
@@ -290,29 +289,28 @@ describe("who hears about it", () => {
         client_id: "n1",
       });
       expect(notesTo(tables, MATE)).toHaveLength(0);
-      expect(notesTo(tables, HOST).map((n) => n.type)).toEqual([
-        "decision_comment",
-      ]);
+      expect(notesTo(tables, HOST)).toHaveLength(0);
 
       await commentCore(ctx, HOST, {
         decision: "sd-9",
         text: "@jason can you check, and @out too?",
         client_id: "n2",
       });
-      expect(notesTo(tables, HOST)).toHaveLength(1);
-      expect(notesTo(tables, MATE).map((n) => n.type)).toEqual([
-        "decision_comment",
-      ]);
-      expect(notesTo(tables, OTHER).map((n) => n.type)).toEqual(["mention"]);
+      expect(notesTo(tables, HOST)).toHaveLength(0);
+      expect(notesTo(tables, MATE)).toHaveLength(0);
+      expect(notesTo(tables, OTHER).map((n) => n.type)).toEqual(["needs_you"]);
+      expect(notesTo(tables, OTHER)[0].comment_id).toBeDefined();
       expect(notesTo(tables, OUTSIDER)).toHaveLength(0);
 
-      // Samvit has not read the thread since: one notice covers the batch.
+      const firstId = tables.review_comments[0]._id;
       await commentCore(ctx, HOST, {
         decision: "sd-9",
-        text: "anyone?",
+        text: "replying to you",
+        parent_id: firstId,
         client_id: "n3",
       });
-      expect(notesTo(tables, MATE)).toHaveLength(1);
+      expect(notesTo(tables, MATE).map((n) => n.type)).toEqual(["needs_you"]);
+      expect(notesTo(tables, MATE)[0].comment_id).toBeDefined();
       expect(notesTo(tables, OTHER)).toHaveLength(1);
     } finally {
       Date.now = realNow;
@@ -409,9 +407,7 @@ describe("asking the session", () => {
       agent_status: "done",
     });
     // The person who asked hears the answer.
-    expect(notesTo(tables, MATE).map((n) => n.type)).toEqual([
-      "decision_comment",
-    ]);
+    expect(notesTo(tables, MATE).map((n) => n.type)).toEqual(["needs_you"]);
     await say(ctx, tables, 4, "user", "", {
       tool_results: [{ tool_use_id: "t", content: "ok" }],
     });
@@ -432,6 +428,24 @@ describe("asking the session", () => {
     });
     expect(placeholder().decision_waiting).toBeUndefined();
     expect(threadRows(tables)).toHaveLength(2);
+  });
+
+  test("a reader who is neither owner nor prior commenter hears the answer when they click Ask", async () => {
+    const { ctx, tables } = seed();
+    const asked: any = await atNow(() =>
+      askCore(ctx, OTHER, { decision: "sd-9", client_id: "ask-other" }),
+    );
+    expect(asked.ok).toBe(true);
+    await say(
+      ctx,
+      tables,
+      1,
+      "user",
+      frame("Jason asks you about this decision."),
+      { client_id: "ask-other" },
+    );
+    await say(ctx, tables, 2, "assistant", "Safe to ship.");
+    expect(notesTo(tables, OTHER).map((n) => n.type)).toEqual(["needs_you"]);
   });
 
   test("an @mention of a session asks it; Ask with no session says so", async () => {

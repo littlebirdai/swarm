@@ -9,7 +9,6 @@
 // moved and what stalled. One computation serves the wake frame and the
 // brief query (org.computeBriefFacts), the health query (a stalled goal is an
 // open stall) and the hourly stall sweep below.
-import { internal } from "./_generated/api";
 import { internalMutation } from "./functions";
 import type { Id } from "./_generated/dataModel";
 import {
@@ -18,7 +17,6 @@ import {
   type GoalPriority,
 } from "@codecast/org/roleGoals";
 import { capacity } from "@codecast/org/orgCapacity";
-import { utcDay } from "./lib/orgCaps";
 import { threadStateHeadline } from "@codecast/sessions/threadState";
 import {
   canAccessConversation,
@@ -256,44 +254,6 @@ export function stallNoticeLine(
     : `@${roleHandle}: ${goals.length} of your high-priority focus items have not moved: ${named.join(", ")}.`;
 }
 
-/** Tell each reporting person about their stalled high goals, once per UTC
- *  day (org_roles.goal_notices). The notice is a notification from the
- *  role's bot user that opens the role's page. Returns how many went out. */
-export async function noticeGoalStalls(
-  ctx: Ctx,
-  role: any,
-  anchor: any | null,
-  people: BriefPerson[],
-  now: number,
-): Promise<number> {
-  const today = utcDay(now);
-  const notices: Record<string, string> = { ...(role.goal_notices ?? {}) };
-  let sent = 0;
-  for (const person of people) {
-    const stalled = person.goals.filter(
-      (g) => g.priority === "high" && g.stalled,
-    );
-    if (stalled.length === 0 || notices[person.user_id] === today) continue;
-    if (!ctx.runMutation) continue;
-    const res = await ctx.runMutation(internal.notificationRouter.emit, {
-      event_type: "goal_stall" as const,
-      entity_type: "org_role" as const,
-      entity_id: role.short_id,
-      direct_recipient_id: person.user_id as Id<"users">,
-      actor_user_id: anchor?.bot_user_id ?? undefined,
-      actor_name: role.name,
-      message: stallNoticeLine(role.handle, stalled, now),
-      push_body: stallNoticeLine(role.handle, stalled, now),
-    });
-    notices[person.user_id] = today;
-    sent += res?.notified ?? 0;
-  }
-  await ctx.db.patch(role._id, { goal_notices: notices });
-  return sent;
-}
-
-/** Stamp when each goal in the brief was first seen, and forget goals that
- *  left it. Returns the role as it now stands. */
 export async function stampGoalsSeen(
   ctx: Ctx,
   role: any,
@@ -332,25 +292,13 @@ export async function sweepGoalStalls(
     .filter((q: any) => q.eq(q.field("status"), "active"))
     .take(SWEEP_ROLES_CAP);
   let checked = 0;
-  let notices = 0;
   for (const row of roles) {
     if (!row.reports_user_ids?.length || !row.anchor_id) continue;
     checked++;
     const brief = row.brief_doc_id ? await ctx.db.get(row.brief_doc_id) : null;
-    const role = await stampGoalsSeen(ctx, row, brief?.content ?? "", now);
-    const anchor = await ctx.db.get(role.anchor_id);
-    const people = await computeReportingPeople(
-      ctx,
-      role.host_user_id,
-      role,
-      brief ? { content: brief.content ?? "" } : null,
-      null,
-      now,
-      now,
-    );
-    notices += await noticeGoalStalls(ctx, role, anchor, people, now);
+    await stampGoalsSeen(ctx, row, brief?.content ?? "", now);
   }
-  return { roles: checked, notices };
+  return { roles: checked, notices: 0 };
 }
 
 export const sweep = internalMutation({

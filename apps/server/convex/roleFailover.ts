@@ -225,7 +225,7 @@ async function tellOwner(
     () => runner?.name || runner?.email || "a teammate",
   );
   await emitNotification(ctx, {
-    event_type: "role_moved",
+    event_type: "failed",
     entity_type: "org_role",
     entity_id: role.short_id,
     direct_recipient_id: ownerId,
@@ -318,7 +318,7 @@ export async function performRoleFailover(
     ...(moved?.cross_user ? { cross_user: true } : {}),
   };
   await ctx.db.patch(role._id, { failover: stored });
-  await tellOwner(ctx, role, anchor, ownerId, asFailover(stored));
+  if (stuck) await tellOwner(ctx, role, anchor, ownerId, asFailover(stored));
   return {
     role_id: role._id,
     handle: role.handle,

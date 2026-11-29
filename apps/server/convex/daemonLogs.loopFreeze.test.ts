@@ -1,17 +1,3 @@
-// The loop freeze alert must fire once per incident, stay quiet through the
-// rest of it, and fire again on the NEXT one. Four traps live in the decision:
-// a machine already alerted on keeps beating the same hour total every 5
-// minutes; an old daemon that stopped reporting leaves its last value frozen on
-// the device row forever; a second real incident is often smaller than the
-// first; and a machine can simply stay over the bar for weeks.
-// The frozen value is handled by asking whether the number moved at all, so a
-// value that never changes alerts at most once. A worse number waits out the
-// short cooldown; a number that moved without beating the last peak waits out
-// the long one, which is what keeps a chronically broken machine reporting
-// instead of going silent after day one. And the handler clears the stamp once
-// the machine has been under the bar past the cooldown, so the next incident is
-// judged on its own without letting a machine hovering at the bar re-alert
-// every other tick.
 import { describe, expect, test } from "bun:test";
 import { serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows, type NewRow } from "../test-helpers/rows.testkit";
@@ -61,7 +47,6 @@ describe("shouldNotifyDeviceFreeze", () => {
     expect(shouldNotifyDeviceFreeze({ ...base, hourMs: 400_000, state })).toBe(
       true,
     );
-    // A worse hour INSIDE the cooldown still waits.
     expect(
       shouldNotifyDeviceFreeze({
         ...base,
@@ -72,8 +57,6 @@ describe("shouldNotifyDeviceFreeze", () => {
   });
 
   test("an unchanged value past the cooldown stays silent forever", () => {
-    // This is the case where a daemon stopped reporting and left the value
-    // where it was. A number that never grows is never news again.
     const state = {
       last_notified_at: NOW - 10 * FREEZE_NOTIFY_COOLDOWN_MS,
       last_hour_ms: 215_000,
@@ -83,10 +66,6 @@ describe("shouldNotifyDeviceFreeze", () => {
     );
   });
 
-  // The founder's own laptop: over the bar every hour of every day, and rarely
-  // beating its own worst hour. Comparing only against the peak silenced it
-  // after the first alert for the life of the row, because a value between the
-  // bar and the peak is neither worse nor low enough to clear the stamp.
   test("a machine that keeps breaching without a new peak re-alerts on the long interval", () => {
     const state = {
       last_notified_at: NOW - 3 * 24 * 60 * 60 * 1000,
@@ -98,8 +77,6 @@ describe("shouldNotifyDeviceFreeze", () => {
     expect(shouldNotifyDeviceFreeze({ ...base, hourMs: 399_000, state })).toBe(
       true,
     );
-    // Inside the long interval it waits, so a chronic machine is heard from
-    // every few hours, not every cron tick.
     const recent = {
       last_notified_at: NOW - FREEZE_NOTIFY_COOLDOWN_MS - 1,
       last_hour_ms: 400_000,
@@ -119,10 +96,9 @@ async function setup(fields: Partial<NewRow<"devices">> = {}, muted = false) {
       last_heartbeat: Date.now(),
       notification_preferences: muted
         ? {
-            team_session_start: true,
-            mention: true,
-            permission_request: true,
-            machine_alerts: false,
+            done: true,
+            needs_you: true,
+            failed: false,
           }
         : undefined,
     });
@@ -159,7 +135,7 @@ describe("checkDeviceLoopFreeze", () => {
     const { check, notes, user } = await setup();
     await check();
     const [note] = await notes();
-    expect(note.type).toBe("daemon_overloaded");
+    expect(note.type).toBe("failed");
     expect(note.entity_type).toBe("device");
     expect(note.recipient_user_id).toBe(user);
     expect(note.actor_name).toBe("Ashots MacBook");

@@ -198,7 +198,7 @@ export async function noticeAreaOwner(
   const question =
     d.question.length > 120 ? `${d.question.slice(0, 117)}...` : d.question;
   await emitNotification(ctx as any, {
-    event_type: "decision_assigned",
+    event_type: "needs_you",
     ...(actor ? { actor_user_id: actor } : {}),
     entity_type: "conversation",
     entity_id: String(d.conversation_id),

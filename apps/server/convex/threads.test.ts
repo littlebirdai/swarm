@@ -416,9 +416,8 @@ describe("touch per kind", () => {
     expect(memberComment.session_info).toBeNull();
     expect(memberComment.conversation_id).toBeUndefined();
     expect(
-      ctx._emitted.find(
-        (entry: any) => entry.args.event_type === "task_commented",
-      )?.args.conversation_id,
+      ctx._emitted.find((entry: any) => entry.args.event_type === "needs_you")
+        ?.args.conversation_id,
     ).toBeUndefined();
   });
 

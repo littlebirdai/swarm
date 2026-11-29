@@ -66,14 +66,12 @@ describe("chat text rules", () => {
 
   test("a notify level says which events it lets through", () => {
     expect(notifyLevelAllows("all", "chat_reply")).toBe(true);
-    expect(notifyLevelAllows("all", "chat_here")).toBe(true);
     expect(notifyLevelAllows("mentions", "chat_mention")).toBe(true);
-    // Slack's default: a thread you are in and an @here are addressed to you.
     expect(notifyLevelAllows("mentions", "chat_reply")).toBe(true);
-    expect(notifyLevelAllows("mentions", "chat_here")).toBe(true);
+    expect(notifyLevelAllows("mentions", "chat_dm")).toBe(true);
     expect(notifyLevelAllows("none", "chat_mention")).toBe(false);
     // An absent level is the create-time default, not a mute.
-    expect(notifyLevelAllows(undefined, "chat_here")).toBe(true);
+    expect(notifyLevelAllows(undefined, "chat_mention")).toBe(true);
   });
 
   test("a reaction must BE an emoji, not merely lack markup", () => {

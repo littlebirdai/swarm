@@ -16,7 +16,7 @@ function ctx() {
       {
         _id: "notifications_1",
         recipient_user_id: ADA,
-        type: "chat_post",
+        type: "needs_you",
         actor_user_id: BRIDGE,
         entity_type: "chat_channel",
         entity_id: "chan",

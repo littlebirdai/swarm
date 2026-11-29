@@ -14287,7 +14287,7 @@ async function processSessionFilePass(
         syncService
           .createSessionNotification({
             conversation_id: conversationId,
-            type: "permission_request",
+            type: "needs_you",
             title: `codecast - Permission needed`,
             message: permArgPreview,
           })
@@ -26027,7 +26027,7 @@ function startCodexPermissionPoller(
       syncService
         .createSessionNotification({
           conversation_id: conversationId,
-          type: "permission_request",
+          type: "needs_you",
           title: "codecast - Permission needed",
           message: preview,
         })
@@ -41199,7 +41199,7 @@ async function main(): Promise<void> {
       syncService
         .createSessionNotification({
           conversation_id: convId,
-          type: "permission_request",
+          type: "needs_you",
           title: "codecast - Permission needed",
           message: truncateForNotification(
             `${prompt.tool_name}: ${prompt.glance ?? glanceCommand(prompt.arguments_preview)}`,

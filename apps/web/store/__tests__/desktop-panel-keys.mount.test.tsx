@@ -338,7 +338,7 @@ for (const kind of [...Object.keys(windows), "voice-host"] as (
             {
               _id: "notification",
               created_at: Date.now(),
-              type: "chat_mention",
+              type: "needs_you",
               entity_type: "chat_channel",
               entity_id: channelId,
               chat_message_id: msgId,

@@ -224,7 +224,7 @@ describe("ephemeral tasks (TG9)", () => {
     ]);
     const emit = (taskId: string) =>
       t.mutation(internal.notificationRouter.emit, {
-        event_type: "task_assigned",
+        event_type: "needs_you",
         actor_user_id: other,
         entity_type: "task",
         entity_id: taskId,
@@ -244,7 +244,7 @@ describe("ephemeral tasks (TG9)", () => {
       return db.insert("notifications", {
         recipient_user_id: teammate,
         actor_user_id: owner,
-        type: "task_assigned",
+        type: "needs_you",
         read: false,
         entity_type: "task",
         entity_id: "ct-9",

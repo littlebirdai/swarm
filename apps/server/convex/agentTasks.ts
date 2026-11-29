@@ -535,12 +535,12 @@ async function notifyRunAttention(
   ctx: TaskCtx,
   task: Doc<"agent_tasks">,
   conversationId: Id<"conversations"> | undefined,
-  type: "task_completed" | "task_failed",
+  type: "needs_you" | "failed",
   detail: string,
   now: number,
 ): Promise<void> {
   const user = await ctx.db.get(task.user_id);
-  if (!user || user.notification_preferences?.task_activity === false) return;
+  if (!user || user.notification_preferences?.[type] === false) return;
   const link = conversationId
     ? undefined
     : `${process.env.SITE_URL || "https://codecast.sh"}/triggers/${task._id}`;
@@ -554,7 +554,7 @@ async function notifyRunAttention(
   const existing = unread.find(
     (n: any) =>
       n.entity_id === String(task._id) &&
-      (n.type === "task_completed" || n.type === "task_failed"),
+      (n.type === "needs_you" || n.type === "failed"),
   );
   if (existing) {
     await ctx.db.patch(existing._id, {
@@ -581,10 +581,9 @@ async function notifyRunAttention(
       user,
       notification_id: notificationId,
       type,
+      addressed: type === "needs_you",
       title:
-        type === "task_failed"
-          ? "Run stopped — needs attention"
-          : "Needs attention",
+        type === "failed" ? "Run stopped — needs attention" : "Needs attention",
       body: message,
       data: {
         type,
@@ -2428,7 +2427,7 @@ export const completeTaskRun = mutation({
         ctx,
         task,
         attentionConvId,
-        "task_completed",
+        "needs_you",
         args.summary ?? "",
         now,
       );
@@ -2527,7 +2526,7 @@ export const failTaskRun = mutation({
             ctx,
             task,
             runNoticeConversationId(task, runConv),
-            "task_failed",
+            "failed",
             `${retriesSpentLead(task, spent.notice)} ${args.error || "Review the run before restarting it."}`,
             Date.now(),
           );
@@ -4446,7 +4445,7 @@ export const reclaimStaleTasks = internalMutation({
                 ctx,
                 task,
                 runNoticeConversationId(task, runConv),
-                "task_failed",
+                "failed",
                 detail,
                 now,
               );

@@ -1722,11 +1722,10 @@ export const commenterContext = internalQuery({
   },
 });
 
-// Comment notifications: the owner hears about every comment, a thread's
-// author hears about replies, and @mentions (honored only when the commenter
-// is a verified teammate of the owner — anonymous text can't page people)
-// notify the named teammate. Every notification deep-links to the comment
-// (?c=<id> opens that thread on the page).
+// Comment notifications: a thread's author hears about replies, and @mentions
+// (honored only when the commenter is a verified teammate of the owner —
+// anonymous text can't page people) notify the named teammate. Every notification
+// deep-links to the comment (?c=<id> opens that thread on the page).
 async function emitCommentNotifications(
   ctx: MutationCtx,
   artifact: Doc<"artifacts">,
@@ -1746,7 +1745,7 @@ async function emitCommentNotifications(
   const actorId = o.actor?._id.toString();
   const notified = new Set<string>(actorId ? [actorId] : []);
   const emit = async (
-    event_type: "mention" | "comment_reply" | "artifact_commented",
+    event_type: "needs_you",
     recipient: Id<"users">,
     message: string,
   ) => {
@@ -1784,7 +1783,7 @@ async function emitCommentNotifications(
             .map((s) => String(s).toLowerCase());
           if (handles.some((h) => mentions.has(h))) {
             await emit(
-              "mention",
+              "needs_you",
               u._id,
               `${o.actorName} mentioned you on "${title}"`,
             );
@@ -1796,16 +1795,9 @@ async function emitCommentNotifications(
   }
   if (o.parentAuthorId && !notified.has(o.parentAuthorId.toString())) {
     await emit(
-      "comment_reply",
+      "needs_you",
       o.parentAuthorId,
       `${o.actorName} replied to your comment on "${title}"`,
-    );
-  }
-  if (!o.actedAsOwner && !notified.has(artifact.user_id.toString())) {
-    await emit(
-      "artifact_commented",
-      artifact.user_id,
-      `${o.actorName} commented on "${title}"`,
     );
   }
   return mentioned;

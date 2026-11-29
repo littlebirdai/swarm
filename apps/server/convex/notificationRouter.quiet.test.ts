@@ -18,12 +18,12 @@ function ctx() {
 }
 
 const base = {
-  event_type: "daemon_overloaded" as const,
-  entity_type: "device" as const,
-  entity_id: "devices_1",
+  event_type: "failed" as const,
+  entity_type: "deploy" as const,
+  entity_id: "dp-1",
   direct_recipient_id: ADA as any,
-  actor_name: "MacBook",
-  message: "The daemon's event loop was frozen 395s in the last hour.",
+  actor_name: "Deploy",
+  message: "Deploy dropped work.",
 };
 
 describe("emitNotification quiet", () => {

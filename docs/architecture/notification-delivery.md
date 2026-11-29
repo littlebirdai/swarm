@@ -48,6 +48,6 @@ The bell asks for human attention. Clean scheduled runs and retryable failures s
 
 A spawned run first reports a flagged outcome or exhausted retries to its owning agent. Successful delivery to that owner suppresses the human alert; the owner can resolve it or ask the person for a specific decision. If there is no valid owner, the human alert opens the run (or the originating thread for an inline run). If no run conversation was created, it opens the trigger history instead.
 
-Flagged completion is displayed as “needs attention”, with the reported reason, rather than “task done”. Exhausted retries display “run stopped”. Both honor the task-activity preference. The bell works without a phone push token; phone push separately requires enabled notifications and a token.
+Exhausted retries notify as `failed` and run stops; flagged completion notifies as `needs_you` with the reported reason. Both honor notification preferences. The bell works without a phone push token; phone push separately requires enabled notifications and a token.
 
-One unread scheduled-run alert is retained per trigger. Later attention reports update its explanation and destination without sending another push. Once read, a later report may notify again. The stored event name `task_completed` remains for compatibility; it denotes a flagged completion on this producer, not routine success.
+One unread scheduled-run alert is retained per trigger. Later attention reports update its explanation and destination without sending another push. Once read, a later report may notify again.

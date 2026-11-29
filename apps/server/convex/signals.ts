@@ -1026,7 +1026,6 @@ export const dropUnconvertedCauses = internalMutation({
       .query("signals")
       .paginate({ cursor: args.cursor ?? null, numItems: 100 });
     const dropped: string[] = [];
-    let notify = 0;
     const seen = new Set<string>();
     for (const row of page.page) {
       if (!row.task_id || seen.has(String(row.task_id))) continue;
@@ -1045,9 +1044,6 @@ export const dropUnconvertedCauses = internalMutation({
           break;
         }
       if (converts) continue;
-      const owner = await ctx.db.get(task.user_id);
-      if (owner?.notification_preferences?.task_status_changes === true)
-        notify++;
       dropped.push(task.short_id);
       if (!args.dry_run)
         await moveTaskStatus(ctx, task, "dropped", {
@@ -1057,7 +1053,6 @@ export const dropUnconvertedCauses = internalMutation({
     return {
       scanned: page.page.length,
       dropped,
-      notify,
       cursor: page.continueCursor,
       done: page.isDone,
     };

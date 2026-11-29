@@ -305,7 +305,7 @@ async function failEveryRetry(t: any, taskId: any): Promise<void> {
 const notices = (t: any) =>
   t.run(async (ctx: any) =>
     (await ctx.db.query("notifications").collect()).filter(
-      (n: any) => n.type === "task_failed",
+      (n: any) => n.type === "failed",
     ),
   );
 

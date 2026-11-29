@@ -207,7 +207,7 @@ export const suggest = mutation({
     if (waiting === 0) {
       try {
         await emitNotification(ctx as unknown as MutationCtx, {
-          event_type: "permission_request",
+          event_type: "needs_you",
           actor_name: guestDisplayName(guest.name),
           entity_type: "conversation",
           entity_id: String(conversation._id),

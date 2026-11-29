@@ -245,10 +245,10 @@ export async function noticeDroppedWork(
       )
       .order("desc")
       .take(DROPPED_WORK_QUIET_SCAN);
-    // The same pusher, by account, else by the name a pusher without one (a role, a source) is shown under.
     const told = recent.some(
       (n) =>
-        n.type === "deploy_dropped_work" &&
+        n.type === "failed" &&
+        n.entity_type === "deploy" &&
         sameKind(n) &&
         (by?.user_id
           ? String(n.actor_user_id) === String(by.user_id)
@@ -268,10 +268,9 @@ export async function noticeDroppedWork(
       .filter(Boolean)
       .join(" and ");
     await emitNotification(ctx, {
-      event_type: "deploy_dropped_work",
+      event_type: "failed",
       ...(by?.user_id ? { actor_user_id: by.user_id } : {}),
       ...(by?.name ? { actor_name: by.name } : {}),
-      // A dev push's notice names the deploy it ran on top of, for a reader (the phone) with no Deploys list.
       entity_type: "deploy",
       entity_id: d.deploy ?? d.on ?? "",
       link,

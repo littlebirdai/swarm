@@ -567,11 +567,12 @@ describe("codeComments.create fan-out", () => {
       content: "@sam does this leak?",
       mirror: false,
     });
-    const mention = emitted.find((e) => e.event_type === "mention");
+    const mention = emitted.find((e) => e.event_type === "needs_you");
     expect(mention).toMatchObject({
       entity_type: "code",
       entity_id: `codecast-sh/codecast@${HEAD}`,
       direct_recipient_id: OTHER,
+      comment_id: expect.any(String),
       message: "Ashot mentioned you on foo.ts:42",
     });
     // The commit's own session belongs to the actor, so no second notice.
@@ -622,10 +623,13 @@ describe("codeComments.create fan-out", () => {
       parent_id: root.comment_id,
       mirror: false,
     });
-    const reply = emitted.find((e) => e.event_type === "comment_reply");
+    const reply = emitted.find(
+      (e) => e.event_type === "needs_you" && e.direct_recipient_id === OTHER,
+    );
     expect(reply).toMatchObject({
       direct_recipient_id: OTHER,
       entity_id: `codecast-sh/codecast@${HEAD}`,
+      comment_id: expect.any(String),
     });
   });
 

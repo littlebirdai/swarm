@@ -650,7 +650,7 @@ async function executeCreateComment(
           via: "human",
         });
         await ctx.runMutation(internal.notificationRouter.emit, {
-          event_type: "mention",
+          event_type: "needs_you",
           actor_user_id: userId,
           entity_type: "conversation",
           entity_id: args.conversation_id.toString(),
@@ -672,7 +672,7 @@ async function executeCreateComment(
     !notified.has(parentAuthor)
   ) {
     await ctx.runMutation(internal.notificationRouter.emit, {
-      event_type: "comment_reply",
+      event_type: "needs_you",
       actor_user_id: userId,
       entity_type: "conversation",
       entity_id: args.conversation_id.toString(),
@@ -692,23 +692,6 @@ async function executeCreateComment(
       entity_id: args.conversation_id.toString(),
       reason: "watching",
       via: "human",
-    });
-    // A code-anchored comment names its exact spot — "commented on foo.ts:42"
-    // reads as actionable where "commented on your conversation" reads as noise.
-    const anchorLabel = args.file_path
-      ? `${args.file_path.split("/").pop()}${args.line_number ? `:${args.line_number}` : ""}`
-      : null;
-    await ctx.runMutation(internal.notificationRouter.emit, {
-      event_type: "conversation_comment",
-      actor_user_id: userId,
-      entity_type: "conversation",
-      entity_id: args.conversation_id.toString(),
-      message: anchorLabel
-        ? `${actorName} commented on ${anchorLabel}`
-        : `${actorName} commented on your conversation`,
-      conversation_id: args.conversation_id,
-      comment_id: commentId,
-      direct_recipient_id: validated.conversation.user_id,
     });
   }
 

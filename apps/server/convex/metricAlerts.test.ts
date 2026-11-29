@@ -102,7 +102,7 @@ describe("alert routing", () => {
     expect(bell).toHaveLength(1);
     expect(bell[0]).toMatchObject({
       recipient_user_id: "u1",
-      type: "metric_alert",
+      type: "failed",
       entity_type: "metric_watch",
       entity_id: "mw-1",
       link: "/ops/metrics/mw-1",
@@ -135,8 +135,7 @@ describe("alert routing", () => {
     ]);
 
     await point(w, mw._id, 3);
-    expect(w.db._tables.notifications).toHaveLength(3);
-    expect(w.db._tables.notifications[2].message).toContain("recovered: 3");
+    expect(w.db._tables.notifications).toHaveLength(2);
     expect(row(w).deliveries.map((d: any) => d.kind)).toEqual([
       "crossed",
       "still",

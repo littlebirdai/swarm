@@ -258,20 +258,12 @@ describe("a teammate's shared machine", () => {
   const share = (db: ReturnType<typeof makeFakeDb>, teams: string[] = [TEAM]) =>
     performSetDeviceShares({ db, scheduler }, PERSON as any, "person", teams);
 
-  test("opening a machine tells the rest of the team once, never its owner", async () => {
+  test("opening a machine succeeds on repeated calls without sending a bell notification", async () => {
     const db = sharedFixture();
     emitted.length = 0;
     await share(db);
     await share(db);
-    expect(emitted).toEqual([
-      expect.objectContaining({
-        event_type: "device_shared",
-        direct_recipient_id: ME,
-        actor_user_id: PERSON,
-        entity_type: "device",
-        push: false,
-      }),
-    ]);
+    expect(emitted).toHaveLength(0);
   });
 
   test("stays private until its owner shares it, then launches under the owner's daemon", async () => {

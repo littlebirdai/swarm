@@ -293,11 +293,13 @@ test("a laptop's sustained overload rings once from the sample that confirms it"
   const rows = await t.run((ctx) => ctx.db.query("notifications").collect());
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({
-    type: "machine_overloaded",
+    recipient_user_id: user,
+    type: "failed",
     entity_type: "machine",
     entity_id: "mac",
+    actor_name: "MacBook-Pro-182",
   });
-  expect(rows[0].message).toStartWith(
+  expect(rows[0].message).toContain(
     "MacBook-Pro-182 is overloaded. CPU use has stayed above 90%",
   );
 });

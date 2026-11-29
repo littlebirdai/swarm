@@ -13,8 +13,8 @@ import {
   enqueuePush,
 } from "../pushRouter";
 import {
-  DECISION_PUSH_TYPE,
   decisionPushContent,
+  isDecisionPushRow,
   lineNoticesCard,
   ringsPhone,
   sessionLabel,
@@ -53,7 +53,7 @@ async function stagedGroup(
   return (
     rows.find(
       (r: any) =>
-        r.type === DECISION_PUSH_TYPE &&
+        isDecisionPushRow(r) &&
         r.data?.conversationId === String(conversationId),
     ) ?? null
   );
@@ -75,8 +75,7 @@ export async function announceDecisionWaiting(
   for (const userId of userIds) {
     const user = await ctx.db.get(userId);
     if (!user || user.is_bot) continue;
-    // Rides the mention switch, as every other decision notice does (notificationRouter PREFERENCE_MAP).
-    if (user.notification_preferences?.mention === false) continue;
+    if (user.notification_preferences?.needs_you === false) continue;
 
     const staged = await stagedGroup(ctx, userId, decision.conversation_id);
     if (staged) {
@@ -107,24 +106,26 @@ export async function announceDecisionWaiting(
     const content = decisionPushContent(conv, [decision]);
     const notifId = await ctx.db.insert("notifications", {
       recipient_user_id: userId,
-      type: DECISION_PUSH_TYPE,
+      type: "needs_you",
       actor_name: sessionLabel(conv),
       entity_type: "conversation",
       entity_id: conversationId,
       conversation_id: decision.conversation_id,
       link: content.link,
       message: content.body,
+      decision_waiting: true,
       read: false,
       created_at: now,
     });
     await enqueuePush(ctx, {
       user,
       notification_id: notifId,
-      type: DECISION_PUSH_TYPE,
+      type: "needs_you",
+      addressed: true,
       title: content.title,
       body: content.body,
       data: {
-        type: DECISION_PUSH_TYPE,
+        type: "needs_you",
         conversationId,
         entity_type: "conversation",
         entity_id: conversationId,

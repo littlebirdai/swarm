@@ -329,7 +329,7 @@ describe("ask time: the project picks its members", () => {
     const { ctx, tables } = seed();
     const r = await ask(ctx, { task: "ct-2" });
     const notes = tables.notifications.filter(
-      (x: any) => x.type === "decision_assigned",
+      (x: any) => x.type === "needs_you",
     );
     expect(notes.map((x: any) => String(x.recipient_user_id))).toEqual([KIM]);
     expect(notes[0].link).toBe(`/decisions/${r.short_id}`);
@@ -401,7 +401,9 @@ describe("ask time: what keeps today's rules", () => {
     const r = await ask(ctx, { task: "ct-3" });
     expect(askedOf(tables, r.id)).toEqual([HOST]);
     expect(
-      tables.notifications.filter((x: any) => x.type === "decision_assigned"),
+      tables.notifications.filter(
+        (x: any) => x.type === "needs_you" && Boolean(x.actor_user_id),
+      ),
     ).toEqual([]);
   });
 
@@ -682,7 +684,7 @@ describe("Share out", () => {
       expect(askedOf(tables, kept)).toEqual([HOST]);
     // One notice per person.
     const notes = tables.notifications.filter(
-      (x: any) => x.type === "decision_assigned",
+      (x: any) => x.type === "needs_you",
     );
     expect(notes.map((x: any) => String(x.recipient_user_id)).sort()).toEqual(
       [JAS, KIM, SAM].sort(),

@@ -96,9 +96,9 @@ export async function deliverWatchAlert(
           note: "not in this workspace",
         });
     }
-    if (allowed.length) {
+    if (allowed.length && e.kind !== "recovered") {
       await emitNotification(ctx, {
-        event_type: "metric_alert",
+        event_type: "failed",
         entity_type: "metric_watch",
         entity_id: watch.short_id,
         link,

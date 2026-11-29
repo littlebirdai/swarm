@@ -203,7 +203,7 @@ describe("telling people their dropped work", () => {
     expect(await notes()).toEqual([
       expect.objectContaining({
         recipient_user_id: ids.ben,
-        type: "deploy_dropped_work",
+        type: "failed",
         actor_user_id: ids.ana,
         entity_type: "deploy",
         entity_id: anas.deploy,

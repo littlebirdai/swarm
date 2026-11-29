@@ -290,7 +290,6 @@ export function overloadMessage(input: {
   };
 }
 
-/** The three sessions using the machine most, by CPU then memory, from processes each owns alone. */
 async function heaviestSessions(
   ctx: MutationCtx,
   snapshot: MachineResourceSnapshot,
@@ -340,7 +339,7 @@ async function notifyOverload(
     top: await heaviestSessions(ctx, snapshot),
   });
   await emitNotification(ctx, {
-    event_type: "machine_overloaded",
+    event_type: "failed",
     entity_type: "machine",
     entity_id: device.device_id,
     direct_recipient_id: userId,

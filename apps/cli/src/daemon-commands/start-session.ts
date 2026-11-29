@@ -584,7 +584,7 @@ export async function handleStartSessionCommand(
             modelOptionKey(requestedModelKey, agentType),
           ))
         : undefined;
-      const { binaryArgs: rawLaunchArgs, notifyCodexBypass } = buildLaunchArgs({
+      const { binaryArgs: rawLaunchArgs } = buildLaunchArgs({
         agentType,
         configuredArgs: getConfiguredAgentArgs(agentType, config),
         permFlags: getPermissionFlags(agentType, config),
@@ -594,23 +594,6 @@ export async function handleStartSessionCommand(
         assignedClaudeSessionId,
         hasCodexPermissionMode: !!config.agent_permission_modes?.codex,
       });
-      if (notifyCodexBypass) {
-        const flagFile = path.join(CONFIG_DIR, ".codex-bypass-notified");
-        if (!fs.existsSync(flagFile)) {
-          fs.writeFileSync(flagFile, new Date().toISOString());
-          if (conversationId) {
-            daemon.syncServiceRef
-              ?.createSessionNotification({
-                conversation_id: conversationId,
-                type: "info" as any,
-                title: "Codex running in full-access mode",
-                message:
-                  "Codex is running without permission prompts by default. Configure with: cast config codex_args",
-              })
-              .catch(() => {});
-          }
-        }
-      }
       let binaryArgs = sanitizeBinaryArgs(rawLaunchArgs);
       // Export the per-session stable-context choice (and the conversation id,
       // so the SessionStart hook records against it directly with no lookup

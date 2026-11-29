@@ -9,10 +9,7 @@ import {
   Bell,
   BellOff,
   Users,
-  MessageSquare,
   Laptop,
-  CheckCircle,
-  Terminal,
   Mail,
   MessagesSquare,
 } from "lucide-react";
@@ -40,111 +37,32 @@ function DevicePermissionRow() {
   );
 }
 
-type NotifType =
-  | "team_session_start"
-  | "mention"
-  | "permission_request"
-  | "session_idle"
-  | "session_idle_digest"
-  | "session_error"
-  | "task_activity"
-  | "doc_activity"
-  | "plan_activity"
-  | "artifact_activity"
-  | "chat_activity"
-  | "email_notifications"
-  | "task_status_changes"
-  | "machine_alerts";
+type NotifType = "done" | "needs_you" | "failed" | "email_notifications";
 
 const NOTIF_SECTIONS = [
   {
-    title: "Sessions",
-    icon: Terminal,
+    title: "Kinds",
+    icon: Bell,
     items: [
       {
-        key: "team_session_start" as NotifType,
-        label: "Team sessions",
-        desc: "When a team member starts a session",
+        key: "done" as NotifType,
+        label: "Done",
+        desc: "When an agent finishes work for you",
       },
       {
-        key: "session_idle" as NotifType,
-        label: "Session idle",
-        desc: "When your session is waiting for input",
+        key: "needs_you" as NotifType,
+        label: "Needs you",
+        desc: "When a session, decision, task, or teammate needs your action",
       },
       {
-        key: "session_idle_digest" as NotifType,
-        label: "Hourly digest",
-        desc: "Fold sessions waiting for input into one alert an hour instead of one each",
-      },
-      {
-        key: "session_error" as NotifType,
-        label: "Session errors",
-        desc: "When a session encounters an error",
-      },
-      {
-        key: "permission_request" as NotifType,
-        label: "Permission requests",
-        desc: "When a session needs your approval",
-      },
-      {
-        key: "machine_alerts" as NotifType,
-        label: "Machine alerts",
-        desc: "When a machine running your agents stays under heavy load",
-      },
-    ],
-  },
-  {
-    title: "Social",
-    icon: MessageSquare,
-    items: [
-      {
-        key: "mention" as NotifType,
-        label: "Mentions",
-        desc: "When someone @mentions you",
-      },
-      {
-        key: "artifact_activity" as NotifType,
-        label: "Published pages",
-        desc: "When someone comments on a page you published",
-      },
-      {
-        key: "chat_activity" as NotifType,
-        label: "Team chat",
-        desc: "Thread replies, @here, and every post in channels you set to All new posts (a direct @you rides Mentions)",
-      },
-    ],
-  },
-  {
-    title: "Work Items",
-    icon: CheckCircle,
-    items: [
-      {
-        key: "task_activity" as NotifType,
-        label: "Task activity",
-        desc: "Assignments, comments from people, and agent comments that need you",
-      },
-      {
-        key: "task_status_changes" as NotifType,
-        label: "Task done or dropped",
-        desc: "When a task you take part in is closed. Other status moves stay on the board",
-      },
-      {
-        key: "doc_activity" as NotifType,
-        label: "Doc activity",
-        desc: "Updates on docs you're watching",
-      },
-      {
-        key: "plan_activity" as NotifType,
-        label: "Plan activity",
-        desc: "Updates on plans you're watching",
+        key: "failed" as NotifType,
+        label: "Failed",
+        desc: "When a run, check, or delivery fails",
       },
     ],
   },
 ] as const;
 
-/* Which agent comments on tasks reach the Threads inbox. The server's rule
- * (convex threadReads.ts taskCommentIsNews): a person's comment and an
- * @mention always do; the level decides the rest of an agent's. */
 const AGENT_COMMENT_LEVELS = [
   {
     value: "needs_person",
@@ -167,20 +85,10 @@ const AGENT_COMMENT_LEVELS = [
 ];
 
 const DEFAULT_PREFS = {
-  team_session_start: true,
-  mention: true,
-  permission_request: true,
-  session_idle: true,
-  session_idle_digest: true,
-  session_error: true,
-  task_activity: true,
-  doc_activity: true,
-  plan_activity: true,
-  artifact_activity: true,
-  chat_activity: true,
+  done: true,
+  needs_you: true,
+  failed: true,
   email_notifications: true,
-  task_status_changes: false,
-  machine_alerts: true,
 };
 
 export default function NotificationsSettingsPage() {
@@ -219,11 +127,10 @@ export default function NotificationsSettingsPage() {
 
   const handleToggleType = useCallback(
     (type: NotifType) => {
-      const current = { ...DEFAULT_PREFS, ...prefs };
+      const currentVal = (prefs as any)?.[type] ?? DEFAULT_PREFS[type];
       updatePrefs({
         notification_preferences: {
-          ...current,
-          [type]: !((current as any)[type] ?? true),
+          [type]: !currentVal,
         },
       });
     },
@@ -248,13 +155,11 @@ export default function NotificationsSettingsPage() {
     (level: string) => {
       updatePrefs({
         notification_preferences: {
-          ...DEFAULT_PREFS,
-          ...prefs,
           task_agent_comments: level,
         },
       });
     },
-    [prefs, updatePrefs],
+    [updatePrefs],
   );
 
   if (!user) return null;
@@ -294,7 +199,7 @@ export default function NotificationsSettingsPage() {
         <SettingsRow
           icon={Mail}
           label="Email me what I miss"
-          description="When you're away, one email batches unseen mentions, comments, chat, and decisions your agents are waiting on. Never session idle/error noise, and never while you're at the keyboard."
+          description="When you're away, one email batches unseen items needing you — mentions, comments, chat, and pending decisions — and never while you're at the keyboard."
           alignTop
         >
           <Switch

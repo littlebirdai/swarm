@@ -8,73 +8,9 @@ import { ENTITY_TYPE, NOTIFICATION_TYPE } from "./lib/notificationTypes";
 import { isEphemeralTask } from "./lib/taskExecution";
 
 export const PREFERENCE_MAP: Record<string, string> = {
-  task_assigned: "task_activity",
-  task_status_changed: "task_activity",
-  task_commented: "task_activity",
-  task_completed: "task_activity",
-  task_failed: "task_activity",
-  task_unblocked: "task_activity",
-  doc_updated: "doc_activity",
-  doc_commented: "doc_activity",
-  plan_status_changed: "plan_activity",
-  plan_task_completed: "plan_activity",
-  mention: "mention",
-  comment_reply: "mention",
-  conversation_comment: "mention",
-  artifact_commented: "artifact_activity",
-  team_session_start: "team_session_start",
-  permission_request: "permission_request",
-  session_idle: "session_idle",
-  session_error: "session_error",
-  session_assigned: "session_assigned",
-  // A direct @you in chat is a mention like any other, so it rides the existing
-  // key rather than inventing a second switch for the same idea. Thread replies
-  // and @here are chat activity, which people mute separately.
-  chat_mention: "mention",
-  chat_reply: "chat_activity",
-  chat_here: "chat_activity",
-  // A DM is addressed to you by construction — same class as a mention.
-  chat_dm: "mention",
-  chat_added: "chat_activity",
-  chat_post: "chat_activity",
-  // A machine under load has its own switch: muting it must not also mute the
-  // session errors (signed out, usage limit) a person does have to act on.
-  daemon_overloaded: "machine_alerts",
-  machine_overloaded: "machine_alerts",
-  // The digest says the same thing its members say, so it rides the same
-  // switch: muting "session idle" mutes the fold-up too.
-  sessions_need_input: "session_idle",
-  // The role is addressing the person by name about their own goals: the
-  // same class as a mention, under the switch a person already has.
-  goal_stall: "mention",
-  // News about what the team can do, like a teammate starting a session.
-  device_shared: "team_session_start",
-  // The line's news about a cause is task news, under the switch a person
-  // already has for their tasks.
-  card_waiting: "task_activity",
-  change_shipped: "task_activity",
-  cause_reopened: "task_activity",
-  // A deploy took off what the person's own push put live: addressed to them
-  // by name, a mention's class.
-  deploy_dropped_work: "mention",
-  // Someone acted on a question addressed to you by name: a mention's class.
-  decision_answered_for_you: "mention",
-  // A decision handed to you by name, with a note: a mention's class too.
-  decision_passed: "mention",
-  decision_escalated: "mention",
-  decision_assigned: "mention",
-  // A card waiting on you (lib/decisionPush.ts, which applies this switch itself).
-  decision_waiting: "mention",
-  // A comment on a decision you own or discuss: a reply's class.
-  decision_comment: "mention",
-  // Someone asking into your team (yours to decide), and being let into one:
-  // both addressed to one person by name, the same class as a mention.
-  team_join_request: "mention",
-  team_join_approved: "mention",
-  // A watch that names the person by hand alerting: addressed to them, a mention's class.
-  metric_alert: "mention",
-  // A role the person answers for moved machines: addressed to them by name.
-  role_moved: "mention",
+  done: "done",
+  needs_you: "needs_you",
+  failed: "failed",
 };
 
 function isNotificationEnabled(
@@ -82,8 +18,7 @@ function isNotificationEnabled(
   notificationType: string,
 ): boolean {
   if (!prefs) return true;
-  const prefKey = PREFERENCE_MAP[notificationType];
-  if (!prefKey) return true;
+  const prefKey = PREFERENCE_MAP[notificationType] ?? notificationType;
   const val = prefs[prefKey];
   if (val === undefined) return true;
   return val !== false;
@@ -221,22 +156,17 @@ const EMIT_ARGS = {
   // false = bell row only, no phone push. A line a machine wrote in chat
   // rings the bell and never buzzes a pocket (agent-channels.md C3).
   push: v.optional(v.boolean()),
-  // true = bell row only: no desktop banner and no phone push. For news worth
-  // finding later that nobody should be interrupted for.
   quiet: v.optional(v.boolean()),
+  ephemeral_narrowed: v.optional(v.boolean()),
+  push_addressed: v.optional(v.boolean()),
 };
 
-// The one fan-out. Callable inside a mutation's own transaction, so a
-// caller with a plain ctx (sessionDecisions) notifies without a nested
-// runMutation.
 export async function emitNotification(
   ctx: MutationCtx,
   args: ObjectType<typeof EMIT_ARGS>,
 ) {
-  // Ephemeral bookkeeping rings nobody (task-graph.md TG9). A comment on it
-  // arrives already narrowed to the people it calls on (commentReaches).
   if (
-    args.event_type !== "task_commented" &&
+    !args.ephemeral_narrowed &&
     (await isEphemeralTask(ctx, args.entity_type, args.entity_id))
   )
     return { notified: 0 };
@@ -349,6 +279,7 @@ export async function emitNotification(
         user: recipient,
         notification_id: notifId,
         type: args.event_type,
+        addressed: args.push_addressed,
         title: actorName,
         subtitle: args.push_subtitle,
         body: args.push_body ?? args.message,

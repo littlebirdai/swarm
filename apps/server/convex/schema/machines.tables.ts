@@ -121,18 +121,9 @@ export const deviceTables = {
     loop_freeze_1h_ms: v.optional(v.number()),
     loop_freeze_max_ms: v.optional(v.number()),
     loop_freeze_top: v.optional(v.string()),
-    // Debounce state for the aggregated "daemon overloaded" notification
-    // (daemonLogs.checkDeviceLoopFreeze). One write per incident, not per tick.
-    // Dropped once the hour total has stayed under the bar past
-    // FREEZE_NOTIFY_COOLDOWN_MS, which is what lets the next real incident on
-    // this machine announce itself. Not on the first dip: a machine hovering at
-    // the bar crosses it every other tick, and clearing on the dip would let it
-    // reset its own debounce and alert every ten minutes.
     freeze_notify_state: v.optional(
       v.object({
         last_notified_at: v.number(),
-        // Hour total covered by that notification; only a HIGHER total is a fresh
-        // incident worth announcing again.
         last_hour_ms: v.number(),
       }),
     ),

@@ -446,26 +446,6 @@ export const createConversation = mutation({
     if (args.api_token) await touchDaemonLastSeen(ctx, args.user_id, creator);
 
     if (resolvedTeamId && !existing) {
-      const bornSubagent =
-        args.is_subagent === true ||
-        (!!parentConversationId && !args.parent_message_uuid);
-      // A fork is another line of a session already announced, never a new start.
-      if (!bornSubagent && !args.fork) {
-        // Grace delay: subagent/spawned-by links are often stamped seconds
-        // after registration (linkSessions/linkSpawnedBy). notifyTeamSessionStart
-        // re-reads the conversation at fire time, so the delay lets a late
-        // link suppress the push instead of racing it.
-        const NOTIFY_GRACE_MS = 60 * 1000;
-        await ctx.scheduler.runAfter(
-          NOTIFY_GRACE_MS,
-          internal.notifications.notifyTeamSessionStart,
-          {
-            conversation_id: conversationId,
-            user_id: args.user_id,
-          },
-        );
-      }
-
       await ctx.scheduler.runAfter(
         0,
         internal.teamActivity.recordTeamActivity,

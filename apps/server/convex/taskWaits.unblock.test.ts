@@ -54,7 +54,7 @@ describe("who hears an unblock", () => {
     expect(await c.comments("ct-2")).toEqual(["note: Unblocked: ct-1 done"]);
     expect(
       (await c.read("notifications"))
-        .filter((n) => n.type === "task_unblocked")
+        .filter((n) => n.type === "needs_you")
         .map((n) => n.recipient_user_id),
     ).toEqual([c.bob]);
   });
@@ -117,7 +117,7 @@ describe("who hears an unblock", () => {
     ]);
     expect(
       (await c.read("notifications"))
-        .filter((n) => n.type === "task_unblocked")
+        .filter((n) => n.type === "needs_you")
         .map((n) => n.recipient_user_id),
     ).toEqual([c.bob]);
   });
@@ -138,9 +138,7 @@ describe("who hears an unblock", () => {
       "note: Unblocked: sd-4 answered: Ship it",
     ]);
     expect(
-      (await c.read("notifications")).filter(
-        (n) => n.type === "task_unblocked",
-      ),
+      (await c.read("notifications")).filter((n) => n.type === "needs_you"),
     ).toEqual([]);
   });
 

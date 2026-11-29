@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  performNeedsInputCheck,
-  performIdleDigestFlush,
-  IDLE_DIGEST_WINDOW_MS,
-} from "./notifications";
+import { performNeedsInputCheck } from "./notifications";
 import {
   applyPause,
   applyResume,
@@ -30,7 +26,7 @@ describe("needs-input push — settled idle", () => {
 
     expect(res.notified).toBe(true);
     expect(tables.notifications.length).toBe(1);
-    expect(tables.notifications[0].type).toBe("session_idle");
+    expect(tables.notifications[0].type).toBe("done");
     expect(tables.notifications[0].recipient_user_id).toBe("u1");
     expect(tables.conversations[0].needs_input_notified_key).toBe("5:idle");
 
@@ -126,9 +122,6 @@ describe("needs-input push — settled idle", () => {
     expect(dup.reason).toBe("dup");
     expect(tables.notifications.length).toBe(1);
 
-    // Next turn ends: message_count grew — the key changes, so it may push
-    // again. The push fires, but the row REPLACES the conversation's previous
-    // state row instead of stacking a second entry in the notification list.
     tables.conversations[0].message_count = 6;
     const firstRowId = tables.notifications[0]._id;
     const next = await performNeedsInputCheck(ctx as any, {
@@ -136,25 +129,19 @@ describe("needs-input push — settled idle", () => {
     });
     expect(next.notified).toBe(true);
     expect(tables.notifications.length).toBe(1);
-    // The row is superseded IN PLACE: same _id, so no second banner, and the
-    // push the first episode staged still points at a live row.
-    expect(tables.notifications[0]._id).toBe(firstRowId);
-    // The first episode alerted and opened the digest window, so the second
-    // rides it: its row is quiet and stages no push. One buzz, not two.
-    expect(tables.notifications[0].quiet).toBe(true);
-    expect(tables.push_outbox.length).toBe(1);
+    expect(tables.notifications[0]._id).not.toBe(firstRowId);
+    expect(tables.notifications[0].quiet).toBeUndefined();
     await performPushFlush(ctx as any, "u1");
     expect(scheduled.filter((s) => s.args.push_token).length).toBe(1);
   });
 
-  test("with the digest off, every episode alerts on its own", async () => {
+  test("every episode alerts immediately without folding into a digest", async () => {
     const { ctx, tables } = settledIdleWorld({
       users: [
         {
           _id: "u1",
           notifications_enabled: true,
           push_token: "tok-u1",
-          notification_preferences: { session_idle_digest: false },
         },
       ],
     });
@@ -167,14 +154,13 @@ describe("needs-input push — settled idle", () => {
 
   test("state rows replace per conversation; event rows and other convos survive", async () => {
     const { ctx, tables } = settledIdleWorld();
-    // Pre-existing rows for the same recipient: an EVENT row on the same
-    // conversation, a state row on a DIFFERENT conversation.
     tables.notifications.push(
       {
         _id: "n_assigned",
         recipient_user_id: "u1",
         conversation_id: "conv1",
-        type: "session_assigned",
+        actor_user_id: "u2",
+        type: "needs_you",
         message: "Sam assigned you this session",
         read: false,
         created_at: Date.now() - 60_000,
@@ -183,7 +169,7 @@ describe("needs-input push — settled idle", () => {
         _id: "n_other_conv",
         recipient_user_id: "u1",
         conversation_id: "convOther",
-        type: "session_idle",
+        type: "done",
         message: "Other session ready",
         read: false,
         created_at: Date.now() - 60_000,
@@ -192,7 +178,7 @@ describe("needs-input push — settled idle", () => {
         _id: "n_old_state",
         recipient_user_id: "u1",
         conversation_id: "conv1",
-        type: "permission_request",
+        type: "needs_you",
         message: "Permission needed",
         read: true,
         created_at: Date.now() - 120_000,
@@ -204,14 +190,14 @@ describe("needs-input push — settled idle", () => {
     expect(res.notified).toBe(true);
 
     const ids = tables.notifications.map((n) => n._id);
-    expect(ids).toContain("n_assigned"); // event row untouched
-    expect(ids).toContain("n_other_conv"); // other conversation untouched
-    expect(ids).not.toContain("n_old_state"); // superseded state row gone
+    expect(ids).toContain("n_assigned");
+    expect(ids).toContain("n_other_conv");
+    expect(ids).not.toContain("n_old_state");
     const conv1States = tables.notifications.filter(
-      (n) => n.conversation_id === "conv1" && n.type !== "session_assigned",
+      (n) => n.conversation_id === "conv1" && !n.actor_user_id,
     );
     expect(conv1States.length).toBe(1);
-    expect(conv1States[0].type).toBe("session_idle");
+    expect(conv1States[0].type).toBe("done");
   });
 
   test("aborts when the status moved on since scheduling (superseded)", async () => {
@@ -441,7 +427,7 @@ describe("needs-input push — exclusions (mirrors the idle sound's guards)", ()
     });
     expect(res.notified).toBe(true);
     expect(tables.notifications.length).toBe(1);
-    expect(tables.notifications[0].type).toBe("session_idle");
+    expect(tables.notifications[0].type).toBe("done");
   });
 
   // A parked cloud row is what conversations.createConversation inserts for
@@ -497,14 +483,14 @@ describe("needs-input push — exclusions (mirrors the idle sound's guards)", ()
     expect(tables.notifications.length).toBe(0);
   });
 
-  test("session_idle pref off suppresses the row and the push", async () => {
+  test("done pref off suppresses the row and the push", async () => {
     const { ctx, tables } = settledIdleWorld({
       users: [
         {
           _id: "u1",
           notifications_enabled: true,
           push_token: "tok-u1",
-          notification_preferences: { session_idle: false },
+          notification_preferences: { done: false },
         },
       ],
     });
@@ -982,195 +968,5 @@ describe("needs-input check — a session boundary is not a completion", () => {
     });
     expect(res.reason).toBe("session_boundary");
     expect(tables.conversations[0].inbox_stashed_at).toBe(111);
-  });
-});
-
-// ── The needs-input digest ───────────────────────────────────────────────────
-//
-// The whole point: a fleet settling over an afternoon buzzes once an hour, not
-// once per session, and the fold-up names the sessions that are still waiting.
-describe("needs-input digest — one alert an hour", () => {
-  // Three sessions on one user, each settled past the idle grace.
-  function fleetWorld(prefs?: Record<string, any>) {
-    const now = Date.now();
-    const ids = ["conv1", "conv2", "conv3"];
-    const titles = ["Fix the parser", "Auth refactor", "Ship the CLI"];
-    return createCtx({
-      users: [
-        {
-          _id: "u1",
-          notifications_enabled: true,
-          push_token: "tok-u1",
-          ...(prefs ? { notification_preferences: prefs } : {}),
-        },
-      ],
-      conversations: ids.map((id, i) => ({
-        _id: id,
-        user_id: "u1",
-        title: titles[i],
-        status: "active",
-        message_count: 5,
-        updated_at: now - 120_000,
-        last_message_role: "assistant",
-      })),
-      managed_sessions: ids.map((id, i) => ({
-        _id: `ms${i + 1}`,
-        user_id: "u1",
-        conversation_id: id,
-        session_id: `sess-${i + 1}`,
-        agent_status: "idle",
-        agent_status_updated_at: now - 60_000,
-        last_heartbeat: now - 5_000,
-      })),
-      messages: ids.map((id, i) => ({
-        _id: `m${i + 1}`,
-        conversation_id: id,
-        role: "assistant",
-        content: "Done — what next?",
-        timestamp: now - 70_000,
-      })),
-      pending_permissions: [],
-      notifications: [],
-    });
-  }
-
-  test("the first settle alerts; the rest of the hour goes quiet and folds up", async () => {
-    const { ctx, tables } = fleetWorld();
-    for (const id of ["conv1", "conv2", "conv3"]) {
-      await performNeedsInputCheck(ctx as any, { conversation_id: id });
-    }
-    // Three rows in the list, one alert: only the first carries a push.
-    expect(tables.notifications.length).toBe(3);
-    expect(tables.notifications.map((n: Rec) => !!n.quiet)).toEqual([
-      false,
-      true,
-      true,
-    ]);
-    expect(tables.push_outbox.length).toBe(1);
-
-    // The window is armed once, not once per session.
-    const armed = tables.users[0].idle_digest_state;
-    expect(armed.flush_due_at).toBe(
-      armed.last_alerted_at + IDLE_DIGEST_WINDOW_MS,
-    );
-
-    // Wind the clock past the window and run the fold-up the enqueue armed.
-    tables.users[0].idle_digest_state.last_alerted_at =
-      Date.now() - IDLE_DIGEST_WINDOW_MS - 1;
-    const res = await performIdleDigestFlush(ctx as any, "u1");
-    expect(res).toEqual({ notified: true, count: 2 });
-
-    const digest = tables.notifications.find(
-      (n: Rec) => n.type === "sessions_need_input",
-    );
-    expect(digest.message).toBe(
-      "Auth refactor and Ship the CLI need your attention",
-    );
-    expect(digest.conversation_id).toBeUndefined(); // opens the inbox, not one session
-    expect(tables.push_outbox.length).toBe(2);
-    expect(tables.push_outbox[1].title).toBe("2 sessions need your attention");
-  });
-
-  // A hosted answer that settles is the person's to read, not a session
-  // waiting on them: nine finished answers rang as "9 conversations waiting
-  // for you" (pl-840). Its approvals ring through the decision row instead.
-  test("a hosted conversation's settle neither alerts nor joins the fold-up", async () => {
-    const { ctx, tables } = fleetWorld();
-    tables.conversations[0].agent_type = "codecast";
-    const res = await performNeedsInputCheck(ctx as any, {
-      conversation_id: "conv1",
-    });
-    expect(res).toEqual({ notified: false, reason: "hosted" });
-    expect(tables.notifications.length).toBe(0);
-    // A row queued before the stand-down is left out of the fold-up too.
-    for (const id of ["conv2", "conv3"])
-      await performNeedsInputCheck(ctx as any, { conversation_id: id });
-    tables.conversations[2].agent_type = "codecast";
-    tables.users[0].idle_digest_state.last_alerted_at =
-      Date.now() - IDLE_DIGEST_WINDOW_MS - 1;
-    expect(await performIdleDigestFlush(ctx as any, "u1")).toEqual({
-      notified: false,
-      reason: "nothing_waiting",
-    });
-  });
-
-  test("a session the user already answered is not named", async () => {
-    const { ctx, tables } = fleetWorld();
-    for (const id of ["conv1", "conv2", "conv3"]) {
-      await performNeedsInputCheck(ctx as any, { conversation_id: id });
-    }
-    // conv2 got a reply: the turn moved past the episode its row announced.
-    tables.conversations[1].message_count = 7;
-    tables.users[0].idle_digest_state.last_alerted_at =
-      Date.now() - IDLE_DIGEST_WINDOW_MS - 1;
-
-    const res = await performIdleDigestFlush(ctx as any, "u1");
-    expect(res.count).toBe(1);
-    const digest = tables.notifications.find(
-      (n: Rec) => n.type === "sessions_need_input",
-    );
-    expect(digest.message).toBe("Ship the CLI needs your attention");
-  });
-
-  test("a quiet hour spends no alert: the window closes and the next settle rings", async () => {
-    const { ctx, tables } = fleetWorld();
-    await performNeedsInputCheck(ctx as any, { conversation_id: "conv1" });
-    await performNeedsInputCheck(ctx as any, { conversation_id: "conv2" });
-    // Both answered before the fold-up ran.
-    tables.conversations[0].message_count = 9;
-    tables.conversations[1].message_count = 9;
-    tables.users[0].idle_digest_state.last_alerted_at =
-      Date.now() - IDLE_DIGEST_WINDOW_MS - 1;
-
-    const res = await performIdleDigestFlush(ctx as any, "u1");
-    expect(res).toEqual({ notified: false, reason: "nothing_waiting" });
-    expect(
-      tables.notifications.some((n: Rec) => n.type === "sessions_need_input"),
-    ).toBe(false);
-
-    // The budget was not spent, so the next session to settle alerts at once.
-    const pushesBefore = tables.push_outbox.length;
-    await performNeedsInputCheck(ctx as any, { conversation_id: "conv3" });
-    expect(tables.push_outbox.length).toBe(pushesBefore + 1);
-    expect(
-      tables.notifications.find((n: Rec) => n.conversation_id === "conv3")
-        .quiet,
-    ).toBeUndefined();
-  });
-
-  test("a fold-up that fires before its window ends waits the rest out", async () => {
-    const { ctx, tables, scheduled } = fleetWorld();
-    await performNeedsInputCheck(ctx as any, { conversation_id: "conv1" });
-    await performNeedsInputCheck(ctx as any, { conversation_id: "conv2" });
-    const res = await performIdleDigestFlush(ctx as any, "u1");
-    expect(res.reason).toBe("early");
-    expect(
-      tables.notifications.some((n: Rec) => n.type === "sessions_need_input"),
-    ).toBe(false);
-    expect(scheduled.some((s) => s.args.user_id === "u1")).toBe(true);
-  });
-
-  test("the fold-up replaces the previous one instead of stacking", async () => {
-    const { ctx, tables } = fleetWorld();
-    tables.notifications.push({
-      _id: "n_old_digest",
-      recipient_user_id: "u1",
-      type: "sessions_need_input",
-      message: "2 sessions need your attention",
-      read: false,
-      created_at: Date.now() - 1000,
-    });
-    await performNeedsInputCheck(ctx as any, { conversation_id: "conv1" });
-    await performNeedsInputCheck(ctx as any, { conversation_id: "conv2" });
-    tables.users[0].idle_digest_state.last_alerted_at =
-      Date.now() - IDLE_DIGEST_WINDOW_MS - 1;
-    await performIdleDigestFlush(ctx as any, "u1");
-    expect(
-      tables.notifications.filter((n: Rec) => n.type === "sessions_need_input")
-        .length,
-    ).toBe(1);
-    expect(
-      tables.notifications.some((n: Rec) => n._id === "n_old_digest"),
-    ).toBe(false);
   });
 });

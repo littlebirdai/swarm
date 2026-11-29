@@ -428,8 +428,7 @@ export function useChatToasts(): void {
           !!author?.is_bot ||
           full?.author_kind === "agent" ||
           fromRail?.author_kind === "agent");
-      const isDm =
-        n.type === "chat_dm" || st.chatChannels?.[channelId]?.kind === "dm";
+      const isDm = st.chatChannels?.[channelId]?.kind === "dm";
       const name =
         slackAuthor?.name || n.actor_name || face.name || memberName(author);
       present(
@@ -453,7 +452,7 @@ export function useChatToasts(): void {
             full?.content ?? fromRail?.preview ?? notifBody(n.message ?? ""),
           ),
           tier: "loud",
-          inThread: n.type === "chat_reply" || !!threadRootId,
+          inThread: !!threadRootId,
         },
         authorId,
         {
@@ -479,10 +478,14 @@ function landedRow(
 
 /** A chat notification lands on screen only while it is this fresh. */
 const NOTIF_FRESH_MS = 2 * 60_000;
-const CHAT_NOTIF_TYPES = new Set(["chat_mention", "chat_reply", "chat_dm"]);
 
 function isChatNotif(n: any): boolean {
-  return !!n && CHAT_NOTIF_TYPES.has(n.type) && !n.quiet;
+  return (
+    !!n &&
+    n.entity_type === "chat_channel" &&
+    n.type === "needs_you" &&
+    !n.quiet
+  );
 }
 
 /** Wake only when the set of unread chat notifications moves, or one's row lands. */

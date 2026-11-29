@@ -1717,7 +1717,7 @@ export const request = mutation({
     if (conversation) {
       const people = await peopleFor(ctx, conversation);
       await emitNotification(ctx as any, {
-        event_type: "permission_request",
+        event_type: "needs_you",
         // No actor: the asker is usually the person's own agent, and the
         // router skips the actor, which would skip the one person to tell.
         actor_name: conversation.title || "An agent",

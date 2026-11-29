@@ -171,11 +171,6 @@ export function NotificationBell() {
     setIsOpen(false);
   };
 
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-  const toggleGroup = useCallback(
-    (key: string) => setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] })),
-    [],
-  );
   const openNotification = useCallback(
     (n: any) =>
       handleNotificationClick(
@@ -186,7 +181,6 @@ export function NotificationBell() {
         n.link,
         n.chat_message_id,
       ),
-    // handleNotificationClick is stable enough for this dropdown's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
@@ -207,8 +201,6 @@ export function NotificationBell() {
           unreadCount={unreadCount}
           onOpen={openNotification}
           onContextMenu={(e, n) => ctxMenu.open(e, n)}
-          openGroups={openGroups}
-          onToggleGroup={toggleGroup}
           onViewAll={() => {
             router.push("/notifications");
             setIsOpen(false);

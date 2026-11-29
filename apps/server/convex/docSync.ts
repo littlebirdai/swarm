@@ -277,7 +277,7 @@ export const submitSnapshot = mutation({
                   },
                 );
                 await ctx.runMutation(internal.notificationRouter.emit, {
-                  event_type: "mention",
+                  event_type: "needs_you",
                   actor_user_id: userId,
                   entity_type: "doc",
                   entity_id: doc._id.toString(),

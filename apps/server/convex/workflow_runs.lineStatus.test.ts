@@ -53,7 +53,7 @@ async function setup(task: Record<string, any>, run: Record<string, any> = {}) {
   const ids = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", {
       name: "Founder",
-      notification_preferences: { task_status_changes: true },
+      notification_preferences: { done: true, needs_you: true },
     } as any);
     const mate = await ctx.db.insert("users", { name: "Mate" } as any);
     await ctx.db.insert("api_tokens", {
@@ -143,7 +143,7 @@ describe("a run's end (LE16)", () => {
     expect(history.map((h: any) => [h.old_value, h.new_value])).toEqual([
       ["in_review", "done"],
     ]);
-    const shipped = notes.filter((n) => n.type === "change_shipped");
+    const shipped = notes.filter((n) => n.type === "done");
     expect(shipped.map((n) => String(n.recipient_user_id)).sort()).toEqual(
       [String(ids.owner), String(ids.mate)].sort(),
     );
@@ -152,9 +152,9 @@ describe("a run's end (LE16)", () => {
     expect(shipped[0].link).toBe(`/workflows/runs/${ids.runId}`);
     // A second report of the same end changes nothing and says nothing again.
     await finish();
-    expect(
-      (await read()).notes.filter((n) => n.type === "change_shipped"),
-    ).toHaveLength(2);
+    expect((await read()).notes.filter((n) => n.type === "done")).toHaveLength(
+      2,
+    );
   });
 
   test("the ship notice names the change by its card's headline and opens that card", async () => {
@@ -181,9 +181,7 @@ describe("a run's end (LE16)", () => {
     });
     await end(lineNodes("decide", "ship", "watch"));
     await finish();
-    const shipped = (await read()).notes.filter(
-      (n) => n.type === "change_shipped",
-    );
+    const shipped = (await read()).notes.filter((n) => n.type === "done");
     expect(shipped).toHaveLength(1);
     expect(shipped[0].message).toContain(
       "shipped Follow-ups lead with the question (ct-1)",
@@ -219,7 +217,7 @@ describe("a run's end (LE16)", () => {
     expect(history.map((h: any) => [h.old_value, h.new_value])).toEqual([
       ["in_progress", "in_review"],
     ]);
-    expect(notes.filter((n) => n.type === "change_shipped")).toHaveLength(0);
+    expect(notes.filter((n) => n.type === "done")).toHaveLength(0);
     // Resumed at its merge station once merging is on (a resume puts the run back to running), it lands: the problem is done.
     await t.run(async (ctx) => {
       await ctx.db.patch(ids.runId, { status: "running" } as any);
@@ -313,7 +311,7 @@ describe("the gate (LE11, LE16)", () => {
     expect(history.map((h: any) => [h.old_value, h.new_value])).toEqual([
       ["in_progress", "in_review"],
     ]);
-    const waiting = notes.filter((n) => n.type === "card_waiting");
+    const waiting = notes.filter((n) => n.type === "needs_you");
     expect(waiting).toHaveLength(1);
     expect(String(waiting[0].recipient_user_id)).toBe(String(ids.owner));
     expect(waiting[0].link).toBe(`/decisions/${out.decision_short_id}`);
@@ -334,7 +332,7 @@ describe("the gate (LE11, LE16)", () => {
       card: { headline: "Follow-ups lead with the question" },
     });
     const { notes } = await read();
-    const waiting = notes.filter((n) => n.type === "card_waiting");
+    const waiting = notes.filter((n) => n.type === "needs_you");
     expect(waiting).toHaveLength(1);
     expect(waiting[0].message).toContain(
       "Follow-ups lead with the question (ct-1)",
@@ -353,7 +351,7 @@ describe("the gate (LE11, LE16)", () => {
       ],
     });
   const waitingUnread = async (read: () => Promise<{ notes: any[] }>) =>
-    (await read()).notes.filter((n) => n.type === "card_waiting" && !n.read);
+    (await read()).notes.filter((n) => n.type === "needs_you" && !n.read);
 
   test("a card withdrawn with its run leaves no card waiting notice behind", async () => {
     const { t, ids, read } = await setup({ status: "in_progress" });
@@ -402,7 +400,7 @@ describe("the gate (LE11, LE16)", () => {
     const other = await t.run(async (ctx) =>
       ctx.db.insert("notifications", {
         recipient_user_id: ids.owner,
-        type: "card_waiting",
+        type: "needs_you",
         entity_type: "task",
         entity_id: String(ids.taskId),
         link: "/decisions/someone-else",

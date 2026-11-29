@@ -125,7 +125,7 @@ cascade close, an org proposal's close or an issue sync's close),
 2. If a session owns the task (`conversations.active_task_id`), that session
    gets a message saying what cleared and that the task is ready. This is how
    an agent parks: it sets a wait on its own task and ends its turn.
-3. Otherwise a `task_unblocked` notification to the assignee when the
+3. Otherwise a `needs_you` notification to the assignee when the
    assignee is a person.
 
 A closing task finds its dependents as supersede does (`dependentRefs`): its

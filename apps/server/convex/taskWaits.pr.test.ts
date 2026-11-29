@@ -295,7 +295,7 @@ describe("PR events", () => {
         n.recipient_user_id,
         n.message,
       ]),
-    ).toEqual([["task_unblocked", c.bob, "ct-1 is unblocked: PR #42 merged"]]);
+    ).toEqual([["needs_you", c.bob, "ct-1 is unblocked: PR #42 merged"]]);
   });
 });
 
@@ -330,7 +330,7 @@ describe("an owner that refuses messages", () => {
     expect(await c.wakes()).toEqual([]);
     expect(
       (await c.read("notifications")).map((n) => [n.type, n.recipient_user_id]),
-    ).toEqual([["task_unblocked", c.bob]]);
+    ).toEqual([["needs_you", c.bob]]);
   });
 
   test("a person's close of the blocker still lands", async () => {

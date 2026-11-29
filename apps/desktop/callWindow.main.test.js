@@ -809,7 +809,7 @@ test("a focused window silences the conversation it shows; other banners and rin
     handle(rig.event(), {
       title: "a",
       body: "b",
-      data: { key: "n1", conversationId: "c1", kind: "session_idle" },
+      data: { key: "n1", conversationId: "c1", kind: "done" },
     }).shown,
     false,
     "the conversation on screen",
@@ -818,7 +818,7 @@ test("a focused window silences the conversation it shows; other banners and rin
     handle(rig.event(), {
       title: "a",
       body: "b",
-      data: { key: "n2", conversationId: "c2", kind: "session_idle" },
+      data: { key: "n2", conversationId: "c2", kind: "done" },
     }).shown,
     true,
     "any other conversation",

@@ -1408,11 +1408,6 @@ export const failCommandRun = internalMutation({
   },
 });
 
-// Any reader of a decision may answer it, not only the people it was asked
-// of (userMayRead); hosted conversations keep their owner-only rule
-// (hostedAnswerRefusal). When someone outside the people acts, the people
-// hear who answered for them, so an answer they did not give never lands
-// unannounced.
 async function noticeAnsweredForPeople(
   ctx: Ctx,
   row: DecisionRow,
@@ -1428,7 +1423,7 @@ async function noticeAnsweredForPeople(
       : row.question;
   const label = answerLabel(row, verdict);
   await emitNotification(ctx as any, {
-    event_type: "decision_answered_for_you",
+    event_type: "done",
     actor_user_id: by.user_id,
     entity_type: "conversation",
     entity_id: String(row.conversation_id),
@@ -1443,7 +1438,6 @@ async function noticeAnsweredForPeople(
       .filter((id): id is Id<"users"> => !!id),
   });
 }
-
 // A web client resolved the row through the dispatch collection patch (the
 // store's answerDecision). The client already sent the answer message into
 // the session, so nothing is delivered here; the row gets its answered_by

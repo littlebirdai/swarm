@@ -5993,7 +5993,7 @@
     "swarm/no-comments": 100
   },
   "apps/desktop/notificationRouter.test.js": {
-    "swarm/no-comments": 30
+    "swarm/no-comments": 17
   },
   "apps/desktop/osPermissions.js": {
     "swarm/no-comments": 70
@@ -6671,7 +6671,7 @@
   },
   "apps/mobile/app/(tabs)/notifications.tsx": {
     "react/purity": 1,
-    "swarm/no-comments": 19
+    "swarm/no-comments": 15
   },
   "apps/mobile/app/(tabs)/settings.tsx": {
     "swarm/no-comments": 6
@@ -7232,7 +7232,7 @@
     "swarm/no-comments": 6
   },
   "apps/mobile/components/settings/SettingsPages.tsx": {
-    "swarm/no-comments": 12
+    "swarm/no-comments": 10
   },
   "apps/mobile/components/settings/SettingsUI.tsx": {
     "swarm/no-comments": 3
@@ -7455,7 +7455,7 @@
     "swarm/no-comments": 11
   },
   "apps/mobile/lib/linkRoutes.test.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 8
   },
   "apps/mobile/lib/linkRoutes.ts": {
     "swarm/no-comments": 58
@@ -8402,7 +8402,7 @@
     "swarm/no-comments": 9
   },
   "apps/server/convex/artifacts.ts": {
-    "swarm/no-comments": 296
+    "swarm/no-comments": 295
   },
   "apps/server/convex/artifactsHttp.test.ts": {
     "swarm/no-comments": 18
@@ -8720,10 +8720,10 @@
     "swarm/no-comments": 26
   },
   "apps/server/convex/chat.test.ts": {
-    "swarm/no-comments": 395
+    "swarm/no-comments": 394
   },
   "apps/server/convex/chat.ts": {
-    "swarm/no-comments": 1124
+    "swarm/no-comments": 1116
   },
   "apps/server/convex/chatAccess.ts": {
     "swarm/no-comments": 84
@@ -8747,10 +8747,10 @@
     "swarm/no-comments": 48
   },
   "apps/server/convex/chatText.test.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 8
   },
   "apps/server/convex/chatText.ts": {
-    "swarm/no-comments": 82
+    "swarm/no-comments": 75
   },
   "apps/server/convex/chatTyping.ts": {
     "swarm/no-comments": 25
@@ -8846,7 +8846,7 @@
     "swarm/no-comments": 14
   },
   "apps/server/convex/codeComments.ts": {
-    "swarm/no-comments": 94
+    "swarm/no-comments": 89
   },
   "apps/server/convex/commentStore.test.ts": {
     "swarm/no-comments": 10
@@ -8867,7 +8867,7 @@
     "swarm/no-comments": 3
   },
   "apps/server/convex/comments.ts": {
-    "swarm/no-comments": 75
+    "swarm/no-comments": 73
   },
   "apps/server/convex/comments.v2.test.ts": {
     "swarm/no-comments": 24
@@ -8918,7 +8918,7 @@
     "swarm/no-comments": 143
   },
   "apps/server/convex/conversationLifecycle.ts": {
-    "swarm/no-comments": 65
+    "swarm/no-comments": 60
   },
   "apps/server/convex/conversationLinks.ts": {
     "swarm/no-comments": 57
@@ -9127,11 +9127,8 @@
   "apps/server/convex/daemonCommandUtils.ts": {
     "swarm/no-comments": 49
   },
-  "apps/server/convex/daemonLogs.loopFreeze.test.ts": {
-    "swarm/no-comments": 23
-  },
   "apps/server/convex/daemonLogs.ts": {
-    "swarm/no-comments": 107
+    "swarm/no-comments": 69
   },
   "apps/server/convex/data.test.ts": {
     "swarm/no-comments": 17
@@ -9146,10 +9143,10 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/dataQueries.test.ts": {
-    "swarm/no-comments": 11
+    "swarm/no-comments": 10
   },
   "apps/server/convex/dataQueries.ts": {
-    "swarm/no-comments": 57
+    "swarm/no-comments": 56
   },
   "apps/server/convex/dataQueriesSchema.ts": {
     "swarm/no-comments": 13
@@ -9191,7 +9188,7 @@
     "swarm/no-comments": 37
   },
   "apps/server/convex/decisionPush.test.ts": {
-    "swarm/no-comments": 6
+    "swarm/no-comments": 4
   },
   "apps/server/convex/decisionRouting.test.ts": {
     "swarm/no-comments": 14
@@ -9215,10 +9212,10 @@
     "swarm/no-comments": 14
   },
   "apps/server/convex/decisionThread.test.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 12
   },
   "apps/server/convex/decisionThread.ts": {
-    "swarm/no-comments": 61
+    "swarm/no-comments": 59
   },
   "apps/server/convex/decisionThreadBackfill.ts": {
     "swarm/no-comments": 20
@@ -9335,7 +9332,7 @@
     "swarm/no-comments": 9
   },
   "apps/server/convex/devices.ts": {
-    "swarm/no-comments": 337
+    "swarm/no-comments": 333
   },
   "apps/server/convex/dispatch.close.test.ts": {
     "swarm/no-comments": 25
@@ -9416,10 +9413,10 @@
     "swarm/no-comments": 17
   },
   "apps/server/convex/emails/digest.test.ts": {
-    "swarm/no-comments": 12
+    "swarm/no-comments": 10
   },
   "apps/server/convex/emails/digest.ts": {
-    "swarm/no-comments": 59
+    "swarm/no-comments": 52
   },
   "apps/server/convex/emails/render.ts": {
     "swarm/no-comments": 8
@@ -9923,7 +9920,7 @@
     "swarm/no-comments": 3
   },
   "apps/server/convex/lib/chatNotify.ts": {
-    "swarm/no-comments": 45
+    "swarm/no-comments": 23
   },
   "apps/server/convex/lib/chatQuota.ts": {
     "swarm/no-comments": 43
@@ -10034,10 +10031,10 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/lib/decisionPush.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 13
   },
   "apps/server/convex/lib/decisionRing.ts": {
-    "swarm/no-comments": 10
+    "swarm/no-comments": 8
   },
   "apps/server/convex/lib/decisionRowFacts.ts": {
     "swarm/no-comments": 8
@@ -10085,7 +10082,7 @@
     "swarm/no-comments": 16
   },
   "apps/server/convex/lib/droppedWork.ts": {
-    "swarm/no-comments": 21
+    "swarm/no-comments": 19
   },
   "apps/server/convex/lib/echoMatch.ts": {
     "swarm/no-comments": 77
@@ -10374,9 +10371,6 @@
   },
   "apps/server/convex/lib/notificationActor.ts": {
     "swarm/no-comments": 14
-  },
-  "apps/server/convex/lib/notificationTypes.ts": {
-    "swarm/no-comments": 48
   },
   "apps/server/convex/lib/openTasksValidator.ts": {
     "swarm/no-comments": 4
@@ -10703,7 +10697,7 @@
     "swarm/no-comments": 18
   },
   "apps/server/convex/lib/sessionNotify.ts": {
-    "swarm/no-comments": 50
+    "swarm/no-comments": 21
   },
   "apps/server/convex/lib/sessionQueue.ts": {
     "swarm/no-comments": 31
@@ -10838,7 +10832,7 @@
     "swarm/no-comments": 25
   },
   "apps/server/convex/lib/taskNotifications.ts": {
-    "swarm/no-comments": 42
+    "swarm/no-comments": 29
   },
   "apps/server/convex/lib/taskOwner.ts": {
     "swarm/no-comments": 2
@@ -10997,7 +10991,7 @@
     "swarm/no-comments": 11
   },
   "apps/server/convex/lineNotices.ts": {
-    "swarm/no-comments": 18
+    "swarm/no-comments": 12
   },
   "apps/server/convex/linePool.ts": {
     "swarm/no-comments": 4
@@ -11060,13 +11054,13 @@
     "swarm/no-comments": 52
   },
   "apps/server/convex/liveArtifacts.ts": {
-    "swarm/no-comments": 71
+    "swarm/no-comments": 70
   },
   "apps/server/convex/liveArtifactsSchema.ts": {
     "swarm/no-comments": 35
   },
   "apps/server/convex/liveComments.ts": {
-    "swarm/no-comments": 28
+    "swarm/no-comments": 27
   },
   "apps/server/convex/liveFlowQuiet.test.ts": {
     "swarm/no-comments": 4
@@ -11108,7 +11102,7 @@
     "swarm/no-comments": 3
   },
   "apps/server/convex/machineResources.ts": {
-    "swarm/no-comments": 24
+    "swarm/no-comments": 23
   },
   "apps/server/convex/machineResourcesSchema.ts": {
     "swarm/no-comments": 5
@@ -11363,13 +11357,13 @@
     "swarm/no-comments": 6
   },
   "apps/server/convex/notificationRouter.ts": {
-    "swarm/no-comments": 69
+    "swarm/no-comments": 39
   },
   "apps/server/convex/notifications.conversationCard.test.ts": {
     "swarm/no-comments": 4
   },
   "apps/server/convex/notifications.needsInput.test.ts": {
-    "swarm/no-comments": 92
+    "swarm/no-comments": 64
   },
   "apps/server/convex/notifications.needsInput.testkit.ts": {
     "swarm/no-comments": 14
@@ -11378,7 +11372,7 @@
     "swarm/no-comments": 33
   },
   "apps/server/convex/notifications.ts": {
-    "swarm/no-comments": 261
+    "swarm/no-comments": 197
   },
   "apps/server/convex/notifications.watch.test.ts": {
     "swarm/no-comments": 4
@@ -11429,10 +11423,10 @@
     "swarm/no-comments": 13
   },
   "apps/server/convex/orgGoals.test.ts": {
-    "swarm/no-comments": 11
+    "swarm/no-comments": 9
   },
   "apps/server/convex/orgGoals.ts": {
-    "swarm/no-comments": 29
+    "swarm/no-comments": 27
   },
   "apps/server/convex/orgHandoff.test.ts": {
     "swarm/no-comments": 18
@@ -11618,13 +11612,13 @@
     "swarm/no-comments": 1
   },
   "apps/server/convex/passkeys.test.ts": {
-    "swarm/no-comments": 40
+    "swarm/no-comments": 38
   },
   "apps/server/convex/passkeys.testkit.ts": {
     "swarm/no-comments": 12
   },
   "apps/server/convex/passkeys.ts": {
-    "swarm/no-comments": 60
+    "swarm/no-comments": 59
   },
   "apps/server/convex/passkeysSchema.ts": {
     "swarm/no-comments": 15
@@ -11885,10 +11879,10 @@
     "swarm/no-comments": 1
   },
   "apps/server/convex/pushRouter.test.ts": {
-    "swarm/no-comments": 58
+    "swarm/no-comments": 43
   },
   "apps/server/convex/pushRouter.ts": {
-    "swarm/no-comments": 178
+    "swarm/no-comments": 150
   },
   "apps/server/convex/quoteDrafts.test.ts": {
     "swarm/no-comments": 8
@@ -12020,7 +12014,7 @@
     "swarm/no-comments": 41
   },
   "apps/server/convex/roleFailover.test.ts": {
-    "swarm/no-comments": 29
+    "swarm/no-comments": 28
   },
   "apps/server/convex/roleFailover.ts": {
     "swarm/no-comments": 30
@@ -12047,7 +12041,7 @@
     "swarm/no-comments": 11
   },
   "apps/server/convex/schema/accounts.tables.ts": {
-    "swarm/no-comments": 153
+    "swarm/no-comments": 122
   },
   "apps/server/convex/schema/activity.tables.ts": {
     "swarm/no-comments": 58
@@ -12086,7 +12080,7 @@
     "swarm/no-comments": 28
   },
   "apps/server/convex/schema/machines.tables.ts": {
-    "swarm/no-comments": 158
+    "swarm/no-comments": 149
   },
   "apps/server/convex/schema/managed-sessions.tables.ts": {
     "swarm/no-comments": 55
@@ -12098,7 +12092,7 @@
     "swarm/no-comments": 105
   },
   "apps/server/convex/schema/notifications.tables.ts": {
-    "swarm/no-comments": 138
+    "swarm/no-comments": 69
   },
   "apps/server/convex/schema/org-changes.tables.ts": {
     "swarm/no-comments": 73
@@ -12227,10 +12221,10 @@
     "swarm/no-comments": 10
   },
   "apps/server/convex/sessionDecisions.test.ts": {
-    "swarm/no-comments": 82
+    "swarm/no-comments": 81
   },
   "apps/server/convex/sessionDecisions.ts": {
-    "swarm/no-comments": 493
+    "swarm/no-comments": 488
   },
   "apps/server/convex/sessionDelete.ts": {
     "swarm/no-comments": 9
@@ -12302,7 +12296,7 @@
     "swarm/no-comments": 45
   },
   "apps/server/convex/sessionOwnership.ts": {
-    "swarm/no-comments": 237
+    "swarm/no-comments": 229
   },
   "apps/server/convex/sessionPeek.ts": {
     "swarm/no-comments": 11
@@ -12593,7 +12587,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/taskComments.runVoice.test.ts": {
-    "swarm/no-comments": 5
+    "swarm/no-comments": 4
   },
   "apps/server/convex/taskComments.ts": {
     "swarm/no-comments": 8
@@ -12989,7 +12983,7 @@
     "swarm/no-comments": 12
   },
   "apps/server/convex/users.ts": {
-    "swarm/no-comments": 567
+    "swarm/no-comments": 562
   },
   "apps/server/convex/vaultMirror.test.ts": {
     "swarm/no-comments": 10
@@ -13025,7 +13019,7 @@
     "swarm/no-comments": 6
   },
   "apps/server/convex/weeklyCards.ts": {
-    "swarm/no-comments": 19
+    "swarm/no-comments": 18
   },
   "apps/server/convex/whisk.test.ts": {
     "swarm/no-comments": 6
@@ -14220,7 +14214,7 @@
     "swarm/no-raw-resize-observer": 1
   },
   "apps/web/app/notifications/page.tsx": {
-    "swarm/no-comments": 10
+    "swarm/no-comments": 8
   },
   "apps/web/app/o/page.tsx": {
     "swarm/no-comments": 1
@@ -14402,7 +14396,7 @@
   },
   "apps/web/app/settings/notifications/page.tsx": {
     "react-hooks/exhaustive-deps": 1,
-    "swarm/no-comments": 8
+    "swarm/no-comments": 7
   },
   "apps/web/app/settings/page.tsx": {
     "swarm/no-comments": 2
@@ -14840,7 +14834,7 @@
     "react-hooks/exhaustive-deps": 2,
     "react/purity": 1,
     "react/refs": 4,
-    "swarm/no-comments": 159,
+    "swarm/no-comments": 146,
     "swarm/no-native-title-with-aria-label": 1
   },
   "apps/web/components/DetailSplitLayout.tsx": {
@@ -15151,7 +15145,7 @@
     "swarm/no-comments": 14
   },
   "apps/web/components/NotificationBell.tsx": {
-    "swarm/no-comments": 19
+    "swarm/no-comments": 18
   },
   "apps/web/components/NotificationNudgeBanner.tsx": {
     "react/purity": 1,
@@ -15843,9 +15837,6 @@
   },
   "apps/web/components/__tests__/modernTriggerControls.mount.test.tsx": {
     "swarm/no-comments": 6
-  },
-  "apps/web/components/__tests__/notificationGroupRow.mount.test.tsx": {
-    "swarm/no-comments": 11
   },
   "apps/web/components/__tests__/objectReveal.mount.test.tsx": {
     "swarm/no-comments": 19
@@ -19051,10 +19042,10 @@
     "swarm/no-comments": 11
   },
   "apps/web/components/notifications/NotificationList.tsx": {
-    "swarm/no-comments": 11
+    "swarm/no-comments": 3
   },
   "apps/web/components/notifications/NotificationRow.tsx": {
-    "swarm/no-comments": 18
+    "swarm/no-comments": 13
   },
   "apps/web/components/onboarding/BrowserPermissions.tsx": {
     "swarm/no-comments": 6
@@ -25869,7 +25860,7 @@
     "swarm/no-comments": 9
   },
   "apps/web/lib/notificationGate.test.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 1
   },
   "apps/web/lib/notificationGate.ts": {
     "swarm/no-comments": 32
@@ -25884,7 +25875,7 @@
     "swarm/no-comments": 8
   },
   "apps/web/lib/notificationTypes.ts": {
-    "swarm/no-comments": 49
+    "swarm/no-comments": 16
   },
   "apps/web/lib/novnc.d.ts": {
     "swarm/no-comments": 1
@@ -29452,9 +29443,6 @@
   "packages/inbox/src/closedSession.ts": {
     "swarm/no-comments": 30
   },
-  "packages/inbox/src/idleDigest.ts": {
-    "swarm/no-comments": 14
-  },
   "packages/inbox/src/inbox-fields.ts": {
     "swarm/no-comments": 45
   },
@@ -29468,9 +29456,6 @@
     "swarm/no-comments": 27
   },
   "packages/inbox/test/commandsSession.test.ts": {
-    "swarm/no-comments": 2
-  },
-  "packages/inbox/test/idleDigest.test.ts": {
     "swarm/no-comments": 2
   },
   "packages/inbox/test/inbox-projection.test.ts": {

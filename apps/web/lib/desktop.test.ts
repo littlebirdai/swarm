@@ -661,7 +661,7 @@ describe("notifyNative in a browser", () => {
       expect(
         await notifyNative("t", "b", {
           conversationId: "br1",
-          kind: "session_idle",
+          kind: "done",
         }),
       ).toBe(false);
       expect(built.length).toBe(0);
@@ -669,7 +669,7 @@ describe("notifyNative in a browser", () => {
       expect(
         await notifyNative("t", "b", {
           conversationId: "br2",
-          kind: "session_idle",
+          kind: "done",
         }),
       ).toBe(true);
       expect(built[0].body).toBe("b");
@@ -689,7 +689,7 @@ describe("notifyNative in a browser", () => {
       const shown = notifyNative(
         "t",
         "b",
-        { conversationId: "br5", kind: "permission_request", key: "row-5" },
+        { conversationId: "br5", kind: "needs_you", key: "row-5" },
         { due: () => pending },
       );
       // The person answers while the gate holds the banner.
@@ -700,7 +700,7 @@ describe("notifyNative in a browser", () => {
         await notifyNative(
           "t",
           "b",
-          { conversationId: "br6", kind: "permission_request", key: "row-6" },
+          { conversationId: "br6", kind: "needs_you", key: "row-6" },
           { due: () => true },
         ),
       ).toBe(true);
@@ -721,14 +721,14 @@ describe("notifyNative in a browser", () => {
       expect(
         await notifyNative("t", "b", {
           conversationId: "br3",
-          kind: "session_idle",
+          kind: "done",
         }),
       ).toBe(true);
       // A second state change for that conversation is the same episode.
       expect(
         await notifyNative("t", "b", {
           conversationId: "br3",
-          kind: "session_error",
+          kind: "failed",
         }),
       ).toBe(false);
       expect(built.length).toBe(1);

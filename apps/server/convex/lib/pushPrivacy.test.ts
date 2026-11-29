@@ -70,7 +70,7 @@ const sessionPush = (user: any, conv: any) => ({
   subtitle: "#clinic",
   body: "Should I add the MRN 448812 to the record?",
   data: {
-    type: "session_idle",
+    type: "needs_you",
     conversationId: String(conv),
     preview: "MRN 448812",
     notificationKey: "e.1",
@@ -88,11 +88,11 @@ describe("push payloads leaving for Expo", () => {
     );
     expect(sent).toHaveLength(1);
     const msg = sent[0];
-    expect(msg.title).toBe("Session waiting for input");
+    expect(msg.title).toBe("Item needing you");
     expect(msg.body).toBe("In intake-service");
     expect(msg.subtitle).toBeUndefined();
     expect(msg.data).toEqual({
-      type: "session_idle",
+      type: "needs_you",
       conversationId: String(conv),
       notificationKey: "e.1",
     });
@@ -122,7 +122,7 @@ describe("stripPushContent", () => {
         subtitle: "thread · #ward-3",
         body: "Bed 4 labs are back: potassium 6.1",
         data: {
-          type: "chat_reply",
+          type: "needs_you",
           channelId: "c1",
           messageId: "m1",
           threadRootId: "r1",
@@ -132,10 +132,10 @@ describe("stripPushContent", () => {
       null,
     );
     expect(chat).toEqual({
-      title: "Thread reply",
+      title: "Item needing you",
       body: "Open Codecast to see it",
       data: {
-        type: "chat_reply",
+        type: "needs_you",
         channelId: "c1",
         messageId: "m1",
         threadRootId: "r1",

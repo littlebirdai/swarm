@@ -5,95 +5,11 @@ export const notificationTables = {
   notifications: defineTable({
     recipient_user_id: v.id("users"),
     type: v.union(
-      v.literal("mention"),
-      v.literal("comment_reply"),
-      v.literal("conversation_comment"),
-      v.literal("team_invite"),
-      v.literal("session_idle"),
-      v.literal("permission_request"),
-      v.literal("session_error"),
-      v.literal("session_assigned"),
-      v.literal("team_session_start"),
-      v.literal("task_completed"),
-      v.literal("task_failed"),
-      v.literal("task_assigned"),
-      v.literal("task_status_changed"),
-      v.literal("task_commented"),
-      v.literal("doc_updated"),
-      v.literal("doc_commented"),
-      v.literal("plan_status_changed"),
-      v.literal("plan_task_completed"),
-      v.literal("artifact_commented"),
-      // Team chat. By default ordinary chatter produces unread state only —
-      // never a notification row, never a push. A direct message is one
-      // exception (addressed to you by construction, it notifies like a
-      // mention); chat_post is the other: a plain channel line, written only
-      // for members who set that channel's notify level to "all".
-      v.literal("chat_mention"),
-      v.literal("chat_reply"),
-      v.literal("chat_here"),
-      v.literal("chat_dm"),
-      // Someone added you to a private channel or a group message.
-      v.literal("chat_added"),
-      v.literal("chat_post"),
-      // One machine's daemon event loop froze past the budget in the last hour
-      // (daemonLogs.checkDeviceLoopFreeze). Entity is the device, not a session:
-      // the whole machine is late, not one conversation.
-      v.literal("daemon_overloaded"),
-      // A laptop under sustained CPU or memory pressure, announced from the
-      // sample that confirmed it (machineResources.storeResourceSnapshot).
-      v.literal("machine_overloaded"),
-      // A role telling a person who reports to it that a high priority goal
-      // has stalled (org-roles-run-work.md R6); one a day at most.
-      v.literal("goal_stall"),
-      // The needs-input digest: one row naming every session that started
-      // waiting inside the window. Names no conversation on purpose — it
-      // points at the inbox, not at one session out of several.
-      v.literal("sessions_need_input"),
-      // A teammate opened one of their machines to a team you are on, so you
-      // can now start sessions there (devices.performSetDeviceShares).
-      v.literal("device_shared"),
-      // The line (the-line-end-to-end.md LE16): a change card waits on the
-      // recipient, a cause's change shipped, a watched cause reopened.
-      v.literal("card_waiting"),
-      v.literal("change_shipped"),
-      v.literal("cause_reopened"),
-      // A deploy took off what the recipient's uncommitted push had put on its
-      // target (deploys.noticeDroppedWork). Entity is the dropping deploy.
-      v.literal("deploy_dropped_work"),
-      // The last blocker of a task assigned to the recipient cleared and no
-      // session owns it (taskWaits.onUnblocked, task-graph.md TG2).
-      v.literal("task_unblocked"),
-      // Someone outside a decision's people answered or dismissed it for
-      // them (sessionDecisions.noticeAnsweredForPeople).
-      v.literal("decision_answered_for_you"),
-      // A decision handed to the recipient with a note: passed by a teammate,
-      // or escalated to them as the owner's manager or an admin (decisionHandoff.ts).
-      v.literal("decision_passed"),
-      v.literal("decision_escalated"),
-      v.literal("decision_assigned"),
-      // A card waiting on the recipient: every card one session asked in one turn (lib/decisionPush.ts).
-      v.literal("decision_waiting"),
-      // A comment in the thread of a decision the recipient owns or takes part in (decisionThread.ts).
-      v.literal("decision_comment"),
-      // Finding a team by work email (teamDiscovery.ts): someone asked to
-      // join (to its admins), and an admin let them in (to them).
-      v.literal("team_join_request"),
-      v.literal("team_join_approved"),
-      // A passkey added to or removed from the recipient's account (passkeys.ts).
-      v.literal("passkey_changed"),
-      // The person's weekly card is ready to look at and share (weeklyCards.ts).
-      v.literal("weekly_card"),
-      // A metric watch that names the recipient crossed its line, is still
-      // past it, or recovered (metricAlerts.ts).
-      v.literal("metric_alert"),
-      // A role's standing session failed over off a quiet host, or could not
-      // (roleFailover.ts). Entity is the role: it opens the role's page.
-      v.literal("role_moved"),
+      v.literal("done"),
+      v.literal("needs_you"),
+      v.literal("failed"),
     ),
     actor_user_id: v.optional(v.id("users")),
-    // Display identity for actors without an account (an anonymous artifact
-    // commenter): name + avatar snapshot, used when actor_user_id is absent.
     actor_name: v.optional(v.string()),
     actor_avatar: v.optional(v.string()),
     comment_id: v.optional(v.union(v.id("comments"), v.id("review_comments"))),
@@ -107,23 +23,12 @@ export const notificationTables = {
         v.literal("artifact"),
         v.literal("chat_channel"),
         v.literal("device"),
-        // A place in a repository (`owner/repo@sha` or `owner/repo#12`): a code
-        // comment named the recipient.
         v.literal("code"),
-        // A role (its short id): the goal stall notice opens the role's page,
-        // where the person reads their goals with what moved and what stalled.
         v.literal("org_role"),
-        // A team: a join request or approval opens its settings.
         v.literal("team"),
-        // A machine by daemon device id: the overload alert opens its offload review.
         v.literal("machine"),
-        // A passkey added or removed: opens Settings > Accounts.
         v.literal("passkey"),
-        // A weekly card by its week key: opens /week on that week.
-        v.literal("weekly_card"),
-        // A metric watch by its short id: opens /ops/metrics/mw-N.
         v.literal("metric_watch"),
-        // A deploy by its short id: opens /deploys?deploy=dp-N.
         v.literal("deploy"),
       ),
     ),
@@ -145,6 +50,7 @@ export const notificationTables = {
     // banner, no push. The needs-input digest writes these while its window is
     // open, then one aggregate row carries the alert for all of them.
     quiet: v.optional(v.boolean()),
+    decision_waiting: v.optional(v.boolean()),
     // How many events this one row stands for, when a burst folded into it
     // (tasks.ts foldMachineAssignment). Absent means one.
     fold_count: v.optional(v.number()),
@@ -233,6 +139,7 @@ export const notificationTables = {
     created_at: v.number(),
     due_at: v.number(),
     deferred: v.boolean(),
+    addressed: v.optional(v.boolean()),
   }).index("by_user", ["user_id"]),
 
   push_ring: defineTable({
@@ -298,34 +205,14 @@ export const entitySubscriptionTables = {
       v.literal("plan"),
       v.literal("conversation"),
       v.literal("artifact"),
-      // Chat notifications never fan out over this table — the sender computes the
-      // recipient list and re-checks channel access for each one, because a chat
-      // preview carries real message text. This member exists only so the
-      // notification and subscription entity unions stay one shape. Should a row
-      // ever appear, `emit` re-checks team membership for a chat_channel entity
-      // and both membership-removal paths (`teams.removeMember` and
-      // `teams.removeFromTeam`) delete the rows of a departing member.
       v.literal("chat_channel"),
-      // Device alerts go straight to the machine's owner, so nothing subscribes
-      // to a device either. Present for the same reason: one shape.
       v.literal("device"),
-      // A code comment names its recipients directly. Same reason: one shape.
       v.literal("code"),
-      // A role, by short id: a goal stall notice to a person who reports to
-      // it. Direct recipients only, like a device — nothing subscribes to a
-      // role. Present for the same reason: one shape.
       v.literal("org_role"),
-      // A team, for join requests. Direct recipients only. Same reason.
       v.literal("team"),
-      // A machine, for the overload alert. Direct recipients only. Same reason.
       v.literal("machine"),
-      // A passkey, for its owner's add and remove notices. Same reason.
       v.literal("passkey"),
-      // A weekly card, for its owner's Monday notice. Same reason.
-      v.literal("weekly_card"),
-      // A metric watch, for its alert to the people it names. Same reason.
       v.literal("metric_watch"),
-      // A deploy, for the notice that it dropped someone's work. Same reason.
       v.literal("deploy"),
     ),
     entity_id: v.string(),

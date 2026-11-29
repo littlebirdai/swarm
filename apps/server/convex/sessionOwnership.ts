@@ -14,10 +14,7 @@ import {
   syncPrimaryOwnerCache,
   humanStarterUser,
 } from "./sessionOwners";
-import {
-  notifySessionAssigned,
-  notifySessionOwnershipChanged,
-} from "./sessionAssignmentNotifications";
+import { notifySessionAssigned } from "./sessionAssignmentNotifications";
 import { routeUpWaitingSession } from "./agentTasks";
 import { requireRole, userCanAdminRole } from "./lib/orgAccess";
 import { holdChangeFor, type HoldChange } from "./lib/orgOwnership";
@@ -1003,12 +1000,6 @@ export const setSessionOwner = mutation({
       result.added,
       authUserId,
     );
-    await notifySessionOwnershipChanged(
-      ctx,
-      result.conversation_id,
-      result,
-      authUserId,
-    );
     return {
       ok: true as const,
       short_id: result.short_id,
@@ -1041,22 +1032,15 @@ export const setSessionOwners = mutation({
       authUserId,
       args.note?.trim(),
     );
-    await notifySessionOwnershipChanged(
-      ctx,
-      result.conversation_id,
-      result,
-      authUserId,
-    );
     return result;
   },
 });
 
-// Add one owner, leaving existing owners in place (`cast own`).
 export const addSessionOwner = mutation({
   args: {
     session_id: SESSION_REF,
-    owner: v.optional(OWNER_REF), // default: claim for the caller
-    note: v.optional(v.string()), // optional handoff message shown to the assignee
+    owner: v.optional(OWNER_REF),
+    note: v.optional(v.string()),
     from_session: v.optional(v.string()),
     api_token: v.optional(v.string()),
   },
@@ -1075,19 +1059,10 @@ export const addSessionOwner = mutation({
       authUserId,
       args.note?.trim(),
     );
-    await notifySessionOwnershipChanged(
-      ctx,
-      result.conversation_id,
-      result,
-      authUserId,
-    );
     return result;
   },
 });
 
-// The assignee acknowledges a handoff: stamps seen_at on THEIR OWN owner row,
-// which retires the "assigned to you" banner and the inbox row's assigned ping.
-// Idempotent; a no-op when the caller isn't an owner.
 export const ackSessionAssignment = mutation({
   args: { session_id: SESSION_REF, api_token: v.optional(v.string()) },
   handler: async (ctx, args) => {
@@ -1110,11 +1085,10 @@ export const ackSessionAssignment = mutation({
   },
 });
 
-// Remove one owner, leaving the rest (`cast disown`).
 export const removeSessionOwner = mutation({
   args: {
     session_id: SESSION_REF,
-    owner: v.optional(OWNER_REF), // default: remove the caller
+    owner: v.optional(OWNER_REF),
     from_session: v.optional(v.string()),
     api_token: v.optional(v.string()),
   },
@@ -1125,12 +1099,6 @@ export const removeSessionOwner = mutation({
       owner: args.owner?.trim() || "me",
       from_session: args.from_session,
     });
-    await notifySessionOwnershipChanged(
-      ctx,
-      result.conversation_id,
-      result,
-      authUserId,
-    );
     return result;
   },
 });
