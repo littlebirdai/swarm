@@ -46,7 +46,6 @@ import {
   crawlWatermarkScope,
 } from "../hooks/syncMetaKeys";
 import type { SharedObjectKind } from "@codecast/entities";
-import type { CodeAnchorText } from "@codecast/comments";
 import {
   derivePlanState,
   PLAN_MOVING_MS,
@@ -107,17 +106,8 @@ import {
   bindUndoStore,
   type DurableCreateContinuation,
 } from "./mutativeMiddleware";
-import {
-  afterCommit,
-  rekeyUndoIds,
-  sameShape,
-  withoutUndo,
-} from "@platform/engine";
-import {
-  autoAllowed as wsAutoAllowedPure,
-  SESSION_LIST_PANE,
-  type PersistedWorkspace,
-} from "./workspace";
+import { rekeyUndoIds, sameShape, withoutUndo } from "@platform/engine";
+import type { PersistedWorkspace } from "./workspace";
 import {
   declareViewNav,
   freshHomeLaunchPending,
@@ -499,13 +489,6 @@ import {
   setSessionTargetDevice,
   stageSessionReconfigure,
 } from "./session-reconfigure";
-import type { PendingComment } from "../lib/quoteFormat";
-import {
-  isRecordedQuote,
-  mirrorQuoteBatch,
-  type QuoteDraftWire,
-} from "../lib/quoteDraftWire";
-import type { Comment as CommentRow } from "../lib/commentThread";
 import {
   pushInboxViewHistory,
   isApplyingViewHistory,
@@ -627,6 +610,13 @@ import {
   type TaskRef,
   type TasksSlice,
 } from "./slices/tasks-slice";
+import {
+  COMMENTS_SYNC_OPTS,
+  createCommentsSlice,
+  rekeyReviewCommentsDraft,
+  rejectCommentMutationDraft,
+  type CommentsSlice,
+} from "./slices/comments-slice";
 // Re-exported so chat surfaces import their selectors from the store, like every
 // other view does, instead of reaching into the slice file.
 export {
@@ -6947,6 +6937,7 @@ export interface InboxStoreState
     TasksSlice,
     DocsSlice,
     PlansProjectsSlice,
+    CommentsSlice,
     Omit<
       RegisteredCollectionSlots,
       keyof (ChatSliceState &
@@ -6957,7 +6948,8 @@ export interface InboxStoreState
         StacksAndGoalsSlice &
         TasksSlice &
         DocsSlice &
-        PlansProjectsSlice)
+        PlansProjectsSlice &
+        CommentsSlice)
     > {
   sessions: Record<string, InboxSession>;
   pending: Record<string, PendingEntry>;
@@ -7164,50 +7156,6 @@ export interface InboxStoreState
   // like drafts (registered in CLIENT_SYNC_REGISTRY) so they survive navigation
   // and reload — a user message must never be lost. Keyed by conversation id.
   queuedMessages: Record<string, string[]>;
-
-  // -- Inline review (quote / comment on assistant message blocks) --
-  // Ephemeral UI state: which message is in keyboard/inline-review mode, the
-  // highlighted block within it, and which note editor is open. Never synced
-  // or persisted.
-  reviewMessageId: string | null;
-  reviewActiveBlock: number;
-  reviewEditingId: string | null;
-  // The batch of pending quotes + notes per conversation (or `doc:<id>`). A
-  // note is a draft of the user's next message, so it persists exactly like
-  // `drafts` (registered as a local IDB meta key, written through sync()):
-  // navigation and reload never lose it. Cleared only when the batch is taken
-  // into a message or the user removes the quote.
-  reviewComments: Record<string, PendingComment[]>;
-  setReviewTarget: (messageId: string | null, blockIndex?: number) => void;
-  setReviewActiveBlock: (blockIndex: number) => void;
-  setReviewEditingId: (id: string | null) => void;
-  addReviewComment: (conversationId: string, comment: PendingComment) => void;
-  commitReviewComment: (
-    conversationId: string,
-    id: string,
-    body: string,
-  ) => void;
-  /** `sent`: the item rides a message that stamps its record, so the record stays. */
-  removeReviewComment: (
-    conversationId: string,
-    id: string,
-    sent?: boolean,
-  ) => void;
-  applyReviewVerdict: (conversationId: string, item: PendingComment) => void;
-  clearReviewVerdict: (conversationId: string, id: string) => void;
-  /** `sent`: ids riding a message that stamps their records, which stay. */
-  clearReviewComments: (conversationId: string, sent?: string[]) => void;
-  saveQuoteDrafts: (conversationId: string, drafts: QuoteDraftWire[]) => void;
-  removeQuoteDrafts: (clientIds: string[]) => void;
-  getReviewComments: (conversationId: string) => PendingComment[];
-
-  // ── Comment rail (ephemeral UI; teammate comment thread on the right) ──
-  commentRailAnchor: string | null; // a pending anchored thread (messageId) to focus
-  commentRailNonce: number; // bump to re-trigger focus/scroll to the anchor
-  commentRailWidth: Record<string, number>; // reserved width (px) per conversation; published by the rail, read by the layout
-  setCommentRailOpen: (open: boolean | null) => void;
-  openCommentThread: (messageId?: string | null) => void;
-  setCommentRailWidth: (conversationId: string, w: number) => void;
 
   // ── Threads page: per-card open state (ephemeral UI, raw set — the same
   // class as the palette toggle). Keyed by card id; the resolution rules
@@ -8311,30 +8259,6 @@ export interface InboxStoreState
     bucketId: string | null,
   ) => void;
 
-  // Teammate comment actions (optimistic → dispatch side-effect → live-query reconcile).
-  addComment: (
-    conversationId: string,
-    content: string,
-    opts?: {
-      messageId?: string;
-      parentCommentId?: string;
-      filePath?: string;
-      lineNumber?: number;
-      anchorLines?: CodeAnchorText;
-    },
-  ) => Promise<unknown>;
-  editComment: (commentId: string, content: string) => Promise<unknown>;
-  deleteComment: (commentId: string) => Promise<unknown>;
-  askAgentInThread: (
-    conversationId: string,
-    opts?: { messageId?: string; filePath?: string; lineNumber?: number },
-  ) => Promise<unknown>;
-  resolveCommentThread: (
-    conversationId: string,
-    anchor: { messageId?: string; filePath?: string; lineNumber?: number },
-    resolved: boolean,
-  ) => void;
-  resolveCodeCommentThread: (commentIds: string[], resolved: boolean) => void;
   /** Bind (or wake, or put to sleep) the session that owns a pull request
    *  (prShepherd.setShepherd), painted on the pullRequests row at once. */
   setPrShepherd: (
@@ -8342,8 +8266,6 @@ export interface InboxStoreState
     conversationId: string | undefined,
     enabled: boolean,
   ) => void;
-  editCodeComment: (commentId: string, content: string) => void;
-  deleteCodeComment: (commentId: string) => void;
 
   // Mark a live subscription's cold-open first-load (see `liveLoading`).
   setLiveLoading: (scope: string, loading: boolean) => void;
@@ -8354,10 +8276,6 @@ export interface InboxStoreState
   // live first-load (`liveLoading`) only matters while a collection is cold.
   syncLogLag: Record<string, number>;
   setSyncLogLag: (scope: string, lag: number) => void;
-
-  // Teammate comments — a synced collection (live query → syncTable), so reads
-  // are instant from cache and writes render optimistically like everything else.
-  comments: Record<string, CommentRow>;
 
   // Progress of the full reconcile crawls (useSyncTasks / useSyncDocs), keyed by
   // scope ("tasks" | "docs"). Ephemeral UI state so any list view can show a
@@ -9300,7 +9218,7 @@ const STORE_SYNC_OPTS: Record<string, SyncOpts> = {
   // Teammate comments per conversation. isDelta so syncing one conversation's
   // thread never prunes another's; altKey "client_id" rekeys an optimistic stub
   // onto its real server row (the stub carries client_id === its own stub id).
-  comments: { isDelta: true, altKey: "client_id" },
+  ...COMMENTS_SYNC_OPTS,
   pendingPermissions: { transform: pruneSettledFencedPermissionAddresses },
   // Team chat. Same delta rule as everything above — syncing one channel's page
   // never prunes another's, and a thread's replies survive a channel sync. See
@@ -9922,10 +9840,7 @@ function rekeyId(draft: any, oldId: string, newId: string) {
     draft.clientState.drafts[newId] = draft.clientState.drafts[oldId];
     draft.clientState.drafts[oldId] = null;
   }
-  if (draft.reviewComments[oldId]) {
-    draft.reviewComments[newId] = draft.reviewComments[oldId];
-    delete draft.reviewComments[oldId];
-  }
+  rekeyReviewCommentsDraft(draft, oldId, newId);
   if (draft.conversations[oldId]) {
     draft.conversations[newId] = { ...draft.conversations[oldId], _id: newId };
     delete draft.conversations[oldId];
@@ -11683,170 +11598,10 @@ const inboxStoreConfig = (set: any, get: any) => ({
   drafts: {},
   queuedMessages: {},
 
-  reviewMessageId: null,
-  reviewActiveBlock: 0,
-  reviewEditingId: null,
-  reviewComments: {},
-
-  commentRailAnchor: null,
-  commentRailNonce: 0,
-  commentRailWidth: {},
-  // The comment rail and the session list share the ONE right edge, so opening
-  // comments displaces the rail rather than stacking a second one. Closing
-  // comments hands the edge back to the session list unless you had closed the
-  // rail by hand — the slot's own dismissal answers that, no extra flag.
-  setCommentRailOpen: (open: boolean | null) => {
-    const st = get();
-    const conv = st.currentSessionId ?? st.viewingDismissedId ?? null;
-    if (open === true && conv)
-      st.wsShow("context", { kind: "comments", ref: conv });
-    else if (wsAutoAllowedPure(st.workspace, "context", SESSION_LIST_PANE))
-      st.wsShow("context", SESSION_LIST_PANE);
-    else st.wsHide("context", { remember: false });
-  },
-  // Focus/expand a message's inline anchored thread (the gutter handle). Doesn't
-  // open the global dock — anchored threads live inline at their message.
-  openCommentThread: (messageId: string | null = null) =>
-    set((s: any) => ({
-      commentRailAnchor: messageId,
-      commentRailNonce: s.commentRailNonce + 1,
-    })),
   threadsCursor: { id: null },
   setThreadsCursor: (cursor: ThreadsCursor) => set({ threadsCursor: cursor }),
-  setCommentRailWidth: (conversationId: string, w: number) => {
-    const { commentRailWidth } = get();
-    if ((commentRailWidth[conversationId] ?? 0) === w) return;
-    const next = { ...commentRailWidth };
-    if (w) next[conversationId] = w;
-    else delete next[conversationId];
-    set({ commentRailWidth: next });
-  },
 
-  setReviewTarget: (messageId: string | null, blockIndex = 0) =>
-    set({
-      reviewMessageId: messageId,
-      reviewActiveBlock: messageId ? blockIndex : 0,
-    }),
-  setReviewActiveBlock: (blockIndex: number) =>
-    set({ reviewActiveBlock: blockIndex }),
-  setReviewEditingId: (id: string | null) => set({ reviewEditingId: id }),
-  // The writers below are sync(): a mutative draft + IDB write-through, no
-  // server dispatch — the same path the composer's drafts take. A raw set()
-  // here would keep the batch in memory only and lose every note on reload.
-  // Each one then hands what it touched to the quote record once the write
-  // commits (mirrorQuoteBatch: nothing unless the person turned it on).
-  addReviewComment: sync(function (
-    this: Draft,
-    conversationId: string,
-    comment: PendingComment,
-  ) {
-    (this.reviewComments[conversationId] ??= []).push(comment);
-    afterCommit(() => mirrorQuoteBatch(get(), conversationId, [comment.id]));
-  }),
-  // Set a comment's note (may be empty → stays a bare quote). This is what the
-  // note editor's "Save" does, and what it does while you type.
-  commitReviewComment: sync(function (
-    this: Draft,
-    conversationId: string,
-    id: string,
-    body: string,
-  ) {
-    const c = this.reviewComments[conversationId]?.find((c) => c.id === id);
-    if (!c || c.body === body) return;
-    c.body = body;
-    afterCommit(() => mirrorQuoteBatch(get(), conversationId, [id]));
-  }),
-  // A typed verdict on a block: lands on the block's existing quote when it
-  // has one, else joins the batch as `item` (lib/reviewActions setBlockVerdict).
-  applyReviewVerdict: sync(function (
-    this: Draft,
-    conversationId: string,
-    item: PendingComment,
-  ) {
-    const list = (this.reviewComments[conversationId] ??= []);
-    const have = list.find(
-      (c) =>
-        c.messageId === item.messageId &&
-        c.blockIndex === item.blockIndex &&
-        !c.image &&
-        !c.page &&
-        !c.proposal,
-    );
-    const touched = have ? have.id : item.id;
-    afterCommit(() => mirrorQuoteBatch(get(), conversationId, [touched]));
-    if (!have) return void list.push(item);
-    have.verdict = item.verdict;
-    have.verdictAt = item.verdictAt;
-  }),
-  clearReviewVerdict: sync(function (
-    this: Draft,
-    conversationId: string,
-    id: string,
-  ) {
-    const c = this.reviewComments[conversationId]?.find((c) => c.id === id);
-    if (!c) return;
-    delete c.verdict;
-    delete c.verdictAt;
-    afterCommit(() => mirrorQuoteBatch(get(), conversationId, [id]));
-  }),
-  removeReviewComment: sync(function (
-    this: Draft,
-    conversationId: string,
-    id: string,
-    sent?: boolean,
-  ) {
-    const list = this.reviewComments[conversationId] ?? [];
-    const removed = list.find((c) => c.id === id);
-    if (!removed) return;
-    if (!sent && isRecordedQuote(conversationId, removed))
-      afterCommit(() => mirrorQuoteBatch(get(), conversationId, [], [id]));
-    const next = list.filter((c) => c.id !== id);
-    if (next.length) this.reviewComments[conversationId] = next;
-    else delete this.reviewComments[conversationId];
-    // If the removed comment's editor was open, close it.
-    if (this.reviewEditingId === id) this.reviewEditingId = null;
-    // When the review-target message has no quotes left, drop the target so its
-    // active-block highlight overlay stops painting (handles both the last quote
-    // overall and the last quote on the target message of a multi-message batch).
-    const targetMsg = this.reviewMessageId;
-    if (
-      targetMsg &&
-      removed.messageId === targetMsg &&
-      !next.some((c) => c.messageId === targetMsg)
-    ) {
-      this.reviewMessageId = null;
-      this.reviewActiveBlock = 0;
-      this.reviewEditingId = null;
-    }
-  }),
-  clearReviewComments: sync(function (
-    this: Draft,
-    conversationId: string,
-    sent?: string[],
-  ) {
-    const list = this.reviewComments[conversationId];
-    if (!list) return;
-    const keep = new Set(sent ?? []);
-    const dropped = list
-      .filter((c) => !keep.has(c.id) && isRecordedQuote(conversationId, c))
-      .map((c) => c.id);
-    if (dropped.length)
-      afterCommit(() => mirrorQuoteBatch(get(), conversationId, [], dropped));
-    delete this.reviewComments[conversationId];
-  }),
-  // The quote record's writes (convex quoteDrafts.ts through dispatch). They
-  // change nothing here: the batch above is the composer's state, and the
-  // server's rows come back through the quoteDrafts feed. A refusal (an older
-  // backend without these functions, a conversation since lost) is dropped
-  // quietly (lib/dispatchBinding): the batch works the same without them.
-  saveQuoteDrafts: action(function (
-    this: Draft,
-    _conversationId: string,
-    _drafts: QuoteDraftWire[],
-  ) {}),
-  removeQuoteDrafts: action(function (this: Draft, _clientIds: string[]) {}),
-  getReviewComments: (conversationId: string) =>
-    get().reviewComments[conversationId] ?? [],
+  ...createCommentsSlice(set, get),
 
   pendingSessionCreates: {},
   newSessionHolds: {},
@@ -16523,7 +16278,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     }));
   },
 
-  comments: {},
   syncProgress: {},
   killedShelf: EMPTY_KILLED_SHELF,
   liveLoading: {},
@@ -17090,162 +16844,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     return assignSessionBucketDraft(this, conversationId, bucketId);
   }),
 
-  // -- Teammate comments --
-  // Optimistic stub keyed by a client_id; the synced server row supersedes it via
-  // the comments altKey config, and the server dedups on client_id so an outbox
-  // retry can't double-insert. The same-named dispatch side effect does the
-  // durable write (notifications, mentions, github sync) via comments.addComment.
-  addComment: receiptAsyncAction(function (
-    this: Draft,
-    conversationId: string,
-    content: string,
-    opts?: {
-      messageId?: string;
-      parentCommentId?: string;
-      filePath?: string;
-      lineNumber?: number;
-      anchorLines?: CodeAnchorText;
-    },
-  ) {
-    const body = content.trim();
-    if (!body) return;
-    const clientId = `commentstub-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
-    const me = (this as any).currentUser;
-    this.comments[clientId] = {
-      _id: clientId,
-      client_id: clientId,
-      conversation_id: conversationId,
-      message_id: opts?.messageId,
-      parent_comment_id: opts?.parentCommentId,
-      file_path: opts?.filePath,
-      line_number: opts?.lineNumber,
-      anchor_lines: opts?.anchorLines,
-      content: body,
-      user_id: me?._id ?? "",
-      created_at: Date.now(),
-      author_kind: "user",
-      user: me
-        ? {
-            _id: me._id,
-            name: me.name,
-            github_username: me.github_username,
-            github_avatar_url: me.github_avatar_url,
-            image: me.image,
-          }
-        : null,
-    } as CommentRow;
-    return {
-      conversationId,
-      content: body,
-      messageId: opts?.messageId,
-      parentCommentId: opts?.parentCommentId,
-      filePath: opts?.filePath,
-      lineNumber: opts?.lineNumber,
-      anchorLines: opts?.anchorLines,
-      clientId,
-      commandId: `legacy-comments-create:${clientId}`,
-    };
-  }),
-
-  // Receipt-backed because a generic patch can be acknowledged as a no-op when
-  // the cached comment was deleted or access was revoked. Preserve the exact
-  // prior content so a terminal V2 rejection can release pending protection
-  // and restore what the user saw before this edit.
-  editComment: receiptAsyncAction(function (
-    this: Draft,
-    commentId: string,
-    content: string,
-  ) {
-    const c = this.comments[commentId] as any;
-    const previousContent = typeof c?.content === "string" ? c.content : "";
-    const conversationId =
-      typeof c?.conversation_id === "string" ? c.conversation_id : undefined;
-    const clientId = typeof c?.client_id === "string" ? c.client_id : undefined;
-    if (c) c.content = content;
-    return {
-      ...(isConvexId(commentId) ? { commentId } : {}),
-      ...(conversationId ? { conversationId } : {}),
-      ...(clientId ? { clientId } : {}),
-      content,
-      previousContent,
-      // Only used if an envelope-era payload is replayed by an older bridge.
-      // The receipt envelope's random command id is canonical for new writes.
-      commandId: `legacy-comments-update:${clientId || commentId}:${Date.now()}`,
-    };
-  }),
-
-  deleteComment: receiptAsyncAction(function (this: Draft, commentId: string) {
-    const comment = this.comments[commentId] as any;
-    // Values read from a mutative draft are revocable proxies. The action
-    // result is persisted and serialized after the recipe closes, so capture a
-    // plain snapshot while the proxy is still live.
-    const optimisticComment = comment
-      ? (JSON.parse(JSON.stringify(comment)) as CommentRow)
-      : undefined;
-    delete this.comments[commentId];
-    const clientId = comment?.client_id as string | undefined;
-    return {
-      ...(isConvexId(commentId) ? { commentId } : {}),
-      ...(comment?.conversation_id
-        ? { conversationId: String(comment.conversation_id) }
-        : {}),
-      ...(clientId ? { clientId } : {}),
-      ...(optimisticComment ? { optimisticComment } : {}),
-      commandId: `legacy-comments-delete:${clientId || commentId}`,
-    };
-  }),
-
-  // Resolve/reopen one comment thread. Stamps (or clears) resolved_at on every
-  // cached comment sharing the anchor — mirroring the server, which does the
-  // same to the authoritative rows; the live echo reconciles. Idempotent, so
-  // the plain dispatch path (no receipt) is enough.
-  resolveCommentThread: action(function (
-    this: Draft,
-    conversationId: string,
-    anchor: { messageId?: string; filePath?: string; lineNumber?: number },
-    resolved: boolean,
-  ) {
-    const me = (this as any).currentUser;
-    const now = Date.now();
-    for (const comment of Object.values(this.comments) as CommentRow[]) {
-      if (comment.conversation_id !== conversationId) continue;
-      const inThread = anchor.messageId
-        ? comment.message_id === anchor.messageId
-        : anchor.filePath
-          ? !comment.message_id &&
-            comment.file_path === anchor.filePath &&
-            comment.line_number === anchor.lineNumber
-          : !comment.message_id && !comment.file_path;
-      if (!inThread) continue;
-      comment.resolved_at = resolved ? now : undefined;
-      comment.resolved_by = resolved ? me?._id : undefined;
-    }
-  }),
-
-  // Resolve or reopen one code review thread (the PR, commit and file pages).
-  // Only the flag is painted: the server stamps resolved_at itself, and the
-  // flag is what commentResolved reads first. The server settles the whole
-  // thread, root and replies, from any one of its comments.
-  resolveCodeCommentThread: action(function (
-    this: Draft,
-    commentIds: string[],
-    resolved: boolean,
-  ) {
-    for (const id of commentIds) {
-      const row = (this as any).codeComments?.[id];
-      if (row) row.resolved = resolved;
-    }
-  }),
-
-  editCodeComment: action(function (
-    this: Draft,
-    commentId: string,
-    content: string,
-  ) {
-    const row = (this as any).codeComments?.[commentId];
-    if (row) row.content = content;
-  }),
-
   // The server folds shepherd_state from these and keeps enabled off for a
   // closed pull request; the paint follows the same rule.
   setPrShepherd: action(function (
@@ -17258,43 +16856,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     if (!row) return;
     row.shepherd_enabled = enabled && row.state === "open";
     if (conversationId) row.shepherd_conversation_id = conversationId;
-  }),
-
-  deleteCodeComment: action(function (this: Draft, commentId: string) {
-    const rows = (this as any).codeComments;
-    if (rows?.[commentId]) delete rows[commentId];
-  }),
-
-  // Opt-in agent reply: drop an optimistic "thinking" agent comment so the UI
-  // reacts instantly; the side effect spawns/reuses the thread's fork.
-  askAgentInThread: receiptAsyncAction(function (
-    this: Draft,
-    conversationId: string,
-    opts?: { messageId?: string; filePath?: string; lineNumber?: number },
-  ) {
-    const clientId = `commentstub-agent-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
-    const me = (this as any).currentUser;
-    this.comments[clientId] = {
-      _id: clientId,
-      client_id: clientId,
-      conversation_id: conversationId,
-      message_id: opts?.messageId,
-      file_path: opts?.filePath,
-      line_number: opts?.lineNumber,
-      content: "",
-      user_id: me?._id ?? "",
-      created_at: Date.now(),
-      author_kind: "agent",
-      agent_status: "thinking",
-    } as CommentRow;
-    return {
-      conversationId,
-      messageId: opts?.messageId,
-      filePath: opts?.filePath,
-      lineNumber: opts?.lineNumber,
-      clientId,
-      commandId: `legacy-comments-ask:${clientId}`,
-    };
   }),
 
   _handleReceiptAcknowledgement: sync(function (
@@ -17479,86 +17040,13 @@ const inboxStoreConfig = (set: any, get: any) => ({
       return ["bucketAssignments", "pending"];
     }
 
-    if (actionName === "addComment" || actionName === "askAgentInThread") {
-      const clientId = localResult.clientId;
-      if (typeof clientId !== "string") return false;
-      for (const [id, comment] of Object.entries(this.comments)) {
-        if (id === clientId || (comment as any)?.client_id === clientId) {
-          delete this.comments[id];
-          delete this.pending[`comments:${id}`];
-        }
-      }
-      delete this.pending[`comments:${clientId}`];
-      return ["comments", "pending"];
-    }
-
-    if (actionName === "editComment") {
-      const optimisticContent = localResult.content;
-      const previousContent = localResult.previousContent;
-      const commentId = localResult.commentId;
-      const clientId = localResult.clientId;
-      if (
-        typeof optimisticContent !== "string" ||
-        typeof previousContent !== "string"
-      ) {
-        return false;
-      }
-      const found = Object.entries(this.comments).find(
-        ([id, comment]) =>
-          id === commentId ||
-          (typeof clientId === "string" &&
-            (comment as any)?.client_id === clientId),
-      );
-      const rowId = found?.[0];
-      const comment = found?.[1] as any;
-
-      // A later local edit/delete wins. Only revert the exact optimistic value
-      // this rejected receipt introduced, and only release a field lock whose
-      // protected value is that same edit.
-      if (comment?.content === optimisticContent) {
-        comment.content = previousContent;
-      }
-      const possibleIds = new Set(
-        [rowId, commentId, clientId].filter(
-          (value): value is string => typeof value === "string",
-        ),
-      );
-      for (const id of possibleIds) {
-        const key = `comments:${id}:content`;
-        if (this.pending[key]?.value === optimisticContent) {
-          delete this.pending[key];
-        }
-      }
-      return ["comments", "pending"];
-    }
-
-    if (actionName === "deleteComment") {
-      const snapshot = localResult.optimisticComment as CommentRow | undefined;
-      const clientId = localResult.clientId as string | undefined;
-      const originalId = snapshot?._id || localResult.commentId;
-      if (typeof originalId !== "string") return false;
-      delete this.pending[`comments:${originalId}`];
-      if (clientId) {
-        delete this.pending[`comments:${clientId}`];
-      }
-
-      // Deleting a just-created stub is a cancellation of that optimistic
-      // create. If the create itself was rejected there is nothing to restore;
-      // if it succeeded, its real echo (same client_id) is authoritative.
-      const existing = clientId
-        ? Object.values(this.comments).find(
-            (comment: any) => comment?.client_id === clientId,
-          )
-        : undefined;
-      if (
-        snapshot &&
-        !existing &&
-        typeof snapshot._id === "string" &&
-        !snapshot._id.startsWith("commentstub")
-      ) {
-        this.comments[snapshot._id] = snapshot;
-      }
-      return ["comments", "pending"];
+    if (
+      actionName === "addComment" ||
+      actionName === "askAgentInThread" ||
+      actionName === "editComment" ||
+      actionName === "deleteComment"
+    ) {
+      return rejectCommentMutationDraft(this, actionName, localResult);
     }
 
     return false;
