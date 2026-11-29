@@ -346,7 +346,7 @@ for (const frame of ["init", "result"] as const)
               event.kind === "context" &&
               (event.body.data as { model?: string }).model === "model-0",
           );
-          const kinds = seen
+          const kinds: string[] = seen
             .filter(({ kind }) => kind !== "turn.ended")
             .map((event) =>
               event.kind === "context" &&
