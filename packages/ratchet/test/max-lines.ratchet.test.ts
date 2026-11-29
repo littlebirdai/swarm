@@ -137,7 +137,7 @@ function pinnedSize(source: string): number {
 }
 
 /** How many files are over the cap today. May only fall. */
-const PIN = 784;
+const PIN = 783;
 
 const result = checkRatchet({
   name: "max lines",
