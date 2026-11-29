@@ -57,6 +57,10 @@ export function useParticipantAccess(conversationId: string | undefined) {
 }
 
 export function useParticipantRequests(conversationId: string) {
+  return useRequestFeed(conversationId).rows;
+}
+
+function useRequestFeed(conversationId: string) {
   const select = useCallback(
     (rows: FunctionReturnType<typeof api.participants.requests> | undefined) =>
       rows?.map((row) => ({
@@ -71,28 +75,42 @@ export function useParticipantRequests(conversationId: string) {
       row.conversation_id === conversationId,
     [conversationId],
   );
-  useSyncCollection(
+  const { ready } = useSyncCollection(
     "participantRequests",
     api.participants.requests,
     entityIdArgs("conversation_id", conversationId),
     { select, dropAbsent },
   );
-  return useInboxStore(
+  const rows = useInboxStore(
     useShallow((state) =>
       Object.values(state.participantRequests)
         .filter((row) => row.conversation_id === conversationId)
         .sort((a, b) => b.updated_at - a.updated_at),
     ),
   );
+  return { rows, ready };
 }
 
 export function useParticipantRequest(
   conversationId: string,
   participantId: string,
 ) {
-  return useParticipantRequests(conversationId).find(
-    (row) => row._id === participantId,
-  );
+  const { rows, ready } = useRequestFeed(conversationId);
+  return { request: rows.find((row) => row._id === participantId), ready };
+}
+
+export type AccessRequestState =
+  | { kind: "open"; request: ParticipantRequest }
+  | { kind: "loading" }
+  | { kind: "none"; request: ParticipantRequest | undefined };
+
+export function accessRequestState(
+  request: ParticipantRequest | undefined,
+  ready: boolean,
+): AccessRequestState {
+  if (request?.requested_rung) return { kind: "open", request };
+  if (!ready && !request) return { kind: "loading" };
+  return { kind: "none", request };
 }
 
 export function openAccessRequest(

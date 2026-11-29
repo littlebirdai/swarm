@@ -248,7 +248,7 @@ function NotificationAccessRequest({
   participantId: string;
   notificationId: string;
 }) {
-  const request = useParticipantRequest(conversationId, participantId);
+  const { request } = useParticipantRequest(conversationId, participantId);
   if (!request?.requested_rung) return null;
   return (
     <RNView style={styles.requestActions}>

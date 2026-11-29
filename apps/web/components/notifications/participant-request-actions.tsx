@@ -19,7 +19,7 @@ export function ParticipantRequestActions({
   requestedAt: number | undefined;
   notificationId: string;
 }) {
-  const request = useParticipantRequest(conversationId, participantId);
+  const { request } = useParticipantRequest(conversationId, participantId);
   const [review, setReview] = useState<ParticipantRequest | null>(null);
   const open = openAccessRequest(request, requestedAt);
   if (!open && !review) return null;

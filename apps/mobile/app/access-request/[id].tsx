@@ -5,11 +5,15 @@ import {
   ActionButton,
   Facts,
   FactRow,
+  ObjectMissing,
   objectStyles,
 } from "@/components/objects/ObjectParts";
 import { AccessRequestActions } from "@/components/access-request-actions";
 import { themedStyles, useTheme } from "@/constants/Theme";
-import { useParticipantRequest } from "@codecast/web/hooks/use-participants";
+import {
+  accessRequestState,
+  useParticipantRequest,
+} from "@codecast/web/hooks/use-participants";
 import { RUNG_NAME } from "@codecast/web/components/consequential/access-request-ledger";
 
 export default function AccessRequestScreen() {
@@ -19,9 +23,13 @@ export default function AccessRequestScreen() {
     id: string;
     conversation: string;
   }>();
-  const request = useParticipantRequest(conversation ?? "", id ?? "");
+  const feed = useParticipantRequest(conversation ?? "", id ?? "");
+  const state = accessRequestState(feed.request, feed.ready);
   const openSession = () =>
     conversation && router.push(`/session/${conversation}` as never);
+  if (state.kind === "loading")
+    return <ObjectMissing what="Access request" loading={!!conversation} />;
+  const request = state.request;
 
   return (
     <>
@@ -40,7 +48,7 @@ export default function AccessRequestScreen() {
           </RNText>
         </RNView>
         <Facts>
-          {request?.requested_rung ? (
+          {state.kind === "open" && request?.requested_rung ? (
             <FactRow label="Asks for">
               {RUNG_NAME[request.requested_rung]}
             </FactRow>
