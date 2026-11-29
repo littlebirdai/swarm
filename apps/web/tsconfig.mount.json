@@ -29,7 +29,6 @@
     "components/inbox-relay-liveness.mount.test.tsx",
     "components/conversation/session-control-composer.mount.test.tsx",
     "components/conversation/live-composer-control.mount.test.tsx",
-    "components/conversation/baton-contention.mount.test.tsx",
     "components/conversation/collab-request-banner.mount.test.tsx",
     "components/conversation/session-control-regressions.mount.test.tsx",
     "components/conversation/session-move-refusal.mount.test.tsx",

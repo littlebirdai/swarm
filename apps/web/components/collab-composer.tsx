@@ -56,7 +56,7 @@ import type { JointCandidate } from "../lib/joint-send";
 import { TypingIndicator } from "./chat/TypingIndicator";
 import { rosterIdentity } from "../hooks/useTeamRoster";
 import type { ChatMember } from "../lib/chatViews";
-import { AvatarImg } from "../lib/avatarCache";
+import { CollabAvatar } from "./collab-avatar";
 import type { ConversationData } from "./conversation/types";
 import type { ReactNode } from "react";
 import {
@@ -1113,7 +1113,7 @@ export const CollabRequestBanner = memo(function CollabRequestBanner({
             key={r._id}
             className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-sol-border/40 bg-sol-bg-alt/50"
           >
-            <Avatar name={r.name} image={r.image} />
+            <CollabAvatar name={r.name} image={r.image} />
             <span className="text-meta text-sol-text-muted flex-1 min-w-0 truncate">
               <b className="text-sol-text">{r.name}</b> can send into this
               session
@@ -1177,7 +1177,7 @@ function GuestSuggestionCard({
       data-guest-suggestion
       className="flex items-start gap-2.5 px-3 py-2 rounded-xl border border-sol-violet/30 bg-sol-violet/10 shadow-lg"
     >
-      <Avatar name={suggestion.guest_name} image={authorImage} />
+      <CollabAvatar name={suggestion.guest_name} image={authorImage} />
       <div className="flex-1 min-w-0">
         <div className="text-meta text-sol-text-muted">
           <b className="text-sol-violet">{suggestion.guest_name}</b>{" "}
@@ -1235,21 +1235,5 @@ function GuestSuggestionCard({
         </button>
       </div>
     </div>
-  );
-}
-
-function Avatar({ name, image }: { name?: string; image?: string }) {
-  const initial = (name || "?").trim().charAt(0).toUpperCase();
-  return (
-    <AvatarImg
-      src={image}
-      alt={name || ""}
-      className="w-6 h-6 rounded-full shrink-0 object-cover"
-      fallback={
-        <div className="w-6 h-6 rounded-full shrink-0 grid place-items-center bg-sol-cyan/20 text-sol-cyan text-meta font-semibold">
-          {initial}
-        </div>
-      }
-    />
   );
 }

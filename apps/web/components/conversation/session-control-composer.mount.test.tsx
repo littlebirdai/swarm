@@ -548,7 +548,7 @@ test("a request before the access row loads plants no stub that a snapshot could
       rung: "drive",
     });
   });
-  expect(useInboxStore.getState().participantAccess[conversationId]).toBe(
-    undefined,
+  expect(conversationId in useInboxStore.getState().participantAccess).toBe(
+    false,
   );
 });

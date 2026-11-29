@@ -2,46 +2,8 @@ import { useState } from "react";
 import { useParticipantRequests } from "../../hooks/use-participants";
 import { useInboxStore } from "../../store/inboxStore";
 import type { ParticipantRequest } from "../../store/steer-composer-state";
-import {
-  SwitchReview,
-  type SwitchLedger,
-} from "../consequential/ConsequentialSwitch";
-
-type Rung = NonNullable<ParticipantRequest["requested_rung"]> | "owner";
-const RUNG_NAME: Record<Rung, string> = {
-  view: "View",
-  suggest: "Suggest",
-  drive: "Drive",
-  type: "Type",
-  owner: "Owner",
-};
-
-const RUNG_POWER: Record<Rung, string> = {
-  view: "Read the session",
-  suggest: "Propose messages",
-  drive: "Send and steer",
-  type: "Type in the terminal",
-  owner: "Everything",
-};
-
-export function grantLedger(
-  request: Pick<ParticipantRequest, "name" | "rung" | "requested_rung">,
-): SwitchLedger {
-  const asked = request.requested_rung ?? "drive";
-  return {
-    name: `Grant ${RUNG_NAME[asked]}`,
-    subject: request.name,
-    shift: request.rung ? [RUNG_NAME[request.rung], RUNG_NAME[asked]] : null,
-    figures: [],
-    rows: [
-      { k: "Person", v: request.name },
-      { k: "Can", v: RUNG_POWER[asked], tone: "warn" },
-    ],
-    stop: "Lower the rung",
-    confirm: `Grant ${RUNG_NAME[asked]}`,
-    keep: "Cancel",
-  };
-}
+import { SwitchReview } from "../consequential/ConsequentialSwitch";
+import { grantLedger, RUNG_NAME } from "../../lib/access-request-ledger";
 
 export function ParticipantRequestActions({
   conversationId,
