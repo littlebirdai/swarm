@@ -1,4 +1,5 @@
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
+import { ownerMove } from "./lib/edge/device-move-entry.state";
 import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
 /**
  * Bulk session migration: move MANY sessions between a local machine and a
@@ -1528,12 +1529,9 @@ export const reapStale = internalMutation({
 });
 
 /**
- * "Run here" on a laptop. A session that lives on a cloud host comes back as
- * a move (its work and transcript transferred, then resumed here); flipping
- * ownership alone resumed the laptop's stale copy and left the host's work
- * behind. A row still waiting to be placed never reached the host, so there is
- * nothing to bring back: it re-homes, which also clears the park. Anything
- * else re-homes as before.
+ * "Run here" on a laptop. A session on a cloud host comes back as a move (its
+ * work and transcript transferred, then resumed here). A row still waiting to
+ * be placed never reached the host: it re-homes, which clears the park.
  */
 export const runHere = mutation({
   args: {
@@ -1545,7 +1543,8 @@ export const runHere = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthenticatedUserId(ctx, args.api_token);
     if (!userId) throw new Error("Authentication required");
-    return performRunHere(ctx, userId, args);
+    const moved = await ownerMove(ctx, userId, args);
+    return moved ?? performRunHere(ctx, userId, args);
   },
 });
 

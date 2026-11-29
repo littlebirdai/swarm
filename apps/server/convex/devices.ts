@@ -11,6 +11,7 @@ import {
   claimQueueRelinkRecovery,
 } from "./lib/pending-queue-relink.state";
 import { hostsLineWork } from "./ccSwitchAhead";
+import { ownerMove } from "./lib/edge/device-move-entry.state";
 import { peerLinkRowsByDevice } from "./lib/peerLinkRows";
 import {
   mutation,
@@ -770,6 +771,8 @@ export const moveToRemote = mutation({
         source: replay.target_device_id ?? null,
         dest: JSON.parse(replay.args ?? "{}").to_device_id ?? null,
       };
+    const moved = await ownerMove(ctx, userId, args);
+    if (moved) return moved;
     const conv = await findConversationByAnyRefWhere(
       ctx,
       args.conversation_id,

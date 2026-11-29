@@ -35,11 +35,14 @@ one transaction. Tests of the current transfer reached this limit at about
 16,000 small messages or 850 messages of 10 KB each.
 
 The legacy start and pending-message guards already refuse fenced work.
-`moveToRemote` refuses before it queues a transfer. Migration plans skip
+`moveToRemote` queues no transfer for a fenced session: it records a normal
+move instead (see below). It refuses a session in legacy quiescence before it
+queues a transfer. Migration plans skip
 fenced rows with a reason. If a session becomes fenced before the transfer
 starts, mark the migration row failed.
 
-`runHere` and `enqueueQuiesce` refuse fenced sessions. `failSession`
+`runHere` records a normal move for a fenced session that its owner moves.
+`enqueueQuiesce` refuses fenced sessions. `failSession`
 clears the migration marker and skips the restore command for those sessions. Migration completion uses
 the same device move check.
 
@@ -147,23 +150,29 @@ rules still apply before activation.
 
 The server schedules a forced move when the owner requests it. For a normal
 recorded move, the server schedules work after it verifies the source stop
-or replacement boot. Public entry points still refuse normal moves.
+or replacement boot.
 
 ### The source stop of a normal move
 
-While a normal move waits for its source, the execution work feed gives the
+Until a normal move has its proof, the source keeps working. It can renew its
+lease and settle a started attempt until two minutes after the move was
+recorded. Settlement expiry puts an attempt in doubt only for a forced move,
+or after the source is proven stopped or replaced.
+
+When the source has no attempt in delivery, the execution work feed gives the
 source daemon a `moveSource` entry with the move ID and the source epoch.
-Only the boot that holds the current binding gets it. The daemon stops that
-runtime and sends `POST /edge/v1/move.source-stopped` with its run lease,
-boot and runtime, before it releases the lease. The server answers
-`recorded`, `duplicate` or `stale`; any mismatch is `stale`, so the daemon
-does not retry a proof the server refused.
+Only the boot that holds the current binding gets it. The owned Codex pilot
+stops taking deliveries, waits for a drain in progress, and stops the runtime.
+After the provider confirms the stop, it sends
+`POST /edge/v1/move.source-stopped` with its run lease, boot and runtime. The
+proof releases the lease. The server answers `recorded`, `duplicate` or
+`stale`; any mismatch is `stale`, and the pilot then releases the lease itself
+and does not retry the proof.
 
 A move that gets no proof ends two minutes after it was recorded. The server
-releases the source lease, marks an attempt in doubt if one was started, and
-restores admission to the source epoch. The session stays where it is, and
-the source needs a new lease to run again. The owner can cancel a waiting
-move the same way with `edgeRunLease.cancelMove`.
+removes the move and restores admission to the source epoch. The source lease
+and the attempt stay as they were, and the session stays where it is. The
+owner can cancel a waiting move the same way with `edgeRunLease.cancelMove`.
 
 After a proven stop, a failed driver leaves the session parked. Messages
 wait. The owner chooses a computer with `edgeRunLease.chooseMoveDestination`,
@@ -244,11 +253,12 @@ refuses a session held for a safety review and a destination ID that is not
 canonical. When the session already has a move, a request for the same
 destination returns that move and schedules nothing new. It refuses a failed
 move (the owner chooses a computer for it), a move that is being cancelled,
-a forced move and a move to another destination. The
-public entry points (`moveToRemote`, `runHere` and the dispatch
-`moveSessionToDevice`) still refuse fenced sessions. They call it once the
-source daemon acts on `moveSource`: the owned Codex pilot holds the run
-lease and must send the proof before it releases the lease.
+a forced move and a move to another destination.
+`moveToRemote`, `runHere` and the dispatch `moveSessionToDevice` call it for a
+fenced session that its owner moves to a named device. These entry points
+queue no legacy transfer for a fenced session. The CLI flip
+`devices.moveSessionToDevice` and the other legacy writers still refuse fenced
+sessions.
 
 The driver prepares the destination binding for its registered boot. The
 destination daemon sees the binding in its authenticated execution work feed

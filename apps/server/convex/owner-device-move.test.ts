@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { scheduledJobs } from "../test-helpers/database.testkit";
+import { asUser, scheduledJobs } from "../test-helpers/database.testkit";
 import { device, moveDriverFixture } from "../test-helpers/move-driver.testkit";
 import { start } from "../test-helpers/run-lease.testkit";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { recordOwnerDeviceMove } from "./lib/edge/device-move-entry.state";
 
 beforeEach(() => {
@@ -88,3 +88,71 @@ test("the owner's move refuses a session held for safety review and a device ID 
   await expect(ownerMove(f)).rejects.toThrow("safety review");
   expect((await f.readHead())?.device_move).toBeUndefined();
 });
+
+const entries: Array<
+  [string, (f: Fixture, request: string) => Promise<unknown>]
+> = [
+  [
+    "moveToRemote",
+    (f, request) =>
+      f.ownerClient.mutation(api.devices.moveToRemote, {
+        conversation_id: f.conversation,
+        to_device_id: device,
+        request_id: request,
+      }),
+  ],
+  [
+    "runHere",
+    (f, request) =>
+      f.ownerClient.mutation(api.sessionMigrations.runHere, {
+        conversation_id: f.conversation,
+        device_id: device,
+        request_id: request,
+      }),
+  ],
+  [
+    "the dispatched move",
+    (f, request) =>
+      f.ownerClient.mutation(api.dispatch.dispatch, {
+        action: "moveSessionToDevice",
+        args: [request, f.conversation, device, false],
+      }),
+  ],
+];
+
+test.each(entries)(
+  "%s records a careful move of a fenced session and queues no legacy transfer",
+  async (_name, move) => {
+    const f = await moveDriverFixture();
+    const first = await move(f, "request-1");
+    const moveId = (await f.readHead())?.device_move?.move_id;
+    expect(moveId).toBeString();
+    expect(JSON.stringify(first)).toContain(moveId!);
+    expect(await f.readHead()).toMatchObject({
+      current_epoch: 1,
+      owner_user_id: f.owner,
+      device_move: {
+        destination_device_id: device,
+        destination_runner_id: f.runner,
+        source_epoch: 1,
+      },
+    });
+    await move(f, "request-1");
+    expect((await f.readHead())?.device_move?.move_id).toBe(moveId);
+    expect(
+      await f.t.run(({ db }) => db.query("daemon_commands").collect()),
+    ).toEqual([]);
+  },
+);
+
+test.each(entries)(
+  "%s refuses a person who does not own the fenced session",
+  async (_name, move) => {
+    const f = await moveDriverFixture();
+    const outsider = asUser(f.t, f.runner);
+    await expect(
+      move({ ...f, ownerClient: outsider }, "request-2"),
+    ).rejects.toThrow();
+    expect((await f.readHead())?.device_move).toBeUndefined();
+  },
+);
