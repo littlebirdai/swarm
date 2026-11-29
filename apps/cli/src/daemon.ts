@@ -5579,6 +5579,7 @@ const DETACHED_COMMANDS: ReadonlySet<string> = new Set([
   "switch_claude_backend",
   "export_folder",
   "export_session",
+  "move_files",
 ]);
 
 /** Run one delivery batch: drop what this daemon already handled, claim the

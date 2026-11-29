@@ -1,3 +1,4 @@
+import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
 // A claim is an exclusive lease on one daemon command, held by one process on
 // one device.
 //
@@ -24,6 +25,10 @@
  *  mid-flight. Shorter than the 5 minute command TTL, so a claimer that crashed
  *  strands its command for at most two minutes. */
 export const CLAIM_GRACE_MS = 120_000;
+
+function claimHoldMs(command: string | undefined): number {
+  return command === "move_files" ? MOVE_FILES_COMMAND_TTL_MS : CLAIM_GRACE_MS;
+}
 
 export interface ClaimableCommand {
   command?: string;
@@ -78,7 +83,7 @@ export function decideCommandClaim(
     !EXCLUSIVE_COMMANDS.has(row.command ?? "")
   )
     return "grant";
-  if (now - (row.claimed_at ?? 0) >= CLAIM_GRACE_MS) return "grant";
+  if (now - (row.claimed_at ?? 0) >= claimHoldMs(row.command)) return "grant";
   return "held_by_other";
 }
 

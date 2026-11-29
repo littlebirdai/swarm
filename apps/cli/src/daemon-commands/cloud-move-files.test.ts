@@ -1,4 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Config } from "../config/types.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { copiedFolder, handleCloudCommand } from "./cloud.js";
@@ -7,17 +9,19 @@ import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 
 function daemon(result: { code: number; stdout: string; stderr: string }) {
   const calls: string[][] = [];
+  const options: unknown[] = [];
   const logs: string[] = [];
   const deps = strictStub<DaemonCommandDeps>("daemon", {
-    runCastCommand: async (args: string[]) => {
+    runCastCommand: async (args: string[], opts?: unknown) => {
       calls.push(args);
+      options.push(opts);
       return result;
     },
     log: (line: string) => {
       logs.push(line);
     },
   });
-  return { deps, calls, logs };
+  return { deps, calls, options, logs };
 }
 
 const args = JSON.stringify({
@@ -25,6 +29,7 @@ const args = JSON.stringify({
   move_id: "move-1",
   project_path: "/Users/me/src/app",
   to_device_id: "studio-device",
+  expires_at: Date.now() + 60_000,
 });
 
 test("move_files copies through cast remote push-files and returns the copied folder", async () => {
@@ -45,6 +50,12 @@ test("move_files copies through cast remote push-files and returns the copied fo
       "studio-device",
     ],
   ]);
+  expect(d.options).toEqual([
+    { timeoutMs: expect.any(Number), killGroup: true },
+  ]);
+  const { timeoutMs } = d.options[0] as { timeoutMs: number };
+  expect(timeoutMs).toBeGreaterThan(0);
+  expect(timeoutMs).toBeLessThanOrEqual(60_000);
   expect(outcome).toEqual({
     result: JSON.stringify({ remote_path: "/home/me/src/app" }),
   });
@@ -126,4 +137,22 @@ test("the daemon routes move_files to the copy and reports its result", async ()
   expect(reported).toMatchObject([
     { result: JSON.stringify({ remote_path: "/home/me/src/app" }) },
   ]);
+});
+
+test("a copy past its deadline does not start, and the daemon runs the copy beside other commands", async () => {
+  const d = daemon({ code: 0, stdout: "", stderr: "" });
+  const outcome: CommandOutcome = {};
+  await handleCloudCommand(
+    d.deps,
+    outcome,
+    "move_files",
+    JSON.stringify({ ...JSON.parse(args), expires_at: Date.now() - 1 }),
+  );
+  expect(d.calls).toEqual([]);
+  expect(outcome.error).toBe("move_files: the copy deadline passed");
+  expect(
+    readFileSync(join(import.meta.dir, "..", "daemon.ts"), "utf8"),
+  ).toMatch(
+    /DETACHED_COMMANDS: ReadonlySet<string> = new Set\(\[[^\]]*"move_files"/,
+  );
 });

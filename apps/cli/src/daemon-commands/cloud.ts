@@ -121,18 +121,28 @@ export async function handleCloudCommand(
       const parsed = commandArgs ? JSON.parse(commandArgs) : {};
       const projectPath: string | undefined = parsed.project_path;
       const toDeviceId: string | undefined = parsed.to_device_id;
-      if (!projectPath || !toDeviceId) {
-        commandOutcome.error = "move_files: missing project_path/to_device_id";
+      const expiresAt: unknown = parsed.expires_at;
+      if (!projectPath || !toDeviceId || typeof expiresAt !== "number") {
+        commandOutcome.error =
+          "move_files: missing project_path/to_device_id/expires_at";
         break;
       }
-      const copied = await runCastCommand([
-        "remote",
-        "push-files",
-        "--path",
-        projectPath,
-        "--to-device",
-        toDeviceId,
-      ]);
+      const timeoutMs = expiresAt - Date.now();
+      if (timeoutMs <= 0) {
+        commandOutcome.error = "move_files: the copy deadline passed";
+        break;
+      }
+      const copied = await runCastCommand(
+        [
+          "remote",
+          "push-files",
+          "--path",
+          projectPath,
+          "--to-device",
+          toDeviceId,
+        ],
+        { timeoutMs, killGroup: true },
+      );
       const remotePath = copiedFolder(copied.stdout);
       if (copied.code === 0 && remotePath) {
         commandOutcome.result = JSON.stringify({ remote_path: remotePath });

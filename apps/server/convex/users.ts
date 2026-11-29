@@ -83,6 +83,7 @@ import { isTestArtifactPath } from "@codecast/agent-clients/testArtifacts";
 import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
 import {
   DAEMON_COMMAND_TTL_MS,
+  daemonCommandTtlMs,
   WORK_STARTING_DAEMON_COMMANDS,
 } from "@codecast/daemon/daemonCommands";
 import {
@@ -1011,7 +1012,8 @@ export const daemonHeartbeat = mutation({
       )
       .take(50);
     for (const stale of staleCommands) {
-      if (!(now - stale._creationTime >= DAEMON_COMMAND_TTL_MS)) continue;
+      if (now - stale._creationTime < daemonCommandTtlMs(stale.command))
+        continue;
       await ctx.db.patch(stale._id, {
         executed_at: now,
         error: "expired_ttl",
@@ -1217,6 +1219,8 @@ export const reportCommandResult = mutation({
       return { error: "Command not found" };
     }
     if (await dropLateExportAnswer(ctx, command, args.result))
+      return { success: true };
+    if (command.command === "move_files" && command.executed_at !== undefined)
       return { success: true };
     await ctx.db.patch(args.command_id, {
       executed_at: Date.now(),
@@ -4415,7 +4419,6 @@ export const getMyPendingCommands = query({
       return [];
     }
 
-    const COMMAND_TTL_MS = DAEMON_COMMAND_TTL_MS;
     const now = Date.now();
     const commands = await ctx.db
       .query("daemon_commands")
@@ -4436,7 +4439,7 @@ export const getMyPendingCommands = query({
     const reserved = !!self && isReservedDevice(self);
 
     return commands
-      .filter((c) => now - c._creationTime < COMMAND_TTL_MS)
+      .filter((c) => now - c._creationTime < daemonCommandTtlMs(c.command))
       .filter(
         (c) =>
           // Rollout-safe: a daemon that doesn't identify itself sees everything.
