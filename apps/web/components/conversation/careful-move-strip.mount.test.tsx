@@ -231,3 +231,74 @@ test("a failed normal move shows its failure once, with the retry and the forced
     expect.arrayContaining(["Try again", "Choose a computer"]),
   );
 });
+
+test("a retry that fails again shows the new failure and offers to try again", async () => {
+  const ui = await mount("failed", () => "move-1");
+  await press(ui.container, "Try again");
+  await act(async () =>
+    ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
+      {
+        ...option(ui.conversationId, "failed"),
+        failure: "The files did not finish moving",
+        failedMove: { ...failedMove, revision: 6 },
+      },
+    ]),
+  );
+  expect(ui.container.textContent).toContain(
+    "Move to Studio failed · The files did not finish moving",
+  );
+  expect(names(ui.container)).toContain("Try again");
+});
+
+test("a cancel still in flight hides the move only while it waits for the turn", async () => {
+  const ui = await mount("waiting_idle", (action) =>
+    action === "cancelSessionMove" ? new Promise(() => {}) : true,
+  );
+  await press(ui.container, "Cancel");
+  expect(ui.container.textContent).not.toContain("Moving to Studio");
+  await ui.show("transferring");
+  expect(ui.container.textContent).toContain(
+    "Moving to Studio · copying work and transcript",
+  );
+});
+
+test("a refused move to another computer gives way to the finished move", async () => {
+  const ui = await mount(null, (action) =>
+    action === "moveSessionToDevice" || action === "probe"
+      ? refusal("The session is already moving")
+      : true,
+  );
+  await act(async () => {
+    await requestSessionMove(ui.conversationId, {
+      device_id: "laptop",
+      is_remote: false,
+      label: "Laptop",
+    }).catch(() => {});
+  });
+  await act(async () => flushSyncPublishes());
+  await act(async () =>
+    ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
+      { ...option(ui.conversationId, "done"), doneAt: Date.now() + 1 },
+    ]),
+  );
+  expect(ui.container.textContent).toContain("Now running on Studio");
+});
+
+test("a finished move confirms its own gesture across a few seconds of clock skew", async () => {
+  const ui = await mount(null, (action) =>
+    action === "moveSessionToDevice" ? { ok: true, move_id: "move-1" } : true,
+  );
+  await act(async () => {
+    await requestSessionMove(ui.conversationId, studio);
+  });
+  await act(async () =>
+    ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
+      { ...option(ui.conversationId, "done"), doneAt: Date.now() - 5_000 },
+    ]),
+  );
+  const gesture = Object.values(ui.store.getState().sessionCommands).find(
+    (row) => row.kind === "move",
+  );
+  expect(gesture?.confirmed_at).toBeNumber();
+  expect(ui.container.textContent).toContain("Now running on Studio");
+});

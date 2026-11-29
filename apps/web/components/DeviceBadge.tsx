@@ -37,6 +37,7 @@ import {
   type MigrationMoveView,
 } from "../lib/migrationPlan";
 import {
+  CLIENT_SERVER_SKEW_MS,
   DISPATCH_REFUSED,
   deviceMoveStatusOf,
   latestSessionCommand,
@@ -530,13 +531,16 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
       : undefined,
   );
   const careful = useCarefulMoveStatus(conversationId);
+  const doneAt = careful?.doneAt ?? 0;
   const carefulSpeaks =
     !!careful &&
     (careful.phase !== "restored" ||
       !gesture ||
       !!gesture.confirmed_at ||
-      (careful.deviceId === gesture.to_device_id &&
-        (careful.doneAt ?? 0) >= gesture.requested_at));
+      (gesture.result === DISPATCH_REFUSED
+        ? doneAt >= gesture.requested_at
+        : careful.deviceId === gesture.to_device_id &&
+          doneAt >= gesture.requested_at - CLIENT_SERVER_SKEW_MS));
   const carefulPhase = careful?.phase;
   const migration = useConversationMigration(
     conversationId,

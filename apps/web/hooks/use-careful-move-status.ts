@@ -74,7 +74,9 @@ export function useCarefulMoveStatus(
       : null;
   if (status === "failed") {
     const retrying =
-      request?.op === "retry" && request.move_id === failedMove?.move_id;
+      request?.op === "retry" &&
+      request.move_id === failedMove?.move_id &&
+      request.revision === failedMove?.revision;
     if (retrying && !refusal) return moving("trying again");
     const reason = [options.failure, retrying ? refusal : null]
       .filter(Boolean)
@@ -96,7 +98,7 @@ export function useCarefulMoveStatus(
     };
   }
   const cancelling = request?.op === "cancel" && request.move_id === moveId;
-  if (cancelling && !refusal) return null;
+  if (cancelling && !refusal && status === "waiting_idle") return null;
   const detail = moveStatusDetail(
     status,
     { dest, from: options.sourceLabel, executor: options.sourceLabel },

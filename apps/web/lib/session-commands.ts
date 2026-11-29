@@ -56,6 +56,7 @@ export type SessionCommandRow = {
   op?: string;
   message_ts?: number;
   move_id?: string;
+  revision?: number;
 };
 
 // The store actions whose first argument is a sessionCommands request id.
@@ -147,6 +148,8 @@ export function latestSessionCommand(
 export const isRestartRow = (row: SessionCommandRow) =>
   row.kind === "restart" || row.kind === "repair";
 
+export const CLIENT_SERVER_SKEW_MS = 10_000;
+
 /** One conversation's restart/move pipeline rows since `since` (10s
  *  of client/server clock skew allowed), oldest first. */
 export function conversationCommandRows(
@@ -158,7 +161,7 @@ export function conversationCommandRows(
     .filter(
       (row) =>
         row.conversation_id === conversationId &&
-        row.requested_at >= since - 10_000,
+        row.requested_at >= since - CLIENT_SERVER_SKEW_MS,
     )
     .sort((a, b) => a.requested_at - b.requested_at);
 }

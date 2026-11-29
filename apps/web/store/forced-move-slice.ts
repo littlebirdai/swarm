@@ -77,6 +77,7 @@ export const forcedMoveActions = {
       command: "choose_move_destination",
       op: "retry",
       move_id: failedMove.move_id,
+      revision: failedMove.revision,
       to_device_id: deviceId,
     });
   }),

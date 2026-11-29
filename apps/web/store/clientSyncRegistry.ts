@@ -1690,6 +1690,7 @@ export const CLIENT_SYNC_REGISTRY = {
         "op",
         "message_ts",
         "move_id",
+        "revision",
       ],
     },
     feeds: ["sessionCommands.results", "sessionCommands.forConversation"],

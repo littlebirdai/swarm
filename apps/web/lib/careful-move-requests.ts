@@ -9,15 +9,18 @@ import {
 export const MOVE_NOT_CANCELLED =
   "The source already stopped, so the move goes on";
 
+export function settleCarefulMoveRequest(requestId: string, answer: unknown) {
+  settleSessionCommand(
+    requestId,
+    answer === false
+      ? { result: "refused", error: MOVE_NOT_CANCELLED }
+      : { result: "requested" },
+  );
+}
+
 async function settle(requestId: string, request: Promise<unknown>) {
   try {
-    const answer = await request;
-    settleSessionCommand(
-      requestId,
-      answer === false
-        ? { result: "refused", error: MOVE_NOT_CANCELLED }
-        : { result: "requested" },
-    );
+    settleCarefulMoveRequest(requestId, await request);
   } catch (error) {
     if (!isParkedDispatchError(error))
       recordSessionCommandDispatchError(requestId, error);
