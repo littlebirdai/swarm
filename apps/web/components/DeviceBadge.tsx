@@ -584,10 +584,11 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
   // since the migration line says what happened.
   useWatchEffect(() => {
     if (!gesture || gesture.confirmed_at) return;
-    if (carefulSpeaks) {
-      if (carefulPhase === "restored")
+    if (carefulSpeaks || (gesture.move_id && !carefulPhase)) {
+      const refused = gesture.result === DISPATCH_REFUSED;
+      if (carefulPhase === "restored" && !refused)
         useInboxStore.getState().confirmSessionCommand(gesture._id);
-      else if (gesture.result !== DISPATCH_REFUSED)
+      else if (carefulPhase === "restored" || !refused)
         useInboxStore.getState().dismissSessionCommand(gesture._id);
       return;
     }

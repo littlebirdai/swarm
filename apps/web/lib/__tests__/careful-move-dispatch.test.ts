@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { ConvexError } from "convex/values";
 import { useInboxStore } from "../../store/inboxStore";
 import { applyDispatchFailure, makeDispatchBinding } from "../dispatch-binding";
-import { DISPATCH_REFUSED } from "../session-commands";
+import { awaitingResult } from "../../hooks/useSessionCommands";
+import { DISPATCH_REFUSED, deviceMoveStatusOf } from "../session-commands";
 
 const store = () => useInboxStore.getState();
 
@@ -72,4 +73,57 @@ describe("careful move requests that settle outside their caller", () => {
       }
     },
   );
+});
+
+describe("a move of a fenced session that the move status owns", () => {
+  afterEach(() => store()._clearRuntimeBindings());
+
+  it("records its move on the gesture, so no daemon timeout or result poll follows it", async () => {
+    store().syncRecord("sessionCommands", "move-gesture", {
+      _id: "move-gesture",
+      kind: "move",
+      command: "resume_session",
+      conversation_id: "conversation-1",
+      to_device_id: "studio",
+      requested_at: Date.now(),
+      executed_at: null,
+      result: null,
+      error: null,
+    });
+    expect(awaitingResult(store().sessionCommands["move-gesture"])).toBe(true);
+    const dispatch = makeDispatchBinding(async () => ({
+      __syncAckV1: [],
+      result: { ok: true, command_id: null, move_id: "move-1" },
+    }));
+    await dispatch(
+      "moveSessionToDevice",
+      ["move-gesture", "conversation-1", "studio", false],
+      {},
+      undefined,
+    );
+    const row = store().sessionCommands["move-gesture"];
+    expect(row).toMatchObject({ move_id: "move-1", result: "recorded" });
+    expect(awaitingResult(row)).toBe(false);
+    expect(deviceMoveStatusOf(row, [], Date.now() + 3 * 60_000).phase).toBe(
+      "idle",
+    );
+  });
+
+  it("is not waited on as a daemon result, nor is a cancel or a retry", () => {
+    expect(
+      awaitingResult({
+        _id: "move",
+        kind: "move",
+        move_id: "move-1",
+        executed_at: null,
+      }),
+    ).toBe(false);
+    expect(
+      awaitingResult({
+        _id: "careful",
+        kind: "careful-move",
+        executed_at: null,
+      }),
+    ).toBe(false);
+  });
 });

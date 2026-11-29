@@ -356,7 +356,7 @@ export function deviceMoveStatusOf(
   resumed?: SessionCommandRow;
 } {
   const idle = { phase: "idle" as const, stage: null, failure: null };
-  if (!gesture) return idle;
+  if (!gesture || gesture.move_id) return idle;
   const dest = gesture.to_label ?? gesture.to_device_id ?? "the other device";
   const failed = (failure: string) =>
     now < sessionCommandDeadline(gesture) + MOVE_FAILED_LINGER_MS

@@ -282,23 +282,46 @@ test("a refused move to another computer gives way to the finished move", async 
     ]),
   );
   expect(ui.container.textContent).toContain("Now running on Studio");
+  expect(
+    Object.values(ui.store.getState().sessionCommands).filter(
+      (row) => row.kind === "move",
+    ),
+  ).toEqual([]);
 });
 
 test("a finished move confirms its own gesture across a few seconds of clock skew", async () => {
-  const ui = await mount(null, (action) =>
+  const ui = await mount("done", (action) =>
     action === "moveSessionToDevice" ? { ok: true, move_id: "move-1" } : true,
   );
-  await act(async () => {
-    await requestSessionMove(ui.conversationId, studio);
-  });
   await act(async () =>
     ui.backend.set(api.edgeRunLease.forcedMoveOptions, [
       { ...option(ui.conversationId, "done"), doneAt: Date.now() - 5_000 },
     ]),
   );
+  await act(async () => {
+    await requestSessionMove(ui.conversationId, studio);
+  });
   const gesture = Object.values(ui.store.getState().sessionCommands).find(
     (row) => row.kind === "move",
   );
   expect(gesture?.confirmed_at).toBeNumber();
   expect(ui.container.textContent).toContain("Now running on Studio");
+});
+
+test("a recorded move with no move status left retires its gesture", async () => {
+  const ui = await mount(null, (action) =>
+    action === "moveSessionToDevice"
+      ? { ok: true, command_id: null, move_id: "move-1" }
+      : true,
+  );
+  await act(async () => {
+    await requestSessionMove(ui.conversationId, studio);
+  });
+  await act(async () => flushSyncPublishes());
+  expect(
+    Object.values(ui.store.getState().sessionCommands).filter(
+      (row) => row.kind === "move",
+    ),
+  ).toEqual([]);
+  expect(ui.container.textContent).toBe("");
 });

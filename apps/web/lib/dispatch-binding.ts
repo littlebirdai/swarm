@@ -35,7 +35,10 @@ import {
   recordSessionCommandDispatchError,
   SESSION_COMMAND_ACTIONS,
 } from "./session-commands";
-import { settleCarefulMoveRequest } from "./careful-move-requests";
+import {
+  recordCarefulMoveGesture,
+  settleCarefulMoveRequest,
+} from "./careful-move-requests";
 import { deadRecordingPress } from "./calls/recordingPress";
 import { storableActionArgs } from "./tab-safe-path";
 import { getWriteLog, recordWrite } from "../store/writeLog";
@@ -145,6 +148,8 @@ export function makeDispatchBinding(
           typeof args?.[0] === "string"
         )
           settleCarefulMoveRequest(args[0], res);
+        if (action === "moveSessionToDevice" && typeof args?.[0] === "string")
+          recordCarefulMoveGesture(args[0], res);
         if (action === "answerFencedPrompt" && typeof args?.[0] === "string")
           useInboxStore.getState().acceptFencedPromptAnswer(args[0]);
         if (

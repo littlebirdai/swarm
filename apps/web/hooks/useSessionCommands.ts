@@ -25,8 +25,10 @@ const republishing = (row: any) =>
   (row.kind === "line_edit" || row.kind === "line_graph_edit") &&
   typeof row.result === "string" &&
   row.result.includes('"ok":"pending"');
-const awaitingResult = (row: any) =>
+export const awaitingResult = (row: any) =>
   row.kind !== "force-move" &&
+  row.kind !== "careful-move" &&
+  row.move_id === undefined &&
   (!row.executed_at || republishing(row)) &&
   row._id !== row.command_id;
 const unsettledSig = makeCollectionSig((row: any) =>
