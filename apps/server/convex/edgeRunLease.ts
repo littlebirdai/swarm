@@ -242,15 +242,15 @@ export const forcedMoveOptions = query({
         sourceLabel: source?.display_name || source?.label || "Old computer",
         offlineAfter: source ? source.last_seen + DEVICE_ONLINE_MS : 0,
         requestedDestination:
-          move?.forced && target
+          (move?.forced || failed) && target
             ? requested?.display_name ||
               requested?.label ||
               target.destination_device_id
             : null,
-        progress: !move?.forced
-          ? null
-          : move.driver?.step === "failed"
-            ? ("failed" as const)
+        progress: failed
+          ? ("failed" as const)
+          : !move?.forced
+            ? null
             : move.driver?.step === "restore" ||
                 move.driver?.step === "activate" ||
                 (move.driver?.moved ?? 0) > 0

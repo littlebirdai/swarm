@@ -210,6 +210,9 @@ test("a source that dies after its stop proof does not trap the session: the own
   const [failed] = await f.next();
   expect(failed).toMatchObject({
     status: "failed",
+    progress: "failed",
+    requestedDestination: "Studio",
+    failure: "The files did not finish moving",
     destinations: expect.arrayContaining([{ id: backup, label: "Backup" }]),
   });
   await expect(f.force(backup)).rejects.toThrow();
@@ -246,4 +249,52 @@ test("forcing a failed copy to the same computer drops the unfinished copy and s
   await f.announceReady();
   await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   expect((await f.readHead())?.current_epoch).toBe(2);
+});
+
+test("only the daemon that holds the copy's claim can report its result", async () => {
+  const f = await moveDriverFixture();
+  const command = await copying(f);
+  await f.t.mutation(api.users.claimDaemonCommand, {
+    api_token: f.bearer,
+    command_id: command,
+    boot_id: "first-daemon",
+    device_id: machine,
+  });
+  const report = (boot_id?: string) =>
+    f.t.mutation(api.users.reportCommandResult, {
+      api_token: f.bearer,
+      command_id: command,
+      result: JSON.stringify({ remote_path: MOVED_PROJECT_PATH }),
+      boot_id,
+    });
+  await report("second-daemon");
+  await report();
+  expect((await read(f, command))?.executed_at).toBeUndefined();
+  await report("first-daemon");
+  expect(await read(f, command)).toMatchObject({
+    result: JSON.stringify({ remote_path: MOVED_PROJECT_PATH }),
+  });
+});
+
+test("choosing the same computer again keeps a folder that was already copied", async () => {
+  const f = await moveDriverFixture();
+  await copying(f);
+  await finishMoveFiles(f.t);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  await f.pulse(MOVE_FILES_POLL_MS);
+  expect((await f.nextBinding())?.project_path).toBe(MOVED_PROJECT_PATH);
+  await f.registerTarget("restarted-target");
+  const head = await f.readHead();
+  const move = head!.device_move!;
+  const driver = { ...move.driver!, step: "failed" as const };
+  await f.t.run(({ db }) =>
+    db.patch(head!._id, { device_move: { ...move, driver } }),
+  );
+  await f.ownerClient.mutation(api.edgeRunLease.chooseMoveDestination, {
+    ...f.target,
+    failed_move: { move_id: move.move_id!, revision: driver.revision },
+  });
+  expect((await f.readHead())?.device_move?.files?.project_path).toBe(
+    MOVED_PROJECT_PATH,
+  );
 });

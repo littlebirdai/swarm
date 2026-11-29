@@ -94,6 +94,7 @@ import {
 } from "./lib/access";
 import { patchConversationVisibility } from "./lib/conversationVisibility";
 import {
+  acceptsCommandResult,
   canReleaseCommandClaim,
   commandVisibleToClaimer,
   decideCommandClaim,
@@ -1207,6 +1208,7 @@ export const reportCommandResult = mutation({
     command_id: v.id("daemon_commands"),
     result: v.optional(v.string()),
     error: v.optional(v.string()),
+    boot_id: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const auth = await verifyApiToken(ctx, args.api_token, false);
@@ -1220,8 +1222,7 @@ export const reportCommandResult = mutation({
     }
     if (await dropLateExportAnswer(ctx, command, args.result))
       return { success: true };
-    if (command.command === "move_files" && command.executed_at !== undefined)
-      return { success: true };
+    if (!acceptsCommandResult(command, args.boot_id)) return { success: true };
     await ctx.db.patch(args.command_id, {
       executed_at: Date.now(),
       result: args.result,

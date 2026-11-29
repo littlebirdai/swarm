@@ -330,7 +330,10 @@ export async function recordDeviceMove(
         device_move: {
           ...existing,
           move_id: moveId,
-          files: undefined,
+          files:
+            sameTarget && existing.files?.project_path
+              ? existing.files
+              : undefined,
           ...(forcedBy !== undefined &&
             existing.forced === undefined && {
               forced: { by_user_id: forcedBy, at: now },

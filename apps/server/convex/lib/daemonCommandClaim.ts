@@ -114,3 +114,15 @@ export function canReleaseCommandClaim(
     row.claimed_by === claimer.bootId
   );
 }
+
+export function acceptsCommandResult(
+  row: ClaimableCommand,
+  bootId: string | undefined,
+): boolean {
+  return (
+    row.command !== "move_files" ||
+    (row.executed_at === undefined &&
+      row.claimed_by !== undefined &&
+      row.claimed_by === bootId)
+  );
+}
