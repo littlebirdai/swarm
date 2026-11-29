@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  OWNED_CODEX_CHECKPOINT_PREFIX as handlePrefix,
+  OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
@@ -725,7 +725,9 @@ export async function startOwnedPilotSession(
         state: "started",
         handle: {
           runtimeId: threadId,
-          handle: handlePrefix + JSON.stringify({ threadId, ...permissions }),
+          handle:
+            OWNED_RUNTIMES.codex.checkpointPrefix +
+            JSON.stringify({ threadId, ...permissions }),
           actualAgent: "codex",
           transport: "app-server",
           capabilities: request.requiredCapabilities,

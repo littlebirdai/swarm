@@ -1,6 +1,6 @@
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import {
-  OWNED_CODEX_CHECKPOINT_PREFIX,
+  ownedRuntimeHandle,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { requireNoDeviceMove } from "./edge/device-move.state";
@@ -359,22 +359,24 @@ export function executionRequestWire(binding: any): any {
   };
 }
 
-export function watchesOwnedCodexInbox(
+export function watchesOwnedInbox(
   head: Pick<Doc<"conversation_execution_heads">, "current_epoch">,
   bindings: readonly { state: string; binding?: ReadyBinding }[],
-  ownsNewCodex: boolean,
+  ownedAgents: readonly string[],
 ): boolean {
-  return (
-    ownsNewCodex &&
-    bindings.some(
-      ({ binding, state }) =>
-        state === "ready" &&
-        binding !== undefined &&
-        binding.capabilities.includes(STEER_BATON_CAPABILITY) &&
-        binding.epoch === head.current_epoch &&
-        binding.actualAgent === "codex" &&
-        binding.transport === "app-server" &&
-        binding.handle.startsWith(OWNED_CODEX_CHECKPOINT_PREFIX),
+  return bindings.some(({ binding, state }) => {
+    if (
+      state !== "ready" ||
+      binding === undefined ||
+      !binding.capabilities.includes(STEER_BATON_CAPABILITY) ||
+      binding.epoch !== head.current_epoch
     )
-  );
+      return false;
+    const owned = ownedRuntimeHandle(
+      binding.actualAgent,
+      binding.transport,
+      binding.handle,
+    );
+    return owned !== undefined && ownedAgents.includes(owned);
+  });
 }

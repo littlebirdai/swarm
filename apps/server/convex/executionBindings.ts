@@ -25,6 +25,7 @@ import { verifyApiToken } from "./apiTokens";
 import { insertRiskResendPendingMessage } from "./pendingMessageWrites";
 import {
   capabilityValidator,
+  ownedAgentValidator,
   permitValidator,
 } from "./lib/edge/execution.validators";
 import {
@@ -77,7 +78,7 @@ import {
   clearPendingFlagIfQuiet,
 } from "./lib/execution-binding.state";
 import {
-  requireOwnedCodexBoot,
+  requireOwnedRuntimeBoot,
   registeredDaemonBoot,
   registerExecutionDaemonBootInDb,
   claimExecutionStartInDb,
@@ -339,7 +340,7 @@ export async function initializeFencedExecutionInDb(
       "initial target must match the conversation's strict agent family",
     );
   }
-  await requireOwnedCodexBoot(ctx, userId, args.target);
+  await requireOwnedRuntimeBoot(ctx, userId, args.target);
   const existingMessages = await ctx.db
     .query("pending_messages")
     .withIndex("by_conversation_id", (q: any) =>
@@ -468,7 +469,7 @@ export async function activateAfterLegacyQuiescenceInDb(
     );
   }
 
-  await requireOwnedCodexBoot(ctx, userId, args.target);
+  await requireOwnedRuntimeBoot(ctx, userId, args.target);
   const allMessages = await ctx.db
     .query("pending_messages")
     .withIndex("by_conversation_id", (q: any) =>
@@ -868,7 +869,7 @@ export async function requestExecutionSuccessorInDb(
     );
   }
 
-  await requireOwnedCodexBoot(ctx, userId, args.target);
+  await requireOwnedRuntimeBoot(ctx, userId, args.target);
   await assertActiveRunLease(ctx, current, args.fencingToken, args.now);
   const epoch = args.expectedCurrentEpoch + 1;
   const admissionBoundary = head.next_conversation_sequence;
@@ -1700,7 +1701,7 @@ export const requestExecutionSuccessor = mutation({
 
 export const registerExecutionDaemonBoot = mutation({
   args: {
-    owned_codex_new_sessions: v.optional(v.boolean()),
+    owned_agents: v.optional(v.array(ownedAgentValidator)),
     owner_device_id: v.string(),
     daemon_boot_id: v.string(),
     api_token: v.string(),
@@ -1714,8 +1715,8 @@ export const registerExecutionDaemonBoot = mutation({
     return await registerExecutionDaemonBootInDb(ctx, userId, {
       ownerDeviceId: args.owner_device_id,
       daemonBootId: args.daemon_boot_id,
-      ownedCodexNewSessions:
-        deviceId === args.owner_device_id && args.owned_codex_new_sessions,
+      ownedAgents:
+        deviceId === args.owner_device_id ? args.owned_agents : undefined,
       now: Date.now(),
     });
   },
@@ -2197,7 +2198,7 @@ export const listExecutionWork = query({
     daemon_boot_id: v.string(),
     protocol_version: v.number(),
     capabilities: v.array(capabilityValidator),
-    owned_codex_new_sessions: v.optional(v.boolean()),
+    owned_agents: v.optional(v.array(ownedAgentValidator)),
     api_token: v.string(),
   },
   handler: async (

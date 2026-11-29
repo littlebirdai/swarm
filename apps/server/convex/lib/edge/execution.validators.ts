@@ -1,5 +1,10 @@
 import { v } from "convex/values";
 
+export const ownedAgentValidator = v.union(
+  v.literal("codex"),
+  v.literal("claude"),
+);
+
 export const capabilityValidator = v.union(
   v.literal("single-flight-binding"),
   v.literal("delivery-permit-v1"),

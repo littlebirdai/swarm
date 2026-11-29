@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { executionBinding, executionHead } from "./execution-binding.state";
 
-export async function requestOwnedCodexResume(
+export async function requestOwnedResume(
   ctx: Pick<MutationCtx, "db">,
   conversation: Pick<Doc<"conversations">, "_id" | "execution_protocol_state">,
 ): Promise<boolean> {

@@ -1,4 +1,4 @@
-import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
+import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import { applyHeartbeat } from "../sessionStatusWriter";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import {
@@ -302,9 +302,8 @@ export async function renewRunLease(ctx: MutationCtx, args: Fence) {
     retain_until: expiresAt + RECEIPT_MS,
   });
   if (
-    binding.actual_agent === "codex" &&
-    binding.transport === "app-server" &&
-    binding.handle?.startsWith(OWNED_CODEX_CHECKPOINT_PREFIX)
+    binding.actual_agent &&
+    ownedRuntimeHandle(binding.actual_agent, binding.transport, binding.handle)
   ) {
     const session = await ctx.db
       .query("managed_sessions")

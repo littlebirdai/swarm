@@ -242,10 +242,10 @@ export async function prepareRecordedDeviceMove(
     throw new ConvexError("The destination boot is not registered");
   if (
     source.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
-    !boot.owned_codex_new_sessions
+    !boot.owned_agents?.includes(source.requested_agent)
   )
     throw new ConvexError(
-      "The destination daemon boot did not offer owned Codex sessions",
+      `The destination daemon boot did not offer owned ${source.requested_agent} sessions`,
     );
   if (move.phase === "preparing") {
     const existing = await destinationBinding(ctx, state);

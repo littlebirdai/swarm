@@ -21,7 +21,7 @@ import {
   workspaceForResource,
 } from "./lib/access";
 import {
-  enrollLocalCodexLaunch,
+  enrollLocalOwnedLaunch,
   launchPromptId,
 } from "./lib/fenced-session-launch.state";
 import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
@@ -209,7 +209,7 @@ export async function spawnSessionForTask(
     callerUserId: opts.caller_user_id,
   };
 
-  const enrolled = await enrollLocalCodexLaunch(ctx, userId, start);
+  const enrolled = await enrollLocalOwnedLaunch(ctx, userId, start);
   // Single canonical writer: stamps owner_user_id for the daemon's delivery poll and flips
   // has_pending_messages. The task session is the launcher's own, so owner == sender.
   const taskConversation = await ctx.db.get(conversationId);

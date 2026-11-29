@@ -1,4 +1,5 @@
 import { agentSupportsExecutionTransport } from "@codecast/agent-clients/agentClients";
+import { ownedRuntimeTarget } from "@codecast/agent-clients/executionBinding";
 import { v } from "convex/values";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { capabilityValidator } from "./edge/execution.validators";
@@ -24,7 +25,7 @@ export type AgentClientId =
   | "muse"
   | "antigravity";
 
-export type RuntimeTransport = "tmux" | "app-server" | "external";
+export type RuntimeTransport = "tmux" | "app-server" | "sdk" | "external";
 
 export type RuntimeCapability =
   | (typeof EXECUTION_PROTOCOL_CAPABILITIES)[number]
@@ -180,12 +181,9 @@ export function validateTargetInput(input: TargetInput): void {
   requireProtocolCapabilities(input.requiredCapabilities);
   if (
     input.requiredCapabilities.includes(STEER_BATON_CAPABILITY) &&
-    (input.requestedAgent !== "codex" || input.transport !== "app-server")
+    !ownedRuntimeTarget(input.requestedAgent, input.transport)
   ) {
-    fail(
-      "EXECUTION_CAPABILITY_MISMATCH",
-      "steer requires the owned Codex app-server runtime",
-    );
+    fail("EXECUTION_CAPABILITY_MISMATCH", "steer requires an owned runtime");
   }
   if (!agentSupportsExecutionTransport(input.requestedAgent, input.transport)) {
     fail(
@@ -236,6 +234,7 @@ export const agentClientValidator = v.union(
 export const transportValidator = v.union(
   v.literal("tmux"),
   v.literal("app-server"),
+  v.literal("sdk"),
   v.literal("external"),
 );
 

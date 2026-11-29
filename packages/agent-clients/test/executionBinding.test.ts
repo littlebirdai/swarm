@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import {
+  OWNED_RUNTIMES,
   deliveryMatchesPermit,
+  normalizedOwnedAgents,
+  ownedRuntimeHandle,
+  ownedRuntimeTarget,
   parseStartedDeliveryPermit,
   readyBindingMatchesPermit,
   type Delivery,
@@ -87,5 +91,40 @@ describe("delivery fence matching", () => {
     expect(
       deliveryMatchesPermit({ ...delivery, deliveryId: "delivery-2" }, permit),
     ).toBe(false);
+  });
+});
+
+describe("owned runtimes", () => {
+  it("names each owned agent by its exact transport and checkpoint prefix", () => {
+    expect(ownedRuntimeTarget("codex", "app-server")).toBe("codex");
+    expect(ownedRuntimeTarget("claude", "sdk")).toBe("claude");
+    expect(ownedRuntimeTarget("claude", "tmux")).toBeUndefined();
+    expect(ownedRuntimeTarget("codex", "sdk")).toBeUndefined();
+    expect(ownedRuntimeTarget("grok", "sdk")).toBeUndefined();
+    expect(ownedRuntimeTarget("toString", "sdk")).toBeUndefined();
+    expect(
+      ownedRuntimeHandle(
+        "claude",
+        "sdk",
+        `${OWNED_RUNTIMES.claude.checkpointPrefix}session`,
+      ),
+    ).toBe("claude");
+    expect(
+      ownedRuntimeHandle(
+        "claude",
+        "sdk",
+        `${OWNED_RUNTIMES.codex.checkpointPrefix}thread`,
+      ),
+    ).toBeUndefined();
+    expect(
+      ownedRuntimeHandle("codex", "app-server", undefined),
+    ).toBeUndefined();
+  });
+
+  it("keeps only known owned agents, once each, in a stable order", () => {
+    expect(
+      normalizedOwnedAgents(["claude", "grok", "codex", "claude"]),
+    ).toEqual(["codex", "claude"]);
+    expect(normalizedOwnedAgents(undefined)).toEqual([]);
   });
 });

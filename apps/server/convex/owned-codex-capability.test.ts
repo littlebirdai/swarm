@@ -1,6 +1,6 @@
 import { filesCopied } from "../test-helpers/move-files.testkit";
 import { expect, test } from "bun:test";
-import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { asUser } from "../test-helpers/database.testkit";
@@ -25,11 +25,11 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
     STEER_BATON_CAPABILITY,
   ];
   const device = { owner_device_id: machine, daemon_boot_id: boot };
-  const register = (api_token: string, owned_codex_new_sessions?: boolean) =>
+  const register = (api_token: string, ownsCodex?: boolean) =>
     f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
       ...device,
       api_token,
-      owned_codex_new_sessions,
+      owned_agents: ownsCodex ? ["codex"] : undefined,
     });
   const initialize = () =>
     f.t.mutation(api.executionBindings.initializeFencedExecution, {
@@ -47,12 +47,12 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
     });
   await register(f.unbound, true);
   await expect(initialize()).rejects.toThrow(
-    "the daemon boot did not offer owned Codex sessions",
+    "the daemon boot did not offer owned codex sessions",
   );
   await register(f.bearer, true);
   expect(await initialize()).toEqual({ state: "fenced", epoch: 1 });
   const list = (
-    owned_codex_new_sessions?: boolean,
+    ownsCodex?: boolean,
     capabilities: typeof required_capabilities = [
       ...EXECUTION_PROTOCOL_CAPABILITIES,
     ],
@@ -62,7 +62,7 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
       api_token: f.bearer,
       protocol_version: 1,
       capabilities,
-      owned_codex_new_sessions,
+      owned_agents: ownsCodex ? ["codex"] : undefined,
     });
   expect(await list()).not.toContainEqual(
     expect.objectContaining({ conversationId: conversation_id }),
@@ -112,7 +112,7 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
     reason: "steer-runtime-mismatch",
   });
   const handle =
-    OWNED_CODEX_CHECKPOINT_PREFIX +
+    OWNED_RUNTIMES.codex.checkpointPrefix +
     JSON.stringify({
       threadId: "runtime",
       sandbox: "read-only",
@@ -225,23 +225,20 @@ test("legacy quiescence activation requires the current boot to offer owned Code
         ],
       },
     });
-  const register = (
-    daemon_boot_id: string,
-    owned_codex_new_sessions: boolean,
-  ) =>
+  const register = (daemon_boot_id: string, ownsCodex: boolean) =>
     f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
       owner_device_id: machine,
       daemon_boot_id,
       api_token,
-      owned_codex_new_sessions,
+      owned_agents: ownsCodex ? ["codex"] : undefined,
     });
   await register(boot, false);
   await expect(activate()).rejects.toThrow(
-    "the daemon boot did not offer owned Codex sessions",
+    "the daemon boot did not offer owned codex sessions",
   );
   await register("different-boot", true);
   await expect(activate()).rejects.toThrow(
-    "the daemon boot did not offer owned Codex sessions",
+    "the daemon boot did not offer owned codex sessions",
   );
   await register(boot, true);
   await expect(activate()).resolves.toEqual({
@@ -273,15 +270,12 @@ test("only the opted-in daemon boot can consume an owned Codex successor intent"
     api.executionBindings.requestExecutionSuccessorIntent,
     { ...request, kind: "restart" },
   );
-  const register = (
-    daemon_boot_id: string,
-    owned_codex_new_sessions: boolean,
-  ) =>
+  const register = (daemon_boot_id: string, ownsCodex: boolean) =>
     f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
       api_token: f.bearer,
       owner_device_id: machine,
       daemon_boot_id,
-      owned_codex_new_sessions,
+      owned_agents: ownsCodex ? ["codex"] : undefined,
     });
   const consume = () =>
     f.t.mutation(api.executionBindings.requestExecutionSuccessor, {
@@ -301,11 +295,11 @@ test("only the opted-in daemon boot can consume an owned Codex successor intent"
 
   await register(boot, false);
   await expect(consume()).rejects.toThrow(
-    "the daemon boot did not offer owned Codex sessions",
+    "the daemon boot did not offer owned codex sessions",
   );
   await register("different-boot", true);
   await expect(consume()).rejects.toThrow(
-    "the daemon boot did not offer owned Codex sessions",
+    "the daemon boot did not offer owned codex sessions",
   );
   await f.t.run(async ({ db }) => {
     const head = await db.get(f.head);
@@ -348,12 +342,12 @@ test("preparing a device move requires the destination boot to offer owned Codex
   const recorded = await f.t.run(({ db }) => db.get(f.head));
   const move_id = recorded?.device_move?.move_id;
   if (!move_id) throw new Error("Expected a recorded move");
-  const register = (owned_codex_new_sessions: boolean) =>
+  const register = (ownsCodex: boolean) =>
     f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
       api_token: destinationBearer,
       owner_device_id: destinationDevice,
       daemon_boot_id: destinationBoot,
-      owned_codex_new_sessions,
+      owned_agents: ownsCodex ? ["codex"] : undefined,
     });
   const prepare = () =>
     filesCopied(f.t, f.conversation).then(() =>
@@ -367,7 +361,7 @@ test("preparing a device move requires the destination boot to offer owned Codex
 
   await register(false);
   await expect(prepare()).rejects.toThrow(
-    "The destination daemon boot did not offer owned Codex sessions",
+    "The destination daemon boot did not offer owned codex sessions",
   );
   await f.t.run(async ({ db }) => {
     const head = await db.get(f.head);
