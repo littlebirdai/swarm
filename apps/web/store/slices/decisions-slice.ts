@@ -25,7 +25,7 @@ import {
   type DecisionThreadItem,
 } from "../decisionThreadTypes";
 import { action, asyncAction, sync } from "../mutativeMiddleware";
-import { windowOrgTree } from "../orgSlice";
+import { windowOrgTree, type OrgSliceState } from "../orgSlice";
 import { sideAnswerStub, sideAnswerStubId } from "../sideAnswerTypes";
 import type { DecisionStackItem } from "./stacks-and-goals-slice";
 
@@ -243,7 +243,7 @@ export type DecisionsSliceDeps = {
   deliverDecisionAnswer: (conversationId: string, content: string) => void;
 };
 
-type DecisionsDraft = {
+type DecisionsDraft = Pick<OrgSliceState, "orgTree" | "orgScope"> & {
   sessionDecisions: Record<string, SessionDecisionItem>;
   handledDecisions: Record<string, HandledDecisionItem>;
   decisionDetails: Record<string, DecisionDetailItem>;
@@ -254,17 +254,7 @@ type DecisionsDraft = {
   sessions: Record<string, { message_count?: number }>;
   currentUser?: { _id?: string; name?: string } | null;
   teamMembers?: any[];
-  orgTree?: {
-    roles: Array<{
-      _id: string;
-      short_id?: string;
-      name: string;
-      handle?: string;
-      status?: string;
-    }>;
-  } | null;
-  orgScope?: unknown;
-  clientState?: unknown;
+  clientState: { ui?: { active_team_id?: string | null } };
   shipTargets?: Record<string, any>;
 };
 
@@ -595,7 +585,7 @@ export function createDecisionsSlice(deps: DecisionsSliceDeps): DecisionsSlice {
         ];
         return;
       }
-      const r = this.orgTree?.roles.find((x) => String(x._id) === to.id);
+      const r = windowOrgTree(this)?.roles.find((x) => String(x._id) === to.id);
       const role = r
         ? {
             _id: String(r._id),
@@ -624,12 +614,7 @@ export function createDecisionsSlice(deps: DecisionsSliceDeps): DecisionsSlice {
       const owner = row.holder?.kind === "user" ? row.holder.id : me;
       const to = rosterEscalationTargets(
         owner,
-        windowOrgTree({
-          orgTree: this.orgTree,
-          orgScope: this.orgScope,
-          clientState: this.clientState,
-          currentUser: this.currentUser,
-        })?.people,
+        windowOrgTree(this)?.people,
         teamMembersOf(this),
         me,
       );
