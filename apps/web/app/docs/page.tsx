@@ -8,12 +8,9 @@ import {
   usePathname,
 } from "next/navigation";
 import Link from "next/link";
-import {
-  useInboxStore,
-  DocItem,
-  DocViewPrefs,
-  ProjectItem,
-} from "../../store/inboxStore";
+import { useInboxStore, DocViewPrefs } from "../../store/inboxStore";
+import { type DocItem } from "../../store/slices/docs-slice";
+import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import { AuthGuard } from "../../components/AuthGuard";
 
 import { api as _api } from "@codecast/convex/convex/_generated/api";

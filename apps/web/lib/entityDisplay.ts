@@ -29,7 +29,8 @@ import {
   entityTypeInStore,
   resolveAssigneeInfo,
 } from "./liveEntities";
-import { useInboxStore, type DocDetail } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { type DocDetail } from "../store/slices/docs-slice";
 import { useSyncOrgProposal } from "../hooks/useSyncOrgProposals";
 import { useCallPlaces } from "../hooks/useSyncCalls";
 import { callTitle } from "./calls/roomLabels";

@@ -30,7 +30,7 @@ import { PageHeader } from "../../../components/ui/page-header";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
 import { copyToClipboard } from "../../../lib/utils";
 import { projectDotClass } from "../../../lib/projectColors";
-import type { TaskDetail } from "../../../store/inboxStore";
+import type { TaskDetail } from "../../../store/slices/tasks-slice";
 
 // Header ⋯ menu for secondary actions that don't earn a slot in the narrow
 // header row (watch state lives here). Clicking an item closes the menu.

@@ -11,12 +11,9 @@ import { useMemo } from "react";
 import { ShortId } from "../../ShortId";
 import Link from "next/link";
 import { Lock, Workflow } from "lucide-react";
-import {
-  classifySession,
-  useTrackedStore,
-  type TaskItem,
-} from "../../../store/inboxStore";
+import { classifySession, useTrackedStore } from "../../../store/inboxStore";
 import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
+import { type TaskItem } from "../../../store/slices/tasks-slice";
 import { useWorkspaceCollection } from "../../../hooks/useWorkspaceCollection";
 import { useCollectionRows } from "../../../hooks/useCollectionRows";
 import { useSyncArtifacts } from "../../../hooks/useSyncArtifacts";

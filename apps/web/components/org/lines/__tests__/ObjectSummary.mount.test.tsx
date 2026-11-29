@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { act } from "react";
 import { syncMetaKey } from "../../../../hooks/reconcileCrawl";
 import { stampRoster } from "../../../../lib/activeTeam";
-import type { TaskItem } from "../../../../store/inboxStore";
+import type { TaskItem } from "../../../../store/slices/tasks-slice";
 import { webBuilders } from "../../../../test-helpers/builders";
 import {
   expectAbsent,

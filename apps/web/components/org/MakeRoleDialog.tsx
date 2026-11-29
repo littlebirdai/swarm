@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { useInboxStore } from "../../store/inboxStore";
 import { useSyncOrgTreeFeeder } from "../../hooks/useSyncOrgTree";
 import { useWorkspaceCollection } from "../../hooks/useWorkspaceCollection";
-import type { ProjectItem } from "../../store/inboxStore";
+import type { ProjectItem } from "../../store/slices/plans-projects-slice";
 import { HireRoleDialog } from "./HireRoleDialog";
 import { seatOfSession } from "../../lib/makeRole";
 import { windowOrgTree } from "../../store/orgSlice";

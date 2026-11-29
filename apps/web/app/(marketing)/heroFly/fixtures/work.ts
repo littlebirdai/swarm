@@ -10,7 +10,7 @@
 
 import type { EntityFixture } from "@/lib/entityDisplay";
 import type { ToolCall, ToolResult } from "@/components/conversation/types";
-import type { TaskItem } from "@/store/inboxStore";
+import type { TaskItem } from "@/store/slices/tasks-slice";
 import { FACES } from "./team";
 import { DAY, HOUR, MIN, OBJECTS, PEOPLE, SESSIONS } from "./story";
 

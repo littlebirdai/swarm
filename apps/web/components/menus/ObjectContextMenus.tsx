@@ -66,9 +66,9 @@ import {
   convBucketMap,
   isFavoriteInStore,
   type InboxSession,
-  type TaskItem,
-  type DocItem,
 } from "../../store/inboxStore";
+import { type TaskItem } from "../../store/slices/tasks-slice";
+import { type DocItem } from "../../store/slices/docs-slice";
 import { setTaskParent, updateTasksAsOne } from "../../lib/taskActions";
 import {
   animatedCloseSessions,

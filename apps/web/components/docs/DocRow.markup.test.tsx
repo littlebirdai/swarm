@@ -5,7 +5,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import type { DocItem } from "../../store/inboxStore";
+import type { DocItem } from "../../store/slices/docs-slice";
 import { DocRow } from "./DocRow";
 
 process.env.TZ = "UTC";

@@ -4,7 +4,8 @@
 import { useMemo } from "react";
 import { personRefOf, type OrgObjectKind } from "@codecast/entities";
 import type { InitiativeRow } from "@codecast/goals/initiative";
-import { useInboxStore, type ProjectItem } from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
+import { type ProjectItem } from "../../../store/slices/plans-projects-slice";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
 import { useInitiatives } from "../../../hooks/useInitiatives";
 import { useWorkspaceCollection } from "../../../hooks/useWorkspaceCollection";

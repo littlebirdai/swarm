@@ -28,7 +28,7 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { expectationsHref } from "../../lib/expectations/view";
 import { lineRefHref } from "../../lib/line/lineWorkspaceUrl";
-import type { TaskItem } from "../../store/inboxStore";
+import type { TaskItem } from "../../store/slices/tasks-slice";
 import {
   useSyncSignals,
   useWorkspaceSignals,

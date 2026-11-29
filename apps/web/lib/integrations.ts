@@ -33,11 +33,11 @@ import {
   type AppId,
 } from "@codecast/connectors/appDescriptors";
 import { formatRelative } from "./utils";
+import { useInboxStore } from "../store/inboxStore";
 import {
-  useInboxStore,
   type IssueProvider,
   type TaskExternal,
-} from "../store/inboxStore";
+} from "../store/slices/tasks-slice";
 import type {
   GoogleGrant,
   GoogleReturnPath,

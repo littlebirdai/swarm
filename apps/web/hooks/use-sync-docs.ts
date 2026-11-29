@@ -25,7 +25,8 @@ import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useConvex } from "convex/react";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { isStubDoc } from "../components/live/liveStub";
-import { useInboxStore, DocDetail } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { type DocDetail } from "../store/slices/docs-slice";
 import { useConvexSync } from "./useConvexSync";
 import { useBootstrapCollection } from "./useBootstrapCollection";
 import {

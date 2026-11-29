@@ -24,8 +24,8 @@ import {
   sessionsWithPendingSend,
   pendingSendWakeSig,
   teamInboxIdsOf,
-  type TaskItem,
 } from "@codecast/web/store/inboxStore";
+import { type TaskItem } from "@codecast/web/store/slices/tasks-slice";
 import {
   fleetBandFor,
   fleetCountedSessions,

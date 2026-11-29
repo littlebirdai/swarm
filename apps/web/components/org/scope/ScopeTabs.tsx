@@ -20,14 +20,12 @@ import { ScopeFeed } from "./ScopeFeed";
 import { useOpenLinkedSession } from "../../../hooks/useOpenLinkedSession";
 import { useDocDetail } from "../../../hooks/use-sync-docs";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
-import {
-  useInboxStore,
-  type DocItem,
-  type PlanItem,
-  type TaskItem,
-} from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
 import type { SessionDecisionItem } from "../../../store/slices/decisions-slice";
 import type { DecisionStackItem } from "../../../store/slices/stacks-and-goals-slice";
+import { type TaskItem } from "../../../store/slices/tasks-slice";
+import { type DocItem } from "../../../store/slices/docs-slice";
+import { type PlanItem } from "../../../store/slices/plans-projects-slice";
 import { useCollectionRows } from "../../../hooks/useCollectionRows";
 import { useSyncDecisionStacks } from "../../../hooks/useSyncDecisionStacks";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";

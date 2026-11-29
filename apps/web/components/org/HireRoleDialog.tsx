@@ -10,7 +10,10 @@ import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { Lock } from "lucide-react";
 import { useWorkspaceCollection } from "../../hooks/useWorkspaceCollection";
 import { useScopeSummary } from "../../hooks/useScopeQueries";
-import type { PlanItem, ProjectItem } from "../../store/inboxStore";
+import type {
+  PlanItem,
+  ProjectItem,
+} from "../../store/slices/plans-projects-slice";
 import type { OrgCreateRoleInput } from "../../store/orgSlice";
 import {
   Dialog,

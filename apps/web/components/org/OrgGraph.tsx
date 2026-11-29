@@ -6,7 +6,10 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
 import { useWorkspaceCollection } from "../../hooks/useWorkspaceCollection";
-import type { PlanItem, ProjectItem } from "../../store/inboxStore";
+import type {
+  PlanItem,
+  ProjectItem,
+} from "../../store/slices/plans-projects-slice";
 import { useEventListener } from "../../hooks/useEventListener";
 import { STILL_FLOW_PROPS } from "../../lib/stillFlow";
 import {

@@ -87,6 +87,14 @@ const ALLOWED = new Map<string, string>([
     "the slice that owns goals, moving a stub project id to its real id in every goal that lists it; renders nothing",
   ],
   [
+    "store/slices/tasks-slice.ts",
+    "the slice that owns tasks; id/short_id LOOKUPs and subtree close within a named parent for writes the server re-authorizes; renders nothing",
+  ],
+  [
+    "store/slices/plans-projects-slice.ts",
+    "the slice that owns plans and projects; id/short_id LOOKUPs for optimistic writes the server re-authorizes; renders nothing",
+  ],
+  [
     "app/projects/[id]/page.tsx",
     "short id LOOKUP of the one project the address names (pj-…)",
   ],

@@ -2,7 +2,8 @@
 // quick-add, palette, kanban, plan panels). These compose store actions with
 // the shared guards so callers get local-first behavior plus the same
 // refusals the server enforces — never a draft the echo will undo.
-import { useInboxStore, type TaskItem } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { type TaskItem } from "../store/slices/tasks-slice";
 import {
   MAX_TASK_DEPTH,
   isCountableSubtask,

@@ -12,7 +12,8 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Theme, Spacing, themedStyles, useTheme } from "@/constants/Theme";
 import { Mono } from "@/constants/fonts";
 import { ObjectHeader, ObjectMissing } from "@/components/objects/ObjectParts";
-import { useInboxStore, type TaskItem } from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { type TaskItem } from "@codecast/web/store/slices/tasks-slice";
 import {
   directChildren,
   isActiveTask,

@@ -10,12 +10,12 @@
 // this subscribes to signatures of the fields the view shows and never to a
 // collection or the tree itself.
 import { useMemo } from "react";
+import { useInboxStore } from "../store/inboxStore";
+import { type TaskItem } from "../store/slices/tasks-slice";
 import {
-  useInboxStore,
   type PlanItem,
   type ProjectItem,
-  type TaskItem,
-} from "../store/inboxStore";
+} from "../store/slices/plans-projects-slice";
 import { useWorkspaceCollection } from "./useWorkspaceCollection";
 import { useOrgRoles } from "./useOrgRoles";
 import { useInitiatives } from "./useInitiatives";

@@ -34,7 +34,8 @@ import {
 } from "@codecast/tasks/graph";
 import { isTerminalTaskStatus } from "@codecast/tasks/statuses";
 import { EntityIdPill } from "../EntityIdPill";
-import { useInboxStore, type TaskItem } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { type TaskItem } from "../../store/slices/tasks-slice";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useEntityResolution } from "../../lib/entityDisplay";
 import {

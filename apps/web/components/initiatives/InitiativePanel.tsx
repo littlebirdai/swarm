@@ -29,11 +29,11 @@ import {
   type InitiativeUpdateRow,
 } from "@codecast/goals/initiative";
 import { objectHref } from "@codecast/entities";
+import { useInboxStore } from "../../store/inboxStore";
 import {
-  useInboxStore,
   type PlanItem,
   type ProjectItem,
-} from "../../store/inboxStore";
+} from "../../store/slices/plans-projects-slice";
 import { openPlansOf } from "@codecast/goals/openPlans";
 import { formatRelative } from "@codecast/time";
 import { EntityIdPill } from "../EntityIdPill";

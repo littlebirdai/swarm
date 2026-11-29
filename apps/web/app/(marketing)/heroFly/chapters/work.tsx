@@ -21,7 +21,7 @@ import { StationStrip } from "@/components/tasks/StationStrip";
 import { TaskRow, type TaskPriority } from "@/components/tasks/TaskRow";
 import { TaskTimeline } from "@/components/tasks/TaskTimeline";
 import { buildTaskGroups } from "@/lib/taskGrouping";
-import type { TaskItem } from "@/store/inboxStore";
+import type { TaskItem } from "@/store/slices/tasks-slice";
 import {
   FILE_RESULT,
   FILE_TOOL,

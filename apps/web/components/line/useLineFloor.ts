@@ -2,8 +2,9 @@
 // The rows every line surface reads: the line app and /line/settings mount
 // the same feeders and count the same roll-up. Which project is in view is the
 // caller's (useLineProjectId reads the address).
-import { useInboxStore, type TaskItem } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
 import type { SessionDecisionItem } from "../../store/slices/decisions-slice";
+import { type TaskItem } from "../../store/slices/tasks-slice";
 import {
   useActiveWorkspaceKey,
   useWorkspaceCollection,

@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { Hash, Pencil } from "lucide-react";
 import { metricReadings, metricTrends } from "@codecast/goals/initiative";
-import { useInboxStore, type ProjectItem } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useMetricSeries } from "../../hooks/useMetricSeries";
 import { RecordSection } from "./InitiativeRecord";

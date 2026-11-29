@@ -1,6 +1,6 @@
 "use client";
 import { ActiveSessionBadge } from "../LivenessDot";
-import type { TaskItem } from "../../store/inboxStore";
+import type { TaskItem } from "../../store/slices/tasks-slice";
 import { useTaskActiveSession } from "./taskActiveSession";
 
 // The one session a task row points at: the live one when a session is

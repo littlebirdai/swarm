@@ -2,11 +2,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { ShortId } from "../../../components/ShortId";
 import { useParams, useRouter } from "next/navigation";
-import {
-  useInboxStore,
-  DocDetail,
-  type DocItem,
-} from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
+import { type DocDetail, type DocItem } from "../../../store/slices/docs-slice";
 import { useWorkspaceCollection } from "../../../hooks/useWorkspaceCollection";
 import { useDocDetail } from "../../../hooks/use-sync-docs";
 import { useOpenLinkedSession } from "../../../hooks/useOpenLinkedSession";

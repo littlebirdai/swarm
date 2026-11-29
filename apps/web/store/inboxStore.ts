@@ -20,7 +20,6 @@ import { resetDetailInvalidations } from "./doc-detail-cache";
 import { planSyncChange } from "@codecast/team/syncPlan";
 import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
 import { pinnableAgentIds } from "@codecast/agent-clients/agentPins";
-import type { InitiativeMetric } from "@codecast/goals/initiative";
 import { captureError } from "../lib/analytics";
 import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
 import type {
@@ -48,7 +47,6 @@ import {
 } from "../hooks/syncMetaKeys";
 import type { SharedObjectKind } from "@codecast/entities";
 import type { CodeAnchorText } from "@codecast/comments";
-import type { GraphRefStatus, TaskWait } from "@codecast/tasks/graph";
 import {
   derivePlanState,
   PLAN_MOVING_MS,
@@ -56,16 +54,6 @@ import {
   type PlanMember,
   type PlanStanding,
 } from "@codecast/tasks/planState";
-import {
-  addWaitDraft,
-  removeBlockerEdge,
-  removeBlocksEdge,
-  removeWaitDraft,
-  rollbackWaitDraft,
-  setBlockerEdge,
-  setRelatedEdge,
-  type TaskWaitInput,
-} from "./taskGraphDraft";
 import { carryNodeSessions } from "../lib/workflowRun";
 import {
   nextMembershipVisibility,
@@ -499,7 +487,7 @@ export {
   computePlanProgress,
   mergeLiveTasks,
 } from "../lib/liveEntities";
-import { deriveDocDisplayTitle, isForeignSession } from "../lib/liveEntities";
+import { isForeignSession } from "../lib/liveEntities";
 import { feedCoverMetaKey } from "../lib/feedCatchup";
 import { tickCoarseClocks } from "../hooks/useCoarseNow";
 import { activeWorkspaceKey } from "../lib/workspaceScope";
@@ -539,19 +527,15 @@ import {
   bindOptimisticMessageWriter,
   createOrgSlice,
   ORG_SYNC_REGISTRY,
-  projectLeadScopeOutcome,
-  pushRoleFieldsIntent,
+  windowOrgTree,
   type OrgSliceState,
 } from "./orgSlice";
 import { writeAsServerShape } from "./serverShape";
 import { replaceContents } from "./simSlot";
 import {
-  attachProjectStubDraft,
   createInitiativeSlice,
-  detachProjectStubDraft,
   moveProjectInGoals,
   moveProjectInLocks,
-  rekeyInitiativeProjectDraft,
   type InitiativeSliceActions,
 } from "./initiativeSlice";
 import {
@@ -564,7 +548,6 @@ import {
 } from "./lineWorkflowSlice";
 import { createLineSlice, type LineSliceActions } from "./lineSlice";
 import { createTrialSlice, type TrialSliceActions } from "./trialSlice";
-import { taskCreateStub, taskStubId } from "./taskStub";
 import {
   createExpectationsSlice,
   type ExpectationsSliceActions,
@@ -619,6 +602,31 @@ import {
   createStacksAndGoalsSlice,
   type StacksAndGoalsSlice,
 } from "./slices/stacks-and-goals-slice";
+import {
+  createDocsSlice,
+  type DocDetail,
+  type DocItem,
+  type DocsSlice,
+  type MentionDocItem,
+} from "./slices/docs-slice";
+import {
+  acknowledgeCreateProjectAttachDraft,
+  createPlansProjectsSlice,
+  rejectCreateProjectDraft,
+  type MentionPlanItem,
+  type PlanItem,
+  type PlanRef,
+  type PlansProjectsSlice,
+  type ProjectItem,
+} from "./slices/plans-projects-slice";
+import {
+  createTasksSlice,
+  TASKS_SYNC_OPTS,
+  type MentionTaskItem,
+  type TaskItem,
+  type TaskRef,
+  type TasksSlice,
+} from "./slices/tasks-slice";
 // Re-exported so chat surfaces import their selectors from the store, like every
 // other view does, instead of reaching into the slice file.
 export {
@@ -684,81 +692,6 @@ export function getProjectName(gitRoot?: string, projectPath?: string): string {
 
 // -- Types --
 
-export type PlanRef = {
-  _id: string;
-  short_id: string;
-  title: string;
-  status: string;
-};
-
-export type TaskRef = {
-  _id: string;
-  short_id: string;
-  title: string;
-  status: string;
-};
-
-// Lightweight shapes returned by `*.webMentionList` server queries. Only the
-// fields the mention picker actually renders, kept thin so we can hold a
-// cross-team index in memory comfortably.
-export type MentionTaskItem = {
-  _id: string;
-  title: string;
-  short_id: string;
-  status: string;
-  priority: string;
-  updated_at: number;
-  team_id?: string | null;
-  user_id?: string | null;
-};
-
-export type MentionDocItem = {
-  _id: string;
-  title: string;
-  doc_type: string;
-  source_file?: string | null;
-  updated_at: number;
-  team_id?: string | null;
-  user_id?: string | null;
-};
-
-export type MentionPlanItem = {
-  _id: string;
-  title: string;
-  short_id: string;
-  status: string;
-  goal?: string;
-  updated_at: number;
-  team_id?: string | null;
-  user_id?: string | null;
-};
-
-export type PlanItem = {
-  _id: string;
-  short_id: string;
-  title: string;
-  goal?: string;
-  // The charter (docs/architecture/org-staffing.md S7; components/charter).
-  success_metrics?: string[];
-  priority?: "p0" | "p1" | "p2" | "p3";
-  owner_role_id?: string;
-  non_goals?: string[];
-  /** The Project the plan is filed under (server row field). */
-  project_id?: string;
-  status: string;
-  source: string;
-  // Workspace: set = that team's plan, unset = personal (lib/workspaceScope).
-  team_id?: string;
-  // ACCESS key ("team:<id>" | "user:<id>"), server-stamped; independent of
-  // team_id (routing). Views filter on it via lib/workspaceScope.
-  workspace?: string;
-  progress?: { total: number; done: number; in_progress: number; open: number };
-  task_count?: number;
-  session_count?: number;
-  created_at: number;
-  updated_at: number;
-};
-
 // The collections the cross-entity change feed can upsert/prune. Keep in sync
 // with hooks/useSyncChangeFeed's ENTITY_COLLECTION map.
 export { writeAsServerShape };
@@ -769,41 +702,6 @@ export type FeedCollection =
   | "docs"
   | "plans"
   | "projects";
-
-export type ProjectItem = {
-  _id: string;
-  short_id?: string;
-  /** A web create's stub key, stored on the server row so it supersedes the stub. */
-  client_key?: string;
-  title: string;
-  description?: string;
-  /** Standing instructions every session in the project starts with (session-projects.md SP6). */
-  instructions?: string;
-  status: string;
-  /** Workspace truth (server row field): set = team project, absent = personal. */
-  team_id?: string | null;
-  // ACCESS key ("team:<id>" | "user:<id>"), server-stamped; independent of
-  // team_id (routing). Views filter on it via lib/workspaceScope.
-  workspace?: string;
-  color?: string;
-  icon?: string;
-  target_date?: number;
-  labels?: string[];
-  /** The checkout the project lives in; a lead hired for it starts there. */
-  project_path?: string;
-  // The charter (docs/architecture/org-staffing.md S7; components/charter).
-  goal?: string;
-  success_metrics?: string[];
-  /** Its numbers with targets, each read live from the series it names (lib/metricSeries). */
-  metrics?: InitiativeMetric[];
-  priority?: "p0" | "p1" | "p2" | "p3";
-  owner_role_id?: string;
-  non_goals?: string[];
-  risks?: string[];
-  budget?: { tokens_per_day?: number; hands_per_day?: number };
-  created_at: number;
-  updated_at: number;
-};
 
 export type PrStatus = {
   pr_id: string;
@@ -1510,51 +1408,6 @@ export type CurrentConversationContext = {
   source?: "inbox" | "sessions";
 };
 
-// -- Task / Doc Types --
-
-export type TaskStep = {
-  title: string;
-  done?: boolean;
-  verification?: string;
-};
-
-export type TaskExecutionStatus =
-  | "done"
-  | "done_with_concerns"
-  | "blocked"
-  | "needs_context";
-
-export type IssueProvider = "linear" | "github";
-
-// The provider twin of a task backed by a Linear or GitHub issue
-// (docs/architecture/issue-sync.md S1.1). Server authored: clients never write
-// it optimistically, so field protection never has to reconcile it.
-export type TaskExternal = {
-  provider: IssueProvider;
-  id: string;
-  /** "LIN-123" or "owner/repo#482". */
-  identifier: string;
-  url: string;
-  number?: number;
-  repo?: string;
-  team_key?: string;
-  source_id?: string;
-  remote_updated_at: number;
-  synced_at: number;
-  /** Provider assignee display when it maps to no codecast user. */
-  assignee_label?: string;
-  state_name?: string;
-  last_error?: string;
-};
-
-/** S1.2: a comment pulled from, or pushed to, the provider. */
-export type TaskCommentExternal = {
-  provider: IssueProvider;
-  id: string;
-  url?: string;
-  author?: string;
-};
-
 /** Every kind with an "anyone with the link" switch besides conversations. */
 export type PublicShareKind = Exclude<SharedObjectKind, "message">;
 
@@ -1571,107 +1424,6 @@ const SHARE_COLLECTIONS: Record<PublicShareKind, string[]> = {
   trigger: ["agentTasks", "foreignTriggers"],
   run: ["workflowRuns"],
   card: ["weeklyCards"],
-};
-
-/** A close parked behind the open-subtasks dialog (lib/taskActions closeTaskWithGuard). */
-export type TaskCloseGuard = {
-  status: "done" | "dropped";
-  statusId?: string;
-  parents: Array<{ shortId: string; open: TaskItem[] }>;
-};
-
-export type TaskItem = {
-  _id: string;
-  short_id: string;
-  title: string;
-  /** "Anyone with the link" is on (convex publicShare.ts). */
-  share_token?: string;
-  description?: string;
-  task_type: string;
-  status: string;
-  priority: string;
-  source: string;
-  triage_status?: string;
-  // True = on the human's board: set by triage promote or `cast task create
-  // --human`. Machine-created tasks without it are agent-internal.
-  promoted?: boolean;
-  // Idempotency key on optimistic create-stubs; altKey-supersedes to the real row.
-  client_key?: string;
-  // Subtask edge: the task this one is filed under. Always a task in the SAME
-  // workspace (convex resolveParentTask enforces that), so nesting can never
-  // pull a row across the workspace boundary the views scope by.
-  parent_id?: string | null;
-  // Manual list rank; unranked rows fall back to created_at (same ms scale).
-  sort_order?: number;
-  // Short id of the canonical task this one duplicates (set with drop status).
-  duplicate_of?: string;
-  labels?: string[];
-  blocked_by?: string[];
-  blocks?: string[];
-  // The task graph (docs/architecture/task-graph.md): blockers outside the
-  // graph (TG2), and links that do not block (TG5), all task short ids.
-  waits?: TaskWait[];
-  found_during?: string;
-  superseded_by?: string;
-  related?: string[];
-  /** Graph refs the detail looked up that name no task (taskMining
-   *  webGetTaskDetail): `statusLookup`'s `searched`, so they read as not
-   *  found rather than unknown. Detail-only, preserved across list deltas. */
-  graph_missing?: string[];
-  /** The list's snapshot of its blocker and parent refs (convex
-   *  lib/taskGraph stampGraphStatus), read beneath the store's live rows
-   *  (lib/taskBlockers). Preserved across rows that lack it (the detail). */
-  graph_status?: GraphRefStatus[];
-  user_id?: string;
-  assignee?: string;
-  assignee_info?: { name: string; image?: string } | null;
-  confidence?: number;
-  created_at: number;
-  updated_at: number;
-  closed_at?: number;
-  creator?: { name: string; image?: string };
-  plan?: PlanRef;
-  activeSession?: {
-    session_id: string;
-    title?: string;
-    agent_status?: string;
-    agent_type?: string;
-  } | null;
-  source_agent_type?: string | null;
-  origin_session?: {
-    conversation_id: string;
-    session_id: string;
-    title?: string;
-    started_by?: string;
-    last_message_at?: number;
-    message_count?: number;
-  } | null;
-  session_count?: number;
-  created_from_conversation?: string;
-  /** The call this task was pulled from (a transcripts id). */
-  from_call?: string;
-  conversation_ids?: string[];
-  steps?: TaskStep[];
-  acceptance_criteria?: string[];
-  execution_status?: TaskExecutionStatus;
-  execution_concerns?: string;
-  verification_evidence?: string;
-  files_changed?: string[];
-  estimated_minutes?: number;
-  actual_minutes?: number;
-  started_at?: number;
-  team_id?: string;
-  // ACCESS key ("team:<id>" | "user:<id>"), server-stamped; independent of
-  // team_id (routing). Views filter on it via lib/workspaceScope.
-  workspace?: string;
-  workflow_run_id?: string;
-  workflow_node_id?: string;
-  project_path?: string;
-  /** The Project the task is filed under (server row field). */
-  project_id?: string;
-  /** The plan the task is filed under (server row field). */
-  plan_id?: string;
-  external?: TaskExternal;
 };
 
 // Manual session buckets: personal named groups for filing inbox sessions by
@@ -1974,84 +1726,6 @@ const sessionUnreadSigs = new WeakMap<
   object,
   WeakMap<object, WeakMap<object, string>>
 >();
-
-// Close the open subtree under a parent in the draft — the optimistic mirror
-// of the server's cascadeClose, so a "close subtasks too" choice renders
-// instantly. Statuses are raw fields and reconcile cleanly with the echo.
-function cascadeCloseDraft(
-  draft: { tasks: Record<string, TaskItem> },
-  parentId: string,
-  status: string,
-) {
-  const all = Object.values(draft.tasks) as any[];
-  const queue = [String(parentId)];
-  let guard = 0;
-  while (queue.length > 0 && guard++ < 500) {
-    const cur = queue.shift()!;
-    for (const t of all) {
-      if (!t.parent_id || String(t.parent_id) !== cur) continue;
-      queue.push(String(t._id));
-      // Only stamp `status` — the render reads status alone. A locally-stamped
-      // closed_at/updated_at would become a pending field lock the server's own
-      // timestamp never echoes, and a frozen updated_at drops later delta pushes
-      // (it is the collection version key). The server sets those on echo.
-      if (t.status !== "done" && t.status !== "dropped") t.status = status;
-    }
-  }
-}
-
-export type TaskDetail = TaskItem & {
-  /** On a detail answer only. The store's row never carries the thread: read
-   *  it from `taskComments` (hooks/useSyncTasks useTaskComments). */
-  comments?: any[];
-  /** How many comments the last row that carried the thread had. */
-  comment_count?: number;
-  linked_conversations?: any[];
-  related_docs?: any[];
-  source_insight?: any;
-  creator?: { _id: string; name: string; image?: string };
-  history?: any[];
-  created_from_conversation?: string;
-  plan?: PlanRef;
-};
-
-export type DocItem = {
-  _id: string;
-  title: string;
-  display_title?: string;
-  conversation_id?: string;
-  cli_edited_at?: number;
-  content: string;
-  doc_type: string;
-  source: string;
-  source_file?: string;
-  // Workspace: set = that team's doc, unset = personal. The server ships the
-  // EFFECTIVE team here (conversation-derived — convex data.ts
-  // stampEffectiveTeam), so views filter on it directly (lib/workspaceScope).
-  team_id?: string;
-  // ACCESS key ("team:<id>" | "user:<id>"), server-stamped; independent of
-  // team_id (routing). Views filter on it via lib/workspaceScope.
-  workspace?: string;
-  labels?: string[];
-  pinned?: boolean;
-  plan_id?: string;
-  plan_short_id?: string;
-  plan_status?: string;
-  parent_id?: string | null;
-  sort_order?: number;
-  linked_doc_ids?: string[];
-  created_at: number;
-  updated_at: number;
-  archived_at?: number;
-};
-export type DocDetail = DocItem & {
-  conversation?: any;
-  related_tasks?: any[];
-  related_sessions?: any[];
-  // Last time this client opened (or body-prefetched) the doc — drives the
-  // persisted docDetails cache's LRU retention (partitionDocDetailRetention).
-  _cachedAt?: number;
-};
 
 import type { KeyBindingOverride } from "@codecast/keyboard/keyBindings";
 export type {
@@ -7270,6 +6944,9 @@ export interface InboxStoreState
     TabsSlice,
     DecisionsSlice,
     StacksAndGoalsSlice,
+    TasksSlice,
+    DocsSlice,
+    PlansProjectsSlice,
     Omit<
       RegisteredCollectionSlots,
       keyof (ChatSliceState &
@@ -7277,7 +6954,10 @@ export interface InboxStoreState
         SteerComposerStore &
         CallsSlice &
         DecisionsSlice &
-        StacksAndGoalsSlice)
+        StacksAndGoalsSlice &
+        TasksSlice &
+        DocsSlice &
+        PlansProjectsSlice)
     > {
   sessions: Record<string, InboxSession>;
   pending: Record<string, PendingEntry>;
@@ -7618,14 +7298,6 @@ export interface InboxStoreState
     defaults?: { project_id?: string; plan_id?: string },
   ) => void;
   closeCreateModal: () => void;
-
-  // -- Close-guard: one shared dialog for "close a parent with open subtasks".
-  // Any surface (list, kanban, palette, plan board, detail) sets this via
-  // closeTaskWithGuard; a single CloseGuardDialog in DashboardLayout renders it.
-  // Every parent a close is waiting on, in the order the gesture named them:
-  // a bulk close asks once for all of them.
-  taskCloseGuard: TaskCloseGuard | null;
-  setTaskCloseGuard: (g: TaskCloseGuard | null) => void;
 
   // -- Fork navigation --
   // Forks are first-class conversations; we navigate to them by URL. No overlay state.
@@ -8089,10 +7761,6 @@ export interface InboxStoreState
   applySyncTableRows: (field: string, incoming: any, opts?: SyncOpts) => void;
   syncRecord: (field: string, id: string, record: any) => void;
   applySyncRecordRow: (field: string, id: string, record: any) => void;
-  // The detail query answered null for a doc we have cached: it was deleted or
-  // access was revoked — drop the cached body so the page shows "not found"
-  // instead of stale content forever.
-  dropDocDetail: (id: string) => void;
   // Local-first clear of a row's "assigned to you" ping (paired with the
   // ackSessionAssignment mutation, which the caller fires separately).
   clearAssignedPing: (conversationId: string) => void;
@@ -8674,12 +8342,6 @@ export interface InboxStoreState
     conversationId: string | undefined,
     enabled: boolean,
   ) => void;
-  /** Start an agent session on a task (tasks.assignToAgent); resolves to the spawn. */
-  assignTaskToAgent: (
-    shortId: string,
-    agentType: string,
-    initialMessage?: string,
-  ) => Promise<unknown>;
   editCodeComment: (commentId: string, content: string) => void;
   deleteCodeComment: (commentId: string) => void;
 
@@ -8697,16 +8359,6 @@ export interface InboxStoreState
   // are instant from cache and writes render optimistically like everything else.
   comments: Record<string, CommentRow>;
 
-  // -- Task / Doc / Plan / Project state --
-  tasks: Record<string, TaskItem>;
-  taskActiveSessions: Record<string, any>;
-  // Dormant origin-session badges keyed by conversation id, fetched one-shot by
-  // useSyncTasks (tasks.webTaskOrigins). Task rows no longer carry origin_session
-  // from the server — the tasks page derives it from this map at render.
-  taskOriginBadges: Record<
-    string,
-    NonNullable<TaskItem["origin_session"]> & { agent_type?: string }
-  >;
   // Progress of the full reconcile crawls (useSyncTasks / useSyncDocs), keyed by
   // scope ("tasks" | "docs"). Ephemeral UI state so any list view can show a
   // subtle "syncing N" badge and never imply the list is complete while pages
@@ -8726,15 +8378,8 @@ export interface InboxStoreState
   // its first payload on a cold open, then false — so the header SyncStatusChip
   // reflects "the data I'm looking at is still loading", not housekeeping.
   liveLoading: Record<string, boolean>;
-  docs: Record<string, DocItem>;
-  plans: Record<string, PlanItem>;
-  projects: Record<string, ProjectItem>;
   savedViews: Record<string, SavedViewRow>;
   notifications: Record<string, any>;
-  docProjectPaths: string[];
-  docDetails: Record<string, DocDetail>;
-  // Comment threads of the tasks a surface opened, by task id (lib/detailRows).
-  taskComments: Record<string, TaskCommentsRow>;
   // Files, commits and checks of the pull requests this window opened.
   pullRequestDetails: Record<string, PullRequestDetailRow>;
   // Cross-team mention index — lightweight per-record snapshots loaded once
@@ -8746,9 +8391,6 @@ export interface InboxStoreState
     docs: Record<string, MentionDocItem>;
     plans: Record<string, MentionPlanItem>;
   };
-  taskFilter: { status: string };
-
-  setTaskFilter: (filter: Partial<{ status: string }>) => void;
 
   // -- Message queue --
   sessionsWithQueuedMessages: Set<string>;
@@ -8759,118 +8401,9 @@ export interface InboxStoreState
   // only clears when the agent actually resumes and its output syncs back).
   blockedReviveRequestedAt: Record<string, number>;
 
-  // -- Task / Doc mutations (action + side effect) --
-  updateTaskStatus: (
-    shortId: string,
-    status: string,
-    subtaskResolution?: "cascade" | "only_parent",
-  ) => Promise<any>;
-  updateTask: (
-    shortId: string,
-    fields: {
-      status?: string;
-      status_id?: string;
-      priority?: string;
-      title?: string;
-      description?: string;
-      labels?: string[];
-      triage_status?: string;
-      assignee?: string;
-      execution_status?: string;
-      project_id?: string;
-      project_path?: string;
-      parent?: string;
-      sort_order?: number;
-      duplicate_of?: string;
-      from_call?: string;
-      readiness?: string;
-      readiness_note?: string;
-      subtask_resolution?: "cascade" | "only_parent";
-    },
-  ) => Promise<any>;
-  // The task graph (docs/architecture/task-graph.md TG12): the task page's
-  // Blocked by row and the add-blocker palette. Each paints every row the
-  // edge lives on; a refusal (a loop, a PR codecast cannot see) rolls back.
-  addBlocker: (shortId: string, blocker: string) => Promise<any>;
-  removeBlocker: (
-    shortId: string,
-    blocker: string,
-    forms?: string[],
-  ) => Promise<any>;
-  removeBlocks: (shortId: string, dependent: string) => Promise<any>;
-  addWait: (shortId: string, input: TaskWaitInput) => Promise<any>;
-  /** A refused addWait: its painted wait off, what it displaced back (lib/dispatchBinding). */
-  rollbackWait: (shortId: string, waitId: string) => void;
-  removeWait: (shortId: string, waitId: string) => Promise<any>;
-  relateTasks: (shortId: string, other: string) => Promise<any>;
-  unrelateTasks: (shortId: string, other: string) => Promise<any>;
-  createTask: (opts: {
-    title: string;
-    description?: string;
-    task_type?: string;
-    priority?: string;
-    status?: string;
-    status_id?: string;
-    project_id?: string;
-    labels?: string[];
-    assignee?: string;
-    plan_id?: string;
-    team_id?: string;
-    workspace?: string;
-    project_path?: string;
-    parent?: string;
-    client_key?: string;
-    from_call?: string;
-  }) => Promise<any>;
   clearTombstones: (
     table: "savedViews" | "signals" | "sessionDecisions",
   ) => void;
-  removeTaskStub: (clientKey: string) => void;
-  createDoc: (
-    opts: {
-      title: string;
-      content?: string;
-      doc_type?: string;
-      parent_id?: string;
-      labels?: string[];
-      workspace?: "personal" | "team";
-      team_id?: string;
-    },
-    continuation?: DurableCreateContinuation,
-  ) => Promise<any>;
-  createPlan: (
-    opts: {
-      title: string;
-      body?: string;
-      goal?: string;
-      acceptance_criteria?: string[];
-      status?: string;
-      source?: string;
-      project_id?: string;
-      model_stylesheet?: string;
-      fidelity?: string;
-      join_policy?: string;
-      join_k?: number;
-      workspace?: "personal" | "team";
-      team_id?: string;
-    },
-    continuation?: DurableCreateContinuation,
-  ) => Promise<any>;
-  createProject: (
-    opts: {
-      title: string;
-      description?: string;
-      status?: string;
-      color?: string;
-      icon?: string;
-      workspace?: "personal" | "team";
-      team_id?: string;
-      client_key?: string;
-    },
-    continuation?: DurableCreateContinuation,
-  ) => Promise<any>;
-  promoteDocToPlan: (docId: string) => Promise<any>;
-  ensurePlanDoc: (planShortId: string) => Promise<any>;
   /** Asks the server to index a long conversation's prompts for the navigator; nothing to paint (getUserMessages switches to the index when it finishes). */
   requestNavPromptIndex: (conversationId: string, shareToken?: string) => void;
   /** A replay's capture ran past its stored length: the server reads the capture and keeps the longer length. Nothing to paint until it does. */
@@ -8881,52 +8414,6 @@ export interface InboxStoreState
     description?: string;
     tags?: string[];
   }) => Promise<any>;
-  moveDoc: (id: string, parentId?: string, sortOrder?: number) => Promise<any>;
-  // Charter fields (components/charter/charterMeta CharterPatch): null clears
-  // a scalar, an empty array is a value.
-  updatePlan: (
-    shortId: string,
-    fields: {
-      title?: string;
-      project_id?: string;
-      goal?: string;
-      acceptance_criteria?: string[];
-      status?: string;
-      task_ids?: string[];
-      context_pointers?: Array<{ label: string; path_or_url: string }>;
-      success_metrics?: string[];
-      priority?: "p0" | "p1" | "p2" | "p3" | null;
-      owner_role_id?: string | null;
-      non_goals?: string[];
-    },
-  ) => void;
-  /** Name (or clear) a project's lead; adds the project to the role's scope when it is missing. */
-  setProjectLead: (
-    projectId: string,
-    roleId: string | null,
-    opts?: { leave_sessions?: boolean },
-  ) => Promise<{ scope?: string; took_over?: string } | null | undefined>;
-  updateProject: (
-    id: string,
-    fields: {
-      title?: string;
-      description?: string;
-      instructions?: string;
-      status?: string;
-      color?: string;
-      icon?: string;
-      target_date?: number | null;
-      goal?: string;
-      success_metrics?: string[];
-      priority?: "p0" | "p1" | "p2" | "p3" | null;
-      owner_role_id?: string | null;
-      non_goals?: string[];
-      risks?: string[];
-      budget?: { tokens_per_day?: number; hands_per_day?: number } | null;
-      project_path?: string | null;
-      metrics?: InitiativeMetric[];
-    },
-  ) => void;
 
   // -- Issue sync sources (docs/architecture/issue-sync.md S1.3) --
   addIssueSyncSource: (opts: {
@@ -8981,26 +8468,6 @@ export interface InboxStoreState
   /** A secret's Activity or Previous (`events:<id>`, `versions:<id>`) as a press shows it; undefined drops it. */
   stageSecretHistory: (key: string, rows: unknown[] | undefined) => void;
   settleSecretStub: (stubId: string, shortId: string | null) => void;
-
-  addTaskComment: (
-    shortId: string,
-    text: string,
-    commentType?: string,
-    imageIds?: string[],
-  ) => Promise<any>;
-  updateDoc: (
-    id: string,
-    fields: {
-      content?: string;
-      title?: string;
-      doc_type?: string;
-      labels?: string[];
-      overflow?: string;
-    },
-  ) => void;
-  pinDoc: (id: string, pinned: boolean) => Promise<any>;
-  archiveDoc: (id: string) => Promise<any>;
-  restoreArchivedDoc: (id: string) => void;
 
   // -- Cached query data (local-first) --
   currentUser: any | null;
@@ -9813,28 +9280,7 @@ const STORE_SYNC_OPTS: Record<string, SyncOpts> = {
   // the stub onto the real _id and drops the stub (moving its pending tombstone
   // too). webCreate is idempotent on client_key, so a retry never doubles the
   // server row either. Replaces the manual stub-adopt path.
-  tasks: {
-    isDelta: true,
-    altKey: "client_key",
-    // The detail joins (history, linked sessions, related docs, source
-    // insight) ride only webGetTaskDetail, live while a task is open; the list
-    // channels (webList, webListPaginated, webGetByIds) never carry them.
-    // Preserve them across list deltas so a fetched task's detail renders
-    // instantly from cache on the next open instead of reloading async.
-    // Comments never land on the row: every list channel carries them (one
-    // row builder, tasks.ts enrichTasks) and DETAIL_SPLITS below takes them
-    // off on the way in, leaving their count. The count is preserved so a row
-    // that arrives without the thread (the create stub's rekey) keeps it.
-    preserveFields: [
-      "comment_count",
-      "history",
-      "linked_conversations",
-      "related_docs",
-      "source_insight",
-      "graph_missing",
-      "graph_status",
-    ],
-  },
+  ...TASKS_SYNC_OPTS,
   // NOT delta: savedViews.webList returns the complete visible set on every
   // push, so absence means removed. Delta mode would treat a deleted or
   // un-shared view as "unchanged" and leave it on the rail forever.
@@ -12521,9 +11967,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     defaults?: { project_id?: string; plan_id?: string },
   ) => set({ createModal: type, createModalDefaults: defaults ?? null }),
   closeCreateModal: () => set({ createModal: null, createModalDefaults: null }),
-
-  taskCloseGuard: null,
-  setTaskCloseGuard: (g: TaskCloseGuard | null) => set({ taskCloseGuard: g }),
 
   optimisticForkChildren: [],
   recentProjects: [],
@@ -15728,10 +15171,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     }
   }),
 
-  dropDocDetail: sync(function (this: Draft, id: string) {
-    if (this.docDetails[id]) delete this.docDetails[id];
-  }),
-
   // Local-first retire of the "assigned to you" ping: the UI clears it the
   // moment the user acks, while the ackSessionAssignment mutation round-trips;
   // the next inbox sync reflects the server's cleared state and agrees.
@@ -17085,9 +16524,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   },
 
   comments: {},
-  tasks: {},
-  taskActiveSessions: {} as Record<string, any>,
-  taskOriginBadges: {},
   syncProgress: {},
   killedShelf: EMPTY_KILLED_SHELF,
   liveLoading: {},
@@ -17105,248 +16541,15 @@ const inboxStoreConfig = (set: any, get: any) => ({
   bumpSyncLogFloorEpoch: () =>
     set((s: any) => ({ syncLogFloorEpoch: s.syncLogFloorEpoch + 1 })),
   mentionIndex: { tasks: {}, docs: {}, plans: {} },
-  docs: {},
-  plans: {},
-  projects: {},
   savedViews: {},
   notifications: {},
-  docDetails: {},
-  taskComments: {},
   pullRequestDetails: {},
-  taskFilter: { status: "" },
-  docProjectPaths: [],
 
-  setTaskFilter: (filter: Partial<{ status: string }>) => {
-    set((s: InboxStoreState) => ({
-      taskFilter: { ...s.taskFilter, ...filter },
-    }));
-  },
+  ...createTasksSlice(set),
+  ...createDocsSlice(),
+  ...createPlansProjectsSlice(),
 
-  // The optional resolution rides to dispatch.updateTaskStatus → webUpdate's
-  // close-guard; on "cascade" the open local subtree closes optimistically too.
-  // Both writers patch EVERY row carrying the short id, not just the first
-  // match: the store can hold more than one copy of a task (a detail-query row
-  // keyed by URL param in pre-fix sessions, a stub beside its echo), and
-  // patching one copy leaves whichever copy a view happens to render frozen at
-  // the old status while the detail shows the new one.
-  updateTaskStatus: action(function (
-    this: Draft,
-    shortId: string,
-    status: string,
-    subtaskResolution?: "cascade" | "only_parent",
-  ) {
-    const copies = Object.values(this.tasks).filter(
-      (t: any) => t.short_id === shortId,
-    ) as TaskItem[];
-    for (const task of copies) {
-      // Category change orphans a custom-status refinement (server rule in
-      // tasks.resolveStatusWrite); mirror it so the row re-renders honestly.
-      if (status !== task.status) (task as any).status_id = undefined;
-      task.status = status;
-      task.updated_at = Date.now();
-      if (status === "done" || status === "dropped")
-        (task as any).closed_at = Date.now();
-    }
-    if (
-      (status === "done" || status === "dropped") &&
-      subtaskResolution === "cascade"
-    ) {
-      for (const id of new Set(copies.map((t) => String(t._id))))
-        cascadeCloseDraft(this, id, status);
-    }
-  }),
-
-  updateTask: action(function (
-    this: Draft,
-    shortId: string,
-    fields: Record<string, any>,
-  ) {
-    const copies = Object.values(this.tasks).filter(
-      (t: any) => t.short_id === shortId,
-    ) as TaskItem[];
-    // `parent` is a short id (or "" to detach) for the server; the draft
-    // mirrors it onto parent_id so the row re-nests instantly. The caller
-    // (setTaskParent) has already run the shared cycle/workspace guards.
-    const { parent, subtask_resolution, ...rest } = fields;
-    const parentRow = parent
-      ? (Object.values(this.tasks).find(
-          (t: any) => t.short_id === parent || t._id === parent,
-        ) as TaskItem | undefined)
-      : undefined;
-    // Mirror the server's custom-status rules (tasks.resolveStatusWrite):
-    // "" clears the refinement, and a category change without an explicit
-    // refinement clears the stale one — else the row would keep rendering
-    // the old category's custom status until the echo. The "" decision is
-    // hoisted so deleting it from `rest` for the first copy can't hide it
-    // from the rest.
-    const clearStatusId = rest.status_id === "";
-    if (clearStatusId) delete rest.status_id;
-    // `from_call` "" unlinks the call; the row stores no field then.
-    if (rest.from_call === "") rest.from_call = undefined;
-    for (const task of copies) {
-      if (
-        clearStatusId ||
-        (rest.status &&
-          rest.status !== (task as any).status &&
-          rest.status_id === undefined)
-      ) {
-        (task as any).status_id = undefined;
-      }
-      Object.assign(task, rest, { updated_at: Date.now() });
-      if (parent !== undefined) {
-        if (!parent) (task as any).parent_id = undefined;
-        else if (parentRow) (task as any).parent_id = parentRow._id;
-      }
-    }
-    if (
-      (fields.status === "done" || fields.status === "dropped") &&
-      subtask_resolution === "cascade"
-    ) {
-      for (const id of new Set(copies.map((t) => String(t._id))))
-        cascadeCloseDraft(this, id, fields.status);
-    }
-    // Assigning to another PERSON is a handoff (the server mutes the assigner
-    // and drops their thread_reads row): mirror it so the task's card leaves
-    // this Threads inbox now, not on the next sync. Agent labels hand the
-    // stream to nobody, so the follow stays. The exclude tombstone stops a
-    // racing listMine push from re-adding the row.
-    const me = this.currentUser?._id ? String(this.currentUser._id) : undefined;
-    if (
-      rest.assignee &&
-      me &&
-      String(rest.assignee) !== me &&
-      !String(rest.assignee).startsWith("agent:")
-    ) {
-      for (const id of new Set(copies.map((t) => String(t._id)))) {
-        const rowId = `task:${id}`;
-        const row = this.threadInbox[rowId];
-        if (!row) continue;
-        if (row.unread > 0 && this.threadUnread > 0) this.threadUnread -= 1;
-        delete this.threadInbox[rowId];
-        this.pending[`threadInbox:${rowId}`] = {
-          type: "exclude",
-          ts: Date.now(),
-        };
-      }
-    }
-  }),
-
-  // The task graph: draft writes in ./taskGraphDraft, the real write in the
-  // same-named side effect (convex/dispatch.ts). The adds are asyncActions so
-  // the palette can tell a landed pick from a refused one.
-  addBlocker: asyncAction(function (
-    this: Draft,
-    shortId: string,
-    blocker: string,
-  ) {
-    setBlockerEdge(this.tasks, shortId, blocker, true);
-  }),
-  // Every form the edge is stored under goes in one draft; the side effect
-  // reads only [shortId, blocker], since the server drops every form too.
-  removeBlocker: action(function (
-    this: Draft,
-    shortId: string,
-    blocker: string,
-    forms: string[] = [],
-  ) {
-    removeBlockerEdge(this.tasks, shortId, blocker, forms);
-  }),
-  // The same edge removed from the blocker's side, so a Blocks entry whose
-  // mirror drifted (or whose dependent is unreadable) still goes.
-  removeBlocks: action(function (
-    this: Draft,
-    shortId: string,
-    dependent: string,
-  ) {
-    removeBlocksEdge(this.tasks, shortId, dependent);
-  }),
-  addWait: asyncAction(function (
-    this: Draft,
-    shortId: string,
-    input: TaskWaitInput,
-  ) {
-    addWaitDraft(
-      this.tasks,
-      shortId,
-      input,
-      this.currentUser?._id ? String(this.currentUser._id) : undefined,
-    );
-  }),
-  // `waits` holds no lock to roll back, so a refusal from any caller (the
-  // palette, an undo, an outbox replay) lands here.
-  rollbackWait: sync(function (this: Draft, shortId: string, waitId: string) {
-    rollbackWaitDraft(this.tasks, shortId, waitId);
-  }),
-  removeWait: action(function (this: Draft, shortId: string, waitId: string) {
-    removeWaitDraft(this.tasks, shortId, waitId);
-  }),
-  relateTasks: asyncAction(function (
-    this: Draft,
-    shortId: string,
-    other: string,
-  ) {
-    setRelatedEdge(this.tasks, shortId, other, true);
-  }),
-  unrelateTasks: action(function (this: Draft, shortId: string, other: string) {
-    setRelatedEdge(this.tasks, shortId, other, false);
-  }),
-
-  // Plans are a protected store collection with no serverTable, so the local
-  // mutation here is field-protected but only the updatePlan side-effect writes
-  // to Convex (it delegates to plans.webUpdate for progress recalc + doc sync).
-  // Keyed by short_id to match the server mutation and the picker call sites.
-  updatePlan: action(function (
-    this: Draft,
-    shortId: string,
-    fields: Record<string, any>,
-  ) {
-    const plan = Object.values(this.plans).find(
-      (p: any) => p.short_id === shortId || p._id === shortId,
-    ) as any;
-    if (plan) writeAsServerShape(plan, fields);
-  }),
-
-  updateProject: action(function (
-    this: Draft,
-    id: string,
-    fields: Record<string, any>,
-  ) {
-    const project =
-      (this.projects as any)[id] ??
-      Object.values(this.projects).find((p: any) => p._id === id);
-    if (project) writeAsServerShape(project, fields);
-  }),
-
-  // Naming a project's lead (org-roles-run-work.md R4): one gesture, two
-  // things painted in the same tick. The project row takes the owner, and when
-  // the role's scope does not list the project it gains it, as a role fields
-  // intent so a tree push before the echo does not take it back. The named
-  // side effect (dispatch.setProjectLead) makes both writes in one transaction.
-  // An asyncAction only so the caller can say what the server alone knows once
-  // it lands (how many sessions now report to the role); nothing waits on it.
-  // `_opts.leave_sessions` is the dispatch's: the person's one edit on the
-  // takeover (R1), which paints nothing here.
-  setProjectLead: asyncAction(function (
-    this: Draft,
-    projectId: string,
-    roleId: string | null,
-    _opts?: { leave_sessions?: boolean },
-  ) {
-    const project = (this.projects as any)[projectId];
-    if (project) writeAsServerShape(project, { owner_role_id: roleId });
-    const tree = this.orgTree;
-    const role = roleId ? tree?.roles.find((r) => r._id === roleId) : undefined;
-    if (!tree || !role) return;
-    if (projectLeadScopeOutcome(tree, projectId, role).kind !== "add") return;
-    pushRoleFieldsIntent(this, role._id, {
-      scope: {
-        project_ids: [...role.scope.project_ids, projectId],
-        plan_ids: role.scope.plan_ids,
-      },
-    });
-  }),
-
-  // ── Issue sync sources (docs/architecture/issue-sync.md S1.3, S9) ────────
+  // ── Issue sync sources (docs/architecture/issue-sync.md S1.3) ────────
   //
   // The integrations page paints every one of these locally and hands the real
   // write to the matching dispatch side effect, which delegates to the
@@ -17523,47 +16726,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     else rows[stubId].short_id = shortId;
   }),
 
-  // Local-first create: an optimistic stub renders the row instantly (the
-  // quick-add loop on task detail fires several per second). The stub carries a
-  // minted client_key and is keyed by `temp_task_<key>`; when the server row
-  // syncs back with the same client_key, the tasks altKey supersede rekeys the
-  // stub onto the real _id and prunes it (SYNC_REGISTRY.tasks). The dispatch
-  // forwards client_key to the idempotent webCreate, so a retry can't double
-  // the server row. opts.client_key is always set by callers (createTaskAndAdopt);
-  // a fallback keeps a bare call safe.
-  createTask: asyncAction(function (this: Draft, opts: any) {
-    if (!opts.client_key)
-      opts.client_key = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    const tempId = taskStubId(opts.client_key);
-    // A subtask stub inherits its parent's containers so it renders in place
-    // (same group, same board scope) instead of jumping on the server echo.
-    const parentRow = opts.parent
-      ? (Object.values(this.tasks).find(
-          (t: any) => t.short_id === opts.parent || t._id === opts.parent,
-        ) as TaskItem | undefined)
-      : undefined;
-    this.tasks[tempId] = taskCreateStub(opts.client_key, {
-      title: opts.title,
-      description: opts.description,
-      task_type: opts.task_type || "task",
-      status: opts.status || "open",
-      status_id: opts.status_id || undefined,
-      priority: opts.priority || "medium",
-      source: "human",
-      labels: opts.labels,
-      assignee: opts.assignee,
-      parent_id: parentRow?._id ?? undefined,
-      plan_id: opts.plan_id ?? (parentRow as any)?.plan_id,
-      project_id: opts.project_id ?? (parentRow as any)?.project_id,
-      team_id: opts.team_id ?? parentRow?.team_id,
-      from_call: opts.from_call,
-    }) as any as TaskItem;
-  }),
-
-  // Remove a create-stub whose server create was permanently refused (depth
-  // cap, workspace/plan access) — no server row will ever sync back to
-  // supersede it, so without this the stub strands as a durable ghost. Plants
-  // the exclude tombstone so the IDB diff is authorised to delete the row.
   // One-time repair. A short-lived build pruned savedViews with
   // pruneAbsentScope, which writes a DURABLE exclude tombstone for every row
   // absent from a push — and webList is legitimately empty for a beat while auth
@@ -17585,113 +16747,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     }
   }),
 
-  removeTaskStub: sync(function (this: Draft, clientKey: string) {
-    const tempId = taskStubId(clientKey);
-    if (!this.tasks[tempId]) return;
-    delete this.tasks[tempId];
-    delete (this.pending as any)[`tasks:${tempId}`];
-    (this.pending as any)[`tasks:${tempId}`] = {
-      type: "exclude",
-      ts: Date.now(),
-    };
-  }),
-
-  // Creates route through the single dispatch path (no direct useMutation) and
-  // delegate to the existing webCreate mutation, which returns the real id.
-  // A doc create that names a `client_key` paints a placeholder row under it at once (a board, sheet or
-  // dashboard opens on it before the server answers); the server stores the key and the synced row
-  // supersedes the placeholder (the docs altKey). Without a key nothing is painted, as for plans.
-  // receiptAsyncAction keeps its Promise pending across an unwired window and resolves it from the exact
-  // durable command receipt, preserving the caller's navigation continuation.
-  createDoc: receiptAsyncAction(function (
-    this: Draft,
-    opts: Record<string, any>,
-    continuation?: DurableCreateContinuation,
-  ) {
-    const stubId =
-      typeof opts?.client_key === "string" ? opts.client_key : undefined;
-    const me = String(this.currentUser?._id ?? "");
-    const team =
-      opts?.workspace === "team" && opts.team_id
-        ? String(opts.team_id)
-        : undefined;
-    if (stubId && me && !(this.docs as any)[stubId]) {
-      const now = Date.now();
-      (this.docs as any)[stubId] = {
-        _id: stubId,
-        client_key: stubId,
-        user_id: me,
-        title: String(opts.title ?? ""),
-        doc_type: opts.doc_type ?? "note",
-        source: "human",
-        ...(team ? { team_id: team } : {}),
-        workspace: team ? `team:${team}` : `user:${me}`,
-        created_at: now,
-        updated_at: now,
-      };
-    }
-    return continuation
-      ? { continuation, ...(stubId ? { stubId } : {}) }
-      : stubId
-        ? { stubId }
-        : undefined;
-  }),
-  createPlan: receiptAsyncAction(function (
-    this: Draft,
-    _opts: Record<string, any>,
-    continuation?: DurableCreateContinuation,
-  ) {
-    return continuation ? { continuation } : undefined;
-  }),
-  // A project create that names a `client_key` paints a stub row under it at
-  // once; the server stores the key and the synced row supersedes the stub
-  // (the projects altKey). Created from a goal's sheet it also sits under the
-  // goal in the same draft, and the server attaches it in the create's own
-  // transaction (attachToInitiative); the acknowledgement moves the goal's
-  // list to the real id.
-  createProject: receiptAsyncAction(function (
-    this: Draft,
-    opts: {
-      title: string;
-      client_key?: string;
-      workspace?: "personal" | "team";
-      team_id?: string;
-      [k: string]: any;
-    },
-    continuation?: DurableCreateContinuation,
-  ) {
-    const stubId = opts?.client_key;
-    const title = (opts?.title || "").trim();
-    const me = String(this.currentUser?._id ?? "");
-    const team =
-      opts?.workspace === "team" && opts.team_id ? opts.team_id : undefined;
-    // The stub needs the workspace it will land in, or no list would show it.
-    if (stubId && title && (team || me)) {
-      const now = Date.now();
-      this.projects[stubId] = {
-        _id: stubId,
-        client_key: stubId,
-        title,
-        status: opts.status || "active",
-        ...(team ? { team_id: team } : {}),
-        workspace: team ? `team:${team}` : `user:${me}`,
-        created_at: now,
-        updated_at: now,
-      } as ProjectItem;
-      if (continuation?.kind === "attachToInitiative")
-        attachProjectStubDraft(this, continuation.initiativeId, stubId);
-    }
-    return continuation
-      ? { continuation, ...(stubId ? { stubId } : {}) }
-      : stubId
-        ? { stubId }
-        : undefined;
-  }),
-  // Low-frequency doc/plan/conversation ops: route through dispatch and delegate
-  // to the existing mutations. asyncAction surfaces the server result for the
-  // callers that navigate to / read the returned record.
-  promoteDocToPlan: asyncAction(function (this: Draft, _docId: string) {}),
-  ensurePlanDoc: asyncAction(function (this: Draft, _planShortId: string) {}),
   requestNavPromptIndex: action(function (
     this: Draft,
     _conversationId: string,
@@ -18205,14 +17260,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     if (conversationId) row.shepherd_conversation_id = conversationId;
   }),
 
-  // The session lands through the inbox feed; nothing to paint first.
-  assignTaskToAgent: asyncAction(function (
-    this: Draft,
-    _shortId: string,
-    _agentType: string,
-    _initialMessage?: string,
-  ) {}),
-
   deleteCodeComment: action(function (this: Draft, commentId: string) {
     const rows = (this as any).codeComments;
     if (rows?.[commentId]) delete rows[commentId];
@@ -18266,20 +17313,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
       actionName === "createProject" &&
       continuation.kind === "attachToInitiative"
     ) {
-      // The server attached the project in the create's transaction. The row
-      // carries the stub's key: the stub becomes the real row here (or already
-      // has, if the feed's push came first) and the goal's list follows it.
-      const row = serverResult?.row;
-      const stubId =
-        typeof row?.client_key === "string" ? row.client_key : null;
-      if (!row || typeof row._id !== "string" || !stubId) return;
-      if (this.projects[stubId]) {
-        if (!this.projects[row._id])
-          this.projects[row._id] = { ...this.projects[stubId], ...row };
-        delete this.projects[stubId];
-      }
-      delete this.pending[`projects:${stubId}`];
-      rekeyInitiativeProjectDraft(this as any, stubId, row._id);
+      acknowledgeCreateProjectAttachDraft(this, serverResult?.row);
       return;
     }
     if (actionName in seedTarget) {
@@ -18385,12 +17419,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     }
 
     if (actionName === "createProject") {
-      const stubId = localResult.stubId;
-      if (typeof stubId !== "string") return false;
-      delete this.projects[stubId];
-      delete this.pending[`projects:${stubId}`];
-      detachProjectStubDraft(this as any, stubId);
-      return ["projects", "initiatives", "pending"];
+      return rejectCreateProjectDraft(this, localResult);
     }
 
     if (actionName === "deleteCallRecording") {
@@ -18535,133 +17564,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     return false;
   }),
 
-  // Doc drag-reparent: optimistically move the node in the local tree (docs is a
-  // protected collection, so parent_id/sort_order are field-protected) and
-  // delegate the authoritative write to docs.webMoveDoc.
-  moveDoc: asyncAction(function (
-    this: Draft,
-    id: string,
-    parentId?: string,
-    sortOrder?: number,
-  ) {
-    const doc = this.docs[id] as any;
-    if (doc) {
-      doc.parent_id = parentId;
-      if (sortOrder !== undefined) doc.sort_order = sortOrder;
-    }
-  }),
-
-  addTaskComment: action(function (
-    this: Draft,
-    shortId: string,
-    text: string,
-    commentType?: string,
-    imageIds?: string[],
-  ) {
-    const task = Object.values(this.tasks).find(
-      (t: any) => t.short_id === shortId,
-    ) as any;
-    if (task) {
-      // The thread lives in taskComments (lib/detailRows). A task nothing has
-      // opened yet has no row there: start one so the optimistic comment
-      // renders instantly. `as_of: 0` marks it behind the task row, so the
-      // next read of the thread (the open surface's detail query, the sync
-      // log's refetch once the server stamps the comment) replaces it with
-      // the full server set, the real comment included.
-      const threads = (this as any).taskComments as Record<
-        string,
-        TaskCommentsRow
-      >;
-      const id = String(task._id);
-      if (!threads[id])
-        threads[id] = {
-          _id: id,
-          comments: [],
-          as_of: 0,
-          _cachedAt: Date.now(),
-        };
-      threads[id].comments.push({
-        _id: `temp_${Date.now()}`,
-        author: "You",
-        text,
-        comment_type: commentType || "note",
-        image_storage_ids: imageIds && imageIds.length ? imageIds : undefined,
-        created_at: Date.now(),
-      });
-    }
-  }),
-
-  updateDoc: action(function (
-    this: Draft,
-    id: string,
-    fields: {
-      content?: string;
-      title?: string;
-      doc_type?: string;
-      labels?: string[];
-      overflow?: string;
-    },
-  ) {
-    if (!this.docDetails[id])
-      deferredCache.noteDeferredDocEdit(id, Object.keys(fields));
-    let changed = false;
-    if (this.docs[id]) {
-      if (
-        fields.content !== undefined &&
-        fields.content !== this.docs[id].content
-      ) {
-        this.docs[id].content = fields.content;
-        changed = true;
-      }
-      if (fields.title !== undefined && fields.title !== this.docs[id].title) {
-        this.docs[id].title = fields.title;
-        changed = true;
-      }
-      if (
-        fields.doc_type !== undefined &&
-        fields.doc_type !== (this.docs[id] as any).doc_type
-      ) {
-        (this.docs[id] as any).doc_type = fields.doc_type;
-        changed = true;
-      }
-      if (fields.labels !== undefined) {
-        (this.docs[id] as any).labels = fields.labels;
-        changed = true;
-      }
-      if (fields.overflow !== undefined) {
-        (this.docs[id] as any).overflow = fields.overflow;
-        changed = true;
-      }
-      if (changed) this.docs[id].updated_at = Date.now();
-    }
-    if (this.docDetails[id]) {
-      if (fields.content !== undefined)
-        this.docDetails[id].content = fields.content;
-      if (fields.title !== undefined) this.docDetails[id].title = fields.title;
-      if (fields.doc_type !== undefined)
-        (this.docDetails[id] as any).doc_type = fields.doc_type;
-      if (fields.labels !== undefined)
-        (this.docDetails[id] as any).labels = fields.labels;
-      if (fields.overflow !== undefined)
-        (this.docDetails[id] as any).overflow = fields.overflow;
-      if (changed) this.docDetails[id].updated_at = Date.now();
-    }
-  }),
-
-  pinDoc: action(function (this: Draft, id: string, pinned: boolean) {
-    if (!this.docDetails[id]) deferredCache.noteDeferredDocEdit(id, ["pinned"]);
-    if (this.docs[id]) this.docs[id].pinned = pinned;
-    if (this.docDetails[id]) (this.docDetails[id] as any).pinned = pinned;
-  }),
-  archiveDoc: action(function (this: Draft, id: string) {
-    deferredCache.noteDeferredDocEdit(id, "archive");
-    delete this.docs[id];
-    delete this.docDetails[id];
-  }),
-  // undoActions restores the exact cached doc snapshots itself. This action is
-  // intentionally memory-neutral and exists to make the authoritative unarchive
-  // survive reload/offline windows through the outbox.
-  restoreArchivedDoc: action(function (_id: string) {}),
   // =====================
   // MESSAGE QUEUE
   // =====================

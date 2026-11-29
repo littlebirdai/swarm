@@ -12,11 +12,11 @@ import {
 } from "next/navigation";
 import {
   useInboxStore,
-  TaskItem,
   TaskViewPrefs,
-  ProjectItem,
   resolveAssigneeInfo,
 } from "../../store/inboxStore";
+import { type TaskItem } from "../../store/slices/tasks-slice";
+import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import {
   useTeamRosterIdentity,
   useViewerIdentity,

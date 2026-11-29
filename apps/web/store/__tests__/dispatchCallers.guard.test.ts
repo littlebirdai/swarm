@@ -98,13 +98,19 @@ describe("durable dispatch call-site guards", () => {
     const store = await Bun.file(
       new URL("../inboxStore.ts", import.meta.url),
     ).text();
-    for (const action of [
-      "createDoc",
-      "createPlan",
-      "createProject",
-      "createBucket",
-    ]) {
-      expect(store).toContain(`${action}: receiptAsyncAction(`);
+    const docsSlice = await Bun.file(
+      new URL("../slices/docs-slice.ts", import.meta.url),
+    ).text();
+    const plansProjectsSlice = await Bun.file(
+      new URL("../slices/plans-projects-slice.ts", import.meta.url),
+    ).text();
+    for (const [action, source] of [
+      ["createDoc", docsSlice],
+      ["createPlan", plansProjectsSlice],
+      ["createProject", plansProjectsSlice],
+      ["createBucket", store],
+    ] as const) {
+      expect(source).toContain(`${action}: receiptAsyncAction(`);
     }
     // Fire-and-forget writes ride plain action(): optimistic paint, park-and-
     // drain delivery, server-side dedup (client id for sends, LWW for the

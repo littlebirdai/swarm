@@ -20,7 +20,7 @@ import {
   sessionScopeEvidence,
   type VaultTeamScope,
 } from "../../lib/vault/scopeModel";
-import type { DocItem } from "../../store/inboxStore";
+import type { DocItem } from "../../store/slices/docs-slice";
 
 const sessionScopeSig = makeCollectionSig<InboxSession>(
   (s) =>

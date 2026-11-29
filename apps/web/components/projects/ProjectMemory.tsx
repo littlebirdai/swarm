@@ -5,7 +5,8 @@
 import Link from "next/link";
 import { PinOff } from "lucide-react";
 import { useMemo } from "react";
-import { useInboxStore, type DocItem } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { type DocItem } from "../../store/slices/docs-slice";
 import { useWorkspaceCollection } from "../../hooks/useWorkspaceCollection";
 import { RecordSection } from "../initiatives/InitiativeRecord";
 import { DocTypeMark } from "../docs/DocTypeMark";

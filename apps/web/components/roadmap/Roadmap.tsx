@@ -24,7 +24,8 @@ import {
 import { ChevronRight, Flag, Users } from "lucide-react";
 import type { InitiativeUpdateRow } from "@codecast/goals/initiative";
 import { targetDayStamp } from "@codecast/time";
-import { useInboxStore, type ProjectItem } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import { useCoarseNow } from "../../hooks/useCoarseNow";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useWatchEffect } from "../../hooks/useWatchEffect";

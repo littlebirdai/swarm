@@ -8,7 +8,7 @@ import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { objectHref, type OrgObjectKind } from "@codecast/entities";
 import type { InitiativeRow } from "@codecast/goals/initiative";
-import type { ProjectItem } from "../../../store/inboxStore";
+import type { ProjectItem } from "../../../store/slices/plans-projects-slice";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
 import {
   useBoardTasks,

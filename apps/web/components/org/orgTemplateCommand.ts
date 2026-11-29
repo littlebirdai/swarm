@@ -1,5 +1,5 @@
 import { inWorkspace } from "../../lib/workspaceScope";
-import type { ProjectItem } from "../../store/inboxStore";
+import type { ProjectItem } from "../../store/slices/plans-projects-slice";
 import type { OrgTree } from "./orgTypes";
 
 export type TemplateProject = Pick<ProjectItem, "_id" | "title" | "workspace">;
