@@ -4,6 +4,7 @@ import {
   commandLogContext,
   executeRemoteCommand,
 } from "./daemon-commands/dispatch.js";
+import { copyGroups, killCopyGroups } from "./daemon-commands/cloud.js";
 import type {
   DaemonCommandDeps,
   ConversationCache,
@@ -5341,9 +5342,15 @@ const heldClaimIds = new Set<string>();
  *  that took a lease can give it back, so the next daemon needs the id as much
  *  as it needs the list. Writes are tiny and only happen when a command is
  *  claimed or reported. */
+function trackCopyGroup(pgid: number, until: number): () => void {
+  copyGroups.set(pgid, until);
+  persistHeldClaims();
+  return () => void (copyGroups.delete(pgid) && persistHeldClaims());
+}
+
 function persistHeldClaims(): void {
   try {
-    if (heldClaimIds.size === 0) {
+    if (heldClaimIds.size === 0 && copyGroups.size === 0) {
       fs.unlinkSync(heldClaimsFile(BOOT_ID));
       return;
     }
@@ -5353,6 +5360,7 @@ function persistHeldClaims(): void {
         boot_id: BOOT_ID,
         device_id: deviceId(),
         ids: [...heldClaimIds],
+        groups: [...copyGroups],
       }),
       { mode: 0o600 },
     );
@@ -5410,6 +5418,8 @@ async function releaseHeldCommandClaims(
   config: Config,
   budgetMs = 1_500,
 ): Promise<number> {
+  killCopyGroups(copyGroups);
+  copyGroups.clear();
   if (heldClaimIds.size === 0) return 0;
   if (!config.auth_token || !config.convex_url) return 0;
   const siteUrl = config.convex_url.replace(".cloud", ".site");
@@ -5459,6 +5469,7 @@ export async function releaseStrandedCommandClaims(
       ids = Array.isArray(record?.ids)
         ? record.ids.filter((id: unknown) => typeof id === "string")
         : [];
+      if (Array.isArray(record?.groups)) killCopyGroups(record.groups);
     } catch {}
     // Read once. A second boot must not re-release commands the fleet has
     // moved on from, and an unreadable record is never going to become
@@ -9226,6 +9237,7 @@ function runCastCommand(
     cwd?: string;
     inheritEnv?: boolean;
     onStdoutLine?: (line: string) => void;
+    onSpawn?: (pid: number) => void;
   } = {},
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   const timeoutMs = opts.timeoutMs ?? 30 * 60 * 1000;
@@ -9272,6 +9284,7 @@ function runCastCommand(
       resolve({ code: -1, stdout, stderr: String(err) });
       return;
     }
+    if (child.pid) opts.onSpawn?.(child.pid);
     const timer = setTimeout(() => {
       if (opts.killGroup && child.pid) {
         try {
@@ -45210,6 +45223,7 @@ const daemonCommandDeps: DaemonCommandDeps = {
   resumeSessionCache,
   runApprovedCast,
   runCastCommand,
+  trackCopyGroup,
   runSelfUpdate,
   sanitizeBinaryArgs,
   saveConversationCache,

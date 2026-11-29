@@ -59,3 +59,12 @@ export async function realMoveFilesDeps(
     push: (host, root) => pushPath(host, root),
   };
 }
+
+export function stopAtDeadline(
+  deadline: number,
+  stop: () => void = () => process.kill(0, "SIGKILL"),
+): ReturnType<typeof setTimeout> {
+  const timer = setTimeout(stop, Math.max(0, deadline - Date.now()));
+  timer.unref();
+  return timer;
+}

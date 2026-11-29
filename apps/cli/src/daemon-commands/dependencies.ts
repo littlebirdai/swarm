@@ -570,8 +570,10 @@ export interface DaemonCommandDeps {
       cwd?: string;
       inheritEnv?: boolean;
       onStdoutLine?: (line: string) => void;
+      onSpawn?: (pid: number) => void;
     },
   ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
+  readonly trackCopyGroup: (pgid: number, until: number) => () => void;
   readonly runSelfUpdate: (why: string, at?: number) => Promise<void>;
   readonly sanitizeBinaryArgs: (args: string[]) => string[];
   readonly saveConversationCache: (cache: ConversationCache) => void;

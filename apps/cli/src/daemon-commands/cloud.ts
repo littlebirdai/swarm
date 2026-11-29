@@ -10,6 +10,20 @@ import {
 } from "../browser/cloudHost.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 
+export const copyGroups = new Map<number, number>();
+
+export function killCopyGroups(
+  groups: Iterable<readonly [number, number]>,
+  now = Date.now(),
+): void {
+  for (const [pgid, until] of groups) {
+    if (!Number.isSafeInteger(pgid) || pgid <= 1 || !(now < until)) continue;
+    try {
+      process.kill(-pgid, "SIGKILL");
+    } catch {}
+  }
+}
+
 export function copiedFolder(stdout: string): string | null {
   const line = stdout.trim().split("\n").at(-1);
   if (!line) return null;
@@ -34,6 +48,7 @@ export async function handleCloudCommand(
     | "log"
     | "refreshLocalProjectRoots"
     | "runCastCommand"
+    | "trackCopyGroup"
     | "startMigrateChild"
     | "startMigrationRunner"
     | "stopLocalSessionBackends"
@@ -54,6 +69,7 @@ export async function handleCloudCommand(
     log,
     refreshLocalProjectRoots,
     runCastCommand,
+    trackCopyGroup,
     startMigrateChild,
     startMigrationRunner,
     stopLocalSessionBackends,
@@ -132,6 +148,7 @@ export async function handleCloudCommand(
         commandOutcome.error = "move_files: the copy deadline passed";
         break;
       }
+      let untrack = () => {};
       const copied = await runCastCommand(
         [
           "remote",
@@ -140,9 +157,16 @@ export async function handleCloudCommand(
           projectPath,
           "--to-device",
           toDeviceId,
+          "--deadline",
+          String(expiresAt),
         ],
-        { timeoutMs, killGroup: true },
+        {
+          timeoutMs,
+          killGroup: true,
+          onSpawn: (pid) => (untrack = trackCopyGroup(pid, expiresAt)),
+        },
       );
+      untrack();
       const remotePath = copiedFolder(copied.stdout);
       if (copied.code === 0 && remotePath) {
         commandOutcome.result = JSON.stringify({ remote_path: remotePath });

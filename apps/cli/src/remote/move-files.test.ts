@@ -13,8 +13,10 @@ import {
   movedProjectPath,
   pushSessionFiles,
   realMoveFilesDeps,
+  stopAtDeadline,
 } from "./move-files.js";
 import type { RemoteHost } from "./session-move.js";
+import { pollUntil } from "../test-helpers/pollUntil.js";
 
 const host: RemoteHost = {
   address: "studio",
@@ -123,5 +125,18 @@ test("a session reached through a symlink copies the real checkout and lands in 
     expect(pushed).toHaveLength(1);
   } finally {
     rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("a copy stops itself at the deadline it was given", async () => {
+  const stops: string[] = [];
+  stopAtDeadline(Date.now() + 20, () => stops.push("soon"));
+  stopAtDeadline(Date.now() - 1_000, () => stops.push("late"));
+  const never = stopAtDeadline(Date.now() + 60_000, () => stops.push("never"));
+  try {
+    await pollUntil(() => stops.length === 2, "both due deadlines fire");
+    expect(stops.sort()).toEqual(["late", "soon"]);
+  } finally {
+    clearTimeout(never);
   }
 });
