@@ -1014,7 +1014,7 @@ export const daemonHeartbeat = mutation({
       )
       .take(50);
     for (const stale of staleCommands) {
-      if (now - stale._creationTime < daemonCommandTtlMs(stale.command))
+      if (!(now - stale._creationTime >= daemonCommandTtlMs(stale.command)))
         continue;
       await ctx.db.patch(stale._id, {
         executed_at: now,
