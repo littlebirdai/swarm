@@ -2909,6 +2909,10 @@ async function ensureSessionProcess(): Promise<SessionProcessFacade> {
   return service;
 }
 
+export function ensureSessionProcessForTests(): Promise<SessionProcessFacade> {
+  return ensureSessionProcess();
+}
+
 function sessionProcessService(): SessionProcessFacade {
   const service = sessionProcessLifecycle.service;
   if (!service) throw new Error("Session process service unavailable");
@@ -9617,6 +9621,49 @@ async function killConversationBackendsForAgentSwitch(
     conversationId,
     sessionIdHint,
   );
+}
+
+export async function restartFleetParkedConversation(args: {
+  conversationId: string;
+  messageId: string;
+  retryCount: number;
+  messageContent: string;
+  killConversationBackends: (
+    conversationId: string,
+    sessionIdHint?: string,
+    retireWorkspace?: boolean,
+    opts?: { keepTurnClaims?: boolean },
+  ) => Promise<{ result?: string; error?: string }>;
+  clearDedup: (messageId: string) => void;
+  releaseInFlight: () => void;
+  scheduleRetry: (
+    messageId: string,
+    retryCount: number,
+    conversationId: string,
+    content: string,
+  ) => void;
+  log: (message: string) => void;
+}): Promise<boolean> {
+  const outcome = await args
+    .killConversationBackends(args.conversationId, undefined, false, {
+      keepTurnClaims: true,
+    })
+    .catch((err) => ({
+      error: err instanceof Error ? err.message : String(err),
+    }));
+  if (!outcome.error) return true;
+  args.log(
+    `[CC-FLEET] conv=${args.conversationId.slice(0, 12)} restart teardown failed (${outcome.error}); re-pending continue`,
+  );
+  args.clearDedup(args.messageId);
+  args.releaseInFlight();
+  args.scheduleRetry(
+    args.messageId,
+    args.retryCount,
+    args.conversationId,
+    args.messageContent,
+  );
+  return false;
 }
 
 /** The cwd of a tmux pane, or undefined when tmux cannot say. */
@@ -23011,7 +23058,6 @@ export function refreshSessionFileIndex(): Promise<void> {
   const generation = ++sessionFileIndexGeneration;
   sessionFileIndexRefreshHome = home;
   const startedAt = Date.now();
-  const serviceReady = ensureSessionProcess().catch(() => undefined);
   const pending = buildSessionFileIndexAsync(
     home,
     controller.signal,
@@ -23040,8 +23086,7 @@ export function refreshSessionFileIndex(): Promise<void> {
       );
     },
   )
-    .then(async (built) => {
-      await serviceReady;
+    .then((built) => {
       if (
         !controller.signal.aborted &&
         generation === sessionFileIndexGeneration &&
@@ -41863,12 +41908,18 @@ async function main(): Promise<void> {
           logDelivery(
             `[CC-FLEET] conv=${msg.conversation_id.slice(0, 12)} parked on a credential of its own; restarting it onto the fleet store before the continue`,
           );
-          await killConversationBackends(
-            msg.conversation_id,
-            undefined,
-            false,
-            { keepTurnClaims: true },
-          ).catch(() => {});
+          const restarted = await restartFleetParkedConversation({
+            conversationId: msg.conversation_id,
+            messageId: msg._id,
+            retryCount: msg.retry_count ?? 0,
+            messageContent,
+            killConversationBackends,
+            clearDedup: (messageId) => injectedMessageTs.delete(messageId),
+            releaseInFlight,
+            scheduleRetry: scheduleMessageRetry,
+            log: logDelivery,
+          });
+          if (!restarted) continue;
         }
 
         let timeoutHandle: ReturnType<typeof setTimeout> | undefined;

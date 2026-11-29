@@ -3,8 +3,10 @@ import {
   makeHandlerPool,
   SupervisorBus,
   type BusMessage,
+  type BusRequestError,
 } from "@codecast/edge-supervisor/effect";
 import * as Context from "effect/Context";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
@@ -26,6 +28,12 @@ import type {
 
 const TEARDOWN_BUS_TIMEOUT_MS = 90_000;
 
+export class SessionTeardownError extends Data.TaggedError(
+  "SessionTeardownError",
+)<{
+  readonly message: string;
+}> {}
+
 export class SessionProcess extends Context.Service<
   SessionProcess,
   {
@@ -41,7 +49,7 @@ export class SessionProcess extends Context.Service<
       conversationId: string,
       sessionIdHint: string | undefined,
       context: string,
-    ): Effect.Effect<number>;
+    ): Effect.Effect<number, SessionTeardownError | BusRequestError>;
     killConversationBackends(
       conversationId: string,
       sessionIdHint?: string,
@@ -55,7 +63,7 @@ export class SessionProcess extends Context.Service<
     stopLocalSessionBackends(
       conversationId: string,
       sessionId: string | undefined,
-    ): Effect.Effect<void>;
+    ): Effect.Effect<void, SessionTeardownError | BusRequestError>;
     findSessionProcess(
       sessionId: string,
       agentType?: string,
@@ -251,7 +259,9 @@ export class SessionProcess extends Context.Service<
             .pipe(
               Effect.flatMap((response) =>
                 response.error !== undefined
-                  ? Effect.fail(new Error(response.error))
+                  ? Effect.fail(
+                      new SessionTeardownError({ message: response.error }),
+                    )
                   : Effect.succeed(response.killed),
               ),
               Effect.catch((error) => {
@@ -361,7 +371,9 @@ export class SessionProcess extends Context.Service<
             .pipe(
               Effect.flatMap((response) =>
                 response.error !== undefined
-                  ? Effect.fail(new Error(response.error))
+                  ? Effect.fail(
+                      new SessionTeardownError({ message: response.error }),
+                    )
                   : Effect.void,
               ),
               Effect.catch((error) => {

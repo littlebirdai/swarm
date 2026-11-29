@@ -28,6 +28,19 @@ export function derivedPaneNamesFromAgentIds(
   return agentIds.map((agent) => `cc-${agent}-${convSuffix}`);
 }
 
+async function findTmuxSessionsIfPresent(
+  host: SessionProcessHost,
+  sessionId: string,
+): Promise<string[]> {
+  if (!host.hasTmux()) return [];
+  try {
+    return await host.findTmuxSessionsById(sessionId);
+  } catch (err) {
+    if (host.isTmuxSessionMissingError(err)) return [];
+    throw err;
+  }
+}
+
 export async function killLocalPanesForConversation(
   ctx: SessionTeardownContext,
   conversationId: string,
@@ -53,17 +66,15 @@ export async function killLocalPanesForConversation(
     buildReverseConversationCache(host.readConversationCache())[conversationId];
   clearSessionTrackingForKill(sessionId);
   if (sessionId) {
-    try {
-      for (const tmuxName of await host.findTmuxSessionsById(sessionId)) {
-        if (!validateTmuxTarget(tmuxName)) continue;
-        stopTracking(sessionId);
-        await killTmuxSessionAndTree(tmuxName);
-        host.log(
-          `[${context}] Killed local tmux ${tmuxName} (+process tree) for session ${sessionId.slice(0, 8)}`,
-        );
-        killed++;
-      }
-    } catch {}
+    for (const tmuxName of await findTmuxSessionsIfPresent(host, sessionId)) {
+      if (!validateTmuxTarget(tmuxName)) continue;
+      stopTracking(sessionId);
+      await killTmuxSessionAndTree(tmuxName);
+      host.log(
+        `[${context}] Killed local tmux ${tmuxName} (+process tree) for session ${sessionId.slice(0, 8)}`,
+      );
+      killed++;
+    }
   }
 
   for (const derivedName of derivedPaneNamesFromAgentIds(
@@ -427,13 +438,15 @@ export async function stopLocalSessionBackends(
   }
 
   clearSessionRuntimeTracking(sessionId);
+  let tmuxNames: string[] = [];
   try {
-    for (const tmuxName of await host.findTmuxSessionsById(sessionId)) {
-      if (!validateTmuxTarget(tmuxName)) continue;
-      await killTmuxSessionAndTree(tmuxName).catch(noteFailure);
-    }
+    tmuxNames = await findTmuxSessionsIfPresent(host, sessionId);
   } catch (err) {
     noteFailure(err);
+  }
+  for (const tmuxName of tmuxNames) {
+    if (!validateTmuxTarget(tmuxName)) continue;
+    await killTmuxSessionAndTree(tmuxName).catch(noteFailure);
   }
   if (failure !== undefined) throw failure;
 }

@@ -4,6 +4,11 @@ import { join } from "node:path";
 import { describe, expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Result from "effect/Result";
+import { adjust } from "effect/testing/TestClock";
+import { SessionProcess, SessionTeardownError } from "../src/effect";
+import { sessionProcessServiceLayer } from "../src/service-layer";
 import {
   createSessionProcessService,
   type CachedSessionProcess,
@@ -110,10 +115,9 @@ function createMinimalHost(
       ensureSessionFileIndex: async () => {},
       findSessionFile: () => null,
       freshSessionObservation: async () => null,
-      learnSessionFile: () => {},
       readCodexSessionMetaHead: () => "",
       readCodexSessionMetaHeadAsync: async () => "",
-      extractCodexSessionMetadata: () => null,
+      extractCodexSessionMetadata: () => undefined,
       classifyProcessOwnership: () => "unknown",
       walkCodexRollouts: async () => new Map(),
       createScanCancelledError: (message) => new Error(message),
@@ -214,6 +218,193 @@ describe("session teardown error propagation", () => {
           } finally {
             yield* Effect.promise(() => service.dispose());
           }
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      }),
+  );
+
+  it.effect(
+    "ignores missing tmux servers during session-id lookup but propagates real kill and lookup errors",
+    () =>
+      Effect.gen(function* () {
+        const dir = mkdtempSync(join(tmpdir(), "teardown-tmux-err-"));
+        try {
+          const sid = "88888888-8888-4888-8888-888888888888";
+          let hasTmux = true;
+          let lookupErr: Error | null = new Error(
+            "no server running on /tmp/tmux",
+          );
+          let sessions: string[] = [];
+          const base = createMinimalHost(dir, {
+            hasTmux: () => hasTmux,
+            isTmuxSessionMissingError: (err) =>
+              err instanceof Error && err.message.includes("no server running"),
+            tmuxExec: async () => {
+              throw new Error("no server running");
+            },
+            findTmuxSessionsById: async () => {
+              if (lookupErr) throw lookupErr;
+              return sessions;
+            },
+          });
+          base.teardown!.teardownConversationBackendsLive = async () => ({
+            killedAppServer: false,
+            killedTmux: false,
+            killedSdk: undefined,
+          });
+          const service = yield* Effect.promise(() =>
+            createSessionProcessService({ host: base }),
+          );
+          try {
+            expect(
+              yield* Effect.promise(() =>
+                service.killLocalPanesForConversation("conv_1", sid, "TEST"),
+              ),
+            ).toBe(0);
+            yield* Effect.promise(() =>
+              service.stopLocalSessionBackends("conv_1", sid),
+            );
+
+            hasTmux = false;
+            lookupErr = new Error("should not call findTmuxSessionsById");
+            expect(
+              yield* Effect.promise(() =>
+                service.killLocalPanesForConversation("conv_1", sid, "TEST"),
+              ),
+            ).toBe(0);
+            yield* Effect.promise(() =>
+              service.stopLocalSessionBackends("conv_1", sid),
+            );
+
+            hasTmux = true;
+            lookupErr = null;
+            sessions = ["cc-claude-matched"];
+            let killErr: unknown = null;
+            yield* Effect.promise(() =>
+              service
+                .killLocalPanesForConversation("conv_1", sid, "TEST")
+                .catch((err) => {
+                  killErr = err;
+                }),
+            );
+            expect(String(killErr)).toContain("tmux kill boom");
+
+            let stopKillErr: unknown = null;
+            yield* Effect.promise(() =>
+              service.stopLocalSessionBackends("conv_1", sid).catch((err) => {
+                stopKillErr = err;
+              }),
+            );
+            expect(String(stopKillErr)).toContain("tmux kill boom");
+          } finally {
+            yield* Effect.promise(() => service.dispose());
+          }
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      }),
+  );
+
+  it.effect(
+    "SessionProcess surfaces bus overload and bus timeout errors for killLocalPanesForConversation and stopLocalSessionBackends",
+    () =>
+      Effect.gen(function* () {
+        const dir = mkdtempSync(join(tmpdir(), "teardown-bus-fail-"));
+        try {
+          let releaseSlow!: () => void;
+          const slowGate = new Promise<void>((resolve) => {
+            releaseSlow = resolve;
+          });
+          const host = createMinimalHost(dir, {
+            tmuxExec: async () => {
+              throw new Error("can't find session");
+            },
+            findTmuxSessionsById: async () => {
+              await slowGate;
+              return [];
+            },
+          });
+          host.teardown!.teardownConversationBackendsLive = async () => ({
+            killedAppServer: false,
+            killedTmux: false,
+            killedSdk: undefined,
+          });
+          const layer = sessionProcessServiceLayer({
+            host,
+            limits: { maxConcurrent: 1, handlerTimeoutMs: 120_000 },
+          });
+          yield* Effect.gen(function* () {
+            const service = yield* SessionProcess;
+            const firstFiber = yield* Effect.forkChild(
+              Effect.result(
+                service.killLocalPanesForConversation(
+                  "conv_slow",
+                  "sess-slow",
+                  "TEST",
+                ),
+              ),
+              { startImmediately: true },
+            );
+
+            const overloadKill = yield* Effect.result(
+              service.killLocalPanesForConversation(
+                "conv_over",
+                "sess-over",
+                "TEST",
+              ),
+            );
+            expect(Result.isFailure(overloadKill)).toBe(true);
+            if (Result.isFailure(overloadKill)) {
+              expect(overloadKill.failure).toBeInstanceOf(SessionTeardownError);
+              expect(overloadKill.failure.message).toBe(
+                "Session process bus overloaded",
+              );
+            }
+
+            const overloadStop = yield* Effect.result(
+              service.stopLocalSessionBackends("conv_over", "sess-over"),
+            );
+            expect(Result.isFailure(overloadStop)).toBe(true);
+            if (Result.isFailure(overloadStop)) {
+              expect(overloadStop.failure).toBeInstanceOf(SessionTeardownError);
+              expect(overloadStop.failure.message).toBe(
+                "Session process bus overloaded",
+              );
+            }
+
+            yield* adjust("91 seconds");
+            const timeoutOutcome = yield* Fiber.join(firstFiber);
+            expect(Result.isFailure(timeoutOutcome)).toBe(true);
+            if (Result.isFailure(timeoutOutcome)) {
+              expect(timeoutOutcome.failure._tag).toBe("BusTimeoutError");
+            }
+
+            releaseSlow();
+            yield* adjust("30 seconds");
+
+            let releaseStop!: () => void;
+            const stopGate = new Promise<void>((resolve) => {
+              releaseStop = resolve;
+            });
+            host.findTmuxSessionsById = async () => {
+              await stopGate;
+              return [];
+            };
+            const stopFiber = yield* Effect.forkChild(
+              Effect.result(
+                service.stopLocalSessionBackends("conv_slow_2", "sess-slow-2"),
+              ),
+              { startImmediately: true },
+            );
+            yield* adjust("91 seconds");
+            const stopTimeout = yield* Fiber.join(stopFiber);
+            expect(Result.isFailure(stopTimeout)).toBe(true);
+            if (Result.isFailure(stopTimeout)) {
+              expect(stopTimeout.failure._tag).toBe("BusTimeoutError");
+            }
+            releaseStop();
+          }).pipe(Effect.provide(layer));
         } finally {
           rmSync(dir, { recursive: true, force: true });
         }
