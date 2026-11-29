@@ -6500,17 +6500,18 @@ const ConversationViewInner = function ConversationView(
     setJumpPending,
     setUserScrolled,
   ]);
+  const { markReachedBottom } = lateJoin;
   const handleJumpBottomClick = useCallback(() => {
     if (jumpPending === "end") {
       handleCancelJump();
     } else if (hasMoreBelow && onJumpToEnd) {
-      lateJoin.markReachedBottom();
+      markReachedBottom();
       jumpDirectionRef.current = "end";
       setJumpPending("end");
       setGuestStayAtTop(false);
       onJumpToEnd();
     } else {
-      lateJoin.markReachedBottom();
+      markReachedBottom();
       setGuestStayAtTop(false);
       setUserScrolled(false);
       paginationCooldownRef.current = Date.now() + 1000;
@@ -6521,7 +6522,7 @@ const ConversationViewInner = function ConversationView(
     handleCancelJump,
     hasMoreBelow,
     onJumpToEnd,
-    lateJoin,
+    markReachedBottom,
     setJumpPending,
     setGuestStayAtTop,
     setUserScrolled,
