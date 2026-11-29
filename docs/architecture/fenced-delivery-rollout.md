@@ -49,7 +49,8 @@ through the provider adapter. Codex uses `app-server`. Claude Code uses `sdk`.
 `OWNED_RUNTIMES` in `packages/agent-clients/src/executionBinding.ts` holds each
 pair and its checkpoint handle prefix. The daemon boot registers the set of
 agents that it owns (`owned_agents`). The server enrolls a fresh local launch
-of an agent only when the registered boot owns that agent. The same set
+of an agent only when the registered boot owns that agent. A person who chose
+Terminal for Claude sessions keeps the tmux start for Claude. The same set
 controls the boot check when a start is claimed, the owned inbox in the work
 feed, and a device move destination. A ready binding with the steer baton must
 have the transport and the handle prefix of its owned agent. The run lease

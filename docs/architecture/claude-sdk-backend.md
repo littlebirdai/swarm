@@ -21,6 +21,18 @@ version, account and models.
 3. `claude_backend` in `~/.codecast/config.json`: the person's Settings → Agents choice ("Claude sessions run in"), stored as `users.claude_backend` and mirrored into the config by the heartbeat, or set with `cast config claude_backend sdk|tmux` (which writes both).
 4. Otherwise `DEFAULT_CLAUDE_BACKEND` (`packages/agent-clients/src/claudeBackend.ts`), tmux today. Flipping the product default to the SDK is that one constant.
 
+## Fenced Claude sessions
+
+A fresh local Claude session can run on the fenced delivery rail, through the
+owned Agent SDK runtime of the provider adapter. The server enrolls it when the
+daemon boot owns Claude (`owned_agents` holds `claude`) and the person did not
+choose Terminal. A person who chose Terminal ("Claude sessions run in" set to
+`tmux`) keeps the tmux session and the legacy start. This stays until
+watch-only sessions with Adopt are built. When the setting is not set or is
+the Agent SDK, the session runs on the fenced runtime. The setting changes
+nothing for Codex. The check is in `enrollFreshOwnedRuntime`
+(`apps/server/convex/lib/fenced-session-launch.state.ts`).
+
 ## Switching a live session
 
 A Claude conversation moves between the backends without losing its session:
