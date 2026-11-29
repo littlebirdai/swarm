@@ -42,6 +42,20 @@ to that sender and a verified open turn. See [Edge events](edge-events.md).
   unsettled. See `apps/server/convex/pendingMessages.ts`,
   `apps/server/convex/messages.ts` and `apps/server/convex/orgRoles.ts`.
 
+## Owned runtimes
+
+An owned runtime is a pair of an agent and a transport that the daemon drives
+through the provider adapter. Codex uses `app-server`. Claude Code uses `sdk`.
+`OWNED_RUNTIMES` in `packages/agent-clients/src/executionBinding.ts` holds each
+pair and its checkpoint handle prefix. The daemon boot registers the set of
+agents that it owns (`owned_agents`). The server enrolls a fresh local launch
+of an agent only when the registered boot owns that agent. The same set
+controls the boot check when a start is claimed, the owned inbox in the work
+feed, and a device move destination. A ready binding with the steer baton must
+have the transport and the handle prefix of its owned agent. The run lease
+renewal writes the session heartbeat for each owned runtime. Today the daemon
+registers only Codex, so a Claude launch still takes the legacy start.
+
 ## Rollout order
 
 1. **Make one runtime ready for new sessions.** Start with a fresh, local
