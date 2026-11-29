@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { PlanItem } from "../store/inboxStore";
+import type { PlanItem } from "../store/slices/plans-projects-slice";
 
 /** The ids a scope covers, expanded the F1 way: a plan of a project in scope is in scope. */
 export type ScopeIds = {

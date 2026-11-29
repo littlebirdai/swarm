@@ -6,11 +6,11 @@ import {
   latestOrgRevisionAt,
   type OrgVerdictSeen,
 } from "@codecast/org/orgProposal";
+import { useInboxStore } from "../../store/inboxStore";
 import {
-  useInboxStore,
   type PlanItem,
   type ProjectItem,
-} from "../../store/inboxStore";
+} from "../../store/slices/plans-projects-slice";
 import { useSyncOrgTree } from "../../hooks/useSyncOrgTree";
 import { useInitiatives } from "../../hooks/useInitiatives";
 import { useWorkspaceCollection } from "../../hooks/useWorkspaceCollection";

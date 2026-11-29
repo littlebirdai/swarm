@@ -2,7 +2,8 @@
 // A project's About tab: what it is for, the instructions and memory every
 // session in it starts with, its charter, and the repositories its work lives in. Everything here edits in place through the store.
 import { useMemo } from "react";
-import { useInboxStore, type ProjectItem } from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
+import { type ProjectItem } from "../../../store/slices/plans-projects-slice";
 import { useProjectLead } from "../../../hooks/useProjectLead";
 import { charterOf } from "../../../components/charter/charterMeta";
 import { CharterBlock } from "../../../components/charter/CharterBlock";

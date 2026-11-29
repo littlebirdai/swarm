@@ -34,12 +34,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu";
+import { useInboxStore, useTrackedStore } from "../../../store/inboxStore";
 import {
-  useInboxStore,
-  useTrackedStore,
   type PlanItem,
   type ProjectItem,
-} from "../../../store/inboxStore";
+} from "../../../store/slices/plans-projects-slice";
 import { useSyncOrgTree } from "../../../hooks/useSyncOrgTree";
 import { useSyncProjects } from "../../../hooks/useSyncProjects";
 import { useSyncTasks } from "../../../hooks/useSyncTasks";

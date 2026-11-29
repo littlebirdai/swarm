@@ -9,7 +9,11 @@ import Link from "next/link";
 import { OrgObjectLink } from "../company/OrgObjectLink";
 import { X, FileText, Pencil, Check } from "lucide-react";
 import { useWorkspaceCollection } from "../../../hooks/useWorkspaceCollection";
-import type { DocItem, PlanItem, ProjectItem } from "../../../store/inboxStore";
+import type { DocItem } from "../../../store/slices/docs-slice";
+import type {
+  PlanItem,
+  ProjectItem,
+} from "../../../store/slices/plans-projects-slice";
 import { compactAge } from "../../../lib/threadState";
 import { SelectBox } from "../../ui/select-box";
 import { cn } from "../../../lib/utils";

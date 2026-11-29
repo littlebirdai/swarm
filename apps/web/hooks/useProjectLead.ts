@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { projectLeadOf, type ProjectLead } from "@codecast/org/orgLead";
-import { useInboxStore, type ProjectItem } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { type ProjectItem } from "../store/slices/plans-projects-slice";
 import { useOrgRoles } from "./useOrgRoles";
 import type { OrgRole } from "../components/org/orgTypes";
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bot, Star } from "lucide-react";
-import { useInboxStore, type DocItem } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { type DocItem } from "../../store/slices/docs-slice";
 import type { ItemRowState } from "../ListRowShell";
 import { DocDates } from "../DocDates";
 import { docOrigin, docTypeLabel } from "@codecast/docs";

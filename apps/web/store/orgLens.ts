@@ -1,12 +1,8 @@
 // The inbox's org lenses, split out of inboxStore. Pure grouping over the
 // store's rows; inboxStore re-exports every name here.
-import type {
-  InboxSession,
-  InboxViewMode,
-  PlanItem,
-  ProjectItem,
-  TaskItem,
-} from "./inboxStore";
+import type { InboxSession, InboxViewMode } from "./inboxStore";
+import type { TaskItem } from "./slices/tasks-slice";
+import type { PlanItem, ProjectItem } from "./slices/plans-projects-slice";
 import {
   byPinThenActivity,
   groupSessionsBy,

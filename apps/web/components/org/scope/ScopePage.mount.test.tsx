@@ -7,13 +7,12 @@ import assert from "node:assert/strict";
 import * as React from "react";
 import { act } from "react";
 import type { DispatchCallArgs } from "../../../lib/dispatch-binding";
+import { useInboxStore, type InboxSession } from "../../../store/inboxStore";
+import { type TaskItem } from "../../../store/slices/tasks-slice";
 import {
-  useInboxStore,
-  type InboxSession,
   type PlanItem,
   type ProjectItem,
-  type TaskItem,
-} from "../../../store/inboxStore";
+} from "../../../store/slices/plans-projects-slice";
 import { webBuilders } from "../../../test-helpers/builders";
 import { ConversationLayoutStandIn } from "../../../test-helpers/ConversationLayoutStandIn";
 import { mountWeb } from "../../../test-helpers/mountWeb";

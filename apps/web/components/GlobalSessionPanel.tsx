@@ -264,7 +264,7 @@ import {
   planTierOf,
 } from "../store/inboxStore";
 import { PLAN_STATE_STATUS } from "../lib/sessionStatus";
-import type { PlanItem } from "../store/inboxStore";
+import type { PlanItem } from "../store/slices/plans-projects-slice";
 import { windowOrgTree } from "../store/orgSlice";
 import { useSyncPlansWithArgs } from "../hooks/useSyncPlans";
 import { useWorkspaceArgs } from "../hooks/useWorkspaceArgs";

@@ -3,8 +3,8 @@ import {
   sessionStructuralSig,
   sessionsWakeSig,
   type InboxSession,
-  type PlanRef,
 } from "../inboxStore";
+import { type PlanRef } from "../slices/plans-projects-slice";
 
 // A plausible "live working" session: has messages, not idle, recent heartbeat.
 const T = Date.now();

@@ -35,7 +35,8 @@ import {
 } from "../components/initiatives/InitiativeAtoms";
 import { INITIATIVE_ACCENT } from "./initiativeColors";
 import { isRoleAssignee, type AssigneeInfo } from "@codecast/org/orgAssignee";
-import type { TaskItem, ProjectItem } from "../store/inboxStore";
+import type { TaskItem } from "../store/slices/tasks-slice";
+import type { ProjectItem } from "../store/slices/plans-projects-slice";
 import type { ListGroup } from "../components/GenericListView";
 import type { OrgRole } from "../components/org/orgTypes";
 import { getLabelColor } from "./labelColors";

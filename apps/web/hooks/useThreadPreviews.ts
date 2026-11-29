@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { useTrackedStore, type TaskDetail } from "../store/inboxStore";
+import { useTrackedStore } from "../store/inboxStore";
+import { type TaskDetail } from "../store/slices/tasks-slice";
 import type { PageThreadRow } from "../store/threadTypes";
 import type { Comment } from "../lib/commentThread";
 import type { ThreadCardModel } from "../lib/threadCards";

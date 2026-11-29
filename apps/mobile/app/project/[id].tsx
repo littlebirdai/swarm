@@ -9,10 +9,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Text as RNText } from "@/components/Themed";
 import { CHROME_FONT_CAP, useTheme } from "@/constants/Theme";
-import {
-  useInboxStore,
-  type ProjectItem,
-} from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { type ProjectItem } from "@codecast/web/store/slices/plans-projects-slice";
 import { windowOrgTree } from "@codecast/web/store/orgSlice";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
 import {

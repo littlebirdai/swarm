@@ -12,10 +12,8 @@ import { useMutation } from "convex/react";
 import { ArrowUp, ImagePlus, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
-import {
-  useInboxStore,
-  type TaskCommentExternal,
-} from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { type TaskCommentExternal } from "../../store/slices/tasks-slice";
 import { compressImage } from "../../lib/compressImage";
 import { formatDateFull, formatRelative } from "../../lib/utils";
 import { useOpenLinkedSession } from "../../hooks/useOpenLinkedSession";

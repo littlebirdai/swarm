@@ -8,8 +8,8 @@ import {
   classifySession,
   sessionWorkState,
   useTrackedStore,
-  type TaskItem,
 } from "../../store/inboxStore";
+import { type TaskItem } from "../../store/slices/tasks-slice";
 import { useTeamTaskStatusList, statusVisual } from "../../lib/taskStatuses";
 import { useRunWorkflow, useWorkflowRun } from "../../hooks/useSyncWorkflows";
 import { useCoarseNow } from "../../hooks/useCoarseNow";

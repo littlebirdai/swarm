@@ -7,7 +7,8 @@
 // screen's dev preview) it reads the override's rows instead, so the
 // document, the map and the sheets all draw the one fixture.
 import { useContext, useMemo } from "react";
-import { useInboxStore, type ProjectItem } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { type ProjectItem } from "../../store/slices/plans-projects-slice";
 import {
   useBoardTasks,
   useInitiatives,

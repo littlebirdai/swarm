@@ -8,7 +8,8 @@ import {
   subtaskProgressOf,
   taskDepth,
 } from "@codecast/tasks";
-import { useInboxStore, type TaskDetail } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import { type TaskDetail } from "../../store/slices/tasks-slice";
 import { taskChildren } from "../../lib/subtaskTally";
 import { closeTaskWithGuard, createTaskAndAdopt } from "../../lib/taskActions";
 import {

@@ -20,10 +20,8 @@ import {
   themedStyles,
   useTheme,
 } from "@/constants/Theme";
-import {
-  useInboxStore,
-  type ProjectItem,
-} from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { type ProjectItem } from "@codecast/web/store/slices/plans-projects-slice";
 import { windowOrgTree } from "@codecast/web/store/orgSlice";
 import { teamMembersOf } from "@codecast/web/lib/activeTeam";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";

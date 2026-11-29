@@ -79,8 +79,6 @@ import {
   useInboxStore,
   isConvexId,
   InboxSession,
-  TaskItem,
-  DocItem,
   BucketItem,
   BucketAssignmentItem,
   placeInboxRows,
@@ -93,6 +91,8 @@ import {
   RecentVisit,
   sessionRowFromSummary,
 } from "../store/inboxStore";
+import { type TaskItem } from "../store/slices/tasks-slice";
+import { type DocItem } from "../store/slices/docs-slice";
 import { selectSessionRailOpen } from "../store/slices/workspace-slice";
 import { projectChipLabel } from "../store/workProjects";
 import {

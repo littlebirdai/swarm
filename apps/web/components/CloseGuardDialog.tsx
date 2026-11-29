@@ -2,7 +2,8 @@
 import { toast } from "sonner";
 import { ShortId } from "./ShortId";
 import { useWatchEffect } from "../hooks/useWatchEffect";
-import { useInboxStore, type TaskItem } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { type TaskItem } from "../store/slices/tasks-slice";
 import {
   resolveTaskCloseGuard,
   setTaskErrorReporter,

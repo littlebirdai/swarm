@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { APP_LOOK, issueSyncTitle } from "../../lib/integrations";
-import type { TaskExternal } from "../../store/inboxStore";
+import type { TaskExternal } from "../../store/slices/tasks-slice";
 import { modernPill } from "../ui/modernLook";
 
 // The provider identity of a task backed by a Linear or GitHub issue

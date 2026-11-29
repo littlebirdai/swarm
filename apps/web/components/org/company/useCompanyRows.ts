@@ -5,7 +5,7 @@
 // repaints no sheet.
 import { createContext, useContext, useMemo } from "react";
 import type { InitiativeRow } from "@codecast/goals/initiative";
-import type { ProjectItem } from "../../../store/inboxStore";
+import type { ProjectItem } from "../../../store/slices/plans-projects-slice";
 import { useInitiatives } from "../../../hooks/useInitiatives";
 import { useWorkspaceCollection } from "../../../hooks/useWorkspaceCollection";
 import { useTeamRosterIdentity } from "../../../hooks/useTeamRoster";

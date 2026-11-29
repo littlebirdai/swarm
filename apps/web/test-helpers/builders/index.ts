@@ -3,14 +3,13 @@ import type { Doc, Id } from "@codecast/convex/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { testFaker } from "@codecast/test-helpers/faker";
 import { EMPTY_COUNTS, type OrgRole } from "../../components/org/orgTypes";
+import type { InboxSession, Message } from "../../store/inboxStore";
+import type { TaskItem } from "../../store/slices/tasks-slice";
+import type { DocItem } from "../../store/slices/docs-slice";
 import type {
-  DocItem,
-  InboxSession,
-  Message,
   PlanItem,
   ProjectItem,
-  TaskItem,
-} from "../../store/inboxStore";
+} from "../../store/slices/plans-projects-slice";
 
 type Conversation = Doc<"conversations">;
 type TeamMember = NonNullable<
