@@ -141,6 +141,7 @@ export function useLiveComposerControl(
         takeover_pending: row.takeover_pending,
         drive_requested: row.drive_requested,
         can_send: row.can_send,
+        othersWaiting: row.queue.items.some((item) => item.sender !== viewerId),
         delivery:
           row.delivery ??
           (row.queue.items.some((item) => item.sender === viewerId)
@@ -184,6 +185,7 @@ export function useLiveComposerControl(
           canCancelTakeover: row.fence_id !== null,
           takeoverPending: row.takeover_pending,
           driveRequested: row.drive_requested,
+          othersWaiting: row.othersWaiting,
           sendState: sendState(
             row.delivery,
             row.holderId !== viewerId ? row.holderName : undefined,

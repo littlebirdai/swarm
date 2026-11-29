@@ -49,8 +49,13 @@ const cases: [string, Partial<ComposerControlFacts>, Partial<View>][] = [
     { driver: null, send: "send" },
   ],
   [
-    "holder can steer with the owner offline",
+    "a lone holder sees no baton",
     { driver: me },
+    { driver: null, send: "send", takeover: null, interrupt: true },
+  ],
+  [
+    "the holder sees the baton while another person waits",
+    { driver: me, othersWaiting: true },
     { driver: "You", send: "send", takeover: null, interrupt: true },
   ],
   [
@@ -61,7 +66,7 @@ const cases: [string, Partial<ComposerControlFacts>, Partial<View>][] = [
   [
     "owner already drives",
     { role: "owner", driver: me },
-    { driver: "You", send: "send", takeover: null, interrupt: true },
+    { driver: null, send: "send", takeover: null, interrupt: true },
   ],
   [
     "owner can drive after the holder leaves with a prompt open",
@@ -89,7 +94,11 @@ const cases: [string, Partial<ComposerControlFacts>, Partial<View>][] = [
   ],
   [
     "machine offline keeps the driver and shows where the send waits",
-    { driver: me, sendState: { kind: "waiting-for-machine" } },
+    {
+      driver: me,
+      othersWaiting: true,
+      sendState: { kind: "waiting-for-machine" },
+    },
     { driver: "You", sendStatus: "Waiting for the machine" },
   ],
   [

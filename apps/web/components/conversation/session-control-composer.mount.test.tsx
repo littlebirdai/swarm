@@ -47,7 +47,10 @@ test("solo to shared to solo keeps the editor, its text and focus", async () => 
   await act(() => input.focus());
   await ui.type("Draft on both sides");
   await ui.rerender(owner(conversationId, fake.control(conversationId)));
-  expect(ui.container.textContent).toContain("Driving · You");
+  expect(ui.container.textContent).not.toContain("Driving");
+  expect(
+    ui.container.querySelector('[aria-label="Session control"]'),
+  ).toBeTruthy();
   expect(ui.box()).toBe(input);
   await ui.rerender(
     owner(conversationId, { enabled: true, conversationId, shared: null }),
