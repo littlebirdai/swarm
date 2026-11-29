@@ -19,6 +19,7 @@ export type SessionCommandKind =
   | "repair"
   | "move"
   | "force-move"
+  | "careful-move"
   | "switch"
   | "line_edit"
   | "interrupt"
@@ -54,6 +55,7 @@ export type SessionCommandRow = {
   // A rewind step (lib/rewindFiles): which one, and the message it rewinds to.
   op?: string;
   message_ts?: number;
+  move_id?: string;
 };
 
 // The store actions whose first argument is a sessionCommands request id.
@@ -65,6 +67,8 @@ export const SESSION_COMMAND_ACTIONS = new Set([
   "editLineProfile",
   "switchClaudeBackend",
   "rewindFiles",
+  "cancelSessionMove",
+  "chooseSessionMoveDestination",
 ]);
 
 // Marks a row the server refused outright (no daemon will ever answer it).
@@ -186,7 +190,10 @@ export function recordSessionCommandDispatchError(
   if (!isRefusedDispatchError(error)) return;
   const kind = useInboxStore.getState().sessionCommands[requestId]?.kind;
   settleSessionCommand(requestId, {
-    error: kind === "force-move" ? humanizeConvexError(error) : String(error),
+    error:
+      kind === "force-move" || kind === "careful-move"
+        ? humanizeConvexError(error)
+        : String(error),
     result: DISPATCH_REFUSED,
   });
 }

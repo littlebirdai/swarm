@@ -1,7 +1,12 @@
 import { useCoarseNow } from "./useCoarseNow";
 import { useForcedMoveOptions } from "./use-forced-move-options";
 import type { RestartPhase, RestartStage } from "./useSessionRestart";
+import {
+  requestCarefulMoveCancel,
+  requestCarefulMoveRetry,
+} from "../lib/careful-move-requests";
 import { moveStatusDetail } from "../lib/migrationPlan";
+import { latestSessionCommand } from "../lib/session-commands";
 import { useInboxStore } from "../store/inboxStore";
 
 export type CarefulMoveStatus = {
@@ -12,22 +17,49 @@ export type CarefulMoveStatus = {
   restoredLabel: string | undefined;
   retry: () => void;
   cancel?: () => void;
+  deviceId: string | undefined;
+  doneAt: number | undefined;
 };
 
 export function useCarefulMoveStatus(
   conversationId: string | undefined,
 ): CarefulMoveStatus | null {
   const options = useForcedMoveOptions(conversationId ?? "");
+  const request = useInboxStore((s) =>
+    conversationId
+      ? latestSessionCommand(
+          s.sessionCommands,
+          (row) =>
+            row.kind === "careful-move" &&
+            row.conversation_id === conversationId,
+        )
+      : undefined,
+  );
   const status = options?.progress === null ? options.status : null;
   const now = useCoarseNow(status === "done" ? 1_000 : 60_000);
   if (!conversationId || !options || !status || status === "cancelled")
     return null;
   const dest = options.requestedDestination ?? "the other device";
+  const { failedMove, moveId, requestedDeviceId } = options;
+  const answered = request && request.executed_at !== null;
+  const refusal =
+    answered && request.result !== "requested"
+      ? (request.error ?? "The server refused it")
+      : null;
   const settled = {
     stage: null,
     startedAt: null,
     retry: () => {},
+    deviceId: requestedDeviceId,
+    doneAt: options.doneAt,
   };
+  const moving = (detail: string, tone: RestartStage["tone"] = "active") => ({
+    ...settled,
+    phase: "restarting" as const,
+    stage: { label: `Moving to ${dest} · ${detail}`, tone },
+    failure: null,
+    restoredLabel: undefined,
+  });
   if (status === "done")
     return options.doneUntil !== undefined && now < options.doneUntil
       ? {
@@ -38,45 +70,43 @@ export function useCarefulMoveStatus(
         }
       : null;
   if (status === "failed") {
-    const { failedMove, requestedDeviceId } = options;
+    const retrying =
+      request?.op === "retry" && request.move_id === failedMove?.move_id;
+    if (retrying && !refusal) return moving("trying again");
+    const reason = [options.failure, retrying ? refusal : null]
+      .filter(Boolean)
+      .join(" · ");
     return {
       ...settled,
       phase: "failed",
-      failure: `Move to ${dest} failed${options.failure ? ` · ${options.failure}` : ""}`,
+      failure: `Move to ${dest} failed${reason ? ` · ${reason}` : ""}`,
       restoredLabel: undefined,
       retry: () => {
         if (!failedMove || !requestedDeviceId) return;
-        void useInboxStore
-          .getState()
-          .chooseSessionMoveDestination(
-            conversationId,
-            options.epoch,
-            requestedDeviceId,
-            failedMove,
-          )
-          .catch(() => {});
+        void requestCarefulMoveRetry(
+          conversationId,
+          options.epoch,
+          requestedDeviceId,
+          failedMove,
+        );
       },
     };
   }
-  const { moveId } = options;
+  const cancelling = request?.op === "cancel" && request.move_id === moveId;
+  if (cancelling && !refusal) return null;
   const detail = moveStatusDetail(
     status,
     { dest, from: options.sourceLabel, executor: options.sourceLabel },
     false,
   );
   return {
-    ...settled,
-    phase: "restarting",
-    stage: { label: `Moving to ${dest} · ${detail}`, tone: "active" },
-    failure: null,
-    restoredLabel: undefined,
+    ...moving(
+      cancelling && refusal ? `${detail} · ${refusal}` : detail,
+      cancelling && refusal ? "warn" : "active",
+    ),
     cancel:
-      status === "waiting_idle" && moveId
-        ? () =>
-            void useInboxStore
-              .getState()
-              .cancelSessionMove(conversationId, moveId)
-              .catch(() => {})
+      status === "waiting_idle" && moveId && !cancelling
+        ? () => void requestCarefulMoveCancel(conversationId, moveId)
         : undefined,
   };
 }

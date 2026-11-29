@@ -13,10 +13,12 @@ export type ForcedMoveActions = {
     retryFailedMove?: { move_id: string; revision: number },
   ) => Promise<string | undefined>;
   cancelSessionMove: (
+    requestId: string,
     conversationId: string,
     moveId: string,
   ) => Promise<boolean | undefined>;
   chooseSessionMoveDestination: (
+    requestId: string,
     conversationId: string,
     epoch: number,
     deviceId: string,
@@ -47,25 +49,35 @@ export const forcedMoveActions = {
   }),
   cancelSessionMove: asyncAction(function (
     this: InboxStoreState,
+    requestId: string,
     conversationId: string,
     moveId: string,
   ) {
-    const row = this.forcedMoveOptions[conversationId];
-    if (row?.moveId !== moveId) return;
-    row.status = null;
-    delete row.moveId;
+    stampSessionCommand(this, {
+      _id: requestId,
+      conversation_id: conversationId,
+      kind: "careful-move",
+      command: "cancel_move",
+      op: "cancel",
+      move_id: moveId,
+    });
   }),
   chooseSessionMoveDestination: asyncAction(function (
     this: InboxStoreState,
+    requestId: string,
     conversationId: string,
     _epoch: number,
-    _deviceId: string,
+    deviceId: string,
     failedMove: { move_id: string; revision: number },
   ) {
-    const row = this.forcedMoveOptions[conversationId];
-    if (row?.failedMove?.move_id !== failedMove.move_id) return;
-    row.status = "switching";
-    row.failure = null;
-    delete row.failedMove;
+    stampSessionCommand(this, {
+      _id: requestId,
+      conversation_id: conversationId,
+      kind: "careful-move",
+      command: "choose_move_destination",
+      op: "retry",
+      move_id: failedMove.move_id,
+      to_device_id: deviceId,
+    });
   }),
 };

@@ -1,15 +1,20 @@
 import { expect, test } from "bun:test";
 import { act } from "react";
+import { ConvexError } from "convex/values";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { webBuilders } from "../../test-helpers/builders";
 import { mountWeb } from "../../test-helpers/mountWeb";
+import { requestSessionMove } from "../../lib/session-commands";
+import { flushSyncPublishes } from "../../store/syncTransaction";
 import { DeviceMoveStatusStrip } from "./sessionChrome";
 
 const builders = webBuilders("careful-move-strip.mount.test.tsx");
 const failedMove = { move_id: "move-1", revision: 4 };
+const studio = { device_id: "studio", is_remote: false, label: "Studio" };
 
 type Status = "waiting_idle" | "transferring" | "failed" | "done";
+type Answer = (action: string) => unknown;
 
 function option(conversationId: Id<"conversations">, status: Status) {
   return {
@@ -22,35 +27,60 @@ function option(conversationId: Id<"conversations">, status: Status) {
     progress: null,
     status,
     failure: status === "failed" ? "The files did not copy" : null,
-    destinations: [{ id: "studio", label: "Studio" }],
+    destinations: [],
     ...(status === "failed" ? { failedMove } : { moveId: "move-1" }),
-    ...(status === "done" ? { doneUntil: Date.now() + 30_000 } : {}),
+    ...(status === "done"
+      ? { doneAt: Date.now() - 1_000, doneUntil: Date.now() + 29_000 }
+      : {}),
   };
 }
 
-async function mount(status: Status) {
+function refusal(message: string) {
+  const error = new ConvexError(message);
+  error.message = `[Request ID: fake] Server Error\nUncaught ConvexError: ${message}`;
+  return error;
+}
+
+async function mount(status: Status | null, answer: Answer = () => true) {
   const conversationId = builders.session.build()._id as Id<"conversations">;
-  const calls: { action: string; args: unknown }[] = [];
+  const calls: { action: string; args: unknown[] }[] = [];
+  const refused = answer("probe") instanceof Error;
   const ui = await mountWeb(
     <DeviceMoveStatusStrip conversationId={conversationId} />,
     {
       authenticated: true,
       dispatch: true,
+      expectedConsoleErrors: refused
+        ? [
+            /\[CONVEX M\(dispatch:dispatch\)\].*/,
+            /\[sync\] dispatch failed after retries: .*/,
+          ]
+        : undefined,
       setup(backend, store) {
         store.syncTable("conversations", [
           { _id: conversationId, execution_protocol_state: "fenced" },
         ]);
-        backend.set(api.edgeRunLease.forcedMoveOptions, [
-          option(conversationId, status),
-        ]);
+        backend.set(
+          api.edgeRunLease.forcedMoveOptions,
+          status ? [option(conversationId, status)] : [],
+        );
         backend.mutation(api.dispatch.dispatch, ({ action, args }) => {
           calls.push({ action, args });
-          return action === "cancelSessionMove" ? true : "move-1";
+          return answer(action);
         });
+        backend.set(api.sessionCommands.forConversation, []);
+        backend.set(api.sessionMigrations.listBatches, []);
       },
     },
   );
-  return { ...ui, conversationId, calls };
+  const show = (next: Status | null) =>
+    act(async () =>
+      ui.backend.set(
+        api.edgeRunLease.forcedMoveOptions,
+        next ? [option(conversationId, next)] : [],
+      ),
+    );
+  return { ...ui, conversationId, calls, show };
 }
 
 function button(root: ParentNode, name: string) {
@@ -61,46 +91,124 @@ function button(root: ParentNode, name: string) {
   return match;
 }
 
+async function press(root: ParentNode, name: string) {
+  await act(async () => button(root, name).click());
+  await act(async () => flushSyncPublishes());
+}
+
+const names = (root: ParentNode) =>
+  [...root.querySelectorAll("button")].map((b) => b.textContent?.trim());
+
 test("a move that waits for the turn says so, and the owner cancels it at once", async () => {
   const ui = await mount("waiting_idle");
   expect(ui.container.textContent).toContain(
     "Moving to Studio · waiting for the current turn to end",
   );
   expect(ui.container.textContent).not.toContain("requested");
-  await act(async () => button(ui.container, "Cancel").click());
+  await press(ui.container, "Cancel");
   expect(ui.container.textContent).not.toContain("Moving to Studio");
   expect(ui.calls).toEqual([
-    { action: "cancelSessionMove", args: [ui.conversationId, "move-1"] },
+    {
+      action: "cancelSessionMove",
+      args: [expect.any(String), ui.conversationId, "move-1"],
+    },
   ]);
 });
+
+test.each([
+  [
+    "refused",
+    (): unknown => refusal("Only the session owner can cancel its move"),
+  ],
+  ["answered no", (): unknown => false],
+] as const)(
+  "a cancel the server %s brings the move back with the reason",
+  async (_name, answer) => {
+    const ui = await mount("waiting_idle", (action) =>
+      action === "cancelSessionMove" || action === "probe" ? answer() : true,
+    );
+    await press(ui.container, "Cancel");
+    expect(ui.container.textContent).toContain(
+      "Moving to Studio · waiting for the current turn to end ·",
+    );
+    expect(ui.container.textContent).toMatch(
+      /Only the session owner can cancel its move|the move goes on/,
+    );
+    expect(names(ui.container)).not.toContain("Cancel");
+  },
+);
 
 test("a move that copies the files names the step and cannot be cancelled", async () => {
   const ui = await mount("transferring");
   expect(ui.container.textContent).toContain(
     "Moving to Studio · copying work and transcript",
   );
-  expect(
-    [...ui.container.querySelectorAll("button")].map((b) => b.textContent),
-  ).not.toContain("Cancel");
+  expect(names(ui.container)).not.toContain("Cancel");
 });
 
 test("a failed move shows why, and trying again resumes it on the same computer", async () => {
-  const ui = await mount("failed");
+  const ui = await mount("failed", () => "move-1");
   expect(ui.container.textContent).toContain(
     "Move to Studio failed · The files did not copy",
   );
-  await act(async () => button(ui.container, "Try again").click());
-  expect(ui.container.textContent).toContain("Moving to Studio · handing off");
+  await press(ui.container, "Try again");
+  expect(ui.container.textContent).toContain("Moving to Studio · trying again");
   expect(ui.calls).toEqual([
     {
       action: "chooseSessionMoveDestination",
-      args: [ui.conversationId, 7, "studio", failedMove],
+      args: [expect.any(String), ui.conversationId, 7, "studio", failedMove],
     },
   ]);
+});
+
+test("a refused retry shows the failure again with its reason", async () => {
+  const ui = await mount("failed", () =>
+    refusal("The failed move changed before the owner's choice"),
+  );
+  await press(ui.container, "Try again");
+  expect(ui.container.textContent).toContain(
+    "Move to Studio failed · The files did not copy · The failed move changed before the owner's choice",
+  );
+});
+
+test("a move started from the session clears its strip when the owner cancels it", async () => {
+  const ui = await mount(null, (action) =>
+    action === "moveSessionToDevice" ? { ok: true, move_id: "move-1" } : true,
+  );
+  await act(async () => {
+    await requestSessionMove(ui.conversationId, studio);
+  });
+  await ui.show("waiting_idle");
+  expect(
+    Object.values(ui.store.getState().sessionCommands).some(
+      (row) => row.kind === "move",
+    ),
+  ).toBe(false);
+  await press(ui.container, "Cancel");
+  await ui.show(null);
+  expect(ui.container.textContent).toBe("");
 });
 
 test("a finished move says where the session runs now", async () => {
   const ui = await mount("done");
   expect(ui.container.textContent).toContain("Now running on Studio");
   expect(ui.calls).toEqual([]);
+});
+
+test("an earlier move's receipt does not answer for a new move to another computer", async () => {
+  const ui = await mount("done", (action) =>
+    action === "moveSessionToDevice" ? { ok: true, move_id: "move-2" } : true,
+  );
+  await act(async () => {
+    await requestSessionMove(ui.conversationId, {
+      device_id: "laptop",
+      is_remote: false,
+      label: "Laptop",
+    });
+  });
+  const gesture = Object.values(ui.store.getState().sessionCommands).find(
+    (row) => row.kind === "move",
+  );
+  expect(gesture?.confirmed_at).toBeUndefined();
+  expect(ui.container.textContent).not.toContain("Now running on Studio");
 });

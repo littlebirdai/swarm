@@ -58,7 +58,8 @@ function laneOf(row: Record<string, any>): string {
   if (
     row.kind === "interrupt" ||
     row.kind === "backend" ||
-    row.kind === "force-move"
+    row.kind === "force-move" ||
+    row.kind === "careful-move"
   )
     return row.kind;
   if (row.kind === "rewind") return `rewind:${row.op}`;

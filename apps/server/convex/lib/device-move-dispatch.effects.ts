@@ -61,7 +61,7 @@ export async function forceSessionMove(
 export async function cancelSessionMove(
   ctx: MoveDispatchContext,
   _userId: Id<"users">,
-  [conversation_id, move_id]: [Id<"conversations">, string],
+  [, conversation_id, move_id]: [string, Id<"conversations">, string],
 ) {
   return ctx.runMutation!(api.edgeRunLease.cancelMove, {
     conversation_id,
@@ -73,11 +73,13 @@ export async function chooseSessionMoveDestination(
   ctx: MoveDispatchContext,
   _userId: Id<"users">,
   [
+    ,
     conversation_id,
     expected_source_epoch,
     destination_device_id,
     failed_move,
   ]: [
+    string,
     Id<"conversations">,
     number,
     string,

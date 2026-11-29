@@ -530,6 +530,14 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
       : undefined,
   );
   const careful = useCarefulMoveStatus(conversationId);
+  const carefulSpeaks =
+    !!careful &&
+    (careful.phase !== "restored" ||
+      !gesture ||
+      !!gesture.confirmed_at ||
+      (careful.deviceId === gesture.to_device_id &&
+        (careful.doneAt ?? 0) >= gesture.requested_at));
+  const carefulPhase = careful?.phase;
   const migration = useConversationMigration(
     conversationId,
     !!gesture && !gesture.to_remote && !gesture.confirmed_at,
@@ -572,11 +580,13 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
   // since the migration line says what happened.
   useWatchEffect(() => {
     if (!gesture || gesture.confirmed_at) return;
-    if (careful?.phase === "restored")
-      useInboxStore.getState().confirmSessionCommand(gesture._id);
-    else if (careful && careful.phase !== "restarting")
-      useInboxStore.getState().dismissSessionCommand(gesture._id);
-    if (careful) return;
+    if (carefulSpeaks) {
+      if (carefulPhase === "restored")
+        useInboxStore.getState().confirmSessionCommand(gesture._id);
+      else if (gesture.result !== DISPATCH_REFUSED)
+        useInboxStore.getState().dismissSessionCommand(gesture._id);
+      return;
+    }
     if (resumed && !migrationSpeaks) {
       useInboxStore.getState().confirmSessionCommand(gesture._id);
       return;
@@ -586,7 +596,14 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
       useInboxStore.getState().confirmSessionCommand(gesture._id);
     else if (view.phase === "failed" || gesture.result === DISPATCH_REFUSED)
       useInboxStore.getState().dismissSessionCommand(gesture._id);
-  }, [gesture, resumed, migrationSpeaks, view?.phase, careful?.phase]);
+  }, [
+    gesture,
+    resumed,
+    migrationSpeaks,
+    view?.phase,
+    carefulSpeaks,
+    carefulPhase,
+  ]);
 
   const batchId = migration?.batch.batch_id;
   const status = useMemo(() => {
@@ -633,7 +650,7 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
     (view as any)?.startedAt,
     batchId,
   ]);
-  return careful ?? status;
+  return carefulSpeaks && careful ? careful : status;
 }
 
 function migrationStatus(view: MigrationMoveView, batchId: string) {

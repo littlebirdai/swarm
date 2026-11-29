@@ -306,6 +306,8 @@ export function makeDispatchBinding(
 // "didn't go through" line would tell the person the same refusal twice.
 const CALLER_REPORTED_ACTIONS = new Set([
   "forceSessionMove",
+  "cancelSessionMove",
+  "chooseSessionMoveDestination",
   "setRoomRecording",
   "deleteCallRecording",
   "setCallShareVideo",
