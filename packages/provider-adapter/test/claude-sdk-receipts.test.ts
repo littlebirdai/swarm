@@ -146,6 +146,31 @@ it.effect("a failed journal write leaves the Claude input in doubt", () =>
   }),
 );
 
+it.effect(
+  "a send that Claude cancels before it starts releases its reservation",
+  () =>
+    owned(async (fake, open) => {
+      const journal = journalAt(fake.spec.cwd);
+      const session = await open(journal);
+      expect(await session.steer(steer)).toEqual(waiting);
+      await fake.wrote(1);
+      expect(await session.steer(steer)).toMatchObject({
+        status: "in-doubt",
+        code: "receipt-pending",
+      });
+      fake.frames(lifecycle("cancelled", fake.observed()[0]!.uuid!));
+      await fake.retained("lifecycle-cancelled");
+      expect(await session.steer(steer)).toMatchObject({
+        status: "in-doubt",
+        code: "delivery-seen",
+      });
+      expect(
+        await journal.read(fake.spec.session, session.getCheckpoint()),
+      ).toEqual([]);
+      expect(fake.observed()).toHaveLength(1);
+    }),
+);
+
 it.effect("a resumed Claude session replays the in-doubt receipt once", () =>
   owned(async (fake, open) => {
     const checkpoint = crypto.randomUUID();
