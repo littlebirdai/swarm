@@ -217,7 +217,7 @@ export const request = mutation({
       person?.name?.trim() || person?.github_username || "A teammate";
     try {
       await ctx.runMutation(internal.notificationRouter.emit, {
-        event_type: "permission_request" as const,
+        event_type: "needs_you" as const,
         actor_user_id: user,
         entity_type: "conversation" as const,
         entity_id: conversation._id.toString(),
