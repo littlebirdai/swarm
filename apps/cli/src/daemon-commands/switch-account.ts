@@ -117,34 +117,37 @@ export async function switchAccount(
 
     let killed = 0;
     let continued = 0;
+    const failedConvIds = new Set<string>();
+    const teardownErrors: string[] = [];
     for (const convId of conversationIds) {
       try {
         const out = await killConversationBackends(convId, sessionIds[convId]);
-        if (
+        if (out.error) {
+          failedConvIds.add(convId);
+          teardownErrors.push(`${String(convId).slice(0, 12)}: ${out.error}`);
+          log(
+            `[ACCOUNTS] Teardown failed for ${String(convId).slice(0, 12)}: ${out.error}`,
+          );
+        } else if (
           out.result &&
           out.result !== "no_process" &&
           out.result !== "no_session"
-        )
+        ) {
           killed++;
+        }
       } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        failedConvIds.add(convId);
+        teardownErrors.push(`${String(convId).slice(0, 12)}: ${msg}`);
         log(
-          `[ACCOUNTS] Teardown failed for ${String(convId).slice(0, 12)}: ${err instanceof Error ? err.message : String(err)}`,
+          `[ACCOUNTS] Teardown failed for ${String(convId).slice(0, 12)}: ${msg}`,
         );
       }
     }
     if (sendContinue && daemon.syncServiceRef) {
-      // Paced, not fired at once: each continue resumes a process whose
-      // first request carries the whole context, and twenty of those in
-      // the same half-minute trip the provider's per-minute cap — the
-      // fleet then parks on a 429 the CLI renders as a limit, and the
-      // loop rotates to the next account to do it again (2026-09-04).
-      // The spacing keeps the revive under the cap; the enqueue runs on
-      // after the command reports so the ack isn't held for minutes.
       const sync = daemon.syncServiceRef;
       const enqueueContinue = async (convId: string) => {
         try {
-          // client_id keyed by command id: re-running the command can't
-          // double-queue, but a deliberate second switch still can.
           await sync.enqueueUserMessage(
             convId,
             "continue",
@@ -158,11 +161,12 @@ export async function switchAccount(
           return false;
         }
       };
-      // A follower still holds the old account's credential until Claude
-      // Code re-reads the store, so its continue waits that out.
       const followWaitMs =
         followIds.length > 0 && switched ? FLEET_REREAD_WAIT_MS : 0;
-      const revive = [...conversationIds, ...followIds];
+      const revive = [
+        ...conversationIds.filter((convId) => !failedConvIds.has(convId)),
+        ...followIds,
+      ];
       const immediate = followWaitMs === 0 ? revive.slice(0, 1) : [];
       const rest = revive.slice(immediate.length);
       for (const convId of immediate)
@@ -207,7 +211,11 @@ export async function switchAccount(
         })();
       }
     }
-    commandOutcome.result = JSON.stringify({ switched, killed, continued });
+    if (teardownErrors.length > 0) {
+      commandOutcome.error = `teardown failed for ${teardownErrors.join("; ")}`;
+    } else {
+      commandOutcome.result = JSON.stringify({ switched, killed, continued });
+    }
     log(
       `[ACCOUNTS] switch_account done: switched=${switched ?? "none"} killed=${killed}/${conversationIds.length} continued=${continued}${conversationIds.length > 1 ? ` (paced ${SWITCH_CONTINUE_SPACING_MS / 1000}s apart)` : ""}`,
     );

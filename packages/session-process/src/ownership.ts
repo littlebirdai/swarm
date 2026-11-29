@@ -230,10 +230,17 @@ export function makeSessionProcessOwnership(host: SessionProcessHost) {
 
   async function classifySharedPidSessions(
     sessionIds: string[],
+    signal?: AbortSignal,
   ): Promise<Set<string>> {
+    if (signal?.aborted) {
+      throw signal.reason ?? new Error("Operation aborted");
+    }
     const own = host.ownership;
     if (!own) return new Set();
     await own.ensureSessionFileIndex();
+    if (signal?.aborted) {
+      throw signal.reason ?? new Error("Operation aborted");
+    }
     const now = Date.now();
     const home = host.homeDir();
     const undecided = sessionIds.filter(
@@ -243,6 +250,7 @@ export function makeSessionProcessOwnership(host: SessionProcessHost) {
       undecided,
       4,
       async (id) => {
+        if (signal?.aborted) return;
         const rollout =
           own.sessionFileIndexHome() === home
             ? own.getCodexRolloutPath(id)
@@ -269,8 +277,18 @@ export function makeSessionProcessOwnership(host: SessionProcessHost) {
     return new Set(sessionIds.filter(sessionBorrowsProcess));
   }
 
-  async function hasCodexOwnershipRollout(sessionId: string): Promise<boolean> {
-    return (await freshCodexOwnershipFiles()).has(sessionId);
+  async function hasCodexOwnershipRollout(
+    sessionId: string,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    if (signal?.aborted) {
+      throw signal.reason ?? new Error("Operation aborted");
+    }
+    const rollouts = await freshCodexOwnershipFiles();
+    if (signal?.aborted) {
+      throw signal.reason ?? new Error("Operation aborted");
+    }
+    return rollouts.has(sessionId);
   }
 
   function clear(): void {

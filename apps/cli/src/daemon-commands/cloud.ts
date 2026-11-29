@@ -124,18 +124,31 @@ export async function handleCloudCommand(
         // auto-resumed) would keep answering delivered messages in parallel
         // (split-brain) — reap every local backend, then clear the in-memory
         // delivery/resume bookkeeping.
-        await stopLocalSessionBackends(conversationId, sessionId).catch(
-          () => {},
-        );
+        let stopError: string | undefined;
+        try {
+          await stopLocalSessionBackends(conversationId, sessionId);
+        } catch (err) {
+          stopError = err instanceof Error ? err.message : String(err);
+          log(
+            `[MOVE] ERROR stopping local backends for ${sessionId.slice(0, 8)} -> ${toDeviceId.slice(0, 8)}: ${stopError}`,
+          );
+        }
         await clearConversationDeliveryAndResumeState(
           conversationId,
           sessionId,
           "move_to_device",
         ).catch(() => {});
-        commandOutcome.result = JSON.stringify({ moved: true, to: toDeviceId });
-        log(
-          `[MOVE] done — ${sessionId.slice(0, 8)} now owned by ${toDeviceId.slice(0, 8)}`,
-        );
+        if (stopError) {
+          commandOutcome.error = `moved to ${toDeviceId}, but stopping local backends failed: ${stopError}`;
+        } else {
+          commandOutcome.result = JSON.stringify({
+            moved: true,
+            to: toDeviceId,
+          });
+          log(
+            `[MOVE] done — ${sessionId.slice(0, 8)} now owned by ${toDeviceId.slice(0, 8)}`,
+          );
+        }
       } else {
         const detail = childErrorDetail(moveRes.stderr, moveRes.stdout);
         commandOutcome.error = `move failed (exit ${moveRes.code})${detail ? `: ${detail}` : ""}`;

@@ -378,10 +378,18 @@ export async function stopLocalSessionBackends(
   } = teardownHost;
   const { findSessionProcess } = discovery;
 
+  let failure: unknown;
+  const noteFailure = (err: unknown): void => {
+    if (failure === undefined) failure = err;
+  };
+
   await teardownConversationBackendsLive(conversationId, {
     interruptActiveTurn: true,
-  }).catch(() => {});
-  if (!sessionId) return;
+  }).catch(noteFailure);
+  if (!sessionId) {
+    if (failure !== undefined) throw failure;
+    return;
+  }
 
   const teardownPlan = planSessionTeardown(
     await ownership.acquireSessionProcessOwnership(sessionId),
@@ -396,18 +404,20 @@ export async function stopLocalSessionBackends(
         const tmuxTarget = await host.findTmuxPaneForTty(proc.tty);
         if (tmuxTarget && validateTmuxTarget(tmuxTarget)) {
           await killTmuxSessionAndTree(tmuxTarget.split(":")[0]!).catch(
-            () => {},
+            noteFailure,
           );
         }
         await reapPidTree(proc.pid).catch(() => 0);
       }
     }
-  } catch {}
+  } catch (err) {
+    noteFailure(err);
+  }
 
   const cachedTmux = resumeSessionCache.get(sessionId);
   if (cachedTmux && validateTmuxTarget(cachedTmux)) {
     if (teardownPlan.killCachedResumeTmux) {
-      await killTmuxSessionAndTree(cachedTmux).catch(() => {});
+      await killTmuxSessionAndTree(cachedTmux).catch(noteFailure);
     } else {
       host.log(
         `Dropped cached resume tmux ${cachedTmux} for ${host.shortId(sessionId)} without killing it (session does not own that pane)`,
@@ -420,9 +430,12 @@ export async function stopLocalSessionBackends(
   try {
     for (const tmuxName of await host.findTmuxSessionsById(sessionId)) {
       if (!validateTmuxTarget(tmuxName)) continue;
-      await killTmuxSessionAndTree(tmuxName).catch(() => {});
+      await killTmuxSessionAndTree(tmuxName).catch(noteFailure);
     }
-  } catch {}
+  } catch (err) {
+    noteFailure(err);
+  }
+  if (failure !== undefined) throw failure;
 }
 
 export function makeSessionProcessTeardown(

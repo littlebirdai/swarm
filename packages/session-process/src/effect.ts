@@ -113,8 +113,14 @@ export class SessionProcess extends Context.Service<
       sessionId: string,
       signal?: AbortSignal,
     ): Promise<ProcessOwnershipState>;
-    classifySharedPidSessions(sessionIds: string[]): Promise<Set<string>>;
-    hasCodexOwnershipRollout(sessionId: string): Promise<boolean>;
+    classifySharedPidSessions(
+      sessionIds: string[],
+      signal?: AbortSignal,
+    ): Promise<Set<string>>;
+    hasCodexOwnershipRollout(
+      sessionId: string,
+      signal?: AbortSignal,
+    ): Promise<boolean>;
     clearOwnershipCacheSync(): void;
     derivedPaneNamesForConversation(conversationId: string): string[];
     paneFollowsFleet(conversationId: string): boolean | null;
@@ -243,16 +249,18 @@ export class SessionProcess extends Context.Service<
               TEARDOWN_BUS_TIMEOUT_MS,
             )
             .pipe(
-              Effect.map((response) => response.killed),
-              Effect.catch((error) =>
-                Effect.sync(() => {
-                  host?.log(
-                    `Session pane sweep failed: ${error instanceof Error ? error.message : String(error)}`,
-                    "warn",
-                  );
-                  return 0;
-                }),
+              Effect.flatMap((response) =>
+                response.error !== undefined
+                  ? Effect.fail(new Error(response.error))
+                  : Effect.succeed(response.killed),
               ),
+              Effect.catch((error) => {
+                host?.log(
+                  `Session pane sweep failed: ${error instanceof Error ? error.message : String(error)}`,
+                  "warn",
+                );
+                return Effect.fail(error);
+              }),
             );
         });
 
@@ -351,15 +359,18 @@ export class SessionProcess extends Context.Service<
               TEARDOWN_BUS_TIMEOUT_MS,
             )
             .pipe(
-              Effect.asVoid,
-              Effect.catch((error) =>
-                Effect.sync(() =>
-                  host?.log(
-                    `Session local backend stop failed: ${error instanceof Error ? error.message : String(error)}`,
-                    "warn",
-                  ),
-                ),
+              Effect.flatMap((response) =>
+                response.error !== undefined
+                  ? Effect.fail(new Error(response.error))
+                  : Effect.void,
               ),
+              Effect.catch((error) => {
+                host?.log(
+                  `Session local backend stop failed: ${error instanceof Error ? error.message : String(error)}`,
+                  "warn",
+                );
+                return Effect.fail(error);
+              }),
             );
         });
 
@@ -625,10 +636,16 @@ export class SessionProcess extends Context.Service<
               sessionId,
               signal,
             ),
-          classifySharedPidSessions: (sessionIds) =>
-            requireReady().ownership.classifySharedPidSessions(sessionIds),
-          hasCodexOwnershipRollout: (sessionId) =>
-            requireReady().ownership.hasCodexOwnershipRollout(sessionId),
+          classifySharedPidSessions: (sessionIds, signal) =>
+            requireReady().ownership.classifySharedPidSessions(
+              sessionIds,
+              signal,
+            ),
+          hasCodexOwnershipRollout: (sessionId, signal) =>
+            requireReady().ownership.hasCodexOwnershipRollout(
+              sessionId,
+              signal,
+            ),
           clearOwnershipCacheSync: () => requireReady().ownership.clear(),
           derivedPaneNamesForConversation: (conversationId) =>
             requireReady().teardown.derivedPaneNamesForConversation(

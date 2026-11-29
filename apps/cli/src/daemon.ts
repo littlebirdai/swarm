@@ -9584,7 +9584,7 @@ export async function killLocalPanesForConversation(
   sessionIdHint: string | undefined,
   context: string,
 ): Promise<number> {
-  return (await requireSessionProcess()).killLocalPanesForConversation(
+  return (await ensureSessionProcess()).killLocalPanesForConversation(
     conversationId,
     sessionIdHint,
     context,
@@ -9592,9 +9592,7 @@ export async function killLocalPanesForConversation(
 }
 
 function paneFollowsFleet(conversationId: string): boolean | null {
-  return (
-    sessionProcessLifecycle.service?.paneFollowsFleet(conversationId) ?? null
-  );
+  return sessionProcessService().paneFollowsFleet(conversationId);
 }
 
 async function killConversationBackends(
@@ -9603,28 +9601,22 @@ async function killConversationBackends(
   retireWorkspace = false,
   opts: { keepTurnClaims?: boolean } = {},
 ): Promise<{ result?: string; error?: string }> {
-  const service = await ensureSessionProcess();
-  return service
-    ? service.killConversationBackends(
-        conversationId,
-        sessionIdHint,
-        retireWorkspace,
-        opts,
-      )
-    : { error: "Session process service unavailable" };
+  return (await ensureSessionProcess()).killConversationBackends(
+    conversationId,
+    sessionIdHint,
+    retireWorkspace,
+    opts,
+  );
 }
 
 async function killConversationBackendsForAgentSwitch(
   conversationId: string,
   sessionIdHint?: string,
 ): Promise<{ result?: string; error?: string }> {
-  const service = await ensureSessionProcess();
-  return service
-    ? service.killConversationBackendsForAgentSwitch(
-        conversationId,
-        sessionIdHint,
-      )
-    : { error: "Session process service unavailable" };
+  return (await ensureSessionProcess()).killConversationBackendsForAgentSwitch(
+    conversationId,
+    sessionIdHint,
+  );
 }
 
 /** The cwd of a tmux pane, or undefined when tmux cannot say. */
@@ -11837,27 +11829,27 @@ export function sessionProcessOwnership(
   sessionId: string,
   opts?: { staleOk?: boolean },
 ): ProcessOwnership {
-  return (
-    sessionProcessLifecycle.service?.sessionProcessOwnership(sessionId, opts) ??
-    "unknown"
-  );
+  return sessionProcessService().sessionProcessOwnership(sessionId, opts);
 }
 
 export async function acquireSessionProcessOwnership(
   sessionId: string,
   signal?: AbortSignal,
 ): Promise<ProcessOwnership> {
-  const service = await ensureSessionProcess();
-  return service
-    ? service.acquireSessionProcessOwnership(sessionId, signal)
-    : "unknown";
+  return (await ensureSessionProcess()).acquireSessionProcessOwnership(
+    sessionId,
+    signal,
+  );
 }
 
 export async function classifySharedPidSessions(
   sessionIds: string[],
+  signal?: AbortSignal,
 ): Promise<Set<string>> {
-  const service = await ensureSessionProcess();
-  return service ? service.classifySharedPidSessions(sessionIds) : new Set();
+  return (await ensureSessionProcess()).classifySharedPidSessions(
+    sessionIds,
+    signal,
+  );
 }
 
 // ── Agent-team "spawned by" linking ──────────────────────────────────────────
@@ -22712,7 +22704,9 @@ export function resetSessionFileIndexForTests(): void {
   sessionFileIndexReady = false;
   sessionFileIndexCompleteHome = null;
   recentSessionScans.clear();
-  sessionProcessLifecycle.service?.clearOwnershipCacheSync();
+  if (sessionProcessLifecycle.service) {
+    sessionProcessService().clearOwnershipCacheSync();
+  }
   sessionFileIndex = null;
   codexRolloutIndex = null;
   workflowTranscriptIndex = null;
@@ -23932,7 +23926,7 @@ async function stopLocalSessionBackends(
   sessionId: string | undefined,
 ): Promise<void> {
   await (
-    await requireSessionProcess()
+    await ensureSessionProcess()
   ).stopLocalSessionBackends(conversationId, sessionId);
 }
 
@@ -27162,7 +27156,7 @@ export async function inspectHibernationTarget(
   )
     return refuseTarget(sessionId, "session-index-cold");
   try {
-    const service = await requireSessionProcess();
+    const service = await ensureSessionProcess();
     if (await service.hasCodexOwnershipRollout(sessionId))
       return refuseTarget(sessionId, "codex-owned");
   } catch {
@@ -32179,10 +32173,9 @@ async function findLiveTmuxForConversation(
       conversationId: string | null;
       alive: boolean;
     }> = [];
-    const derivedPaneNames =
-      (await ensureSessionProcess())?.derivedPaneNamesForConversation(
-        conversationId,
-      ) ?? [];
+    const derivedPaneNames = (
+      await ensureSessionProcess()
+    ).derivedPaneNamesForConversation(conversationId);
     for (const name of derivedPaneNames.filter((name) =>
       hasSessionServer(name),
     )) {

@@ -409,8 +409,14 @@ export type SessionProcessFacade = {
     sessionId: string,
     signal?: AbortSignal,
   ): Promise<ProcessOwnershipState>;
-  classifySharedPidSessions(sessionIds: string[]): Promise<Set<string>>;
-  hasCodexOwnershipRollout(sessionId: string): Promise<boolean>;
+  classifySharedPidSessions(
+    sessionIds: string[],
+    signal?: AbortSignal,
+  ): Promise<Set<string>>;
+  hasCodexOwnershipRollout(
+    sessionId: string,
+    signal?: AbortSignal,
+  ): Promise<boolean>;
   clearOwnershipCacheSync(): void;
   derivedPaneNamesForConversation(conversationId: string): string[];
   killLocalPanesForConversation(

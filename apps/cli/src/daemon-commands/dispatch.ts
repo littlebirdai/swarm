@@ -141,25 +141,28 @@ async function runRemoteCommand(
               parsedArgs.session_id
                 ? parsedArgs.session_id
                 : undefined;
-            const swept = await killLocalPanesForConversation(
-              convId,
-              sessionIdHint,
-              "OWNER",
-            );
-            // The owner runs the real teardown, but the local delivery/resume
-            // caches are OURS and would otherwise survive the kill and suppress
-            // (or resurrect) the next message. Always clear them — and always say
-            // so: a silent swept-0 is indistinguishable from the command never
-            // arriving, which is how this path stayed invisible.
+            let swept = 0;
+            let sweepFailed: unknown = null;
+            try {
+              swept = await killLocalPanesForConversation(
+                convId,
+                sessionIdHint,
+                "OWNER",
+              );
+            } catch (err) {
+              sweepFailed = err;
+            }
             await clearConversationDeliveryAndResumeState(
               convId,
               sessionIdHint,
               "OWNER",
-            );
+            ).catch(() => {});
             log(
-              swept > 0
-                ? `[OWNER] kill_session for ${String(convId).slice(0, 12)} swept ${swept} local pane(s) and cleared in-flight resume state before deferring to the owner`
-                : `[OWNER] kill_session for ${String(convId).slice(0, 12)} — no local panes; cleared in-flight resume state`,
+              sweepFailed
+                ? `[OWNER] kill_session for ${String(convId).slice(0, 12)} failed local pane sweep (${sweepFailed instanceof Error ? sweepFailed.message : String(sweepFailed)}); cleared in-flight resume state before deferring to the owner`
+                : swept > 0
+                  ? `[OWNER] kill_session for ${String(convId).slice(0, 12)} swept ${swept} local pane(s) and cleared in-flight resume state before deferring to the owner`
+                  : `[OWNER] kill_session for ${String(convId).slice(0, 12)} — no local panes; cleared in-flight resume state`,
             );
           }
           // A lease primed for this batch would otherwise sit here unheld

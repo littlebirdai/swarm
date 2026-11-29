@@ -198,7 +198,17 @@ export async function handleSessionLifecycleCommand(
         () => [] as ResourceProcess[],
       );
       const outsideTmux = await tmuxSessionsCreatedBy(sessionId);
-      await stopLocalSessionBackends(conversationId, sessionId).catch(() => {});
+      try {
+        await stopLocalSessionBackends(conversationId, sessionId);
+      } catch (err) {
+        await clearConversationDeliveryAndResumeState(
+          conversationId,
+          sessionId,
+          "quiesce_session",
+        ).catch(() => {});
+        commandOutcome.error = `quiesce_session: stopLocalSessionBackends failed: ${err instanceof Error ? err.message : String(err)}`;
+        break;
+      }
       await clearConversationDeliveryAndResumeState(
         conversationId,
         sessionId,
@@ -306,7 +316,17 @@ export async function handleSessionLifecycleCommand(
       log(
         `[RELEASE] releasing ${conversationId.slice(0, 12)} — ownership moved to another device`,
       );
-      await stopLocalSessionBackends(conversationId, sessionId).catch(() => {});
+      try {
+        await stopLocalSessionBackends(conversationId, sessionId);
+      } catch (err) {
+        await clearConversationDeliveryAndResumeState(
+          conversationId,
+          sessionId,
+          "release_session",
+        ).catch(() => {});
+        commandOutcome.error = `release_session: stopLocalSessionBackends failed: ${err instanceof Error ? err.message : String(err)}`;
+        break;
+      }
       const stopped = sessionId
         ? await stopSessionProcessesOutsideTree(sessionId)
         : [];

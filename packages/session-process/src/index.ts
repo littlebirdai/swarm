@@ -59,34 +59,36 @@ export async function createSessionProcessService(
   const assertActive = (): void => {
     if (disposed) throw new Error("SessionProcess service disposed");
   };
-  const runCall = async <A>(
-    fn: () => Promise<A>,
+  const runEffect = async <A, E>(
+    effect: Effect.Effect<A, E>,
     callerSignal?: AbortSignal,
   ) => {
     assertActive();
-    return facade.run(
+    return facade.run(effect, callerSignal);
+  };
+  const runCall = <A>(fn: () => Promise<A>, callerSignal?: AbortSignal) =>
+    runEffect(
       Effect.tryPromise({
         try: fn,
         catch: (error) => error,
       }),
       callerSignal,
     );
-  };
 
   return {
     registerOpportunistic: (sessionId, agentType, callerSignal) =>
-      facade.run(
+      runEffect(
         service.registerOpportunistic(sessionId, agentType),
         callerSignal,
       ),
     reconcileLiveness: (platform, callerSignal) =>
-      facade.run(service.reconcileLiveness(platform), callerSignal),
+      runEffect(service.reconcileLiveness(platform), callerSignal),
     validateCache: (callerSignal) =>
-      facade.run(service.validateCache(), callerSignal),
+      runEffect(service.validateCache(), callerSignal),
     reapOrphanedTmuxClients: (callerSignal) =>
-      facade.run(service.reapOrphanedTmuxClients(), callerSignal),
+      runEffect(service.reapOrphanedTmuxClients(), callerSignal),
     forgetSession: (sessionId, callerSignal) =>
-      facade.run(service.forgetSession(sessionId), callerSignal),
+      runEffect(service.forgetSession(sessionId), callerSignal),
     findSessionProcess: (sessionId, agentType, callerSignal) =>
       runCall(
         () => service.findSessionProcess(sessionId, agentType),
@@ -191,10 +193,16 @@ export async function createSessionProcessService(
         () => service.acquireSessionProcessOwnership(sessionId, callerSignal),
         callerSignal,
       ),
-    classifySharedPidSessions: (sessionIds) =>
-      runCall(() => service.classifySharedPidSessions(sessionIds)),
-    hasCodexOwnershipRollout: (sessionId) =>
-      runCall(() => service.hasCodexOwnershipRollout(sessionId)),
+    classifySharedPidSessions: (sessionIds, callerSignal) =>
+      runCall(
+        () => service.classifySharedPidSessions(sessionIds, callerSignal),
+        callerSignal,
+      ),
+    hasCodexOwnershipRollout: (sessionId, callerSignal) =>
+      runCall(
+        () => service.hasCodexOwnershipRollout(sessionId, callerSignal),
+        callerSignal,
+      ),
     clearOwnershipCacheSync: () => {
       assertActive();
       service.clearOwnershipCacheSync();
@@ -208,17 +216,15 @@ export async function createSessionProcessService(
       sessionIdHint,
       context,
       callerSignal,
-    ) => {
-      assertActive();
-      return facade.run(
+    ) =>
+      runEffect(
         service.killLocalPanesForConversation(
           conversationId,
           sessionIdHint,
           context,
         ),
         callerSignal,
-      );
-    },
+      ),
     paneFollowsFleet: (conversationId) => {
       assertActive();
       return service.paneFollowsFleet(conversationId);
@@ -229,9 +235,8 @@ export async function createSessionProcessService(
       retireWorkspace,
       opts,
       callerSignal,
-    ) => {
-      assertActive();
-      return facade.run(
+    ) =>
+      runEffect(
         service.killConversationBackends(
           conversationId,
           sessionIdHint,
@@ -239,29 +244,24 @@ export async function createSessionProcessService(
           opts,
         ),
         callerSignal,
-      );
-    },
+      ),
     killConversationBackendsForAgentSwitch: (
       conversationId,
       sessionIdHint,
       callerSignal,
-    ) => {
-      assertActive();
-      return facade.run(
+    ) =>
+      runEffect(
         service.killConversationBackendsForAgentSwitch(
           conversationId,
           sessionIdHint,
         ),
         callerSignal,
-      );
-    },
-    stopLocalSessionBackends: (conversationId, sessionId, callerSignal) => {
-      assertActive();
-      return facade.run(
+      ),
+    stopLocalSessionBackends: (conversationId, sessionId, callerSignal) =>
+      runEffect(
         service.stopLocalSessionBackends(conversationId, sessionId),
         callerSignal,
-      );
-    },
+      ),
     dispose: () => {
       disposed = true;
       return facade.dispose();

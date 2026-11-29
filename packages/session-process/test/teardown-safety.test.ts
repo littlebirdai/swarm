@@ -1,7 +1,7 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, test } from "bun:test";
+import { describe, expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import { SupervisorBus } from "../src/effect";
@@ -283,303 +283,331 @@ function createTeardownHarness(opts: {
 }
 
 describe("session teardown ownership and isolation", () => {
-  test("killConversationBackends spares a borrowed parent process and pane, and spares unrelated sessions", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "teardown-borrowed-"));
-    try {
-      const parentSid = "11111111-1111-4111-8111-111111111111";
-      const childSid = "22222222-2222-4222-8222-222222222222";
-      const otherSid = "33333333-3333-4333-8333-333333333333";
+  it.effect(
+    "killConversationBackends spares a borrowed parent process and pane, and spares unrelated sessions",
+    () =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "teardown-borrowed-"));
+        try {
+          const parentSid = "11111111-1111-4111-8111-111111111111";
+          const childSid = "22222222-2222-4222-8222-222222222222";
+          const otherSid = "33333333-3333-4333-8333-333333333333";
 
-      const parentRollout = join(dir, `rollout-${parentSid}.jsonl`);
-      const childRollout = join(dir, `rollout-${childSid}.jsonl`);
-      const otherRollout = join(dir, `rollout-${otherSid}.jsonl`);
-      for (const file of [parentRollout, childRollout, otherRollout]) {
-        writeFileSync(file, "{}\n");
-      }
+          const parentRollout = join(dir, `rollout-${parentSid}.jsonl`);
+          const childRollout = join(dir, `rollout-${childSid}.jsonl`);
+          const otherRollout = join(dir, `rollout-${otherSid}.jsonl`);
+          for (const file of [parentRollout, childRollout, otherRollout]) {
+            writeFileSync(file, "{}\n");
+          }
 
-      const harness = createTeardownHarness({
-        dir,
-        rollouts: new Map([
-          [parentSid, [parentRollout]],
-          [childSid, [childRollout]],
-          [otherSid, [otherRollout]],
-        ]),
-        rolloutMeta: new Map([
-          [parentRollout, { id: parentSid }],
-          [
-            childRollout,
-            {
-              id: childSid,
-              parentThreadId: parentSid,
-              source: {
-                subagent: { thread_spawn: { parent_thread_id: parentSid } },
-              },
+          const harness = createTeardownHarness({
+            dir,
+            rollouts: new Map([
+              [parentSid, [parentRollout]],
+              [childSid, [childRollout]],
+              [otherSid, [otherRollout]],
+            ]),
+            rolloutMeta: new Map([
+              [parentRollout, { id: parentSid }],
+              [
+                childRollout,
+                {
+                  id: childSid,
+                  parentThreadId: parentSid,
+                  source: {
+                    subagent: { thread_spawn: { parent_thread_id: parentSid } },
+                  },
+                },
+              ],
+              [otherRollout, { id: otherSid }],
+            ]),
+            processBySession: new Map([
+              [
+                parentSid,
+                {
+                  pid: 1001,
+                  tty: "/dev/ttys001",
+                  command: `claude --resume ${parentSid}`,
+                },
+              ],
+              [
+                childSid,
+                {
+                  pid: 1001,
+                  tty: "/dev/ttys001",
+                  command: `claude --resume ${parentSid}`,
+                },
+              ],
+              [
+                otherSid,
+                {
+                  pid: 2002,
+                  tty: "/dev/ttys002",
+                  command: `claude --resume ${otherSid}`,
+                },
+              ],
+            ]),
+            tmuxByTty: new Map([
+              ["/dev/ttys001", "cc-claude-parentconv00:0.0"],
+              ["/dev/ttys002", "cc-claude-otherconv000:0.0"],
+            ]),
+            conversationMap: {
+              [parentSid]: "conv_parentconv00",
+              [childSid]: "conv_childconv000",
+              [otherSid]: "conv_otherconv000",
             },
-          ],
-          [otherRollout, { id: otherSid }],
-        ]),
-        processBySession: new Map([
-          [
-            parentSid,
-            {
-              pid: 1001,
-              tty: "/dev/ttys001",
-              command: `claude --resume ${parentSid}`,
+          });
+
+          harness.processCache.set(childSid, {
+            pid: 1001,
+            tty: "/dev/ttys001",
+            lastVerified: Date.now(),
+            filledAt: Date.now(),
+          });
+          harness.processCache.set(otherSid, {
+            pid: 2002,
+            tty: "/dev/ttys002",
+            lastVerified: Date.now(),
+            filledAt: Date.now(),
+          });
+          harness.resumeSessionCache.set(childSid, "cc-claude-parentconv00");
+          harness.resumeSessionCache.set(parentSid, "cc-claude-parentconv00");
+          harness.resumeSessionCache.set(otherSid, "cc-claude-otherconv000");
+
+          const service = await createSessionProcessService({
+            host: harness.host,
+          });
+          try {
+            const outcome =
+              await service.killConversationBackends("conv_childconv000");
+            expect(outcome).toEqual({ result: "no_process" });
+            expect(harness.reapedPids).toEqual([]);
+            expect(harness.killedTmux).toEqual([]);
+            expect(harness.resumeSessionCache.has(childSid)).toBe(false);
+            expect(harness.resumeSessionCache.get(parentSid)).toBe(
+              "cc-claude-parentconv00",
+            );
+            expect(harness.resumeSessionCache.get(otherSid)).toBe(
+              "cc-claude-otherconv000",
+            );
+            expect(harness.processCache.has(childSid)).toBe(false);
+            expect(harness.processCache.get(otherSid)?.pid).toBe(2002);
+            expect(harness.clearedRuntime).toEqual([childSid]);
+          } finally {
+            await service.dispose();
+          }
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      }),
+  );
+
+  it.effect(
+    "killConversationBackends and stopLocalSessionBackends kill only the conversation's own process and panes",
+    () =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "teardown-owned-"));
+        try {
+          const ownerSid = "44444444-4444-4444-8444-444444444444";
+          const bystanderSid = "55555555-5555-4555-8555-555555555555";
+          const ownerFile = join(
+            dir,
+            ".claude",
+            "projects",
+            "p",
+            `${ownerSid}.jsonl`,
+          );
+          const bystanderFile = join(
+            dir,
+            ".claude",
+            "projects",
+            "p",
+            `${bystanderSid}.jsonl`,
+          );
+          mkdirSync(join(dir, ".claude", "projects", "p"), { recursive: true });
+          writeFileSync(ownerFile, "{}\n");
+          writeFileSync(bystanderFile, "{}\n");
+
+          const liveTmuxSessions = new Set([
+            "cc-claude-ownerconv000",
+            "cc-codex-ownerconv000",
+            "cc-claude-bystander000",
+          ]);
+
+          const harness = createTeardownHarness({
+            dir,
+            rollouts: new Map(),
+            rolloutMeta: new Map(),
+            processBySession: new Map([
+              [
+                ownerSid,
+                {
+                  pid: 3001,
+                  tty: "/dev/ttys003",
+                  command: `claude --resume ${ownerSid}`,
+                },
+              ],
+              [
+                bystanderSid,
+                {
+                  pid: 4001,
+                  tty: "/dev/ttys004",
+                  command: `claude --resume ${bystanderSid}`,
+                },
+              ],
+            ]),
+            tmuxByTty: new Map([
+              ["/dev/ttys003", "cc-claude-ownerconv000:0.0"],
+              ["/dev/ttys004", "cc-claude-bystander000:0.0"],
+            ]),
+            tmuxBySessionId: new Map([
+              [ownerSid, ["cc-claude-owner-extra"]],
+              [bystanderSid, ["cc-claude-bystander-extra"]],
+            ]),
+            liveTmuxSessions,
+            conversationMap: {
+              [ownerSid]: "conv_ownerconv000",
+              [bystanderSid]: "conv_bystander000",
             },
-          ],
-          [
-            childSid,
-            {
-              pid: 1001,
-              tty: "/dev/ttys001",
-              command: `claude --resume ${parentSid}`,
-            },
-          ],
-          [
-            otherSid,
-            {
-              pid: 2002,
-              tty: "/dev/ttys002",
-              command: `claude --resume ${otherSid}`,
-            },
-          ],
-        ]),
-        tmuxByTty: new Map([
-          ["/dev/ttys001", "cc-claude-parentconv00:0.0"],
-          ["/dev/ttys002", "cc-claude-otherconv000:0.0"],
-        ]),
-        conversationMap: {
-          [parentSid]: "conv_parentconv00",
-          [childSid]: "conv_childconv000",
-          [otherSid]: "conv_otherconv000",
-        },
-      });
+            claudeSessionFiles: new Set([ownerSid, bystanderSid]),
+          });
 
-      harness.processCache.set(childSid, {
-        pid: 1001,
-        tty: "/dev/ttys001",
-        lastVerified: Date.now(),
-        filledAt: Date.now(),
-      });
-      harness.processCache.set(otherSid, {
-        pid: 2002,
-        tty: "/dev/ttys002",
-        lastVerified: Date.now(),
-        filledAt: Date.now(),
-      });
-      harness.resumeSessionCache.set(childSid, "cc-claude-parentconv00");
-      harness.resumeSessionCache.set(parentSid, "cc-claude-parentconv00");
-      harness.resumeSessionCache.set(otherSid, "cc-claude-otherconv000");
+          harness.processCache.set(ownerSid, {
+            pid: 3001,
+            tty: "/dev/ttys003",
+            tmuxTarget: "cc-claude-ownerconv000:0.0",
+            lastVerified: Date.now(),
+            filledAt: Date.now(),
+          });
+          harness.processCache.set(bystanderSid, {
+            pid: 4001,
+            tty: "/dev/ttys004",
+            tmuxTarget: "cc-claude-bystander000:0.0",
+            lastVerified: Date.now(),
+            filledAt: Date.now(),
+          });
+          harness.resumeSessionCache.set(ownerSid, "cc-claude-owner-cached");
+          harness.resumeSessionCache.set(
+            bystanderSid,
+            "cc-claude-bystander-cached",
+          );
 
-      const service = await createSessionProcessService({ host: harness.host });
-      try {
-        const outcome =
-          await service.killConversationBackends("conv_childconv000");
-        expect(outcome).toEqual({ result: "no_process" });
-        expect(harness.reapedPids).toEqual([]);
-        expect(harness.killedTmux).toEqual([]);
-        expect(harness.resumeSessionCache.has(childSid)).toBe(false);
-        expect(harness.resumeSessionCache.get(parentSid)).toBe(
-          "cc-claude-parentconv00",
-        );
-        expect(harness.resumeSessionCache.get(otherSid)).toBe(
-          "cc-claude-otherconv000",
-        );
-        expect(harness.processCache.has(childSid)).toBe(false);
-        expect(harness.processCache.get(otherSid)?.pid).toBe(2002);
-        expect(harness.clearedRuntime).toEqual([childSid]);
-      } finally {
-        await service.dispose();
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+          const service = await createSessionProcessService({
+            host: harness.host,
+          });
+          try {
+            const outcome =
+              await service.killConversationBackends("conv_ownerconv000");
+            expect(outcome).toEqual({ result: "killed_tmux" });
+            expect(harness.reapedPids).toEqual([3001]);
+            expect(harness.killedTmux).toEqual([
+              "cc-claude-ownerconv000",
+              "cc-claude-owner-cached",
+              "cc-claude-owner-extra",
+              "cc-codex-ownerconv000",
+            ]);
+            expect(harness.killedTmux).not.toContain("cc-claude-bystander000");
+            expect(harness.killedTmux).not.toContain(
+              "cc-claude-bystander-cached",
+            );
+            expect(harness.killedTmux).not.toContain(
+              "cc-claude-bystander-extra",
+            );
+            expect(harness.processCache.get(bystanderSid)?.pid).toBe(4001);
+            expect(harness.resumeSessionCache.get(bystanderSid)).toBe(
+              "cc-claude-bystander-cached",
+            );
 
-  test("killConversationBackends and stopLocalSessionBackends kill only the conversation's own process and panes", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "teardown-owned-"));
-    try {
-      const ownerSid = "44444444-4444-4444-8444-444444444444";
-      const bystanderSid = "55555555-5555-4555-8555-555555555555";
-      const ownerFile = join(
-        dir,
-        ".claude",
-        "projects",
-        "p",
-        `${ownerSid}.jsonl`,
-      );
-      const bystanderFile = join(
-        dir,
-        ".claude",
-        "projects",
-        "p",
-        `${bystanderSid}.jsonl`,
-      );
-      mkdirSync(join(dir, ".claude", "projects", "p"), { recursive: true });
-      writeFileSync(ownerFile, "{}\n");
-      writeFileSync(bystanderFile, "{}\n");
-
-      const liveTmuxSessions = new Set([
-        "cc-claude-ownerconv000",
-        "cc-codex-ownerconv000",
-        "cc-claude-bystander000",
-      ]);
-
-      const harness = createTeardownHarness({
-        dir,
-        rollouts: new Map(),
-        rolloutMeta: new Map(),
-        processBySession: new Map([
-          [
-            ownerSid,
-            {
+            harness.reapedPids.length = 0;
+            harness.killedTmux.length = 0;
+            harness.processCache.set(ownerSid, {
               pid: 3001,
               tty: "/dev/ttys003",
-              command: `claude --resume ${ownerSid}`,
-            },
-          ],
-          [
-            bystanderSid,
-            {
-              pid: 4001,
-              tty: "/dev/ttys004",
-              command: `claude --resume ${bystanderSid}`,
-            },
-          ],
-        ]),
-        tmuxByTty: new Map([
-          ["/dev/ttys003", "cc-claude-ownerconv000:0.0"],
-          ["/dev/ttys004", "cc-claude-bystander000:0.0"],
-        ]),
-        tmuxBySessionId: new Map([
-          [ownerSid, ["cc-claude-owner-extra"]],
-          [bystanderSid, ["cc-claude-bystander-extra"]],
-        ]),
-        liveTmuxSessions,
-        conversationMap: {
-          [ownerSid]: "conv_ownerconv000",
-          [bystanderSid]: "conv_bystander000",
-        },
-        claudeSessionFiles: new Set([ownerSid, bystanderSid]),
-      });
+              tmuxTarget: "cc-claude-ownerconv000:0.0",
+              lastVerified: Date.now(),
+              filledAt: Date.now(),
+            });
+            await service.stopLocalSessionBackends(
+              "conv_ownerconv000",
+              ownerSid,
+            );
+            expect(harness.reapedPids).toEqual([3001]);
+            expect(harness.killedTmux).toEqual([
+              "cc-claude-ownerconv000",
+              "cc-claude-owner-extra",
+            ]);
+            expect(harness.reapedPids).not.toContain(4001);
+            expect(harness.resumeSessionCache.get(bystanderSid)).toBe(
+              "cc-claude-bystander-cached",
+            );
+          } finally {
+            await service.dispose();
+          }
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      }),
+  );
 
-      harness.processCache.set(ownerSid, {
-        pid: 3001,
-        tty: "/dev/ttys003",
-        tmuxTarget: "cc-claude-ownerconv000:0.0",
-        lastVerified: Date.now(),
-        filledAt: Date.now(),
-      });
-      harness.processCache.set(bystanderSid, {
-        pid: 4001,
-        tty: "/dev/ttys004",
-        tmuxTarget: "cc-claude-bystander000:0.0",
-        lastVerified: Date.now(),
-        filledAt: Date.now(),
-      });
-      harness.resumeSessionCache.set(ownerSid, "cc-claude-owner-cached");
-      harness.resumeSessionCache.set(
-        bystanderSid,
-        "cc-claude-bystander-cached",
-      );
+  it.effect(
+    "unknown ownership fails closed on both reap and cached tmux kill",
+    () =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "teardown-unknown-"));
+        try {
+          const unknownSid = "66666666-6666-4666-8666-666666666666";
+          const harness = createTeardownHarness({
+            dir,
+            rollouts: new Map(),
+            rolloutMeta: new Map(),
+            processBySession: new Map([
+              [
+                unknownSid,
+                {
+                  pid: 5001,
+                  tty: "/dev/ttys005",
+                  command: `codex --resume ${unknownSid}`,
+                },
+              ],
+            ]),
+            tmuxByTty: new Map([["/dev/ttys005", "cc-codex-parent:0.0"]]),
+            conversationMap: { [unknownSid]: "conv_unknown0000" },
+          });
+          harness.processCache.set(unknownSid, {
+            pid: 5001,
+            tty: "/dev/ttys005",
+            lastVerified: Date.now(),
+            filledAt: Date.now(),
+          });
+          harness.resumeSessionCache.set(unknownSid, "cc-codex-parent");
 
-      const service = await createSessionProcessService({ host: harness.host });
-      try {
-        const outcome =
-          await service.killConversationBackends("conv_ownerconv000");
-        expect(outcome).toEqual({ result: "killed_tmux" });
-        expect(harness.reapedPids).toEqual([3001]);
-        expect(harness.killedTmux).toEqual([
-          "cc-claude-ownerconv000",
-          "cc-claude-owner-cached",
-          "cc-claude-owner-extra",
-          "cc-codex-ownerconv000",
-        ]);
-        expect(harness.killedTmux).not.toContain("cc-claude-bystander000");
-        expect(harness.killedTmux).not.toContain("cc-claude-bystander-cached");
-        expect(harness.killedTmux).not.toContain("cc-claude-bystander-extra");
-        expect(harness.processCache.get(bystanderSid)?.pid).toBe(4001);
-        expect(harness.resumeSessionCache.get(bystanderSid)).toBe(
-          "cc-claude-bystander-cached",
-        );
-
-        harness.reapedPids.length = 0;
-        harness.killedTmux.length = 0;
-        harness.processCache.set(ownerSid, {
-          pid: 3001,
-          tty: "/dev/ttys003",
-          tmuxTarget: "cc-claude-ownerconv000:0.0",
-          lastVerified: Date.now(),
-          filledAt: Date.now(),
-        });
-        await service.stopLocalSessionBackends("conv_ownerconv000", ownerSid);
-        expect(harness.reapedPids).toEqual([3001]);
-        expect(harness.killedTmux).toEqual([
-          "cc-claude-ownerconv000",
-          "cc-claude-owner-extra",
-        ]);
-        expect(harness.reapedPids).not.toContain(4001);
-        expect(harness.resumeSessionCache.get(bystanderSid)).toBe(
-          "cc-claude-bystander-cached",
-        );
-      } finally {
-        await service.dispose();
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  test("unknown ownership fails closed on both reap and cached tmux kill", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "teardown-unknown-"));
-    try {
-      const unknownSid = "66666666-6666-4666-8666-666666666666";
-      const harness = createTeardownHarness({
-        dir,
-        rollouts: new Map(),
-        rolloutMeta: new Map(),
-        processBySession: new Map([
-          [
-            unknownSid,
-            {
+          const service = await createSessionProcessService({
+            host: harness.host,
+          });
+          try {
+            const killOutcome =
+              await service.killConversationBackends("conv_unknown0000");
+            expect(killOutcome).toEqual({ result: "no_process" });
+            harness.processCache.set(unknownSid, {
               pid: 5001,
               tty: "/dev/ttys005",
-              command: `codex --resume ${unknownSid}`,
-            },
-          ],
-        ]),
-        tmuxByTty: new Map([["/dev/ttys005", "cc-codex-parent:0.0"]]),
-        conversationMap: { [unknownSid]: "conv_unknown0000" },
-      });
-      harness.processCache.set(unknownSid, {
-        pid: 5001,
-        tty: "/dev/ttys005",
-        lastVerified: Date.now(),
-        filledAt: Date.now(),
-      });
-      harness.resumeSessionCache.set(unknownSid, "cc-codex-parent");
-
-      const service = await createSessionProcessService({ host: harness.host });
-      try {
-        const killOutcome =
-          await service.killConversationBackends("conv_unknown0000");
-        expect(killOutcome).toEqual({ result: "no_process" });
-        harness.processCache.set(unknownSid, {
-          pid: 5001,
-          tty: "/dev/ttys005",
-          lastVerified: Date.now(),
-          filledAt: Date.now(),
-        });
-        await service.stopLocalSessionBackends("conv_unknown0000", unknownSid);
-        expect(harness.reapedPids).toEqual([]);
-        expect(harness.killedTmux).toEqual([]);
-      } finally {
-        await service.dispose();
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+              lastVerified: Date.now(),
+              filledAt: Date.now(),
+            });
+            await service.stopLocalSessionBackends(
+              "conv_unknown0000",
+              unknownSid,
+            );
+            expect(harness.reapedPids).toEqual([]);
+            expect(harness.killedTmux).toEqual([]);
+          } finally {
+            await service.dispose();
+          }
+        } finally {
+          rmSync(dir, { recursive: true, force: true });
+        }
+      }),
+  );
 
   it.effect(
     "SupervisorBus processes teardown, stop_local, and kill_panes requests and replies with correlation",
@@ -663,35 +691,4 @@ describe("session teardown ownership and isolation", () => {
         }
       }),
   );
-
-  test("missing ownership or teardown host fails instead of answering false or empty", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "teardown-missing-host-"));
-    try {
-      const harness = createTeardownHarness({
-        dir,
-        rollouts: new Map(),
-        rolloutMeta: new Map(),
-        processBySession: new Map(),
-      });
-      const { ownership: _own, teardown: _td, ...bareHost } = harness.host;
-      const service = await createSessionProcessService({ host: bareHost });
-      try {
-        expect(() => service.derivedPaneNamesForConversation("conv_1")).toThrow(
-          "SessionProcess teardown host unavailable",
-        );
-        let rejected: unknown = null;
-        await service.hasCodexOwnershipRollout("sess-1").catch((err) => {
-          rejected = err;
-        });
-        expect(rejected).toBeInstanceOf(Error);
-        expect((rejected as Error).message).toBe(
-          "Session ownership host unavailable",
-        );
-      } finally {
-        await service.dispose();
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
 });

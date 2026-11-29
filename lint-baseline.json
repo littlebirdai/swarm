@@ -2105,7 +2105,7 @@
     "swarm/no-comments": 25
   },
   "apps/cli/src/daemon-commands/dispatch.ts": {
-    "swarm/no-comments": 58
+    "swarm/no-comments": 53
   },
   "apps/cli/src/daemon-commands/launch-session.ts": {
     "swarm/no-comments": 32
@@ -2137,7 +2137,7 @@
     "swarm/no-comments": 148
   },
   "apps/cli/src/daemon-commands/switch-account.ts": {
-    "swarm/no-comments": 27
+    "swarm/no-comments": 16
   },
   "apps/cli/src/daemon-commands/terminal.ts": {
     "swarm/no-comments": 4
