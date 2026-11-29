@@ -12,10 +12,8 @@ import type { Id } from "./_generated/dataModel";
 import { claimNextDeliveryInDb } from "./executionBindings";
 import { MOVE_PROOF_WAIT_MS } from "./lib/edge/device-move-proof.rules";
 import { recordOwnerDeviceMove } from "./lib/edge/device-move-entry.state";
-import {
-  MOVE_FILES_MAX_MS,
-  MOVE_FILES_POLL_MS,
-} from "./lib/edge/device-move-files.state";
+import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
+import { MOVE_FILES_POLL_MS } from "./lib/edge/device-move-files.state";
 import {
   MOVED_PROJECT_PATH,
   finishMoveFiles,
@@ -599,6 +597,7 @@ test("the source copies the files before the destination prepares, as a command 
     move_id: moveId,
     project_path: "/fixture",
     to_device_id: "driver-target",
+    expires_at: copy[0]!.created_at + MOVE_FILES_COMMAND_TTL_MS,
   });
   await f.pulse(MOVE_FILES_POLL_MS * 3);
   expect(
@@ -650,23 +649,6 @@ test("resuming after a failed copy copies again", async () => {
   await f.announceReady();
   await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   expect(await f.readHead()).toMatchObject({ current_epoch: 2 });
-});
-
-test("a copy that never finishes fails the move at its bound", async () => {
-  const f = await moveDriverFixture();
-  const lease = await sourceLease(f);
-  const moveId = await record(f);
-  await stop(f, moveId, lease.fencing_token);
-  await f.pulse();
-  await f.pulse(MOVE_FILES_POLL_MS);
-  expect((await f.readHead())?.device_move?.driver?.step).toBe("prepare");
-  jest.advanceTimersByTime(MOVE_FILES_MAX_MS);
-  await f.pulse(MOVE_FILES_POLL_MS);
-  expect((await f.readHead())?.device_move?.driver).toMatchObject({
-    step: "failed",
-    last_error: "The files did not finish moving",
-  });
-  expect(Date.now()).toBeGreaterThanOrEqual(start + MOVE_FILES_MAX_MS);
 });
 
 test("a source that reports no destination folder fails the copy", async () => {

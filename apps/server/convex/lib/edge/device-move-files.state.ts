@@ -1,7 +1,7 @@
+import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
 import type { Doc } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 
-export const MOVE_FILES_MAX_MS = 30 * 60_000;
 export const MOVE_FILES_POLL_MS = 5_000;
 
 type Head = Doc<"conversation_execution_heads">;
@@ -40,11 +40,11 @@ export async function moveFilesStep(
   now: number,
 ): Promise<MoveFilesState> {
   const { head, move, source } = state;
-  if (!moveNeedsFiles(move, source.owner_device_id))
-    return { kind: "ready", projectPath: source.project_path };
   const files = move.files;
   if (files?.project_path)
     return { kind: "ready", projectPath: files.project_path };
+  if (!files && !moveNeedsFiles(move, source.owner_device_id))
+    return { kind: "ready", projectPath: source.project_path };
   if (!files) {
     const commandId = await ctx.db.insert("daemon_commands", {
       user_id: source.owner_user_id,
@@ -54,6 +54,7 @@ export async function moveFilesStep(
         move_id: move.move_id,
         project_path: source.project_path,
         to_device_id: move.destination_device_id,
+        expires_at: now + MOVE_FILES_COMMAND_TTL_MS,
       }),
       created_at: now,
       target_device_id: source.owner_device_id,
@@ -68,6 +69,11 @@ export async function moveFilesStep(
     return { kind: "waiting" };
   }
   const command = await ctx.db.get(files.command_id);
+  const unfinished = {
+    kind: "failed",
+    reason: "The files did not finish moving",
+  } as const;
+  if (command?.error === "expired_ttl") return unfinished;
   if (command?.error)
     return {
       kind: "failed",
@@ -90,7 +96,6 @@ export async function moveFilesStep(
     });
     return { kind: "waiting" };
   }
-  if (now - files.requested_at >= MOVE_FILES_MAX_MS)
-    return { kind: "failed", reason: "The files did not finish moving" };
+  if (now - files.requested_at >= MOVE_FILES_COMMAND_TTL_MS) return unfinished;
   return { kind: "waiting" };
 }

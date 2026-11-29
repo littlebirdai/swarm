@@ -281,6 +281,10 @@ export async function recordDeviceMove(
             : "An aborting move cannot resume",
         );
       const force = forcedBy !== undefined && existing.forced === undefined;
+      if (force && moveSourceEnded(existing))
+        throw new ConvexError(
+          "The source already stopped for this move, so it cannot be forced",
+        );
       if (!existing.move_id || existing.recorded_at === undefined || force)
         await ctx.db.patch(head._id, {
           device_move: {

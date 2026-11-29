@@ -184,11 +184,29 @@ computer gets a new copy. The old computer and a forced move need no copy.
 A destination daemon cannot prepare a normal move before its files moved.
 
 The move options query reports a move with the session migration statuses:
-`waiting_idle` while it waits for the turn, `transferring` while the files
-copy, `switching` while the destination prepares, `resuming` while it
-activates, then `failed` or `cancelled`.
+`waiting_idle` while it waits for the turn, `transferring` from the source
+stop until the files are copied, `switching` while the destination prepares,
+`resuming` while it activates, and `failed` when the driver fails. The status
+only moves forward, also on a retry. A cancelled or aborting move has no row,
+so the screen shows no move for it.
 
-`recordOwnerDeviceMove` records a normal move for the session owner. The
+The `move_files` command lives as long as the copy may take (30 minutes), not
+the 5 minutes of other daemon commands. Its claim holds for that time, so a
+second daemon on the source computer cannot run it again. The source daemon
+runs it beside other commands, and it stops the whole copy process group at
+the deadline that the command carries. A result that arrives after the row
+closed changes nothing.
+
+A forced move skips the copy. The owner can force a normal move only until
+its source stops or is replaced. After that, the owner chooses a computer for
+a failed move instead.
+
+`recordOwnerDeviceMove` records a normal move for the session owner. It
+refuses a session held for a safety review and a destination ID that is not
+canonical. When the session already has a move, a request for the same
+destination returns that move and schedules nothing new. It refuses a failed
+move (the owner chooses a computer for it), a move that is being cancelled,
+a forced move and a move to another destination. The
 public entry points (`moveToRemote`, `runHere` and the dispatch
 `moveSessionToDevice`) still refuse fenced sessions. They call it once the
 source daemon acts on `moveSource`: the owned Codex pilot holds the run

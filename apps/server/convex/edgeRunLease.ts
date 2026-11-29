@@ -258,7 +258,7 @@ export const forcedMoveOptions = query({
                   (move.driver?.retries ?? 0) > 0
                 ? ("preparing" as const)
                 : ("requested" as const),
-        status: move ? deviceMoveStatus(move) : done ? "done" : null,
+        status: move ? deviceMoveStatus(move, sourceId) : done ? "done" : null,
         failure:
           move?.driver?.step === "failed"
             ? (move.driver.last_error ?? "The device move could not finish")

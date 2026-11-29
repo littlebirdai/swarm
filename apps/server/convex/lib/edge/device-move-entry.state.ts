@@ -3,6 +3,7 @@ import { internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import { resolveSessionLaunchDevice } from "../../sessionLaunch";
+import { isConversationSafetyBlocked } from "../../conversationSafety";
 import { recordDeviceMove } from "./device-move.state";
 import { MOVE_PROOF_WAIT_MS } from "./device-move-proof.rules";
 
@@ -46,6 +47,13 @@ export async function recordOwnerDeviceMove(
     head.current_epoch === undefined
   )
     throw new ConvexError("Only the session owner can move this session");
+  if (isConversationSafetyBlocked(conversation))
+    throw new ConvexError("This session is held for a safety review");
+  if (
+    !destinationDeviceId ||
+    destinationDeviceId !== destinationDeviceId.trim()
+  )
+    throw new ConvexError("The destination device ID must be canonical");
   if (conversation.owner_device_id === destinationDeviceId)
     throw new ConvexError("The session is already on that device");
   const device = await resolveSessionLaunchDevice(
@@ -57,6 +65,24 @@ export async function recordOwnerDeviceMove(
     throw new ConvexError(
       "Choose one of your devices or a device shared with your team",
     );
+  const existing = head.device_move;
+  if (existing) {
+    const target = existing.replacement ?? existing;
+    if (existing.driver?.step === "failed")
+      throw new ConvexError(
+        "The last move failed: choose a computer for it instead",
+      );
+    if (existing.phase === "aborting" && !existing.replacement)
+      throw new ConvexError("The last move is still being cancelled");
+    if (
+      !existing.move_id ||
+      existing.forced !== undefined ||
+      target.destination_device_id !== destinationDeviceId ||
+      target.destination_runner_id !== device.user_id
+    )
+      throw new ConvexError("The session is already moving");
+    return existing.move_id;
+  }
   return recordNormalMove(
     ctx,
     {
