@@ -156,3 +156,46 @@ test.each(entries)(
     expect((await f.readHead())?.device_move).toBeUndefined();
   },
 );
+
+test("the move screen reports a waiting normal move and its finished receipt", async () => {
+  const f = await moveDriverFixture();
+  const options = () =>
+    f.ownerClient.query(api.edgeRunLease.forcedMoveOptions, {
+      conversation_id: f.conversation,
+    });
+  await entries[0]![1](f, "request-3");
+  const moveId = (await f.readHead())?.device_move?.move_id;
+  expect(await options()).toMatchObject([
+    {
+      progress: null,
+      status: "waiting_idle",
+      moveId,
+      requestedDestination: "Studio",
+      requestedDeviceId: device,
+    },
+  ]);
+  const head = await f.readHead();
+  await f.t.run(({ db }) =>
+    db.patch(head!._id, {
+      device_move: undefined,
+      last_device_move: {
+        move_id: moveId!,
+        source_runner_id: f.owner,
+        forced: false,
+        destination_device_id: device,
+        destination_runner_id: f.runner,
+        epoch: 1,
+        moved: 0,
+        activated_at: Date.now(),
+      },
+    }),
+  );
+  expect(await options()).toMatchObject([
+    {
+      progress: null,
+      status: "done",
+      requestedDestination: "Studio",
+      doneUntil: Date.now() + 30_000,
+    },
+  ]);
+});

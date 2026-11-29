@@ -85,11 +85,13 @@ type ForcedMoveOption = {
   sourceLabel: string;
   offlineAfter: number;
   requestedDestination: string | null;
+  requestedDeviceId?: string;
   progress: "requested" | "preparing" | "moving" | "done" | "failed" | null;
   status: MigrationStatus | null;
   failure: string | null;
   doneUntil?: number;
   failedMove?: { move_id: string; revision: number };
+  moveId?: string;
   destinations: { id: string; label: string }[];
 };
 
@@ -126,7 +128,7 @@ export const forcedMoveOptions = query({
       | undefined;
     if (
       !move &&
-      receipt?.forced &&
+      receipt &&
       receipt.epoch === head.current_epoch &&
       Date.now() < receipt.activated_at + DONE_RECEIPT_MS &&
       (isOwner ||
@@ -146,7 +148,7 @@ export const forcedMoveOptions = query({
           device?.display_name ||
           device?.label ||
           receipt.destination_device_id,
-        progress: "done",
+        progress: receipt.forced ? "done" : null,
         doneUntil: receipt.activated_at + DONE_RECEIPT_MS,
       };
     }
@@ -241,12 +243,11 @@ export const forcedMoveOptions = query({
         epoch: head.current_epoch,
         sourceLabel: source?.display_name || source?.label || "Old computer",
         offlineAfter: source ? source.last_seen + DEVICE_ONLINE_MS : 0,
-        requestedDestination:
-          (move?.forced || failed) && target
-            ? requested?.display_name ||
-              requested?.label ||
-              target.destination_device_id
-            : null,
+        requestedDestination: target
+          ? requested?.display_name ||
+            requested?.label ||
+            target.destination_device_id
+          : null,
         progress: failed
           ? ("failed" as const)
           : !move?.forced
@@ -264,6 +265,8 @@ export const forcedMoveOptions = query({
           move?.driver?.step === "failed"
             ? (move.driver.last_error ?? "The device move could not finish")
             : null,
+        ...(move?.move_id && !move.forced && { moveId: move.move_id }),
+        ...(target && { requestedDeviceId: target.destination_device_id }),
         ...(move?.move_id &&
           move.driver?.step === "failed" && {
             failedMove: {

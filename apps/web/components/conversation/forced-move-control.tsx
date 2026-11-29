@@ -73,7 +73,9 @@ export function ForcedMoveControl({
     progress === "done" &&
     options?.doneUntil !== undefined &&
     now >= options.doneUntil;
-  const echoedDestination = options?.requestedDestination;
+  const echoedDestination = options?.progress
+    ? options.requestedDestination
+    : null;
   const requestLabel = currentRequest?.to_label;
   const requested = receiptExpired
     ? undefined

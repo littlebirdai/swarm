@@ -23,6 +23,7 @@ import { wakesOnUse } from "../lib/machinePicker";
 import { useSyncDevices } from "../hooks/useSyncDevices";
 import type { RestartPhase, RestartStage } from "../hooks/useSessionRestart";
 import { useConversationCommands } from "../hooks/useSessionCommands";
+import { useCarefulMoveStatus } from "../hooks/use-careful-move-status";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 import { useSyncCollection } from "../hooks/useSyncCollection";
 import {
@@ -528,6 +529,7 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
         )
       : undefined,
   );
+  const careful = useCarefulMoveStatus(conversationId);
   const migration = useConversationMigration(
     conversationId,
     !!gesture && !gesture.to_remote && !gesture.confirmed_at,
@@ -570,6 +572,11 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
   // since the migration line says what happened.
   useWatchEffect(() => {
     if (!gesture || gesture.confirmed_at) return;
+    if (careful?.phase === "restored")
+      useInboxStore.getState().confirmSessionCommand(gesture._id);
+    else if (careful && careful.phase !== "restarting")
+      useInboxStore.getState().dismissSessionCommand(gesture._id);
+    if (careful) return;
     if (resumed && !migrationSpeaks) {
       useInboxStore.getState().confirmSessionCommand(gesture._id);
       return;
@@ -579,10 +586,10 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
       useInboxStore.getState().confirmSessionCommand(gesture._id);
     else if (view.phase === "failed" || gesture.result === DISPATCH_REFUSED)
       useInboxStore.getState().dismissSessionCommand(gesture._id);
-  }, [gesture, resumed, migrationSpeaks, view?.phase]);
+  }, [gesture, resumed, migrationSpeaks, view?.phase, careful?.phase]);
 
   const batchId = migration?.batch.batch_id;
-  return useMemo(() => {
+  const status = useMemo(() => {
     const idle = {
       phase: "idle" as RestartPhase,
       stage: null,
@@ -626,6 +633,7 @@ export function useDeviceMoveStatus(conversationId: string | undefined): {
     (view as any)?.startedAt,
     batchId,
   ]);
+  return careful ?? status;
 }
 
 function migrationStatus(view: MigrationMoveView, batchId: string) {
