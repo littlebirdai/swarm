@@ -19,6 +19,7 @@ import {
 } from "./composer-control-fixture";
 import { replaceGlobals } from "./globals";
 import { mountWeb } from "./mountWeb";
+import { pending } from "./testConvex";
 
 const mount = createComposerMount(mountWeb);
 export const signedInViewer = "b".repeat(32) as Id<"users">;
@@ -100,6 +101,7 @@ export async function show(
   status: string | { status: string; code?: string } = "acknowledged",
   enabled = true,
   dropFiles?: DropFiles,
+  access: ReturnType<typeof viewerAccess> | typeof pending = viewerAccess(null),
 ) {
   const ui = await mount(
     <Composer row={row} enabled={enabled} dropFiles={dropFiles} />,
@@ -108,7 +110,7 @@ export async function show(
         installSignedInPrincipal(signedInViewer);
         authPrincipal.check();
         backend.set(api.collab.steerClaimState, row);
-        backend.set(api.participants.mine, viewerAccess(null));
+        backend.set(api.participants.mine, access);
         backend.set(api.devices.getConversationMachine, null);
         backend.mutation(
           api.dispatch.dispatch,

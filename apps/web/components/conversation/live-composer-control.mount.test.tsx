@@ -36,6 +36,7 @@ import {
   createComposerMount,
 } from "../../test-helpers/composer-control-fixture";
 import { mountWeb } from "../../test-helpers/mountWeb";
+import { pending } from "../../test-helpers/testConvex";
 import { replaceGlobals } from "../../test-helpers/globals";
 
 const mountComposer = createComposerMount(mountWeb);
@@ -137,6 +138,21 @@ test("a viewer asks to drive through the store and sees the pending grant", asyn
   await act(() => reply.resolve({ status: "requested" }));
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
   await publishAccess(ui, viewerAccess(null, true));
+  expect(button(ui.container, "Ask to drive").disabled).toBe(false);
+});
+
+test("Ask to drive waits for the access row on a cold cache", async () => {
+  const row = {
+    ...claimState(),
+    owner: false,
+    holder: driver,
+    can_send: false,
+    can_steer: false,
+    can_take_over: false,
+  };
+  const ui = await show(row, "requested", true, undefined, pending);
+  expect(button(ui.container, "Ask to drive").disabled).toBe(true);
+  await publishAccess(ui, viewerAccess(null));
   expect(button(ui.container, "Ask to drive").disabled).toBe(false);
 });
 
@@ -659,6 +675,7 @@ test("a server echo keeps a drive request when its dispatch response is lost", a
   await act(() => reply.reject(new Error("Connection lost")));
   for (const delay of [1000, 2000, 4000]) await ui.clock!.advance(delay);
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
+  expect(ui.container.textContent).not.toContain("Control request refused");
 });
 
 test("a lease refresh leaves the stored claim and composer selection unchanged", async () => {

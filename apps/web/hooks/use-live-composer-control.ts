@@ -140,6 +140,7 @@ export function useLiveComposerControl(
         fence_id: row.fence_id,
         takeover_pending: row.takeover_pending,
         driveRequested: drives(state.participantAccess[scope]?.requested_rung),
+        accessLoaded: !!state.participantAccess[scope],
         can_send: row.can_send,
         othersWaiting: row.queue.others_waiting,
         delivery:
@@ -185,6 +186,7 @@ export function useLiveComposerControl(
           canCancelTakeover: row.fence_id !== null,
           takeoverPending: row.takeover_pending,
           driveRequested: row.driveRequested,
+          accessLoaded: row.accessLoaded,
           othersWaiting: row.othersWaiting,
           sendState: sendState(
             row.delivery,
@@ -218,16 +220,12 @@ export function useLiveComposerControl(
               const store = useInboxStore.getState();
               if (drives(store.participantAccess[scope]?.requested_rung))
                 return "refused";
-              return store
-                .changeParticipant({
-                  kind: "request",
-                  conversationId: scope,
-                  rung: "drive",
-                })
-                .then(
-                  () => "accepted" as const,
-                  () => "refused" as const,
-                );
+              await store.changeParticipant({
+                kind: "request",
+                conversationId: scope,
+                rung: "drive",
+              });
+              return "accepted";
             }
             const call = toStoreCommand(command, row.fence_id);
             if (!call) return "refused";
