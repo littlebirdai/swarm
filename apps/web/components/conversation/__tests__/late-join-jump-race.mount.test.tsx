@@ -135,11 +135,11 @@ test("keeps prompt panel clickable when mount scroll rAF or landing timer fires 
   let nextFrameId = 1;
   const pendingFrames = new Map<number, FrameRequestCallback>();
   const cancelledFrameNames: string[] = [];
-  let restoreFrames: (() => void) | null = null;
+  const frames: { restore?: () => void } = {};
   const installControlledFrames = () => {
     pendingFrames.clear();
     cancelledFrameNames.length = 0;
-    restoreFrames = replaceGlobals({
+    frames.restore = replaceGlobals({
       requestAnimationFrame: (callback: FrameRequestCallback) => {
         const id = nextFrameId++;
         pendingFrames.set(id, callback);
@@ -191,7 +191,7 @@ test("keeps prompt panel clickable when mount scroll rAF or landing timer fires 
     expect(ui.jump.mock.calls).toEqual([[8_000], [8_000]]);
   } finally {
     await ui.close();
-    restoreFrames?.();
+    frames.restore?.();
   }
 
   const cleanupUi = await mountConversation({
@@ -220,7 +220,7 @@ test("keeps prompt panel clickable when mount scroll rAF or landing timer fires 
       ),
     ).toBe(false);
   } finally {
-    restoreFrames?.();
+    frames.restore?.();
   }
 });
 
