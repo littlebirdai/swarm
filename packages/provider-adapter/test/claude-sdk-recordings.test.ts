@@ -455,7 +455,7 @@ clearWithJournal(
 
 clearWithJournal(
   "a /clear whose receipt cannot be carried keeps the old checkpoint",
-  async (session, _fake, journal) => {
+  async (session, fake, journal) => {
     const previous = session.getCheckpoint();
     const events = session.events[Symbol.asyncIterator]();
     await session.steer(steer);
@@ -473,6 +473,21 @@ clearWithJournal(
     expect(
       await journal.find(scope.session, previous, "clear", noAbort),
     ).toBeDefined();
+    const third = input("after-clear", "third fixture input");
+    expect(await session.steer(third)).toEqual(waiting);
+    const after = await through(events, "turn.ended");
+    expect(
+      after.filter(({ kind }) => kind === "receipt").map(({ body }) => body),
+    ).toEqual([{ delivery_id: "after-clear" }]);
+    expect(session.getCheckpoint()).toBe(previous);
+    expect(
+      await journal.find(scope.session, previous, "after-clear", noAbort),
+    ).toBeDefined();
+    expect(await session.steer(third)).toEqual({
+      status: "duplicate",
+      receipt: { delivery_id: "after-clear" },
+    });
+    expect(fake.log().match(/^user /gm)).toHaveLength(3);
   },
   (journal, session) => ({
     ...journal,

@@ -115,7 +115,7 @@ export const providerReceipts = Effect.fn("provider.receipts")(function* (
   }
 
   function observe(
-    checkpoint: string,
+    checkpoint: () => string,
     turn: string,
     providerItemId: string,
     clientId: string | null | undefined,
@@ -131,7 +131,8 @@ export const providerReceipts = Effect.fn("provider.receipts")(function* (
       turn,
     };
     return Effect.tryPromise({
-      try: (signal) => journal.record(spec.session, checkpoint, record, signal),
+      try: (signal) =>
+        journal.record(spec.session, checkpoint(), record, signal),
       catch: (cause) =>
         processError(
           "receipt-write-failed",

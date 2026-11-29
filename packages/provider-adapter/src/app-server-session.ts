@@ -392,8 +392,9 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
           turn &&
           checkpoint
         ) {
+          const thread = checkpoint;
           const acceptance = receipts.observe(
-            checkpoint,
+            () => thread,
             turn.id,
             item.id,
             item.clientId,

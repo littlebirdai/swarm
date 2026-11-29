@@ -289,3 +289,182 @@ it.effect(
       expect(fake.observed()).toHaveLength(1);
     }),
 );
+
+for (const frame of ["init", "result"] as const)
+  for (const carried of [true, false])
+    it.effect(
+      `a delivery first attributed on the rotating ${frame} frame keeps its receipt (carried: ${carried})`,
+      () =>
+        owned(async (fake, open) => {
+          const journal = journalAt(fake.spec.cwd);
+          let opened: ProviderOwnedSession | undefined;
+          opened = await open(
+            carried
+              ? journal
+              : {
+                  ...journal,
+                  async record(id, checkpoint, record, signal) {
+                    if (checkpoint !== opened!.getCheckpoint())
+                      throw new Error("journal is full");
+                    await journal.record(id, checkpoint, record, signal);
+                  },
+                },
+          );
+          const session = opened;
+          const previous = session.getCheckpoint();
+          const next = crypto.randomUUID();
+          const events = session.events[Symbol.asyncIterator]();
+          expect(await session.steer(steer)).toEqual(waiting);
+          await fake.wrote(1);
+          const uuid = fake.observed()[0]!.uuid!;
+          const rotating =
+            frame === "init"
+              ? {
+                  type: "system",
+                  subtype: "init",
+                  uuid: "rotating-init",
+                  session_id: next,
+                  user_message_uuids: [uuid],
+                }
+              : {
+                  type: "result",
+                  subtype: "success",
+                  is_error: false,
+                  uuid: "rotating-result",
+                  session_id: next,
+                  user_message_uuids: [uuid],
+                };
+          fake.frames(
+            runningFrame,
+            { type: "conversation_reset", uuid: "rotating-reset" },
+            rotating,
+            { ...fake.eventFrame(0), session_id: next },
+          );
+          const seen = await collect(
+            events,
+            (event) =>
+              event.kind === "context" &&
+              (event.body.data as { model?: string }).model === "model-0",
+          );
+          const kinds = seen
+            .filter(({ kind }) => kind !== "turn.ended")
+            .map((event) =>
+              event.kind === "context" &&
+              "checkpoint" in (event.body.data as object)
+                ? "checkpoint"
+                : event.kind,
+            );
+          expect(kinds).toEqual([
+            "turn.started",
+            "message.user",
+            "receipt",
+            ...(carried ? ["checkpoint"] : []),
+            "context",
+          ]);
+          expect(session.getCheckpoint()).toBe(carried ? next : previous);
+          const stored = await journal.find(
+            fake.spec.session,
+            previous,
+            steer.delivery_id,
+            noAbort,
+          );
+          expect(stored).toMatchObject({ ...receipt, provider_item_id: uuid });
+          expect(
+            await journal.find(
+              fake.spec.session,
+              next,
+              steer.delivery_id,
+              noAbort,
+            ),
+          ).toEqual(carried ? stored : undefined);
+        }),
+    );
+
+it.effect(
+  "a /clear after a failed carry carries from the published checkpoint",
+  () =>
+    owned(async (fake, open) => {
+      const journal = journalAt(fake.spec.cwd);
+      const first = crypto.randomUUID();
+      const second = crypto.randomUUID();
+      const session = await open({
+        ...journal,
+        async record(id, checkpoint, record, signal) {
+          if (checkpoint === first) throw new Error("journal is full");
+          await journal.record(id, checkpoint, record, signal);
+        },
+      });
+      const previous = session.getCheckpoint();
+      const events = session.events[Symbol.asyncIterator]();
+      expect(await session.steer(steer)).toEqual(waiting);
+      await fake.wrote(1);
+      const sentFirst = fake.observed()[0]!.uuid!;
+      fake.frames(
+        runningFrame,
+        lifecycle("started", sentFirst),
+        { type: "conversation_reset", uuid: "first-reset" },
+        {
+          type: "system",
+          subtype: "init",
+          uuid: "first-init",
+          session_id: first,
+        },
+        {
+          type: "result",
+          subtype: "success",
+          is_error: false,
+          uuid: "first-result",
+          session_id: first,
+          user_message_uuids: [sentFirst],
+        },
+      );
+      await collect(events, (event) => event.kind === "turn.ended");
+      expect(session.getCheckpoint()).toBe(previous);
+      const later = { ...steer, delivery_id: "after-failed-carry" };
+      expect(await session.steer(later)).toEqual(waiting);
+      await fake.wrote(2);
+      const sentSecond = fake.observed()[1]!.uuid!;
+      fake.frames(
+        { ...runningFrame, uuid: "second-running", session_id: first },
+        {
+          type: "command_lifecycle",
+          uuid: "second-started",
+          state: "started",
+          command_uuid: sentSecond,
+          session_id: first,
+        },
+        { type: "conversation_reset", uuid: "second-reset", session_id: first },
+        {
+          type: "system",
+          subtype: "init",
+          uuid: "second-init",
+          session_id: second,
+        },
+        {
+          type: "result",
+          subtype: "success",
+          is_error: false,
+          uuid: "second-result",
+          session_id: second,
+          user_message_uuids: [sentSecond],
+        },
+      );
+      await collect(events, (event) => event.kind === "turn.ended");
+      expect(session.getCheckpoint()).toBe(second);
+      const stored = await journal.find(
+        fake.spec.session,
+        previous,
+        later.delivery_id,
+        noAbort,
+      );
+      expect(stored).toBeDefined();
+      expect(
+        await journal.find(
+          fake.spec.session,
+          second,
+          later.delivery_id,
+          noAbort,
+        ),
+      ).toEqual(stored);
+    }),
+);

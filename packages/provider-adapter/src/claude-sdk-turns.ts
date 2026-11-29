@@ -17,7 +17,7 @@ type Projection = Effect.Effect<void>[];
 type ScopedFrame = Extract<typeof Frame.Type, { session_id: string }>;
 export type ConsumedInput = {
   observe(
-    checkpoint: string,
+    checkpoint: () => string,
     turn: string,
     uuid: string,
     deliveryId: string,
@@ -81,7 +81,12 @@ export function claudeTurns(
     );
     const receipt =
       active &&
-      consumed.observe(checkpoint, active.id, uuid, send.request.delivery_id);
+      consumed.observe(
+        () => published,
+        active.id,
+        uuid,
+        send.request.delivery_id,
+      );
     if (receipt) work.push(receipt);
   }
 
@@ -90,6 +95,29 @@ export function claudeTurns(
     if (!sends.delete(id) || !send) return;
     if (send.emitted) remember(`finished:${id}`);
     else consumed.release(send.request.delivery_id);
+  }
+
+  function rotate(next: string, work: Projection) {
+    const turn = active?.id;
+    checkpoint = next;
+    reset = false;
+    const announce = event({
+      kind: "context",
+      body: { data: { checkpoint: next } },
+    });
+    work.push(
+      Effect.suspend(() =>
+        turn ? consumed.rotate(published, next, turn) : Effect.succeed(true),
+      ).pipe(
+        Effect.flatMap((moved) =>
+          moved
+            ? Effect.sync(() => {
+                published = next;
+              }).pipe(Effect.andThen(announce))
+            : Effect.void,
+        ),
+      ),
+    );
   }
 
   function finish(reason: string, work: Projection) {
@@ -116,41 +144,18 @@ export function claudeTurns(
   ) {
     if ("parent_tool_use_id" in frame && frame.parent_tool_use_id) return false;
     if (!remember(`frame:${frame.uuid}`)) return false;
-    if (
+    const rotates =
       frame.session_id !== checkpoint &&
       reset &&
       (frame.type === "result" ||
-        (frame.type === "system" && frame.subtype === "init"))
-    ) {
-      const previous = checkpoint;
-      const next = frame.session_id;
-      checkpoint = next;
-      reset = false;
-      const announce = event({
-        kind: "context",
-        body: { data: { checkpoint: next } },
-      });
-      const carried = active
-        ? consumed.rotate(previous, next, active.id)
-        : Effect.succeed(true);
-      work.push(
-        carried.pipe(
-          Effect.flatMap((moved) =>
-            moved
-              ? Effect.sync(() => {
-                  published = next;
-                }).pipe(Effect.andThen(announce))
-              : Effect.void,
-          ),
-        ),
-      );
-    }
-    if (frame.session_id !== checkpoint) return false;
+        (frame.type === "system" && frame.subtype === "init"));
+    if (frame.session_id !== checkpoint && !rotates) return false;
     if (frame.type === "system") {
       if (frame.subtype === "init") {
         if (active)
           for (const id of frame.user_message_uuids ?? [])
             observedSend(id, work);
+        if (rotates) rotate(frame.session_id, work);
         if (frame.model || frame.permissionMode)
           work.push(
             event({
@@ -199,6 +204,7 @@ export function claudeTurns(
       if (ids.length && ids.every((id) => seen.has(`finished:${id}`)))
         return false;
       for (const id of ids) observedSend(id, work);
+      if (rotates) rotate(frame.session_id, work);
       for (const [id, send] of sends) {
         if (ids.includes(id) || send.terminal) retireSend(id);
       }

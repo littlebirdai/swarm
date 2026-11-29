@@ -105,7 +105,10 @@ A `/clear` gives the session a new checkpoint. The adapter copies the
 committed receipts of the active turn to the new checkpoint in the journal
 before `getCheckpoint()` returns it and before the checkpoint context event.
 No second receipt event is emitted. If the copy fails, the session keeps the
-old checkpoint, so a retry finds the receipt and is not sent again.
+old checkpoint, so a retry finds the receipt and is not sent again. Every
+receipt goes under the checkpoint that `getCheckpoint()` reports when the
+receipt is written. A delivery that Claude first names on the frame that
+changes the checkpoint gets its receipt before the change.
 
 Interrupt returns on its acknowledgement. Queued input can survive it.
 Result, idle, or exit ends a turn. Idle without a result emits `no-result`.
