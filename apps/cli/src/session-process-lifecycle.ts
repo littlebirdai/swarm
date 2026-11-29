@@ -89,3 +89,16 @@ export function startSessionProcessLifecycle(
     },
   };
 }
+
+export async function ensureSessionProcessOrExit(
+  lifecycle: SessionProcessLifecycle,
+  createHost: () => Promise<SessionProcessHost> | SessionProcessHost,
+  exitOnFailure: () => void,
+): Promise<SessionProcessFacade | undefined> {
+  const service = await lifecycle.ensure(createHost);
+  if (!service) {
+    exitOnFailure();
+    return undefined;
+  }
+  return service;
+}

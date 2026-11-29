@@ -5,8 +5,8 @@ import type {
   SessionProcessFacade,
   SessionProcessHost,
 } from "@codecast/session-process";
-import { staleSessionVerdictFromProbe } from "./daemon.js";
 import {
+  ensureSessionProcessOrExit,
   startSessionProcessLifecycle,
   type SessionProcessLifecycleDeps,
 } from "./session-process-lifecycle.js";
@@ -100,29 +100,28 @@ describe("session process lifecycle", () => {
     expect(await lifecycle.start(host)).toBeUndefined();
   });
 
-  test("failed dynamic load leaves probe unverifiable and skips teardown paths", async () => {
-    const { lifecycle } = harness({
+  test("failed dynamic load at boot logs and calls the daemon exit handler before watchers start", async () => {
+    const { lifecycle, errors } = harness({
       load: async () => {
         throw new Error("dynamic import failed");
       },
     });
-    const probe = async () => {
-      const service = await lifecycle.ensure(() => host);
-      if (!service) throw new Error("Session process service unavailable");
-      return service.findSessionProcess("sess-1", "claude");
-    };
-    const liveness = async () => {
-      const service = await lifecycle.ensure(() => host);
-      return service ? service.tmuxAgentLiveness("cc-sess-1", "sess-1") : null;
-    };
+    let exited = 0;
 
     try {
-      const verdict = await staleSessionVerdictFromProbe(
-        { status: "idle", ageMs: 60 * 60 * 1000, predatesBoot: true },
-        probe,
+      const booted = await ensureSessionProcessOrExit(
+        lifecycle,
+        () => host,
+        () => {
+          exited++;
+        },
       );
-      expect(verdict).toBe("unverifiable");
-      expect(await liveness()).toBeNull();
+      expect(booted).toBeUndefined();
+      expect(exited).toBe(1);
+      expect(errors).toEqual([
+        "Session process service failed to start: dynamic import failed",
+      ]);
+      expect(lifecycle.service).toBeUndefined();
     } finally {
       await lifecycle.stop();
     }
@@ -131,13 +130,23 @@ describe("session process lifecycle", () => {
       join(import.meta.dir, "daemon.ts"),
       "utf8",
     );
-    expect(daemonSource).toContain("void ensureSessionProcess();");
-    expect(daemonSource).toContain(
-      "ensureSessionProcess()\n      .then((service) => service?.reconcileLiveness())",
+    const mainAt = daemonSource.indexOf("async function main(");
+    const bootCallAt = daemonSource.indexOf(
+      "await ensureSessionProcessOrExit(",
+      mainAt,
     );
+    expect(bootCallAt).toBeGreaterThan(mainAt);
+    expect(daemonSource).not.toContain("requireSessionProcess");
+    expect(daemonSource).not.toContain("sessionProcessLifecycle.service?.");
+    expect(
+      daemonSource.indexOf("const watchdogInterval = startWatchdog(", mainAt),
+    ).toBeGreaterThan(bootCallAt);
+    expect(
+      daemonSource.indexOf("startWorktreePools()", mainAt),
+    ).toBeGreaterThan(bootCallAt);
+    expect(
+      daemonSource.indexOf("pollDaemonCommands()", mainAt),
+    ).toBeGreaterThan(bootCallAt);
     expect(daemonSource).toContain("if (!syncServiceRef) return;");
-    expect(daemonSource).toContain(
-      "const alive = await tmuxAgentLiveness(tmuxSession);\n              if (alive === false) return;",
-    );
   });
 });
