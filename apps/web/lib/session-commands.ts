@@ -6,7 +6,8 @@
 // daemon never answers expires here, at read time, from when it was asked.
 
 import { humanizeConvexError } from "@codecast/convex-errors/convexErrors";
-import { useInboxStore, type AccountSwitchArgs } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import type { AccountSwitchArgs } from "../store/slices/devices-slice";
 import {
   isParkedDispatchError,
   isRefusedDispatchError,

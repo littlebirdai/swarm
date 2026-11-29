@@ -17,11 +17,6 @@ import {
 import * as deferredCache from "./deferred-cache-policy";
 import { createSteerComposerSlice } from "./steer-composer-state";
 import { resetDetailInvalidations } from "./doc-detail-cache";
-import {
-  resourceOffloadStubs,
-  cancelResourceBatch,
-  requeueMigrationBatch,
-} from "./resourceOffloadActions";
 import { planSyncChange } from "@codecast/team/syncPlan";
 import { approvesCommandRun } from "@codecast/decisions/commandRun";
 import {
@@ -35,10 +30,8 @@ import {
 } from "@codecast/messages/sessionGoal";
 import { isHeadOfPeopleRole } from "@codecast/org/orgLead";
 import { pinnableAgentIds } from "@codecast/agent-clients/agentPins";
-import { cleanReservationPurpose } from "@codecast/cloud-hosts/cloudPlacement";
 import type { InitiativeMetric } from "@codecast/goals/initiative";
 import { captureError } from "../lib/analytics";
-import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
 import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
 import type {
   RewindFilesOp,
@@ -247,17 +240,9 @@ import {
 import { cloudAgentProviderOfConversation } from "@codecast/agent-clients/cloudAgents";
 import { modelOptionKey } from "@codecast/agent-clients/agentClients";
 import {
-  settingsAfterSnippet,
-  type DeviceSnippetChange,
-} from "@codecast/agent-clients/harnessHooks";
-import {
   type AgentStatus,
   ACTIVE_AGENT_STATUSES,
 } from "@codecast/sessions/agentStatus";
-import {
-  managedIdsAfter,
-  type ProviderKeyCommand,
-} from "@codecast/provider-keys/providerKeyCrypto";
 import { DEFAULT_TEAM_FEATURES } from "@codecast/policy/teamFeatures";
 import { formatCapabilitySlug } from "@codecast/capabilities/capabilities";
 import { agentStatusAt, liveFactsOf } from "../lib/liveness";
@@ -432,18 +417,9 @@ export type TriggerStripRequest = {
   expand: boolean;
   nonce: number;
 };
-/** accountSwitch.requestAccountSwitch's args, as the store action forwards them. */
-export type AccountSwitchArgs = {
-  profile?: string;
-  email?: string;
-  device_id?: string;
-  continue_blocked?: boolean;
-  include_subagents?: boolean;
-  continue_client_ids?: Record<string, string>;
-  conversation_ids?: string[];
-};
 
 import { stampSessionCommand } from "./sessionCommandStamp";
+import { valueEqual } from "./sameValue";
 
 // Imported for internal use AND re-exported so the many call sites that import
 // `isConvexId` from the store keep working.
@@ -464,7 +440,6 @@ import {
   workProjectOf,
   type WorkProjectSource,
 } from "./workProjects";
-import { pendingJoinRow } from "../lib/teamMachines";
 import { projectRootOf } from "../lib/recentProjectPaths";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import {
@@ -615,7 +590,6 @@ import {
   createLineWorkflowSlice,
   type LineWorkflowSliceActions,
 } from "./lineWorkflowSlice";
-import { forcedMoveActions, type ForcedMoveActions } from "./forced-move-slice";
 import { createLineSlice, type LineSliceActions } from "./lineSlice";
 import { createTrialSlice, type TrialSliceActions } from "./trialSlice";
 import { taskCreateStub, taskStubId } from "./taskStub";
@@ -661,6 +635,7 @@ import {
   type AppTab,
   type TabsSlice,
 } from "./slices/tabs-slice";
+import { createDevicesSlice, type DevicesSlice } from "./slices/devices-slice";
 // Re-exported so chat surfaces import their selectors from the store, like every
 // other view does, instead of reaching into the slice file.
 export {
@@ -7526,7 +7501,7 @@ export interface InboxStoreState
     ProjectUpdatesSliceActions,
     LineWorkflowSliceActions,
     LineSliceActions,
-    ForcedMoveActions,
+    DevicesSlice,
     TrialSliceActions,
     ExpectationsSliceActions,
     OpsSliceActions,
@@ -8044,12 +8019,6 @@ export interface InboxStoreState
     opts: { show_projects?: boolean; show_tokens?: boolean },
   ) => void;
   dismissBrowserPaneOffer: (id: string, at: number) => void;
-  /** The folder transfers this window asked to cancel (conversation id ->
-   *  the transfer's started_at), shown as cancelling until the row's own
-   *  cancel_requested_at arrives; daemon reports keep replacing the row. */
-  peerTransferCancels: Record<string, number>;
-  cancelPeerTransfer: (id: string, startedAt: number) => void;
-  dismissPeerTransfer: (id: string, startedAt: number) => void;
   setTeamVisibility: (
     id: string,
     visibility: "summary" | "full" | null,
@@ -8155,23 +8124,6 @@ export interface InboxStoreState
     content: string,
     clientId: string,
   ) => Promise<any>;
-  startResourceOffload: (args: ResourceOffloadIntent) => Promise<any>;
-  requestMoveRehearsals: (args: {
-    request_id: string;
-    source_device_id: string;
-    selections: Array<{
-      conversation_id: string;
-      session_id: string;
-      destination_id: string;
-    }>;
-  }) => Promise<any>;
-  cancelResourceOffload: (batchId: string) => Promise<any>;
-  retryMigrationBatch: (batchId: string) => Promise<any>;
-  setSessionBackground: (
-    deviceId: string,
-    sessionId: string,
-    background: boolean,
-  ) => Promise<any>;
   hibernateSession: (
     requestId: string,
     convId: string,
@@ -8192,18 +8144,6 @@ export interface InboxStoreState
     convId: string,
     ghost?: Record<string, unknown>,
     repair?: boolean,
-  ) => Promise<any>;
-  moveSessionToDevice: (
-    requestId: string,
-    convId: string,
-    toDeviceId: string,
-    toRemote: boolean,
-    toLabel?: string,
-  ) => Promise<any>;
-  requestAccountSwitch: (
-    requestId: string,
-    args: AccountSwitchArgs,
-    intent?: { profile?: string; email?: string },
   ) => Promise<any>;
   // One step of "Rewind to here" (lib/rewindFiles): the row paints at once and the daemon's reply settles it.
   rewindFiles: (
@@ -8706,93 +8646,8 @@ export interface InboxStoreState
     }>,
   ) => void;
 
-  // -- Machine roster (non-persisted; mirrors the live devices query) --
-  // Only exists so the create path can re-check, at the moment it fires, whether
-  // a picked machine is still the one routing would choose anyway. Deliberately
-  // NOT persisted: a stale roster from a previous session would make that check
-  // worse than not having it.
-  machineRoster: MachineCandidate[];
-  // True once a LIVE listDevices push has landed this page load. The persisted
-  // roster serves display at boot; the path-seeding gate (pathOnMyMachines)
-  // reads the roster only when this is true, so a stale cache can never veto
-  // a freshly cloned path.
-  machineRosterLive: boolean;
-  // The machine this window runs on, as its daemon answered the local probe
-  // (hooks/useLocalDeviceId), keyed by the viewer it was found for. Per
-  // window and never persisted: another window may sit on another machine.
-  localDevice: { viewer: string; deviceId: string } | null;
-  setMachineRoster: (devices: MachineCandidate[]) => void;
-  // Team machines (teamHosts.list): a Linux box a team owns, each member on
-  // it as their own user. Server shape; see lib/teamMachines.ts.
-  teamMachines: import("../lib/teamMachines").TeamMachine[];
-  setTeamMachines: (rows: import("../lib/teamMachines").TeamMachine[]) => void;
-  /** Join a team machine: the row shows you joining at once; the admin daemon does the rest. */
-  joinTeamMachine: (hostId: string, opts?: { linux_user?: string }) => void;
   /** A standing agent's clean chat: its thread reads as a chat, and it is re-sent its opening to talk that way (anchors.setCleanChat). */
   setAnchorCleanChat: (anchorId: string, on: boolean) => void;
-  /** Take a member off a team machine (yourself, or anyone when you manage it). */
-  removeTeamMachineMember: (memberId: string) => void;
-  renameTeamMachine: (hostId: string, name: string) => void;
-  unregisterTeamMachine: (hostId: string) => void;
-  /** Drop machines from the roster (Settings > Machines). The server refuses
-   *  an online machine, whose next heartbeat would list it again. */
-  removeMachines: (deviceIds: string[]) => void;
-  /** Open one of your machines to exactly these teams (empty = private).
-   *  Settings > Machines; the server home is device_shares. */
-  setDeviceShares: (deviceId: string, teamIds: string[]) => void;
-  setDeviceReservation: (deviceId: string, purpose: string) => void;
-  /** Settings > Machines' "Accept direct links" (peer-transport.md); the server home is devices.direct_links_off. */
-  setDeviceDirectLinks: (deviceId: string, enabled: boolean) => void;
-  setDeviceAppearance: (
-    deviceId: string,
-    change: { display_name?: string; icon?: string; icon_color?: string },
-    ownerUserId?: string,
-  ) => void;
-  /** Put one of the viewer's accounts in exactly these teams' pools (empty
-   *  takes it back): Settings > Claude Accounts' pool pill. Server home is
-   *  account_shares; the accountPool snapshot reconciles the draft. */
-  setAccountShares: (
-    deviceId: string,
-    email: string,
-    teamIds: string[],
-  ) => void;
-  /** Narrow one of your accounts to some of your machines, or open it to all of them (null). */
-  setAccountDevices: (email: string, deviceIds: string[] | null) => void;
-  setDeviceSnippet: (
-    deviceId: string,
-    change: DeviceSnippetChange,
-  ) => Promise<unknown>;
-  setProviderKey: (
-    deviceId: string,
-    change: ProviderKeyCommand,
-  ) => Promise<{ command_id?: string } | undefined>;
-  requestDeviceUpdate: (deviceId: string) => Promise<unknown>;
-  /** Start, stop or adjust keeping a cloud session's folder in step with a laptop copy (dispatch setLocalMirror → cloud_live_sync on that laptop): a mode, a conflict pick, or watch-only's overwrite. */
-  setLocalMirror: (
-    conversationId: string,
-    enable: boolean,
-    deviceId?: string,
-    opts?: {
-      overwrite?: boolean;
-      mode?: import("@codecast/cloud-hosts/localMirror").LocalMirrorMode;
-      resolve?: import("@codecast/cloud-hosts/localMirror").MirrorResolve;
-    },
-  ) => void;
-  /** Wake, sleep, apply setup, save or delete an image on a cloud host, or launch another like it (dispatch cloudHostAction → cloud_host_action on the laptop that manages it). `arg`: the image to delete, or the new host's size. */
-  cloudHostAction: (
-    hostDeviceId: string,
-    action: import("@codecast/cloud-hosts/cloudHostReport").CloudHostAction,
-    arg?: string,
-  ) => void;
-  /** Autoscale on or off with this Linux host as the template (dispatch setCloudAutoscale; the preparing laptop reads it). */
-  setCloudAutoscale: (
-    hostDeviceId: string,
-    policy: {
-      enabled: boolean;
-      max_extra: number;
-      size: import("@codecast/cloud-hosts/cloudHostReport").CloudHostSize;
-    },
-  ) => void;
 
   // -- Tier-2 store-fed surfaces (see clientSyncRegistry) --
   // Crosstalk graph snapshot (sessionThreads.listSessionThreads).
@@ -8806,11 +8661,6 @@ export interface InboxStoreState
     memory: number;
     pid_count: number;
   }> | null;
-  migrationCandidates:
-    | import("../lib/migrationPlan").MigrationCandidate[]
-    | null;
-  migrationBatches: import("../lib/migrationPlan").MigrationBatch[] | null;
-  moveRehearsals: import("../lib/resourceOffload").RehearsalRow[] | null;
   // Trigger verbs. Local-first: flip the agent_tasks row on the draft, ride a
   // named dispatch side effect to the real mutation.
   triggerAction: (
@@ -9505,10 +9355,7 @@ export interface InboxStoreState
   setTeamFeature: (teamId: string, feature: string, enabled: boolean) => void;
   setTeamBudget: (teamId: string, capUsd: number) => void;
   setTeamPolicy: (teamId: string, policy: Record<string, unknown>) => void;
-  revokeEnrollmentToken: (teamId: string, tokenId: string) => void;
   revokeTeamReadKey: (teamId: string, keyId: string) => void;
-  revokeDeviceEnrollment: (teamId: string, enrollmentId: string) => void;
-  restoreDeviceEnrollment: (teamId: string, enrollmentId: string) => void;
   setDefaultModel: (agentClient: string, model: string | null) => void;
   updateNotificationSettings: (patch: {
     notifications_enabled?: boolean;
@@ -10106,16 +9953,6 @@ function applyMerge(
 // (a clientState push touched current_conversation_id, not ui). Handing back
 // the previous reference for a value-equal sub-bag keeps every `s.clientState.ui`
 // subscriber asleep — the inbox panel re-rendered in full on each such push.
-function valueEqual(a: any, b: any): boolean {
-  if (Object.is(a, b)) return true;
-  if (a == null || b == null || typeof a !== "object" || typeof b !== "object")
-    return false;
-  try {
-    return JSON.stringify(a) === JSON.stringify(b);
-  } catch {
-    return false;
-  }
-}
 function keepLocalIfEqual<T>(local: T, merged: T): T {
   return local != null && merged !== local && valueEqual(local, merged)
     ? local
@@ -12721,7 +12558,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   pendingMessages: {},
   pagination: {},
   conversations: {},
-  peerTransferCancels: {},
   userMessages: {},
   messageCacheBytes: 0,
   messageCacheBytesByConversation: {},
@@ -13056,38 +12892,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ) {
     this.recentProjectsByDevice[deviceId] = projects;
   }),
-  machineRoster: [],
-  machineRosterLive: false,
-  localDevice: null,
-  setMachineRoster: sync(function (this: Draft, devices: MachineCandidate[]) {
-    // listDevices re-sends the whole roster, freshly decoded, whenever any
-    // device's minute-bucketed last_seen moves. Keep each device whose row is
-    // value-identical at its old reference, and write nothing when no device
-    // changed: an assign woke every roster reader (each inbox card that names a
-    // device) and re-persisted the roster. The live flag still flips on the
-    // first push, unchanged or not (the path-seeding gate waits on it).
-    const prev = ((isDraft(this) ? original(this) : this) as any)
-      .machineRoster as MachineCandidate[] | undefined;
-    const prevById = new Map(
-      (Array.isArray(prev) ? prev : []).map((d) => [d?.device_id, d]),
-    );
-    let changed = !Array.isArray(prev) || prev.length !== devices.length;
-    const next = devices.map((device, i) => {
-      const old = prevById.get(device?.device_id);
-      const kept = old && valueEqual(old, device) ? old : device;
-      if (!changed && prev![i] !== kept) changed = true;
-      return kept;
-    });
-    if (changed) this.machineRoster = next;
-    if (!this.machineRosterLive) this.machineRosterLive = true;
-  }),
-  teamMachines: [],
-  setTeamMachines: sync(function (
-    this: Draft,
-    rows: import("../lib/teamMachines").TeamMachine[],
-  ) {
-    this.teamMachines = rows;
-  }),
   setAnchorCleanChat: action(function (
     this: Draft,
     anchorId: string,
@@ -13096,302 +12900,9 @@ const inboxStoreConfig = (set: any, get: any) => ({
     const row = (this as any).anchors?.[anchorId];
     if (row) row.clean_chat = on;
   }),
-  joinTeamMachine: action(function (
-    this: Draft,
-    hostId: string,
-    _opts?: { linux_user?: string },
-  ) {
-    const host = this.teamMachines.find((h) => h._id === hostId);
-    const me = this.currentUser?._id;
-    if (!host || !me) return;
-    const mine = host.members.find((m) => m.user_id === me && !m.is_admin);
-    if (mine)
-      Object.assign(mine, {
-        status: "joining",
-        step: "queued",
-        error: undefined,
-        stalled: false,
-      });
-    else host.members.push(pendingJoinRow(me, this.currentUser?.name ?? "You"));
-  }),
-  removeTeamMachineMember: action(function (this: Draft, memberId: string) {
-    for (const host of this.teamMachines) {
-      const m = host.members.find((r) => r._id === memberId);
-      if (m)
-        Object.assign(m, {
-          status: "removing",
-          step: undefined,
-          error: undefined,
-        });
-    }
-  }),
-  renameTeamMachine: action(function (
-    this: Draft,
-    hostId: string,
-    name: string,
-  ) {
-    const host = this.teamMachines.find((h) => h._id === hostId);
-    if (host) host.name = name.trim();
-  }),
-  unregisterTeamMachine: action(function (this: Draft, hostId: string) {
-    this.teamMachines = this.teamMachines.filter((h) => h._id !== hostId);
-  }),
-  removeMachines: action(function (this: Draft, deviceIds: string[]) {
-    const gone = new Set(deviceIds);
-    this.machineRoster = this.machineRoster.filter(
-      (d) => !gone.has(d.device_id),
-    );
-  }),
-  setLocalMirror: action(function (
-    this: Draft,
-    conversationId: string,
-    enable: boolean,
-    deviceId?: string,
-    opts?: {
-      overwrite?: boolean;
-      mode?: import("@codecast/cloud-hosts/localMirror").LocalMirrorMode;
-      resolve?: import("@codecast/cloud-hosts/localMirror").MirrorResolve;
-    },
-  ) {
-    const now = Date.now();
-    for (const row of [
-      this.sessions[conversationId],
-      this.conversations[conversationId],
-    ] as any[]) {
-      if (!row) continue;
-      const m = row.local_mirror;
-      // The same rule as the server's: a mode change or a pick on a running sync keeps its state.
-      if (
-        enable &&
-        m &&
-        m.status !== "stopping" &&
-        !opts?.overwrite &&
-        (opts?.mode || opts?.resolve)
-      ) {
-        const conflicts = opts.resolve
-          ? opts.resolve.paths
-            ? (m.conflicts ?? []).filter(
-                (p: string) => !opts.resolve!.paths!.includes(p),
-              )
-            : []
-          : m.conflicts;
-        row.local_mirror = {
-          ...m,
-          ...(opts.mode ? { mode: opts.mode } : {}),
-          conflicts,
-          ...(opts.resolve && !conflicts?.length && m.status === "conflict"
-            ? { status: "live" }
-            : {}),
-          at: now,
-        };
-        continue;
-      }
-      row.local_mirror = enable
-        ? {
-            ...(m?.device_id === (deviceId ?? m?.device_id) ? m : {}),
-            device_id: deviceId ?? m?.device_id ?? "",
-            status: "starting",
-            ...(opts?.mode ? { mode: opts.mode } : {}),
-            files: undefined,
-            conflicts: undefined,
-            error: undefined,
-            at: now,
-          }
-        : m && m.status !== "stopping"
-          ? { ...m, status: "stopping", at: now }
-          : null;
-    }
-  }),
-  cloudHostAction: action(function (
-    this: Draft,
-    hostDeviceId: string,
-    act: import("@codecast/cloud-hosts/cloudHostReport").CloudHostAction,
-    arg?: string,
-  ) {
-    const row = this.machineRoster.find(
-      (d) => d.device_id === hostDeviceId,
-    ) as any;
-    if (!row?.cloud_host) return;
-    row.cloud_host.last_action = {
-      action: act,
-      status: "running",
-      at: Date.now(),
-    };
-    if (act === "delete_image")
-      row.cloud_host.images = row.cloud_host.images.filter(
-        (i: { id: string }) => i.id !== arg,
-      );
-  }),
-  setCloudAutoscale: action(function (
-    this: Draft,
-    hostDeviceId: string,
-    policy: {
-      enabled: boolean;
-      max_extra: number;
-      size: import("@codecast/cloud-hosts/cloudHostReport").CloudHostSize;
-    },
-  ) {
-    const row = this.machineRoster.find(
-      (d) => d.device_id === hostDeviceId,
-    ) as any;
-    if (row) row.cloud_autoscale = { ...policy, at: Date.now() };
-  }),
-  setDeviceShares: action(function (
-    this: Draft,
-    deviceId: string,
-    teamIds: string[],
-  ) {
-    const row = this.machineRoster.find((d) => d.device_id === deviceId) as any;
-    if (row) row.shared_team_ids = [...teamIds].sort();
-  }),
-  // Mirrors performSetDeviceReservation (convex/deviceReservation.ts): an empty purpose opens the machine again.
-  setDeviceReservation: action(function (
-    this: Draft,
-    deviceId: string,
-    purpose: string,
-  ) {
-    const row = this.machineRoster.find((d) => d.device_id === deviceId) as any;
-    if (row) row.reserved_for = cleanReservationPurpose(purpose) ?? undefined;
-  }),
-  setDeviceDirectLinks: action(function (
-    this: Draft,
-    deviceId: string,
-    enabled: boolean,
-  ) {
-    const row = this.machineRoster.find((d) => d.device_id === deviceId) as any;
-    if (row) row.direct_links_off = enabled ? undefined : true;
-  }),
-  // Settings > Devices' name and icon paint the machine's row: the roster's
-  // for the viewer's own machines, the agent box list's for a box they admin.
-  // The setDeviceAppearance side effect writes the device row, whose rules
-  // (convex/deviceAppearance.ts) these mirror: an empty name or icon clears
-  // it, and clearing the icon clears its color.
-  setDeviceAppearance: action(function (
-    this: Draft,
-    deviceId: string,
-    change: { display_name?: string; icon?: string; icon_color?: string },
-    _ownerUserId?: string,
-  ) {
-    const boxesKey = settingsDataKey(
-      "agentBoxes",
-      (this.currentUser as any)?._id,
-    );
-    const boxes = boxesKey
-      ? (this.settingsData as any)[boxesKey]?.value
-      : undefined;
-    const rows = [
-      this.machineRoster.find((d) => d.device_id === deviceId),
-      Array.isArray(boxes)
-        ? boxes.find((b: any) => b.device_id === deviceId)
-        : undefined,
-    ];
-    for (const row of rows as any[]) {
-      if (!row) continue;
-      if (change.display_name !== undefined)
-        row.display_name =
-          change.display_name.replace(/\s+/g, " ").trim() || null;
-      const icon =
-        change.icon !== undefined
-          ? change.icon.trim().toLowerCase() || null
-          : (row.icon ?? null);
-      if (change.icon !== undefined) row.icon = icon;
-      if (!icon) row.icon_color = null;
-      else if (change.icon_color !== undefined)
-        row.icon_color = change.icon_color.trim().toLowerCase() || null;
-    }
-  }),
-  setAccountDevices: action(function (
-    this: Draft,
-    email: string,
-    deviceIds: string[] | null,
-  ) {
-    const pool = this.accountPool as Record<string, any>;
-    const key = email.toLowerCase();
-    const row = Object.values(pool).find(
-      (r) => r.mine && r.email === key && !r.team_id,
-    );
-    if (row) row.device_ids = deviceIds ? [...new Set(deviceIds)].sort() : null;
-  }),
-  setAccountShares: action(function (
-    this: Draft,
-    deviceId: string,
-    email: string,
-    teamIds: string[],
-  ) {
-    const pool = this.accountPool as Record<string, any>;
-    const key = email.toLowerCase();
-    const wanted = new Set(teamIds);
-    // Team rows only: the personal row is setAccountDevices'.
-    const mine = Object.values(pool).filter(
-      (r) => r.mine && r.email === key && r.team_id,
-    );
-    for (const r of mine)
-      if (!wanted.has(String(r.team_id))) delete pool[r._id];
-    const have = new Set(mine.map((r) => String(r.team_id)));
-    for (const teamId of wanted) {
-      if (have.has(teamId)) continue;
-      const stub = `temp_pool_${key}_${teamId}`;
-      pool[stub] = {
-        _id: stub,
-        share_key: `${key}|${teamId}`,
-        team_id: teamId,
-        user_id: this.currentUser?._id,
-        contributor_name: this.currentUser?.name ?? "You",
-        mine: true,
-        email: key,
-        holder_device_id: deviceId,
-        profile_name: null,
-        tier: null,
-        subscription: null,
-        usage: null,
-        machines: 0,
-        shared_at: Date.now(),
-        split: [],
-      };
-    }
-  }),
-  // A snippet or machine setting on one device paints on its roster row; the
-  // setDeviceSnippet side effect sends the device its apply_snippet command.
-  setDeviceSnippet: asyncAction(function (
-    this: Draft,
-    deviceId: string,
-    change: DeviceSnippetChange,
-  ) {
-    const row = this.machineRoster.find((d) => d.device_id === deviceId) as any;
-    if (row) row.settings = settingsAfterSnippet(row.settings, change);
-  }),
-  // A provider key set or removed on one device paints the roster row's
-  // managed ids (never the key); the setProviderKey side effect sends the
-  // sealed key to the device and answers with the command to watch.
-  // Settings > Daemon's Update paints the request on the roster row; the
-  // requestDeviceUpdate side effect writes it to the device row.
-  requestDeviceUpdate: asyncAction(function (this: Draft, deviceId: string) {
-    const row = this.machineRoster.find((d) => d.device_id === deviceId) as any;
-    if (row)
-      Object.assign(row, {
-        update_state: "requested",
-        update_requested_at: Date.now(),
-        update_error: undefined,
-      });
-  }),
-  setProviderKey: asyncAction(function (
-    this: Draft,
-    deviceId: string,
-    change: ProviderKeyCommand,
-  ) {
-    const row = this.machineRoster.find((d) => d.device_id === deviceId) as any;
-    if (row)
-      row.managed_provider_ids = managedIdsAfter(
-        row.managed_provider_ids,
-        change,
-      );
-  }),
   sessionThreads: null,
   wallet: null,
   sessionMetricsAggregate: null,
-  migrationCandidates: null,
-  migrationBatches: null,
-  moveRehearsals: null,
 
   // Trigger verbs mirror the server's applyPause/Resume/RunNow/Cancel/
   // Reactivate on the draft; the same-named dispatch side effects run them.
@@ -15105,27 +14616,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     );
   }),
 
-  // The folder-transfer strip's Cancel paints at once; the
-  // cancelPeerTransfer side effect stamps the row the daemon reads back.
-  cancelPeerTransfer: action(function (
-    this: Draft,
-    id: string,
-    startedAt: number,
-  ) {
-    this.peerTransferCancels[id] = startedAt;
-  }),
-  // A failed or stalled transfer's row goes; the dismissPeerTransfer side
-  // effect clears it only if no newer transfer replaced it.
-  dismissPeerTransfer: action(function (
-    this: Draft,
-    id: string,
-    startedAt: number,
-  ) {
-    const conv = this.conversations[id] as any;
-    if (conv?.peer_transfer?.started_at === startedAt)
-      conv.peer_transfer = null;
-  }),
-
   // The reader opened or dismissed an agent's pane offer. Same split as
   // setPrivacy: the field is immutable in the server's generic patch gate (it
   // is retired by anyone who can SEE the session, not only its owner), so the
@@ -15710,79 +15200,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   // optional `optimistic` patch updates sessions[convId] synchronously for an
   // instant UI; asyncAction returns the server result (e.g. fork's new id), so
   // callers that await the old mutation are a drop-in swap.
-  startResourceOffload: asyncAction(function (
-    this: Draft,
-    args: ResourceOffloadIntent,
-  ) {
-    const ids = [...new Set(args.selections.map((s) => s.destination_id))].map(
-      (destination_id) => ({
-        destination_id,
-        batch_id: `mg-${crypto.randomUUID().replaceAll("-", "")}`,
-      }),
-    );
-    this.migrationBatches = [
-      ...resourceOffloadStubs(args, ids, Date.now(), this.sessions),
-      ...(this.migrationBatches ?? []),
-    ];
-    return { batch_ids: ids };
-  }),
-  // The offload review asks the source machine to rehearse moves: pending rows
-  // paint at once, and the server's rows (same ids by request and pair) replace them.
-  requestMoveRehearsals: asyncAction(function (
-    this: Draft,
-    args: {
-      request_id: string;
-      source_device_id: string;
-      selections: Array<{
-        conversation_id: string;
-        session_id: string;
-        destination_id: string;
-      }>;
-    },
-  ) {
-    const at = Date.now();
-    const stubs = args.selections.map((s, i) => ({
-      _id: `${args.request_id}:${i}`,
-      request_id: args.request_id,
-      session_id: s.session_id,
-      destination_id: s.destination_id,
-      status: "pending" as const,
-      result: null,
-      error: null,
-      created_at: at,
-    }));
-    this.moveRehearsals = [...(this.moveRehearsals ?? []), ...stubs];
-  }),
-  cancelResourceOffload: asyncAction(function (this: Draft, batchId: string) {
-    const requested_at = Date.now();
-    const batch = this.migrationBatches?.find((b) => b.batch_id === batchId);
-    if (batch) cancelResourceBatch(batch, requested_at);
-    return { requested_at };
-  }),
-
-  // A failed or cancelled move, queued again: the rows read queued at once, the
-  // server re-queues them and wakes their executors (sessionMigrations.retryFailed).
-  retryMigrationBatch: asyncAction(function (this: Draft, batchId: string) {
-    const batch = this.migrationBatches?.find((b) => b.batch_id === batchId);
-    if (batch) requeueMigrationBatch(batch, Date.now());
-  }),
-
-  setSessionBackground: asyncAction(function (
-    this: Draft,
-    deviceId: string,
-    sessionId: string,
-    background: boolean,
-  ) {
-    const row = Object.values(this.machineResources ?? {}).find(
-      (r: any) => r.device_id === deviceId,
-    ) as any;
-    if (!row) return;
-    const rest = (row.background_sessions ?? []).filter(
-      (id: string) => id !== sessionId,
-    );
-    row.background_sessions = background ? [...rest, sessionId] : rest;
-  }),
-
   hibernateSession: asyncAction(function (
     this: Draft,
     requestId: string,
@@ -15837,47 +15254,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
       ...(repair && prev
         ? { started_at: prev.started_at ?? prev.requested_at }
         : {}),
-    });
-  }),
-
-  // "Run here" / "Move to <device>": a remote destination binds to the source
-  // daemon's move_to_device, a local one to the resume on that device.
-  moveSessionToDevice: asyncAction(function (
-    this: Draft,
-    requestId: string,
-    convId: string,
-    toDeviceId: string,
-    toRemote: boolean,
-    toLabel?: string,
-  ) {
-    stampSessionCommand(this, {
-      _id: requestId,
-      conversation_id: convId,
-      command: toRemote ? "move_to_device" : "resume_session",
-      kind: "move",
-      to_device_id: toDeviceId,
-      to_remote: toRemote,
-      to_label: toLabel ?? toDeviceId,
-    });
-  }),
-
-  // A machine's account switch, or a revive scoped to one conversation. The
-  // row binds to the swapping machine's switch_account command.
-  requestAccountSwitch: asyncAction(function (
-    this: Draft,
-    requestId: string,
-    args: AccountSwitchArgs,
-    intent?: { profile?: string; email?: string },
-  ) {
-    stampSessionCommand(this, {
-      _id: requestId,
-      command: "switch_account",
-      kind: "switch",
-      device_id: args.device_id ?? null,
-      conversation_id:
-        args.conversation_ids?.length === 1 ? args.conversation_ids[0] : null,
-      profile: intent?.profile ?? args.profile,
-      email: intent?.email ?? args.email,
     });
   }),
 
@@ -20135,59 +19511,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     );
     if (team) team.policy = policy;
   }),
-  // Revoking an enrollment token or an enrolled device paints the cached
-  // Managed devices row; the feed's next answer replaces it.
-  revokeEnrollmentToken: action(function (
-    this: Draft,
-    teamId: string,
-    tokenId: string,
-  ) {
-    const key = settingsDataKey(
-      "managedDevices",
-      (this.currentUser as any)?._id,
-      teamId,
-    );
-    const token = key
-      ? (this.settingsData as any)[key]?.value?.tokens?.find(
-          (t: any) => String(t._id) === tokenId,
-        )
-      : undefined;
-    if (token && !token.revoked_at) token.revoked_at = Date.now();
-  }),
-  revokeDeviceEnrollment: action(function (
-    this: Draft,
-    teamId: string,
-    enrollmentId: string,
-  ) {
-    const key = settingsDataKey(
-      "managedDevices",
-      (this.currentUser as any)?._id,
-      teamId,
-    );
-    const device = key
-      ? (this.settingsData as any)[key]?.value?.devices?.find(
-          (d: any) => String(d._id) === enrollmentId,
-        )
-      : undefined;
-    if (device) device.status = "revoked";
-  }),
-  restoreDeviceEnrollment: action(function (
-    this: Draft,
-    teamId: string,
-    enrollmentId: string,
-  ) {
-    const key = settingsDataKey(
-      "managedDevices",
-      (this.currentUser as any)?._id,
-      teamId,
-    );
-    const device = key
-      ? (this.settingsData as any)[key]?.value?.devices?.find(
-          (d: any) => String(d._id) === enrollmentId,
-        )
-      : undefined;
-    if (device) device.status = "pending";
-  }),
   // Revoking a team read key paints its cached row in Read-only keys; the feed's next answer replaces it.
   revokeTeamReadKey: action(function (
     this: Draft,
@@ -20306,7 +19629,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
 
   // Line profile edits (store/lineSlice.ts): paint projects.line_profile, ride to the daemon.
   ...createLineSlice(),
-  ...forcedMoveActions,
+  ...createDevicesSlice(),
   // Trial cards (store/trialSlice.ts): a trial run's gate, answered on /trial.
   ...createTrialSlice(),
   ...createExpectationsSlice(answerDecisionDraft),
