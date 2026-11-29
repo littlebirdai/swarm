@@ -17,7 +17,8 @@ import {
 import {
   projectLeadScopeOutcome,
   pushRoleFieldsIntent,
-  type OrgSliceData,
+  windowOrgTree,
+  type OrgSliceState,
 } from "../orgSlice";
 import { writeAsServerShape } from "../serverShape";
 import type { PendingEntry } from "../syncProtocol";
@@ -88,12 +89,22 @@ export type ProjectItem = {
   updated_at: number;
 };
 
-export type PlansProjectsDraft = OrgSliceData & {
+export type PlansProjectsDraft = Pick<
+  OrgSliceState,
+  | "orgTree"
+  | "orgTreeServer"
+  | "orgScope"
+  | "orgIntents"
+  | "orgHealth"
+  | "orgProposals"
+  | "orgProposalChanges"
+> & {
   plans: Record<string, PlanItem>;
   projects: Record<string, ProjectItem>;
   initiatives: Record<string, InitiativeRow>;
   pending: Record<string, PendingEntry>;
   orgTree: OrgTree | null;
+  clientState: { ui?: { active_team_id?: string | null } };
   currentUser: { _id?: string | number } | null;
 };
 
@@ -295,7 +306,7 @@ export function createPlansProjectsSlice(): PlansProjectsSlice {
     ) {
       const project = (this.projects as any)[projectId];
       if (project) writeAsServerShape(project, { owner_role_id: roleId });
-      const tree = this.orgTree;
+      const tree = windowOrgTree(this);
       const role = roleId
         ? tree?.roles.find((r) => r._id === roleId)
         : undefined;
