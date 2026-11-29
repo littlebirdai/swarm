@@ -18,6 +18,7 @@ import { useConvexSync } from "./useConvexSync";
 import { useIsSyncHost } from "./use-sync-role";
 import { useSplitQueryNoThrow } from "./useSplitQuery";
 import { useFeederError } from "./useSyncCollection";
+import { markInboxAuthoritative } from "../store/inbox-authority";
 
 // Record the live (recent) id set, change-guarded so an identical payload doesn't
 // re-render every subscriber (or touch IDB). "Old" = cached top-level sessions
@@ -71,6 +72,8 @@ export function applyInboxListPayload(data: any, convex?: any): any[] | null {
     .getState()
     .syncTable("sessions", sessions as unknown as InboxSession[]);
   applyLiveInboxIds(sessions, convex);
+  const viewer = useInboxStore.getState().currentUser?._id;
+  markInboxAuthoritative(viewer ? String(viewer) : null);
   return sessions;
 }
 

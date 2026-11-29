@@ -1812,14 +1812,14 @@ export const addMessage = mutation({
     }
     if (safetyPatch) Object.assign(convPatch, safetyPatch);
     Object.assign(convPatch, turnOpenerPatch(conversation, opener));
-    if (args.role === "user" && contentToStore?.trim()) {
-      convPatch.last_message_preview = redactSecrets(contentToStore)
+    if (args.role === "user") {
+      const preview = redactSecrets(contentToStore ?? "")
         .replace(/\u001b\[\d+m/g, "")
         .replace(/\[Image[:\s][^\]]*\]/gi, "")
         .trim()
         .slice(0, 200);
-      convPatch.last_user_message_at = msgTimestamp;
-    } else if (args.role === "user") {
+      if (preview && preview !== conversation.last_message_preview)
+        convPatch.last_message_preview = preview;
       convPatch.last_user_message_at = msgTimestamp;
     }
     const imagePreview = await latestImagePreviewUrl(ctx, [
@@ -2829,7 +2829,7 @@ export async function writeMessageBatch(
           .trim(),
         200,
       );
-      if (preview) {
+      if (preview && preview !== conversation.last_message_preview) {
         convPatch.last_message_preview = preview;
       }
     }

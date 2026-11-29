@@ -5,7 +5,8 @@ import {
   trackedTableOf,
   makeChangeTrackedDb,
 } from "./changeLog";
-import { makeSyncAckCollector } from "./syncLog";
+import { makeSyncAckCollector, projectAction } from "./syncLog";
+import { enqueueSyncAction } from "./syncOutboxWriter";
 import { serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
@@ -216,6 +217,22 @@ describe("makeChangeTrackedDb — emission", () => {
   });
 });
 
+function withoutCargo(row: Record<string, unknown>) {
+  const thin = { ...row };
+  for (const field of [
+    "patch",
+    "unset",
+    "full",
+    "partial",
+    "omitted",
+    "access_owner",
+    "access_key",
+    "access_grants",
+  ])
+    delete thin[field];
+  return thin;
+}
+
 describe("makeChangeTrackedDb: session owners fan-out", () => {
   async function ownedConversation() {
     const c = await setup();
@@ -291,7 +308,7 @@ describe("makeChangeTrackedDb: session owners fan-out", () => {
       await writer.patch(c.conv, { title: "renamed" });
     });
     expect(await c.readSync(`user:${c.peer}`)).toEqual([
-      ...before,
+      withoutCargo(before[0]),
       expect.objectContaining({
         entity_type: "session_owner",
         entity_id: `session-owner:${c.conv}`,
@@ -301,5 +318,60 @@ describe("makeChangeTrackedDb: session owners fan-out", () => {
     expect(
       (await c.readSync(`user:${c.user}`))[0].access_grants,
     ).toBeUndefined();
+  });
+
+  test("a former co-owner who reads the log later gets no cargo from before the removal", async () => {
+    const c = await ownedConversation();
+    const row = await c.addOwner();
+    await c.t.run(({ db }) =>
+      makeChangeTrackedDb(db).patch(c.conv, {
+        last_message_preview: "Rotate the signing key",
+      }),
+    );
+    const [held] = await c.readSync(`user:${c.peer}`);
+    const reader = { userId: String(c.peer), heldKeys: new Set<string>() };
+    expect(projectAction(held, reader).patch).toMatchObject({
+      last_message_preview: "Rotate the signing key",
+    });
+    await c.t.run(({ db }) => makeChangeTrackedDb(db).delete(row));
+    const [after] = await c.readSync(`user:${c.peer}`);
+    expect(after.patch).toBeUndefined();
+    expect(after.access_owner).toBeUndefined();
+    expect(projectAction(after, reader)).toEqual({
+      position: after.position,
+      entity_type: "conversations",
+      entity_id: c.conv,
+      op: "upsert",
+    });
+    expect(
+      (await c.readSync(`user:${c.user}`))[0].patch?.last_message_preview,
+    ).toBe("Rotate the signing key");
+  });
+
+  test("a removal strips the former co-owner's pending outbox cargo", async () => {
+    const c = await ownedConversation();
+    const row = await c.addOwner();
+    await c.t.run((ctx) =>
+      enqueueSyncAction(
+        { db: ctx.db },
+        `user:${c.peer}`,
+        "conversations",
+        String(c.conv),
+        "upsert",
+        {
+          cargo: { patch: { last_message_preview: "Rotate the signing key" } },
+          access: async () => ({
+            access_owner: String(c.user),
+            access_grants: [String(c.peer)],
+          }),
+        },
+      ),
+    );
+    await c.t.run(({ db }) => makeChangeTrackedDb(db).delete(row));
+    const outbox = await c.t.run(({ db }) => db.query("sync_outbox").collect());
+    const slot = outbox.find((r) => r.scope_key === `user:${c.peer}`);
+    expect(slot).toMatchObject({ pending: true, op: "upsert" });
+    expect(slot?.cargo).toBeUndefined();
+    expect(slot?.access).toBeUndefined();
   });
 });

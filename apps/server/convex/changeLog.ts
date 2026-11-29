@@ -630,10 +630,16 @@ export function makeChangeTrackedDb(
           conv?.user_id &&
           String(conv.user_id) !== String(ownerDoc.user_id)
         ) {
+          const formerScope = userScopeKey(String(ownerDoc.user_id));
+          await withdrawScopeCargo(
+            rawDb,
+            formerScope,
+            String(ownerDoc.conversation_id),
+          );
           await appendSyncAction(
             rawDb,
             collector,
-            userScopeKey(String(ownerDoc.user_id)),
+            formerScope,
             "session_owner",
             `session-owner:${ownerDoc.conversation_id}`,
             "scope_removed",
@@ -643,4 +649,36 @@ export function makeChangeTrackedDb(
       return res;
     },
   };
+}
+
+async function withdrawScopeCargo(
+  db: any,
+  scopeKey: string,
+  entityId: string,
+): Promise<void> {
+  const action = await db
+    .query("sync_actions")
+    .withIndex("by_scope_entity", (q: any) =>
+      q.eq("scope_key", scopeKey).eq("entity_id", entityId),
+    )
+    .first();
+  if (action?.op === "upsert")
+    await db.patch(action._id, {
+      patch: undefined,
+      unset: undefined,
+      full: undefined,
+      partial: undefined,
+      omitted: undefined,
+      access_owner: undefined,
+      access_key: undefined,
+      access_grants: undefined,
+    });
+  const outbox = await db
+    .query("sync_outbox")
+    .withIndex("by_scope_entity", (q: any) =>
+      q.eq("scope_key", scopeKey).eq("entity_id", entityId),
+    )
+    .unique();
+  if (outbox?.pending && outbox.op === "upsert")
+    await db.patch(outbox._id, { cargo: undefined, access: undefined });
 }

@@ -12572,7 +12572,7 @@
     "swarm/no-comments": 9
   },
   "apps/server/convex/syncLog.ts": {
-    "swarm/no-comments": 183
+    "swarm/no-comments": 182
   },
   "apps/server/convex/syncLogPrune.test.ts": {
     "swarm/no-comments": 17
@@ -23007,7 +23007,7 @@
   },
   "apps/web/hooks/useSyncInboxSessions.ts": {
     "react/purity": 1,
-    "swarm/no-comments": 172
+    "swarm/no-comments": 168
   },
   "apps/web/hooks/useSyncIssueSyncSources.ts": {
     "swarm/no-comments": 9

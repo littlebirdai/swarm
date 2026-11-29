@@ -16,7 +16,19 @@ A snapshot behind the cursor is discarded. The snapshot never rewinds or advance
 
 Personal replay uses the authorized conversation entries for creation, status, rename, placement, and deletion. Existing cargo updates held rows. An entry without complete cargo uses the authorized by-ID path. Removing a co-owner logs a revocation in their personal scope. The replica checks current ownership through the authorized by-ID query. If the claim is gone, it clears the personal claim and keeps the cached row for team views. A row can also leave a bounded window while the viewer still owns it.
 
-The current log omits updates that contain only stream fields, including previews. It also does not carry every joined field or window replacement. Before foreground rollout, publish or derive those inputs and prove parity for capped windows, plan handoffs, children, and owner changes. Team rows need a separate access and redaction contract. The ordinary inbox feeds cover these cases today.
+The log carries the stream fields of the inbox row: the preview of the last user message, the model, the effort, and the image preview. A writer patches these only when the value changes, so a streaming flush still makes no log action. The counters and timestamps that change on every flush stay off the log. The liveness overlay carries the ones that the row shows.
+
+The log does not yet carry these inputs:
+
+- Joined fields. The row reads `implementation_session` from the handoff child, `active_plan` from the plan, `active_task` from the task, the `workflow_run_*` fields from the run, the `handed_off_*_details` from the other conversation, and the author and owner names from the users. A change to one of these documents does not write the conversation, so the log does not tell the inbox.
+- Window replacement. The live list is a capped window. When a new session enters, an older one leaves, and the log has no action for the row that left.
+- Children and owner changes. Subagent children group under their parent row, and the owner chip comes from the owner rows. Neither has a parity test against the live list yet.
+
+Before foreground rollout, publish or derive those inputs and prove parity for capped windows, plan handoffs, children, and owner changes. Team rows need a separate access and redaction contract. The ordinary inbox feeds cover these cases today.
+
+The handoff offer ("This session was handed off to an implementation session") reads the row of the session on screen from the store, so it does not depend on the live list. It still needs `implementation_session` on the row, which is a joined field. The offer starts to watch only after the window gets its first authoritative inbox rows: the first server list or snapshot in the sync host, or the replication snapshot in a follower. Thus a cached row that boot restores cannot make an offer. One window shows each offer: the focused window, else the sync host. Each pair of session and implementation session gets the offer one time only.
+
+When a co-owner is removed, the log row and any pending outbox row in that person's scope lose their cargo and access stamp. A former co-owner who reads the log later gets an upsert without cargo, and the by-ID query refuses it.
 
 ## Digest and recovery
 

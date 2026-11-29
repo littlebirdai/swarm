@@ -73,6 +73,7 @@ import {
   transportAvailable,
 } from "./storage-transport";
 import { syncTransaction } from "./syncTransaction";
+import { markInboxAuthoritative } from "./inbox-authority";
 import type { GestureMessage } from "./gestureBridge";
 import {
   isMutRowKey,
@@ -695,6 +696,7 @@ export function startSyncReplication(opts: {
             persistence.followerWrite,
           );
           setActionTee(followerActionTee(channel, selfId));
+          markInboxAuthoritative(opts.principalId);
           retention.soon();
         } else {
           setDeferredSharedCacheSource("joining");
