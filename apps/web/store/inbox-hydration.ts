@@ -1,7 +1,6 @@
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { followerPersistencePatches } from "./followerPersistence";
 import { HYDRATION_EAGER_DEFERRED_KEYS } from "./deferred-cache-policy";
-import { cacheEvictionEnabled } from "./cache-eviction";
 import { canHydrateDetail } from "./doc-detail-cache";
 import type { StoreApi } from "zustand";
 import type { InboxStoreState, Message } from "./inboxStore";
@@ -148,7 +147,7 @@ export function hydrateMergeValue(
       value: unionHydrate(
         cacheFloorUnderSnapshot(
           key,
-          key === "docDetails" && cacheEvictionEnabled()
+          key === "docDetails"
             ? Object.fromEntries(
                 Object.entries(val).filter(
                   ([id]) =>

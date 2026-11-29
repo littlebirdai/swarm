@@ -1,3 +1,4 @@
+import "../../store/__tests__/fixtures/signedInPrincipal";
 import { describe, expect, it } from "bun:test";
 import {
   completionWindow,

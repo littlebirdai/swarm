@@ -65,6 +65,32 @@ export class DispatchNotWiredError extends Error {
   }
 }
 
+export const PRE_BIND_WRITE_CAP = 256;
+
+export class PreBindQueueFullError extends DispatchNotWiredError {
+  constructor(action: string, cap: number) {
+    super(action, false);
+    this.message = `"${action}" was refused: ${cap} writes already wait for the dispatch or the outbox to bind`;
+    this.name = "PreBindQueueFullError";
+  }
+}
+
+export class PreBindAccountUnknownError extends DispatchNotWiredError {
+  constructor(action: string) {
+    super(action, false);
+    this.message = `"${action}" was refused: the account is not known before the dispatch or the outbox binds`;
+    this.name = "PreBindAccountUnknownError";
+  }
+}
+
+export class PreBindWriteDiscardedError extends DispatchNotWiredError {
+  constructor(action: string) {
+    super(action, false);
+    this.message = `"${action}" was not sent: the account changed before the dispatch or the outbox could bind`;
+    this.name = "PreBindWriteDiscardedError";
+  }
+}
+
 // A dispatch held back because an earlier write it must follow is parked in
 // the outbox after a failed send. It stays parked too, and the next drain
 // delivers both in their causal (ts) order. Pending, not failed.
@@ -335,7 +361,13 @@ const RETRY_DELAYS = [1000, 2000, 4000];
 //  - backend system errors ("Your request timed out…", "Try again later"):
 //    transient overload, carry neither marker, and stay retryable.
 export function isPermanentDispatchError(error: unknown): boolean {
-  if (error instanceof CommandReceiptRejectedError || error instanceof OutboxGaveUpError) return true;
+  if (
+    error instanceof CommandReceiptRejectedError ||
+    error instanceof OutboxGaveUpError ||
+    error instanceof PreBindQueueFullError ||
+    error instanceof PreBindAccountUnknownError ||
+    error instanceof OutboxTooStaleError
+  ) return true;
   // A backend that says "retryable" outranks the text match below. A thrown
   // application error reaches the client with its data attached, so a rate
   // limit — the one refusal that WILL accept the identical payload a moment
@@ -369,8 +401,14 @@ export class OutboxGaveUpError extends Error {
 // Replay staleness ceiling. "Never drop user content" holds while delivery is
 // still meaningful; replaying a message parked for over a week delivers it
 // into a thread that has long moved on, which is its own kind of wrong.
-// Dropped rows are logged with their content so nothing disappears silently.
 export const OUTBOX_MAX_REPLAY_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export class OutboxTooStaleError extends Error {
+  constructor(action: string, ageMs: number) {
+    super(`"${action}" was parked ${Math.round(ageMs / 86_400_000)} days ago, too long to replay`);
+    this.name = "OutboxTooStaleError";
+  }
+}
 
 // Actions carrying user-authored content that MUST reach the server — losing
 // one silently drops something the user typed. These are never given up on:
@@ -465,6 +503,8 @@ export function outboxCoalesceKeyFor(
 // deadline tripped on exactly that and raised the banner on every boot; a
 // full minute is past anything contention explains.
 export const STORAGE_WATCHDOG_MS = 60_000;
+export const OUTBOX_DRAIN_STORAGE_TIMEOUT_MS = 10_000;
+const DRAIN_STORAGE_TIMED_OUT = Symbol("drain storage timed out");
 
 // When the watchdog timer fires far past its deadline, the event loop itself
 // was paused (hidden/frozen tab, system sleep) — the measurement is the pause,
@@ -913,6 +953,7 @@ export type MiddlewareOptions = {
   // Test seams for the storage watchdog — production always uses the exported
   // constants; tests shrink them to avoid real multi-second sleeps.
   storageWatchdogMs?: number;
+  outboxDrainStorageTimeoutMs?: number;
   storageWatchdogMaxLagMs?: number;
   storageWatchdogRecheckMs?: number;
   // Reuse maps already derived from the same registry.
@@ -920,6 +961,7 @@ export type MiddlewareOptions = {
   // Test seam for the outbox owner locks (outboxOwner.ts); production uses
   // navigator.locks. null = no lock manager: every row is drainable.
   lockManager?: LockManagerLike | null;
+  preBindWriteCap?: number;
 };
 
 export function mutativeMiddleware(
@@ -928,7 +970,9 @@ export function mutativeMiddleware(
   opts?: MiddlewareOptions,
 ): any {
   const retryDelays = opts?.retryDelays ?? RETRY_DELAYS;
+  const preBindWriteCap = opts?.preBindWriteCap ?? PRE_BIND_WRITE_CAP;
   const watchdogMs = opts?.storageWatchdogMs ?? STORAGE_WATCHDOG_MS;
+  const drainStorageTimeoutMs = opts?.outboxDrainStorageTimeoutMs ?? OUTBOX_DRAIN_STORAGE_TIMEOUT_MS;
   const watchdogMaxLagMs = opts?.storageWatchdogMaxLagMs ?? STORAGE_WATCHDOG_MAX_TIMER_LAG_MS;
   const watchdogRecheckMs = opts?.storageWatchdogRecheckMs ?? STORAGE_WATCHDOG_RECHECK_MS;
   const maps = opts?.registryMaps ?? deriveRegistryMaps(platformConfig.registry);
@@ -970,6 +1014,17 @@ export function mutativeMiddleware(
     let outboxEnqueueFn: OutboxEnqueueFn | null = null;
     let outboxRemoveFn: OutboxRemoveFn | null = null;
     let outboxLoadFn: OutboxLoadFn | null = null;
+    const preBindWrites = new Map<string, OutboxEntry>();
+    const preBindDiscardWaiters = new Map<string, (error: unknown) => void>();
+    const unreportedDispatchErrors: [string, unknown, unknown][] = [];
+    const reportDispatchError = (action: string, error: unknown, args?: unknown) => {
+      if (dispatchErrorFn) {
+        dispatchErrorFn(action, error, args);
+        return;
+      }
+      if (unreportedDispatchErrors.length >= preBindWriteCap) unreportedDispatchErrors.shift();
+      unreportedDispatchErrors.push([action, error, args]);
+    };
     let storageHealthFn: ((healthy: boolean, elapsedMs: number) => void) | null = null;
     // Follower-mode replication tee: called with every action()'s patches (never
     // sync()'s), so a window that does not own persistence can still offer its
@@ -1149,10 +1204,19 @@ export function mutativeMiddleware(
     // the older one; an older row that completes late retires itself.
     const coalescedOutboxIds = new Map<string, { id: string; ts: number }>();
 
+    const retirePreBindWrite = (id: string) => {
+      if (!preBindWrites.delete(id)) return false;
+      if (draining) retiredSinceDrainLoad.add(id);
+      parkedOutboxIds.delete(id);
+      parkedCells.delete(id);
+      return true;
+    };
+
     const retireOutboxEntry = async (
       id: string,
       enqueued: Promise<unknown> | null,
     ) => {
+      if (retirePreBindWrite(id)) return;
       retiredOutboxIds.add(id);
       if (draining) retiredSinceDrainLoad.add(id);
       parkedOutboxIds.delete(id);
@@ -1167,6 +1231,7 @@ export function mutativeMiddleware(
         // it and retries the removal there.
         return;
       }
+      if (draining) retiredSinceDrainLoad.add(id);
       retiredOutboxIds.delete(id);
     };
 
@@ -1480,13 +1545,103 @@ export function mutativeMiddleware(
         }
       }
     };
+    const enqueuePreBind: OutboxEnqueueFn = (entry) => {
+      preBindWrites.set(entry.id, entry);
+    };
+    const rollBackRefusedReceipt = (action: string, result: unknown, id: string) => {
+      if (isReceiptActionEnvelope(result)) void applyReceiptRejection(action, result.localResult, id);
+    };
+    const discardPreBindWrite = (entry: OutboxEntry) => {
+      const error = new PreBindWriteDiscardedError(entry.action);
+      preBindWrites.delete(entry.id);
+      parkedOutboxIds.delete(entry.id);
+      parkedCells.delete(entry.id);
+      forgetWriter(entry.ts, cellsOf(entry.patches));
+      releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
+      rollBackRefusedReceipt(entry.action, entry.result, entry.id);
+      rejectReceiptWaiter(entry.id, error);
+      const discardWaiter = preBindDiscardWaiters.get(entry.id);
+      preBindDiscardWaiters.delete(entry.id);
+      discardWaiter?.(error);
+    };
+    const discardPreBindQueue = () => {
+      for (const entry of [...preBindWrites.values()]) discardPreBindWrite(entry);
+      unreportedDispatchErrors.length = 0;
+    };
+    const takePreBindWrites = (): OutboxEntry[] => {
+      const accountOf = platformConfig.outboxAccountId;
+      const accountId = accountOf ? accountOf() : undefined;
+      const kept: OutboxEntry[] = [];
+      for (const entry of [...preBindWrites.values()]) {
+        if (accountOf && (!entry.accountId || !accountId || entry.accountId !== accountId)) discardPreBindWrite(entry);
+        else kept.push(entry);
+      }
+      return kept;
+    };
+    const withinDrainStorageLimit = <T>(operation: Promise<T>): Promise<T | typeof DRAIN_STORAGE_TIMED_OUT> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<typeof DRAIN_STORAGE_TIMED_OUT>((resolve) => {
+        timer = setTimeout(() => resolve(DRAIN_STORAGE_TIMED_OUT), drainStorageTimeoutMs);
+      });
+      return Promise.race([operation, limit]).finally(() => clearTimeout(timer));
+    };
     async function drainOutbox(countAttempts = true) {
       const captured = dispatchBinding;
-      const capturedLoad = outboxLoadFn;
-      const capturedRemove = outboxRemoveFn;
-      const capturedEnqueue = outboxEnqueueFn;
+      const durableLoad = outboxLoadFn;
+      const durableRemove = outboxRemoveFn;
+      const durableEnqueue = outboxEnqueueFn;
+      const fromMemory = new Set<string>();
+      let durableLoadFailed = false;
+      let durableWedged = false;
+      const durableStep = async (operation: Promise<unknown>) => {
+        operation.catch(() => {});
+        if (durableWedged) return;
+        const outcome = await withinDrainStorageLimit(operation).catch(() => undefined);
+        if (outcome === DRAIN_STORAGE_TIMED_OUT) durableWedged = true;
+      };
+      const loadDurable = async (): Promise<OutboxEntry[]> => {
+        if (!durableLoad) return [];
+        try {
+          const loaded = await withinDrainStorageLimit(durableLoad());
+          if (loaded !== DRAIN_STORAGE_TIMED_OUT) return loaded;
+        } catch {}
+        durableLoadFailed = true;
+        return [];
+      };
+      const capturedLoad = async (): Promise<OutboxEntry[]> => {
+        const durable = await loadDurable();
+        if (preBindWrites.size === 0) return durable;
+        const durableIds = new Set(durable.map((entry) => entry.id));
+        const waiting = takePreBindWrites().filter((entry) => !durableIds.has(entry.id));
+        for (const entry of waiting) fromMemory.add(entry.id);
+        if (waiting.length === 0) return durable;
+        return [...durable, ...waiting].sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
+      };
+      const goneFromMemory = (id: string) => fromMemory.has(id) && !preBindWrites.has(id);
+      const capturedRemove = async (id: string) => {
+        if (fromMemory.has(id)) {
+          retirePreBindWrite(id);
+          return;
+        }
+        retiredOutboxIds.add(id);
+        retiredSinceDrainLoad.add(id);
+        parkedOutboxIds.delete(id);
+        parkedCells.delete(id);
+        await durableStep(
+          Promise.resolve(durableRemove?.(id)).then(() => {
+            retiredOutboxIds.delete(id);
+          }),
+        );
+      };
+      const requeue = async (entry: OutboxEntry) => {
+        if (fromMemory.has(entry.id)) {
+          if (preBindWrites.has(entry.id)) preBindWrites.set(entry.id, entry);
+          return;
+        }
+        if (durableEnqueue) await durableStep(enqueueOutbox(durableEnqueue, entry));
+      };
       const capturedError = dispatchErrorFn;
-      if (!captured || !capturedLoad) return;
+      if (!captured || (!durableLoad && preBindWrites.size === 0)) return;
       // One drain at a time. drainOutbox runs at boot AND on every reconnect /
       // tab-visible / interval tick, so overlapping passes are easy to trigger;
       // serializing them keeps a single in-flight entry from being dispatched
@@ -1544,16 +1699,14 @@ export function mutativeMiddleware(
             return false;
           }
           if (typeof entry.ts === "number" && outboxAge(entry) > OUTBOX_MAX_REPLAY_AGE_MS) {
-            console.error(
-              `[store] dropping ${Math.round((Date.now() - entry.ts) / 86_400_000)}d-old parked "${entry.action}" — too stale to replay`,
-              entry.args,
-            );
-            if (platformConfig.rollbackDroppedOutboxEntry?.(entry)) {
-              forgetWriter(entry.ts, cellsOf(entry.patches));
-              releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
-            }
+            const tooStale = new OutboxTooStaleError(entry.action, outboxAge(entry));
+            forgetWriter(entry.ts, cellsOf(entry.patches));
+            releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
+            rollBackRefusedReceipt(entry.action, entry.result, entry.id);
             void retireOutboxEntry(entry.id, null);
             platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
+            reportDispatchError(entry.action, tooStale, entry.args);
+            rejectReceiptWaiter(entry.id, tooStale);
             return false;
           }
           return true;
@@ -1570,6 +1723,7 @@ export function mutativeMiddleware(
         for (const entry of entries) {
           // Settled live while an earlier row of this pass was on the wire.
           if (retiredSinceDrainLoad.has(entry.id) || retiredOutboxIds.has(entry.id)) continue;
+          if (goneFromMemory(entry.id)) continue;
           if (inFlightOutboxIds.has(entry.id)) {
             undelivered.add(entry.id);
             continue;
@@ -1598,6 +1752,7 @@ export function mutativeMiddleware(
               entry,
             );
             assertDispatchCurrent(captured);
+            if (goneFromMemory(entry.id)) continue;
             if (isReceiptActionEnvelope(entry.result)) {
               try {
                 const value = unwrapReceiptActionResponse(entry.result, response);
@@ -1617,7 +1772,7 @@ export function mutativeMiddleware(
                   );
                 }
                 rejectReceiptWaiter(entry.id, error);
-                await capturedRemove?.(entry.id);
+                await capturedRemove(entry.id);
                 continue;
               }
             } else {
@@ -1631,14 +1786,15 @@ export function mutativeMiddleware(
                     `Rejected "${entry.action}" receipt could not be reconciled locally`,
                   );
                 }
-                await capturedRemove?.(entry.id);
+                await capturedRemove(entry.id);
                 continue;
               }
             }
-            await capturedRemove?.(entry.id);
+            await capturedRemove(entry.id);
           } catch (e) {
             if (e instanceof StaleDispatchBindingError) return;
             assertDispatchCurrent(captured);
+            if (goneFromMemory(entry.id)) continue;
             // Refused for good is delivered as far as order goes: nothing
             // will replay it, so nothing need wait for it.
             if (!isPermanentDispatchError(e) || isReceiptActionEnvelope(entry.result)) undelivered.add(entry.id);
@@ -1659,7 +1815,7 @@ export function mutativeMiddleware(
               if (!countAttempts) continue;
               const disposition = outboxFailureDisposition(entry);
               assertDispatchCurrent(captured);
-              if (capturedEnqueue) await enqueueOutbox(capturedEnqueue, disposition.entry);
+              await requeue(disposition.entry);
               continue;
             }
             // Legacy non-receipt actions still treat a permanent refusal as
@@ -1669,14 +1825,14 @@ export function mutativeMiddleware(
               releaseRefusedLocks(entry.action, entry.locks ?? [], entry.id);
               platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
               rejectReceiptWaiter(entry.id, e);
-              await capturedRemove?.(entry.id);
+              await capturedRemove(entry.id);
               continue;
             }
             if (!countAttempts) continue;
             const disposition = outboxFailureDisposition(entry);
             assertDispatchCurrent(captured);
             if (disposition.keep) {
-              if (capturedEnqueue) await enqueueOutbox(capturedEnqueue, disposition.entry);
+              await requeue(disposition.entry);
             } else {
               // Given up: settled like a refusal, and reported as one.
               const gaveUp = new OutboxGaveUpError(entry.action, e);
@@ -1685,7 +1841,7 @@ export function mutativeMiddleware(
               platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
               capturedError?.(entry.action, gaveUp, entry.args);
               rejectReceiptWaiter(entry.id, gaveUp);
-              await capturedRemove?.(entry.id);
+              await capturedRemove(entry.id);
             }
           }
         }
@@ -1695,12 +1851,14 @@ export function mutativeMiddleware(
         const remaining = await capturedLoad();
         assertDispatchCurrent(captured);
         // A parked row this drain delivered (or dropped) holds nothing back now.
-        if (parkedOutboxIds.size > 0) {
+        if (parkedOutboxIds.size > 0 && !durableLoadFailed) {
           const still = new Set(remaining.map((entry) => entry.id));
           for (const id of parkedOutboxIds) if (!still.has(id)) parkedOutboxIds.delete(id);
           for (const id of parkedCells.keys()) if (!parkedOutboxIds.has(id)) parkedCells.delete(id);
         }
-        bootOutboxDrained = remaining.length === 0 &&
+        bootOutboxDrained = !!durableLoad &&
+          !durableLoadFailed &&
+          remaining.length === 0 &&
           pendingOutboxEnqueues === 0 &&
           drainGeneration === outboxGeneration;
       } catch (e) {
@@ -1783,19 +1941,39 @@ export function mutativeMiddleware(
       const capturedError = dispatchErrorFn;
       const receiptWaiter = usesReceiptEnvelope ? receiptWaiterFor(outboxId) : null;
       let enqueueCompleted = false;
-      // Parked unconditionally — a rewire window (boot, HMR, account
-      // switch) can clear the binding while the page stays interactive,
-      // and an un-parked action fired in that window would vanish with
-      // zero trace.
-      const enqueued = outboxEnqueueFn
-        ? enqueueOutbox(outboxEnqueueFn, entry).then(() => {
+      const behindQueuedWrites = preBindWrites.size > 0;
+      const joinsPreBind = !outboxEnqueueFn && (!capturedDispatch || behindQueuedWrites);
+      const parkTarget = outboxEnqueueFn ?? (joinsPreBind ? enqueuePreBind : null);
+      const refusedBeforeQueue = !joinsPreBind
+        ? null
+        : platformConfig.outboxAccountId && !accountId
+          ? new PreBindAccountUnknownError(key)
+          : preBindWrites.size >= preBindWriteCap
+            ? new PreBindQueueFullError(key, preBindWriteCap)
+            : null;
+      if (refusedBeforeQueue) {
+        const refused = refusedBeforeQueue;
+        forgetWriter(entry.ts, writes);
+        releaseRefusedLocks(key, fieldLocks, outboxId);
+        rollBackRefusedReceipt(key, dispatchResult, outboxId);
+        platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
+        reportDispatchError(key, refused, actionArgs);
+        if (receiptWaiter) {
+          rejectReceiptWaiter(outboxId, refused);
+          return receiptWaiter.promise;
+        }
+        if (returnsPromise) return Promise.reject(refused);
+        return returnValue;
+      }
+      const enqueued = parkTarget
+        ? enqueueOutbox(parkTarget, entry).then(() => {
             enqueueCompleted = true;
           })
         : null;
       // Mark handled: consumers below attach their own handlers, but none
       // may exist yet when a storage failure rejects this promise.
       enqueued?.catch(() => {});
-      if (capturedDispatch) {
+      if (capturedDispatch && !behindQueuedWrites) {
         const send = () => dispatchWithRetry(
           capturedDispatch.fn,
           key,
@@ -1984,45 +2162,17 @@ export function mutativeMiddleware(
         dispatched.then(releaseInFlight, releaseInFlight);
         if (returnsPromise) return promise;
         promise.catch(() => {});
-      } else {
-        // No live binding (boot, HMR rewire, account-switch window): the
-        // entry is only "parked" after its enqueue promise fulfills.
-        // `_setDispatch` can race that commit, so every successful enqueue
-        // also rechecks for a newly-installed binding.
-        // It is parked for ordering at once: a send made after the binding
-        // returns, before the drain has loaded this row, follows it the way
-        // it follows a row a failed live send parked, so the drain delivers
-        // both in ts order. The drain's end (or a failed enqueue) clears it.
-        if (enqueued) {
-          parkedOutboxIds.add(outboxId);
-          if (writes.size > 0) parkedCells.set(outboxId, writes);
-          enqueued.catch(() => {
-            parkedOutboxIds.delete(outboxId);
-            parkedCells.delete(outboxId);
-          });
-        }
-        console.warn(`[sync] dispatch not wired; ${enqueued ? `enqueueing "${key}" for later delivery` : `"${key}" was dropped (no outbox)`}`);
-        if (!enqueued) {
-          if (platformConfig.rollbackDroppedOutboxEntry?.(entry)) {
-            forgetWriter(entry.ts, writes);
-            releaseRefusedLocks(key, fieldLocks, outboxId);
-          }
-          platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
-        }
-        // An asyncAction promises its caller the server result. Returning
-        // the raw returnValue here (historically undefined) made callers'
-        // `.then(...)` throw synchronously — a create flow lost its error
-        // handler that way and could vanish with no toast and no discard.
-        // Reject honestly instead: the caller's catch runs now; a parked
-        // entry still delivers via drainOutbox.
+      } else if (enqueued) {
+        parkedOutboxIds.add(outboxId);
+        if (writes.size > 0) parkedCells.set(outboxId, writes);
+        enqueued.catch(() => {
+          parkedOutboxIds.delete(outboxId);
+          parkedCells.delete(outboxId);
+        });
         if (returnsPromise) {
-          if (usesReceiptEnvelope && receiptWaiter && enqueued) {
+          if (receiptWaiter) {
             void enqueued.then(
               () => {
-                // Wiring can race the IndexedDB commit: its boot drain may
-                // have loaded an empty outbox a moment before this row
-                // became visible. Recheck immediately once durability is
-                // confirmed so the caller does not wait for a heartbeat.
                 if (dispatchBinding) void drainOutbox(false);
               },
               (error) => {
@@ -2031,34 +2181,27 @@ export function mutativeMiddleware(
             );
             return receiptWaiter.promise;
           }
-          if (usesReceiptEnvelope) {
-            rejectReceiptWaiter(
-              outboxId,
-              new DispatchNotWiredError(key, false),
-            );
-            return receiptWaiter?.promise;
-          }
-          if (enqueued) {
-            return enqueued.then(() => {
-              if (dispatchBinding) void drainOutbox(false);
-              throw new DispatchNotWiredError(key, true);
-            });
-          }
-          return Promise.reject(new DispatchNotWiredError(key, false));
+          const parked = enqueued.then(() => {
+            if (dispatchBinding) void drainOutbox(false);
+            return new DispatchNotWiredError(key, true);
+          });
+          if (parkTarget !== enqueuePreBind) return parked.then((error) => { throw error; });
+          return new Promise((_, reject) => {
+            preBindDiscardWaiters.set(outboxId, reject);
+            const settle = (error: unknown) => {
+              if (preBindDiscardWaiters.delete(outboxId)) reject(error);
+            };
+            parked.then(settle, settle);
+          });
         }
-        if (enqueued) {
-          void enqueued.then(
-            () => {
-              if (dispatchBinding) void drainOutbox(false);
-            },
-            (error) => {
-              capturedError?.(key, error, actionArgs);
-              if (!capturedError) {
-                console.error(`[local-first] failed to park "${key}"`, error);
-              }
-            },
-          );
-        }
+        void enqueued.then(
+          () => {
+            if (dispatchBinding) void drainOutbox(false);
+          },
+          (error) => {
+            reportDispatchError(key, error, actionArgs);
+          },
+        );
       }
       return returnValue;
     };
@@ -2291,14 +2434,18 @@ export function mutativeMiddleware(
       markOutboxDirty();
     };
 
+    wrapped._discardPreBindWrites = discardPreBindQueue;
+
     wrapped._clearRuntimeBindings = () => {
       dispatchEpoch++;
       inFlightOutboxIds.clear();
       dispatchBinding = null;
+      actionTeeFn = null;
       idbWriteFn = null;
       outboxEnqueueFn = null;
       outboxRemoveFn = null;
       outboxLoadFn = null;
+      discardPreBindQueue();
       // The drained flag described the OUTGOING principal's outbox. The successor
       // has its own principal-scoped rows and has replayed none of them, so
       // carrying the flag across would tell boot-eager consumers the replay
@@ -2316,6 +2463,7 @@ export function mutativeMiddleware(
 
     wrapped._setDispatchError = (fn: (action: string, error: unknown, args?: unknown) => void) => {
       dispatchErrorFn = fn;
+      for (const [action, error, args] of unreportedDispatchErrors.splice(0)) fn(action, error, args);
     };
 
     // Storage-health signal from the enqueue watchdog: healthy=false while a

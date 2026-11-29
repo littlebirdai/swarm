@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 import { _resetUndoStacks, getUndoHistory } from "@platform/engine";
@@ -13,6 +14,7 @@ const ID = "jx7testconv000000000000000000000";
 const SNOOZE_UNTIL = 1800000000000;
 
 const seed = (extra: Record<string, any> = {}) => {
+  (useInboxStore.getState() as any)._clearRuntimeBindings();
   useInboxStore.setState({
     pending: {},
     sessions: {

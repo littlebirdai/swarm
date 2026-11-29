@@ -40,9 +40,6 @@ export function registerTimedDocReplicationCases({
   test.each(["host", "follower"] as const)(
     "timed document caps evict only in memory for a %s",
     async (role) => {
-      if (process.env.VITE_TIMED_DOC_CAPS !== "1") return;
-      const metadata = process.env.VITE_CACHE_EVICTION_METADATA;
-      process.env.VITE_CACHE_EVICTION_METADATA = "1";
       const { persistedDocDetailWorkspace } =
         await import("../../doc-detail-disk");
       const { lastPersisted } =
@@ -162,9 +159,6 @@ export function registerTimedDocReplicationCases({
         stopSyncReplication();
         peer.close();
         Reflect.deleteProperty(doc, "hidden");
-        if (metadata === undefined)
-          delete process.env.VITE_CACHE_EVICTION_METADATA;
-        else process.env.VITE_CACHE_EVICTION_METADATA = metadata;
         resetDetailInvalidations();
       }
     },

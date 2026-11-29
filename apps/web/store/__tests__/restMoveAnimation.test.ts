@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { useInboxStore } from "../inboxStore";

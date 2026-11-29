@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 import { _resetUndoStacks, getUndoHistory } from "@platform/engine";
@@ -20,6 +21,7 @@ const convLocks = () =>
   );
 
 const seed = (session = true) => {
+  state()._clearRuntimeBindings();
   useInboxStore.setState({
     pending: {},
     favorites: [],

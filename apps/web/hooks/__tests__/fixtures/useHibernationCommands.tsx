@@ -1,3 +1,4 @@
+import "../../../store/__tests__/fixtures/signedInPrincipal";
 import { useWatchEffect } from "../../useWatchEffect";
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
@@ -217,13 +218,22 @@ test("an unwired but durable request remains pending and subscribed", async () =
   expect(activeRequests.has(id)).toBe(true);
 });
 
-test("an explicitly dropped unwired request fails instead of waiting forever", async () => {
+test("a request made before dispatch or the outbox binds stays pending and is sent once dispatch binds", async () => {
   store()._setOutbox(null, null, null);
   const id = await request();
   expect(outbox.size).toBe(0);
-  expect(store().sessionCommands[id].executed_at).toBeGreaterThan(0);
-  expect(store().sessionCommands[id].error).toContain("dropped (no outbox)");
-  expect(activeRequests.has(id)).toBe(false);
+  expect(store().sessionCommands[id].executed_at).toBeNull();
+  expect(store().sessionCommands[id].error).toBeNull();
+  expect(activeRequests.has(id)).toBe(true);
+  const sent: unknown[] = [];
+  await act(async () => {
+    store()._setDispatch(async (action, args) => {
+      sent.push([action, args[0]]);
+      return null;
+    });
+    for (let i = 0; i < 100 && sent.length === 0; i++) await tick();
+  });
+  expect(sent).toEqual([["hibernateSession", id]]);
 });
 
 test("retryable server responses override terminal text and hibernation keeps the existing bounded replay policy", () => {

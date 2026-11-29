@@ -8,7 +8,7 @@ test("hibernation commands preserve real subscriptions and handler/outbox behavi
   );
   expect({ code, stdout, stderr }).toMatchObject({ code: 0 });
   expect(stderr).toContain("13 pass");
-  expect(stderr).toContain("80 expect() calls");
+  expect(stderr).toContain("81 expect() calls");
 }, 1190_000);
 
 test("TmuxAttachPill module mocks cannot replace hibernation subscriptions", async () => {

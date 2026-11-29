@@ -85,6 +85,74 @@ receipt paths that own those writes.
 | Unknown action name                                                          | Refused before any patch or side effect. The current store declares no journaled names outside the allowlist.                          |
 | Missing account, unauthorized target, stale precondition, or invalid payload | The relevant validator or handler refuses. A thrown error rolls back that attempt. A returned command rejection is a committed result. |
 
+## Writes before the outbox binds
+
+A window can make writes before the dispatch function or the outbox is bound.
+This occurs at boot, during an account switch, and on the phone while SQLite
+opens. The engine keeps each of these writes in a queue in memory, in call
+order, with its field locks. The queue is in memory only. When the outbox
+binds, the engine does not copy the queued writes into it. When the dispatch
+function binds, the drain sends the queued writes in timestamp order, together
+with the outbox rows, and removes each one from memory when the server accepts
+or refuses it. A write made after the outbox binds goes into the outbox.
+
+**Caution:** a write that joins the memory queue before the outbox binds is
+never copied to the outbox. It is lost if the app stops before the drain
+delivers it.
+
+While queued writes remain, no new write is sent directly. If no outbox is
+bound, the new write also goes into the queue. If the outbox is bound, the new
+write goes into the outbox. The drain then sends all of them in timestamp
+order, so no write can go out before a write made earlier.
+
+The drain does not let the durable outbox hold back the queued writes. If the
+outbox load fails, or does not finish within 10 seconds, the drain sends the
+queued writes without the durable rows of that pass. If an outbox removal or
+re-queue does not finish within that time, the drain continues with the next
+row and does not wait on the outbox again in that pass. A removed row that
+did not finish its removal is not sent again: the next drain finishes the
+removal. The drain decides how to remove or re-queue a row by where it came
+from. A row taken from memory is removed only from memory and goes back only
+into memory, and only while it is still there. If a queued write leaves memory
+while it is being sent (it was discarded or replaced by a newer write), the
+drain ignores the result of the send.
+
+The boot gate (`_hasBootOutboxDrained`) opens only after a drain that read a
+bound durable outbox without an error and found it empty.
+
+The queue holds at most 256 writes. The engine refuses a write that would go
+into a full queue with `PreBindQueueFullError`. When the store has an account
+ID function and the account ID is not known, the engine refuses a write that
+would go into the queue with `PreBindAccountUnknownError`. For each refusal,
+the engine releases the locks of the write, rolls back the local result of a
+receipt command, and calls the dispatch error function. If the error function
+is not bound yet, the engine keeps the report and calls the function when it
+binds. The app treats `PreBindQueueFullError`, `PreBindAccountUnknownError` and
+`OutboxTooStaleError` as permanent refusals: it tells the person and rolls back
+the painted change.
+
+The queue belongs to one account. A queued write is sent only when its account
+ID and the current account ID are both known and equal. Other queued writes are
+discarded. `_clearRuntimeBindings`, the account boundary, first unbinds the
+dispatch function, the storage writer, the replication tee and the outbox. Then
+it discards the queued writes and the waiting reports, releases their locks,
+rolls back the local results of their receipt commands, and rejects their
+callers with `PreBindWriteDiscardedError`. It does not report them through the
+dispatch error function, because that function now speaks to the next account.
+On the phone, when auth settles with no session and no token (a sign-out, a
+revoked or an expired session), `_discardPreBindWrites` discards the queue the
+same way.
+
+The phone outbox in SQLite stores and loads a row only when the account ID of
+the row is the principal of that outbox. It removes a row that has no account
+ID.
+
+A journal row that is older than seven days is not replayed. The engine
+releases its locks, rolls back the local result of a receipt command, and
+reports `OutboxTooStaleError` through the dispatch error function. When the
+drain cannot write a failed attempt back into the outbox, it continues with
+the next row.
+
 ## Account and replay
 
 The outbox keeps the signed-in account ID on each new row. The existing row

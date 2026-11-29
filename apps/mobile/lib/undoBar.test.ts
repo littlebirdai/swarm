@@ -1,3 +1,4 @@
+import "@codecast/web/store/__tests__/fixtures/signedInPrincipal";
 import { beforeEach, expect, test } from "bun:test";
 import { _resetUndoStacks, getUndoHistory } from "@platform/engine";
 import { useInboxStore } from "@codecast/web/store/inboxStore";

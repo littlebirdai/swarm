@@ -1,3 +1,4 @@
+import "./fixtures/signedInPrincipal";
 import { describe, expect, it, beforeEach } from "bun:test";
 import { parseDecisionAnswer } from "@codecast/decisions/decisionAnswers";
 import {
@@ -404,6 +405,7 @@ describe("answering a decision", () => {
       conversation_id: convId,
       holder: { kind: "user", id: me },
     } as any);
+    (useInboxStore.getState() as any)._clearRuntimeBindings();
     useInboxStore.setState({
       currentUser: { _id: me },
       decisionDetails: {

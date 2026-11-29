@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   authRenderDecision,
+  confirmedSignedOut,
   localBootTrust,
   shouldClearMemoryFor,
   shouldReleaseSplash,
@@ -227,5 +228,38 @@ describe("shouldReleaseSplash", () => {
     expect(
       shouldReleaseSplash({ hydrated: true, authDecision: "storage-failure" }),
     ).toBe(true);
+  });
+});
+
+describe("confirmedSignedOut", () => {
+  test("is true only when auth settled with no session and no token", () => {
+    expect(
+      confirmedSignedOut({
+        isLoading: false,
+        isAuthenticated: false,
+        hasToken: false,
+      }),
+    ).toBe(true);
+    expect(
+      confirmedSignedOut({
+        isLoading: true,
+        isAuthenticated: false,
+        hasToken: false,
+      }),
+    ).toBe(false);
+    expect(
+      confirmedSignedOut({
+        isLoading: false,
+        isAuthenticated: false,
+        hasToken: true,
+      }),
+    ).toBe(false);
+    expect(
+      confirmedSignedOut({
+        isLoading: false,
+        isAuthenticated: true,
+        hasToken: true,
+      }),
+    ).toBe(false);
   });
 });

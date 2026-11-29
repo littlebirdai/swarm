@@ -471,7 +471,6 @@ export type PlatformConfig = {
   // Repeated writes that rewrite the same logical value each time. Only
   // register actions whose args carry the COMPLETE new value for the key.
   outboxAccountId?: () => string | null;
-  rollbackDroppedOutboxEntry?: (entry: OutboxEntry) => boolean;
   onDroppedOutboxEntry?: (
     entry: OutboxEntry,
     pending: Readonly<Record<string, PendingEntry | undefined>>,
@@ -555,6 +554,7 @@ export type PlatformStoreInternals = {
     load: OutboxLoadFn | null,
   ) => void;
   _clearRuntimeBindings: () => void;
+  _discardPreBindWrites: () => void;
   _setDispatchError: (fn: (action: string, error: unknown, args?: unknown) => void) => void;
   _setStorageHealth: (fn: ((healthy: boolean, elapsedMs: number) => void) | null) => void;
   _setActionTee: (fn: ((actionName: string, patches: any[], state: any, meta?: ActionTeeMeta) => void) | null) => void;

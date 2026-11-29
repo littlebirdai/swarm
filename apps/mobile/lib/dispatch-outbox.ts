@@ -1,14 +1,6 @@
-export type MobileDispatchOutboxEntry = {
-  id: string;
-  action: string;
-  args: unknown;
-  patches: unknown;
-  result: unknown;
-  ts: number;
-  attempts?: number;
-  accountId?: string;
-  queuedAt?: number;
-};
+import type { OutboxEntry } from "@platform/engine";
+
+export type MobileDispatchOutboxEntry = OutboxEntry;
 
 export type MobileDispatchDatabase = {
   execAsync(source: string): Promise<unknown>;
@@ -97,6 +89,18 @@ function parseEntry(value: string): MobileDispatchOutboxEntry | null {
         ? { queuedAt: parsed.queuedAt }
         : {}),
       ...(parsed.attempts !== undefined ? { attempts: parsed.attempts } : {}),
+      ...(typeof parsed.owner === "string" ? { owner: parsed.owner } : {}),
+      ...(typeof parsed.operationSchemaVersion === "number"
+        ? { operationSchemaVersion: parsed.operationSchemaVersion }
+        : {}),
+      ...(typeof parsed.coalesceKey === "string"
+        ? { coalesceKey: parsed.coalesceKey }
+        : {}),
+      ...(Array.isArray(parsed.locks) ? { locks: parsed.locks } : {}),
+      ...(Array.isArray(parsed.after) &&
+      parsed.after.every((id) => typeof id === "string")
+        ? { after: parsed.after }
+        : {}),
     };
   } catch {
     return null;
@@ -119,8 +123,7 @@ export function createPrincipalDispatchOutbox(
 
   return {
     enqueue(entry) {
-      if (entry.accountId !== undefined && entry.accountId !== principalId)
-        return;
+      if (entry.accountId !== principalId) return;
       const encoded = JSON.stringify(entry);
       if (encoded === undefined)
         throw new Error("Dispatch entry could not be serialized");
@@ -142,12 +145,8 @@ export function createPrincipalDispatchOutbox(
       const entries: MobileDispatchOutboxEntry[] = [];
       for (const row of rows) {
         const entry = parseEntry(row.entry_json);
-        if (
-          entry &&
-          entry.id === row.id &&
-          (entry.accountId === undefined || entry.accountId === principalId)
-        ) {
-          entries.push({ ...entry, accountId: principalId });
+        if (entry && entry.id === row.id && entry.accountId === principalId) {
+          entries.push(entry);
           continue;
         }
         // A corrupt row can never be dispatched safely. Quarantine it from the
