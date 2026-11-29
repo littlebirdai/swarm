@@ -20,18 +20,28 @@ export {
 export type {
   CachedSessionProcess,
   CodexProcessCandidate,
+  CodexSessionMetadataSummary,
   HookClaimEntry,
   HookClaimFileEntry,
+  KillConversationBackendsResult,
   ManagedSessionCatalogRow,
   ProcessIdentityDeps,
   ProcessIdentityResult,
   ProcessIdentityVerdict,
+  ProcessOwnershipState,
+  SessionFileEntry,
+  SessionOwnershipHost,
   SessionProcessFacade,
   SessionProcessHost,
   SessionProcessInfo,
   SessionProcessLogLevel,
   SessionProcessOptions,
+  SessionTeardownHost,
+  SessionTeardownLiveResult,
+  SessionTeardownPlan,
 } from "./types";
+
+export { derivedPaneNamesFromAgentIds } from "./teardown";
 
 export async function createSessionProcessService(
   options: SessionProcessOptions = {},
@@ -171,6 +181,82 @@ export async function createSessionProcessService(
     clearCachedSessionSync: (sessionId) => {
       assertActive();
       service.clearCachedSessionSync(sessionId);
+    },
+    sessionProcessOwnership: (sessionId, opts) =>
+      runCall(() => service.sessionProcessOwnership(sessionId, opts)),
+    acquireSessionProcessOwnership: (sessionId, callerSignal) =>
+      runCall(
+        () => service.acquireSessionProcessOwnership(sessionId, callerSignal),
+        callerSignal,
+      ),
+    classifySharedPidSessions: (sessionIds) =>
+      runCall(() => service.classifySharedPidSessions(sessionIds)),
+    hasCodexOwnershipRollout: (sessionId) =>
+      runCall(() => service.hasCodexOwnershipRollout(sessionId)),
+    clearOwnershipCacheSync: () => {
+      assertActive();
+      service.clearOwnershipCacheSync();
+    },
+    derivedPaneNamesForConversation: (conversationId) => {
+      assertActive();
+      return service.derivedPaneNamesForConversation(conversationId);
+    },
+    killLocalPanesForConversation: (
+      conversationId,
+      sessionIdHint,
+      context,
+      callerSignal,
+    ) => {
+      assertActive();
+      return facade.run(
+        service.killLocalPanesForConversation(
+          conversationId,
+          sessionIdHint,
+          context,
+        ),
+        callerSignal,
+      );
+    },
+    paneFollowsFleet: (conversationId) =>
+      runCall(() => service.paneFollowsFleet(conversationId)),
+    killConversationBackends: (
+      conversationId,
+      sessionIdHint,
+      retireWorkspace,
+      opts,
+      callerSignal,
+    ) => {
+      assertActive();
+      return facade.run(
+        service.killConversationBackends(
+          conversationId,
+          sessionIdHint,
+          retireWorkspace,
+          opts,
+        ),
+        callerSignal,
+      );
+    },
+    killConversationBackendsForAgentSwitch: (
+      conversationId,
+      sessionIdHint,
+      callerSignal,
+    ) => {
+      assertActive();
+      return facade.run(
+        service.killConversationBackendsForAgentSwitch(
+          conversationId,
+          sessionIdHint,
+        ),
+        callerSignal,
+      );
+    },
+    stopLocalSessionBackends: (conversationId, sessionId, callerSignal) => {
+      assertActive();
+      return facade.run(
+        service.stopLocalSessionBackends(conversationId, sessionId),
+        callerSignal,
+      );
     },
     dispose: () => {
       disposed = true;

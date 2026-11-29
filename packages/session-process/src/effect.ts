@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   makeHandlerPool,
   SupervisorBus,
@@ -10,14 +11,20 @@ import * as PubSub from "effect/PubSub";
 import { makeSessionProcessCache } from "./cache";
 import { makeSessionProcessDiscovery } from "./discovery";
 import { makeSessionProcessLiveness } from "./liveness";
+import { makeSessionProcessOwnership } from "./ownership";
+import { makeSessionProcessTeardown } from "./teardown";
 import type {
   HookClaimEntry,
+  KillConversationBackendsResult,
   ProcessIdentityDeps,
   ProcessIdentityResult,
+  ProcessOwnershipState,
   SessionProcessHost,
   SessionProcessInfo,
   SessionProcessOptions,
 } from "./types";
+
+const TEARDOWN_BUS_TIMEOUT_MS = 90_000;
 
 export class SessionProcess extends Context.Service<
   SessionProcess,
@@ -30,6 +37,25 @@ export class SessionProcess extends Context.Service<
     validateCache(): Effect.Effect<void>;
     reapOrphanedTmuxClients(): Effect.Effect<void>;
     forgetSession(sessionId: string): Effect.Effect<void>;
+    killLocalPanesForConversation(
+      conversationId: string,
+      sessionIdHint: string | undefined,
+      context: string,
+    ): Effect.Effect<number>;
+    killConversationBackends(
+      conversationId: string,
+      sessionIdHint?: string,
+      retireWorkspace?: boolean,
+      opts?: { keepTurnClaims?: boolean },
+    ): Effect.Effect<KillConversationBackendsResult>;
+    killConversationBackendsForAgentSwitch(
+      conversationId: string,
+      sessionIdHint?: string,
+    ): Effect.Effect<KillConversationBackendsResult>;
+    stopLocalSessionBackends(
+      conversationId: string,
+      sessionId: string | undefined,
+    ): Effect.Effect<void>;
     findSessionProcess(
       sessionId: string,
       agentType?: string,
@@ -79,6 +105,19 @@ export class SessionProcess extends Context.Service<
     runReapOrphanedTmuxClientsNow(): Promise<void>;
     runRegisterOpportunisticNow(sessionId: string, agentType: string): void;
     clearCachedSessionSync(sessionId: string): void;
+    sessionProcessOwnership(
+      sessionId: string,
+      opts?: { staleOk?: boolean },
+    ): ProcessOwnershipState;
+    acquireSessionProcessOwnership(
+      sessionId: string,
+      signal?: AbortSignal,
+    ): Promise<ProcessOwnershipState>;
+    classifySharedPidSessions(sessionIds: string[]): Promise<Set<string>>;
+    hasCodexOwnershipRollout(sessionId: string): Promise<boolean>;
+    clearOwnershipCacheSync(): void;
+    derivedPaneNamesForConversation(conversationId: string): string[];
+    paneFollowsFleet(conversationId: string): boolean | null;
   }
 >()("@codecast/session-process/SessionProcess") {
   static layer(options: SessionProcessOptions = {}) {
@@ -93,10 +132,16 @@ export class SessionProcess extends Context.Service<
           host && cache ? makeSessionProcessDiscovery(host, cache) : undefined;
         const liveness =
           host && cache ? makeSessionProcessLiveness(host, cache) : undefined;
+        const ownership = host ? makeSessionProcessOwnership(host) : undefined;
+        const teardown =
+          host && discovery && ownership
+            ? makeSessionProcessTeardown(host, discovery, ownership)
+            : undefined;
         const pool = makeHandlerPool(options.limits);
 
         yield* Effect.addFinalizer(() =>
           Effect.sync(() => {
+            ownership?.clear();
             discovery?.clear();
             cache?.clear();
           }),
@@ -107,10 +152,20 @@ export class SessionProcess extends Context.Service<
           cache: NonNullable<typeof cache>;
           discovery: NonNullable<typeof discovery>;
           liveness: NonNullable<typeof liveness>;
+          ownership: NonNullable<typeof ownership>;
+          teardown: NonNullable<typeof teardown>;
         } => {
-          if (!host || !cache || !discovery || !liveness)
+          if (
+            !host ||
+            !cache ||
+            !discovery ||
+            !liveness ||
+            !ownership ||
+            !teardown
+          ) {
             throw new Error("SessionProcess host unavailable");
-          return { host, cache, discovery, liveness };
+          }
+          return { host, cache, discovery, liveness, ownership, teardown };
         };
 
         const registerOpportunistic = Effect.fn(
@@ -163,6 +218,150 @@ export class SessionProcess extends Context.Service<
               .pipe(Effect.catch(() => Effect.void));
           },
         );
+
+        const killLocalPanesForConversation = Effect.fn(
+          "SessionProcess.killLocalPanesForConversation",
+        )(function* (
+          conversationId: string,
+          sessionIdHint: string | undefined,
+          context: string,
+        ) {
+          const requestId = randomUUID();
+          return yield* bus
+            .request(
+              {
+                kind: "session.process.kill_panes",
+                request_id: requestId,
+                conversation_id: conversationId,
+                ...(sessionIdHint !== undefined
+                  ? { session_id_hint: sessionIdHint }
+                  : {}),
+                context,
+              },
+              "session.process.kill_panes.result",
+              (response) => response.request_id === requestId,
+              TEARDOWN_BUS_TIMEOUT_MS,
+            )
+            .pipe(
+              Effect.map((response) => response.killed),
+              Effect.catch((error) =>
+                Effect.sync(() => {
+                  host?.log(
+                    `Session pane sweep failed: ${error instanceof Error ? error.message : String(error)}`,
+                    "warn",
+                  );
+                  return 0;
+                }),
+              ),
+            );
+        });
+
+        const killConversationBackends = Effect.fn(
+          "SessionProcess.killConversationBackends",
+        )(function* (
+          conversationId: string,
+          sessionIdHint?: string,
+          retireWorkspace = false,
+          opts: { keepTurnClaims?: boolean } = {},
+        ) {
+          const requestId = randomUUID();
+          return yield* bus
+            .request(
+              {
+                kind: "session.process.teardown",
+                request_id: requestId,
+                conversation_id: conversationId,
+                ...(sessionIdHint !== undefined
+                  ? { session_id_hint: sessionIdHint }
+                  : {}),
+                ...(retireWorkspace ? { retire_workspace: true } : {}),
+                ...(opts.keepTurnClaims ? { keep_turn_claims: true } : {}),
+              },
+              "session.process.teardown.result",
+              (response) => response.request_id === requestId,
+              TEARDOWN_BUS_TIMEOUT_MS,
+            )
+            .pipe(
+              Effect.map((response): KillConversationBackendsResult => ({
+                ...(response.result !== undefined
+                  ? { result: response.result }
+                  : {}),
+                ...(response.error !== undefined
+                  ? { error: response.error }
+                  : {}),
+              })),
+              Effect.catch((error) =>
+                Effect.succeed<KillConversationBackendsResult>({
+                  error: error instanceof Error ? error.message : String(error),
+                }),
+              ),
+            );
+        });
+
+        const killConversationBackendsForAgentSwitch = Effect.fn(
+          "SessionProcess.killConversationBackendsForAgentSwitch",
+        )(function* (conversationId: string, sessionIdHint?: string) {
+          const requestId = randomUUID();
+          return yield* bus
+            .request(
+              {
+                kind: "session.process.teardown",
+                request_id: requestId,
+                conversation_id: conversationId,
+                ...(sessionIdHint !== undefined
+                  ? { session_id_hint: sessionIdHint }
+                  : {}),
+                agent_switch: true,
+              },
+              "session.process.teardown.result",
+              (response) => response.request_id === requestId,
+              TEARDOWN_BUS_TIMEOUT_MS,
+            )
+            .pipe(
+              Effect.map((response): KillConversationBackendsResult => ({
+                ...(response.result !== undefined
+                  ? { result: response.result }
+                  : {}),
+                ...(response.error !== undefined
+                  ? { error: response.error }
+                  : {}),
+              })),
+              Effect.catch((error) =>
+                Effect.succeed<KillConversationBackendsResult>({
+                  error: error instanceof Error ? error.message : String(error),
+                }),
+              ),
+            );
+        });
+
+        const stopLocalSessionBackends = Effect.fn(
+          "SessionProcess.stopLocalSessionBackends",
+        )(function* (conversationId: string, sessionId: string | undefined) {
+          const requestId = randomUUID();
+          yield* bus
+            .request(
+              {
+                kind: "session.process.stop_local",
+                request_id: requestId,
+                conversation_id: conversationId,
+                ...(sessionId !== undefined ? { session_id: sessionId } : {}),
+              },
+              "session.process.stop_local.result",
+              (response) => response.request_id === requestId,
+              TEARDOWN_BUS_TIMEOUT_MS,
+            )
+            .pipe(
+              Effect.asVoid,
+              Effect.catch((error) =>
+                Effect.sync(() =>
+                  host?.log(
+                    `Session local backend stop failed: ${error instanceof Error ? error.message : String(error)}`,
+                    "warn",
+                  ),
+                ),
+              ),
+            );
+        });
 
         const runGuarded = (label: string, fn: () => Promise<void>) =>
           Effect.tryPromise({
@@ -219,6 +418,119 @@ export class SessionProcess extends Context.Service<
                 ),
                 Effect.void,
               );
+            case "session.process.teardown": {
+              const publishResult = (payload: KillConversationBackendsResult) =>
+                bus
+                  .publish({
+                    kind: "session.process.teardown.result",
+                    request_id: message.request_id,
+                    ...(payload.result !== undefined
+                      ? { result: payload.result }
+                      : {}),
+                    ...(payload.error !== undefined
+                      ? { error: payload.error }
+                      : {}),
+                  })
+                  .pipe(Effect.catch(() => Effect.void));
+              const runTeardown = Effect.gen(function* () {
+                const outcome = yield* Effect.tryPromise({
+                  try: () => {
+                    if (!teardown) {
+                      return Promise.resolve<KillConversationBackendsResult>({
+                        error: "SessionProcess host unavailable",
+                      });
+                    }
+                    return message.agent_switch
+                      ? teardown.killConversationBackendsForAgentSwitch(
+                          message.conversation_id,
+                          message.session_id_hint,
+                        )
+                      : teardown.killConversationBackends(
+                          message.conversation_id,
+                          message.session_id_hint,
+                          message.retire_workspace ?? false,
+                          { keepTurnClaims: message.keep_turn_claims },
+                        );
+                  },
+                  catch: (error): KillConversationBackendsResult => ({
+                    error:
+                      error instanceof Error ? error.message : String(error),
+                  }),
+                }).pipe(Effect.catch((err) => Effect.succeed(err)));
+                yield* publishResult(outcome);
+              });
+              return pool.dispatch(
+                runTeardown,
+                publishResult({ error: "Session process bus overloaded" }),
+              );
+            }
+            case "session.process.stop_local": {
+              const publishResult = (error?: string) =>
+                bus
+                  .publish({
+                    kind: "session.process.stop_local.result",
+                    request_id: message.request_id,
+                    ...(error !== undefined ? { error } : {}),
+                  })
+                  .pipe(Effect.catch(() => Effect.void));
+              const runStopLocal = Effect.gen(function* () {
+                const error = yield* Effect.tryPromise({
+                  try: () =>
+                    teardown
+                      ? teardown
+                          .stopLocalSessionBackends(
+                            message.conversation_id,
+                            message.session_id,
+                          )
+                          .then(() => undefined)
+                      : Promise.resolve("SessionProcess host unavailable"),
+                  catch: (err) =>
+                    err instanceof Error ? err.message : String(err),
+                }).pipe(Effect.catch((err) => Effect.succeed(err)));
+                yield* publishResult(error);
+              });
+              return pool.dispatch(
+                runStopLocal,
+                publishResult("Session process bus overloaded"),
+              );
+            }
+            case "session.process.kill_panes": {
+              const publishResult = (killed: number, error?: string) =>
+                bus
+                  .publish({
+                    kind: "session.process.kill_panes.result",
+                    request_id: message.request_id,
+                    killed,
+                    ...(error !== undefined ? { error } : {}),
+                  })
+                  .pipe(Effect.catch(() => Effect.void));
+              const runKillPanes = Effect.gen(function* () {
+                const outcome = yield* Effect.tryPromise({
+                  try: (): Promise<{ killed: number; error?: string }> =>
+                    teardown
+                      ? teardown
+                          .killLocalPanesForConversation(
+                            message.conversation_id,
+                            message.session_id_hint,
+                            message.context,
+                          )
+                          .then((killed) => ({ killed }))
+                      : Promise.resolve({
+                          killed: 0,
+                          error: "SessionProcess host unavailable",
+                        }),
+                  catch: (err): { killed: number; error?: string } => ({
+                    killed: 0,
+                    error: err instanceof Error ? err.message : String(err),
+                  }),
+                }).pipe(Effect.catch((err) => Effect.succeed(err)));
+                yield* publishResult(outcome.killed, outcome.error);
+              });
+              return pool.dispatch(
+                runKillPanes,
+                publishResult(0, "Session process bus overloaded"),
+              );
+            }
             default:
               return Effect.void;
           }
@@ -241,6 +553,10 @@ export class SessionProcess extends Context.Service<
           validateCache,
           reapOrphanedTmuxClients,
           forgetSession,
+          killLocalPanesForConversation,
+          killConversationBackends,
+          killConversationBackendsForAgentSwitch,
+          stopLocalSessionBackends,
           findSessionProcess: (sessionId, agentType) =>
             requireReady().discovery.findSessionProcess(sessionId, agentType),
           getCachedSessionProcess: (sessionId) =>
@@ -302,6 +618,24 @@ export class SessionProcess extends Context.Service<
             ),
           clearCachedSessionSync: (sessionId) =>
             requireReady().cache.forgetSession(sessionId),
+          sessionProcessOwnership: (sessionId, opts) =>
+            requireReady().ownership.sessionProcessOwnership(sessionId, opts),
+          acquireSessionProcessOwnership: (sessionId, signal) =>
+            requireReady().ownership.acquireSessionProcessOwnership(
+              sessionId,
+              signal,
+            ),
+          classifySharedPidSessions: (sessionIds) =>
+            requireReady().ownership.classifySharedPidSessions(sessionIds),
+          hasCodexOwnershipRollout: (sessionId) =>
+            requireReady().ownership.hasCodexOwnershipRollout(sessionId),
+          clearOwnershipCacheSync: () => requireReady().ownership.clear(),
+          derivedPaneNamesForConversation: (conversationId) =>
+            requireReady().teardown.derivedPaneNamesForConversation(
+              conversationId,
+            ),
+          paneFollowsFleet: (conversationId) =>
+            requireReady().teardown.paneFollowsFleet(conversationId),
         });
       }),
     );
