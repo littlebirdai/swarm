@@ -32,9 +32,9 @@ A turn written by several people is consecutive `<user-message from="Name">` par
 
 ## Share a terminal screen
 
-A machine owner chooses which sessions to share.
+A teammate sees the terminal screen of a session only on the Type rung. Only the machine owner grants Type. The grant review says that automatic hiding can miss secrets.
 
-Open **Team terminal** in the session and choose **Share terminal**. Teammates who can read the session can then see your terminal screen. Automatic hiding can miss secrets. Choose **Stop sharing terminal** to close the view for everyone.
+A teammate on Type opens **Team terminal** in the session and chooses **Watch terminal**. The machine owner opens **Team terminal** to see who watches, and chooses **Stop** beside a name to lower that person to Drive. The watch ends in the same write.
 
 Deploy the Convex server changes before the web client that calls the team terminal endpoints.
 
