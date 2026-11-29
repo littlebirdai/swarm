@@ -15,6 +15,15 @@ type Send = {
 };
 type Projection = Effect.Effect<void>[];
 type ScopedFrame = Extract<typeof Frame.Type, { session_id: string }>;
+export type ConsumedInput = {
+  observe(
+    checkpoint: string,
+    turn: string,
+    uuid: string,
+    deliveryId: string,
+  ): Effect.Effect<void> | undefined;
+  release(deliveryId: string): void;
+};
 
 export function claudeTurns(
   run: number,
@@ -24,6 +33,7 @@ export function claudeTurns(
     turn: string | null,
   ) => Effect.Effect<void>,
   onEnd: () => void,
+  consumed: ConsumedInput,
 ) {
   const sends = new Map<string, Send>();
   const seen = new Set<string>();
@@ -67,11 +77,17 @@ export function claudeTurns(
         },
       }),
     );
+    const receipt =
+      active &&
+      consumed.observe(checkpoint, active.id, uuid, send.request.delivery_id);
+    if (receipt) work.push(receipt);
   }
 
   function retireSend(id: string) {
     const send = sends.get(id);
-    if (sends.delete(id) && send?.emitted) remember(`finished:${id}`);
+    if (!sends.delete(id) || !send) return;
+    if (send.emitted) remember(`finished:${id}`);
+    else consumed.release(send.request.delivery_id);
   }
 
   function finish(reason: string, work: Projection) {
