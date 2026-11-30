@@ -9,6 +9,7 @@ import { STEER_BATON_CAPABILITY, type EdgeJson } from "@codecast/edge-contract";
 import type { ProviderOwnedSession } from "@codecast/provider-adapter";
 import type { ResumeSpec, StartSpec } from "@codecast/provider-contract";
 import type { RuntimeDriver } from "./driver.js";
+import type { OwnedVersionCheck } from "./owned-agent-version.js";
 import type {
   EnsureBindingRequest,
   RuntimeStartRequest,
@@ -30,6 +31,8 @@ export interface OwnedRuntimeProfile {
   readonly agent: OwnedAgent;
   readonly provider: { readonly agent: OwnedAgent; readonly version: string };
   readonly isolation: string;
+  readonly displaysMessages: boolean;
+  readonly checkVersion: (() => Promise<OwnedVersionCheck>) | null;
   command(): readonly [string, ...string[]];
   start(
     request: RuntimeStartRequest,

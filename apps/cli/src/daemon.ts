@@ -41555,6 +41555,11 @@ async function main(): Promise<void> {
     codexInstructions: buildCodexStableContext.bind(null, activeConfig),
     claudeCommand: () =>
       ownedClaudeCommand(disclaimArgv(), launchBinary("claude", { warn: log })),
+    claudeVersionCommand: () => [
+      launchBinary("claude", { warn: log }),
+      "--version",
+    ],
+    claudeBindTranscript: bindSessionToConversation,
     claudePermissionMode: () =>
       ownedClaudePermissionMode(activeConfig?.agent_permission_modes?.claude),
     display: {

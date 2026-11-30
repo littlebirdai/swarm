@@ -26,7 +26,9 @@ type Permit = Extract<PermitsNextResponse, { status: "permit" }>;
 
 const conversationId = "claude-conversation";
 
-export function claudeFixture() {
+export type ClaudeVersionFixture = "match" | "mismatch" | "missing" | "hang";
+
+export function claudeFixture(version: ClaudeVersionFixture = "match") {
   const directory = mkdtempSync(join(tmpdir(), "owned-claude-"));
   const fake = resolve(import.meta.dir, "../test-helpers/fake-owned-claude.ts");
   const logs: string[] = [];
@@ -36,6 +38,9 @@ export function claudeFixture() {
   const settlements: DeliverySettleRequest[] = [];
   const released: string[] = [];
   const queue: Permit[] = [];
+  const bound: { conversationId: string; sessionId: string; cwd: string }[] =
+    [];
+  const displayed: unknown[] = [];
   let boot = "boot";
   let lease = "lease-1";
   let lastSeq = 0;
@@ -74,7 +79,7 @@ export function claudeFixture() {
   });
   const transport: ExecutionConvexTransport = {
     async executionControlQuery() {
-      return [item()];
+      return version === "match" ? [item()] : [];
     },
     subscribeExecutionControlQuery() {
       return () => {};
@@ -227,6 +232,23 @@ export function claudeFixture() {
           process.execPath,
           fake,
         ],
+        versionCommand: () =>
+          version === "missing"
+            ? [join(directory, "no-such-claude"), "--version"]
+            : [
+                "/usr/bin/env",
+                ...(version === "hang" ? ["FAKE_CLAUDE_VERSION_HANG=1"] : []),
+                ...(version === "mismatch"
+                  ? ["FAKE_CLAUDE_VERSION=2.1.400"]
+                  : []),
+                process.execPath,
+                fake,
+                "--version",
+              ],
+        versionTimeoutMs: 1_000,
+        bindTranscript: async (conversationId, sessionId, cwd) => {
+          bound.push({ conversationId, sessionId, cwd });
+        },
         permissionMode: () => "bypassPermissions",
         hasTranscript: (sessionId) =>
           claudeSessionHasTranscript(sessionId, [join(directory, "projects")]),
@@ -244,7 +266,9 @@ export function claudeFixture() {
         sendAgentStatus: (_sync, _conversation, _runtime, status) =>
           statuses.push(status),
         trackTmuxSpawns: async () => {},
-        syncMessagesBatch: async () => {},
+        syncMessagesBatch: async (messages) => {
+          displayed.push(...messages);
+        },
       },
       log: (message) => logs.push(message),
     })!;
@@ -282,6 +306,13 @@ export function claudeFixture() {
           .map((line) => JSON.parse(line))
       : [];
   return {
+    bound,
+    displayed,
+    transcript: (sessionId: string) =>
+      readFileSync(
+        join(directory, "projects", "fixture-project", `${sessionId}.jsonl`),
+        "utf8",
+      ),
     conversationId,
     request,
     logs,

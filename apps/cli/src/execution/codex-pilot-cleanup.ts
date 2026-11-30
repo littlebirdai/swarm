@@ -633,6 +633,11 @@ export async function openOwnedProvider(
   return { adapter: nextAdapter, session: result.session };
 }
 
+const transcriptEffects = new Set<CodexPilotDisplayEffect["type"]>([
+  "messages",
+  "itemStarted",
+]);
+
 export async function writeOwnedPilotEvents(deps: {
   claim: ClaimGrant;
   session: ProviderOwnedSession;
@@ -644,6 +649,7 @@ export async function writeOwnedPilotEvents(deps: {
   delivery: CodexPilotDelivery;
   promptCards: CodexPilotPromptCards;
   display: CodexPilotDisplay;
+  displaysMessages: boolean;
   publishDelta?: () =>
     | ((delta: {
         session: string;
@@ -697,12 +703,14 @@ export async function writeOwnedPilotEvents(deps: {
         runtimeId,
         event,
         (effect) =>
-          applyPilotDisplayEffect(
-            deps.options.display,
-            conversationId,
-            runtimeId,
-            effect,
-          ),
+          deps.displaysMessages || !transcriptEffects.has(effect.type)
+            ? applyPilotDisplayEffect(
+                deps.options.display,
+                conversationId,
+                runtimeId,
+                effect,
+              )
+            : Promise.resolve(),
         deps.model,
       )
       .catch((error) =>

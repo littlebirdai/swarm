@@ -14,6 +14,7 @@ import {
   type PilotOptions,
 } from "../codex-pilot-settings.js";
 import type { ExecutionConvexTransport } from "../convexControlPlane.js";
+import { OWNED_VERSION_TIMEOUT_MS } from "../owned-agent-version.js";
 import {
   claudeSessionHasTranscript,
   type ClaudeOwnedOptions,
@@ -39,6 +40,8 @@ export type FencedRuntimeHost = {
   codexPermissions: PilotOptions["permissions"];
   codexInstructions: PilotOptions["instructions"];
   claudeCommand: ClaudeOwnedOptions["command"];
+  claudeVersionCommand: ClaudeOwnedOptions["versionCommand"];
+  claudeBindTranscript: ClaudeOwnedOptions["bindTranscript"];
   claudePermissionMode: ClaudeOwnedOptions["permissionMode"];
   display: PilotOptions["display"];
   tmux: {
@@ -82,6 +85,9 @@ export async function startFencedExecutionRuntime(
     instructions: host.codexInstructions,
     claude: {
       command: host.claudeCommand,
+      versionCommand: host.claudeVersionCommand,
+      versionTimeoutMs: OWNED_VERSION_TIMEOUT_MS,
+      bindTranscript: host.claudeBindTranscript,
       permissionMode: host.claudePermissionMode,
       hasTranscript: claudeSessionHasTranscript,
     },

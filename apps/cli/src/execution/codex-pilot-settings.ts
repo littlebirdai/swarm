@@ -133,6 +133,8 @@ export function codexOwnedProfile(
     agent: "codex",
     provider: { agent: "codex", version: "0.153.4" },
     isolation: OWNED_RUNTIMES.codex.transport,
+    displaysMessages: true,
+    checkVersion: null,
     command: options.command,
     async start(request, open) {
       const defaults = options.permissions();

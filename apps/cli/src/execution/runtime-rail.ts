@@ -163,6 +163,8 @@ export class DaemonExecutionRuntime {
 
   async start(): Promise<void> {
     if (this.stopped) return;
+    await this.ownedPilot?.checkVersions();
+    if (this.stopped) return;
     // Registration makes THIS boot the device's authorized recovery claimant:
     // the server only transfers a stranded binding to the registered current
     // boot, so it must happen before the recovery pass below.

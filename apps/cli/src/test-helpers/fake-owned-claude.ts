@@ -3,6 +3,15 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
+if (process.argv.includes("--version")) {
+  if (process.env.FAKE_CLAUDE_VERSION_HANG)
+    await new Promise(() => setInterval(() => {}, 60_000));
+  process.stdout.write(
+    `${process.env.FAKE_CLAUDE_VERSION ?? "2.1.319"} (Claude Code)\n`,
+  );
+  process.exit(0);
+}
+
 const directory = process.env.FAKE_CLAUDE_DIR;
 const flag = process.argv.find((arg) => /^--(session-id|resume)=/u.test(arg));
 if (!directory || !flag) process.exit(2);
@@ -29,12 +38,18 @@ function reply(requestId: string, response: object) {
   });
 }
 
-function transcript(line: object) {
+function transcript(type: "user" | "assistant", content: unknown) {
   const project = join(directory!, "projects", "fixture-project");
   mkdirSync(project, { recursive: true });
   appendFileSync(
     join(project, `${sessionId}.jsonl`),
-    JSON.stringify(line) + "\n",
+    JSON.stringify({
+      type,
+      uuid: randomUUID(),
+      sessionId,
+      timestamp: new Date().toISOString(),
+      message: { role: type, content },
+    }) + "\n",
   );
 }
 
@@ -51,16 +66,32 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   appendFileSync(join(directory!, "writes"), line + "\n");
   const text =
     typeof frame.message.content === "string" ? frame.message.content : "";
-  transcript({ type: "user", uuid: frame.uuid, text });
+  transcript("user", text);
   scoped({
     type: "command_lifecycle",
     command_uuid: frame.uuid,
     state: "started",
   });
-  scoped({
-    type: "assistant",
-    message: { content: [{ type: "text", text: `echo: ${text}` }] },
-  });
+  if (text.startsWith("tool:")) {
+    const toolUse = {
+      type: "tool_use",
+      id: "toolu_fixture",
+      name: "Bash",
+      input: { command: text.slice(5) },
+    };
+    const toolResult = {
+      type: "tool_result",
+      tool_use_id: "toolu_fixture",
+      content: "fixture output",
+    };
+    transcript("assistant", [toolUse]);
+    transcript("user", [toolResult]);
+    scoped({ type: "assistant", message: { content: [toolUse] } });
+    scoped({ type: "user", message: { content: [toolResult] } });
+  }
+  const answer = [{ type: "text", text: `echo: ${text}` }];
+  transcript("assistant", answer);
+  scoped({ type: "assistant", message: { content: answer } });
   scoped({
     type: "result",
     subtype: "success",

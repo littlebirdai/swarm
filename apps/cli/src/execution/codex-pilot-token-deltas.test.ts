@@ -233,6 +233,7 @@ test("writeOwnedPilotEvents publishes token deltas fail-open without delaying du
       publish: async () => {},
     } as unknown as CodexPilotPromptCards,
     display: new CodexPilotDisplay(),
+    displaysMessages: true,
     publishDelta: () => (delta) => {
       if (relayDown) {
         relayDown = false;
@@ -322,6 +323,7 @@ test("writeOwnedPilotEvents skips delta work when flag/publishDelta is absent", 
       publish: async () => {},
     } as unknown as CodexPilotPromptCards,
     display: new CodexPilotDisplay(),
+    displaysMessages: true,
     onProgress: () => {},
   });
   expect(appended.map((e) => e.kind)).toEqual(["turn.ended"]);

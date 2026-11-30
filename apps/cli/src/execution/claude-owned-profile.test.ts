@@ -32,11 +32,18 @@ const request: RuntimeStartRequest = {
   trigger: "start-session",
 };
 
+const bound: string[] = [];
+
 function profile(transcripts: Set<string>) {
   return claudeOwnedProfile({
     command: () => ["claude"],
+    versionCommand: () => ["claude", "--version"],
+    versionTimeoutMs: 1_000,
     permissionMode: () => "default",
     hasTranscript: (id) => transcripts.has(id),
+    bindTranscript: async (conversationId, sessionId, cwd) => {
+      bound.push(`${conversationId}:${sessionId}:${cwd}`);
+    },
   });
 }
 
@@ -75,6 +82,7 @@ test("a Claude session without a transcript reopens as a start with the same ses
       model: "opus",
     },
   });
+  expect(bound.at(-1)).toBe(`conversation:${binding.runtimeId}:/fixture`);
   transcripts.add(binding.runtimeId);
   expect(await profile(transcripts).reopen(binding, request)).toEqual({
     checkpoint: binding.runtimeId,

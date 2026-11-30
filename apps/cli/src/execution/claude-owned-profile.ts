@@ -7,6 +7,10 @@ import {
 } from "@codecast/agent-clients/executionBinding";
 import { claudeProjectsDirs } from "../claudeConfigDirs.js";
 import type { AgentPermissionMode } from "../config/types.js";
+import {
+  checkOwnedVersion,
+  type VersionCommand,
+} from "./owned-agent-version.js";
 import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
 
 const permissionModes = [
@@ -24,8 +28,15 @@ export type ClaudePermissionMode = (typeof permissionModes)[number];
 
 export type ClaudeOwnedOptions = {
   command: () => readonly [string, ...string[]];
+  versionCommand: () => VersionCommand;
+  versionTimeoutMs: number;
   permissionMode: () => ClaudePermissionMode;
   hasTranscript: (sessionId: string) => boolean;
+  bindTranscript: (
+    conversationId: string,
+    sessionId: string,
+    cwd: string,
+  ) => Promise<void>;
 };
 
 export const OWNED_CLAUDE_PROVIDER = {
@@ -88,6 +99,13 @@ export function claudeOwnedProfile(
     agent: "claude",
     provider: OWNED_CLAUDE_PROVIDER,
     isolation: OWNED_RUNTIMES.claude.transport,
+    displaysMessages: false,
+    checkVersion: () =>
+      checkOwnedVersion(
+        options.versionCommand(),
+        OWNED_CLAUDE_PROVIDER.version,
+        options.versionTimeoutMs,
+      ),
     command: options.command,
     async start(request) {
       const sessionId = randomUUID();
@@ -109,6 +127,11 @@ export function claudeOwnedProfile(
     },
     async reopen(binding, request) {
       const { sessionId, permissionMode } = claudeCheckpointOf(binding);
+      await options.bindTranscript(
+        binding.conversationId,
+        sessionId,
+        request.target.projectPath,
+      );
       const resume = options.hasTranscript(sessionId);
       const { model } = request.configuration;
       return {

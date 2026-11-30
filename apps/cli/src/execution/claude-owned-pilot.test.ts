@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { parseSessionFile } from "../parser.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { claudeFixture } from "./claude-owned-fixture.js";
 
@@ -157,6 +158,70 @@ test(
       expect(
         f.events.filter((event) => event.kind === "session.started"),
       ).toHaveLength(1);
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
+
+for (const version of ["mismatch", "missing", "hang"] as const)
+  test(
+    `a Claude install whose version check ends in ${version} is not reported as owned`,
+    async () => {
+      const f = claudeFixture(version);
+      try {
+        const { pilot, runtime } = f.launch("boot");
+        await runtime.start();
+        expect(f.registrations).toHaveLength(1);
+        expect(f.registrations[0]).not.toHaveProperty("owned_agents");
+        expect(pilot.ownedAgents()).not.toContain("claude");
+        expect(pilot.pilotFor(f.request)).toBeUndefined();
+        expect(f.launches()).toEqual([]);
+        expect(f.logs.join("\n")).toContain("keep the legacy start");
+      } finally {
+        await f.dispose();
+      }
+    },
+    testTimeoutMs,
+  );
+
+test(
+  "a tool call of an owned Claude session reaches the conversation once, from the Claude transcript",
+  async () => {
+    const f = claudeFixture();
+    try {
+      const { runtime } = f.launch("boot");
+      await runtime.start();
+      await deliver(f, runtime, 1, "tool:pwd");
+      const sessionId = f.binding()!.runtimeId;
+
+      expect(f.bound).toEqual([
+        {
+          conversationId: f.conversationId,
+          sessionId,
+          cwd: f.request.target.projectPath,
+        },
+      ]);
+      expect(f.events).toContainEqual(
+        expect.objectContaining({
+          kind: "tool.call",
+          body: expect.objectContaining({ call_id: "toolu_fixture" }),
+        }),
+      );
+      const synced = [
+        ...f.displayed,
+        ...parseSessionFile(f.transcript(sessionId)),
+      ];
+      const calls = synced.flatMap(
+        (message) =>
+          (message as { toolCalls?: { id: string; name: string }[] })
+            .toolCalls ?? [],
+      );
+      expect(calls).toEqual([
+        expect.objectContaining({ id: "toolu_fixture", name: "Bash" }),
+      ]);
+      expect(f.displayed).toEqual([]);
     } finally {
       await f.dispose();
     }

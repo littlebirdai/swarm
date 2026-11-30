@@ -1,5 +1,4 @@
 import {
-  OWNED_AGENTS,
   type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
@@ -30,7 +29,6 @@ import {
 } from "./codex-pilot-settings.js";
 import {
   ownedOnlyDriver,
-  profileHandles,
   profileOwns,
   reopenSpec,
   type OwnedRuntimeProfile,
@@ -59,6 +57,7 @@ import {
   type ParkRecord,
 } from "./codex-pilot-cleanup.js";
 import { CodexOwnedChildren } from "./codex-owned-children.js";
+import { OwnedProfileSet } from "./owned-profile-set.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 import type { RuntimeDriver } from "./driver.js";
 import type {
@@ -123,7 +122,7 @@ export class CodexOwnedPilot {
   private sourceMove?: { moveId: string; binding: ReadyBinding };
   private draining?: Promise<boolean>;
   readonly children: CodexOwnedChildren;
-  private readonly profiles: readonly OwnedRuntimeProfile[];
+  private readonly profiles: OwnedProfileSet;
 
   constructor(
     readonly conversationId: string | undefined,
@@ -134,7 +133,10 @@ export class CodexOwnedPilot {
     private readonly isCurrent: () => boolean = () => true,
     private readonly profile?: OwnedRuntimeProfile,
   ) {
-    this.profiles = profile ? [profile] : ownedProfiles(options);
+    this.profiles = new OwnedProfileSet(
+      profile ? [] : ownedProfiles(options),
+      options.log,
+    );
     this.errorClearer = new PilotErrorClearer(this.options.display, (message) =>
       this.options.log(message),
     );
@@ -209,20 +211,15 @@ export class CodexOwnedPilot {
   }
 
   ownedAgents(): OwnedAgent[] {
-    return OWNED_AGENTS.filter((agent) =>
-      this.profiles.some((profile) => profile.agent === agent),
-    );
+    return this.profiles.ownedAgents();
   }
 
-  private profileFor(
-    request: EnsureBindingRequest,
-  ): OwnedRuntimeProfile | undefined {
-    if (this.conversationId !== undefined) return;
-    return this.profiles.find((profile) => profileHandles(profile, request));
+  checkVersions(): Promise<void> {
+    return this.profiles.checkVersions();
   }
 
   pilotFor(request: EnsureBindingRequest): CodexOwnedPilot | undefined {
-    const profile = this.stopped ? undefined : this.profileFor(request);
+    const profile = this.stopped ? undefined : this.profiles.select(request);
     if (!profile) return;
     const { conversationId, epoch } = request.target;
     return this.children.acquire(conversationId, epoch, profile);
@@ -255,7 +252,8 @@ export class CodexOwnedPilot {
     | { kind: "defer"; notBeforeMs: number }
     | { kind: "wake"; pilot: CodexOwnedPilot; singleClaimAttempt: boolean }
   > {
-    if (this.stopped || !this.profileFor(request)) return { kind: "parked" };
+    if (this.stopped || !this.profiles.select(request))
+      return { kind: "parked" };
     const { conversationId, epoch } = request.target;
     const existing = this.children.get(conversationId, epoch);
     if (existing) {
@@ -334,7 +332,7 @@ export class CodexOwnedPilot {
     legacy: RuntimeDriver = ownedOnlyDriver(agent),
   ): RuntimeDriver {
     return createOwnedPilotDriver(legacy, agent, {
-      select: (request) => this.profileFor(request),
+      select: (request) => this.profiles.select(request),
       stopped: () => this.stopped,
       start: (request, profile) => {
         const { conversationId, epoch } = request.target;
@@ -633,6 +631,7 @@ export class CodexOwnedPilot {
       delivery: this.delivery,
       promptCards: this.promptCards,
       display: this.display,
+      displaysMessages: this.runtime.displaysMessages,
       publishDelta: () => this.relay?.publishDelta,
       onProgress: () => (this.streamProgress += 1),
     });
