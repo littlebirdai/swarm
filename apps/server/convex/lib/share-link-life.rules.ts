@@ -48,3 +48,12 @@ export async function conversationForShareToken(
     ? conversation
     : null;
 }
+
+export async function liveShareToken(
+  db: DatabaseReader,
+  conversation: SharedConversation,
+): Promise<string | null> {
+  return (await shareLinkLive(db, conversation))
+    ? conversation.share_token!
+    : null;
+}

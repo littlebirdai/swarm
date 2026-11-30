@@ -120,6 +120,7 @@ import {
   latestImagePreviewUrl,
   listConversationFileChanges,
 } from "./lib/messageReads";
+import { liveShareToken, shareLinkLive } from "./lib/share-link-life.rules";
 export { latestImagePreviewUrl, listConversationFileChanges };
 
 /** Bound demand-scoped coverage checks independently of transcript size. */
@@ -3168,7 +3169,7 @@ export const generateMessageShareLink = mutation({
     // consent); a team member can link it only if it is already public.
     let includeConversationLink = false;
     if (args.include_conversation_link) {
-      if (conversation.share_token) {
+      if (await shareLinkLive(ctx.db, conversation)) {
         includeConversationLink = true;
       } else if (isOwner) {
         await claimShareToken(
@@ -3517,7 +3518,7 @@ export const getSharedMessage = query({
       // link keeps working if the token is minted later, and only when the
       // sharer opted in.
       conversationShareToken: share.include_conversation_link
-        ? (conversation.share_token ?? null)
+        ? await liveShareToken(ctx.db, conversation)
         : null,
       user: user ? { name: user.name, image: user.image } : null,
       note: share.note,

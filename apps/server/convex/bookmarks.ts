@@ -21,6 +21,7 @@ import {
   deleteBookmarkWithRevision,
   insertBookmarkWithRevision,
 } from "./bookmarkViewWrites";
+import { liveShareToken } from "./lib/share-link-life.rules";
 
 type BookmarkReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 type BookmarkFailure = {
@@ -212,7 +213,7 @@ export const createFromCLI = mutation({
     // an "Invalid Link" page and unfurled nothing. The caller owns the
     // conversation (checked above) and asked for a shareable link, so mint
     // one for real, exactly as the Share button (generateShareLink) does.
-    let shareToken = conversation.share_token;
+    let shareToken = await liveShareToken(ctx.db, conversation);
     if (!shareToken) {
       shareToken = generateShareToken();
       await claimShareToken(
@@ -307,7 +308,14 @@ export const listFromCLI = mutation({
         message_preview: message.content?.slice(0, 100) || "",
         message_role: message.role,
         project_path: conversation.project_path,
-        url: bookmarkUrl(conversation, messageIndex),
+        url: bookmarkUrl(
+          {
+            _id: conversation._id,
+            share_token:
+              (await liveShareToken(ctx.db, conversation)) ?? undefined,
+          },
+          messageIndex,
+        ),
         created_at: new Date(bookmark.created_at).toISOString(),
       });
     }

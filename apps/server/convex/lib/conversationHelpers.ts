@@ -15,6 +15,7 @@ import {
 } from "../privacy";
 import { activeTeamMembershipFor } from "./access";
 import { formatSlugAsTitle } from "./conversationBasics";
+import { shareLinkLive } from "./share-link-life.rules";
 
 // Hard cap on per-field diff size stored on conversation rows. Daemon already
 // truncates at 100KB before send, but the server defends against any future
@@ -404,7 +405,7 @@ export async function isSharedChildOf(
   scopeId: string | undefined,
   scopeToken: string | undefined,
 ): Promise<boolean> {
-  if (!scopeId || !conv.share_token) return false;
+  if (!scopeId || !(await shareLinkLive(ctx.db, conv))) return false;
   const parentId =
     conv.parent_conversation_id ?? conv.spawned_by_conversation_id;
   if (!parentId || parentId.toString() !== scopeId) return false;

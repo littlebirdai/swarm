@@ -27,6 +27,7 @@ import {
   isSharedChildOf,
   resolveActingAuthor,
 } from "./lib/conversationHelpers";
+import { liveShareToken } from "./lib/share-link-life.rules";
 
 export const webGet = query({
   args: {
@@ -83,7 +84,9 @@ export const webGet = query({
 
     return {
       // A share-link viewer opens the worker through its own link.
-      ...(access === "shared" ? { share_token: conv.share_token } : {}),
+      ...(access === "shared"
+        ? { share_token: (await liveShareToken(ctx.db, conv)) ?? undefined }
+        : {}),
       _id: conv._id,
       short_id: conv.short_id,
       title: conv.title,
@@ -282,7 +285,7 @@ export const getSessionLinks = mutation({
       return { error: "Session not found" };
     }
 
-    let shareToken = conversation.share_token;
+    let shareToken = await liveShareToken(ctx.db, conversation);
     if (!shareToken) {
       shareToken = generateShareToken();
       await claimShareToken(
