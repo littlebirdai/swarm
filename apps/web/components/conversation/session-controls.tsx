@@ -77,8 +77,8 @@ import {
   isConvexId,
   convBucketMap,
   type BucketItem,
-  resolveCloudStartFrom,
 } from "../../store/inboxStore";
+import { resolveCloudStartFrom } from "../../store/slices/client-state-slice";
 import { isParkedDispatchError } from "../../store/mutativeMiddleware";
 import { withoutUndo } from "../../store/undoStack";
 import { getLabelColor } from "../../lib/labelColors";

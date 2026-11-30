@@ -21,11 +21,11 @@ import {
   useTrackedStore,
   sessionsWakeSig,
   pendingSendWakeSig,
-  resolveShowOld,
   placeInboxRows,
   filterInboxScope,
   isSub,
 } from "../../store/inboxStore";
+import { resolveShowOld } from "../../store/slices/client-state-slice";
 import { selectSessionRailOpen } from "../../store/slices/workspace-slice";
 import { agentFleetCounts } from "../../lib/liveness";
 import { useCoarseNow } from "../../hooks/useCoarseNow";

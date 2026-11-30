@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
-import { useInboxStore, type ClientUI } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import type { ClientUI } from "../store/slices/client-state-slice";
 import { identityPrefsOf, type IdentityPrefs } from "../lib/sessionIdentity";
 
 /** The viewer's identity preferences: whether roles wear characters, and

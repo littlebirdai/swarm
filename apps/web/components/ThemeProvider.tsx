@@ -7,7 +7,8 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
-import { useInboxStore, resolveVisualStyle } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { resolveVisualStyle } from "../store/slices/client-state-slice";
 import { useMountEffect } from "../hooks/useMountEffect";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { BUBBLE_HUE_VAR, resolveBubbleHue } from "../lib/bubbleColor";

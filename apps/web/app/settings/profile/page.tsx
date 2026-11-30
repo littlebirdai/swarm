@@ -19,13 +19,13 @@ import { Button } from "../../../components/ui/button";
 import { Textarea } from "../../../components/ui/textarea";
 import { Switch } from "../../../components/ui/switch";
 import { SelectBox } from "../../../components/ui/select-box";
+import { useInboxStore } from "../../../store/inboxStore";
 import {
-  useInboxStore,
   resolveSimpleView,
   resolveInboxCompact,
   resolveVisualStyle,
   type ClientUI,
-} from "../../../store/inboxStore";
+} from "../../../store/slices/client-state-slice";
 import {
   BUBBLE_HUE_VAR,
   BUBBLE_PRESETS,

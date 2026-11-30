@@ -41,8 +41,6 @@ import {
   type BucketItem,
   chipMatchesSession,
   getProjectName,
-  resolveInboxViewMode,
-  resolveShowSubagents,
   flatViewSessions,
   convBucketMap,
   groupSessionsForLabelView,
@@ -52,6 +50,10 @@ import {
   sessionUnreadWakeSig,
   sectionHeaderCount,
 } from "@codecast/web/store/inboxStore";
+import {
+  resolveInboxViewMode,
+  resolveShowSubagents,
+} from "@codecast/web/store/slices/client-state-slice";
 import {
   hiddenBucketTree,
   killAllIds,

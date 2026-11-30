@@ -4,7 +4,8 @@
 // prefs too, the way the decision and task lists keep theirs.
 import { useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useInboxStore, type ClientUI } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type { ClientUI } from "../../store/slices/client-state-slice";
 import {
   activityViewHref,
   defaultScope,

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { followServerUiKey, mergeStampedBagLww } from "../inboxStore";
+import {
+  followServerUiKey,
+  mergeStampedBagLww,
+} from "../slices/client-state-slice";
 
 // A per-device key is unstamped, so once a client holds it, local wins every
 // merge. A client that only reads another device's choice (the phone reading

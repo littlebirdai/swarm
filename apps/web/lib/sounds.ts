@@ -1,4 +1,5 @@
-import { useInboxStore, type ClientUI } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import type { ClientUI } from "../store/slices/client-state-slice";
 import { isNotificationLeader, isVoiceHost } from "./desktop";
 import {
   agentAlertsSuppressed,

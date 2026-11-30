@@ -12,9 +12,9 @@ import {
   computeChipCounts,
   convBucketMap,
   sortLabels,
-  resolveInboxViewMode,
   type InboxViewMode,
 } from "@codecast/web/store/inboxStore";
+import { resolveInboxViewMode } from "@codecast/web/store/slices/client-state-slice";
 
 // The lens names as a segment says them. The two everyday lenses are always
 // shown; any other lens picked in the slide-out panel's View joins them while

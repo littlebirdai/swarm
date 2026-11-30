@@ -71,7 +71,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/cache-eviction.ts:current": "transient",
   "store/doc-detail-cache.ts:detailCache": "window",
   // store/inboxStore.ts
-  "store/inboxStore.ts:FOLLOWED_UI_KEYS": {
+  "store/slices/client-state-slice.ts:FOLLOWED_UI_KEYS": {
     shared:
       "the ui keys a client only reads; the phone names them once at boot, a browser names none, so every sim window holds the same empty set",
   },
@@ -114,7 +114,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/inboxStore.ts:SYNC_ACTIVITY_FIELDS": CONSTANT,
   "store/inboxStore.ts:EMPTY_PENDING_SEND_IDS": CONSTANT,
   "store/liveArtifactsSlice.ts:ROW_META": CONSTANT,
-  "store/inboxStore.ts:PER_DEVICE_UI_KEYS": CONSTANT,
+  "store/slices/client-state-slice.ts:PER_DEVICE_UI_KEYS": CONSTANT,
   "store/inboxStore.ts:HELD_IN_NEW": CONSTANT,
   "store/inboxStore.ts:QUIET_BUCKETS": CONSTANT,
   "store/inboxStore.ts:SURFACED_PLAN_STATES": CONSTANT,

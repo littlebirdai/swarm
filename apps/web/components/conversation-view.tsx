@@ -298,9 +298,11 @@ import {
   type BucketItem,
   type ForkChild,
   type InboxSession,
+} from "../store/inboxStore";
+import {
   resolveSimpleView,
   resolveVisualStyle,
-} from "../store/inboxStore";
+} from "../store/slices/client-state-slice";
 import { computeNewDividerIndex } from "../store/slices/messages-slice";
 import {
   DispatchNotWiredError,

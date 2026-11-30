@@ -10,7 +10,8 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useInboxStore, type ClientUI } from "../../../store/inboxStore";
+import { useInboxStore } from "../../../store/inboxStore";
+import type { ClientUI } from "../../../store/slices/client-state-slice";
 import { Switch } from "../../../components/ui/switch";
 import { Slider } from "../../../components/ui/slider";
 import { Button } from "../../../components/ui/button";

@@ -3,7 +3,8 @@
 // It is an ordinary stage leaf under a named id (canvasLeafId), opened
 // unfocused, so what the person is reading never moves.
 
-import { useInboxStore, type ClientUI } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import type { ClientUI } from "../store/slices/client-state-slice";
 import type { AppTab } from "../store/slices/tabs-slice";
 import { findLeaf } from "../store/stageSplit";
 import { browserRoutePath, parseBrowserRoute } from "./browserPane";

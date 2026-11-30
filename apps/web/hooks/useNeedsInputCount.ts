@@ -3,11 +3,11 @@ import {
   placeInboxRows,
   placementDecisionsSig,
   pendingSendWakeSig,
-  resolveShowOld,
   sessionsWakeSig,
   useTrackedStore,
   type PlacedInbox,
 } from "../store/inboxStore";
+import { resolveShowOld } from "../store/slices/client-state-slice";
 import { useCoarseNow } from "./useCoarseNow";
 import { hostedStopsSig, splitHostedStops } from "../lib/hostedNotice";
 
