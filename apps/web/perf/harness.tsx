@@ -395,7 +395,9 @@ const nameOf = (q: any) => {
 };
 const convex = {
   clearAuth() {},
-  setAuth() {},
+  setAuth(_fetchToken: unknown, onChange: (authenticated: boolean) => void) {
+    void Promise.resolve().then(() => onChange(true));
+  },
   watchQuery(q: any, args?: unknown) {
     const name = nameOf(q);
     const key = `${name} ${JSON.stringify(args ?? {})}`;
@@ -439,11 +441,9 @@ const convex = {
   subscribeToConnectionState: () => () => {},
   prewarmQuery() {},
 } as any;
-const useAuth = () => ({
-  isLoading: false,
-  isAuthenticated: true,
-  fetchAccessToken: async () => "perf",
-});
+const fetchAccessToken = async () => "perf";
+const perfAuth = { isLoading: false, isAuthenticated: true, fetchAccessToken };
+const useAuth = () => perfAuth;
 
 // --- Synthetic cache --------------------------------------------------------
 

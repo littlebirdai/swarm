@@ -26936,7 +26936,7 @@
     "swarm/no-comments": 33
   },
   "apps/web/perf/budgets.ts": {
-    "swarm/no-comments": 40
+    "swarm/no-comments": 35
   },
   "apps/web/perf/compilerAB.ts": {
     "swarm/no-comments": 30

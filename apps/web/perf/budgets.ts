@@ -100,7 +100,7 @@ async function twice(): Promise<Report[]> {
 
 await test(
   "switch",
-  "a warm conversation switch fetches no history and opens the same 14 subscriptions each way",
+  "an authenticated warm conversation switch fetches no history and opens the same 25 subscriptions each way",
   async () => {
     await setup("switch");
     for (const r of await twice()) {
@@ -113,15 +113,41 @@ await test(
           "domMutations",
         ]),
         asked: r.detail.query,
-        grantsBeforeAuth: r.detail.subscribe.includes("participants:requests"),
+        subscribed: [...r.detail.subscribe].sort(),
       }).toEqual({
         // A cached window of 200 rows needs no snapshot, backfill or reread.
         convexQueries: 0,
         convexActions: 0,
         asked: [],
         // The destination's live queries (tail, meta, watermark, pane chrome).
-        convexSubscribes: 14,
-        grantsBeforeAuth: false,
+        convexSubscribes: 25,
+        subscribed: [
+          "agentTasks:webList",
+          "agentTasks:webListForConversation",
+          "commentTwins:conversationComments",
+          "commits:getCommitsForConversation",
+          "conversationNav:getUserMessages",
+          "conversationPages:list",
+          "conversationReads:getConversationWithMeta",
+          "conversationReads:getTranscriptWatermark",
+          "conversationReads:listMessagesTail",
+          "docSync:getPresence",
+          "externalEvents:listForConversation",
+          "guestSuggestions:listPending",
+          "messages:getConversationFileChangeIndex",
+          "messages:getConversationImages",
+          "participants:requests",
+          "pendingMessages:getConversationPendingMessage",
+          "permissions:getFencedPromptFeed",
+          "permissions:getPendingPermissions",
+          "pull_requests:getPRsForConversation",
+          "pull_requests:sessionCardPRs",
+          "quoteDrafts:listForConversation",
+          "sessionGoals:forConversation",
+          "sessionOwnership:listOwners",
+          "taskReads:webListByConversation",
+          "transcripts:webCallsForConversation",
+        ],
         storeWrites: 0,
         // The pane swaps its subtrees; nothing else on the page moves. Six rows
         // of overscan each side (ConversationView) set how many it mounts.
@@ -163,28 +189,25 @@ await test(
 
 await test(
   "inbox-load",
-  "the inbox over 5,000 sessions draws a bounded list and asks the server for nothing but its one query",
+  "the inbox over 5,000 sessions draws a bounded list and asks the server for nothing but its two subscriptions",
   async () => {
     await setup("inbox-load");
     for (const r of await twice()) {
-      expect(
-        pick(r, [
+      expect({
+        ...pick(r, [
           "cards",
           "convexQueries",
           "convexSubscribes",
           "convexMutations",
         ]),
-      ).toEqual({
+        subscribed: [...r.detail.subscribe].sort(),
+      }).toEqual({
         // GLOBAL_CARD_BUDGET plus the active row the panel always keeps.
         cards: 51,
-        // usageCalibration:get. The trigger feed (agentTasks:webList, armed rows
-        // plus a recent tail) now comes through the store feeder useSyncTriggers,
-        // which holds at "skip" until auth settles; the harness never settles auth,
-        // so it is not counted here (ct-92571, 2026-11-12: the old direct
-        // subscription read the complete trigger history).
         convexQueries: 0,
-        convexSubscribes: 1,
+        convexSubscribes: 2,
         convexMutations: 0,
+        subscribed: ["agentTasks:webList", "usageCalibration:get"],
       });
     }
   },
@@ -242,22 +265,24 @@ await test(
 // a heartbeat still re-renders nothing.
 await test(
   "inbox-load-modern",
-  "in the Modern style the inbox over 5,000 sessions draws the same bounded list with the same one query",
+  "in the Modern style the inbox over 5,000 sessions draws the same bounded list with the same two subscriptions",
   async () => {
     await setup("inbox-load-modern");
     for (const r of await twice()) {
-      expect(
-        pick(r, [
+      expect({
+        ...pick(r, [
           "cards",
           "convexQueries",
           "convexSubscribes",
           "convexMutations",
         ]),
-      ).toEqual({
+        subscribed: [...r.detail.subscribe].sort(),
+      }).toEqual({
         cards: 51,
         convexQueries: 0,
-        convexSubscribes: 1,
+        convexSubscribes: 2,
         convexMutations: 0,
+        subscribed: ["agentTasks:webList", "usageCalibration:get"],
       });
     }
   },
