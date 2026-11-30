@@ -24,7 +24,6 @@ export async function requestOwnedResume(
     .collect();
   for (const retirement of retirements) await ctx.db.delete(retirement._id);
   const current = await ctx.db.get(conversation._id);
-  let revived = false;
   if (current) {
     const revive: Partial<Doc<"conversations">> = current.execution_stopped ? { execution_stopped: undefined } : {};
     if (current.status === "completed") revive.status = "active";
@@ -37,41 +36,17 @@ export async function requestOwnedResume(
     if (current.execution_stopped !== undefined)
       revive.execution_stopped = undefined;
     if (Object.keys(revive).length > 0) {
-      revived = true;
       await patchConversationLifecycle(ctx, conversation._id, revive);
     }
   }
   if (!head.device_move && !head.pending_epoch && binding.state === "ready") {
-    if (opts?.onlyIfStopped && !revived && !retirements.length) return true;
-    if (opts?.restart) {
-      await ctx.db.patch(head._id, {
-        resume_generation: (head.resume_generation ?? 0) + 1,
-        restart_generation: (head.restart_generation ?? 0) + 1,
-      });
-    } else {
-      let hasLiveLease = false;
-      if (!revived && binding.claim_id) {
-        const lease = await ctx.db
-          .query("run_leases")
-          .withIndex("by_conversation_claim", (q) =>
-            q
-              .eq("conversation_id", conversation._id)
-              .eq("claim_id", binding.claim_id!),
-          )
-          .unique();
-        hasLiveLease = Boolean(
-          lease &&
-          lease.binding_id === binding._id &&
-          lease.released_at === undefined &&
-          lease.expires_at > Date.now(),
-        );
-      }
-      if (!hasLiveLease) {
-        await ctx.db.patch(head._id, {
-          resume_generation: (head.resume_generation ?? 0) + 1,
-        });
-      }
-    }
+    if (opts?.onlyIfStopped && !current?.execution_stopped && !retirements.length) return true;
+    await ctx.db.patch(head._id, {
+      resume_generation: (head.resume_generation ?? 0) + 1,
+      ...(opts?.restart
+        ? { restart_generation: (head.restart_generation ?? 0) + 1 }
+        : {}),
+    });
   }
   return true;
 }

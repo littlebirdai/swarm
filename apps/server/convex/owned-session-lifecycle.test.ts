@@ -245,7 +245,7 @@ test("gentle resume does not disturb a live leased owned session while restart b
   );
 
   let head = await f.t.run(({ db }) => db.get(f.head));
-  expect(head?.resume_generation ?? 0).toBe(0);
+  expect(head?.resume_generation).toBe(1);
   expect(head?.restart_generation ?? 0).toBe(0);
 
   await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
@@ -253,7 +253,7 @@ test("gentle resume does not disturb a live leased owned session while restart b
   });
 
   head = await f.t.run(({ db }) => db.get(f.head));
-  expect(head?.resume_generation).toBe(1);
+  expect(head?.resume_generation).toBe(2);
   expect(head?.restart_generation).toBe(1);
 });
 

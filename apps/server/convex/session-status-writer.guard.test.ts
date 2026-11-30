@@ -169,14 +169,24 @@ function isNonConversationDispatchFallback(
   );
 }
 
-function directPatches(file: string, fields: RegExp, includeDynamic = true) {
-  const source = ts.createSourceFile(
-    file,
-    readFileSync(join(import.meta.dir, file), "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
-  );
-  const sites: string[] = [];
+type PatchSite = {
+  readonly scope: string;
+  readonly target: string;
+  readonly keys: readonly string[];
+};
+
+const parsedPatchSites = new Map<string, readonly PatchSite[]>();
+
+function scanFilePatchSites(file: string): readonly PatchSite[] {
+  const cached = parsedPatchSites.get(file);
+  if (cached) return cached;
+  const text = readFileSync(join(import.meta.dir, file), "utf8");
+  if (!text.includes(".patch(")) {
+    parsedPatchSites.set(file, []);
+    return [];
+  }
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const sites: PatchSite[] = [];
   const visit = (node: ts.Node) => {
     if (
       ts.isCallExpression(node) &&
@@ -188,20 +198,32 @@ function directPatches(file: string, fields: RegExp, includeDynamic = true) {
     ) {
       const payload = node.arguments.at(-1);
       if (payload) {
-        const matched = [...new Set(patchKeys(payload))].filter(
-          (name) =>
-            (includeDynamic && name.startsWith("dynamic(")) ||
-            fields.test(name),
-        );
-        if (matched.length)
-          sites.push(
-            `${file} ${patchScope(node)} ${node.arguments[0].getText(source)}: ${matched.sort().join(", ")}`,
-          );
+        sites.push({
+          scope: patchScope(node),
+          target: node.arguments[0].getText(source),
+          keys: [...new Set(patchKeys(payload))],
+        });
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
+  parsedPatchSites.set(file, sites);
+  return sites;
+}
+
+function directPatches(file: string, fields: RegExp, includeDynamic = true) {
+  const sites: string[] = [];
+  for (const site of scanFilePatchSites(file)) {
+    const matched = site.keys.filter(
+      (name) =>
+        (includeDynamic && name.startsWith("dynamic(")) || fields.test(name),
+    );
+    if (matched.length)
+      sites.push(
+        `${file} ${site.scope} ${site.target}: ${matched.sort().join(", ")}`,
+      );
+  }
   return sites;
 }
 

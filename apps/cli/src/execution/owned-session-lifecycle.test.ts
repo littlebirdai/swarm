@@ -273,12 +273,13 @@ test(
 test("reopenSpec floors turn ids on StartSpec reopens when no resume checkpoint exists", async () => {
   const { reopenSpec } = await import("./driver.js");
   const spec = reopenSpec(
-    { resume: false, config: {} },
+    { checkpoint: "", resume: false, options: {} },
     {
-      conversationId: "conv-start-reopen",
+      session: "conv-start-reopen",
       run: 1,
       afterSeq: 12,
-      workDir: "/tmp",
+      cwd: "/tmp",
+      fencing_token: "fence-1",
     },
     [],
   );
