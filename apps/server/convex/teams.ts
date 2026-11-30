@@ -884,6 +884,7 @@ export async function retireTeam(
   ctx: { db: any; scheduler: any },
   team: { _id: Id<"teams">; name: string },
   actorId: Id<"users"> | undefined,
+  { keepTerminalRows = false }: { keepTerminalRows?: boolean } = {},
 ): Promise<{ members: number; anchors: number }> {
   const now = Date.now();
   const memberships = await ctx.db
@@ -906,10 +907,13 @@ export async function retireTeam(
     invite_code_expires_at: now,
   });
   for (const m of memberships)
-    await endMembership(ctx, m.user_id, team._id, actorId, "team");
-  await ctx.scheduler.runAfter(0, internal.terminalWatch.purgeTeamRows, {
-    team_id: team._id,
-  });
+    await endMembership(ctx, m.user_id, team._id, actorId, "team", {
+      keepTerminalRows,
+    });
+  if (!keepTerminalRows)
+    await ctx.scheduler.runAfter(0, internal.terminalWatch.purgeTeamRows, {
+      team_id: team._id,
+    });
   // Mappings owned by non-members (a user removed earlier, a mapping created
   // before their membership ended) would otherwise outlive the team.
   const strays = await ctx.db

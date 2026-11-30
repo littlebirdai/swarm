@@ -605,3 +605,109 @@ describe("whole-team destroy", () => {
     expect(await t.run((ctx: any) => ctx.db.get(teamA))).toBeNull();
   });
 });
+
+async function terminalBinding(
+  t: any,
+  conv: Id<"conversations">,
+  owner: Id<"users">,
+  watcher: Id<"users">,
+  team: Id<"teams">,
+): Promise<void> {
+  await t.run(async (ctx: any) => {
+    const made = new Map<string, any>();
+    const share = await row(
+      ctx,
+      "terminal_watch_shares",
+      { conversation_id: conv, team_id: team, owner_id: owner, bound_at: 1 },
+      made,
+    );
+    const later = Date.now() + 60_000;
+    await row(
+      ctx,
+      "terminal_watch_viewers",
+      { share, user_id: watcher, expires_at: later, revoked: false },
+      made,
+    );
+    await row(
+      ctx,
+      "terminal_watch_screens",
+      { share, expires_at: later, requested_at: 1 },
+      made,
+    );
+  });
+}
+
+const terminalCounts = (d: any) => ({
+  shares: d.counts.terminal_watch_shares ?? 0,
+  viewers: d.counts.terminal_watch_viewers ?? 0,
+  screens: d.counts.terminal_watch_screens ?? 0,
+});
+
+describe("terminal watch rows in a regulated delete", () => {
+  test("a team destroy counts the live binding a member watches on an admin's session", async () => {
+    const { t, admin, member, teamA, as } = await setup();
+    const conv = await conversation(t, admin, teamA);
+    await terminalBinding(t, conv, admin, member, teamA);
+    await as(admin).mutation(api.regulatedDeletion.destroyTeam, {
+      team_id: teamA,
+      confirm_name: "Acme Health",
+    });
+    const d = await drain(t, deletionOf("team", String(teamA)));
+    expect(terminalCounts(d)).toEqual({ shares: 1, viewers: 1, screens: 1 });
+  });
+
+  test("a team destroy counts the binding of a subagent that the kill of its active lead reaches", async () => {
+    const { t, admin, member, teamA, as } = await setup();
+    const lead = await conversation(t, admin, teamA, { status: "active" });
+    const child = await conversation(t, admin, teamA, {
+      status: "active",
+      is_subagent: true,
+      parent_conversation_id: lead,
+    });
+    await terminalBinding(t, child, admin, member, teamA);
+    await as(admin).mutation(api.regulatedDeletion.destroyTeam, {
+      team_id: teamA,
+      confirm_name: "Acme Health",
+    });
+    const d = await drain(t, deletionOf("team", String(teamA)));
+    expect(terminalCounts(d)).toEqual({ shares: 1, viewers: 1, screens: 1 });
+  });
+
+  test("a team destroy counts the binding of an anchor session that the retire kills", async () => {
+    const { t, admin, member, teamA, as } = await setup();
+    const conv = await conversation(t, admin, teamA, { status: "active" });
+    await t.run((ctx: any) =>
+      row(
+        ctx,
+        "anchors",
+        { team_id: teamA, conversation_id: conv, status: "active" },
+        new Map(),
+      ),
+    );
+    await terminalBinding(t, conv, admin, member, teamA);
+    await as(admin).mutation(api.regulatedDeletion.destroyTeam, {
+      team_id: teamA,
+      confirm_name: "Acme Health",
+    });
+    const d = await drain(t, deletionOf("team", String(teamA)));
+    expect(terminalCounts(d)).toEqual({ shares: 1, viewers: 1, screens: 1 });
+  });
+
+  test("a session delete counts the bindings of the session and of the subagent it removes", async () => {
+    const { t, admin, member, teamA, as } = await setup();
+    const lead = await conversation(t, member, teamA, { status: "active" });
+    const child = await conversation(t, member, teamA, {
+      status: "active",
+      is_subagent: true,
+      parent_conversation_id: lead,
+    });
+    await terminalBinding(t, lead, member, admin, teamA);
+    await terminalBinding(t, child, member, admin, teamA);
+    await as(admin).mutation(api.sessionDelete.deleteSession, {
+      conversation_id: lead,
+    });
+    const d = await drain(t, deletionOf("session", String(lead)));
+    expect(await t.run((ctx: any) => ctx.db.get(child))).toBeNull();
+    expect(terminalCounts(d)).toEqual({ shares: 2, viewers: 2, screens: 2 });
+  });
+});

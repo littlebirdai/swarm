@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
-import { purgeChildren, type PurgeCounts, type PurgeNode } from "./purgeTree";
+import { addCount, type PurgeCounts, type PurgeNode } from "./purgeTree";
 
 const underShare = (share: Doc<"terminal_watch_shares">) => share._id;
 
@@ -27,20 +27,18 @@ export const terminalWatchRows: PurgeNode = {
   ],
 };
 
-const TERMINAL_PURGE_BUDGET = 1000;
-
-export function purgeTerminalWatch(
-  ctx: { db: DatabaseWriter },
+export async function purgeTerminalWatch(
+  db: DatabaseWriter,
   conversationId: Id<"conversations">,
   counts: PurgeCounts,
 ) {
-  return purgeChildren(
-    ctx,
-    [terminalWatchRows],
-    { _id: conversationId },
-    { left: TERMINAL_PURGE_BUDGET },
-    counts,
-  );
+  const share = await db
+    .query("terminal_watch_shares")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", conversationId),
+    )
+    .unique();
+  if (share) await deleteTerminalShare(db, share, counts);
 }
 
 export function terminalWatchScreen(
@@ -65,15 +63,21 @@ export function terminalWatchViewers(
 export async function deleteTerminalShare(
   db: DatabaseWriter,
   share: Doc<"terminal_watch_shares">,
+  counts?: PurgeCounts,
 ) {
+  const deleteCounted = async (table: string, id: Id<any>) => {
+    await db.delete(id);
+    if (counts) addCount(counts, table);
+  };
   for (const viewer of await terminalWatchViewers(db, share._id).collect())
-    await db.delete(viewer._id);
+    await deleteCounted("terminal_watch_viewers", viewer._id);
   const screens = await db
     .query("terminal_watch_screens")
     .withIndex("by_share", (q) => q.eq("share", share._id))
     .collect();
-  for (const screen of screens) await db.delete(screen._id);
-  await db.delete(share._id);
+  for (const screen of screens)
+    await deleteCounted("terminal_watch_screens", screen._id);
+  await deleteCounted("terminal_watch_shares", share._id);
 }
 
 export async function deleteTerminalWatchScreen(

@@ -22,12 +22,32 @@ import {
 } from "./callRecordingRuns";
 import { purgeThread } from "../threadReads";
 import { purgeTerminalWatch, terminalWatchRows } from "./terminalWatchRows";
+import { nestedGroupOf } from "./closeAside";
 import { killConversation } from "./sessionRestartHelpers";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
 const idOf = (row: any) => row._id;
 const workspaceOf = (team: any) => `team:${team._id}`;
+
+export async function purgeNestedTerminalWatch(
+  ctx: MutationCtx,
+  lead: Doc<"conversations">,
+  counts: PurgeCounts,
+): Promise<void> {
+  const seen = new Set([String(lead._id)]);
+  const queue = [lead];
+  while (queue.length) {
+    for (const child of await nestedGroupOf(ctx, queue.shift())) {
+      const id = String(child._id);
+      if (seen.has(id) || String(child.team_id) !== String(lead.team_id))
+        continue;
+      seen.add(id);
+      await purgeTerminalWatch(ctx.db, child._id, counts);
+      queue.push(child);
+    }
+  }
+}
 
 /** A node keyed by the parent's id. */
 function under(
@@ -177,7 +197,7 @@ function plans() {
       counts: PurgeCounts,
     ) => {
       if (row.status === "active") {
-        await purgeTerminalWatch(ctx, row._id, counts);
+        await purgeNestedTerminalWatch(ctx, row, counts);
         await killConversation(
           ctx,
           row.user_id,

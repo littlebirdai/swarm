@@ -64,6 +64,35 @@ export const purgeConversationRows = internalMutation({
   },
 });
 
+async function removedChildren(
+  ctx: any,
+  row: { _id: Id<"conversations"> },
+  ownerId: Id<"users">,
+) {
+  const children = await ctx.db
+    .query("conversations")
+    .withIndex("by_parent_conversation_id", (q: any) =>
+      q.eq("parent_conversation_id", row._id),
+    )
+    .collect();
+  return children.filter(
+    (child: any) =>
+      child.user_id === ownerId &&
+      (child.is_subagent || child.parent_message_uuid),
+  );
+}
+
+async function removedConversations(
+  ctx: any,
+  conv: { _id: Id<"conversations"> },
+  ownerId: Id<"users">,
+) {
+  const found = [conv];
+  for (let i = 0; i < found.length; i++)
+    found.push(...(await removedChildren(ctx, found[i], ownerId)));
+  return found;
+}
+
 /** Delete one session and its nested subagent transcripts. Only the account
  *  that runs it may delete it; a seated role session refuses. In a team whose
  *  data is regulated, a team admin may too, and the delete is permanent
@@ -88,7 +117,9 @@ export async function deleteSessionAsOwner(
   const ownerId: Id<"users"> = conv.user_id;
 
   const counts: PurgeCounts = {};
-  if (regulatedTeam) await purgeTerminalWatch(ctx, conversationId, counts);
+  if (regulatedTeam)
+    for (const row of await removedConversations(ctx, conv, ownerId))
+      await purgeTerminalWatch(ctx.db, row._id, counts);
   await killConversation(
     ctx,
     ownerId,
@@ -102,19 +133,7 @@ export async function deleteSessionAsOwner(
   const purged: string[] = [];
   while (queue.length) {
     const row = queue.shift();
-    const children = await ctx.db
-      .query("conversations")
-      .withIndex("by_parent_conversation_id", (q: any) =>
-        q.eq("parent_conversation_id", row._id),
-      )
-      .collect();
-    for (const child of children) {
-      if (
-        child.user_id === ownerId &&
-        (child.is_subagent || child.parent_message_uuid)
-      )
-        queue.push(child);
-    }
+    queue.push(...(await removedChildren(ctx, row, ownerId)));
     if (row.session_id) {
       await ctx.db.insert("deleted_sessions", {
         user_id: ownerId,

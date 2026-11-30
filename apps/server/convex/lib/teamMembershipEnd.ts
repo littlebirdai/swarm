@@ -85,6 +85,28 @@ async function releaseStrandedSessionOwnership(
   }
 }
 
+async function deleteMemberTerminalRows(
+  ctx: { db: any },
+  userId: Id<"users">,
+  teamId: Id<"teams">,
+) {
+  const terminalShares = await ctx.db
+    .query("terminal_watch_shares")
+    .withIndex("by_owner_team", (q: any) =>
+      q.eq("owner_id", userId).eq("team_id", teamId),
+    )
+    .collect();
+  for (const share of terminalShares) await deleteTerminalShare(ctx.db, share);
+  const terminalViews = await ctx.db
+    .query("terminal_watch_viewers")
+    .withIndex("by_user", (q: any) => q.eq("user_id", userId))
+    .collect();
+  for (const view of terminalViews) {
+    if ((await ctx.db.get(view.share))?.team_id === teamId)
+      await deleteTerminalViewer(ctx.db, view);
+  }
+}
+
 // End one user's membership in one team, and everything that rides on it:
 // the roster row, chat state (reads, follows, room seats, queued pushes), the
 // directory mappings that would keep stamping new conversations with the team,
@@ -100,6 +122,7 @@ export async function endMembership(
   teamId: Id<"teams">,
   actor: Id<"users"> = userId,
   retireScope: "member" | "team" = "member",
+  { keepTerminalRows = false }: { keepTerminalRows?: boolean } = {},
 ): Promise<void> {
   const rows = await ctx.db
     .query("team_memberships")
@@ -141,21 +164,7 @@ export async function endMembership(
         { team_id: teamId, user_id: userId, ...next },
       );
   }
-  const terminalShares = await ctx.db
-    .query("terminal_watch_shares")
-    .withIndex("by_owner_team", (q: any) =>
-      q.eq("owner_id", userId).eq("team_id", teamId),
-    )
-    .collect();
-  for (const share of terminalShares) await deleteTerminalShare(ctx.db, share);
-  const terminalViews = await ctx.db
-    .query("terminal_watch_viewers")
-    .withIndex("by_user", (q: any) => q.eq("user_id", userId))
-    .collect();
-  for (const view of terminalViews) {
-    if ((await ctx.db.get(view.share))?.team_id === teamId)
-      await deleteTerminalViewer(ctx.db, view);
-  }
+  if (!keepTerminalRows) await deleteMemberTerminalRows(ctx, userId, teamId);
   await purgeChatMembership(ctx as any, userId, teamId);
   // Their logins on the team's machines go too (locked, home kept).
   await removeFromTeamHosts(ctx as any, userId, teamId);
