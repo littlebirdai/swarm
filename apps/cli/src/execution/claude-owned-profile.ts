@@ -18,7 +18,7 @@ import {
   writeClaudeCheckpoint,
   type ClaudeCheckpoint,
 } from "./claude-owned-checkpoints.js";
-import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
+import type { OwnedRuntimeProfile } from "./driver.js";
 
 const permissionModes = [
   "default",

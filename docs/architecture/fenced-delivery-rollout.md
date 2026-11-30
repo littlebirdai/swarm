@@ -56,7 +56,7 @@ feed, and a device move destination. A ready binding with the steer baton must
 have the transport and the handle prefix of its owned agent. The run lease
 renewal writes the session heartbeat for each owned runtime. The daemon
 registers Codex and Claude Code. Each owned agent has a runtime profile in the
-owned pilot (`apps/cli/src/execution/owned-runtime-profile.ts`). The profile
+owned pilot (`apps/cli/src/execution/driver.ts`). The profile
 starts the run, opens the provider adapter after the run lease is claimed, and
 reopens the run from its checkpoint. A daemon restart ends every owned run.
 The next boot claims the lease again and resumes the run from its checkpoint.
