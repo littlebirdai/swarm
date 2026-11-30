@@ -1,0 +1,256 @@
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import { shellRequest } from "@codecast/policy/permissionRules";
+import { setupPolicyFixture } from "../test-helpers/approval-policy.testkit";
+
+setDefaultTimeout(60_000);
+
+type Fixture = Awaited<ReturnType<typeof setupPolicyFixture>>;
+
+function checker({ api, ids }: Fixture) {
+  return (caller: Fixture["asOwner"], command: string) =>
+    caller
+      .query(api.permissionRules.check, {
+        conversation_id: ids.teamConv,
+        request: shellRequest(command),
+      })
+      .catch((error: Error) => ({ thrown: error.message }));
+}
+
+async function setTeam(f: Fixture, policy: Record<string, unknown>) {
+  await f.asAdmin.mutation(f.api.approvalPolicy.setTeamPolicy, {
+    team_id: f.ids.team,
+    policy: policy as never,
+  });
+}
+
+function pendingRow(f: Fixture, command: string) {
+  return f.t.run((ctx) =>
+    ctx.db.insert("pending_permissions", {
+      conversation_id: f.ids.teamConv,
+      session_id: "s-team",
+      tool_name: "Bash",
+      arguments_preview: command,
+      status: "pending",
+      created_at: Date.now(),
+      owner_user_id: f.ids.owner,
+      rule_request: shellRequest(command),
+    } as never),
+  );
+}
+
+function savedRules(f: Fixture) {
+  return f.t.run(async (ctx) =>
+    (await ctx.db.query("permission_rules").collect()).map(
+      (rule) => `${rule.action}:${rule.permission}:${rule.pattern}`,
+    ),
+  );
+}
+
+describe("before: the server decision the machine asks for", () => {
+  test("a denylisted command under always_allow is denied, an opaque one is asked, a plain one is allowed", async () => {
+    const f = await setupPolicyFixture();
+    const check = checker(f);
+    await setTeam(f, {
+      actions: { "*": { level: "always_allow", enforcement: "team" } },
+      denylist: [{ permission: "bash", pattern: "rm -rf *", action: "deny" }],
+    });
+    expect(await check(f.asOwner, "rm -rf /tmp/x")).toMatchObject({
+      action: "deny",
+      reason: "rule",
+      level: "always_allow",
+    });
+    expect(await check(f.asOwner, 'eval "$CMD"')).toEqual({
+      action: "ask",
+      level: "always_allow",
+      source: "team",
+    });
+    expect(await check(f.asOwner, "bun test")).toEqual({
+      action: "allow",
+      level: "always_allow",
+      source: "team",
+    });
+  });
+
+  test("a per-action never beats a team star, and a machine-owner star loosens the team never", async () => {
+    const f = await setupPolicyFixture();
+    const check = checker(f);
+    await setTeam(f, {
+      actions: {
+        bash: { level: "never", enforcement: "team" },
+        "*": { level: "always_allow", enforcement: "team" },
+      },
+    });
+    expect(await check(f.asOwner, "bun test")).toMatchObject({
+      action: "deny",
+      reason: "policy",
+      level: "never",
+      source: "team",
+    });
+    expect(
+      await f.asOwner.query(f.api.permissionRules.check, {
+        conversation_id: f.ids.teamConv,
+        request: {
+          permission: "read",
+          patterns: ["/src/app/README.md"],
+          always: ["/src/app/*"],
+        },
+      }),
+    ).toEqual({ action: "allow", level: "always_allow", source: "team" });
+    await f.asOwner.mutation(f.api.approvalPolicy.setDevicePolicy, {
+      device_id: "mac-owner",
+      policy: { actions: { "*": "always_allow" } },
+    });
+    expect(await check(f.asOwner, "bun test")).toEqual({
+      action: "allow",
+      level: "always_allow",
+      source: "machine_owner",
+    });
+  });
+
+  test("always_ask asks an attended session and denies an unattended one", async () => {
+    const f = await setupPolicyFixture();
+    const check = checker(f);
+    await setTeam(f, {
+      actions: { bash: { level: "always_ask", enforcement: "team" } },
+    });
+    expect(await check(f.asOwner, "bun test")).toEqual({
+      action: "ask",
+      level: "always_ask",
+      source: "team",
+    });
+    await f.t.run((ctx) =>
+      ctx.db.patch(f.ids.teamConv, { unattended: true } as never),
+    );
+    expect(await check(f.asOwner, "bun test")).toMatchObject({
+      action: "deny",
+      reason: "unattended",
+      level: "always_ask",
+    });
+  });
+
+  test("a lookup by a non-owner or without identity answers ask, and the level lookup answers agent_decides", async () => {
+    const f = await setupPolicyFixture();
+    const check = checker(f);
+    await setTeam(f, {
+      actions: { bash: { level: "never", enforcement: "team" } },
+    });
+    expect(await check(f.asHolder, "bun test")).toEqual({ action: "ask" });
+    expect(await check(f.t as never, "bun test")).toEqual({ action: "ask" });
+    expect(
+      await f.t.query(f.api.approvalPolicy.resolveForConversation, {
+        conversation_id: f.ids.teamConv,
+        action_type: "bash",
+      }),
+    ).toEqual({ level: "agent_decides", source: "default" });
+  });
+
+  test("a policy change mid-session is live on the next lookup", async () => {
+    const f = await setupPolicyFixture();
+    const check = checker(f);
+    await setTeam(f, {
+      actions: { bash: { level: "always_allow", enforcement: "team" } },
+    });
+    expect(await check(f.asOwner, "bun test")).toMatchObject({
+      action: "allow",
+    });
+    await setTeam(f, {
+      actions: { bash: { level: "never", enforcement: "team" } },
+    });
+    expect(await check(f.asOwner, "bun test")).toMatchObject({
+      action: "deny",
+      level: "never",
+    });
+  });
+
+  test("a saved user allow does not settle a team-enforced agent_decides", async () => {
+    const f = await setupPolicyFixture();
+    const check = checker(f);
+    await setTeam(f, {
+      actions: { bash: { level: "agent_decides", enforcement: "team" } },
+    });
+    await f.asOwner.mutation(f.api.permissionRules.add, {
+      project: "acme/app",
+      scope: `user:${f.ids.owner}`,
+      permission: "bash",
+      pattern: "curl *",
+      action: "allow",
+    });
+    expect(await check(f.asOwner, "curl https://example.com")).toEqual({
+      action: "ask",
+      level: "agent_decides",
+      source: "team",
+    });
+  });
+});
+
+describe("before: answers on an unfenced card", () => {
+  test("an allow after the policy tightened to never is accepted without a re-check", async () => {
+    const f = await setupPolicyFixture();
+    await setTeam(f, {
+      actions: { bash: { level: "never", enforcement: "team" } },
+    });
+    const id = await pendingRow(f, "bun test");
+    await f.asOwner.mutation(f.api.permissions.updatePermissionStatus, {
+      permission_id: id,
+      status: "approved",
+    });
+    expect(await f.t.run(async (ctx) => (await ctx.db.get(id))?.status)).toBe(
+      "approved",
+    );
+  });
+
+  test("a deny with remember saves no rule", async () => {
+    const f = await setupPolicyFixture();
+    const id = await pendingRow(f, "git push origin main");
+    await f.asOwner.mutation(f.api.permissions.updatePermissionStatus, {
+      permission_id: id,
+      status: "denied",
+      remember: true,
+    });
+    expect(await savedRules(f)).toEqual([]);
+  });
+
+  test("a second identical answer is accepted and its remember is dropped; a different one throws", async () => {
+    const f = await setupPolicyFixture();
+    const id = await pendingRow(f, "bun run lint");
+    await f.asOwner.mutation(f.api.permissions.updatePermissionStatus, {
+      permission_id: id,
+      status: "approved",
+    });
+    expect(
+      await f.asOwner.mutation(f.api.permissions.updatePermissionStatus, {
+        permission_id: id,
+        status: "approved",
+        remember: true,
+      }),
+    ).toBe(id);
+    expect(await savedRules(f)).toEqual([]);
+    await expect(
+      f.asOwner.mutation(f.api.permissions.updatePermissionStatus, {
+        permission_id: id,
+        status: "denied",
+      }),
+    ).rejects.toThrow("Permission already resolved");
+  });
+
+  test("an allow with remember approves an open sibling that the team denylist blocks", async () => {
+    const f = await setupPolicyFixture();
+    await setTeam(f, {
+      actions: { bash: { level: "always_ask", enforcement: "team" } },
+      denylist: [
+        { permission: "bash", pattern: "git push --force *", action: "deny" },
+      ],
+    });
+    const answered = await pendingRow(f, "git push origin main");
+    const sibling = await pendingRow(f, "git push --force origin main");
+    await f.asOwner.mutation(f.api.permissions.updatePermissionStatus, {
+      permission_id: answered,
+      status: "approved",
+      remember: true,
+    });
+    expect(await savedRules(f)).toEqual(["allow:bash:git push *"]);
+    expect(
+      await f.t.run(async (ctx) => (await ctx.db.get(sibling))?.status),
+    ).toBe("approved");
+  });
+});

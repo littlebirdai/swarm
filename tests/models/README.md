@@ -49,6 +49,12 @@ counterexamples from the original bounded checks.
 
 ## Models
 
+- **ApprovalPolicy** models one agent session under an approval policy: a
+  server policy with a version, a machine view that arrives late or is lost,
+  answers from the owner, a Drive teammate and a typing teammate, a stop and a
+  resume. It checks that no allow breaks the live policy, the team floor or a
+  deny rule, that an error denies, that a request is answered at most once, and
+  that every asked request is eventually answered or declined.
 - **CacheHost** models cache writes and reads when a host hangs, restarts, or
   loses its lease. It checks that a new host can serve and that readers skip no
   rows and see only their account's rows.

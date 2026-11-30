@@ -2,60 +2,199 @@
   "ApprovalPolicy": {
     "approval-policy": {
       "violations": [],
-      "distinctStates": 76,
       "invariants": [
         "DenylistNeverAllowed",
-        "NoAllowedAfterTightenOnResume",
-        "NoStaleCacheAllow",
-        "ErrorAlwaysDenies"
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
       ],
-      "properties": []
+      "properties": ["AskSettles"],
+      "distinctStates": 1105064
     },
-    "approval-policy-bypass-launch": {
-      "violations": ["DenylistNeverAllowed"],
-      "distinctStates": 19,
-      "stopAfterCounterexamples": true,
-      "invariants": [
-        "DenylistNeverAllowed",
-        "NoAllowedAfterTightenOnResume",
-        "NoStaleCacheAllow",
-        "ErrorAlwaysDenies"
-      ],
-      "properties": []
-    },
-    "approval-policy-fail-open": {
+    "approval-policy-no-fail-closed": {
       "violations": ["ErrorAlwaysDenies"],
-      "distinctStates": 20,
-      "stopAfterCounterexamples": true,
       "invariants": [
         "DenylistNeverAllowed",
-        "NoAllowedAfterTightenOnResume",
-        "NoStaleCacheAllow",
-        "ErrorAlwaysDenies"
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
       ],
-      "properties": []
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
     },
-    "approval-policy-no-invalidation": {
-      "violations": ["NoStaleCacheAllow"],
-      "distinctStates": 31,
-      "stopAfterCounterexamples": true,
+    "approval-policy-no-floor-first": {
+      "violations": ["TeamFloorHolds"],
       "invariants": [
         "DenylistNeverAllowed",
-        "NoAllowedAfterTightenOnResume",
-        "NoStaleCacheAllow",
-        "ErrorAlwaysDenies"
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
       ],
-      "properties": []
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-hook-first": {
+      "violations": ["DenylistNeverAllowed"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-isolated-launch": {
+      "violations": ["TeamFloorHolds"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-live-lookup": {
+      "violations": ["AllowMatchesLivePolicy"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-one-card-per-request": {
+      "violations": ["AppliedAtMostOnce"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-opaque-deny": {
+      "violations": ["OpaqueDenied"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-role-check": {
+      "violations": ["OnlyOwnerAllows"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-server-recheck": {
+      "violations": ["AllowMatchesLivePolicy"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-unattended-timeout": {
+      "violations": ["AskSettles"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "distinctStates": 22656
+    },
+    "approval-policy-provider-memory": {
+      "violations": ["AllowMatchesLivePolicy"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
     },
     "approval-policy-snapshot-resume": {
-      "violations": ["NoAllowedAfterTightenOnResume"],
-      "distinctStates": 51,
-      "stopAfterCounterexamples": true,
+      "violations": ["AllowMatchesLivePolicy"],
       "invariants": [
         "DenylistNeverAllowed",
-        "NoAllowedAfterTightenOnResume",
-        "NoStaleCacheAllow",
-        "ErrorAlwaysDenies"
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["AskSettles"],
+      "stopAfterCounterexamples": true
+    },
+    "approval-policy-reach": {
+      "violations": [
+        "NoAgentDecidedAllow",
+        "NoAlwaysAskCard",
+        "NoTimeout",
+        "NoRecheckRefusal"
+      ],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoAlwaysAskCard",
+        "NoAgentDecidedAllow",
+        "NoRecheckRefusal",
+        "NoTimeout"
       ],
       "properties": []
     }
