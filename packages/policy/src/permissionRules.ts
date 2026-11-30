@@ -678,9 +678,22 @@ export function evaluatePermission(
   request: PermissionRuleRequest,
   rules: readonly PermissionRule[],
 ): PermissionVerdict {
-  const relevant = rules.filter(
-    (r) => r.permission === request.permission || r.permission === "*",
-  );
+  const reqPerm = request.permission.trim().toLowerCase();
+  const relevant = rules.filter((r) => {
+    const rulePerm = r.permission.trim().toLowerCase();
+    return (
+      rulePerm === reqPerm ||
+      rulePerm === "*" ||
+      (rulePerm === "mcp" && reqPerm.startsWith("mcp__"))
+    );
+  });
+  if (!request.patterns.length) {
+    const wildcardDeny = relevant.find(
+      (r) => r.action === "deny" && r.pattern.trim() === "*",
+    );
+    if (wildcardDeny)
+      return { action: "deny", rule: wildcardDeny, pattern: "" };
+  }
   for (const pattern of request.patterns) {
     const deny = relevant.find(
       (r) =>
@@ -695,7 +708,7 @@ export function evaluatePermission(
   const uncovered: string[] = [];
   for (const pattern of request.patterns) {
     const shielded =
-      (request.permission === "edit" || request.permission === "read") &&
+      (reqPerm === "edit" || reqPerm === "read") &&
       PROTECTED_SEGMENT.test(pattern);
     const allow = shielded
       ? undefined

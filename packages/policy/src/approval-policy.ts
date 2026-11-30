@@ -65,10 +65,10 @@ export type ApprovalEvaluation =
   | {
       action: "deny";
       reason: "unattended";
-      level: "agent_decides" | "always_ask";
+      level: "agent_decides" | "always_ask" | "always_allow";
       uncovered: string[];
     }
-  | { action: "ask"; reason: "policy"; level: "always_ask" }
+  | { action: "ask"; reason: "policy"; level: "always_ask" | "always_allow" }
   | {
       action: "ask";
       reason: "agent_decides";
@@ -76,10 +76,10 @@ export type ApprovalEvaluation =
       uncovered: string[];
     };
 
-const MAX_ACTION_KEYS = 64;
-const MAX_ACTION_KEY_LENGTH = 80;
-const MAX_POLICY_RULES = 128;
-const MAX_PATTERN_LENGTH = 300;
+export const MAX_ACTION_KEYS = 64;
+export const MAX_ACTION_KEY_LENGTH = 80;
+export const MAX_POLICY_RULES = 128;
+export const MAX_PATTERN_LENGTH = 300;
 
 export function isApprovalLevel(value: unknown): value is ApprovalLevel {
   return (
@@ -125,10 +125,14 @@ function normalizeRules(
   expectedAction: "allow" | "deny",
 ): PermissionRule[] | undefined {
   if (!Array.isArray(rules) || rules.length === 0) return undefined;
+  if (rules.length > MAX_POLICY_RULES) {
+    throw new Error(
+      `Approval policy rule list exceeds maximum of ${MAX_POLICY_RULES} entries`,
+    );
+  }
   const result: PermissionRule[] = [];
   const seen = new Set<string>();
   for (const rule of rules) {
-    if (result.length >= MAX_POLICY_RULES) break;
     if (!rule || typeof rule !== "object") continue;
     const permission = normalizeActionKey(String(rule.permission ?? ""));
     const pattern = String(rule.pattern ?? "")
@@ -148,9 +152,13 @@ export function normalizeTeamApprovalPolicy(
 ): TeamApprovalPolicy {
   const actions: Record<string, TeamActionPolicy> = {};
   if (input?.actions && typeof input.actions === "object") {
-    let count = 0;
-    for (const [rawKey, entry] of Object.entries(input.actions)) {
-      if (count >= MAX_ACTION_KEYS) break;
+    const entries = Object.entries(input.actions);
+    if (entries.length > MAX_ACTION_KEYS) {
+      throw new Error(
+        `Approval policy actions exceed maximum of ${MAX_ACTION_KEYS} entries`,
+      );
+    }
+    for (const [rawKey, entry] of entries) {
       const key = normalizeActionKey(rawKey);
       if (
         !key ||
@@ -161,7 +169,6 @@ export function normalizeTeamApprovalPolicy(
         continue;
       }
       actions[key] = { level: entry.level, enforcement: entry.enforcement };
-      count++;
     }
   }
   const allowlist = normalizeRules(input?.allowlist, "allow");
@@ -178,13 +185,16 @@ export function normalizeOwnerApprovalPolicy(
 ): OwnerApprovalPolicy {
   const actions: Record<string, ApprovalLevel> = {};
   if (input?.actions && typeof input.actions === "object") {
-    let count = 0;
-    for (const [rawKey, level] of Object.entries(input.actions)) {
-      if (count >= MAX_ACTION_KEYS) break;
+    const entries = Object.entries(input.actions);
+    if (entries.length > MAX_ACTION_KEYS) {
+      throw new Error(
+        `Approval policy actions exceed maximum of ${MAX_ACTION_KEYS} entries`,
+      );
+    }
+    for (const [rawKey, level] of entries) {
       const key = normalizeActionKey(rawKey);
       if (!key || !isApprovalLevel(level)) continue;
       actions[key] = level;
-      count++;
     }
   }
   const allowlist = normalizeRules(input?.allowlist, "allow");
@@ -222,12 +232,34 @@ export function resolveApprovalLevel(
   return { level: "agent_decides", source: "default" };
 }
 
-export function collectApprovalRules(layers: {
-  saved?: readonly PermissionRule[];
-  team?: TeamApprovalPolicy | null;
-  user?: OwnerApprovalPolicy | null;
-  machineOwner?: OwnerApprovalPolicy | null;
-}): PermissionRule[] {
+function hasRelevantDenyRule(
+  actionType: string,
+  rules: readonly PermissionRule[],
+): boolean {
+  const key = normalizeActionKey(actionType);
+  return rules.some((rule) => {
+    if (rule.action !== "deny") return false;
+    const rulePerm = normalizeActionKey(rule.permission);
+    if (!rulePerm) return false;
+    return (
+      rulePerm === "*" ||
+      (key !== null &&
+        (rulePerm === key || (rulePerm === "mcp" && key.startsWith("mcp__"))))
+    );
+  });
+}
+
+export function collectApprovalRulesForAction(
+  actionType: string,
+  layers: {
+    saved?: readonly PermissionRule[];
+    team?: TeamApprovalPolicy | null;
+    user?: OwnerApprovalPolicy | null;
+    machineOwner?: OwnerApprovalPolicy | null;
+  },
+): PermissionRule[] {
+  const resolved = resolveApprovalLevel(actionType, layers);
+  const teamEnforced = resolved.source === "team";
   const rules: PermissionRule[] = [];
   if (layers.machineOwner?.denylist)
     rules.push(...layers.machineOwner.denylist);
@@ -236,9 +268,19 @@ export function collectApprovalRules(layers: {
   if (layers.saved) rules.push(...layers.saved);
   if (layers.machineOwner?.allowlist)
     rules.push(...layers.machineOwner.allowlist);
-  if (layers.user?.allowlist) rules.push(...layers.user.allowlist);
+  if (!teamEnforced && layers.user?.allowlist)
+    rules.push(...layers.user.allowlist);
   if (layers.team?.allowlist) rules.push(...layers.team.allowlist);
   return rules;
+}
+
+export function collectApprovalRules(layers: {
+  saved?: readonly PermissionRule[];
+  team?: TeamApprovalPolicy | null;
+  user?: OwnerApprovalPolicy | null;
+  machineOwner?: OwnerApprovalPolicy | null;
+}): PermissionRule[] {
+  return collectApprovalRulesForAction("*", layers);
 }
 
 export function evaluateApprovalPolicy(
@@ -275,6 +317,20 @@ export function evaluateApprovalPolicy(
     return { action: "ask", reason: "policy", level: "always_ask" };
   }
   if (level === "always_allow") {
+    if (
+      (request.opaque || request.patterns.length === 0) &&
+      hasRelevantDenyRule(request.permission, rules)
+    ) {
+      if (unattended) {
+        return {
+          action: "deny",
+          reason: "unattended",
+          level: "always_allow",
+          uncovered: request.patterns,
+        };
+      }
+      return { action: "ask", reason: "policy", level: "always_allow" };
+    }
     return { action: "allow", reason: "policy", level: "always_allow" };
   }
   if (verdict.action === "allow") {

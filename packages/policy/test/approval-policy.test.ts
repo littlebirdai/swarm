@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
   APPROVAL_LEVELS,
+  collectApprovalRulesForAction,
   evaluateApprovalPolicy,
   fromCodexApprovalPolicy,
+  MAX_ACTION_KEYS,
+  MAX_POLICY_RULES,
   normalizeOwnerApprovalPolicy,
   normalizeTeamApprovalPolicy,
   resolveApprovalLevel,
@@ -278,5 +281,121 @@ describe("normalization and Codex mapping", () => {
     expect(fromCodexApprovalPolicy("on-failure")).toBe("agent_decides");
     expect(fromCodexApprovalPolicy("untrusted")).toBe("always_ask");
     expect(fromCodexApprovalPolicy("never")).toBe("always_allow");
+  });
+
+  test("denylist cannot be bypassed under always_allow by empty patterns, mcp prefix, mixed case, or opaque calls", () => {
+    const wildcardDeny: PermissionRule = {
+      permission: "bash",
+      pattern: "*",
+      action: "deny",
+    };
+    const mcpDeny: PermissionRule = {
+      permission: "mcp",
+      pattern: "*",
+      action: "deny",
+    };
+    const specificDeny: PermissionRule = {
+      permission: "bash",
+      pattern: "rm -rf *",
+      action: "deny",
+    };
+
+    expect(
+      evaluateApprovalPolicy(
+        { permission: "bash", patterns: [], always: [] },
+        { level: "always_allow", rules: [wildcardDeny] },
+      ),
+    ).toMatchObject({ action: "deny", reason: "rule" });
+
+    expect(
+      evaluateApprovalPolicy(
+        {
+          permission: "mcp__github__delete_repo",
+          patterns: ["*"],
+          always: [],
+        },
+        { level: "always_allow", rules: [mcpDeny] },
+      ),
+    ).toMatchObject({ action: "deny", reason: "rule" });
+
+    expect(
+      evaluateApprovalPolicy(
+        { permission: "Bash", patterns: ["rm -rf /tmp"], always: [] },
+        { level: "always_allow", rules: [specificDeny] },
+      ),
+    ).toMatchObject({ action: "deny", reason: "rule" });
+
+    expect(
+      evaluateApprovalPolicy(
+        { permission: "bash", patterns: ["eval $CMD"], always: [], opaque: true },
+        { level: "always_allow", rules: [specificDeny] },
+      ),
+    ).toMatchObject({ action: "ask", reason: "policy" });
+
+    expect(
+      evaluateApprovalPolicy(
+        { permission: "bash", patterns: [], always: [] },
+        { level: "always_allow", rules: [specificDeny] },
+      ),
+    ).toMatchObject({ action: "ask", reason: "policy" });
+  });
+
+  test("ignores user allowlist when team enforces the action, while keeping user denylist", () => {
+    const team: TeamApprovalPolicy = {
+      actions: {
+        bash: { level: "agent_decides", enforcement: "team" },
+        edit: { level: "agent_decides", enforcement: "user" },
+      },
+    };
+    const user: OwnerApprovalPolicy = {
+      actions: {},
+      allowlist: [
+        { permission: "bash", pattern: "git *", action: "allow" },
+        { permission: "edit", pattern: "/repo/*", action: "allow" },
+      ],
+      denylist: [{ permission: "bash", pattern: "rm *", action: "deny" }],
+    };
+
+    const bashRules = collectApprovalRulesForAction("bash", { team, user });
+    expect(bashRules).toEqual([
+      { permission: "bash", pattern: "rm *", action: "deny" },
+    ]);
+
+    const editRules = collectApprovalRulesForAction("edit", { team, user });
+    expect(editRules).toContainEqual({
+      permission: "edit",
+      pattern: "/repo/*",
+      action: "allow",
+    });
+
+    const withMachineOverride = collectApprovalRulesForAction("bash", {
+      team,
+      user,
+      machineOwner: { actions: { bash: "agent_decides" } },
+    });
+    expect(withMachineOverride).toContainEqual({
+      permission: "bash",
+      pattern: "git *",
+      action: "allow",
+    });
+  });
+
+  test("rejects policies whose action or rule lists exceed bounds instead of truncating", () => {
+    const tooManyActions: Record<string, "always_ask"> = {};
+    for (let i = 0; i <= MAX_ACTION_KEYS; i++) {
+      tooManyActions[`tool_${i}`] = "always_ask";
+    }
+    expect(() =>
+      normalizeOwnerApprovalPolicy({ actions: tooManyActions }),
+    ).toThrow();
+
+    const tooManyRules = Array.from({ length: MAX_POLICY_RULES + 1 }, (_, i) => ({
+      permission: "bash",
+      pattern: `cmd-${i} *`,
+      action: "deny" as const,
+    }));
+    expect(() =>
+      normalizeTeamApprovalPolicy({ actions: {}, denylist: tooManyRules }),
+    ).toThrow();
   });
 });
