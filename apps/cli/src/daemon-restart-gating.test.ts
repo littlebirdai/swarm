@@ -3,6 +3,7 @@ import fs from "fs";
 import os from "node:os";
 import path from "path";
 import { daemonBuildUnchanged } from "./daemonBuildGate.js";
+import { resolveSiteUrl } from "./config/types.js";
 
 // The build id is a VETO on a restart, never a trigger for one. Getting that
 // backwards is the failure this guards: worktrees of this repo run the same
@@ -80,6 +81,7 @@ describe("daemon restart gating", () => {
           auth_token: "test",
           convex_url: `http://127.0.0.1:${server.port}`,
         }),
+        resolveSiteUrl,
         fetch,
         AbortSignal: {
           timeout: (ms: number) => {
