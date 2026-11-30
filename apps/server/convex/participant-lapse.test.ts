@@ -1,0 +1,235 @@
+import { afterEach, expect, jest, test } from "bun:test";
+import { getFunctionName } from "convex/server";
+import { api, internal } from "./_generated/api";
+import crons from "./crons";
+import type { Id } from "./_generated/dataModel";
+import { asUser, serverTest } from "../test-helpers/database.testkit";
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { clearClaim } from "./lib/claims";
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const START = 1_000_000_000;
+const LINK = "lapse-link";
+const SETTINGS = [
+  "PARTICIPANT_DRIVE_IDLE_MS",
+  "PARTICIPANT_TYPE_IDLE_MS",
+  "SHARE_LINK_LIFETIME_MS",
+] as const;
+
+afterEach(() => {
+  jest.useRealTimers();
+  for (const name of SETTINGS) delete process.env[name];
+});
+
+async function world() {
+  jest.useFakeTimers({ now: START });
+  const t = serverTest();
+  const ids = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "participant-lapse");
+    const team = await rows.team();
+    const owner = await rows.user({ name: "Owner" });
+    const teammate = await rows.user({ name: "Teammate" });
+    const guest = await rows.user({ name: "Guest" });
+    await rows.membership(owner, team, { visibility: "full", role: "admin" });
+    await rows.membership(teammate, team);
+    const conversation = await rows.conversation(owner, {
+      team_id: team,
+      is_private: false,
+      share_token: LINK,
+      owner_device_id: "lapse-machine",
+    });
+    await db.insert("share_redemptions", {
+      conversation_id: conversation,
+      user_id: guest,
+      token: LINK,
+      used_at: START,
+    });
+    return { owner, teammate, guest, conversation };
+  });
+  const target = { conversation_id: ids.conversation };
+  const as = (user: Id<"users">) => asUser(t, user);
+  const mine = async (user: Id<"users">) =>
+    (await as(user).query(api.participants.mine, target)).rung;
+  const grant = (user_id: Id<"users">, rung: "drive" | "type") =>
+    as(ids.owner).mutation(api.participants.grant, {
+      ...target,
+      user_id,
+      rung,
+      requested_at: null,
+    });
+  const at = (ms: number) => jest.setSystemTime(START + ms);
+  const sweep = () => t.mutation(internal.participantLapse.sweep, {});
+  const row = (user: Id<"users">) =>
+    t.run(({ db }) =>
+      db
+        .query("session_participants")
+        .withIndex("by_conversation_user", (q) =>
+          q.eq("conversation_id", ids.conversation).eq("user_id", user),
+        )
+        .unique(),
+    );
+  return { t, ids, target, as, mine, grant, at, sweep, row };
+}
+
+test("the lapse check runs every minute", () => {
+  expect(crons.crons["lapse idle drive and type rungs"]).toMatchObject({
+    name: getFunctionName(internal.participantLapse.sweep),
+    schedule: { type: "interval", minutes: 1 },
+  });
+});
+
+test("an idle Drive rung falls back to the default rung and ends the baton", async () => {
+  const w = await world();
+  expect(await w.grant(w.ids.guest, "drive")).toMatchObject({
+    status: "granted",
+  });
+  await w.t.run(({ db }) =>
+    db.insert("claims", {
+      conversation_id: w.ids.conversation,
+      kind: "steer",
+      holder: w.ids.guest,
+      token: 1,
+      lease_until: START + 16 * MINUTE,
+    }),
+  );
+  w.at(15 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+  w.at(31 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+  w.at(31 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("view");
+  const lapsed = await w.row(w.ids.guest);
+  expect([lapsed?.rung, lapsed?.granted_by, lapsed?.revision]).toEqual([
+    undefined,
+    undefined,
+    2,
+  ]);
+  const claim = await w.t.run(({ db }) => db.query("claims").unique());
+  expect(claim?.holder).toBeUndefined();
+});
+
+test("a sent message keeps a Drive rung for one more idle time", async () => {
+  const w = await world();
+  await w.grant(w.ids.guest, "drive");
+  w.at(10 * MINUTE);
+  expect(
+    await w.as(w.ids.guest).mutation(api.pendingMessages.sendMessageV2, {
+      ...w.target,
+      command_id: "lapse-send",
+      client_id: "lapse-send",
+      content: "still here",
+    }),
+  ).toMatchObject({ status: "acknowledged" });
+  w.at(20 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+  expect((await w.row(w.ids.guest))?.active_at).toBe(START + 10 * MINUTE);
+  w.at(25 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("view");
+});
+
+test("an idle Type rung falls back to Drive, and the end of a terminal lease counts as activity", async () => {
+  const w = await world();
+  expect(await w.grant(w.ids.teammate, "type")).toMatchObject({
+    status: "granted",
+    rung: "type",
+  });
+  const participant = (await w.row(w.ids.teammate))!._id;
+  w.at(10 * MINUTE);
+  await w.t.run(async (ctx) => {
+    const rows = fixtureRows(ctx.db, "participant-lapse-pane");
+    const id = await ctx.db.insert("claims", {
+      conversation_id: w.ids.conversation,
+      kind: "terminal",
+      holder: w.ids.teammate,
+      token: 1,
+      lease_until: START + 10 * MINUTE + 20_000,
+      terminal: {
+        device: await rows.device(w.ids.owner),
+        session: await rows.session(w.ids.owner),
+        target: "lapse-pane",
+        agent_started_at: START,
+        participant,
+        open: true,
+        sequence: 1,
+      },
+    });
+    await clearClaim(ctx, (await ctx.db.get(id))!);
+  });
+  expect((await w.row(w.ids.teammate))?.active_at).toBe(START + 10 * MINUTE);
+  w.at(20 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.teammate)).toBe("type");
+  w.at(25 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.teammate)).toBe("drive");
+  const lapsed = await w.row(w.ids.teammate);
+  expect([lapsed?.rung, lapsed?.membership, lapsed?.device_id]).toEqual([
+    undefined,
+    undefined,
+    undefined,
+  ]);
+});
+
+test("the idle times come from the server configuration", async () => {
+  process.env.PARTICIPANT_DRIVE_IDLE_MS = String(MINUTE);
+  process.env.PARTICIPANT_TYPE_IDLE_MS = String(2 * MINUTE);
+  const w = await world();
+  await w.grant(w.ids.guest, "drive");
+  await w.grant(w.ids.teammate, "type");
+  w.at(MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("view");
+  expect(await w.mine(w.ids.teammate)).toBe("type");
+  w.at(2 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.teammate)).toBe("drive");
+});
+
+test("a share link expires after seven days without use", async () => {
+  const w = await world();
+  expect(await w.mine(w.ids.guest)).toBe("view");
+  w.at(6 * DAY);
+  expect(
+    await w.as(w.ids.guest).mutation(api.conversationSharing.redeemShareToken, {
+      share_token: LINK,
+    }),
+  ).toEqual({ conversation_id: w.ids.conversation });
+  w.at(13 * DAY - 1);
+  expect(await w.mine(w.ids.guest)).toBe("view");
+  expect(
+    await w.t.query(api.conversationSharing.getSharedConversationMeta, {
+      share_token: LINK,
+    }),
+  ).toMatchObject({ conversation_id: w.ids.conversation });
+  w.at(13 * DAY);
+  expect(await w.mine(w.ids.guest)).toBeNull();
+  expect(
+    await w.t.query(api.conversationSharing.getSharedConversationMeta, {
+      share_token: LINK,
+    }),
+  ).toBeNull();
+  expect(
+    await w.as(w.ids.guest).mutation(api.conversationSharing.redeemShareToken, {
+      share_token: LINK,
+    }),
+  ).toBeNull();
+  const fresh = await w
+    .as(w.ids.owner)
+    .mutation(api.conversationSharing.generateShareLink, w.target);
+  expect(fresh).not.toBe(LINK);
+});
+
+test("the share link lifetime comes from the server configuration", async () => {
+  process.env.SHARE_LINK_LIFETIME_MS = String(DAY);
+  const w = await world();
+  w.at(DAY - 1);
+  expect(await w.mine(w.ids.guest)).toBe("view");
+  w.at(DAY);
+  expect(await w.mine(w.ids.guest)).toBeNull();
+});

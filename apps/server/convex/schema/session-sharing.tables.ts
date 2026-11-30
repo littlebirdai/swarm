@@ -109,6 +109,7 @@ export const sessionSharingTables = {
     requested_at: v.optional(v.number()),
     granted_by: v.optional(v.id("users")),
     granted_at: v.optional(v.number()),
+    active_at: v.optional(v.number()),
     membership: v.optional(v.id("team_memberships")),
     grantor_membership: v.optional(v.id("team_memberships")),
     device_id: v.optional(v.string()),
@@ -122,7 +123,8 @@ export const sessionSharingTables = {
       "sender_conversation_id",
     ])
     .index("by_user", ["user_id"])
-    .index("by_granted_by_rung", ["granted_by", "rung", "device_id"]),
+    .index("by_granted_by_rung", ["granted_by", "rung", "device_id"])
+    .index("by_rung_active", ["rung", "active_at"]),
 
   // An anonymous viewer of a session's share link who gave a name to suggest
   // messages (guestSuggestions.ts). They prove it with the secret their

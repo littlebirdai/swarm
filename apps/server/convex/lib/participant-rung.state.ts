@@ -112,6 +112,7 @@ export async function writeParticipantRung(
     requested_at: undefined,
     granted_by: grantedBy,
     granted_at: now,
+    active_at: now,
     membership: pins?.membership,
     grantor_membership: pins?.grantor_membership,
     device_id: pins?.device_id,

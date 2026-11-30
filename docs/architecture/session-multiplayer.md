@@ -38,6 +38,20 @@ A teammate on Type opens **Team terminal** in the session and chooses **Watch te
 
 Deploy the Convex server changes before the web client that calls the team terminal endpoints.
 
+## Idle rungs and share links
+
+The server configuration sets the idle times: `PARTICIPANT_DRIVE_IDLE_MS` and `PARTICIPANT_TYPE_IDLE_MS` (15 minutes each) and `SHARE_LINK_LIFETIME_MS` (7 days). `participantLapseSettings` in `apps/server/convex/lib/participant-rungs.rules.ts` reads them. No other timer ends a rung or a link.
+
+A cron job runs `participantLapse.sweep` each minute. It reads only the Drive and Type rows whose `active_at` is older than the idle time. For each row it reads the activity that the server already records:
+
+- Drive: a held steer lease, or a message that the person sent in the session.
+- Type: a held terminal input lease.
+- Both: the end of a lease. When a lease ends, the claim writer copies the end time into `active_at` of that person's row (`recordLeaseEnd` in `apps/server/convex/lib/claims.ts`).
+
+If the person was active, the sweep moves `active_at` forward. If not, the sweep removes the rung, so the person has the default rung again (Drive for a teammate, View for a link viewer), and it ends the leases above that rung. Renewals, keystrokes and heartbeats write nothing for this.
+
+A share link is live while its last use is newer than the lifetime. The last use is the later of the time the owner turned the link on (`share_token_at`) and the newest redemption (`share_redemptions.used_at`, written each time a signed-in viewer opens the link). `shareLinkLive` in `apps/server/convex/lib/share-link-life.rules.ts` decides it at read time for the access check and for each lookup by token. A link of a session pinned to the owner's public profile does not expire. After a link expires, the owner gets a new token when they share again.
+
 ## Testing with two people
 
 `cast app as-user` only re-signs the desktop app. Two people in one Chrome: run a second origin (`127.0.0.1` beside `localhost`, separate storage), mint a session with `apps/server/run.sh verification:mintSession '{"email":…}'`, set the two `__convexAuth*` localStorage keys, and join by share link. Background tabs stall timers and animation frames, so presence heartbeats and reading anchors lag there; a Web Worker clock calling `updatePresence` stands in during a test. Unit tests: `messages/test/jointMessage.test.ts`, `web/lib/jointSend.test.ts`, `web/lib/sharedQueue.test.ts`, `web/store/__tests__/sharedQueueSync.test.ts`, `convex/pendingMessages.sharedQueue.test.ts`.

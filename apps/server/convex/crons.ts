@@ -3,19 +3,12 @@ import { internal } from "./_generated/api";
 
 const crons = cronJobs();
 
-crons.interval(
-  "recover pending sync delivery",
-  { minutes: 1 },
-  (internal as any).syncOutbox.recover,
-  {},
-);
-
-crons.interval(
-  "sample sync outbox age",
-  { minutes: 1 },
-  internal.analytics.sampleSyncOutbox,
-  {},
-);
+for (const [name, handler] of [
+  ["recover pending sync delivery", (internal as any).syncOutbox.recover],
+  ["sample sync outbox age", internal.analytics.sampleSyncOutbox],
+  ["lapse idle drive and type rungs", internal.participantLapse.sweep],
+] as const)
+  crons.interval(name, { minutes: 1 }, handler, {});
 
 // Read Expo push receipts, where a revoked APNs key shows (pushReceipts.ts).
 crons.interval(
