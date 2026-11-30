@@ -6,9 +6,6 @@
  * headless Chrome over the same CDP path `cast browser` uses, so what it
  * asserts is what an agent sees: a styled <div> gets a ref, that ref clicks,
  * and the contenteditable takes typed text.
- *
- * Skipped where Chrome is absent (CI runners), which is why the fake-CDP
- * tests carry the regression weight.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

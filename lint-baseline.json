@@ -879,7 +879,7 @@
   "apps/cli/src/browser/siteGuard.ts": {
     "swarm/no-comments": 29
   },
-  "apps/cli/src/browser/snapshot-clickables.chrome.test.ts": {
+  "apps/cli/src/browser/snapshot-clickables.e2e.test.ts": {
     "swarm/no-comments": 13
   },
   "apps/cli/src/browser/snapshot.test.ts": {
