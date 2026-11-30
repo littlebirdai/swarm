@@ -22,6 +22,10 @@ requires a successful run. A named violation requires
 a TLC counterexample for that rule. To check the next rule, the runner removes
 the failed invariant from a temporary copy of the configuration and runs TLC
 again. A temporal counterexample must come from a configuration with one property.
+The runner passes `-lncheck final`, so TLC checks temporal properties once,
+after the search ends. A periodic check in the middle of the search can report
+a temporal counterexample while states remain on the queue, and the runner
+does not accept that result.
 
 `distinctStates` is TLC's count after a complete search. For configurations with
 `stopAfterCounterexamples`, it is the count at the last expected counterexample,
