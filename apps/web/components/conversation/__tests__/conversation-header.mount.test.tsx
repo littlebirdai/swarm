@@ -433,39 +433,3 @@ test("ConversationHeader handles IME-safe inline rename via Enter and blur and l
     restoreCss();
   }
 });
-
-test("ConversationHeader hides workspace chips for guest viewers", async () => {
-  const ui = await mountWeb(
-    <ConversationView
-      conversation={makeConversation()}
-      backHref="/"
-      guest
-      isOwner={false}
-      initialDensity="condensed"
-      showMessageInput={false}
-      autoFocusInput={false}
-      headerEnd={<a href="/login">Sign in</a>}
-    />,
-    {
-      authenticated: true,
-      dispatch: true,
-      setup: setupBackend,
-    },
-  );
-
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-
-  const header = ui.container.querySelector("header[data-sv-convhead]");
-  expect(header).not.toBeNull();
-  expect(header!.querySelector("[data-cc-conv-title]")?.textContent).toBe(
-    "Header extraction check",
-  );
-  expect(
-    header!.querySelector(`a[href="/conversation/${parentId}"]`),
-  ).toBeNull();
-  expect(header!.querySelector("[data-branch-map-toggle]")).toBeNull();
-  expect(header!.textContent).not.toContain("refactor/header");
-  expect(header!.textContent).toContain("Sign in");
-});

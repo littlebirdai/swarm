@@ -544,7 +544,6 @@ const ConversationViewInner = function ConversationView(
     isJumpingToTarget,
     onTargetSettled,
     isOwner = true,
-    guest = false,
     onSendAndAdvance,
     onSendAndDismiss,
     autoFocusInput,
@@ -585,7 +584,7 @@ const ConversationViewInner = function ConversationView(
   // (jump-to-end / scroll-to-bottom). End-follow and the size-reconciler pin
   // would otherwise yank them to the latest message as rows measure in.
   const [guestStayAtTop, _setGuestStayAtTop] = useState(
-    () => (guest || openAtTop) && !targetMessageId && !propHighlightQuery,
+    () => !!openAtTop && !targetMessageId && !propHighlightQuery,
   );
   const guestStayAtTopRef = useRef(guestStayAtTop);
   const setGuestStayAtTop = useCallback((v: boolean) => {
@@ -600,12 +599,9 @@ const ConversationViewInner = function ConversationView(
   const [isNearBottom, setIsNearBottom, , resetIsNearBottom] =
     useGuardedBooleanState(true);
   const [isScrollable, setIsScrollable] = useGuardedBooleanState(false);
-  // Guests read in simple view (DashboardLayout's guest branch), so they get
-  // its calmer condensed default too — without owning a simple_view pref.
   const resolveDefaultDensity = useCallback(
-    (): ConversationDensity =>
-      initialDensity ?? (guest ? "condensed" : defaultDensity()),
-    [guest, initialDensity],
+    (): ConversationDensity => initialDensity ?? defaultDensity(),
+    [initialDensity],
   );
   const [density, setDensityState] = useState<ConversationDensity>(
     resolveDefaultDensity,
@@ -764,9 +760,7 @@ const ConversationViewInner = function ConversationView(
   const scrollProgressRef = useRef<HTMLDivElement>(null);
   // Not state: it moves on every scroll frame, and only the message rail reads it.
   const [navScrollProgress] = useState(() =>
-    createScrollProgressSignal(
-      guest && !targetMessageId && !propHighlightQuery ? 0 : 1,
-    ),
+    createScrollProgressSignal(1),
   );
   const hasScrolledToTarget = useRef(false);
   const [jumpPending, _setJumpPending] = useState<"start" | "end" | null>(null);
@@ -893,7 +887,7 @@ const ConversationViewInner = function ConversationView(
   if (_trackedConvId !== stableConvKey) {
     _setTrackedConvId(stableConvKey);
     resetUserScrolled(false);
-    setGuestStayAtTop(guest && !targetMessageId && !propHighlightQuery);
+    setGuestStayAtTop(false);
     resetIsNearTop(true);
     resetIsNearBottom(true);
     setDensityState(
@@ -1393,7 +1387,7 @@ const ConversationViewInner = function ConversationView(
   // Sharing messages by link is the owner's to do (the server refuses anyone
   // else), so the control exists only for them.
   const startShareSelection =
-    isOwner && !guest ? handleStartShareSelection : undefined;
+    isOwner ? handleStartShareSelection : undefined;
 
   const handleToggleMessageSelection = useCallback((messageId: string) => {
     setSelectedMessageIds((prev) => {
@@ -1479,10 +1473,10 @@ const ConversationViewInner = function ConversationView(
   const sendAndStashConvId = conversation?._id;
   const sendAndStashFallback = useMemo(
     () =>
-      isOwner && !guest && sendAndStashConvId
+      isOwner && sendAndStashConvId
         ? () => animatedHideSession(sendAndStashConvId, "stash")
         : undefined,
-    [isOwner, guest, sendAndStashConvId],
+    [isOwner, sendAndStashConvId],
   );
 
   const isForkLoading = false;
@@ -1526,9 +1520,7 @@ const ConversationViewInner = function ConversationView(
     : undefined;
   useSyncConversationCommits(gitLinkConversationId);
   useSyncConversationPullRequests(gitLinkConversationId);
-  useSyncConversationPullRequestLinks(
-    guest ? undefined : gitLinkConversationId,
-  );
+  useSyncConversationPullRequestLinks(gitLinkConversationId);
   const linkedCommits = useConversationCommits(gitLinkConversationId);
   const linkedPullRequests = useConversationPullRequests(gitLinkConversationId);
   const transcriptOutcomes = useMemo(
@@ -3190,16 +3182,16 @@ const ConversationViewInner = function ConversationView(
   // the blank launch and a live session alike.
   useEffortKeys(conversation?._id, {
     blank: (conversation?.message_count ?? 0) === 0,
-    enabled: !guest && isOwner,
+    enabled: isOwner,
     focusOnly: false,
   });
 
   usePaneShortcutAction(
     "conv.ask",
     useCallback(() => {
-      if (guest || !conversation?._id) return;
+      if (!conversation?._id) return;
       openAskPanel();
-    }, [guest, conversation?._id, openAskPanel]),
+    }, [conversation?._id, openAskPanel]),
   );
 
   // The header's height anchors everything that floats under it (the pinned
@@ -3975,7 +3967,7 @@ const ConversationViewInner = function ConversationView(
   useLayoutEffect(() => {
     if (timeline.length === 0 || initialScrollDone) return;
     const edge = initialScrollEdge({
-      guest: guest || openAtTop,
+      guest: !!openAtTop,
       hasExplicitTarget: !!(window.location.hash || highlightQuery),
     });
     if (edge === null) {
@@ -4062,7 +4054,6 @@ const ConversationViewInner = function ConversationView(
     highlightQuery,
     initialScrollDone,
     virtualizer,
-    guest,
     openAtTop,
   ]);
 
@@ -4876,9 +4867,8 @@ const ConversationViewInner = function ConversationView(
     effectiveIsOwner,
   );
   // A session with an agent process of its own (not a cloud agent's): the one a restart or a resume command reaches.
-  // A share guest has no machine for a resume command to run on, and the hosted assistant has no process at all.
+  // The hosted assistant has no process at all.
   const hasLocalAgent =
-    !guest &&
     !!conversation?.session_id &&
     !cloudAgentActions.cloud &&
     !isHostedAgentType(conversation?.agent_type);
@@ -4936,7 +4926,7 @@ const ConversationViewInner = function ConversationView(
       label: "Ask this session…",
       icon: PaletteAsk,
       shortcutAction: "conv.ask",
-      available: !guest,
+      available: true,
       run: openAskPanel,
     },
     {
@@ -5067,7 +5057,7 @@ const ConversationViewInner = function ConversationView(
     conversation,
     codeRepository,
     pullRequestIds: knownPrIdsRef.current,
-    foreign: !effectiveIsOwner || guest,
+    foreign: !effectiveIsOwner,
   });
   // What this transcript is nested in, plus itself: the bound a reveal band
   // in it checks before showing a conversation (lib/revealHost).
@@ -6461,14 +6451,14 @@ const ConversationViewInner = function ConversationView(
     },
     [roleSend.wakeRole, roleSend.setRecipient],
   );
-  const feedObservedTurn = showMessageInput && !guest && effectiveIsOwner;
+  const feedObservedTurn = showMessageInput && effectiveIsOwner;
   const { control: scopedComposerControl, feeder: steerClaimFeeder } =
     useSessionComposerControl(
       conversation?._id,
       currentUser?._id,
       composerControl,
       showMessageInput &&
-        !(guest || newSessionPage || onSendOverride || onSubmitWithIntent),
+        !(newSessionPage || onSendOverride || onSubmitWithIntent),
     );
   const ownerComposerMounted = !!(
     showMessageInput &&
@@ -6590,7 +6580,7 @@ const ConversationViewInner = function ConversationView(
                                     headerExtra={headerExtra}
                                     headerEnd={headerEnd}
                                     subHeaderContent={subHeaderContent}
-                                    guest={guest}
+                                    guest={false}
                                     isOwner={isOwner}
                                     effectiveIsOwner={effectiveIsOwner}
                                     simpleViewPref={simpleViewPref}
@@ -6679,7 +6669,7 @@ const ConversationViewInner = function ConversationView(
                                     onToggleMap={toggleMap}
                                   />
 
-                                  {askOpen && !guest && conversation?._id && (
+                                  {askOpen && conversation?._id && (
                                     <AskSessionPanel
                                       conversationId={String(conversation._id)}
                                       top={headerHeight}
@@ -6737,7 +6727,6 @@ const ConversationViewInner = function ConversationView(
                                   )}
                                   {/* Open proposals this session posted, pinned over the transcript wherever the thread is opened. A pinned lead (the org drawer's set) already shows them. */}
                                   {conversation &&
-                                    !guest &&
                                     !(leadNode && leadPinned) && (
                                       <ErrorBoundary
                                         name="ThreadSuggestions"
@@ -7353,7 +7342,7 @@ const ConversationViewInner = function ConversationView(
                                   <ConversationComposerDock
                                     conversation={conversation}
                                     embedded={embedded}
-                                    guest={guest}
+                                    guest={false}
                                     effectiveIsOwner={effectiveIsOwner}
                                     showMessageInput={showMessageInput}
                                     newSessionPage={newSessionPage}
@@ -7434,7 +7423,6 @@ const ConversationViewInner = function ConversationView(
                                         : undefined
                                     }
                                     onSideQuestion={
-                                      !guest &&
                                       !newSessionPage &&
                                       !onSendOverride
                                         ? handleSideQuestion

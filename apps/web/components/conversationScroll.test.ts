@@ -1,6 +1,4 @@
 import { test, expect, describe } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   isJumpReadyToScroll,
   shouldFollowStreaming,
@@ -315,21 +313,6 @@ describe("jumpRowForMessage", () => {
       scrollToId: "head",
       expandKey: null,
     });
-  });
-});
-
-describe("unsigned share-link wiring", () => {
-  const view = readFileSync(
-    join(import.meta.dir, "conversation-view.tsx"),
-    "utf8",
-  );
-
-  test("ConversationView asks initialScrollEdge and holds guests at the top", () => {
-    expect(view).toContain("initialScrollEdge");
-    expect(view).toContain("guestStayAtTop");
-    expect(view).toContain(
-      "shouldFollowStreaming(userScrolled, guestStayAtTop)",
-    );
   });
 });
 

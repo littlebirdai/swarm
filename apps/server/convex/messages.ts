@@ -3527,7 +3527,7 @@ export const webGet = query({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId && !args.share_token) return null;
+    if (!userId) return null;
     let message: Doc<"messages"> | null = null;
     try {
       message = await ctx.db.get(args.id as Id<"messages">);

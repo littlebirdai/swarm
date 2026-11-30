@@ -265,9 +265,6 @@ export type ConversationViewProps = {
    *  scrolls from here, and the view's own settle yields to that scroll. */
   onTargetSettled?: (messageId: string, nonce: number | undefined) => void;
   isOwner?: boolean;
-  // Anonymous share-link viewer: simplified defaults (condensed density, no AI
-  // density modes). Distinct from !isOwner, which also covers signed-in teammates.
-  guest?: boolean;
   onSendAndAdvance?: () => void;
   onSendAndDismiss?: () => void;
   autoFocusInput?: boolean;
@@ -327,8 +324,7 @@ export type ConversationViewProps = {
    *  Its thinking, tools and working prose stay in the full session view. */
   foldWorkingTurns?: boolean;
   /** Open at the top of what is loaded and do not follow the live tail: the
-   *  host's lead is what the reader came for (a proposal's letter, S19). The
-   *  guest reading a share link already opens this way. */
+   *  host's lead is what the reader came for (a proposal's letter, S19). */
   openAtTop?: boolean;
   /** The composer's placeholder when the host owns the send ("Reply to the
    *  author"); the workflow gate's line otherwise reads in its place. */

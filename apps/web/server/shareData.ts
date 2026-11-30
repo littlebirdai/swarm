@@ -1,7 +1,7 @@
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../../apps/server/convex/_generated/api.js";
 import { cleanNotificationBody } from "../lib/notificationText";
-import { sharePath, type ShareKind } from "@codecast/entities";
+import { sharePath, type SharedObjectKind } from "@codecast/entities";
 import { CONVEX_URL } from "./convexUrl";
 import {
   GUEST_LINK_REFUSAL_TEXT,
@@ -49,11 +49,10 @@ export async function cachedQuery(
   }
 }
 
-const SHARE_QUERIES: Record<ShareKind, (token: string) => Promise<unknown>> = {
-  conversation: (t) =>
-    convex.query(api.conversationSharing.getSharedConversationMeta, {
-      share_token: t,
-    }),
+const SHARE_QUERIES: Record<
+  SharedObjectKind,
+  (token: string) => Promise<unknown>
+> = {
   message: (t) =>
     convex.query(api.messages.getSharedMessage, { share_token: t }),
   doc: (t) => convex.query((api as any).docs.getShared, { share_token: t }),
@@ -77,7 +76,7 @@ const SHARE_QUERIES: Record<ShareKind, (token: string) => Promise<unknown>> = {
 /** The shared object behind a token, through the cache. `null` = query failed;
  * `{ value: null }` = the token resolved to nothing. */
 export function fetchShared(
-  kind: ShareKind,
+  kind: SharedObjectKind,
   token: string,
 ): Promise<{ value: unknown } | null> {
   return cachedQuery(`${kind}:${token}`, () => SHARE_QUERIES[kind](token));
@@ -97,7 +96,7 @@ export interface ShareMeta {
 }
 
 export function shareMeta(
-  kind: ShareKind,
+  kind: SharedObjectKind,
   token: string,
   data: unknown,
   baseUrl: string,
@@ -107,15 +106,6 @@ export function shareMeta(
   const url = `${baseUrl}${sharePath(kind, token)}`;
 
   switch (kind) {
-    case "conversation": {
-      const title = d.title || "Shared Conversation";
-      const description =
-        d.description ||
-        (d.author
-          ? `${d.message_count} messages by ${d.author}`
-          : `${d.message_count} messages`);
-      return { title: `Codecast: ${title}`, description, url, type: "article" };
-    }
     case "message": {
       const title = d.conversation?.title || "Shared Message";
       const description =

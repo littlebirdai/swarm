@@ -41,7 +41,7 @@ export const webGet = query({
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId && !args.in_conversation) return null;
+    if (!userId) return null;
     const sharedChild = (c: Doc<"conversations">) =>
       isSharedChildOf(ctx, userId, c, args.in_conversation, args.share_token);
 
@@ -50,11 +50,10 @@ export const webGet = query({
       conv = (await resolveConversationRefRanked(
         ctx,
         args.short_id,
-        userId ?? "",
+        userId,
         async (c) =>
-          (userId
-            ? await canTeamMemberAccess(ctx, userId, c as Doc<"conversations">)
-            : false) || (await sharedChild(c as Doc<"conversations">)),
+          (await canTeamMemberAccess(ctx, userId, c as Doc<"conversations">)) ||
+          (await sharedChild(c as Doc<"conversations">)),
       )) as Doc<"conversations"> | null;
     } else if (args.id) {
       const id = ctx.db.normalizeId("conversations", args.id);
@@ -62,9 +61,9 @@ export const webGet = query({
     }
 
     if (!conv) return null;
-    const isOwner = !!userId && conv.user_id.toString() === userId.toString();
+    const isOwner = conv.user_id.toString() === userId.toString();
     const access: AccessLevel =
-      userId && (await canOwnerOrTeamAccess(ctx, userId, conv))
+      (await canOwnerOrTeamAccess(ctx, userId, conv))
         ? isOwner
           ? "owner"
           : "team"

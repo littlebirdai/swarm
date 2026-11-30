@@ -91,7 +91,6 @@ export interface ConversationDiffLayoutProps {
   isJumpingToTarget?: boolean;
   onTargetSettled?: ConversationViewProps["onTargetSettled"];
   isOwner?: boolean;
-  guest?: boolean;
   showMessageInput?: boolean;
   onSendAndAdvance?: () => void;
   onSendAndDismiss?: () => void;
@@ -148,7 +147,6 @@ export function ConversationDiffLayout({
   onTargetSettled,
   onClearHighlight,
   isOwner,
-  guest,
   showMessageInput,
   onSendAndAdvance,
   onSendAndDismiss,
@@ -374,7 +372,6 @@ export function ConversationDiffLayout({
     isJumpingToTarget,
     onTargetSettled,
     isOwner,
-    guest,
     showMessageInput,
     onSendAndAdvance,
     onSendAndDismiss,

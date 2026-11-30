@@ -205,17 +205,6 @@ describe("shareMeta", () => {
     expect(meta?.description).toBe("The flush path was starved");
   });
 
-  test("conversation: bare-token url and author line", () => {
-    const meta = shareMeta(
-      "conversation",
-      "tok",
-      { title: "Session", description: "", message_count: 12, author: "Sam" },
-      BASE,
-    );
-    expect(meta?.url).toBe(`${BASE}/share/tok`);
-    expect(meta?.description).toBe("12 messages by Sam");
-  });
-
   test("an unknown token unfurls nothing", () => {
     expect(shareMeta("doc", "t", null, BASE)).toBeNull();
   });
