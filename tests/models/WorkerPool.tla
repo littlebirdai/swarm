@@ -2,26 +2,29 @@
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS SlotCount, JobCount, Limit, QueueMax, MaxCrash, MaxFaults, MaxVer,
-          SleepMax, Guard
+          SleepMax, MaxGrow, MaxConfigure, CursorJob, Guard
 
 Slots == 1..SlotCount
 Jobs == 1..JobCount
 LiveSt == {"starting", "syncing", "ready", "busy", "draining"}
-SnapSt == {"syncing", "ready", "busy", "draining"}
+SnapSt == {"syncing", "ready", "busy"}
+StartingSup == {"starting", "recreating"}
 
-VARIABLES sup, inc, pool, slot, phys, js, jslot, jgen, jreq, settled,
-          ver, crashes, waking, slept, faults, nextGen, msgs,
-          leaked, blamed, failedRecreate, pendingStart, sleepGen
+VARIABLES sup, inc, pool, slot, phys, js, jslot, jgen, jreq, jpush, settled,
+          ver, crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+          leaked, blamed, failedRecreate, pending, configures, cursor,
+          recycledOpen, grows, strays, goodVer
 
-vars == <<sup, inc, pool, slot, phys, js, jslot, jgen, jreq, settled,
-          ver, crashes, waking, slept, faults, nextGen, msgs,
-          leaked, blamed, failedRecreate, pendingStart, sleepGen>>
+vars == <<sup, inc, pool, slot, phys, js, jslot, jgen, jreq, jpush, settled,
+          ver, crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+          leaked, blamed, failedRecreate, pending, configures, cursor,
+          recycledOpen, grows, strays, goodVer>>
 
 ColdSlot == [st |-> "stopped", gen |-> 0, inc |-> 0, acked |-> 0,
              hb |-> "fresh", timer |-> "none"]
 DeadWorker == [gen |-> 0, inc |-> 0, alive |-> FALSE, snap |-> 0,
                pushed |-> 0, acked |-> 0, hang |-> "none",
-               held |-> {}, creq |-> {}]
+               held |-> {}, creq |-> {}, heavy |-> FALSE]
 
 Init ==
   /\ sup = "active"
@@ -33,22 +36,31 @@ Init ==
   /\ jslot = [j \in Jobs |-> 0]
   /\ jgen = [j \in Jobs |-> 0]
   /\ jreq = [j \in Jobs |-> 0]
+  /\ jpush = [j \in Jobs |-> 0]
   /\ settled = [j \in Jobs |-> 0]
   /\ ver = 1
   /\ crashes = 0
   /\ waking = FALSE
   /\ slept = FALSE
+  /\ sleepGen = 0
   /\ faults = 0
   /\ nextGen = 1
   /\ msgs = {}
   /\ leaked = FALSE
   /\ blamed = FALSE
   /\ failedRecreate = FALSE
-  /\ pendingStart = FALSE
-  /\ sleepGen = 0
+  /\ pending = {}
+  /\ configures = 0
+  /\ cursor = 0
+  /\ recycledOpen = FALSE
+  /\ grows = 0
+  /\ strays = 0
+  /\ goodVer = 1
 
-HostSkipsSnapshot == Guard \in {"push", "failclosed"}
-WorkerChecksSnapshot == Guard /= "push"
+PushesAtSpawn == Guard /= "push"
+PushesOnRefresh == Guard \notin {"push", "refresh"}
+ChecksVersionAtDispatch == Guard \notin {"push", "refresh"}
+WorkerChecksSnapshot == Guard \notin {"push", "refresh", "nocheck"}
 
 Settle(J) == [j \in Jobs |-> settled[j] + IF j \in J THEN 1 ELSE 0]
 Owned(s) == {j \in Jobs : jslot[j] = s /\ js[j] \in {"sent", "cancelling"}}
@@ -60,13 +72,17 @@ Current(s) == phys[s].alive /\ phys[s].gen = slot[s].gen
               /\ phys[s].inc = slot[s].inc
 Healthy(s) == Current(s) /\ phys[s].hang = "none"
 Dead(p) == [p EXCEPT !.alive = FALSE, !.held = {}, !.creq = {},
-                     !.hang = "none"]
+                     !.hang = "none", !.heavy = FALSE]
 CloseOf(s) == <<phys[s].inc, s, phys[s].gen>>
 Fresh(g, i) == [gen |-> g, inc |-> i, alive |-> TRUE, snap |-> 0,
                 pushed |-> 0, acked |-> 0, hang |-> "none",
-                held |-> {}, creq |-> {}]
+                held |-> {}, creq |-> {}, heavy |-> FALSE]
 Starting(g, i) == [ColdSlot EXCEPT !.st = "starting", !.gen = g, !.inc = i]
 Unresponsive(s) == ~Healthy(s) \/ (waking /\ slot[s].gen < sleepGen)
+Stranded(j) ==
+  /\ \E s \in Slots : Current(s) /\ slot[s].st \in SnapSt
+  /\ \A s \in Slots : phys[s].pushed < jreq[j]
+CanRecycle(s) == phys[s].heavy /\ (Guard = "cursor" \/ cursor /= s)
 
 PoolStop(m0, supNext) ==
   LET live == {t \in Slots : phys[t].alive}
@@ -81,8 +97,9 @@ PoolStop(m0, supNext) ==
      /\ msgs' = m0 \cup {CloseOf(t) : t \in live}
      /\ js' = [k \in Jobs |-> IF k \in open THEN "done" ELSE js[k]]
      /\ settled' = Settle(waiting)
+     /\ cursor' = 0
 
-Teardown(s, counted, m0) ==
+Teardown(s, counted, blameable, m0) ==
   LET owned == Owned(s)
       sentJ == {k \in owned : js[k] = "sent"}
       running == pool = "running"
@@ -95,7 +112,7 @@ Teardown(s, counted, m0) ==
                          ELSE IF counted THEN "early" ELSE "due",
                !.hb = "fresh"]
       slots2 == [slot EXCEPT ![s] = ns]
-  IN /\ blamed' = (blamed \/ (counted /\ Healthy(s)))
+  IN /\ blamed' = (blamed \/ (counted /\ blameable /\ Healthy(s)))
      /\ crashes' = newCr
      /\ IF fault
         THEN PoolStop(m0, "cooldown")
@@ -108,26 +125,35 @@ Teardown(s, counted, m0) ==
              /\ pool' = IF pool = "draining"
                            /\ \A t \in Slots : slots2[t].st = "stopped"
                         THEN "stopped" ELSE pool
+             /\ cursor' = IF cursor = s THEN 0 ELSE cursor
              /\ UNCHANGED sup
 
-TeardownKeeps ==
-  UNCHANGED <<inc, jslot, jgen, jreq, ver, waking, slept, faults, nextGen,
-              leaked, failedRecreate, pendingStart, sleepGen>>
+KeepsForTeardown ==
+  UNCHANGED <<inc, jslot, jgen, jreq, jpush, ver, waking, slept, sleepGen,
+              nextGen, leaked, failedRecreate, pending, configures,
+              recycledOpen, grows, strays, goodVer>>
 
 Release(s, j, p1) ==
   LET rest == Owned(s) \ {j}
+      running == pool = "running" /\ sup = "active"
+      recycle == running /\ rest = {} /\ p1.alive /\ CanRecycle(s)
       stops == slot[s].st = "draining" /\ rest = {}
                /\ ~(Guard = "drainack" /\ js[j] = "cancelling")
-      ns == [slot[s] EXCEPT
-               !.st = IF stops THEN "stopped"
-                      ELSE IF slot[s].st = "draining" THEN "draining"
-                      ELSE IF rest = {} THEN "ready" ELSE "busy"]
+      ns == IF recycle
+            THEN IF Queued /= {} THEN Starting(nextGen, inc)
+                 ELSE [slot[s] EXCEPT !.st = "stopped"]
+            ELSE [slot[s] EXCEPT
+                    !.st = IF stops THEN "stopped"
+                           ELSE IF slot[s].st = "draining" THEN "draining"
+                           ELSE IF rest = {} THEN "ready" ELSE "busy"]
       slots2 == [slot EXCEPT ![s] = ns]
+      killed == (recycle \/ stops) /\ p1.alive
   IN /\ slot' = slots2
-     /\ phys' = [phys EXCEPT ![s] = IF stops /\ p1.alive THEN Dead(p1)
-                                                     ELSE p1]
-     /\ msgs' = IF stops /\ p1.alive
-                THEN msgs \cup {<<p1.inc, s, p1.gen>>} ELSE msgs
+     /\ phys' = [phys EXCEPT ![s] =
+                   IF recycle /\ Queued /= {} THEN Fresh(nextGen, inc)
+                   ELSE IF killed THEN Dead(p1) ELSE p1]
+     /\ msgs' = IF killed THEN msgs \cup {<<p1.inc, s, p1.gen>>} ELSE msgs
+     /\ nextGen' = IF recycle /\ Queued /= {} THEN nextGen + 1 ELSE nextGen
      /\ pool' = IF pool = "draining"
                    /\ \A t \in Slots : slots2[t].st = "stopped"
                 THEN "stopped" ELSE pool
@@ -142,9 +168,10 @@ Submit(j) ==
      ELSE /\ js' = [js EXCEPT ![j] = "done"]
           /\ settled' = Settle({j})
           /\ UNCHANGED jreq
-  /\ UNCHANGED <<sup, inc, pool, slot, phys, jslot, jgen, ver, crashes,
-                 waking, slept, faults, nextGen, msgs, leaked, blamed,
-                 failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, slot, phys, jslot, jgen, jpush, ver,
+                 crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 Spawn(s) ==
   /\ sup = "active" /\ pool = "running"
@@ -152,24 +179,27 @@ Spawn(s) ==
   /\ \A t \in Slots : t < s => slot[t].st /= "stopped"
   /\ \A t \in Slots : slot[t].st \notin {"starting", "syncing"}
   /\ Queued /= {}
+  /\ Guard /= "nospawn"
   /\ slot' = [slot EXCEPT ![s] = Starting(nextGen, inc)]
   /\ phys' = [phys EXCEPT ![s] = Fresh(nextGen, inc)]
   /\ nextGen' = nextGen + 1
-  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, msgs, leaked, blamed,
-                 failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, jpush, settled, ver,
+                 crashes, waking, slept, sleepGen, faults, msgs, leaked,
+                 blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 WorkerReady(s) ==
   /\ Healthy(s)
   /\ slot[s].st = "starting"
-  /\ IF HostSkipsSnapshot
-     THEN /\ slot' = [slot EXCEPT ![s].st = "ready"]
+  /\ IF PushesAtSpawn
+     THEN /\ slot' = [slot EXCEPT ![s].st = "syncing"]
+          /\ phys' = [phys EXCEPT ![s].pushed = goodVer]
+     ELSE /\ slot' = [slot EXCEPT ![s].st = "ready"]
           /\ UNCHANGED phys
-     ELSE /\ slot' = [slot EXCEPT ![s].st = "syncing"]
-          /\ phys' = [phys EXCEPT ![s].pushed = ver]
-  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, jpush, settled, ver,
+                 crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 WorkerAck(s) ==
   LET p == phys[s] IN
@@ -179,67 +209,84 @@ WorkerAck(s) ==
   /\ IF Current(s) /\ slot[s].st \in SnapSt
      THEN slot' = [slot EXCEPT
                      ![s].acked = p.pushed,
-                     ![s].st = IF slot[s].st = "syncing" /\ p.pushed >= ver
-                               THEN "ready" ELSE slot[s].st]
+                     ![s].st = IF slot[s].st = "syncing" THEN "ready"
+                               ELSE slot[s].st]
      ELSE UNCHANGED slot
-  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, jpush, settled, ver,
+                 crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 Refresh ==
   /\ ver < MaxVer
   /\ ver' = ver + 1
+  /\ goodVer' = ver + 1
   /\ phys' = [s \in Slots |->
-       IF ~HostSkipsSnapshot /\ Current(s) /\ slot[s].st \in SnapSt
+       IF PushesOnRefresh /\ Current(s) /\ slot[s].st \in SnapSt
        THEN [phys[s] EXCEPT !.pushed = ver + 1]
        ELSE phys[s]]
-  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, settled,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, jpush, settled,
+                 crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays>>
+
+RefreshFails ==
+  /\ ver < MaxVer
+  /\ ver' = ver + 1
+  /\ UNCHANGED <<sup, inc, pool, slot, phys, js, jslot, jgen, jreq, jpush,
+                 settled, crashes, waking, slept, sleepGen, faults, nextGen,
+                 msgs, leaked, blamed, failedRecreate, pending, configures,
+                 cursor, recycledOpen, grows, strays, goodVer>>
 
 Dispatch(s, j) ==
   /\ sup = "active" /\ pool = "running"
   /\ slot[s].st \in {"ready", "busy"}
   /\ js[j] = "queued"
   /\ Cardinality(Capacity(s)) < Limit
-  /\ HostSkipsSnapshot \/ slot[s].acked >= jreq[j]
+  /\ ~ChecksVersionAtDispatch \/ slot[s].acked >= jreq[j]
   /\ js' = [js EXCEPT ![j] = "sent"]
   /\ jslot' = [jslot EXCEPT ![j] = s]
   /\ jgen' = [jgen EXCEPT ![j] = slot[s].gen]
+  /\ jpush' = [jpush EXCEPT ![j] = phys[s].pushed]
   /\ slot' = [slot EXCEPT ![s].st = "busy"]
   /\ phys' = IF phys[s].alive
-             THEN [phys EXCEPT ![s].held = @ \cup {j},
-                               ![s].snap = phys[s].pushed]
+             THEN [phys EXCEPT ![s].held = @ \cup {j}]
              ELSE phys
   /\ UNCHANGED <<sup, inc, pool, jreq, settled, ver, crashes, waking, slept,
-                 faults, nextGen, msgs, leaked, blamed, failedRecreate,
-                 pendingStart, sleepGen>>
+                 sleepGen, faults, nextGen, msgs, leaked, blamed,
+                 failedRecreate, pending, configures, cursor, recycledOpen,
+                 grows, strays, goodVer>>
 
 WorkerFinish(s, j) ==
   LET p == phys[s]
       redacted == p.snap >= jreq[j]
+      refused == ~redacted /\ WorkerChecksSnapshot
       p1 == [p EXCEPT !.held = @ \ {j}]
       mine == js[j] = "sent" /\ jslot[j] = s /\ jgen[j] = p.gen
   IN
   /\ p.alive /\ p.hang = "none"
   /\ j \in p.held
-  /\ leaked' = (leaked \/ (~redacted /\ ~WorkerChecksSnapshot))
+  /\ p.acked >= jpush[j]
+  /\ leaked' = (leaked \/ (~redacted /\ ~refused))
+  /\ cursor' = IF mine /\ j = CursorJob /\ ~refused THEN s ELSE cursor
   /\ IF mine
      THEN /\ js' = [js EXCEPT ![j] = "done"]
           /\ settled' = Settle({j})
           /\ Release(s, j, p1)
      ELSE /\ phys' = [phys EXCEPT ![s] = p1]
-          /\ UNCHANGED <<js, settled, slot, msgs, pool>>
-  /\ UNCHANGED <<sup, inc, jslot, jgen, jreq, ver, crashes, waking, slept,
-                 faults, nextGen, blamed, failedRecreate, pendingStart, sleepGen>>
+          /\ UNCHANGED <<js, settled, slot, msgs, pool, nextGen>>
+  /\ UNCHANGED <<sup, inc, jslot, jgen, jreq, jpush, ver, crashes, waking,
+                 slept, sleepGen, faults, blamed, failedRecreate, pending,
+                 configures, recycledOpen, grows, strays, goodVer>>
 
 WorkerAbort(s, j) ==
   /\ phys[s].alive /\ phys[s].hang = "none"
   /\ j \in phys[s].held \cap phys[s].creq
   /\ phys' = [phys EXCEPT ![s].held = @ \ {j}]
-  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 WorkerCancelAck(s, j) ==
   LET p == phys[s]
@@ -252,10 +299,11 @@ WorkerCancelAck(s, j) ==
      THEN /\ js' = [js EXCEPT ![j] = "done"]
           /\ Release(s, j, p1)
      ELSE /\ phys' = [phys EXCEPT ![s] = p1]
-          /\ UNCHANGED <<js, slot, msgs, pool>>
-  /\ UNCHANGED <<sup, inc, jslot, jgen, jreq, settled, ver, crashes, waking,
-                 slept, faults, nextGen, leaked, blamed, failedRecreate,
-                 pendingStart, sleepGen>>
+          /\ UNCHANGED <<js, slot, msgs, pool, nextGen>>
+  /\ UNCHANGED <<sup, inc, jslot, jgen, jreq, jpush, settled, ver, crashes,
+                 waking, slept, sleepGen, faults, leaked, blamed,
+                 failedRecreate, pending, configures, cursor, recycledOpen,
+                 grows, strays, goodVer>>
 
 Cancel(j) ==
   /\ js[j] \in {"queued", "sent"}
@@ -267,66 +315,93 @@ Cancel(j) ==
           /\ phys' = IF phys[jslot[j]].alive /\ phys[jslot[j]].gen = jgen[j]
                      THEN [phys EXCEPT ![jslot[j]].creq = @ \cup {j}]
                      ELSE phys
-  /\ UNCHANGED <<sup, inc, pool, slot, jslot, jgen, jreq, ver, crashes,
-                 waking, slept, faults, nextGen, msgs, leaked, blamed,
-                 failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, slot, jslot, jgen, jreq, jpush, ver, crashes,
+                 waking, slept, sleepGen, faults, nextGen, msgs, leaked,
+                 blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 QueuedDeadline(j) ==
   /\ js[j] = "queued"
   /\ js' = [js EXCEPT ![j] = "done"]
   /\ settled' = Settle({j})
-  /\ UNCHANGED <<sup, inc, pool, slot, phys, jslot, jgen, jreq, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, slot, phys, jslot, jgen, jreq, jpush, ver,
+                 crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 SentDeadline(j) ==
   LET s == jslot[j] IN
   /\ Guard /= "deadline"
   /\ js[j] = "sent"
   /\ Unresponsive(s)
-  /\ Teardown(s, ~waking, msgs)
-  /\ TeardownKeeps
+  /\ Teardown(s, ~waking, FALSE, msgs)
+  /\ UNCHANGED faults
+  /\ KeepsForTeardown
+
+SlowJobDeadline(j) ==
+  LET s == jslot[j] IN
+  /\ js[j] = "sent"
+  /\ Healthy(s) /\ ~waking
+  /\ faults < MaxFaults
+  /\ faults' = faults + 1
+  /\ Teardown(s, TRUE, FALSE, msgs)
+  /\ KeepsForTeardown
 
 ConfirmTimeout(j) ==
   LET s == jslot[j] IN
   /\ Guard /= "confirm"
   /\ js[j] = "cancelling"
   /\ Unresponsive(s)
-  /\ Teardown(s, ~waking, msgs)
-  /\ TeardownKeeps
+  /\ Teardown(s, ~waking, FALSE, msgs)
+  /\ UNCHANGED faults
+  /\ KeepsForTeardown
 
 ReadyTimeout(s) ==
   /\ sup = "active"
   /\ slot[s].st \in {"starting", "syncing"}
   /\ Unresponsive(s)
-  /\ Teardown(s, ~waking, msgs)
-  /\ TeardownKeeps
+  /\ Teardown(s, ~waking, FALSE, msgs)
+  /\ UNCHANGED faults
+  /\ KeepsForTeardown
+
+AckTimeout(s) ==
+  /\ Guard /= "acktimeout"
+  /\ sup = "active"
+  /\ slot[s].st \in {"ready", "busy"}
+  /\ Current(s) /\ phys[s].acked < phys[s].pushed
+  /\ Unresponsive(s)
+  /\ Teardown(s, ~waking, FALSE, msgs)
+  /\ UNCHANGED faults
+  /\ KeepsForTeardown
 
 Expire(s) ==
   /\ slot[s].st \in LiveSt
   /\ Current(s) /\ phys[s].hang = "sync"
   /\ slot[s].hb = "fresh"
   /\ slot' = [slot EXCEPT ![s].hb = "expired"]
-  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 HeartbeatArrives(s) ==
   /\ slot[s].st \in LiveSt
   /\ Current(s) /\ phys[s].hang /= "sync"
   /\ slot[s].hb = "expired"
   /\ slot' = [slot EXCEPT ![s].hb = "fresh"]
-  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 Sweep(s) ==
   /\ sup = "active"
   /\ slot[s].st \in LiveSt
   /\ slot[s].hb = "expired"
   /\ ~waking
-  /\ Teardown(s, TRUE, msgs)
-  /\ TeardownKeeps
+  /\ Teardown(s, TRUE, TRUE, msgs)
+  /\ UNCHANGED faults
+  /\ KeepsForTeardown
 
 Sleep ==
   /\ SleepMax > 0
@@ -337,18 +412,20 @@ Sleep ==
   /\ slot' = [s \in Slots |-> IF slot[s].st \in LiveSt
                               THEN [slot[s] EXCEPT !.hb = "expired"]
                               ELSE slot[s]]
-  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, settled, ver,
-                 crashes, faults, nextGen, msgs, leaked, blamed,
-                 failedRecreate, pendingStart>>
+  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, faults, nextGen, msgs, leaked, blamed,
+                 failedRecreate, pending, configures, cursor, recycledOpen,
+                 grows, strays, goodVer>>
 
 WakeRefresh ==
   /\ waking
   /\ waking' = FALSE
   /\ slot' = IF Guard = "wake" THEN slot
              ELSE [s \in Slots |-> [slot[s] EXCEPT !.hb = "fresh"]]
-  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, settled, ver,
-                 crashes, slept, faults, nextGen, msgs, leaked, blamed,
-                 failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, slept, sleepGen, faults, nextGen, msgs, leaked,
+                 blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 WorkerDies(s) ==
   /\ faults < MaxFaults
@@ -356,18 +433,55 @@ WorkerDies(s) ==
   /\ faults' = faults + 1
   /\ phys' = [phys EXCEPT ![s] = Dead(phys[s])]
   /\ msgs' = msgs \cup {CloseOf(s)}
-  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, nextGen, leaked, blamed,
-                 failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, waking, slept, sleepGen, nextGen, leaked,
+                 blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 WorkerHangs(s, kind) ==
   /\ faults < MaxFaults
   /\ phys[s].alive /\ phys[s].hang = "none"
   /\ faults' = faults + 1
   /\ phys' = [phys EXCEPT ![s].hang = kind]
-  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, nextGen, msgs, leaked, blamed,
-                 failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, waking, slept, sleepGen, nextGen, msgs, leaked,
+                 blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
+
+HeapGrows(s) ==
+  /\ grows < MaxGrow
+  /\ phys[s].alive /\ ~phys[s].heavy
+  /\ grows' = grows + 1
+  /\ phys' = [phys EXCEPT ![s].heavy = TRUE]
+  /\ UNCHANGED <<sup, inc, pool, slot, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, strays, goodVer>>
+
+RecycleIdle(s) ==
+  LET refill == Queued /= {} IN
+  /\ sup = "active" /\ pool = "running"
+  /\ slot[s].st = "ready" /\ Owned(s) = {}
+  /\ Current(s) /\ CanRecycle(s)
+  /\ recycledOpen' = (recycledOpen \/ cursor = s)
+  /\ cursor' = IF cursor = s THEN 0 ELSE cursor
+  /\ slot' = [slot EXCEPT ![s] = IF refill THEN Starting(nextGen, inc)
+                                 ELSE [slot[s] EXCEPT !.st = "stopped"]]
+  /\ phys' = [phys EXCEPT ![s] = IF refill THEN Fresh(nextGen, inc)
+                                 ELSE Dead(phys[s])]
+  /\ msgs' = msgs \cup {CloseOf(s)}
+  /\ nextGen' = IF refill THEN nextGen + 1 ELSE nextGen
+  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, jpush, settled, ver,
+                 crashes, waking, slept, sleepGen, faults, leaked, blamed,
+                 failedRecreate, pending, configures, grows, strays, goodVer>>
+
+CursorCloses ==
+  /\ cursor /= 0
+  /\ cursor' = 0
+  /\ UNCHANGED <<sup, inc, pool, slot, phys, js, jslot, jgen, jreq, jpush,
+                 settled, ver, crashes, waking, slept, sleepGen, faults,
+                 nextGen, msgs, leaked, blamed, failedRecreate, pending,
+                 configures, recycledOpen, grows, strays, goodVer>>
 
 Fenced(m) ==
   LET s == m[2] IN
@@ -379,19 +493,22 @@ Fenced(m) ==
 DeliverClose(m) ==
   /\ m \in msgs
   /\ IF Fenced(m)
-     THEN Teardown(m[2], ~waking, msgs \ {m})
+     THEN Teardown(m[2], ~waking, TRUE, msgs \ {m})
      ELSE /\ msgs' = msgs \ {m}
-          /\ UNCHANGED <<sup, pool, slot, phys, js, settled, crashes, blamed>>
-  /\ TeardownKeeps
+          /\ UNCHANGED <<sup, pool, slot, phys, js, settled, crashes, blamed,
+                         cursor>>
+  /\ UNCHANGED faults
+  /\ KeepsForTeardown
 
 RestartEarly(s) ==
   /\ pool = "running" /\ slot[s].st = "restarting"
   /\ slot[s].timer = "early"
   /\ slot' = [slot EXCEPT ![s].timer = IF Guard = "timer" THEN "none"
                                                          ELSE "due"]
-  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, phys, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 RestartDue(s) ==
   /\ sup = "active" /\ pool = "running"
@@ -402,9 +519,10 @@ RestartDue(s) ==
           /\ nextGen' = nextGen + 1
      ELSE /\ slot' = [slot EXCEPT ![s].st = "stopped", ![s].timer = "none"]
           /\ UNCHANGED <<phys, nextGen>>
-  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, msgs, leaked, blamed,
-                 failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<sup, inc, pool, js, jslot, jgen, jreq, jpush, settled, ver,
+                 crashes, waking, slept, sleepGen, faults, msgs, leaked,
+                 blamed, failedRecreate, pending, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 Drain ==
   LET keeps(s) == Owned(s) /= {}
@@ -423,30 +541,47 @@ Drain ==
   /\ msgs' = msgs \cup {CloseOf(s) : s \in killed}
   /\ js' = [j \in Jobs |-> IF js[j] = "queued" THEN "done" ELSE js[j]]
   /\ settled' = Settle(Queued)
-  /\ UNCHANGED <<sup, inc, jslot, jgen, jreq, ver, crashes, waking, slept,
-                 faults, nextGen, leaked, blamed, failedRecreate,
-                 pendingStart, sleepGen>>
+  /\ cursor' = IF cursor \in killed THEN 0 ELSE cursor
+  /\ UNCHANGED <<sup, inc, jslot, jgen, jreq, jpush, ver, crashes, waking,
+                 slept, sleepGen, faults, nextGen, leaked, blamed,
+                 failedRecreate, pending, configures, recycledOpen, grows,
+                 strays, goodVer>>
 
 Close ==
   /\ sup /= "closed"
   /\ PoolStop(msgs, "closed")
-  /\ UNCHANGED <<inc, jslot, jgen, jreq, ver, crashes, waking, slept, faults,
-                 nextGen, leaked, blamed, failedRecreate, pendingStart, sleepGen>>
+  /\ UNCHANGED <<inc, jslot, jgen, jreq, jpush, ver, crashes, waking, slept,
+                 sleepGen, faults, nextGen, leaked, blamed, failedRecreate,
+                 pending, configures, recycledOpen, grows, strays, goodVer>>
+
+Configure ==
+  /\ configures < MaxConfigure
+  /\ sup /= "closed"
+  /\ configures' = configures + 1
+  /\ inc' = inc + 1
+  /\ pending' = pending \cup {inc + 1}
+  /\ PoolStop(msgs, "starting")
+  /\ UNCHANGED <<jslot, jgen, jreq, jpush, ver, crashes, waking, slept,
+                 sleepGen, faults, nextGen, leaked, blamed, failedRecreate,
+                 recycledOpen, grows, strays, goodVer>>
 
 CooldownDue ==
   /\ sup = "cooldown"
   /\ sup' = "recreating"
   /\ inc' = inc + 1
-  /\ pendingStart' = TRUE
-  /\ UNCHANGED <<pool, slot, phys, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, failedRecreate, sleepGen>>
+  /\ pending' = pending \cup {inc + 1}
+  /\ UNCHANGED <<pool, slot, phys, js, jslot, jgen, jreq, jpush, settled,
+                 ver, crashes, waking, slept, sleepGen, faults, nextGen, msgs,
+                 leaked, blamed, failedRecreate, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
-RecreateOk ==
-  LET g == IF Guard = "incarnation" THEN 1 ELSE nextGen IN
-  /\ pendingStart
-  /\ pendingStart' = FALSE
-  /\ IF sup = "recreating"
+StartReturns(i) ==
+  LET g == IF Guard = "incarnation" THEN 1 ELSE nextGen
+      current == i = inc /\ sup \in StartingSup
+  IN
+  /\ i \in pending
+  /\ pending' = pending \ {i}
+  /\ IF current
      THEN /\ sup' = "active"
           /\ pool' = "running"
           /\ crashes' = 0
@@ -454,21 +589,22 @@ RecreateOk ==
                                                ELSE ColdSlot]
           /\ phys' = [phys EXCEPT ![1] = Fresh(g, inc)]
           /\ nextGen' = g + 1
-     ELSE /\ phys' = IF Guard = "spawn"
-                     THEN [phys EXCEPT ![1] = Fresh(g, inc)]
-                     ELSE phys
-          /\ UNCHANGED <<sup, pool, crashes, slot, nextGen>>
-  /\ UNCHANGED <<inc, js, jslot, jgen, jreq, settled, ver, waking, slept,
-                 faults, msgs, leaked, blamed, failedRecreate, sleepGen>>
+          /\ UNCHANGED strays
+     ELSE /\ strays' = IF Guard = "spawn" THEN strays + 1 ELSE strays
+          /\ UNCHANGED <<sup, pool, crashes, slot, phys, nextGen>>
+  /\ UNCHANGED <<inc, js, jslot, jgen, jreq, jpush, settled, ver, waking,
+                 slept, sleepGen, faults, msgs, leaked, blamed,
+                 failedRecreate, configures, cursor, recycledOpen, grows, goodVer>>
 
-RecreateFails ==
-  /\ pendingStart /\ sup = "recreating" /\ ~failedRecreate
-  /\ pendingStart' = FALSE
+StartFails(i) ==
+  /\ i \in pending /\ i = inc /\ sup \in StartingSup /\ ~failedRecreate
+  /\ pending' = pending \ {i}
   /\ failedRecreate' = TRUE
   /\ sup' = "cooldown"
-  /\ UNCHANGED <<inc, pool, slot, phys, js, jslot, jgen, jreq, settled, ver,
-                 crashes, waking, slept, faults, nextGen, msgs, leaked,
-                 blamed, sleepGen>>
+  /\ UNCHANGED <<inc, pool, slot, phys, js, jslot, jgen, jreq, jpush,
+                 settled, ver, crashes, waking, slept, sleepGen, faults,
+                 nextGen, msgs, leaked, blamed, configures, cursor,
+                 recycledOpen, grows, strays, goodVer>>
 
 WorkerStep(s) ==
   \/ WorkerReady(s) \/ WorkerAck(s)
@@ -476,32 +612,37 @@ WorkerStep(s) ==
                      \/ WorkerCancelAck(s, j)
 
 ExecutorStep(s) ==
-  \/ Spawn(s) \/ ReadyTimeout(s) \/ Sweep(s) \/ HeartbeatArrives(s)
-  \/ Expire(s) \/ RestartEarly(s) \/ RestartDue(s)
+  \/ Spawn(s) \/ ReadyTimeout(s) \/ AckTimeout(s) \/ Sweep(s)
+  \/ HeartbeatArrives(s) \/ Expire(s) \/ RestartEarly(s) \/ RestartDue(s)
+  \/ RecycleIdle(s)
   \/ \E j \in Jobs : Dispatch(s, j)
 
 Next ==
-  \/ Refresh \/ Sleep \/ WakeRefresh \/ Drain \/ Close
-  \/ CooldownDue \/ RecreateOk \/ RecreateFails
+  \/ Refresh \/ RefreshFails \/ Sleep \/ WakeRefresh \/ Drain \/ Close
+  \/ Configure \/ CooldownDue \/ CursorCloses
+  \/ \E i \in pending : StartReturns(i) \/ StartFails(i)
   \/ \E m \in msgs : DeliverClose(m)
   \/ \E j \in Jobs : Submit(j) \/ Cancel(j) \/ QueuedDeadline(j)
-                     \/ SentDeadline(j) \/ ConfirmTimeout(j)
+                     \/ SentDeadline(j) \/ SlowJobDeadline(j)
+                     \/ ConfirmTimeout(j)
   \/ \E s \in Slots :
-       \/ WorkerStep(s) \/ ExecutorStep(s) \/ WorkerDies(s)
+       \/ WorkerStep(s) \/ ExecutorStep(s) \/ WorkerDies(s) \/ HeapGrows(s)
        \/ \E kind \in {"async", "sync"} : WorkerHangs(s, kind)
 
 Fairness ==
   /\ WF_vars(WakeRefresh) /\ WF_vars(CooldownDue)
-  /\ WF_vars(RecreateOk \/ RecreateFails)
+  /\ WF_vars(\E i \in pending : StartReturns(i) \/ StartFails(i))
   /\ WF_vars(\E m \in msgs : DeliverClose(m))
   /\ \A j \in Jobs :
-       /\ WF_vars(QueuedDeadline(j)) /\ WF_vars(SentDeadline(j))
-       /\ WF_vars(ConfirmTimeout(j))
+       /\ WF_vars(SentDeadline(j)) /\ WF_vars(ConfirmTimeout(j))
+       /\ WF_vars(QueuedDeadline(j) /\ Stranded(j))
   /\ \A s \in Slots :
-       /\ WF_vars(WorkerStep(s))
-       /\ WF_vars(ReadyTimeout(s)) /\ WF_vars(Sweep(s))
-       /\ WF_vars(Expire(s)) /\ WF_vars(HeartbeatArrives(s))
+       /\ WF_vars(WorkerStep(s)) /\ WF_vars(Spawn(s))
+       /\ WF_vars(ReadyTimeout(s)) /\ WF_vars(AckTimeout(s))
+       /\ WF_vars(Sweep(s)) /\ WF_vars(Expire(s))
+       /\ WF_vars(HeartbeatArrives(s))
        /\ WF_vars(RestartEarly(s)) /\ WF_vars(RestartDue(s))
+       /\ WF_vars(RecycleIdle(s))
        /\ WF_vars(\E j \in Jobs : Dispatch(s, j))
 
 Spec == Init /\ [][Next]_vars /\ Fairness
@@ -515,12 +656,18 @@ InflightAtMostLimit ==
   \A s \in Slots : Cardinality(phys[s].held \cup phys[s].creq) <= Limit
 
 NoLeakedWorker ==
-  (sup \in {"closed", "cooldown", "recreating"} \/ pool = "stopped")
-    => \A s \in Slots : ~phys[s].alive
+  /\ strays = 0
+  /\ \A s \in Slots : slot[s].st \in {"stopped", "restarting"}
+                        => ~phys[s].alive
+  /\ (sup \in {"closed", "cooldown", "recreating", "starting"}
+        \/ pool = "stopped")
+       => \A s \in Slots : ~phys[s].alive
 
 RedactedOnly == ~leaked
 
 HealthyNeverBlamed == ~blamed
+
+NoCursorLostByRecycle == ~recycledOpen
 
 EveryJobSettles ==
   \A j \in Jobs : (js[j] \in {"queued", "sent"}) ~> (settled[j] = 1)
@@ -535,5 +682,14 @@ NoSlotStuck ==
     (slot[s].st \in {"starting", "syncing", "restarting"})
       ~> (slot[s].st \notin {"starting", "syncing", "restarting"})
 
-Recovers == (sup \in {"cooldown", "recreating"}) ~> (sup \in {"active", "closed"})
+PushAcked ==
+  \A s \in Slots :
+    (slot[s].st \in {"ready", "busy"} /\ Current(s)
+       /\ phys[s].acked < phys[s].pushed)
+      ~> (slot[s].st \notin {"ready", "busy"} \/ ~Current(s)
+            \/ phys[s].acked >= phys[s].pushed)
+
+Recovers ==
+  (sup \in {"cooldown", "recreating", "starting"})
+    ~> (sup \in {"active", "closed"})
 ====
