@@ -37830,7 +37830,7 @@ async function main(): Promise<void> {
   void configureDaemonWorkers().catch((error) =>
     logError("worker configuration failed", error),
   );
-  void workerActive.promise.then(resumeStartedSessionDiscovery);
+  void afterWorkerActivation(resumeStartedSessionDiscovery);
 
   const stopTerminalTyping = startDaemonTerminalTyping(
     convexUrl,

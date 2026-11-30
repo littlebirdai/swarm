@@ -392,7 +392,7 @@ describe("discovery binds the assigned session id at prompt readiness", () => {
   test("a restarted daemon resumes discovery for persisted, still-unlinked panes", () => {
     const bootAt = daemonSource.indexOf("syncServiceRef = syncService;");
     const resumeAt = daemonSource.indexOf(
-      ".then(resumeStartedSessionDiscovery)",
+      "void afterWorkerActivation(resumeStartedSessionDiscovery)",
       bootAt,
     );
     expect(resumeAt).toBeGreaterThan(bootAt);
