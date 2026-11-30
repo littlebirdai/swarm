@@ -10,7 +10,6 @@ import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
 import { hashToken } from "./apiTokens";
-import { presentToken } from "@platform/auth/convex";
 import { writeBrief } from "./orgHandoff";
 import { markdownToDoc } from "./lib/docBody";
 
@@ -72,8 +71,8 @@ async function world() {
     } as any);
     return { riley, doc };
   });
-  const tokA = presentToken(RAW_A);
-  const tokB = presentToken(RAW_B);
+  const tokA = RAW_A;
+  const tokB = RAW_B;
   const post = async (path: string, body: Record<string, unknown>) => {
     const res = await t.fetch(path, {
       method: "POST",

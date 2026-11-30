@@ -1,4 +1,5 @@
 import { insertDevice } from "../test-helpers/device.testkit";
+import { requireFixtureId } from "../test-helpers/database.testkit";
 // Improving a judge (learning-loop.md LL11), against the real schema: a wrong
 // finding waits for its line, a diagnosis run starts as a hand of the role
 // that leads its project, and the answer files a case against the part of
@@ -159,12 +160,16 @@ async function setup(o: { lineOn?: boolean } = {}) {
   const mark = (id: any, extra: Record<string, any> = {}) =>
     t.run(
       async (ctx) =>
-        await markFindingWrong(ctx, (await ctx.db.get(id))!, {
-          trigger: "label",
-          by: ids.user,
-          now: Date.now(),
-          ...extra,
-        }),
+        await markFindingWrong(
+          ctx,
+          (await ctx.db.get(requireFixtureId(ctx.db, "signals", id)))!,
+          {
+            trigger: "label",
+            by: ids.user,
+            now: Date.now(),
+            ...extra,
+          },
+        ),
     );
   const diagnose = (
     signal: string,
@@ -832,11 +837,15 @@ describe("diagnoses take the line's run slots", () => {
       const out = [];
       for (const id of ids)
         out.push(
-          await markFindingWrong(ctx, (await ctx.db.get(id))!, {
-            trigger: "dissolve",
-            now: Date.now(),
-            loads,
-          }),
+          await markFindingWrong(
+            ctx,
+            (await ctx.db.get(requireFixtureId(ctx.db, "signals", id)))!,
+            {
+              trigger: "dissolve",
+              now: Date.now(),
+              loads,
+            },
+          ),
         );
       return out;
     });
@@ -907,11 +916,15 @@ describe("diagnoses take the line's run slots", () => {
       const out = [];
       for (const id of ids)
         out.push(
-          await markFindingWrong(ctx, (await ctx.db.get(id))!, {
-            trigger: "dissolve",
-            now: Date.now(),
-            loads,
-          }),
+          await markFindingWrong(
+            ctx,
+            (await ctx.db.get(requireFixtureId(ctx.db, "signals", id)))!,
+            {
+              trigger: "dissolve",
+              now: Date.now(),
+              loads,
+            },
+          ),
         );
       return out;
     });

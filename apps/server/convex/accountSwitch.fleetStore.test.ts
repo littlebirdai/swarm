@@ -360,27 +360,29 @@ describe("a switch on the fleet store restarts every blocked session onto the st
       devices: [dev],
       daemon_commands: [],
     });
-    const scheduled: Array<{ delay: number; args: any }> = [];
-    await insertSwitchCommands(
-      {
-        db,
-        scheduler: {
-          runAfter: async (delay, _fn, args) => {
-            scheduled.push({ delay, args });
-          },
+    type ContinueArgs = {
+      conversation_ids: string[];
+      index: number;
+      client_ids: Record<string, string>;
+    };
+    const scheduled: { delay: number; args: ContinueArgs }[] = [];
+    const ctx = {
+      db,
+      scheduler: {
+        runAfter: async (delay: number, _fn: unknown, args: ContinueArgs) => {
+          scheduled.push({ delay, args });
         },
       },
-      userId,
-      {
-        profile: "roomy",
-        blocked: [follower, pinned],
-        online: [dev],
-        primary: dev,
-        continueBlocked: true,
-        now,
-        continueClientIds: { c_follow: "painted-follow" },
-      },
-    );
+    };
+    await insertSwitchCommands(ctx, userId, {
+      profile: "roomy",
+      blocked: [follower, pinned],
+      online: [dev],
+      primary: dev,
+      continueBlocked: true,
+      now,
+      continueClientIds: { c_follow: "painted-follow" },
+    });
     expect(scheduled).toHaveLength(1);
     expect(scheduled[0].delay).toBe(0);
     expect(scheduled[0].args.conversation_ids).toEqual([

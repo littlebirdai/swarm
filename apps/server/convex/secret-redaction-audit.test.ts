@@ -7,6 +7,7 @@ import {
   test,
 } from "bun:test";
 import {
+  requireFixtureHandler,
   asUser,
   serverTest,
   type ServerTest,
@@ -133,7 +134,7 @@ test("a CLI read audits its snapshot even if the secret rotates before the audit
       await rotate();
     },
     (ctx) =>
-      cliRead._handler(ctx, {
+      requireFixtureHandler(cliRead)(ctx, {
         api_token: token,
         refs: [name],
         purpose: "get",
@@ -160,7 +161,7 @@ test("a feed audits its snapshot when the secret is deleted before the receipt",
     async () => {
       expect(await remove()).toMatchObject({ removed: true });
     },
-    (ctx) => redactionValues._handler(ctx, { api_token: token }),
+    (ctx) => requireFixtureHandler(redactionValues)(ctx, { api_token: token }),
   );
   expect(response).toMatchObject({ values: [{ name, value: original }] });
   expect(await t.run(({ db }) => db.get(id))).toBeNull();

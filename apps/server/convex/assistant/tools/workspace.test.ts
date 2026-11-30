@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../../../test-helpers/database.testkit";
 // The codecast tools under convex-test (plan pl-840): tasks, docs, memory and
 // routines run the web's own paths as the conversation's owner, stay inside
 // the person's own workspace, and the routine rules of their plan hold. Then
@@ -526,7 +527,9 @@ describe("memory doc lookup", () => {
     const second = (await call("remember", { fact: "Likes window seats" }))
       .details.doc_id;
     expect(second).not.toBe(first);
-    const fresh = await t.run((ctx) => ctx.db.get(second));
+    const fresh = await t.run((ctx) =>
+      ctx.db.get(requireFixtureId(ctx.db, "docs", second)),
+    );
     expect(fresh?.archived_at).toBeUndefined();
     const recalled = (await call("recall")).text;
     expect(recalled).toContain("Likes window seats");

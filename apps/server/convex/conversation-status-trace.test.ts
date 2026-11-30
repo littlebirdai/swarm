@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import { sessionMachine } from "@codecast/session-contract";
 import { spawnSessionCore } from "./spawn";
 import { api } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
 import {
   asUser,
   scheduledJobs,
@@ -123,6 +124,8 @@ const legacy = {
     jobs?: string[];
     state?: Partial<Record<keyof typeof baseline, unknown>> & {
       status?: "active" | "completed";
+      originalStatus?: "active" | "completed" | null;
+      commands?: Doc<"daemon_commands">["command"][];
     };
   }
 >;

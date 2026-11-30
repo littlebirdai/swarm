@@ -248,9 +248,7 @@ const checkFault = (w: any, r: any) =>
 
 test("the dry run lists every row and writes nothing", async () => {
   const w = await world();
-  const before = await w.t.run((ctx: any) =>
-    ctx.db.query("agent_tasks").collect(),
-  );
+  const before = await w.t.run((ctx) => ctx.db.query("agent_tasks").collect());
   const out = await repair(w);
   expect(out.dryRun).toBe(true);
   expect(plan(out)).toEqual([
@@ -272,9 +270,9 @@ test("the dry run lists every row and writes nothing", async () => {
   expect(out.rows.find((r: any) => r.trigger === "tr-1154")?.reason).toContain(
     "can only send messages to your own conversations",
   );
-  expect(
-    await w.t.run((ctx: any) => ctx.db.query("agent_tasks").collect()),
-  ).toEqual(before);
+  expect(await w.t.run((ctx) => ctx.db.query("agent_tasks").collect())).toEqual(
+    before,
+  );
 }, 60_000);
 
 test("the real run writes exactly what the dry run listed, and a second run finds nothing left", async () => {

@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import {
   afterEach,
   beforeEach,
@@ -141,7 +142,10 @@ describe("side answers", () => {
       await s.ask(s.owner, "  What retry cap did we settle on?  ", "btw:1"),
     ).toMatchObject({ ok: true });
 
-    const [pending] = await s.list(s.owner);
+    const [pending] = requireFixture(
+      await s.list(s.owner),
+      "the owner’s side answers",
+    );
     expect(pending).toMatchObject({
       client_id: "btw:1",
       question: "What retry cap did we settle on?",
@@ -149,7 +153,10 @@ describe("side answers", () => {
     });
 
     await settle(s.t);
-    const [answered] = await s.list(s.owner);
+    const [answered] = requireFixture(
+      await s.list(s.owner),
+      "the owner’s side answers",
+    );
     expect(answered).toMatchObject({ status: "answered", answer: REPLY });
     expect(answered.answered_at).toBeGreaterThan(0);
 
@@ -189,21 +196,26 @@ describe("side answers", () => {
       }),
     );
     await s.t.mutation(internal.sideAnswers.expire, { id });
-    expect((await s.list(s.owner))[0]).toMatchObject({
+    expect(
+      requireFixture(await s.list(s.owner), "the owner’s side answers")[0],
+    ).toMatchObject({
       status: "failed",
       error_code: "TIMEOUT",
     });
     // An answered row is left alone.
     await s.ask(s.owner, "Why 8?", "btw:done");
     await settle(s.t);
-    const answered = (await s.list(s.owner)).find(
-      (r) => r.client_id === "btw:done",
-    )!;
+    const answered = requireFixture(
+      await s.list(s.owner),
+      "the owner’s side answers",
+    ).find((r) => r.client_id === "btw:done")!;
     await s.t.mutation(internal.sideAnswers.expire, {
       id: answered._id as any,
     });
     expect(
-      (await s.list(s.owner)).find((r) => r.client_id === "btw:done"),
+      requireFixture(await s.list(s.owner), "the owner’s side answers").find(
+        (r) => r.client_id === "btw:done",
+      ),
     ).toMatchObject({ status: "answered" });
   });
 
@@ -274,7 +286,10 @@ describe("side answers", () => {
       const s = await seed();
       await s.ask(s.owner, "What changed?", "btw:f");
       await settle(s.t);
-      const [failed] = await s.list(s.owner);
+      const [failed] = requireFixture(
+        await s.list(s.owner),
+        "the owner’s side answers",
+      );
       expect(failed).toMatchObject({
         status: "failed",
         error_code: "MODEL_FAILED",

@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 // Live query tabs under convex-test: a refresh fills the tab from the sheet's
 // workspace only, throttles, and shows a fetch error on the tab.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
@@ -278,15 +279,17 @@ describe("sheet live query tabs", () => {
     });
     const r = await as.mutation(refresh, { doc_id: sheet, tab: "q" });
     expect(r.error).toContain("Unknown task status");
-    const tab = await t.run((ctx: any) =>
+    const tab = await t.run((ctx) =>
       ctx.db
         .query("live_elements")
-        .withIndex("by_doc_layer_key", (q: any) =>
+        .withIndex("by_doc_layer_key", (q) =>
           q.eq("doc_id", sheet).eq("layer", "main").eq("key", "tab:q"),
         )
         .first(),
     );
-    expect(tab.fields.query_error).toContain("Unknown task status");
+    expect(requireFixture(tab, "the error tab").fields.query_error).toContain(
+      "Unknown task status",
+    );
   });
 
   test("a sessions tab lists only what the team sees, never the refresher's own hidden sessions", async () => {

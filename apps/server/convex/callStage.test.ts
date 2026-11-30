@@ -7,7 +7,6 @@ import schema from "./schema";
 import { api } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
 import { hashToken } from "./apiTokens";
-import { presentToken } from "@platform/auth/convex";
 import { STAGE_PIN_LIMIT } from "@codecast/calls/stagePins";
 import { ensureCallBoard } from "./callStage";
 
@@ -117,7 +116,7 @@ async function world() {
     const res = await t.fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ api_token: presentToken(RAW), ...body }),
+      body: JSON.stringify({ api_token: RAW, ...body }),
     });
     return { status: res.status, body: (await res.json()) as any };
   };
@@ -251,7 +250,7 @@ describe("call stage pins", () => {
       room_key: ids.room,
     });
     const agentPin = pins.find((p: any) => p.ref === `doc:${ids.note}`);
-    expect(agentPin.pinned_by_session).toBe(String(ids.conv));
+    expect(agentPin?.pinned_by_session).toBe(String(ids.conv));
     const listed = await post("/cli/calls/pins", { session: "jx7agnt" });
     expect(listed.body.pins.map((p: any) => p.board)).toEqual([true, false]);
     await post("/cli/calls/unpin", {

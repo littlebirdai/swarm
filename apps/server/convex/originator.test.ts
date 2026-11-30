@@ -1,3 +1,7 @@
+import {
+  requireFixture,
+  requireFixtureId,
+} from "../test-helpers/database.testkit";
 // Message provenance (lib/messageProvenance.ts) and the originator read
 // (/cli/sessions/originator): only a signed-in composer send or a line typed
 // at the terminal of a session no program launched reads as typed; every
@@ -107,11 +111,14 @@ async function seed() {
       ...extra,
     });
   const pending = (conversation_id: unknown) =>
-    t.run((ctx: any) =>
+    t.run((ctx) =>
       ctx.db
         .query("pending_messages")
-        .withIndex("by_conversation_id", (q: any) =>
-          q.eq("conversation_id", conversation_id),
+        .withIndex("by_conversation_id", (q) =>
+          q.eq(
+            "conversation_id",
+            requireFixtureId(ctx.db, "conversations", conversation_id),
+          ),
         )
         .collect(),
     );
@@ -287,7 +294,12 @@ describe("message provenance by path", () => {
         conversation_id,
       });
     const flagsOf = async (c: unknown) =>
-      (await t.run((ctx: any) => ctx.db.get(c))).cli_flags;
+      requireFixture(
+        await t.run(({ db }) =>
+          db.get(requireFixtureId(db, "conversations", c)),
+        ),
+        "the conversation",
+      ).cli_flags;
     // A session recorded before the mark: its terminal line reads as program until the heal.
     const old = await conv({ cli_flags: "--dangerously-skip-permissions" });
     await echo(old, "ship it");
@@ -398,7 +410,10 @@ describe("message provenance by path", () => {
       action: "mergeQueued",
       args: [String(c), String(second._id), String(first._id)],
     });
-    const kept = (await pending(c)).find((r: any) => r.status !== "cancelled");
+    const kept = requireFixture(
+      (await pending(c)).find((r) => r.status !== "cancelled"),
+      "the retained queue row",
+    );
     expect([kept.channel, kept.typed_text]).toEqual([undefined, undefined]);
     await echo(c, kept.content);
     expect((await originator(c)).typed).toEqual([]);
@@ -544,7 +559,7 @@ describe("message provenance by path", () => {
   });
 
   test("(c) a spawned session's first prompt and a fork's direction read program", async () => {
-    const { t, ana, conv, echo, originator } = await seed();
+    const { t, ana, conv, echo, originator, pending } = await seed();
     const parent = await conv();
     await echo(parent, "spawn a worker to ship it");
     const spawned = await conv({ spawned_by_conversation_id: parent });
@@ -565,14 +580,7 @@ describe("message provenance by path", () => {
       direction: "try the other approach and ship it",
     });
     const branch = forked.conversation_id;
-    const [seedRow] = await t.run((ctx: any) =>
-      ctx.db
-        .query("pending_messages")
-        .withIndex("by_conversation_id", (q: any) =>
-          q.eq("conversation_id", branch),
-        )
-        .collect(),
-    );
+    const [seedRow] = await pending(branch);
     expect(seedRow.human).toBe(true);
     expect(seedRow.channel).toBeUndefined();
     await echo(branch, "try the other approach and ship it");
@@ -966,7 +974,15 @@ describe("verifying the word a read cited", () => {
       return { task, run };
     });
     const sid = async (c: unknown) =>
-      (await t.run((ctx: any) => ctx.db.get(c))).short_id;
+      requireFixture(
+        requireFixture(
+          await t.run(({ db }) =>
+            db.get(requireFixtureId(db, "conversations", c)),
+          ),
+          "the conversation",
+        ).short_id,
+        "a conversation short ID",
+      );
     const HEAD = "a".repeat(40);
     const verify = async (
       cite: { conversation_short_id: string; line: number },
@@ -1018,12 +1034,19 @@ describe("verifying the word a read cited", () => {
       );
     // The run as verifying leaves it: nothing of the check is written there.
     const stamp = async () =>
-      (await t.run((ctx: any) => ctx.db.get(ids.run))).merge_cleared;
+      requireFixture(
+        await t.run(({ db }) =>
+          db.get(requireFixtureId(db, "workflow_runs", ids.run)),
+        ),
+        "the workflow run",
+      ).merge_cleared;
     const comments = () =>
-      t.run((ctx: any) =>
+      t.run((ctx) =>
         ctx.db
           .query("task_comments")
-          .withIndex("by_task_id", (q: any) => q.eq("task_id", ids.task))
+          .withIndex("by_task_id", (q) =>
+            q.eq("task_id", requireFixtureId(ctx.db, "tasks", ids.task)),
+          )
           .collect(),
       );
     return {

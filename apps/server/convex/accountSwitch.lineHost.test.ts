@@ -1,3 +1,4 @@
+import type { Doc } from "./_generated/dataModel";
 import { describe, expect, test } from "bun:test";
 import { autoSwitchCheck, switchAheadCheck } from "./accountSwitch";
 import { makeFakeDb } from "./testDb";
@@ -49,6 +50,24 @@ function fixture(
     cc_auto_switch_state: {} as any,
     ...o.laptop,
   };
+  const profileFields: {
+    profiles: NonNullable<Doc<"devices">["cc_accounts"]>["profiles"];
+  } = {
+    profiles: [
+      {
+        name: "pool-a",
+        email: "a@x.com",
+        pool_share_id: "account_shares_a",
+        setup_token: { stored_at: now, expires_at: now + 300 * 24 * HOUR },
+      },
+      {
+        name: "pool-b",
+        email: "b@x.com",
+        pool_share_id: "account_shares_b",
+        setup_token: { stored_at: now, expires_at: now + 300 * 24 * HOUR },
+      },
+    ],
+  };
   const host = {
     _id: "devices_host",
     user_id: "users_owner",
@@ -59,20 +78,7 @@ function fixture(
     cc_accounts: {
       fleet_store: true,
       launch_profile: "pool-a",
-      profiles: [
-        {
-          name: "pool-a",
-          email: "a@x.com",
-          pool_share_id: "account_shares_a",
-          setup_token: { stored_at: now, expires_at: now + 300 * 24 * HOUR },
-        },
-        {
-          name: "pool-b",
-          email: "b@x.com",
-          pool_share_id: "account_shares_b",
-          setup_token: { stored_at: now, expires_at: now + 300 * 24 * HOUR },
-        },
-      ],
+      ...profileFields,
     },
     cc_auto_switch_state: {} as any,
     ...o.host,

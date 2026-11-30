@@ -1,3 +1,4 @@
+import { requireResultWith } from "../test-helpers/database.testkit";
 // the-line.md L4 and L8: a gate on the line is a decision in the person's
 // queue, and a run belongs to the workspace its task lives in. Driven
 // through the exported core functions and the mutation handlers against the
@@ -49,8 +50,10 @@ describe("pauseAtGate asks through the decision rail (the-line.md L4)", () => {
       doc_md: "# Review\n\nLooks good.",
       category: "review",
     });
-    expect(r.ok).toBe(true);
-    expect(r.decision_short_id).toBe("sd-1");
+    expect(requireResultWith(r, "ok").ok).toBe(true);
+    expect(requireResultWith(r, "decision_short_id").decision_short_id).toBe(
+      "sd-1",
+    );
 
     const row = tables.session_decisions[0];
     expect(row.conversation_id).toBe("conversations_spawner");

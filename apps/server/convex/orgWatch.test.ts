@@ -475,6 +475,7 @@ describe("planAreaWatch: unplaced work (ct-95901)", () => {
     const p1 = planAreaWatch(
       input([], {
         unplaced: {
+          truncated: false,
           plans: [
             plan(),
             plan({
@@ -519,6 +520,7 @@ describe("planAreaWatch: unplaced work (ct-95901)", () => {
         now: NOW + 24 * H,
         head: { role_id: "org_roles_head", unowned_told: told },
         unplaced: {
+          truncated: false,
           plans: [
             plan(),
             plan({
@@ -543,7 +545,7 @@ describe("planAreaWatch: unplaced work (ct-95901)", () => {
           role_id: "org_roles_head",
           unowned_told: p2.head_write!.unowned_told,
         },
-        unplaced: { plans: [], projects: [] },
+        unplaced: { truncated: false, plans: [], projects: [] },
       }),
     );
     expect(p3.changes).toEqual([]);
@@ -558,7 +560,7 @@ describe("planAreaWatch: unplaced work (ct-95901)", () => {
     const p = planAreaWatch(
       input([], {
         head: { role_id: "org_roles_head", unowned_told: told },
-        unplaced: { plans: full, projects: [] },
+        unplaced: { truncated: false, plans: full, projects: [] },
       }),
     );
     expect(p.head_write!.unowned_told.map((t) => t.id)).toContain(
@@ -570,7 +572,11 @@ describe("planAreaWatch: unplaced work (ct-95901)", () => {
     expect(
       planAreaWatch(
         input([], {
-          unplaced: { plans: [plan({ open_tasks: 0 })], projects: [] },
+          unplaced: {
+            truncated: false,
+            plans: [plan({ open_tasks: 0 })],
+            projects: [],
+          },
         }),
       ).changes,
     ).toEqual([]);
@@ -591,7 +597,9 @@ describe("planAreaWatch: unplaced work (ct-95901)", () => {
 
   test("the change rides the frame and reads back whole", () => {
     const change = planAreaWatch(
-      input([], { unplaced: { plans: [plan()], projects: [] } }),
+      input([], {
+        unplaced: { truncated: false, plans: [plan()], projects: [] },
+      }),
     ).changes[0].change;
     const frame = parseScheduledTask(
       formatScheduledTask({

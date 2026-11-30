@@ -1,3 +1,4 @@
+import type { Doc } from "./_generated/dataModel";
 import { describe, expect, test } from "bun:test";
 import {
   autoSwitchCheck,
@@ -18,6 +19,22 @@ import { makeFakeDb } from "./testDb";
 
 function fixture() {
   const now = Date.now();
+  const recovery: Pick<Doc<"devices">, "cc_recovery_ask"> = {};
+  const accounts: NonNullable<Doc<"devices">["cc_accounts"]> = {
+    active_email: "current@example.com",
+    active_since: now - 600_000,
+    profiles: [
+      {
+        name: "current",
+        email: "current@example.com",
+        token: { stored_at: now - 600_000, expires_at: now + 86_400_000 },
+        usage: {
+          fetched_at: now - 1_000,
+          session: { percent: 100, resets_at: now + 3_600_000 },
+        },
+      },
+    ],
+  };
   const device = {
     _id: "devices_primary",
     user_id: "users_owner",
@@ -25,21 +42,8 @@ function fixture() {
     last_seen: now,
     cc_auto_continue: true,
     cc_auto_switch: false,
-    cc_accounts: {
-      active_email: "current@example.com",
-      active_since: now - 600_000,
-      profiles: [
-        {
-          name: "current",
-          email: "current@example.com",
-          token: { expires_at: now + 86_400_000 },
-          usage: {
-            fetched_at: now - 1_000,
-            session: { percent: 100, resets_at: now + 3_600_000 },
-          },
-        },
-      ],
-    },
+    ...recovery,
+    cc_accounts: accounts,
     cc_auto_switch_state: {} as any,
   };
   const conversation = (id: string, kind = "auth", extra = {}) => ({
@@ -231,12 +235,15 @@ describe("auth recovery through the backend handler", () => {
 
   test("waits for a fresh login probe and retries when it arrives", async () => {
     const f = fixture();
-    f.device.cc_accounts.profiles[0].usage.fetched_at =
-      f.device.cc_accounts.active_since - 1;
+    const { active_since, profiles } = f.device.cc_accounts;
+    const { usage } = profiles[0];
+    if (!usage || active_since === undefined)
+      throw new Error("Expected login usage");
+    usage.fetched_at = active_since - 1;
     f.tables.conversations.push(f.conversation("conversations_auth"));
     expect(await f.run()).toMatchObject({ acted: "wait" });
     expect(f.tables.daemon_commands).toHaveLength(0);
-    f.device.cc_accounts.profiles[0].usage.fetched_at = f.now;
+    usage.fetched_at = f.now;
     expect(await f.run()).toEqual({ acted: "auth_restart", conversations: 1 });
   });
 

@@ -454,7 +454,12 @@ describe("sharing an account into the team's pool", () => {
     // A second copy of the same login, with no share id and no reading of its
     // own, takes the holder's meter. Left unread, auto-switch scores it unknown
     // and hops off the account.
-    const bare = { name: "pool-claude4-local", email: "claude4@x.com" };
+    const bare: {
+      name: string;
+      email: string;
+      usage?: ReturnType<typeof usage>;
+      pool_share_id?: string;
+    } = { name: "pool-claude4-local", email: "claude4@x.com" };
     const withBare = await poolUsageOverlay({ db }, JASON as any, [copy, bare]);
     expect(
       withBare.find((p) => p.name === "pool-claude4-local")?.usage?.session
