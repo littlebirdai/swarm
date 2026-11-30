@@ -18,6 +18,7 @@ import {
   startClient,
   startClientWithSchema,
   step,
+  waitFor,
   inWindow,
   type TraceOrigin,
 } from "./__tests__/trace-harness";
@@ -544,31 +545,35 @@ test("pagehide during the first owner read", async () => {
   record("pagehide-during-boot", { holdsLockAfter: holdsLock });
 });
 
-test("a purge right after a rotation, while the old worker drains", async () => {
+test("a purge while the old worker drains", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
   await step(origin, w1, "boot", () => boot(c1));
   const epoch = c1.currentEpoch()!;
-  const file = join(
-    origin.root,
-    epochDirectory(epoch).slice(1),
-    "cache.sqlite3",
-  );
-  const blocker = new Database(file);
-  blocker.exec("BEGIN EXCLUSIVE");
-  await step(origin, w1, "flushFail+reset", async () => {
+  await step(origin, w1, "flush(held)", async () => {
+    origin!.holdWorkerMessages(true);
     c1.writePatches(metaPatches(), signedInState("userA", 2));
-    const flushing = c1.flushPersistence();
-    const purging = c1.purgeLocalCache({
+    void c1.flushPersistence();
+  });
+  await step(origin, w1, "epochChanged(generation)", () => {
+    origin!.active = null;
+    origin!.storage.setItem(
+      SQLITE_EPOCH_STORAGE_KEY,
+      JSON.stringify({ ...epoch, generation: epoch.generation + 1 }),
+    );
+  });
+  let drainAliveAfterPurge = false;
+  await step(origin, w1, "reset", async () => {
+    await c1.purgeLocalCache({
       keepPendingInputFor: "userA",
       reason: "reset",
     });
-    await Promise.all([flushing, purging]);
+    drainAliveAfterPurge = origin!.draining(w1) > 0;
+    origin!.holdWorkerMessages(false);
+    await waitFor(() => origin!.draining(w1) === 0);
   });
-  blocker.exec("ROLLBACK");
-  blocker.close();
-  record("purge-while-draining");
+  record("purge-while-draining", { drainAliveAfterPurge });
 });
 
 test("disk full in the owner's file while a peer flushes", async () => {
@@ -628,6 +633,38 @@ test("an outbox write that IndexedDB rejects is not retried", async () => {
   record("idb-quota", { enqueueError, outboxIds: ids });
 });
 
+test("an outbox write that IndexedDB rejects in a memory-only window is not retried", async () => {
+  origin = await openOrigin();
+  origin.storageFault = "quota-on-write";
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot(epochWriteFails)", () => boot(c1));
+  origin.storageFault = "none";
+  const reject = () => {
+    throw new DOMException(
+      "The quota has been exceeded.",
+      "QuotaExceededError",
+    );
+  };
+  db.dispatchOutbox.hook("creating", reject);
+  let enqueueError = "none";
+  await step(origin, w1, "memoryEnqueue(quota)", async () => {
+    try {
+      await c1.enqueueDispatch(outboxEntry("q1", "userA"));
+    } catch (error) {
+      enqueueError = (error as Error).name;
+    }
+  });
+  db.dispatchOutbox.hook("creating").unsubscribe(reject);
+  await step(origin, w1, "memoryLaterWrite", () =>
+    c1.enqueueDispatch(outboxEntry("q2", "userA")),
+  );
+  const ids = (await db.dispatchOutbox.toArray())
+    .map((row) => row.id)
+    .toSorted();
+  record("memory-only-idb-quota", { enqueueError, outboxIds: ids });
+});
+
 test("a memory-only window ignores a sibling's same-account reset", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
@@ -650,6 +687,50 @@ test("a memory-only window ignores a sibling's same-account reset", async () => 
     memoryLoaded = await c1.loadCache(["threadUnread"]);
   });
   record("memory-only-sibling-reset", { memoryLoaded });
+});
+
+test("the token changes inside the owner read, after the owner record was read", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  let currentWhenOwnerWritten: string | null | "unset" = "unset";
+  let loaded: Record<string, any> | null = null;
+  await step(origin, w1, "boot(tokenSwappedInsideOwnerRead)", async () => {
+    let swapped = false;
+    const originalGet = db.meta.get.bind(db.meta);
+    (db.meta as unknown as { get: (key: string) => unknown }).get = async (
+      key: string,
+    ) => {
+      const row = await originalGet(key);
+      if (key === "cacheOwner" && !swapped) {
+        swapped = true;
+        signIn(origin!, "userB");
+      }
+      return row;
+    };
+    const onCreate = (_key: unknown, row: { key?: string }) => {
+      if (row?.key === "cacheOwner")
+        currentWhenOwnerWritten = authPrincipal.current();
+    };
+    db.meta.hook("creating", onCreate);
+    try {
+      loaded = await boot(c1);
+    } finally {
+      (db.meta as unknown as { get: typeof db.meta.get }).get = originalGet;
+      db.meta.hook("creating").unsubscribe(onCreate);
+    }
+  });
+  const epochPrincipal = c1.currentEpoch()!.principal;
+  let served: Record<string, any> | null = null;
+  await step(origin, w1, "read", async () => {
+    served = await c1.loadCache(["threadUnread"]);
+  });
+  record("token-swap-in-owner-read", {
+    currentWhenOwnerWritten,
+    epochPrincipal,
+    bootLoaded: loaded,
+    served,
+  });
 });
 
 test("IndexedDB open never settles: boot waits on it", async () => {

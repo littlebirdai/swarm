@@ -68,7 +68,15 @@ function sharedOriginStorage(origin: TraceOrigin): Storage {
         newValue,
         storageArea: storage,
       });
-      queueMicrotask(() => target.dispatchEvent(event));
+      queueMicrotask(() => {
+        const previous = origin.active;
+        origin.active = target;
+        try {
+          target.dispatchEvent(event);
+        } finally {
+          origin.active = previous;
+        }
+      });
     }
   };
   const guard = (write: boolean) => {
@@ -135,6 +143,8 @@ export type TraceOrigin = {
   worker: ReturnType<typeof installBrowserSqliteWorker>;
   triples: Triple[];
   timeline: string[];
+  draining(window: TraceWindow): number;
+  holdWorkerMessages(hold: boolean): void;
   restore(): Promise<void>;
 };
 
@@ -145,6 +155,7 @@ export async function openOrigin(
 ): Promise<TraceOrigin> {
   const root = tempDir("sqlite-cache-trace-");
   const worker = installBrowserSqliteWorker(root);
+  const drains = new Map<object, TraceWindow | null>();
   const origin = {
     windows: [],
     active: null,
@@ -154,6 +165,8 @@ export async function openOrigin(
     worker,
     triples: [],
     timeline: [],
+    draining: (target: TraceWindow) =>
+      [...drains.values()].filter((owner) => owner === target).length,
   } as unknown as TraceOrigin;
   origin.storage = sharedOriginStorage(origin);
   const navigatorObject = globalThis.navigator as unknown as Record<
@@ -177,10 +190,11 @@ export async function openOrigin(
   });
   origin.storage.setItem(AUTH_JWT_STORAGE_KEY, issueFakeToken("userA"));
   await _reopenForTests({ indexedDB: origin.idb, IDBKeyRange });
-  const unhook = hookTimeline(origin);
+  const unhook = hookTimeline(origin, drains);
   authPrincipal.check();
   origin.restore = async () => {
     for (const target of origin.windows) target.client?.close();
+    origin.holdWorkerMessages(false);
     await settle();
     unhook();
     if (storageDescriptor)
@@ -379,6 +393,7 @@ export function stateOf(origin: TraceOrigin, target: TraceWindow): string {
   if (target.closed) return "closed";
   if (!client || !target.booted)
     return target.__CODECAST_ELECTRON__?.isWarmSpare ? "warmSpare" : "cold";
+  if (origin.draining(target) > 0) return "draining";
   if (client.isMemoryFallback()) return "fallback";
   if (authPrincipal.current() === null) return "signedOut";
   if (client.holdsLock()) return "ready(owner)";
@@ -443,7 +458,10 @@ export function metaPatches() {
   ];
 }
 
-function hookTimeline(origin: TraceOrigin): () => void {
+function hookTimeline(
+  origin: TraceOrigin,
+  drains: Map<object, TraceWindow | null>,
+): () => void {
   const onCreate = (key: unknown, row: { key?: string; value?: unknown }) => {
     const name = typeof key === "string" ? key : row?.key;
     if (name === "cacheOwner" || name === "currentUser")
@@ -471,18 +489,44 @@ function hookTimeline(origin: TraceOrigin): () => void {
     origin.timeline.push("idb:delete");
     return originalDelete(...args);
   }) as typeof db.delete;
-  const Spawn = globalThis.Worker as unknown as new () => {
+  type Spawned = {
     postMessage(message: unknown): void;
+    terminate(): void;
   };
+  const Spawn = globalThis.Worker as unknown as new () => Spawned;
+  let held = false;
+  const queues = new Map<object, unknown[]>();
+  const terminated = new WeakSet<object>();
   class TimelineWorker extends Spawn {
     postMessage(message: unknown) {
       const command = message as { type?: string; epoch?: CacheEpoch };
       if (command?.type === "init" && command.epoch)
         origin.timeline.push(`worker:init=${describeEpoch(command.epoch)}`);
+      if (command?.type === "close") drains.set(this, origin.active);
+      if (held) {
+        queues.set(this, [...(queues.get(this) ?? []), message]);
+        return;
+      }
       super.postMessage(message);
+    }
+    terminate() {
+      terminated.add(this);
+      drains.delete(this);
+      queues.delete(this);
+      super.terminate();
     }
   }
   (globalThis as { Worker?: unknown }).Worker = TimelineWorker;
+  origin.holdWorkerMessages = (hold: boolean) => {
+    held = hold;
+    if (hold) return;
+    for (const [worker, messages] of queues) {
+      if (terminated.has(worker)) continue;
+      for (const message of messages)
+        Spawn.prototype.postMessage.call(worker, message);
+    }
+    queues.clear();
+  };
   return () => {
     db.meta.hook("creating").unsubscribe(onCreate);
     db.meta.hook("updating").unsubscribe(onUpdate);

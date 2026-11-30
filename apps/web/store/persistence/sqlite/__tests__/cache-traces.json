@@ -1007,7 +1007,26 @@
       {
         "window": "w1",
         "from": "ready(owner)",
-        "event": "flushFail+reset",
+        "event": "flush(held)",
+        "to": "ready(owner)",
+        "writes": []
+      },
+      {
+        "window": "w1",
+        "from": "ready(owner)",
+        "event": "epochChanged(generation)",
+        "to": "draining",
+        "writes": [
+          "epoch=v116-a1-g2:userA",
+          "sqliteOwner=no-file",
+          "sqliteCurrentUser=no-file",
+          "sqliteThreadUnread=no-file"
+        ]
+      },
+      {
+        "window": "w1",
+        "from": "draining",
+        "event": "reset",
         "to": "idle",
         "writes": ["epoch=v116-a2-g1:userA"]
       }
@@ -1016,10 +1035,13 @@
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
       "idb:cacheOwner=userA",
+      "ls:epoch=v116-a1-g2:userA",
+      "worker:init=v116-a1-g2:userA",
       "ls:epoch=v116-a2-g1:userA",
       "idb:delete",
       "idb:cacheOwner=userA"
-    ]
+    ],
+    "drainAliveAfterPurge": true
   },
   "peer-disk-full": {
     "triples": [
@@ -1099,6 +1121,34 @@
     "enqueueError": "QuotaExceededError",
     "outboxIds": ["q2"]
   },
+  "memory-only-idb-quota": {
+    "triples": [
+      {
+        "window": "w1",
+        "from": "cold",
+        "event": "boot(epochWriteFails)",
+        "to": "fallback",
+        "writes": ["idbOwner=userA"]
+      },
+      {
+        "window": "w1",
+        "from": "fallback",
+        "event": "memoryEnqueue(quota)",
+        "to": "fallback",
+        "writes": []
+      },
+      {
+        "window": "w1",
+        "from": "fallback",
+        "event": "memoryLaterWrite",
+        "to": "fallback",
+        "writes": ["idbOutbox=1"]
+      }
+    ],
+    "timeline": ["idb:cacheOwner=userA"],
+    "enqueueError": "QuotaExceededError",
+    "outboxIds": ["q2"]
+  },
   "memory-only-sibling-reset": {
     "triples": [
       {
@@ -1160,6 +1210,46 @@
         "count": 7
       }
     }
+  },
+  "token-swap-in-owner-read": {
+    "triples": [
+      {
+        "window": "w1",
+        "from": "cold",
+        "event": "boot(tokenSwappedInsideOwnerRead)",
+        "to": "ready(owner)",
+        "writes": [
+          "idbOwner=userA",
+          "epoch=v116-a1-g1:userA",
+          "sqliteOwner=-",
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
+        ]
+      },
+      {
+        "window": "w1",
+        "from": "ready(owner)",
+        "event": "read",
+        "to": "ready(owner)",
+        "writes": [
+          "idbOwner=userB",
+          "epoch=v116-a2-g1:userB",
+          "sqliteOwner=userB"
+        ]
+      }
+    ],
+    "timeline": [
+      "ls:epoch=v116-a1-g1:userA",
+      "worker:init=v116-a1-g1:userA",
+      "idb:cacheOwner=userA",
+      "ls:epoch=v116-a2-g1:userB",
+      "worker:init=v116-a2-g1:userB",
+      "idb:cacheOwner=userB"
+    ],
+    "currentWhenOwnerWritten": "userB",
+    "epochPrincipal": "userA",
+    "bootLoaded": null,
+    "served": null
   },
   "idb-stalled": {
     "triples": [
