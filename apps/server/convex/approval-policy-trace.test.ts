@@ -11,7 +11,12 @@ import {
   edgePromptFixture,
   installEdgePromptTestClock,
 } from "../test-helpers/edge-prompt.testkit";
-import { leaseMs, start } from "../test-helpers/run-lease.testkit";
+import {
+  boot,
+  leaseMs,
+  machine,
+  start,
+} from "../test-helpers/run-lease.testkit";
 
 setDefaultTimeout(60_000);
 installEdgePromptTestClock();
@@ -290,6 +295,39 @@ describe("before: answers on an unfenced card", () => {
   });
 });
 
+describe("before: answers on a stopped session", () => {
+  test("an allow on a card of a killed session is accepted", async () => {
+    const f = await setupPolicyFixture();
+    const id = await pendingRow(f, "bun test");
+    await f.t.run((ctx) =>
+      ctx.db.patch(f.ids.teamConv, { inbox_killed_at: start } as never),
+    );
+    expect(
+      await f.asOwner.mutation(f.api.permissions.updatePermissionStatus, {
+        permission_id: id,
+        status: "approved",
+      }),
+    ).toBe(id);
+  });
+
+  test.failing(
+    "after: an answer on a card of a killed session is refused",
+    async () => {
+      const f = await setupPolicyFixture();
+      const id = await pendingRow(f, "bun test");
+      await f.t.run((ctx) =>
+        ctx.db.patch(f.ids.teamConv, { inbox_killed_at: start } as never),
+      );
+      await expect(
+        f.asOwner.mutation(f.api.permissions.updatePermissionStatus, {
+          permission_id: id,
+          status: "approved",
+        }),
+      ).rejects.toThrow("STALE_OR_UNAUTHORIZED_PROMPT");
+    },
+  );
+});
+
 describe("before: a fenced answer and the run lease", () => {
   test("an answer queued before the lease lapses is finished and dropped by the next fetch", async () => {
     const f = await edgePromptFixture("permission");
@@ -300,14 +338,42 @@ describe("before: a fenced answer and the run lease", () => {
     expect(row?.finished_at).toBeNumber();
   });
 
+  const queueBeforeProjection = async () => {
+    const f = await edgePromptFixture("permission");
+    const [lease] = await f.t.run(({ db }) => db.query("run_leases").collect());
+    await f.t.run(({ db }) =>
+      db.insert("edge_prompt_answers", {
+        conversation_id: f.conversation,
+        owner_user_id: f.owner,
+        actor_user_id: String(f.owner),
+        device_id: machine,
+        boot,
+        run: 1,
+        lease_id: lease!._id,
+        turn_id: f.target.turn_id,
+        prompt_id: "not-yet-projected",
+        answer: { behavior: "allow" },
+      }),
+    );
+    expect(await f.next()).toEqual({ v: 1, status: "empty" });
+    return f;
+  };
+
+  test("an answer for a prompt not yet projected, under the same live lease, is finished and dropped", async () => {
+    const f = await queueBeforeProjection();
+    const row = (await f.rows()).find(
+      (r) => r.prompt_id === "not-yet-projected",
+    );
+    expect(row?.finished_at).toBeNumber();
+  });
+
   test.failing(
-    "after: an answer whose run lease lapsed stays pending for the run",
+    "after: an answer for a prompt not yet projected stays pending while its lease and boot are live",
     async () => {
-      const f = await edgePromptFixture("permission");
-      await f.answer({ behavior: "allow" });
-      setSystemTime(new Date(start + leaseMs + 1));
-      await f.next();
-      const [row] = await f.rows();
+      const f = await queueBeforeProjection();
+      const row = (await f.rows()).find(
+        (r) => r.prompt_id === "not-yet-projected",
+      );
       expect(row?.finished_at).toBeUndefined();
     },
   );
