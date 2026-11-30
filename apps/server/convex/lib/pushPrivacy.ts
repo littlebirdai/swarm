@@ -54,6 +54,8 @@ const ROUTING_KEYS = [
   "notificationSeq",
   "notificationEpoch",
   "notificationKey",
+  "participantId",
+  "participantRequestedAt",
 ] as const;
 
 export type PushContent = {

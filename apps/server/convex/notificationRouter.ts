@@ -300,6 +300,8 @@ export async function emitNotification(
             args.entity_type === "chat_channel" ? args.entity_id : undefined,
           messageId: args.chat_message_id,
           threadRootId: args.chat_thread_root_id,
+          participantId: args.participant_id,
+          participantRequestedAt: args.participant_requested_at,
         },
       });
     }

@@ -25,6 +25,11 @@ import {
 } from "@/components/identity";
 import { openAppRoute } from "@/lib/links";
 import { mobileNotificationRoute } from "@/lib/linkRoutes";
+import { AccessRequestActions } from "@/components/access-request-actions";
+import {
+  openAccessRequest,
+  useParticipantRequest,
+} from "@codecast/web/hooks/use-participants";
 import { cleanNotificationBody } from "@codecast/web/lib/notificationText";
 import {
   notificationActor,
@@ -61,6 +66,8 @@ type Notification = {
     | "code";
   entity_id?: string;
   chat_message_id?: string;
+  participant_id?: string;
+  participant_requested_at?: number;
   link?: string;
   // Anonymous actors (artifact page commenters) carry identity on the row.
   actor_name?: string;
@@ -224,8 +231,37 @@ function NotificationItem({
         <RNText style={styles.notificationMessage} numberOfLines={3}>
           {cleanNotificationBody(notification.message, 200)}
         </RNText>
+        {notification.participant_id && notification.conversation_id ? (
+          <NotificationAccessRequest
+            conversationId={String(notification.conversation_id)}
+            participantId={notification.participant_id}
+            requestedAt={notification.participant_requested_at}
+            notificationId={String(notification._id)}
+          />
+        ) : null}
       </RNView>
     </TouchableOpacity>
+  );
+}
+
+function NotificationAccessRequest({
+  conversationId,
+  participantId,
+  requestedAt,
+  notificationId,
+}: {
+  conversationId: string;
+  participantId: string;
+  requestedAt: number | undefined;
+  notificationId: string;
+}) {
+  const { request: row } = useParticipantRequest(conversationId, participantId);
+  const request = openAccessRequest(row, requestedAt);
+  if (!request) return null;
+  return (
+    <RNView style={styles.requestActions}>
+      <AccessRequestActions request={request} notificationId={notificationId} />
+    </RNView>
   );
 }
 
@@ -574,6 +610,9 @@ const styles = themedStyles((Theme) =>
     metaType: {
       fontSize: 12,
       flexShrink: 1,
+    },
+    requestActions: {
+      marginTop: Spacing.sm,
     },
     notificationMessage: {
       fontSize: 14,
