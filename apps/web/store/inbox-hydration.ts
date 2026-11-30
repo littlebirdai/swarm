@@ -8,6 +8,8 @@ import {
   sqlitePruneIncludeLocks,
 } from "./persistence/sqlite/store-runtime";
 import { sqliteStorageHealth } from "./persistence/sqlite/storage-health";
+import { dropRevokedRowMap } from "./scope-revocation-gate";
+import { revokedOnDisk } from "./scope-revocation-disk";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { createFollowerPersistenceWriter } from "./follower-persistence-writer";
 import { HYDRATION_EAGER_DEFERRED_KEYS } from "./deferred-cache-policy";
@@ -379,7 +381,12 @@ async function hydrateInboxCacheFromIDB(
         updates[key] = merged;
         continue;
       }
-      const merge = hydrateMergeValue(key, val, cur, state.pending);
+      const merge = hydrateMergeValue(
+        key,
+        dropRevokedRowMap(state, key, val),
+        cur,
+        state.pending,
+      );
       if (merge.apply) updates[key] = merge.value;
     }
     if (updates.pendingMessages && (!scope || scope.has("queuedMessages")))
@@ -569,6 +576,7 @@ async function hydrateInboxCacheFromIDB(
     bootPhase.kind === "hydrating-deferred"
       ? await cacheStorage.loadCache(deferredKeys, {
           pending: cached?.pending,
+          revokedOnDisk,
         })
       : null;
   if (superseded()) return false;

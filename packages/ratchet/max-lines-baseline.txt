@@ -646,7 +646,6 @@ apps/web/components/trial/TrialReviewPage.tsx 2050
 apps/web/components/triggerTasks.test.ts 1000
 apps/web/components/vault/VaultEditor.tsx 900
 apps/web/hooks/use-conversation-messages.ts 1450
-apps/web/hooks/use-sync-change-feed.ts 900
 apps/web/hooks/useBottomAnchoredList.ts 900
 apps/web/hooks/useChatSync.ts 1000
 apps/web/hooks/useLineWorkspace.ts 1650
@@ -705,7 +704,7 @@ apps/web/store/__tests__/outboxRetention.test.ts 1600
 apps/web/store/__tests__/sim/dsl.ts 1150
 apps/web/store/__tests__/sim/invariants.ts 1100
 apps/web/store/__tests__/sim/selftests/invariants.selftest.ts 1050
-apps/web/store/__tests__/syncLogClient.test.ts 1100
+apps/web/store/__tests__/syncLogClient.test.ts 1000
 apps/web/store/__tests__/undoWorkInverses.test.ts 1050
 apps/web/store/__tests__/undoWriters.contract.test.ts 900
 apps/web/store/capabilities.ts 1400

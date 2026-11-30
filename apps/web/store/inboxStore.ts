@@ -670,6 +670,12 @@ import {
   FOLDER_ACTIVE_WINDOW_MS,
   type FolderActivity,
 } from "../lib/railFolderFilter";
+import { rejectCreateStubInDraft } from "./create-stub-rejection";
+import {
+  createScopeSubscriptionSlice,
+  dropDetailsOfRemovedParents,
+  type ScopeSubscriptionSlice,
+} from "./scope-subscriptions";
 export type { ThreadsCursor } from "./threadTypes";
 
 export function getProjectName(gitRoot?: string, projectPath?: string): string {
@@ -6245,6 +6251,7 @@ export interface InboxStoreState
     ExpectationsSliceActions,
     OpsSliceActions,
     ApprovalCardActions,
+    ScopeSubscriptionSlice,
     SteerComposerStore,
     RelayInboxSlice,
     RelayViewerPresenceSlice,
@@ -10184,6 +10191,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ) {
     const table = (this as any)[key];
     if (!table) return;
+    const removed: string[] = [];
     for (const id of ids) {
       if (this.pending[`${key}:${id}`]?.type === "include") continue;
       // The host evicted a detail row past its cap (evictDetailRows); this
@@ -10195,8 +10203,12 @@ const inboxStoreConfig = (set: any, get: any) => ({
       // refreshes threads the store still holds, so the comment would vanish
       // from this window until the thread is read again.
       if (holdsUnsentComment(table[id])) continue;
-      if (table[id] !== undefined) delete table[id];
+      if (table[id] !== undefined) {
+        delete table[id];
+        removed.push(id);
+      }
     }
+    if (removed.length > 0) dropDetailsOfRemovedParents(this, key, removed);
   }),
 
   setLiveInboxIds: sync(function (this: Draft, ids: string[]) {
@@ -11152,32 +11164,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   }),
 
   // Scope revocation (design D5): the log said this user left a team. Purge the
-  // workspace-scoped collections' rows for that team (access is gone; keeping
-  // them renders data the server would no longer serve) and plant excludes so
-  // the durable IDB rows delete too. Conversations are owner-scoped and
-  // untouched. The caller drops the scope's log cursor separately.
-  purgeTeamScopeRows: sync(function (this: Draft, teamId: string) {
-    const wsKey = `team:${teamId}`;
-    const now = Date.now();
-    for (const coll of ["tasks", "docs", "plans", "projects"] as const) {
-      const rows = (this as any)[coll] as Record<string, any> | undefined;
-      if (!rows) continue;
-      for (const [id, row] of Object.entries(rows)) {
-        if (row?.workspace === wsKey) {
-          delete rows[id];
-          // Tagged with the scope so a rejoin can lift exactly these
-          // (liftScopeExcludes); the rows are gone, so nothing else can name them.
-          this.pending[`${coll}:${id}`] = {
-            type: "exclude",
-            ts: now,
-            scope: wsKey,
-          };
-        }
-      }
-    }
-    dropTeamFeedCacheIn(this, teamId);
-  }),
-
   // A `member`/`scope_removed` row in the team's scope: the departed user's
   // rows leave the team feed cache for that team. Keyed by the runner
   // (user_id), the same key the server's team scan uses, so a role's seat row
@@ -11199,19 +11185,11 @@ const inboxStoreConfig = (set: any, get: any) => ({
     dropTeamFeedCacheIn(this, teamId);
   }),
 
-  liftScopeExcludes: sync(function (this: Draft, scopeKey: string) {
-    for (const [key, entry] of Object.entries(this.pending)) {
-      if (
-        (entry as any)?.type === "exclude" &&
-        (entry as any).scope === scopeKey
-      )
-        delete this.pending[key];
-    }
-  }),
-
   // Drop a syncMeta key outright (recordSyncMeta only advances). Used for log
   // cursor resets: scope revocation and retention resync. A scope cursor's
   // page-session stamp goes with it: the floors must wait for the restamp.
+  ...createScopeSubscriptionSlice(sync, get),
+
   clearSyncMeta: sync(function (this: Draft, key: string) {
     delete this.syncMeta[key];
     if (key.startsWith(SYNC_LOG_META_PREFIX))
@@ -14558,6 +14536,13 @@ const inboxStoreConfig = (set: any, get: any) => ({
         "pending",
       ];
     }
+
+    const createRejection = rejectCreateStubInDraft(
+      this,
+      actionName,
+      localResult,
+    );
+    if (createRejection) return createRejection;
 
     if (actionName === "createProject") {
       return rejectCreateProjectDraft(this, localResult);
