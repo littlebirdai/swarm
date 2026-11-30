@@ -770,7 +770,7 @@
   "OwnedSessionLifecycle": {
     "owned-session-lifecycle": {
       "violations": [],
-      "distinctStates": 375821,
+      "distinctStates": 344405,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
@@ -788,13 +788,14 @@
         "NoOpenDuringSwitch",
         "NoTakeoverOutsideTurn",
         "UpgradeNeverAmbiguates",
-        "StoppedHasNoMove"
+        "StoppedHasNoMove",
+        "OpenTurnOnlyWhileActive"
       ],
       "properties": []
     },
     "owned-session-lifecycle-move": {
       "violations": [],
-      "distinctStates": 11273,
+      "distinctStates": 10783,
       "invariants": [],
       "properties": ["MoveCompletes"]
     },
@@ -815,7 +816,7 @@
     "owned-session-lifecycle-no-anchor-requeue": {
       "stopAfterCounterexamples": true,
       "violations": ["AnchorKeepsQueuedWork"],
-      "distinctStates": 1309,
+      "distinctStates": 1313,
       "invariants": ["AnchorKeepsQueuedWork"],
       "properties": []
     },
@@ -828,7 +829,7 @@
     },
     "owned-session-lifecycle-no-clean-start-stop": {
       "violations": ["RecoverableToReady"],
-      "distinctStates": 11284,
+      "distinctStates": 10794,
       "invariants": [],
       "properties": ["RecoverableToReady"]
     },
@@ -842,14 +843,14 @@
     "owned-session-lifecycle-no-escape-answer-reject": {
       "stopAfterCounterexamples": true,
       "violations": ["NoOrphanPrompt"],
-      "distinctStates": 6125,
+      "distinctStates": 6172,
       "invariants": ["NoOrphanPrompt"],
       "properties": []
     },
     "owned-session-lifecycle-no-fence-guard": {
       "stopAfterCounterexamples": true,
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 19667,
+      "distinctStates": 19684,
       "invariants": ["InterruptOnlyNamedTurn"],
       "properties": []
     },
@@ -863,7 +864,7 @@
     "owned-session-lifecycle-no-kill-settle-guard": {
       "stopAfterCounterexamples": true,
       "violations": ["KillSettleCancels"],
-      "distinctStates": 1303,
+      "distinctStates": 1307,
       "invariants": ["KillSettleCancels"],
       "properties": []
     },
@@ -890,14 +891,14 @@
     },
     "owned-session-lifecycle-no-parked-move-proof": {
       "violations": ["MoveCompletes"],
-      "distinctStates": 10082,
+      "distinctStates": 10112,
       "invariants": [],
       "properties": ["MoveCompletes"]
     },
     "owned-session-lifecycle-no-prompt-close": {
       "stopAfterCounterexamples": true,
       "violations": ["NoOrphanPrompt"],
-      "distinctStates": 1282,
+      "distinctStates": 1285,
       "invariants": ["NoOrphanPrompt"],
       "properties": []
     },
@@ -924,7 +925,7 @@
     },
     "owned-session-lifecycle-no-start-adoption": {
       "violations": ["RecoverableToReady"],
-      "distinctStates": 11273,
+      "distinctStates": 10783,
       "invariants": [],
       "properties": ["RecoverableToReady"]
     },
@@ -935,24 +936,17 @@
       "invariants": ["NoRespawnWhileStopped"],
       "properties": []
     },
-    "owned-session-lifecycle-no-stopped-takeover": {
-      "stopAfterCounterexamples": true,
-      "violations": ["NoTakeoverOutsideTurn"],
-      "distinctStates": 1303,
-      "invariants": ["NoTakeoverOutsideTurn"],
-      "properties": []
-    },
     "owned-session-lifecycle-no-takeover-turn-end": {
       "stopAfterCounterexamples": true,
       "violations": ["NoTakeoverOutsideTurn"],
-      "distinctStates": 1284,
+      "distinctStates": 1287,
       "invariants": ["NoTakeoverOutsideTurn"],
       "properties": []
     },
     "owned-session-lifecycle-no-turn-guard": {
       "stopAfterCounterexamples": true,
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 12092,
+      "distinctStates": 12146,
       "invariants": ["InterruptOnlyNamedTurn"],
       "properties": []
     },
@@ -965,13 +959,13 @@
     },
     "owned-session-lifecycle-recovery": {
       "violations": [],
-      "distinctStates": 75990,
+      "distinctStates": 72483,
       "invariants": [],
       "properties": ["RecoverableToReady"]
     },
     "owned-session-lifecycle-trace-epochs": {
       "violations": [],
-      "distinctStates": 11273,
+      "distinctStates": 10783,
       "invariants": ["NoStrandedMessage", "NoRespawnWhileStopped"],
       "properties": []
     },
@@ -987,7 +981,7 @@
     },
     "owned-session-lifecycle-trace-turns": {
       "violations": [],
-      "distinctStates": 6636,
+      "distinctStates": 6607,
       "invariants": [
         "NoOrphanPrompt",
         "NoTakeoverOutsideTurn",

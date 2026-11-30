@@ -57,14 +57,15 @@ const promptId = "replay-prompt";
 
 const gaps = new Set<string>([
   "startup-kill-clean-stop",
+  "kill-cancels-late-settle",
+  "anchor-kill-requeues-late-settle",
   "ambiguous-start-recovers-with-proof",
   "orphan-needs-forced-repair",
   "disposed-binding-recovers",
   "crash-waits-for-boot-reconcile",
   "graceful-upgrade",
-  "device-move",
+  "unconfirmed-stop-keeps-lease",
   "escape-rejects-answer",
-  "takeover-ends-with-turn",
   "kill-ends-takeover",
   "restart-replay-is-deduplicated",
   "crash-during-start-is-adopted",
@@ -182,7 +183,7 @@ function project(f: Fixture) {
       leaseHolder: leases.length > 0 ? "pilot" : "none",
       msg,
       ...(msg === "none" ? {} : { msgEpoch: message?.execution_epoch }),
-      turn: turn !== null,
+      openTurn: turn !== null,
       prompt:
         answers.length > 0
           ? "answered"
@@ -190,9 +191,11 @@ function project(f: Fixture) {
             ? "open"
             : "none",
       takeover:
-        claim?.takeover !== undefined &&
-        turn !== null &&
-        claim.takeover.turn === turn.id,
+        !claim?.takeover || turn === null || claim.takeover.turn !== turn.id
+          ? "none"
+          : claim.takeover.state === "recorded"
+            ? "recorded"
+            : "pending",
       restartReqs: head.restart_generation ?? 0,
       reconciled: true,
     };
@@ -208,7 +211,7 @@ function expected(model: ModelState) {
     leaseHolder: model.leaseHolder === "none" ? "none" : "pilot",
     msg: model.msg,
     ...(model.msg === "none" ? {} : { msgEpoch: model.msgEpoch }),
-    turn: (model.turn as number) > 0,
+    openTurn: model.openTurn,
     prompt: model.prompt,
     takeover: model.takeover,
     restartReqs: model.restartReqs,
@@ -252,6 +255,15 @@ function replay(trace: Trace, moving: boolean) {
       run: lease!.run,
       fencing_token: lease!.fencing_token,
     });
+    const renewLease = async () => {
+      const renewed = await f.t.mutation(internal.edgeRunLease.renew, {
+        conversation_id: f.conversation,
+        bearer: device_.bearer,
+        run: lease!.run,
+        fencing_token: lease!.fencing_token,
+      });
+      expect(renewed.status, "renew keeps the lease").toBe("renewed");
+    };
     const edgeFence = () => ({
       v: 1 as const,
       session: f.conversation,
@@ -585,11 +597,18 @@ function replay(trace: Trace, moving: boolean) {
       MemoryPark: releaseLease,
       Upgrade: releaseLease,
       ConfirmExit: releaseLease,
-      LegacyMarkActive: () =>
-        f.t.mutation(api.conversationStatus.markSessionActive, {
+      LegacyMarkActive: async () => {
+        const status = () =>
+          f.t.run(async ({ db }) => (await db.get(f.conversation))?.status);
+        const before = await status();
+        await f.t.mutation(api.conversationStatus.markSessionActive, {
           conversation_id: String(f.conversation),
           api_token: f.bearer,
-        }),
+        });
+        expect(await status(), "LegacyMarkActive status").toBe(before);
+      },
+      CloseUnconfirmed: renewLease,
+      RestartUnconfirmed: renewLease,
       SendEscape: () =>
         owner.mutation(api.sessionRestart.sendEscapeToSession, {
           conversation_id: f.conversation,
@@ -624,6 +643,30 @@ function replay(trace: Trace, moving: boolean) {
         await pulse(MOVE_FILES_POLL_MS);
         await pulse(MOVE_FILES_POLL_MS);
         device_ = { machine: device, boot: targetBoot, bearer: m!.targetToken };
+        claimedEpoch = (await head())!.pending_epoch ?? 2;
+        operationId = "replay-destination-op";
+        await f.t.mutation(api.executionBindings.claimExecutionStart, {
+          ...daemon(claimedEpoch),
+          configuration_revision: 2,
+          protocol_version: 1,
+          required_capabilities: caps,
+          proposed_operation_id: operationId,
+        });
+        await f.t.mutation(api.executionBindings.publishReadyBinding, {
+          ...daemon(claimedEpoch),
+          requested_agent: "codex",
+          actual_agent: "codex",
+          transport: "app-server",
+          handle: ownedHandle,
+          runtime_id: `thr_replay_${claimedEpoch}`,
+          operation_id: operationId,
+          applied_configuration_revision: 2,
+          protocol_version: 1,
+          capabilities: caps,
+        });
+        await f.t.finishAllScheduledFunctions(() =>
+          jest.runOnlyPendingTimers(),
+        );
       },
       LeaseExpire: async () => {
         jest.advanceTimersByTime(leaseMs + 1);
@@ -636,9 +679,7 @@ function replay(trace: Trace, moving: boolean) {
     let before = trace.initial;
     for (const [index, { action, state }] of trace.steps.entries()) {
       const step = transitions[action];
-      expect(modelOnly.has(action), action).toBe(
-        step === undefined || action === "LeaseExpire",
-      );
+      expect(modelOnly.has(action), action).toBe(step === undefined);
       if (step) await step(before, state);
       expect(await project(f), `${index + 1} ${action}`).toEqual(
         expected(state),

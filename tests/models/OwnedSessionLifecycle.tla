@@ -34,7 +34,6 @@ CONSTANTS
   OpenTakesAccountGate,
   LegacyWritersNoop,
   TakeoverEndsWithTurn,
-  StoppedRefusesTakeover,
   AdoptsOrphanStart,
   WithEscape,
   WithPrompts,
@@ -68,7 +67,8 @@ VARIABLES
   ambCause,           \* server: "none" | "fault" | "upgrade", why the message became ambiguous
   prompt,             \* server: "none" | "open" | "answered" (edge_prompt_answers row)
   answerToken,        \* server: fencing token stamped on the prompt answer
-  takeover,           \* server: claims.takeover is pending for the open turn
+  takeover,           \* server: claims.takeover, "none" | "pending" | "recorded"
+  openTurn,           \* server: run_turn_projections.open_turn is set
   switching,          \* daemon: an account switch is in progress
   pilot,              \* daemon: "none" | "starting" | "running" | "parked" | "stopping" | "unconfirmed"
   turn,               \* daemon: 0 = idle, else the local turn id
@@ -85,9 +85,9 @@ vars == <<
   conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
   reconciled, staleStart, wake, restartPending, restartReqs,
   restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-  msgStopBy, ambCause, prompt, answerToken, takeover, switching, pilot,
-  turn, localTurn, escTurn, escToken, liveProcs, orphan, respawned,
-  wrongInterrupt, openedDuringSwitch
+  msgStopBy, ambCause, prompt, answerToken, takeover, openTurn,
+  switching, pilot, turn, localTurn, escTurn, escToken, liveProcs,
+  orphan, respawned, wrongInterrupt, openedDuringSwitch
 >>
 
 RecoverStates == {"start-ambiguous", "quarantined", "failed-final", "stopped"}
@@ -118,7 +118,8 @@ Init ==
   /\ ambCause = "none"
   /\ prompt = "none"
   /\ answerToken = 0
-  /\ takeover = FALSE
+  /\ takeover = "none"
+  /\ openTurn = FALSE
   /\ switching = FALSE
   /\ pilot = "none"
   /\ turn = 0
@@ -165,8 +166,8 @@ ClaimStart ==
        conv, userStopped, stopBy, epoch, admission, proof, warned,
        reconciled, wake, restartPending, restartReqs, restartsDone,
        leaseHolder, leaseToken, moveStage, msg, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, turn, localTurn,
-       escTurn, escToken, orphan, wrongInterrupt
+       ambCause, prompt, answerToken, takeover, openTurn, switching, turn,
+       localTurn, escTurn, escToken, orphan, wrongInterrupt
      >>
 
 \* publishReadyBindingInDb: ready, or a clean stop that mints epoch + 1 (L2).
@@ -201,8 +202,8 @@ PublishReady ==
   /\ UNCHANGED <<
        conv, userStopped, stopBy, warned, reconciled, staleStart,
        restartReqs, restartsDone, moveStage, msgStopBy, ambCause, prompt,
-       answerToken, takeover, switching, turn, escTurn, escToken, orphan,
-       respawned, wrongInterrupt, openedDuringSwitch
+       answerToken, takeover, openTurn, switching, turn, escTurn, escToken,
+       orphan, respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* publishStartOutcomeInDb: failure before effect. The child is gone. On a
@@ -229,8 +230,8 @@ StartFailed ==
        conv, userStopped, stopBy, warned, reconciled, staleStart, wake,
        restartPending, restartReqs, restartsDone, leaseHolder, leaseToken,
        moveStage, msgStopBy, ambCause, prompt, answerToken, takeover,
-       switching, turn, localTurn, escTurn, escToken, orphan, respawned,
-       wrongInterrupt, openedDuringSwitch
+       openTurn, switching, turn, localTurn, escTurn, escToken, orphan,
+       respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* publishStartOutcomeInDb: ambiguous start. The child stays tracked or
@@ -248,8 +249,9 @@ StartAmbiguous ==
        conv, userStopped, stopBy, epoch, admission, warned, reconciled,
        staleStart, wake, restartPending, restartReqs, restartsDone,
        leaseHolder, leaseToken, moveStage, msg, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, turn, localTurn,
-       escTurn, escToken, respawned, wrongInterrupt, openedDuringSwitch
+       ambCause, prompt, answerToken, takeover, openTurn, switching, turn,
+       localTurn, escTurn, escToken, respawned, wrongInterrupt,
+       openedDuringSwitch
      >>
 
 \* publishRuntimeDispositionInDb after ready: quarantined with an unconfirmed
@@ -269,7 +271,8 @@ Dispose ==
   /\ leaseHolder' = "none"
   /\ turn' = 0
   /\ prompt' = ClosedPrompt
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = FALSE
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, warned, reconciled,
        staleStart, wake, restartPending, restartReqs, restartsDone,
@@ -289,9 +292,9 @@ ReapOldChild ==
        conv, userStopped, stopBy, epoch, admission, bstate, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, prompt, answerToken, takeover, switching, pilot,
-       turn, localTurn, escTurn, escToken, orphan, respawned, wrongInterrupt,
-       openedDuringSwitch
+       msgStopBy, ambCause, prompt, answerToken, takeover, openTurn,
+       switching, pilot, turn, localTurn, escTurn, escToken, orphan,
+       respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* requestOwnedResume / enqueuePendingMessage on a binding that needs epoch + 1.
@@ -319,8 +322,9 @@ Recover(kind) ==
   /\ UNCHANGED <<
        proof, reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, prompt, answerToken,
-       takeover, switching, pilot, turn, localTurn, escTurn, escToken,
-       liveProcs, orphan, respawned, wrongInterrupt, openedDuringSwitch
+       takeover, openTurn, switching, pilot, turn, localTurn, escTurn,
+       escToken, liveProcs, orphan, respawned, wrongInterrupt,
+       openedDuringSwitch
      >>
 
 \* requestOwnedResume / enqueuePendingMessage on any other binding.
@@ -343,8 +347,9 @@ Resume(kind) ==
   /\ UNCHANGED <<
        epoch, admission, bstate, proof, warned, reconciled, staleStart,
        restartsDone, leaseHolder, leaseToken, moveStage, prompt, answerToken,
-       takeover, switching, pilot, turn, localTurn, escTurn, escToken,
-       liveProcs, orphan, respawned, wrongInterrupt, openedDuringSwitch
+       takeover, openTurn, switching, pilot, turn, localTurn, escTurn,
+       escToken, liveProcs, orphan, respawned, wrongInterrupt,
+       openedDuringSwitch
      >>
 
 \* The outbox retries restartSession or repairSession with the same request id.
@@ -357,8 +362,8 @@ RestartReplay ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartReqs, restartsDone, leaseHolder,
        leaseToken, moveStage, msg, msgEpoch, msgStopBy, ambCause, prompt,
-       answerToken, takeover, switching, pilot, turn, localTurn, escTurn,
-       escToken, liveProcs, orphan, respawned, wrongInterrupt,
+       answerToken, takeover, openTurn, switching, pilot, turn, localTurn,
+       escTurn, escToken, liveProcs, orphan, respawned, wrongInterrupt,
        openedDuringSwitch
      >>
 
@@ -386,7 +391,7 @@ FeedWake ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, restartReqs, restartsDone, moveStage, msg,
        msgEpoch, msgStopBy, ambCause, prompt, answerToken, takeover,
-       switching, turn, escTurn, escToken, orphan, wrongInterrupt
+       openTurn, switching, turn, escTurn, escToken, orphan, wrongInterrupt
      >>
 
 \* Restart or repair drains the current delivery step and reopens a running
@@ -408,7 +413,8 @@ FeedRestart ==
             \/ msg' = "ambiguous" /\ ambCause' = "fault"
        ELSE UNCHANGED <<msg, ambCause>>
   /\ prompt' = ClosedPrompt
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = FALSE
   /\ openedDuringSwitch' = (openedDuringSwitch \/ switching)
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
@@ -431,7 +437,8 @@ RestartUnconfirmed ==
             \/ msg' = "ambiguous" /\ ambCause' = "fault"
        ELSE UNCHANGED <<msg, ambCause>>
   /\ prompt' = ClosedPrompt
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = FALSE
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartReqs, restartsDone, leaseHolder,
@@ -450,6 +457,7 @@ StartTurn ==
   /\ msgEpoch = epoch
   /\ localTurn < MaxTurn
   /\ turn' = localTurn + 1
+  /\ openTurn' = TRUE
   /\ localTurn' = localTurn + 1
   /\ msg' = "inflight"
   /\ msgStopBy' = "none"
@@ -461,14 +469,15 @@ StartTurn ==
        liveProcs, orphan, respawned, wrongInterrupt, openedDuringSwitch
      >>
 
-\* turn.ended. The takeover of the turn ends with it (C2).
+\* turn.ended. The open turn and its takeover end (L17).
 EndTurn ==
   /\ pilot = "running"
   /\ turn > 0
   /\ prompt = "none"
   /\ turn' = 0
+  /\ openTurn' = FALSE
   /\ msg' = IF msg = "inflight" THEN "delivered" ELSE msg
-  /\ takeover' = IF TakeoverEndsWithTurn THEN FALSE ELSE takeover
+  /\ takeover' = IF TakeoverEndsWithTurn THEN "none" ELSE takeover
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
@@ -483,15 +492,16 @@ OpenPrompt ==
   /\ WithPrompts
   /\ pilot = "running"
   /\ turn > 0
+  /\ openTurn
   /\ prompt = "none"
   /\ prompt' = "open"
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, answerToken, takeover, switching, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
-       wrongInterrupt, openedDuringSwitch
+       msgStopBy, ambCause, answerToken, takeover, openTurn, switching,
+       pilot, turn, localTurn, escTurn, escToken, liveProcs, orphan,
+       respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* queuePromptAnswer stores the answer with the live lease token.
@@ -503,9 +513,9 @@ AnswerPrompt ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, takeover, switching, pilot, turn, localTurn,
-       escTurn, escToken, liveProcs, orphan, respawned, wrongInterrupt,
-       openedDuringSwitch
+       msgStopBy, ambCause, takeover, openTurn, switching, pilot, turn,
+       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
+       wrongInterrupt, openedDuringSwitch
      >>
 
 \* The prompt pump applies the answer to the provider.
@@ -519,39 +529,40 @@ ApplyAnswer ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, answerToken, takeover, switching, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
-       wrongInterrupt, openedDuringSwitch
+       msgStopBy, ambCause, answerToken, takeover, openTurn, switching,
+       pilot, turn, localTurn, escTurn, escToken, liveProcs, orphan,
+       respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* takeOverSteer records a pending takeover for the open turn.
 StartTakeover ==
   /\ WithTakeover
   /\ turn > 0
-  /\ ~takeover
-  /\ StoppedRefusesTakeover => conv = "active"
-  /\ takeover' = TRUE
+  /\ openTurn
+  /\ takeover = "none"
+  /\ takeover' = "pending"
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, prompt, answerToken, switching, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
+       msgStopBy, ambCause, prompt, answerToken, openTurn, switching, pilot,
+       turn, localTurn, escTurn, escToken, liveProcs, orphan, respawned,
        wrongInterrupt, openedDuringSwitch
      >>
 
-\* takeoverAck records the takeover for the live turn.
+\* takeoverAck records the takeover for the live turn; it stays recorded
+\* until the turn ends.
 AckTakeover ==
-  /\ takeover
+  /\ takeover = "pending"
   /\ pilot = "running"
   /\ turn > 0
-  /\ takeover' = FALSE
+  /\ takeover' = "recorded"
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, prompt, answerToken, switching, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
+       msgStopBy, ambCause, prompt, answerToken, openTurn, switching, pilot,
+       turn, localTurn, escTurn, escToken, liveProcs, orphan, respawned,
        wrongInterrupt, openedDuringSwitch
      >>
 
@@ -559,6 +570,7 @@ AckTakeover ==
 SendEscape ==
   /\ WithEscape
   /\ turn > 0
+  /\ openTurn
   /\ escTurn = 0
   /\ escTurn' = turn
   /\ escToken' = leaseToken
@@ -566,9 +578,9 @@ SendEscape ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, prompt, answerToken, takeover, switching, pilot,
-       turn, localTurn, liveProcs, orphan, respawned, wrongInterrupt,
-       openedDuringSwitch
+       msgStopBy, ambCause, prompt, answerToken, takeover, openTurn,
+       switching, pilot, turn, localTurn, liveProcs, orphan, respawned,
+       wrongInterrupt, openedDuringSwitch
      >>
 
 \* The daemon delivers Escape. turn.ended closes the cards of the turn and
@@ -582,12 +594,13 @@ DeliverEscape ==
          sameTurn == (turn = escTurn) /\ (leaseToken = escToken)
      IN IF pilot = "running" /\ turn > 0 /\ turnMatches /\ fenceMatches
           THEN /\ turn' = 0
+               /\ openTurn' = FALSE
                /\ msg' = IF msg = "inflight" THEN "delivered" ELSE msg
                /\ prompt' =
                     IF EscapeRejectsAnswers \/ prompt = "open" THEN "none" ELSE prompt
-               /\ takeover' = IF TakeoverEndsWithTurn THEN FALSE ELSE takeover
+               /\ takeover' = IF TakeoverEndsWithTurn THEN "none" ELSE takeover
                /\ wrongInterrupt' = (wrongInterrupt \/ ~sameTurn)
-          ELSE UNCHANGED <<turn, msg, prompt, takeover, wrongInterrupt>>
+          ELSE UNCHANGED <<turn, openTurn, msg, prompt, takeover, wrongInterrupt>>
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
@@ -610,8 +623,8 @@ Park ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseToken, moveStage, msg, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, escTurn, escToken,
-       orphan, respawned, wrongInterrupt, openedDuringSwitch
+       ambCause, prompt, answerToken, takeover, openTurn, switching, escTurn,
+       escToken, orphan, respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* Memory pressure parks an owned pilot (L5). The pass assumes it is idle.
@@ -628,8 +641,8 @@ MemoryPark ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseToken, moveStage, msg, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, escTurn, escToken,
-       orphan, respawned, wrongInterrupt, openedDuringSwitch
+       ambCause, prompt, answerToken, takeover, openTurn, switching, escTurn,
+       escToken, orphan, respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* Provider crash or lease loss.
@@ -644,7 +657,8 @@ Crash ==
        THEN msg' = "ambiguous" /\ ambCause' = "fault"
        ELSE UNCHANGED <<msg, ambCause>>
   /\ prompt' = ClosedPrompt
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = FALSE
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
@@ -667,7 +681,8 @@ Stop(kind) ==
   /\ msg' = IF msg = "pending" /\ kind = "kill" THEN "cancelled" ELSE msg
   /\ msgStopBy' = IF msg \in {"pending", "inflight"} THEN kind ELSE msgStopBy
   /\ prompt' = ClosedPrompt
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = (openTurn /\ ~PromptsClosedOnLifecycle)
   /\ moveStage' = IF StopAbortsMove THEN "none" ELSE moveStage
   /\ pilot' = CASE pilot = "running" -> "stopping"
                 [] pilot = "parked" -> "none"
@@ -690,9 +705,9 @@ LegacyMarkActive ==
        userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, prompt, answerToken, takeover, switching, pilot,
-       turn, localTurn, escTurn, escToken, liveProcs, orphan, respawned,
-       wrongInterrupt, openedDuringSwitch
+       msgStopBy, ambCause, prompt, answerToken, takeover, openTurn,
+       switching, pilot, turn, localTurn, escTurn, escToken, liveProcs,
+       orphan, respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* A retryable or proven-no-effect settle of a delivery that a stop found
@@ -710,8 +725,8 @@ LateSettle ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
+       ambCause, prompt, answerToken, takeover, openTurn, switching, pilot,
+       turn, localTurn, escTurn, escToken, liveProcs, orphan, respawned,
        wrongInterrupt, openedDuringSwitch
      >>
 
@@ -725,7 +740,8 @@ FinishStop ==
   /\ liveProcs' = liveProcs \ {epoch}
   /\ proof' = TRUE
   /\ turn' = 0
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = FALSE
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
@@ -741,7 +757,8 @@ CloseUnconfirmed ==
   /\ msg # "inflight"
   /\ pilot' = "unconfirmed"
   /\ turn' = 0
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = FALSE
   /\ UNCHANGED <<
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
@@ -762,8 +779,8 @@ ConfirmExit ==
        conv, userStopped, stopBy, epoch, admission, bstate, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseToken, moveStage, msg, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, turn, localTurn,
-       escTurn, escToken, orphan, respawned, wrongInterrupt,
+       ambCause, prompt, answerToken, takeover, openTurn, switching, turn,
+       localTurn, escTurn, escToken, orphan, respawned, wrongInterrupt,
        openedDuringSwitch
      >>
 
@@ -779,7 +796,8 @@ Upgrade ==
   /\ localTurn' = 0
   /\ liveProcs' = {}
   /\ prompt' = "none"
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = FALSE
   /\ reconciled' = FALSE
   /\ staleStart' = (bstate = "starting")
 
@@ -805,7 +823,8 @@ DaemonCrash ==
   /\ localTurn' = 0
   /\ liveProcs' = {}
   /\ prompt' = "none"
-  /\ takeover' = FALSE
+  /\ takeover' = "none"
+  /\ openTurn' = FALSE
   /\ reconciled' = FALSE
   /\ staleStart' = (bstate = "starting")
 
@@ -834,9 +853,9 @@ BootReconcile ==
        conv, userStopped, stopBy, epoch, admission, bstate, warned,
        staleStart, wake, restartPending, restartReqs, restartsDone,
        leaseHolder, leaseToken, moveStage, msg, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, respawned, wrongInterrupt,
-       openedDuringSwitch
+       ambCause, prompt, answerToken, takeover, openTurn, switching, pilot,
+       turn, localTurn, escTurn, escToken, liveProcs, respawned,
+       wrongInterrupt, openedDuringSwitch
      >>
 
 \* The lease of a dead daemon lapses.
@@ -847,8 +866,8 @@ LeaseExpire ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseToken, moveStage, msg, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
+       ambCause, prompt, answerToken, takeover, openTurn, switching, pilot,
+       turn, localTurn, escTurn, escToken, liveProcs, orphan, respawned,
        wrongInterrupt, openedDuringSwitch
      >>
 
@@ -860,9 +879,9 @@ OrphanExit ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, prompt, answerToken, takeover, switching, pilot,
-       turn, localTurn, escTurn, escToken, liveProcs, respawned,
-       wrongInterrupt, openedDuringSwitch
+       msgStopBy, ambCause, prompt, answerToken, takeover, openTurn,
+       switching, pilot, turn, localTurn, escTurn, escToken, liveProcs,
+       respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* recordDeviceMove on a ready binding.
@@ -876,8 +895,8 @@ BeginMove ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, msg, msgEpoch, msgStopBy,
-       ambCause, prompt, answerToken, takeover, switching, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
+       ambCause, prompt, answerToken, takeover, openTurn, switching, pilot,
+       turn, localTurn, escTurn, escToken, liveProcs, orphan, respawned,
        wrongInterrupt, openedDuringSwitch
      >>
 
@@ -900,25 +919,26 @@ SourceStop ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseToken, msg, msgEpoch, msgStopBy, ambCause, prompt,
-       answerToken, takeover, switching, turn, escTurn, escToken, orphan,
-       respawned, wrongInterrupt, openedDuringSwitch
+       answerToken, takeover, openTurn, switching, turn, escTurn, escToken,
+       orphan, respawned, wrongInterrupt, openedDuringSwitch
      >>
 
-\* activateDeviceMove mints the destination epoch and retargets unstarted rows.
+\* activateRecordedDeviceMove switches to the destination epoch once its binding
+\* is ready (pending_epoch) and retargets unstarted rows.
 CompleteMove ==
   /\ moveStage = "source-stopped"
   /\ leaseHolder = "none"
   /\ moveStage' = "none"
   /\ epoch' = epoch + 1
   /\ admission' = NextAdmission
-  /\ bstate' = "requested"
+  /\ bstate' = "ready"
   /\ msgEpoch' = RetargetedEpoch
   /\ UNCHANGED <<
        conv, userStopped, stopBy, proof, warned, reconciled, staleStart,
        wake, restartPending, restartReqs, restartsDone, leaseHolder,
        leaseToken, msg, msgStopBy, ambCause, prompt, answerToken, takeover,
-       switching, pilot, turn, localTurn, escTurn, escToken, liveProcs,
-       orphan, respawned, wrongInterrupt, openedDuringSwitch
+       openTurn, switching, pilot, turn, localTurn, escTurn, escToken,
+       liveProcs, orphan, respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 \* switch_account starts and holds the account gate.
@@ -930,8 +950,8 @@ SwitchBegin ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartPending, restartReqs,
        restartsDone, leaseHolder, leaseToken, moveStage, msg, msgEpoch,
-       msgStopBy, ambCause, prompt, answerToken, takeover, pilot, turn,
-       localTurn, escTurn, escToken, liveProcs, orphan, respawned,
+       msgStopBy, ambCause, prompt, answerToken, takeover, openTurn, pilot,
+       turn, localTurn, escTurn, escToken, liveProcs, orphan, respawned,
        wrongInterrupt, openedDuringSwitch
      >>
 
@@ -945,8 +965,8 @@ SwitchEnd ==
        conv, userStopped, stopBy, epoch, admission, bstate, proof, warned,
        reconciled, staleStart, wake, restartsDone, leaseHolder, leaseToken,
        moveStage, msg, msgEpoch, msgStopBy, ambCause, prompt, answerToken,
-       takeover, pilot, turn, localTurn, escTurn, escToken, liveProcs,
-       orphan, respawned, wrongInterrupt, openedDuringSwitch
+       takeover, openTurn, pilot, turn, localTurn, escTurn, escToken,
+       liveProcs, orphan, respawned, wrongInterrupt, openedDuringSwitch
      >>
 
 Next ==
@@ -1064,7 +1084,8 @@ InflightHasLease ==
 RestartOncePerRequest == restartsDone <= restartReqs
 NoOpenDuringSwitch == ~openedDuringSwitch
 NoTakeoverOutsideTurn ==
-  takeover => (conv = "active" /\ leaseHolder = "pilot" /\ turn > 0)
+  takeover # "none" => (conv = "active" /\ leaseHolder = "pilot" /\ turn > 0 /\ openTurn)
+OpenTurnOnlyWhileActive == openTurn => (conv = "active" /\ turn > 0 /\ leaseHolder = "pilot")
 UpgradeNeverAmbiguates == ambCause # "upgrade"
 StoppedHasNoMove == conv = "stopped" => moveStage = "none"
 

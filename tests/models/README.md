@@ -180,7 +180,7 @@ suppression of release after an in-scope stale response.
 
 ### OwnedSessionLifecycle
 
-Twenty-three traces cover 40 of 40 model actions, and 32 actions drive code.
+Twenty-three traces cover 40 of 40 model actions, and 35 actions drive code.
 Every trace comes from a configuration with every guard on.
 `apps/server/convex/owned-lifecycle-replay.test.ts` replays them on the Convex
 testkit, with a second device for the move, and compares the stop state, the

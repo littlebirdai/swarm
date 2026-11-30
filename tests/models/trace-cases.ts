@@ -145,8 +145,14 @@ export const traceCases = {
     [
       "device-move",
       "owned-session-lifecycle-trace-epochs",
-      "ClaimStart PublishReady BeginMove SourceStop CompleteMove ClaimStart PublishReady",
-      { epoch: 2, admission: 2, bstate: "ready", moveStage: "none" },
+      "ClaimStart PublishReady BeginMove SourceStop CompleteMove FeedWake",
+      {
+        epoch: 2,
+        admission: 2,
+        bstate: "ready",
+        moveStage: "none",
+        pilot: "running",
+      },
     ],
     [
       "escape-rejects-answer",
@@ -164,13 +170,13 @@ export const traceCases = {
       "takeover-ends-with-turn",
       "owned-session-lifecycle-trace-turns",
       "ClaimStart PublishReady Resume StartTurn StartTakeover AckTakeover EndTurn",
-      { takeover: false, turn: 0 },
+      { takeover: "none", turn: 0, openTurn: false },
     ],
     [
       "kill-ends-takeover",
       "owned-session-lifecycle-trace-turns",
       "ClaimStart PublishReady Resume StartTurn StartTakeover Stop",
-      { takeover: false, conv: "stopped", pilot: "stopping" },
+      { takeover: "none", openTurn: false, conv: "stopped", pilot: "stopping" },
     ],
     [
       "restart-replay-is-deduplicated",
@@ -219,12 +225,9 @@ export const modelOnlyActions: Record<
   Delivery: ["Apply", "DaemonRestarts", "Done", "Parked"],
   OwnedSessionLifecycle: [
     "BootReconcile",
-    "CloseUnconfirmed",
     "DaemonCrash",
-    "LeaseExpire",
     "OrphanExit",
     "ReapOldChild",
-    "RestartUnconfirmed",
     "SwitchBegin",
   ],
 };
