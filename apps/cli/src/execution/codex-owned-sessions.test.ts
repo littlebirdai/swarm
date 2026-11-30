@@ -1,3 +1,4 @@
+import { OwnedPilotLeaseRenewal } from "./codex-pilot-cleanup.js";
 import { expect, spyOn, test } from "bun:test";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
@@ -15,12 +16,16 @@ test("a registered boot owns two Codex sessions and leaves an unmarked session o
       item(f.legacyRequest),
     ]);
     await f.runtime.start();
-    expect(f.logs).toEqual([]);
-
-    expect(f.bootRegistrations).toEqual([
-      expect.objectContaining({ owned_agents: ["codex"] }),
+    expect(f.logs).toEqual([
+      expect.stringMatching(/^\[owned-codex\] Codex .* runs owned sessions/u),
     ]);
-    expect(f.workSubscription().args.owned_agents).toEqual(["codex"]);
+
+    expect(f.bootRegistrations[0]).toMatchObject({ registration_seq: 1 });
+    expect(f.bootRegistrations.at(-1)?.agent_statuses).toContainEqual({
+      agent: "codex",
+      status: "owned",
+    });
+    expect(f.workSubscription().args).not.toHaveProperty("owned_agents");
     expect(f.permitSessions).toContain("pilot");
     expect(f.permitSessions).toContain("new");
     expect(f.permitSessions).not.toContain("legacy");
@@ -58,7 +63,9 @@ test("a lease loss on the original pilot leaves the second Codex session able to
   try {
     f.initial([item(f.pilotRequest), item(f.newRequest)]);
     await f.runtime.start();
-    expect(f.logs).toEqual([]);
+    expect(f.logs).toEqual([
+      expect.stringMatching(/^\[owned-codex\] Codex .* runs owned sessions/u),
+    ]);
 
     renewal.resolve();
     await until(
@@ -212,6 +219,16 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
       new Error("dispose rejected"),
     );
     const images = spyOn(delivery, "clearImages");
+    const terminate = spyOn(session, "terminate").mockReturnValue({
+      status: "failed",
+      code: "stuck",
+      message: "still alive",
+    });
+    const confirm = spyOn(session, "processGone").mockReturnValue(false);
+    let elapsed = performance.now();
+    const clock = spyOn(performance, "now").mockImplementation(
+      () => (elapsed += 30_001),
+    );
     try {
       let failure: unknown;
       try {
@@ -219,12 +236,19 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
       } catch (error) {
         failure = error;
       }
+      clock.mockRestore();
       expect(failure).toBeInstanceOf(Error);
       expect((failure as Error).message).toContain(
         "cleanup could not be confirmed",
       );
-      expect(attemptedDisposal).toHaveBeenCalledTimes(1);
+      expect(attemptedDisposal).not.toHaveBeenCalled();
+      expect(terminate).toHaveBeenCalledTimes(2);
       expect(images).toHaveBeenCalledTimes(1);
+      const stuck = f.setSessionErrorCalls.find(
+        ({ conversationId, error }) =>
+          conversationId === "new" && error?.includes("did not exit"),
+      );
+      expect(stuck).toBeDefined();
       expect(f.pilot.pilotFor(f.newRequest)).toBe(child);
       expect(f.releasedSessions).toEqual([]);
       const claims = f.actions.filter((action) => action === "edge:claim");
@@ -235,15 +259,27 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
       );
       expect(f.releasedSessions).toEqual([]);
 
+      confirm.mockRestore();
+      terminate.mockRestore();
       await dispose();
       expect(session.processGone?.()).toBe(true);
       await f.runtime.processWorkUpdate([resumed]);
       expect(f.releasedSessions).toEqual(["new"]);
+      expect(f.setSessionErrorCalls).toContainEqual(
+        expect.objectContaining({
+          conversationId: "new",
+          error: undefined,
+          onlyIfEquals: stuck!.error,
+        }),
+      );
       expect(f.pilot.pilotFor(f.newRequest)).not.toBe(child);
       expect(
         f.actions.filter((action) => action === "edge:claim"),
       ).toHaveLength(claims.length + 1);
     } finally {
+      clock.mockRestore();
+      confirm.mockRestore();
+      terminate.mockRestore();
       close.mockRestore();
       attemptedDisposal.mockRestore();
       images.mockRestore();
@@ -684,5 +720,53 @@ test("advancing resumeGeneration during a busy-lease backoff resets the retry bu
   } finally {
     timer?.mockRestore();
     await f.dispose();
+  }
+});
+
+test("stale renewals while stopping are logged and never restart the close ladder", async () => {
+  const calls: object[] = [];
+  const logs: string[] = [];
+  const renewal = new OwnedPilotLeaseRenewal();
+  const sent = Promise.withResolvers<void>();
+  const failed = spyOn({ fail: () => {} }, "fail");
+  try {
+    renewal.schedule({
+      claim: {
+        v: 1,
+        status: "granted",
+        session: "stopping",
+        run: 1,
+        fencing_token: "fence",
+        lease_ms: 30000,
+        last_pane_instance: 0,
+      },
+      duration: 2,
+      stopping: () => true,
+      log: (message) => logs.push(message),
+      snapshot: () => ({
+        session: undefined,
+        streamProgress: 0,
+        display: undefined as never,
+        currentProgress: () => 0,
+        edge: (async (_operation: string, address: object) => {
+          calls.push(address);
+          if (calls.length === 2) sent.resolve();
+          return { status: "stale" };
+        }) as never,
+      }),
+      renewed: () => {},
+      failed,
+    });
+    await sent.promise;
+    expect(calls).toEqual([
+      expect.objectContaining({ stopping: true }),
+      expect.objectContaining({ stopping: true }),
+    ]);
+    expect(logs).toContainEqual(
+      expect.stringContaining("lease renewal while stopping failed"),
+    );
+    expect(failed).not.toHaveBeenCalled();
+  } finally {
+    renewal.stop();
   }
 });

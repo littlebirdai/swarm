@@ -1,5 +1,12 @@
 import { spyOn } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -26,11 +33,22 @@ type Permit = Extract<PermitsNextResponse, { status: "permit" }>;
 
 const conversationId = "claude-conversation";
 
-export type ClaudeVersionFixture = "match" | "mismatch" | "missing" | "hang";
+export type ClaudeVersionFixture =
+  | "match"
+  | "newer"
+  | "mismatch"
+  | "missing"
+  | "hang"
+  | "init-too-old";
 
 export function claudeFixture(version: ClaudeVersionFixture = "match") {
   const directory = mkdtempSync(join(tmpdir(), "owned-claude-"));
-  const fake = resolve(import.meta.dir, "../test-helpers/fake-owned-claude.ts");
+  let fake = join(directory, "claude.ts");
+  copyFileSync(
+    resolve(import.meta.dir, "../test-helpers/fake-owned-claude.ts"),
+    fake,
+  );
+  chmodSync(fake, 0o700);
   const logs: string[] = [];
   const statuses: string[] = [];
   const registrations: Record<string, unknown>[] = [];
@@ -82,15 +100,23 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
   });
   const transport: ExecutionConvexTransport = {
     async executionControlQuery() {
-      return version === "match" ? [item()] : [];
+      const runnable =
+        version === "match" ||
+        version === "newer" ||
+        version === "init-too-old";
+      return {
+        work: ready || runnable ? [item()] : [],
+        pendingWorktreeRetirements: [],
+      };
     },
     subscribeExecutionControlQuery() {
       return () => {};
     },
     async executionControlMutation(name, args) {
+      if (name === "startExecutionDaemonBoot") return { boot_number: 1 };
       if (name === "registerExecutionDaemonBoot") {
         registrations.push(structuredClone(args));
-        return { registered: true };
+        return { status: "accepted" };
       }
       if (name === "claimExecutionStart") {
         if (ready) return { state: "ready", binding: ready };
@@ -232,6 +258,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
       }),
       instructions: async () => undefined,
       claude: {
+        account: () => ({ agent: "claude", env: {} }),
         binary: () =>
           version === "missing" ? join(directory, "no-such-claude") : fake,
         spawnPrefix: () =>
@@ -242,7 +269,14 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
                 `FAKE_CLAUDE_DIR=${directory}`,
                 ...(version === "hang" ? ["FAKE_CLAUDE_VERSION_HANG=1"] : []),
                 ...(version === "mismatch"
-                  ? ["FAKE_CLAUDE_VERSION=2.1.400"]
+                  ? ["FAKE_CLAUDE_VERSION=2.1.318"]
+                  : []),
+                ...(version === "newer" ? ["FAKE_CLAUDE_VERSION=2.1.326"] : []),
+                ...(version === "init-too-old"
+                  ? [
+                      "FAKE_CLAUDE_VERSION=2.1.326",
+                      "FAKE_CLAUDE_INIT_VERSION=2.1.318",
+                    ]
                   : []),
                 process.execPath,
               ],
@@ -338,6 +372,13 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
     launch,
     item,
     binding: () => ready,
+    downgrade() {
+      const replacement = join(directory, "replacement-claude.ts");
+      copyFileSync(fake, replacement);
+      chmodSync(replacement, 0o700);
+      fake = replacement;
+      version = "mismatch";
+    },
     restartBoot(bootId: string) {
       boot = bootId;
       lease = `lease-${bootId}`;

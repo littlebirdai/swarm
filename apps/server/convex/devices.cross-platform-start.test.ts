@@ -3,7 +3,7 @@ import { enqueueStartSession } from "./devices";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { makeFakeDb } from "./testDb";
 
-test("a Codex start and its ownership queue for the offline checkout holder instead of an incompatible live runtime", async () => {
+test("a Codex start fails visibly when the checkout holder is offline", async () => {
   const user = "users_1" as any;
   const conversation = "conversations_1" as any;
   const path = "/Users/ashot/src/codecast";
@@ -43,13 +43,9 @@ test("a Codex start and its ownership queue for the offline checkout holder inst
     conversationId: conversation,
     agentType: "codex",
   });
-  expect(db._tables.conversations[0].owner_device_id).toBe("mac");
-  expect(db._tables.daemon_commands).toHaveLength(1);
-  const command = db._tables.daemon_commands[0];
-  expect(command.target_device_id).toBe("mac");
-  expect(JSON.parse(command.args)).toMatchObject({
-    conversation_id: conversation,
-    agent_type: "codex",
-    project_path: path,
+  expect(db._tables.conversations[0]).toMatchObject({
+    status: "completed",
+    session_error: "mac is offline",
   });
+  expect(db._tables.daemon_commands).toEqual([]);
 });

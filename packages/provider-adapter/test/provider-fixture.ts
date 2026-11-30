@@ -69,7 +69,7 @@ export function fixtureHooks(executable: string) {
         }) as typeof Bun.spawn);
         spyOn(process, "kill").mockImplementation((pid, signal) => {
           const group = groups.get(-pid);
-          if (group) {
+          if (group && signal === "SIGKILL") {
             group.calls++;
             group.notify();
             if (group.fail) throw denied;

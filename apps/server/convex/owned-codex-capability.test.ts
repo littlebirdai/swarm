@@ -1,3 +1,7 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+} from "../test-helpers/execution-boot.testkit";
 import { filesCopied } from "../test-helpers/move-files.testkit";
 import { expect, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
@@ -26,7 +30,7 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
   ];
   const device = { owner_device_id: machine, daemon_boot_id: boot };
   const register = (api_token: string, ownsCodex?: boolean) =>
-    f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    registerFixtureBoot(f.t, {
       ...device,
       api_token,
       owned_agents: ownsCodex ? ["codex"] : undefined,
@@ -45,7 +49,9 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
         required_capabilities,
       },
     });
-  await register(f.unbound, true);
+  await expect(register(f.unbound, true)).rejects.toThrow(
+    "Only a device daemon can offer owned sessions",
+  );
   await expect(initialize()).rejects.toThrow(
     "the daemon boot did not offer owned codex sessions",
   );
@@ -57,16 +63,13 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
       ...EXECUTION_PROTOCOL_CAPABILITIES,
     ],
   ) =>
-    f.t.query(api.executionBindings.listExecutionWork, {
+    fixtureExecutionWork(f.t, {
       ...device,
       api_token: f.bearer,
       protocol_version: 1,
       capabilities,
-      owned_agents: ownsCodex ? ["codex"] : undefined,
     });
-  expect(await list()).not.toContainEqual(
-    expect.objectContaining({ conversationId: conversation_id }),
-  );
+  expect(await list()).toEqual(await list(true));
   expect(await list(true)).toContainEqual(
     expect.objectContaining({
       conversationId: conversation_id,
@@ -204,7 +207,7 @@ test("legacy quiescence activation requires the current boot to offer owned Code
     protocol_version: 1,
     api_token,
   });
-  const activate = () =>
+  const activate = (bootId = boot) =>
     f.t.mutation(api.executionBindings.activateAfterLegacyQuiescence, {
       conversation_id,
       api_token,
@@ -213,7 +216,7 @@ test("legacy quiescence activation requires the current boot to offer owned Code
       termination_evidence: "supervisor observed exit",
       target: {
         owner_device_id: machine,
-        daemon_boot_id: boot,
+        daemon_boot_id: bootId,
         project_path: "/fixture",
         requested_agent: "codex",
         transport: "app-server",
@@ -226,7 +229,7 @@ test("legacy quiescence activation requires the current boot to offer owned Code
       },
     });
   const register = (daemon_boot_id: string, ownsCodex: boolean) =>
-    f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    registerFixtureBoot(f.t, {
       owner_device_id: machine,
       daemon_boot_id,
       api_token,
@@ -240,8 +243,8 @@ test("legacy quiescence activation requires the current boot to offer owned Code
   await expect(activate()).rejects.toThrow(
     "the daemon boot did not offer owned codex sessions",
   );
-  await register(boot, true);
-  await expect(activate()).resolves.toEqual({
+  await expect(register(boot, true)).rejects.toThrow("stale_boot");
+  await expect(activate("different-boot")).resolves.toEqual({
     state: "fenced",
     epoch: 1,
     migratedMessages: 0,
@@ -271,19 +274,19 @@ test("only the opted-in daemon boot can consume an owned Codex successor intent"
     { ...request, kind: "restart" },
   );
   const register = (daemon_boot_id: string, ownsCodex: boolean) =>
-    f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    registerFixtureBoot(f.t, {
       api_token: f.bearer,
       owner_device_id: machine,
       daemon_boot_id,
       owned_agents: ownsCodex ? ["codex"] : undefined,
     });
-  const consume = () =>
+  const consume = (bootId = boot) =>
     f.t.mutation(api.executionBindings.requestExecutionSuccessor, {
       ...request,
       api_token: f.bearer,
       target: {
         owner_device_id: machine,
-        daemon_boot_id: boot,
+        daemon_boot_id: bootId,
         project_path: "/fixture",
         requested_agent: "codex",
         transport: "app-server",
@@ -307,9 +310,15 @@ test("only the opted-in daemon boot can consume an owned Codex successor intent"
     expect(head?.pending_epoch).toBeUndefined();
     expect(await db.query("execution_bindings").collect()).toHaveLength(1);
   });
-  await register(boot, true);
-  await expect(consume()).resolves.toMatchObject({ created: true, epoch: 2 });
-  await expect(consume()).resolves.toMatchObject({ created: false, epoch: 2 });
+  await expect(register(boot, true)).rejects.toThrow("stale_boot");
+  await expect(consume("different-boot")).resolves.toMatchObject({
+    created: true,
+    epoch: 2,
+  });
+  await expect(consume("different-boot")).resolves.toMatchObject({
+    created: false,
+    epoch: 2,
+  });
 });
 
 test("preparing a device move requires the destination boot to offer owned Codex sessions", async () => {
@@ -343,7 +352,7 @@ test("preparing a device move requires the destination boot to offer owned Codex
   const move_id = recorded?.device_move?.move_id;
   if (!move_id) throw new Error("Expected a recorded move");
   const register = (ownsCodex: boolean) =>
-    f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    registerFixtureBoot(f.t, {
       api_token: destinationBearer,
       owner_device_id: destinationDevice,
       daemon_boot_id: destinationBoot,

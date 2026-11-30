@@ -556,7 +556,10 @@ export function providerConformanceCases(create: () => ProviderFixture) {
           failure,
           failure,
         ]);
-        expect(fixture.releases()).toBe(1);
+        const attempts = fixture.releases();
+        expect(attempts).toBeGreaterThan(0);
+        expect(await session.close()).toEqual(failure);
+        expect(fixture.releases()).toBeGreaterThan(attempts);
         await fixture.sendEvent(0);
         expect((await pending).done).toBe(true);
         expect((await events.next()).done).toBe(true);

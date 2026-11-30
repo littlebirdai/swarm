@@ -495,25 +495,47 @@ it.effect(
 );
 
 it.effect(
-  "registry and initialization reject unverified versions before thread start",
+  "registry and initialization enforce Codex version bounds and semver parsing",
   () =>
     Effect.promise(async () => {
-      const fake = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/0.171.0" });
-      expect(fake.client.provider.capabilities).toEqual([
+      const older = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/0.153.3" });
+      expect(older.client.provider.capabilities).toEqual([
         "own",
         "steer-mid-turn",
         "interrupt",
         "prompts",
         "resume",
       ]);
-      expect(await fake.client.start(fake.spec)).toMatchObject({
+      expect(await older.client.start(older.spec)).toMatchObject({
         status: "refused",
         code: "agent-version",
+        message: expect.stringContaining("below the minimum"),
       });
       expect(
-        fake.raw.some(({ line }) => line.includes("codex_cli_rs/0.171.0")),
+        older.raw.some(({ line }) => line.includes("codex_cli_rs/0.153.3")),
       ).toBe(true);
-      expect(fake.observed()).toEqual([]);
+      expect(older.observed()).toEqual([]);
+
+      const tooNew = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/1.0.0" });
+      expect(await tooNew.client.start(tooNew.spec)).toMatchObject({
+        status: "refused",
+        code: "agent-version",
+        message: expect.stringContaining("unsupported major"),
+      });
+
+      const unparseable = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/dev" });
+      expect(await unparseable.client.start(unparseable.spec)).toMatchObject({
+        status: "refused",
+        code: "agent-version",
+        message: expect.stringContaining("valid version"),
+      });
+
+      const newer = fixture({
+        FIXTURE_USER_AGENT: "codex_cli_rs/v0.172.0-rc.1+build.42 (fixture)",
+      });
+      const opened = await newer.client.start(newer.spec);
+      expect(opened).toMatchObject({ status: "opened" });
+      if (opened.status === "opened") await opened.session.close();
     }),
 );
 

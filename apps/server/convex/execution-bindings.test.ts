@@ -1,3 +1,4 @@
+import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, spyOn, test } from "bun:test";
 import type { Id } from "./_generated/dataModel";
 import { makeFakeDb } from "./testDb";
@@ -26,7 +27,6 @@ import {
   publishRuntimeDispositionInDb,
   publishStartOutcomeInDb,
   recordExecutionSuccessorIntentInDb,
-  registerExecutionDaemonBootInDb,
   releaseClaimBeforeEffectInDb,
   requestExecutionSuccessorInDb,
   resolveAmbiguousDeliveryInDb,
@@ -844,7 +844,7 @@ describe("cross-boot recovery", () => {
 
     // The daemon restarts; the new boot registers, then re-proposes the exact
     // durable operation from the prior boot's journal.
-    await registerExecutionDaemonBootInDb(ctx, USER, {
+    await registerFixtureBootInDb(ctx, USER, {
       ownerDeviceId: "device-1",
       daemonBootId: "boot-2",
       now: 3,
@@ -869,7 +869,7 @@ describe("cross-boot recovery", () => {
 
   test("the registered successor boot adopts a ready binding", async () => {
     const ctx = await initializeAndReady(makeFakeDb(tables()));
-    await registerExecutionDaemonBootInDb(ctx, USER, {
+    await registerFixtureBootInDb(ctx, USER, {
       ownerDeviceId: "device-1",
       daemonBootId: "boot-2",
       now: 20,
@@ -884,7 +884,7 @@ describe("cross-boot recovery", () => {
 
   test("an unregistered boot and the dead boot's late claim both stay fenced out", async () => {
     const ctx = await initializeAndReady(makeFakeDb(tables()));
-    await registerExecutionDaemonBootInDb(ctx, USER, {
+    await registerFixtureBootInDb(ctx, USER, {
       ownerDeviceId: "device-1",
       daemonBootId: "boot-2",
       now: 20,
@@ -910,7 +910,7 @@ describe("cross-boot recovery", () => {
       target: target(),
       now: 1,
     });
-    await registerExecutionDaemonBootInDb(ctx, USER, {
+    await registerFixtureBootInDb(ctx, USER, {
       ownerDeviceId: "device-1",
       daemonBootId: "boot-2",
       now: 2,

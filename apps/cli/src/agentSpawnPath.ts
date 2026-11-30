@@ -1,3 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { defaultConfigDir } from "./config/configDir.js";
+import { LOGIN_PATH_FILENAME } from "./loginShellPath.js";
+
 /**
  * The PATH agent binaries are spawned with.
  *
@@ -15,7 +20,18 @@
  */
 export function agentSpawnPath(...prefixes: Array<string | undefined>): string {
   const home = process.env.HOME;
+  let loginPath: string | undefined;
+  try {
+    if (home)
+      loginPath = readFileSync(
+        join(defaultConfigDir(), LOGIN_PATH_FILENAME),
+        "utf8",
+      ).trim();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
   return [
+    loginPath,
     ...prefixes,
     home && `${home}/.local/bin`,
     home && `${home}/bin`,

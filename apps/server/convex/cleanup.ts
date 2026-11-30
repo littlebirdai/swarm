@@ -1,3 +1,4 @@
+import { requestOwnedRunStop } from "./lib/execution-binding.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { refuseSeatKill } from "./lib/seatKill";
@@ -191,25 +192,27 @@ export function shouldReapEmpty(
 //    agents running for weeks. The daemon unregisters the managed_session when it
 //    kills; the next reap pass (now seeing no live agent) deletes the row. Deduped
 //    against an already-queued kill so repeated sweeps don't pile up commands.
-//    (Broadcast like switchProject's kill_session: whichever daemon owns it acts.)
-//
-//  • Once no agent is live, delete the conversation + any stale managed rows + the
-//    creation-time git-diff blob.
-//
-// Caller must have confirmed the conversation has no work (conversationHasNoWork,
-// or the GC sweep's inline checks).
-// Enqueue a broadcast kill_session for the conversation's agent, deduped against
-// a still-pending kill so repeated sweeps/dismissals don't pile up commands.
-// Returns true if a command was inserted (false = one is already queued).
-// `cause` names who asked (KillCause); the daemon logs it with the teardown.
 export async function enqueueKillSessionCommand(
   ctx: { db: any },
-  conv: { _id: any; user_id: any; session_id?: string },
+  conv: {
+    _id: any;
+    user_id: any;
+    session_id?: string;
+    execution_protocol_state?: string;
+  },
   now: number = Date.now(),
   cause?: string,
-  // A close keeps the worktree: the session wakes into its own folder.
   opts?: { keepWorkspace?: boolean },
 ): Promise<boolean> {
+  if (
+    conv.execution_protocol_state &&
+    (await requestOwnedRunStop(ctx, conv._id, !opts?.keepWorkspace))
+  ) {
+    await patchConversationLifecycle(ctx, conv._id, {
+      execution_stopped: true,
+    });
+    return true;
+  }
   const pending = await ctx.db
     .query("daemon_commands")
     .withIndex("by_user_pending", (q: any) =>
@@ -410,24 +413,15 @@ export async function applyHideTransition(
   let canceledMessages = 0;
   let teardownEnqueued = false;
   if (action === "reap") {
-    // Tear the agent down, but leave the row for gcEmptyConversations' grace
-    // window. "No work" here reads only the server: a first message can still
-    // be in the client's outbox (an image uploading, send-and-stash, a kill
-    // from another window), and deleting the row under it loses that message
-    // and strands the client's copy of the session (2026-10-01).
     teardownEnqueued = await enqueueKillSessionCommand(
       ctx,
       doc,
       Date.now(),
       `${opts?.cause ?? "hide"}:reap`,
+      { keepWorkspace: opts?.close },
     );
     await subagentEnded(ctx, doc, "killed");
   } else if (action === "kill") {
-    // false = an unexecuted kill_session for this conversation is ALREADY on the
-    // daemon's queue (enqueueKillSessionCommand's 1h dedupe). The desired state
-    // holds either way, so callers report which it was instead of piling on a
-    // duplicate command. A kill the daemon already executed leaves no pending
-    // row, so the re-kill that matters — the resurrection case — always inserts.
     teardownEnqueued = await enqueueKillSessionCommand(
       ctx,
       doc,
@@ -792,7 +786,11 @@ export async function deleteConversationBySessionIdCore(
   // Drop the conversation only once its messages are drained, so a caller
   // can loop until done without orphaning rows past the per-call batch.
   const done = msgs.length < 500;
-  if (done) await ctx.db.delete(conv._id);
+  if (done) {
+    if (conv.execution_protocol_state)
+      await requestOwnedRunStop(ctx, conv._id, true);
+    await ctx.db.delete(conv._id);
+  }
   return { found: true, deleted: msgs.length, done };
 }
 

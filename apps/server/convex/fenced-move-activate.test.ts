@@ -1,4 +1,5 @@
 import { formatSessionMessage } from "@codecast/messages/machineMessages";
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
@@ -77,6 +78,43 @@ test("expiry and ordinary release do not prove a stop, but a confirmed new sourc
   expect(await move.begin()).toMatchObject({ state: "claimed" });
 });
 
+test("killing an owned conversation during a device move queues its source worktree retirement", async () => {
+  const f = await fixture();
+  const move = await f.record();
+  await f.t.run(async ({ db }) => {
+    const binding = await db.get(f.binding);
+    await db.patch(f.binding, {
+      isolation: { isolated: true, worktree_name: "move-source" },
+      required_capabilities: [
+        ...binding!.required_capabilities,
+        STEER_BATON_CAPABILITY,
+      ],
+    });
+  });
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+  expect((await f.read()).head?.device_move?.move_id).toBe(
+    move.address.move_id,
+  );
+  await f.t.run(async ({ db }) => {
+    expect(await db.get(f.conversation)).toMatchObject({
+      execution_stopped: true,
+    });
+    expect(await db.query("pending_worktree_retirements").collect()).toEqual([
+      expect.objectContaining({
+        owner_user_id: f.owner,
+        owner_device_id: machine,
+        conversation_id: f.conversation,
+        worktree_path: "/fixture/.codecast/worktrees/move-source",
+        epoch: 1,
+      }),
+    ]);
+    expect(await db.query("daemon_commands").collect()).toEqual([]);
+  });
+});
+
 test("an expired but unreleased source lease cannot confirm a stop", async () => {
   const f = await fixture();
   const token = await f.lease();
@@ -115,6 +153,22 @@ test.each(["ready", "failed", "ambiguous", "dispose"] as const)(
     else expect(await move[route]()).toMatchObject({ accepted: true });
   },
 );
+
+test("a replaced destination boot cannot activate or register again", async () => {
+  const f = await fixture();
+  const token = await f.lease();
+  const move = await f.record();
+  await move.prepare();
+  await move.stop(token);
+  await move.begin();
+  await move.ready();
+  expect(await move.retarget()).toMatchObject({ done: true });
+  await f.register(f.bearer, device, "replaced-destination-boot");
+  await expect(move.activate()).rejects.toThrow("must be ready");
+  await expect(f.register(f.bearer, device, destinationBoot)).rejects.toThrow(
+    "stale_boot",
+  );
+});
 
 test("retargeting changes at most 100 old rows per call and activates the new runner together with its queue and event run", async () => {
   const f = await fixture();
@@ -221,9 +275,6 @@ test("retargeting changes at most 100 old rows per call and activates the new ru
   await f.t.run(({ db }) => db.patch(candidate._id, { state: "quarantined" }));
   await expect(move.activate()).rejects.toThrow("must be ready");
   await f.t.run(({ db }) => db.patch(candidate._id, { state: "ready" }));
-  await f.register(f.bearer, device, "replaced-destination-boot");
-  await expect(move.activate()).rejects.toThrow("must be ready");
-  await f.register(f.bearer, device, destinationBoot);
 
   expect(await move.activate()).toEqual({ epoch: 2 });
   const after = await f.read();

@@ -169,7 +169,7 @@ export async function killConversationBackends(
     keepCodexResume: true,
     keepTurnClaims: opts.keepTurnClaims,
   });
-  forgetProcessExecutionConversation(conversationId);
+  await forgetProcessExecutionConversation(conversationId);
   if (teardown.killedAppServer && teardown.appServerThreadId) {
     markSessionCompletedAndStopStatus(
       conversationId,

@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
 import { presentToken } from "@platform/auth/tokenFormat";
@@ -202,7 +203,7 @@ test("a source that dies after its stop proof does not trap the session: the own
     const token = await rows.token(f.owner, "move-backup-token");
     await db.patch(token, { device_id: backup });
   });
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     api_token: backupToken,
     owner_device_id: backup,
     daemon_boot_id: targetBoot,

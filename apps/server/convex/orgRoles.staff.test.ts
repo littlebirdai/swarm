@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { HEAD_INBOX_TITLE } from "./lib/orgRoutine";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
@@ -108,7 +109,7 @@ function world(extra: Record<string, any[]> = {}) {
     session_owners: [],
     messages: [],
     user_presence: [],
-    devices: [],
+    devices: [remoteLaunchDevice(ME)],
     docs: [],
     projects: [],
     plans: [],

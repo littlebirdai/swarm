@@ -207,6 +207,7 @@ export const conversationTables = {
         started_at: v.number(),
       }),
     ),
+    execution_stopped: v.optional(v.boolean()),
     worktree_path: v.optional(v.string()),
     worktree_status: v.optional(
       v.union(v.literal("active"), v.literal("merged"), v.literal("archived")),

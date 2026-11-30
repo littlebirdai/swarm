@@ -1,3 +1,7 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+} from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
@@ -42,7 +46,7 @@ function record(f: Fixture) {
 }
 
 function sourceWork(f: Fixture, daemonBoot = boot) {
-  return f.t.query(api.executionBindings.listExecutionWork, {
+  return fixtureExecutionWork(f.t, {
     api_token: f.bearer,
     owner_device_id: machine,
     daemon_boot_id: daemonBoot,
@@ -334,7 +338,7 @@ test("after a failed destination the session stays parked, and the owner can res
   await expect(choose(f.runner, machine)).rejects.toThrow(
     "Only the current session owner",
   );
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     api_token: f.bearer,
     owner_device_id: machine,
     daemon_boot_id: boot,
@@ -519,7 +523,7 @@ test("the source signal goes only to a device-bound token for a ready binding", 
   const f = await moveDriverFixture();
   await sourceLease(f);
   await record(f);
-  const unbound = await f.t.query(api.executionBindings.listExecutionWork, {
+  const unbound = await fixtureExecutionWork(f.t, {
     api_token: f.unbound,
     owner_device_id: machine,
     daemon_boot_id: boot,
@@ -618,7 +622,7 @@ test("a copy that fails parks the session, and the owner can resume on the old c
     "The files could not move: rsync: connection closed",
   );
   expect(await f.nextBinding()).toBeNull();
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     api_token: f.bearer,
     owner_device_id: machine,
     daemon_boot_id: boot,

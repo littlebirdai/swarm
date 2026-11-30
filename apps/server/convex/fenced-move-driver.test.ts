@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { finishMoveFiles } from "../test-helpers/move-files.testkit";
 import { MOVE_FILES_POLL_MS } from "./lib/edge/device-move-files.state";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
@@ -429,7 +430,7 @@ test.each(["unprepared", "ready"] as const)(
       const token = await rows.token(f.owner, "move-replacement-token");
       await db.patch(token, { device_id: replacement });
     });
-    await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    await registerFixtureBoot(f.t, {
       api_token: replacementToken,
       owner_device_id: replacement,
       daemon_boot_id: targetBoot,

@@ -64,8 +64,8 @@ export async function startSpawnedSession(
   runnerUserId: Id<"users">,
   conversationId: Id<"conversations">,
   start: QueuedStart,
-): Promise<void> {
-  await enqueueFreshLocalSession(ctx, runnerUserId, {
+): Promise<boolean> {
+  const outcome = await enqueueFreshLocalSession(ctx, runnerUserId, {
     conversationId,
     agentType: start.agentType,
     projectPath: start.projectPath,
@@ -80,6 +80,7 @@ export async function startSpawnedSession(
     definition: start.definition,
     callerUserId: (start.callerUserId as Id<"users"> | undefined) ?? null,
   });
+  if (outcome === "failed") return false;
   // Seed the first turn as a plain user message (raw, not wrapped as a
   // session-message) over the pending-message rail the UI uses for a new
   // session's first message: delivered once the daemon spawns and the agent
@@ -96,6 +97,7 @@ export async function startSpawnedSession(
       client_id: launchPromptId(conversation, "spawn"),
     });
   }
+  return true;
 }
 
 const SLOT_SCAN = 500;
@@ -211,7 +213,12 @@ export async function drainFleet(
     });
     // A row queued before this code knew how to start it has nothing to run;
     // it still takes the slot it was given, and its owner sees it idle.
-    if (start) await startSpawnedSession(ctx, doc.user_id, doc._id, start);
+    if (start) {
+      const ok = await startSpawnedSession(ctx, doc.user_id, doc._id, start);
+      if (!ok) {
+        await ctx.db.patch(doc._id, { subagent_slot: undefined });
+      }
+    }
   }
   return started;
 }

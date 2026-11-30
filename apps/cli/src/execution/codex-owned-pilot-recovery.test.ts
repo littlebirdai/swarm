@@ -97,9 +97,9 @@ test("owned current epoch stops before the legacy successor activates and drains
       ),
     ).toEqual([
       "edge:claim",
-      "legacy-start:pilot:2",
-      "edge:release",
       "disposition:pilot:1:stopped",
+      "edge:release",
+      "legacy-start:pilot:2",
       "activate:1:2",
       "claim-delivery:pilot:2",
       "legacy-deliver:pilot:2:2",
@@ -213,8 +213,16 @@ test("runtime shutdown retains the edge lease when provider cleanup is unconfirm
     await until(() => f.promptMessages.length === 1, "publish a question");
     const promptId = f.promptMessages[0]?.toolCalls?.[0]?.id;
     if (!promptId) throw new Error("Expected the published question ID");
+    const pilot = f.pilot.pilotFor(f.pilotRequest) as unknown as {
+      session: import("@codecast/provider-adapter").ProviderOwnedSession;
+    };
+    const confirm = spyOn(pilot.session, "processGone").mockReturnValue(false);
     denyCleanup = true;
-    await f.runtime.stop();
+    try {
+      await f.runtime.stop();
+    } finally {
+      confirm.mockRestore();
+    }
     expect(f.logs.join("\n")).toContain("cleanup could not be confirmed");
     expect(f.actions).not.toContain("edge:release");
     expect(f.promptMessages[1]?.toolResults).toEqual([

@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { applyPatches, classifyHideTransition, dispatch } from "./dispatch";
 import { reconfigureSession } from "./sessionControl";
@@ -679,7 +680,7 @@ describe("createSession side effect", () => {
   }
 
   test("forwards per-session stable-context preferences to start_session", async () => {
-    const db = createSessionDb();
+    const db = createSessionDb({ devices: [remoteLaunchDevice(userId)] });
 
     await (dispatch as any)._handler(
       {
@@ -1283,7 +1284,7 @@ describe("reconfigureSession stable-context forwarding", () => {
           updated_at: 1,
         },
       ],
-      devices: [],
+      devices: [remoteLaunchDevice(userId)],
       daemon_commands: [],
       directory_team_mappings: [],
       change_log: [],

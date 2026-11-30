@@ -27,6 +27,11 @@ export const OWNED_RUNTIMES = {
 >;
 
 export type OwnedAgent = keyof typeof OWNED_RUNTIMES;
+export type OwnedAgentStatus = {
+  agent: OwnedAgent;
+  status: "probing" | "owned" | "unsupported" | "failed";
+  message?: string;
+};
 
 export const OWNED_AGENTS = Object.keys(OWNED_RUNTIMES) as OwnedAgent[];
 
@@ -60,11 +65,29 @@ export function normalizedOwnedAgents(
   return OWNED_AGENTS.filter((agent) => agents?.includes(agent));
 }
 
+export const WORKTREE_NAME_PATTERN = /^[A-Za-z0-9._-]+$/u;
+
+export function isValidWorktreeName(name: string): boolean {
+  return (
+    name.length > 0 &&
+    name !== "." &&
+    !name.startsWith("-") &&
+    !name.endsWith(".") &&
+    !name.endsWith(".lock") &&
+    !name.includes("..") &&
+    WORKTREE_NAME_PATTERN.test(name)
+  );
+}
+
 export interface IsolationSpec {
   sandbox?: "read-only" | "workspace-write" | "danger-full-access";
   approvalPolicy?: "untrusted" | "on-failure" | "on-request" | "never";
   isolated?: boolean;
   worktreeName?: string;
+  ccAccount?: string;
+  codexAccount?: string;
+  stableMode?: string;
+  stableExclude?: string[];
 }
 
 /** Immutable delivery target. Changing any field requires a successor epoch. */

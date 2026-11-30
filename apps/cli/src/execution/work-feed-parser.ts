@@ -2,6 +2,7 @@ import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
   FENCED_RUNTIME_CAPABILITIES,
+  isValidWorktreeName,
   parseReadyBinding,
   type ReadyBinding,
   type RuntimeCapability,
@@ -112,13 +113,34 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
     if (raw.isolated !== undefined && typeof raw.isolated !== "boolean") {
       throw new TypeError("Invalid isolation flag: expected boolean");
     }
+    let worktreeName: string | undefined;
+    if (raw.worktreeName !== undefined) {
+      worktreeName = string(raw.worktreeName, "worktree name");
+      if (!isValidWorktreeName(worktreeName)) {
+        throw new TypeError(`Invalid worktree name: ${worktreeName}`);
+      }
+    }
+    const ccAccount = optionalString(raw.ccAccount, "cc account");
+    const codexAccount = optionalString(raw.codexAccount, "codex account");
+    const stableMode = optionalString(raw.stableMode, "stable mode");
+    let stableExclude: string[] | undefined;
+    if (raw.stableExclude !== undefined) {
+      if (!Array.isArray(raw.stableExclude)) {
+        throw new TypeError("Invalid stable exclude: expected array");
+      }
+      stableExclude = raw.stableExclude.map((entry) =>
+        string(entry, "stable exclude entry"),
+      );
+    }
     isolation = {
       ...(sandbox === undefined ? {} : { sandbox }),
       ...(approvalPolicy === undefined ? {} : { approvalPolicy }),
       ...(raw.isolated === undefined ? {} : { isolated: raw.isolated }),
-      ...(raw.worktreeName === undefined
-        ? {}
-        : { worktreeName: string(raw.worktreeName, "worktree name") }),
+      ...(worktreeName === undefined ? {} : { worktreeName }),
+      ...(ccAccount === undefined ? {} : { ccAccount }),
+      ...(codexAccount === undefined ? {} : { codexAccount }),
+      ...(stableMode === undefined ? {} : { stableMode }),
+      ...(stableExclude === undefined ? {} : { stableExclude }),
     };
   }
   const protocolVersion = integer(request.protocolVersion, "protocol version");
@@ -270,4 +292,35 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
       ...(moveSource ? { moveSource } : {}),
     };
   });
+}
+
+export interface WorktreeRetirement {
+  id: string;
+  conversationId: string;
+  projectPath: string;
+  worktreePath: string;
+  worktreeName: string;
+  epoch: number;
+}
+
+export function parseExecutionFeed(value: unknown) {
+  const feed = object(value, "execution feed");
+  if (!Array.isArray(feed.pendingWorktreeRetirements))
+    throw new TypeError("Invalid worktree retirement list");
+  return {
+    work: parseWork(feed.work),
+    pendingWorktreeRetirements: feed.pendingWorktreeRetirements.map(
+      (raw): WorktreeRetirement => {
+        const row = object(raw, "worktree retirement");
+        return {
+          id: string(row.id, "worktree retirement id"),
+          conversationId: string(row.conversationId, "conversation id"),
+          projectPath: string(row.projectPath, "project path"),
+          worktreePath: string(row.worktreePath, "worktree path"),
+          worktreeName: string(row.worktreeName, "worktree name"),
+          epoch: integer(row.epoch, "retired epoch"),
+        };
+      },
+    ),
+  };
 }

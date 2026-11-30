@@ -16,12 +16,24 @@ import { providerOffer, type ProviderAdapterOptions } from "./options";
 
 export type { ProviderAdapterOptions, RawProviderFrame } from "./options";
 export { claudeSendUuid } from "./claude-sdk-send-uuid";
+export {
+  MAX_EXCLUSIVE_PROVIDER_VERSIONS,
+  MIN_PROVIDER_VERSIONS,
+  checkProviderVersion,
+  compareSemver,
+  isSupportedProviderVersion,
+  meetsMinVersion,
+  parseSemver,
+  type SupportedProviderAgent,
+  type VersionRangeResult,
+} from "./version";
 
 export interface ProviderOwnedSession extends OwnedSession {
   getProcessId?(): number | undefined;
   getUnknownPayloadCount(): number;
   checkLiveness?(signal?: AbortSignal): Promise<boolean>;
   processGone?(): boolean;
+  terminate(): import("@codecast/provider-contract").CloseOutcome;
   getPendingPrompts?(): readonly { id: string; turn: string }[];
   steer(request: SteerRequest, signal?: AbortSignal): Promise<DeliveryOutcome>;
   interrupt(

@@ -13,7 +13,7 @@
 //   parity     every row the dry run lists is what the real run writes (ADV4),
 //              and a second run finds nothing left to do
 // Run: bun test convex/migrations.repairRoleChecks.test.ts
-import { expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { anyApi } from "convex/server";
 import schema from "./schema";
@@ -21,6 +21,12 @@ import { allModules } from "./testModules.testkit";
 import { performRepairRoleChecks } from "./roleCheckRepair";
 import { findRoleRoutineInAnyStatus, roleRoutineFor } from "./lib/orgRoutine";
 import { checkFaultOf } from "@codecast/org/orgAreas";
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
 
 const DAY = 24 * 60 * 60 * 1000;
 const REFUSED =

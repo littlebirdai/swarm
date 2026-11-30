@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { consumeStableContextSpool } from "./lib/conversationHelpers";
 import { enqueueStartSession } from "./devices";
@@ -100,7 +101,7 @@ describe("enqueueStartSession stable-context prefs", () => {
       conversations: [
         { _id: "conversations_1", user_id: USER, session_id: "stub" },
       ],
-      devices: [],
+      devices: [remoteLaunchDevice(USER)],
       daemon_commands: [],
     });
 

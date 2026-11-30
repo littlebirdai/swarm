@@ -1,7 +1,7 @@
 import {
   parseReadyBinding,
   parseStartedDeliveryPermit,
-  type OwnedAgent,
+  type OwnedAgentStatus,
   type ReadyBinding,
   type StartedDeliveryPermit,
   type StructuredFailure,
@@ -38,7 +38,6 @@ type ExecutionWorkHandshake = {
   daemonBootId: string;
   protocolVersion: number;
   capabilities: readonly string[];
-  ownedAgents: readonly OwnedAgent[];
 };
 
 function executionWorkArguments(handshake: ExecutionWorkHandshake) {
@@ -47,9 +46,6 @@ function executionWorkArguments(handshake: ExecutionWorkHandshake) {
     daemon_boot_id: handshake.daemonBootId,
     protocol_version: handshake.protocolVersion,
     capabilities: [...handshake.capabilities],
-    ...(handshake.ownedAgents.length && {
-      owned_agents: [...handshake.ownedAgents],
-    }),
   };
 }
 
@@ -106,6 +102,10 @@ function targetWire(request: EnsureBindingRequest): Record<string, unknown> {
           approval_policy: request.target.isolation.approvalPolicy,
           isolated: request.target.isolation.isolated,
           worktree_name: request.target.isolation.worktreeName,
+          cc_account: request.target.isolation.ccAccount,
+          codex_account: request.target.isolation.codexAccount,
+          stable_mode: request.target.isolation.stableMode,
+          stable_exclude: request.target.isolation.stableExclude,
         }
       : undefined,
     configuration_revision: request.configuration.revision,
@@ -183,6 +183,15 @@ function parseStartClaim(value: unknown): StartClaimResult {
     case "busy":
       return {
         state: "busy",
+        ...(input.reason === "boot_reconciling"
+          ? {
+              reason: input.reason,
+              retry_after_ms: positive(
+                input.retry_after_ms,
+                "busy retry after",
+              ),
+            }
+          : {}),
         ...(input.operationId === undefined
           ? {}
           : { operationId: nonEmpty(input.operationId, "busy operation id") }),
@@ -253,21 +262,40 @@ function parseClaimedPermit(value: unknown): ClaimedDeliveryPermit {
 export class ConvexExecutionControlPlane implements ExecutionControlPlane {
   constructor(private readonly transport: ExecutionConvexTransport) {}
 
+  async startBoot(
+    ownerDeviceId: string,
+    daemonBootId: string,
+  ): Promise<number> {
+    const value = await this.transport.executionControlMutation(
+      "startExecutionDaemonBoot",
+      {
+        owner_device_id: ownerDeviceId,
+        daemon_boot_id: daemonBootId,
+      },
+    );
+    return positive(record(value, "boot start").boot_number, "boot number");
+  }
+
   async registerBoot(input: {
     ownerDeviceId: string;
     daemonBootId: string;
-    ownedAgents: readonly OwnedAgent[];
-  }): Promise<void> {
-    await this.transport.executionControlMutation(
+    bootNumber: number;
+    seq: number;
+    agentStatuses: readonly OwnedAgentStatus[];
+  }): Promise<"accepted" | "superseded"> {
+    const result = await this.transport.executionControlMutation(
       "registerExecutionDaemonBoot",
       {
         owner_device_id: input.ownerDeviceId,
         daemon_boot_id: input.daemonBootId,
-        ...(input.ownedAgents.length && {
-          owned_agents: [...input.ownedAgents],
-        }),
+        boot_number: input.bootNumber,
+        registration_seq: input.seq,
+        agent_statuses: [...input.agentStatuses],
       },
     );
+    const { status } = record(result, "boot registration");
+    if (status === "accepted" || status === "superseded") return status;
+    throw new Error("Invalid boot registration reply");
   }
 
   async claimStart(request: ClaimStartRequest): Promise<StartClaimResult> {
@@ -383,6 +411,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     expectedCurrentEpoch: number;
     policy: "drain-current" | "cancel-unstarted";
     request: EnsureBindingRequest;
+    fencingToken?: string;
   }): Promise<{ created: boolean; epoch: number; admissionBoundary: number }> {
     const result = record(
       await this.transport.executionControlMutation(
@@ -393,6 +422,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
           expected_current_epoch: input.expectedCurrentEpoch,
           policy: input.policy,
           target: targetWire(input.request),
+          fencing_token: input.fencingToken,
         },
       ),
       "successor proposal",
@@ -489,6 +519,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     binding: ReadyBinding,
     disposition: "stopped" | "quarantined",
     reason: string,
+    fencingToken?: string,
   ): Promise<{ accepted: boolean }> {
     const result = record(
       await this.transport.executionControlMutation(
@@ -502,6 +533,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
           runtime_id: binding.runtimeId,
           disposition,
           reason,
+          fencing_token: fencingToken,
         },
       ),
       "runtime disposition",

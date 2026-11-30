@@ -99,9 +99,21 @@ export async function acquireWorkspace(
   name: string,
   opts: AcquireOptions = {},
 ): Promise<AcquireResult> {
-  return withWorkspaceOperation(repoRoot, name, () =>
-    acquireWorkspaceUnlocked(repoRoot, name, opts),
-  );
+  return withWorkspaceOperation(repoRoot, name, async () => {
+    const { worktreeHolder } = await import("../execution/owned-worktree.js");
+    const cwd = path.join(repoRoot, WORKTREES_DIR, name);
+    const holder = worktreeHolder(
+      cwd,
+      opts.worktreeHolder
+        ? {
+            conversationId: opts.worktreeHolder,
+            phase: fs.existsSync(cwd) ? "held" : "creating",
+          }
+        : undefined,
+    );
+    if (holder) throw new Error(`Worktree ${name} is held by ${holder}`);
+    return acquireWorkspaceUnlocked(repoRoot, name, opts);
+  });
 }
 
 async function acquireWorkspaceUnlocked(
@@ -517,10 +529,22 @@ function refreshRootBranch(
 export async function releaseWorkspace(
   repoRoot: string,
   name: string,
+  retiringHolder?: string,
 ): Promise<void> {
-  return withWorkspaceOperation(repoRoot, name, () =>
-    releaseWorkspaceUnlocked(repoRoot, name),
-  );
+  return withWorkspaceOperation(repoRoot, name, async () => {
+    const { worktreeHolder } = await import("../execution/owned-worktree.js");
+    const holder = worktreeHolder(
+      path.join(repoRoot, WORKTREES_DIR, name),
+      retiringHolder
+        ? {
+            conversationId: retiringHolder,
+            phase: "retiring",
+          }
+        : undefined,
+    );
+    if (holder) throw new Error(`Worktree ${name} is held by ${holder}`);
+    await releaseWorkspaceUnlocked(repoRoot, name);
+  });
 }
 
 async function releaseWorkspaceUnlocked(

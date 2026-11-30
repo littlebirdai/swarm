@@ -204,17 +204,26 @@ export function registerWorkspaceCommand(program: Command): void {
           const rewind = opts.rewind
             ? await resolveRewindFromConfig(repoRoot, opts.rewind, opts.branch)
             : undefined;
-          const r = await acquireWorkspace(repoRoot, name, {
-            branch: rewind?.branch ?? pickup?.branch ?? opts.branch,
-            startPoint:
-              rewind?.startPoint ?? pickup?.snapshot.ref ?? opts.startPoint,
-            altBranch: rewind?.altBranch ?? pickup?.altBranch ?? opts.altBranch,
-            inputRoot: opts.inputRoot,
-            skipSetup: opts.skipSetup,
-            skipHooks: opts.skipHooks,
-            skipPool: opts.skipPool,
-            noPorts: opts.ports === false,
-          });
+          const { withCliWorktreeClaim } =
+            await import("../execution/owned-worktree.js");
+          const r = await withCliWorktreeClaim(
+            repoRoot,
+            name,
+            (worktreeHolder) =>
+              acquireWorkspace(repoRoot, name, {
+                worktreeHolder,
+                branch: rewind?.branch ?? pickup?.branch ?? opts.branch,
+                startPoint:
+                  rewind?.startPoint ?? pickup?.snapshot.ref ?? opts.startPoint,
+                altBranch:
+                  rewind?.altBranch ?? pickup?.altBranch ?? opts.altBranch,
+                inputRoot: opts.inputRoot,
+                skipSetup: opts.skipSetup,
+                skipHooks: opts.skipHooks,
+                skipPool: opts.skipPool,
+                noPorts: opts.ports === false,
+              }),
+          );
           const ws = r.workspace;
           const tag = r.created ? "created" : "attached";
           recordWorkspaceSession(repoRoot, ws.name, sessionIdFromEnv());
@@ -457,6 +466,20 @@ export function registerWorkspaceCommand(program: Command): void {
   // -----------------------------------------------------------------------
   // cast workspace destroy <name>
   // -----------------------------------------------------------------------
+  ws.command("force-unlock <name>")
+    .description("Show or release a worktree lock")
+    .option("--force", "Release the lock without stopping processes")
+    .action(async (name: string, opts: { force?: boolean }) => {
+      const { forceUnlockWorktree } =
+        await import("../execution/owned-worktree.js");
+      for (const line of await forceUnlockWorktree(
+        process.cwd(),
+        name,
+        opts.force === true,
+      ))
+        console.log(line);
+    });
+
   ws.command("destroy <name>")
     .description(
       "Tear down a workspace: run teardown, remove worktree, drop state",

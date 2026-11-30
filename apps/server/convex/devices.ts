@@ -1,3 +1,7 @@
+import {
+  enrollLocalOwnedLaunch,
+  launchFencedSuccessor,
+} from "./lib/fenced-session-launch.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import {
   clearClaimCheckpoint,
@@ -47,7 +51,7 @@ import {
   type AgentToolSetupStatus,
 } from "@codecast/capabilities/agentToolSetup";
 import { verifyApiToken } from "./apiTokens";
-import { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { canAccessConversation } from "./lib/access";
 import { runnerDeviceOf } from "./lib/runnerDevice";
@@ -241,13 +245,24 @@ export function planConversationOwnershipClaim(opts: {
   return { won: true };
 }
 
-/**
- * Enqueue a `start_session` command routed to the device that owns the session,
- * and stamp that ownership on the conversation so it stays in sync with routing.
- * Single chokepoint for every start_session producer — replaces ad-hoc inserts
- * so the targeting/ownership logic can never drift between call sites.
- */
 export async function enqueueStartSession(
+  ctx: Parameters<typeof enqueueLegacyStartSession>[0],
+  userId: Parameters<typeof enqueueLegacyStartSession>[1],
+  opts: Parameters<typeof enqueueLegacyStartSession>[2],
+): ReturnType<typeof enqueueLegacyStartSession> {
+  const conv = await ctx.db.get(opts.conversationId);
+  const successor = await launchFencedSuccessor(ctx, userId, opts, conv);
+  if (successor !== undefined) return null;
+  if (
+    (await enrollLocalOwnedLaunch(ctx, userId, opts, {
+      conversation: conv,
+    })) !== "skipped"
+  )
+    return null;
+  return enqueueLegacyStartSession(ctx, userId, opts, conv);
+}
+
+export async function enqueueLegacyStartSession(
   ctx: { db: any },
   userId: Id<"users">,
   opts: {
@@ -255,23 +270,16 @@ export async function enqueueStartSession(
     agentType: AgentClientId;
     projectPath?: string | null;
     gitRoot?: string | null;
-    // The machine the user picked by hand. Honoured whether or not it is
-    // online: an offline pick queues the start for that machine. Routing never
-    // substitutes another machine for a pick.
     targetDeviceId?: string | null;
     sessionId?: string;
     isolated?: boolean;
     worktreeName?: string;
     prompt?: string;
     createdAt?: number;
-    // Per-session launch overrides (shared-contract option key + effort level).
-    // The daemon maps them to agent flags (claude --model/--effort, codex -m/-c);
-    // they ride the payload so old daemons just ignore them.
     model?: string;
     effort?: string;
-    // Saved Claude account profile to launch on (the daemon sources its
-    // setup-token file; a name with no token file falls back to the keychain).
     ccAccount?: string;
+    codexAccount?: string;
     // Stable-context launch prefs from the new-session page: override the
     // machine's stable mode for this session ("off" suppresses injection) and
     // drop specific feed cards. Same ride-along contract as model/effort.
@@ -287,13 +295,9 @@ export async function enqueueStartSession(
     // runner is its bot, and parking a teammate's box spawn would strand it.
     callerUserId?: Id<"users"> | null;
   },
+  conv?: Doc<"conversations"> | null,
 ): Promise<Id<"daemon_commands"> | null> {
-  const conv = await ctx.db.get(opts.conversationId);
-  // A quiescing/fenced conversation's runtime belongs to the execution
-  // coordinator; emitting a legacy start here would spawn a second, unmanaged
-  // runtime beside the coordinator's binding (split-brain via the start
-  // channel). The daemon re-checks on delivery for commands that were already
-  // queued when the fence transitioned.
+  if (conv === undefined) conv = await ctx.db.get(opts.conversationId);
   if (conv?.execution_protocol_state) {
     throw new Error(
       `EXECUTION_PROTOCOL_LEGACY_START_REFUSED: conversation is ${conv.execution_protocol_state}`,

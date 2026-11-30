@@ -169,6 +169,7 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
       },
     },
     command: () => [appServer.executable] as const,
+    codexAccount: () => ({ agent: "codex" as const, home: directory }),
   };
   const first = createCodexOwnedPilot(pilotOptions)!;
   const resumed = createCodexOwnedPilot({
@@ -178,6 +179,8 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
       approvalPolicy: "never",
     }),
   })!;
+  await first.checkVersions();
+  await resumed.checkVersions();
   const journal = new InMemoryExecutionOperationJournal();
   function run(boot: string, pilot: typeof first) {
     const request = {

@@ -1,9 +1,3 @@
-// Which backend runs a Claude session, and why the SDK one is refused when it
-// is. A start can ask for one (`backend` on start_session), else
-// CODECAST_CLAUDE_BACKEND on the daemon, else config `claude_backend` (the
-// person's Settings choice, mirrored by the heartbeat), else
-// DEFAULT_CLAUDE_BACKEND.
-
 import * as fs from "node:fs";
 import { execFileAsync } from "../proc.js";
 import {
@@ -18,12 +12,10 @@ export type { ClaudeBackend };
 export function chooseClaudeBackend(
   requested: unknown,
   env: Record<string, string | undefined>,
-  configured: unknown,
 ): ClaudeBackend {
   return (
     asClaudeBackend(requested) ??
     asClaudeBackend(env.CODECAST_CLAUDE_BACKEND) ??
-    asClaudeBackend(configured) ??
     DEFAULT_CLAUDE_BACKEND
   );
 }

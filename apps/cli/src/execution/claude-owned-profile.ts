@@ -1,3 +1,4 @@
+import type { OwnedAccount } from "./provider-env.js";
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -5,13 +6,13 @@ import {
   OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { claudeSendUuid } from "@codecast/provider-adapter";
+import {
+  MIN_PROVIDER_VERSIONS,
+  claudeSendUuid,
+} from "@codecast/provider-adapter";
 import type { DeliveryReceiptJournal } from "@codecast/provider-contract";
 import { parseClaudeArgs } from "../claudeSdk/options.js";
-import {
-  checkOwnedVersion,
-  describeVersionCheck,
-} from "./owned-agent-version.js";
+import { checkOwnedVersion, versionStamp } from "./owned-agent-version.js";
 import {
   readClaudeCheckpoint,
   rotatedCheckpoint,
@@ -40,6 +41,9 @@ export type ClaudeOwnedOptions = {
   projectsDirs: () => readonly string[];
   checkpointDir: () => string;
   versionTimeoutMs: number;
+  account?: (
+    request: Parameters<OwnedRuntimeProfile["reopen"]>[1],
+  ) => OwnedAccount;
   expectEcho: (delivery: {
     messageId: string;
     conversationId: string;
@@ -51,11 +55,12 @@ export type ClaudeOwnedOptions = {
     sessionId: string,
     cwd: string,
   ) => Promise<void>;
+  log?: (message: string) => void;
 };
 
 export const OWNED_CLAUDE_PROVIDER = {
   agent: "claude",
-  version: "2.1.319",
+  version: MIN_PROVIDER_VERSIONS.claude,
 } as const;
 
 function isPermissionMode(mode: unknown): mode is ClaudePermissionMode {
@@ -215,20 +220,15 @@ export function claudeOwnedProfile(
     provider: OWNED_CLAUDE_PROVIDER,
     isolation: OWNED_RUNTIMES.claude.transport,
     displaysMessages: false,
-    async checkVersion() {
-      const check = await checkOwnedVersion(
+    versionStamp: () => versionStamp(options.binary()),
+    checkVersion(signal) {
+      return checkOwnedVersion(
         [...command(), "--version"],
-        OWNED_CLAUDE_PROVIDER.version,
+        "claude",
         options.versionTimeoutMs,
+        undefined,
+        signal,
       );
-      return {
-        owned: check.status === "match",
-        message: describeVersionCheck(
-          "Claude Code",
-          OWNED_CLAUDE_PROVIDER.version,
-          check,
-        ),
-      };
     },
     command,
     beforeSteer(binding, { deliveryId, text }) {
@@ -316,7 +316,14 @@ export function claudeOwnedProfile(
     const sessionId =
       readClaudeCheckpoint(options.checkpointDir(), conversationId, epoch)
         ?.sessionId ?? handle.sessionId;
-    const cwd = request.target.projectPath;
+    const resolved =
+      request.target.isolation?.isolated ||
+      request.target.isolation?.worktreeName
+        ? await (
+            await import("./owned-worktree.js")
+          ).resolveOwnedWorktree(request, options.log)
+        : { cwd: request.target.projectPath };
+    const { cwd, worktree } = resolved;
     const checkpoint = { epoch, sessionId, cwd };
     store(conversationId, checkpoint);
     transcripts.delete(conversationId);
@@ -328,13 +335,25 @@ export function claudeOwnedProfile(
       sessionId,
       options.projectsDirs(),
     );
+    const {
+      resolveOwnedClaudeAccount,
+      resolveClaudeStableEnv,
+      ownedClaudeSettings,
+    } = await import("./owned-launch-env.js");
+    const account = (options.account ?? resolveOwnedClaudeAccount)(request);
+    const env = resolveClaudeStableEnv(request);
     const { model } = request.configuration;
     return {
       checkpoint: sessionId,
       resume,
+      cwd,
+      ...(worktree ? { worktree } : {}),
+      env,
+      account,
       options: {
         ...(resume ? {} : { sessionId }),
         permissionMode,
+        settings: ownedClaudeSettings(env),
         ...(model ? { model } : {}),
       },
     };

@@ -147,8 +147,8 @@ export async function maintainPool(
   // before they disappear from the state file).
   for (const slot of state.slots) {
     if (slot.state === "stale") {
-      await teardownSlotArtifacts(repoRoot, slot);
-      transitionSlot(state, slot.slotId, "empty");
+      if (await teardownSlotArtifacts(repoRoot, slot))
+        transitionSlot(state, slot.slotId, "empty");
     }
   }
   resizePool(state, size);
@@ -192,13 +192,21 @@ export async function drainPool(repoRoot: string): Promise<number> {
       return 0;
     }
     let removed = 0;
+    const held: PoolSlot[] = [];
     for (const slot of state.slots) {
       if (!slot.workspaceName) continue;
-      await teardownSlotArtifacts(repoRoot, slot);
-      removed++;
+      if (await teardownSlotArtifacts(repoRoot, slot)) removed++;
+      else {
+        if (slot.state === "ready" || slot.state === "warming")
+          transitionSlot(state, slot.slotId, "stale");
+        held.push(slot);
+      }
     }
-    const { deletePoolState } = await import("./state.js");
-    deletePoolState(repoRoot);
+    if (held.length) writePoolState(repoRoot, { ...state, slots: held });
+    else {
+      const { deletePoolState } = await import("./state.js");
+      deletePoolState(repoRoot);
+    }
     clearDemand(repoRoot);
     return removed;
   });
@@ -435,15 +443,18 @@ async function renameWorkspace(
 async function teardownSlotArtifacts(
   repoRoot: string,
   slot: PoolSlot,
-): Promise<void> {
-  if (!slot.workspaceName) return;
+): Promise<boolean> {
+  if (!slot.workspaceName) return true;
   const state = readState(repoRoot, slot.workspaceName);
-  if (!state) return;
+  if (!state) return true;
+  const { worktreeHeld } = await import("../../execution/owned-worktree.js");
+  if (worktreeHeld(state.path)) return false;
   try {
     await execFileAsync("git", ["worktree", "remove", "--force", state.path], {
       cwd: repoRoot,
     });
   } catch {
+    if (worktreeHeld(state.path)) return false;
     await fs.promises.rm(state.path, { recursive: true, force: true });
   }
   // Why the branch goes too: slot ids repeat (pool-0 is warmed again and
@@ -456,4 +467,5 @@ async function teardownSlotArtifacts(
     cwd: repoRoot,
   }).catch(() => {});
   deleteState(repoRoot, slot.workspaceName);
+  return true;
 }

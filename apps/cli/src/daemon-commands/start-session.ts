@@ -537,7 +537,7 @@ export async function handleStartSessionCommand(
           }
         })();
         if (gitRoot) {
-          const wtName = worktreeName || `session-${shortId}`;
+          const wtName = worktreeName || `session-${conversationId ?? shortId}`;
           const made = await createWorktree(gitRoot, wtName);
           // An isolated session never works in the main checkout: a line hand
           // there edits and commits on the checkout's own branch. A worktree

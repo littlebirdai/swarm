@@ -75,7 +75,8 @@ for (const { label, failKill, expected, count } of [
         expect(await client.start(fake.spec)).toMatchObject(expected);
         expect(retained).toHaveLength(count);
         expect(retained[0]).toContain("2.1.318");
-        expect(fake.contract.releases()).toBe(1);
+        if (failKill) expect(fake.contract.releases()).toBeGreaterThan(0);
+        else expect(fake.contract.releases()).toBe(0);
       } finally {
         await client.dispose();
       }

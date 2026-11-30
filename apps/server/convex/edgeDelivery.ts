@@ -193,7 +193,9 @@ async function deliveryContext(
   const run = await runContext(
     ctx,
     args,
-    settling ? runForDeliverySettlement : ownedRun,
+    settling
+      ? (ctx, address) => runForDeliverySettlement(ctx, address)
+      : ownedRun,
   );
   if (!run) return null;
   const attemptId = ctx.db.normalizeId("delivery_attempts", args.attempt_id);

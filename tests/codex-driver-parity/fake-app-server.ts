@@ -9,6 +9,12 @@ import {
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
+const version = process.env.FIXTURE_CODEX_VERSION ?? "0.153.4";
+if (process.argv.includes("--version")) {
+  process.stdout.write(`codex-cli ${version}\n`);
+  process.exit(0);
+}
+
 const [, , directory, peer] = process.argv;
 if (!directory || !peer) throw new Error("Missing fake server arguments");
 const threadId = `${peer}-thread`;
@@ -29,7 +35,10 @@ inbox.on("line", (line) => {
   const { id, method, params } = message;
   switch (method) {
     case "initialize":
-      send({ id, result: { userAgent: "codex_cli_rs/0.153.4 (parity)" } });
+      send({
+        id,
+        result: { userAgent: `codex_cli_rs/${version} (parity)` },
+      });
       break;
     case "thread/start":
       send({

@@ -41,9 +41,13 @@ export function fake(directory: string, name: string) {
     directory,
     name,
   ];
-  writeFileSync(executable, `#!/bin/sh\nexec ${args.map(quote).join(" ")}\n`, {
-    mode: 0o700,
-  });
+  writeFileSync(
+    executable,
+    `#!/bin/sh\nexec ${args.map(quote).join(" ")} "$@"\n`,
+    {
+      mode: 0o700,
+    },
+  );
   const wirePath = join(directory, "wire");
   function wire(): Frame[] {
     return existsSync(wirePath)

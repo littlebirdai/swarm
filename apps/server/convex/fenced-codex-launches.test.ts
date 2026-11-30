@@ -1,3 +1,7 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+} from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import {
@@ -51,7 +55,7 @@ async function fixture(path: (typeof paths)[number], optedIn = true) {
     return await rows.role(f.owner, { short_id: "or-launch" });
   });
   const register = (daemon_boot_id: string) =>
-    f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    registerFixtureBoot(f.t, {
       owner_device_id: machine,
       daemon_boot_id,
       owned_agents: optedIn ? ["codex"] : [],
@@ -252,13 +256,12 @@ test.each(paths)(
       state: "ready",
       binding: { runtimeId: "thread" },
     });
-    const work = await f.t.query(api.executionBindings.listExecutionWork, {
+    const work = await fixtureExecutionWork(f.t, {
       owner_device_id: machine,
       api_token: f.bearer,
       protocol_version: 1,
       daemon_boot_id: nextBoot,
       capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
-      owned_agents: ["codex"],
     });
     expect(work).toContainEqual(
       expect.objectContaining({
@@ -358,7 +361,7 @@ test.each(paths)(
 );
 
 test.each(paths)(
-  "%s keeps its legacy start when the boot does not accept owned Codex sessions",
+  "%s fails visibly when the boot does not accept owned Codex sessions",
   async (path) => {
     const f = await fixture(path, false);
     const { conversation, commands } = await f.t.run(async ({ db }) => ({
@@ -368,7 +371,8 @@ test.each(paths)(
     expect(conversation?.execution_protocol_state).toBeUndefined();
     expect(
       commands.filter((cmd) => cmd.command === "start_session"),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
+    expect(conversation?.session_error).toContain("Owned launch failed");
   },
 );
 

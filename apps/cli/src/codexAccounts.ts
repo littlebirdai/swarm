@@ -175,8 +175,18 @@ export interface CodexAccountTarget {
  * is currently logged into. Throws CodexAccountError when there is no such
  * account or no usable login behind it.
  */
-export function resolveCodexAccount(name?: string): CodexAccountTarget {
-  const active = activeCodexSummary();
+export function resolveCodexAccount(
+  name?: string,
+  launch?: { activeHome: string },
+): CodexAccountTarget {
+  const activeHome = launch?.activeHome ?? codexHome();
+  let raw: string | null = null;
+  try {
+    raw = fs.readFileSync(path.join(activeHome, "auth.json"), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  const active = decodeCodexAuth(raw);
   const index = readProfileIndex();
   const usage = readUsageCache().accounts;
   const isActive = (meta: CodexProfileMeta): boolean =>
@@ -196,10 +206,17 @@ export function resolveCodexAccount(name?: string): CodexAccountTarget {
       name,
       account,
       email: meta.email,
-      home: activeHere ? codexHome() : profileDir(name),
+      home: activeHere ? activeHome : profileDir(name),
       active: activeHere,
       usage: usage[account],
     };
+  }
+
+  if (
+    launch &&
+    (active.api_key || (active.usable && !active.account_id && !active.email))
+  ) {
+    return { account: "active login", home: activeHome, active: true };
   }
 
   if (!active.usable)
@@ -217,7 +234,7 @@ export function resolveCodexAccount(name?: string): CodexAccountTarget {
     )?.[0],
     account,
     email: active.email,
-    home: codexHome(),
+    home: activeHome,
     active: true,
     usage: usage[account],
   };

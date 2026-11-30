@@ -115,8 +115,10 @@ export async function assertActiveRunLease(
 export async function runForDeliverySettlement(
   ctx: Pick<QueryCtx, "db">,
   args: Address,
+  includeStopped = false,
+  authorized?: NonNullable<Awaited<ReturnType<typeof verifyDeviceApiToken>>>,
 ) {
-  const auth = await verifyDeviceApiToken(ctx, args.bearer);
+  const auth = authorized ?? (await verifyDeviceApiToken(ctx, args.bearer));
   if (!auth) return null;
   const conversationId = ctx.db.normalizeId(
     "conversations",
@@ -151,28 +153,44 @@ export async function runForDeliverySettlement(
     )
     .unique();
   if (
-    binding?.state !== "ready" ||
+    !binding ||
+    (binding.state !== "ready" &&
+      !(includeStopped && binding.state === "stopped")) ||
     binding.owner_user_id !== auth.userId ||
     binding.owner_device_id !== auth.deviceId
   )
     return null;
-  return { head, binding, conversationDeviceId: conversation.owner_device_id };
+  return {
+    head,
+    binding,
+    conversationDeviceId: conversation.owner_device_id,
+    executionStopped: conversation.execution_stopped,
+  };
 }
 
-export async function ownedRun(ctx: Pick<QueryCtx, "db">, args: Address) {
-  const owned = await runForDeliverySettlement(ctx, args);
+export async function ownedRun(
+  ctx: Pick<QueryCtx, "db">,
+  args: Address,
+  authorized?: NonNullable<Awaited<ReturnType<typeof verifyDeviceApiToken>>>,
+) {
+  const owned = await runForDeliverySettlement(ctx, args, false, authorized);
   return owned &&
     !owned.head.device_move &&
+    !owned.executionStopped &&
     owned.conversationDeviceId === owned.binding.owner_device_id
     ? owned
     : null;
 }
 
-export async function renewableRun(ctx: Pick<QueryCtx, "db">, args: Address) {
-  const owned = await runForDeliverySettlement(ctx, args);
+export async function renewableRun(
+  ctx: Pick<QueryCtx, "db">,
+  args: Address & { stopping?: boolean },
+) {
+  const owned = await runForDeliverySettlement(ctx, args, args.stopping);
   const move = owned?.head.device_move;
   return owned &&
     owned.conversationDeviceId === owned.binding.owner_device_id &&
+    (args.stopping || !owned.executionStopped) &&
     (!move || sourceMayKeepWorking(move, owned.binding.epoch, Date.now()))
     ? owned
     : null;
@@ -186,24 +204,25 @@ export async function claimRunLease(
 ) {
   if (!args.claim_id.trim() || args.claim_id.length > MAX_CLAIM_LENGTH)
     return stale;
-  const owned = await ownedRun(ctx, args);
-  if (
-    !owned ||
-    owned.binding.owner_device_id !== args.machine ||
-    owned.binding.daemon_boot_id !== args.boot
-  )
-    return stale;
-
-  const { binding, head } = owned;
+  const auth = await verifyDeviceApiToken(ctx, args.bearer);
+  if (!auth || auth.deviceId !== args.machine) return stale;
   const registration = await ctx.db
     .query("execution_daemon_boots")
     .withIndex("by_user_device", (q) =>
-      q
-        .eq("user_id", binding.owner_user_id)
-        .eq("owner_device_id", binding.owner_device_id),
+      q.eq("user_id", auth.userId).eq("owner_device_id", args.machine),
     )
     .unique();
   if (registration && registration.daemon_boot_id !== args.boot) return stale;
+  if (registration && registration.reconciled_at === undefined)
+    return {
+      v: RUN_LEASE_VERSION,
+      status: "busy",
+      reason: "boot_reconciling",
+      retry_after_ms: 1000,
+    } as const;
+  const owned = await ownedRun(ctx, args, auth);
+  if (!owned || owned.binding.daemon_boot_id !== args.boot) return stale;
+  const { binding, head } = owned;
   const now = Date.now();
   const requested = await loadRunLeaseClaim(
     ctx,
@@ -271,7 +290,10 @@ export async function currentClaim(
   ctx: MutationCtx,
   args: Fence,
   now: number,
-  loadRun = ownedRun,
+  loadRun: (
+    ctx: MutationCtx,
+    args: Fence,
+  ) => ReturnType<typeof ownedRun> = ownedRun,
 ) {
   const owned = await loadRun(ctx, args);
   if (
@@ -291,7 +313,10 @@ export async function currentClaim(
     : null;
 }
 
-export async function renewRunLease(ctx: MutationCtx, args: Fence) {
+export async function renewRunLease(
+  ctx: MutationCtx,
+  args: Fence & { stopping?: boolean },
+) {
   const now = Date.now();
   const current = await currentClaim(ctx, args, now, renewableRun);
   if (!current) return stale;
@@ -302,6 +327,7 @@ export async function renewRunLease(ctx: MutationCtx, args: Fence) {
     retain_until: expiresAt + RECEIPT_MS,
   });
   if (
+    !args.stopping &&
     binding.actual_agent &&
     ownedRuntimeHandle(binding.actual_agent, binding.transport, binding.handle)
   ) {

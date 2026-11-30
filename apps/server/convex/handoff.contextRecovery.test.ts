@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import {
   applyContextRecovery,
@@ -90,7 +91,7 @@ function seed(extra: Record<string, unknown> = {}) {
     ],
     pending_messages: [],
     daemon_commands: [],
-    devices: [],
+    devices: [remoteLaunchDevice(USER)],
     anchors: [],
   });
 }

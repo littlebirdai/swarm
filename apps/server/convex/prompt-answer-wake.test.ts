@@ -1,3 +1,7 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+} from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
@@ -14,7 +18,7 @@ installEdgePromptTestClock();
 
 test("listExecutionWork wakes with pendingPromptAnswerId on answerPrompt and clears it on commands.result", async () => {
   const f = await edgePromptFixture("permission");
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     owned_agents: ["codex", "claude"],
@@ -26,22 +30,15 @@ test("listExecutionWork wakes with pendingPromptAnswerId on answerPrompt and cle
     daemon_boot_id: boot,
     protocol_version: FENCED_EXECUTION_PROTOCOL_VERSION,
     capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-    owned_agents: ["codex", "claude"] as ("codex" | "claude")[],
     api_token: f.bearer,
   };
 
-  const before = await f.t.query(
-    api.executionBindings.listExecutionWork,
-    workArgs,
-  );
+  const before = await fixtureExecutionWork(f.t, workArgs);
   expect(before).toHaveLength(1);
   expect(before[0]?.pendingPromptAnswerId).toBeUndefined();
 
   const commandId = await f.answer({ behavior: "allow" });
-  const afterAnswer = await f.t.query(
-    api.executionBindings.listExecutionWork,
-    workArgs,
-  );
+  const afterAnswer = await fixtureExecutionWork(f.t, workArgs);
   expect(afterAnswer).toHaveLength(1);
   expect(afterAnswer[0]?.pendingPromptAnswerId).toBe(String(commandId));
 
@@ -61,10 +58,7 @@ test("listExecutionWork wakes with pendingPromptAnswerId on answerPrompt and cle
   expect(ack.status).toBe(200);
   expect(await ack.json()).toEqual({ v: 1, status: "recorded" });
 
-  const afterSettle = await f.t.query(
-    api.executionBindings.listExecutionWork,
-    workArgs,
-  );
+  const afterSettle = await fixtureExecutionWork(f.t, workArgs);
   expect(afterSettle).toHaveLength(1);
   expect(afterSettle[0]?.pendingPromptAnswerId).toBeUndefined();
 });

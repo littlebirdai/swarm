@@ -26,7 +26,7 @@ import {
 import {
   DaemonExecutionRuntime,
   getProcessExecutionRuntime,
-} from "../runtime-rail.js";
+} from "../index.js";
 
 export type FencedRuntimeHost = {
   transport: ExecutionConvexTransport;
@@ -189,6 +189,35 @@ export async function startFencedExecutionRuntime(
   const fencedRuntime = getProcessExecutionRuntime({
     transport: host.transport,
     ownerDeviceId: host.ownerDeviceId,
+    reportStuck: async (id, epoch, pid, worktree, clear) => {
+      const message = `The owned provider process ${pid} did not exit.${worktree ? ` Worktree ${worktree} stays locked.` : ""}`;
+      await host.display.syncService
+        .setSessionError(id, clear ? undefined : message, {
+          force: true,
+          epoch,
+          ...(clear ? { onlyIfEquals: message } : {}),
+        })
+        .catch((error) => host.log(String(error)));
+    },
+    ownedEdge: async (operation, body) => {
+      const { postOwnedEdgeResponse } =
+        await import("../codex-pilot-cleanup.js");
+      const response = await postOwnedEdgeResponse(
+        host.siteUrl,
+        host.bearer,
+        operation,
+        body,
+        AbortSignal.timeout(10_000),
+      );
+      const result = (await response.json()) as { status?: string };
+      if (!response.ok || result.status !== "recorded")
+        throw new Error(`Edge ${operation} did not confirm the request`);
+    },
+    processLockDirectory: path.join(host.configDir, "execution-processes"),
+    projectRoots: async () =>
+      (await import("../../projectRoots.js")).enumerateLocalRootsAsync(
+        process.env.HOME ?? "",
+      ),
     ownedPilot,
     journalDirectory: path.join(host.configDir, "execution-journal"),
     drivers: registry,

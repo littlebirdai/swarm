@@ -1,5 +1,6 @@
 import {
   EDGE_ERROR_CODES,
+  EdgeParseError,
   EDGE_PROTOCOL_VERSION,
   TRANSCRIPT_APPEND_MAX_BYTES,
   TRANSCRIPT_APPEND_OPERATION,
@@ -139,6 +140,34 @@ function linkAction<T extends { machine: string; boot: string }>(
     }
     return Response.json(response);
   });
+}
+
+function parseRetirementConfirmation(
+  body: unknown,
+): EdgeParseResult<{ machine: string; boot: string; retirement_id: string }> {
+  const input = body as {
+    v?: unknown;
+    machine?: unknown;
+    boot?: unknown;
+    retirement_id?: unknown;
+  } | null;
+  const parsed = parseCommandsNextRequest({
+    v: input?.v,
+    machine: input?.machine,
+    boot: input?.boot,
+  });
+  if (!parsed.ok) return parsed;
+  const retirement_id = input?.retirement_id;
+  if (typeof retirement_id !== "string" || !retirement_id.trim())
+    return {
+      ok: false,
+      error: new EdgeParseError(
+        "invalid_value",
+        "retirement_id",
+        "expected a non-empty string",
+      ),
+    };
+  return { ok: true, value: { ...parsed.value, retirement_id } };
 }
 
 function workAction<T>(
@@ -344,12 +373,13 @@ export function registerEdgeRoutes(http: HttpRouter) {
     method: "POST",
     handler: workAction(
       parseRenewRequest,
-      (ctx, bearer, { session, run, fencing_token }) =>
+      (ctx, bearer, { session, run, fencing_token, stopping }) =>
         ctx.runMutation(internal.edgeRunLease.renew, {
           bearer,
           conversation_id: session,
           run,
           fencing_token,
+          stopping,
         }),
       { operation: "renew" },
     ),
@@ -404,6 +434,33 @@ export function registerEdgeRoutes(http: HttpRouter) {
         return batches.length;
       },
     }),
+  });
+  http.route({
+    path: "/edge/v1/boot.reconciled",
+    method: "POST",
+    handler: workAction(
+      parseCommandsNextRequest,
+      (ctx, bearer, { machine, boot }) =>
+        ctx.runMutation(internal.edgeOwnedLaunch.confirmBootReconciliation, {
+          bearer,
+          machine,
+          boot,
+        }),
+    ),
+  });
+  http.route({
+    path: "/edge/v1/worktree-retirement.confirm",
+    method: "POST",
+    handler: workAction(
+      parseRetirementConfirmation,
+      (ctx, bearer, { machine, boot, retirement_id }) =>
+        ctx.runMutation(internal.edgeOwnedLaunch.confirmWorktreeRetired, {
+          bearer,
+          machine,
+          boot,
+          retirement_id,
+        }),
+    ),
   });
   http.route({
     path: "/edge/v1/commands.next",

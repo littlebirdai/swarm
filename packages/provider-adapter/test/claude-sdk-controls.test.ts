@@ -45,15 +45,37 @@ it.effect(
     }),
 );
 
-it.effect("initialize retains a wrong version and refuses to open", () =>
+it.effect("initialize enforces Claude version bounds and semver parsing", () =>
   Effect.promise(async () => {
     const fake = fixture({ FIXTURE_CLAUDE_VERSION: "2.1.318" });
     expect(await fake.client.start(fake.spec)).toMatchObject({
       status: "refused",
       code: "agent-version",
+      message: expect.stringContaining("below the minimum"),
     });
     expect(fake.raw.some(({ line }) => line.includes("2.1.318"))).toBe(true);
     expect(fake.observed()).toEqual([]);
+
+    const unparseable = fixture({ FIXTURE_CLAUDE_VERSION: "dev-build" });
+    expect(await unparseable.client.start(unparseable.spec)).toMatchObject({
+      status: "refused",
+      code: "agent-version",
+      message: expect.stringContaining("unreadable version"),
+    });
+
+    const tooNew = fixture({ FIXTURE_CLAUDE_VERSION: "3.0.0" });
+    expect(await tooNew.client.start(tooNew.spec)).toMatchObject({
+      status: "refused",
+      code: "agent-version",
+      message: expect.stringContaining("unsupported major"),
+    });
+
+    const newer = fixture({
+      FIXTURE_CLAUDE_VERSION: "v2.1.326-beta.1+sha.123",
+    });
+    const opened = await newer.client.start(newer.spec);
+    expect(opened).toMatchObject({ status: "opened" });
+    if (opened.status === "opened") await opened.session.close();
   }),
 );
 

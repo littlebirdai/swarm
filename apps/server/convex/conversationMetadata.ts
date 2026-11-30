@@ -181,8 +181,11 @@ export const setAvailableSkills = mutation({
 export const updateProjectPath = mutation({
   args: {
     session_id: v.string(),
+    conversation_id: v.optional(v.string()),
     project_path: v.string(),
     git_root: v.optional(v.string()),
+    worktree_name: v.optional(v.string()),
+    worktree_branch: v.optional(v.string()),
     // The checkout's origin, stamped with the root so a session created
     // without git info (codex rollouts before 2026-09) gains its repository
     // identity in the same sweep. Older daemons omit it.
@@ -199,11 +202,20 @@ export const updateProjectPath = mutation({
       throw new Error("Authentication failed");
     }
 
-    const conversation = await ctx.db
-      .query("conversations")
-      .withIndex("by_session_id", (q) => q.eq("session_id", args.session_id))
-      .filter((q) => q.eq(q.field("user_id"), authUserId))
-      .first();
+    const byId = args.conversation_id
+      ? ctx.db.normalizeId("conversations", args.conversation_id)
+      : null;
+    const direct = byId ? await ctx.db.get(byId) : null;
+    const conversation =
+      direct && direct.user_id === authUserId
+        ? direct
+        : await ctx.db
+            .query("conversations")
+            .withIndex("by_session_id", (q) =>
+              q.eq("session_id", args.session_id),
+            )
+            .filter((q) => q.eq(q.field("user_id"), authUserId))
+            .first();
 
     if (!conversation) {
       return { updated: false };
@@ -220,7 +232,11 @@ export const updateProjectPath = mutation({
       conversation.project_path === args.project_path &&
       (!args.git_root || conversation.git_root === args.git_root) &&
       (!args.git_remote_url ||
-        conversation.git_remote_url === args.git_remote_url)
+        conversation.git_remote_url === args.git_remote_url) &&
+      (!args.worktree_name ||
+        conversation.worktree_name === args.worktree_name) &&
+      (!args.worktree_branch ||
+        conversation.worktree_branch === args.worktree_branch)
     ) {
       return { updated: false };
     }
@@ -231,6 +247,12 @@ export const updateProjectPath = mutation({
     }
     if (args.git_remote_url) {
       patch.git_remote_url = args.git_remote_url;
+    }
+    if (args.worktree_name) {
+      patch.worktree_name = args.worktree_name;
+    }
+    if (args.worktree_branch) {
+      patch.worktree_branch = args.worktree_branch;
     }
 
     // The path is being stamped after creation (pre-warmed/stub conversations

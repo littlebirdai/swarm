@@ -44,9 +44,17 @@ test(
       const { runtime } = f.launch("boot");
       await runtime.start();
 
-      expect(f.registrations).toEqual([
-        expect.objectContaining({ owned_agents: ["claude"] }),
-      ]);
+      expect(f.registrations[0]).toMatchObject({
+        registration_seq: 1,
+        agent_statuses: [
+          { agent: "codex", status: "probing" },
+          { agent: "claude", status: "probing" },
+        ],
+      });
+      expect(f.registrations.at(-1)?.agent_statuses).toContainEqual({
+        agent: "claude",
+        status: "owned",
+      });
       const binding = f.binding();
       expect(binding).toMatchObject({
         actualAgent: "claude",
@@ -125,6 +133,29 @@ test(
 );
 
 test(
+  "an installed downgrade leaves the current owned Claude child delivering messages",
+  async () => {
+    const f = claudeFixture();
+    try {
+      const { pilot, runtime } = f.launch("boot");
+      await runtime.start();
+      await deliver(f, runtime, 1, "before downgrade");
+      const launches = f.launches();
+      f.downgrade();
+      await pilot.checkVersions();
+      expect(pilot.gateState("claude").status).toBe("unsupported");
+
+      await deliver(f, runtime, 2, "after downgrade");
+      expect(f.launches()).toEqual(launches);
+      expect(f.released).toEqual([]);
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
+
+test(
   "a daemon restart ends the owned Claude run and the next boot resumes it from its checkpoint",
   async () => {
     const f = claudeFixture();
@@ -174,18 +205,63 @@ for (const version of ["mismatch", "missing", "hang"] as const)
       try {
         const { pilot, runtime } = f.launch("boot");
         await runtime.start();
-        expect(f.registrations).toHaveLength(1);
-        expect(f.registrations[0]).not.toHaveProperty("owned_agents");
+        expect(f.registrations.at(-1)?.agent_statuses).toContainEqual(
+          expect.objectContaining({
+            agent: "claude",
+            status: version === "mismatch" ? "unsupported" : "failed",
+          }),
+        );
         expect(pilot.ownedAgents()).not.toContain("claude");
         expect(pilot.pilotFor(f.request)).toBeUndefined();
         expect(f.launches()).toEqual([]);
-        expect(f.logs.join("\n")).toContain("keep the legacy start");
+        expect(pilot.gateState("claude").status).toBe(
+          version === "mismatch" ? "unsupported" : "failed",
+        );
       } finally {
         await f.dispose();
       }
     },
     testTimeoutMs,
   );
+
+test(
+  "a newer Claude install (2.1.326) is reported as owned and runs fenced",
+  async () => {
+    const f = claudeFixture("newer");
+    try {
+      const { pilot, runtime } = f.launch("boot");
+      await runtime.start();
+      expect(pilot.ownedAgents()).toContain("claude");
+      expect(pilot.gateState("claude")).toEqual({
+        status: "supported",
+        version: "2.1.326",
+      });
+      await deliver(f, runtime, 1, "hello newer");
+      expect(f.settlements).toContainEqual(
+        expect.objectContaining({ outcome: "applied" }),
+      );
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
+
+test(
+  "a failed owned Claude open sets session_error and stopped status",
+  async () => {
+    const f = claudeFixture("init-too-old");
+    try {
+      const { runtime } = f.launch("boot");
+      await runtime.start();
+      expect(f.sessionErrors.at(-1)).toContain("2.1.318");
+      expect(f.statuses).toContain("stopped");
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
 
 test(
   "a tool call of an owned Claude session reaches the conversation once, from the Claude transcript",

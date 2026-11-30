@@ -1,9 +1,5 @@
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import {
-  normalizedOwnedAgents,
-  ownedRuntimeHandle,
-  type OwnedAgent,
-} from "@codecast/agent-clients/executionBinding";
+import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import {
   authorizeMoveBinding,
   type MoveBindingCredential,
@@ -16,6 +12,7 @@ import {
   readyBindingWire,
 } from "./execution-binding.state";
 import type { Id } from "../_generated/dataModel";
+import { patchConversationLifecycle } from "./sessionStatusWriter";
 import {
   requireNonEmpty,
   type RuntimeCapability,
@@ -35,27 +32,14 @@ import {
 } from "./delivery-slot.state";
 import { clearEventTurn } from "./edge/runEvents";
 import { canRecoverQueueAfterSteer } from "./execution-queue.reads";
-import { flagUnownedBootSessions } from "./unowned-boot.state";
-
-export async function registeredDaemonBoot(
-  ctx: DbCtx,
-  userId: Id<"users">,
-  ownerDeviceId: string,
-): Promise<any | null> {
-  return await (ctx.db as any)
-    .query("execution_daemon_boots")
-    .withIndex("by_user_device", (q: any) =>
-      q.eq("user_id", userId).eq("owner_device_id", ownerDeviceId),
-    )
-    .first();
-}
-
-export function bootOwnsAgent(
-  boot: { owned_agents?: readonly string[] } | null | undefined,
-  agent: string,
-): boolean {
-  return boot?.owned_agents?.includes(agent) === true;
-}
+import { bootOwnsAgent, registeredDaemonBoot } from "./execution-boot.state";
+export {
+  bootOwnsAgent,
+  ownedAgentsOf,
+  registeredDaemonBoot,
+  registerExecutionDaemonBootInDb,
+  startExecutionDaemonBootInDb,
+} from "./execution-boot.state";
 
 export async function requireOwnedRuntimeBoot(
   ctx: DbCtx,
@@ -73,51 +57,6 @@ export async function requireOwnedRuntimeBoot(
       `the daemon boot did not offer owned ${target.requestedAgent} sessions`,
     );
   }
-}
-
-/**
- * Record the device's current fenced-execution daemon boot. The daemon is a
- * per-device singleton, so the registered boot is the only boot allowed to
- * adopt bindings stranded by its predecessors; every other boot id (including
- * a dead boot's late-arriving claim) stays fenced out.
- */
-export async function registerExecutionDaemonBootInDb(
-  ctx: DbCtx,
-  userId: Id<"users">,
-  args: {
-    ownerDeviceId: string;
-    daemonBootId: string;
-    ownedAgents?: readonly OwnedAgent[];
-    now: number;
-  },
-): Promise<{ registered: true }> {
-  requireNonEmpty(args.ownerDeviceId, "ownerDeviceId");
-  requireNonEmpty(args.daemonBootId, "daemonBootId");
-  const existing = await registeredDaemonBoot(ctx, userId, args.ownerDeviceId);
-  const owned = normalizedOwnedAgents(args.ownedAgents);
-  if (
-    existing?.daemon_boot_id === args.daemonBootId &&
-    (existing.owned_agents ?? []).join() === owned.join()
-  )
-    return { registered: true };
-  await flagUnownedBootSessions(ctx, userId, args.ownerDeviceId, owned);
-  const ownedAgents = owned.length ? owned : undefined;
-  if (existing) {
-    await ctx.db.patch(existing._id, {
-      daemon_boot_id: args.daemonBootId,
-      registered_at: args.now,
-      owned_agents: ownedAgents,
-    });
-    return { registered: true };
-  }
-  await ctx.db.insert("execution_daemon_boots" as any, {
-    user_id: userId,
-    owner_device_id: args.ownerDeviceId,
-    daemon_boot_id: args.daemonBootId,
-    registered_at: args.now,
-    owned_agents: ownedAgents,
-  });
-  return { registered: true };
 }
 
 export async function claimExecutionStartInDb(
@@ -148,6 +87,25 @@ export async function claimExecutionStartInDb(
   const conversation =
     move?.conversation ??
     (await requireOwnedConversation(ctx, args.conversationId, userId));
+  const registration = await registeredDaemonBoot(
+    ctx,
+    userId,
+    args.ownerDeviceId,
+  );
+  if (
+    registration?.daemon_boot_id === args.daemonBootId &&
+    registration.reconciled_at === undefined
+  )
+    return {
+      state: "busy" as const,
+      reason: "boot_reconciling",
+      retry_after_ms: 1000,
+      failure: {
+        code: "BOOT_RECONCILING",
+        message: "The daemon is reconciling its previous boot",
+        retryable: true,
+      },
+    };
   if (
     !head ||
     head.protocol_state !== "fenced" ||
@@ -227,14 +185,10 @@ export async function claimExecutionStartInDb(
     STEER_BATON_CAPABILITY,
   );
   if (bootTransfer || repairDelivery || needsOwnedRuntime) {
-    const registration = await registeredDaemonBoot(
-      ctx,
-      userId,
-      args.ownerDeviceId,
-    );
     if (
       registration?.daemon_boot_id !== args.daemonBootId ||
       (needsOwnedRuntime &&
+        (binding.state !== "ready" || bootTransfer) &&
         !bootOwnsAgent(registration, binding.requested_agent))
     ) {
       return {
@@ -508,6 +462,14 @@ export async function publishReadyBindingInDb(
     capabilities: normalizedCapabilities(args.capabilities),
     updated_at: args.now,
   });
+  if (head.current_epoch === args.epoch && binding.failure_message) {
+    const conv = await ctx.db.get(args.conversationId);
+    if (conv && conv.session_error === binding.failure_message) {
+      await patchConversationLifecycle(ctx, args.conversationId, {
+        session_error: undefined,
+      });
+    }
+  }
   return {
     accepted: true,
     binding: readyBindingWire({
@@ -584,6 +546,10 @@ export async function publishStartOutcomeInDb(
     suspected_runtime_id: args.suspectedRuntimeId,
     updated_at: args.now,
   });
+  if (head.current_epoch === args.epoch && !args.failureRetryable)
+    await patchConversationLifecycle(ctx, args.conversationId, {
+      session_error: args.failureMessage,
+    });
   return { accepted: true };
 }
 

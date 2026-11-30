@@ -38,6 +38,14 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   ) {
     response(frame.request_id, {
       claude_code_version: process.env.FIXTURE_CLAUDE_VERSION ?? "2.1.319",
+      ...(process.env.FIXTURE_CLAUDE_SUPPORTED_CONTROLS !== undefined
+        ? {
+            supported_control_requests:
+              process.env.FIXTURE_CLAUDE_SUPPORTED_CONTROLS.split(",").filter(
+                Boolean,
+              ),
+          }
+        : {}),
     });
     if (process.env.FIXTURE_INIT_FRAME)
       send({

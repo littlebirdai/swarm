@@ -232,6 +232,9 @@ async function freeBranch(
 ): Promise<{ committed: boolean } | null> {
   const tree = worktreeOf(repo, branch);
   if (!tree) return null;
+  const { worktreeHolder } = await import("./execution/owned-worktree.js");
+  const holder = worktreeHolder(tree);
+  if (holder) throw new Error(`Worktree ${tree} is held by ${holder}`);
   await clearTree(tree, hands);
   const committed = !!git(tree, ["status", "--porcelain"]).out;
   if (committed) {

@@ -1,15 +1,16 @@
+import { basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   OWNED_RUNTIMES,
   type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
 import type { ClaimGrant } from "@codecast/edge-client";
 import {
   EDGE_PROTOCOL_VERSION as v,
   parseMoveSourceStoppedResponse,
   parseReleaseResponse,
+  parseRenewResponse,
   STEER_BATON_CAPABILITY,
   parseClaimResponse,
   type EdgeParseResult,
@@ -25,7 +26,7 @@ import type {
   StartSpec,
 } from "@codecast/provider-contract";
 import { STABLE_ENV_MODE } from "@codecast/snippets/stableContext";
-import { agentSpawnPath } from "../agentSpawnPath.js";
+import type { OwnedAccount } from "./provider-env.js";
 import { TerminalEventRejected } from "../terminal/terminal-lifecycle.js";
 import {
   deliveryFence,
@@ -42,7 +43,13 @@ import {
   type CodexPilotPromptCards,
 } from "./codex-pilot-prompt-cards.js";
 import { createCodexPilotDeltaPublisher } from "./codex-pilot-token-deltas.js";
-import type { PilotOptions } from "./codex-pilot-settings.js";
+import {
+  OwnedOpenError,
+  PILOT_RESUME_BUSY_ERROR,
+  PilotErrorClearer,
+  syncOwnedWorktreeLocation,
+  type PilotOptions,
+} from "./codex-pilot-settings.js";
 import {
   ownedFailureCode,
   ownedLabel,
@@ -56,42 +63,15 @@ import {
   type RuntimeStartResult,
 } from "./types.js";
 
-export const PILOT_RESUME_BUSY_ERROR =
-  "Could not resume this session: the previous run still holds its lease.";
+export { PILOT_RESUME_BUSY_ERROR, PilotErrorClearer };
 
 export type SessionErrorOptions = {
   force?: boolean;
+  failed?: boolean;
+  epoch?: number;
   onlyIfEquals?: string;
   throwOnError?: boolean;
 };
-
-const baseParkBackoffMs = 2_000;
-const maxParkBackoffMs = 5 * 60_000;
-const defaultMaxParkEntries = 1024;
-const initialErrorClearRetryMs = 1_000;
-const maxErrorClearRetryMs = 16_000;
-const maxErrorClearRetries = 5;
-
-function isPermanentClearError(error: unknown): boolean {
-  if (argumentValidationProblem(error)) return true;
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    typeof (error as { status?: unknown }).status === "number"
-  ) {
-    const status = (error as { status: number }).status;
-    if (status >= 400 && status < 500 && ![408, 425, 429].includes(status))
-      return true;
-  }
-  const message = error instanceof Error ? error.message : String(error);
-  const httpMatch = /\bHTTP\s+(4\d\d)\b/i.exec(message);
-  if (httpMatch) {
-    const status = Number(httpMatch[1]);
-    if (![408, 425, 429].includes(status)) return true;
-  }
-  return false;
-}
 
 export function createOwnedPilotDriver(
   legacy: RuntimeDriver,
@@ -111,16 +91,27 @@ export function createOwnedPilotDriver(
     handle.startsWith(OWNED_RUNTIMES[agent].checkpointPrefix);
   const start = (request: RuntimeStartRequest) => {
     const profile = owned.select(request);
-    if (profile?.agent !== agent) return legacy.start(request);
-    if (!owned.stopped()) return owned.start(request, profile);
-    return Promise.resolve({
-      state: "failed-before-effect" as const,
-      failure: {
-        code: ownedFailureCode(agent, "STOPPED"),
-        message: `Owned ${label} pilot is stopped`,
-        retryable: true,
-      },
-    });
+    if (!request.requiredCapabilities.includes(STEER_BATON_CAPABILITY))
+      return legacy.start(request);
+    if (owned.stopped())
+      return Promise.resolve({
+        state: "failed-before-effect" as const,
+        failure: {
+          code: ownedFailureCode(agent, "STOPPED"),
+          message: `Owned ${label} pilot is stopped`,
+          retryable: true,
+        },
+      });
+    if (profile?.agent !== agent)
+      return Promise.resolve({
+        state: "failed-before-effect" as const,
+        failure: {
+          code: ownedFailureCode(agent, "VERSION_UNAVAILABLE"),
+          message: `Owned launch failed: the installed ${label} version changed or could not be checked`,
+          retryable: true,
+        },
+      });
+    return owned.start(request, profile);
   };
   return {
     id: `${agent}-${legacy.transport}-with-owned-pilot-v1`,
@@ -129,7 +120,8 @@ export function createOwnedPilotDriver(
     capabilities: [...legacy.capabilities, STEER_BATON_CAPABILITY],
     start,
     adopt: (request) =>
-      request.knownHandle && ownsCheckpoint(request.knownHandle.handle)
+      request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
+      (request.knownHandle && ownsCheckpoint(request.knownHandle.handle))
         ? Promise.resolve({
             state: "unknown",
             failure: {
@@ -148,239 +140,15 @@ export function createOwnedPilotDriver(
             },
           })
         : legacy.deliver(request),
-    stop: (binding) => owned.stop(binding) ?? legacy.stop(binding),
+    stop: (binding) =>
+      ownsCheckpoint(binding.handle)
+        ? Promise.resolve(owned.stop(binding))
+        : legacy.stop(binding),
     quarantine: (binding, reason) =>
-      owned.stop(binding) ?? legacy.quarantine(binding, reason),
+      ownsCheckpoint(binding.handle)
+        ? Promise.resolve(owned.stop(binding))
+        : legacy.quarantine(binding, reason),
   };
-}
-
-export type ParkRecord = {
-  conversationId: string;
-  epoch: number;
-  generation: number;
-  deliverySequence: number;
-  failures: number;
-  notBeforeMs: number;
-  moved?: true;
-};
-
-export type ParkWakeDecision =
-  | { kind: "parked" }
-  | { kind: "defer"; notBeforeMs: number }
-  | { kind: "wake"; singleClaimAttempt: boolean };
-
-export function parkBackoffMs(failures: number, retryAfterMs = 0): number {
-  const exponent = Math.min(Math.max(failures - 1, 0), 16);
-  const backoff = Math.min(maxParkBackoffMs, baseParkBackoffMs * 2 ** exponent);
-  return Math.max(Math.max(0, retryAfterMs), backoff);
-}
-
-function parkKey(conversationId: string, epoch: number): string {
-  return JSON.stringify([conversationId, epoch]);
-}
-
-export class ParkedPilotRegistry {
-  private readonly parked = new Map<string, ParkRecord>();
-
-  constructor(private readonly maxEntries = defaultMaxParkEntries) {}
-
-  get size(): number {
-    return this.parked.size;
-  }
-
-  get(conversationId: string, epoch: number): ParkRecord | undefined {
-    return this.parked.get(parkKey(conversationId, epoch));
-  }
-
-  private put(key: string, record: ParkRecord): void {
-    if (this.parked.has(key)) this.parked.delete(key);
-    while (this.parked.size >= this.maxEntries) {
-      const oldest = this.parked.keys().next().value;
-      if (oldest === undefined) break;
-      this.parked.delete(oldest);
-    }
-    this.parked.set(key, record);
-  }
-
-  parkClean(
-    conversationId: string,
-    epoch: number,
-    generation: number,
-    deliverySequence: number,
-  ): void {
-    const key = parkKey(conversationId, epoch);
-    const existing = this.parked.get(key);
-    this.put(key, {
-      conversationId,
-      epoch,
-      generation: Math.max(existing?.generation ?? 0, generation),
-      deliverySequence: Math.max(
-        existing?.deliverySequence ?? 0,
-        deliverySequence,
-      ),
-      failures: 0,
-      notBeforeMs: 0,
-      ...(existing?.moved && { moved: true }),
-    });
-  }
-
-  markMoved(conversationId: string, epoch: number): void {
-    const key = parkKey(conversationId, epoch);
-    const existing = this.parked.get(key);
-    this.put(key, {
-      conversationId,
-      epoch,
-      generation: existing?.generation ?? 0,
-      deliverySequence: existing?.deliverySequence ?? 0,
-      failures: 0,
-      notBeforeMs: 0,
-      moved: true,
-    });
-  }
-
-  parkFailure(
-    conversationId: string,
-    epoch: number,
-    generation: number,
-    deliverySequence: number,
-    retryAfterMs: number | undefined,
-    now: number,
-  ): ParkRecord {
-    const key = parkKey(conversationId, epoch);
-    const existing = this.parked.get(key);
-    const sameGeneration =
-      existing !== undefined && generation <= existing.generation;
-    const failures = (sameGeneration ? existing.failures : 0) + 1;
-    const record: ParkRecord = {
-      conversationId,
-      epoch,
-      generation: Math.max(existing?.generation ?? 0, generation),
-      deliverySequence: Math.max(
-        existing?.deliverySequence ?? 0,
-        deliverySequence,
-      ),
-      failures,
-      notBeforeMs: now + parkBackoffMs(failures, retryAfterMs),
-      ...(existing?.moved && { moved: true }),
-    };
-    this.put(key, record);
-    return record;
-  }
-
-  clear(conversationId: string, epoch: number): void {
-    this.parked.delete(parkKey(conversationId, epoch));
-  }
-
-  forgetConversation(conversationId: string): void {
-    for (const [key, record] of this.parked) {
-      if (record.conversationId === conversationId) this.parked.delete(key);
-    }
-  }
-
-  pruneOlderEpochs(conversationId: string, currentEpoch: number): void {
-    for (const [key, record] of this.parked) {
-      if (
-        record.conversationId === conversationId &&
-        record.epoch < currentEpoch
-      )
-        this.parked.delete(key);
-    }
-  }
-
-  clearAll(): void {
-    this.parked.clear();
-  }
-
-  wakeDecision(
-    conversationId: string,
-    epoch: number,
-    generation: number,
-    deliverySequence: number,
-    now: number,
-  ): ParkWakeDecision {
-    const record = this.parked.get(parkKey(conversationId, epoch));
-    if (!record) return { kind: "wake", singleClaimAttempt: false };
-    if (record.moved) return { kind: "parked" };
-    if (generation > record.generation) {
-      return { kind: "wake", singleClaimAttempt: false };
-    }
-    if (deliverySequence <= record.deliverySequence) {
-      return { kind: "parked" };
-    }
-    if (now < record.notBeforeMs) {
-      return { kind: "defer", notBeforeMs: record.notBeforeMs };
-    }
-    return { kind: "wake", singleClaimAttempt: record.failures > 0 };
-  }
-}
-
-export class PilotErrorClearer {
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor(
-    private readonly display: PilotOptions["display"],
-    private readonly log: (message: string) => void,
-  ) {}
-
-  cancel(): void {
-    clearTimeout(this.timer);
-    this.timer = undefined;
-  }
-
-  async clear(
-    conversationId: string,
-    signal: AbortSignal,
-    isCurrent: () => boolean = () => true,
-  ): Promise<void> {
-    this.cancel();
-    if (signal.aborted || !isCurrent()) return;
-    const attempt = () =>
-      this.display.syncService.setSessionError(conversationId, undefined, {
-        force: true,
-        onlyIfEquals: PILOT_RESUME_BUSY_ERROR,
-        throwOnError: true,
-      });
-    try {
-      await attempt();
-      return;
-    } catch (error) {
-      this.log(`[owned-codex] session error clear failed: ${String(error)}`);
-      if (isPermanentClearError(error)) return;
-    }
-    this.scheduleRetry(
-      attempt,
-      signal,
-      isCurrent,
-      initialErrorClearRetryMs,
-      maxErrorClearRetries,
-    );
-  }
-
-  private scheduleRetry(
-    attempt: () => Promise<void>,
-    signal: AbortSignal,
-    isCurrent: () => boolean,
-    delayMs: number,
-    remaining: number,
-  ): void {
-    if (remaining <= 0 || signal.aborted || !isCurrent()) return;
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      if (signal.aborted || !isCurrent()) return;
-      void attempt().catch((error) => {
-        if (isPermanentClearError(error)) return;
-        this.scheduleRetry(
-          attempt,
-          signal,
-          isCurrent,
-          Math.min(maxErrorClearRetryMs, delayMs * 2),
-          remaining - 1,
-        );
-      });
-    }, delayMs);
-    this.timer.unref();
-  }
 }
 
 export async function applyPilotDisplayEffect(
@@ -431,6 +199,7 @@ export async function reportPilotFailure(
   log: (message: string) => void,
   binding: ReadyBinding,
   message: string,
+  failed = false,
 ): Promise<void> {
   display.sendAgentStatus(
     display.syncService,
@@ -439,7 +208,10 @@ export async function reportPilotFailure(
     "stopped",
   );
   await display.syncService
-    .setSessionError(binding.conversationId, message, { force: true })
+    .setSessionError(binding.conversationId, message, {
+      force: true,
+      ...(failed ? { failed: true } : {}),
+    })
     .catch((error) => {
       log(`[owned-codex] session error update failed: ${String(error)}`);
     });
@@ -449,6 +221,7 @@ export async function closeOwnedProvider(
   log: (message: string) => void,
   session: ProviderOwnedSession | undefined,
   adapter: ProviderAdapterClient | undefined,
+  shutdown = false,
 ) {
   async function cleanup<T>(name: string, step: () => T | Promise<T>) {
     try {
@@ -458,14 +231,33 @@ export async function closeOwnedProvider(
     }
   }
   const outcome = await cleanup("provider close", () => session?.close());
-  const disposed = await cleanup("adapter disposal", async () => {
-    await adapter?.dispose();
-    return true;
-  });
-  const stopped =
-    !session ||
-    outcome?.status === "closed" ||
-    (await cleanup("process exit confirmation", () => session.processGone?.()));
+  const confirmed = async () =>
+    session?.processGone
+      ? Boolean(
+          await cleanup("process exit confirmation", () =>
+            session.processGone!(),
+          ),
+        )
+      : outcome?.status === "closed";
+  let stopped = !session || (await confirmed());
+  if (!stopped && session?.terminate && !shutdown) {
+    for (const wait of [5_000, 30_000]) {
+      await cleanup("process group termination", () => session.terminate());
+      const deadline = performance.now() + wait;
+      while (!(stopped = await confirmed()) && performance.now() < deadline) {
+        await Bun.sleep(
+          Math.min(100, Math.max(0, deadline - performance.now())),
+        );
+      }
+      if (stopped) break;
+    }
+  }
+  const disposed =
+    stopped &&
+    (await cleanup("adapter disposal", async () => {
+      await adapter?.dispose();
+      return true;
+    }));
   return { disposed, stopped, cleanup };
 }
 
@@ -476,6 +268,9 @@ export async function closeOwnedPilotSession(deps: {
   eventWriter: Promise<void> | undefined;
   events: CodexPilotEvents;
   conversationId: string | undefined;
+  epoch?: number;
+  shutdown?: boolean;
+  onConfirmed?: () => Promise<void>;
   promptCards: CodexPilotPromptCards;
   syncService: PilotOptions["display"]["syncService"];
   delivery: CodexPilotDelivery;
@@ -485,6 +280,7 @@ export async function closeOwnedPilotSession(deps: {
     deps.log,
     deps.session,
     deps.adapter,
+    deps.shutdown,
   );
   if (stopped) await cleanup("event writer cleanup", () => deps.eventWriter);
   await cleanup("event cleanup", () => deps.events.close());
@@ -498,8 +294,14 @@ export async function closeOwnedPilotSession(deps: {
     );
   }
   await cleanup("image cleanup", () => deps.delivery.clearImages());
+  if (stopped) await deps.onConfirmed?.();
   if (stopped && deps.session && deps.releaseLease) {
     await cleanup("lease release", deps.releaseLease);
+  }
+  if (stopped && deps.conversationId && deps.epoch !== undefined) {
+    const { releaseOwnedWorktreeOccupancy } =
+      await import("./owned-worktree.js");
+    await releaseOwnedWorktreeOccupancy(deps.conversationId, deps.epoch);
   }
   return { disposed: Boolean(disposed), stopped: Boolean(stopped) };
 }
@@ -612,6 +414,9 @@ export async function openOwnedProvider(
     command: () => readonly [string, ...string[]];
     retainRaw: (frame: RawProviderFrame) => void;
     receiptJournal: DeliveryReceiptJournal | undefined;
+    env?: Readonly<Record<string, string | undefined>>;
+    account?: OwnedAccount;
+    onProcessSpawn?: (pid: number) => Promise<void>;
   },
   spec: StartSpec | ResumeSpec,
   signal: AbortSignal,
@@ -620,13 +425,29 @@ export async function openOwnedProvider(
   session: ProviderOwnedSession;
 }> {
   const { createProviderAdapter } = await import("@codecast/provider-adapter");
+  if (options.onProcessSpawn) {
+    const { prepareOwnedProcess } = await import("./owned-worktree.js");
+    await prepareOwnedProcess(spec.session, spec.run);
+  }
   signal.throwIfAborted();
+  if (options.account) {
+    const { checkOwnedProviderSettings } =
+      await import("./owned-launch-env.js");
+    checkOwnedProviderSettings(options.account, spec.cwd);
+  }
+  const { ownedProviderEnv } = await import("./provider-env.js");
+  const baseEnv = ownedProviderEnv(options.provider.agent, options.account, {
+    [STABLE_ENV_MODE]: "off",
+    CODECAST_RUN_ID: String(spec.run),
+    ...options.env,
+  });
   const nextAdapter =
     adapter ??
     createProviderAdapter({
       provider: options.provider,
       command: options.command(),
-      env: { ...process.env, PATH: agentSpawnPath(), [STABLE_ENV_MODE]: "off" },
+      env: baseEnv,
+      onProcessSpawn: options.onProcessSpawn,
       retainRaw: options.retainRaw,
       receiptJournal: options.receiptJournal,
       uniquePromptIds: true,
@@ -635,8 +456,12 @@ export async function openOwnedProvider(
     "checkpoint" in spec
       ? await nextAdapter.resume(spec, signal)
       : await nextAdapter.start(spec, signal);
-  if (result.status !== "opened")
-    throw new Error("message" in result ? result.message : result.status);
+  if (result.status !== "opened") {
+    throw new OwnedOpenError(
+      "message" in result ? result.message : result.status,
+      result.status === "refused" || result.status === "unsupported",
+    );
+  }
   return { adapter: nextAdapter, session: result.session };
 }
 
@@ -723,13 +548,38 @@ export async function writeOwnedPilotEvents(deps: {
 export async function startOwnedPilotSession(
   profile: OwnedRuntimeProfile,
   request: RuntimeStartRequest,
-  open: (spec: StartSpec) => Promise<ProviderOwnedSession>,
+  open: (
+    spec: StartSpec,
+    account?: OwnedAccount,
+  ) => Promise<ProviderOwnedSession>,
   onClose: () => Promise<void>,
+  options: Pick<PilotOptions, "display" | "log">,
 ): Promise<OwnedStart> {
   try {
-    return await profile.start(request, open);
+    const started = await profile.start(request, open);
+    if (started.worktree && started.result.state === "started") {
+      await syncOwnedWorktreeLocation(
+        options.display,
+        options.log,
+        request.target.conversationId,
+        started.result.handle.runtimeId,
+        started.worktree,
+      );
+    }
+    return started;
   } catch (error) {
     await onClose().catch(() => {});
+    if (error instanceof Error && error.name === "WorktreeWaitError")
+      return {
+        result: {
+          state: "failed-before-effect",
+          failure: structuredFailure(
+            ownedFailureCode(profile.agent, "WORKTREE_WAIT"),
+            error,
+            true,
+          ),
+        },
+      };
     return {
       result: {
         state: "ambiguous",
@@ -748,6 +598,49 @@ type ReleaseEdge = <T>(
   parse: (input: unknown) => EdgeParseResult<T>,
   signal: AbortSignal,
 ) => Promise<T>;
+
+export async function renewOwnedPilotLease(deps: {
+  claim: ClaimGrant;
+  signal: AbortSignal;
+  session: ProviderOwnedSession | undefined;
+  streamProgress: number;
+  progressAtRenewal: number;
+  consecutiveMisses: number;
+  maxConsecutiveMisses: number;
+  stopping: boolean;
+  display: PilotOptions["display"];
+  currentProgress: () => number;
+  edge: ReleaseEdge;
+}): Promise<{ misses: number; leaseMs: number; deadline: number }> {
+  const misses = await checkPilotRenewalLiveness({
+    signal: deps.signal,
+    session: deps.session,
+    streamProgress: deps.streamProgress,
+    progressAtRenewal: deps.progressAtRenewal,
+    consecutiveMisses: deps.consecutiveMisses,
+    maxConsecutiveMisses: deps.maxConsecutiveMisses,
+    sessionId: deps.claim.session,
+    display: deps.display,
+    currentProgress: deps.currentProgress,
+  });
+  const started = performance.now();
+  const result = await deps.edge(
+    "renew",
+    {
+      v,
+      ...deliveryFence(deps.claim),
+      ...(deps.stopping ? { stopping: true } : {}),
+    },
+    parseRenewResponse,
+    deps.signal,
+  );
+  if (result.status !== "renewed") throw new Error("Owned Codex lease expired");
+  return {
+    misses,
+    leaseMs: result.lease_ms,
+    deadline: started + result.lease_ms,
+  };
+}
 
 export async function proveStopOrRelease(deps: {
   claim: ClaimGrant;
@@ -789,5 +682,94 @@ export async function proveStopOrRelease(deps: {
       if (performance.now() + delay >= deps.leaseDeadline()) return undefined;
       await new Promise((resolve) => setTimeout(resolve, delay));
     }
+  }
+}
+
+export async function watchStuckOwnedProcess(input: {
+  conversationId: string;
+  epoch: number;
+  agent: string;
+  session: ProviderOwnedSession;
+  display: PilotOptions["display"];
+  log: PilotOptions["log"];
+  stopped: () => boolean;
+  settle: () => Promise<void>;
+  setTimer: (timer: ReturnType<typeof setTimeout>) => void;
+}): Promise<string> {
+  const { ownedWorktreeCwd } = await import("./owned-worktree.js");
+  const cwd = ownedWorktreeCwd(input.conversationId);
+  const workspace = cwd ? ` Worktree ${basename(cwd)} stays locked.` : "";
+  const message = `The ${input.agent} process ${input.session.getProcessId?.() ?? "unknown"} did not exit.${workspace}`;
+  await input.display.syncService
+    .setSessionError(input.conversationId, message, {
+      force: true,
+      epoch: input.epoch,
+    })
+    .catch((error) => input.log(String(error)));
+  const poll = () => {
+    if (input.stopped()) return;
+    if (input.session.processGone?.())
+      void input.settle().catch((error) => input.log(String(error)));
+    else input.setTimer(setTimeout(poll, 30_000).unref());
+  };
+  input.setTimer(setTimeout(poll, 30_000).unref());
+  return message;
+}
+
+export class OwnedPilotLeaseRenewal {
+  private readonly signal = new AbortController();
+  private timer?: ReturnType<typeof setTimeout>;
+  private progress = 0;
+  private misses = 0;
+
+  schedule(input: {
+    claim: ClaimGrant;
+    duration: number;
+    stopping: () => boolean;
+    log: PilotOptions["log"];
+    snapshot: () => Pick<
+      Parameters<typeof renewOwnedPilotLease>[0],
+      "session" | "streamProgress" | "display" | "currentProgress" | "edge"
+    >;
+    renewed: (deadline: number) => void;
+    failed: (error: unknown) => void;
+  }): void {
+    const signal = this.signal.signal;
+    const schedule = (duration: number) => {
+      if (signal.aborted) return;
+      this.timer = setTimeout(() => {
+        const current = input.snapshot();
+        void renewOwnedPilotLease({
+          ...current,
+          signal,
+          claim: input.claim,
+          progressAtRenewal: this.progress,
+          consecutiveMisses: this.misses,
+          maxConsecutiveMisses: 3,
+          stopping: input.stopping(),
+        })
+          .then(({ misses, leaseMs, deadline }) => {
+            this.misses = misses;
+            this.progress = current.streamProgress;
+            input.renewed(deadline);
+            schedule(leaseMs);
+          })
+          .catch((error) => {
+            if (signal.aborted) return;
+            if (input.stopping()) {
+              input.log(
+                `[owned-codex] lease renewal while stopping failed: ${String(error)}`,
+              );
+              schedule(Math.min(duration, 2_000));
+            } else input.failed(error);
+          });
+      }, duration / 2).unref();
+    };
+    schedule(input.duration);
+  }
+
+  stop(): void {
+    this.signal.abort();
+    clearTimeout(this.timer);
   }
 }

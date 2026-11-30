@@ -78,6 +78,7 @@ export function fakeProvider(
     activeTurn = null;
     let seq = afterSeq;
     let releaseResult: Promise<CloseOutcome> | undefined;
+    let closing = false;
     let exiting = false;
     const envelope = {
       v: 1,
@@ -88,7 +89,7 @@ export function fakeProvider(
     } as const;
     const matchesFence = (expected: RunFence) =>
       expected.run === run && expected.fencing_token === fencingToken;
-    const isClosed = () => releaseResult !== undefined || exiting;
+    const isClosed = () => closing || exiting;
     const yieldBeforeWrite = () => {
       const pause = nextWrite;
       nextWrite = undefined;
@@ -217,9 +218,13 @@ export function fakeProvider(
         return answerOutcome;
       },
       close(): Promise<CloseOutcome> {
+        closing = true;
         if (!releaseResult) {
           releases++;
-          releaseResult = stream.discard().then(() => closeResult);
+          releaseResult = stream.discard().then(() => {
+            if (closeResult.status === "failed") releaseResult = undefined;
+            return closeResult;
+          });
         }
         return releaseResult;
       },

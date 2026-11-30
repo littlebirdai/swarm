@@ -1654,16 +1654,16 @@ export async function probeSecureStorageSupport(
   const probeDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-store-probe-"));
   let verdict: SecureStorageVerdict = "unknown";
   try {
+    const { scrubProviderEnv } = await import("./execution/provider-env.js");
     const env = {
-      ...(opts.env ?? process.env),
+      ...scrubProviderEnv(process.env),
+      ...opts.env,
       CLAUDE_SECURESTORAGE_CONFIG_DIR: probeDir,
     };
     const exec =
       opts.execImpl ??
       (async (bin: string, args: string[], e: NodeJS.ProcessEnv) => {
         const { execFile } = await import("./proc.js");
-        // `auth status` exits non-zero when nobody is signed in — which is the
-        // answer we are hoping for — so the output is the verdict, not the code.
         return new Promise<string>((resolve, reject) => {
           execFile(
             bin,
@@ -2261,32 +2261,49 @@ export function storeLaunchPrefix(file: string): string {
   return `${ACCOUNT_LAUNCH_UNSET}${sourceFilePrefix(file)}`;
 }
 
-/** The launch prefix for a Claude session, and the account the live gate
- *  should attribute it to. A pin (a person's `--account`, or a pin the server
- *  kept) sources that profile; no pin runs on the fleet store when it is
- *  ready, else on the launch profile or the keychain. An empty prefix is the
- *  keychain login, attributed as such. */
-export function launchAccountPrefix(
-  pin: string | undefined,
+export type LaunchAccountEnvSpec = {
+  unset: readonly string[];
+  files: readonly string[];
+  env: Record<string, string>;
+  account?: string;
+  unresolvedPin?: string;
+};
+
+export function launchAccountEnv(
+  pin?: string,
   warn?: (msg: string) => void,
-): { prefix: string; account?: string } {
+): LaunchAccountEnvSpec {
   adoptPushedCredential();
-  if (!pin && fleetStoreLaunches() && fs.existsSync(fleetLaunchFile())) {
+  if (!pin && fleetStoreLaunches() && fs.existsSync(fleetLaunchFile()))
     return {
-      prefix: storeLaunchPrefix(fleetLaunchFile()),
+      unset: STORE_OUTRANKING_ENV,
+      files: [fleetLaunchFile()],
+      env: {},
       account: FLEET_GATE_ACCOUNT,
     };
-  }
   const account = pin ?? launchProfileName();
-  const prefix = accountSourcePrefix(account, warn);
-  if (prefix) return { prefix, account };
-  return {
-    prefix: Object.keys(readProfileIndex().profiles).length
-      ? SUBSCRIPTION_KEY_UNSET
-      : "",
-    account: undefined,
-  };
+  const spec = accountSourceSpec(account, warn);
+  if (spec) return { ...spec, account };
+  const unset = Object.keys(readProfileIndex().profiles).length
+    ? ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
+    : [];
+  return { unset, files: [], env: {}, ...(pin ? { unresolvedPin: pin } : {}) };
 }
+
+function renderEnvSpec(s: LaunchAccountEnvSpec): string {
+  const parts = [s.unset.length ? `unset ${s.unset.join(" ")}; ` : ""];
+  for (const f of s.files) parts.push(sourceFilePrefix(f));
+  for (const [k, v] of Object.entries(s.env)) parts.push(`export ${k}=${v}; `);
+  return parts.join("");
+}
+
+export const launchAccountPrefix = (
+  pin?: string,
+  warn?: (msg: string) => void,
+) => {
+  const spec = launchAccountEnv(pin, warn);
+  return { prefix: renderEnvSpec(spec), account: spec.account };
+};
 
 /** `argv` run under the unpinned launch account (launchAccountPrefix), for a
  *  caller that execs without a shell. Unchanged when the launch is the
@@ -2590,45 +2607,47 @@ export function readAccountTokenValue(name: string): string | null {
  *  name rides along for them, and a dormant profile runs on its own store. A
  *  dormant profile with no launch credential is reported through `warn` and
  *  the session starts on the keychain login rather than not at all. */
-export function accountSourcePrefix(
+function accountSourceSpec(
   name: string | undefined,
   warn?: (msg: string) => void,
-): string {
-  if (!name) return "";
+): LaunchAccountEnvSpec | null {
+  if (!name) return null;
   try {
     assertValidProfileName(name);
   } catch {
-    return "";
+    return null;
   }
-  // The name rides along in the env so the statusLine hook and the refresh
-  // gate can say which account the session runs on.
-  // A pool copy rides only the fleet store, which a take-back can empty; a
-  // token sourced into a process could not be taken back from it.
-  if (readProfileIndex().profiles[name]?.pool_share_id) return "";
-  const nameExport = `export CODECAST_CC_ACCOUNT=${name}; `;
+  if (readProfileIndex().profiles[name]?.pool_share_id) return null;
+  const env = { CODECAST_CC_ACCOUNT: name };
   const token = accountTokenInfo(name);
   if (token && token.expires_at > Date.now())
-    return `${ACCOUNT_LAUNCH_UNSET}${sourceFilePrefix(token.file)}${nameExport}`;
-  if (token) {
+    return { unset: STORE_OUTRANKING_ENV, files: [token.file], env };
+  if (token)
     warn?.(
       `cc_account "${name}" setup-token is past its one-year lifetime — mint a new one from Settings, or remove it: cast accounts token ${name} --rm`,
     );
-  }
   if (activeProfileName() === name)
-    return `${ACCOUNT_LAUNCH_UNSET}${nameExport}`;
+    return { unset: STORE_OUTRANKING_ENV, files: [], env };
   const info = accountLaunchInfo(name);
   if (!info) {
     warn?.(
       `cc_account "${name}" requested but its saved login has no launch credential (sign into it again from Settings) — launching on the keychain login`,
     );
-    return "";
+    return null;
   }
-  if (info.expires_at <= Date.now()) {
+  if (info.expires_at <= Date.now())
     warn?.(
       `cc_account "${name}" saved login is past its refresh lifetime — sign into it again from Settings`,
     );
-  }
-  return `${storeLaunchPrefix(info.file)}${nameExport}`;
+  return { unset: STORE_OUTRANKING_ENV, files: [info.file], env };
+}
+
+export function accountSourcePrefix(
+  name: string | undefined,
+  warn?: (msg: string) => void,
+): string {
+  const spec = accountSourceSpec(name, warn);
+  return spec ? renderEnvSpec(spec) : "";
 }
 
 /** Re-snapshot the ACTIVE account into whichever saved profile matches its

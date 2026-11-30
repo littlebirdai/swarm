@@ -206,10 +206,6 @@ export const accountTables = {
         muse: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
       }),
     ),
-    // Settings → Agents "Claude sessions run in": the backend new Claude
-    // sessions start on. Unset = DEFAULT_CLAUDE_BACKEND (@codecast/agent-clients/claudeBackend).
-    // Mirrored into the daemon's config.claude_backend by the heartbeat.
-    claude_backend: v.optional(v.union(v.literal("sdk"), v.literal("tmux"))),
     agent_default_params: v.optional(
       v.object({
         claude: v.optional(v.record(v.string(), v.string())),

@@ -200,6 +200,7 @@ import type * as docs from "../docs.js";
 import type * as dormancy from "../dormancy.js";
 import type * as edgeDelivery from "../edgeDelivery.js";
 import type * as edgeLink from "../edgeLink.js";
+import type * as edgeOwnedLaunch from "../edgeOwnedLaunch.js";
 import type * as edgeRunLease from "../edgeRunLease.js";
 import type * as emails_digest from "../emails/digest.js";
 import type * as emails_render from "../emails/render.js";
@@ -1124,6 +1125,7 @@ declare const fullApi: ApiFromModules<{
   dormancy: typeof dormancy;
   edgeDelivery: typeof edgeDelivery;
   edgeLink: typeof edgeLink;
+  edgeOwnedLaunch: typeof edgeOwnedLaunch;
   edgeRunLease: typeof edgeRunLease;
   "emails/digest": typeof emails_digest;
   "emails/render": typeof emails_render;

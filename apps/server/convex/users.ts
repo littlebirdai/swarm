@@ -1076,8 +1076,6 @@ export const daemonHeartbeat = mutation({
       team_id: (await activeTeamMembershipFor(ctx, auth.userId))?.teamId,
       min_cli_version: minVersionConfig?.value ?? undefined,
       agent_permission_modes: user?.agent_permission_modes ?? undefined,
-      // The backend new Claude sessions start on; null = the shipped default.
-      claude_backend: user?.claude_backend ?? null,
       agent_default_params: user?.agent_default_params ?? undefined,
       // The user's codecast default model per client. The daemon mirrors the
       // claude one into ~/.claude/settings.json every beat, so the file (and
@@ -4528,13 +4526,15 @@ export const startSession = mutation({
       short_id: conversationId.toString().slice(0, 7),
     });
 
-    if (
-      await enrollLocalOwnedLaunch(ctx, userId, {
-        conversationId,
-        agentType: fromConvexAgentType(args.agent_type),
-        projectPath: args.project_path,
-      })
-    ) {
+    const enrollment = await enrollLocalOwnedLaunch(ctx, userId, {
+      conversationId,
+      agentType: fromConvexAgentType(args.agent_type),
+      projectPath: args.project_path,
+    });
+    if (enrollment === "failed") {
+      return { command_id: null, conversation_id: conversationId };
+    }
+    if (enrollment === "enrolled") {
       if (args.prompt?.trim()) {
         const conversation = await ctx.db.get(conversationId);
         await enqueuePendingMessage(ctx, conversation, userId, {
@@ -4844,22 +4844,6 @@ export const updateAgentPermissionModes = mutation({
       },
     });
     return userId;
-  },
-});
-
-/** Settings → Agents "Claude sessions run in" (web through the store, `cast config claude_backend`). */
-export const setClaudeBackend = mutation({
-  args: {
-    backend: v.union(v.literal("sdk"), v.literal("tmux")),
-    api_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const userId = args.api_token
-      ? await getAuthenticatedUserId(ctx, args.api_token)
-      : await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    await ctx.db.patch(userId, { claude_backend: args.backend });
-    return { claude_backend: args.backend };
   },
 });
 

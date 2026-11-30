@@ -87,11 +87,10 @@ export async function insertRequestedBinding(
   epoch: number,
   input: TargetInput,
   now: number,
+  authorizedAgent = strictConversationAgent(conversation.agent_type),
 ): Promise<Id<"execution_bindings">> {
   validateTargetInput(input);
-  if (
-    strictConversationAgent(conversation.agent_type) !== input.requestedAgent
-  ) {
+  if (authorizedAgent !== input.requestedAgent) {
     fail(
       "EXECUTION_TARGET_MISMATCH",
       "execution target must match the conversation's authoritative strict agent family",
@@ -363,6 +362,7 @@ export function watchesOwnedInbox(
   head: Pick<Doc<"conversation_execution_heads">, "current_epoch">,
   bindings: readonly { state: string; binding?: ReadyBinding }[],
   ownedAgents: readonly string[],
+  currentBootId: string | undefined,
 ): boolean {
   return bindings.some(({ binding, state }) => {
     if (
@@ -377,6 +377,59 @@ export function watchesOwnedInbox(
       binding.transport,
       binding.handle,
     );
-    return owned !== undefined && ownedAgents.includes(owned);
+    return (
+      owned !== undefined &&
+      (binding.daemonBootId === currentBootId || ownedAgents.includes(owned))
+    );
   });
+}
+
+export async function requestOwnedRunStop(
+  ctx: DbCtx,
+  conversationId: Id<"conversations">,
+  retireWorktree: boolean,
+): Promise<boolean> {
+  const head = await executionHead(ctx, conversationId);
+  if (!head || head.protocol_state !== "fenced") return false;
+  const conversation = retireWorktree ? await ctx.db.get(conversationId) : null;
+  let owned = false;
+  for (const epoch of [head.current_epoch, head.pending_epoch]) {
+    if (epoch === undefined) continue;
+    const binding = await executionBinding(ctx, conversationId, epoch);
+    if (!binding?.required_capabilities.includes(STEER_BATON_CAPABILITY))
+      continue;
+    owned = true;
+    if (
+      !retireWorktree ||
+      (!binding.isolation?.isolated && !binding.isolation?.worktree_name)
+    )
+      continue;
+    const name = binding.isolation.worktree_name ?? `cc-${conversationId}`;
+    const target = `${binding.project_path.replace(/[\\/]+$/u, "")}/.codecast/worktrees/${name}`;
+    const worktreePath =
+      epoch === head.current_epoch
+        ? (conversation?.worktree_path ?? target)
+        : target;
+    const existing = await ctx.db
+      .query("pending_worktree_retirements")
+      .withIndex("by_owner_device_key", (q: any) =>
+        q
+          .eq("owner_user_id", binding.owner_user_id)
+          .eq("owner_device_id", binding.owner_device_id)
+          .eq("conversation_id", conversationId)
+          .eq("worktree_path", worktreePath),
+      )
+      .unique();
+    if (!existing)
+      await ctx.db.insert("pending_worktree_retirements", {
+        owner_user_id: binding.owner_user_id,
+        owner_device_id: binding.owner_device_id,
+        conversation_id: conversationId,
+        worktree_path: worktreePath,
+        project_path: binding.project_path,
+        worktree_name: name,
+        epoch,
+      });
+  }
+  return owned;
 }

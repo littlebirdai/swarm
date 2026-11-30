@@ -37,6 +37,11 @@ import type { ProviderFrame } from "./provider-wire";
 import { failedAction, project, providerSession } from "./provider-session";
 import { claudeTurns } from "./claude-sdk-turns";
 import { deliveryClientId, providerReceipts } from "./provider-receipts";
+import {
+  MAX_EXCLUSIVE_PROVIDER_VERSIONS,
+  MIN_PROVIDER_VERSIONS,
+  checkProviderVersion,
+} from "./version";
 
 const name = "Claude SDK";
 const noReceipt = inDoubt(
@@ -88,7 +93,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
     : (settings.sessionId ?? crypto.randomUUID());
   const receipts = yield* providerReceipts(spec, options.receiptJournal);
   const [binary, ...prefix] = options.command ?? ["claude"];
-  const env = { ...(options.env ?? process.env) };
+  const env = { ...options.env };
   delete env.CLAUDECODE;
   delete env.CLAUDE_CODE_CHILD_SESSION;
   delete env.CLAUDE_CODE_SESSION_ID;
@@ -110,6 +115,9 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         "--permission-prompt-tool=stdio",
         `--${resume ? "resume" : "session-id"}=${checkpoint}`,
         `--permission-mode=${settings.permissionMode ?? "default"}`,
+        ...(settings.settings === undefined
+          ? []
+          : ["--setting-sources", "", "--settings", settings.settings]),
         ...(settings.model ? [`--model=${settings.model}`] : []),
         ...(settings.systemPrompt
           ? [`--system-prompt=${settings.systemPrompt}`]
@@ -235,15 +243,28 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
                   "Claude SDK did not confirm interrupt",
                 );
         } else if ("claude_code_version" in valid.success) {
-          if (valid.success.claude_code_version === options.provider.version) {
+          const reported = valid.success.claude_code_version;
+          const verdict = checkProviderVersion("claude", reported);
+          if (verdict === "unparseable") {
+            error = processError(
+              "agent-version",
+              `Claude Code reported an unreadable version "${reported}"`,
+            );
+          } else if (verdict === "too-old") {
+            error = processError(
+              "agent-version",
+              `Claude Code ${reported} is below the minimum supported version ${MIN_PROVIDER_VERSIONS.claude}`,
+            );
+          } else if (verdict === "too-new") {
+            error = processError(
+              "agent-version",
+              `Claude Code ${reported} is at or above unsupported major version ${MAX_EXCLUSIVE_PROVIDER_VERSIONS.claude}`,
+            );
+          } else {
             ready = true;
             for (const receipt of receipts.replay)
               work.push(durable({ kind: "receipt", body: receipt }, null));
-          } else
-            error = processError(
-              "agent-version",
-              "Claude SDK reported a different version",
-            );
+          }
         }
         acknowledge = transport.settle(id, response.response, error);
       }
@@ -441,6 +462,9 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
   return {
     mode: "own" as const,
     getCheckpoint: turns.checkpoint,
+    getProcessId: transport.getProcessId,
+    processGone: transport.processGone,
+    terminate: transport.terminate,
     getUnknownPayloadCount: raw.getUnknownPayloadCount,
     getPendingPrompts: () =>
       [...prompts].map(([id, { turn }]) => ({ id, turn })),

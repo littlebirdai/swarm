@@ -7,6 +7,7 @@ import type {
   SessionScope,
   Unsupported,
 } from "@codecast/provider-contract";
+import { isSupportedProviderVersion } from "./version";
 
 export interface RawProviderFrame {
   readonly session: SessionScope["session"];
@@ -22,6 +23,7 @@ export interface ProviderAdapterOptions {
   readonly receiptJournal?: DeliveryReceiptJournal;
   readonly uniquePromptIds?: boolean;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly onProcessSpawn?: (pid: number) => Promise<void>;
   readonly retainRaw: (
     frame: RawProviderFrame,
     signal: AbortSignal,
@@ -38,10 +40,13 @@ export function providerOffer({
     capabilities:
       process.platform === "win32"
         ? []
-        : provider.agent === "grok" && provider.version === "1.0.13"
+        : provider.agent === "grok" &&
+            isSupportedProviderVersion("grok", provider.version)
           ? ["own", "interrupt", "prompts", "resume"]
-          : (provider.agent === "codex" && provider.version === "0.153.4") ||
-              (provider.agent === "claude" && provider.version === "2.1.319")
+          : (provider.agent === "codex" &&
+                isSupportedProviderVersion("codex", provider.version)) ||
+              (provider.agent === "claude" &&
+                isSupportedProviderVersion("claude", provider.version))
             ? [
                 "own",
                 "steer-mid-turn",

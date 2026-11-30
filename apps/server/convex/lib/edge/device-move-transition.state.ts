@@ -1,3 +1,4 @@
+import { bootOwnsAgent } from "../execution-daemon.state";
 import { isOwnedAgent } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
@@ -245,7 +246,7 @@ export async function prepareRecordedDeviceMove(
     source.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
     !(
       isOwnedAgent(source.requested_agent) &&
-      boot.owned_agents?.includes(source.requested_agent)
+      bootOwnsAgent(boot, source.requested_agent)
     )
   )
     throw new ConvexError(

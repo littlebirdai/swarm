@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "./execution-boot.testkit";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { asUser } from "./database.testkit";
 import { filesCopied } from "./move-files.testkit";
@@ -37,7 +38,7 @@ export async function moveActivationFixture() {
     owner_device_id: string,
     daemon_boot_id: string,
   ) =>
-    f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    registerFixtureBoot(f.t, {
       api_token,
       owner_device_id,
       daemon_boot_id,

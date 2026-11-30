@@ -1,11 +1,68 @@
+import {
+  MAX_EXCLUSIVE_PROVIDER_VERSIONS,
+  MIN_PROVIDER_VERSIONS,
+  checkProviderVersion,
+} from "@codecast/provider-adapter";
+import { realpathSync, statSync } from "node:fs";
+import { agentSpawnPath } from "../agentSpawnPath.js";
+import { ownedProviderEnv } from "./provider-env.js";
+
+export function versionStamp(command: string): string {
+  const binary = Bun.which(command, { PATH: agentSpawnPath() });
+  if (!binary) return "missing";
+  try {
+    const target = realpathSync(binary);
+    const { mtimeMs, ino } = statSync(target);
+    return `${target}:${mtimeMs}:${ino}`;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return "missing";
+  }
+}
 import { spawn } from "../proc.js";
 
-export type OwnedVersionCheck =
-  | { status: "match"; version: string }
-  | { status: "mismatch"; version: string }
-  | { status: "unreadable"; reason: string }
-  | { status: "missing" }
-  | { status: "timeout" };
+export type OwnedGateState =
+  | { readonly status: "unknown" }
+  | { readonly status: "probing" }
+  | {
+      readonly status: "supported";
+      readonly version: string;
+    }
+  | {
+      readonly status: "unsupported";
+      readonly reason: "version-too-old" | "version-too-new" | "unparseable";
+      readonly version: string;
+      readonly minVersion: string;
+      readonly maxExclusiveVersion?: string;
+    }
+  | {
+      readonly status: "failed";
+      readonly reason: "missing" | "timeout" | "unreadable" | "probe-error";
+      readonly detail?: string;
+    };
+
+const allowedGateTransitions: Record<
+  OwnedGateState["status"],
+  readonly OwnedGateState["status"][]
+> = {
+  unknown: ["probing", "supported", "failed", "unknown"],
+  probing: ["supported", "unsupported", "failed", "unknown"],
+  failed: ["probing", "failed", "unknown"],
+  supported: ["supported", "unknown"],
+  unsupported: ["unsupported", "unknown"],
+};
+
+export function transitionGate(
+  current: OwnedGateState,
+  next: OwnedGateState,
+): OwnedGateState {
+  if (!allowedGateTransitions[current.status].includes(next.status)) {
+    throw new Error(
+      `Invalid owned gate transition: ${current.status} -> ${next.status}`,
+    );
+  }
+  return next;
+}
 
 export type VersionCommand = readonly [string, ...string[]];
 
@@ -16,11 +73,16 @@ export type VersionRun = (
 
 const maxVersionOutput = 4_096;
 
-const runVersion: VersionRun = ([file, ...args], signal) =>
+const runVersion = (
+  [file, ...args]: VersionCommand,
+  signal: AbortSignal,
+  agent: "claude" | "codex",
+): Promise<string> =>
   new Promise((resolve, reject) => {
     const child = spawn(file, args, {
       stdio: ["ignore", "pipe", "ignore"],
       detached: true,
+      env: ownedProviderEnv(agent, undefined),
     });
     let output = "";
     const stopGroup = () => {
@@ -43,25 +105,43 @@ const runVersion: VersionRun = ([file, ...args], signal) =>
 
 class VersionTimeout extends Error {}
 
-function classify(error: unknown): OwnedVersionCheck {
-  if (error instanceof VersionTimeout) return { status: "timeout" };
+function classify(
+  error: unknown,
+): Extract<OwnedGateState, { status: "failed" }> {
+  if (error instanceof VersionTimeout)
+    return { status: "failed", reason: "timeout" };
   if ((error as { code?: unknown })?.code === "ENOENT")
-    return { status: "missing" };
+    return { status: "failed", reason: "missing" };
   return {
-    status: "unreadable",
-    reason: error instanceof Error ? error.message : String(error),
+    status: "failed",
+    reason: "probe-error",
+    detail: error instanceof Error ? error.message : String(error),
   };
 }
 
-const versionToken = /\b\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?/u;
+const versionToken =
+  /(?:^|[\s/])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)(?=$|[\s)])/u;
+
+export function codexVersionCommand(command: VersionCommand): VersionCommand {
+  const args =
+    command.length > 1 && command.at(-1) === "app-server"
+      ? command.slice(0, -1)
+      : command;
+  return [args[0]!, ...args.slice(1), "--version"];
+}
 
 export async function checkOwnedVersion(
   argv: VersionCommand,
-  expected: string,
+  agent: "claude" | "codex",
   timeoutMs: number,
-  run: VersionRun = runVersion,
-): Promise<OwnedVersionCheck> {
+  run?: VersionRun,
+  signal?: AbortSignal,
+): Promise<OwnedGateState> {
+  const minVersion = MIN_PROVIDER_VERSIONS[agent];
   const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.throwIfAborted();
+  signal?.addEventListener("abort", abort, { once: true });
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   timer.unref?.();
   const deadline = new Promise<never>((_, reject) =>
@@ -71,40 +151,82 @@ export async function checkOwnedVersion(
       { once: true },
     ),
   );
-  const probe = run(argv, controller.signal);
+  const probe = run
+    ? run(argv, controller.signal)
+    : runVersion(argv, controller.signal, agent);
   probe.catch(() => {});
   deadline.catch(() => {});
   try {
     const output = await Promise.race([probe, deadline]);
-    const version = versionToken.exec(output)?.[0];
+    const version = versionToken.exec(output)?.[1];
     if (!version)
-      return { status: "unreadable", reason: "no version in the output" };
-    return version === expected
-      ? { status: "match", version }
-      : { status: "mismatch", version };
+      return {
+        status: "unsupported",
+        reason: "unparseable",
+        version: "",
+        minVersion,
+      };
+    const verdict = checkProviderVersion(agent, version);
+    if (verdict === "supported") return { status: "supported", version };
+    if (verdict === "unparseable")
+      return {
+        status: "unsupported",
+        reason: "unparseable",
+        version,
+        minVersion,
+      };
+    if (verdict === "too-new") {
+      return {
+        status: "unsupported",
+        reason: "version-too-new",
+        version,
+        minVersion,
+        maxExclusiveVersion: MAX_EXCLUSIVE_PROVIDER_VERSIONS[agent],
+      };
+    }
+    return {
+      status: "unsupported",
+      reason: "version-too-old",
+      version,
+      minVersion,
+    };
   } catch (error) {
     return classify(error);
   } finally {
+    signal?.removeEventListener("abort", abort);
     clearTimeout(timer);
     controller.abort();
   }
 }
 
-export function describeVersionCheck(
+export function describeOwnedGateState(
   agent: string,
-  expected: string,
-  check: OwnedVersionCheck,
+  minVersion: string,
+  state: OwnedGateState,
 ): string {
-  switch (check.status) {
-    case "match":
-      return `${agent} ${check.version} runs owned sessions`;
-    case "mismatch":
-      return `${agent} ${check.version} is not ${expected}; its sessions keep the legacy start`;
-    case "missing":
-      return `${agent} is not installed; its sessions keep the legacy start`;
-    case "timeout":
-      return `${agent} did not report its version in time; its sessions keep the legacy start`;
-    case "unreadable":
-      return `${agent} version could not be read (${check.reason}); its sessions keep the legacy start`;
+  switch (state.status) {
+    case "unknown":
+      return `${agent} has not been checked for owned sessions yet`;
+    case "probing":
+      return `Checking ${agent} version for owned sessions`;
+    case "supported":
+      return `${agent} ${state.version} runs owned sessions (minimum ${minVersion})`;
+    case "unsupported":
+      if (state.reason === "unparseable")
+        return `${agent} reported an unparseable version`;
+      return state.reason === "version-too-new"
+        ? `${agent} ${state.version} is at or above unsupported major version ${state.maxExclusiveVersion ?? "unknown"}`
+        : `${agent} ${state.version} is below the minimum supported version ${state.minVersion}; upgrade ${agent} to run owned sessions`;
+    case "failed":
+      switch (state.reason) {
+        case "missing":
+          return `${agent} is not installed; install ${agent} ${minVersion} or newer to run owned sessions`;
+        case "timeout":
+          return `${agent} did not report its version in time`;
+        case "unreadable":
+          return `${agent} version could not be read (${state.detail ?? "unknown error"})`;
+        case "probe-error":
+          return `${agent} version check failed (${state.detail ?? "unknown error"})`;
+      }
   }
 }

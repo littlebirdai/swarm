@@ -100,6 +100,15 @@ export async function pruneTree(
       branchRef: null,
       error: "a main checkout is never pruned",
     };
+  const { worktreeHolder } = await import("../execution/owned-worktree.js");
+  const holder = worktreeHolder(tree.path);
+  if (holder)
+    return {
+      path: tree.path,
+      archived: null,
+      branchRef: null,
+      error: `Worktree is held by ${holder}`,
+    };
   let archived: string | null = null;
   if (tree.files.length > 0) {
     const dir = archiveDir();

@@ -1,3 +1,7 @@
+import {
+  DaemonExecutionRuntime,
+  type DaemonExecutionRuntimeOptions,
+} from "./runtime-rail.js";
 export * from "./types.js";
 export * from "./controlPlane.js";
 export * from "./convexControlPlane.js";
@@ -8,4 +12,22 @@ export * from "./runtime-rail.js";
 export * from "./drivers/managedTmux.js";
 export * from "./drivers/codex-app-server.js";
 export { createCodexOwnedPilot } from "./codex-owned-pilot.js";
-export { registerCodexExecutionDriver } from "./codex-pilot-settings.js";
+export {
+  assertLegacyDeliveryEnvelope,
+  registerCodexExecutionDriver,
+} from "./codex-pilot-settings.js";
+
+let processRuntime: DaemonExecutionRuntime | null = null;
+
+export function getProcessExecutionRuntime(
+  options: DaemonExecutionRuntimeOptions,
+): DaemonExecutionRuntime {
+  processRuntime ??= new DaemonExecutionRuntime(options);
+  return processRuntime;
+}
+
+export async function forgetProcessExecutionConversation(
+  conversationId: string,
+): Promise<void> {
+  await processRuntime?.forgetConversation(conversationId);
+}

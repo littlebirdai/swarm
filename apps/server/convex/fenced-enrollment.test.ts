@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
@@ -43,7 +44,7 @@ async function launch(optedIn = true) {
       outsiderSender: await rows.conversation(outsider),
     };
   });
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -416,21 +417,13 @@ test("an explicit agent send without a client ID is refused and writes nothing",
   expect(await turn.next()).toMatchObject({ status: "empty" });
 });
 
-test("a boot that does not opt in preserves legacy start and delivery", async () => {
+test("an unavailable owned Codex launch writes no command or execution head", async () => {
   const f = await launch(false);
   const state = await f.inspect();
   expect(state.conversation?.execution_protocol_state).toBeUndefined();
+  expect(state.conversation?.session_error).toContain("Owned launch failed");
   expect(state.head).toBeNull();
-  expect(state.commands).toMatchObject([
-    { command: "start_session", target_device_id: machine },
-  ]);
-  const sent = await f.send("legacy-agent");
-  expect(await f.t.run(({ db }) => db.get(sent.message_id!))).toMatchObject({
-    status: "pending",
-  });
-  expect(
-    await f.t.run(({ db }) => db.get(sent.message_id!)),
-  ).not.toHaveProperty("delivery_protocol_version");
+  expect(state.commands).toEqual([]);
 });
 
 test("a pending takeover refuses agent steers on admission and claim even after the previous lease expires", async () => {

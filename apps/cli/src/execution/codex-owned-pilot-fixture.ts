@@ -44,13 +44,9 @@ import type { RuntimeStartRequest } from "./types.js";
 
 export { bindingFor, item, pending, started };
 
-type RelayFixture = {
-  grant: (signal: AbortSignal) => Promise<Response>;
-};
-
 export function fixture(
   useReceiptPeer: false | "receipt" | "receipt-before-reply" = false,
-  relay?: RelayFixture,
+  relay?: { grant: (signal: AbortSignal) => Promise<Response> },
 ) {
   const directory = mkdtempSync(join(tmpdir(), "owned-codex-recovery-"));
   const appServer = fake(directory, "owned-recovery");
@@ -119,11 +115,13 @@ export function fixture(
     error?: string;
     onlyIfEquals?: string;
     force?: boolean;
+    failed?: boolean;
   }> = [];
   const sessionErrors: Array<{
     conversationId: string;
     error?: string;
     force?: boolean;
+    failed?: boolean;
   }> = [];
   function createPilot() {
     return createCodexOwnedPilot({
@@ -131,7 +129,7 @@ export function fixture(
       bearer: "fixture-bearer",
       command: () =>
         failOpen
-          ? (["/usr/bin/false"] as const)
+          ? [peerCommand[0], "/usr/bin/false"]
           : !useReceiptPeer
             ? ([appServer.executable] as const)
             : resumedTurn
@@ -141,6 +139,7 @@ export function fixture(
                   ...peerCommand.slice(1),
                 ] as const)
               : peerCommand,
+      codexAccount: () => ({ agent: "codex", home: directory }),
       permissions: () => ({
         sandbox: "read-only",
         approvalPolicy: "on-request",
@@ -148,6 +147,9 @@ export function fixture(
       instructions: async () => undefined,
       display: {
         syncService: strictStub<SyncService>("syncService", {
+          async updateProjectPath() {
+            return null;
+          },
           async addMessages({ messages }) {
             if (
               messages.some((message) => message.toolResults) &&
@@ -176,12 +178,7 @@ export function fixture(
             return removed;
           },
           async setSessionError(conversationId, error, opts) {
-            setSessionErrorCalls.push({
-              conversationId,
-              error,
-              onlyIfEquals: opts?.onlyIfEquals,
-              force: opts?.force,
-            });
+            setSessionErrorCalls.push({ conversationId, error, ...opts });
             if (error === undefined && errorClearPause) {
               const pause = errorClearPause;
               errorClearPause = undefined;
@@ -210,6 +207,7 @@ export function fixture(
               conversationId,
               error,
               force: opts?.force,
+              failed: opts?.failed,
             });
           },
           getClient() {
@@ -284,21 +282,25 @@ export function fixture(
   let failActivation = false;
   const transport: ExecutionConvexTransport = {
     async executionControlQuery() {
-      return initial;
+      return { work: initial, pendingWorktreeRetirements: [] };
     },
     subscribeExecutionControlQuery(_name, args, onUpdate) {
       actions.push("subscribed");
-      workSubscription = { args, onUpdate };
+      workSubscription = {
+        args,
+        onUpdate: (work) => onUpdate({ work, pendingWorktreeRetirements: [] }),
+      };
       return () => {
         workSubscription = undefined;
       };
     },
     async executionControlMutation(name, args) {
+      if (name === "startExecutionDaemonBoot") return { boot_number: 1 };
       const key = `${args.conversation_id}:${args.epoch ?? args.execution_epoch}`;
       const row = ledger.get(key);
       if (name === "registerExecutionDaemonBoot") {
         bootRegistrations.push(args);
-        return { registered: true };
+        return { status: "accepted" };
       }
       if (name === "claimExecutionStart") {
         if (claimStartPause) {

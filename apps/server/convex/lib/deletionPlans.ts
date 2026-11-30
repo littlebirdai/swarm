@@ -503,6 +503,8 @@ export const LEFT_OUT: Record<string, string> = {
   // Kept on purpose.
   data_deletions: "the record of each delete; it must outlive the data",
   access_log: "the audit log; it must outlive the data",
+  pending_worktree_retirements:
+    "survives conversation deletion until the owning daemon confirms the worktree was retired",
   deleted_sessions:
     "tombstones that stop a daemon re-uploading a deleted transcript",
   users:

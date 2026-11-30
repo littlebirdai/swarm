@@ -1,18 +1,12 @@
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
 import { useInboxStore } from "../../../store/inboxStore";
 import { useState } from "react";
-import { Pin, Shield, SlidersHorizontal, SquareTerminal } from "lucide-react";
+import { Pin, Shield, SlidersHorizontal } from "lucide-react";
 import {
   AGENT_CLIENTS,
   isHostedAgentType,
   type AgentClientId,
 } from "@codecast/agent-clients/agentClients";
-import {
-  CLAUDE_BACKEND_LABELS,
-  DEFAULT_CLAUDE_BACKEND,
-  asClaudeBackend,
-  type ClaudeBackend,
-} from "@codecast/agent-clients/claudeBackend";
 import { usePinnedAgentIds } from "../../../hooks/usePinnedAgents";
 import { NewSessionDefaultsSection } from "../../../components/settings/NewSessionDefaults";
 import { AgentTypeIcon } from "../../../components/AgentTypeIcon";
@@ -161,11 +155,6 @@ export default function AgentsPage() {
     <SettingsPanel>
       <NewSessionDefaultsSection />
       <PinnedAgentsSection />
-      <ClaudeBackendSection
-        current={
-          asClaudeBackend(user?.claude_backend) ?? DEFAULT_CLAUDE_BACKEND
-        }
-      />
 
       <SettingsSection
         title="Permissions"
@@ -288,41 +277,6 @@ function PinnedAgentsSection() {
           </SettingsRow>
         );
       })}
-    </SettingsSection>
-  );
-}
-
-const claudeBackendOptions: { value: ClaudeBackend; description: string }[] = [
-  {
-    value: "sdk",
-    description:
-      "No terminal to watch; prompts and status come from Claude itself",
-  },
-  { value: "tmux", description: "A terminal you can watch and attach to" },
-];
-
-/** Where new Claude sessions run. A running session switches from its ⋮ menu. */
-export function ClaudeBackendSection({ current }: { current: ClaudeBackend }) {
-  return (
-    <SettingsSection
-      title="Claude sessions run in"
-      icon={SquareTerminal}
-      description="For new sessions. A running session switches from its ⋮ menu."
-    >
-      <div className="px-4 py-3.5 sm:px-5" data-claude-backend-setting>
-        <SettingsOptionGroup
-          label="Claude sessions run in"
-          value={current}
-          onChange={(v) =>
-            useInboxStore.getState().setClaudeBackend(v as ClaudeBackend)
-          }
-          options={claudeBackendOptions.map((o) => ({
-            value: o.value,
-            label: CLAUDE_BACKEND_LABELS[o.value],
-            description: o.description,
-          }))}
-        />
-      </div>
     </SettingsSection>
   );
 }

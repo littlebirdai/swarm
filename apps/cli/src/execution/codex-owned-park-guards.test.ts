@@ -1,10 +1,8 @@
+import { ParkedPilotRegistry } from "./codex-owned-children.js";
 import { expect, spyOn, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
-import {
-  PILOT_RESUME_BUSY_ERROR,
-  ParkedPilotRegistry,
-} from "./codex-pilot-cleanup.js";
+import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
 
 const retryAfterMs = 1_337;
 const retryDelays = new Set([1_337, 2_674, 5_348, 10_696, 21_392, 30_000]);
@@ -673,7 +671,7 @@ test("deferred-wake timers are cancelled on epoch advance and on runtime.forgetC
     expect(clock.active.size).toBe(1);
     expect(f.pilot.parkedRecord("new", 1)).toBeDefined();
 
-    f.runtime.forgetConversation("new");
+    await f.runtime.forgetConversation("new");
     expect(clock.active.size).toBe(0);
     expect(f.pilot.parkedRecord("new", 1)).toBeUndefined();
   } finally {

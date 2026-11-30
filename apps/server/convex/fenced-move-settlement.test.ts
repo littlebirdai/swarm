@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { scheduledJobs } from "../test-helpers/database.testkit";
 import {
@@ -80,7 +81,7 @@ async function fixture() {
       });
       return;
     }
-    await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    await registerFixtureBoot(f.t, {
       api_token: f.bearer,
       owner_device_id: machine,
       daemon_boot_id: replacementBoot,

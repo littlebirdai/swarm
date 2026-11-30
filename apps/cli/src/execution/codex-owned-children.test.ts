@@ -2,8 +2,10 @@ import { expect, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { fixture, item, pending } from "./codex-owned-pilot-fixture.js";
 import { strictStub } from "../test-helpers/strictStub.js";
-import { CodexOwnedChildren } from "./codex-owned-children.js";
-import { ParkedPilotRegistry } from "./codex-pilot-cleanup.js";
+import {
+  CodexOwnedChildren,
+  ParkedPilotRegistry,
+} from "./codex-owned-children.js";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
 
@@ -125,7 +127,6 @@ test("a closed owned child releases its conversation from the runtime profile at
   const closers: Array<(pilot: CodexOwnedPilot) => void> = [];
   const children = new CodexOwnedChildren(
     new ParkedPilotRegistry(),
-    () => {},
     () => false,
     (conversationId, _epoch, _profile, onClose) => {
       closers.push(onClose);

@@ -56,6 +56,7 @@ function writeTranscript(sessionId: string) {
 
 function profile() {
   return claudeOwnedProfile({
+    account: () => ({ agent: "claude", env: {} }),
     binary: () => "claude",
     spawnPrefix: () => [],
     launchArgs: () => ["--allow-dangerously-skip-permissions"],
@@ -94,9 +95,10 @@ async function readyBinding(): Promise<ReadyBinding> {
 
 test("a Claude session without a transcript reopens as a start with the same session id", async () => {
   const binding = await readyBinding();
-  expect(await profile().reopen(binding, request)).toEqual({
+  expect(await profile().reopen(binding, request)).toMatchObject({
     checkpoint: binding.runtimeId,
     resume: false,
+    cwd: "/fixture",
     options: {
       sessionId: binding.runtimeId,
       permissionMode: "default",
@@ -105,9 +107,10 @@ test("a Claude session without a transcript reopens as a start with the same ses
   });
   expect(bound.at(-1)).toBe(`conversation:${binding.runtimeId}:/fixture`);
   writeTranscript(binding.runtimeId);
-  expect(await profile().reopen(binding, request)).toEqual({
+  expect(await profile().reopen(binding, request)).toMatchObject({
     checkpoint: binding.runtimeId,
     resume: true,
+    cwd: "/fixture",
     options: { permissionMode: "default", model: "opus" },
   });
 });

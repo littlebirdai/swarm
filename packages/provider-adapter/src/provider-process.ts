@@ -1,3 +1,8 @@
+import {
+  groupAlive,
+  killOwnedGroup,
+  processIdentity,
+} from "./process-identity";
 import { existsSync } from "node:fs";
 import { withoutSecrets } from "@codecast/secrets/secretShapes";
 import { hasInterruptsOnly } from "effect/Cause";
@@ -30,6 +35,10 @@ export const processError = (code: string, message: string, cause?: unknown) =>
 
 export type RpcId = number | string;
 
+type ProcessOptions = ProviderAdapterOptions & {
+  env: NonNullable<ProviderAdapterOptions["env"]>;
+};
+
 interface DialectProcess {
   name: string;
   command: readonly [string, ...string[]];
@@ -37,12 +46,12 @@ interface DialectProcess {
 }
 
 export const ownProviderProcess = Effect.fn("provider.own-process")(function* (
-  options: ProviderAdapterOptions,
+  options: ProcessOptions,
   cwd: string,
   scope: Scope.Scope,
   dialect: DialectProcess,
 ) {
-  return yield* Effect.acquireRelease(
+  const transport = yield* Effect.acquireRelease(
     Effect.try({
       try: () => spawnProvider(options, cwd, scope, dialect),
       catch: (cause) =>
@@ -67,6 +76,18 @@ export const ownProviderProcess = Effect.fn("provider.own-process")(function* (
           : Effect.void,
       ),
   ).pipe(Scope.provide(scope));
+  if (options.onProcessSpawn) {
+    yield* Effect.tryPromise({
+      try: () => options.onProcessSpawn!(transport.pid),
+      catch: (cause) =>
+        processError(
+          "process-registration-failed",
+          "Could not record the owned provider process",
+          cause,
+        ),
+    });
+  }
+  return transport;
 });
 
 export const bestEffortReplies = Effect.fn("provider.best-effort-replies")(
@@ -88,43 +109,49 @@ export const bestEffortReplies = Effect.fn("provider.best-effort-replies")(
 );
 
 export function spawnProvider(
-  options: ProviderAdapterOptions,
+  options: ProcessOptions,
   cwd: string,
   scope: Scope.Scope,
   dialect: DialectProcess,
 ) {
-  let groupResult: CloseOutcome | undefined;
+  let sentKill = false;
+  const killFailure = (error: unknown): CloseOutcome => ({
+    status: "failed",
+    code: "kill-failed",
+    message: String(error),
+  });
+  const stopUnconfirmed = (pid: number): CloseOutcome => ({
+    status: "failed",
+    code: "stop-unconfirmed",
+    message: `Provider process ${pid} has not exited`,
+  });
   function stopGroup(pid: number): CloseOutcome {
-    if (groupResult) return groupResult;
-    if (pid <= 0) return (groupResult = closed);
     try {
-      process.kill(-pid, "SIGKILL");
+      if (pid <= 0 || processGone()) return closed;
+      killOwnedGroup(pid, pidStart!);
+      sentKill = true;
+      if (processGone()) return closed;
     } catch (error) {
-      if (
-        !(error instanceof Error && "code" in error && error.code === "ESRCH")
-      ) {
-        return (groupResult = {
-          status: "failed",
-          code: "kill-failed",
-          message: String(error),
-        });
-      }
+      return killFailure(error);
     }
-    return (groupResult = closed);
+    return stopUnconfirmed(pid);
   }
 
   const child = Bun.spawn({
     cmd: [...(options.command ?? dialect.command)],
     cwd,
-    env: options.env ?? process.env,
+    env: options.env,
     detached: true,
     stdin: "pipe",
     stdout: "pipe",
     stderr: "pipe",
     onExit: (process) => {
-      stopGroup(process.pid);
+      if (!sentKill && !releasing) stopGroup(process.pid);
     },
   });
+  const pidStart = processIdentity(child.pid)?.start;
+  const processGone = () =>
+    pidStart === undefined || !groupAlive(child.pid, pidStart);
   const stdout = child.stdout.getReader();
   const stderr = child.stderr.getReader();
   let closing = false;
@@ -372,18 +399,33 @@ export function spawnProvider(
     if (releasing) return releaseResult.promise;
     releasing = true;
     closing = true;
-    const outcome = stopGroup(child.pid);
+    let outcome = sentKill ? stopUnconfirmed(child.pid) : stopGroup(child.pid);
     await Promise.allSettled([stdout.cancel(), stderr.cancel()]);
     const endInput = Promise.resolve()
       .then(() => child.stdin.end())
       .catch(() => {});
+    if (outcome.status === "failed" && outcome.code === "stop-unconfirmed") {
+      try {
+        const deadline = performance.now() + 1_000;
+        while (!processGone() && performance.now() < deadline)
+          await Bun.sleep(10);
+        if (processGone()) outcome = closed;
+      } catch (error) {
+        outcome = killFailure(error);
+      }
+    }
     if (outcome.status === "failed") child.unref();
-    else await Promise.allSettled([child.exited, endInput]);
+    else
+      await Promise.allSettled([
+        Promise.race([child.exited, Bun.sleep(1_000)]),
+        endInput,
+      ]);
     releaseResult.resolve(outcome);
     return outcome;
   }
 
   return {
+    pid: child.pid,
     getProcessId: () =>
       child.exitCode === null && child.signalCode === null
         ? child.pid
@@ -402,16 +444,7 @@ export function spawnProvider(
     release,
     releaseOutcome: () => releaseResult.promise,
     terminate: () => stopGroup(child.pid),
-    processGone: () => {
-      try {
-        process.kill(-child.pid, 0);
-        return false;
-      } catch (error) {
-        return (
-          error instanceof Error && "code" in error && error.code === "ESRCH"
-        );
-      }
-    },
+    processGone,
     exit,
   };
 }

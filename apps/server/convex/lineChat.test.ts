@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -109,7 +110,7 @@ function seed(
     pending_messages: [],
     messages: [],
     daemon_commands: [],
-    devices: [],
+    devices: [remoteLaunchDevice(HOST, "dev1")],
     directory_team_mappings: [],
     session_owners: [],
     ...extra,

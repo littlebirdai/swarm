@@ -174,6 +174,7 @@ describe("a handoff starts on the source's machine", () => {
           _id: "d1",
           user_id: OWNER,
           device_id: "source-box",
+          is_remote: true,
           platform: "linux",
           last_seen: now - 10 * 60_000,
           local_project_roots: [path],
