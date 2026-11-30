@@ -27,6 +27,7 @@ import {
   canReadSyncScope,
   resolveHeadsScopes,
 } from "./lib/interestScopes";
+import { stripRedundantHomeScope } from "./lib/home-scope-derivation";
 export { accessStampFromDoc, authorizedFor, type AccessStamp };
 
 export type SyncScopeKey = string; // "user:<id>" | "team:<id>"
@@ -710,7 +711,7 @@ export const getHeads = query({
   args: { scopes: v.optional(v.array(v.string())) },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { heads: [] };
+    if (!userId) return { heads: [], a: 0 as const };
     const { scopes } = await resolveHeadsScopes(ctx, userId, args.scopes);
     const heads: Array<{
       scope_key: SyncScopeKey;
@@ -725,7 +726,7 @@ export const getHeads = query({
         floor: head?.floor ?? 0,
       });
     }
-    return { heads };
+    return { heads, a: 1 as const };
   },
 });
 
@@ -810,7 +811,11 @@ export function projectAction(
   return {
     ...base,
     op: "upsert",
-    ...(row.patch !== undefined ? { patch: row.patch } : {}),
+    ...(row.patch !== undefined
+      ? {
+          patch: stripRedundantHomeScope(row.entity_type, row.patch, row.unset),
+        }
+      : {}),
     ...(row.unset ? { unset: row.unset } : {}),
     ...(row.full ? { full: true } : {}),
     ...(row.partial ? { partial: true } : {}),

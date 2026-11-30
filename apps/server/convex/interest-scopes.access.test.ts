@@ -14,8 +14,6 @@ import {
 } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
-const PREVIOUS_FLAG = process.env.SWARM_INTEREST_SCOPES;
-
 async function assertDenied(client: any, scope_key: string) {
   expect(
     (await client.query(api.syncLog.getHeads, { scopes: [scope_key] })).heads,
@@ -32,16 +30,10 @@ async function assertDenied(client: any, scope_key: string) {
 
 afterEach(() => {
   jest.useRealTimers();
-  if (PREVIOUS_FLAG === undefined) {
-    delete process.env.SWARM_INTEREST_SCOPES;
-  } else {
-    process.env.SWARM_INTEREST_SCOPES = PREVIOUS_FLAG;
-  }
 });
 
 describe("interest scopes never widen workspace access", () => {
   test("getHeads and getRange reject unauthorized project, session, dir, channel, and user scopes", async () => {
-    process.env.SWARM_INTEREST_SCOPES = "1";
     const t = serverTest();
     const setup = await t.run(async (ctx) => {
       const rows = fixtureRows(ctx.db, "interest-access-gates");
@@ -166,19 +158,21 @@ describe("interest scopes never widen workspace access", () => {
       await assertDenied(teammateClient, forbidden);
     }
 
-    delete process.env.SWARM_INTEREST_SCOPES;
-    const offRange = await teammateClient.query(api.syncLog.getRange, {
-      scope_key: `project:${setup.teamProj}`,
-      from: 0,
-      cargo: true,
-      limit: 50,
+    const unauthHeads = await t.query(api.syncLog.getHeads, {
+      scopes: [`project:${setup.teamProj}`],
     });
-    expect(requireResultWith(offRange, "authorized").authorized).toBe(false);
-    expect(offRange.actions).toEqual([]);
+    expect(unauthHeads).toEqual({ heads: [], a: 0 });
+
+    const authHeads = await teammateClient.query(api.syncLog.getHeads, {
+      scopes: [`project:${setup.teamProj}`],
+    });
+    expect(authHeads.a).toBe(1);
+    expect(authHeads.heads.map((h) => h.scope_key)).toEqual([
+      `project:${setup.teamProj}`,
+    ]);
   });
 
   test("rows stamped with private workspace inside an accessible interest scope are projected as delete without cargo and hidden from entity queries", async () => {
-    process.env.SWARM_INTEREST_SCOPES = "1";
     const t = serverTest();
     const setup = await t.run(async (ctx) => {
       const rows = fixtureRows(ctx.db, "interest-adversarial-row");
@@ -313,7 +307,6 @@ describe("interest scopes never widen workspace access", () => {
   });
 
   test("caps and dedupes getHeads scopes, rejects forged and unauthenticated calls, and isolates channel workspace and kind checks", async () => {
-    process.env.SWARM_INTEREST_SCOPES = "1";
     const t = serverTest();
     const setup = await t.run(async (ctx) => {
       const rows = fixtureRows(ctx.db, "interest-bounds-channels");
@@ -545,7 +538,6 @@ describe("interest scopes never widen workspace access", () => {
   });
 
   test("message flushes and heartbeats do not re-run getHeads, and locking a session private revokes via delete and stops further emission", async () => {
-    process.env.SWARM_INTEREST_SCOPES = "1";
     jest.useFakeTimers();
     const t = serverTest();
     const setup = await t.run(async (ctx) => {
