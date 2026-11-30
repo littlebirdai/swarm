@@ -2048,7 +2048,7 @@
     "swarm/no-comments": 5
   },
   "apps/cli/src/config/types.ts": {
-    "swarm/no-comments": 178
+    "swarm/no-comments": 177
   },
   "apps/cli/src/configFence.test.ts": {
     "swarm/no-comments": 4
@@ -2519,7 +2519,7 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 6261
+    "swarm/no-comments": 6255
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
@@ -12038,7 +12038,7 @@
     "swarm/no-comments": 11
   },
   "apps/server/convex/schema/accounts.tables.ts": {
-    "swarm/no-comments": 122
+    "swarm/no-comments": 119
   },
   "apps/server/convex/schema/activity.tables.ts": {
     "swarm/no-comments": 58
@@ -12977,7 +12977,7 @@
     "swarm/no-comments": 12
   },
   "apps/server/convex/users.ts": {
-    "swarm/no-comments": 561
+    "swarm/no-comments": 560
   },
   "apps/server/convex/vaultMirror.test.ts": {
     "swarm/no-comments": 10

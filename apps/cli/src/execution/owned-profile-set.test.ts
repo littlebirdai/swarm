@@ -16,7 +16,7 @@ function claude(check: OwnedRuntimeProfile["checkVersion"]) {
   });
 }
 
-test("a failed owned Claude load leaves Claude out, keeps Codex, and loads again on the next check", async () => {
+test("a failed gated() load transitions unready agents to failed and retries on the next check", async () => {
   const logs: string[] = [];
   let loads = 0;
   const set = new OwnedProfileSet(
@@ -33,6 +33,11 @@ test("a failed owned Claude load leaves Claude out, keeps Codex, and loads again
   expect(set.gateState("claude")).toEqual({ status: "unknown" });
   await set.checkVersions();
   expect(set.ownedAgents()).toEqual(["codex"]);
+  expect(set.gateState("claude")).toEqual({
+    status: "failed",
+    reason: "probe-error",
+    detail: "import failed",
+  });
   expect(logs.join("\n")).toContain("import failed");
   await set.checkVersions();
   expect(loads).toBe(2);
@@ -43,7 +48,53 @@ test("a failed owned Claude load leaves Claude out, keeps Codex, and loads again
   });
 });
 
-test("gateState transitions through unknown, probing, supported, unsupported, and failed", async () => {
+test("a failed probe retries on a later check while an unsupported probe is not re-probed", async () => {
+  let claudeAttempts = 0;
+  let codexAttempts = 0;
+  const set = new OwnedProfileSet(
+    [],
+    async () => [
+      strictStub<OwnedRuntimeProfile>("codex profile", {
+        agent: "codex",
+        provider: { agent: "codex", version: "0.153.4" },
+        checkVersion: async () => {
+          codexAttempts += 1;
+          return {
+            status: "unsupported",
+            reason: "version-too-old",
+            version: "0.153.3",
+            minVersion: "0.153.4",
+          };
+        },
+      }),
+      claude(async () => {
+        claudeAttempts += 1;
+        if (claudeAttempts === 1)
+          return { status: "failed", reason: "timeout" };
+        return { status: "supported", version: "2.1.326" };
+      }),
+    ],
+    () => {},
+  );
+  await set.checkVersions();
+  expect(set.gateState("codex").status).toBe("unsupported");
+  expect(set.gateState("claude")).toEqual({
+    status: "failed",
+    reason: "timeout",
+  });
+  expect(set.ownedAgents()).toEqual([]);
+
+  await set.checkVersions();
+  expect(codexAttempts).toBe(1);
+  expect(claudeAttempts).toBe(2);
+  expect(set.ownedAgents()).toEqual(["claude"]);
+  expect(set.gateState("claude")).toEqual({
+    status: "supported",
+    version: "2.1.326",
+  });
+});
+
+test("gateState transitions through unknown, probing, and unsupported", async () => {
   let releaseProbe!: () => void;
   const gate = new Promise<void>((resolve) => {
     releaseProbe = resolve;
@@ -65,7 +116,7 @@ test("gateState transitions through unknown, probing, supported, unsupported, an
   );
   expect(set.gateState("claude")).toEqual({ status: "unknown" });
   const checking = set.checkVersions();
-  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 10));
   expect(set.gateState("claude")).toEqual({ status: "probing" });
   releaseProbe();
   await checking;
@@ -76,25 +127,4 @@ test("gateState transitions through unknown, probing, supported, unsupported, an
     minVersion: "2.1.319",
   });
   expect(set.ownedAgents()).toEqual([]);
-});
-
-test("a version check that throws leaves that agent out and records failed gate state", async () => {
-  const logs: string[] = [];
-  const set = new OwnedProfileSet(
-    [codex],
-    async () => [
-      claude(async () => {
-        throw new Error("spawn failed");
-      }),
-    ],
-    (message) => logs.push(message),
-  );
-  await set.checkVersions();
-  expect(set.ownedAgents()).toEqual(["codex"]);
-  expect(set.gateState("claude")).toEqual({
-    status: "failed",
-    reason: "probe-error",
-    detail: "spawn failed",
-  });
-  expect(logs.join("\n")).toContain("spawn failed");
 });

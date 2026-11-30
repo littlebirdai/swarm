@@ -4,12 +4,12 @@ import {
   type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
 import type { ClaimGrant } from "@codecast/edge-client";
 import {
   EDGE_PROTOCOL_VERSION as v,
   parseMoveSourceStoppedResponse,
   parseReleaseResponse,
+  parseRenewResponse,
   STEER_BATON_CAPABILITY,
   parseClaimResponse,
   type EdgeParseResult,
@@ -42,7 +42,12 @@ import {
   type CodexPilotPromptCards,
 } from "./codex-pilot-prompt-cards.js";
 import { createCodexPilotDeltaPublisher } from "./codex-pilot-token-deltas.js";
-import type { PilotOptions } from "./codex-pilot-settings.js";
+import {
+  OwnedOpenError,
+  PILOT_RESUME_BUSY_ERROR,
+  PilotErrorClearer,
+  type PilotOptions,
+} from "./codex-pilot-settings.js";
 import {
   ownedFailureCode,
   ownedLabel,
@@ -56,8 +61,7 @@ import {
   type RuntimeStartResult,
 } from "./types.js";
 
-export const PILOT_RESUME_BUSY_ERROR =
-  "Could not resume this session: the previous run still holds its lease.";
+export { PILOT_RESUME_BUSY_ERROR, PilotErrorClearer };
 
 export type SessionErrorOptions = {
   force?: boolean;
@@ -69,30 +73,6 @@ export type SessionErrorOptions = {
 const baseParkBackoffMs = 2_000;
 const maxParkBackoffMs = 5 * 60_000;
 const defaultMaxParkEntries = 1024;
-const initialErrorClearRetryMs = 1_000;
-const maxErrorClearRetryMs = 16_000;
-const maxErrorClearRetries = 5;
-
-function isPermanentClearError(error: unknown): boolean {
-  if (argumentValidationProblem(error)) return true;
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    typeof (error as { status?: unknown }).status === "number"
-  ) {
-    const status = (error as { status: number }).status;
-    if (status >= 400 && status < 500 && ![408, 425, 429].includes(status))
-      return true;
-  }
-  const message = error instanceof Error ? error.message : String(error);
-  const httpMatch = /\bHTTP\s+(4\d\d)\b/i.exec(message);
-  if (httpMatch) {
-    const status = Number(httpMatch[1]);
-    if (![408, 425, 429].includes(status)) return true;
-  }
-  return false;
-}
 
 export function createOwnedPilotDriver(
   legacy: RuntimeDriver,
@@ -312,75 +292,6 @@ export class ParkedPilotRegistry {
       return { kind: "defer", notBeforeMs: record.notBeforeMs };
     }
     return { kind: "wake", singleClaimAttempt: record.failures > 0 };
-  }
-}
-
-export class PilotErrorClearer {
-  private timer?: ReturnType<typeof setTimeout>;
-
-  constructor(
-    private readonly display: PilotOptions["display"],
-    private readonly log: (message: string) => void,
-  ) {}
-
-  cancel(): void {
-    clearTimeout(this.timer);
-    this.timer = undefined;
-  }
-
-  async clear(
-    conversationId: string,
-    signal: AbortSignal,
-    isCurrent: () => boolean = () => true,
-  ): Promise<void> {
-    this.cancel();
-    if (signal.aborted || !isCurrent()) return;
-    const attempt = () =>
-      this.display.syncService.setSessionError(conversationId, undefined, {
-        force: true,
-        onlyIfEquals: PILOT_RESUME_BUSY_ERROR,
-        throwOnError: true,
-      });
-    try {
-      await attempt();
-      return;
-    } catch (error) {
-      this.log(`[owned-codex] session error clear failed: ${String(error)}`);
-      if (isPermanentClearError(error)) return;
-    }
-    this.scheduleRetry(
-      attempt,
-      signal,
-      isCurrent,
-      initialErrorClearRetryMs,
-      maxErrorClearRetries,
-    );
-  }
-
-  private scheduleRetry(
-    attempt: () => Promise<void>,
-    signal: AbortSignal,
-    isCurrent: () => boolean,
-    delayMs: number,
-    remaining: number,
-  ): void {
-    if (remaining <= 0 || signal.aborted || !isCurrent()) return;
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      if (signal.aborted || !isCurrent()) return;
-      void attempt().catch((error) => {
-        if (isPermanentClearError(error)) return;
-        this.scheduleRetry(
-          attempt,
-          signal,
-          isCurrent,
-          Math.min(maxErrorClearRetryMs, delayMs * 2),
-          remaining - 1,
-        );
-      });
-    }, delayMs);
-    this.timer.unref();
   }
 }
 
@@ -617,6 +528,7 @@ export async function openOwnedProvider(
     command: () => readonly [string, ...string[]];
     retainRaw: (frame: RawProviderFrame) => void;
     receiptJournal: DeliveryReceiptJournal | undefined;
+    env?: Readonly<Record<string, string | undefined>>;
   },
   spec: StartSpec | ResumeSpec,
   signal: AbortSignal,
@@ -626,12 +538,18 @@ export async function openOwnedProvider(
 }> {
   const { createProviderAdapter } = await import("@codecast/provider-adapter");
   signal.throwIfAborted();
+  const baseEnv: Record<string, string | undefined> = {
+    ...process.env,
+    PATH: agentSpawnPath(),
+    [STABLE_ENV_MODE]: "off",
+    ...options.env,
+  };
   const nextAdapter =
     adapter ??
     createProviderAdapter({
       provider: options.provider,
       command: options.command(),
-      env: { ...process.env, PATH: agentSpawnPath(), [STABLE_ENV_MODE]: "off" },
+      env: baseEnv,
       retainRaw: options.retainRaw,
       receiptJournal: options.receiptJournal,
       uniquePromptIds: true,
@@ -640,8 +558,12 @@ export async function openOwnedProvider(
     "checkpoint" in spec
       ? await nextAdapter.resume(spec, signal)
       : await nextAdapter.start(spec, signal);
-  if (result.status !== "opened")
-    throw new Error("message" in result ? result.message : result.status);
+  if (result.status !== "opened") {
+    throw new OwnedOpenError(
+      "message" in result ? result.message : result.status,
+      result.status === "refused" || result.status === "unsupported",
+    );
+  }
   return { adapter: nextAdapter, session: result.session };
 }
 
@@ -753,6 +675,44 @@ type ReleaseEdge = <T>(
   parse: (input: unknown) => EdgeParseResult<T>,
   signal: AbortSignal,
 ) => Promise<T>;
+
+export async function renewOwnedPilotLease(deps: {
+  claim: ClaimGrant;
+  signal: AbortSignal;
+  session: ProviderOwnedSession | undefined;
+  streamProgress: number;
+  progressAtRenewal: number;
+  consecutiveMisses: number;
+  maxConsecutiveMisses: number;
+  display: PilotOptions["display"];
+  currentProgress: () => number;
+  edge: ReleaseEdge;
+}): Promise<{ misses: number; leaseMs: number; deadline: number }> {
+  const misses = await checkPilotRenewalLiveness({
+    signal: deps.signal,
+    session: deps.session,
+    streamProgress: deps.streamProgress,
+    progressAtRenewal: deps.progressAtRenewal,
+    consecutiveMisses: deps.consecutiveMisses,
+    maxConsecutiveMisses: deps.maxConsecutiveMisses,
+    sessionId: deps.claim.session,
+    display: deps.display,
+    currentProgress: deps.currentProgress,
+  });
+  const started = performance.now();
+  const result = await deps.edge(
+    "renew",
+    { v, ...deliveryFence(deps.claim) },
+    parseRenewResponse,
+    deps.signal,
+  );
+  if (result.status !== "renewed") throw new Error("Owned Codex lease expired");
+  return {
+    misses,
+    leaseMs: result.lease_ms,
+    deadline: started + result.lease_ms,
+  };
+}
 
 export async function proveStopOrRelease(deps: {
   claim: ClaimGrant;

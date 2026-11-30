@@ -65,7 +65,7 @@ export async function startSpawnedSession(
   conversationId: Id<"conversations">,
   start: QueuedStart,
 ): Promise<void> {
-  await enqueueFreshLocalSession(ctx, runnerUserId, {
+  const outcome = await enqueueFreshLocalSession(ctx, runnerUserId, {
     conversationId,
     agentType: start.agentType,
     projectPath: start.projectPath,
@@ -80,6 +80,7 @@ export async function startSpawnedSession(
     definition: start.definition,
     callerUserId: (start.callerUserId as Id<"users"> | undefined) ?? null,
   });
+  if (outcome === "failed") return;
   // Seed the first turn as a plain user message (raw, not wrapped as a
   // session-message) over the pending-message rail the UI uses for a new
   // session's first message: delivered once the daemon spawns and the agent

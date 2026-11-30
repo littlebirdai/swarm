@@ -12,7 +12,7 @@ const recoveries: Record<OwnedAgent, string> = {
   codex:
     "the Codex app-server did not start. Messages to this session wait. Fix the Codex install, then restart the daemon to deliver them.",
   claude:
-    "the installed Claude Code is not the version it supports. Messages to this session wait. Install the supported Claude Code version, then restart the daemon to deliver them.",
+    "the installed Claude Code is not a supported version. Messages to this session wait. Install a supported Claude Code version, then restart the daemon to deliver them.",
 };
 
 export function unownedRuntimeError(agent: OwnedAgent): string {

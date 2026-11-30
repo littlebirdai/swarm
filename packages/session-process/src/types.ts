@@ -274,6 +274,7 @@ export type SessionTeardownHost = {
   ) => { tmuxSession: string; projectPath?: string } | undefined;
   persistedAppServerCwdFor: (conversationId: string) => string | undefined;
   claudeSdkCwdFor: (conversationId: string) => string | undefined;
+  ownedCwdFor?: (conversationId: string) => string | undefined;
   forgetClaudeSdkSession: (conversationId: string) => Promise<void>;
   teardownConversationBackendsLive: (
     conversationId: string,

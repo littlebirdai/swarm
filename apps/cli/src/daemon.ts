@@ -8724,26 +8724,6 @@ async function sendHeartbeat(): Promise<void> {
       }
     }
 
-    // Settings → Agents "Claude sessions run in": what start_session picks when
-    // the start names no backend (chooseClaudeBackend). The account is its one
-    // home, so the page and the daemon agree: null (unset) clears a local value
-    // and the shipped default applies. A server that predates the field sends nothing.
-    if (
-      data.claude_backend === "sdk" ||
-      data.claude_backend === "tmux" ||
-      data.claude_backend === null
-    ) {
-      const next = data.claude_backend ?? undefined;
-      // `cast config` writes the file before the server echoes it, so the file
-      // can already agree while the running daemon still holds the old value.
-      if (readConfig()?.claude_backend !== next)
-        patchConfig({ claude_backend: next });
-      if (activeConfig && activeConfig.claude_backend !== next) {
-        log(`Claude backend updated from server: ${next ?? "default"}`);
-        activeConfig.claude_backend = next;
-      }
-    }
-
     if (data.agent_default_params !== undefined) {
       const currentConfig = readConfig();
       const serverParams = data.agent_default_params;

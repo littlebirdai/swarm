@@ -106,6 +106,9 @@ function targetWire(request: EnsureBindingRequest): Record<string, unknown> {
           approval_policy: request.target.isolation.approvalPolicy,
           isolated: request.target.isolation.isolated,
           worktree_name: request.target.isolation.worktreeName,
+          cc_account: request.target.isolation.ccAccount,
+          stable_mode: request.target.isolation.stableMode,
+          stable_exclude: request.target.isolation.stableExclude,
         }
       : undefined,
     configuration_revision: request.configuration.revision,

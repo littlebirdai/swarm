@@ -1,5 +1,6 @@
 import { agentSupportsExecutionTransport } from "@codecast/agent-clients/agentClients";
 import { ownedRuntimeTarget } from "@codecast/agent-clients/executionBinding";
+import { isValidWorktreeName } from "@codecast/agent-clients/executionBinding";
 import { v } from "convex/values";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { capabilityValidator } from "./edge/execution.validators";
@@ -44,6 +45,9 @@ export type TargetInput = {
     approvalPolicy?: "untrusted" | "on-failure" | "on-request" | "never";
     isolated?: boolean;
     worktreeName?: string;
+    ccAccount?: string;
+    stableMode?: string;
+    stableExclude?: string[];
   };
   configurationRevision: number;
   model?: string;
@@ -195,11 +199,23 @@ export function validateTargetInput(input: TargetInput): void {
 
 export function storedIsolation(input: TargetInput["isolation"]): any {
   if (!input) return undefined;
+  if (
+    input.worktreeName !== undefined &&
+    !isValidWorktreeName(input.worktreeName)
+  ) {
+    fail(
+      "INVALID_WORKTREE_NAME",
+      `Invalid worktree name: ${input.worktreeName}`,
+    );
+  }
   return {
     sandbox: input.sandbox,
     approval_policy: input.approvalPolicy,
     isolated: input.isolated,
     worktree_name: input.worktreeName,
+    cc_account: input.ccAccount,
+    stable_mode: input.stableMode,
+    stable_exclude: input.stableExclude,
   };
 }
 
@@ -212,6 +228,9 @@ export function wireIsolation(
     approvalPolicy: input.approval_policy,
     isolated: input.isolated,
     worktreeName: input.worktree_name,
+    ccAccount: input.cc_account,
+    stableMode: input.stable_mode,
+    stableExclude: input.stable_exclude,
   };
 }
 
@@ -256,6 +275,9 @@ const isolationValidator = v.object({
   ),
   isolated: v.optional(v.boolean()),
   worktree_name: v.optional(v.string()),
+  cc_account: v.optional(v.string()),
+  stable_mode: v.optional(v.string()),
+  stable_exclude: v.optional(v.array(v.string())),
 });
 
 export const targetValidator = v.object({
@@ -283,6 +305,9 @@ export function targetFromWire(target: any): TargetInput {
           approvalPolicy: target.isolation.approval_policy,
           isolated: target.isolation.isolated,
           worktreeName: target.isolation.worktree_name,
+          ccAccount: target.isolation.cc_account,
+          stableMode: target.isolation.stable_mode,
+          stableExclude: target.isolation.stable_exclude,
         }
       : undefined,
     configurationRevision: target.configuration_revision,

@@ -305,6 +305,15 @@ export class DaemonExecutionRuntime {
         this.onLog(
           `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
         );
+        if (
+          !item.bindings.some(
+            ({ binding, state }) =>
+              state === "ready" && binding && isOwnedBinding(binding),
+          )
+        )
+          await this.ownedPilot
+            ?.reportStartError(item.conversationId, error)
+            .catch(() => {});
       }
     }
   }
@@ -487,9 +496,8 @@ export class DaemonExecutionRuntime {
           return;
         }
         this.stopPilotPoll(conversationId);
-        if (!activated && !(error instanceof CodexPilotLeaseBusy)) {
+        if (!activated && !(error instanceof CodexPilotLeaseBusy))
           await pilot.failOpen(current.binding, error).catch(() => {});
-        }
         if (!activated && !pilot.closed) {
           pilot.markParkFailure(
             error instanceof CodexPilotLeaseBusy
@@ -739,9 +747,8 @@ export class DaemonExecutionRuntime {
           }
           return;
         }
-        if (!activated && !(error instanceof CodexPilotLeaseBusy)) {
+        if (!activated && !(error instanceof CodexPilotLeaseBusy))
           await pilot.failOpen(binding, error).catch(() => {});
-        }
         if (!activated && !pilot.closed) {
           pilot.markParkFailure(
             error instanceof CodexPilotLeaseBusy

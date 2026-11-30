@@ -212,11 +212,7 @@ export async function launchSession(
     conversationId &&
     assignedClaudeSessionId &&
     daemon.claudeSdkBackend &&
-    chooseClaudeBackend(
-      parsed.backend,
-      process.env,
-      (daemon.activeConfig ?? config).claude_backend,
-    ) === "sdk"
+    chooseClaudeBackend(parsed.backend, process.env, undefined) === "sdk"
   ) {
     startSteps.mark("prep");
     const refusal = await sdkBackendRefusal(binary);

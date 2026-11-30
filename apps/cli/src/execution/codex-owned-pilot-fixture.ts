@@ -119,11 +119,13 @@ export function fixture(
     error?: string;
     onlyIfEquals?: string;
     force?: boolean;
+    failed?: boolean;
   }> = [];
   const sessionErrors: Array<{
     conversationId: string;
     error?: string;
     force?: boolean;
+    failed?: boolean;
   }> = [];
   function createPilot() {
     return createCodexOwnedPilot({
@@ -181,6 +183,7 @@ export function fixture(
               error,
               onlyIfEquals: opts?.onlyIfEquals,
               force: opts?.force,
+              failed: opts?.failed,
             });
             if (error === undefined && errorClearPause) {
               const pause = errorClearPause;
@@ -210,6 +213,7 @@ export function fixture(
               conversationId,
               error,
               force: opts?.force,
+              failed: opts?.failed,
             });
           },
           getClient() {

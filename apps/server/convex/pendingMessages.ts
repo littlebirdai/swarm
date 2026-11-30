@@ -522,6 +522,14 @@ export async function enqueuePendingMessage(
   // canSendProductMessage (session-to-session sends, role messages), so the
   // owner-only rule for hosted input is enforced here as well.
   if (
+    conversation?.status === "completed" &&
+    !conversation.execution_protocol_state &&
+    typeof conversation.session_error === "string" &&
+    conversation.session_error.startsWith("Owned launch failed: ")
+  ) {
+    throw new Error(conversation.session_error);
+  }
+  if (
     isHostedAgentType(conversation.agent_type) &&
     String(fromUserId) !== String(conversation.user_id)
   ) {

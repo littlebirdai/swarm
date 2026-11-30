@@ -2236,6 +2236,7 @@ export class SyncService {
     projectPath: string,
     gitRoot?: string,
     gitRemoteUrl?: string,
+    extra?: Record<string, string | undefined>,
   ): Promise<{ updated: boolean } | null> {
     try {
       const result = await this.mutate(
@@ -2245,6 +2246,7 @@ export class SyncService {
           project_path: projectPath,
           git_root: gitRoot,
           git_remote_url: gitRemoteUrl,
+          ...extra,
           device_id: deviceId(),
           api_token: this.apiToken,
         },

@@ -7,10 +7,12 @@ import { findModelOption } from "@codecast/agent-clients/agentClients";
 import {
   OWNED_RUNTIMES,
   isOwnedAgent,
+  isValidWorktreeName,
   type OwnedAgent,
 } from "@codecast/agent-clients/executionBinding";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { activeTokenProfile } from "../ccAccountsShared";
 import { DEVICE_ONLINE_MS } from "../deviceRouting";
 import { enqueueStartSession, ownDevice, resolveOwnerDevice } from "../devices";
 import { initializeFencedExecutionInDb } from "../executionBindings";
@@ -19,18 +21,9 @@ import { EXECUTION_PROTOCOL_CAPABILITIES } from "./execution-binding.validators"
 import { bootOwnsAgent, registeredDaemonBoot } from "./execution-daemon.state";
 import { patchConversationLifecycle } from "./sessionStatusWriter";
 
-function unsupportedOwnedLaunchOptions(launch: {
-  stable_mode?: string;
-  stable_exclude?: string[];
-  cc_account?: string;
-}): string[] {
-  const unsupported: string[] = [];
-  if (launch.cc_account) unsupported.push("cc_account");
-  if (launch.stable_mode && launch.stable_mode !== "off")
-    unsupported.push("stable_mode");
-  if (launch.stable_exclude?.length) unsupported.push("stable_exclude");
-  return unsupported;
-}
+export type OwnedEnrollmentOutcome = "enrolled" | "skipped" | "failed";
+
+export const OWNED_LAUNCH_FAILURE_PREFIX = "Owned launch failed: ";
 
 export async function enrollFreshOwnedRuntime(
   ctx: Pick<MutationCtx, "db">,
@@ -50,14 +43,14 @@ export async function enrollFreshOwnedRuntime(
     cc_account?: string;
   },
   now: number,
-): Promise<boolean> {
-  if (!launch.project_path?.trim()) return false;
+): Promise<OwnedEnrollmentOutcome> {
+  if (!launch.project_path?.trim()) return "skipped";
   const target = await resolveOwnerDevice(ctx, userId, {
     projectPath: launch.project_path,
     gitRoot: launch.git_root,
     targetDeviceId: launch.target_device_id,
   });
-  if (!target) return false;
+  if (!target) return "skipped";
   const device = await ownDevice(ctx, userId, target);
   if (
     !device ||
@@ -66,29 +59,58 @@ export async function enrollFreshOwnedRuntime(
     deviceWakesOnUse(device) ||
     now - device.last_seen >= DEVICE_ONLINE_MS
   )
-    return false;
+    return "skipped";
 
   const boot = await registeredDaemonBoot(ctx, userId, target);
-  if (!bootOwnsAgent(boot, agent)) return false;
+  if (!bootOwnsAgent(boot, agent)) return "skipped";
 
-  const unsupported = unsupportedOwnedLaunchOptions(launch);
-  if (unsupported.length > 0) {
+  if (
+    launch.worktree_name !== undefined &&
+    !isValidWorktreeName(launch.worktree_name)
+  ) {
+    const conv = await ctx.db.get(conversationId);
     await patchConversationLifecycle(ctx, conversationId, {
-      status: "completed",
-      session_error: `Owned ${agent === "claude" ? "Claude Code" : "Codex"} launch does not support ${unsupported.join(", ")} yet`,
+      session_error: `${OWNED_LAUNCH_FAILURE_PREFIX}Invalid worktree name: ${launch.worktree_name}`,
+      ...(conv && !conv.persistent ? { status: "completed" as const } : {}),
     });
-    return true;
+    return "failed";
+  }
+
+  let ccAccount = launch.cc_account;
+  if (!ccAccount && agent === "claude") {
+    ccAccount = activeTokenProfile(device.cc_accounts, now);
+    const conv = ccAccount ? await ctx.db.get(conversationId) : null;
+    if (
+      ccAccount &&
+      conv &&
+      !conv.cc_account &&
+      (conv.cc_account !== ccAccount || conv.cc_account_auto !== true)
+    ) {
+      await ctx.db.patch(conversationId, {
+        cc_account: ccAccount,
+        cc_account_auto: true,
+      });
+    }
   }
 
   const person = await ctx.db.get(userId);
   const defaultModel = launch.model ?? person?.default_models?.[agent];
   const model = defaultModel && findModelOption(agent, defaultModel)?.cliAlias;
   const isolation =
-    launch.isolated || launch.worktree_name
+    launch.isolated ||
+    launch.worktree_name ||
+    ccAccount ||
+    launch.stable_mode ||
+    launch.stable_exclude?.length
       ? {
           ...(launch.isolated ? { isolated: true } : {}),
           ...(launch.worktree_name
             ? { worktreeName: launch.worktree_name }
+            : {}),
+          ...(ccAccount ? { ccAccount } : {}),
+          ...(launch.stable_mode ? { stableMode: launch.stable_mode } : {}),
+          ...(launch.stable_exclude?.length
+            ? { stableExclude: launch.stable_exclude }
             : {}),
         }
       : undefined;
@@ -112,7 +134,7 @@ export async function enrollFreshOwnedRuntime(
       protocolVersion: 1,
     },
   });
-  return true;
+  return "enrolled";
 }
 
 export async function launchDispatchedSession(
@@ -137,7 +159,7 @@ export async function launchDispatchedSession(
       stable_exclude?: string[];
     };
   },
-): Promise<void> {
+): Promise<OwnedEnrollmentOutcome> {
   const {
     userId,
     runnerUserId,
@@ -156,17 +178,18 @@ export async function launchDispatchedSession(
     isOwnedAgent(daemonType) &&
     runnerUserId === userId &&
     !definition &&
-    !handThread &&
-    (await enrollFreshOwnedRuntime(
+    !handThread
+  ) {
+    const outcome = await enrollFreshOwnedRuntime(
       ctx,
       userId,
       daemonType,
       conversationId,
       { ...opts, project_path: projectPath, git_root: gitRoot, model, effort },
       createdAt,
-    ))
-  )
-    return;
+    );
+    if (outcome !== "skipped") return outcome;
+  }
   await enqueueStartSession(ctx, runnerUserId, {
     conversationId,
     agentType: daemonType,
@@ -185,6 +208,7 @@ export async function launchDispatchedSession(
       : {}),
     ...(definition ? { definition } : {}),
   });
+  return "skipped";
 }
 
 type FreshLaunch = Parameters<typeof enqueueStartSession>[2];
@@ -193,15 +217,16 @@ export async function enrollLocalOwnedLaunch(
   ctx: Pick<MutationCtx, "db">,
   runner: Id<"users">,
   start: FreshLaunch,
-): Promise<boolean> {
+  opts?: { human?: boolean },
+): Promise<OwnedEnrollmentOutcome> {
   if (
     !isOwnedAgent(start.agentType) ||
     (start.callerUserId && start.callerUserId !== runner) ||
     start.definition
   )
-    return false;
+    return "skipped";
 
-  const enrolled = await enrollFreshOwnedRuntime(
+  const outcome = await enrollFreshOwnedRuntime(
     ctx,
     runner,
     start.agentType,
@@ -220,26 +245,29 @@ export async function enrollLocalOwnedLaunch(
     },
     Date.now(),
   );
-  if (enrolled && start.prompt?.trim()) {
+  if (outcome === "enrolled" && start.prompt?.trim()) {
     const conversation = await ctx.db.get(start.conversationId);
     if (conversation?.execution_protocol_state === "fenced") {
       await enqueuePendingMessage(ctx, conversation, runner, {
         content: start.prompt,
         client_id: launchPromptId(conversation, "start"),
-        human: true,
+        ...(opts?.human !== undefined ? { human: opts.human } : {}),
       });
     }
   }
-  return enrolled;
+  return outcome;
 }
 
 export async function enqueueFreshLocalSession(
   ctx: Pick<MutationCtx, "db">,
   runner: Id<"users">,
   start: FreshLaunch,
-): Promise<void> {
-  if (await enrollLocalOwnedLaunch(ctx, runner, start)) return;
+  opts?: { human?: boolean },
+): Promise<OwnedEnrollmentOutcome> {
+  const outcome = await enrollLocalOwnedLaunch(ctx, runner, start, opts);
+  if (outcome !== "skipped") return outcome;
   await enqueueStartSession(ctx, runner, start);
+  return "skipped";
 }
 
 export function launchPromptId(

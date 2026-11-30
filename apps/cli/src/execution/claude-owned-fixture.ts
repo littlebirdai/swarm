@@ -32,7 +32,7 @@ export type ClaudeVersionFixture =
   | "mismatch"
   | "missing"
   | "hang"
-  | "missing-capability";
+  | "init-too-old";
 
 export function claudeFixture(version: ClaudeVersionFixture = "match") {
   const directory = mkdtempSync(join(tmpdir(), "owned-claude-"));
@@ -90,7 +90,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
     async executionControlQuery() {
       return version === "match" ||
         version === "newer" ||
-        version === "missing-capability"
+        version === "init-too-old"
         ? [item()]
         : [];
     },
@@ -255,10 +255,10 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
                   ? ["FAKE_CLAUDE_VERSION=2.1.318"]
                   : []),
                 ...(version === "newer" ? ["FAKE_CLAUDE_VERSION=2.1.326"] : []),
-                ...(version === "missing-capability"
+                ...(version === "init-too-old"
                   ? [
                       "FAKE_CLAUDE_VERSION=2.1.326",
-                      "FAKE_CLAUDE_SUPPORTED_CONTROLS=interrupt",
+                      "FAKE_CLAUDE_INIT_VERSION=2.1.318",
                     ]
                   : []),
                 process.execPath,

@@ -93,11 +93,7 @@ const Response = Schema.Struct({
   ]),
 });
 
-export const Initialized = Schema.Struct({
-  claude_code_version: id,
-  capabilities: Schema.optional(Schema.Array(Schema.String)),
-  supported_control_requests: Schema.optional(Schema.Array(Schema.String)),
-});
+export const Initialized = Schema.Struct({ claude_code_version: id });
 
 const frame = Schema.Union([
   Response,

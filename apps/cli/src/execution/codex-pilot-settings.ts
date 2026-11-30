@@ -1,3 +1,4 @@
+import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
 import {
   OWNED_RUNTIMES,
   type ReadyBinding,
@@ -9,6 +10,7 @@ import type {
 import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
 import type { EdgeJson } from "@codecast/edge-contract";
 import type { AgentStatus } from "@codecast/sessions/agentStatus";
+import type { StableLaunchPrefs } from "@codecast/snippets/stableContext";
 import type { ParsedMessage } from "../parser.js";
 import type { RetryQueue } from "../retryQueue.js";
 import type { SyncService } from "../syncService.js";
@@ -54,7 +56,7 @@ export function checkpointOf(
 
 export type CodexPilotInstructions = (
   cwd: string,
-  prefs: Record<string, never>,
+  prefs: StableLaunchPrefs,
   conversationId: string,
 ) => Promise<{ text: string } | undefined>;
 
@@ -104,8 +106,16 @@ export async function codexPilotSettings(
   cwd = request.target.projectPath,
 ): Promise<EdgeJson> {
   const { sandbox, approvalPolicy } = permissions;
+  const stableMode = request.target.isolation?.stableMode;
+  const stableExclude = request.target.isolation?.stableExclude;
+  const prefs: StableLaunchPrefs = {
+    ...(stableMode === "off" || stableMode === "solo" || stableMode === "team"
+      ? { stable_mode: stableMode }
+      : {}),
+    ...(stableExclude?.length ? { stable_exclude: stableExclude } : {}),
+  };
   const developerInstructions = (
-    await instructions(cwd, {}, request.target.conversationId)
+    await instructions(cwd, prefs, request.target.conversationId)
   )?.text;
   return withWorktreeConfig({
     cwd,
@@ -126,11 +136,19 @@ export function ownedProfiles(options: PilotOptions) {
   return {
     immediate: [] as readonly OwnedRuntimeProfile[],
     gated: async (): Promise<readonly OwnedRuntimeProfile[]> => {
-      const profiles: OwnedRuntimeProfile[] = [codexOwnedProfile(options)];
+      const { MIN_PROVIDER_VERSIONS } =
+        await import("@codecast/provider-adapter");
+      const profiles: OwnedRuntimeProfile[] = [
+        codexOwnedProfile(
+          options,
+          OWNED_VERSION_TIMEOUT_MS,
+          MIN_PROVIDER_VERSIONS.codex,
+        ),
+      ];
       if (claude) {
         const { claudeOwnedProfile } =
           await import("./claude-owned-profile.js");
-        profiles.push(claudeOwnedProfile(claude));
+        profiles.push(claudeOwnedProfile({ ...claude, log: options.log }));
       }
       return profiles;
     },
@@ -138,12 +156,14 @@ export function ownedProfiles(options: PilotOptions) {
 }
 
 export function codexOwnedProfile(
-  options: Pick<PilotOptions, "command" | "permissions" | "instructions">,
+  options: Pick<PilotOptions, "command" | "permissions" | "instructions"> &
+    Partial<Pick<PilotOptions, "log">>,
   versionTimeoutMs = OWNED_VERSION_TIMEOUT_MS,
+  minVersion = "0.153.4",
 ): OwnedRuntimeProfile {
   return {
     agent: "codex",
-    provider: { agent: "codex", version: "0.153.4" },
+    provider: { agent: "codex", version: minVersion },
     isolation: OWNED_RUNTIMES.codex.transport,
     displaysMessages: true,
     async checkVersion() {
@@ -151,7 +171,7 @@ export function codexOwnedProfile(
         await import("./owned-agent-version.js");
       return checkOwnedVersion(
         codexVersionCommand(options.command()),
-        "0.153.4",
+        "codex",
         versionTimeoutMs,
       );
     },
@@ -159,13 +179,14 @@ export function codexOwnedProfile(
     observe: async () => {},
     command: options.command,
     async start(request, open) {
-      const cwd =
+      const resolved =
         request.target.isolation?.isolated ||
         request.target.isolation?.worktreeName
           ? await (
               await import("./owned-worktree.js")
-            ).resolveOwnedWorkingDirectory(request)
-          : request.target.projectPath;
+            ).resolveOwnedWorktree(request, options.log)
+          : { cwd: request.target.projectPath };
+      const { cwd, worktree } = resolved;
       const defaults = options.permissions();
       const permissions = {
         sandbox: request.target.isolation?.sandbox ?? defaults.sandbox,
@@ -188,6 +209,8 @@ export function codexOwnedProfile(
       const threadId = session.getCheckpoint();
       return {
         session,
+        cwd,
+        ...(worktree ? { worktree } : {}),
         result: {
           state: "started",
           handle: {
@@ -203,18 +226,20 @@ export function codexOwnedProfile(
       };
     },
     async reopen(binding, request) {
-      const cwd =
+      const resolved =
         request.target.isolation?.isolated ||
         request.target.isolation?.worktreeName
           ? await (
               await import("./owned-worktree.js")
-            ).resolveOwnedWorkingDirectory(request)
-          : request.target.projectPath;
+            ).resolveOwnedWorktree(request, options.log)
+          : { cwd: request.target.projectPath };
+      const { cwd, worktree } = resolved;
       const checkpoint = checkpointOf(binding);
       return {
         checkpoint: checkpoint.threadId,
         resume: true,
         cwd,
+        ...(worktree ? { worktree } : {}),
         options: await codexPilotSettings(
           options.instructions,
           request,
@@ -367,4 +392,232 @@ export function createLazyOwnedPromptPump(options: {
       await pump?.close();
     },
   };
+}
+
+export const PILOT_RESUME_BUSY_ERROR =
+  "Could not resume this session: the previous run still holds its lease.";
+
+const initialErrorClearRetryMs = 1_000;
+const maxErrorClearRetryMs = 16_000;
+const maxErrorClearRetries = 5;
+
+function isPermanentClearError(error: unknown): boolean {
+  if (argumentValidationProblem(error)) return true;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof (error as { status?: unknown }).status === "number"
+  ) {
+    const status = (error as { status: number }).status;
+    if (status >= 400 && status < 500 && ![408, 425, 429].includes(status))
+      return true;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  const httpMatch = /\bHTTP\s+(4\d\d)\b/i.exec(message);
+  if (httpMatch) {
+    const status = Number(httpMatch[1]);
+    if (![408, 425, 429].includes(status)) return true;
+  }
+  return false;
+}
+
+export class PilotErrorClearer {
+  private timer?: ReturnType<typeof setTimeout>;
+
+  constructor(
+    private readonly display: PilotOptions["display"],
+    private readonly log: (message: string) => void,
+  ) {}
+
+  cancel(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
+  async clear(
+    conversationId: string,
+    signal: AbortSignal,
+    isCurrent: () => boolean = () => true,
+    extraError?: string,
+  ): Promise<void> {
+    this.cancel();
+    if (signal.aborted || !isCurrent()) return;
+    const targets = [
+      PILOT_RESUME_BUSY_ERROR,
+      ...(extraError && extraError !== PILOT_RESUME_BUSY_ERROR
+        ? [extraError]
+        : []),
+    ];
+    const attempt = async () => {
+      for (const onlyIfEquals of targets) {
+        await this.display.syncService.setSessionError(
+          conversationId,
+          undefined,
+          { force: true, onlyIfEquals, throwOnError: true },
+        );
+      }
+    };
+    try {
+      await attempt();
+      return;
+    } catch (error) {
+      this.log(`[owned-codex] session error clear failed: ${String(error)}`);
+      if (isPermanentClearError(error)) return;
+    }
+    this.scheduleRetry(
+      attempt,
+      signal,
+      isCurrent,
+      initialErrorClearRetryMs,
+      maxErrorClearRetries,
+    );
+  }
+
+  private scheduleRetry(
+    attempt: () => Promise<void>,
+    signal: AbortSignal,
+    isCurrent: () => boolean,
+    delayMs: number,
+    remaining: number,
+  ): void {
+    if (remaining <= 0 || signal.aborted || !isCurrent()) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      if (signal.aborted || !isCurrent()) return;
+      void attempt().catch((error) => {
+        if (isPermanentClearError(error)) return;
+        this.scheduleRetry(
+          attempt,
+          signal,
+          isCurrent,
+          Math.min(maxErrorClearRetryMs, delayMs * 2),
+          remaining - 1,
+        );
+      });
+    }, delayMs);
+    this.timer.unref();
+  }
+}
+
+const ownedConversationCwds = new Map<string, string>();
+
+export function recordOwnedConversationCwd(
+  conversationId: string,
+  cwd: string,
+): void {
+  ownedConversationCwds.set(conversationId, cwd);
+}
+
+export function forgetOwnedConversationCwd(conversationId: string): void {
+  ownedConversationCwds.delete(conversationId);
+  void import("./owned-worktree.js")
+    .then(({ releaseOwnedWorktreeOccupancy }) =>
+      releaseOwnedWorktreeOccupancy(conversationId),
+    )
+    .catch(() => {});
+}
+
+export function ownedExecutionCwdFor(
+  conversationId: string,
+): string | undefined {
+  return ownedConversationCwds.get(conversationId);
+}
+
+export class OwnedOpenError extends Error {
+  constructor(
+    message: string,
+    readonly terminal: boolean,
+  ) {
+    super(message);
+    this.name = "OwnedOpenError";
+  }
+}
+
+export function isTerminalOwnedFailure(error: unknown): boolean {
+  if (error instanceof OwnedOpenError) return error.terminal;
+  if (error instanceof Error && error.name === "AbortError") return false;
+  const message = error instanceof Error ? error.message : String(error);
+  if (
+    /\bHTTP\s+(?:408|425|429|5\d\d)\b/iu.test(message) ||
+    /\b(?:ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|fetch failed|network|aborted|lease|busy)\b/iu.test(
+      message,
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export async function reportOwnedOpenFailure(
+  display: PilotOptions["display"],
+  log: (message: string) => void,
+  binding: ReadyBinding,
+  error: unknown,
+): Promise<string> {
+  const message = error instanceof Error ? error.message : String(error);
+  const terminal = isTerminalOwnedFailure(error);
+  display.sendAgentStatus(
+    display.syncService,
+    binding.conversationId,
+    binding.runtimeId,
+    "stopped",
+  );
+  await display.syncService
+    .setSessionError(binding.conversationId, message, {
+      force: true,
+      ...(terminal ? { failed: true } : {}),
+    })
+    .catch((err) => {
+      log(`[owned-codex] session error update failed: ${String(err)}`);
+    });
+  return message;
+}
+
+export async function reportOwnedStartError(
+  display: PilotOptions["display"],
+  log: (message: string) => void,
+  conversationId: string,
+  error: unknown,
+): Promise<void> {
+  if (!isTerminalOwnedFailure(error)) return;
+  const message = error instanceof Error ? error.message : String(error);
+  await display.syncService
+    .setSessionError(conversationId, message, { force: true, failed: true })
+    .catch((err) => {
+      log(`[owned-codex] start error update failed: ${String(err)}`);
+    });
+}
+
+export async function syncOwnedWorktreeLocation(
+  display: PilotOptions["display"],
+  log: (message: string) => void,
+  conversationId: string,
+  runtimeId: string,
+  worktree: {
+    readonly name: string;
+    readonly branch: string;
+    readonly path: string;
+  },
+): Promise<void> {
+  const sync = display.syncService as {
+    updateProjectPath?: (
+      sessionId: string,
+      projectPath: string,
+      gitRoot?: string,
+      gitRemoteUrl?: string,
+      extra?: Record<string, string | undefined>,
+    ) => Promise<unknown>;
+  };
+  if (typeof sync.updateProjectPath !== "function") return;
+  await sync
+    .updateProjectPath(runtimeId, worktree.path, undefined, undefined, {
+      conversation_id: conversationId,
+      worktree_name: worktree.name,
+      worktree_branch: worktree.branch,
+    })
+    .catch((err) => {
+      log(`[owned-worktree] project_path update failed: ${String(err)}`);
+    });
 }

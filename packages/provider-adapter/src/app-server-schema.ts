@@ -18,14 +18,7 @@ export const RpcLine = Schema.fromJsonString(
   }),
 );
 
-export const Initialize = Schema.Struct({
-  userAgent: id,
-  capabilities: optional(
-    Schema.Struct({
-      experimentalApi: optional(Schema.Boolean),
-    }),
-  ),
-});
+export const Initialize = Schema.Struct({ userAgent: id });
 export const OpenOptions = Schema.Struct({
   model: optional(id),
   sandbox: optional(

@@ -4,7 +4,18 @@ export const MIN_PROVIDER_VERSIONS = {
   grok: "1.0.13",
 } as const;
 
+export const MAX_EXCLUSIVE_PROVIDER_VERSIONS = {
+  claude: "3.0.0",
+  codex: "1.0.0",
+} as const;
+
 export type SupportedProviderAgent = keyof typeof MIN_PROVIDER_VERSIONS;
+
+export type VersionRangeResult =
+  | "supported"
+  | "too-old"
+  | "too-new"
+  | "unparseable";
 
 type ParsedSemver = {
   readonly major: number;
@@ -14,7 +25,7 @@ type ParsedSemver = {
 };
 
 const semverPattern =
-  /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/u;
+  /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/u;
 const numericIdentifier = /^\d+$/u;
 
 export function parseSemver(version: string): ParsedSemver | undefined {
@@ -65,14 +76,23 @@ export function meetsMinVersion(version: string, minVersion: string): boolean {
   return compared !== undefined && compared >= 0;
 }
 
+export function checkProviderVersion(
+  agent: "claude" | "codex",
+  version: string,
+): VersionRangeResult {
+  if (!parseSemver(version)) return "unparseable";
+  if (!meetsMinVersion(version, MIN_PROVIDER_VERSIONS[agent])) return "too-old";
+  if (meetsMinVersion(version, MAX_EXCLUSIVE_PROVIDER_VERSIONS[agent]))
+    return "too-new";
+  return "supported";
+}
+
 export function isSupportedProviderVersion(
   agent: string,
   version: string,
 ): boolean {
   if (agent === "grok") return version === MIN_PROVIDER_VERSIONS.grok;
-  if (agent === "claude")
-    return meetsMinVersion(version, MIN_PROVIDER_VERSIONS.claude);
-  if (agent === "codex")
-    return meetsMinVersion(version, MIN_PROVIDER_VERSIONS.codex);
+  if (agent === "claude" || agent === "codex")
+    return checkProviderVersion(agent, version) === "supported";
   return false;
 }

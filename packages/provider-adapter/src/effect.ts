@@ -65,7 +65,6 @@ const ownedLayer = (
                 "invalid-options",
                 "protocol-version",
                 "agent-version",
-                "missing-capability",
                 "rpc-rejected",
               ].includes(code)
             )

@@ -9,7 +9,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { resolveOwnedWorkingDirectory } from "./owned-worktree.js";
+import {
+  defaultOwnedWorktreeName,
+  releaseOwnedWorktreeOccupancy,
+  resolveOwnedWorkingDirectory,
+  resolveOwnedWorktree,
+} from "./owned-worktree.js";
+import { parseWork } from "./work-feed-parser.js";
 
 function makeRepo(): string {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "owned-worktree-")));
@@ -23,6 +29,11 @@ function makeRepo(): string {
   execFileSync("git", ["commit", "-q", "-m", "init"], { cwd: dir });
   return dir;
 }
+
+test("defaultOwnedWorktreeName preserves the full sanitized conversation id", () => {
+  const id = "jx7c88h2zn4m5qrnaxwjsp9and8k75sy";
+  expect(defaultOwnedWorktreeName(id)).toBe(`cc-${id}`);
+});
 
 test("resolveOwnedWorkingDirectory returns projectPath when no isolation is requested", async () => {
   const dir = mkdtempSync(join(tmpdir(), "owned-worktree-plain-"));
@@ -42,12 +53,63 @@ test("resolveOwnedWorkingDirectory returns projectPath when no isolation is requ
   }
 });
 
-test("resolveOwnedWorkingDirectory creates and reuses a named git worktree", async () => {
+test("resolveOwnedWorktree rejects invalid names and path traversal", async () => {
   const repo = makeRepo();
   try {
-    const request = {
+    for (const bad of ["../escape", "a/b", "foo..bar", "bad name"]) {
+      await expect(
+        resolveOwnedWorktree({
+          target: {
+            conversationId: "conv-bad",
+            epoch: 1,
+            requestedAgent: "claude",
+            transport: "sdk",
+            projectPath: repo,
+            isolation: { isolated: true, worktreeName: bad },
+          },
+        }),
+      ).rejects.toThrow("Invalid worktree name");
+    }
+    expect(() =>
+      parseWork([
+        {
+          conversationId: "conv-bad",
+          currentEpoch: 1,
+          bindings: [
+            {
+              state: "requested",
+              daemonBootMatch: true,
+              request: {
+                target: {
+                  conversationId: "conv-bad",
+                  epoch: 1,
+                  requestedAgent: "claude",
+                  transport: "sdk",
+                  projectPath: repo,
+                  isolation: { worktreeName: "../escape" },
+                },
+                configuration: { revision: 1 },
+                ownerDeviceId: "dev",
+                daemonBootId: "boot",
+                protocolVersion: 1,
+                requiredCapabilities: ["single-flight-binding"],
+              },
+            },
+          ],
+        },
+      ]),
+    ).toThrow("Invalid worktree name");
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("resolveOwnedWorktree enforces occupancy across sessions and releases on cleanup", async () => {
+  const repo = makeRepo();
+  try {
+    const requestA = {
       target: {
-        conversationId: "conv-worktree-1",
+        conversationId: "conv-worktree-a",
         epoch: 1,
         requestedAgent: "claude" as const,
         transport: "sdk" as const,
@@ -55,12 +117,32 @@ test("resolveOwnedWorkingDirectory creates and reuses a named git worktree", asy
         isolation: { isolated: true, worktreeName: "feature-owned" },
       },
     };
-    const first = await resolveOwnedWorkingDirectory(request);
-    expect(first).not.toBe(repo);
-    expect(first).toContain("feature-owned");
-    expect(existsSync(join(first, "README.md"))).toBe(true);
-    const second = await resolveOwnedWorkingDirectory(request);
-    expect(second).toBe(first);
+    const first = await resolveOwnedWorktree(requestA);
+    expect(first.cwd).not.toBe(repo);
+    expect(first.worktree?.name).toBe("feature-owned");
+    expect(existsSync(join(first.cwd, "README.md"))).toBe(true);
+
+    const sameSession = await resolveOwnedWorktree(requestA);
+    expect(sameSession.cwd).toBe(first.cwd);
+
+    await expect(
+      resolveOwnedWorktree({
+        target: {
+          ...requestA.target,
+          conversationId: "conv-worktree-b",
+        },
+      }),
+    ).rejects.toThrow("already in use");
+
+    releaseOwnedWorktreeOccupancy("conv-worktree-a");
+    const afterRelease = await resolveOwnedWorktree({
+      target: {
+        ...requestA.target,
+        conversationId: "conv-worktree-b",
+      },
+    });
+    expect(afterRelease.cwd).toBe(first.cwd);
+    releaseOwnedWorktreeOccupancy("conv-worktree-b");
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

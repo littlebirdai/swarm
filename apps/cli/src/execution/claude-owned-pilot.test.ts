@@ -215,11 +215,11 @@ test(
 test(
   "a failed owned Claude open sets session_error and stopped status",
   async () => {
-    const f = claudeFixture("missing-capability");
+    const f = claudeFixture("init-too-old");
     try {
       const { runtime } = f.launch("boot");
       await runtime.start();
-      expect(f.sessionErrors.at(-1)).toContain("can_use_tool");
+      expect(f.sessionErrors.at(-1)).toContain("2.1.318");
       expect(f.statuses).toContain("stopped");
     } finally {
       await f.dispose();

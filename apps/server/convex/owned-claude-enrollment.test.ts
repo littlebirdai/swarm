@@ -18,6 +18,7 @@ import {
   publishStartOutcomeInDb,
   registerExecutionDaemonBootInDb,
 } from "./lib/execution-daemon.state";
+import { enqueuePendingMessage } from "./pendingMessages";
 import { enrollLocalOwnedLaunch } from "./lib/fenced-session-launch.state";
 import { unownedRuntimeError } from "./lib/unowned-boot.state";
 
@@ -205,7 +206,7 @@ test("an owned launch with start.prompt enrolls fenced and enqueues the prompt",
         status: "active",
       },
     );
-    const enrolled = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
+    const outcome = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
       conversationId: id,
       agentType: "claude",
       projectPath: "/fixture",
@@ -213,7 +214,7 @@ test("an owned launch with start.prompt enrolls fenced and enqueues the prompt",
       prompt: "Ship the fix",
       createdAt: Date.now(),
     });
-    expect(enrolled).toBe(true);
+    expect(outcome).toBe("enrolled");
     return id;
   });
   const pending = await f.t.run(async ({ db }) => ({
@@ -234,21 +235,7 @@ test("an owned launch with start.prompt enrolls fenced and enqueues the prompt",
   ]);
 });
 
-test.each([
-  ["stable_mode", { stable_mode: "on" }],
-  ["stable_exclude", { stable_exclude: ["CLAUDE.md"] }],
-] as const)(
-  "an owned launch with unsupported %s fails explicitly instead of falling back to legacy start",
-  async (label, extra) => {
-    const f = await launch("claude_code", ["codex", "claude"], extra);
-    const state = await f.inspect();
-    expect(state.commands).toHaveLength(0);
-    expect(state.conversation?.status).toBe("completed");
-    expect(state.conversation?.session_error).toContain(label);
-  },
-);
-
-test("an owned launch with cc_account fails explicitly instead of falling back to legacy start", async () => {
+test("an owned launch carries stable_mode, stable_exclude, and cc_account on the fenced target", async () => {
   const f = await setupRunLease();
   await f.t.run(async ({ db }) => {
     await fixtureRows(db, "owned cc_account").device(f.owner, {
@@ -272,46 +259,163 @@ test("an owned launch with cc_account fails explicitly instead of falling back t
         status: "active",
       },
     );
-    const enrolled = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
+    const outcome = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
       conversationId: id,
       agentType: "claude",
       projectPath: "/fixture",
       targetDeviceId: machine,
       ccAccount: "work-account",
+      stableMode: "team",
+      stableExclude: ["CLAUDE.md"],
       createdAt: Date.now(),
     });
-    expect(enrolled).toBe(true);
+    expect(outcome).toBe("enrolled");
+    return id;
+  });
+  const row = await f.t.run(async ({ db }) => ({
+    conversation: await db.get(convId),
+    bindings: await db
+      .query("execution_bindings")
+      .filter((q) => q.eq(q.field("conversation_id"), convId))
+      .collect(),
+    commands: await db.query("daemon_commands").collect(),
+  }));
+  expect(row.commands).toHaveLength(0);
+  expect(row.conversation?.execution_protocol_state).toBe("fenced");
+  expect(row.bindings).toMatchObject([
+    {
+      isolation: {
+        cc_account: "work-account",
+        stable_mode: "team",
+        stable_exclude: ["CLAUDE.md"],
+      },
+    },
+  ]);
+});
+
+test("an owned launch with an invalid worktree_name returns failed and enqueuePendingMessage refuses to revive it", async () => {
+  const f = await setupRunLease();
+  await f.t.run(async ({ db }) => {
+    await fixtureRows(db, "owned bad wt").device(f.owner, {
+      device_id: machine,
+      last_seen: Date.now(),
+      local_project_roots: ["/fixture"],
+    });
+  });
+  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    api_token: f.bearer,
+    owned_agents: ["claude"],
+  });
+  const convId = await f.t.run(async ({ db }) => {
+    const id = await fixtureRows(db, "owned bad wt conv").conversation(
+      f.owner,
+      {
+        agent_type: "claude_code",
+        project_path: "/fixture",
+        status: "active",
+      },
+    );
+    const outcome = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
+      conversationId: id,
+      agentType: "claude",
+      projectPath: "/fixture",
+      targetDeviceId: machine,
+      worktreeName: "../escape",
+      prompt: "should not enqueue",
+      createdAt: Date.now(),
+    });
+    expect(outcome).toBe("failed");
+    const conv = await db.get(id);
+    await expect(
+      enqueuePendingMessage({ db } as any, conv, f.owner, {
+        content: "follow-up",
+        client_id: "follow-up-1",
+      }),
+    ).rejects.toThrow("Owned launch failed:");
     return id;
   });
   const row = await f.t.run(async ({ db }) => ({
     conversation: await db.get(convId),
     commands: await db.query("daemon_commands").collect(),
+    messages: await db
+      .query("pending_messages")
+      .filter((q) => q.eq(q.field("conversation_id"), convId))
+      .collect(),
   }));
   expect(row.commands).toHaveLength(0);
+  expect(row.messages).toHaveLength(0);
   expect(row.conversation?.status).toBe("completed");
-  expect(row.conversation?.session_error).toContain("cc_account");
+  expect(row.conversation?.session_error).toContain("Invalid worktree name");
 });
 
-test("a failed owned start sets session_error and completed status on the conversation", async () => {
-  const f = await launch("codex", ["codex"]);
-  expect(await f.claimStart()).toMatchObject({ state: "claimed" });
-  await f.t.run(async ({ db }) => {
-    const result = await publishStartOutcomeInDb({ db } as any, f.owner, {
-      conversationId: f.conversation,
+test("a terminal failed owned start sets session_error and completed status, while retryable or persistent stays active", async () => {
+  const retryable = await launch("codex", ["codex"]);
+  expect(await retryable.claimStart()).toMatchObject({ state: "claimed" });
+  await retryable.t.run(async ({ db }) => {
+    await publishStartOutcomeInDb({ db } as any, retryable.owner, {
+      conversationId: retryable.conversation,
+      epoch: 1,
+      ownerDeviceId: machine,
+      daemonBootId: boot,
+      configurationRevision: 1,
+      operationId: "launch-operation",
+      failureCode: "OWNED_CODEX_STOPPED",
+      failureMessage: "Owned Codex pilot is stopped",
+      failureRetryable: true,
+      outcome: "start-failed-before-effect",
+      now: Date.now(),
+    });
+  });
+  expect((await retryable.inspect()).conversation?.status).toBe("active");
+
+  const persistent = await launch("codex", ["codex"]);
+  await persistent.t.run(async ({ db }) => {
+    await db.patch(persistent.conversation, { persistent: true });
+  });
+  expect(await persistent.claimStart()).toMatchObject({ state: "claimed" });
+  await persistent.t.run(async ({ db }) => {
+    await publishStartOutcomeInDb({ db } as any, persistent.owner, {
+      conversationId: persistent.conversation,
       epoch: 1,
       ownerDeviceId: machine,
       daemonBootId: boot,
       configurationRevision: 1,
       operationId: "launch-operation",
       failureCode: "OWNED_CODEX_START_AMBIGUOUS",
-      failureMessage:
-        "Codex app-server 0.153.3 is below the minimum supported version 0.153.4",
+      failureMessage: "Codex 0.153.3 is below minimum",
       outcome: "start-ambiguous",
       now: Date.now(),
     });
+  });
+  const persistentState = await persistent.inspect();
+  expect(persistentState.conversation?.status).toBe("active");
+  expect(persistentState.conversation?.session_error).toContain("0.153.3");
+
+  const terminal = await launch("codex", ["codex"]);
+  expect(await terminal.claimStart()).toMatchObject({ state: "claimed" });
+  await terminal.t.run(async ({ db }) => {
+    const result = await publishStartOutcomeInDb(
+      { db } as any,
+      terminal.owner,
+      {
+        conversationId: terminal.conversation,
+        epoch: 1,
+        ownerDeviceId: machine,
+        daemonBootId: boot,
+        configurationRevision: 1,
+        operationId: "launch-operation",
+        failureCode: "OWNED_CODEX_START_AMBIGUOUS",
+        failureMessage:
+          "Codex app-server 0.153.3 is below the minimum supported version 0.153.4",
+        outcome: "start-ambiguous",
+        now: Date.now(),
+      },
+    );
     expect(result).toEqual({ accepted: true });
   });
-  const state = await f.inspect();
+  const state = await terminal.inspect();
   expect(state.conversation?.status).toBe("completed");
   expect(state.conversation?.session_error).toContain("0.153.3");
 });

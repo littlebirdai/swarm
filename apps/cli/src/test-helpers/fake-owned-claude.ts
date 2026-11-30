@@ -63,15 +63,10 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   if (frame.type === "control_request") {
     if (frame.request.subtype === "initialize")
       return reply(frame.request_id, {
-        claude_code_version: process.env.FAKE_CLAUDE_VERSION ?? "2.1.319",
-        ...(process.env.FAKE_CLAUDE_SUPPORTED_CONTROLS !== undefined
-          ? {
-              supported_control_requests:
-                process.env.FAKE_CLAUDE_SUPPORTED_CONTROLS.split(",").filter(
-                  Boolean,
-                ),
-            }
-          : {}),
+        claude_code_version:
+          process.env.FAKE_CLAUDE_INIT_VERSION ??
+          process.env.FAKE_CLAUDE_VERSION ??
+          "2.1.319",
       });
     if (frame.request.subtype === "interrupt")
       return reply(frame.request_id, { still_queued: [] });

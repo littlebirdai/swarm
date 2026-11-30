@@ -7,6 +7,7 @@ import {
   checkOwnedVersion,
   codexVersionCommand,
   describeOwnedGateState,
+  transitionGate,
 } from "./owned-agent-version.js";
 
 const fakeClaude = resolve(
@@ -29,20 +30,33 @@ const codex = (...env: string[]) =>
     "--version",
   ] as const;
 
-test("an installed Claude version at or above the minimum is supported", async () => {
-  expect(await checkOwnedVersion(claude(), "2.1.319", 5_000)).toEqual({
+test("an installed Claude version within 2.1.319 <= v < 3.0.0 is supported", async () => {
+  expect(await checkOwnedVersion(claude(), "claude", 5_000)).toEqual({
     status: "supported",
     version: "2.1.319",
   });
   expect(
     await checkOwnedVersion(
-      claude("FAKE_CLAUDE_VERSION=2.1.326"),
-      "2.1.319",
+      claude("FAKE_CLAUDE_VERSION=v2.1.326-beta.1+sha.abc"),
+      "claude",
       5_000,
     ),
   ).toEqual({
     status: "supported",
-    version: "2.1.326",
+    version: "2.1.326-beta.1+sha.abc",
+  });
+  expect(
+    await checkOwnedVersion(
+      claude("FAKE_CLAUDE_VERSION=3.0.0"),
+      "claude",
+      5_000,
+    ),
+  ).toEqual({
+    status: "unsupported",
+    reason: "version-too-new",
+    version: "3.0.0",
+    minVersion: "2.1.319",
+    maxExclusiveVersion: "3.0.0",
   });
 });
 
@@ -50,7 +64,7 @@ test("an installed Claude version below the minimum is unsupported", async () =>
   expect(
     await checkOwnedVersion(
       claude("FAKE_CLAUDE_VERSION=2.1.318"),
-      "2.1.319",
+      "claude",
       5_000,
     ),
   ).toEqual({
@@ -61,25 +75,25 @@ test("an installed Claude version below the minimum is unsupported", async () =>
   });
 });
 
-test("an installed Codex version at or above 0.153.4 is supported and older is unsupported", async () => {
-  expect(await checkOwnedVersion(codex(), "0.153.4", 5_000)).toEqual({
+test("an installed Codex version within 0.153.4 <= v < 1.0.0 is supported", async () => {
+  expect(await checkOwnedVersion(codex(), "codex", 5_000)).toEqual({
     status: "supported",
     version: "0.153.4",
   });
   expect(
     await checkOwnedVersion(
-      codex("FIXTURE_CODEX_VERSION=0.172.0"),
-      "0.153.4",
+      codex("FIXTURE_CODEX_VERSION=v0.172.0-rc.1+build.7"),
+      "codex",
       5_000,
     ),
   ).toEqual({
     status: "supported",
-    version: "0.172.0",
+    version: "0.172.0-rc.1+build.7",
   });
   expect(
     await checkOwnedVersion(
       codex("FIXTURE_CODEX_VERSION=0.153.3"),
-      "0.153.4",
+      "codex",
       5_000,
     ),
   ).toEqual({
@@ -88,6 +102,38 @@ test("an installed Codex version at or above 0.153.4 is supported and older is u
     version: "0.153.3",
     minVersion: "0.153.4",
   });
+  expect(
+    await checkOwnedVersion(
+      codex("FIXTURE_CODEX_VERSION=1.0.0"),
+      "codex",
+      5_000,
+    ),
+  ).toEqual({
+    status: "unsupported",
+    reason: "version-too-new",
+    version: "1.0.0",
+    minVersion: "0.153.4",
+    maxExclusiveVersion: "1.0.0",
+  });
+});
+
+test("boot version probe passes agentSpawnPath in PATH", async () => {
+  const originalPath = process.env.PATH;
+  process.env.PATH = "/usr/bin:/bin";
+  try {
+    const result = await checkOwnedVersion(
+      [
+        "/bin/sh",
+        "-c",
+        'case ":$PATH:" in *":/opt/homebrew/bin:"*|*":/.local/bin:"*) echo "codex-cli 0.172.0" ;; *) echo "missing-path" ;; esac',
+      ],
+      "codex",
+      5_000,
+    );
+    expect(result).toEqual({ status: "supported", version: "0.172.0" });
+  } finally {
+    process.env.PATH = originalPath;
+  }
 });
 
 test("codexVersionCommand replaces trailing app-server with --version", () => {
@@ -107,7 +153,7 @@ test("a missing binary reports failed with missing reason", async () => {
     expect(
       await checkOwnedVersion(
         [join(directory, "claude"), "--version"],
-        "2.1.319",
+        "claude",
         5_000,
       ),
     ).toEqual({ status: "failed", reason: "missing" });
@@ -121,7 +167,7 @@ test("a version check that does not answer in time reports a timeout", async () 
   expect(
     await checkOwnedVersion(
       claude("FAKE_CLAUDE_VERSION_HANG=1"),
-      "2.1.319",
+      "claude",
       300,
     ),
   ).toEqual({ status: "failed", reason: "timeout" });
@@ -132,7 +178,7 @@ test("a probe that never settles still times out", async () => {
   expect(
     await checkOwnedVersion(
       ["claude", "--version"],
-      "2.1.319",
+      "claude",
       50,
       () => new Promise<string>(() => {}),
     ),
@@ -143,7 +189,7 @@ test("output without a version is unreadable", async () => {
   expect(
     await checkOwnedVersion(
       ["claude", "--version"],
-      "2.1.319",
+      "claude",
       1_000,
       async () => "Claude Code",
     ),
@@ -158,7 +204,7 @@ test("a prerelease of the minimum version is unsupported", async () => {
   expect(
     await checkOwnedVersion(
       ["claude", "--version"],
-      "2.1.319",
+      "claude",
       1_000,
       async () => "2.1.319-beta.1 (Claude Code)",
     ),
@@ -168,6 +214,29 @@ test("a prerelease of the minimum version is unsupported", async () => {
     version: "2.1.319-beta.1",
     minVersion: "2.1.319",
   });
+});
+
+test("transitionGate enforces allowed edges and rejects invalid transitions", () => {
+  expect(transitionGate({ status: "unknown" }, { status: "probing" })).toEqual({
+    status: "probing",
+  });
+  expect(
+    transitionGate(
+      { status: "failed", reason: "timeout" },
+      { status: "probing" },
+    ),
+  ).toEqual({ status: "probing" });
+  expect(() =>
+    transitionGate(
+      {
+        status: "unsupported",
+        reason: "version-too-old",
+        version: "0.153.3",
+        minVersion: "0.153.4",
+      },
+      { status: "probing" },
+    ),
+  ).toThrow("Invalid owned gate transition");
 });
 
 test("describeOwnedGateState covers every gate state with a user-visible message", () => {
@@ -194,12 +263,12 @@ test("describeOwnedGateState covers every gate state with a user-visible message
   expect(
     describeOwnedGateState("Codex", "0.153.4", {
       status: "unsupported",
-      reason: "missing-capability",
-      version: "0.172.0",
+      reason: "version-too-new",
+      version: "1.0.0",
       minVersion: "0.153.4",
-      missingCapability: "experimentalApi",
+      maxExclusiveVersion: "1.0.0",
     }),
-  ).toContain("experimentalApi");
+  ).toContain("unsupported major version 1.0.0");
   expect(
     describeOwnedGateState("Codex", "0.153.4", {
       status: "failed",
@@ -215,7 +284,7 @@ test("a timed-out version check kills the whole process group of a wrapper", asy
     expect(
       await checkOwnedVersion(
         ["/bin/sh", "-c", `sleep 30 & echo $! > ${pidFile}; wait`],
-        "2.1.319",
+        "claude",
         300,
       ),
     ).toEqual({ status: "failed", reason: "timeout" });

@@ -1,4 +1,9 @@
-import { meetsMinVersion } from "@codecast/provider-adapter";
+import {
+  MAX_EXCLUSIVE_PROVIDER_VERSIONS,
+  MIN_PROVIDER_VERSIONS,
+  checkProviderVersion,
+} from "@codecast/provider-adapter";
+import { agentSpawnPath } from "../agentSpawnPath.js";
 import { spawn } from "../proc.js";
 
 export type OwnedGateState =
@@ -7,20 +12,42 @@ export type OwnedGateState =
   | {
       readonly status: "supported";
       readonly version: string;
-      readonly capabilities?: readonly string[];
     }
   | {
       readonly status: "unsupported";
-      readonly reason: "version-too-old" | "missing-capability";
-      readonly version?: string;
+      readonly reason: "version-too-old" | "version-too-new";
+      readonly version: string;
       readonly minVersion: string;
-      readonly missingCapability?: string;
+      readonly maxExclusiveVersion?: string;
     }
   | {
       readonly status: "failed";
       readonly reason: "missing" | "timeout" | "unreadable" | "probe-error";
       readonly detail?: string;
     };
+
+const allowedGateTransitions: Record<
+  OwnedGateState["status"],
+  readonly OwnedGateState["status"][]
+> = {
+  unknown: ["probing", "supported", "failed"],
+  probing: ["supported", "unsupported", "failed"],
+  failed: ["probing", "failed"],
+  supported: ["supported"],
+  unsupported: ["unsupported"],
+};
+
+export function transitionGate(
+  current: OwnedGateState,
+  next: OwnedGateState,
+): OwnedGateState {
+  if (!allowedGateTransitions[current.status].includes(next.status)) {
+    throw new Error(
+      `Invalid owned gate transition: ${current.status} -> ${next.status}`,
+    );
+  }
+  return next;
+}
 
 export type VersionCommand = readonly [string, ...string[]];
 
@@ -36,6 +63,7 @@ const runVersion: VersionRun = ([file, ...args], signal) =>
     const child = spawn(file, args, {
       stdio: ["ignore", "pipe", "ignore"],
       detached: true,
+      env: { ...process.env, PATH: agentSpawnPath() },
     });
     let output = "";
     const stopGroup = () => {
@@ -72,7 +100,8 @@ function classify(
   };
 }
 
-const versionToken = /\b\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?/u;
+const versionToken =
+  /(?:^|[\s/])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)(?=$|[\s)])/u;
 
 export function codexVersionCommand(command: VersionCommand): VersionCommand {
   const args =
@@ -84,10 +113,11 @@ export function codexVersionCommand(command: VersionCommand): VersionCommand {
 
 export async function checkOwnedVersion(
   argv: VersionCommand,
-  minVersion: string,
+  agent: "claude" | "codex",
   timeoutMs: number,
   run: VersionRun = runVersion,
 ): Promise<OwnedGateState> {
+  const minVersion = MIN_PROVIDER_VERSIONS[agent];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   timer.unref?.();
@@ -103,21 +133,30 @@ export async function checkOwnedVersion(
   deadline.catch(() => {});
   try {
     const output = await Promise.race([probe, deadline]);
-    const version = versionToken.exec(output)?.[0];
+    const version = versionToken.exec(output)?.[1];
     if (!version)
       return {
         status: "failed",
         reason: "unreadable",
         detail: "no version in the output",
       };
-    return meetsMinVersion(version, minVersion)
-      ? { status: "supported", version }
-      : {
-          status: "unsupported",
-          reason: "version-too-old",
-          version,
-          minVersion,
-        };
+    const verdict = checkProviderVersion(agent, version);
+    if (verdict === "supported") return { status: "supported", version };
+    if (verdict === "too-new") {
+      return {
+        status: "unsupported",
+        reason: "version-too-new",
+        version,
+        minVersion,
+        maxExclusiveVersion: MAX_EXCLUSIVE_PROVIDER_VERSIONS[agent],
+      };
+    }
+    return {
+      status: "unsupported",
+      reason: "version-too-old",
+      version,
+      minVersion,
+    };
   } catch (error) {
     return classify(error);
   } finally {
@@ -139,9 +178,9 @@ export function describeOwnedGateState(
     case "supported":
       return `${agent} ${state.version} runs owned sessions (minimum ${minVersion})`;
     case "unsupported":
-      return state.reason === "missing-capability"
-        ? `${agent}${state.version ? ` ${state.version}` : ""} is missing required capability "${state.missingCapability ?? "unknown"}" for owned sessions`
-        : `${agent} ${state.version ?? "unknown"} is below the minimum supported version ${state.minVersion}; upgrade ${agent} to run owned sessions`;
+      return state.reason === "version-too-new"
+        ? `${agent} ${state.version} is at or above unsupported major version ${state.maxExclusiveVersion ?? "unknown"}`
+        : `${agent} ${state.version} is below the minimum supported version ${state.minVersion}; upgrade ${agent} to run owned sessions`;
     case "failed":
       switch (state.reason) {
         case "missing":

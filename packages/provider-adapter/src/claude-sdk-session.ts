@@ -37,7 +37,11 @@ import type { ProviderFrame } from "./provider-wire";
 import { failedAction, project, providerSession } from "./provider-session";
 import { claudeTurns } from "./claude-sdk-turns";
 import { deliveryClientId, providerReceipts } from "./provider-receipts";
-import { MIN_PROVIDER_VERSIONS, meetsMinVersion } from "./version";
+import {
+  MAX_EXCLUSIVE_PROVIDER_VERSIONS,
+  MIN_PROVIDER_VERSIONS,
+  checkProviderVersion,
+} from "./version";
 
 const name = "Claude SDK";
 const noReceipt = inDoubt(
@@ -237,21 +241,21 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
                 );
         } else if ("claude_code_version" in valid.success) {
           const reported = valid.success.claude_code_version;
-          const missingControl = valid.success.supported_control_requests
-            ? (["interrupt", "can_use_tool"] as const).find(
-                (required) =>
-                  !valid.success.supported_control_requests?.includes(required),
-              )
-            : undefined;
-          if (!meetsMinVersion(reported, MIN_PROVIDER_VERSIONS.claude)) {
+          const verdict = checkProviderVersion("claude", reported);
+          if (verdict === "unparseable") {
+            error = processError(
+              "agent-version",
+              `Claude Code reported an unreadable version "${reported}"`,
+            );
+          } else if (verdict === "too-old") {
             error = processError(
               "agent-version",
               `Claude Code ${reported} is below the minimum supported version ${MIN_PROVIDER_VERSIONS.claude}`,
             );
-          } else if (missingControl) {
+          } else if (verdict === "too-new") {
             error = processError(
-              "missing-capability",
-              `Claude Code ${reported} does not support required control request "${missingControl}"`,
+              "agent-version",
+              `Claude Code ${reported} is at or above unsupported major version ${MAX_EXCLUSIVE_PROVIDER_VERSIONS.claude}`,
             );
           } else {
             ready = true;

@@ -133,6 +133,7 @@ export async function killConversationBackends(
     startedSessionTmuxFor,
     persistedAppServerCwdFor,
     claudeSdkCwdFor,
+    ownedCwdFor,
     teardownConversationBackendsLive,
     forgetProcessExecutionConversation,
     markSessionCompletedAndStopStatus,
@@ -161,7 +162,8 @@ export async function killConversationBackends(
   let gcCwd: string | undefined =
     startedSessionTmuxFor(conversationId)?.projectPath ??
     persistedAppServerCwdFor(conversationId) ??
-    claudeSdkCwdFor(conversationId);
+    claudeSdkCwdFor(conversationId) ??
+    ownedCwdFor?.(conversationId);
 
   const teardown = await teardownConversationBackendsLive(conversationId, {
     interruptActiveTurn: true,

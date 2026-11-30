@@ -60,11 +60,22 @@ export function normalizedOwnedAgents(
   return OWNED_AGENTS.filter((agent) => agents?.includes(agent));
 }
 
+export const WORKTREE_NAME_PATTERN = /^[A-Za-z0-9._-]+$/u;
+
+export function isValidWorktreeName(name: string): boolean {
+  return (
+    name.length > 0 && !name.includes("..") && WORKTREE_NAME_PATTERN.test(name)
+  );
+}
+
 export interface IsolationSpec {
   sandbox?: "read-only" | "workspace-write" | "danger-full-access";
   approvalPolicy?: "untrusted" | "on-failure" | "on-request" | "never";
   isolated?: boolean;
   worktreeName?: string;
+  ccAccount?: string;
+  stableMode?: string;
+  stableExclude?: string[];
 }
 
 /** Immutable delivery target. Changing any field requires a successor epoch. */

@@ -509,6 +509,14 @@ export async function publishReadyBindingInDb(
     capabilities: normalizedCapabilities(args.capabilities),
     updated_at: args.now,
   });
+  if (head.current_epoch === args.epoch && binding.failure_message) {
+    const conv = await ctx.db.get(args.conversationId);
+    if (conv && conv.session_error === binding.failure_message) {
+      await patchConversationLifecycle(ctx, args.conversationId, {
+        session_error: undefined,
+      });
+    }
+  }
   return {
     accepted: true,
     binding: readyBindingWire({
@@ -585,10 +593,11 @@ export async function publishStartOutcomeInDb(
     suspected_runtime_id: args.suspectedRuntimeId,
     updated_at: args.now,
   });
-  if (head.current_epoch === args.epoch) {
+  if (head.current_epoch === args.epoch && !args.failureRetryable) {
+    const conv = await ctx.db.get(args.conversationId);
     await patchConversationLifecycle(ctx, args.conversationId, {
-      status: "completed",
       session_error: args.failureMessage,
+      ...(conv && !conv.persistent ? { status: "completed" as const } : {}),
     });
   }
   return { accepted: true };

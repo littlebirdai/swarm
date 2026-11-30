@@ -495,7 +495,7 @@ it.effect(
 );
 
 it.effect(
-  "registry and initialization reject versions below minimum and accept newer versions",
+  "registry and initialization enforce Codex version bounds and semver parsing",
   () =>
     Effect.promise(async () => {
       const older = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/0.153.3" });
@@ -509,25 +509,33 @@ it.effect(
       expect(await older.client.start(older.spec)).toMatchObject({
         status: "refused",
         code: "agent-version",
+        message: expect.stringContaining("below the minimum"),
       });
       expect(
         older.raw.some(({ line }) => line.includes("codex_cli_rs/0.153.3")),
       ).toBe(true);
       expect(older.observed()).toEqual([]);
 
-      const newer = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/0.172.0" });
+      const tooNew = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/1.0.0" });
+      expect(await tooNew.client.start(tooNew.spec)).toMatchObject({
+        status: "refused",
+        code: "agent-version",
+        message: expect.stringContaining("unsupported major"),
+      });
+
+      const unparseable = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/dev" });
+      expect(await unparseable.client.start(unparseable.spec)).toMatchObject({
+        status: "refused",
+        code: "agent-version",
+        message: expect.stringContaining("valid version"),
+      });
+
+      const newer = fixture({
+        FIXTURE_USER_AGENT: "codex_cli_rs/v0.172.0-rc.1+build.42 (fixture)",
+      });
       const opened = await newer.client.start(newer.spec);
       expect(opened).toMatchObject({ status: "opened" });
       if (opened.status === "opened") await opened.session.close();
-
-      const missingCap = fixture({
-        FIXTURE_USER_AGENT: "codex_cli_rs/0.172.0",
-        FIXTURE_NO_EXPERIMENTAL_API: "1",
-      });
-      expect(await missingCap.client.start(missingCap.spec)).toMatchObject({
-        status: "refused",
-        code: "missing-capability",
-      });
     }),
 );
 

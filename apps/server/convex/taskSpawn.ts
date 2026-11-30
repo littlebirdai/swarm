@@ -209,7 +209,8 @@ export async function spawnSessionForTask(
     callerUserId: opts.caller_user_id,
   };
 
-  const enrolled = await enrollLocalOwnedLaunch(ctx, userId, start);
+  const enrollment = await enrollLocalOwnedLaunch(ctx, userId, start);
+  if (enrollment === "failed") return conversationId;
   // Single canonical writer: stamps owner_user_id for the daemon's delivery poll and flips
   // has_pending_messages. The task session is the launcher's own, so owner == sender.
   const taskConversation = await ctx.db.get(conversationId);
@@ -218,7 +219,7 @@ export async function spawnSessionForTask(
     client_id: launchPromptId(taskConversation, "task"),
   });
 
-  if (!enrolled) await enqueueStartSession(ctx, userId, start);
+  if (enrollment === "skipped") await enqueueStartSession(ctx, userId, start);
 
   // S7: tell the provider issue that a session took it, exactly once per
   // spawn. Written as a normal task comment and pushed outward by the same

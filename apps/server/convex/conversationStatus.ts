@@ -103,7 +103,8 @@ export const setSessionError = mutation({
       [{ role: "assistant", content: args.error }],
       Date.now(),
     );
-    const shouldComplete = args.failed === true && conv.status !== "completed";
+    const shouldComplete =
+      args.failed === true && !conv.persistent && conv.status !== "completed";
     if (conv.session_error === args.error && !safetyPatch && !shouldComplete)
       return;
     // A "couldn't start / no local checkout" error is impossible if the session

@@ -17,11 +17,15 @@ import { providerOffer, type ProviderAdapterOptions } from "./options";
 export type { ProviderAdapterOptions, RawProviderFrame } from "./options";
 export { claudeSendUuid } from "./claude-sdk-send-uuid";
 export {
+  MAX_EXCLUSIVE_PROVIDER_VERSIONS,
   MIN_PROVIDER_VERSIONS,
+  checkProviderVersion,
   compareSemver,
   isSupportedProviderVersion,
   meetsMinVersion,
+  parseSemver,
   type SupportedProviderAgent,
+  type VersionRangeResult,
 } from "./version";
 
 export interface ProviderOwnedSession extends OwnedSession {

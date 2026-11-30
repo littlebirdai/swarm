@@ -51,6 +51,7 @@ export type ClaudeOwnedOptions = {
     sessionId: string,
     cwd: string,
   ) => Promise<void>;
+  log?: (message: string) => void;
 };
 
 export const OWNED_CLAUDE_PROVIDER = {
@@ -218,7 +219,7 @@ export function claudeOwnedProfile(
     checkVersion() {
       return checkOwnedVersion(
         [...command(), "--version"],
-        OWNED_CLAUDE_PROVIDER.version,
+        "claude",
         options.versionTimeoutMs,
       );
     },
@@ -308,13 +309,14 @@ export function claudeOwnedProfile(
     const sessionId =
       readClaudeCheckpoint(options.checkpointDir(), conversationId, epoch)
         ?.sessionId ?? handle.sessionId;
-    const cwd =
+    const resolved =
       request.target.isolation?.isolated ||
       request.target.isolation?.worktreeName
         ? await (
             await import("./owned-worktree.js")
-          ).resolveOwnedWorkingDirectory(request)
-        : request.target.projectPath;
+          ).resolveOwnedWorktree(request, options.log)
+        : { cwd: request.target.projectPath };
+    const { cwd, worktree } = resolved;
     const checkpoint = { epoch, sessionId, cwd };
     store(conversationId, checkpoint);
     transcripts.delete(conversationId);
@@ -326,11 +328,15 @@ export function claudeOwnedProfile(
       sessionId,
       options.projectsDirs(),
     );
+    const { resolveOwnedClaudeEnv } = await import("./owned-launch-env.js");
+    const env = resolveOwnedClaudeEnv(request);
     const { model } = request.configuration;
     return {
       checkpoint: sessionId,
       resume,
       cwd,
+      ...(worktree ? { worktree } : {}),
+      env,
       options: {
         ...(resume ? {} : { sessionId }),
         permissionMode,
