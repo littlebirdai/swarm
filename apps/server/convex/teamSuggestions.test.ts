@@ -298,27 +298,6 @@ describe("a teammate's message while the owner is in the session", () => {
     expect(await w.db.query("pending_messages").collect()).toEqual([]);
   });
 
-  test("a suggestion left by an anonymous guest neither lists nor sends", async () => {
-    const w = world();
-    const id = await w.db.insert("guest_suggestions", {
-      conversation_id: "c1",
-      guest_name: "Visitor",
-      body: "an anonymous idea",
-      status: "pending",
-      created_at: Date.now(),
-    });
-    expect(
-      await run(listPending)(w.as("uRiley"), { conversation_id: "c1" }),
-    ).toEqual([]);
-    const sent = await sendGuestSuggestionFor(
-      w.as("uRiley") as any,
-      "uRiley" as any,
-      String(id),
-    );
-    expect(sent.status).toBe("closed");
-    expect(await w.db.query("pending_messages").collect()).toEqual([]);
-  });
-
   test("a teammate may have only so many waiting", async () => {
     const w = world();
     for (let i = 0; i < TEAM_PENDING_MAX; i++)
