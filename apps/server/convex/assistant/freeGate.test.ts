@@ -13,7 +13,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import schema from "../schema";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -54,7 +54,7 @@ afterEach(() => Object.assign(turnDeps, saved));
 const reply = (text: string) => pi.fauxAssistantMessage(text);
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-type T = ReturnType<typeof convexTest>;
+type T = TestConvex<typeof schema>;
 
 async function settle(t: T, forMs = 20_000) {
   const until = Date.now() + forMs;

@@ -12,7 +12,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import schema from "./schema";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -32,7 +32,7 @@ const modules = {
 
 const REPO = "acme/app";
 const realFetch = globalThis.fetch;
-let backend: ReturnType<typeof convexTest<typeof schema>> | undefined;
+let backend: TestConvex<typeof schema> | undefined;
 let recomputeOdd: boolean;
 beforeEach(() => {
   jest.useFakeTimers();
@@ -100,6 +100,7 @@ async function setup(openOnMain: number) {
     await ctx.db.insert("github_installation_tokens", {
       installation_id: 7,
       token: "test-installation-token",
+      created_at: Date.now(),
       expires_at: Date.now() + 86_400_000,
     });
     const session = await ctx.db.insert("conversations", {

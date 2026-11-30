@@ -15,7 +15,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import { httpRouter } from "convex/server";
 import { signWebhook } from "@platform/billing";
 import schema from "./schema";
@@ -87,7 +87,7 @@ type StripeCall = {
   method: string;
   path: string;
   query: Record<string, string>;
-  form: Record<string, string>;
+  form: Partial<Record<string, string>>;
   headers: Record<string, string>;
 };
 type Sub = {
@@ -285,7 +285,7 @@ let eventSeq = 0;
 
 /** Posts `object` as a Stripe event with a valid signature (unless `header` overrides it). */
 async function deliver(
-  t: ReturnType<typeof convexTest>,
+  t: TestConvex<typeof schema>,
   type: string,
   object: Record<string, unknown>,
   options: {
@@ -307,14 +307,15 @@ async function deliver(
     headers: { "Stripe-Signature": header, "Content-Type": "application/json" },
     body: options.body ? options.body(payload) : payload,
   });
-  return {
-    status: response.status,
-    body: (await response.json()) as { outcome?: string; error?: string },
-  };
+  const body: unknown = await response.json();
+  return { status: response.status, body };
 }
 
-const outcomeOf = async (delivery: ReturnType<typeof deliver>) =>
-  (await delivery).body.outcome;
+const outcomeOf = async (delivery: ReturnType<typeof deliver>) => {
+  const { body } = await delivery;
+  if (body && typeof body === "object" && "outcome" in body)
+    return body.outcome;
+};
 
 const checkoutSubscription = (
   user: Id<"users">,
@@ -1033,11 +1034,7 @@ describe("subscription events, mapped from Stripe's current state", () => {
 
 describe("reads that commit out of order", () => {
   /** Applies `sub` the way the webhook's action does, as read at `readAt`. */
-  const applyRead = (
-    t: ReturnType<typeof convexTest>,
-    sub: Sub,
-    readAt: number,
-  ) =>
+  const applyRead = (t: TestConvex<typeof schema>, sub: Sub, readAt: number) =>
     t.mutation(internal.billing.applyStripeEvent, {
       id: `evt_read_${readAt}`,
       type: "customer.subscription.updated",

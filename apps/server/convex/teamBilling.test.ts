@@ -14,7 +14,7 @@ import {
   setSystemTime,
   test,
 } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import { ConvexError } from "convex/values";
 import { signWebhook } from "@platform/billing";
 import schema from "./schema";
@@ -351,7 +351,7 @@ function fakeStripe() {
 
 let eventSeq = 0;
 async function deliver(
-  t: ReturnType<typeof convexTest>,
+  t: TestConvex<typeof schema>,
   type: string,
   object: Record<string, unknown>,
 ) {

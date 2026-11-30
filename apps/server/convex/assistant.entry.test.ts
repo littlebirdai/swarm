@@ -16,7 +16,7 @@ import {
   spyOn,
   test,
 } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
 import { allModules } from "./testModules.testkit";
@@ -60,7 +60,7 @@ const modules = {
   }),
 };
 
-const testInstances: Array<ReturnType<typeof convexTest<typeof schema>>> = [];
+const testInstances: Array<TestConvex<typeof schema>> = [];
 
 const TOKEN = "hosted-assistant-test-token";
 let previousHosts: string | undefined;
@@ -353,7 +353,7 @@ describe("the wake hook in enqueuePendingMessage", () => {
 });
 
 function insertDaemonRoutineHome(
-  t: ReturnType<typeof convexTest>,
+  t: TestConvex<typeof schema>,
   user_id: Id<"users">,
   session_id: string,
 ) {
