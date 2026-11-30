@@ -8,6 +8,7 @@ import {
   parseRenewResponse,
   type ClaimRequest,
   type DeliveryStartRequest,
+  type EdgeParseResult,
   type PermitsNextRequest,
 } from "@codecast/edge-contract";
 import { api } from "./_generated/api";
@@ -21,9 +22,9 @@ import {
   start,
 } from "../test-helpers/run-lease.testkit";
 
-const stale = { v: 1, status: "stale" };
-const rejected = { v: 1, status: "rejected", reason: "stale" };
-const parsers = {
+const stale = { v: 1, status: "stale" } as const;
+const rejected = { v: 1, status: "rejected", reason: "stale" } as const;
+const responseParsers = {
   claim: parseClaimResponse,
   renew: parseRenewResponse,
   release: parseReleaseResponse,
@@ -31,7 +32,14 @@ const parsers = {
   "delivery.start": parseDeliveryStartResponse,
   "delivery.settle": parseDeliverySettleResponse,
 };
-type Verb = keyof typeof parsers;
+type Verb = keyof typeof responseParsers;
+type ResponseValue<V extends Verb> = Extract<
+  ReturnType<(typeof responseParsers)[V]>,
+  { ok: true }
+>["value"];
+const parsers: {
+  [V in Verb]: (value: unknown) => EdgeParseResult<ResponseValue<V>>;
+} = responseParsers;
 beforeEach(() => {
   setSystemTime(new Date(start));
 });
@@ -55,7 +63,7 @@ async function fixture() {
   ) => {
     const response = await post(verb, body, token);
     const json: unknown = await response.json();
-    const parsed = parsers[verb](json) as ReturnType<(typeof parsers)[V]>;
+    const parsed = parsers[verb](json);
     if (!parsed.ok) throw parsed.error;
     return parsed.value;
   };
@@ -121,6 +129,7 @@ test("claim and permit replay preserve authority, start and settle replay preser
   expect(await f.call("permits.next", fence)).toEqual({
     ...permit,
     status: "permit",
+    intent: "queue",
     state: "new",
     input: [{ type: "text", text: "queued" }],
   });
@@ -565,24 +574,31 @@ test("delivery bursts do not spend the budget for 60 renewing sessions", async (
 
 test("unauthenticated delivery never enters a mutation", async () => {
   const f = await fixture();
-  const [action] = http.lookup("/edge/v1/claim", "POST")!;
-  const writes: string[] = [];
-  const response = await action._handler(
-    {
-      runQuery: f.t.query,
-      runMutation: async () => {
-        writes.push("mutation");
-        return { status: "unauthorized" };
-      },
-    } as Parameters<typeof action._handler>[0],
-    new Request("https://test.example/edge/v1/claim", {
-      method: "POST",
-      headers: { authorization: "Bearer unknown-bearer" },
-      body: JSON.stringify(f.claimBody),
-    }),
-  );
-  expect(response.status).toBe(401);
-  expect(writes).toEqual([]);
+  const action = http.lookup("/edge/v1/claim", "POST")?.[0];
+  if (
+    !action ||
+    !("_handler" in action) ||
+    typeof action._handler !== "function"
+  )
+    throw new Error("Expected the claim HTTP handler");
+  const handler = action._handler;
+  await f.t.action(async (ctx) => {
+    const response: unknown = await handler(
+      {
+        ...ctx,
+        runMutation: async () => {
+          throw new Error("An unauthenticated claim entered a mutation");
+        },
+      } satisfies typeof ctx,
+      new Request("https://test.example/edge/v1/claim", {
+        method: "POST",
+        headers: { authorization: "Bearer unknown-bearer" },
+        body: JSON.stringify(f.claimBody),
+      }),
+    );
+    if (!(response instanceof Response)) throw new Error("Expected a response");
+    expect(response.status).toBe(401);
+  });
 });
 
 test("permits wait for the successor without moving the head", async () => {

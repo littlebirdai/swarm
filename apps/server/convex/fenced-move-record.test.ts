@@ -17,8 +17,8 @@ import {
   DEVICE_MOVE_FENCE,
 } from "./lib/edge/device-move.state";
 
-const stale = { v: 1, status: "stale" };
-const staleStart = { v: 1, status: "rejected", reason: "stale" };
+const stale = { v: 1, status: "stale" } as const;
+const staleStart = { v: 1, status: "rejected", reason: "stale" } as const;
 const windowMs = 30_000;
 const longLeaseExpiry = start + 2 * windowMs;
 
@@ -51,19 +51,21 @@ async function fixture() {
   const permit = async (fence: Awaited<ReturnType<typeof grant>>) => {
     const result = await f.t.mutation(internal.edgeDelivery.next, fence);
     if (result.status !== "permit") throw new Error("Expected a permit");
-    const { delivery_id, attempt_id, seq, intent, sender } = result;
+    const { delivery_id, seq, intent, sender } = result;
+    const attempt_id = await f.t.run(async ({ db }) =>
+      db.normalizeId("delivery_attempts", result.attempt_id),
+    );
+    if (!attempt_id) throw new Error("Expected a delivery attempt ID");
     return { ...fence, delivery_id, attempt_id, seq, intent, sender };
   };
-  const rows = (attemptId?: string) =>
+  const rows = (attemptId?: Id<"delivery_attempts">) =>
     f.t.run(async ({ db }) => ({
       head: await db.get(f.head),
       conversation: await db.get(f.conversation),
       message: await db.get(f.message),
       lease: await db.query("run_leases").first(),
       cursor: await db.query("run_event_cursors").unique(),
-      attempt: attemptId
-        ? await db.get(attemptId as Id<"delivery_attempts">)
-        : null,
+      attempt: attemptId ? await db.get(attemptId) : null,
     }));
   const verifyMoveSettlement = (delivery: Awaited<ReturnType<typeof permit>>) =>
     f.t.run(async (ctx) => {

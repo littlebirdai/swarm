@@ -27,9 +27,9 @@ import {
   startDeliveryInDb,
 } from "./executionBindings";
 import { renewRunLease } from "./lib/edge/runLease";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
 
-const stale = { v: 1, status: "stale" };
+const stale = { v: 1, status: "stale" } as const;
 const renewFn = internal.edgeRunLease.renew;
 const releaseFn = internal.edgeRunLease.release;
 
@@ -41,6 +41,7 @@ test("competing claims yield one grant and an idempotent replay with fresh remai
   await t.run(({ db }) => db.patch(head, { last_pane_instance: 17 }));
   const [first, second] = await Promise.all([claim("first"), claim("second")]);
   const granted = first.status === "granted" ? first : second;
+  if (granted.status !== "granted") throw new Error("Expected a lease grant");
   const claimId = first.status === "granted" ? "first" : "second";
   expect(granted).toMatchObject({
     status: "granted",
@@ -468,13 +469,14 @@ test("renewal writes only the side row that the work subscription never reads", 
     protocol_version: 1,
     capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
   };
-  const readWork = (
-    listExecutionWork as unknown as {
-      _handler: (ctx: QueryCtx, args: typeof workArgs) => Promise<unknown>;
-    }
-  )._handler;
+  if (
+    !("_handler" in listExecutionWork) ||
+    typeof listExecutionWork._handler !== "function"
+  )
+    throw new Error("Expected the execution work query handler");
+  const readWork = listExecutionWork._handler;
   const subscription: { method: string; key: string }[] = [];
-  const before = await t.run((ctx) =>
+  const before: unknown = await t.run((ctx) =>
     readWork(trace(ctx, subscription), workArgs),
   );
   expect(before).toMatchObject({ work: [{ bindings: [{ state: "ready" }] }] });
