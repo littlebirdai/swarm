@@ -527,7 +527,7 @@ apps/web/components/company/CompanyDocument.mount.test.tsx 1000
 apps/web/components/company/CompanyDocument.tsx 1150
 apps/web/components/company/companyModel.ts 950
 apps/web/components/consequential/ledgers.ts 1400
-apps/web/components/conversation-view.tsx 8250
+apps/web/components/conversation-view.tsx 7700
 apps/web/components/conversation/__tests__/modernConversation.mount.test.tsx 1250
 apps/web/components/conversation/blocks/castBlocks.tsx 2000
 apps/web/components/conversation/blocks/interactive-blocks.tsx 1300
