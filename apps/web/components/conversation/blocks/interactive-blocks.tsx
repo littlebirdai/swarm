@@ -8,6 +8,7 @@ import {
   markSrcDecoded,
 } from "../../../hooks/useStorageImageUrl";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
+import { useFencedConversation } from "../../../hooks/use-fenced-conversation";
 import { ShortcutTooltip } from "../../KeyboardShortcutsHelp";
 import { LivePulseDot } from "../../SessionActivityLine";
 import { formatPlanFeedback } from "../../../lib/quoteFormat";
@@ -496,6 +497,7 @@ type AskUserQuestionProps = {
   conversationId?: string;
   result?: ToolResult;
   onSendMessage?: (content: string) => void;
+  fencedConversation?: boolean;
 };
 type AskUserQuestionInput = {
   fencedTurnId?: string;
@@ -525,12 +527,15 @@ function parseAskUserQuestionInput(input: string): AskUserQuestionInput {
 export function AskUserQuestionBlock(props: AskUserQuestionProps) {
   const proposals = useTeamProposalRole();
   const parsedInput = parseAskUserQuestionInput(props.tool.input);
-  if (parsedInput.fencedTurnId)
+  const conversationId = props.conversationId ?? proposals?.conversationId;
+  const fencedConversation = useFencedConversation(conversationId);
+  if (parsedInput.fencedTurnId || fencedConversation)
     return (
       <AskUserQuestionInner
         {...props}
         parsedInput={parsedInput}
-        conversationId={props.conversationId ?? proposals?.conversationId}
+        conversationId={conversationId}
+        fencedConversation={fencedConversation}
       />
     );
   if (proposals?.role === "teammate" && !props.onSendMessage && !props.result)
@@ -657,6 +662,7 @@ function AskUserQuestionCard({
   onSendMessage,
   parsedInput,
   deadline,
+  fencedConversation,
 }: AskUserQuestionProps & {
   parsedInput: AskUserQuestionInput;
   deadline?: ReturnType<typeof pollDeadline>;
@@ -670,11 +676,12 @@ function AskUserQuestionCard({
   const [otherOpen, setOtherOpen] = useState<Record<number, boolean>>({});
   const [otherTexts, setOtherTexts] = useState<Record<number, string>>({});
   const modern = useIsModernStyle();
-  if (modern || parsedInput.fencedTurnId)
+  if (modern || parsedInput.fencedTurnId || fencedConversation)
     return (
       <ModernAskUserQuestion
         tool={tool}
         conversationId={conversationId}
+        fencedConversation={fencedConversation}
         result={result}
         onSendMessage={onSendMessage}
         parsedInput={parsedInput}

@@ -16,11 +16,16 @@ import { PERMISSION_SKIP_TOOLS } from "../components/permission-card";
 import type { QueueItem } from "../lib/decisionQueue";
 import { useApproveGate } from "../lib/passkeyPresence";
 import { useFencedPromptAddresses } from "./use-sync-fenced-prompt-addresses";
+import { useFencedConversation } from "./use-fenced-conversation";
 
 function hasFencedQuestion(conversationId: string) {
   const state = useInboxStore.getState();
+  const open = openQuestionFromMessages(state.messages[conversationId]);
   return (
-    !!openQuestionFromMessages(state.messages[conversationId])?.fencedTurnId ||
+    !!open?.fencedTurnId ||
+    (!!open &&
+      state.conversations[conversationId]?.execution_protocol_state ===
+        "fenced") ||
     Object.values(state.fencedPromptAddresses).some(
       (row) =>
         row.conversation_id === conversationId && row.kind === "question",
@@ -56,6 +61,7 @@ export function useDecisionAnswer(item: QueueItem | null) {
   );
   const { rows: promptAddresses, ready: promptFeedReady } =
     useFencedPromptAddresses(item?.conversationId, item?.source === "ask");
+  const fencedConversation = useFencedConversation(item?.conversationId);
 
   const permissionsRaw = usePendingPermissions(
     item?.source === "permission" ? conversationId : null,
@@ -77,6 +83,7 @@ export function useDecisionAnswer(item: QueueItem | null) {
   const isFencedQuestion =
     item?.source === "ask" &&
     (!!poll?.fencedTurnId ||
+      (!!poll && fencedConversation) ||
       promptAddresses.some((row) => row.kind === "question"));
   const canAnswerFreeText =
     item?.source === "decide" ||

@@ -20,6 +20,7 @@ import { sentByCall } from "../../../lib/modernAskSent";
 import { useFencedPromptAddresses } from "../../../hooks/use-sync-fenced-prompt-addresses";
 import {
   findFencedPromptAddress,
+  findToolCallPromptAddress,
   promptAnswererLabel,
   submitFencedPromptAnswer,
 } from "../../../store/fenced-prompt-answer";
@@ -52,9 +53,11 @@ export function ModernAskUserQuestion({
   onSendMessage,
   parsedInput,
   deadline,
+  fencedConversation,
 }: {
   tool: ToolCall;
   conversationId?: string;
+  fencedConversation?: boolean;
   result?: ToolResult;
   onSendMessage?: (content: string) => void;
   parsedInput: AskInput;
@@ -67,16 +70,23 @@ export function ModernAskUserQuestion({
   const [texts, setTexts] = useState<Record<number, string>>({});
 
   const { fencedTurnId } = parsedInput;
+  const fenced = Boolean(fencedTurnId) || fencedConversation === true;
   const { ready, rows } = useFencedPromptAddresses(
     conversationId,
-    Boolean(fencedTurnId && !result),
+    fenced && !result,
   );
   const address = fencedTurnId
     ? findFencedPromptAddress(rows, tool.id, fencedTurnId, "question")
-    : undefined;
-  const inputQuestions = parsedInput.questions ?? [];
+    : fenced
+      ? findToolCallPromptAddress(rows, tool.id)
+      : undefined;
   const answerLabel = promptAnswererLabel(address?.answerer);
   const addressQuestions = address?.questions ?? [];
+  const inputQuestions = (parsedInput.questions ?? []).map((question, index) =>
+    question.id || fencedTurnId
+      ? question
+      : { ...question, id: addressQuestions[index]?.id },
+  );
   const secret =
     inputQuestions.some(({ isSecret }) => isSecret) ||
     addressQuestions.some(({ is_secret }) => is_secret);
@@ -89,7 +99,7 @@ export function ModernAskUserQuestion({
   const acceptedAnswer = address?.accepted;
   const submitted = pendingAnswer === true || acceptedAnswer === true;
   const answerSummary = address?.answerSummary;
-  const awaitingAddress = Boolean(fencedTurnId && !address);
+  const awaitingAddress = fenced && !address;
   const questions = inputQuestions.map((q) => ({
     ...q,
     multiSelect: q.multiSelect ?? q.multi_select,
@@ -159,7 +169,7 @@ export function ModernAskUserQuestion({
         {questions.map((q, i) => {
           const picked =
             answers[q.question] ??
-            (fencedTurnId
+            (fenced
               ? submitted && q.id
                 ? answerSummary?.[q.id]
                 : undefined
