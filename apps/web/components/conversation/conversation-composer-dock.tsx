@@ -97,7 +97,6 @@ export interface ConversationComposerDockProps {
   effectiveMode: string;
   modeSwitching: boolean;
   onCycleMode: () => void;
-  onEnableBypass: () => void;
   onMessageSent: () => void;
   onLightboxChange: (active: boolean) => void;
   dropFilesRef: MutableRefObject<((files: File[]) => void) | null>;
@@ -204,7 +203,6 @@ export function ConversationComposerDock({
   effectiveMode,
   modeSwitching,
   onCycleMode,
-  onEnableBypass,
   onMessageSent,
   onLightboxChange,
   dropFilesRef,
@@ -335,12 +333,6 @@ export function ConversationComposerDock({
       />
     </div>
   ) : null;
-
-  const canAllowAll =
-    (conversation?.agent_type ?? "claude_code") === "claude_code" &&
-    effectiveIsOwner &&
-    conversation?.status === "active" &&
-    effectiveMode !== "bypassPermissions";
 
   return (
     <>
@@ -619,7 +611,6 @@ export function ConversationComposerDock({
         permissionRole={permissionRole}
         proposalConvId={proposalConvId}
         embedded={embedded}
-        onAllowAll={canAllowAll ? onEnableBypass : undefined}
       />
     </>
   );

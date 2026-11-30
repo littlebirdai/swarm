@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { formatToolName } from "@codecast/render/toolNames";
 import { MenuKeyCaps } from "../KeyboardShortcutsHelp";
-import { SwitchReview } from "../consequential/ConsequentialSwitch";
-import { allowAllLedger } from "../consequential/ledgers";
 import {
   alwaysAllowLabels,
   PermissionContext,
@@ -13,16 +11,6 @@ import {
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ModernAskCard } from "./ModernAsk";
-
-// The permission prompt docked above the composer, in the Modern style
-// (PermissionStackView branches here): the loud card every ask is
-// (ModernAsk), "Allow <tool>?" at the reading size, what the agent said it is
-// for, the call itself in mono on the tinted panel, and the answers as 32px
-// Buttons: Approve (primary), Always allow with the rules it keeps, Allow all
-// (through its consequential review), Deny with an optional reason. Several
-// prompts stack as rows inside one card, each with its own 28px answers and
-// the whole set answered from the card's foot. The y and n keys are the
-// stack's (PermissionStack), unchanged.
 
 function Preview({ text }: { text?: string }) {
   if (!text) return null;
@@ -37,8 +25,10 @@ function Preview({ text }: { text?: string }) {
 function DenyWithReason({
   onDeny,
   onCancel,
+  canRemember,
 }: {
-  onDeny: (message?: string) => void;
+  onDeny: (message?: string, remember?: boolean) => void;
+  canRemember?: boolean;
   onCancel: () => void;
 }) {
   const [reason, setReason] = useState("");
@@ -68,6 +58,16 @@ function DenyWithReason({
       <Button type="submit" size="md" variant="danger">
         Deny
       </Button>
+      {canRemember && (
+        <Button
+          type="button"
+          size="md"
+          variant="danger"
+          onClick={() => onDeny(reason.trim() || undefined, true)}
+        >
+          Always deny
+        </Button>
+      )}
       <Button type="button" size="md" variant="ghost" onClick={onCancel}>
         Cancel
       </Button>
@@ -90,44 +90,17 @@ export function ModernPermissionStack<PId extends string>({
   onAlwaysAllow,
   onApproveAll,
   onDenyAll,
-  onAllowAll,
 }: {
   pending: PermissionViewItem<PId>[];
   inflight: ReadonlySet<string>;
   onApprove: (id: PId) => void;
-  onDeny: (id: PId, message?: string) => void;
+  onDeny: (id: PId, message?: string, remember?: boolean) => void;
   onAlwaysAllow?: (id: PId) => void;
   onApproveAll: () => void;
   onDenyAll: () => void;
-  onAllowAll?: () => void;
 }) {
-  const [allowReview, setAllowReview] = useState(false);
   const [denying, setDenying] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const review = allowReview && onAllowAll && (
-    <SwitchReview
-      ledger={allowAllLedger({ pending: pending.length })}
-      onClose={() => setAllowReview(false)}
-      onConfirm={() => {
-        setAllowReview(false);
-        onAllowAll();
-      }}
-    />
-  );
-  const allowAll = onAllowAll && (
-    <Button
-      type="button"
-      size="md"
-      variant="outline"
-      onClick={() => setAllowReview(true)}
-      aria-haspopup="dialog"
-      data-allow-all
-      title="Approve and stop asking for permission in this session"
-    >
-      Allow all
-    </Button>
-  );
-
   const blocked = (row: PermissionViewItem) =>
     inflight.has(row._id) || row.answerer?.can_answer === false;
   const allBlocked = pending.every(blocked);
@@ -150,9 +123,10 @@ export function ModernPermissionStack<PId extends string>({
       >
         <PermissionContext permission={p} />
         <Preview text={p.arguments_preview} />
-        {denying === p._id && !p.fenced_prompt_id && !unavailable ? (
+        {denying === p._id && !unavailable ? (
           <DenyWithReason
-            onDeny={(message) => onDeny(p._id, message)}
+            onDeny={(message, remember) => onDeny(p._id, message, remember)}
+            canRemember={!!p.rule_request}
             onCancel={() => setDenying(null)}
           />
         ) : (
@@ -182,21 +156,17 @@ export function ModernPermissionStack<PId extends string>({
                 </span>
               </Button>
             )}
-            {allowAll}
             <Button
               type="button"
               size="md"
               variant="outline"
               disabled={unavailable}
-              onClick={() =>
-                p.fenced_prompt_id ? onDeny(p._id) : setDenying(p._id)
-              }
+              onClick={() => setDenying(p._id)}
             >
               Deny
             </Button>
           </div>
         )}
-        {review}
       </ModernAskCard>
     );
   }
@@ -248,19 +218,16 @@ export function ModernPermissionStack<PId extends string>({
                 size="sm"
                 variant="ghost"
                 disabled={blocked(p)}
-                onClick={() =>
-                  p.fenced_prompt_id
-                    ? onDeny(p._id)
-                    : setDenying(denying === p._id ? null : p._id)
-                }
+                onClick={() => setDenying(denying === p._id ? null : p._id)}
               >
                 Deny
               </Button>
             </div>
             {openId === p._id && <Preview text={p.arguments_preview} />}
-            {denying === p._id && !p.fenced_prompt_id && !blocked(p) && (
+            {denying === p._id && !blocked(p) && (
               <DenyWithReason
-                onDeny={(message) => onDeny(p._id, message)}
+                onDeny={(message, remember) => onDeny(p._id, message, remember)}
+                canRemember={!!p.rule_request}
                 onCancel={() => setDenying(null)}
               />
             )}
@@ -277,7 +244,6 @@ export function ModernPermissionStack<PId extends string>({
         >
           Approve all
         </Button>
-        {allowAll}
         <Button
           type="button"
           size="md"
@@ -288,7 +254,6 @@ export function ModernPermissionStack<PId extends string>({
           Deny all
         </Button>
       </div>
-      {review}
     </ModernAskCard>
   );
 }

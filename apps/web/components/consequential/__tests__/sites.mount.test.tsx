@@ -10,7 +10,6 @@ import { expectToast } from "../../../test-helpers/expectToast";
 import { waitForPopupClose } from "../../../test-helpers/waitForPopupClose";
 import { InboxSelectionBar } from "../../BulkMoveSessions";
 import { LineStartSwitch } from "../../line/map/LineStartSwitch";
-import { PermissionStackView } from "../../permission-card";
 import { MergeMenu } from "../../pr/PRActions";
 import { TeamSharingNudgeBanner } from "../../TeamSharingNudgeBanner";
 
@@ -23,45 +22,6 @@ const click = (selector: string) =>
     expectPresent(button);
     button.click();
   });
-
-test("Allow all: the button opens the review of switching a session's prompts off; the review's button does it", async () => {
-  const calls: string[] = [];
-  const pending = [
-    {
-      _id: "p1",
-      tool_name: "Bash",
-      arguments_preview: "ls",
-      status: "pending" as const,
-    },
-    {
-      _id: "p2",
-      tool_name: "Bash",
-      arguments_preview: "pwd",
-      status: "pending" as const,
-    },
-  ];
-  await mountWeb(
-    React.createElement(PermissionStackView, {
-      pending,
-      inflight: new Set<string>(),
-      onApprove: () => {},
-      onDeny: () => {},
-      onApproveAll: () => calls.push("approveAll"),
-      onDenyAll: () => {},
-      onAllowAll: () => calls.push("allowAll"),
-    }),
-  );
-  await click("[data-allow-all]");
-  assert.deepEqual(calls, [], "the button alone bypasses nothing");
-  assert.equal(q('[data-switch-figure="approved now"]')!.textContent, "2");
-  assert.match(q('[data-switch-row="Asks first"]')!.textContent!, /Never/);
-  await click("[data-switch-cancel]");
-  await waitForPopupClose();
-  assert.deepEqual(calls, []);
-  await click("[data-allow-all]");
-  await click("[data-switch-confirm]");
-  assert.deepEqual(calls, ["allowAll"]);
-});
 
 test("the line's start switch: off, a press opens the review with the line's own numbers; on, a press turns it off", async () => {
   const calls: string[] = [];

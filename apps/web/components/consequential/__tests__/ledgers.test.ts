@@ -47,7 +47,6 @@ test("every ledger reads at a glance: no sentence, no long value", () => {
       assignee: "bot",
     }),
     L.issuePushLedger({ provider: "Linear", source: "Platform" }),
-    L.allowAllLedger({ pending: 3 }),
     L.shareInFullLedger({ team: "Union", others: 4, sees: "summaries" }),
     L.startAgainLedger({
       problem: "Cold sends",

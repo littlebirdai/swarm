@@ -194,7 +194,6 @@ export const DATA_SCOPE = {
   moveRehearsals: "viewer",
   sessionMetricsAggregate: "viewer",
   pendingPermissions: "entity",
-  fencedPromptAddresses: "entity",
   fencedObservedTurns: "entity",
   participantAccess: "entity",
   participantRequests: "entity",

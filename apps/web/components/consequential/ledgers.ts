@@ -231,27 +231,6 @@ export function issuePushLedger(r: {
   };
 }
 
-/** A session's permission prompts, switched off for the rest of the session. */
-export function allowAllLedger(r: { pending: number }): SwitchLedger {
-  return {
-    name: "Allow all",
-    subject: "This session",
-    figures: [
-      { value: String(r.pending), label: "approved now", tone: "warn" },
-      { value: "0", label: "prompts after", tone: "warn" },
-    ],
-    rows: [
-      { k: "Asks first", v: "Never", tone: "warn" },
-      { k: "Can touch", v: "Files · shell · network", tone: "warn" },
-      { k: "Lasts", v: "Until the session ends" },
-      { k: "Other sessions", v: "Still ask", tone: "ok" },
-    ],
-    stop: "Change mode in the composer",
-    confirm: "Allow all",
-    keep: "Not now",
-  };
-}
-
 /** A member's team visibility raised to the whole conversation, for new sessions. */
 export function shareInFullLedger(r: {
   team: string;

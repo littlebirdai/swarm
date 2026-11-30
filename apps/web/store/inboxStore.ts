@@ -489,10 +489,9 @@ import {
 } from "./expectationsSlice";
 import { createOpsSlice, type OpsSliceActions } from "./opsSlice";
 import {
-  promptAnswerActions,
-  pruneSettledFencedPermissionAddresses,
-  type FencedPromptAnswerActions,
-} from "./fenced-prompt-answer";
+  approvalCardActions,
+  type ApprovalCardActions,
+} from "./approval-card-actions";
 import {
   createLiveArtifactsSlice,
   type LiveArtifactsSliceActions,
@@ -6226,7 +6225,7 @@ export interface InboxStoreState
     TrialSliceActions,
     ExpectationsSliceActions,
     OpsSliceActions,
-    FencedPromptAnswerActions,
+    ApprovalCardActions,
     SteerComposerStore,
     RelayInboxSlice,
     RelayViewerPresenceSlice,
@@ -6697,13 +6696,6 @@ export interface InboxStoreState
     visibility: "summary" | "full" | null,
   ) => void;
   toggleBookmark: (conversationId: string, messageId: string) => void;
-  /** Approve or deny one tool-permission request; the card leaves at once. */
-  /** opts: a denial's reason for the model; remember keeps the row's suggested rules. */
-  resolvePermission: (
-    permissionId: string,
-    status: "approved" | "denied",
-    opts?: { message?: string; remember?: boolean },
-  ) => void;
   /** Answer a workflow run's open gate (a choice key or free text). */
   respondToGate: (runId: string, response: string) => void;
   // force: "Send anyway" on a message held for a dialog (delivery_force).
@@ -7924,7 +7916,6 @@ const STORE_SYNC_OPTS: Record<string, SyncOpts> = {
   // thread never prunes another's; altKey "client_id" rekeys an optimistic stub
   // onto its real server row (the stub carries client_id === its own stub id).
   ...COMMENTS_SYNC_OPTS,
-  pendingPermissions: { transform: pruneSettledFencedPermissionAddresses },
   // Team chat. Same delta rule as everything above — syncing one channel's page
   // never prunes another's, and a thread's replies survive a channel sync. See
   // store/chatSlice.ts for why these collections carry no pending protection.
@@ -11578,7 +11569,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     });
   }),
 
-  ...promptAnswerActions,
+  ...approvalCardActions,
 
   // `guestSuggestions` is localFirst, so removing the row plants an exclude
   // that holds over pushes racing the write. The side effects run

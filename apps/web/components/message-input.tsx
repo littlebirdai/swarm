@@ -4297,110 +4297,63 @@ export const MessageInput = memo(function MessageInput({
               />
             )}
           {sessionControl}
-          {permissionMode && !hostedConversation && (
-            <div className="relative" data-composer-mode={permissionMode}>
-              <button
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onCycleMode?.();
-                  flashModeLabel();
-                }}
-                onMouseEnter={() => setModeTooltip(true)}
-                onMouseLeave={() => setModeTooltip(false)}
-                className="flex items-center gap-1.5"
-              >
-                {/* The dot pulses while the daemon walks the session's
+          {(permissionMode === "default" || permissionMode === "plan") &&
+            !hostedConversation && (
+              <div className="relative" data-composer-mode={permissionMode}>
+                <button
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onCycleMode?.();
+                    flashModeLabel();
+                  }}
+                  onMouseEnter={() => setModeTooltip(true)}
+                  onMouseLeave={() => setModeTooltip(false)}
+                  className="flex items-center gap-1.5"
+                >
+                  {/* The dot pulses while the daemon walks the session's
                           cycle and reads the landing mode back off the pane;
                           it settles the moment the observed mode arrives. */}
-                <div
-                  className={`w-2 h-2 rounded-full transition-colors ${permissionModePending ? "animate-pulse" : ""} ${
-                    permissionMode === "plan"
-                      ? "bg-sol-blue"
-                      : permissionMode === "acceptEdits"
-                        ? "bg-emerald-400"
-                        : permissionMode === "bypassPermissions"
-                          ? "bg-orange-500"
-                          : permissionMode === "auto"
-                            ? "bg-sol-violet"
-                            : permissionMode === "dontAsk"
-                              ? "bg-sol-yellow"
-                              : "bg-sol-text-dim/50"
-                  }`}
-                />
-                {/* The mode label appears for a beat when the mode
+                  <div
+                    className={`w-2 h-2 rounded-full transition-colors ${permissionModePending ? "animate-pulse" : ""} ${
+                      permissionMode === "plan"
+                        ? "bg-sol-blue"
+                        : "bg-sol-text-dim/50"
+                    }`}
+                  />
+                  {/* The mode label appears for a beat when the mode
                           cycles, then collapses back to the dot. Hover the
                           dot for the full name. */}
-                {permissionMode !== "default" && (
-                  <span
-                    className={`text-meta font-mono transition-[opacity,transform] duration-150 ease-out overflow-hidden whitespace-nowrap ${
-                      showModeLabel
-                        ? "max-w-[96px] opacity-100 translate-x-0"
-                        : "max-w-0 opacity-0 -translate-x-1"
-                    } ${
-                      permissionMode === "plan"
-                        ? "text-sol-blue"
-                        : permissionMode === "acceptEdits"
-                          ? "text-emerald-400"
-                          : permissionMode === "bypassPermissions"
-                            ? "text-orange-500"
-                            : permissionMode === "auto"
-                              ? "text-sol-violet"
-                              : "text-sol-yellow"
-                    }`}
-                  >
-                    {permissionMode === "plan"
-                      ? "plan"
-                      : permissionMode === "acceptEdits"
-                        ? "accept edits"
-                        : permissionMode === "bypassPermissions"
-                          ? "bypass"
-                          : permissionMode === "auto"
-                            ? "auto"
-                            : permissionMode === "dontAsk"
-                              ? "don't ask"
-                              : permissionMode}
-                  </span>
+                  {permissionMode !== "default" && (
+                    <span
+                      className={`text-meta font-mono transition-[opacity,transform] duration-150 ease-out overflow-hidden whitespace-nowrap ${
+                        showModeLabel
+                          ? "max-w-[96px] opacity-100 translate-x-0"
+                          : "max-w-0 opacity-0 -translate-x-1"
+                      } text-sol-blue`}
+                    >
+                      plan
+                    </span>
+                  )}
+                </button>
+                {modeTooltip && (
+                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded bg-sol-bg border border-sol-border/60 shadow-lg whitespace-nowrap text-meta pointer-events-none flex items-center gap-1.5">
+                    <span
+                      className={
+                        permissionMode === "plan"
+                          ? "text-sol-blue"
+                          : "text-sol-text-dim"
+                      }
+                    >
+                      {permissionMode === "plan" ? "plan mode" : "default"}
+                    </span>
+                    <span className="flex items-center gap-1 text-sol-text-dim/50">
+                      <KeyCap size="xs">{isMac ? "⇧" : "Shift"}</KeyCap>
+                      <KeyCap size="xs">Tab</KeyCap>
+                    </span>
+                  </div>
                 )}
-              </button>
-              {modeTooltip && (
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded bg-sol-bg border border-sol-border/60 shadow-lg whitespace-nowrap text-meta pointer-events-none flex items-center gap-1.5">
-                  <span
-                    className={
-                      permissionMode === "plan"
-                        ? "text-sol-blue"
-                        : permissionMode === "acceptEdits"
-                          ? "text-emerald-400"
-                          : permissionMode === "bypassPermissions"
-                            ? "text-orange-500"
-                            : permissionMode === "auto"
-                              ? "text-sol-violet"
-                              : permissionMode === "dontAsk"
-                                ? "text-sol-yellow"
-                                : "text-sol-text-dim"
-                    }
-                  >
-                    {permissionMode === "default"
-                      ? "default"
-                      : permissionMode === "plan"
-                        ? "plan mode"
-                        : permissionMode === "acceptEdits"
-                          ? "accept edits"
-                          : permissionMode === "bypassPermissions"
-                            ? "bypass permissions"
-                            : permissionMode === "auto"
-                              ? "auto mode"
-                              : permissionMode === "dontAsk"
-                                ? "don't ask"
-                                : permissionMode}
-                  </span>
-                  <span className="flex items-center gap-1 text-sol-text-dim/50">
-                    <KeyCap size="xs">{isMac ? "⇧" : "Shift"}</KeyCap>
-                    <KeyCap size="xs">Tab</KeyCap>
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
         </>
       }
       between={

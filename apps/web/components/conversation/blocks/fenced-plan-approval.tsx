@@ -1,11 +1,11 @@
 import { Button } from "../../ui/button";
 import { renderAssistantBody } from "../../../lib/renderAssistantBody";
-import { useFencedPromptAddresses } from "../../../hooks/use-sync-fenced-prompt-addresses";
+import { usePendingPermissions } from "../../../hooks/useSyncPendingPermissions";
 import {
-  findToolCallPromptAddress,
+  findQuestionCard,
   promptAnswererLabel,
-  submitFencedPromptAnswer,
-} from "../../../store/fenced-prompt-answer";
+  submitApprovalAnswer,
+} from "../../../store/approval-card-actions";
 import { useInboxStore } from "../../../store/inboxStore";
 import { ModernAskCard } from "../ModernAsk";
 import { ModernPlanMode } from "./ModernPlanMode";
@@ -24,16 +24,10 @@ export function FencedPlanApproval({
   plan: string;
   conversationId?: string;
 }) {
-  const { rows } = useFencedPromptAddresses(conversationId, !result);
-  const address = findToolCallPromptAddress(rows, tool.id, "permission");
-  const answered = !!address && (!!address.submitted || !!address.accepted);
-  if (
-    result ||
-    !address ||
-    answered ||
-    address.feedAbsent ||
-    address.answerer?.can_answer === false
-  )
+  const rows = usePendingPermissions(conversationId, !result);
+  const address = findQuestionCard(rows ?? [], tool.id);
+  const answered = address?.answer_pending === true;
+  if (result || !address || answered || address.answerer?.can_answer === false)
     return (
       <ModernPlanMode
         enter={false}
@@ -47,7 +41,13 @@ export function FencedPlanApproval({
       />
     );
   const answer = (behavior: "allow" | "deny") =>
-    submitFencedPromptAnswer(useInboxStore.getState(), address, { behavior });
+    submitApprovalAnswer(
+      useInboxStore.getState(),
+      address._id,
+      behavior === "allow"
+        ? { type: "option", option_id: "approve" }
+        : { type: "deny" },
+    );
   return (
     <ModernAskCard
       kicker="Plan"

@@ -4,7 +4,6 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { OptionPreview } from "../../tools/AskUserQuestionToolView";
 import {
-  buildPollPayload,
   pollCardAnswers,
   pollClosedLabel,
   pollKeyForOption,
@@ -20,8 +19,8 @@ import { sentByCall } from "../../../lib/modernAskSent";
 import { useAskAnswerRoute } from "../../../hooks/use-ask-answer-route";
 import {
   promptAnswererLabel,
-  submitFencedPromptAnswer,
-} from "../../../store/fenced-prompt-answer";
+  submitApprovalAnswer,
+} from "../../../store/approval-card-actions";
 import { useInboxStore } from "../../../store/inboxStore";
 
 // An agent's AskUserQuestion in the Modern style (interactiveBlocks branches
@@ -48,21 +47,18 @@ export function ModernAskUserQuestion({
   tool,
   conversationId,
   result,
-  onSendMessage,
   parsedInput,
   deadline,
 }: {
   tool: ToolCall;
   conversationId?: string;
   result?: ToolResult;
-  onSendMessage?: (content: string) => void;
   parsedInput: AskInput;
   deadline?: Deadline;
 }) {
   const [selections, setSelections] = useState<PollSelections>(
     () => sentByCall.get(tool.id) ?? {},
   );
-  const [sent, setSent] = useState(() => sentByCall.has(tool.id));
   const [texts, setTexts] = useState<Record<number, string>>({});
 
   const { fencedTurnId } = parsedInput;
@@ -73,28 +69,23 @@ export function ModernAskUserQuestion({
     open: !result,
   });
   const fencedTransport = Boolean(fencedTurnId) || protocol === "fenced";
-  const address = route.kind === "fenced" ? route.address : undefined;
+  const address = route.kind === "card" ? route.card : undefined;
   const fenced = fencedTransport || !!address;
-  const steerable = route.kind === "steer";
   const answerLabel = promptAnswererLabel(address?.answerer);
-  const addressQuestions = address?.questions ?? [];
+  const addressQuestions = address?.question?.questions ?? [];
   const inputQuestions = (parsedInput.questions ?? []).map((question, index) =>
     question.id || fencedTurnId
       ? question
       : { ...question, id: addressQuestions[index]?.id },
   );
-  const secret =
-    inputQuestions.some(({ isSecret }) => isSecret) ||
-    addressQuestions.some(({ is_secret }) => is_secret);
+  const secret = inputQuestions.some(({ isSecret }) => isSecret);
   const ownsQuestions =
     addressQuestions.length === inputQuestions.length &&
     inputQuestions.every(
       ({ id }) => id && addressQuestions.some((question) => question.id === id),
     );
-  const pendingAnswer = address?.submitted;
-  const acceptedAnswer = address?.accepted;
-  const submitted = pendingAnswer === true || acceptedAnswer === true;
-  const answerSummary = address?.answerSummary;
+  const submitted = address?.answer_pending === true;
+  const sent = !address && ready && sentByCall.has(tool.id);
   const awaitingAddress = fenced && !address;
   const questions = inputQuestions.map((q) => ({
     ...q,
@@ -115,42 +106,34 @@ export function ModernAskUserQuestion({
     !secret &&
     !(awaitingAddress && ready);
   const interactive =
-    open &&
-    (address
-      ? (address.answerer?.can_answer ?? !!onSendMessage) && !!ownsQuestions
-      : steerable && !!onSendMessage);
+    open && route.kind === "card" && route.answerable && ownsQuestions;
 
-  const send = (
-    sels: PollSelections,
-    payload = buildPollPayload(questions, sels),
-  ) => {
-    if (address) {
-      if (!interactive) return;
-      const answers = Object.fromEntries(
-        questions.map((question, index) => [
-          question.id!,
-          {
-            answers: (sels[index] ?? []).map(
-              (selection) =>
-                selection.text ??
-                question.options.find(
-                  (_, optionIndex) =>
-                    pollKeyForOption(optionIndex, question.isConfirmation) ===
-                    selection.key,
-                )?.label ??
-                selection.label,
-            ),
-          },
-        ]),
-      );
-      submitFencedPromptAnswer(useInboxStore.getState(), address, { answers });
-      return;
+  const send = (sels: PollSelections) => {
+    if (!interactive || !address || secret) return;
+    const answers = Object.fromEntries(
+      questions.map((question, index) => [
+        question.id!,
+        (sels[index] ?? []).map(
+          (selection) =>
+            selection.text ??
+            question.options.find(
+              (_, optionIndex) =>
+                pollKeyForOption(optionIndex, question.isConfirmation) ===
+                selection.key,
+            )?.label ??
+            selection.label,
+        ),
+      ]),
+    );
+    if (
+      submitApprovalAnswer(useInboxStore.getState(), address._id, {
+        type: "answers",
+        answers,
+      })
+    ) {
+      sentByCall.set(tool.id, sels);
+      setSelections(sels);
     }
-    if (!steerable || !onSendMessage || secret) return;
-    sentByCall.set(tool.id, sels);
-    setSelections(sels);
-    setSent(true);
-    onSendMessage(payload);
   };
 
   if (!open) {
@@ -159,17 +142,13 @@ export function ModernAskUserQuestion({
       : expired
         ? POLL_TIMED_OUT
         : (pollClosedLabel(result, answers) ??
-          (awaitingAddress && ready ? "Question closed" : undefined));
+          (awaitingAddress && ready && !sent ? "Question closed" : undefined));
     return (
       <div data-cc-ask-settled>
         {questions.map((q, i) => {
           const picked =
             answers[q.question] ??
-            (fenced
-              ? submitted && q.id
-                ? answerSummary?.[q.id]
-                : undefined
-              : selections[i]?.map((s) => s.label).join(", "));
+            selections[i]?.map((selection) => selection.label).join(", ");
           return (
             <ModernAnsweredRow
               key={i}
@@ -210,14 +189,7 @@ export function ModernAskUserQuestion({
     } else if (needsSubmit) {
       setSelections((prev) => ({ ...prev, [qi]: [sel] }));
     } else {
-      send(
-        { 0: [sel] },
-        JSON.stringify({
-          __cc_poll: true,
-          keys: [sel.key],
-          display: sel.label,
-        }),
-      );
+      send({ 0: [sel] });
     }
   };
   const typed = (qi: number) => {

@@ -8,7 +8,6 @@ import { ORG_SYNC_COLLECTIONS } from "./clientSyncRegistry.org";
 import { POOL_SYNC_COLLECTIONS } from "./clientSyncRegistry.pool";
 import * as collabRegistry from "./client-sync-registry.collab";
 import { MOVE_SYNC_COLLECTIONS } from "./client-sync-registry.moves";
-import * as fencedPromptRegistry from "./client-sync-registry.fenced-prompts";
 import { DATA_SCOPE } from "./client-sync-registry.scope";
 import { thinPullRequestRow, thinTaskRow } from "../lib/detail-rows";
 export {
@@ -1722,14 +1721,14 @@ export const CLIENT_SYNC_REGISTRY = {
     sync: { kind: "list" },
     feeds: ["managedSessions.getAggregateMetrics"],
   },
-  ...fencedPromptRegistry.FENCED_PROMPT_SYNC_COLLECTIONS,
   ...collabRegistry.COLLAB_SYNC_COLLECTIONS,
   pendingPermissions: {
+    sync: { isDelta: true, deepFields: ["question", "answerer"] },
+    unprotectedFields: ["answer_pending"],
     persistence: { kind: "collection", key: "pendingPermissions" },
     hydration: { phase: "deferred" },
     localFirst: true,
     indexes: "_id, conversation_id",
-    sync: { isDelta: true },
     feeds: ["permissions.getPendingPermissions"],
   },
   // The viewer's saved approvals and denies (permission_rules), listed in
@@ -2718,7 +2717,6 @@ export const REPLICATION_CLASSIFICATION: Record<
   forcedMoveOptions: "local",
   sessionMetricsAggregate: "shared",
   pendingPermissions: "shared",
-  ...fencedPromptRegistry.replication,
   ...collabRegistry.replication,
   permissionRules: "shared",
   guestSuggestions: "shared",

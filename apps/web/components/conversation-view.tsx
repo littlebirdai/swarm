@@ -171,7 +171,7 @@ import { ReviewScrollIndicators } from "./ReviewNavigation";
 import { useReviewNavigation } from "../hooks/useReviewNavigation";
 import { useConversationCommentsSync } from "../hooks/useConversationComments";
 import { useSyncQuoteDrafts } from "../hooks/useSyncQuoteDrafts";
-import { FencedObservedTurnFeeder } from "../hooks/use-sync-fenced-prompt-addresses";
+import { FencedObservedTurnFeeder } from "../hooks/use-sync-observed-fenced-turn";
 import {
   useSyncConversationExternalEvents,
   useExternalEvents,
@@ -1164,14 +1164,13 @@ const ConversationViewInner = function ConversationView(
   // mode, so it ends in the render the observed mode arrives, with a bounded
   // fallback for a press the daemon could not honour.
   const effectiveMode = managedSession?.permission_mode || "default";
-  const { handleCycleMode, modeSwitching, handleEnableBypass } =
-    usePermissionModeSwitch({
-      effectiveMode,
-      conversation,
-      effectiveIsOwner,
-      convexConvId,
-      convCommand,
-    });
+  const { handleCycleMode, modeSwitching } = usePermissionModeSwitch({
+    effectiveMode,
+    conversation,
+    effectiveIsOwner,
+    convexConvId,
+    convCommand,
+  });
   const forkSelectedIndex = useForkNavigationStore((s) => s.selectedIndex);
   useWatchEffect(() => {
     if (!conversation || !effectiveIsOwner || conversation.status !== "active")
@@ -1436,7 +1435,10 @@ const ConversationViewInner = function ConversationView(
     permissionRole === "proposer",
   );
   const pendingPermissions = pendingPermissionsRaw?.filter(
-    (p: any) => !PERMISSION_SKIP_TOOLS.has(p.tool_name),
+    (p: any) =>
+      (p.kind === "permission" && !PERMISSION_SKIP_TOOLS.has(p.tool_name)) ||
+      p.question?.type === "form" ||
+      p.question?.type === "url",
   );
   // A prompt takes the runner's composer's place until it is answered; a
   // teammate cannot answer it, so their composer stays (and they propose).
@@ -7410,7 +7412,6 @@ const ConversationViewInner = function ConversationView(
                                     effectiveMode={effectiveMode}
                                     modeSwitching={modeSwitching}
                                     onCycleMode={handleCycleMode}
-                                    onEnableBypass={handleEnableBypass}
                                     onMessageSent={handleMessageSent}
                                     onLightboxChange={setIsImageLightboxActive}
                                     dropFilesRef={dropFilesRef}

@@ -74,7 +74,7 @@ function setupBackend(
     api.workflows.webList,
     api.workflow_runs.get,
     api.permissions.getPendingPermissions,
-    api.permissions.getFencedPromptFeed,
+    api.permissions.getObservedFencedTurn,
     api.participants.requests,
     api.participants.mine,
     api.teamSuggestions.listMine,

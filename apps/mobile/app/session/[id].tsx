@@ -88,8 +88,7 @@ import {
 } from "@codecast/web/lib/sessionImages";
 import { isResentCopyOfSentMessage } from "@codecast/web/lib/staleDraft";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
-import { useToolAskRoute } from "@codecast/web/hooks/use-ask-answer-route";
-import { pickMobileAsk } from "@/lib/ask-answer";
+import { useMobileApprovalQuestion } from "@/lib/use-mobile-approval-question";
 import {
   pollCardAnswers,
   pollClosedLabel,
@@ -189,6 +188,7 @@ import { beginLocalFork } from "@codecast/web/store/beginLocalFork";
 import { useMissingSessionLookup } from "@codecast/web/hooks/useMissingSessionRow";
 import { useAckActiveSession } from "@/hooks/useAckActiveSession";
 import { PermissionCard } from "@/components/PermissionCard";
+import { ApprovalElicitationCard } from "@/components/approval-elicitation-card";
 import { useComposerSuggestion } from "@codecast/web/hooks/useComposerSuggestion";
 import { SlashCommandPills } from "@/components/session/SlashCommandPills";
 import {
@@ -774,11 +774,6 @@ function TaskToolBlock({
   );
 }
 
-// Remembers, per tool-call id, the option the user tapped — so the pill stays
-// selected (and locked) across re-renders/remounts before the agent's answer
-// echoes back. Mirrors web's _askUserSentState.
-const _askUserSentState = new Map<string, string>();
-
 type AskUserQuestionProps = {
   tool: ToolCall;
   result?: ToolResult;
@@ -793,6 +788,8 @@ type AskUserQuestionInput = {
     options: Array<{ label: string; description?: string; preview?: string }>;
     multiSelect?: boolean;
     isConfirmation?: boolean;
+    id?: string;
+    isSecret?: boolean;
   }>;
   answers?: Record<string, string>;
   deniesAt?: number;
@@ -840,49 +837,29 @@ function AskUserQuestionCard({
 }) {
   const Theme = useTheme();
 
-  const [sentLabel, setSentLabel] = useState<string | undefined>(() =>
-    _askUserSentState.get(tool.id),
-  );
-  const route = useToolAskRoute({ tool, conversationId, parsedInput, result });
-
-  const questions = parsedInput.questions || [];
-  if (questions.length === 0) return null;
-
-  const answers = pollCardAnswers(questions, parsedInput.answers, result);
-
-  // Interactive while the agent is still waiting: no answer yet, a live
-  // conversation to send into, and the user hasn't already tapped. Confirmation
-  // questions map to Enter/Escape; everything else to the 1-based option index
-  // (matches web's poll-key contract that drives the live /poll picker).
-  const isConfirmation = questions[0]?.isConfirmation;
+  const questions = parsedInput.questions ?? [];
   const expired = !!deadline?.expired;
-  const isInteractive =
-    !result &&
-    !!conversationId &&
-    sentLabel === undefined &&
-    !expired &&
-    route.kind === "steer";
+  const {
+    fields,
+    selected,
+    typed,
+    setText,
+    canSubmit,
+    needsSubmit,
+    isInteractive,
+    handlePick,
+    submitAnswers,
+  } = useMobileApprovalQuestion({
+    conversationId,
+    toolCallId: tool.id,
+    questions,
+    open: !result && !expired,
+  });
+  if (!questions.length) return null;
+  const answers = pollCardAnswers(questions, parsedInput.answers, result);
   const closedLabel = expired
     ? POLL_TIMED_OUT
     : pollClosedLabel(result, answers);
-
-  const handlePick = (j: number, cleanLabel: string) => {
-    if (!conversationId || !isInteractive) return;
-    const pollKey = isConfirmation
-      ? j === 0
-        ? "Enter"
-        : "Escape"
-      : String(j + 1);
-    const outcome = pickMobileAsk(useInboxStore.getState(), route, {
-      conversationId,
-      pollKey,
-      label: cleanLabel,
-    });
-    if (outcome === "refused") return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    _askUserSentState.set(tool.id, cleanLabel);
-    setSentLabel(cleanLabel);
-  };
 
   return (
     <RNView style={styles.askQuestionBlock}>
@@ -920,7 +897,7 @@ function AskUserQuestionCard({
                 const isSelected =
                   (answer !== undefined &&
                     (opt.label === answer || cleanLabel === answer)) ||
-                  sentLabel === cleanLabel;
+                  (selected[fields[i]?.id ?? ""] ?? []).includes(opt.label);
                 // The option's `preview` is the ASCII/mockup box the terminal
                 // shows — surface it while interactive (read before tapping,
                 // one tap submits) and on the chosen option once answered.
@@ -970,7 +947,7 @@ function AskUserQuestionCard({
                 const wrapped = isInteractive ? (
                   <Pressable
                     key={j}
-                    onPress={() => handlePick(j, cleanLabel)}
+                    onPress={() => handlePick(i, opt.label)}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     {opt.description || previewBox ? (
@@ -1017,6 +994,31 @@ function AskUserQuestionCard({
           </RNView>
         );
       })}
+      {isInteractive &&
+        fields.map(
+          (field) =>
+            field.allow_text && (
+              <TextInput
+                key={field.id}
+                accessibilityLabel={field.label}
+                placeholder="Type an answer"
+                value={typed[field.id] ?? ""}
+                onChangeText={(text) => setText(field.id, text)}
+                style={styles.optionPillText}
+              />
+            ),
+        )}
+      {isInteractive &&
+        (needsSubmit || fields.some((field) => field.allow_text)) && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={!canSubmit}
+            onPress={submitAnswers}
+            style={styles.optionPill}
+          >
+            <RNText style={styles.optionPillText}>Submit answers</RNText>
+          </Pressable>
+        )}
       {closedLabel ? (
         <RNText style={styles.optionDescription}>{closedLabel}</RNText>
       ) : isInteractive && deadline ? (
@@ -5268,8 +5270,12 @@ export function SessionScreen({
       : "skip",
   );
 
-  const pendingPermissions = usePendingPermissions(
-    isReal ? (id as string) : null,
+  const approvalCards = usePendingPermissions(isReal ? (id as string) : null);
+  const pendingPermissions = approvalCards?.filter(
+    (card) => card.kind === "permission",
+  );
+  const elicitations = approvalCards?.filter(
+    ({ question }) => question?.type === "form" || question?.type === "url",
   );
 
   // Bookmarks are one store list, synced with the inbox; a toggle flips it
@@ -8091,6 +8097,7 @@ export function SessionScreen({
                 ) : hostedApprovals.length > 0 ||
                   settledAnswer ||
                   cardPending ||
+                  (elicitations?.length ?? 0) > 0 ||
                   (pendingPermissions?.length ?? 0) > 0 ? (
                   <RNView
                     style={{
@@ -8108,6 +8115,9 @@ export function SessionScreen({
                     ) : cardPending ? (
                       <ApprovalPending />
                     ) : null}
+                    {elicitations?.map((card) => (
+                      <ApprovalElicitationCard key={card._id} card={card} />
+                    ))}
                     {pendingPermissions?.map((permission) => (
                       <PermissionCard
                         key={permission._id}
