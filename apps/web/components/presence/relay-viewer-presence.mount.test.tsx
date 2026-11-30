@@ -14,6 +14,7 @@ import { OwnerComposerPresence } from "../collab-composer";
 import { ReaderFaces, ReadingMarks } from "../conversation/ReadingMarks";
 import { RelayPresenceProvider } from "../relay-presence-provider";
 import { ConversationViewers } from "./ViewerFaces";
+import { NO_PARTICIPANT_ACCESS } from "../../test-helpers/participant-access";
 
 const conversationId = "c".repeat(32) as Id<"conversations">;
 const teamId = "t".repeat(32) as Id<"teams">;
@@ -113,7 +114,6 @@ function defaultSteerClaim(
     can_take_over: false,
     fence_id: null,
     takeover_pending: false,
-    drive_requested: false,
     can_send: true,
     delivery: null,
     queue: { items: [], count: 0 },
@@ -320,6 +320,7 @@ async function mountSessionSurface(opts: {
       });
       backend.set(api.relayGrants.viewerTarget, opts.viewerTarget);
       backend.set(api.relayGrants.viewerIdentities, opts.identities ?? []);
+      backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
       backend.set(
         api.docSync.getPresence,
         (opts.legacyPresenceRows ?? []) as never,

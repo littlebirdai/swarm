@@ -50,7 +50,7 @@ export function SessionControlStrip({
         {control.request && (
           <button
             type="button"
-            disabled={control.request === "requested" || control.askPending}
+            disabled={control.request !== "ask" || control.askPending}
             className="text-sol-cyan disabled:opacity-50"
             onClick={() => void control.act({ kind: "ask" })}
           >

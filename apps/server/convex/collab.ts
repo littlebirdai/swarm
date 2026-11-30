@@ -74,9 +74,6 @@ export const steerClaimState = query({
         !!run.projection.open_turn?.starter &&
         !takeover &&
         (holder === viewer || (!holder && !active)),
-      drive_requested:
-        !!standing.row?.requested_rung &&
-        atLeast(standing.row.requested_rung, "drive"),
       fresh_for_ms: Math.max(
         0,
         Math.min(
@@ -152,7 +149,6 @@ export async function dispatchSteerComposer(
   [convId, command]: [
     Id<"conversations">,
     (
-      | { kind: "ask" }
       | { kind: "cancel"; fenceId: string }
       | {
           kind: "takeover";
@@ -174,12 +170,6 @@ export async function dispatchSteerComposer(
 ) {
   const target = { conversation_id: convId };
   switch (command.kind) {
-    case "ask":
-      await runMutation(api.participants.request, {
-        ...target,
-        rung: "drive",
-      });
-      return { status: "requested" };
     case "cancel":
       return runMutation(api.collab.cancelSteerTakeover, {
         ...target,

@@ -21,6 +21,7 @@ export type ComposerControlFacts = {
   turn: string | null;
   takeoverPending: boolean;
   driveRequested: boolean;
+  accessLoaded?: boolean;
   othersWaiting?: boolean;
   sendState: SendState | null;
   expected?: TurnExpectation;
@@ -127,7 +128,13 @@ export function composerControlModel(facts: ComposerControlFacts) {
           (facts.turn !== null && facts.canSteer === false)
         ? "queue"
         : "send",
-    request: !canQueue ? (facts.driveRequested ? "requested" : "ask") : null,
+    request: canQueue
+      ? null
+      : facts.driveRequested
+        ? "requested"
+        : facts.accessLoaded === false
+          ? "loading"
+          : "ask",
     canQueue,
     interrupt:
       facts.turn !== null &&

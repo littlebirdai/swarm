@@ -2,10 +2,12 @@ import {
   claimState,
   driver,
   principalStorage,
+  publishAccess,
   publishClaim,
   settleRecoveryWrites,
   show,
   signedInViewer,
+  viewerAccess,
   type DropFiles,
 } from "../../test-helpers/live-composer-fixture";
 import {
@@ -34,7 +36,9 @@ import {
   createComposerMount,
 } from "../../test-helpers/composer-control-fixture";
 import { mountWeb } from "../../test-helpers/mountWeb";
+import { pending } from "../../test-helpers/testConvex";
 import { replaceGlobals } from "../../test-helpers/globals";
+import { NO_PARTICIPANT_ACCESS } from "../../test-helpers/participant-access";
 
 const mountComposer = createComposerMount(mountWeb);
 
@@ -120,29 +124,59 @@ test("a viewer asks to drive through the store and sees the pending grant", asyn
   await act(() => button(ui.container, "Ask to drive").click());
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
   expect(
-    useInboxStore.getState().fencedSteerClaims[row._id]?.drive_requested,
-  ).toBe(true);
-  const lock = `fencedSteerClaims:${row._id}:drive_requested`;
-  expect(useInboxStore.getState().pending[lock]).toMatchObject({
-    type: "field",
-    value: true,
+    useInboxStore.getState().participantAccess[row._id]?.requested_rung,
+  ).toBe("drive");
+  expect(
+    useInboxStore.getState().fencedSteerClaims[row._id],
+  ).not.toHaveProperty("drive_requested");
+  expect(ui.backend.mutations.at(-1)?.args).toMatchObject({
+    action: "changeParticipant",
+    args: [{ kind: "request", conversationId: row._id, rung: "drive" }],
   });
   await publishClaim(ui, { ...row, fresh_for_ms: 29000 });
-  expect(useInboxStore.getState().pending[lock]).toMatchObject({
-    seen: [false],
-  });
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
-  expect(ui.backend.mutations.at(-1)?.args).toMatchObject({
-    action: "controlSteerComposer",
-    args: [row._id, { kind: "ask" }],
-  });
-  await publishClaim(ui, {
-    ...row,
-    drive_requested: true,
-  });
+  await publishAccess(ui, viewerAccess("drive"));
   await act(() => reply.resolve({ status: "requested" }));
-  expect(useInboxStore.getState().pending[lock]).toBeUndefined();
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
+  await publishAccess(ui, viewerAccess(null, true));
+  expect(button(ui.container, "Ask to drive").disabled).toBe(false);
+});
+
+test("Ask to drive waits for the access row on a cold cache", async () => {
+  const row = {
+    ...claimState(),
+    owner: false,
+    holder: driver,
+    can_send: false,
+    can_steer: false,
+    can_take_over: false,
+  };
+  const ui = await show(row, "requested", true, undefined, pending);
+  expect(button(ui.container, "Ask to drive").disabled).toBe(true);
+  await publishAccess(ui, viewerAccess(null));
+  expect(button(ui.container, "Ask to drive").disabled).toBe(false);
+});
+
+test("a refused ask to drive puts the button back", async () => {
+  const row = {
+    ...claimState(),
+    owner: false,
+    holder: driver,
+    can_send: false,
+    can_steer: false,
+    can_take_over: false,
+  };
+  const ui = await show(row, "forbidden");
+  useInboxStore.getState()._setDispatchError(() => {});
+  await act(() => button(ui.container, "Ask to drive").click());
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
+  expect(
+    useInboxStore.getState().participantAccess[row._id]?.requested_rung ?? null,
+  ).toBeNull();
+  expect(button(ui.container, "Ask to drive").disabled).toBe(false);
+  expect(ui.container.textContent).toContain("Control request refused");
 });
 
 test("takeover requires confirmation for the exact instance and cancel passes the fence id", async () => {
@@ -638,10 +672,11 @@ test("a server echo keeps a drive request when its dispatch response is lost", a
   store._setDispatchError(() => {});
   store._setDispatch(() => reply.promise);
   await act(() => button(ui.container, "Ask to drive").click());
-  await publishClaim(ui, { ...row, drive_requested: true });
+  await publishAccess(ui, viewerAccess("drive"));
   await act(() => reply.reject(new Error("Connection lost")));
   for (const delay of [1000, 2000, 4000]) await ui.clock!.advance(delay);
   expect(button(ui.container, "Drive requested").disabled).toBe(true);
+  expect(ui.container.textContent).not.toContain("Control request refused");
 });
 
 test("a lease refresh leaves the stored claim and composer selection unchanged", async () => {
@@ -656,7 +691,12 @@ test("a lease refresh leaves the stored claim and composer selection unchanged",
       <SteerClaimFeeder scope={row._id} viewerId={row.viewer} />
       <Probe />
     </>,
-    { setup: (backend) => backend.set(api.collab.steerClaimState, row) },
+    {
+      setup(backend) {
+        backend.set(api.collab.steerClaimState, row);
+        backend.set(api.participants.mine, viewerAccess(null));
+      },
+    },
   );
   await act(async () => flushSyncPublishes());
   const before = useInboxStore.getState().fencedSteerClaims[row._id];
@@ -712,6 +752,7 @@ async function mountSessionComposer(
   const ui = await mountComposer(<Probe />, {
     setup(backend, store) {
       backend.set(api.collab.steerClaimState, row);
+      backend.set(api.participants.mine, NO_PARTICIPANT_ACCESS);
       backend.mutation(api.steerBaton.release, { status: "released" });
       store.syncTable("conversations", [
         { _id: row._id, execution_protocol_state: protocol },
