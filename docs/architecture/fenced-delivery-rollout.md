@@ -54,8 +54,12 @@ Terminal for Claude sessions keeps the tmux start for Claude. The same set
 controls the boot check when a start is claimed, the owned inbox in the work
 feed, and a device move destination. A ready binding with the steer baton must
 have the transport and the handle prefix of its owned agent. The run lease
-renewal writes the session heartbeat for each owned runtime. Today the daemon
-registers only Codex, so a Claude launch still takes the legacy start.
+renewal writes the session heartbeat for each owned runtime. The daemon
+registers Codex and Claude Code. Each owned agent has a runtime profile in the
+owned pilot (`apps/cli/src/execution/driver.ts`). The profile
+starts the run, opens the provider adapter after the run lease is claimed, and
+reopens the run from its checkpoint. A daemon restart ends every owned run.
+The next boot claims the lease again and resumes the run from its checkpoint.
 
 ## Rollout order
 

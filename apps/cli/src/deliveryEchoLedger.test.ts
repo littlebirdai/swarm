@@ -61,7 +61,7 @@ describe("pairing a turn with the delivery it echoes", () => {
       user("continue with the tests", "u2"),
     ]);
     expect(ids(out)).toEqual([null, ["pm1"], null]);
-    expect(l.echoed("pm1")).toBe(true);
+    expect(l.echoed("c", "pm1")).toBe(true);
   });
 
   test("a turn recorded before the delivery was handed over is history, never its echo", () => {
@@ -75,7 +75,7 @@ describe("pairing a turn with the delivery it echoes", () => {
     expect(ids(l.stamp("c", [user("continue", "old", at - 60_000)]))).toEqual([
       null,
     ]);
-    expect(l.echoed("pm1")).toBe(false);
+    expect(l.echoed("c", "pm1")).toBe(false);
   });
 
   test("what a terminal does to the words does not break the pairing", () => {
@@ -180,7 +180,7 @@ describe("pairing a turn with the delivery it echoes", () => {
     expect(
       ids(l.stamp("c", [user("fix the bug in parser.ts", "u1", at + 61_000)])),
     ).toEqual([["pm2"]]);
-    expect(l.echoed("lost")).toBe(false);
+    expect(l.echoed("c", "lost")).toBe(false);
   });
 
   test("a lost wake leaves the next identical wake its own echo", () => {
@@ -329,7 +329,7 @@ describe("pairing a turn with the delivery it echoes", () => {
       { role: "human", content: "continue", timestamp: at + 2000 },
     ]);
     expect(ids(out).flat().sort()).toEqual(["pm1", "pm2"]);
-    expect([l.echoed("pm1"), l.echoed("pm2")]).toEqual([true, true]);
+    expect([l.echoed("c", "pm1"), l.echoed("c", "pm2")]).toEqual([true, true]);
   });
 
   test("a retry five hours in still pairs an echo that comes after the first send's six hours", () => {
@@ -445,7 +445,7 @@ describe("pairing a turn with the delivery it echoes", () => {
       payload: "go",
       submittedAt: at,
     });
-    l.forget("pm1");
+    l.forget("c", "pm1");
     expect(ids(l.stamp("c", [user("go", "u1")]))).toEqual([null]);
   });
 
@@ -457,7 +457,7 @@ describe("pairing a turn with the delivery it echoes", () => {
       payload: "go",
       submittedAt: at,
     });
-    l.withdraw("pm1");
+    l.withdraw("c", "pm1");
     expect(ids(l.stamp("c", [user("go", "u1")]))).toEqual([null]);
     l.expect({
       messageId: "pm2",
@@ -471,7 +471,7 @@ describe("pairing a turn with the delivery it echoes", () => {
       payload: "go on",
       submittedAt: at + 10,
     });
-    l.withdraw("pm2");
+    l.withdraw("c", "pm2");
     expect(ids(l.stamp("c", [user("go on", "u2")]))).toEqual([["pm2"]]);
   });
 
@@ -507,7 +507,7 @@ describe("pairing a turn with the delivery it echoes", () => {
         submittedAt: at,
       });
       if (!launchFirst) launch();
-      l.withdraw("pm1");
+      l.withdraw("c", "pm1");
       expect(ids(l.stamp("c", [user(brief, "u1")]))).toEqual([["pm1"]]);
     },
   );
@@ -565,7 +565,7 @@ describe("echoes as Claude Code records them", () => {
         attachment: { type: "queued_command", prompt: "continue" },
       }),
     );
-    expect(l.echoed("pm1")).toBe(true);
+    expect(l.echoed("c", "pm1")).toBe(true);
   });
 
   test("a slash command echoes as its tagged invocation", () => {
@@ -588,7 +588,7 @@ describe("echoes as Claude Code records them", () => {
         "<command-name>/mcp</command-name>\n            <command-message>mcp</command-message>\n            <command-args></command-args>",
       ),
     );
-    expect([l.echoed("pm1"), l.echoed("pm2")]).toEqual([true, false]);
+    expect([l.echoed("c", "pm1"), l.echoed("c", "pm2")]).toEqual([true, false]);
   });
 
   test("a tool result is not an echo", () => {
@@ -603,7 +603,7 @@ describe("echoes as Claude Code records them", () => {
       l,
       row([{ type: "tool_result", tool_use_id: "x", content: "continue" }]),
     );
-    expect(l.echoed("pm1")).toBe(false);
+    expect(l.echoed("c", "pm1")).toBe(false);
   });
 });
 
@@ -663,7 +663,10 @@ describe("a frame that names its delivery", () => {
     expect(ids(l.stamp("c", [user(framed("k17one"), "u1")]))).toEqual([
       ["k17one"],
     ]);
-    expect([l.echoed("k17one"), l.echoed("k17two")]).toEqual([true, false]);
+    expect([l.echoed("c", "k17one"), l.echoed("c", "k17two")]).toEqual([
+      true,
+      false,
+    ]);
   });
 
   test("a turn naming a delivery this conversation has no open record of pairs nothing, even when the words match", () => {
@@ -677,7 +680,7 @@ describe("a frame that names its delivery", () => {
     expect(ids(l.stamp("c", [user(framed("k17elsewhere"), "u1")]))).toEqual([
       null,
     ]);
-    expect(l.echoed("k17open")).toBe(false);
+    expect(l.echoed("c", "k17open")).toBe(false);
   });
 
   test("the id pairs whatever the terminal did to the words and however late the echo", () => {
@@ -981,7 +984,7 @@ describe("a frame that names its delivery", () => {
     expect(
       ids(l.stamp("c", [user(framed("k17a", "status?"), "u2", at + 6000)])),
     ).toEqual([null]);
-    expect(l.echoed("k17b")).toBe(false);
+    expect(l.echoed("c", "k17b")).toBe(false);
   });
 
   test("a person's own send quoting a frame whose delivery already paired still pairs by its words", () => {
@@ -1128,7 +1131,7 @@ describe("a send a busy Claude absorbed mid-turn", () => {
       echoCandidatesOf(parseTranscriptFor("claude", jsonl)),
     );
     expect(ids(out)).toEqual([["pm-sdk"]]);
-    expect(l.echoed("pm-sdk")).toBe(true);
+    expect(l.echoed("c", "pm-sdk")).toBe(true);
   });
 
   test("a retried send finds it already landed, and a send under another uuid does not", () => {
@@ -1180,6 +1183,6 @@ describe("a send a busy Claude absorbed mid-turn", () => {
       echoCandidatesOf(parseTranscriptFor("claude", jsonl)),
     );
     expect(ids(out)).toEqual([null]);
-    expect(l.echoed("pm-other")).toBe(false);
+    expect(l.echoed("c", "pm-other")).toBe(false);
   });
 });

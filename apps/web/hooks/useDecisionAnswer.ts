@@ -16,11 +16,15 @@ import { PERMISSION_SKIP_TOOLS } from "../components/permission-card";
 import type { QueueItem } from "../lib/decisionQueue";
 import { useApproveGate } from "../lib/passkeyPresence";
 import { useFencedPromptAddresses } from "./use-sync-fenced-prompt-addresses";
+import { useConversationProtocol } from "./use-fenced-conversation";
+import { conversationProtocol } from "../lib/conversation-protocol";
 
-function hasFencedQuestion(conversationId: string) {
+function steerBlocked(conversationId: string) {
   const state = useInboxStore.getState();
+  const open = openQuestionFromMessages(state.messages[conversationId]);
   return (
-    !!openQuestionFromMessages(state.messages[conversationId])?.fencedTurnId ||
+    !!open?.fencedTurnId ||
+    conversationProtocol(state.conversations, conversationId) !== "unfenced" ||
     Object.values(state.fencedPromptAddresses).some(
       (row) =>
         row.conversation_id === conversationId && row.kind === "question",
@@ -56,6 +60,7 @@ export function useDecisionAnswer(item: QueueItem | null) {
   );
   const { rows: promptAddresses, ready: promptFeedReady } =
     useFencedPromptAddresses(item?.conversationId, item?.source === "ask");
+  const protocol = useConversationProtocol(item?.conversationId);
 
   const permissionsRaw = usePendingPermissions(
     item?.source === "permission" ? conversationId : null,
@@ -77,12 +82,16 @@ export function useDecisionAnswer(item: QueueItem | null) {
   const isFencedQuestion =
     item?.source === "ask" &&
     (!!poll?.fencedTurnId ||
+      protocol === "fenced" ||
       promptAddresses.some((row) => row.kind === "question"));
+  const canSteer =
+    item?.source === "ask" &&
+    !isFencedQuestion &&
+    protocol === "unfenced" &&
+    promptFeedReady;
   const canAnswerFreeText =
     item?.source === "decide" ||
-    (item?.source === "ask" &&
-      !isFencedQuestion &&
-      (!!poll || (promptFeedReady && messages !== undefined)));
+    (canSteer && (!!poll || messages !== undefined));
   const recentText = useMemo(
     () => (needsMessages ? lastAssistantText(messages as any[]) : undefined),
     [needsMessages, messages],
@@ -100,8 +109,8 @@ export function useDecisionAnswer(item: QueueItem | null) {
         description: o.description,
         index,
       }));
-    return poll && !isFencedQuestion ? visibleOptions(poll.question) : [];
-  }, [item, poll, isFencedQuestion]);
+    return poll && canSteer ? visibleOptions(poll.question) : [];
+  }, [item, poll, canSteer]);
 
   // A usage/billing interstitial is not a decision about the work, and its
   // options commit real money: rendered un-answerable everywhere.
@@ -121,18 +130,14 @@ export function useDecisionAnswer(item: QueueItem | null) {
         return gatedAnswer(index, (presence) =>
           answerDecision(id, { index, presence }),
         );
-      } else if (
-        poll &&
-        !isFencedQuestion &&
-        !hasFencedQuestion(item.conversationId)
-      ) {
+      } else if (poll && canSteer && !steerBlocked(item.conversationId)) {
         sendToSession(
           item.conversationId,
           buildSingleAnswerPayload(poll.question, index),
         );
       }
     },
-    [item, poll, isFencedQuestion, answerDecision, gatedAnswer],
+    [item, poll, canSteer, answerDecision, gatedAnswer],
   );
 
   const answerFreeText = useCallback(
@@ -141,7 +146,7 @@ export function useDecisionAnswer(item: QueueItem | null) {
       if (!item || !trimmed) return;
       if (item.source === "decide" && item.decisionId) {
         answerDecision(item.decisionId, { text: trimmed });
-      } else if (canAnswerFreeText && !hasFencedQuestion(item.conversationId)) {
+      } else if (canAnswerFreeText && !steerBlocked(item.conversationId)) {
         // No parsed poll needed: the free-text payload is the decline-then-type
         // form, which the daemon can drive at any AskUserQuestion menu — this is
         // how a buffered question (present in no transcript yet) gets answered.

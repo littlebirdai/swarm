@@ -8,6 +8,11 @@ import {
   markSrcDecoded,
 } from "../../../hooks/useStorageImageUrl";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
+import { useFencedAsk } from "../../../hooks/use-fenced-conversation";
+import {
+  usePlanApprovalRoute,
+  useToolAskRoute,
+} from "../../../hooks/use-ask-answer-route";
 import { ShortcutTooltip } from "../../KeyboardShortcutsHelp";
 import { LivePulseDot } from "../../SessionActivityLine";
 import { formatPlanFeedback } from "../../../lib/quoteFormat";
@@ -45,6 +50,7 @@ import { useIsModernStyle } from "../../../hooks/useVisualStyle";
 import { ModernImage } from "./ModernImage";
 import { ModernMonitorRow, ModernThinking } from "./ModernEventRows";
 import { ModernPlanMode } from "./ModernPlanMode";
+import { FencedPlanApproval } from "./fenced-plan-approval";
 import { ModernAskUserQuestion } from "./modern-ask-user-question";
 import {
   forgetModernAskSent,
@@ -306,7 +312,13 @@ export function PlanModeBlock({
   const isEnter =
     tool.name === "EnterPlanMode" || tool.name === "enter_plan_mode";
   const isExit = tool.name === "ExitPlanMode" || tool.name === "exit_plan_mode";
-  const isWaitingForApproval = isExit && !result && !!onSendMessage;
+  const planRoute = usePlanApprovalRoute(
+    conversationId,
+    tool.id,
+    isExit && !result,
+  );
+  const isWaitingForApproval =
+    isExit && !result && !!onSendMessage && planRoute === "steer";
   const [sent, setSent] = useState(false);
   const modern = useIsModernStyle();
 
@@ -332,8 +344,11 @@ export function PlanModeBlock({
         ).length
       : 0,
   );
+  if (isExit && planRoute === "fenced")
+    return <FencedPlanApproval {...{ tool, result, plan, conversationId }} />;
 
   const requestChanges = () => {
+    if (!isWaitingForApproval) return;
     const batch = reviewKey ? takeReviewBatch(conversationId!, reviewKey) : "";
     setSent(true);
     onSendMessage!(
@@ -346,6 +361,7 @@ export function PlanModeBlock({
     );
   };
   const start = (keep: boolean) => {
+    if (!isWaitingForApproval) return;
     setSent(true);
     onSendMessage!(
       JSON.stringify({
@@ -408,31 +424,13 @@ export function PlanModeBlock({
         <>
           <div className="flex items-center gap-1.5 mt-2 ml-0.5 flex-wrap">
             <button
-              onClick={() => {
-                setSent(true);
-                onSendMessage(
-                  JSON.stringify({
-                    __cc_poll: true,
-                    keys: ["1"],
-                    display: "Start (clear context)",
-                  }),
-                );
-              }}
+              onClick={() => start(false)}
               className="text-meta px-2.5 py-1 rounded border border-sol-border/40 bg-sol-bg-alt text-sol-text hover:border-sol-green/40 hover:bg-sol-green/10 hover:text-sol-green transition-colors cursor-pointer"
             >
               Start (clear context)
             </button>
             <button
-              onClick={() => {
-                setSent(true);
-                onSendMessage(
-                  JSON.stringify({
-                    __cc_poll: true,
-                    keys: ["3"],
-                    display: "Start (keep context)",
-                  }),
-                );
-              }}
+              onClick={() => start(true)}
               className="text-meta px-2.5 py-1 rounded border border-sol-border/40 bg-sol-bg-alt text-sol-text hover:border-sol-green/40 hover:bg-sol-green/10 hover:text-sol-green transition-colors cursor-pointer"
             >
               Start (keep context)
@@ -525,19 +523,15 @@ function parseAskUserQuestionInput(input: string): AskUserQuestionInput {
 export function AskUserQuestionBlock(props: AskUserQuestionProps) {
   const proposals = useTeamProposalRole();
   const parsedInput = parseAskUserQuestionInput(props.tool.input);
-  if (parsedInput.fencedTurnId)
-    return (
-      <AskUserQuestionInner
-        {...props}
-        parsedInput={parsedInput}
-        conversationId={props.conversationId ?? proposals?.conversationId}
-      />
-    );
+  const conversationId = props.conversationId ?? proposals?.conversationId;
+  const routed = { ...props, parsedInput, conversationId };
+  const fencedAsk = useFencedAsk(routed);
+  if (fencedAsk) return <AskUserQuestionInner {...routed} />;
   if (proposals?.role === "teammate" && !props.onSendMessage && !props.result)
-    return <TeammateAskUserQuestion {...props} parsedInput={parsedInput} />;
+    return <TeammateAskUserQuestion {...routed} />;
   if (proposals?.role === "owner" && props.onSendMessage && !props.result)
-    return <OwnerAskUserQuestion {...props} parsedInput={parsedInput} />;
-  return <AskUserQuestionInner {...props} parsedInput={parsedInput} />;
+    return <OwnerAskUserQuestion {...routed} />;
+  return <AskUserQuestionInner {...routed} />;
 }
 
 // The owner's open question with the teammates' proposed answers under it.
@@ -549,6 +543,7 @@ function OwnerAskUserQuestion(
 ) {
   const [rev, setRev] = useState(0);
   const [answered, setAnswered] = useState(false);
+  const route = useToolAskRoute(props);
   const closeCard = () => {
     markModernAskSent(props.tool.id);
     _askUserSentState.set(props.tool.id, {});
@@ -569,7 +564,7 @@ function OwnerAskUserQuestion(
   return (
     <>
       <AskUserQuestionInner key={rev} {...props} onSendMessage={answerOnCard} />
-      {!answered && (
+      {!answered && route.kind === "steer" && (
         <AnswerProposals
           toolUseId={props.tool.id}
           onSending={closeCard}
@@ -670,7 +665,9 @@ function AskUserQuestionCard({
   const [otherOpen, setOtherOpen] = useState<Record<number, boolean>>({});
   const [otherTexts, setOtherTexts] = useState<Record<number, string>>({});
   const modern = useIsModernStyle();
-  if (modern || parsedInput.fencedTurnId)
+  const fencedAsk = useFencedAsk({ tool, conversationId, parsedInput, result });
+  const route = useToolAskRoute({ tool, conversationId, parsedInput, result });
+  if (modern || fencedAsk || route.kind === "fenced")
     return (
       <ModernAskUserQuestion
         tool={tool}
@@ -698,7 +695,8 @@ function AskUserQuestionCard({
   const answers = pollCardAnswers(questions, parsedInput.answers, result);
 
   const expired = !!deadline?.expired;
-  const isInteractive = !result && !!onSendMessage && !sent && !expired;
+  const isInteractive =
+    !result && !!onSendMessage && !sent && !expired && route.kind === "steer";
   const closedLabel = expired
     ? POLL_TIMED_OUT
     : pollClosedLabel(result, answers);
@@ -709,13 +707,14 @@ function AskUserQuestionCard({
     buildPollPayload(questions, sels);
 
   const handleSubmitAll = () => {
-    if (!onSendMessage || !allAnswered) return;
+    if (!onSendMessage || !allAnswered || !isInteractive) return;
     _askUserSentState.set(tool.id, selections);
     setSent(true);
     onSendMessage(buildPayload(selections));
   };
 
   const commitOther = (qIdx: number, text: string, optionsCount: number) => {
+    if (!isInteractive) return;
     const otherKey = String(optionsCount + 1);
     const sel = { key: otherKey, label: text, text };
     if (questions[qIdx]?.multiSelect) {
@@ -806,6 +805,7 @@ function AskUserQuestionCard({
                 );
                 const on = isSelected || isLocalSelected;
                 const choose = () => {
+                  if (!isInteractive) return;
                   setOtherOpen((prev) => ({ ...prev, [i]: false }));
                   const pollKey = pollKeyForOption(j, isConfirmation);
                   const sel = { key: pollKey, label: cleanLabel };

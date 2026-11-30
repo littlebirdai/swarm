@@ -532,7 +532,7 @@ test("adopting a fenced workspace anchor queues the role bootstrap", async () =>
 test("setSessionError with only_if_equals clears matching errors and preserves unrelated errors", async () => {
   const f = await fixture("quick");
   const pilotError =
-    "Could not resume Codex session: the previous run still holds its lease.";
+    "Could not resume this session: the previous run still holds its lease.";
 
   await f.viewer.mutation(api.conversationStatus.setSessionError, {
     conversation_id: String(f.conversation),

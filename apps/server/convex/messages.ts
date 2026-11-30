@@ -5,6 +5,7 @@ import {
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import {
   DELIVERED_ECHO_ADOPTION_WINDOW_MS,
+  stampedDeliveryRow,
   findEchoedPendingMessage,
   imageEchoMatchesPending,
   injectedImageRefs,
@@ -1192,10 +1193,9 @@ export async function stampedEchoRows(
 ): Promise<Doc<"pending_messages">[]> {
   const rows: Doc<"pending_messages">[] = [];
   for (const raw of deliveryIds ?? []) {
-    const id = ctx.db.normalizeId("pending_messages", raw);
-    if (!id || consumed.has(id) || rows.some((r) => r._id === id)) continue;
-    const row = await ctx.db.get(id);
-    if (!row) continue;
+    const row = await stampedDeliveryRow(ctx, conversation._id, raw);
+    if (!row || consumed.has(row._id) || rows.some((r) => r._id === row._id))
+      continue;
     if (String(row.conversation_id) === String(conversation._id))
       rows.push(row);
     else if (

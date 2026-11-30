@@ -88,6 +88,8 @@ import {
 } from "@codecast/web/lib/sessionImages";
 import { isResentCopyOfSentMessage } from "@codecast/web/lib/staleDraft";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
+import { useToolAskRoute } from "@codecast/web/hooks/use-ask-answer-route";
+import { pickMobileAsk } from "@/lib/ask-answer";
 import {
   pollCardAnswers,
   pollClosedLabel,
@@ -783,6 +785,7 @@ type AskUserQuestionProps = {
   conversationId?: string;
 };
 type AskUserQuestionInput = {
+  fencedTurnId?: string;
   questions?: Array<{
     question: string;
     header?: string;
@@ -840,6 +843,7 @@ function AskUserQuestionCard({
   const [sentLabel, setSentLabel] = useState<string | undefined>(() =>
     _askUserSentState.get(tool.id),
   );
+  const route = useToolAskRoute({ tool, conversationId, parsedInput, result });
 
   const questions = parsedInput.questions || [];
   if (questions.length === 0) return null;
@@ -853,32 +857,31 @@ function AskUserQuestionCard({
   const isConfirmation = questions[0]?.isConfirmation;
   const expired = !!deadline?.expired;
   const isInteractive =
-    !result && !!conversationId && sentLabel === undefined && !expired;
+    !result &&
+    !!conversationId &&
+    sentLabel === undefined &&
+    !expired &&
+    route.kind === "steer";
   const closedLabel = expired
     ? POLL_TIMED_OUT
     : pollClosedLabel(result, answers);
 
   const handlePick = (j: number, cleanLabel: string) => {
-    if (!conversationId) return;
+    if (!conversationId || !isInteractive) return;
     const pollKey = isConfirmation
       ? j === 0
         ? "Enter"
         : "Escape"
       : String(j + 1);
+    const outcome = pickMobileAsk(useInboxStore.getState(), route, {
+      conversationId,
+      pollKey,
+      label: cleanLabel,
+    });
+    if (outcome === "refused") return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     _askUserSentState.set(tool.id, cleanLabel);
     setSentLabel(cleanLabel);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    // Local-first: add the optimistic poll message, then dispatch it through the
-    // outbox with that clientId (same two-step the composer uses). This drives
-    // the live /poll picker on the daemon to advance the blocked agent.
-    const content = JSON.stringify({
-      __cc_poll: true,
-      keys: [pollKey],
-      display: cleanLabel,
-    });
-    const store = useInboxStore.getState();
-    const clientId = store.addOptimisticMessage(conversationId, content);
-    store.sendMessageWhenReady(conversationId, content, undefined, clientId);
   };
 
   return (

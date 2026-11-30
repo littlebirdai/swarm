@@ -10,7 +10,11 @@ import {
 } from "@codecast/agent-clients/executionBinding";
 import { ConvexExecutionControlPlane } from "./convexControlPlane.js";
 import { ExecutionCoordinator } from "./coordinator.js";
-import { RuntimeDriverRegistry, type RuntimeDriver } from "./driver.js";
+import {
+  isOwnedBinding,
+  RuntimeDriverRegistry,
+  type RuntimeDriver,
+} from "./driver.js";
 import {
   FileExecutionOperationJournal,
   type ExecutionOperationJournal,
@@ -23,7 +27,6 @@ import {
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import {
   CodexPilotLeaseBusy,
-  ownsCodexCheckpoint,
   type CodexOwnedPilot,
 } from "./codex-owned-pilot.js";
 import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
@@ -62,7 +65,7 @@ export function assertLegacyDeliveryEnvelope(
 export interface DaemonExecutionRuntimeOptions {
   transport: ExecutionConvexTransport;
   ownerDeviceId: string;
-  codexOwnedPilot?: CodexOwnedPilot;
+  ownedPilot?: CodexOwnedPilot;
   drivers: RuntimeDriverRegistry | readonly RuntimeDriver[];
   journal?: ExecutionOperationJournal;
   journalDirectory?: string;
@@ -82,7 +85,7 @@ export class DaemonExecutionRuntime {
   readonly coordinator: ExecutionCoordinator;
   readonly drivers: RuntimeDriverRegistry;
   private readonly ownerDeviceId: string;
-  private readonly codexOwnedPilot?: CodexOwnedPilot;
+  private readonly ownedPilot?: CodexOwnedPilot;
   private readonly resolveImage?: DaemonExecutionRuntimeOptions["resolveImage"];
   private readonly resolveFile?: DaemonExecutionRuntimeOptions["resolveFile"];
   private readonly onLog: (message: string) => void;
@@ -118,7 +121,7 @@ export class DaemonExecutionRuntime {
   constructor(options: DaemonExecutionRuntimeOptions) {
     this.daemonBootId = options.daemonBootId ?? randomUUID();
     this.ownerDeviceId = options.ownerDeviceId;
-    this.codexOwnedPilot = options.codexOwnedPilot;
+    this.ownedPilot = options.ownedPilot;
     this.resolveImage = options.resolveImage;
     this.resolveFile = options.resolveFile;
     this.onLog = options.onLog ?? (() => {});
@@ -133,7 +136,7 @@ export class DaemonExecutionRuntime {
         options.journalDirectory ??
           path.join(defaultConfigDir(), "execution-journal"),
       );
-    this.codexOwnedPilot?.useReceiptJournal(journal.deliveryReceipts);
+    this.ownedPilot?.useReceiptJournal(journal.deliveryReceipts);
     this.coordinator = new ExecutionCoordinator({
       controlPlane: this.controlPlane,
       drivers: this.drivers,
@@ -142,14 +145,13 @@ export class DaemonExecutionRuntime {
   }
 
   private ownedAgents(): OwnedAgent[] {
-    return this.codexOwnedPilot &&
+    return (this.ownedPilot?.ownedAgents() ?? []).filter((agent) =>
       this.drivers.supports(
-        "codex",
-        OWNED_RUNTIMES.codex.transport,
+        agent,
+        OWNED_RUNTIMES[agent].transport,
         STEER_BATON_CAPABILITY,
-      )
-      ? ["codex"]
-      : [];
+      ),
+    );
   }
 
   private handshake() {
@@ -163,6 +165,8 @@ export class DaemonExecutionRuntime {
   }
 
   async start(): Promise<void> {
+    if (this.stopped) return;
+    await this.ownedPilot?.checkVersions();
     if (this.stopped) return;
     // Registration makes THIS boot the device's authorized recovery claimant:
     // the server only transfers a stranded binding to the registered current
@@ -200,21 +204,21 @@ export class DaemonExecutionRuntime {
 
   async stop(): Promise<void> {
     this.stopped = true;
-    this.codexOwnedPilot?.markStopped();
+    this.ownedPilot?.markStopped();
     this.unsubscribe?.();
     this.unsubscribe = undefined;
     this.clearAllTimers();
     await this.workChain;
     this.clearAllTimers();
-    await this.codexOwnedPilot
+    await this.ownedPilot
       ?.closeAll()
       .catch((error) => this.onLog(String(error)));
   }
 
   forgetConversation(conversationId: string): void {
     this.stopPilotPoll(conversationId);
-    this.codexOwnedPilot?.forgetConversation(conversationId);
-    void this.codexOwnedPilot?.children.closeConversation(conversationId);
+    this.ownedPilot?.forgetConversation(conversationId);
+    void this.ownedPilot?.children.closeConversation(conversationId);
   }
 
   private async applyWorkFeed(value: unknown): Promise<void> {
@@ -236,11 +240,11 @@ export class DaemonExecutionRuntime {
       if (!present.has(id)) this.stopPilotPoll(id);
     for (const id of [...this.deferredWakes.keys()])
       if (!present.has(id)) this.cancelDeferredWake(id);
-    await this.codexOwnedPilot?.children.retain(this.activeChildren);
+    await this.ownedPilot?.children.retain(this.activeChildren);
   }
 
   private sweepChildren(): Promise<void> {
-    const pilot = this.codexOwnedPilot;
+    const pilot = this.ownedPilot;
     if (this.stopped || !pilot) return Promise.resolve();
     const next = this.workChain.then(() =>
       this.stopped ? undefined : pilot.children.retain(this.activeChildren),
@@ -273,7 +277,7 @@ export class DaemonExecutionRuntime {
         const isPilotWork = item.bindings.some(
           ({ binding, request }) =>
             request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
-            (binding && ownsCodexCheckpoint(binding.handle)),
+            (binding && isOwnedBinding(binding)),
         );
         if (!isPilotWork) throw error;
         this.onLog(
@@ -285,10 +289,7 @@ export class DaemonExecutionRuntime {
 
   private async processItem(item: ExecutionWorkItem): Promise<void> {
     if (this.stopped) return;
-    this.codexOwnedPilot?.pruneParkedEpochs(
-      item.conversationId,
-      item.currentEpoch,
-    );
+    this.ownedPilot?.pruneParkedEpochs(item.conversationId, item.currentEpoch);
     const moveSource = item.moveSource;
     if (moveSource) {
       this.stopPilotPoll(item.conversationId);
@@ -297,10 +298,7 @@ export class DaemonExecutionRuntime {
         ({ binding }) => binding?.epoch === moveSource.epoch,
       )?.binding;
       if (source)
-        await this.codexOwnedPilot?.stopSourceForMove(
-          source,
-          moveSource.moveId,
-        );
+        await this.ownedPilot?.stopSourceForMove(source, moveSource.moveId);
       return;
     }
     const deferred = this.deferredWakes.get(item.conversationId);
@@ -373,9 +371,7 @@ export class DaemonExecutionRuntime {
 
     const current = ready.get(item.currentEpoch);
     const currentOwned =
-      current?.binding.actualAgent === "codex" &&
-      current.binding.transport === "app-server" &&
-      ownsCodexCheckpoint(current.binding.handle);
+      current !== undefined && isOwnedBinding(current.binding);
     const pendingEpoch =
       item.pendingEpoch ?? item.pendingIntent?.request.target.epoch;
     const successor =
@@ -385,13 +381,13 @@ export class DaemonExecutionRuntime {
     if (current?.state !== "ready") {
       this.stopPilotPoll(item.conversationId);
       if (!(current && successor && policy)) {
-        this.codexOwnedPilot?.forgetConversation(item.conversationId);
+        this.ownedPilot?.forgetConversation(item.conversationId);
       }
     }
 
     const wake =
       currentOwned && current?.state === "ready"
-        ? await this.codexOwnedPilot?.resumePilotFor(
+        ? await this.ownedPilot?.resumePilotFor(
             current.request,
             item.resumeGeneration,
             item.nextDeliverySequence,
@@ -506,13 +502,13 @@ export class DaemonExecutionRuntime {
           currentOwned,
         );
       } catch (error) {
-        await this.codexOwnedPilot?.children.closeUnclaimed(
+        await this.ownedPilot?.children.closeUnclaimed(
           item.conversationId,
           successor.binding.epoch,
         );
         throw error;
       }
-      this.codexOwnedPilot?.pruneParkedEpochs(
+      this.ownedPilot?.pruneParkedEpochs(
         item.conversationId,
         successor.binding.epoch,
       );
@@ -523,10 +519,7 @@ export class DaemonExecutionRuntime {
       ) {
         this.cancelDeferredWake(item.conversationId);
       }
-      if (
-        successor.state === "ready" &&
-        !ownsCodexCheckpoint(successor.binding.handle)
-      ) {
+      if (successor.state === "ready" && !isOwnedBinding(successor.binding)) {
         await this.drain(successor.binding, successor.request);
       }
       return;

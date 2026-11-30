@@ -17,9 +17,8 @@ import {
 import { ModernAnsweredRow, ModernAskCard } from "../ModernAsk";
 import type { ToolCall, ToolResult } from "../types";
 import { sentByCall } from "../../../lib/modernAskSent";
-import { useFencedPromptAddresses } from "../../../hooks/use-sync-fenced-prompt-addresses";
+import { useAskAnswerRoute } from "../../../hooks/use-ask-answer-route";
 import {
-  findFencedPromptAddress,
   promptAnswererLabel,
   submitFencedPromptAnswer,
 } from "../../../store/fenced-prompt-answer";
@@ -67,16 +66,23 @@ export function ModernAskUserQuestion({
   const [texts, setTexts] = useState<Record<number, string>>({});
 
   const { fencedTurnId } = parsedInput;
-  const { ready, rows } = useFencedPromptAddresses(
+  const { protocol, ready, route } = useAskAnswerRoute({
     conversationId,
-    Boolean(fencedTurnId && !result),
-  );
-  const address = fencedTurnId
-    ? findFencedPromptAddress(rows, tool.id, fencedTurnId, "question")
-    : undefined;
-  const inputQuestions = parsedInput.questions ?? [];
+    toolCallId: tool.id,
+    fencedTurnId,
+    open: !result,
+  });
+  const fencedTransport = Boolean(fencedTurnId) || protocol === "fenced";
+  const address = route.kind === "fenced" ? route.address : undefined;
+  const fenced = fencedTransport || !!address;
+  const steerable = route.kind === "steer";
   const answerLabel = promptAnswererLabel(address?.answerer);
   const addressQuestions = address?.questions ?? [];
+  const inputQuestions = (parsedInput.questions ?? []).map((question, index) =>
+    question.id || fencedTurnId
+      ? question
+      : { ...question, id: addressQuestions[index]?.id },
+  );
   const secret =
     inputQuestions.some(({ isSecret }) => isSecret) ||
     addressQuestions.some(({ is_secret }) => is_secret);
@@ -89,7 +95,7 @@ export function ModernAskUserQuestion({
   const acceptedAnswer = address?.accepted;
   const submitted = pendingAnswer === true || acceptedAnswer === true;
   const answerSummary = address?.answerSummary;
-  const awaitingAddress = Boolean(fencedTurnId && !address);
+  const awaitingAddress = fenced && !address;
   const questions = inputQuestions.map((q) => ({
     ...q,
     multiSelect: q.multiSelect ?? q.multi_select,
@@ -110,9 +116,9 @@ export function ModernAskUserQuestion({
     !(awaitingAddress && ready);
   const interactive =
     open &&
-    (address?.answerer?.can_answer ?? !!onSendMessage) &&
-    !awaitingAddress &&
-    (!address || !!ownsQuestions);
+    (address
+      ? (address.answerer?.can_answer ?? !!onSendMessage) && !!ownsQuestions
+      : steerable && !!onSendMessage);
 
   const send = (
     sels: PollSelections,
@@ -140,11 +146,11 @@ export function ModernAskUserQuestion({
       submitFencedPromptAnswer(useInboxStore.getState(), address, { answers });
       return;
     }
-    if (awaitingAddress || secret) return;
+    if (!steerable || !onSendMessage || secret) return;
     sentByCall.set(tool.id, sels);
     setSelections(sels);
     setSent(true);
-    onSendMessage!(payload);
+    onSendMessage(payload);
   };
 
   if (!open) {
@@ -159,7 +165,7 @@ export function ModernAskUserQuestion({
         {questions.map((q, i) => {
           const picked =
             answers[q.question] ??
-            (fencedTurnId
+            (fenced
               ? submitted && q.id
                 ? answerSummary?.[q.id]
                 : undefined

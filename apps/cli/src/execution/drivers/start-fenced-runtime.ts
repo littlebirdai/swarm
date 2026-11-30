@@ -14,7 +14,10 @@ import {
   type PilotOptions,
 } from "../codex-pilot-settings.js";
 import type { ExecutionConvexTransport } from "../convexControlPlane.js";
-import { RuntimeDriverRegistry } from "../driver.js";
+import { claudeProjectsDirs } from "../../claudeConfigDirs.js";
+import { deliveryEchoLedger } from "../../deliveryEchoLedger.js";
+import type { ClaudeOwnedOptions } from "../claude-owned-profile.js";
+import { OWNED_VERSION_TIMEOUT_MS, RuntimeDriverRegistry } from "../driver.js";
 import {
   FENCED_TMUX_TAG_NAMES,
   ManagedTmuxRuntimeDriver,
@@ -34,6 +37,10 @@ export type FencedRuntimeHost = {
   codexCommand: PilotOptions["command"];
   codexPermissions: PilotOptions["permissions"];
   codexInstructions: PilotOptions["instructions"];
+  claude: Omit<
+    ClaudeOwnedOptions,
+    "versionTimeoutMs" | "checkpointDir" | "projectsDirs" | "expectEcho"
+  >;
   display: PilotOptions["display"];
   tmux: {
     sizeArgs: readonly string[];
@@ -65,15 +72,23 @@ export type FencedRuntimeHost = {
 export async function startFencedExecutionRuntime(
   host: FencedRuntimeHost,
 ): Promise<{
-  codexOwnedPilot: CodexOwnedPilot | undefined;
+  ownedPilot: CodexOwnedPilot | undefined;
   fencedRuntime: DaemonExecutionRuntime;
 }> {
-  const codexOwnedPilot = createCodexOwnedPilot({
+  const ownedPilot = createCodexOwnedPilot({
     siteUrl: host.siteUrl,
     bearer: host.bearer,
     command: host.codexCommand,
     permissions: host.codexPermissions,
     instructions: host.codexInstructions,
+    claude: {
+      ...host.claude,
+      versionTimeoutMs: OWNED_VERSION_TIMEOUT_MS,
+      checkpointDir: () =>
+        path.join(host.configDir, "owned-claude-checkpoints"),
+      projectsDirs: () => claudeProjectsDirs(),
+      expectEcho: (delivery) => deliveryEchoLedger().expect(delivery),
+    },
     display: host.display,
     log: host.log,
   });
@@ -167,17 +182,14 @@ export async function startFencedExecutionRuntime(
   );
 
   if (host.codexAppServer) {
-    registerCodexExecutionDriver(
-      registry,
-      codexOwnedPilot,
-      host.codexAppServer,
-    );
+    registerCodexExecutionDriver(registry, ownedPilot, host.codexAppServer);
   }
+  if (ownedPilot) registry.register(ownedPilot.driver("claude"));
 
   const fencedRuntime = getProcessExecutionRuntime({
     transport: host.transport,
     ownerDeviceId: host.ownerDeviceId,
-    codexOwnedPilot,
+    ownedPilot,
     journalDirectory: path.join(host.configDir, "execution-journal"),
     drivers: registry,
     resolveImage: host.resolveImage,
@@ -189,7 +201,7 @@ export async function startFencedExecutionRuntime(
     `[fenced-execution] enabled protocol=1 boot=${fencedRuntime.daemonBootId}`,
   );
   void keepStartingFencedRuntime(fencedRuntime, host.log);
-  return { codexOwnedPilot, fencedRuntime };
+  return { ownedPilot, fencedRuntime };
 }
 
 export type StartRetry = {

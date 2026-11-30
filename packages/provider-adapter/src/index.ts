@@ -15,6 +15,7 @@ import type {
 import { providerOffer, type ProviderAdapterOptions } from "./options";
 
 export type { ProviderAdapterOptions, RawProviderFrame } from "./options";
+export { claudeSendUuid } from "./claude-sdk-send-uuid";
 
 export interface ProviderOwnedSession extends OwnedSession {
   getProcessId?(): number | undefined;

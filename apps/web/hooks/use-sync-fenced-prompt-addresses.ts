@@ -87,7 +87,7 @@ export function useSyncFencedPromptAddresses(
       [active],
     ),
   );
-  return { ready: data !== undefined };
+  return { prompts: data?.prompts };
 }
 
 const submissionSignature = (row: FencedPromptAddress) =>
@@ -99,21 +99,42 @@ const submissionSignature = (row: FencedPromptAddress) =>
     row.answerer,
   ]);
 
-export function useFencedPromptAddresses(
-  conversationId: string | undefined,
-  enabled: boolean,
-) {
-  const args = entityIdArgs("conversation_id", conversationId);
-  const id =
-    args === "skip" ? undefined : (conversationId as Id<"conversations">);
-  const { ready } = useSyncFencedPromptAddresses(id, enabled);
+function promptFeedId(conversationId: string | undefined) {
+  return entityIdArgs("conversation_id", conversationId) === "skip"
+    ? undefined
+    : (conversationId as Id<"conversations">);
+}
+
+export function useFencedPromptRows(conversationId: string | undefined) {
+  const id = promptFeedId(conversationId);
   const where = useCallback(
     (row: FencedPromptAddress) => row.conversation_id === id,
     [id],
   );
-  const rows = useCollectionRows<FencedPromptAddress>("fencedPromptAddresses", {
+  return useCollectionRows<FencedPromptAddress>("fencedPromptAddresses", {
     where,
     sig: submissionSignature,
   });
-  return { ready, rows };
+}
+
+export function useFencedPromptAddresses(
+  conversationId: string | undefined,
+  enabled: boolean,
+) {
+  const id = promptFeedId(conversationId);
+  const { prompts } = useSyncFencedPromptAddresses(id, enabled);
+  const rows = useFencedPromptRows(conversationId);
+  const published =
+    prompts !== undefined &&
+    prompts.every(({ _id }) => rows.some((row) => row._id === _id));
+  return { ready: id === undefined || published, rows };
+}
+
+export function FencedPromptAddressFeeder({
+  conversationId,
+}: {
+  conversationId?: string;
+}) {
+  useFencedPromptAddresses(conversationId, true);
+  return null;
 }

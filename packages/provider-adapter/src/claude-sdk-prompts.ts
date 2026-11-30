@@ -73,6 +73,7 @@ export const describePrompt = Effect.fn("claude-sdk.describe-prompt")(
               id: String(index),
               question: diagnostic(entry.question),
               header: diagnostic(entry.header),
+              is_secret: false,
               multi_select: entry.multiSelect ?? false,
               options: entry.options
                 .slice(0, 16)

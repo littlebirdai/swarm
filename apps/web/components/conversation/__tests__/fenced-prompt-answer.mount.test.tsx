@@ -530,12 +530,17 @@ test("an old question keeps the message path and a secret question offers no inp
   const legacySend = (payload: string) => old.push(payload);
   const web = await mountWeb(<Question old legacySend={legacySend} />, {
     authenticated: true,
-    setup(backend) {
+    setup(backend, store) {
+      store.syncTable("conversations", [
+        { _id: conversationId, execution_protocol_state: null },
+      ]);
       backend.set(query, promptFeed([address()]));
     },
   });
   try {
-    expect(web.backend.queryRequests).toEqual([]);
+    expect(web.backend.queryRequests.map(({ name }) => name)).toEqual([
+      "permissions:getFencedPromptFeed",
+    ]);
     await act(async () => button(web.container, "Short").click());
     expect(old.map((payload) => JSON.parse(payload))).toEqual([
       { __cc_poll: true, keys: ["1"], display: "Short" },

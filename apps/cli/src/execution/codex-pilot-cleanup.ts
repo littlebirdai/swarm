@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
 import {
   OWNED_RUNTIMES,
+  type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
 import type { ClaimGrant } from "@codecast/edge-client";
 import {
   EDGE_PROTOCOL_VERSION as v,
+  parseMoveSourceStoppedResponse,
+  parseReleaseResponse,
   STEER_BATON_CAPABILITY,
   parseClaimResponse,
   type EdgeParseResult,
@@ -24,19 +27,26 @@ import type {
 import { STABLE_ENV_MODE } from "@codecast/snippets/stableContext";
 import { agentSpawnPath } from "../agentSpawnPath.js";
 import { TerminalEventRejected } from "../terminal/terminal-lifecycle.js";
-import type { CodexPilotDelivery } from "./codex-pilot-delivery.js";
-import type {
-  CodexPilotDisplay,
-  CodexPilotDisplayEffect,
+import {
+  deliveryFence,
+  type CodexPilotDelivery,
+} from "./codex-pilot-delivery.js";
+import {
+  publishOwnedStatus,
+  type CodexPilotDisplay,
+  type CodexPilotDisplayEffect,
 } from "./codex-pilot-display.js";
 import type { CodexPilotEvents } from "./codex-pilot-events.js";
 import type { CodexPilotPromptCards } from "./codex-pilot-prompt-cards.js";
 import { createCodexPilotDeltaPublisher } from "./codex-pilot-token-deltas.js";
+import type { PilotOptions } from "./codex-pilot-settings.js";
 import {
-  codexPilotSettings,
-  type PilotOptions,
-} from "./codex-pilot-settings.js";
-import type { RuntimeDriver } from "./driver.js";
+  ownedFailureCode,
+  ownedLabel,
+  type OwnedRuntimeProfile,
+  type OwnedStart,
+  type RuntimeDriver,
+} from "./driver.js";
 import {
   structuredFailure,
   type RuntimeStartRequest,
@@ -44,7 +54,7 @@ import {
 } from "./types.js";
 
 export const PILOT_RESUME_BUSY_ERROR =
-  "Could not resume Codex session: the previous run still holds its lease.";
+  "Could not resume this session: the previous run still holds its lease.";
 
 export type SessionErrorOptions = {
   force?: boolean;
@@ -82,37 +92,56 @@ function isPermanentClearError(error: unknown): boolean {
 
 export function createOwnedPilotDriver(
   legacy: RuntimeDriver,
+  agent: OwnedAgent,
   owned: {
-    ownsCheckpoint: (handle: string) => boolean;
+    select: (request: RuntimeStartRequest) => OwnedRuntimeProfile | undefined;
+    stopped: () => boolean;
     start: (
       request: RuntimeStartRequest,
-    ) => Promise<RuntimeStartResult> | undefined;
+      profile: OwnedRuntimeProfile,
+    ) => Promise<RuntimeStartResult>;
     stop: (binding: ReadyBinding) => Promise<void> | undefined;
   },
 ): RuntimeDriver {
+  const label = ownedLabel(agent);
+  const ownsCheckpoint = (handle: string) =>
+    handle.startsWith(OWNED_RUNTIMES[agent].checkpointPrefix);
+  const start = (request: RuntimeStartRequest) => {
+    const profile = owned.select(request);
+    if (profile?.agent !== agent) return legacy.start(request);
+    if (!owned.stopped()) return owned.start(request, profile);
+    return Promise.resolve({
+      state: "failed-before-effect" as const,
+      failure: {
+        code: ownedFailureCode(agent, "STOPPED"),
+        message: `Owned ${label} pilot is stopped`,
+        retryable: true,
+      },
+    });
+  };
   return {
-    id: "codex-app-server-with-owned-pilot-v1",
+    id: `${agent}-${legacy.transport}-with-owned-pilot-v1`,
     transport: legacy.transport,
     supportedAgents: legacy.supportedAgents,
     capabilities: [...legacy.capabilities, STEER_BATON_CAPABILITY],
-    start: (request) => owned.start(request) ?? legacy.start(request),
+    start,
     adopt: (request) =>
-      request.knownHandle && owned.ownsCheckpoint(request.knownHandle.handle)
+      request.knownHandle && ownsCheckpoint(request.knownHandle.handle)
         ? Promise.resolve({
             state: "unknown",
             failure: {
-              code: "OWNED_CODEX_START_UNCONFIRMED",
-              message: "Owned Codex can resume only a ready binding",
+              code: ownedFailureCode(agent, "START_UNCONFIRMED"),
+              message: `Owned ${label} can resume only a ready binding`,
             },
           })
         : legacy.adopt(request),
     deliver: (request) =>
-      owned.ownsCheckpoint(request.binding.handle)
+      ownsCheckpoint(request.binding.handle)
         ? Promise.resolve({
             state: "failed-before-effect",
             failure: {
-              code: "OWNED_CODEX_DELIVERY_PENDING",
-              message: "Owned Codex delivery is unavailable",
+              code: ownedFailureCode(agent, "DELIVERY_PENDING"),
+              message: `Owned ${label} delivery is unavailable`,
             },
           })
         : legacy.deliver(request),
@@ -499,7 +528,7 @@ export async function checkPilotRenewalLiveness(deps: {
         "stopped",
       );
     }
-    throw new Error("Owned Codex app-server stopped responding");
+    throw new Error("The owned agent process stopped responding");
   }
   return misses;
 }
@@ -526,9 +555,7 @@ export async function claimOwnedPilotRun(
   );
   if (claim.status === "busy") throw onBusy(claim.retry_after_ms);
   if (claim.status !== "granted") {
-    throw new Error(
-      `Owned Codex pilot could not claim the run: ${claim.status}`,
-    );
+    throw new Error(`The owned pilot could not claim the run: ${claim.status}`);
   }
   return claim;
 }
@@ -578,7 +605,7 @@ export async function postOwnedEdgeResponse(
 export async function openOwnedProvider(
   adapter: ProviderAdapterClient | undefined,
   options: {
-    provider: { agent: "codex"; version: string };
+    provider: OwnedRuntimeProfile["provider"];
     command: () => readonly [string, ...string[]];
     retainRaw: (frame: RawProviderFrame) => void;
     receiptJournal: DeliveryReceiptJournal | undefined;
@@ -621,6 +648,7 @@ export async function writeOwnedPilotEvents(deps: {
   delivery: CodexPilotDelivery;
   promptCards: CodexPilotPromptCards;
   display: CodexPilotDisplay;
+  profile: Pick<OwnedRuntimeProfile, "displaysMessages" | "observe">;
   publishDelta?: () =>
     | ((delta: {
         session: string;
@@ -655,6 +683,7 @@ export async function writeOwnedPilotEvents(deps: {
       deps.delivery.attributeTurnStart(event),
     );
     await deps.delivery.observe(event, deps.session, deps.signal);
+    await deps.profile.observe(deps.binding, event);
     await deps.promptCards
       .publish(event, deps.claim, deps.session, syncService, () => {
         sendAgentStatus(
@@ -669,78 +698,91 @@ export async function writeOwnedPilotEvents(deps: {
           `[owned-codex] prompt card update failed: ${String(error)}`,
         ),
       );
-    await deps.display
-      .publish(
+    const sink = (effect: CodexPilotDisplayEffect) =>
+      applyPilotDisplayEffect(
+        deps.options.display,
+        conversationId,
         runtimeId,
-        event,
-        (effect) =>
-          applyPilotDisplayEffect(
-            deps.options.display,
-            conversationId,
-            runtimeId,
-            effect,
-          ),
-        deps.model,
-      )
-      .catch((error) =>
-        deps.options.log(
-          `[owned-codex] display update failed: ${String(error)}`,
-        ),
+        effect,
       );
+    await (
+      deps.profile.displaysMessages
+        ? deps.display.publish(runtimeId, event, sink, deps.model)
+        : publishOwnedStatus(event, sink)
+    ).catch((error) =>
+      deps.options.log(`[owned-codex] display update failed: ${String(error)}`),
+    );
   }
 }
 
 export async function startOwnedPilotSession(
-  options: PilotOptions,
+  profile: OwnedRuntimeProfile,
   request: RuntimeStartRequest,
   open: (spec: StartSpec) => Promise<ProviderOwnedSession>,
   onClose: () => Promise<void>,
-): Promise<{
-  session?: ProviderOwnedSession;
-  result: RuntimeStartResult;
-}> {
+): Promise<OwnedStart> {
   try {
-    const defaults = options.permissions();
-    const permissions = {
-      sandbox: request.target.isolation?.sandbox ?? defaults.sandbox,
-      approvalPolicy:
-        request.target.isolation?.approvalPolicy ?? defaults.approvalPolicy,
-    };
-    const session = await open({
-      session: request.target.conversationId,
-      run: request.target.epoch,
-      cwd: request.target.projectPath,
-      afterSeq: 1,
-      fencing_token: request.operationId,
-      options: await codexPilotSettings(
-        options.instructions,
-        request,
-        permissions,
-      ),
-    });
-    const threadId = session.getCheckpoint();
-    return {
-      session,
-      result: {
-        state: "started",
-        handle: {
-          runtimeId: threadId,
-          handle:
-            OWNED_RUNTIMES.codex.checkpointPrefix +
-            JSON.stringify({ threadId, ...permissions }),
-          actualAgent: "codex",
-          transport: "app-server",
-          capabilities: request.requiredCapabilities,
-        },
-      },
-    };
+    return await profile.start(request, open);
   } catch (error) {
     await onClose().catch(() => {});
     return {
       result: {
         state: "ambiguous",
-        failure: structuredFailure("OWNED_CODEX_START_AMBIGUOUS", error),
+        failure: structuredFailure(
+          ownedFailureCode(profile.agent, "START_AMBIGUOUS"),
+          error,
+        ),
       },
     };
+  }
+}
+
+type ReleaseEdge = <T>(
+  operation: string,
+  request: object,
+  parse: (input: unknown) => EdgeParseResult<T>,
+  signal: AbortSignal,
+) => Promise<T>;
+
+export async function proveStopOrRelease(deps: {
+  claim: ClaimGrant;
+  move: { moveId: string; binding: ReadyBinding } | undefined;
+  edge: ReleaseEdge;
+  markMoved: () => void;
+  leaseDeadline: () => number;
+  log: (message: string) => void;
+}): Promise<unknown> {
+  const { claim, move, edge } = deps;
+  const release = () =>
+    edge(
+      "release",
+      { v, ...deliveryFence(claim) },
+      parseReleaseResponse,
+      AbortSignal.timeout(10_000),
+    );
+  if (!move) return release();
+  const request = {
+    v,
+    ...deliveryFence(claim),
+    move_id: move.moveId,
+    boot: move.binding.daemonBootId,
+    runtime: move.binding.runtimeId,
+  };
+  for (let delay = 500; ; delay = Math.min(delay * 2, 5_000)) {
+    try {
+      const proof = await edge(
+        "move.source-stopped",
+        request,
+        parseMoveSourceStoppedResponse,
+        AbortSignal.timeout(10_000),
+      );
+      if (proof.status === "stale") return release();
+      deps.markMoved();
+      return proof;
+    } catch (error) {
+      deps.log(`[owned-codex] stop proof failed: ${String(error)}`);
+      if (performance.now() + delay >= deps.leaseDeadline()) return undefined;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
   }
 }

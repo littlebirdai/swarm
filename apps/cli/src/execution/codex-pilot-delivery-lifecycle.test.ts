@@ -160,6 +160,7 @@ test("a provider call cancelled while it runs still reads its receipt", async ()
     },
     hasAppendedReceipt: () => false,
     setPendingStarter: () => {},
+    beforeSteer: () => {},
   });
   const outcome = await bridge.deliver(
     {

@@ -1,5 +1,6 @@
 import type { ParkedPilotRegistry } from "./codex-pilot-cleanup.js";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
+import type { OwnedRuntimeProfile } from "./driver.js";
 import type { ExecutionWorkItem } from "./work-feed-parser.js";
 
 export const OWNED_CODEX_CHILD_SWEEP_MS = 5 * 60_000;
@@ -30,6 +31,7 @@ export function activeChildKeys(
 export type OwnedChildFactory = (
   conversationId: string,
   epoch: number,
+  profile: OwnedRuntimeProfile,
   onClose: (pilot: CodexOwnedPilot) => void,
   isCurrent: () => boolean,
 ) => CodexOwnedPilot;
@@ -52,15 +54,21 @@ export class CodexOwnedChildren {
     return this.children.values();
   }
 
-  acquire(conversationId: string, epoch: number): CodexOwnedPilot {
+  acquire(
+    conversationId: string,
+    epoch: number,
+    profile: OwnedRuntimeProfile,
+  ): CodexOwnedPilot {
     const key = ownedChildKey(conversationId, epoch);
     let child = this.children.get(key);
     if (!child) {
       child = this.create(
         conversationId,
         epoch,
+        profile,
         (closed) => {
           this.children.delete(key);
+          void profile.close?.(conversationId, epoch);
           const { parkFailure, resumeGeneration, deliverySequence } =
             closed.parkState;
           if (parkFailure) {

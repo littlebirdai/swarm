@@ -30,7 +30,33 @@ choose Terminal. A person who chose Terminal ("Claude sessions run in" set to
 `tmux`) keeps the tmux session and the legacy start. This stays until
 watch-only sessions with Adopt are built. When the setting is not set or is
 the Agent SDK, the session runs on the fenced runtime. The setting changes
-nothing for Codex. The check is in `enrollFreshOwnedRuntime`
+nothing for Codex.
+
+The daemon runs a fenced Claude session in the owned pilot, not in an SDK host
+process. The Claude profile (`apps/cli/src/execution/claude-owned-profile.ts`)
+picks the Claude session ID at start and starts no process. After the daemon
+claims the run lease, it starts Claude through the Claude dialect of the
+provider adapter as a child process of the daemon. The adapter delivers each
+fenced message and records its receipt. When the daemon stops, the Claude
+process stops. The next daemon boot resumes the session with `--resume` when
+Claude has written its transcript. Otherwise it starts the same session ID
+again.
+
+The daemon reports Claude as an owned agent only when the installed Claude
+Code is the version that the adapter accepts. It runs `claude --version` once
+when the fenced runtime starts, with a time limit of 10 seconds
+(`apps/cli/src/execution/owned-agent-version.ts`). A different version, a
+missing binary, an unreadable answer or a timeout keeps Claude out of the boot's
+`owned_agents`. The server then keeps every new Claude launch on that device on
+the legacy start. A CLI update restarts the daemon, which checks again. A
+Claude update while the daemon runs is not checked until the next restart.
+
+Claude writes its own transcript file. The daemon binds the Claude session ID
+to the conversation before Claude starts, as it does for an SDK host session.
+The transcript sync then writes every message of the session, with its tool
+calls, from that file. The adapter events of an owned Claude session give only
+the agent status, the prompt cards and the delivery receipts. They write no
+messages, so no message is written twice. The check is in `enrollFreshOwnedRuntime`
 (`apps/server/convex/lib/fenced-session-launch.state.ts`).
 
 A fenced session cannot switch backends. The server refuses

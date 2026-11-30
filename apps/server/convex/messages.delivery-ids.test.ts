@@ -191,3 +191,33 @@ describe("adopting an echo by its delivery id", () => {
     expect(row("pm1").status).toBe("delivered");
   });
 });
+
+describe("adopting the echo of a fenced delivery", () => {
+  const fenced = (id: string, conversation = "conversation") =>
+    pending(id, "list the files", {
+      conversation_id: conversation,
+      status: "pending",
+      delivery_protocol_version: 1,
+      delivery_id: `client-${id}`,
+      delivery_status: "delivered",
+    });
+
+  test("a turn stamped with the fenced delivery id takes the row's sender and client id once", async () => {
+    const { write, row, messages } = setup([fenced("pm1")]);
+    await write([turn("u1", "list  the files\n", ["client-pm1"])]);
+    await write([turn("u1", "list  the files\n", ["client-pm1"])]);
+    expect(messages()).toHaveLength(1);
+    expect(messages()[0]).toMatchObject({
+      client_id: "client-pm1",
+      from_user_id: "teammate",
+    });
+    expect(row("pm1").echo_message_id).toBe(messages()[0]._id);
+  });
+
+  test("a delivery id of another conversation pairs nothing", async () => {
+    const { write, row, messages } = setup([fenced("pm1", "elsewhere")]);
+    await write([turn("u1", "list the files", ["client-pm1"])]);
+    expect(messages()[0].client_id).toBeUndefined();
+    expect(row("pm1").echo_message_id).toBeUndefined();
+  });
+});

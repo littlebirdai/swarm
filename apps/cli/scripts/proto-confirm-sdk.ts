@@ -146,7 +146,7 @@ async function deliver(s: S, label: string, body: string) {
     outcome = await backend.deliver(s.conv, messageId, content, uuid);
   } catch (e) {
     outcome = `threw: ${String(e).slice(0, 160)}`;
-    ledger.forget(messageId);
+    ledger.forget(s.conv, messageId);
   }
   return { messageId, marker, uuid, outcome };
 }
@@ -195,7 +195,7 @@ async function settle(
     sourceUuid: rec?.attachment?.source_uuid ?? null,
     sentUuid: d.uuid,
     stampedIds: hit ? (hit.deliveryIds ?? []) : null,
-    confirmed: ledger.echoed(d.messageId),
+    confirmed: ledger.echoed(s.conv, d.messageId),
   };
 }
 

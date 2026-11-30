@@ -3,7 +3,7 @@ import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
 import type { ClaimGrant } from "@codecast/edge-client";
 import { RELAY_SESSION_LIVENESS_CAPABILITY } from "@codecast/edge-contract";
 import { pollUntil } from "../test-helpers/pollUntil.js";
-import { startOwnedCodexRelayContact } from "./codex-pilot-settings.js";
+import { startOwnedRelayContact } from "./codex-pilot-settings.js";
 
 const claim: ClaimGrant = {
   v: 1,
@@ -132,13 +132,14 @@ test("an owned Codex run publishes relay session liveness with no setting", asyn
   const logs: string[] = [];
   let relay: { readonly running: Promise<unknown> } | undefined;
   try {
-    startOwnedCodexRelayContact(
+    startOwnedRelayContact(
       {
         bearer: "test-bearer",
         siteUrl: "https://edge.invalid",
         log: (line) => logs.push(line),
       },
       { agent: "codex", version: "1.0.0" },
+      "app-server",
       claim,
       binding,
       controller.signal,

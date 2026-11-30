@@ -5,6 +5,7 @@ import { makeFunctionReference } from "convex/server";
 import type { OwnedSession } from "@codecast/provider-contract";
 import { redactSecrets } from "../redact.js";
 import type { SyncService } from "../syncService.js";
+import { ownedLabel, type OwnedRuntimeProfile } from "./driver.js";
 
 type Question = {
   id: string;
@@ -84,9 +85,13 @@ function readQuestions(value: unknown): Question[] | undefined {
   return questions;
 }
 
-function resolution(questions: readonly Question[], answer: EdgeJson): string {
+function resolution(
+  label: string,
+  questions: readonly Question[],
+  answer: EdgeJson,
+): string {
   const answers = object(object(answer)?.answers);
-  if (!answers) return "Codex question cancelled";
+  if (!answers) return `${label} question cancelled`;
   const chosen = questions.flatMap(({ id, question }) => {
     const values = object(answers[id])?.answers;
     if (
@@ -96,7 +101,7 @@ function resolution(questions: readonly Question[], answer: EdgeJson): string {
       return [];
     return [{ question, value: values.join(", ") }];
   });
-  if (!chosen.length) return "Codex question cancelled";
+  if (!chosen.length) return `${label} question cancelled`;
   if (questions.length === 1)
     return `Answered from the app: ${chosen[0]!.value}`;
   return chosen
@@ -106,6 +111,17 @@ function resolution(questions: readonly Question[], answer: EdgeJson): string {
 
 export class CodexPilotPromptCards {
   private readonly open = new Map<string, OpenCard>();
+
+  constructor(
+    private readonly owner: () =>
+      | Pick<OwnedRuntimeProfile, "agent" | "displaysMessages">
+      | undefined,
+  ) {}
+
+  private label(): string {
+    const owner = this.owner();
+    return owner ? ownedLabel(owner.agent) : "Owned agent";
+  }
   private readonly approval = new Map<
     string,
     { method: string; preview: string }
@@ -204,6 +220,8 @@ export class CodexPilotPromptCards {
     syncService: SyncService,
     onBlocked: () => void,
   ): Promise<void> {
+    const owner = this.owner();
+    if (!owner) return;
     const { session: conversationId, turn, at } = event;
     if (event.kind === "prompt.opened" && turn) {
       const { prompt_id, tool_call_id, kind, summary } = event.body;
@@ -226,7 +244,8 @@ export class CodexPilotPromptCards {
           session_id: session.getCheckpoint(),
           fenced_prompt_id: prompt_id,
           fenced_prompt_turn_id: turn,
-          tool_name: raw?.method ?? event.body.tool_name ?? "Codex permission",
+          tool_name:
+            raw?.method ?? event.body.tool_name ?? `${this.label()} permission`,
           arguments_preview: raw?.preview ?? redactSecrets(summary ?? ""),
         });
         this.open.set(prompt_id, { kind, turn, rowId });
@@ -249,12 +268,12 @@ export class CodexPilotPromptCards {
             fencing_token: claim.fencing_token,
             prompt_id: data.prompt_id,
           },
-          by: { kind: "agent", id: "codex" },
+          by: { kind: "agent", id: owner.agent },
           answer: null,
         });
         return;
       }
-      if (!card.published)
+      if (!card.published && owner.displaysMessages)
         await syncService.addMessages({
           conversationId,
           messages: [
@@ -273,7 +292,7 @@ export class CodexPilotPromptCards {
             },
           ],
         });
-      card.published = true;
+      if (owner.displaysMessages) card.published = true;
       card.questions = questions;
       onBlocked();
       return;
@@ -320,7 +339,7 @@ export class CodexPilotPromptCards {
             toolResults: [
               {
                 toolUseId: id,
-                content: resolution(card.questions ?? [], answer),
+                content: resolution(this.label(), card.questions ?? [], answer),
               },
             ],
           },

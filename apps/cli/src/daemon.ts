@@ -1169,6 +1169,7 @@ import {
   claudePermissionFlagsFor,
   codexPermissionsFromArgs,
   launchBinary,
+  terminalLaunchArgs,
 } from "./launchCommand.js";
 import type { CloudSessionSource } from "@codecast/agent-clients/cloudSessionSync";
 import type { MachineSettingValues } from "@codecast/agent-clients/harnessHooks";
@@ -21114,7 +21115,7 @@ function transcriptEchoes(
   if (turns.some((m) => m.role === "user" && !m.messageUuid))
     return DeliveryEchoLedger.unkeyedTranscriptHolds(turns, delivery.payload);
   echoes.stamp(delivery.conversationId, turns);
-  return echoes.echoed(delivery.messageId);
+  return echoes.echoed(delivery.conversationId, delivery.messageId);
 }
 
 export async function injectViaTmux(
@@ -21333,7 +21334,7 @@ async function injectViaTmuxInner(
       submittedAt: receipt.pasteAt,
     });
     if (
-      echoes!.echoed(receipt.messageId) ||
+      echoes!.echoed(opts!.delivery!.conversationId, receipt.messageId) ||
       transcriptEchoes(
         echoes!,
         { ...opts!.delivery!, payload: sanitized },
@@ -21635,7 +21636,10 @@ async function injectViaTmuxInner(
         );
         delivery.journal.release(opts!.delivery!.messageId);
         // Never reached the agent: the next write's Enter records it afresh.
-        echoes!.forget(opts!.delivery!.messageId);
+        echoes!.forget(
+          opts!.delivery!.conversationId,
+          opts!.delivery!.messageId,
+        );
         prior = null;
         pasteAt = Date.now();
       }
@@ -27730,7 +27734,7 @@ async function parkHibernationTerminal(
 export const parkHibernationTerminalForTests = parkHibernationTerminal;
 
 const productionHibernationIo: HibernationPassIo = {
-  get ownedCodex() {
+  get ownedPilot() {
     return codexOwnedPilot;
   },
   terminal: (args) => tmuxExec(args, { timeout: 3000, killSignal: "SIGKILL" }),
@@ -27900,7 +27904,7 @@ async function collectHibernationCandidates(
   for (const [sessionId, tmux] of resumeSessionCache) {
     if (
       !managedHeartbeatSessions.has(sessionId) ||
-      io.ownedCodex?.ownsThread(sessionId)
+      io.ownedPilot?.ownsThread(sessionId)
     )
       continue;
     const attached = attachedByTmux.get(tmux);
@@ -28147,7 +28151,7 @@ export async function runHibernationPass(
   if (budget && !policy.memory)
     policy.memory = await memoryParking.sampleParkingMemory(
       budget,
-      memoryParking.parkingMemoryRoots(sessionProcessCache, io.ownedCodex),
+      memoryParking.parkingMemoryRoots(sessionProcessCache, io.ownedPilot),
       log,
     );
   if (!memoryParking.underPressure(policy.memory)) delete policy.memory;
@@ -33300,11 +33304,11 @@ async function deliverMessageIntoSession(
     try {
       delivered = await cloudAgents.deliver(conversationId, content);
     } catch (err) {
-      deliveryEchoLedger().withdraw(messageId);
+      deliveryEchoLedger().withdraw(conversationId, messageId);
       throw err;
     }
     if (!delivered) {
-      deliveryEchoLedger().withdraw(messageId);
+      deliveryEchoLedger().withdraw(conversationId, messageId);
       return tryAppServerDelivery();
     }
     await syncService.updateMessageStatus({
@@ -33785,7 +33789,8 @@ async function deliverMessageIntoSession(
         logDelivery(`Injected via ${termLabel} tty=${live.proc.tty}`);
         return true;
       } catch (err) {
-        if (handedOver) deliveryEchoLedger().withdraw(messageId);
+        if (handedOver)
+          deliveryEchoLedger().withdraw(conversationId, messageId);
         if (
           err instanceof PendingDeliveryHeldError ||
           err instanceof TerminalHoldError
@@ -41549,6 +41554,13 @@ async function main(): Promise<void> {
     codexCommand: () => [launchBinary("codex"), "app-server"],
     codexPermissions: () => resolveCodexPermissionDefaults(activeConfig),
     codexInstructions: buildCodexStableContext.bind(null, activeConfig),
+    claude: {
+      binary: () => launchBinary("claude", { warn: log }),
+      spawnPrefix: disclaimArgv,
+      launchArgs: () =>
+        sanitizeBinaryArgs(terminalLaunchArgs("claude", activeConfig)),
+      bindTranscript: bindSessionToConversation,
+    },
     display: {
       syncService,
       retryQueue,
@@ -41569,25 +41581,13 @@ async function main(): Promise<void> {
       killSessionAndTree: killTmuxSessionAndTree,
     },
     buildTmuxLaunchCommand(target, configuration) {
-      const { binaryArgs } = buildLaunchArgs({
-        agentType: target.requestedAgent,
-        configuredArgs: getConfiguredAgentArgs(target.requestedAgent, config),
-        permFlags: getPermissionFlags(target.requestedAgent, config),
-        defaultFlags: getDefaultParamFlags(target.requestedAgent, config),
-        modelAlias: configuration.model,
-        requestedEffort: configuration.effort,
-        hasCodexPermissionMode: !!config.agent_permission_modes?.codex,
-      });
-      const tokens = [
-        "env",
-        "-u",
-        "CLAUDECODE",
-        "-u",
-        "CLAUDE_CODE_ENTRYPOINT",
-        launchBinary(target.requestedAgent, { warn: log }),
-        ...sanitizeBinaryArgs(binaryArgs),
-      ];
-      return tokens.map(shellEscapeForSh).join(" ");
+      const agent = target.requestedAgent;
+      const args = terminalLaunchArgs(agent, config, configuration);
+      const unset = ["-u", "CLAUDECODE", "-u", "CLAUDE_CODE_ENTRYPOINT"];
+      return ["env", ...unset, launchBinary(agent, { warn: log })]
+        .concat(sanitizeBinaryArgs(args))
+        .map(shellEscapeForSh)
+        .join(" ");
     },
     codexAppServer: codexAppServerInstance
       ? {
@@ -41611,7 +41611,7 @@ async function main(): Promise<void> {
     log,
   });
   if (bootStop.stopped(() => startedFenced.fencedRuntime.stop())) return;
-  codexOwnedPilot = startedFenced.codexOwnedPilot;
+  codexOwnedPilot = startedFenced.ownedPilot;
   const fencedRuntime = startedFenced.fencedRuntime;
   boot.fencedRuntime = fencedRuntime;
   const dirEventWatchers: DirEventWatcher[] = [];
@@ -42327,7 +42327,7 @@ async function main(): Promise<void> {
               `EXHAUSTED: msg=${msg._id.slice(0, 8)} conv=${msg.conversation_id.slice(0, 12)} submitted=${err.submitted} ${errMsg}`,
             );
             // Given up on: an open record would take a later send's echo with the same words.
-            deliveryEchoLedger().forget(msg._id);
+            deliveryEchoLedger().forget(msg.conversation_id, msg._id);
             // Never submitted: the pane is deaf, and the server may restart an
             // unattended seat and queue the message again as a new row.
             const refused = err.submitted

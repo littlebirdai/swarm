@@ -453,6 +453,22 @@ export function buildLaunchArgs(input: LaunchArgsInput): LaunchArgsResult {
   return { binaryArgs: args, notifyCodexBypass };
 }
 
+export function terminalLaunchArgs(
+  agentType: AgentClientId,
+  config: Config | null | undefined,
+  session: { model?: string; effort?: string } = {},
+): string[] {
+  return buildLaunchArgs({
+    agentType,
+    configuredArgs: getConfiguredAgentArgs(agentType, config),
+    permFlags: getPermissionFlags(agentType, config),
+    defaultFlags: getDefaultParamFlags(agentType, config),
+    modelAlias: session.model,
+    requestedEffort: session.effort,
+    hasCodexPermissionMode: !!config?.agent_permission_modes?.codex,
+  }).binaryArgs;
+}
+
 /** Per-session model/effort, appended AFTER config/default flags so the
  *  per-session choice wins (both CLIs take the last occurrence). Shared by
  *  TUI launch and print mode. */

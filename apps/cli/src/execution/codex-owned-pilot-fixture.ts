@@ -376,7 +376,7 @@ export function fixture(
     },
   };
   const journalDirectory = join(directory, "journal");
-  const driver = pilot?.register(legacy) ?? legacy;
+  const driver = pilot?.driver("codex", legacy) ?? legacy;
   function runtimeFor(
     boot: string,
     owned: typeof pilot,
@@ -387,7 +387,7 @@ export function fixture(
       ownerDeviceId: "device",
       daemonBootId: boot,
       drivers: [driver],
-      codexOwnedPilot: owned,
+      ownedPilot: owned,
       journal: new FileExecutionOperationJournal(journalDirectory),
       onLog: (message) => logs.push(message),
     });
@@ -663,7 +663,7 @@ export function fixture(
       const nextRuntime = runtimeFor(
         boot,
         nextPilot,
-        nextPilot.register(legacy),
+        nextPilot.driver("codex", legacy),
       );
       runtimes.push(nextRuntime);
       return { runtime: nextRuntime, pilot: nextPilot };
@@ -754,7 +754,7 @@ export function fixture(
       const restarted = runtimeFor(
         row[0].daemonBootId,
         resumed,
-        resumed.register(legacy),
+        resumed.driver("codex", legacy),
       );
       runtimes.push(restarted);
       const result = item(row[0], row[1]);

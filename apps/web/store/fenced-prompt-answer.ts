@@ -152,12 +152,27 @@ export function findFencedPromptAddress(
   turnId: string | undefined,
   kind: FencedPromptAddress["kind"],
 ) {
-  const matches = rows.filter(
-    (row) =>
-      row.kind === kind &&
-      row.prompt_id === promptId &&
-      (turnId === undefined || row.turn_id === turnId),
+  return pickAddress(
+    rows.filter(
+      (row) =>
+        row.kind === kind &&
+        row.prompt_id === promptId &&
+        (turnId === undefined || row.turn_id === turnId),
+    ),
   );
+}
+
+export function findToolCallPromptAddress(
+  rows: readonly FencedPromptAddress[],
+  toolCallId: string,
+  kind: FencedPromptAddress["kind"] = "question",
+) {
+  return pickAddress(
+    rows.filter((row) => row.kind === kind && row.tool_call_id === toolCallId),
+  );
+}
+
+function pickAddress(matches: readonly FencedPromptAddress[]) {
   const live = matches.filter((row) => !row.feedAbsent);
   return live.length === 1
     ? live[0]

@@ -11,9 +11,16 @@ const uuid = Schema.String.check(
 export const Checkpoint = uuid;
 
 export const OpenOptions = Schema.Struct({
+  sessionId: Schema.optional(uuid),
   model: Schema.optional(id),
   permissionMode: Schema.optional(
-    Schema.Literals(["default", "acceptEdits", "plan", "dontAsk"]),
+    Schema.Literals([
+      "default",
+      "acceptEdits",
+      "plan",
+      "dontAsk",
+      "bypassPermissions",
+    ]),
   ),
   systemPrompt: Schema.optional(Schema.String),
   appendSystemPrompt: Schema.optional(Schema.String),

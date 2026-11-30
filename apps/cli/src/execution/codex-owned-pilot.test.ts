@@ -242,8 +242,8 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
       transport,
       ownerDeviceId: "device-1",
       daemonBootId: boot,
-      drivers: [pilot.register(legacy)],
-      codexOwnedPilot: pilot,
+      drivers: [pilot.driver("codex", legacy)],
+      ownedPilot: pilot,
       journal,
     });
     const work = [

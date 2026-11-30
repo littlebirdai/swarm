@@ -207,7 +207,7 @@ async function settle(
     injectMs: d.injectMs,
     rawShape: shape,
     stampedIds: hit ? (hit.deliveryIds ?? []) : null,
-    echoed: ledger.echoed(d.messageId),
+    echoed: ledger.echoed(p.conversationId, d.messageId),
     turnTs: hit ? new Date(hit.timestamp).toISOString() : undefined,
   };
 }

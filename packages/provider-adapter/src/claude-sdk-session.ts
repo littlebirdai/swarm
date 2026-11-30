@@ -85,7 +85,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
           ),
         ),
       )
-    : crypto.randomUUID();
+    : (settings.sessionId ?? crypto.randomUUID());
   const receipts = yield* providerReceipts(spec, options.receiptJournal);
   const [binary, ...prefix] = options.command ?? ["claude"];
   const env = { ...(options.env ?? process.env) };
