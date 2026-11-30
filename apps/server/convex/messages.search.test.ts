@@ -19,7 +19,7 @@ describe("cutSearchPage", () => {
     // which the fourth row shares. Both rows at 20 move to the next page.
     const rows = [row("a", 10), row("b", 15), row("c", 20), row("d", 20)];
     const page = cutSearchPage(rows, 3);
-    expect(page.rows.map((r) => r._id)).toEqual(["a", "b"]);
+    expect(page.rows.map((r) => r._id)).toEqual([rows[0]._id, rows[1]._id]);
     // gt(19) reads everything at 20 again.
     expect(page.next_after_ts).toBe(19);
   });
@@ -27,7 +27,11 @@ describe("cutSearchPage", () => {
   test("a page of one timestamp still advances", () => {
     const rows = [row("a", 5), row("b", 5), row("c", 5), row("d", 5)];
     const page = cutSearchPage(rows, 3);
-    expect(page.rows.map((r) => r._id)).toEqual(["a", "b", "c"]);
+    expect(page.rows.map((r) => r._id)).toEqual([
+      rows[0]._id,
+      rows[1]._id,
+      rows[2]._id,
+    ]);
     expect(page.next_after_ts).toBe(5);
   });
 });
@@ -40,7 +44,7 @@ describe("searchMessageMatches", () => {
       row("c", 3, "nothing here"),
     ];
     expect(searchMessageMatches(rows, ["facebook"])).toEqual([
-      { message_id: "a", timestamp: 1, match_count: 2 },
+      { message_id: rows[0]._id, timestamp: 1, match_count: 2 },
     ]);
   });
 
@@ -53,7 +57,7 @@ describe("searchMessageMatches", () => {
       ),
     ];
     expect(searchMessageMatches(rows, ["facebook"])).toEqual([
-      { message_id: "a", timestamp: 1, match_count: 1 },
+      { message_id: rows[0]._id, timestamp: 1, match_count: 1 },
     ]);
   });
 });

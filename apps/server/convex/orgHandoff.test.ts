@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { serverTest } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -35,8 +37,15 @@ const PEER = "u".repeat(31) + "p";
 const TEAM = "teams_acme" as any;
 const NOW = Date.now();
 const DAY = 86_400_000;
-const P1 = "projects_growth";
-const P2 = "projects_ads";
+const [P1, P2, PLAN] = await serverTest().run(async ({ db }) => {
+  const rows = fixtureRows(db, "handoff split scope");
+  const user = await rows.user();
+  return Promise.all([
+    rows.project(user, { title: "Growth" }),
+    rows.project(user, { title: "Ads" }),
+    rows.plan(user),
+  ]);
+});
 
 function world(extra: Record<string, any[]> = {}) {
   const tables: Record<string, any[]> = {
@@ -474,24 +483,24 @@ describe("a scope edit that moves an area hands it over (S32)", () => {
 
 describe("split a role into two leads (S34)", () => {
   test("partitionScopes insists on two disjoint, non empty halves that cover the whole area", () => {
-    const original = { project_ids: [P1, P2], plan_ids: ["plans_x"] };
+    const original = { project_ids: [P1, P2], plan_ids: [PLAN] };
     const ok = partitionScopes(original, [
       {
         handle: "a",
         items: [
-          { kind: "project", id: P1 as any },
-          { kind: "plan", id: "plans_x" as any },
+          { kind: "project", id: P1 },
+          { kind: "plan", id: PLAN },
         ],
       },
-      { handle: "b", items: [{ kind: "project", id: P2 as any }] },
+      { handle: "b", items: [{ kind: "project", id: P2 }] },
     ]);
     expect(ok).toEqual([
-      { project_ids: [P1], plan_ids: ["plans_x"] },
+      { project_ids: [P1], plan_ids: [PLAN] },
       { project_ids: [P2], plan_ids: [] },
     ]);
     expect(() =>
       partitionScopes(original, [
-        { handle: "a", items: [{ kind: "project", id: P1 as any }] },
+        { handle: "a", items: [{ kind: "project", id: P1 }] },
       ]),
     ).toThrow("exactly two");
     expect(() =>
@@ -499,29 +508,29 @@ describe("split a role into two leads (S34)", () => {
         {
           handle: "a",
           items: [
-            { kind: "project", id: P1 as any },
-            { kind: "plan", id: "plans_x" as any },
+            { kind: "project", id: P1 },
+            { kind: "plan", id: PLAN },
           ],
         },
         {
           handle: "b",
           items: [
-            { kind: "project", id: P1 as any },
-            { kind: "project", id: P2 as any },
+            { kind: "project", id: P1 },
+            { kind: "project", id: P2 },
           ],
         },
       ]),
     ).toThrow("must not overlap");
     expect(() =>
       partitionScopes(original, [
-        { handle: "a", items: [{ kind: "project", id: P1 as any }] },
-        { handle: "b", items: [{ kind: "project", id: P2 as any }] },
+        { handle: "a", items: [{ kind: "project", id: P1 }] },
+        { handle: "b", items: [{ kind: "project", id: P2 }] },
       ]),
-    ).toThrow("Say where plan:plans_x goes");
+    ).toThrow(`Say where plan:${PLAN} goes`);
     expect(() =>
       partitionScopes(original, [
         { handle: "a", items: [] },
-        { handle: "b", items: [{ kind: "project", id: P2 as any }] },
+        { handle: "b", items: [{ kind: "project", id: P2 }] },
       ]),
     ).toThrow("would own nothing");
     expect(() =>
@@ -530,7 +539,7 @@ describe("split a role into two leads (S34)", () => {
           handle: "a",
           items: [{ kind: "project", id: "projects_other" as any }],
         },
-        { handle: "b", items: [{ kind: "project", id: P2 as any }] },
+        { handle: "b", items: [{ kind: "project", id: P2 }] },
       ]),
     ).toThrow("not in the role's area");
   });

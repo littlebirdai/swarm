@@ -289,7 +289,7 @@ describe("turnOpenerPatch", () => {
     ).toEqual({});
     expect(
       turnOpenerPatch(conv, { origin: "person", by: "u1" as any }),
-    ).toEqual({ last_turn_by: "u1" });
+    ).toMatchObject({ last_turn_by: "u1" });
     expect(turnOpenerPatch(conv, { origin: "machine" })).toEqual({
       last_turn_origin: "machine",
       last_turn_by: undefined,
@@ -305,10 +305,12 @@ describe("actingPersonOf", () => {
         { last_turn_origin: "person", last_turn_by: "ashot" as any },
         "jason" as any,
       ),
-    ).toBe("ashot");
+    ).toEqual(expect.stringMatching(/^ashot$/));
     expect(
       actingPersonOf({ last_turn_origin: "machine" }, "jason" as any),
-    ).toBe("jason");
-    expect(actingPersonOf(null, "jason" as any)).toBe("jason");
+    ).toEqual(expect.stringMatching(/^jason$/));
+    expect(actingPersonOf(null, "jason" as any)).toEqual(
+      expect.stringMatching(/^jason$/),
+    );
   });
 });

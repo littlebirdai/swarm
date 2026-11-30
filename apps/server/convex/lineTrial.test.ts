@@ -506,7 +506,9 @@ describe("a trial run never merges, and the sweep never starts one", () => {
   test("isTrialRun and trialProjectOf read the task's project", async () => {
     const { ctx, tables } = seed();
     expect(await isTrialRun(ctx, tables.workflow_runs[0])).toBe(true);
-    expect((await trialProjectOf(ctx, tables.tasks[0]))?._id).toBe(TRIAL);
+    expect((await trialProjectOf(ctx, tables.tasks[0]))?._id?.toString()).toBe(
+      TRIAL,
+    );
     tables.tasks[0].project_id = REAL;
     expect(await isTrialRun(ctx, tables.workflow_runs[0])).toBe(false);
     expect(await trialProjectOf(ctx, { project_id: undefined })).toBeNull();
@@ -1552,9 +1554,15 @@ describe("the trial dispatcher starts the problems most in need of a run", () =>
       },
     );
     const before = w.tables.workflow_runs.length;
-    expect(
-      await rerunCore(w.ctx, HOST, "ct-stale", NOW, false, "verify"),
-    ).toEqual({
+    const resumed = await rerunCore(
+      w.ctx,
+      HOST,
+      "ct-stale",
+      NOW,
+      false,
+      "verify",
+    );
+    expect({ ...resumed, run_id: String(resumed.run_id) }).toEqual({
       task: "ct-stale",
       run_id: "workflow_runs_stale",
       resumed_at: "verify",

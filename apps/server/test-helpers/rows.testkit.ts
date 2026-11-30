@@ -97,6 +97,17 @@ export function fixtureRows(db: DatabaseWriter, seed: string) {
         ...fields,
       });
     },
+    project(user: Id<"users">, fields: Partial<NewRow<"projects">> = {}) {
+      return db.insert("projects", {
+        user_id: user,
+        short_id: shortId("pr"),
+        title: faker.lorem.sentence(),
+        status: "active",
+        workspace: `user:${user}`,
+        ...timestamps,
+        ...fields,
+      });
+    },
     doc(user: Id<"users">, fields: Partial<NewRow<"docs">> = {}) {
       return db.insert("docs", {
         user_id: user,

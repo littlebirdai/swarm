@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { serverTest } from "../test-helpers/database.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import { makeFakeDb } from "./testDb";
@@ -26,7 +28,9 @@ import { signStateWith, verifyStateWith } from "./lib/hmac";
 // two-phase confirm on the shared table.
 
 const OWNER = "u_owner";
-const TEAM = "team_1";
+const TEAM = await serverTest().run(({ db }) =>
+  fixtureRows(db, "OAuth connection team").team(),
+);
 const ctx = (t: Record<string, any[]>) => ({ db: makeFakeDb(t) }) as any;
 
 describe("PROVIDERS", () => {

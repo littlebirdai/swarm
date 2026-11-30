@@ -223,7 +223,7 @@ describe("a teammate's message while the owner is in the session", () => {
     await w.db.patch("c1", { owner_user_id: "uSam" });
     expect(
       await attendingOwner(w.as(null) as any, await w.db.get("c1"), w.now),
-    ).toBe("uSam");
+    ).toEqual(expect.stringMatching(/^uSam$/));
   });
 
   test("owner sends it as the teammate's words; an edit is what goes in and what the author sees", async () => {

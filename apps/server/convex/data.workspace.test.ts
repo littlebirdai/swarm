@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { serverTest } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { explicitWorkspace } from "./data";
 import { makeFakeDb } from "./testDb";
@@ -5,25 +7,29 @@ import { resolveIdType } from "./entities";
 
 // A CLI call may name its workspace outright (`--team <name>` or `--team
 // personal`); the route's own derivation is the fallback, never the override.
+const [DERIVED_TEAM, OVERRIDE] = await serverTest().run(async ({ db }) => {
+  const rows = fixtureRows(db, "workspace fallback teams");
+  return Promise.all([rows.team(), rows.team()]);
+});
 describe("explicitWorkspace", () => {
   test("personal is a positive value that wins over a derived team", () => {
     expect(
       explicitWorkspace(
         { workspace: "personal" },
-        { workspace: "team", team_id: "t1" as any },
+        { workspace: "team", team_id: DERIVED_TEAM },
       ),
     ).toEqual({ workspace: "personal" });
   });
   test("a named team wins; an unnamed call keeps the derivation", () => {
     expect(
       explicitWorkspace(
-        { workspace: "team", team_id: "t2" as any },
-        { workspace: "team", team_id: "t1" as any },
+        { workspace: "team", team_id: OVERRIDE },
+        { workspace: "team", team_id: DERIVED_TEAM },
       ),
-    ).toEqual({ workspace: "team", team_id: "t2" });
+    ).toEqual({ workspace: "team", team_id: OVERRIDE });
     expect(
-      explicitWorkspace({}, { workspace: "team", team_id: "t1" as any }),
-    ).toEqual({ workspace: "team", team_id: "t1" });
+      explicitWorkspace({}, { workspace: "team", team_id: DERIVED_TEAM }),
+    ).toEqual({ workspace: "team", team_id: DERIVED_TEAM });
     expect(explicitWorkspace({ workspace: "team" }, {})).toEqual({});
   });
 });

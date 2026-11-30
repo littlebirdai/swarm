@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { serverTest } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
@@ -11,6 +13,10 @@ import { backfillPage } from "./decisionTeamBackfill";
 // answered ones. Line decisions stay with listOpenForLines; trial asks reach
 // nobody; another team's and a private session's stay out.
 
+const PRIVATE = await serverTest().run(async ({ db }) => {
+  const rows = fixtureRows(db, "decision team move");
+  return rows.conversation(await rows.user());
+});
 const ME = "users_me" as any;
 const MATE = "users_mate" as any;
 const OUTSIDER = "users_out" as any;
@@ -22,7 +28,7 @@ const DAY = 24 * 60 * 60 * 1000;
 // Each row carries the team askCore stamps on it (lib/decisionTeam.ts): its conversation's here.
 const TEAM_OF: Record<string, string | undefined> = {
   conversations_team: TEAM,
-  conversations_private: TEAM,
+  [PRIVATE]: TEAM,
   conversations_other: OTHER_TEAM,
 };
 
@@ -68,7 +74,7 @@ function fixture({ stamped = true } = {}) {
         team_visibility: "full",
       },
       {
-        _id: "conversations_private",
+        _id: PRIVATE,
         session_id: "s2",
         user_id: MATE,
         team_id: TEAM,
@@ -143,7 +149,7 @@ function fixture({ stamped = true } = {}) {
       decision("session_decisions_trial", "conversations_team", {
         trial: true,
       }),
-      decision("session_decisions_private", "conversations_private", {
+      decision("session_decisions_private", PRIVATE, {
         asked_user_ids: [MATE],
       }),
       decision("session_decisions_other", "conversations_other", {
@@ -244,8 +250,8 @@ describe("the team stamp", () => {
 
   test("a conversation moved to another team takes its decisions along", async () => {
     const c = ctx();
-    await c.db.patch("conversations_private", { team_id: OTHER_TEAM });
-    expect(await restampDecisionTeams(c, "conversations_private")).toBe(1);
+    await c.db.patch(PRIVATE, { team_id: OTHER_TEAM });
+    expect(await restampDecisionTeams(c, PRIVATE)).toBe(1);
     expect((await c.db.get("session_decisions_private")).team_id).toBe(
       OTHER_TEAM,
     );

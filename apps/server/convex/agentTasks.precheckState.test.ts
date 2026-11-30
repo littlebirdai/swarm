@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { serverTest } from "../test-helpers/database.testkit";
 import { expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { hashToken } from "./apiTokens";
@@ -14,13 +16,17 @@ import {
   skipTaskRun,
 } from "./agentTasks";
 
+const USER = await serverTest().run(({ db }) =>
+  fixtureRows(db, "precheck owner").user(),
+);
+
 // `cast trigger add --precheck ... --precheck-mode changes|state`: the daemon
 // keeps what the gate compares against on the trigger row and hands a waking
 // gate's message to the run through it.
 async function fixture(mode: "changes" | "state") {
   const task = {
     _id: "agent_tasks_one",
-    user_id: "users_one",
+    user_id: USER,
     title: "Watch",
     prompt: "Look at it",
     short_id: "tr-1",
@@ -37,11 +43,11 @@ async function fixture(mode: "changes" | "state") {
   };
   const tables = {
     agent_tasks: [task],
-    users: [{ _id: "users_one" }],
+    users: [{ _id: USER }],
     api_tokens: [
       {
         _id: "api_tokens_one",
-        user_id: "users_one",
+        user_id: USER,
         token_hash: await hashToken("test"),
       },
     ],
@@ -49,7 +55,7 @@ async function fixture(mode: "changes" | "state") {
   const db = makeFakeDb(tables);
   const ctx = {
     db,
-    auth: { getUserIdentity: async () => ({ subject: "users_one|session" }) },
+    auth: { getUserIdentity: async () => ({ subject: `${USER}|session` }) },
     scheduler: { runAfter: async () => null },
   } as any;
   const args = {
@@ -134,7 +140,7 @@ test("a skip with no state leaves the stored one alone", async () => {
 
 test("changing the gate or how it is read starts it from nothing", async () => {
   const { ctx, task } = await fixture("changes");
-  const actor = { userId: "users_one", source: "cli" } as const;
+  const actor = { userId: USER, source: "cli" } as const;
   task.precheck_state = "sha256:abc";
   await applyTaskUpdate(ctx, task, { interval_ms: 120_000 }, actor);
   expect(task.precheck_state).toBe("sha256:abc");
@@ -164,7 +170,7 @@ test("an answer from a gate edited mid-firing does not overwrite the new gate's 
     ctx,
     task,
     { precheck_mode: "state" },
-    { userId: "users_one", source: "cli" },
+    { userId: USER, source: "cli" },
   );
   expect(task.precheck_state).toBeUndefined();
   await (skipTaskRun as any)._handler(ctx, {
@@ -178,7 +184,7 @@ test("an answer from a gate edited mid-firing does not overwrite the new gate's 
     ctx,
     task,
     { precheck: "" },
-    { userId: "users_one", source: "cli" },
+    { userId: USER, source: "cli" },
   );
   expect(task.precheck).toBeUndefined();
   expect(task.precheck_mode).toBeUndefined();
@@ -211,7 +217,7 @@ test("a mode for a trigger with no gate is not stored", async () => {
     ctx,
     task,
     { precheck_mode: "state" },
-    { userId: "users_one", source: "cli" },
+    { userId: USER, source: "cli" },
   );
   expect(task.precheck_mode).toBeUndefined();
 });
@@ -235,7 +241,7 @@ test("a changes gate on a trigger that fires once is refused: it would only ever
   await expect(
     insertTask(
       ctx,
-      "users_one" as any,
+      USER as any,
       {
         title: "t",
         prompt: "p",
@@ -251,7 +257,7 @@ test("a changes gate on a trigger that fires once is refused: it would only ever
       ctx,
       task,
       { schedule_type: "once", run_at: Date.now() + 60_000 },
-      { userId: "users_one", source: "cli" } as any,
+      { userId: USER, source: "cli" } as any,
     ),
   ).rejects.toThrow("needs a trigger that fires more than once");
 });
