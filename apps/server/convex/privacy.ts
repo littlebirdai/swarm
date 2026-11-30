@@ -311,10 +311,14 @@ export async function checkConversationAccess(
   // branch once made every conversation that ever minted a link readable to
   // anyone holding its id (issue #27). A redemption counts only while its
   // stored token matches the current one, so rotation revokes past redeemers.
-  if (conversation.share_token && (await shareLinkLive(ctx.db, conversation))) {
+  if (
+    viewerId &&
+    conversation.share_token &&
+    (await shareLinkLive(ctx.db, conversation))
+  ) {
     if (presentedShareToken && presentedShareToken === conversation.share_token)
       return "shared";
-    if (viewerId && conversation._id) {
+    if (conversation._id) {
       const redemption = await ctx.db
         .query("share_redemptions")
         .withIndex("by_conversation_user", (q: any) =>

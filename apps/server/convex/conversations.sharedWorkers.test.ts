@@ -1,5 +1,5 @@
-// A shared parent's page names and opens its shared workers: a share-link
-// viewer resolves a worker reference through the parent it is drawn in, and
+// A shared parent's page names and opens its shared workers: a signed-in
+// share-link viewer resolves a worker reference through the parent it is drawn in, and
 // gets the worker's own link only when the owner shared that worker too.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
@@ -62,21 +62,33 @@ async function setup(
   return { t, ...ids };
 }
 
+const signedIn = (t: ReturnType<typeof convexTest>, user: Id<"users">) =>
+  t.withIdentity({ subject: `${user}|session` });
+
 const scoped = (parent: Id<"conversations">, token?: string) => ({
   in_conversation: String(parent),
   ...(token ? { share_token: token } : {}),
 });
 
 describe("webGet for a shared parent's workers", () => {
-  test("a guest holding the parent's link names the shared worker and gets its link", async () => {
-    const { t, parent, worker } = await setup({ share_token: CHILD_TOKEN });
-    const row = await t.query(api.conversationLookup.webGet, {
+  test("a signed-in viewer holding the parent's link names the shared worker and gets its link", async () => {
+    const { t, parent, worker, stranger } = await setup({
+      share_token: CHILD_TOKEN,
+    });
+    expect(
+      await t.query(api.conversationLookup.webGet, {
+        id: String(worker),
+        ...scoped(parent, PARENT_TOKEN),
+      }),
+    ).toBeNull();
+    const viewer = signedIn(t, stranger);
+    const row = await viewer.query(api.conversationLookup.webGet, {
       short_id: String(worker).slice(0, 7),
       ...scoped(parent, PARENT_TOKEN),
     });
     expect(row?.title).toBe("Pandora research");
     expect(row?.share_token).toBe(CHILD_TOKEN);
-    const byId = await t.query(api.conversationLookup.webGet, {
+    const byId = await viewer.query(api.conversationLookup.webGet, {
       id: String(worker),
       ...scoped(parent, PARENT_TOKEN),
     });
@@ -84,21 +96,24 @@ describe("webGet for a shared parent's workers", () => {
   });
 
   test("a worker linked by spawned_by resolves the same way", async () => {
-    const { t, parent, worker } = await setup({
+    const { t, parent, worker, stranger } = await setup({
       share_token: CHILD_TOKEN,
       link: "spawned_by",
     });
-    const row = await t.query(api.conversationLookup.webGet, {
-      id: String(worker),
-      ...scoped(parent, PARENT_TOKEN),
-    });
+    const row = await signedIn(t, stranger).query(
+      api.conversationLookup.webGet,
+      {
+        id: String(worker),
+        ...scoped(parent, PARENT_TOKEN),
+      },
+    );
     expect(row?.share_token).toBe(CHILD_TOKEN);
   });
 
   test("an unshared worker stays private", async () => {
-    const { t, parent, worker } = await setup();
+    const { t, parent, worker, stranger } = await setup();
     expect(
-      await t.query(api.conversationLookup.webGet, {
+      await signedIn(t, stranger).query(api.conversationLookup.webGet, {
         id: String(worker),
         ...scoped(parent, PARENT_TOKEN),
       }),
@@ -109,19 +124,13 @@ describe("webGet for a shared parent's workers", () => {
     const { t, parent, worker, stranger } = await setup({
       share_token: CHILD_TOKEN,
     });
+    const asStranger = signedIn(t, stranger);
     expect(
-      await t.query(api.conversationLookup.webGet, {
-        id: String(worker),
-        ...scoped(parent),
-      }),
-    ).toBeNull();
-    expect(
-      await t.query(api.conversationLookup.webGet, {
+      await asStranger.query(api.conversationLookup.webGet, {
         id: String(worker),
         ...scoped(parent, CHILD_TOKEN),
       }),
     ).toBeNull();
-    const asStranger = t.withIdentity({ subject: `${stranger}|session` });
     expect(
       await asStranger.query(api.conversationLookup.webGet, {
         id: String(worker),
@@ -131,12 +140,12 @@ describe("webGet for a shared parent's workers", () => {
   });
 
   test("a session the scope did not spawn is not reachable through it", async () => {
-    const { t, parent, worker } = await setup({
+    const { t, parent, worker, stranger } = await setup({
       share_token: CHILD_TOKEN,
       link: "none",
     });
     expect(
-      await t.query(api.conversationLookup.webGet, {
+      await signedIn(t, stranger).query(api.conversationLookup.webGet, {
         id: String(worker),
         ...scoped(parent, PARENT_TOKEN),
       }),
@@ -147,9 +156,9 @@ describe("webGet for a shared parent's workers", () => {
     const { t, parent, worker, owner } = await setup({
       share_token: CHILD_TOKEN,
     });
-    const row = await t
-      .withIdentity({ subject: `${owner}|session` })
-      .query(api.conversationLookup.webGet, { id: String(worker) });
+    const row = await signedIn(t, owner).query(api.conversationLookup.webGet, {
+      id: String(worker),
+    });
     expect(row?.is_own).toBe(true);
     expect(row?.share_token).toBeUndefined();
     void parent;

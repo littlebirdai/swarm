@@ -4,33 +4,20 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useMountEffect } from "../../../hooks/useMountEffect";
-import { useWatchEffect } from "../../../hooks/useWatchEffect";
-import { setGuestImageScope } from "../../../hooks/useStorageImageUrl";
 import { DashboardLayout } from "../../../components/DashboardLayout";
 import { ConversationPlaceholder } from "../../../components/ConversationPlaceholder";
 import { ConversationUnavailable } from "../../../components/ConversationUnavailable";
-import { ConversationDiffLayout } from "../../../components/ConversationDiffLayout";
-import type { ConversationData } from "../../../components/conversation/types";
-import { ErrorBoundary } from "../../../components/ErrorBoundary";
-import { LogoMark } from "../../../components/Logo";
-import { useConversationMessages } from "../../../hooks/use-conversation-messages";
 import { useQueryNoThrow } from "../../../hooks/useQueryNoThrow";
 import { useInboxStore, isConvexId } from "../../../store/inboxStore";
 import { isForeignSession } from "../../../lib/liveEntities";
 import { PREFILL_PARAM, buildPrefillText } from "../../../lib/composerPrefill";
-import {
-  getShareTokenScope,
-  setShareTokenScope,
-} from "../../../lib/shareTokenScope";
-import { GuestSuggestComposer } from "../../../components/GuestSuggestComposer";
+import { setShareTokenScope } from "../../../lib/shareTokenScope";
 import { useLocalAuth } from "../../../lib/localAuth";
 import { parseMessageHash } from "../../../lib/messageHash";
 
 /**
- * Every accessible conversation renders through the inbox — single codepath —
- * EXCEPT unauthenticated visitors: /inbox sits behind AuthGuard (which bounces
- * guests to the marketing root), so public share links render the standalone
- * read-only GuestConversationView below instead.
+ * Every accessible conversation renders through the inbox — single codepath.
+ * A signed-out visitor signs in first, share link or not.
  * Pre-populates `conversations[id].is_own` so the inbox picks the right UI
  * (owner-only controls hidden for teammate sessions) before
  * getConversationWithMeta resolves. Sets deep-link state (scroll target,
@@ -86,143 +73,6 @@ function RedirectToInbox({
     router.replace(`/inbox?s=${id}`);
   });
   return <ConversationLoadingSkeleton id={id} />;
-}
-
-/**
- * Read-only viewer for unauthenticated visitors on a shared link. Renders the
- * same conversation surface as the inbox (ConversationDiffLayout fed by
- * useConversationMessages) inside DashboardLayout's chrome-less guest branch —
- * no send input, no owner controls.
- */
-function GuestConversationView({
-  id,
-  targetMessageId,
-  highlightQuery,
-}: {
-  id: string;
-  targetMessageId?: string;
-  highlightQuery?: string;
-}) {
-  const router = useRouter();
-  // Storage-backed transcript images resolve through the batched getImageUrls
-  // queue, which needs this conversation as its share scope while the viewer
-  // is anonymous (the server only serves guests ids it can verify belong to
-  // the shared conversation).
-  useMountEffect(() => {
-    setGuestImageScope(id);
-    return () => setGuestImageScope(null);
-  });
-  // Jumps to messages outside the loaded window (message browser, minimap)
-  // travel through the store's navigate request — the same codepath the inbox
-  // uses. Its consumer (QueuePageClient) isn't mounted on this page, so consume
-  // requests aimed at this conversation and re-target the message hook directly.
-  const [jumpTargetId, setJumpTargetId] = useState<string | undefined>(
-    undefined,
-  );
-  const pendingNavigateId = useInboxStore((s) => s.pendingNavigateId);
-  useWatchEffect(() => {
-    if (pendingNavigateId !== id) return;
-    const msgId = useInboxStore.getState().pendingScrollToMessageId;
-    useInboxStore.setState({
-      pendingNavigateId: null,
-      pendingScrollToMessageId: null,
-      pendingScrollToMessageTimestamp: null,
-      pendingHighlightQuery: null,
-    });
-    if (msgId) setJumpTargetId(msgId);
-  }, [pendingNavigateId, id]);
-  // Opens on the first page: a share link reads from the beginning.
-  const {
-    conversation,
-    hasMoreAbove,
-    hasMoreBelow,
-    isLoadingOlder,
-    isLoadingNewer,
-    loadOlder,
-    loadNewer,
-    jumpToStart,
-    jumpToEnd,
-    jumpToTimestamp,
-    effectiveTargetMessageId,
-    isJumpingToTarget,
-  } = useConversationMessages(
-    id,
-    jumpTargetId ?? targetMessageId,
-    highlightQuery,
-    undefined,
-    undefined,
-    true,
-  );
-
-  // The guest frame has no app chrome, so the header carries the way in: the
-  // mark home, and sign-in back to this same conversation.
-  const [chrome] = useState(() => ({
-    lead: (
-      <a
-        href="/"
-        aria-label="codecast"
-        className="flex-shrink-0 opacity-80 hover:opacity-100 transition-opacity"
-      >
-        <LogoMark size={18} />
-      </a>
-    ),
-    end: (
-      <a
-        href={`/login?return_to=${encodeURIComponent(window.location.pathname + window.location.search)}`}
-        className="ml-1 text-meta font-medium px-2.5 py-0.5 rounded-full bg-sol-cyan/15 text-sol-cyan border border-sol-cyan/30 hover:bg-sol-cyan/25 transition-colors whitespace-nowrap"
-      >
-        Sign in
-      </a>
-    ),
-  }));
-
-  if (!conversation) return <ConversationLoadingSkeleton id={id} />;
-  // When the owner lets guests suggest messages, the foot of the page is
-  // where a guest writes them (convex sessionGuests.ts).
-  const shareToken = getShareTokenScope(id);
-
-  return (
-    <DashboardLayout>
-      <ErrorBoundary name="GuestConversation" level="panel">
-        <div className="h-full flex flex-col">
-          <div className="flex-1 min-h-0">
-            <ConversationDiffLayout
-              conversation={conversation as ConversationData}
-              embedded
-              hasMoreAbove={hasMoreAbove}
-              hasMoreBelow={hasMoreBelow}
-              isLoadingOlder={isLoadingOlder}
-              isLoadingNewer={isLoadingNewer}
-              onLoadOlder={loadOlder}
-              onLoadNewer={loadNewer}
-              onJumpToStart={jumpToStart}
-              onJumpToEnd={jumpToEnd}
-              onJumpToTimestamp={jumpToTimestamp}
-              isOwner={false}
-              guest
-              headerLeft={chrome.lead}
-              headerEnd={chrome.end}
-              showMessageInput={false}
-              targetMessageId={effectiveTargetMessageId}
-              isJumpingToTarget={isJumpingToTarget}
-              highlightQuery={highlightQuery}
-              onClearHighlight={() => {
-                const url = new URL(window.location.href);
-                url.searchParams.delete("highlight");
-                router.replace(url.pathname + url.search);
-              }}
-            />
-          </div>
-          {shareToken && (
-            <GuestSuggestComposer
-              conversation={conversation as ConversationData}
-              shareToken={shareToken}
-            />
-          )}
-        </div>
-      </ErrorBoundary>
-    </DashboardLayout>
-  );
 }
 
 /** The conversation's own header (name in place, actions inert) over the app
@@ -331,33 +181,15 @@ export default function ConversationPage() {
     if (resolveError) return <UnavailableView onRetry={retryResolve} />;
     return <ConversationLoadingSkeleton id={id} />;
   }
-  if (effective.access_level === "denied") {
-    if (authGate === "guest") return <RedirectToLogin id={id} />;
-    return <UnavailableView />;
-  }
+  if (authGate === "loading") return <ConversationLoadingSkeleton id={id} />;
+  if (!treatAsAuthed) return <RedirectToLogin id={id} />;
+  if (effective.access_level === "denied") return <UnavailableView />;
   if (effective.access_level === "not_found" || !effective.conversation_id)
     return <UnavailableView />;
 
   // Register the presented token under the RESOLVED id before any child
   // mounts, so every id-keyed query in the tree re-presents it.
   if (shareToken) setShareTokenScope(effective.conversation_id, shareToken);
-
-  // Wait for auth to settle before committing to a render path: while loading,
-  // resolveConversation may have answered with the anonymous identity, and we
-  // don't want to flash the guest view at a signed-in owner (or vice versa).
-  if (authGate === "loading") return <ConversationLoadingSkeleton id={id} />;
-
-  // Unauthenticated visitor on a shared link: the inbox is behind AuthGuard
-  // (it would bounce them to the marketing root), so render read-only in place.
-  if (!treatAsAuthed) {
-    return (
-      <GuestConversationView
-        id={effective.conversation_id}
-        targetMessageId={targetMessageId}
-        highlightQuery={highlightQuery}
-      />
-    );
-  }
 
   // A signed-in share-link viewer redeems the token BEFORE entering the inbox:
   // the redemption row is what lets every id-keyed inbox query (which carries

@@ -78,15 +78,31 @@ describe("checkConversationAccess — share token must be presented", () => {
     );
   });
 
-  test("an anonymous viewer presenting the token gets 'shared'", async () => {
+  test("a signed-out visitor presenting the token is denied: they sign in first", async () => {
     expect(
       await checkConversationAccess(ctxWith(), null, tokenedConv, "tok-real"),
+    ).toBe("denied");
+  });
+
+  test("a signed-in viewer presenting the token gets 'shared'", async () => {
+    expect(
+      await checkConversationAccess(
+        ctxWith(),
+        "uStranger" as any,
+        tokenedConv,
+        "tok-real",
+      ),
     ).toBe("shared");
   });
 
   test("presenting a WRONG token is denied", async () => {
     expect(
-      await checkConversationAccess(ctxWith(), null, tokenedConv, "tok-guess"),
+      await checkConversationAccess(
+        ctxWith(),
+        "uStranger" as any,
+        tokenedConv,
+        "tok-guess",
+      ),
     ).toBe("denied");
   });
 
@@ -138,7 +154,12 @@ describe("checkConversationAccess — share token must be presented", () => {
   test("a conversation with NO share_token denies even a presented token", async () => {
     const conv = { ...tokenedConv, share_token: undefined };
     expect(
-      await checkConversationAccess(ctxWith(), null, conv, "tok-real"),
+      await checkConversationAccess(
+        ctxWith(),
+        "uStranger" as any,
+        conv,
+        "tok-real",
+      ),
     ).toBe("denied");
   });
 

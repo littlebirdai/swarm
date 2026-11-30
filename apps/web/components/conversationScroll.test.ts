@@ -323,13 +323,6 @@ describe("unsigned share-link wiring", () => {
     join(import.meta.dir, "conversation-view.tsx"),
     "utf8",
   );
-  const page = readFileSync(
-    join(
-      import.meta.dir,
-      "../app/conversation/[id]/ConversationPageClient.tsx",
-    ),
-    "utf8",
-  );
 
   test("ConversationView asks initialScrollEdge and holds guests at the top", () => {
     expect(view).toContain("initialScrollEdge");
@@ -337,15 +330,6 @@ describe("unsigned share-link wiring", () => {
     expect(view).toContain(
       "shouldFollowStreaming(userScrolled, guestStayAtTop)",
     );
-  });
-
-  test("the unauthenticated share path marks the view as guest", () => {
-    const guestView = page.slice(
-      page.indexOf("function GuestConversationView"),
-      page.indexOf("function ConversationLoadingSkeleton"),
-    );
-    expect(guestView).toMatch(/^\s*guest$/m);
-    expect(page).toContain("if (!treatAsAuthed)");
   });
 });
 

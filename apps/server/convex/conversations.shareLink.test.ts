@@ -53,7 +53,7 @@ const conv = () => ({
   profile_pinned_at: 5,
 });
 const access = (ctx: any, token: string) =>
-  checkConversationAccess(ctx, null, ctx.byId.get("c1"), token);
+  checkConversationAccess(ctx, "stranger", ctx.byId.get("c1"), token);
 
 describe("writeShareLink", () => {
   test("off clears the token and the profile pin, so the old link stops working", async () => {
