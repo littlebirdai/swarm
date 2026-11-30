@@ -37,7 +37,6 @@ export type PromptCard = {
   answererOnline: boolean;
 };
 
-export type Snapshot = { files: string[]; decisions: string[] };
 export type View = {
   driver: Person | null;
   action: "Send" | "Queue" | "Take over" | "Taking over" | "Read";
@@ -46,7 +45,6 @@ export type View = {
   composer: { text: string; offerQueue: boolean };
   transcript: Delivery[];
   presence: Person | null;
-  snapshot: (Snapshot & { lastRead: string | null }) | null;
   prompt: PromptCard | null;
 };
 
@@ -112,8 +110,6 @@ export interface MultiplayerSession {
   announcePresence(person: Person): Promise<void>;
   relayHeartbeat(person: Person): Promise<void>;
   killRelay(): Promise<void>;
-  publishSnapshot(snapshot: Snapshot): Promise<void>;
-  markRead(person: Person, event: string): Promise<void>;
   openPrompt(prompt: Prompt): Promise<void>;
   closePrompt(): Promise<void>;
   publishPrompt(): Promise<void>;
