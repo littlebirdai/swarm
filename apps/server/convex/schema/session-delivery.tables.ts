@@ -144,6 +144,11 @@ export const sessionDeliveryTables = {
     // The rows a session's queue held around a moment (originator.queuedNear): a terminal line's words checked
     // against what the queue sent then, without reading a long-lived session's whole queue.
     .index("by_conversation_created", ["conversation_id", "created_at"])
+    .index("by_conversation_from_user_created", [
+      "conversation_id",
+      "from_user_id",
+      "created_at",
+    ])
     .index("by_conversation_status", ["conversation_id", "status"])
     .index("by_conversation_status_kill_generation", [
       "conversation_id",

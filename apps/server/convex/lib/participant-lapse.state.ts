@@ -6,8 +6,6 @@ import { endLeasesAboveRung } from "./participant-rung.state";
 import { rungIdleMs, type LapsingRung } from "./participant-rungs.rules";
 
 const LAPSE_PAGE = 50;
-const SENT_SCAN = 64;
-const ANSWER_SCAN = 32;
 
 async function heldLeaseUntil(
   db: DatabaseReader,
@@ -26,14 +24,17 @@ async function lastSentAt(
   userId: Id<"users">,
   since: number,
 ) {
-  const recent = await db
+  const sent = await db
     .query("pending_messages")
-    .withIndex("by_conversation_created", (q) =>
-      q.eq("conversation_id", conversationId).gt("created_at", since),
+    .withIndex("by_conversation_from_user_created", (q) =>
+      q
+        .eq("conversation_id", conversationId)
+        .eq("from_user_id", userId)
+        .gt("created_at", since),
     )
     .order("desc")
-    .take(SENT_SCAN);
-  return recent.find((row) => row.from_user_id === userId)?.created_at ?? 0;
+    .first();
+  return sent?.created_at ?? 0;
 }
 
 async function lastPromptAnswerAt(
@@ -41,15 +42,16 @@ async function lastPromptAnswerAt(
   conversationId: Id<"conversations">,
   userId: Id<"users">,
 ) {
-  const recent = await db
+  const answer = await db
     .query("edge_prompt_answers")
-    .withIndex("by_conversation_prompt", (q) =>
-      q.eq("conversation_id", conversationId),
+    .withIndex("by_conversation_actor", (q) =>
+      q
+        .eq("conversation_id", conversationId)
+        .eq("actor_user_id", String(userId)),
     )
     .order("desc")
-    .take(ANSWER_SCAN);
-  const own = recent.filter((row) => row.actor_user_id === String(userId));
-  return Math.max(0, ...own.map((row) => row._creationTime));
+    .first();
+  return answer?._creationTime ?? 0;
 }
 
 async function holdsImpliedBaton(
