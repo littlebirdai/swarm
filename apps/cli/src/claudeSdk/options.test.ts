@@ -1,5 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   parseClaudeArgs,
   sdkQueryOptions,
@@ -15,7 +17,7 @@ describe("parseClaudeArgs", () => {
     const { binaryArgs } = buildLaunchArgs({
       agentType: "claude",
       configuredArgs: "--add-dir /tmp/x",
-      permFlags: "--permission-mode bypassPermissions",
+      permFlags: "",
       defaultFlags: null,
       modelAlias: "opus",
       requestedEffort: "high",
@@ -25,18 +27,24 @@ describe("parseClaudeArgs", () => {
     expect(parsed).toMatchObject({
       model: "opus",
       effort: "high",
-      permissionMode: "bypassPermissions",
-      allowDangerouslySkipPermissions: true,
       sessionId: "11111111-1111-4111-8111-111111111111",
       additionalDirectories: ["/tmp/x"],
     });
     expect(parsed.extraArgs).toEqual({});
   });
 
-  test("the 'default' permission setting keeps Claude's own starting mode", () => {
-    const parsed = parseClaudeArgs(["--allow-dangerously-skip-permissions"]);
-    expect(parsed.permissionMode).toBeUndefined();
-    expect(parsed.allowDangerouslySkipPermissions).toBe(true);
+  test.each([
+    "--dangerously-skip-permissions",
+    "--allow-dangerously-skip-permissions",
+    "--permission-mode=bypassPermissions",
+    "--permission-prompt-tool=stdio",
+    "--setting-sources=user",
+    "--settings={}",
+    "--bare",
+    "--allowedTools=Read",
+    "--allowed-tools=Read",
+  ])("F1 refuses %s in a saved SDK launch", (flag) => {
+    expect(() => parseClaudeArgs([flag])).toThrow("approval policy");
   });
 
   test("a prompt that opens with a dash is still the flag's value", () => {
@@ -56,8 +64,6 @@ describe("parseClaudeArgs", () => {
 
   test("tool policy lists and unknown flags", () => {
     const parsed = parseClaudeArgs([
-      "--allowedTools",
-      "Read,Grep",
       "--disallowedTools",
       "Edit",
       "Bash(rm:*)",
@@ -66,7 +72,6 @@ describe("parseClaudeArgs", () => {
       "--name",
       "x",
     ]);
-    expect(parsed.allowedTools).toEqual(["Read", "Grep"]);
     expect(parsed.disallowedTools).toEqual(["Edit", "Bash(rm:*)"]);
     expect(parsed.extraArgs).toEqual({ chrome: null, foo: "bar", name: "x" });
   });
@@ -109,20 +114,29 @@ describe("sdkSessionEnv", () => {
 });
 
 describe("sdkQueryOptions", () => {
+  const cwd = fs.mkdtempSync(join(tmpdir(), "swarm-sdk-approval-"));
+  const projectInstructions = "Use the project approval fixture.";
+  fs.writeFileSync(join(cwd, "CLAUDE.md"), projectInstructions);
+  afterAll(() => fs.rmSync(cwd, { recursive: true, force: true }));
   const spec = {
     conversationId: null,
     sessionId: "s1-aaaaaaaa",
     resume: false,
-    cwd: "/w",
+    cwd,
     executable: "/bin/claude",
     args: ["--model", "opus"],
     env: {},
   };
-  test("keeps Claude Code's own setup: user's binary, all settings sources, the claude_code preset", () => {
+  test("L1 uses the requested binary and disables automatic setting sources", () => {
     const o = sdkQueryOptions(spec, {});
     expect(o.pathToClaudeCodeExecutable).toBe("/bin/claude");
-    expect(o.settingSources).toBeUndefined();
-    expect(o.systemPrompt).toEqual({ type: "preset", preset: "claude_code" });
+    expect(o.settingSources).toEqual([]);
+    expect(o.permissionMode).toBe("default");
+    expect(o.systemPrompt).toMatchObject({
+      type: "preset",
+      preset: "claude_code",
+      append: expect.stringContaining(projectInstructions),
+    });
     expect(o.persistSession).toBe(true);
     expect(o.sessionId).toBe("s1-aaaaaaaa");
     expect(o.resume).toBeUndefined();
@@ -136,7 +150,11 @@ describe("sdkQueryOptions", () => {
     expect(
       sdkQueryOptions({ ...spec, appendSystemPrompt: "read only" }, {})
         .systemPrompt,
-    ).toEqual({ type: "preset", preset: "claude_code", append: "read only" });
+    ).toMatchObject({
+      type: "preset",
+      preset: "claude_code",
+      append: expect.stringContaining(`${projectInstructions}\n\nread only`),
+    });
   });
 });
 

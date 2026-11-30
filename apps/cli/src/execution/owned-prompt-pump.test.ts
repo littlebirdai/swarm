@@ -121,7 +121,7 @@ test("startOwnedPromptPump routes prompt answers by (conversationId, run) and de
             },
             args: {
               by: { kind: "person", id: "owner" },
-              answer: { behavior: "allow" },
+              answer: { type: "allow" },
             },
           });
         }
@@ -156,7 +156,7 @@ test("startOwnedPromptPump routes prompt answers by (conversationId, run) and de
           prompt_id: "prompt-new",
         },
         by: { kind: "person", id: "owner" },
-        answer: { behavior: "allow" },
+        answer: { type: "allow" },
       },
     ]);
     expect(results).toEqual([

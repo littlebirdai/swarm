@@ -5,7 +5,8 @@
 //
 import { sdkApprovalHooks } from "./approval-hook.js";
 import { claudeProjectInstructions } from "../execution/approval-launch.js";
-import type { Options, PermissionMode } from "@anthropic-ai/claude-agent-sdk";
+import type { Options } from "@anthropic-ai/claude-agent-sdk";
+import { assertApprovalLaunchFlags } from "../launchCommand.js";
 import {
   AGENT_LAUNCH_UNSET_ENV,
   AGENT_SCRUBBED_ENV_VARS,
@@ -41,11 +42,8 @@ export interface SdkLaunchSpec {
 export interface ParsedClaudeArgs {
   model?: string;
   effort?: string;
-  permissionMode?: PermissionMode;
-  allowDangerouslySkipPermissions?: boolean;
   sessionId?: string;
   resume?: string;
-  allowedTools?: string[];
   disallowedTools?: string[];
   additionalDirectories?: string[];
   appendSystemPrompt?: string;
@@ -55,8 +53,6 @@ export interface ParsedClaudeArgs {
 }
 
 const VARIADIC = new Set([
-  "--allowedTools",
-  "--allowed-tools",
   "--disallowedTools",
   "--disallowed-tools",
   "--add-dir",
@@ -65,7 +61,6 @@ const VARIADIC = new Set([
 const VALUE = new Set([
   "--model",
   "--effort",
-  "--permission-mode",
   "--session-id",
   "--resume",
   "-r",
@@ -74,8 +69,6 @@ const VALUE = new Set([
 ]);
 /** Flags that take no value, whatever follows them. */
 const BOOLEAN = new Set([
-  "--allow-dangerously-skip-permissions",
-  "--dangerously-skip-permissions",
   "--verbose",
   "--debug",
   "--continue",
@@ -89,7 +82,7 @@ const BOOLEAN = new Set([
 export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
   const out: ParsedClaudeArgs = { extraArgs: {} };
   const list = (
-    key: "allowedTools" | "disallowedTools" | "additionalDirectories",
+    key: "disallowedTools" | "additionalDirectories",
     values: string[],
   ) => {
     const items = values
@@ -105,6 +98,11 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
     const eq = raw.indexOf("=");
     const flag = eq > 0 ? raw.slice(0, eq) : raw;
     const inline = eq > 0 ? raw.slice(eq + 1) : undefined;
+    if (flag === "--permission-mode" && (inline ?? args[i + 1]) === "default") {
+      if (inline === undefined) i++;
+      continue;
+    }
+    assertApprovalLaunchFlags("claude", [raw], "Claude SDK arguments");
     if (VARIADIC.has(flag)) {
       const values: string[] = inline !== undefined ? [inline] : [];
       while (
@@ -113,21 +111,14 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
         !args[i + 1].startsWith("-")
       )
         values.push(args[++i]);
-      if (flag === "--add-dir") list("additionalDirectories", values);
-      else
-        list(
-          flag.startsWith("--allowed") ? "allowedTools" : "disallowedTools",
-          values,
-        );
+      list(
+        flag === "--add-dir" ? "additionalDirectories" : "disallowedTools",
+        values,
+      );
       continue;
     }
     if (BOOLEAN.has(flag)) {
-      if (flag === "--allow-dangerously-skip-permissions")
-        out.allowDangerouslySkipPermissions = true;
-      else if (flag === "--dangerously-skip-permissions") {
-        out.permissionMode = "bypassPermissions";
-        out.allowDangerouslySkipPermissions = true;
-      } else out.extraArgs[flag.replace(/^-+/, "")] = null;
+      out.extraArgs[flag.replace(/^-+/, "")] = null;
       continue;
     }
     const value =
@@ -141,9 +132,6 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
         break;
       case "--effort":
         out.effort = value;
-        break;
-      case "--permission-mode":
-        out.permissionMode = value as PermissionMode;
         break;
       case "--session-id":
         out.sessionId = value;
@@ -162,8 +150,6 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
         out.extraArgs[flag.replace(/^-+/, "")] = value ?? null;
     }
   }
-  if (out.permissionMode === "bypassPermissions")
-    out.allowDangerouslySkipPermissions = true;
   return out;
 }
 
