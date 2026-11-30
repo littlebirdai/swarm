@@ -824,12 +824,12 @@ async function run(args: string[]): Promise<void> {
   const label = flag(args, "label") ?? `${technique}-${stamp}`;
   const out = flag(args, "out") ?? path.join(WORK, `bgmouse-${label}.json`);
   const names = (flag(args, "rows") ?? Object.keys(ROWS).join(",")).split(",");
-  const client = fixtureClient(flag(args, "helper"));
+  const observer = await startObserver();
+  const { client, cleanup } = fixtureClient(flag(args, "helper"));
   const ctx: Context = {
     client,
     read: (p) => client.getAppState(p) as Promise<ComputerSnapshotResult>,
   };
-  const observer = await startObserver();
   const rows: Row[] = [];
   try {
     for (const name of names) {
@@ -916,8 +916,8 @@ async function run(args: string[]): Promise<void> {
       console.log(`  ${line(row)}`);
     }
   } finally {
+    cleanup();
     observer.stop();
-    client.shutdown();
   }
   const report: Report = {
     label,
@@ -955,7 +955,6 @@ async function focusTest(args: string[]): Promise<void> {
   const results: Record<string, unknown>[] = [];
   try {
     for (const scenario of cases) {
-      const client = fixtureClient(flag(args, "helper"));
       const fixture = await launchFixture(
         [],
         scriptSource("computer-swiftui-fixture.swift"),
@@ -967,6 +966,7 @@ async function focusTest(args: string[]): Promise<void> {
         cursor: false,
       };
       const result: Record<string, unknown> = { scenario };
+      const { client, cleanup } = fixtureClient(flag(args, "helper"));
       try {
         const snapshot = (await client.getAppState(
           params,
@@ -1022,8 +1022,8 @@ async function focusTest(args: string[]): Promise<void> {
       } catch (err) {
         result.error = err instanceof Error ? err.message : String(err);
       } finally {
+        cleanup();
         fixture.child.kill();
-        client.shutdown();
       }
       results.push(result);
       console.log(`  ${JSON.stringify(result)}`);

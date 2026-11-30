@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -223,18 +224,19 @@ describe("freshRunBranch", () => {
     const { root, repo, tree, stopHand } = await earlierRunWithHand();
     stopHand();
     const home = path.join(root, "codecast-home");
-    const before = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = home;
-    // Named as a real watcher is: only a process running check-watch is a watcher to stop.
-    const tsc = spawn(
-      "perl",
-      [
-        "-e",
-        '$0 = "codecast check-watch tree backend tsconfig.json"; sleep 60',
-      ],
-      { cwd: path.join(tree), detached: true, stdio: "ignore" },
-    );
+    let watcher: ReturnType<typeof spawn> | undefined;
+    const restoreEnv = patchEnv({ CODECAST_DIR: home });
     try {
+      // Named as a real watcher is: only a process running check-watch is a watcher to stop.
+      const tsc = spawn(
+        "perl",
+        [
+          "-e",
+          '$0 = "codecast check-watch tree backend tsconfig.json"; sleep 60',
+        ],
+        { cwd: path.join(tree), detached: true, stdio: "ignore" },
+      );
+      watcher = tsc;
       for (
         let i = 0;
         i < 50 && !processesIn(tree).some((p) => p.pid === tsc.pid);
@@ -261,11 +263,10 @@ describe("freshRunBranch", () => {
         fs.existsSync(path.join(watchDir(tree, "backend"), "state.json")),
       ).toBe(false);
     } finally {
+      restoreEnv();
       try {
-        process.kill(-tsc.pid!, "SIGKILL");
+        if (watcher?.pid) process.kill(-watcher.pid, "SIGKILL");
       } catch {}
-      if (before === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = before;
       fs.rmSync(root, { recursive: true, force: true });
     }
   }, 60_000);

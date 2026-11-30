@@ -1188,7 +1188,7 @@
     "swarm/no-comments": 6
   },
   "apps/cli/src/ccAccounts.test.ts": {
-    "swarm/no-comments": 224
+    "swarm/no-comments": 220
   },
   "apps/cli/src/ccAccounts.ts": {
     "swarm/no-blocking-child-process-call": 9,

@@ -8,6 +8,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -89,34 +90,34 @@ describe("closeTargetLater", () => {
 describe("closeSessionTab", () => {
   test("an unbound session does not start an engine just to close a tab", async () => {
     const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-reap-empty-"));
-    const prev = process.env.AGENT_BROWSER_SOCKET_DIR;
-    process.env.AGENT_BROWSER_SOCKET_DIR = stateDir;
+    const restoreEnv = patchEnv({ AGENT_BROWSER_SOCKET_DIR: stateDir });
     try {
       expect(
         await closeSessionTab("env-unbound-real", "/must-not-execute"),
       ).toBe(false);
     } finally {
-      if (prev === undefined) delete process.env.AGENT_BROWSER_SOCKET_DIR;
-      else process.env.AGENT_BROWSER_SOCKET_DIR = prev;
+      restoreEnv();
       fs.rmSync(stateDir, { recursive: true, force: true });
     }
   });
 
   test("with no engine, a -real session's tab is closed by its bound target id over the bridge", async () => {
     const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-reap-state-"));
-    const prev = process.env.AGENT_BROWSER_SOCKET_DIR;
-    process.env.AGENT_BROWSER_SOCKET_DIR = stateDir;
-    const { host, closes } = await bridgeWithTabs(7, 8);
+    let bridge: Awaited<ReturnType<typeof bridgeWithTabs>> | undefined;
+    const restoreEnv = patchEnv({ AGENT_BROWSER_SOCKET_DIR: stateDir });
     try {
+      bridge = await bridgeWithTabs(7, 8);
       const key = realSessionKey("env-abc");
       writeBoundTarget(key, targetIdOfTab(8), stateDir);
       await closeSessionTab(key, null);
-      expect(closes()).toEqual([8]);
+      expect(bridge.closes()).toEqual([8]);
     } finally {
-      await host.close();
-      if (prev === undefined) delete process.env.AGENT_BROWSER_SOCKET_DIR;
-      else process.env.AGENT_BROWSER_SOCKET_DIR = prev;
-      fs.rmSync(stateDir, { recursive: true, force: true });
+      restoreEnv();
+      try {
+        await bridge?.host.close();
+      } finally {
+        fs.rmSync(stateDir, { recursive: true, force: true });
+      }
     }
   });
 });

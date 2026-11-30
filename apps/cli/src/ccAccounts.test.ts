@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -803,8 +804,7 @@ describe("resnapshotIfActiveFresher (sandboxed $HOME)", () => {
 // under several names (ct-49526).
 describe("identity matched read back", () => {
   let home: string;
-  let isolated: IsolatedCodecastDir;
-  const savedEnv: Record<string, string | undefined> = {};
+  let restoreEnv: (() => void) | undefined;
 
   const ALPHA = {
     accountUuid: "aaaaaaaa-0000-0000-0000-000000000001",
@@ -868,28 +868,21 @@ describe("identity matched read back", () => {
 
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-readback-test-"));
-    for (const k of ["HOME", "PATH", "CC_ACCOUNTS_FORCE_FILE"])
-      savedEnv[k] = process.env[k];
-    process.env.HOME = home;
-    process.env.PATH = path.join(home, "empty-path");
-    process.env.CC_ACCOUNTS_FORCE_FILE = "1";
-    // The profile store resolves its directory through defaultConfigDir, which
-    // reads CODECAST_DIR first (ct-49869). Point it at this test's own home so
-    // the fixtures below and the module under test agree on one directory, and
-    // nothing reaches the human's real state.
-    isolated = isolateCodecastDir("cc-readback-home-");
-    process.env.CODECAST_DIR = path.join(home, ".codecast");
+    const codecastDir = path.join(home, ".codecast");
     fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+    fs.mkdirSync(codecastDir, { recursive: true });
+    restoreEnv = patchEnv({
+      HOME: home,
+      PATH: path.join(home, "empty-path"),
+      CC_ACCOUNTS_FORCE_FILE: "1",
+      CODECAST_DIR: codecastDir,
+    });
     invalidateAccountsCache();
   });
 
   afterEach(() => {
-    isolated.restore();
-    for (const [k, v] of Object.entries(savedEnv)) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
-    }
+    restoreEnv?.();
+    restoreEnv = undefined;
     fs.rmSync(home, { recursive: true, force: true });
     invalidateAccountsCache();
   });

@@ -79,12 +79,15 @@ describe("kill_session ownership while the session index refreshes", () => {
       );
       expect(await acquireSessionProcessOwnership(id)).toBe("unknown");
     } finally {
-      release();
-      await refresh;
-      read.mockRestore();
-      restoreEnv();
-      resetSessionFileIndexForTests();
-      fs.rmSync(home, { recursive: true, force: true });
+      try {
+        release();
+        await refresh;
+      } finally {
+        restoreEnv();
+        read.mockRestore();
+        resetSessionFileIndexForTests();
+        fs.rmSync(home, { recursive: true, force: true });
+      }
     }
   }, 20000);
 });

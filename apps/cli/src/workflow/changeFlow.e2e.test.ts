@@ -7,6 +7,7 @@
 // the session the change came from, which commits its fix to the branch when a
 // brief reaches it.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -24,7 +25,7 @@ const ENV = {
   GIT_CONFIG_NOSYSTEM: "1",
 };
 const CONV = "jx7ssssssssssssssssssssssssssss1";
-const saved: Record<string, string | undefined> = {};
+let restoreSuiteEnv: (() => void) | undefined;
 let sandbox = "";
 let origFetch: typeof fetch;
 let origLog: typeof console.log;
@@ -131,21 +132,17 @@ beforeAll(() => {
     ),
     { mode: 0o755 },
   );
-  for (const [k, v] of Object.entries({
+  restoreSuiteEnv = patchEnv({
     ...ENV,
     HOME: sandbox,
     CODECAST_DIR: path.join(sandbox, ".codecast"),
     PATH: `${bin}:${process.env.PATH}`,
-  })) {
-    saved[k] = process.env[k];
-    process.env[k] = v;
-  }
+  });
   origFetch = globalThis.fetch;
   origLog = console.log;
 });
 afterAll(() => {
-  for (const [k, v] of Object.entries(saved))
-    v === undefined ? delete process.env[k] : (process.env[k] = v);
+  restoreSuiteEnv?.();
   globalThis.fetch = origFetch;
   console.log = origLog;
   fs.rmSync(sandbox, { recursive: true, force: true });
@@ -240,9 +237,7 @@ function world(answers: {
   const state = path.join(sandbox, `state-${worlds}`);
   fs.mkdirSync(root);
   fs.mkdirSync(state);
-  process.env.CODECAST_DIR = path.join(sandbox, `.codecast-${worlds}`);
-  process.env.FAKE_ROOT = root;
-  process.env.FAKE_STATE = state;
+  const codecastDir = path.join(sandbox, `.codecast-${worlds}`);
   fs.writeFileSync(
     path.join(state, "ci.queue"),
     answers.ci.map((a) => JSON.stringify(a)).join("\n") + "\n",
@@ -305,6 +300,8 @@ function world(answers: {
   );
   return {
     root,
+    state,
+    codecastDir,
     runDir,
     commit,
     calls,
@@ -427,8 +424,13 @@ async function run(w: ReturnType<typeof world>, subject = true) {
     shared: [],
     held: [],
   });
-  console.log = process.env.SHOW_RUN ? origLog : () => {};
+  const restoreEnv = patchEnv({
+    CODECAST_DIR: w.codecastDir,
+    FAKE_ROOT: w.root,
+    FAKE_STATE: w.state,
+  });
   try {
+    console.log = process.env.SHOW_RUN ? origLog : () => {};
     return await runWorkflow(graph, {
       cwd: w.root,
       taskId: "ct-9",
@@ -439,6 +441,7 @@ async function run(w: ReturnType<typeof world>, subject = true) {
       pollIntervalMs: 1,
     });
   } finally {
+    restoreEnv();
     console.log = origLog;
   }
 }
@@ -487,7 +490,7 @@ describe("the shipped change flow", () => {
     );
     // CI posts its verdict to the run's own CI station, and waits for the head PR pushed.
     const ciCall = fs
-      .readFileSync(path.join(process.env.FAKE_STATE!, "calls.log"), "utf-8")
+      .readFileSync(path.join(w.state, "calls.log"), "utf-8")
       .split("\n")
       .find((l) => l.startsWith("flow ci "))!;
     const pushed = JSON.parse(
@@ -764,9 +767,7 @@ describe("the shipped change flow", () => {
     const w = world({ ci: [GREEN], review: [SHIP], merge: ["merged-gone"] });
     const s = server(w);
     expect(await run(w)).toBe("completed");
-    expect(fs.existsSync(path.join(process.env.FAKE_STATE!, "ws-gone"))).toBe(
-      true,
-    );
+    expect(fs.existsSync(path.join(w.state, "ws-gone"))).toBe(true);
     expect(w.calls()).toEqual([
       "flow pr",
       "flow ci",
@@ -775,12 +776,10 @@ describe("the shipped change flow", () => {
       "flow await-deploy",
     ]);
     expect(
-      fs
-        .readFileSync(path.join(process.env.FAKE_STATE!, "deploy-cwd"), "utf-8")
-        .trim(),
+      fs.readFileSync(path.join(w.state, "deploy-cwd"), "utf-8").trim(),
     ).toBe(w.root);
     const deploy = fs
-      .readFileSync(path.join(process.env.FAKE_STATE!, "calls.log"), "utf-8")
+      .readFileSync(path.join(w.state, "calls.log"), "utf-8")
       .split("\n")
       .find((l) => l.startsWith("flow await-deploy "))!;
     expect(deploy).toContain(`--merge ${w.runDir}/merge.json`);
@@ -791,7 +790,7 @@ describe("the shipped change flow", () => {
 
   test("a deploy that fails after the merge tells the session its change landed but did not go live", async () => {
     const w = world({ ci: [GREEN], review: [SHIP], merge: ["merged"] });
-    fs.writeFileSync(path.join(process.env.FAKE_STATE!, "deploy-fails"), "");
+    fs.writeFileSync(path.join(w.state, "deploy-fails"), "");
     const s = server(w);
     expect(await run(w)).toBe("failed");
     const end = s.sent().at(-1).body;
@@ -846,9 +845,9 @@ describe("when main is red under the change", () => {
       calls.indexOf("flow wait-main"),
     );
     // The rebase is recorded on the run, so Merge's check and the server's both find it.
-    expect(
-      fs.readFileSync(path.join(process.env.FAKE_STATE!, "calls.log"), "utf-8"),
-    ).toMatch(/^flow pr --rebase .* --run run-9$/m);
+    expect(fs.readFileSync(path.join(w.state, "calls.log"), "utf-8")).toMatch(
+      /^flow pr --rebase .* --run run-9$/m,
+    );
     expect(count(calls, "flow ci")).toBe(2);
     expect(s.briefs()).toEqual([]);
     expect(s.spawned).toHaveLength(1);
@@ -1017,7 +1016,7 @@ describe("what only the machine can fix never reaches the session", () => {
 
   test("a Verdicts station that fails stops at a machine end, briefing nobody", async () => {
     const w = world({ ci: [RED], review: [CHANGES] });
-    fs.writeFileSync(path.join(process.env.FAKE_STATE!, "verdicts-crash"), "");
+    fs.writeFileSync(path.join(w.state, "verdicts-crash"), "");
     const s = server(w);
     expect(await run(w)).toBe("failed");
     expect(s.briefs()).toEqual([]);
