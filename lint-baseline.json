@@ -1300,11 +1300,8 @@
   "apps/cli/src/claudeDefaultModel.ts": {
     "swarm/no-comments": 13
   },
-  "apps/cli/src/claudeSdk/backend-input.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/cli/src/claudeSdk/backend.test.ts": {
-    "swarm/no-comments": 8
+    "swarm/no-comments": 7
   },
   "apps/cli/src/claudeSdk/backend.ts": {
     "swarm/no-comments": 72
@@ -1774,9 +1771,6 @@
   },
   "apps/cli/src/codex-app-server.ts": {
     "swarm/no-comments": 66
-  },
-  "apps/cli/src/codex-thread-messages.ts": {
-    "swarm/no-comments": 4
   },
   "apps/cli/src/codexAccounts.test.ts": {
     "swarm/no-comments": 11
@@ -2289,9 +2283,6 @@
   "apps/cli/src/daemon.inject-ordering.test.ts": {
     "swarm/no-comments": 56
   },
-  "apps/cli/src/daemon.inject-question-menu.e2e.test.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/cli/src/daemon.inject-retry-journal.e2e.test.ts": {
     "swarm/no-comments": 40
   },
@@ -2347,7 +2338,7 @@
     "swarm/no-comments": 57
   },
   "apps/cli/src/daemon.machine-prompt-safety.test.ts": {
-    "swarm/no-comments": 112
+    "swarm/no-comments": 108
   },
   "apps/cli/src/daemon.mark-injected-best-effort.test.ts": {
     "swarm/no-comments": 30
@@ -2369,15 +2360,6 @@
   },
   "apps/cli/src/daemon.pi-sync-delta.test.ts": {
     "swarm/no-comments": 46
-  },
-  "apps/cli/src/daemon.poll-decline.e2e.test.ts": {
-    "swarm/no-comments": 22
-  },
-  "apps/cli/src/daemon.poll-multiselect.e2e.test.ts": {
-    "swarm/no-comments": 25
-  },
-  "apps/cli/src/daemon.poll-preview-enter.e2e.test.ts": {
-    "swarm/no-comments": 26
   },
   "apps/cli/src/daemon.project-roots-cache.test.ts": {
     "swarm/no-comments": 7
@@ -2507,7 +2489,7 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 6032
+    "swarm/no-comments": 6030
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
@@ -2966,7 +2948,7 @@
     "swarm/no-comments": 4
   },
   "apps/cli/src/grokAcp.ts": {
-    "swarm/no-comments": 42
+    "swarm/no-comments": 34
   },
   "apps/cli/src/grokFolderTrust.ts": {
     "swarm/no-comments": 2
@@ -4848,9 +4830,6 @@
   },
   "apps/cli/src/test-helpers/processLiveness.ts": {
     "swarm/no-comments": 20
-  },
-  "apps/cli/src/test-helpers/questionMenuTui.ts": {
-    "swarm/no-comments": 4
   },
   "apps/cli/src/test-helpers/sandboxHarnessLedger.ts": {
     "swarm/no-comments": 6
@@ -11641,7 +11620,7 @@
     "swarm/no-comments": 8
   },
   "apps/server/convex/permissions.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 8
   },
   "apps/server/convex/pipelines.test.ts": {
     "swarm/no-comments": 4
