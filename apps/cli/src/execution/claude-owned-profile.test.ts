@@ -1,5 +1,11 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -13,6 +19,8 @@ import {
   ownedClaudeCommand,
   ownedClaudePermissionMode,
 } from "./claude-owned-profile.js";
+import { readClaudeCheckpoint } from "./claude-owned-checkpoints.js";
+import { InMemoryExecutionOperationJournal } from "./local-journal.js";
 import type { RuntimeStartRequest } from "./types.js";
 
 const request: RuntimeStartRequest = {
@@ -147,3 +155,82 @@ test.each([
     expect(ownedClaudePermissionMode(args, setting)).toBe(mode);
   },
 );
+
+const checkpoints = () => join(projects, "checkpoints");
+const signal = new AbortController().signal;
+const rotation = (sessionId: string) =>
+  ({
+    session: "conversation",
+    run: 1,
+    seq: 2,
+    kind: "context",
+    turn: null,
+    body: { data: { checkpoint: sessionId } },
+  }) as unknown as Parameters<
+    ReturnType<typeof claudeOwnedProfile>["observe"]
+  >[1];
+
+test("a receipt under the session a /clear opened moves the stored checkpoint before the journal writes it", async () => {
+  const owned = profile();
+  const binding = await readyBinding();
+  await owned.reopen(binding, request);
+  const inner = new InMemoryExecutionOperationJournal().deliveryReceipts;
+  const rotated = crypto.randomUUID();
+  const storedAtWrite: (string | undefined)[] = [];
+  const journal = owned.receiptJournal!({
+    ...inner,
+    async record(session, checkpoint, receipt, writeSignal) {
+      storedAtWrite.push(
+        readClaudeCheckpoint(checkpoints(), "conversation", 1)?.sessionId,
+      );
+      await inner.record(session, checkpoint, receipt, writeSignal);
+    },
+  });
+  await journal.record(
+    "conversation",
+    rotated,
+    { delivery_id: "delivery-1", provider_item_id: "item", turn: "turn" },
+    signal,
+  );
+  expect(storedAtWrite).toEqual([rotated]);
+  expect((await owned.reopen(binding, request)).checkpoint).toBe(rotated);
+  expect(
+    await journal.find("conversation", rotated, "delivery-1", signal),
+  ).toMatchObject({ delivery_id: "delivery-1" });
+});
+
+test("a receipt the journal refuses leaves the stored checkpoint where it was", async () => {
+  const owned = profile();
+  const { checkpoint } = await owned.reopen(await readyBinding(), request);
+  const journal = owned.receiptJournal!({
+    ...new InMemoryExecutionOperationJournal().deliveryReceipts,
+    async record() {
+      throw new Error("disk full");
+    },
+  });
+  await expect(
+    journal.record(
+      "conversation",
+      crypto.randomUUID(),
+      { delivery_id: "delivery-1", provider_item_id: "item", turn: "turn" },
+      signal,
+    ),
+  ).rejects.toThrow("disk full");
+  expect(
+    readClaudeCheckpoint(checkpoints(), "conversation", 1)?.sessionId,
+  ).toBe(checkpoint);
+});
+
+test("a /clear after the stored checkpoint is gone records the new session and binds its transcript", async () => {
+  const owned = profile();
+  const binding = await readyBinding();
+  await owned.reopen(binding, request);
+  for (const name of readdirSync(checkpoints()))
+    rmSync(join(checkpoints(), name));
+  const rotated = crypto.randomUUID();
+  await owned.observe(binding, rotation(rotated));
+  expect(
+    readClaudeCheckpoint(checkpoints(), "conversation", 1)?.sessionId,
+  ).toBe(rotated);
+  expect(bound.at(-1)).toBe(`conversation:${rotated}:/fixture`);
+});

@@ -49,12 +49,12 @@ export function readClaudeCheckpoint(
   return { epoch, sessionId: stored.sessionId, cwd: stored.cwd };
 }
 
-function prune(directory: string, keep: string): void {
+function prune(directory: string, keep: ReadonlySet<string>): void {
   const files = readdirSync(directory).filter((name) => name.endsWith(".json"));
   if (files.length <= MAX_CLAUDE_CHECKPOINTS) return;
   const aged = files
     .map((name) => join(directory, name))
-    .filter((path) => path !== keep)
+    .filter((path) => !keep.has(path))
     .map((path) => ({ path, at: statSync(path).mtimeMs }))
     .sort((a, b) => a.at - b.at);
   for (const { path } of aged.slice(0, files.length - MAX_CLAUDE_CHECKPOINTS))
@@ -65,13 +65,17 @@ export function writeClaudeCheckpoint(
   directory: string,
   conversationId: string,
   checkpoint: ClaudeCheckpoint,
+  retained: Iterable<string> = [],
 ): void {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const file = fileOf(directory, conversationId);
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(checkpoint), { mode: 0o600 });
   renameSync(temporary, file);
-  prune(directory, file);
+  prune(
+    directory,
+    new Set([file, ...[...retained].map((id) => fileOf(directory, id))]),
+  );
 }
 
 export function rotatedCheckpoint(data: unknown): string | undefined {

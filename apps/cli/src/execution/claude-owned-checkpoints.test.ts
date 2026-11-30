@@ -45,3 +45,22 @@ test("the store keeps at most its cap of conversations", () => {
     ),
   ).toBeDefined();
 });
+
+test("the cap never evicts the checkpoint of an open conversation", () => {
+  const open = crypto.randomUUID();
+  writeClaudeCheckpoint(directory, "open-conversation", {
+    epoch: 1,
+    sessionId: open,
+    cwd: "/fixture",
+  });
+  for (let index = 0; index < MAX_CLAUDE_CHECKPOINTS + 5; index++)
+    writeClaudeCheckpoint(
+      directory,
+      `later-${index}`,
+      { epoch: 1, sessionId: crypto.randomUUID(), cwd: "/fixture" },
+      ["open-conversation"],
+    );
+  expect(
+    readClaudeCheckpoint(directory, "open-conversation", 1)?.sessionId,
+  ).toBe(open);
+});

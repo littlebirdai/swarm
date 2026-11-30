@@ -12,7 +12,11 @@ import {
   type EdgeJson,
 } from "@codecast/edge-contract";
 import type { ProviderOwnedSession } from "@codecast/provider-adapter";
-import type { ResumeSpec, StartSpec } from "@codecast/provider-contract";
+import type {
+  DeliveryReceiptJournal,
+  ResumeSpec,
+  StartSpec,
+} from "@codecast/provider-contract";
 import type { RuntimeDriver } from "./driver.js";
 import type {
   EnsureBindingRequest,
@@ -41,6 +45,7 @@ export interface OwnedRuntimeProfile {
     | null;
   command(): readonly [string, ...string[]];
   observe(binding: ReadyBinding, event: CanonicalEvent): Promise<void>;
+  receiptJournal?(journal: DeliveryReceiptJournal): DeliveryReceiptJournal;
   beforeSteer(
     binding: ReadyBinding,
     delivery: { readonly deliveryId: string; readonly text: string },
