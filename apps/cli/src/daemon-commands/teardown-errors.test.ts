@@ -12,7 +12,7 @@ import { switchAccount } from "./switch-account.js";
 describe("teardown error propagation", () => {
   test("quiesce_session and release_session surface stopLocalSessionBackends failures", async () => {
     const logs: string[] = [];
-    const cleared: string[] = [];
+    const cleared: Array<string | undefined> = [];
     const deps = strictStub<DaemonCommandDeps>("daemon", {
       readConversationCache: () => ({}),
       buildReverseConversationCache: () => ({}),
@@ -21,7 +21,7 @@ describe("teardown error propagation", () => {
       stopSessionProcessesOutsideTree: async () => [],
       resumeSessionCache: new Map(),
       startedSessionTmux: new Map(),
-      currentAgentStatus: () => null,
+      currentAgentStatus: () => undefined,
       turnCompletedAtFor: () => undefined,
       syncServiceRef: null,
       readConfig: () => ({ device_id: "dev_1" }) as Config,
@@ -99,7 +99,7 @@ describe("teardown error propagation", () => {
     const continuedIds: string[] = [];
     const deps = strictStub<DaemonCommandDeps>("daemon", {
       FLEET_REREAD_WAIT_MS: 0,
-      SWITCH_CONTINUE_SPACING_MS: 0,
+      SWITCH_CONTINUE_SPACING_MS: 20000,
       accountLifecycleGate: new AccountLifecycleGate(),
       readConversationCache: () => ({}),
       buildReverseConversationCache: () => ({}),
@@ -145,7 +145,7 @@ describe("teardown error propagation", () => {
 
   test("non-owner kill_session with failing local sweep clears state, discards claim, and returns without running local kill", async () => {
     const logs: string[] = [];
-    const cleared: string[] = [];
+    const cleared: Array<string | undefined> = [];
     const discarded: string[] = [];
     let localKillCalled = false;
     const deps = strictStub<DaemonCommandDeps>("daemon", {
@@ -167,7 +167,7 @@ describe("teardown error propagation", () => {
       discardPrimedClaim: (cmdId) => {
         discarded.push(cmdId);
       },
-      takePrimedClaim: () => {
+      takePrimedClaim: async () => {
         localKillCalled = true;
         return null;
       },

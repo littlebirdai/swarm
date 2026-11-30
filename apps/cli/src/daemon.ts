@@ -9600,17 +9600,9 @@ function paneFollowsFleet(conversationId: string): boolean | null {
 }
 
 async function killConversationBackends(
-  conversationId: string,
-  sessionIdHint?: string,
-  retireWorkspace = false,
-  opts: { keepTurnClaims?: boolean } = {},
+  ...args: Parameters<SessionProcessFacade["killConversationBackends"]>
 ): Promise<{ result?: string; error?: string }> {
-  return (await ensureSessionProcess()).killConversationBackends(
-    conversationId,
-    sessionIdHint,
-    retireWorkspace,
-    opts,
-  );
+  return (await ensureSessionProcess()).killConversationBackends(...args);
 }
 
 async function killConversationBackendsForAgentSwitch(

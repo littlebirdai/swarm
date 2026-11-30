@@ -4,6 +4,7 @@ import { SessionProcess } from "./effect";
 import { sessionProcessServiceLayer } from "./service-layer";
 import type {
   HookClaimEntry,
+  ProcessOwnershipState,
   SessionProcessFacade,
   SessionProcessOptions,
 } from "./types";
@@ -192,7 +193,7 @@ export async function createSessionProcessService(
       runCall(
         () => service.acquireSessionProcessOwnership(sessionId, callerSignal),
         callerSignal,
-      ),
+      ).catch((): ProcessOwnershipState => "unknown"),
     classifySharedPidSessions: (sessionIds, callerSignal) =>
       runCall(
         () => service.classifySharedPidSessions(sessionIds, callerSignal),
