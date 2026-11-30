@@ -67,8 +67,11 @@ import {
 import { peakOfPids, recordPeak, type Peak } from "./watcherMemory.js";
 import { repoOf, startWhenSlotFrees } from "./checkCapacity.js";
 import {
+  dedupeProjects,
+  matchesTsconfigCoverage,
+  resolveCandidateBases,
   resolveDirectoryProjects,
-  tsconfigRootFiles,
+  tsconfigCoverage,
 } from "./check-tsconfig-files.js";
 import { tscFileVersion } from "./tscFileVersion.js";
 export * from "./checkCapacity.js";
@@ -161,55 +164,44 @@ export function resolveProjects(
     }
     return [{ name: slugOf(path.dirname(nearest)), tsconfig: nearest }];
   }
-  const seen = new Set<string>();
-  const resolved: CheckProject[] = [];
-  const pushUnique = (items: CheckProject[]) => {
-    for (const item of items) {
-      if (seen.has(item.name)) continue;
-      seen.add(item.name);
-      resolved.push(item);
-    }
-  };
-  for (const name of names) {
-    const hit = configured?.find((p) => p.name === name);
-    if (hit) {
-      pushUnique([hit]);
-      continue;
-    }
-    const bases = [path.resolve(cwd, name), path.resolve(root, name)];
-    const isFile = /tsconfig[^/]*\.json$/.test(name);
-    if (!isFile) {
-      const owners = resolveDirectoryProjects(root, bases, configured);
-      if (owners) {
-        pushUnique(owners);
-        continue;
+  return dedupeProjects(
+    names.flatMap((name) => {
+      const hit = configured?.find((p) => p.name === name);
+      if (hit) return [hit];
+      const bases = resolveCandidateBases(root, cwd, name);
+      const isFile = /tsconfig[^/]*\.json$/.test(name);
+      if (!isFile) {
+        const owners = resolveDirectoryProjects(root, cwd, name, configured);
+        if (owners) return owners;
       }
-    }
-    const candidates = bases.map((abs) =>
-      isFile ? abs : path.join(abs, "tsconfig.json"),
-    );
-    const file = candidates.find((f) => fs.existsSync(f)) ?? candidates[0];
-    const rel = path.relative(root, file);
-    if (fs.existsSync(file) && !rel.startsWith("..") && !path.isAbsolute(rel)) {
-      pushUnique([
-        configured?.find((p) => path.normalize(p.tsconfig) === rel) ?? {
-          name: slugOf(path.dirname(rel)),
-          tsconfig: rel,
-        },
-      ]);
-      continue;
-    }
-    const known = configured?.map((p) => p.name).join(", ");
-    if (fs.existsSync(file)) {
-      throw new Error(
-        `'${name}' is outside this tree (${root}); a watcher belongs to one tree, so run cast check from inside that folder (cd ${path.dirname(file)} && cast check)`,
+      const candidates = bases.map((abs) =>
+        isFile ? abs : path.join(abs, "tsconfig.json"),
       );
-    }
-    throw new Error(
-      `unknown project '${name}': ${known ? `one of ${known}, or ` : ""}a directory with a tsconfig.json, or a tsconfig path`,
-    );
-  }
-  return resolved;
+      const file = candidates.find((f) => fs.existsSync(f)) ?? candidates[0];
+      const rel = path.relative(root, file);
+      if (
+        fs.existsSync(file) &&
+        !rel.startsWith("..") &&
+        !path.isAbsolute(rel)
+      ) {
+        return [
+          configured?.find((p) => path.normalize(p.tsconfig) === rel) ?? {
+            name: slugOf(path.dirname(rel)),
+            tsconfig: rel,
+          },
+        ];
+      }
+      const known = configured?.map((p) => p.name).join(", ");
+      if (fs.existsSync(file)) {
+        throw new Error(
+          `'${name}' is outside this tree (${root}); a watcher belongs to one tree, so run cast check from inside that folder (cd ${path.dirname(file)} && cast check)`,
+        );
+      }
+      throw new Error(
+        `unknown project '${name}': ${known ? `one of ${known}, or ` : ""}a directory with a tsconfig.json, or a tsconfig path`,
+      );
+    }),
+  );
 }
 
 /**
@@ -302,7 +294,7 @@ export function projectsTouching(
   if (!code.length) return [];
   return projects.filter((p) => {
     const files = programFiles(root, p);
-    const parsed = tsconfigRootFiles(root, p.tsconfig);
+    const coverage = tsconfigCoverage(root, p.tsconfig);
     const dir = path.dirname(p.tsconfig);
     const normalizedConfig = path
       .normalize(p.tsconfig)
@@ -312,10 +304,15 @@ export function projectsTouching(
     return code.some((f) => {
       if (files?.has(f)) return true;
       if (f === normalizedConfig) return true;
-      if (/(^|\/)(tsconfig[^/]*|package)\.json$/.test(f) && under(f)) {
+      if (/(^|\/)(tsconfig[^/]*|package)\.json$/.test(f) && under(f))
         return true;
-      }
-      if (parsed) return parsed.has(f);
+      const covered = matchesTsconfigCoverage(
+        root,
+        f,
+        coverage,
+        Boolean(files),
+      );
+      if (covered !== null) return covered;
       return (
         (!files || !files.has(f)) &&
         under(f) &&

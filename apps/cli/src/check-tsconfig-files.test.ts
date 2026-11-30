@@ -19,7 +19,17 @@ describe("multi-program directory resolution and tsconfig matching", () => {
     );
     fs.mkdirSync(path.join(tree, ".codecast"), { recursive: true });
     fs.mkdirSync(path.join(tree, "apps/cli/src"), { recursive: true });
-    fs.mkdirSync(path.join(tree, "apps/web"), { recursive: true });
+    fs.mkdirSync(path.join(tree, "apps/web/components"), { recursive: true });
+    fs.mkdirSync(path.join(tree, "apps/server/convex/schema"), {
+      recursive: true,
+    });
+    fs.mkdirSync(path.join(tree, "packages/edge-client/src"), {
+      recursive: true,
+    });
+    fs.writeFileSync(
+      path.join(tree, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { strict: true } }),
+    );
     fs.writeFileSync(
       path.join(tree, ".codecast/check.toml"),
       [
@@ -28,6 +38,9 @@ describe("multi-program directory resolution and tsconfig matching", () => {
         'cli-tests = "apps/cli/tsconfig.tests.json"',
         'cli-e2e = "apps/cli/tsconfig.e2e.json"',
         'web = "apps/web/tsconfig.json"',
+        'convex-schema = "apps/server/convex/tsconfig.schema.json"',
+        'convex = "apps/server/convex/tsconfig.json"',
+        'packages = "packages/tsconfig.json"',
       ].join("\n") + "\n",
     );
     fs.writeFileSync(
@@ -58,6 +71,22 @@ describe("multi-program directory resolution and tsconfig matching", () => {
       path.join(tree, "apps/web/tsconfig.json"),
       JSON.stringify({ include: ["**/*.ts"] }),
     );
+    fs.writeFileSync(
+      path.join(tree, "apps/server/convex/tsconfig.schema.json"),
+      JSON.stringify({ include: ["./schema/**/*"] }),
+    );
+    fs.writeFileSync(
+      path.join(tree, "apps/server/convex/tsconfig.json"),
+      JSON.stringify({ include: ["./**/*"] }),
+    );
+    fs.writeFileSync(
+      path.join(tree, "packages/tsconfig.json"),
+      JSON.stringify({ include: ["*/src/**/*"] }),
+    );
+    fs.writeFileSync(
+      path.join(tree, "packages/edge-client/tsconfig.json"),
+      JSON.stringify({ include: ["src/**/*"] }),
+    );
     fs.writeFileSync(path.join(tree, "apps/cli/src/main.ts"), "export {};\n");
     fs.writeFileSync(
       path.join(tree, "apps/cli/src/main.test.ts"),
@@ -67,7 +96,22 @@ describe("multi-program directory resolution and tsconfig matching", () => {
       path.join(tree, "apps/cli/src/main.e2e.test.ts"),
       "export {};\n",
     );
-    fs.writeFileSync(path.join(tree, "apps/web/app.ts"), "export {};\n");
+    fs.writeFileSync(
+      path.join(tree, "apps/web/components/app.ts"),
+      "export {};\n",
+    );
+    fs.writeFileSync(
+      path.join(tree, "apps/server/convex/schema/tasks.ts"),
+      "export {};\n",
+    );
+    fs.writeFileSync(
+      path.join(tree, "apps/server/convex/functions.ts"),
+      "export {};\n",
+    );
+    fs.writeFileSync(
+      path.join(tree, "packages/edge-client/src/client.ts"),
+      "export {};\n",
+    );
   });
 
   afterEach(() => {
@@ -84,22 +128,38 @@ describe("multi-program directory resolution and tsconfig matching", () => {
     ).toEqual(["cli", "cli-tests", "cli-e2e"]);
   });
 
-  test("resolves dot at the repository root to all configured programs", () => {
+  test("resolves dot at the repository root to all configured programs, but scopes dot in subdirectories", () => {
     expect(resolveProjects(tree, ["."], tree).map((p) => p.name)).toEqual([
       "cli",
       "cli-tests",
       "cli-e2e",
       "web",
+      "convex-schema",
+      "convex",
+      "packages",
     ]);
+    expect(
+      resolveProjects(tree, ["."], path.join(tree, "packages/edge-client")).map(
+        (p) => p.name,
+      ),
+    ).toEqual(["packages-edge-client"]);
+    expect(
+      resolveProjects(tree, ["."], path.join(tree, "apps/cli")).map(
+        (p) => p.name,
+      ),
+    ).toEqual(["cli", "cli-tests", "cli-e2e"]);
+    expect(() =>
+      resolveProjects(tree, ["."], path.join(tree, "apps/web/components")),
+    ).toThrow(/unknown project '\.'/);
   });
 
-  test("matches changed files against each tsconfig parsed file list without buildinfo", () => {
+  test("selects test programs on CLI source edits when tsbuildinfo is absent, while scoping test edits", () => {
     const projects = resolveProjects(tree, [], tree);
     expect(
       projectsTouching(tree, projects, ["apps/cli/src/main.ts"]).map(
         (p) => p.name,
       ),
-    ).toEqual(["cli"]);
+    ).toEqual(["cli", "cli-tests", "cli-e2e"]);
     expect(
       projectsTouching(tree, projects, ["apps/cli/src/main.test.ts"]).map(
         (p) => p.name,
@@ -110,5 +170,34 @@ describe("multi-program directory resolution and tsconfig matching", () => {
         (p) => p.name,
       ),
     ).toEqual(["cli-e2e"]);
+    expect(
+      projectsTouching(tree, projects, ["apps/server/convex/functions.ts"]).map(
+        (p) => p.name,
+      ),
+    ).toEqual(["convex"]);
+  });
+
+  test("maps deleted files to their enclosing programs instead of returning empty", () => {
+    const projects = resolveProjects(tree, [], tree);
+    expect(
+      projectsTouching(tree, projects, ["apps/cli/src/deleted.ts"]).map(
+        (p) => p.name,
+      ),
+    ).toEqual(["cli", "cli-tests", "cli-e2e"]);
+    expect(
+      projectsTouching(tree, projects, [
+        "packages/edge-client/src/deleted.ts",
+      ]).map((p) => p.name),
+    ).toEqual(["packages"]);
+    expect(
+      projectsTouching(tree, projects, ["apps/web/components/Deleted.tsx"]).map(
+        (p) => p.name,
+      ),
+    ).toEqual(["web"]);
+    expect(
+      projectsTouching(tree, projects, [
+        "apps/server/convex/schema/deleted.ts",
+      ]).map((p) => p.name),
+    ).toEqual(["convex-schema", "convex"]);
   });
 });
