@@ -17068,7 +17068,7 @@
   },
   "apps/web/components/conversation-view.tsx": {
     "react-hooks/exhaustive-deps": 16,
-    "swarm/no-comments": 925,
+    "swarm/no-comments": 923,
     "swarm/no-raw-resize-observer": 3
   },
   "apps/web/components/conversation/AskSessionPanel.tsx": {
@@ -17360,7 +17360,7 @@
     "swarm/no-comments": 1
   },
   "apps/web/components/conversation/types.ts": {
-    "swarm/no-comments": 98
+    "swarm/no-comments": 96
   },
   "apps/web/components/conversationScroll.release.test.ts": {
     "swarm/no-comments": 2
@@ -27195,7 +27195,7 @@
     "swarm/no-comments": 16
   },
   "apps/web/server/bot-meta.ts": {
-    "swarm/no-comments": 28
+    "swarm/no-comments": 23
   },
   "apps/web/server/convexUrl.ts": {
     "swarm/no-comments": 2

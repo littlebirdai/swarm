@@ -1,10 +1,10 @@
 # Public entrypoint inventory
 
-Generated 2026-11-30T07:36:21.421Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-11-30T08:19:05.565Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-11-30T07:36:21.421Z |
+| generatedAt | 2026-11-30T08:19:05.565Z |
 | files | 1034 |
 | functions | 3252 |
 | public | 1890 |
@@ -13,9 +13,9 @@ Generated 2026-11-30T07:36:21.421Z by apps/server/scripts/security-inventory.ts.
 | byAuthClass | {"authenticated":1287,"token":40,"mixed":235,"anonymous":328} |
 | unresolved | 733 |
 | unresolvedByRisk | {"high":478,"medium":255,"low":0} |
-| publicWithoutTests | 1104 |
+| publicWithoutTests | 1102 |
 | httpRoutes | 99 |
-| openCells | 3317 |
+| openCells | 3309 |
 
 ## Unresolved public rows, highest risk first
 
@@ -125,7 +125,7 @@ Generated 2026-11-30T07:36:21.421Z by apps/server/scripts/security-inventory.ts.
 | high | conversationPrivacy.setTeamVisibility | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | conversationSharing.generateShareLink | mutation | mixed | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | conversationSharing.pinToProfile | mutation | mixed | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
-| high | conversationSharing.publishToDirectory | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
+| high | conversationSharing.publishToDirectory | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | conversationSharing.unpinFromProfile | mutation | mixed | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | dataRefresh.want | mutation | authenticated | docs | authenticated caller, takes ids for docs with no visible resource judge | 1 |
 | high | dataSync.commit | mutation | authenticated | _storage | authenticated caller, takes ids for _storage with no visible resource judge | 1 |
