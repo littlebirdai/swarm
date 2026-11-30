@@ -31,7 +31,8 @@ import {
   profileOwns,
   reopenSpec,
   type OwnedRuntimeProfile,
-} from "./owned-runtime-profile.js";
+  type RuntimeDriver,
+} from "./driver.js";
 import {
   CodexPilotDelivery,
   CodexPilotLeaseLost,
@@ -58,7 +59,6 @@ import {
 } from "./codex-pilot-cleanup.js";
 import { CodexOwnedChildren } from "./codex-owned-children.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
-import type { RuntimeDriver } from "./driver.js";
 import type {
   EnsureBindingRequest,
   RuntimeStartRequest,

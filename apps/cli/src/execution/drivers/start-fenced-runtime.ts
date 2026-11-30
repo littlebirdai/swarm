@@ -15,8 +15,7 @@ import {
 } from "../codex-pilot-settings.js";
 import type { ExecutionConvexTransport } from "../convexControlPlane.js";
 import type { ClaudeOwnedOptions } from "../claude-owned-profile.js";
-import { OWNED_VERSION_TIMEOUT_MS } from "../owned-runtime-profile.js";
-import { RuntimeDriverRegistry } from "../driver.js";
+import { OWNED_VERSION_TIMEOUT_MS, RuntimeDriverRegistry } from "../driver.js";
 import {
   FENCED_TMUX_TAG_NAMES,
   ManagedTmuxRuntimeDriver,
@@ -36,7 +35,10 @@ export type FencedRuntimeHost = {
   codexCommand: PilotOptions["command"];
   codexPermissions: PilotOptions["permissions"];
   codexInstructions: PilotOptions["instructions"];
-  claude: Omit<ClaudeOwnedOptions, "versionTimeoutMs">;
+  claude: Omit<
+    ClaudeOwnedOptions,
+    "versionTimeoutMs" | "checkpointDir" | "projectsDirs" | "expectEcho"
+  >;
   display: PilotOptions["display"];
   tmux: {
     sizeArgs: readonly string[];
@@ -77,7 +79,13 @@ export async function startFencedExecutionRuntime(
     command: host.codexCommand,
     permissions: host.codexPermissions,
     instructions: host.codexInstructions,
-    claude: { ...host.claude, versionTimeoutMs: OWNED_VERSION_TIMEOUT_MS },
+    claude: {
+      ...host.claude,
+      versionTimeoutMs: OWNED_VERSION_TIMEOUT_MS,
+      checkpointDir: () => path.join(host.configDir, "owned-claude-checkpoints"),
+      projectsDirs: () => claudeProjectsDirs(),
+      expectEcho: (delivery) => deliveryEchoLedger().expect(delivery),
+    },
     display: host.display,
     log: host.log,
   });

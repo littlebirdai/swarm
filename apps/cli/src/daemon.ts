@@ -27734,7 +27734,7 @@ async function parkHibernationTerminal(
 export const parkHibernationTerminalForTests = parkHibernationTerminal;
 
 const productionHibernationIo: HibernationPassIo = {
-  get ownedRunsNeverParked() {
+  get ownedPilot() {
     return codexOwnedPilot;
   },
   terminal: (args) => tmuxExec(args, { timeout: 3000, killSignal: "SIGKILL" }),
@@ -27904,7 +27904,7 @@ async function collectHibernationCandidates(
   for (const [sessionId, tmux] of resumeSessionCache) {
     if (
       !managedHeartbeatSessions.has(sessionId) ||
-      io.ownedRunsNeverParked?.ownsThread(sessionId)
+      io.ownedPilot?.ownsThread(sessionId)
     )
       continue;
     const attached = attachedByTmux.get(tmux);
@@ -28151,10 +28151,7 @@ export async function runHibernationPass(
   if (budget && !policy.memory)
     policy.memory = await memoryParking.sampleParkingMemory(
       budget,
-      memoryParking.parkingMemoryRoots(
-        sessionProcessCache,
-        io.ownedRunsNeverParked,
-      ),
+      memoryParking.parkingMemoryRoots(sessionProcessCache, io.ownedPilot),
       log,
     );
   if (!memoryParking.underPressure(policy.memory)) delete policy.memory;
@@ -41562,10 +41559,7 @@ async function main(): Promise<void> {
       spawnPrefix: disclaimArgv,
       launchArgs: () =>
         sanitizeBinaryArgs(terminalLaunchArgs("claude", activeConfig)),
-      projectsDirs: () => claudeProjectsDirs(),
-      checkpointDir: () => path.join(CONFIG_DIR, "owned-claude-checkpoints"),
       bindTranscript: bindSessionToConversation,
-      expectEcho: (delivery) => deliveryEchoLedger().expect(delivery),
     },
     display: {
       syncService,
@@ -41587,20 +41581,13 @@ async function main(): Promise<void> {
       killSessionAndTree: killTmuxSessionAndTree,
     },
     buildTmuxLaunchCommand(target, configuration) {
-      const binaryArgs = terminalLaunchArgs(target.requestedAgent, config, {
-        model: configuration.model,
-        effort: configuration.effort,
-      });
-      const tokens = [
-        "env",
-        "-u",
-        "CLAUDECODE",
-        "-u",
-        "CLAUDE_CODE_ENTRYPOINT",
-        launchBinary(target.requestedAgent, { warn: log }),
-        ...sanitizeBinaryArgs(binaryArgs),
-      ];
-      return tokens.map(shellEscapeForSh).join(" ");
+      const agent = target.requestedAgent;
+      const args = terminalLaunchArgs(agent, config, configuration);
+      const unset = ["-u", "CLAUDECODE", "-u", "CLAUDE_CODE_ENTRYPOINT"];
+      return ["env", ...unset, launchBinary(agent, { warn: log })]
+        .concat(sanitizeBinaryArgs(args))
+        .map(shellEscapeForSh)
+        .join(" ");
     },
     codexAppServer: codexAppServerInstance
       ? {

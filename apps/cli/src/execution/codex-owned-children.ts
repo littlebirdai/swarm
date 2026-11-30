@@ -1,6 +1,6 @@
 import type { ParkedPilotRegistry } from "./codex-pilot-cleanup.js";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
-import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
+import type { OwnedRuntimeProfile } from "./driver.js";
 import type { ExecutionWorkItem } from "./work-feed-parser.js";
 
 export const OWNED_CODEX_CHILD_SWEEP_MS = 5 * 60_000;

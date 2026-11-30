@@ -8,10 +8,13 @@ import {
   type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { isOwnedBinding } from "./owned-runtime-profile.js";
 import { ConvexExecutionControlPlane } from "./convexControlPlane.js";
 import { ExecutionCoordinator } from "./coordinator.js";
-import { RuntimeDriverRegistry, type RuntimeDriver } from "./driver.js";
+import {
+  isOwnedBinding,
+  RuntimeDriverRegistry,
+  type RuntimeDriver,
+} from "./driver.js";
 import {
   FileExecutionOperationJournal,
   type ExecutionOperationJournal,

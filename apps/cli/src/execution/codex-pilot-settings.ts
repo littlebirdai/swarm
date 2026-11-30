@@ -13,10 +13,13 @@ import { withWorktreeConfig } from "../worktreeEnv.js";
 import { deliveryFence } from "./codex-pilot-delivery.js";
 import type { CodexPilotDisplayEffect } from "./codex-pilot-display.js";
 import { CodexAppServerRuntimeDriver } from "./drivers/codex-app-server.js";
-import type { RuntimeDriver, RuntimeDriverRegistry } from "./driver.js";
+import type {
+  OwnedRuntimeProfile,
+  RuntimeDriver,
+  RuntimeDriverRegistry,
+} from "./driver.js";
 import type { EnsureBindingRequest } from "./types.js";
 import type { ClaudeOwnedOptions } from "./claude-owned-profile.js";
-import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
 
 const sandboxes = [
   "read-only",

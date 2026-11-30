@@ -5,10 +5,7 @@ import { makeFunctionReference } from "convex/server";
 import type { OwnedSession } from "@codecast/provider-contract";
 import { redactSecrets } from "../redact.js";
 import type { SyncService } from "../syncService.js";
-import {
-  ownedLabel,
-  type OwnedRuntimeProfile,
-} from "./owned-runtime-profile.js";
+import { ownedLabel, type OwnedRuntimeProfile } from "./driver.js";
 
 type Question = {
   id: string;
