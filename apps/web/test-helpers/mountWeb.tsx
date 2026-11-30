@@ -97,6 +97,7 @@ export async function mountWeb(node: ReactNode, options: Options = {}) {
         resetStore?.();
       } finally {
         try {
+          env.cancelFrames();
           timers.close();
         } finally {
           try {

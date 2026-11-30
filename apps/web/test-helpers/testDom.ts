@@ -1,7 +1,21 @@
 import { JSDOM } from "jsdom";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
+import * as React from "react";
+import { act } from "react";
 import { replaceGlobals } from "./globals";
 import { closeDomWindow } from "./domGlobals";
+
+const reactInternals = (
+  React as unknown as {
+    __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE?: {
+      actQueue?: unknown[] | null;
+    };
+  }
+).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+
+function isInsideAct() {
+  return reactInternals?.actQueue != null;
+}
 
 const noop = () => {};
 class InertObserver {
@@ -19,6 +33,41 @@ export function createTestDom(url: string) {
     { url, pretendToBeVisual: true },
   );
   const w = dom.window;
+  let nextFrameId = 1;
+  const frames = new Map<
+    number,
+    { callback: FrameRequestCallback; timer: ReturnType<typeof setTimeout> }
+  >();
+  const requestFrame = (callback: FrameRequestCallback) => {
+    const id = nextFrameId++;
+    const timer = globalThis.setTimeout(() => {
+      if (!frames.delete(id)) return;
+      const run = () => callback(w.performance.now());
+      if (
+        (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
+          .IS_REACT_ACT_ENVIRONMENT &&
+        !isInsideAct()
+      ) {
+        act(run);
+      } else {
+        run();
+      }
+    }, 16);
+    frames.set(id, { callback, timer });
+    return id;
+  };
+  const cancelFrame = (id: number) => {
+    const entry = frames.get(id);
+    if (!entry) return;
+    frames.delete(id);
+    globalThis.clearTimeout(entry.timer);
+  };
+  const cancelFrames = () => {
+    for (const entry of frames.values()) {
+      globalThis.clearTimeout(entry.timer);
+    }
+    frames.clear();
+  };
   const matchMedia = (media: string) => ({
     matches: false,
     media,
@@ -89,13 +138,15 @@ export function createTestDom(url: string) {
       },
     MutationObserver: w.MutationObserver,
     getComputedStyle: w.getComputedStyle.bind(w),
-    requestAnimationFrame: w.requestAnimationFrame.bind(w),
-    cancelAnimationFrame: w.cancelAnimationFrame.bind(w),
+    requestAnimationFrame: requestFrame,
+    cancelAnimationFrame: cancelFrame,
     ResizeObserver: InertObserver,
     IntersectionObserver: InertObserver,
     matchMedia,
     IS_REACT_ACT_ENVIRONMENT: true,
   });
+  w.requestAnimationFrame = requestFrame;
+  w.cancelAnimationFrame = cancelFrame;
   w.matchMedia = matchMedia;
   w.ResizeObserver = InertObserver;
   w.IntersectionObserver = InertObserver;
@@ -129,7 +180,9 @@ export function createTestDom(url: string) {
   w.HTMLCanvasElement.prototype.getContext = () => null;
   return {
     dom,
+    cancelFrames,
     close() {
+      cancelFrames();
       try {
         closeDomWindow(dom);
       } finally {
