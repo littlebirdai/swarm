@@ -34410,7 +34410,7 @@ let orphanDaemonSweepDone = false;
  * flushes its retry queue instead of dropping it.
  */
 async function sweepOrphanDaemons(): Promise<void> {
-  if (orphanDaemonSweepDone) return;
+  if (orphanDaemonSweepDone || process.env.CODECAST_DIR) return;
   orphanDaemonSweepDone = true;
   try {
     const holder = readPidFile(PID_FILE);
