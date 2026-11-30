@@ -126,9 +126,9 @@ test("unsent rows of every marker family land in the generation's file", async (
   const stubRows = (collection: string, prefix: string) =>
     g1
       .query<{ id: string }, [string, string, string]>(
-        "SELECT id FROM collection_rows WHERE collection = ? AND id >= ? AND id < ?",
+        "SELECT id FROM collection_rows WHERE collection = ? AND substr(id, 1, length(?)) = ?",
       )
-      .all(collection, prefix, `${prefix}~`)
+      .all(collection, prefix, prefix)
       .map((row) => row.id);
   const markerRows = (collection: string, holds: (row: any) => boolean) =>
     g1

@@ -1,0 +1,54 @@
+{
+  "failed-batch-requeued": {
+    "triples": [
+      {
+        "window": "w1",
+        "from": "cold",
+        "event": "boot",
+        "to": "ready(owner)",
+        "writes": [
+          "idbOwner=userA",
+          "epoch=v116-a1-g1:userA",
+          "sqliteOwner=userA",
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
+        ]
+      },
+      {
+        "window": "w1",
+        "from": "ready(owner)",
+        "event": "flush",
+        "to": "ready(owner)",
+        "writes": [
+          "sqliteCurrentUser=userA",
+          "sqliteThreadUnread={\"count\":1}"
+        ]
+      },
+      {
+        "window": "w1",
+        "from": "ready(owner)",
+        "event": "flush(fails)+rotate",
+        "to": "ready(owner)",
+        "writes": [
+          "epoch=v116-a1-g2:userA",
+          "sqliteOwner=-",
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
+        ]
+      }
+    ],
+    "timeline": [
+      "ls:epoch=v116-a1-g1:userA",
+      "worker:init=v116-a1-g1:userA",
+      "idb:cacheOwner=userA",
+      "ls:epoch=v116-a1-g2:userA",
+      "worker:init=v116-a1-g2:userA"
+    ],
+    "copiedQuickCheck": "ok",
+    "copiedThreadUnread": {
+      "count": 1
+    },
+    "g2ThreadUnread": null,
+    "g2SessionRows": []
+  }
+}
