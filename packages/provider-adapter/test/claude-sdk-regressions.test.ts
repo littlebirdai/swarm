@@ -528,3 +528,23 @@ it.effect("stderr failure settles a control with a full event buffer", () =>
     });
   }),
 );
+
+it.effect("start uses the chosen session id and bypass mode", () =>
+  Effect.promise(async () => {
+    const fake = fixture();
+    const sessionId = crypto.randomUUID();
+    const client = createProviderAdapter(fake.options);
+    try {
+      const { session } = requireOpened(
+        await client.start({
+          ...fake.spec,
+          options: { sessionId, permissionMode: "bypassPermissions" },
+        }),
+      );
+      expect(session.getCheckpoint()).toBe(sessionId);
+      await session.close();
+    } finally {
+      await client.dispose();
+    }
+  }),
+);

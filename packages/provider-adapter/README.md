@@ -76,11 +76,12 @@ Compared with the [legacy client](../../apps/cli/src/codex-app-server.ts):
 ## Claude SDK stream-json
 
 The adapter starts one Claude Code 2.1.319 process on POSIX and checks its
-version at initialize. Start generates a session UUID. Resume passes the
-saved UUID to `--resume`. Claude loads the conversation on first input.
-Set `model`, `permissionMode`, `systemPrompt`, or `appendSystemPrompt` in
-`StartSpec.options`. Permission modes are `default`, `acceptEdits`, `plan`,
-and `dontAsk`. `ProviderAdapterOptions.command` supplies the executable
+version at initialize. Start uses the `sessionId` option as the session
+UUID, or generates one when the option is absent. Resume passes the saved
+UUID to `--resume`. Claude loads the conversation on first input. Set
+`sessionId`, `model`, `permissionMode`, `systemPrompt`, or
+`appendSystemPrompt` in `StartSpec.options`. Permission modes are `default`,
+`acceptEdits`, `plan`, `dontAsk`, and `bypassPermissions`. `ProviderAdapterOptions.command` supplies the executable
 prefix. The adapter appends the protocol flags and enables persistence.
 
 The [current CLI session](../../apps/cli/src/claudeSdk/session.ts) and the
