@@ -40,92 +40,29 @@ separate scrutiny when interpreting measured stalls.
 
 ## Worker boundary
 
-![The daemon main process keeps every write and decision and sends bounded read requests over NDJSON to three read-only children: probe, scan and ingest](../diagrams/daemon-workers.svg)
+The daemon owns transcript positions, durable retries, and remote writes. One
+Bun worker thread scans local files, ingests transcripts, and prepares wire
+messages. A supervised probe process handles validated reads of process and
+tmux state.
 
-`workers/bridge.ts` starts the worker hosts when the daemon starts. Windows
-does not enter this worker path, matching the daemon's existing platform limit.
-On Windows, and when a worker is unavailable, callers use their own
-asynchronous path.
-The ingest implementation is still under development review. Its presence in
-source does not establish correctness or fleet performance.
+The thread receives messages in shared buffers with 16 MiB request and result
+limits. It handles up to four active jobs and four open scan cursors. The
+executor queues up to 32 jobs or 32 MiB, whichever it reaches first. Cancelling
+a job rejects its caller immediately. The job holds its slot until the worker
+confirms cleanup or the supervisor terminates the generation.
 
-| Kind     | Current production work                                                                                                                                                                        | Supervisor responsibility                                     |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `probe`  | Validated read-only process, tmux, focus, launchd and keychain commands                                                                                                                        | Scheduling, identity decisions and mutations                  |
-| `scan`   | Paged filesystem walks, index refresh, watcher scans, inventory and Cursor workspace observations                                                                                              | Cache publication, generation checks and sync decisions       |
-| `ingest` | Reads and parses nine client formats (`INGEST_CLIENTS` in `workers/ingestTypes.ts`) and runs the `prepare`, `messagesSdk` and `payloadCodec` operations; not independently accepted (ct-47711) | Positions, deduplication, retries and Convex writes stay here |
+At boot the daemon collects known secret values. A new thread acknowledges the
+snapshot before it takes jobs. Text jobs require the version current when they
+enter the queue. If preparation fails, file-backed transcripts are read again
+on a later pass. Live Codex batches wait in a bounded memory queue. The durable
+retry queue stores only prepared messages and discards legacy raw operations on
+load.
 
-The host launches the same executable through `main` before ordinary CLI boot:
-
-| Install          | Child invocation shape                             |
-| ---------------- | -------------------------------------------------- |
-| Source           | `bun apps/cli/src/main.ts _worker <kind>`          |
-| Built JavaScript | `node apps/cli/dist/main.js _worker <kind>` or Bun |
-| Compiled binary  | `codecast _worker <kind>`                          |
-
-These are supervised invocation shapes, not commands to start by hand. The
-child checks its parent PID and worker context. JavaScript packaging uses Bun's
-`--splitting` so the Node worker entry does not load Bun-only daemon imports.
-The build-ID walker includes the worker entry and its source closure.
-
-The launcher removes inherited session markers, `XPC_SERVICE_NAME`, preload
-options and named daemon credentials. A separate process group lets the host
-terminate its child and subprocesses. Parent death, pipe EOF, deadlines and
-shutdown stop owned worker resources. A healthy child cannot conceal a wedged
-main loop: only the main process writes the watchdog tick.
-
-### Protocol and overload
-
-`workers/protocol.ts` defines version 1 NDJSON over stdin/stdout. Frames include
-kind, correlation ID and operation. Requests carry an absolute deadline; the
-host validates results against the pending operation and current generation.
-Invalid UTF-8, oversized frames and protocol mismatches reject the connection.
-
-| Bound                     | Current value                |
-| ------------------------- | ---------------------------- |
-| Encoded frame             | 16 MiB                       |
-| Active requests per host  | 4                            |
-| Waiting requests per host | 32                           |
-| Request deadline          | At most 60 seconds           |
-| Scan page                 | At most 128 rows and 256 KiB |
-| Idle scan cursor          | 30 seconds                   |
-
-The host uses monotonic time for crash/backoff and heartbeat age, with the shared
-suspend classifier. Results still have to meet their wall-clock request deadline.
-It backs off after crashes and disables that kind after three crashes within ten
-monotonic minutes. Read callers can use their existing local asynchronous path
-during unavailability, within the original remaining deadline. A closed host
-does not grant fallback authority. Operation failure is distinct from worker
-unavailability; it must not become successful empty data.
-
-### Transcript ingestion development status
-
-The F3 checkpoint at `/tmp/pl497/f3-implementation/checkpoint.md` reports a
-256 KiB / 128-token pull page, strings split at 8,192 code units, four cursor
-slots, 128 MiB source/result limits, one million nodes and depth 128. Oversized
-inputs refuse without consuming the unread position. Small local fallback is
-limited to 256 KiB non-database, non-backup reads; larger transport failures
-remain for retry. These implementation details are not independent acceptance.
-
-The main process retains unread positions until actual server acknowledgment.
-Generic `RetryQueue.add` is memory insertion and is not a disk-durability receipt.
-The current F3 work also validates pending snapshots and delayed receipts before
-advancing custody. Its latest checkpoint reports the implementation ready for
-bounded review, with rebuilt packaging checks still in progress. Independent F3
-acceptance remains open; E1/E2 and F1/F2 local acceptance do not imply it.
-
-Page assembly timing is not full-path latency. The parent's actual
-`prepMessageForSync` plus `SyncService.addMessages` control, with only network
-stubbed, recorded a 1,364 ms maximum tick for 64 MiB ordinary content. The 18 MiB
-content and tool controls recorded 386 ms and 199 ms. Evidence:
-`/tmp/pl497/parent-integration-audit/sync-preparation.log`,
-`2026-09-05T21:10:05.041Z`. This open preparation repair belongs to ct-49252;
-worker page timings do not close it.
-
-E1 and E2 have narrow independent local acceptance in `e1-final-review.md` and
-`e2-final-review.md`; F1 has `f1-final-review.md`. F2's development acceptance is
-`f2-parent-acceptance.md`, all under `/tmp/pl497/`. Preserve their explicit
-scope limits when reading this design.
+Both worker supervisors publish their status with the machine heartbeat. The
+thread pool restarts individual generations and recreates the pool after it
+reaches the restart limit. The probe uses monotonic deadlines, and stdin EOF
+ends the probe when its parent exits. Windows runs the same thread pool and
+starts its probe without detaching it.
 
 ### Observation is not kill permission
 

@@ -38,8 +38,8 @@ a short paired check.
 | Backlog |   200 |                        30 |                     240 |           256 B |          30 |                   8 | 1 × 35 s |
 
 A fresh child process runs the production transcript path, stale-file scan,
-and process probe in a private home. The workers-on child launches the three
-production worker entry points. The real `SyncService` and Convex HTTP client
+and process probe in a private home. The workers-on child starts the production
+thread pool and probe process. The real `SyncService` and Convex HTTP client
 prepare each mutation. An in-process handler verifies the message ID, order,
 and wire content, then returns a synthetic acknowledgment. The benchmark
 checks each position and sync ledger at the end of its pass. The trial needs
