@@ -9,7 +9,7 @@ import {
   conversationRowEffects,
 } from "./lib/conversationRows";
 import { isRegulatedTeam } from "./lib/accessLog";
-import { terminalWatchRows } from "./lib/terminalWatchRows";
+import { purgeTerminalWatch, terminalWatchRows } from "./lib/terminalWatchRows";
 import { purgeChildren, type PurgeCounts } from "./lib/purgeTree";
 import { mayDeleteRegulated, startDeletion } from "./regulatedDeletion";
 import { releaseSessionTaskClaim } from "./lib/taskClaims";
@@ -87,6 +87,8 @@ export async function deleteSessionAsOwner(
     throw new Error("A role's standing session cannot be deleted");
   const ownerId: Id<"users"> = conv.user_id;
 
+  const counts: PurgeCounts = {};
+  if (regulatedTeam) await purgeTerminalWatch(ctx, conversationId, counts);
   await killConversation(
     ctx,
     ownerId,
@@ -139,6 +141,7 @@ export async function deleteSessionAsOwner(
       targetLabel: conv.title ?? undefined,
       shortId: conv.short_id,
       roots: purged.map((id) => ({ plan: "conversation" as const, id })),
+      counts,
     });
   } else {
     for (const id of purged)

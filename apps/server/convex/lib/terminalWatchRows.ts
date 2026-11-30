@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
-import type { PurgeNode } from "./purgeTree";
+import { purgeChildren, type PurgeCounts, type PurgeNode } from "./purgeTree";
 
 const underShare = (share: Doc<"terminal_watch_shares">) => share._id;
 
@@ -26,6 +26,22 @@ export const terminalWatchRows: PurgeNode = {
     },
   ],
 };
+
+const TERMINAL_PURGE_BUDGET = 1000;
+
+export function purgeTerminalWatch(
+  ctx: { db: DatabaseWriter },
+  conversationId: Id<"conversations">,
+  counts: PurgeCounts,
+) {
+  return purgeChildren(
+    ctx,
+    [terminalWatchRows],
+    { _id: conversationId },
+    { left: TERMINAL_PURGE_BUDGET },
+    counts,
+  );
+}
 
 export function terminalWatchScreen(
   db: DatabaseReader,

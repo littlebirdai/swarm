@@ -21,7 +21,7 @@ import {
   deleteCallFrameShares,
 } from "./callRecordingRuns";
 import { purgeThread } from "../threadReads";
-import { terminalWatchRows } from "./terminalWatchRows";
+import { purgeTerminalWatch, terminalWatchRows } from "./terminalWatchRows";
 import { killConversation } from "./sessionRestartHelpers";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -177,6 +177,7 @@ function plans() {
       counts: PurgeCounts,
     ) => {
       if (row.status === "active") {
+        await purgeTerminalWatch(ctx, row._id, counts);
         await killConversation(
           ctx,
           row.user_id,

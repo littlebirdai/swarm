@@ -96,6 +96,7 @@ export async function startDeletion(
     targetLabel?: string;
     shortId?: string;
     roots: Root[];
+    counts?: PurgeCounts;
   },
 ): Promise<Id<"data_deletions">> {
   const now = Date.now();
@@ -117,7 +118,7 @@ export async function startDeletion(
     ...(d.targetLabel ? { target_label: d.targetLabel.slice(0, 200) } : {}),
     status: "running",
     roots: d.roots,
-    counts: {},
+    counts: d.counts ?? {},
     passes: 0,
     gen: 0,
     requested_at: now,
