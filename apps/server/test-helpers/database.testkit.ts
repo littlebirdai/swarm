@@ -16,6 +16,14 @@ const testSchema = defineSchema(schema.tables);
 
 const fixtureSeeds = new AsyncLocalStorage<Set<string>>();
 
+export function requireFixture<Value>(
+  value: Value,
+  name: string,
+): NonNullable<Value> {
+  if (value == null) throw new Error(`Expected ${name}`);
+  return value;
+}
+
 export function claimFixtureSeed(seed: string) {
   const seeds = fixtureSeeds.getStore();
   if (!seeds) throw new Error("Create fixtures inside serverTest.run");

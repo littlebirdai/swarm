@@ -6,6 +6,9 @@ import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { convexTest } from "convex-test";
+import type { FunctionArgs } from "convex/server";
+import { requireFixture } from "../test-helpers/database.testkit";
+import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { allModules } from "./testModules.testkit";
 import { api, internal } from "./_generated/api";
@@ -26,6 +29,13 @@ import {
 
 const TOKEN = "s".repeat(64);
 const T0 = 1_760_000_000_000;
+
+type IngestArgs = FunctionArgs<typeof api.signals.ingest>;
+type SignalFields = Pick<IngestArgs, "fingerprint" | "title"> &
+  Partial<Omit<IngestArgs, "api_token" | "fingerprint" | "title">>;
+
+const requireTaskId = (id: Id<"tasks"> | undefined) =>
+  requireFixture(id, "a task ID");
 
 function judgeStub() {
   const realFetch = globalThis.fetch;
@@ -101,16 +111,21 @@ async function setup(modules?: typeof allModules) {
     } as any);
     return id;
   });
-  const add = (fields: Record<string, any>) =>
+  const add = (fields: SignalFields) =>
     t.action(api.signals.ingest, {
       api_token: TOKEN,
       workspace: "personal",
       source: "sentry",
       kind: "bug",
       ...fields,
-    } as any);
-  const task = (id: string) =>
-    t.run(async (ctx) => await ctx.db.get(id as any)) as Promise<any>;
+    });
+  const task = async (id: Id<"tasks"> | undefined) => {
+    const row = requireFixture(
+      await t.run(({ db }) => db.get(requireTaskId(id))),
+      "a task",
+    );
+    return { ...row, cause: requireFixture(row.cause, "a task cause") };
+  };
   return { t, userId, add, task };
 }
 
@@ -579,7 +594,7 @@ describe("signals.ingest", () => {
     });
     // Closed a second ago: only evidence after the close reopens it, and a fast runner can add the signal in the close's own millisecond.
     await t.run(async (ctx) => {
-      await ctx.db.patch(first.task_id, {
+      await ctx.db.patch(requireTaskId(first.task_id), {
         status: "done",
         closed_at: Date.now() - 1_000,
         watch_until: Date.now() + 86_400_000,
@@ -635,7 +650,7 @@ describe("signals.ingest", () => {
     const live = Date.now() - 3_600_000;
     const until = Date.now() + 86_400_000;
     await t.run(async (ctx) => {
-      await ctx.db.patch(first.task_id, {
+      await ctx.db.patch(requireTaskId(first.task_id), {
         status: "done",
         closed_at: live - 60_000,
         watch_from: live,
@@ -688,12 +703,12 @@ describe("signals.ingest", () => {
     });
     const shipAt = Date.now() - 5 * 86_400_000;
     await t.run(async (ctx) => {
-      await ctx.db.patch(shipped.task_id, {
+      await ctx.db.patch(requireTaskId(shipped.task_id), {
         status: "done",
         closed_at: shipAt,
         watch_until: Date.now() - 1000,
       } as any);
-      await ctx.db.patch(open.task_id, {
+      await ctx.db.patch(requireTaskId(open.task_id), {
         watch_until: Date.now() - 1000,
       } as any);
     });
@@ -724,7 +739,7 @@ describe("signals.ingest", () => {
     expect(b.resolved_at).toBe(b.closed_at);
 
     await t.run(async (ctx) => {
-      await ctx.db.patch(shipped.task_id, {
+      await ctx.db.patch(requireTaskId(shipped.task_id), {
         watch_until: Date.now() + 86_400_000,
       } as any);
     });
@@ -739,7 +754,7 @@ describe("signals.ingest", () => {
       title: "Checkout throws on empty cart",
     });
     await t.run(async (ctx) => {
-      await ctx.db.patch(first.task_id, {
+      await ctx.db.patch(requireTaskId(first.task_id), {
         status: "done",
         watch_until: Date.now() - 1000,
       } as any);
@@ -790,7 +805,7 @@ describe("signals.ingest", () => {
       task_short_id: shortId,
       attach: "new",
     });
-    expect(shown.cause.signal_count).toBe(1);
+    expect(shown.cause?.signal_count).toBe(1);
   });
 
   test("ls --source reads one finder's findings however many other findings came after them", async () => {
@@ -1109,7 +1124,7 @@ describe("a finding nothing filed (line-journeys.md LJ9 item 9)", () => {
       kind: "request",
       fingerprint: "esc:human",
       title: "Contact asked for a human; no owner",
-    };
+    } satisfies SignalFields;
     await add({
       ...fields,
       detail_md: `Needed: one named teammate. ${"y".repeat(3000)}`,
@@ -1122,11 +1137,14 @@ describe("a finding nothing filed (line-journeys.md LJ9 item 9)", () => {
     );
     expect(held.length).toBe(2);
     expect(held.every((r: any) => !r.task_id)).toBe(true);
-    const first = held.find((r: any) => r.detail_md.startsWith("Needed"))!;
+    const first = requireFixture(
+      held.find((row) => row.detail_md?.startsWith("Needed")),
+      "the held finding with details",
+    );
     const as = t.withIdentity({ subject: `${userId}|s` });
     expect(
-      (await as.query(api.signals.detailForWeb, { signal: first._id })).length,
-    ).toBe(first.detail_md.length);
+      (await as.query(api.signals.detailForWeb, { signal: first._id }))?.length,
+    ).toBe(requireFixture(first.detail_md, "finding details").length);
 
     const made = await t.run(
       async (ctx) => await makeProblemOfFindingCore(ctx, userId, first._id),
@@ -1253,19 +1271,26 @@ describe("issue keys: one product issue is one problem (LL3)", () => {
   afterEach(() => stub.restore());
 
   const issue = (
-    add: (f: Record<string, any>) => Promise<any>,
+    add: Awaited<ReturnType<typeof setup>>["add"],
     key: string,
     title: string,
-    more: Record<string, any> = {},
+    more: Partial<SignalFields> = {},
   ) => add({ fingerprint: key, title, issue: true, ...more });
-  const byShort = (t: any, short: string) =>
-    t.run(
-      async (ctx: any) =>
-        await ctx.db
+  const byShort = async (
+    t: Awaited<ReturnType<typeof setup>>["t"],
+    short: string | undefined,
+  ) =>
+    requireFixture(
+      await t.run(({ db }) =>
+        db
           .query("tasks")
-          .withIndex("by_short_id", (q: any) => q.eq("short_id", short))
+          .withIndex("by_short_id", (q) =>
+            q.eq("short_id", requireFixture(short, "a task short ID")),
+          )
           .first(),
-    ) as Promise<any>;
+      ),
+      "a task with the fixture short ID",
+    );
 
   test("one key, one problem: the same key attaches, a near twin under another key opens its own, and the judge is never asked", async () => {
     const { add, task } = await setup();
@@ -1427,7 +1452,7 @@ describe("issue keys: one product issue is one problem (LL3)", () => {
         into: "union:cluster:a",
       }),
     ).rejects.toThrow(/merge the other way/);
-    expect((await byShort(t, pb.short_id)).cause.signal_count).toBe(4);
+    expect((await byShort(t, pb.short_id)).cause?.signal_count).toBe(4);
   });
 
   test("merge into an issue with no problem yet: the merged issue's problem becomes the survivor's", async () => {
@@ -1581,7 +1606,7 @@ describe("issue keys: one product issue is one problem (LL3)", () => {
       fingerprint: "union:cluster:a",
       from: pa.short_id,
     });
-    expect((await byShort(t, moved.to)).cause.issue_key).toBe(
+    expect((await byShort(t, moved.to)).cause?.issue_key).toBe(
       "union:cluster:a",
     );
     expect((await task(a.task_id)).cause.issue_key).toBeUndefined();
@@ -1628,7 +1653,7 @@ describe("issue keys: one product issue is one problem (LL3)", () => {
       );
       const shipped = Date.now() - 60_000;
       await t.run(async (ctx) => {
-        await ctx.db.patch(b.task_id, {
+        await ctx.db.patch(requireTaskId(b.task_id), {
           status: "done",
           closed_at: shipped,
           watch_until: Date.now() + 7 * 86_400_000,
@@ -1792,7 +1817,8 @@ describe("signals in a project (line-profile.md LP1)", () => {
     expect(row?.filed_for_project_id).toBe(infra);
     // The cause stays where it is.
     expect(
-      (await t.run(async (ctx) => await ctx.db.get(a.task_id)))?.project_id,
+      (await t.run(async (ctx) => await ctx.db.get(requireTaskId(a.task_id))))
+        ?.project_id,
     ).toBe(quality);
     // Filed for the cause's own project, nothing extra is recorded.
     const same = await add({
@@ -1947,7 +1973,7 @@ describe("signals in a project (line-profile.md LP1)", () => {
         },
       } as any);
     });
-    const place = async (fields: Record<string, any>) => {
+    const place = async (fields: SignalFields) => {
       const out = await base.add({ kind: "regression", ...fields });
       const row: any = await base.t.run(
         async (ctx) => await ctx.db.get(out.signal_id),
@@ -2067,8 +2093,9 @@ describe("signals in a project (line-profile.md LP1)", () => {
       fingerprint: "ev-5",
       title: "Gate red, a person says",
     });
-    expect(none.cause.project_id).toBeUndefined();
-    expect(none.cause.cause.placed).toBe("none");
+    const cause = requireFixture(none.cause, "a cause without a project");
+    expect(cause.project_id).toBeUndefined();
+    expect(cause.cause.placed).toBe("none");
   });
 
   test("placement: a source declared both with and without its own project is broad", async () => {
@@ -2691,7 +2718,9 @@ describe("a dissolved problem keeps absorbing its earlier evidence", () => {
         } as any),
     );
   }
-  const finding = (observed_at: number) => ({
+  const finding = (
+    observed_at: number,
+  ): SignalFields & Pick<IngestArgs, "source" | "kind"> => ({
     source: "person",
     kind: "prompt_miss",
     fingerprint: `k-${observed_at}`,
@@ -2787,7 +2816,7 @@ describe("a dissolved problem keeps absorbing its earlier evidence", () => {
     } as any);
     const closed = await task(opened.task_id);
     expect(closed.status).toBe("done");
-    expect(closed.cause.dissolved.note).toBe("Already fixed by abc1234.");
+    expect(closed.cause.dissolved?.note).toBe("Already fixed by abc1234.");
   });
 
   test("a close retires what the problem holds, keeping it as that problem's evidence (pl-882: 25 live findings in 8 done problems)", async () => {
@@ -3205,7 +3234,7 @@ describe("dissolve closes and move notes (LL13)", () => {
         await unfoldProblem(
           ctx,
           userId,
-          (await ctx.db.get(twin.task_id))!,
+          (await ctx.db.get(requireTaskId(twin.task_id)))!,
           null,
           "two causes.",
           Date.now(),
@@ -3234,7 +3263,7 @@ describe("dissolve closes and move notes (LL13)", () => {
           await unfoldProblem(
             ctx,
             userId,
-            (await ctx.db.get(twin.task_id))!,
+            (await ctx.db.get(requireTaskId(twin.task_id)))!,
             null,
             "again",
             Date.now(),
