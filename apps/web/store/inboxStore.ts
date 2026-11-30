@@ -84,7 +84,6 @@ import {
   type DurableCreateContinuation,
 } from "./mutativeMiddleware";
 import { rekeyUndoIds, sameShape, withoutUndo } from "@platform/engine";
-import type { PersistedWorkspace } from "./workspace";
 import {
   declareViewNav,
   freshHomeLaunchPending,
@@ -423,11 +422,6 @@ function stubTitle(agentType: string, firstMessage?: string): string {
 }
 import { defaultAgentType } from "../lib/defaultAgent";
 import { retryHostedStart } from "../lib/startHostedConversation";
-import type {
-  SessionMapLayout,
-  SessionMapView,
-} from "../components/sessionMap/sessionMapModel";
-import { healTabPaths } from "../lib/tabRoutes";
 import { divertSessionOpen } from "../lib/openIntent";
 import type { PalettePick } from "../lib/palettePick";
 export { isConvexId };
@@ -521,7 +515,6 @@ import {
 import {
   createWorkspaceSlice,
   readCriticalUiPrefs,
-  writeCriticalUiPrefs,
   type WorkspaceSlice,
 } from "./slices/workspace-slice";
 import {
@@ -594,6 +587,17 @@ import {
   type Message,
   type MessagesSlice,
 } from "./slices/messages-slice";
+import {
+  CLIENT_STATE_SYNC_OPTS,
+  createClientStateSlice,
+  resolveCloudStartFrom,
+  resolveInboxHome,
+  resolveInboxViewMode,
+  resolveShowOld,
+  resolveShowSubagents,
+  type ClientStateSlice,
+  type ClientUI,
+} from "./slices/client-state-slice";
 // Re-exported so chat surfaces import their selectors from the store, like every
 // other view does, instead of reaching into the slice file.
 export {
@@ -1595,7 +1599,6 @@ const sessionUnreadSigs = new WeakMap<
   WeakMap<object, WeakMap<object, string>>
 >();
 
-import type { KeyBindingOverride } from "@codecast/keyboard/keyBindings";
 export type {
   TaskViewPrefs,
   DocViewPrefs,
@@ -1607,461 +1610,8 @@ export type {
   ClientDismissed,
   ClientTips,
 } from "./clientPrefsTypes";
-import type {
-  TaskViewPrefs,
-  DocViewPrefs,
-  PlanViewPrefs,
-  DecisionViewPrefs,
-  SavedView,
-  SavedViewRow,
-  InboxViewMode,
-  ClientLayouts,
-  ClientDismissed,
-  ClientTips,
-} from "./clientPrefsTypes";
+import type { SavedViewRow, InboxViewMode } from "./clientPrefsTypes";
 import { showsModern } from "../lib/modernStyle";
-
-export type ClientUI = {
-  theme?: "light" | "dark";
-  // Sessions whose canvas is on (lib/sessionCanvas): conversation id → the
-  // page the person pinned, null for "the latest page". Absent is off.
-  // `closed`: a window closed its pane (lib/sessionCanvas setSessionCanvas);
-  // other windows keep a pane they have docked.
-  session_canvas?: Record<
-    string,
-    { pin: string | null; at: number; closed?: true }
-  >;
-  // Personal sheet filters, by "<docId>:<tabId>" (components/sheets/useSheetFilter):
-  // a person's own view of a tab's rows, hidden from nobody else.
-  sheet_filters?: Record<string, unknown>;
-  // The person's own keyboard bindings over the defaults
-  // (@codecast/keyboard/keyBindings). Stamped: follows them to every
-  // device, and `cast shortcuts` writes the same key from any session.
-  key_bindings?: KeyBindingOverride[];
-  // "New session defaults" (Settings > General; @codecast/sessions/newSessionDefaults). Stamped, so they follow the person to every device,
-  // and `cast spawn` reads default_device server-side. Absent = last used.
-  // default_agent is a Convex agent_type, read only through lib/defaultAgent,
-  // which also decides a machine-less account's default.
-  default_agent?: string | null;
-  default_device?: string | null;
-  default_project?: string | null;
-  // The agent last chosen by hand in a new-session picker: "last used" when
-  // default_agent is absent. Stamped like last_picked_device_id.
-  last_picked_agent?: string;
-  visual_style?: "classic" | "minimal";
-  /** The Modern style, kept apart from visual_style (components/ThemeProvider.tsx says why). Absent means Modern (lib/modernStyle.ts). */
-  modern_style?: boolean;
-  /** Modern's trimmed variant, a switch under Modern (isModernFocused): the
-   *  six-row rail, one Filter menu, spawned workers folded under their
-   *  spawner, one strip above the page, and no rail beside the board. Stamped,
-   *  so it follows the person; it acts only where Modern is on. */
-  modern_focused?: boolean;
-  /** The phone's own Modern choice (apps/mobile/lib/mobileLook.ts). Absent or null: the phone follows modern_style. */
-  mobile_modern_style?: boolean | null;
-  /** The phone's text size for conversations and composers (apps/mobile/lib/textSize.ts). Absent: medium. */
-  mobile_text_size?: "small" | "medium" | "large";
-  sidebar_collapsed?: boolean;
-  // The sidebar sections the chevrons pin open (true) or closed (false), by
-  // section key. A section the user never touched is absent and follows the
-  // route ("you are on /tasks, so Tasks is open"); a pin is the user saying
-  // otherwise, so it outlives the route — and the reload. Unstamped: the
-  // sidebar's shape is a per-device layout preference like the rest.
-  nav_sections?: Record<string, boolean>;
-  /** Teammates' shared mods this person runs (lib/mods/host): mod ids. Their own mods run by their own switch. */
-  mods_installed?: string[];
-  zen_mode?: boolean;
-  sticky_headers_disabled?: boolean;
-  diff_panel_open?: boolean;
-  file_diff_view_mode?: "unified" | "split";
-  // Files the reader has marked viewed on a pull request, by pull request id.
-  // A reading mark, so it follows the person to every device.
-  pr_viewed_files?: Record<string, string[]>;
-  // The conversation diff pane's base (@codecast/diff DiffBase), by conversation id.
-  diff_base?: Record<
-    string,
-    "session" | "branch" | "commit" | "turn" | "review"
-  >;
-  // Files the reader marked seen in a conversation's diff pane, by conversation
-  // id, then path, to the stamp of the file's text when marked and the change
-  // that wrote it: a mark lapses when the file changes after it, and the
-  // "review" base diffs from it (lib/diffSeenMarks SeenMark).
-  diff_seen_files?: Record<
-    string,
-    Record<
-      string,
-      string | { h: string; at?: string; prev?: { h: string; at?: string } }
-    >
-  >;
-  // Where a new line note goes on a pull request: held for the review, or out
-  // at once. A reading habit, so it follows the person.
-  pr_note_mode?: "review" | "now";
-  pr_merge_method?: "squash" | "merge" | "rebase";
-  pr_delete_branch?: boolean;
-  // When the person last had a pull request open, by pull request id: what
-  // the timeline draws its "since you last looked" line from.
-  pr_last_seen?: Record<string, number>;
-  // When the person last left or entered each workspace ("personal" or a team
-  // id): the switcher's dot lights only for threads waiting on them that
-  // moved after it (useSwitchWorkspace stamps it).
-  workspace_seen_at?: Record<string, number>;
-  // When the person finished or skipped the setup flow (/start). Until it
-  // is set, a first-run inbox with no team sends them there once.
-  setup_done_at?: number;
-  // Agent features chosen in the setup flow, waiting for the first machine
-  // to come online (components/onboarding/usePendingAgentFeatures).
-  agent_features_pending?: { slugs: string[]; at: number } | null;
-  active_team_id?: string;
-  inbox_shortcuts_hidden?: boolean;
-  // The inbox triage bar (components/triage/TriageBar) hidden to a corner
-  // button that takes no layout height. A per-user preference, stamped LWW
-  // (isStampedUiKey) like the other view prefs.
-  triage_bar_compact?: boolean;
-  // The master sound switch: off silences every cue the app can make.
-  sounds_enabled?: boolean;
-  // Chat toast sounds, split from the above: an agent fleet's chirps and a
-  // teammate speaking are different interruptions, and people who mute one
-  // usually still want the other. Absent = on, same as sounds_enabled.
-  chat_sounds_enabled?: boolean;
-  // Per-category gates under the master switch (lib/sounds.ts maps each cue to
-  // one of these). Absent = on. Stamped LWW like sounds_enabled
-  // (isStampedUiKey): a mute is a per-user preference, so the newest toggle
-  // on any device wins on every device — including a localhost dev origin,
-  // which is otherwise just another device with its own local bag.
-  session_sounds_enabled?: boolean; // a session arriving, finishing, going idle
-  call_sounds_enabled?: boolean; // ring, join/leave, declined, a knock at the door
-  walkie_sounds_enabled?: boolean; // the six push-to-talk cues
-  ui_sounds_enabled?: boolean; // feedback for your own gestures: send, dismiss, kill
-  // Output level, a 0..1.5 multiplier over each cue's calibrated gain. 1 (and
-  // absent) = the exact levels every cue was measured at in lib/cueSpec.ts;
-  // the headroom above 1 is safe because master gains sit near 0.05.
-  sound_volume?: number;
-  // Chat toasts stay quiet until this instant. Set from the snooze button on a
-  // toast — the off switch has to be one gesture from the annoyance, or people
-  // mute everything after one bad afternoon.
-  chat_snooze_until?: number;
-  task_view?: TaskViewPrefs;
-  doc_view?: DocViewPrefs;
-  plan_view?: PlanViewPrefs;
-  decision_view?: DecisionViewPrefs;
-  saved_views?: SavedView[];
-  show_subagents?: boolean;
-  // Trigger rows under inbox cards: expanded (full row per trigger — name,
-  // last report, countdown, verbs) or folded to a one-line strip that only says
-  // the card has triggers and when the next one fires. Absent = folded: the
-  // strip is the resting state; the pill toggle opens the detail.
-  // LEGACY — superseded by card_bars; still read as the default when card_bars
-  // is unset so an existing "expanded" choice survives the upgrade.
-  show_triggers?: boolean;
-  // The bars under inbox cards — triggers, workflow runs, monitors and
-  // background commands — as one family with one control: "strip" folds each
-  // card's bars to a one-line summary (the resting state), "full" shows every
-  // bar as its own row, "hidden" removes them entirely (the same gesture the
-  // subagent toggle offers). Absent = show_triggers legacy, then "strip".
-  card_bars?: "strip" | "full" | "hidden";
-  // The machine you last chose by hand in a new-session picker: where NEW work
-  // opens when default_device is absent (machinePicker intendedMachineId).
-  // Stamped, so a pick on the laptop holds on the phone too (sd-2611).
-  last_picked_device_id?: string;
-  // The composer's "start from" pick for cloud sessions: the preparing
-  // laptop's checkout (absent = checkout) or origin/main. Per-device like
-  // last_picked_device_id: it is a statement about this machine's checkouts.
-  cloud_start_from?: "checkout" | "origin_main";
-  // User-set height (px) of the trigger full-prompt viewport (TriggerPromptView
-  // drag handle). Layout pref → unstamped, per-device local_wins.
-  trigger_prompt_height?: number;
-  // The doc page's drafting layer (alternatives' underline and pager, Lab
-  // flags) is showing. Off, a doc reads as plain prose; ghosts stay dimmed.
-  doc_drafting?: boolean;
-  // "Show old sessions" — reveal cached rows the live (authoritative) inbox
-  // subscription no longer returns. Default hide. Successor to the removed
-  // show_old_sessions key, whose blanket-local_wins sync made one browse click
-  // a permanent all-clients cruft mode (the OFF could never propagate, and a
-  // stale server `true` was unkillable). This key is stamped LWW (see
-  // isStampedUiKey): the newest toggle on ANY device wins everywhere —
-  // including off — so sticky can't decay into stuck. The legacy key still
-  // lingers in server docs; nothing may ever read it (resolveShowOld).
-  inbox_show_old?: boolean;
-  // When the user last said "Not now" to the "clear out your working set"
-  // prompt. Stamped LWW: a snooze on one device silences the prompt on every
-  // device for its window (STALE_PROMPT_SNOOZE_MS in GlobalSessionPanel).
-  inbox_stale_prompt_snoozed_at?: number;
-  // Inbox scope. "mine" (default) is the personal inbox: your own sessions plus
-  // any explicitly routed to you. "team" turns the inbox into a shared board of
-  // every team-visible session across the active team (a superset of "mine").
-  // Stamped LWW so the chosen scope survives reloads and follows the user.
-  inbox_scope?: "mine" | "team";
-  /** A solo account's rail: More (true) lays out every row, Fewer (false) keeps it to the sessions and work (lib/railFocus.ts). */
-  rail_everything?: boolean;
-  // A hosted conversation's "Esc for shortcuts" under the composer has been
-  // shown: it is said once, then lives in the shortcuts sheet (HostedStatusLine).
-  hosted_esc_hint_seen?: boolean;
-  // Show each session's model as a badge in the inbox list. Off by default.
-  show_model_badge?: boolean;
-  // Show a session's checkout position (its branch, or the short sha of a
-  // detached head) as a pill on inbox cards when it sits off the default
-  // branch. On by default; read as `!== false`.
-  show_branch_pill?: boolean;
-  // Show each session's agent client icon (Claude Code, opencode, …) next to
-  // its title in the inbox list. On by default; read as `!== false`.
-  show_agent_icon?: boolean;
-  // Mark where a session runs in the inbox list: a cloud icon for a cloud
-  // machine, a small device icon for one of your other machines. On by
-  // default; read as `!== false`.
-  show_device_icon?: boolean;
-  // Give EVERY session a character — an animal face and a name — instead of
-  // only the ones somebody personified by hand (session-characters.md S2).
-  // Off by default: a face is a choice, not something that happens to you.
-  personify_sessions?: boolean;
-  // Roles wear animal characters (a face and an invented name). Off, every
-  // role shows its drawn icon and its title instead, and no session anywhere
-  // wears a character for this viewer (roleIcon.ts). Absent reads as on.
-  show_characters?: boolean;
-  // Keep a server record of the composer's quotes (lib/quoteDraftWire), so a
-  // quote shows sent, then answered, after its message goes. Absent reads as on.
-  quote_drafts?: boolean;
-  // Read conversation comments from their review_comments twins
-  // (lib/commentSource) instead of the comments table. Absent reads as on.
-  comments_from_review?: boolean;
-  // Opt in to the teammate-comment tools (the gutter "comment" handle + the
-  // header toggle when a conversation has none yet). Off by default — you still
-  // SEE and can reply to comments others leave regardless of this.
-  comments_enabled?: boolean;
-  // Suggested replies above the composer ("suggestion pills"), predicted by a
-  // small model from the session tail plus the user's own frequent past
-  // inputs. Off by default; stamped LWW — a behavior pref that follows the
-  // user, not the device.
-  composer_suggestions?: boolean;
-  // The composer's mic has been explained once, so it never explains itself
-  // again. A hold is not a click, and a small round key cannot say so on its own
-  // — the first DM composer that offers push to talk floats a small callout
-  // over it, and this retires that callout for good. Stamped LWW: learning the
-  // gesture on the laptop means the phone's browser has learned it too.
-  walkie_hold_seen?: boolean;
-  // The org page's first open guide (org-staffing.md S14) has been dismissed
-  // once, so the page never opens on it again; "How this page works" in the
-  // toolbar reopens it by hand. Stamped LWW: a person who has read the guide
-  // on one device has read it everywhere.
-  org_nux_seen?: boolean;
-  // The staffing pane's cold read intro (org-staffing.md S17): the two
-  // sentences over a proposal that say what codecast is proposing and what
-  // accepting costs. Dismissed once, or stamped by the first accepted change,
-  // and never shown again. Stamped LWW: read on one device is read everywhere.
-  org_intro_seen?: boolean;
-  // The introduction anywhere (org-staffing.md S20): the card that rises
-  // bottom right on the next visit to any page and introduces the org
-  // feature. Dismissed either way, or stamped by seeing the org page by any
-  // route, and never shown again. Stamped LWW: sold once, on one device, is
-  // sold once everywhere.
-  org_upsell_seen?: boolean;
-  // The color themes introduction (ThemeIntroAnywhere): the corner card with
-  // a swatch per theme. Answered either way, or a theme chosen in settings,
-  // and it never rises again. Stamped LWW: met on one device, met everywhere.
-  theme_intro_seen?: boolean;
-  // The review "Propose an org now" started on the org page: when, in which
-  // workspace, and the session doing it (its stub id first, the real id once
-  // the server names it). Kept here, not in component state, so a reload or
-  // a visit elsewhere does not forget a running review and offer to start a
-  // second one. Stamped LWW: the phone sees the laptop's review too. The
-  // page derives reviewing, ended or nothing from it (staffingModel.reviewRunState).
-  org_review_run?: {
-    since: number;
-    session_id: string | null;
-    workspace: string;
-  } | null;
-  // A pass of the expectations proposer started from a project's
-  // Expectations page, per project id (components/expectations/draftExpectations):
-  // when, how (its routine's trigger, or a fresh session) and the session.
-  // The page reads it as "reading" until a proposal newer than it lands.
-  expectations_drafts?: Record<
-    string,
-    { since: number; session_id?: string | null; via: "routine" | "session" }
-  >;
-  // The goals, projects and people opened in place on the Org screen's
-  // document (components/company/CompanyDocument). Absent until the person
-  // opens or folds one, and the document opens on its most pressing goal
-  // until then. Stamped LWW: a goal opened on the laptop is open on the phone.
-  org_expanded?: string[];
-  // What the /org chart shows (components/org/OrgChart): the people with their
-  // roles and live sessions ("people", the default), the goals and projects
-  // beside them ("everything"), or the goals alone ("goals"). A value from an
-  // older screen ("read", "map") reads as the default. Stamped LWW, like
-  // org_expanded: the reading follows the person to every device.
-  org_view?: "people" | "everything" | "goals" | "read" | "map";
-  // The /org chart's "Expand all": every role and session card opened in
-  // place. Stamped LWW like org_view.
-  org_expand_all?: boolean;
-  // The cards the person placed by hand on the /org people chart, per
-  // workspace key ("team:<id>" / "user:<id>"): each card's spot relative to
-  // its parent card, which its branch follows (components/org/orgPlacement).
-  // Absent: the tidy tree. Stamped LWW: the same arrangement on every device.
-  org_placed?: Record<string, Record<string, { x: number; y: number }>>;
-  // The /org chart's companion drawer (components/org/OrgPanel), closed by the
-  // person. Absent: open. A proposal or a session named in the address opens
-  // it whatever this says.
-  org_panel?: "closed";
-  // The session map's arrangement (components/sessionMap): the piles the
-  // person made, where each pile and loose card sits, and which piles are
-  // folded. Stamped LWW: the desk is the same on every device.
-  session_map?: SessionMapLayout;
-  // How the session map is sliced: grouping, sort, pile order and filters.
-  // Kept apart from the arrangement so a view change never enters its undo
-  // history. Stamped LWW like the arrangement.
-  session_map_view?: SessionMapView;
-  // Which view the people window shows: the wall of faces (default) or the
-  // roster list. Unstamped, so it stays a per-device reading preference like
-  // the sidebar and zen mode — the window is a different size on every machine,
-  // and which view fits is a fact about the window, not about the person.
-  people_view?: "wall" | "list";
-  // The floating faces' circle size (lib/faces/layout FLOAT_FACE_SIZES).
-  // Unstamped: the size that suits a laptop is a stamp on an ultrawide.
-  float_face_size?: number;
-  // Which microphone, speaker and camera a join opens: each a ranking of
-  // device names, best first (lib/calls/deviceRank). Stamped, because the
-  // same headphones are the same headphones on every machine.
-  call_mic_rank?: string[];
-  call_speaker_rank?: string[];
-  call_camera_rank?: string[];
-  // The single device id each machine remembered before rankings; read only
-  // as the fallback for an unranked kind (lib/calls/joinPrefs).
-  call_mic_device_id?: string;
-  call_camera_device_id?: string;
-  call_speaker_device_id?: string;
-  // Whether a deliberate join turns the camera on, and whether it opens the
-  // microphone. Stamped LWW, because these ARE about the person: somebody who
-  // joins with video joins with video wherever they are signed in. Absent
-  // means ON for both — see lib/calls/joinPrefs — so only an explicit false
-  // is a choice.
-  call_camera_on?: boolean;
-  call_mic_on?: boolean;
-  // Whether the microphone may open before the person presses anything: the
-  // walkie warms it under a hovered talk button and a prewarmed room publishes
-  // it muted (lib/calls/walkieMic). Absent means ON; an explicit false makes a
-  // press, an unmute or a record the only things that open it. Stamped LWW:
-  // "may the app hold my microphone" is about the person, not the machine.
-  call_mic_auto_open?: boolean;
-  // Whether starting or answering a call shows the camera and microphone
-  // check first (HuddleStartDialog). Absent means ON; stamped LWW, like the
-  // join prefs above it.
-  call_device_check?: boolean;
-  // Whether stopping a turn that has subagents running asks first, listing
-  // them (StopConfirm). Absent means ask; stamped LWW, about the person.
-  confirm_stop_subagents?: boolean;
-  // Fold the pinned thread-state panel above the composer down to its headline
-  // row. Expanded by default — the panel exists to be read on arrival — and
-  // left unstamped, so it stays a per-device reading preference like the other
-  // layout toggles.
-  thread_state_collapsed?: boolean;
-  // Fold the decision docked above the composer (Modern) to one row: the
-  // Needs you mark, the question and its place. Per-device like the other
-  // layout toggles; a new ask arrives folded too, still edged in Needs you.
-  decision_dock_collapsed?: boolean;
-  // The calls history list beside an open call (/calls/<id>). Folded away by
-  // default, so a call reads as its own page; per-device like the other
-  // layout toggles.
-  calls_list_open?: boolean;
-  // The /pages gallery: tiles or a by-day timeline, and its order.
-  pages_view?: "grid" | "timeline";
-  pages_sort?: "updated" | "published" | "views" | "title";
-  // Inbox session panel view mode. When true, the panel drops the
-  // Pinned/New/Needs-Input/Working grouping and shows every session as one flat
-  // list sorted newest-first by creation time (started_at). Toggled by Ctrl+,.
-  inbox_flat_view?: boolean;
-  // Successor to inbox_flat_view: see InboxViewMode. The legacy boolean is kept
-  // coherent (true for either flat mode) so older readers still flatten. Ctrl+, cycles.
-  inbox_view_mode?: InboxViewMode;
-  // Per-user manual order for the "time" view: a SPARSE map of conversation id →
-  // sort key, where the key lives in the SAME epoch-ms space as started_at. Rows
-  // absent from the map fall back to their creation time, so un-dragged rows and
-  // brand-new sessions interleave by creation automatically; a drag pins just the
-  // moved row with a single midpoint write. See flatViewComparator / computeManualSortKey.
-  inbox_manual_order?: Record<string, number>;
-  // Read watermark for the TRIGGERS section: outcomes with last_run_at newer
-  // than this count as "N new" on the collapsed header. Refreshed whenever the
-  // user toggles the section (expanding IS reading the briefing).
-  schedules_seen_at?: number;
-  // Sidebar subsection rows pinned to the top of the rail (lib/sidebarPins).
-  // Structural shape rather than the SidebarPin import: sidebarPins.ts imports
-  // this store, and a type import back the other way invites a require cycle.
-  // Stamped (isStampedUiKey): a per-user shortcut list, so a pin made on one
-  // device stays pinned on the others. Unstamped, local_wins let an empty
-  // array on a second client clobber the pin (ct-51761).
-  sidebar_pins?: Array<{
-    kind: "project" | "view" | "channel";
-    id: string;
-    label: string;
-  }>;
-  // The roles and sessions pinned in the app header (org-staffing.md S30,
-  // lib/headerPins). A role pins by its org_roles id, a session by its
-  // conversation id; the header resolves each from the anchors and sessions
-  // collections at render, so a pin the viewer can no longer see is simply
-  // not drawn and grants nothing. Absent is the DEFAULT (the person's global
-  // Executive Assistant, else the active workspace's agent); an empty list is a
-  // person who unpinned everything. Stamped (per user, every device).
-  header_pins?: Array<{ kind: "role" | "session"; id: string }>;
-  // The Threads page's "include agent sessions" toggle. Off unless exactly
-  // true. Stamped (isStampedUiKey): a per-user view preference.
-  threads_include_sessions?: boolean;
-  // The workspace arrangement (see store/workspace.ts): which slots are open,
-  // peek vs split, and their sizes. Subject-bearing panes are deliberately NOT
-  // persisted — the arrangement is worth remembering, its contents are
-  // re-derived from where you are now.
-  workspace?: PersistedWorkspace;
-  // Simple view: calm, low-chrome rendering of conversations and inbox cards —
-  // secondary badges, counts and meta rows drop away. On by default; a
-  // per-user preference ("my reading style follows me") → stamped LWW.
-  simple_view?: boolean;
-  // The color of your own messages in the Minimal style: a preset id or a
-  // #rrggbb hex (lib/bubbleColor.ts). Follows the person, so it is stamped.
-  user_bubble_color?: string;
-  // The color theme a mod offers, as "<mod name>/<theme id>" (lib/theme/colorTheme.ts); empty or absent is codecast's own palette.
-  color_theme?: string;
-  // Minimal hides the schedule, plan and workflow strips under a conversation's
-  // header; true brings them back. Classic always shows them.
-  show_session_context?: boolean;
-  // One line per session in the inbox list, in every style. Unset means the
-  // style decides (resolveInboxCompact).
-  inbox_compact?: boolean;
-  // Open an agent's pane offer (`cast browser pane <url>`) without a click,
-  // while the offered session is the one being read and the stage has room.
-  // Off by default — an agent may ask for a pane, never take one. Per-user
-  // ("my reading style follows me") → stamped LWW.
-  auto_open_browser_panes?: boolean;
-  // Show a small thumbnail on inbox session rows when the session contains
-  // images (session.image_preview_url). Independent of simple_view — applies
-  // in both. Off by default; per-user preference → stamped LWW.
-  inbox_image_thumbs?: boolean;
-  // What the inbox opens on when no conversation is selected: the fleet board
-  // (a live band-grouped tile grid of every session) or the chronological
-  // activity feed. Board is the default. Per-user → stamped LWW.
-  inbox_home?: "board" | "feed";
-  // What this person snoozed on the Ops home (components/ops/opsSnooze.ts),
-  // by attention key. Per-user → stamped LWW.
-  ops_snoozes?: Record<
-    string,
-    { until: number | null; state: string; volume: number; at: number }
-  >;
-  // When this person last opened the Ops home: rows that went wrong after it
-  // are marked new. Per-user → stamped LWW.
-  ops_seen_at?: number;
-};
-
-export type ClientState = {
-  current_conversation_id?: string;
-  dismissed_ids?: string[];
-
-  ui?: ClientUI;
-  layouts?: ClientLayouts;
-  dismissed?: ClientDismissed;
-  tips?: ClientTips;
-  drafts?: Record<string, Record<string, any> | null>;
-  tabs?: AppTab[];
-  activeTabId?: string;
-
-  // deprecated: backward compat
-  sidebar_collapsed?: boolean;
-  zen_mode?: boolean;
-  layout?: { sidebar: number; main: number };
-};
 
 type Draft = InboxStoreState;
 
@@ -5812,85 +5362,6 @@ export type ScheduleNavSets = {
   triggerOrder?: Array<{ key: string; ids: string[] }>;
 };
 
-// The style on screen, the viewer's own pick. Every reader of the style goes
-// through here, so the shell, the layout defaults and the feed agree.
-export function resolveVisualStyle(
-  ui: { visual_style?: "classic" | "minimal" } | undefined,
-): "classic" | "minimal" {
-  return ui?.visual_style === "minimal" ? "minimal" : "classic";
-}
-
-// Simple view is a preference in Classic and a given in Minimal: the Minimal
-// style has no dense variant, so it never reads the toggle. Every reader goes
-// through here so the shell class, the feed density and the settings row agree.
-export function resolveSimpleView(
-  ui:
-    | { simple_view?: boolean; visual_style?: "classic" | "minimal" }
-    | undefined,
-): boolean {
-  return resolveVisualStyle(ui) === "minimal" || ui?.simple_view !== false;
-}
-
-// One line per session. The person's own choice wins in either style, and
-// with no choice made, Minimal lists compactly and Classic keeps its full
-// cards.
-export function resolveInboxCompact(
-  ui:
-    | { inbox_compact?: boolean; visual_style?: "classic" | "minimal" }
-    | undefined,
-): boolean {
-  return ui?.inbox_compact ?? resolveVisualStyle(ui) === "minimal";
-}
-
-// Resolve the active inbox view mode from client UI state. Shared by the
-// inboxViewMode getter and computeVisualOrder so every consumer agrees on
-// which ordering is on screen.
-export function resolveInboxViewMode(
-  ui:
-    | { inbox_view_mode?: InboxViewMode; inbox_flat_view?: boolean }
-    | undefined,
-): InboxViewMode {
-  return ui?.inbox_view_mode ?? (ui?.inbox_flat_view ? "time" : "grouped");
-}
-
-// Resolve the "show old sessions" toggle from client UI state. Shared by the
-// panel, the sidebar/dashboard badges, keyboard nav and mobile so every
-// consumer hides exactly the same rows. On by default: a new user sees their
-// whole history and hides the aged-out rows by choice. Reads ONLY inbox_show_old — the legacy
-// show_old_sessions key (stale `true` values still linger in server client_state
-// docs from its pre-LWW era) must stay unread forever, or the permanent
-// cruft-mode bug resurrects.
-export function resolveShowOld(
-  ui: { inbox_show_old?: boolean } | undefined,
-): boolean {
-  return ui?.inbox_show_old ?? true;
-}
-
-// Subagent rows stay folded under their parent until the person turns them on.
-export function resolveShowSubagents(
-  ui: { show_subagents?: boolean } | undefined,
-): boolean {
-  return ui?.show_subagents ?? false;
-}
-
-// What a cloud worktree starts from, as the composer last picked it: the
-// laptop checkout (default) or origin/main. One reader (the composer, the
-// create payload) so the two cannot disagree.
-export function resolveCloudStartFrom(
-  ui: { cloud_start_from?: "checkout" | "origin_main" } | undefined,
-): "checkout" | "origin_main" {
-  return ui?.cloud_start_from === "origin_main" ? "origin_main" : "checkout";
-}
-
-// Resolve what the inbox opens on when no conversation is selected: the fleet
-// board (default) or the chronological feed. Shared by the boot adoption below
-// and the inbox stage so they can't land on different surfaces.
-export function resolveInboxHome(
-  ui: { inbox_home?: "board" | "feed" } | undefined,
-): "board" | "feed" {
-  return ui?.inbox_home ?? "board";
-}
-
 // A session's creation-time sort key for the "time" view: started_at, falling
 // back to updated_at only when a session has no creation stamp.
 const creationKey = (s: InboxSession) => s.started_at ?? s.updated_at ?? 0;
@@ -6776,6 +6247,7 @@ export interface InboxStoreState
     TeamsSlice,
     MessagesSlice,
     SettingsSlice,
+    ClientStateSlice,
     Omit<
       RegisteredCollectionSlots,
       keyof (ChatSliceState &
@@ -6790,7 +6262,8 @@ export interface InboxStoreState
         CommentsSlice &
         TeamsSlice &
         MessagesSlice &
-        SettingsSlice)
+        SettingsSlice &
+        ClientStateSlice)
     > {
   sessions: Record<string, InboxSession>;
   pending: Record<string, PendingEntry>;
@@ -6978,9 +6451,6 @@ export interface InboxStoreState
   _seenMessageCount: Record<string, number>;
 
   conversations: Record<string, ConversationMeta>;
-
-  clientState: ClientState;
-  clientStateInitialized: boolean;
 
   drafts: Record<string, Record<string, any>>;
 
@@ -7673,12 +7143,6 @@ export interface InboxStoreState
   // stub's rows and returns focus to the parent conversation.
   discardForkStub: (stubId: string, parentId?: string) => void;
 
-  // -- Client prefs (mutative actions -> auto-dispatch) --
-  updateClientUI: (partial: Partial<ClientUI>) => void;
-  updateClientLayout: (key: keyof ClientLayouts, value: any) => void;
-  updateClientDismissed: (key: keyof ClientDismissed, value: any) => void;
-  updateClientTips: (partial: Partial<ClientTips>) => void;
-
   // -- Saved views --
   createSavedView: (opts: {
     name: string;
@@ -8209,88 +7673,6 @@ export type SyncOpts = {
   normalize?: (incoming: any, draft?: any) => any;
 };
 
-// Per-key last-writer-wins for a flat preference bag whose writes carry a
-// sibling "<key>:ts" timestamp (see updateClientDismissed). The newer side
-// wins each key, so a preference toggled on one device genuinely reaches the
-// others — blanket local_wins made the bag fork per device forever (the
-// "Open links in desktop app" toggle showing ON while the server, and every
-// other client, said OFF). Unstamped keys (legacy bags) keep exact local_wins
-// per-key semantics: a local value beats the server echo (no flicker on a
-// just-made write), a key only the server has flows in.
-// Per-device keys this client reads but never writes. A per-device key is
-// local-wins once a client holds it, so a client that only follows another
-// device's choice would keep the first value it saw forever; for a key named
-// here the server's value wins instead. The phone follows the web's Modern
-// switch this way (apps/mobile/lib/mobileLook.ts). A browser names none.
-const FOLLOWED_UI_KEYS = new Set<string>();
-export function followServerUiKey(key: string): void {
-  FOLLOWED_UI_KEYS.add(key);
-}
-
-export function mergeStampedBagLww(
-  local: any,
-  server: any,
-  initialized: boolean,
-): any {
-  if (!initialized || local == null) return server;
-  if (server == null) return local;
-  const out: Record<string, any> = {};
-  const keys = new Set([...Object.keys(server), ...Object.keys(local)]);
-  for (const k of keys) {
-    if (k.endsWith(":ts")) continue;
-    const lts = typeof local[`${k}:ts`] === "number" ? local[`${k}:ts`] : 0;
-    const sts = typeof server[`${k}:ts`] === "number" ? server[`${k}:ts`] : 0;
-    const src =
-      FOLLOWED_UI_KEYS.has(k) && k in server
-        ? server
-        : sts > lts
-          ? server
-          : lts > sts
-            ? local
-            : k in local
-              ? local
-              : server;
-    if (src[k] !== undefined) out[k] = src[k];
-    const ts = src === server ? sts : lts;
-    if (ts) out[`${k}:ts`] = ts;
-  }
-  return out;
-}
-
-// Default: a ui write is stamped and last-writer-wins across devices, so a
-// new preference persists without joining a whitelist. The pin bug (ct-51761)
-// was one missed key on that whitelist — the write painted, then an empty
-// list from another client replaced it.
-//
-// Opt out only for prefs that name THIS window or THIS machine. Stamping those
-// would collapse the laptop's sidebar on the ultrawide, or send a headset id
-// to a phone that cannot open it.
-export const PER_DEVICE_UI_KEYS = new Set([
-  "visual_style",
-  "modern_style",
-  "mobile_modern_style",
-  "mobile_text_size",
-  "sidebar_collapsed",
-  "zen_mode",
-  "nav_sections",
-  "workspace",
-  "sticky_headers_disabled",
-  "diff_panel_open",
-  "trigger_prompt_height",
-  "thread_state_collapsed",
-  "decision_dock_collapsed",
-  "calls_list_open",
-  "people_view",
-  "float_face_size",
-  "call_mic_device_id",
-  "call_camera_device_id",
-  "call_speaker_device_id",
-]);
-
-export function isStampedUiKey(key: string): boolean {
-  return !key.endsWith(":ts") && !PER_DEVICE_UI_KEYS.has(key);
-}
-
 function applyMerge(
   local: any,
   server: any,
@@ -8560,72 +7942,7 @@ const STORE_SYNC_OPTS: Record<string, SyncOpts> = {
         ? { links: v.links ?? [], nodes: v.nodes ?? [] }
         : v,
   },
-  clientState: {
-    kind: "singleton",
-    merge: {
-      // Per-key LWW: stamped keys (the default) take the newer write;
-      // PER_DEVICE_UI_KEYS stay unstamped local_wins so this window's chrome
-      // does not follow the user. Blanket local_wins forked the bag per
-      // device forever — a pref changed on any other device never reached a
-      // client that already held the key.
-      ui: mergeStampedBagLww,
-      layouts: "local_wins",
-      dismissed: mergeStampedBagLww,
-      drafts: "local_wins",
-      tabs: "deep_merge",
-      activeTabId: "deep_merge",
-      tips: {
-        seen: "set_union",
-        dismissed: "set_union",
-        completed: "set_union",
-        level: "local_wins",
-        _inlineSuppressed: "local_wins",
-      },
-    },
-    transform(draft, result, incoming, initialized) {
-      if (!incoming.ui) {
-        const compat = {
-          sidebar_collapsed: incoming.sidebar_collapsed,
-          zen_mode: incoming.zen_mode,
-        };
-        result.ui = result.ui ? { ...compat, ...result.ui } : compat;
-      }
-      if (!incoming.layouts && incoming.layout) {
-        result.layouts = {
-          ...(result.layouts || {}),
-          dashboard: incoming.layout,
-        };
-      }
-      // Hydrate tabs from server on first sync
-      if (
-        incoming.tabs &&
-        Array.isArray(incoming.tabs) &&
-        draft.tabs.length === 0
-      ) {
-        draft.tabs = healTabPaths(incoming.tabs);
-      }
-      if (incoming.activeTabId && !draft.activeTabId) {
-        draft.activeTabId = incoming.activeTabId;
-      }
-      if (!initialized) {
-        if (incoming.drafts) {
-          for (const [k, v] of Object.entries(incoming.drafts)) {
-            if (v && typeof v === "object" && !draft.drafts[k]) {
-              draft.drafts[k] = v as Record<string, any>;
-            }
-          }
-        }
-        // Deliberately NO position restore here. This branch runs only when a
-        // server sync beats IDB hydration, and the synced per-user pointer is
-        // writable by every client (other devices, agent-driven tabs) — a
-        // boot pull from it teleported the desktop into random sessions
-        // (ct-36620, ct-36951). Restore lives in the hydration block (own
-        // local position first) and the sessions-sync fallback (synced
-        // pointer only for clients with no history); both select, neither
-        // navigates.
-      }
-    },
-  },
+  ...CLIENT_STATE_SYNC_OPTS,
   ...SETTINGS_SYNC_OPTS,
   ...CALLS_SYNC_OPTS,
   ...TEAMS_SYNC_OPTS,
@@ -10887,11 +10204,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
   feedHasMore: {},
   feedCursors: {},
   syncMeta: {},
-  // Seed UI from localStorage so layout-affecting prefs (sidebar collapsed,
-  // zen mode, inbox shortcut bar) are correct on first paint. IDB hydration
-  // fills in everything else and is the source of truth across tabs.
-  clientState: { ui: readCriticalUiPrefs() as ClientUI },
-  clientStateInitialized: false,
+  ...createClientStateSlice(get),
 
   drafts: {},
   queuedMessages: {},
@@ -13242,26 +12555,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     return { stubId, ready, materialize: fire };
   },
 
-  updateClientUI: action(function (this: Draft, partial: Partial<ClientUI>) {
-    // Every key is stamped unless it is in PER_DEVICE_UI_KEYS, so a new
-    // preference persists without joining a whitelist. A caller-supplied
-    // stamp is honored (the hydration gap-fill restores legacy values with
-    // their ORIGINAL write time, so a stale boot can't outrank a genuinely
-    // newer cross-device write).
-    const stamped: Record<string, any> = { ...partial };
-    const now = Date.now();
-    for (const k of Object.keys(partial)) {
-      if (isStampedUiKey(k) && stamped[`${k}:ts`] === undefined)
-        stamped[`${k}:ts`] = now;
-    }
-    if (!this.clientState.ui) this.clientState.ui = {} as ClientUI;
-    Object.assign(this.clientState.ui, stamped);
-    writeCriticalUiPrefs(stamped);
-    // The server-side named handler replays this exact client-stamped payload
-    // even when Object.assign produced no local patch (already-equal state).
-    return stamped;
-  }),
-
   // Saved views are a server collection now, so they can be shared. All three
   // writes are local-first: the row renders from the draft immediately and the
   // server echo reconciles, superseding the stub via the client_key altKey.
@@ -13394,52 +12687,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     Object.assign(row, rest, { updated_at: Date.now() });
     if (fields) row.fields = { ...(row.fields ?? {}), ...fields };
   }),
-
-  updateClientLayout: action(function (this: Draft, key: string, value: any) {
-    if (!this.clientState.layouts) this.clientState.layouts = {};
-    (this.clientState.layouts as any)[key] = value;
-  }),
-
-  // action(): the patch rides the outbox (the old hand-rolled _dispatch had one
-  // 3s retry and no replay — a failed write left this client permanently
-  // diverged from the server). The ":ts" stamp is what lets the LWW merge sync
-  // the preference across devices (mergeStampedBagLww).
-  updateClientDismissed: action(function (
-    this: Draft,
-    key: string,
-    value: any,
-  ) {
-    if (!this.clientState.dismissed) this.clientState.dismissed = {};
-    const bag = this.clientState.dismissed as Record<string, any>;
-    bag[key] = value;
-    bag[`${key}:ts`] = Date.now();
-  }),
-
-  _applyClientTips: sync(function (this: Draft, partial: Partial<ClientTips>) {
-    if (!this.clientState.tips) this.clientState.tips = {} as ClientTips;
-    const tips = this.clientState.tips;
-    if (partial.seen) tips.seen = partial.seen;
-    if (partial.dismissed) tips.dismissed = partial.dismissed;
-    if (partial.completed) tips.completed = partial.completed;
-    if (partial.level !== undefined) tips.level = partial.level;
-    if (partial._inlineSuppressed !== undefined)
-      tips._inlineSuppressed = partial._inlineSuppressed;
-  }),
-
-  updateClientTips: (partial: Partial<ClientTips>) => {
-    (get() as any)._applyClientTips(partial);
-    const serverPartial = { ...partial };
-    delete serverPartial._inlineSuppressed;
-    if (Object.keys(serverPartial).length > 0) {
-      (get() as any).persistClientTips(serverPartial);
-    }
-  },
-
-  // The public wrapper above performs one exact local sync (including the
-  // device-only _inlineSuppressed flag). This named no-op action durably carries
-  // only the cross-device subset; dispatch.ts builds the validated client_state
-  // patch without ever leaking the local suppression bit.
-  persistClientTips: action(function (_partial: Partial<ClientTips>) {}),
 
   // =====================
   // GENERIC SYNC

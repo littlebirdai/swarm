@@ -1,4 +1,5 @@
-import { useInboxStore, resolveSimpleView } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
+import { resolveSimpleView } from "../store/slices/client-state-slice";
 import {
   AlignJustify,
   ListCollapse,

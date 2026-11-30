@@ -51,10 +51,8 @@ import {
 } from "@/constants/fonts";
 import { resolveMobileLook } from "@/lib/mobileLook";
 import { ensureModernFaces } from "@/lib/modernFaces";
-import {
-  followServerUiKey,
-  useInboxStore,
-} from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
+import { followServerUiKey } from "@codecast/web/store/slices/client-state-slice";
 import { convex } from "@/lib/convex";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { TextSizeProvider } from "@/hooks/useTextSize";

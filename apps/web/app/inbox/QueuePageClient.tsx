@@ -35,9 +35,9 @@ import {
   sortSessions,
   sessionsWakeSig,
   ensureHydrated,
-  resolveInboxHome,
   viewerCommandsSession,
 } from "../../store/inboxStore";
+import { resolveInboxHome } from "../../store/slices/client-state-slice";
 import { freshHomeLaunchPending } from "../../store/viewNav";
 import { FleetBoard, InboxHomeToggle } from "../../components/fleet-board";
 import { ConversationSharePopover } from "../../components/ConversationSharePopover";

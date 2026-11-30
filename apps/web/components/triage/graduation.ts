@@ -1,5 +1,6 @@
 import { toast } from "sonner";
-import { useInboxStore, type ClientUI } from "../../store/inboxStore";
+import { useInboxStore } from "../../store/inboxStore";
+import type { ClientUI } from "../../store/slices/client-state-slice";
 
 /**
  * Whether the bar is hidden to a corner button. Legacy `inbox_shortcuts_hidden`

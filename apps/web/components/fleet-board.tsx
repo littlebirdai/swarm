@@ -14,10 +14,12 @@ import {
   pendingSendWakeSig,
   placeInboxRows,
   sessionsWithPendingSend,
-  resolveShowOld,
-  resolveInboxHome,
   type InboxSession,
 } from "../store/inboxStore";
+import {
+  resolveShowOld,
+  resolveInboxHome,
+} from "../store/slices/client-state-slice";
 import { useCoarseNow } from "../hooks/useCoarseNow";
 import { rowSigExcluding } from "../store/wakeSig";
 import { LivenessDot } from "./LivenessDot";

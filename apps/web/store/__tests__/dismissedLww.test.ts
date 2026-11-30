@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "bun:test";
+import { useInboxStore } from "../inboxStore";
 import {
   mergeStampedBagLww,
   PER_DEVICE_UI_KEYS,
-  useInboxStore,
-} from "../inboxStore";
+} from "../slices/client-state-slice";
 
 // The `dismissed` preference bag syncs per-key last-writer-wins via ":ts"
 // stamps (mergeStampedBagLww) instead of blanket local_wins. Regression for
@@ -201,7 +201,7 @@ describe("updateClientUI stamped view keys", () => {
 describe("PER_DEVICE_UI_KEYS", () => {
   it("names keys that exist on ClientUI", async () => {
     const src = await Bun.file(
-      new URL("../inboxStore.ts", import.meta.url),
+      new URL("../slices/client-state-slice.ts", import.meta.url),
     ).text();
     const block = src.match(/export type ClientUI = \{([\s\S]*?)\n\};/);
     expect(block).toBeTruthy();

@@ -81,9 +81,6 @@ import { hiddenBucketTree, killAllIds } from "../store/hiddenBucketTree";
 import {
   sessionsWakeSig,
   teamInboxIdsOf,
-  resolveInboxViewMode,
-  resolveShowOld,
-  resolveShowSubagents,
   sectionHeaderCount,
   classifySession,
   inboxNestParentOf,
@@ -92,6 +89,11 @@ import {
   NEW_SESSION_HOLD_MS,
   ensureHydrated,
 } from "../store/inboxStore";
+import {
+  resolveInboxViewMode,
+  resolveShowOld,
+  resolveShowSubagents,
+} from "../store/slices/client-state-slice";
 import { loadMoreKilledSessions } from "../hooks/killedShelf";
 import { makeCollectionSig } from "../store/wakeSig";
 import { useCoarseNow } from "../hooks/useCoarseNow";

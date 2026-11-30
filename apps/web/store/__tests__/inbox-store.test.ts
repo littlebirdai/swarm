@@ -22,7 +22,6 @@ import {
   reconcilePendingSendForSession,
   resolveAssigneeInfo,
   resolveSessionAuthor,
-  resolveShowOld,
   SessionCreatePendingError,
   sessionsWithPendingSend,
   useInboxStore,
@@ -31,6 +30,7 @@ import {
   releaseExpiredNewSessionHolds,
   type InboxSession,
 } from "../inboxStore";
+import { resolveShowOld } from "../slices/client-state-slice";
 import { computeNewDividerIndex } from "../slices/messages-slice";
 import { convHasPendingSend, pendingRowsUnsettled } from "../inboxOverlays";
 import { _resetSnapshotLedger } from "../idb-collection-diff";

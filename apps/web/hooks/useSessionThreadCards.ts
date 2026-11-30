@@ -2,10 +2,10 @@ import { useMemo } from "react";
 import {
   placeInboxRows,
   pendingSendWakeSig,
-  resolveShowOld,
   sessionsWakeSig,
   useTrackedStore,
 } from "../store/inboxStore";
+import { resolveShowOld } from "../store/slices/client-state-slice";
 import { sessionCards, type ThreadCardModel } from "../lib/threadCards";
 import { useCoarseNow } from "./useCoarseNow";
 

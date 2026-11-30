@@ -124,12 +124,14 @@ import {
   ownCheckoutPath,
   projectAxisKeys,
   projectOfFromState,
+  isModernFocused,
+} from "../store/inboxStore";
+import {
   resolveSimpleView,
   resolveInboxCompact,
   resolveVisualStyle,
   resolveInboxHome,
-  isModernFocused,
-} from "../store/inboxStore";
+} from "../store/slices/client-state-slice";
 import {
   selectSessionRailOpen,
   selectCommentRailOpen,

@@ -4,9 +4,9 @@ import {
   placeInboxRows,
   sessionsWakeSig,
   pendingSendWakeSig,
-  resolveShowOld,
   teamInboxIdsOf,
 } from "@codecast/web/store/inboxStore";
+import { resolveShowOld } from "@codecast/web/store/slices/client-state-slice";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
 
 /** The inbox's rows as the shared chokepoint places them (store

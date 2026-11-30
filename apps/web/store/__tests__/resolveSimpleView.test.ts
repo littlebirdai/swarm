@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { resolveInboxCompact, resolveSimpleView } from "../inboxStore";
+import {
+  resolveInboxCompact,
+  resolveSimpleView,
+} from "../slices/client-state-slice";
 
 // Minimal has no dense variant, so it never reads the simple view toggle. The
 // stored toggle is left alone, so Classic gets the person's own choice back.
