@@ -98,6 +98,41 @@ test("R9 separates the file edit and its sandbox grant", () => {
   ]);
 });
 
+test("R9 keeps edits outside the workspace protected when grantRoot is null", () => {
+  expect(
+    classifyCodexApproval(
+      "item/fileChange/requestApproval",
+      { grantRoot: null },
+      workspace,
+      [join(outside, "notes.md")],
+    ),
+  ).toMatchObject([{ class: "protected", permission: "edit", always: [] }]);
+});
+
+test("R10 classifies Codex network approvals with or without a host", () => {
+  const classify = (networkApprovalContext: { host?: string }) =>
+    classifyCodexApproval(
+      "item/commandExecution/requestApproval",
+      { command: "git status", networkApprovalContext },
+      workspace,
+    );
+  expect(classify({ host: "EXAMPLE.COM" })).toMatchObject([
+    { permission: "bash" },
+    {
+      class: "plain",
+      permission: "network",
+      patterns: ["example.com"],
+      always: ["example.com"],
+    },
+  ]);
+  for (const context of [{}, { host: "" }, { host: "  " }]) {
+    expect(classify(context)).toMatchObject([
+      { permission: "bash" },
+      { class: "opaque", permission: "network", patterns: [], always: [] },
+    ]);
+  }
+});
+
 test("DF2 allows only resolved workspace reads without network access", () => {
   const commandActions = [{ type: "read", path: "README.md" }];
   expect(codexSafeCommand({ commandActions }, workspace)).toBe(true);
