@@ -262,7 +262,6 @@ import { pinCapExceeded, PIN_CAP_ERROR } from "./inboxProjection";
 import {
   dismissGuestSuggestionFor,
   sendGuestSuggestionFor,
-  writeGuestSuggestions,
 } from "./guestSuggestions";
 import {
   proposeAnswerFor,
@@ -2786,15 +2785,6 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
     await writeShareLink(ctx, userId, convId, token ?? null);
   },
 
-  // Guest suggestions on a shared session (guestSuggestions.ts), owner only.
-  // The client already shows the switch flipped and the decided card gone.
-  setGuestSuggestions: async (
-    ctx,
-    userId,
-    [convId, enabled]: [string, boolean],
-  ) => {
-    await writeGuestSuggestions(ctx, userId, convId, !!enabled);
-  },
   sendGuestSuggestion: async (
     ctx,
     userId,

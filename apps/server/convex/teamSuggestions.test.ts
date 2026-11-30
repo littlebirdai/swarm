@@ -281,6 +281,23 @@ describe("a teammate's message while the owner is in the session", () => {
     ).toEqual([]);
   });
 
+  test("only the owner lists, sends or dismisses, and a decided suggestion stays decided", async () => {
+    const w = world();
+    const id = String((await send(w, "uJordan", "x")).suggestion_id);
+    const list = async (who: string | null) =>
+      (await run(listPending)(w.as(who), { conversation_id: "c1" })).length;
+    expect(await Promise.all(["uRiley", "uJordan", null].map(list))).toEqual([
+      1, 0, 0,
+    ]);
+    const as = (who: string) => [w.as(who) as any, who as any, id] as const;
+    for (const write of [sendGuestSuggestionFor, dismissGuestSuggestionFor])
+      await expect(write(...as("uJordan"))).rejects.toThrow(/owner/);
+    await dismissGuestSuggestionFor(...as("uRiley"));
+    const after = await sendGuestSuggestionFor(...as("uRiley"));
+    expect(after.status).toBe("dismissed");
+    expect(await w.db.query("pending_messages").collect()).toEqual([]);
+  });
+
   test("a teammate may have only so many waiting", async () => {
     const w = world();
     for (let i = 0; i < TEAM_PENDING_MAX; i++)

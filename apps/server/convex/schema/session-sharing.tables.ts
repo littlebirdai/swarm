@@ -126,27 +126,12 @@ export const sessionSharingTables = {
     .index("by_granted_by_rung", ["granted_by", "rung", "device_id"])
     .index("by_rung_active", ["rung", "active_at"]),
 
-  // An anonymous viewer of a session's share link who gave a name to suggest
-  // messages (guestSuggestions.ts). They prove it with the secret their
-  // browser was handed; only its hash is stored. A guest is bound to the
-  // share token they joined on, so turning the link off or rotating it
-  // shuts them out.
-  session_guests: defineTable({
-    conversation_id: v.id("conversations"),
-    name: v.string(),
-    secret_hash: v.string(),
-    share_token_hash: v.string(),
-    created_at: v.number(),
-  }).index("by_conversation_created", ["conversation_id", "created_at"]),
-
-  // One message a guest, or a teammate while the owner is in the session
-  // (teamSuggestions.ts), proposed for a session. Nothing reaches the session
-  // until its owner sends it.
+  // One message a teammate proposed for a session while the owner is in it
+  // (teamSuggestions.ts). Nothing reaches the session until its owner sends
+  // it.
   guest_suggestions: defineTable({
     conversation_id: v.id("conversations"),
-    // Set for a guest; a teammate's row has author_user_id instead.
-    guest_id: v.optional(v.id("session_guests")),
-    author_user_id: v.optional(v.id("users")),
+    author_user_id: v.id("users"),
     // Snapshot of the author's name so the owner's card renders without a join.
     guest_name: v.string(),
     // Absent: a message. "answer": a reply to the agent's open question
@@ -178,7 +163,6 @@ export const sessionSharingTables = {
     decided_at: v.optional(v.number()),
   })
     .index("by_conversation_status", ["conversation_id", "status"])
-    .index("by_guest", ["guest_id"])
     .index("by_author_conversation", ["author_user_id", "conversation_id"]),
 };
 

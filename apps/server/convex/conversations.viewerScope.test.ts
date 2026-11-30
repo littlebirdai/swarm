@@ -3,7 +3,6 @@ import { makeFakeDb } from "./testDb";
 import { getTeamUnreadCount } from "./conversationFeeds";
 import { listConversations } from "./conversationList";
 import { getConversationWithMeta } from "./conversationReads";
-import { getConversationPublic } from "./conversationSharing";
 import { searchConversationTitles } from "./sessionSearch";
 import { getCurrentUser } from "./users";
 
@@ -198,12 +197,11 @@ describe("a fork names its parent's share link only to who can open the parent",
 
 describe("a share-link viewer gets the transcript, not the owner's setup", () => {
   for (const [name, fn] of [
-    ["getConversationPublic", getConversationPublic],
     ["getConversationWithMeta", getConversationWithMeta],
   ] as const) {
     test(name, async () => {
       const db = fixture();
-      const r = await run(fn, ctx(db, null), {
+      const r = await run(fn, ctx(db, "u-outsider"), {
         conversation_id: "shared",
         share_token: "tok-shared",
       });

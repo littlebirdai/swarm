@@ -1,9 +1,7 @@
-import { sanitizeConvexObjectKeys } from "./lib/convexFieldNames";
 import { mutation, query, type MutationCtx } from "./functions";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
-import { checkConversationAccess } from "./privacy";
 import { claimShareToken } from "./lib/shareToken";
 import {
   conversationForShareToken,
@@ -14,18 +12,8 @@ import { recordAuthorityEvent } from "./lib/authorityEvents";
 import {
   formatSlugAsTitle,
   generateShareToken,
-  isNonEmptyMessage,
 } from "./lib/conversationBasics";
-import { pageConversationMessages } from "./conversationMessages";
-import {
-  previewText,
-  resolveSpawnParentId,
-} from "./lib/conversationChildHelpers";
-import {
-  conversationAuthorForAccess,
-  conversationForAccess,
-  getAuthenticatedUserId,
-} from "./lib/conversationHelpers";
+import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 
 export {
   generateShareToken,
@@ -254,86 +242,6 @@ export const getSharedConversationMeta = query({
       // (skipping a full app boot whose only job was this same lookup).
       conversation_id: conversation._id,
     };
-  },
-});
-
-export const getConversationPublic = query({
-  args: {
-    conversation_id: v.id("conversations"),
-    limit: v.optional(v.number()),
-    before_timestamp: v.optional(v.number()),
-    share_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversation_id);
-    if (!conversation) {
-      return { access_level: "not_found" as const, conversation: null };
-    }
-
-    const authUserId = await getAuthUserId(ctx);
-    const accessLevel = await checkConversationAccess(
-      ctx,
-      authUserId,
-      conversation,
-      args.share_token,
-    );
-
-    if (accessLevel === "denied") {
-      return { access_level: "denied" as const, conversation: null };
-    }
-
-    const { messages: newestFirst, hasMore } = await pageConversationMessages(
-      ctx.db,
-      args.conversation_id,
-      {
-        before: args.before_timestamp,
-        order: "desc",
-        limit: args.limit ?? 100,
-      },
-    );
-    newestFirst.reverse();
-    const sortedMessages = newestFirst;
-    const oldestTimestamp =
-      sortedMessages.length > 0 ? sortedMessages[0].timestamp : null;
-
-    const user = await ctx.db.get(conversation.user_id);
-
-    let firstUserMessage = "";
-    for (const msg of sortedMessages) {
-      const hasToolResults = msg.tool_results && msg.tool_results.length > 0;
-      if (msg.role === "user" && !hasToolResults) {
-        const text = msg.content?.trim();
-        if (text) {
-          firstUserMessage = text.slice(0, 120);
-          if (text.length > 120) firstUserMessage += "...";
-          break;
-        }
-      }
-    }
-
-    const title =
-      conversation.title ||
-      firstUserMessage ||
-      (conversation.slug ? formatSlugAsTitle(conversation.slug) : null) ||
-      "New Session";
-
-    const parentConversationId = await resolveSpawnParentId(ctx, conversation);
-
-    return sanitizeConvexObjectKeys({
-      access_level: accessLevel,
-      conversation: {
-        ...conversationForAccess(conversation, accessLevel),
-        share_token: (await liveShareToken(ctx.db, conversation)) ?? undefined,
-        title,
-        messages: sortedMessages,
-        user: conversationAuthorForAccess(user, accessLevel),
-        has_more_above: hasMore,
-        oldest_timestamp: oldestTimestamp,
-        fork_count: conversation.fork_count,
-        forked_from: conversation.forked_from,
-        parent_conversation_id: parentConversationId,
-      },
-    });
   },
 });
 

@@ -15,7 +15,6 @@ mock.module("../../hooks/useStorageImageUrl", () => ({
   useStorageImageUrls: () => ({}),
   useStorageImageSrc: () => STORAGE_URL,
   prefetchStorageImageUrls: () => {},
-  setGuestImageScope: () => {},
 }));
 
 // A save out of a regulated team's conversation is logged through a Convex

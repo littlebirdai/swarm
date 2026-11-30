@@ -3386,47 +3386,6 @@ export const findAllMessagesByContent = query({
   },
 });
 
-export const findMessageByContentPublic = query({
-  args: {
-    conversation_id: v.id("conversations"),
-    search_term: v.string(),
-    share_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversation_id);
-    if (!conversation) {
-      return null;
-    }
-    if (
-      (await checkConversationAccess(
-        ctx,
-        null,
-        conversation,
-        args.share_token,
-      )) !== "shared"
-    ) {
-      return null;
-    }
-
-    const searchLower = args.search_term.toLowerCase();
-    const messages = await ctx.db
-      .query("messages")
-      .withIndex("by_conversation_timestamp", (q) =>
-        q.eq("conversation_id", args.conversation_id),
-      )
-      .order("asc")
-      .collect();
-
-    for (const msg of messages) {
-      if (msg.content && msg.content.toLowerCase().includes(searchLower)) {
-        return { message_id: msg._id, timestamp: msg.timestamp };
-      }
-    }
-
-    return null;
-  },
-});
-
 // A message link serves only while the person who made it still owns the
 // session. Links a teammate minted before minting became owner-only stop
 // serving, as does a link whose maker has since lost ownership.
