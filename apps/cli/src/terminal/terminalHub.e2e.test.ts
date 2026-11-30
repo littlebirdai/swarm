@@ -231,16 +231,28 @@ describe.skipIf(!hasTmux())("terminal server against a scratch tmux", () => {
 
   it("repaints from a fresh capture when the offset fell out of the ring", async () => {
     const name = "cast-term-truncate";
+    const driver = await new View({
+      mode: "create",
+      name,
+      viewId: "view-flood-driver",
+    }).open();
+    await driver.ready();
     const a = await new View({
       mode: "create",
       name,
       viewId: "view-bbbbbbbb",
     }).open();
     await a.ready();
-    a.type("sleep 0.5; seq 1 30000; echo DONE-$((5*5))\r");
-    await until("command echo", () => a.stream.includes("seq 1 30000"));
     a.drop();
-    await until("flood while away", () => pane(name).includes("DONE-25"));
+
+    driver.type("seq 1 30000; echo FLOOD-$((6*6))\r");
+    await until("flood reaches the hub", () =>
+      driver.stream.includes("FLOOD-36"),
+    );
+    driver.type("echo DONE-$((5*5))\r");
+    await until("final output reaches the hub", () =>
+      driver.stream.includes("DONE-25"),
+    );
 
     await a.resume();
     await a.ready();
@@ -255,7 +267,7 @@ describe.skipIf(!hasTmux())("terminal server against a scratch tmux", () => {
     await a.open({ resume: { stream: "abcdef012345", offset: 10 } });
     await a.ready();
     expect(a.last("ready")!.truncated).toBe(true);
-    a.send({ type: "kill" });
+    driver.send({ type: "kill" });
     await until("exit", () => !!a.last("exit"));
   }, 30_000);
 
