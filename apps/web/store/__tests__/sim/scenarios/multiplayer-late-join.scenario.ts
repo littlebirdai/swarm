@@ -15,10 +15,6 @@ import {
 scenario(
   { name: "multiplayerLateJoin" },
   withMultiplayerSession(async (world, session) => {
-    const snapshot = {
-      files: ["src/notes.ts"],
-      decisions: ["Keep the public signature"],
-    };
     const routine = question(1, "1");
     const solo = async () => {
       await session.join("ana");
@@ -37,10 +33,7 @@ scenario(
         solo(),
         session.join("visitor"),
         prompt,
-        session.publishSnapshot(snapshot),
-        session
-          .markRead("ben", "opening")
-          .then(() => refresh(session, "visitor")),
+        refresh(session, "visitor"),
       ]),
     );
     check(
@@ -61,24 +54,16 @@ scenario(
     );
     check(
       world,
-      "lateJoinView",
-      "Ben sees the last read point, changed files, decisions, driver and routine prompt",
+      "joinView",
+      "Ben sees the driver and routine prompt",
       [
         joined.driver,
         joined.action,
-        joined.snapshot,
         joined.prompt?.class,
         joined.prompt?.canAnswer,
         session.extraWrites(),
       ],
-      [
-        "ana",
-        "Queue",
-        { ...snapshot, lastRead: "opening" },
-        "routine",
-        "ana",
-        { claim: 0, presence: 0 },
-      ],
+      ["ana", "Queue", "routine", "ana", { claim: 0, presence: 0 }],
     );
 
     const competingSteer = async () => {

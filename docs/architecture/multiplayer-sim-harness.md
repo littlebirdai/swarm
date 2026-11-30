@@ -958,18 +958,18 @@ Then run `cd apps/server && bun test convex/`. Time `bun run sim` and the legacy
 
 Run `bun run sim multiplayer --sweep 256 --trace` from `apps/web`. The trace shows the delivery order. The four `multiplayer-*.scenario.ts` files use the existing scheduler, replay, and reports.
 
-| Scenario                   | What the person sees                                                                                                                                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `multiplayerTwoSenders`    | The first sender drives. The other sender can take over after release. The queue waits for the next turn, and retries deliver each message once.                                                                                    |
-| `multiplayerOwnerTakeover` | The old driver stays while a handed steer has no receipt, even after a restart. A new send waits if the machine is offline.                                                                                                         |
-| `multiplayerRelayStops`    | Presence disappears. The driver, queue, and prompt remain available. A stale steer stays in the composer. A stale interrupt leaves the next turn running.                                                                           |
-| `multiplayerLateJoin`      | The second person sees their last read point, changed files, decisions, driver, and prompt. Their first attempt to steer queues. Only the owner can answer an escalation. Revocation returns queued and saved sends as suggestions. |
+| Scenario                   | What the person sees                                                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `multiplayerTwoSenders`    | The first sender drives. The other sender can take over after release. The queue waits for the next turn, and retries deliver each message once.                                          |
+| `multiplayerOwnerTakeover` | The old driver stays while a handed steer has no receipt, even after a restart. A new send waits if the machine is offline.                                                               |
+| `multiplayerRelayStops`    | Presence disappears. The driver, queue, and prompt remain available. A stale steer stays in the composer. A stale interrupt leaves the next turn running.                                 |
+| `multiplayerLateJoin`      | The second person sees the driver and the prompt. Their first attempt to steer queues. Only the owner can answer an escalation. Revocation returns queued and saved sends as suggestions. |
 
 The scenarios receive an async `MultiplayerSession` from the test fixture. Its fake keeps separate server, machine, agent, relay, and client state. The scheduler can vary the order of those deliveries. Each client receives durable state and relay presence separately. Permits and settlements identify the delivery attempt and fence.
 
 The fake uses `matchesExpected` at the server and the machine. It uses `classifyPrompt` when it publishes the prompt. The storage boundary counts claim and presence writes. One sender uses zero extra writes, including with a read-only viewer and after a shared turn and its claim expire.
 
-The integration adapter needs the claims store, daemon journal and fence acknowledgments, relay connection, and client readers for the queue and prompts. Late join also needs the turn snapshot and the person's read point. The current scenarios exercise the in-memory implementation of these contracts.
+The integration adapter needs the claims store, daemon journal and fence acknowledgments, relay connection, and client readers for the queue and prompts. The current scenarios exercise the in-memory implementation of these contracts.
 
 ## 7. Risks and mitigations
 

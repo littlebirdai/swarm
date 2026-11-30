@@ -12,7 +12,6 @@ import {
   type PromptCard,
   type PromptExpected,
   type Send,
-  type Snapshot,
   type Started,
   type Turn,
   type TurnExpected,
@@ -33,7 +32,6 @@ function emptyView(): View {
     composer: EMPTY_COMPOSER,
     transcript: [],
     presence: null,
-    snapshot: null,
     prompt: null,
   };
 }
@@ -63,8 +61,6 @@ export function fakeMultiplayerSession(
     fenceId: 0,
     nextAttempt: 0,
     prompt: null as Omit<PromptCard, "canAnswer" | "answererOnline"> | null,
-    snapshot: null as Snapshot | null,
-    lastRead: new Map<Person, string>(),
   };
   const machine = {
     online: true,
@@ -203,10 +199,6 @@ export function fakeMultiplayerSession(
         turn: server.turn?.id ?? null,
         messages,
         transcript: [...server.transcript],
-        snapshot: server.snapshot && {
-          ...server.snapshot,
-          lastRead: server.lastRead.get(person) ?? null,
-        },
         prompt: server.prompt && {
           ...server.prompt,
           canAnswer,
@@ -467,14 +459,6 @@ export function fakeMultiplayerSession(
       wire("relay", "relay stops", () => {
         relay.online = false;
         relay.presence = null;
-      }),
-    publishSnapshot: (snapshot) =>
-      wire("server:turn", "publish turn snapshot", () => {
-        server.snapshot = snapshot;
-      }),
-    markRead: (person, event) =>
-      wire("server:turn", `${person} marks a read point`, () => {
-        server.lastRead.set(person, event);
       }),
     openPrompt: (prompt) =>
       wire("agent", "open prompt", () => {

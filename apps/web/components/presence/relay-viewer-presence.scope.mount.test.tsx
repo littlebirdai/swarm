@@ -628,16 +628,6 @@ test("relay failure drops UI to Presence unknown with viewer guard, preserves st
         } as never,
         teamMembers: teamMembers() as never,
         fencedSteerClaims: { [conversationId]: defaultClaim() } as never,
-        sessionReadAnchors: {
-          [conversationId]: {
-            _id: conversationId,
-            user_id: ownerId,
-            message_id: firstMessageId,
-            offset: 0.4,
-            timestamp: 100,
-            changed_at: 100,
-          },
-        },
         drafts: {
           [conversationId]: { draft_message: "persisted draft" },
         } as never,
@@ -726,14 +716,6 @@ test("relay failure drops UI to Presence unknown with viewer guard, preserves st
   expect(ui.container.querySelector("[data-sv-viewers]")).toBeNull();
   expect(ui.container.querySelector("[data-sv-reader-faces]")).toBeNull();
   expect(driver.latest).toBe("Owner User");
-  expect(ui.store.getState().sessionReadAnchors[conversationId]).toEqual({
-    _id: conversationId,
-    user_id: ownerId,
-    message_id: firstMessageId,
-    offset: 0.4,
-    timestamp: 100,
-    changed_at: 100,
-  });
 
   await act(() => {
     useInboxStore

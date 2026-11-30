@@ -144,7 +144,6 @@ import type * as conversationNav from "../conversationNav.js";
 import type * as conversationPages from "../conversationPages.js";
 import type * as conversationPrivacy from "../conversationPrivacy.js";
 import type * as conversationProjects from "../conversationProjects.js";
-import type * as conversationReadAnchors from "../conversationReadAnchors.js";
 import type * as conversationReads from "../conversationReads.js";
 import type * as conversationSafety from "../conversationSafety.js";
 import type * as conversationSessionLookup from "../conversationSessionLookup.js";
@@ -275,7 +274,6 @@ import type * as judgeReview from "../judgeReview.js";
 import type * as keyBindings from "../keyBindings.js";
 import type * as landedChanges from "../landedChanges.js";
 import type * as landedChangesSchema from "../landedChangesSchema.js";
-import type * as lateJoinSummary from "../lateJoinSummary.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_accessKeys from "../lib/accessKeys.js";
 import type * as lib_accessLog from "../lib/accessLog.js";
@@ -335,7 +333,6 @@ import type * as lib_conversationCommentRows from "../lib/conversationCommentRow
 import type * as lib_conversationExportHelpers from "../lib/conversationExportHelpers.js";
 import type * as lib_conversationHelpers from "../lib/conversationHelpers.js";
 import type * as lib_conversationRead from "../lib/conversationRead.js";
-import type * as lib_conversationReadAnchors from "../lib/conversationReadAnchors.js";
 import type * as lib_conversationRows from "../lib/conversationRows.js";
 import type * as lib_conversationVisibility from "../lib/conversationVisibility.js";
 import type * as lib_convexFieldNames from "../lib/convexFieldNames.js";
@@ -1072,7 +1069,6 @@ declare const fullApi: ApiFromModules<{
   conversationPages: typeof conversationPages;
   conversationPrivacy: typeof conversationPrivacy;
   conversationProjects: typeof conversationProjects;
-  conversationReadAnchors: typeof conversationReadAnchors;
   conversationReads: typeof conversationReads;
   conversationSafety: typeof conversationSafety;
   conversationSessionLookup: typeof conversationSessionLookup;
@@ -1203,7 +1199,6 @@ declare const fullApi: ApiFromModules<{
   keyBindings: typeof keyBindings;
   landedChanges: typeof landedChanges;
   landedChangesSchema: typeof landedChangesSchema;
-  lateJoinSummary: typeof lateJoinSummary;
   "lib/access": typeof lib_access;
   "lib/accessKeys": typeof lib_accessKeys;
   "lib/accessLog": typeof lib_accessLog;
@@ -1263,7 +1258,6 @@ declare const fullApi: ApiFromModules<{
   "lib/conversationExportHelpers": typeof lib_conversationExportHelpers;
   "lib/conversationHelpers": typeof lib_conversationHelpers;
   "lib/conversationRead": typeof lib_conversationRead;
-  "lib/conversationReadAnchors": typeof lib_conversationReadAnchors;
   "lib/conversationRows": typeof lib_conversationRows;
   "lib/conversationVisibility": typeof lib_conversationVisibility;
   "lib/convexFieldNames": typeof lib_convexFieldNames;

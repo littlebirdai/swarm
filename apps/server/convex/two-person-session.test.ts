@@ -9,17 +9,11 @@ import {
   type TwoPersonSession,
 } from "../test-helpers/two-person-session.testkit";
 
-const readAnchors = "CODECAST_SESSION_READ_ANCHORS";
-const readAnchorsBefore = process.env[readAnchors];
-
 beforeEach(() => {
-  process.env[readAnchors] = "1";
   setSystemTime(new Date(start));
 });
 
 afterEach(() => {
-  if (readAnchorsBefore === undefined) delete process.env[readAnchors];
-  else process.env[readAnchors] = readAnchorsBefore;
   setSystemTime();
 });
 
@@ -411,40 +405,6 @@ async function ownerAnswersPermission(s: TwoPersonSession, turn: ObservedTurn) {
   await settlePrompt(s, turn, "permission", s.ownerId, approval);
   expect(await s.nextPromptAnswer()).toMatchObject({ status: "empty" });
   expect((await s.promptFeed("teammate")).prompts).toEqual([]);
-  expect(
-    (await s.teammate.query(api.lateJoinSummary.get, s.target))?.open_prompt,
-  ).toBeNull();
-}
-
-async function teammateReadsTheOpening(s: TwoPersonSession) {
-  const opening = await s.transcript("user", "fix-login-test");
-  await s.transcript("assistant", "Looking at the login test.");
-  const view_id = await s.teammate.mutation(
-    api.conversationReadAnchors.begin,
-    s.target,
-  );
-  expect(
-    await s.teammate.mutation(api.conversationReadAnchors.save, {
-      ...s.target,
-      view_id: view_id!,
-      sequence: 1,
-      message_id: opening,
-      offset: 1,
-    }),
-  ).toBe("saved");
-  return opening;
-}
-
-async function lateJoinSummary(s: TwoPersonSession, opening: Id<"messages">) {
-  expect(
-    await s.teammate.query(api.lateJoinSummary.get, s.target),
-  ).toMatchObject({
-    anchor: { message_id: opening, offset: 1 },
-    new_turns: 1,
-    can_open_decisions: true,
-    open_prompt: { kind: "permission", source: "fenced_turn" },
-  });
-  expect(await s.owner.query(api.lateJoinSummary.get, s.target)).toBeNull();
 }
 
 async function ownerTakesOverAndReleases(
@@ -574,7 +534,6 @@ function admission(row: {
 test("two people share one session from the first send to a takeover", async () => {
   const s = await twoPersonSession();
   const turn1 = await ownerStartsAndTeammateOpens(s);
-  const opening = await teammateReadsTheOpening(s);
   const turn2 = await bothTypeAtOnce(s, turn1);
   await staleTurnIsRefused(s, turn1);
   const { lease, stream_id } = await teammateGetsTypeAndWatches(s);
@@ -582,7 +541,6 @@ test("two people share one session from the first send to a takeover", async () 
   await ownerRevokesType(s, lease, stream_id, typing);
   await teammateTakesTheBaton(s, turn2);
   await promptsGoToTheRightPerson(s, turn2);
-  await lateJoinSummary(s, opening);
   await ownerAnswersPermission(s, turn2);
   await ownerTakesOverAndReleases(s, turn2);
 }, 30_000);
