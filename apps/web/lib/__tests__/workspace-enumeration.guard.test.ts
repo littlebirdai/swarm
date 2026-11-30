@@ -240,6 +240,10 @@ const SLOT_ALLOWED = new Map<string, string>([
     "owns the teamMembers slot: the optimistic member removal writes the slot itself",
   ],
   [
+    "store/slices/settings-slice.ts",
+    "updates the viewer's own profile row on the teamMembers slot alongside currentUser; renders nothing",
+  ],
+  [
     "store/inbox-hydration.ts",
     "seeds the cached team inbox at boot; renders nothing",
   ],

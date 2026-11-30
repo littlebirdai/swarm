@@ -17,8 +17,6 @@ import {
 import * as deferredCache from "./deferred-cache-policy";
 import { createSteerComposerSlice } from "./steer-composer-state";
 import { resetDetailInvalidations } from "./doc-detail-cache";
-import { planSyncChange } from "@codecast/team/syncPlan";
-import { pinnableAgentIds } from "@codecast/agent-clients/agentPins";
 import { captureError } from "../lib/analytics";
 import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
 import type {
@@ -26,11 +24,6 @@ import type {
   RewindStagedMark,
 } from "@codecast/daemon/rewindFiles";
 import type { RoleIcon } from "@codecast/org/roleIcon";
-import {
-  cleanSecretEdit,
-  type SecretMeta,
-  type SecretMetaEdit,
-} from "@codecast/secrets/secrets";
 import { withoutSecrets } from "@codecast/secrets/secretShapes";
 import {
   followersSig,
@@ -38,7 +31,6 @@ import {
   type FollowerRow,
   type ViewAnchor,
 } from "../lib/follow";
-import { mergeNotificationSettingsPatch } from "../lib/notificationTypes";
 import {
   crawlScopesClearedBy,
   crawlWatermarkScope,
@@ -176,7 +168,6 @@ import {
   type AgentStatus,
   ACTIVE_AGENT_STATUSES,
 } from "@codecast/sessions/agentStatus";
-import { formatCapabilitySlug } from "@codecast/capabilities/capabilities";
 import { agentStatusAt, liveFactsOf } from "../lib/liveness";
 import {
   closeFactsOf,
@@ -277,7 +268,6 @@ import type {
 } from "@codecast/agent-clients/subagentFleet";
 import type { LocalMirror } from "@codecast/cloud-hosts/localMirror";
 import type { OpenTaskReport } from "@codecast/sessions/openTasks";
-import { permissionRuleKey } from "@codecast/policy/permissionRules";
 import type { BrowserPaneOffer } from "@codecast/browser/browserPaneOffer";
 import {
   isAgentSpawnedConversation,
@@ -370,10 +360,6 @@ import {
 } from "./workProjects";
 import { projectRootOf } from "../lib/recentProjectPaths";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
-import {
-  CLOUD_SESSION_SOURCES,
-  type CloudSessionSource,
-} from "@codecast/agent-clients/cloudSessionSync";
 import { cloudPlacementFor } from "@codecast/cloud-hosts/cloudPlacement";
 import { promptTitle } from "@codecast/hosted-assistant/assistant";
 
@@ -457,11 +443,6 @@ export {
 import { isForeignSession } from "../lib/liveEntities";
 import { feedCoverMetaKey } from "../lib/feedCatchup";
 import { tickCoarseClocks } from "../hooks/useCoarseNow";
-import { activeWorkspaceKey } from "../lib/workspaceScope";
-import type {
-  AgentChainSpec,
-  AgentDefinitionSpec,
-} from "@codecast/agents/agentDefinitions";
 import {
   setSessionTargetDevice,
   stageSessionReconfigure,
@@ -596,10 +577,14 @@ import {
 } from "./slices/comments-slice";
 import {
   createTeamsSlice,
-  quantizePresence,
   TEAMS_SYNC_OPTS,
   type TeamsSlice,
 } from "./slices/teams-slice";
+import {
+  createSettingsSlice,
+  SETTINGS_SYNC_OPTS,
+  type SettingsSlice,
+} from "./slices/settings-slice";
 import {
   appendOptimisticMessage,
   createMessagesSlice,
@@ -1364,24 +1349,6 @@ export type SessionReadItem = {
 // `cast decide` (session_decisions table). Answering is local-first — the
 // resolution fields flip on the draft and ride the generic patch rail; the
 // chosen option separately enters the session as a normal user message.
-/** One binding row as webListBindings returns it. Optimistic stubs carry a
- *  client_key as _id until the server row supersedes them. */
-export interface CapabilityBindingRow {
-  _id: string;
-  user_id?: string;
-  team_id?: string;
-  capability_slug: string;
-  scope_kind: string;
-  scope_key: string;
-  enabled: boolean;
-  config?: Record<string, string>;
-  client_filter?: string[];
-  min_client_version?: string;
-  client_key?: string;
-  created_by?: string;
-  updated_at: number;
-}
-
 // conversation_id → bucket_id lookup, derived at read time from the assignment
 // rows (never stored — see the liveEntities rule on derived snapshots).
 const convBucketMaps = new WeakMap<
@@ -6808,6 +6775,7 @@ export interface InboxStoreState
     CommentsSlice,
     TeamsSlice,
     MessagesSlice,
+    SettingsSlice,
     Omit<
       RegisteredCollectionSlots,
       keyof (ChatSliceState &
@@ -6821,7 +6789,8 @@ export interface InboxStoreState
         PlansProjectsSlice &
         CommentsSlice &
         TeamsSlice &
-        MessagesSlice)
+        MessagesSlice &
+        SettingsSlice)
     > {
   sessions: Record<string, InboxSession>;
   pending: Record<string, PendingEntry>;
@@ -7252,11 +7221,6 @@ export interface InboxStoreState
     id: string,
     token: string | null,
   ) => void;
-  setWeeklyCardEnabled: (enabled: boolean) => void;
-  setWeeklyCardOptions: (
-    cardId: string,
-    opts: { show_projects?: boolean; show_tokens?: boolean },
-  ) => void;
   dismissBrowserPaneOffer: (id: string, at: number) => void;
   setTeamVisibility: (
     id: string,
@@ -7270,38 +7234,8 @@ export interface InboxStoreState
     status: "approved" | "denied",
     opts?: { message?: string; remember?: boolean },
   ) => void;
-  /** Drop a saved approval or deny (Settings > Approvals); the next matching call asks again. */
-  /** `rule` names a row the server has not echoed yet, so the remove still finds it. */
-  removePermissionRule: (
-    ruleId: string,
-    rule?: {
-      project: string;
-      scope: string;
-      permission: string;
-      pattern: string;
-      action: "allow" | "deny";
-    },
-  ) => void;
-  /** Keep a rule by hand where the viewer already keeps rules (a deny wins over every allow). */
-  addPermissionRule: (rule: {
-    project: string;
-    scope: string;
-    permission: string;
-    pattern: string;
-    action: "allow" | "deny";
-    label: string;
-  }) => void;
   /** Answer a workflow run's open gate (a choice key or free text). */
   respondToGate: (runId: string, response: string) => void;
-  setMyStatus: (status: "available" | "busy" | "away") => void;
-  updateMyProfile: (patch: MyProfilePatch) => void;
-  setWalkiePref: (pref: "team" | "off") => void;
-  adoptTimezone: (timezone: string) => void;
-  setCloudSessionSync: (source: CloudSessionSource, enabled: boolean) => void;
-  syncFolder: (folder: string) => void;
-  snoozeWalkie: (until: number) => number;
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: () => void;
   // force: "Send anyway" on a message held for a dialog (delivery_force).
   retryPendingMessage: (
     convId: string,
@@ -7894,45 +7828,6 @@ export interface InboxStoreState
   // exclude is entered only via ⌥/Alt-click or the chip's context menu.
   chipFilterExclude: boolean;
 
-  // -- Capability library --
-  // What every machine reports it has (fleet mirror, server truth).
-  capabilityState: Record<string, any>;
-  // What the user wants where (bindings). Optimistic: setCapabilityBinding
-  // writes the draft and rides dispatch to the named server side effect, which
-  // calls the same upsert the CLI does.
-  capabilityBindings: Record<string, CapabilityBindingRow>;
-  setCapabilityBinding: (opts: {
-    capability_slug: string;
-    scope_kind: string;
-    scope_key?: string;
-    enabled: boolean;
-    team_id?: string;
-    client_key?: string;
-  }) => void;
-  // The kit (docs/architecture/team-kit.md). Share writes a stub row that the
-  // server's item supersedes by slug once its machine uploads.
-  shareToKit: (opts: {
-    kind: string;
-    name: string;
-    description?: string;
-    device_id: string;
-    workspace: string;
-    team_id?: string;
-    owner_id: string;
-    client_key?: string;
-  }) => void;
-  removeKitItem: (itemId: string) => void;
-  grantKitConsent: (opts: {
-    device_id: string;
-    slug: string;
-    hash: string;
-  }) => void;
-  adoptKitItem: (opts: {
-    device_id: string;
-    slug: string;
-    hash: string;
-  }) => void;
-
   // -- Manual session buckets --
   buckets: Record<string, BucketItem>;
   bucketAssignments: Record<string, BucketAssignmentItem>;
@@ -8075,83 +7970,7 @@ export interface InboxStoreState
     tags?: string[];
   }) => Promise<any>;
 
-  // -- Issue sync sources (docs/architecture/issue-sync.md S1.3) --
-  addIssueSyncSource: (opts: {
-    provider: "linear" | "github";
-    kind: "linear_project" | "linear_team" | "github_repo";
-    external_id: string;
-    external_key?: string;
-    name: string;
-    url?: string;
-    project_id?: string;
-    project_name?: string;
-  }) => Promise<any>;
-  updateIssueSyncSource: (
-    id: string,
-    fields: {
-      status?: "active" | "paused";
-      delegate_label?: string;
-      delegate_assignee?: string;
-      auto_spawn?: boolean;
-      push_new_tasks?: boolean;
-    },
-  ) => void;
-  removeIssueSyncSource: (id: string) => void;
-
-  // -- Agent definitions and chains (settings > Agent library; cast agent) --
-  upsertAgentDefinition: (
-    fields: Partial<AgentDefinitionSpec> & {
-      name: string;
-      description: string;
-      _id?: string;
-    },
-  ) => Promise<any>;
-  removeAgentDefinition: (id: string) => void;
-  upsertAgentChain: (
-    fields: Partial<AgentChainSpec> & {
-      name: string;
-      description: string;
-      _id?: string;
-    },
-  ) => Promise<any>;
-  removeAgentChain: (id: string) => void;
-
-  // -- Vault (docs/architecture/vault.md): metadata only --
-  updateSecretMeta: (
-    id: string,
-    fields: { name?: string; note?: string; env?: string[]; sites?: string[] },
-  ) => void;
-  /** `only: "requested"` is a decline: the server keeps a row filled since (secrets.remove). */
-  removeSecret: (id: string, only?: "requested") => void;
-  setSecretAskFirst: (id: string, askFirst: boolean, grant?: string) => void;
-  stageSecret: (row: SecretMeta, hold?: readonly (keyof SecretMeta)[]) => void;
-  /** A secret's Activity or Previous (`events:<id>`, `versions:<id>`) as a press shows it; undefined drops it. */
-  stageSecretHistory: (key: string, rows: unknown[] | undefined) => void;
-  settleSecretStub: (stubId: string, shortId: string | null) => void;
-
   // -- Cached query data (local-first) --
-  currentUser: any | null;
-  /** The skills catalog JSON (users.getMySkills); undefined until fed or hydrated. */
-  userSkills?: string;
-  setDefaultModel: (agentClient: string, model: string | null) => void;
-  updateNotificationSettings: (patch: {
-    notifications_enabled?: boolean;
-    notification_preferences?: Record<string, any>;
-    muted_members?: string[];
-    machine_wide_presence?: boolean;
-  }) => void;
-  setAgentPermissionModes: (modes: {
-    claude?: string;
-    codex?: string;
-    gemini?: string;
-    muse?: string;
-  }) => void;
-  setClaudeBackend: (backend: "sdk" | "tmux") => void;
-  setAgentDefaultParams: (
-    agent: string,
-    params: Record<string, string>,
-  ) => void;
-  setPinnedAgents: (agents: string[]) => void;
   favorites: any[];
   bookmarks: any[];
 
@@ -8807,12 +8626,7 @@ const STORE_SYNC_OPTS: Record<string, SyncOpts> = {
       }
     },
   },
-  // localFirst (clientSyncRegistry): a field an action set (status, walkie
-  // pref, cloud sync switches) holds over pushes until the server echoes it.
-  currentUser: {
-    ...REGISTRY_SYNC_OPTS.currentUser,
-    normalize: quantizePresence,
-  },
+  ...SETTINGS_SYNC_OPTS,
   ...CALLS_SYNC_OPTS,
   ...TEAMS_SYNC_OPTS,
   favorites: {
@@ -11422,118 +11236,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     commitChipFilterChange(this, prev);
   }),
 
-  // -- Capability library --
-  capabilityState: {},
-  capabilityBindings: {},
-  setCapabilityBinding: action(function (
-    this: Draft,
-    opts: {
-      capability_slug: string;
-      scope_kind: string;
-      scope_key?: string;
-      enabled: boolean;
-      team_id?: string;
-      client_key?: string;
-    },
-  ) {
-    const scopeKey = opts.scope_key ?? "";
-    // The upsert key mirrors the server's (user, slug, scope_kind, scope_key):
-    // an existing row flips in place, else a stub keyed by client_key lands
-    // and the server row supersedes it on sync (altKey convention).
-    const existing = Object.values(this.capabilityBindings).find(
-      (b) =>
-        b.capability_slug === opts.capability_slug &&
-        b.scope_kind === opts.scope_kind &&
-        (b.scope_key ?? "") === scopeKey,
-    );
-    if (existing) {
-      existing.enabled = opts.enabled;
-      existing.updated_at = Date.now();
-      return;
-    }
-    const clientKey =
-      opts.client_key ??
-      `cb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    // Rides to the server with the dispatch, so the real row carries it and
-    // supersedes this stub (altKey client_key) instead of sitting beside it.
-    opts.client_key = clientKey;
-    this.capabilityBindings[clientKey] = {
-      _id: clientKey,
-      capability_slug: opts.capability_slug,
-      scope_kind: opts.scope_kind,
-      scope_key: scopeKey,
-      enabled: opts.enabled,
-      team_id: opts.team_id,
-      client_key: clientKey,
-      created_by: "user",
-      updated_at: Date.now(),
-    };
-  }),
-
-  shareToKit: action(function (
-    this: Draft,
-    opts: {
-      kind: string;
-      name: string;
-      description?: string;
-      device_id: string;
-      workspace: string;
-      team_id?: string;
-      owner_id: string;
-      client_key?: string;
-    },
-  ) {
-    const slug = formatCapabilitySlug({
-      source: "authored",
-      segments: [opts.owner_id, opts.kind, opts.name],
-    });
-    if (!slug) return;
-    const items = ((this as any).teamKitItems ??= {});
-    if (
-      Object.values(items).some((r: any) => r?.slug === slug && !r.removed_at)
-    )
-      return;
-    const clientKey =
-      opts.client_key ??
-      `tk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    opts.client_key = clientKey;
-    items[clientKey] = {
-      _id: clientKey,
-      slug,
-      kind: opts.kind,
-      name: opts.name,
-      description: opts.description,
-      workspace: opts.workspace,
-      team_id: opts.team_id,
-      author_user_id: this.currentUser?._id
-        ? String(this.currentUser._id)
-        : undefined,
-      publishing: true,
-      client_key: clientKey,
-      updated_at: Date.now(),
-    };
-  }),
-
-  removeKitItem: action(function (this: Draft, itemId: string) {
-    const row = ((this as any).teamKitItems ?? {})[itemId];
-    if (row) {
-      row.removed_at = Date.now();
-      row.updated_at = Date.now();
-      for (const b of Object.values(this.capabilityBindings) as any[]) {
-        if (b.capability_slug === row.slug && b.enabled) b.enabled = false;
-      }
-    }
-  }),
-
-  grantKitConsent: action(function (
-    this: Draft,
-    _opts: { device_id: string; slug: string; hash: string },
-  ) {}),
-  adoptKitItem: action(function (
-    this: Draft,
-    _opts: { device_id: string; slug: string; hash: string },
-  ) {}),
-
   // -- Manual session buckets --
   buckets: {},
   bucketAssignments: {},
@@ -12730,110 +12432,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ) {
     const run = this.workflowRuns[runId] as any;
     if (run?.status === "paused") run.status = "running";
-  }),
-
-  // Manual presence status. The roster row is the read path (TeamAvatarBar's
-  // bar + hover card), so patch it in the draft and the pill flips the instant
-  // it's clicked; teamMembers and currentUser are localFirst, so the flip holds
-  // over presence pushes until the server echoes it. The setMyStatus dispatch
-  // side effect runs the authoritative users.updateProfile.
-  setMyStatus: action(function (
-    this: Draft,
-    status: "available" | "busy" | "away",
-  ) {
-    patchMyProfileInDraft(this, { status });
-  }),
-  // The identity fields (name, title, bio, timezone, status), same two rows
-  // and same authority: the updateMyProfile side effect runs users.updateProfile.
-  updateMyProfile: action(function (this: Draft, patch: MyProfilePatch) {
-    patchMyProfileInDraft(this, patch);
-  }),
-
-  // The walkie door. Local-first for the same reason as the status above, and
-  // one more: useWalkieSync reads walkie_pref straight off currentUser to
-  // decide whether a teammate's burst may play here, so a pref that waited on a
-  // round trip would leave the door in its old state for a beat after somebody
-  // deliberately shut it. currentUser is localFirst, so the pref holds over
-  // presence pushes until the server echoes it.
-  // The weekly card (convex weeklyCards.ts): the opt-in lives on currentUser,
-  // what a card shows on its row. Both hold until the server echoes them.
-  setWeeklyCardEnabled: action(function (this: Draft, enabled: boolean) {
-    if (this.currentUser)
-      (this.currentUser as any).weekly_card_enabled = enabled || undefined;
-  }),
-  setWeeklyCardOptions: action(function (
-    this: Draft,
-    cardId: string,
-    opts: { show_projects?: boolean; show_tokens?: boolean },
-  ) {
-    const card = (this as any).weeklyCards?.[cardId];
-    if (card && !card.share_token) Object.assign(card, opts);
-  }),
-
-  setWalkiePref: action(function (this: Draft, pref: "team" | "off") {
-    if (this.currentUser) (this.currentUser as any).walkie_pref = pref;
-  }),
-
-  // The person's timezone, from the device they use when their profile has
-  // none. A team's Changes day is cut in its admins' zone, and teammates' local
-  // clocks read it too, so an unset zone silently means UTC for everyone. The
-  // adoptTimezone dispatch side effect writes it through users.updateProfile.
-  adoptTimezone: action(function (this: Draft, timezone: string) {
-    if (this.currentUser && !(this.currentUser as any).timezone)
-      (this.currentUser as any).timezone = timezone;
-  }),
-
-  // Cloud session sync (Claude Code, Cursor Cloud). Local-first like the walkie door: the sync
-  // page's switch reads it straight off currentUser, and the setCloudSessionSync
-  // dispatch side effect runs the authoritative users.updateSyncSettings.
-  setCloudSessionSync: action(function (
-    this: Draft,
-    source: CloudSessionSource,
-    enabled: boolean,
-  ) {
-    if (this.currentUser)
-      (this.currentUser as any)[CLOUD_SESSION_SOURCES[source].field] = enabled;
-  }),
-
-  // One folder into the person's sync, from the control beside a session's
-  // folder. The lists flip here at once; the syncFolder side effect plans the
-  // same change on the server from the stored lists (users.syncFolder).
-  syncFolder: action(function (this: Draft, folder: string) {
-    const u = this.currentUser as any;
-    if (!u) return;
-    const plan = planSyncChange(
-      {
-        sync_mode: u.sync_mode ?? "all",
-        sync_projects: u.sync_projects ?? [],
-        sync_excluded: u.sync_excluded ?? [],
-      },
-      { sync: [folder] },
-    );
-    if (plan.next) Object.assign(u, plan.next);
-  }),
-
-  // Snooze: the shutter under that door. Same local-first reason again, and
-  // more urgently — this is pressed to stop a voice that is playing RIGHT NOW,
-  // so a door that waited on a round trip would let the next burst in.
-  snoozeWalkie: action(function (this: Draft, until: number) {
-    if (this.currentUser)
-      (this.currentUser as any).walkie_snoozed_until = until;
-    return until;
-  }),
-
-  // Notifications are a protected collection: the optimistic `read` flip is
-  // field-protected so the next list sync can't revert it (the badge + bold
-  // state clear instantly). The named side-effects delegate to the existing
-  // notifications mutations.
-  markNotificationRead: action(function (this: Draft, id: string) {
-    const n = this.notifications[id] as any;
-    if (n && !n.read) n.read = true;
-  }),
-
-  markAllNotificationsRead: action(function (this: Draft) {
-    for (const n of Object.values(this.notifications) as any[]) {
-      if (!n.read) n.read = true;
-    }
   }),
 
   // Send a user message to Convex through the store's normal sync. As an
@@ -15413,183 +15011,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ...createDocsSlice(),
   ...createPlansProjectsSlice(),
 
-  // ── Issue sync sources (docs/architecture/issue-sync.md S1.3) ────────
-  //
-  // The integrations page paints every one of these locally and hands the real
-  // write to the matching dispatch side effect, which delegates to the
-  // issueSync mutations (they own access checks, the project create and the
-  // provider webhook registration — none of it is re-derived here).
-  //
-  // The add stub carries the viewer's workspace key so it renders through the
-  // useWorkspaceCollection boundary immediately. `issueSync.addSource` takes no
-  // client key, so nothing supersedes the stub by id; the next listSources
-  // snapshot carries the real row and drops the stub (the collection syncs in
-  // snapshot mode, so absence IS removal).
-  addIssueSyncSource: asyncAction(function (this: Draft, opts: any) {
-    const stubId = `temp_iss_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    const teamId = this.clientState.ui?.active_team_id;
-    const userId = this.currentUser?._id ? String(this.currentUser._id) : null;
-    (this.issueSyncSources as any)[stubId] = {
-      _id: stubId,
-      provider: opts.provider,
-      kind: opts.kind,
-      external_id: opts.external_id,
-      external_key: opts.external_key,
-      name: opts.name,
-      url: opts.url,
-      project_id: opts.project_id,
-      project_name: opts.project_name ?? opts.name,
-      team_id: teamId,
-      workspace: activeWorkspaceKey(teamId, userId) ?? undefined,
-      status: "active",
-      auto_spawn: false,
-      push_new_tasks: false,
-      delegate_label: "agent",
-      created_at: Date.now(),
-      updated_at: Date.now(),
-    };
-  }),
-
-  updateIssueSyncSource: action(function (
-    this: Draft,
-    id: string,
-    fields: Record<string, any>,
-  ) {
-    const source = (this.issueSyncSources as any)[id];
-    if (source) Object.assign(source, fields, { updated_at: Date.now() });
-  }),
-
-  removeIssueSyncSource: action(function (this: Draft, id: string) {
-    delete (this.issueSyncSources as any)[id];
-  }),
-
-  removePermissionRule: action(function (
-    this: Draft,
-    ruleId: string,
-    _rule?: {
-      project: string;
-      scope: string;
-      permission: string;
-      pattern: string;
-      action: "allow" | "deny";
-    },
-  ) {
-    delete (this.permissionRules as any)[ruleId];
-  }),
-
-  // The stub paints at once; permissionRules.add takes no client key, so the
-  // next snapshot carries the real row and drops the stub.
-  addPermissionRule: action(function (
-    this: Draft,
-    rule: {
-      project: string;
-      scope: string;
-      permission: string;
-      pattern: string;
-      action: "allow" | "deny";
-      label: string;
-    },
-  ) {
-    const stubId = `temp_rule_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    (this.permissionRules as any)[stubId] = {
-      _id: stubId,
-      ...rule,
-      rule_key: permissionRuleKey(rule),
-      created_at: Date.now(),
-    };
-  }),
-
-  // Agent definitions and chains. An upsert with an _id patches the row in
-  // place; without one it writes a stub keyed by a client_key the server
-  // echoes back, so the stub supersedes onto the real row (registry altKey).
-  upsertAgentDefinition: asyncAction(function (this: Draft, fields: any) {
-    return upsertAgentLibraryRow(this, "agentDefinitions", "ad", fields);
-  }),
-  removeAgentDefinition: action(function (this: Draft, id: string) {
-    delete (this.agentDefinitions as any)[id];
-  }),
-  upsertAgentChain: asyncAction(function (this: Draft, fields: any) {
-    return upsertAgentLibraryRow(this, "agentChains", "ac", fields);
-  }),
-  removeAgentChain: action(function (this: Draft, id: string) {
-    delete (this.agentChains as any)[id];
-  }),
-
-  // Vault. Only metadata moves through the store: a value goes straight to its
-  // Convex action (create, rotate, fulfill, reveal), so no outbox, cache or
-  // replica ever holds one. Edits normalize the way the server does, so its
-  // echo equals the draft and the field lock clears; updated_at is the
-  // server's clock, so no edit writes it (a local stamp would never match).
-  updateSecretMeta: action(function (
-    this: Draft,
-    id: string,
-    fields: SecretMetaEdit,
-  ) {
-    const row = (this.secrets as any)[id];
-    if (!row) return;
-    Object.assign(row, cleanSecretEdit(fields));
-  }),
-  removeSecret: action(function (this: Draft, id: string, _only?: "requested") {
-    delete (this.secrets as any)[id];
-  }),
-  // Off rides the dispatch with the Touch ID `grant` string the server's gate spends.
-  setSecretAskFirst: action(function (
-    this: Draft,
-    id: string,
-    askFirst: boolean,
-    _grant?: string,
-  ) {
-    const row = (this.secrets as any)[id];
-    if (!row) return;
-    row.ask_first = askFirst;
-  }),
-  // A row painted before the server has it: a create's stub, keyed by a stub id
-  // and given its short_id when the create answers (registry altKey), or a
-  // fill or value swap whose value went straight to its action. `hold` names
-  // the fields a list push must not put back meanwhile: each takes a field
-  // lock at the painted value, retired by the server's matching echo.
-  stageSecret: sync(function (
-    this: Draft,
-    row: SecretMeta,
-    hold: readonly (keyof SecretMeta)[] = [],
-  ) {
-    (this.secrets as any)[row._id] = row;
-    const ts = Date.now();
-    for (const field of hold)
-      this.pending[`secrets:${row._id}:${field}`] = fieldLockEntry(
-        row[field],
-        ts,
-      );
-  }),
-  // The lines a press adds to a detail panel's history before the server writes
-  // them; the query's next answer (secretHistory) replaces the whole list.
-  stageSecretHistory: sync(function (
-    this: Draft,
-    key: string,
-    rows: unknown[] | undefined,
-  ) {
-    const history = this.secretHistory as any;
-    if (rows) history[key] = { _id: key, rows };
-    else delete history[key];
-  }),
-  settleSecretStub: sync(function (
-    this: Draft,
-    stubId: string,
-    shortId: string | null,
-  ) {
-    const rows = this.secrets as any;
-    if (!rows[stubId]) return;
-    // The snapshot can land before the action answers; then the real row is already here.
-    if (
-      !shortId ||
-      Object.values(rows).some(
-        (r: any) => r._id !== stubId && r.short_id === shortId,
-      )
-    )
-      delete rows[stubId];
-    else rows[stubId].short_id = shortId;
-  }),
-
   // One-time repair. A short-lived build pruned savedViews with
   // pruneAbsentScope, which writes a DURABLE exclude tombstone for every row
   // absent from a push — and webList is legitimately empty for a beat while auth
@@ -15957,8 +15378,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   // CACHED QUERY DATA
   // =====================
 
-  currentUser: null,
-  userSkills: undefined,
   favorites: [],
   bookmarks: [],
 
@@ -15968,62 +15387,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
 
   ...createMessagesSlice({ holdInNew }),
 
-  // The viewer's codecast-wide default model for one agent client
-  // (users.default_models, applied server-side at launch). currentUser is a
-  // localFirst singleton, so the pin holds until the echo and rolls back if
-  // the server refuses.
-  setDefaultModel: action(function (
-    this: Draft,
-    agentClient: string,
-    model: string | null,
-  ) {
-    if (!this.currentUser) return;
-    const next: Record<string, string> = {
-      ...((this.currentUser as any).default_models ?? {}),
-    };
-    if (model === null) delete next[agentClient];
-    else next[agentClient] = model;
-    (this.currentUser as any).default_models = next;
-  }),
-
-  // The viewer's settings on the users row. currentUser is a localFirst
-  // singleton: each switch holds until the echo and rolls back (with the
-  // standard dispatch toast) if the server refuses, and two quick toggles
-  // build on the store's value, not a stale copy.
-  updateNotificationSettings: action(function (
-    this: Draft,
-    patch: Record<string, any>,
-  ) {
-    if (!this.currentUser) return;
-    mergeNotificationSettingsPatch(this.currentUser as any, patch);
-  }),
-  setAgentPermissionModes: action(function (
-    this: Draft,
-    modes: Record<string, any>,
-  ) {
-    if (!this.currentUser) return;
-    (this.currentUser as any).agent_permission_modes = { ...modes };
-  }),
-  setClaudeBackend: action(function (this: Draft, backend: "sdk" | "tmux") {
-    if (!this.currentUser) return;
-    (this.currentUser as any).claude_backend = backend;
-  }),
-  setAgentDefaultParams: action(function (
-    this: Draft,
-    agent: string,
-    params: Record<string, string>,
-  ) {
-    if (!this.currentUser) return;
-    (this.currentUser as any).agent_default_params = {
-      ...((this.currentUser as any).agent_default_params ?? {}),
-      [agent]: params,
-    };
-  }),
-  setPinnedAgents: action(function (this: Draft, agents: string[]) {
-    if (!this.currentUser) return;
-    (this.currentUser as any).pinned_agents = [...agents];
-    (this.currentUser as any).pinned_agents_known = pinnableAgentIds();
-  }),
+  ...createSettingsSlice(),
 
   // =====================
   // SELECTORS
@@ -16111,60 +15475,6 @@ const hotSwapCapable =
   process.env.NODE_ENV !== "production" && typeof document !== "undefined";
 const survivingInboxStore: ReturnType<typeof createInboxStore> | undefined =
   hotSwapCapable ? (globalThis as any).__codecastInboxStore : undefined;
-
-/** Shared draft write for the agent library: patch by _id, else stub a new
- *  row in the active workspace. Returns the client_key the dispatch sends so
- *  the server row answers to the same key. */
-function upsertAgentLibraryRow(
-  draft: any,
-  key: "agentDefinitions" | "agentChains",
-  prefix: string,
-  fields: any,
-): { client_key: string; id?: string } {
-  const now = Date.now();
-  const { _id, ...rest } = fields;
-  if (_id && draft[key][_id]) {
-    Object.assign(draft[key][_id], rest, { updated_at: now });
-    return {
-      client_key: draft[key][_id].client_key ?? `${prefix}_${_id}`,
-      id: _id,
-    };
-  }
-  const client_key = `${prefix}_${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  const teamId = draft.clientState.ui?.active_team_id;
-  const userId = draft.currentUser?._id ? String(draft.currentUser._id) : null;
-  draft[key][client_key] = {
-    _id: client_key,
-    short_id: `${prefix}-${now.toString(36)}`,
-    client_key,
-    team_id: teamId,
-    workspace: activeWorkspaceKey(teamId, userId) ?? undefined,
-    user_id: userId ?? undefined,
-    created_at: now,
-    updated_at: now,
-    ...rest,
-  };
-  return { client_key };
-}
-
-export type MyProfilePatch = Partial<
-  Record<"name" | "title" | "bio" | "timezone", string>
-> & {
-  status?: "available" | "busy" | "away";
-};
-
-// The viewer's own profile lives on two rows: currentUser, and their row in the
-// team roster (what avatars, hover cards and the status pill read). Both are
-// localFirst, so the patch holds over presence pushes until the server echoes.
-function patchMyProfileInDraft(draft: any, patch: MyProfilePatch) {
-  const meId = String(draft.currentUser?._id ?? "");
-  if (!meId) return;
-  Object.assign(draft.currentUser, patch);
-  const me = (draft.teamMembers as any[]).find(
-    (m) => m && String(m._id) === meId,
-  );
-  if (me) Object.assign(me, patch);
-}
 
 export const useInboxStore = survivingInboxStore ?? createInboxStore();
 
