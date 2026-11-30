@@ -107,6 +107,7 @@ describe("before: launch modes with no stored permission mode", () => {
         cwd: "/repo",
         executable: "/bin/claude",
         args: (getPermissionFlags("claude", null) ?? "").split(" "),
+        env: {},
       },
       {},
     );
