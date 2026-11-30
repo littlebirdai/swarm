@@ -73,18 +73,20 @@ counterexamples from the original bounded checks.
 - **OutboxMove** models unsent work across a storage migration, a crash, a
   rollback, and sign-out. It checks that each action reaches the server at most
   once, under its own account, and eventually arrives or is discarded at sign-out.
-- **OwnedBootRegistration** models the daemon's registration of its agent
-  statuses with lost and reordered messages and a restart. It checks that an
-  older registration never replaces a newer one, that a launch never enrolls on
-  a stale row, and that the row eventually matches the daemon.
+- **OwnedBootRegistration** models two daemon boots on one device that run
+  at the same time, with boot numbers from the server, lost and reordered
+  registrations, and `stale_boot`. It checks that the row belongs to the newest
+  boot and eventually matches its agent statuses.
 - **OwnedVersionGate** models the version gate of each owned agent across slow
-  probes, binary changes and daemon stop. It checks that backoff starts at
-  settlement and is kept for each agent, that a probe always settles, and that
-  no launch uses a changed binary.
+  and hanging probes, a failed profile load, binary changes and daemon stop. It
+  checks that backoff starts at settlement and is kept for each agent, that a
+  probe always settles, that a failed agent with a good binary recovers, and
+  that no launch uses a changed binary.
 - **OwnedWorktreeOccupancy** models the worktree lock across epoch handoff,
-  failed opens, unconfirmed stops, a daemon crash with a surviving process,
-  retirement and other reapers. It checks that a live process is always under
-  its conversation's lock and that no worktree is removed under a live process.
+  failed opens, unconfirmed stops with two retries, a daemon crash with a
+  surviving process, retirement that removes or keeps the directory, and other
+  reapers. It checks that a live process is always under its conversation's
+  lock and that no worktree is removed under a live process.
 - **PromptAnswer** models the path from an answer on a prompt card to the agent.
   It checks that one eligible person can settle the current prompt and that a
   stale answer cannot reach a later prompt.

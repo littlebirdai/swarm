@@ -3,13 +3,13 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS C, E, MaxRetry, MaxBoot,
           EpochSet, PersistLock, RetryStop, ReconcileOnBoot,
-          PinRetiring, RetireWaits, ReapersRespectLock, RefuseStale
+          PinRetiring, RetireWaits, ReapersRespectLock
 
 VARIABLES up, boot, reconciled, disk, lockConv, lockEpochs,
-          phase, alive, used, retries, removedLive, staleOpened
+          phase, alive, used, retries, removedLive
 
 vars == <<up, boot, reconciled, disk, lockConv, lockEpochs,
-          phase, alive, used, retries, removedLive, staleOpened>>
+          phase, alive, used, retries, removedLive>>
 
 Phases == {"none", "claimed", "open", "stopping", "unconfirmed", "stuck", "done"}
 Tracked == {"open", "stopping", "unconfirmed", "stuck"}
@@ -28,7 +28,6 @@ Init ==
   /\ used = [c \in C |-> [e \in E |-> FALSE]]
   /\ retries = [c \in C |-> [e \in E |-> 0]]
   /\ removedLive = FALSE
-  /\ staleOpened = FALSE
 
 Release(c, e) ==
   /\ lockEpochs' = lockEpochs \ {e}
@@ -41,8 +40,7 @@ Claim(c, e) ==
   /\ ~used[c][e]
   /\ \/ lockConv \in {"none", c} /\ (PinRetiring => disk # "retiring")
      \/ ~PinRetiring /\ disk = "retiring"
-  /\ RefuseStale => \A x \in E : used[c][x] => x < e
-  /\ staleOpened' = (staleOpened \/ \E x \in E : used[c][x] /\ x > e)
+  /\ \A x \in E : used[c][x] => x < e
   /\ lockConv' = c
   /\ lockEpochs' = IF EpochSet
                    THEN (IF lockConv = c THEN lockEpochs ELSE {}) \cup {e}
@@ -55,7 +53,7 @@ Claim(c, e) ==
 CreateDone ==
   /\ up /\ disk = "creating"
   /\ disk' = "present"
-  /\ UNCHANGED <<up, boot, reconciled, lockConv, lockEpochs, phase, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, lockConv, lockEpochs, phase, alive, used, retries, removedLive>>
 
 CreateFail(c, e) ==
   /\ up /\ disk = "creating"
@@ -63,75 +61,75 @@ CreateFail(c, e) ==
   /\ disk' = "absent"
   /\ Release(c, e)
   /\ SetPhase(c, e, "done")
-  /\ UNCHANGED <<up, boot, reconciled, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, alive, used, retries, removedLive>>
 
 Open(c, e) ==
   /\ up /\ phase[c][e] = "claimed"
   /\ disk \in IF PinRetiring THEN {"present"} ELSE {"present", "retiring"}
   /\ alive' = [alive EXCEPT ![c][e] = TRUE]
   /\ SetPhase(c, e, "open")
-  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, used, retries, removedLive>>
 
 OpenFail(c, e) ==
   /\ up /\ phase[c][e] = "claimed" /\ disk = "present"
   /\ e \in lockEpochs /\ lockConv = c
   /\ Release(c, e)
   /\ SetPhase(c, e, "done")
-  /\ UNCHANGED <<up, boot, reconciled, disk, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, alive, used, retries, removedLive>>
 
 BeginStop(c, e) ==
   /\ up /\ phase[c][e] = "open"
   /\ SetPhase(c, e, "stopping")
-  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, alive, used, retries, removedLive>>
 
 KillConfirmed(c, e) ==
   /\ up /\ phase[c][e] = "stopping" /\ alive[c][e]
   /\ alive' = [alive EXCEPT ![c][e] = FALSE]
   /\ SetPhase(c, e, "done")
   /\ Release(c, e)
-  /\ UNCHANGED <<up, boot, reconciled, disk, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, used, retries, removedLive>>
 
 KillUnconfirmed(c, e) ==
   /\ up /\ phase[c][e] = "stopping" /\ alive[c][e]
   /\ retries[c][e] < MaxRetry
   /\ retries' = [retries EXCEPT ![c][e] = @ + 1]
   /\ SetPhase(c, e, "unconfirmed")
-  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, alive, used, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, alive, used, removedLive>>
 
 RetryKill(c, e) ==
   /\ RetryStop
   /\ up /\ phase[c][e] = "unconfirmed" /\ retries[c][e] < MaxRetry
   /\ SetPhase(c, e, "stopping")
-  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, alive, used, retries, removedLive>>
 
 Escalate(c, e) ==
   /\ RetryStop
   /\ up /\ phase[c][e] = "unconfirmed" /\ retries[c][e] = MaxRetry
   /\ SetPhase(c, e, "stuck")
-  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, alive, used, retries, removedLive>>
 
 ProcessExits(c, e) ==
   /\ alive[c][e]
   /\ alive' = [alive EXCEPT ![c][e] = FALSE]
-  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, phase, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, lockConv, lockEpochs, phase, used, retries, removedLive>>
 
 ObserveGone(c, e) ==
   /\ up /\ phase[c][e] \in Tracked /\ ~alive[c][e]
   /\ SetPhase(c, e, "done")
   /\ Release(c, e)
-  /\ UNCHANGED <<up, boot, reconciled, disk, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, disk, alive, used, retries, removedLive>>
 
 UserDeletes ==
   /\ disk = "present"
   /\ disk' = "absent"
-  /\ UNCHANGED <<up, boot, reconciled, lockConv, lockEpochs, phase, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, lockConv, lockEpochs, phase, alive, used, retries, removedLive>>
 
 Reap ==
   /\ disk = "present"
   /\ ReapersRespectLock => lockConv = "none"
   /\ disk' = "absent"
   /\ removedLive' = (removedLive \/ AnyAlive)
-  /\ UNCHANGED <<up, boot, reconciled, lockConv, lockEpochs, phase, alive, used, retries, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, lockConv, lockEpochs, phase, alive, used, retries>>
 
 BeginRetire(c) ==
   /\ up /\ reconciled /\ disk = "present"
@@ -139,14 +137,14 @@ BeginRetire(c) ==
   /\ RetireWaits => lockEpochs = {}
   /\ disk' = "retiring"
   /\ lockConv' = c
-  /\ UNCHANGED <<up, boot, reconciled, lockEpochs, phase, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, reconciled, lockEpochs, phase, alive, used, retries, removedLive>>
 
 FinishRetire ==
   /\ up /\ disk = "retiring"
-  /\ disk' = "absent"
+  /\ disk' \in {"absent", "present"}
   /\ lockConv' = IF lockEpochs = {} THEN "none" ELSE lockConv
-  /\ removedLive' = (removedLive \/ AnyAlive)
-  /\ UNCHANGED <<up, boot, reconciled, lockEpochs, phase, alive, used, retries, staleOpened>>
+  /\ removedLive' = (removedLive \/ (disk' = "absent" /\ AnyAlive))
+  /\ UNCHANGED <<up, boot, reconciled, lockEpochs, phase, alive, used, retries>>
 
 Crash ==
   /\ up /\ boot < MaxBoot
@@ -155,14 +153,14 @@ Crash ==
   /\ retries' = [c \in C |-> [e \in E |-> 0]]
   /\ lockConv' = IF PersistLock THEN lockConv ELSE "none"
   /\ lockEpochs' = IF PersistLock THEN lockEpochs ELSE {}
-  /\ UNCHANGED <<boot, reconciled, disk, alive, used, removedLive, staleOpened>>
+  /\ UNCHANGED <<boot, reconciled, disk, alive, used, removedLive>>
 
 Boot ==
   /\ ~up
   /\ up' = TRUE
   /\ boot' = boot + 1
   /\ reconciled' = ~ReconcileOnBoot
-  /\ UNCHANGED <<disk, lockConv, lockEpochs, phase, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<disk, lockConv, lockEpochs, phase, alive, used, retries, removedLive>>
 
 Reconcile ==
   /\ up /\ ~reconciled
@@ -173,7 +171,7 @@ Reconcile ==
                       IF c = lockConv /\ e \in live THEN "stopping" ELSE phase[c][e]]]
   /\ disk' = IF disk = "creating" THEN "absent" ELSE disk
   /\ reconciled' = TRUE
-  /\ UNCHANGED <<up, boot, alive, used, retries, removedLive, staleOpened>>
+  /\ UNCHANGED <<up, boot, alive, used, retries, removedLive>>
 
 Next ==
   \/ CreateDone \/ UserDeletes \/ Reap \/ FinishRetire \/ Crash \/ Boot \/ Reconcile
@@ -207,8 +205,6 @@ EpochCovered ==
   \A c \in C, e \in E : alive[c][e] => e \in lockEpochs
 
 NoRemoveWhileLive == ~removedLive
-
-NoStaleOpen == ~staleOpened
 
 UnconfirmedSettles ==
   \A c \in C, e \in E :

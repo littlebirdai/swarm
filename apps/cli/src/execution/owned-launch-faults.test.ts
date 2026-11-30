@@ -1,6 +1,9 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
+  existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -8,11 +11,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { MIN_PROVIDER_VERSIONS } from "@codecast/provider-adapter";
 import type { StartSpec } from "@codecast/provider-contract";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { OWNED_CLAUDE_PROVIDER } from "./claude-owned-profile.js";
+import { fixture, item, pending } from "./codex-owned-pilot-fixture.js";
 import { OwnedProfileSet, type OwnedRuntimeProfile } from "./driver.js";
 import {
   closeOwnedPilotSession,
@@ -36,6 +41,11 @@ function scratch(prefix: string): string {
 
 function makeRepo(): string {
   const dir = scratch("owned-faults-");
+  initRepo(dir);
+  return dir;
+}
+
+function initRepo(dir: string): void {
   const git = (...args: string[]) => execFileSync("git", args, { cwd: dir });
   git("init", "-q");
   git("config", "user.email", "test@example.com");
@@ -43,7 +53,6 @@ function makeRepo(): string {
   writeFileSync(join(dir, "README.md"), "hello\n");
   git("add", "README.md");
   git("commit", "-q", "-m", "init");
-  return dir;
 }
 
 function target(
@@ -83,15 +92,48 @@ test("a second conversation is refused while the first holds the worktree", asyn
 });
 
 test.failing(
-  "epoch handoff: closing the unclaimed successor keeps the live epoch's claim",
+  "epoch handoff: an unconfirmed stop of the current epoch keeps the worktree when the successor closes",
   async () => {
-    const repo = makeRepo();
-    await resolveOwnedWorktree(target("conv-a", 1, repo, "handoff"));
-    await resolveOwnedWorktree(target("conv-a", 2, repo, "handoff"));
-    releaseOwnedWorktreeOccupancy("conv-a");
+    const f = fixture("receipt");
+    cleanup.push(() => void f.dispose());
+    const repo = f.pilotRequest.target.projectPath;
+    initRepo(repo);
+    for (const request of [f.pilotRequest, f.successor])
+      (request.target as { isolation?: unknown }).isolation = {
+        isolated: true,
+        worktreeName: "handoff",
+      };
+    f.initial([item(f.pilotRequest)]);
+    await f.runtime.start();
+    await until(() => {
+      try {
+        f.ready(f.pilotRequest);
+        return f.pilot.getProcessIds().length === 1;
+      } catch {
+        return false;
+      }
+    }, "epoch 1 is ready");
+    const current = f.pilot.pilotFor(f.pilotRequest) as unknown as {
+      session: { close(): unknown };
+      adapter: { dispose(): unknown };
+    };
+    spyOn(current.session, "close").mockRejectedValue(new Error("close"));
+    spyOn(current.adapter, "dispose").mockRejectedValue(new Error("dispose"));
+    f.successor.requiredCapabilities = f.pilotRequest.requiredCapabilities;
+    const binding = f.ready(f.pilotRequest);
+    await f.runtime.processWorkUpdate([
+      {
+        ...item(f.pilotRequest, binding),
+        pendingEpoch: 2,
+        pendingPolicy: "drain-current",
+        bindings: [pending(f.pilotRequest, binding), pending(f.successor)],
+      },
+    ]);
+    expect(f.logs.join("\n")).toContain("cleanup could not be confirmed");
+    expect(f.pilot.getProcessIds()).toHaveLength(1);
     await expect(
-      resolveOwnedWorktree(target("conv-b", 1, repo, "handoff")),
-    ).rejects.toThrow(/already in use/u);
+      resolveOwnedWorktree(target("other", 1, repo, "handoff")),
+    ).rejects.toThrow(/in use/u);
   },
 );
 
@@ -152,24 +194,66 @@ test.failing(
   },
 );
 
+function lockPath(repo: string, worktree: string): string {
+  const common = execFileSync("git", ["rev-parse", "--git-common-dir"], {
+    cwd: repo,
+    encoding: "utf8",
+  }).trim();
+  const key = createHash("sha256").update(realpathSync(worktree)).digest("hex");
+  return join(resolve(repo, common), "codecast-locks", `${key}.json`);
+}
+
 test.failing(
-  "daemon crash: the held worktree carries an on-disk lock naming its holder",
+  "a held worktree has an on-disk lock that names its holder",
   async () => {
     const repo = makeRepo();
     const resolved = await resolveOwnedWorktree(
       target("conv-crash", 1, repo, "crash"),
     );
+    const lock = JSON.parse(readFileSync(lockPath(repo, resolved.cwd), "utf8"));
+    expect(lock).toMatchObject({
+      path: realpathSync(resolved.cwd),
+      phase: "held",
+      conversationId: "conv-crash",
+      maxEpoch: 1,
+      epochs: [expect.objectContaining({ epoch: 1 })],
+    });
+    expect(typeof lock.deviceId).toBe("string");
+    expect(typeof lock.osBootId).toBe("string");
+    expect(typeof lock.generation).toBe("number");
+  },
+);
+
+test.failing(
+  "daemon crash: a lock left by the previous boot with a live process refuses another conversation",
+  async () => {
+    const repo = makeRepo();
+    const resolved = await resolveOwnedWorktree(
+      target("conv-crash", 1, repo, "survivor"),
+    );
     const child = Bun.spawn(["sleep", "30"], { detached: true });
     cleanup.push(() => process.kill(-child.pid, "SIGKILL"));
-    expect(() => process.kill(child.pid, 0)).not.toThrow();
-    const porcelain = execFileSync("git", ["worktree", "list", "--porcelain"], {
-      cwd: repo,
-      encoding: "utf8",
-    });
-    const entry = porcelain
-      .split("\n\n")
-      .find((block) => block.includes(`worktree ${resolved.cwd}`));
-    expect(entry).toMatch(/locked .*conv-crash/u);
+    const path = lockPath(repo, resolved.cwd);
+    mkdirSync(dirname(path), { recursive: true });
+    const existing = existsSync(path)
+      ? JSON.parse(readFileSync(path, "utf8"))
+      : {};
+    writeFileSync(
+      path,
+      JSON.stringify({
+        ...existing,
+        path: realpathSync(resolved.cwd),
+        phase: "held",
+        conversationId: "conv-crash",
+        maxEpoch: 1,
+        bootId: "previous-boot",
+        epochs: [{ epoch: 1, pid: child.pid }],
+      }),
+    );
+    releaseOwnedWorktreeOccupancy("conv-crash");
+    await expect(
+      resolveOwnedWorktree(target("conv-b", 1, repo, "survivor")),
+    ).rejects.toThrow(/in use/u);
   },
 );
 
@@ -204,6 +288,12 @@ test.failing(
   async () => {
     const dir = scratch("owned-faults-env-");
     const dump = join(dir, "env");
+    const accountHome = join(dir, "codex-account");
+    mkdirSync(accountHome);
+    writeFileSync(
+      join(accountHome, "auth.json"),
+      JSON.stringify({ tokens: { account_id: "fixture-account" } }),
+    );
     const polluted = {
       AWS_ACCESS_KEY_ID: "leak",
       AWS_PROFILE: "leak",
@@ -227,16 +317,16 @@ test.failing(
       OPENAI_ORG_ID: "leak",
       CODEX_HOME: "leak",
     };
+    const injected = { ...polluted, HTTPS_PROXY: "http://proxy" };
     const saved = Object.fromEntries(
-      Object.keys(polluted).map((key) => [key, process.env[key]]),
+      Object.keys(injected).map((key) => [key, process.env[key]]),
     );
-    Object.assign(process.env, polluted, { HTTPS_PROXY: "http://proxy" });
+    Object.assign(process.env, injected);
     cleanup.push(() => {
       for (const [key, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[key];
         else process.env[key] = value;
       }
-      delete process.env.HTTPS_PROXY;
     });
     await openOwnedProvider(
       undefined,
@@ -245,6 +335,7 @@ test.failing(
         command: () => ["/bin/sh", "-c", `env > '${dump}'; exit 3`],
         retainRaw: () => {},
         receiptJournal: undefined,
+        env: { CODEX_HOME: accountHome },
       },
       startSpec(dir),
       AbortSignal.timeout(10_000),
@@ -255,36 +346,71 @@ test.failing(
         .filter(Boolean)
         .map((line) => [line.slice(0, line.indexOf("=")), line]),
     );
-    expect(childEnv.HTTPS_PROXY).toBeDefined();
-    expect(Object.keys(polluted).filter((key) => key in childEnv)).toEqual([]);
+    expect(childEnv.HTTPS_PROXY).toBe("HTTPS_PROXY=http://proxy");
+    expect(childEnv.CODEX_HOME).toBe(`CODEX_HOME=${accountHome}`);
+    expect(
+      Object.keys(polluted).filter(
+        (key) => key !== "CODEX_HOME" && key in childEnv,
+      ),
+    ).toEqual([]);
   },
 );
+
+function failingClaudeSet(onProbe: () => void) {
+  let attempts = 0;
+  const set = new OwnedProfileSet(
+    [],
+    async () => [
+      strictStub<OwnedRuntimeProfile>("claude profile", {
+        agent: "claude",
+        provider: OWNED_CLAUDE_PROVIDER,
+        checkVersion: async () => {
+          attempts += 1;
+          onProbe();
+          return { status: "failed", reason: "timeout" };
+        },
+      }),
+    ],
+    () => {},
+  );
+  return { set, attempts: () => attempts };
+}
+
+function clocks() {
+  const wall = spyOn(Date, "now");
+  const mono = spyOn(performance, "now");
+  cleanup.push(() => {
+    wall.mockRestore();
+    mono.mockRestore();
+  });
+  return (wallMs: number, monoMs: number) => {
+    wall.mockReturnValue(wallMs);
+    mono.mockReturnValue(monoMs);
+  };
+}
 
 test.failing(
   "a slow failed probe measures its backoff from settlement",
   async () => {
-    let attempts = 0;
-    let settleAt = 0;
-    const clock = spyOn(Date, "now");
-    cleanup.push(() => clock.mockRestore());
-    const set = new OwnedProfileSet(
-      [],
-      async () => [
-        strictStub<OwnedRuntimeProfile>("claude profile", {
-          agent: "claude",
-          provider: OWNED_CLAUDE_PROVIDER,
-          checkVersion: async () => {
-            attempts += 1;
-            clock.mockReturnValue(settleAt);
-            return { status: "failed", reason: "timeout" };
-          },
-        }),
-      ],
-      () => {},
-    );
-    settleAt = 11_000;
-    await set.checkVersions(1_000);
-    await set.checkVersions(settleAt + 4_999);
-    expect(attempts).toBe(1);
+    const at = clocks();
+    const probe = failingClaudeSet(() => at(11_000, 11_000));
+    at(1_000, 1_000);
+    await probe.set.checkVersions();
+    at(15_999, 15_999);
+    await probe.set.checkVersions();
+    expect(probe.attempts()).toBe(1);
+  },
+);
+
+test.failing(
+  "the retry backoff follows the monotonic clock when the wall clock moves back",
+  async () => {
+    const at = clocks();
+    const probe = failingClaudeSet(() => {});
+    at(10_000_000, 0);
+    await probe.set.checkVersions();
+    at(10_000_000 - 3_600_000, 6_000);
+    await probe.set.checkVersions();
+    expect(probe.attempts()).toBe(2);
   },
 );

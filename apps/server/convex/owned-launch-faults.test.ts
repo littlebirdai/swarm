@@ -44,12 +44,43 @@ test("a newer boot's registration replaces the older boot", async () => {
 });
 
 test.failing(
-  "a late registration from an older boot leaves the newer boot registered",
+  "boot start allocates boot numbers and a late registration from an older boot is refused",
   async () => {
     const f = await device();
-    await f.register(boot, ["claude"]);
-    await f.register(`${boot}-next`, ["claude", "codex"]);
-    await f.register(boot, ["claude"]);
+    const startBoot = (api.executionBindings as Record<string, unknown>)
+      .startExecutionDaemonBoot;
+    expect(startBoot).toBeDefined();
+    const start = (daemon_boot_id: string) =>
+      f.t.mutation(
+        startBoot as never,
+        {
+          owner_device_id: machine,
+          daemon_boot_id,
+          api_token: f.bearer,
+        } as never,
+      ) as Promise<{ boot_number: number }>;
+    const register = (
+      daemon_boot_id: string,
+      boot_number: number,
+      registration_seq: number,
+      owned_agents: OwnedAgent[],
+    ) =>
+      f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+        owner_device_id: machine,
+        daemon_boot_id,
+        boot_number,
+        registration_seq,
+        api_token: f.bearer,
+        owned_agents,
+      } as never);
+    const older = await start(boot);
+    expect(await start(boot)).toEqual(older);
+    const newer = await start(`${boot}-next`);
+    expect(newer.boot_number).toBeGreaterThan(older.boot_number);
+    await register(`${boot}-next`, newer.boot_number, 1, ["claude", "codex"]);
+    await expect(
+      register(boot, older.boot_number, 2, ["claude"]),
+    ).rejects.toThrow(/stale_boot/u);
     expect(await f.bootRow()).toMatchObject({
       daemon_boot_id: `${boot}-next`,
     });
