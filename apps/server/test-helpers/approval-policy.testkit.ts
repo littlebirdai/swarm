@@ -3,6 +3,7 @@ import schema from "../convex/schema";
 
 const modules = {
   "./_generated/server.ts": () => import("../convex/_generated/server"),
+  "./approvalDecisions.ts": () => import("../convex/approvalDecisions"),
   "./approvalPolicy.ts": () => import("../convex/approvalPolicy"),
   "./permissionRules.ts": () => import("../convex/permissionRules"),
   "./permissions.ts": () => import("../convex/permissions"),

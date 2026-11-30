@@ -60,8 +60,51 @@ export async function edgePromptFixture(
       body: { prompt_id: target.prompt_id, kind },
     },
   ]);
-  const address = await browser.query(api.permissions.getPromptAddress, target);
-  if (!address) throw new Error("Expected open prompt address");
+  const leaseRow = await f.t.run(({ db }) => db.query("run_leases").unique());
+  if (!leaseRow) throw new Error("Expected lease row");
+  const address = { ...target, lease_id: leaseRow._id };
+  const createCard = async (
+    key: string,
+    fencingToken = lease.fencing_token,
+  ) => {
+    const question = kind === "question";
+    const result = await f.t.mutation(api.approvalDecisions.decide, {
+      conversation_id: f.conversation,
+      api_token: f.bearer,
+      run_id: "fenced:1",
+      request_key: key,
+      fencing_token: fencingToken,
+      stage: "provider_asked",
+      kind: question ? "question_routine" : "permission",
+      aspects: [
+        {
+          class: question ? "question" : "plain",
+          permission: question ? "question" : "bash",
+          patterns: question ? [] : ["git status"],
+          always: question ? [] : ["git status"],
+        },
+      ],
+      tool_name: question ? "AskUserQuestion" : "Bash",
+      arguments_preview: "A test request",
+      question: question
+        ? {
+            type: "input",
+            summary: "A question",
+            questions: [
+              { id: "question-id", label: "A question", allow_text: true },
+            ],
+          }
+        : undefined,
+      fenced_prompt_id: target.prompt_id,
+      fenced_prompt_turn_id: target.turn_id,
+    });
+    if (result.outcome !== "ask" || !result.card_id)
+      throw new Error(`Expected an approval card: ${JSON.stringify(result)}`);
+    return result.card_id;
+  };
+  const cardId = await createCard("request");
+  const rows = () =>
+    f.t.run(({ db }) => db.query("edge_prompt_answers").collect());
   const post = (name: string, body: unknown, bearer = f.bearer) =>
     f.t.fetch(`/edge/v1/${name}`, {
       method: "POST",
@@ -97,11 +140,23 @@ export async function edgePromptFixture(
     append,
     next,
     post,
-    answer: (
-      answer: FunctionArgs<typeof api.permissions.answerPrompt>["answer"] = {
-        behavior: "allow",
+    cardId,
+    createCard,
+    answer: async (
+      answer: FunctionArgs<typeof api.approvalDecisions.answer>["answer"] = {
+        type: "deny",
       },
-    ) => browser.mutation(api.permissions.answerPrompt, { ...address, answer }),
-    rows: () => f.t.run(({ db }) => db.query("edge_prompt_answers").collect()),
+    ) => {
+      const outcome = await browser.mutation(api.approvalDecisions.answer, {
+        card_id: cardId,
+        answer,
+        remember: false,
+      });
+      if (outcome.status !== "accepted") throw new Error(outcome.code);
+      const [answerRow] = await rows();
+      if (!answerRow) throw new Error("Expected answer row");
+      return answerRow._id;
+    },
+    rows,
   };
 }
