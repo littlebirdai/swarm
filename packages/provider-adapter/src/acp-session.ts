@@ -71,10 +71,15 @@ export const openAcp = Effect.fn("acp.open")(function* (
   spec: StartSpec | ResumeSpec,
   scope: Scope.Closeable,
 ) {
-  const transport = yield* ownProviderProcess(options, spec.cwd, scope, {
-    name: "ACP",
-    command: ["grok", "agent", "stdio"],
-  });
+  const transport = yield* ownProviderProcess(
+    { ...options, env: options.env ?? {} },
+    spec.cwd,
+    scope,
+    {
+      name: "ACP",
+      command: ["grok", "agent", "stdio"],
+    },
+  );
 
   const events = yield* makeProviderEvents("ACP");
   const replies = yield* bestEffortReplies(transport, scope);
@@ -718,6 +723,9 @@ export const openAcp = Effect.fn("acp.open")(function* (
   return {
     mode: "own" as const,
     getCheckpoint: () => sessionId,
+    getProcessId: transport.getProcessId,
+    processGone: transport.processGone,
+    terminate: transport.terminate,
     getUnknownPayloadCount,
     recoveredReceipts: [],
     events: events.events,

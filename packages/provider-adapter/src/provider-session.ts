@@ -60,17 +60,20 @@ export const closeProvider = (
   transport: Transport,
   onClose: () => void,
 ) =>
-  Effect.cached(
-    Effect.uninterruptible(
-      Effect.sync(() => {
+  Effect.sync(() => {
+    let initiated = false;
+    return Effect.uninterruptible(
+      Effect.suspend(() => {
+        if (initiated) return Effect.sync(transport.terminate);
+        initiated = true;
         onClose();
         transport.fence();
-      }).pipe(
-        Effect.andThen(Effect.exit(Scope.close(scope, Exit.void))),
-        Effect.andThen(Effect.promise(transport.releaseOutcome)),
-      ),
-    ),
-  );
+        return Effect.exit(Scope.close(scope, Exit.void)).pipe(
+          Effect.andThen(Effect.promise(transport.releaseOutcome)),
+        );
+      }),
+    );
+  });
 
 export const providerSession = Effect.fn("provider.session")(function* (
   spec: StartSpec,

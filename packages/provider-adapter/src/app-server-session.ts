@@ -84,7 +84,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     settings.ephemeral ? undefined : options.receiptJournal,
   );
   const transport = yield* ownProviderProcess(
-    options,
+    { ...options, env: options.env ?? {} },
     spec.cwd,
     scope,
     dialect,
@@ -714,6 +714,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
     getProcessId: transport.getProcessId,
     checkLiveness,
     processGone: transport.processGone,
+    terminate: transport.terminate,
     getUnknownPayloadCount,
     recoveredReceipts: receipts.recovered,
     getPendingPrompts: () =>

@@ -11,6 +11,7 @@ const uuid = Schema.String.check(
 export const Checkpoint = uuid;
 
 export const OpenOptions = Schema.Struct({
+  settings: Schema.optional(Schema.String),
   sessionId: Schema.optional(uuid),
   model: Schema.optional(id),
   permissionMode: Schema.optional(

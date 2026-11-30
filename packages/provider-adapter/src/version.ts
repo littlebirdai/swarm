@@ -25,17 +25,19 @@ type ParsedSemver = {
 };
 
 const semverPattern =
-  /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/u;
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u;
 const numericIdentifier = /^\d+$/u;
 
 export function parseSemver(version: string): ParsedSemver | undefined {
   const match = semverPattern.exec(version.trim());
   if (!match) return undefined;
+  const prerelease = match[4]?.split(".") ?? [];
+  if (prerelease.some((part) => /^0\d+$/u.test(part))) return undefined;
   return {
     major: Number(match[1]),
     minor: Number(match[2]),
     patch: Number(match[3]),
-    prerelease: match[4] ? match[4].split(".") : [],
+    prerelease,
   };
 }
 

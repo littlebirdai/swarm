@@ -74,6 +74,7 @@ export function createEffectAdapter(
                   ? Promise.resolve(false)
                   : facade.run(owned.checkLiveness(), signal),
             }),
+            terminate: owned.terminate,
             ...("processGone" in owned && { processGone: owned.processGone }),
             recoveredReceipts: owned.recoveredReceipts,
             events: {
@@ -140,12 +141,23 @@ export function createEffectAdapter(
                 : facade.run(owned.answer(request), signal),
             close: () => {
               closed = true;
-              return (closing ??= disposing
+              if (closing) return closing;
+              const result = disposing
                 ? disposing.then(
                     () => Effect.runPromise(owned.close),
                     () => Effect.runPromise(owned.close),
                   )
-                : facade.run(owned.close));
+                : facade.run(owned.close);
+              closing = result;
+              void result.then(
+                (outcome) => {
+                  if (outcome.status !== "closed") closing = undefined;
+                },
+                () => {
+                  closing = undefined;
+                },
+              );
+              return result;
             },
           },
         } as const;

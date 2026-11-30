@@ -23,6 +23,7 @@ export interface ProviderAdapterOptions {
   readonly receiptJournal?: DeliveryReceiptJournal;
   readonly uniquePromptIds?: boolean;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly onProcessSpawn?: (pid: number) => Promise<void>;
   readonly retainRaw: (
     frame: RawProviderFrame,
     signal: AbortSignal,

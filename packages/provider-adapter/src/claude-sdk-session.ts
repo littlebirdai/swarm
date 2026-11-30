@@ -93,7 +93,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
     : (settings.sessionId ?? crypto.randomUUID());
   const receipts = yield* providerReceipts(spec, options.receiptJournal);
   const [binary, ...prefix] = options.command ?? ["claude"];
-  const env = { ...(options.env ?? process.env) };
+  const env = { ...options.env };
   delete env.CLAUDECODE;
   delete env.CLAUDE_CODE_CHILD_SESSION;
   delete env.CLAUDE_CODE_SESSION_ID;
@@ -115,6 +115,9 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         "--permission-prompt-tool=stdio",
         `--${resume ? "resume" : "session-id"}=${checkpoint}`,
         `--permission-mode=${settings.permissionMode ?? "default"}`,
+        ...(settings.settings === undefined
+          ? []
+          : ["--setting-sources", "", "--settings", settings.settings]),
         ...(settings.model ? [`--model=${settings.model}`] : []),
         ...(settings.systemPrompt
           ? [`--system-prompt=${settings.systemPrompt}`]
@@ -459,6 +462,9 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
   return {
     mode: "own" as const,
     getCheckpoint: turns.checkpoint,
+    getProcessId: transport.getProcessId,
+    processGone: transport.processGone,
+    terminate: transport.terminate,
     getUnknownPayloadCount: raw.getUnknownPayloadCount,
     getPendingPrompts: () =>
       [...prompts].map(([id, { turn }]) => ({ id, turn })),
