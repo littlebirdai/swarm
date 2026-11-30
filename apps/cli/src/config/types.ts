@@ -411,16 +411,17 @@ export function resolveSiteUrl(
     | undefined,
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const configured =
+  const rawConfigured =
     typeof config === "object" && config !== null
-      ? config.convex_site_url?.trim()
+      ? config.convex_site_url
       : undefined;
+  const configured =
+    typeof rawConfigured === "string" ? rawConfigured.trim() : "";
   if (configured) return configured.replace(/\/+$/, "");
-  const fromEnv = env.CONVEX_SITE_URL?.trim();
+  const rawEnv = env.CONVEX_SITE_URL;
+  const fromEnv = typeof rawEnv === "string" ? rawEnv.trim() : "";
   if (fromEnv) return fromEnv.replace(/\/+$/, "");
-  const convexUrl =
-    typeof config === "string"
-      ? config.trim()
-      : (config?.convex_url?.trim() ?? "");
+  const rawConvexUrl = typeof config === "string" ? config : config?.convex_url;
+  const convexUrl = typeof rawConvexUrl === "string" ? rawConvexUrl.trim() : "";
   return convexUrl.replace(".cloud", ".site").replace(/\/+$/, "");
 }

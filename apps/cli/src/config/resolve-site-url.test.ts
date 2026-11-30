@@ -56,6 +56,19 @@ describe("resolveSiteUrl", () => {
     expect(resolveSiteUrl(undefined, {})).toBe("");
     expect(resolveSiteUrl({}, {})).toBe("");
   });
+
+  test("ignores non-string convex_site_url values from stubbed config objects", () => {
+    const stubbed = new Proxy(
+      { convex_url: "https://demo.convex.cloud" },
+      {
+        get(target, prop, receiver) {
+          if (prop in target) return Reflect.get(target, prop, receiver);
+          return () => {};
+        },
+      },
+    );
+    expect(resolveSiteUrl(stubbed, {})).toBe("https://demo.convex.site");
+  });
 });
 
 describe("convex-proxy Caddyfile", () => {
