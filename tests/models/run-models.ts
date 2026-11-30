@@ -108,6 +108,8 @@ async function check(
           "1",
           "-fp",
           "0",
+          "-lncheck",
+          "final",
           "-metadir",
           dir,
           "-config",
