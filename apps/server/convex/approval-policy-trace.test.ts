@@ -162,7 +162,7 @@ describe("before: the server decision the machine asks for", () => {
     });
   });
 
-  test("a saved user allow does not settle a team-enforced agent_decides", async () => {
+  test("a saved allow in the team scope settles a team-enforced agent_decides, and one in the user scope is not read", async () => {
     const f = await setupPolicyFixture();
     const check = checker(f);
     await setTeam(f, {
@@ -180,6 +180,29 @@ describe("before: the server decision the machine asks for", () => {
       level: "agent_decides",
       source: "team",
     });
+    await f.asOwner.mutation(f.api.permissionRules.add, {
+      project: "acme/app",
+      scope: `team:${f.ids.team}`,
+      permission: "bash",
+      pattern: "curl *",
+      action: "allow",
+    });
+    expect(await check(f.asOwner, "curl https://example.com")).toMatchObject({
+      action: "allow",
+      level: "agent_decides",
+    });
+  });
+
+  test("a team member who is not an admin can save a team-scope allow rule", async () => {
+    const f = await setupPolicyFixture();
+    await f.asHolder.mutation(f.api.permissionRules.add, {
+      project: "acme/app",
+      scope: `team:${f.ids.team}`,
+      permission: "bash",
+      pattern: "git *",
+      action: "allow",
+    });
+    expect(await savedRules(f)).toEqual(["allow:bash:git *"]);
   });
 });
 

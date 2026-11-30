@@ -12,7 +12,7 @@
         "AppliedAtMostOnce"
       ],
       "properties": ["AskSettles"],
-      "distinctStates": 63056
+      "distinctStates": 85936
     },
     "approval-policy-no-fail-closed": {
       "violations": ["ErrorAlwaysDenies"],
@@ -152,10 +152,10 @@
         "AppliedAtMostOnce"
       ],
       "properties": ["AskSettles"],
-      "distinctStates": 63056
+      "distinctStates": 85936
     },
     "approval-policy-provider-memory": {
-      "violations": ["AllowMatchesLivePolicy"],
+      "violations": ["TeamFloorHolds"],
       "invariants": [
         "DenylistNeverAllowed",
         "TeamFloorHolds",
@@ -187,6 +187,7 @@
         "NoAgentDecidedAllow",
         "NoAlwaysAskCard",
         "NoTimeout",
+        "NoRecheckDecline",
         "NoRecheckRefusal"
       ],
       "stopAfterCounterexamples": true,
@@ -194,7 +195,8 @@
         "NoAlwaysAskCard",
         "NoAgentDecidedAllow",
         "NoRecheckRefusal",
-        "NoTimeout"
+        "NoTimeout",
+        "NoRecheckDecline"
       ],
       "properties": []
     }

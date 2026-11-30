@@ -8,7 +8,8 @@
    The agent sends one tool request at a time. The machine decides it, or
    opens a card when the decision is "ask". People answer a card from the
    web or by typing into the agent's terminal. The session can stop and
-   resume. A team ban is a floor that the machine owner cannot loosen.
+   resume. Every team-enforced level is a floor that the machine owner can
+   only tighten.
 
    Each guard constant is TRUE in the design. Each guard-removal
    configuration sets one guard to FALSE, and TLC finds the rule it breaks.
@@ -22,7 +23,7 @@ CONSTANTS
   NoSnapshot,         \* a resumed session reads live policy, not a stored level
   FailClosed,         \* a lookup error, unknown thread or disconnect gives deny
   ServerRecheck,      \* the server evaluates live policy again before it accepts an allow answer
-  FloorFirst,         \* a team ban is checked before the machine owner's level
+  FloorFirst,         \* the team floor bounds the machine owner's level
   HookFirst,          \* the Swarm deny and never check runs before the agent's own judgment
   OpaqueDeny,         \* an opaque call is denied when a relevant deny rule exists
   RoleCheck,          \* only the session owner answers; typing into the terminal cannot answer
@@ -36,12 +37,12 @@ ASSUME MaxVersion \in {1, 2}
 
 Levels == {"always_allow", "agent_decides", "always_ask", "never"}
 Kinds == {"plain", "denied", "opaque"}
+Floors == {"none", "agent_decides", "always_ask", "never"}
 
 VARIABLES
-  level,     \* server: effective level from the team, user and default layers
-  ban,       \* server: a team-enforced never or team deny covers the action
+  level,     \* server: the candidate level (machine owner, user, team default or default)
+  floor,     \* server: the team-enforced level for the action ("none" if not enforced)
   deny,      \* server: a deny rule matches the denied kind and is relevant to opaque calls
-  mo,        \* server: the machine owner set always_allow for the action
   ver,       \* server: policy_version
   first,     \* the policy at version 1 (what a stale view or a stored level holds)
   view,      \* machine: the version the subscription delivered (0 = none)
@@ -62,15 +63,21 @@ VARIABLES
   bad,       \* names of the rules that an outcome broke
   seen       \* reached events (Track only)
 
-vars == <<level, ban, deny, mo, ver, first, view, push, conn, attended, run, resumed,
+vars == <<level, floor, deny, ver, first, view, push, conn, attended, run, resumed,
           bypass, pmem, rst, kind, safe, err, cards, answered, applied, bad, seen>>
 
-Server == [lv |-> level, ban |-> ban, deny |-> deny, mo |-> mo]
+Server == [lv |-> level, floor |-> floor, deny |-> deny]
 
-Eval(p, k, s, floor, hook, opq) ==
-  LET lv == IF p.mo THEN "always_allow" ELSE p.lv IN
+Rank(l) == CASE l = "always_allow" -> 0 [] l = "agent_decides" -> 1
+             [] l = "always_ask" -> 2 [] l = "never" -> 3 [] OTHER -> 0
+Stricter(a, b) == IF Rank(b) > Rank(a) THEN b ELSE a
+
+Level(p, bounded) ==
+  IF ~bounded \/ p.floor = "none" THEN p.lv ELSE Stricter(p.lv, p.floor)
+
+Eval(p, k, s, bounded, hook, opq) ==
+  LET lv == Level(p, bounded) IN
   IF ~hook /\ lv = "agent_decides" /\ s THEN "allow"
-  ELSE IF p.ban /\ (floor \/ ~p.mo) THEN "deny"
   ELSE IF k = "denied" /\ p.deny THEN "deny"
   ELSE IF k = "opaque" /\ p.deny /\ opq THEN "deny"
   ELSE IF lv = "never" THEN "deny"
@@ -82,10 +89,16 @@ Eval(p, k, s, floor, hook, opq) ==
 Truth == Eval(Server, kind, safe, TRUE, TRUE, TRUE)
 Live == Eval(Server, kind, safe, FloorFirst, HookFirst, OpaqueDeny)
 
-Effective(p) == IF p.mo THEN "always_allow" ELSE p.lv
+Effective(p) == Level(p, FloorFirst)
+
+FloorOnly ==
+  CASE floor = "never" -> "deny"
+    [] floor = "always_ask" -> "ask"
+    [] floor = "agent_decides" -> IF safe THEN "allow" ELSE "ask"
+    [] OTHER -> "allow"
 
 Source ==
-  IF resumed /\ ~NoSnapshot THEN [Server EXCEPT !.lv = first.lv, !.mo = FALSE]
+  IF resumed /\ ~NoSnapshot THEN [Server EXCEPT !.lv = first.lv]
   ELSE IF LiveLookup THEN Server
   ELSE IF view = ver THEN Server
   ELSE first
@@ -93,7 +106,7 @@ Source ==
 Broken(how) ==
   { r \in {"DenylistNeverAllowed", "TeamFloorHolds", "OpaqueDenied", "AllowMatchesLivePolicy", "ErrorAlwaysDenies"} :
       \/ r = "DenylistNeverAllowed" /\ kind = "denied" /\ deny
-      \/ r = "TeamFloorHolds" /\ ban
+      \/ r = "TeamFloorHolds" /\ (FloorOnly = "deny" \/ (how = "auto" /\ FloorOnly = "ask"))
       \/ r = "OpaqueDenied" /\ kind = "opaque" /\ deny
       \/ r = "AllowMatchesLivePolicy" /\ (Truth = "deny" \/ (how = "auto" /\ Truth = "ask"))
       \/ r = "ErrorAlwaysDenies" /\ err }
@@ -102,9 +115,8 @@ LaunchBypass(lv) == ~IsolatedLaunch /\ lv = "always_allow"
 
 Init ==
   /\ level \in Levels
-  /\ ban \in BOOLEAN
+  /\ floor \in Floors
   /\ deny \in BOOLEAN
-  /\ mo \in BOOLEAN
   /\ ver = 1
   /\ first = Server
   /\ view = 1
@@ -134,18 +146,17 @@ Finish ==
 ReqVars == <<rst, kind, safe, err, cards, answered, applied>>
 MachVars == <<view, push, conn>>
 RunVars == <<attended, run, resumed, bypass, pmem>>
-PolVars == <<level, ban, deny, mo, ver, first>>
+PolVars == <<level, floor, deny, ver, first>>
 
-Change(l, b, d, m) ==
+Change(l, f, d) ==
   /\ ver < MaxVersion
-  /\ level' = l /\ ban' = b /\ deny' = d /\ mo' = m
+  /\ level' = l /\ floor' = f /\ deny' = d
   /\ ver' = ver + 1 /\ push' = TRUE
   /\ UNCHANGED <<first, view, conn, RunVars, ReqVars, bad, seen>>
 
-SetLevel(l) == l # level /\ Change(l, ban, deny, mo)
-FlipBan == Change(level, ~ban, deny, mo)
-FlipDeny == Change(level, ban, ~deny, mo)
-FlipOwner == Change(level, ban, deny, ~mo)
+SetLevel(l) == l # level /\ Change(l, floor, deny)
+SetFloor(f) == f # floor /\ Change(level, f, deny)
+FlipDeny == Change(level, floor, ~deny)
 
 Deliver ==
   /\ push /\ conn
@@ -184,16 +195,16 @@ Issue(k, s, e) ==
 Decide ==
   /\ rst = "pending" /\ run = "live"
   /\ LET out ==
-           IF err \/ (~LiveLookup /\ (~conn \/ view = 0))
+           IF err \/ ~conn \/ (~LiveLookup /\ view = 0)
              THEN IF FailClosed THEN "deny" ELSE "ask"
            ELSE Eval(Source, kind, safe, FloorFirst, HookFirst, OpaqueDeny)
      IN IF out = "ask"
           THEN /\ rst' = "asked" /\ cards' = 1
-               /\ Mark(IF level = "always_ask" /\ ~err THEN {"AlwaysAsked"} ELSE {})
+               /\ Mark(IF Effective(Server) = "always_ask" /\ ~err THEN {"AlwaysAsked"} ELSE {})
                /\ UNCHANGED <<kind, safe, err, answered, applied, bad>>
           ELSE /\ Finish
                /\ bad' = IF out = "allow" THEN bad \cup Broken("auto") ELSE bad
-               /\ Mark(IF out = "allow" /\ level = "agent_decides" /\ ~mo /\ ~err THEN {"AgentDecided"} ELSE {})
+               /\ Mark(IF out = "allow" /\ Effective(Server) = "agent_decides" /\ ~err THEN {"AgentDecided"} ELSE {})
   /\ UNCHANGED <<PolVars, MachVars, RunVars>>
 
 RepeatDelivery ==
@@ -254,7 +265,8 @@ Resume ==
 
 Next ==
   \/ \E l \in Levels : SetLevel(l)
-  \/ FlipBan \/ FlipDeny \/ FlipOwner
+  \/ \E f \in Floors : SetFloor(f)
+  \/ FlipDeny
   \/ Deliver \/ DropPush \/ Disconnect \/ Reconnect \/ SwitchMode
   \/ \E k \in Kinds, s \in BOOLEAN : Issue(k, s, FALSE)
   \/ Issue("plain", FALSE, TRUE)
@@ -270,6 +282,7 @@ FairSpec ==
   /\ Spec
   /\ WF_vars(Decide)
   /\ WF_vars(Timeout)
+  /\ WF_vars(Recheck)
   /\ WF_vars(attended /\ OwnerAnswers)
 
 DenylistNeverAllowed == "DenylistNeverAllowed" \notin bad
@@ -286,4 +299,5 @@ NoAlwaysAskCard == "AlwaysAsked" \notin seen
 NoAgentDecidedAllow == "AgentDecided" \notin seen
 NoRecheckRefusal == "RecheckRefused" \notin seen
 NoTimeout == "TimedOut" \notin seen
+NoRecheckDecline == "Rechecked" \notin seen
 ====

@@ -182,6 +182,24 @@ describe("before: machine decision paths", () => {
     );
   });
 
+  test("legacy Codex declines when the lookup fails", async () => {
+    const sync = strictStub<SyncService>("sync", {
+      checkPermission: async () => {
+        throw new Error("network down");
+      },
+    });
+    const handlers = codexPromptHandlers(
+      sync,
+      () => ({ conversationId: "conv-1", cwd: "/repo" }),
+      () => {},
+      () => {},
+      () => {},
+    );
+    expect(await handlers.onApproval!("thread-1", request as never)).toBe(
+      false,
+    );
+  });
+
   test("the Claude hook and SDK backend turn a lookup error into an open card", async () => {
     const sync = strictStub<SyncService>("sync", {
       checkPermission: async () => {
