@@ -115,7 +115,7 @@ describe("settings local cache", () => {
         "utf8",
       );
       expect(source).not.toMatch(
-        /useQuery\(\s*api\.(users\.(getCurrentUser|getSyncSettings|getAgentPermissionModes|getAgentDefaultParams)|teams\.(getTeam|getUserTeams|getActiveTeamContext))/,
+        /useQuery\(\s*api\.(users\.(getCurrentUser|getSyncSettings|getAgentDefaultParams)|teams\.(getTeam|getUserTeams|getActiveTeamContext))/,
       );
     }
     const modal = readFileSync(

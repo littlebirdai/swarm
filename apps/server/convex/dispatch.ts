@@ -5524,16 +5524,6 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       patch as any,
     );
   },
-  setAgentPermissionModes: async (
-    ctx,
-    _userId,
-    [modes]: [Record<string, any>],
-  ) => {
-    return await ctx.runMutation!(
-      api.users.updateAgentPermissionModes,
-      modes as any,
-    );
-  },
   setAgentDefaultParams: async (
     ctx,
     _userId,

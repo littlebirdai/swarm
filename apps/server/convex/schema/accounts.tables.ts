@@ -195,20 +195,6 @@ export const accountTables = {
     // and the reconciler mode kill switch ("off" | "dry" | "on").
     capability_revision: v.optional(v.number()),
     capabilities_mode: v.optional(v.string()),
-    agent_permission_modes: v.optional(
-      v.object({
-        claude: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-        codex: v.optional(
-          v.union(
-            v.literal("default"),
-            v.literal("full_auto"),
-            v.literal("bypass"),
-          ),
-        ),
-        gemini: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-        muse: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-      }),
-    ),
     agent_default_params: v.optional(
       v.object({
         claude: v.optional(v.record(v.string(), v.string())),

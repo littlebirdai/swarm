@@ -1081,7 +1081,6 @@ export const daemonHeartbeat = mutation({
       // Membership-verified: the pointer outlives a lapsed membership.
       team_id: (await activeTeamMembershipFor(ctx, auth.userId))?.teamId,
       min_cli_version: minVersionConfig?.value ?? undefined,
-      agent_permission_modes: user?.agent_permission_modes ?? undefined,
       agent_default_params: user?.agent_default_params ?? undefined,
       // The user's codecast default model per client. The daemon mirrors the
       // claude one into ~/.claude/settings.json every beat, so the file (and
@@ -4797,16 +4796,6 @@ export const getProjectsWithTeamsForCLI = query({
   },
 });
 
-export const getAgentPermissionModes = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) return null;
-    const user = await ctx.db.get(userId);
-    return user?.agent_permission_modes ?? null;
-  },
-});
-
 /** The agents the viewer's pickers show. Every supported client stays
  *  launchable; this only decides which ones sit in the pickers. The hosted
  *  assistant is pinnable like any client. */
@@ -4822,34 +4811,6 @@ export const setPinnedAgents = mutation({
       pinned_agents: [...new Set(args.agents)],
       pinned_agents_known: pinnableAgentIds(),
     });
-  },
-});
-
-export const updateAgentPermissionModes = mutation({
-  args: {
-    claude: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-    codex: v.optional(
-      v.union(
-        v.literal("default"),
-        v.literal("full_auto"),
-        v.literal("bypass"),
-      ),
-    ),
-    gemini: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-    muse: v.optional(v.union(v.literal("default"), v.literal("bypass"))),
-  },
-  handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    await ctx.db.patch(userId, {
-      agent_permission_modes: {
-        claude: args.claude,
-        codex: args.codex,
-        gemini: args.gemini,
-        muse: args.muse,
-      },
-    });
-    return userId;
   },
 });
 

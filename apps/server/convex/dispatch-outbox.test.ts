@@ -60,7 +60,7 @@ test("every journaled action returns its stored result before any write or job",
     .flatMap((line) =>
       [...line.split("|")[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]),
     );
-  expect(actions).toHaveLength(395);
+  expect(actions).toHaveLength(394);
   expect(new Set(actions).size).toBe(actions.length);
 
   const examples = await Promise.all(
@@ -110,6 +110,17 @@ test("every journaled action returns its stored result before any write or job",
   }
   expect(await snapshot()).toEqual(before);
   expect(await scheduledJobs(t)).toEqual(jobs);
+});
+
+test("dispatch refuses the removed per-agent permission mode setting", async () => {
+  const { actor, outbox } = await setup();
+  await expect(
+    actor.mutation(api.dispatch.dispatch, {
+      action: "setAgentPermissionModes",
+      args: [{ claude: "bypassPermissions" }],
+      outbox,
+    }),
+  ).rejects.toThrow("Unknown dispatch action");
 });
 
 test.each([

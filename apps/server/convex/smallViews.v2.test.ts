@@ -872,9 +872,7 @@ describe("central small-view revision interceptor", () => {
     await db.patch("skills-owner", { skills_json: "after", updated_at: 2 });
     expect(raw._tables.local_view_heads[0].revision).toBe(1);
 
-    await db.patch(OWNER, {
-      agent_permission_modes: { codex: "full-access" },
-    });
+    await db.patch(OWNER, { theme: "dark" });
     expect(raw._tables.local_view_heads[0].revision).toBe(2);
   });
 

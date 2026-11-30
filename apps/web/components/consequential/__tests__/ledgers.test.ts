@@ -73,12 +73,6 @@ test("every ledger reads at a glance: no sentence, no long value", () => {
       deletions: 6,
       checks: "failure",
     }),
-    L.agentFullAccessLedger({
-      agent: "Codex",
-      label: "Full access",
-      from: "Default",
-      sandbox: false,
-    }),
     L.featuresAllLedger({
       group: "Browser",
       machine: "MacBook",

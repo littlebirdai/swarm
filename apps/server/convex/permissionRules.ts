@@ -4,56 +4,12 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import {
-  boundedRuleRequest,
   permissionRuleKey,
   permissionRuleLabel,
 } from "@codecast/policy/permissionRules";
 import { mutation, query } from "./functions";
-import { getAuthenticatedUserId } from "./permissions";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
-import { settleConversationPermission } from "./lib/approval-policy.rules";
-import {
-  ruleRequestValidator,
-  rulesForConversation,
-} from "./lib/permissionRules";
 import type { Id } from "./_generated/dataModel";
-
-/** How a tool call in this conversation settles before anyone is asked:
- *  allow, deny (with the message the agent reads), or ask. Only the
- *  conversation's owner may ask. */
-export const check = query({
-  args: {
-    conversation_id: v.id("conversations"),
-    request: ruleRequestValidator,
-    api_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const userId = await getAuthenticatedUserId(ctx, args.api_token);
-    const conv = await ctx.db.get(args.conversation_id);
-    if (!userId || !conv || String(conv.user_id) !== String(userId))
-      return { action: "ask" as const };
-    const rules = await rulesForConversation(ctx, conv);
-    const settled = await settleConversationPermission(
-      ctx,
-      conv,
-      boundedRuleRequest(args.request),
-      rules,
-    );
-    return settled.action === "deny"
-      ? {
-          action: "deny" as const,
-          reason: settled.reason,
-          message: settled.message,
-          level: settled.level,
-          source: settled.source,
-        }
-      : {
-          action: settled.action,
-          level: settled.level,
-          source: settled.source,
-        };
-  },
-});
 
 /** The viewer's saved rules, newest first, each with the label a person reads. */
 export const list = query({

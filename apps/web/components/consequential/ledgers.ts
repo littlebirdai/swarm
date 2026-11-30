@@ -476,41 +476,6 @@ export function startTheseAgainLedger(r: {
   };
 }
 
-/** An agent's permission mode set to skip every prompt, for every session it starts from here. */
-export function agentFullAccessLedger(r: {
-  agent: string;
-  label: string;
-  from: string;
-  sandbox: boolean;
-}): SwitchLedger {
-  return {
-    name: `${r.agent}: ${r.label}`,
-    subject: "New sessions",
-    shift: [r.from, r.label],
-    figures: [
-      { value: "0", label: "prompts", tone: "warn" },
-      {
-        value: r.sandbox ? "Yes" : "No",
-        label: "sandbox",
-        tone: r.sandbox ? undefined : "warn",
-      },
-    ],
-    rows: [
-      { k: "Asks first", v: "Never", tone: "warn" },
-      {
-        k: "Can touch",
-        v: r.sandbox ? "Workspace" : "All files · network",
-        tone: r.sandbox ? undefined : "warn",
-      },
-      { k: "Applies to", v: "New sessions, every machine" },
-      { k: "Running", v: "Keep their mode", tone: "ok" },
-    ],
-    stop: `Pick ${r.from}`,
-    confirm: `Use ${r.label}`,
-    keep: `Keep ${r.from}`,
-  };
-}
-
 /** Every off agent feature in a group, turned on at once on one machine. */
 export function featuresAllLedger(r: {
   group: string;

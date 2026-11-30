@@ -1,21 +1,21 @@
 # Public entrypoint inventory
 
-Generated 2026-11-30T19:33:35.510Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-11-30T20:23:59.359Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-11-30T19:33:35.510Z |
+| generatedAt | 2026-11-30T20:23:59.359Z |
 | files | 1052 |
-| functions | 3262 |
-| public | 1895 |
+| functions | 3259 |
+| public | 1892 |
 | internal | 1367 |
-| byKind | {"query":758,"mutation":943,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1284,"token":40,"mixed":234,"anonymous":337} |
-| unresolved | 739 |
-| unresolvedByRisk | {"high":480,"medium":259,"low":0} |
-| publicWithoutTests | 1109 |
+| byKind | {"query":756,"mutation":942,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1281,"token":40,"mixed":234,"anonymous":337} |
+| unresolved | 737 |
+| unresolvedByRisk | {"high":480,"medium":257,"low":0} |
+| publicWithoutTests | 1105 |
 | httpRoutes | 99 |
-| openCells | 3365 |
+| openCells | 3361 |
 
 ## Unresolved public rows, highest risk first
 
@@ -373,7 +373,7 @@ Generated 2026-11-30T19:33:35.510Z by apps/server/scripts/security-inventory.ts.
 | high | sessionMigrations.reportSession | mutation | authenticated | session_migrations | authenticated caller, takes ids for session_migrations with no visible resource judge | 0 |
 | high | sessionRestart.killSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 6 |
 | high | sessionRestart.repairSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
-| high | sessionRestart.restartSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
+| high | sessionRestart.restartSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
 | high | sessionRestart.stopAndSendToSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | sessionTransfer.discardSessionBundle | mutation | anonymous | daemon_commands | no authentication or token check visible in the handler | 1 |
 | high | sessionTransfer.requestSessionExport | mutation | anonymous | conversations | no authentication or token check visible in the handler | 1 |
@@ -516,7 +516,6 @@ Generated 2026-11-30T19:33:35.510Z by apps/server/scripts/security-inventory.ts.
 | medium | approvalDecisions.hasOpenCard | query | anonymous | conversations | no authentication or token check visible in the handler | 0 |
 | medium | approvalDecisions.settledForRuns | query | anonymous | conversations | no authentication or token check visible in the handler | 0 |
 | medium | approvalPolicy.getTeamPolicy | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
-| medium | approvalPolicy.resolveForConversation | query | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | medium | assistant/incidents.thinkingAvailable | query | anonymous |  | no authentication or token check visible in the handler | 4 |
 | medium | auth.signInProviders | query | anonymous |  | no authentication or token check visible in the handler | 1 |
 | medium | authorityEvents.list | query | anonymous |  | no authentication or token check visible in the handler | 2 |
@@ -677,7 +676,6 @@ Generated 2026-11-30T19:33:35.510Z by apps/server/scripts/security-inventory.ts.
 | medium | orgUnplaced.part | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | orgWhere.where | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | pendingMessages.getPendingMessages | query | authenticated | users | authenticated caller, takes ids for users with no visible resource judge | 0 |
-| medium | permissionRules.check | query | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | medium | permissions.getObservedFencedTurn | query | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 4 |
 | medium | permissions.listOwnedPromptCards | query | anonymous | conversations | no authentication or token check visible in the handler | 1 |
 | medium | pipelines.forTeam | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |

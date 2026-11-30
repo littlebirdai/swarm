@@ -69,7 +69,6 @@ const CURRENT_USER_METADATA_FIELDS = [
   "sync_projects",
   "team_share_paths",
   "muted_members",
-  "agent_permission_modes",
   "agent_default_params",
   "claude_backend",
 ] as const;
