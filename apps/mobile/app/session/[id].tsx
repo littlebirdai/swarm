@@ -88,7 +88,7 @@ import {
 } from "@codecast/web/lib/sessionImages";
 import { isResentCopyOfSentMessage } from "@codecast/web/lib/staleDraft";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
-import { useAskAnswerRoute } from "@codecast/web/hooks/use-ask-answer-route";
+import { useToolAskRoute } from "@codecast/web/hooks/use-ask-answer-route";
 import { pickMobileAsk } from "@/lib/ask-answer";
 import {
   pollCardAnswers,
@@ -787,7 +787,6 @@ type AskUserQuestionProps = {
 type AskUserQuestionInput = {
   fencedTurnId?: string;
   questions?: Array<{
-    id?: string;
     question: string;
     header?: string;
     detail?: string;
@@ -844,13 +843,7 @@ function AskUserQuestionCard({
   const [sentLabel, setSentLabel] = useState<string | undefined>(() =>
     _askUserSentState.get(tool.id),
   );
-  const [picks, setPicks] = useState<Record<number, string>>({});
-  const { route } = useAskAnswerRoute({
-    conversationId,
-    toolCallId: tool.id,
-    fencedTurnId: parsedInput.fencedTurnId,
-    open: !result,
-  });
+  const route = useToolAskRoute({ tool, conversationId, parsedInput, result });
 
   const questions = parsedInput.questions || [];
   if (questions.length === 0) return null;
@@ -868,30 +861,25 @@ function AskUserQuestionCard({
     !!conversationId &&
     sentLabel === undefined &&
     !expired &&
-    (route.kind === "steer" || (route.kind === "fenced" && route.answerable));
+    route.kind === "steer";
   const closedLabel = expired
     ? POLL_TIMED_OUT
     : pollClosedLabel(result, answers);
 
-  const handlePick = (i: number, j: number, cleanLabel: string) => {
-    if (!conversationId) return;
+  const handlePick = (j: number, cleanLabel: string) => {
+    if (!conversationId || !isInteractive) return;
     const pollKey = isConfirmation
       ? j === 0
         ? "Enter"
         : "Escape"
       : String(j + 1);
-    const next = { ...picks, [i]: cleanLabel };
     const outcome = pickMobileAsk(useInboxStore.getState(), route, {
       conversationId,
-      questions,
-      picks: next,
       pollKey,
       label: cleanLabel,
     });
     if (outcome === "refused") return;
-    setPicks(next);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (outcome === "pending") return;
     _askUserSentState.set(tool.id, cleanLabel);
     setSentLabel(cleanLabel);
   };
@@ -932,8 +920,7 @@ function AskUserQuestionCard({
                 const isSelected =
                   (answer !== undefined &&
                     (opt.label === answer || cleanLabel === answer)) ||
-                  sentLabel === cleanLabel ||
-                  picks[i] === cleanLabel;
+                  sentLabel === cleanLabel;
                 // The option's `preview` is the ASCII/mockup box the terminal
                 // shows — surface it while interactive (read before tapping,
                 // one tap submits) and on the chosen option once answered.
@@ -983,7 +970,7 @@ function AskUserQuestionCard({
                 const wrapped = isInteractive ? (
                   <Pressable
                     key={j}
-                    onPress={() => handlePick(i, j, cleanLabel)}
+                    onPress={() => handlePick(j, cleanLabel)}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     {opt.description || previewBox ? (

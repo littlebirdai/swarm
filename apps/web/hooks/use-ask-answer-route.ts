@@ -24,3 +24,22 @@ export function useAskAnswerRoute({
   });
   return { protocol, ready, route };
 }
+
+export function useToolAskRoute({
+  tool,
+  conversationId,
+  parsedInput,
+  result,
+}: {
+  tool: { id: string };
+  conversationId?: string;
+  parsedInput: { fencedTurnId?: string };
+  result?: unknown;
+}) {
+  return useAskAnswerRoute({
+    conversationId,
+    toolCallId: tool.id,
+    fencedTurnId: parsedInput.fencedTurnId,
+    open: !result,
+  }).route;
+}

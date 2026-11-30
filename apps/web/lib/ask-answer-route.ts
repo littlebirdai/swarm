@@ -41,19 +41,3 @@ export function askAnswerRoute({
     return { kind: "wait" };
   return { kind: "steer" };
 }
-
-export function fencedAskAnswer(
-  address: FencedPromptAddress,
-  questions: readonly { id?: string }[],
-  picks: Readonly<Record<number, string>>,
-): { answers: Record<string, { answers: string[] }> } | undefined {
-  if (address.questions.length !== questions.length) return;
-  const answers: Record<string, { answers: string[] }> = {};
-  for (const [index, question] of questions.entries()) {
-    const id = question.id ?? address.questions[index]?.id;
-    const label = picks[index];
-    if (!id || label === undefined) return;
-    answers[id] = { answers: [label] };
-  }
-  return { answers };
-}
