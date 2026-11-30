@@ -1,13 +1,7 @@
-// getConversationMeta (OG unfurl) and getConversationMention had NO access
-// gate: any caller — an unauthenticated social bot included — got the title,
-// first user message (200 chars), author, and idle_summary/model/status/
-// project_path for ANY conversation, private ones included. The unfurl must
-// reveal a session only when it is genuinely shared (share_token) or the caller
-// truly has access; a private session reveals nothing.
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
-  getConversationMeta,
+  resolveConversation,
   getConversationMention,
 } from "./conversationLookup";
 
@@ -57,13 +51,13 @@ function ctx(userId: string | null, t: Record<string, any[]>) {
   } as any;
 }
 
-const meta = (
+const resolve = (
   uid: string | null,
   t: Record<string, any[]>,
   shareToken?: string,
 ) =>
-  (getConversationMeta as any)._handler(ctx(uid, t), {
-    conversation_id: "conv",
+  (resolveConversation as any)._handler(ctx(uid, t), {
+    id: "conv",
     ...(shareToken ? { share_token: shareToken } : {}),
   });
 const mention = (uid: string | null, t: Record<string, any[]>) =>
@@ -71,95 +65,67 @@ const mention = (uid: string | null, t: Record<string, any[]>) =>
     conversation_id: "conv",
   });
 
-describe("getConversationMeta unfurl gate", () => {
-  test("an anonymous bot gets NOTHING for a private session", async () => {
-    expect(await meta(null, tables())).toBeNull();
+describe("resolveConversation access gate", () => {
+  test("a signed-out caller gets denied for a private session", async () => {
+    expect(await resolve(null, tables())).toEqual({
+      access_level: "denied",
+      conversation_id: null,
+    });
   });
 
-  test("an anonymous bot PRESENTING the share token gets nothing: the link needs a sign-in", async () => {
-    expect(await meta(null, tables({ share_token: "tok" }), "tok")).toBeNull();
+  test("a signed-out caller presenting the share token gets denied: the link needs a sign-in", async () => {
+    expect(await resolve(null, tables({ share_token: "tok" }), "tok")).toEqual({
+      access_level: "denied",
+      conversation_id: null,
+    });
   });
 
-  test("issue #27: a bare conversation id unfurls NOTHING even when a share token exists", async () => {
-    expect(await meta(null, tables({ share_token: "tok" }))).toBeNull();
+  test("a signed-out caller with a bare id gets denied even when a share token exists", async () => {
+    expect(await resolve(null, tables({ share_token: "tok" }))).toEqual({
+      access_level: "denied",
+      conversation_id: null,
+    });
   });
 
-  test("presenting a wrong token unfurls nothing", async () => {
+  test("a signed-out caller presenting a wrong token gets denied", async () => {
     expect(
-      await meta(null, tables({ share_token: "tok" }), "guess"),
-    ).toBeNull();
+      await resolve(null, tables({ share_token: "tok" }), "guess"),
+    ).toEqual({
+      access_level: "denied",
+      conversation_id: null,
+    });
   });
 
-  test("a signed-in stranger with a bare id gets nothing even when a share token exists", async () => {
-    expect(await meta(STRANGER, tables({ share_token: "tok" }))).toBeNull();
+  test("a signed-in stranger with a bare id gets denied even when a share token exists", async () => {
+    expect(await resolve(STRANGER, tables({ share_token: "tok" }))).toEqual({
+      access_level: "denied",
+      conversation_id: null,
+    });
   });
 
-  test("a signed-in stranger presenting a wrong token gets nothing", async () => {
+  test("a signed-in stranger presenting a wrong token gets denied", async () => {
     expect(
-      await meta(STRANGER, tables({ share_token: "tok" }), "guess"),
-    ).toBeNull();
+      await resolve(STRANGER, tables({ share_token: "tok" }), "guess"),
+    ).toEqual({
+      access_level: "denied",
+      conversation_id: null,
+    });
   });
 
-  test("the owner always gets their own meta", async () => {
-    const r = await meta(OWNER, tables());
-    expect(r?.title).toBe("Secret refactor");
+  test("the owner resolves their own conversation", async () => {
+    expect(await resolve(OWNER, tables())).toEqual({
+      access_level: "owner",
+      conversation_id: "conv",
+    });
   });
 
-  test("does not leak the full project_path field", async () => {
-    const r = await meta("uViewer", tables({ share_token: "tok" }), "tok");
-    expect(r?.title).toBe("Secret refactor");
-    expect(r).not.toHaveProperty("project_path");
-  });
-});
-
-// The description prefers idle_summary (the one-sentence card summary) over
-// subtitle (a multi-bullet block); only subtitle's first bullet fits a link
-// preview. Mirrors sessionCardSummary in apps/web/lib/sessionSummary.ts.
-describe("getConversationMeta description derivation", () => {
-  const desc = (convExtra: Record<string, any>) =>
-    meta(OWNER, tables(convExtra)).then((r: any) => r?.description);
-
-  test("idle_summary wins over subtitle", async () => {
-    expect(await desc({ subtitle: "- first bullet\n- second bullet" })).toBe(
-      "leaking secrets",
-    );
-  });
-
-  test("without idle_summary, only subtitle's first bullet survives, marker stripped", async () => {
+  test("a signed-in viewer presenting the share token resolves as shared", async () => {
     expect(
-      await desc({
-        idle_summary: undefined,
-        subtitle: "- first bullet\n- second bullet",
-      }),
-    ).toBe("first bullet");
-  });
-
-  test("indented bullets and blank leading lines are handled", async () => {
-    expect(
-      await desc({
-        idle_summary: undefined,
-        subtitle: "\n  - indented bullet\n- second",
-      }),
-    ).toBe("indented bullet");
-  });
-
-  test("a bold opener is not mangled by the marker strip", async () => {
-    expect(
-      await desc({
-        idle_summary: undefined,
-        subtitle: "**Bold heading**\n- bullet",
-      }),
-    ).toBe("**Bold heading**");
-  });
-
-  test("whitespace-only idle_summary falls through to subtitle", async () => {
-    expect(
-      await desc({ idle_summary: "   ", subtitle: "- real summary" }),
-    ).toBe("real summary");
-  });
-
-  test("with neither, falls back to the first user message", async () => {
-    expect(await desc({ idle_summary: undefined })).toBe("my secret prompt");
+      await resolve(STRANGER, tables({ share_token: "tok" }), "tok"),
+    ).toEqual({
+      access_level: "shared",
+      conversation_id: "conv",
+    });
   });
 });
 

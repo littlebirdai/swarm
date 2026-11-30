@@ -6577,7 +6577,6 @@ const ConversationViewInner = function ConversationView(
                                     headerExtra={headerExtra}
                                     headerEnd={headerEnd}
                                     subHeaderContent={subHeaderContent}
-                                    guest={false}
                                     isOwner={isOwner}
                                     effectiveIsOwner={effectiveIsOwner}
                                     simpleViewPref={simpleViewPref}
@@ -7339,7 +7338,6 @@ const ConversationViewInner = function ConversationView(
                                   <ConversationComposerDock
                                     conversation={conversation}
                                     embedded={embedded}
-                                    guest={false}
                                     effectiveIsOwner={effectiveIsOwner}
                                     showMessageInput={showMessageInput}
                                     newSessionPage={newSessionPage}

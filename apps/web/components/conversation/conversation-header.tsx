@@ -98,7 +98,6 @@ export interface ConversationHeaderProps {
   headerExtra?: ReactNode;
   headerEnd?: ReactNode;
   subHeaderContent?: ReactNode;
-  guest: boolean;
   isOwner: boolean;
   effectiveIsOwner: boolean;
   simpleViewPref: boolean;
@@ -187,7 +186,6 @@ export function ConversationHeader({
   headerExtra,
   headerEnd,
   subHeaderContent,
-  guest,
   isOwner,
   effectiveIsOwner,
   simpleViewPref,
@@ -416,8 +414,7 @@ export function ConversationHeader({
           )
         }
         titlePills={
-          conversation &&
-          !guest && (
+          conversation && (
             <>
               <SessionCallPill conversationId={conversation._id.toString()} />
               <BrowserPaneOfferChip
@@ -459,52 +456,45 @@ export function ConversationHeader({
                 controlOpen={sessionControlOpen}
                 onControlOpenChange={onSessionControlOpenChange}
               />
-              {!guest && (
-                <>
-                  <AnchorHeaderFact
-                    conversationId={conversation._id.toString()}
-                  />
-                  <CloudAgentLink actions={cloudAgentActions} />
-                  <BranchCodeLink session={conversation} />
-                  <SessionWorktreePills
-                    session={conversation}
-                    repository={codeRepository}
-                    className="text-meta max-w-[180px]"
-                  />
-                  {(conversation as any)?.active_plan && (
-                    <span data-simple-hide className="contents">
-                      <PlanBadge plan={(conversation as any).active_plan} />
-                    </span>
-                  )}
-                  {(conversation as any)?.workflow_run_id &&
-                    !(conversation as any)?.is_workflow_sub &&
-                    ["pending", "running", "paused"].includes(
-                      (conversation as any)?.workflow_run_status,
-                    ) && (
-                      <span data-simple-hide className="contents">
-                        <Link
-                          href={`/workflows/runs/${(conversation as any).workflow_run_id}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-meta flex-shrink-0 bg-sol-cyan/10 text-sol-cyan border border-sol-cyan/20 hover:bg-sol-cyan/20 transition-colors max-w-[180px]"
-                          title={`Workflow ${(conversation as any).workflow_run_status}${(conversation as any).workflow_run_name ? `: ${(conversation as any).workflow_run_name}` : ""} — open the live run`}
-                        >
-                          <span className="w-1 h-1 rounded-full bg-sol-cyan animate-pulse motion-reduce:animate-none" />
-                          <Workflow className="w-2.5 h-2.5 flex-shrink-0" />
-                          <span className="truncate">
-                            {(conversation as any).workflow_run_name ||
-                              "workflow"}
-                          </span>
-                        </Link>
-                      </span>
-                    )}
-                </>
+              <AnchorHeaderFact conversationId={conversation._id.toString()} />
+              <CloudAgentLink actions={cloudAgentActions} />
+              <BranchCodeLink session={conversation} />
+              <SessionWorktreePills
+                session={conversation}
+                repository={codeRepository}
+                className="text-meta max-w-[180px]"
+              />
+              {(conversation as any)?.active_plan && (
+                <span data-simple-hide className="contents">
+                  <PlanBadge plan={(conversation as any).active_plan} />
+                </span>
               )}
+              {(conversation as any)?.workflow_run_id &&
+                !(conversation as any)?.is_workflow_sub &&
+                ["pending", "running", "paused"].includes(
+                  (conversation as any)?.workflow_run_status,
+                ) && (
+                  <span data-simple-hide className="contents">
+                    <Link
+                      href={`/workflows/runs/${(conversation as any).workflow_run_id}`}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-meta flex-shrink-0 bg-sol-cyan/10 text-sol-cyan border border-sol-cyan/20 hover:bg-sol-cyan/20 transition-colors max-w-[180px]"
+                      title={`Workflow ${(conversation as any).workflow_run_status}${(conversation as any).workflow_run_name ? `: ${(conversation as any).workflow_run_name}` : ""} — open the live run`}
+                    >
+                      <span className="w-1 h-1 rounded-full bg-sol-cyan animate-pulse motion-reduce:animate-none" />
+                      <Workflow className="w-2.5 h-2.5 flex-shrink-0" />
+                      <span className="truncate">
+                        {(conversation as any).workflow_run_name || "workflow"}
+                      </span>
+                    </Link>
+                  </span>
+                )}
             </>
           )
         }
         actions={
           conversation && (
             <>
-              {!guest && parentLinkId && (
+              {parentLinkId && (
                 <Link
                   href={convLink(parentLinkId)}
                   onClick={(e) => {
@@ -539,7 +529,7 @@ export function ConversationHeader({
                   <span className="cq-sq2">Parent</span>
                 </Link>
               )}
-              {!guest && handedOffFrom && (
+              {handedOffFrom && (
                 <HandoffLinkChip
                   details={handedOffFrom}
                   direction="from"
@@ -547,7 +537,7 @@ export function ConversationHeader({
                   navigateToSession={navigateToSession}
                 />
               )}
-              {!guest && handedOffTo && (
+              {handedOffTo && (
                 <HandoffLinkChip
                   details={handedOffTo}
                   direction="to"
@@ -555,7 +545,7 @@ export function ConversationHeader({
                   navigateToSession={navigateToSession}
                 />
               )}
-              {!guest && forkFamily && (
+              {forkFamily && (
                 <button
                   data-branch-map-toggle
                   onClick={onToggleMap}
@@ -571,7 +561,7 @@ export function ConversationHeader({
                   )}
                 </button>
               )}
-              {!guest && isOwner && conversation?._id && (
+              {isOwner && conversation?._id && (
                 <RunThroughFlow
                   conversationId={String(conversation._id)}
                   sessionTitle={conversation.title || "This session"}
@@ -585,10 +575,9 @@ export function ConversationHeader({
                 <ConversationAssignmentBadge
                   conversation={conversation}
                   isOwner={isOwner}
-                  guest={guest}
                   compact={simpleViewPref}
                 />
-                {conversation?._id && !guest && (
+                {conversation?._id && (
                   <>
                     <SessionDaemonChip
                       conversationId={String(conversation._id)}
@@ -598,31 +587,29 @@ export function ConversationHeader({
                     />
                   </>
                 )}
-                {!guest && (
-                  <span data-simple-dim className="inline-flex items-stretch">
-                    <TmuxAttachPill
-                      tmuxSession={tmuxSession}
-                      agentType={conversation?.agent_type}
-                      isLive={isSessionLive}
-                      conversationKey={conversation?._id.toString()}
-                      canSwitchBackend={isOwner}
-                    />
-                  </span>
-                )}
+                <span data-simple-dim className="inline-flex items-stretch">
+                  <TmuxAttachPill
+                    tmuxSession={tmuxSession}
+                    agentType={conversation?.agent_type}
+                    isLive={isSessionLive}
+                    conversationKey={conversation?._id.toString()}
+                    canSwitchBackend={isOwner}
+                  />
+                </span>
               </span>
-              {conversation?._id && !guest && (
+              {conversation?._id && (
                 <LocalMirrorChip
                   conversationId={String(conversation._id)}
                   compact={simpleViewPref}
                 />
               )}
-              {conversation?._id && !guest && (
+              {conversation?._id && (
                 <ConversationViewers
                   conversationId={String(conversation._id)}
                   className="cq-sq4"
                 />
               )}
-              {conversation._id && !guest && callsAvailable && (
+              {conversation._id && callsAvailable && (
                 <span data-cc-keep="live" className="contents">
                   <Suspense fallback={null}>
                     <SessionHuddleButton
@@ -637,7 +624,6 @@ export function ConversationHeader({
               />
               <ConversationHeaderSearch
                 conversationId={String(conversation._id)}
-                guest={guest}
                 highlightQuery={highlightQuery}
                 isLocalSearchOpen={isLocalSearchOpen}
                 localSearchInputRef={localSearchInputRef}
@@ -654,7 +640,7 @@ export function ConversationHeader({
               {sessionGalleryItems.length > 0 && (
                 <SessionGalleryButton items={sessionGalleryItems} />
               )}
-              {!guest && conversation?._id && (
+              {conversation?._id && (
                 <SessionCanvasToggle
                   conversationId={String(conversation._id)}
                 />
@@ -662,7 +648,6 @@ export function ConversationHeader({
               {headerExtra}
               <SessionOverflowMenu
                 conversation={conversation}
-                guest={guest}
                 isOwner={isOwner}
                 effectiveIsOwner={effectiveIsOwner}
                 modernStyle={modernStyle}
@@ -709,7 +694,7 @@ export function ConversationHeader({
         end={headerEnd}
         strips={
           <>
-            {conversation?._id && !guest && (
+            {conversation?._id && (
               <ConversationTaskProgress conversationId={conversation._id} />
             )}
             <RestartStatusStrip
@@ -719,10 +704,10 @@ export function ConversationHeader({
               startedAt={restartStartedAt}
               onRetry={onRestartSession}
             />
-            {conversation?._id && !guest && (
+            {conversation?._id && (
               <DeviceMoveStatusStrip conversationId={conversation._id} />
             )}
-            {conversation?._id && !guest && isOwner && (
+            {conversation?._id && isOwner && (
               <PeerTransferStrip
                 conversationId={conversation._id}
                 onRetry={onRestartSession}
@@ -743,7 +728,7 @@ export function ConversationHeader({
             />
           </div>
         )}
-        {conversation && !guest && (
+        {conversation && (
           <ErrorBoundary
             name="ConversationTerminal"
             level="inline"
@@ -765,7 +750,7 @@ export function ConversationHeader({
           </ErrorBoundary>
         )}
         <ContextRail>
-          {conversation && !guest && (conversation as any).active_task && (
+          {conversation && (conversation as any).active_task && (
             <TaskContextPanel
               task={(conversation as any).active_task}
               sessionId={conversation._id.toString()}
@@ -773,7 +758,7 @@ export function ConversationHeader({
           )}
           {subHeaderContent}
         </ContextRail>
-        {conversation && !guest && (
+        {conversation && (
           <AssignedToYouBanner conversationId={conversation._id.toString()} />
         )}
       </ConversationHeaderBar>

@@ -71,7 +71,6 @@ function RunnerBadge({
 export function ConversationAssignmentBadge({
   conversation,
   isOwner,
-  guest,
   compact,
 }: {
   conversation: {
@@ -85,7 +84,6 @@ export function ConversationAssignmentBadge({
     } | null;
   };
   isOwner: boolean;
-  guest: boolean;
   compact: boolean;
 }) {
   const runner = conversation.user
@@ -98,14 +96,6 @@ export function ConversationAssignmentBadge({
         image: conversation.user.avatar_url,
       }
     : undefined;
-  if (guest)
-    return runner ? (
-      <RunnerBadge
-        runner={runner}
-        compact={compact}
-        title="Shared session · read-only access"
-      />
-    ) : null;
   return (
     <AssignmentBadge
       key={conversation._id}

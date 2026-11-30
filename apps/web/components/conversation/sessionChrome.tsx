@@ -71,26 +71,18 @@ import { Button } from "../ui/button";
 import { useIsModernStyle } from "../../hooks/useVisualStyle";
 import { ModernApiErrorRow } from "./ModernApiErrorRow";
 
-// The density dropdown's option list. Guests (unauthenticated share-link
-// viewers) get the local render densities only — the AI retellings need an
-// account to read or generate (storyMode auth-gates both).
 export function DensityMenuOptions({
   density,
   setDensity,
-  guest,
 }: {
   density: ConversationDensity;
   setDensity: (d: ConversationDensity) => void;
-  guest: boolean;
 }) {
-  const options = guest
-    ? DENSITY_OPTIONS.filter((o) => !o.ai)
-    : DENSITY_OPTIONS;
   return (
     <>
-      {options.map((opt, i) => (
+      {DENSITY_OPTIONS.map((opt, i) => (
         <Fragment key={opt.value}>
-          {opt.ai && !options[i - 1]?.ai && <DropdownMenuSeparator />}
+          {opt.ai && !DENSITY_OPTIONS[i - 1]?.ai && <DropdownMenuSeparator />}
           <DropdownMenuItem
             onSelect={() => setDensity(opt.value)}
             className="items-start gap-2.5 py-2"

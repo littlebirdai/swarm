@@ -41,7 +41,6 @@ import type { ConversationData } from "./types";
 export interface ConversationComposerDockProps {
   conversation: ConversationData | null | undefined;
   embedded?: boolean;
-  guest: boolean;
   effectiveIsOwner: boolean;
   showMessageInput: boolean;
   newSessionPage: boolean;
@@ -159,7 +158,6 @@ export interface ConversationComposerDockProps {
 export function ConversationComposerDock({
   conversation,
   embedded,
-  guest,
   effectiveIsOwner,
   showMessageInput,
   newSessionPage,
@@ -516,7 +514,7 @@ export function ConversationComposerDock({
                       acceptFiles
                       onWorkflowLaunch={onWorkflowLaunch}
                       onSideQuestion={
-                        !guest && !newSessionPage && !onSendOverride
+                        !newSessionPage && !onSendOverride
                           ? onSideQuestion
                           : undefined
                       }

@@ -4,7 +4,6 @@ import { askSideQuestion } from "../../lib/sideAnswers";
 
 export interface ConversationHeaderSearchProps {
   conversationId: string;
-  guest: boolean;
   highlightQuery?: string;
   isLocalSearchOpen: boolean;
   localSearchInputRef: RefObject<HTMLInputElement | null>;
@@ -21,7 +20,6 @@ export interface ConversationHeaderSearchProps {
 
 export function ConversationHeaderSearch({
   conversationId,
-  guest,
   highlightQuery,
   isLocalSearchOpen,
   localSearchInputRef,
@@ -136,7 +134,7 @@ export function ConversationHeaderSearch({
           Search failed
         </span>
       )}
-      {isLocalSearchOpen && !guest && localSearchQuery.trim().length > 2 && (
+      {isLocalSearchOpen && localSearchQuery.trim().length > 2 && (
         <button
           onClick={() => {
             void askSideQuestion(conversationId, localSearchQuery);
