@@ -136,9 +136,11 @@ export function WorkerPoolLive(options: WorkerPoolOptions) {
           case "arm": {
             yield* disarm(action.key);
             const timer = yield* Effect.forkIn(
-              Effect.andThen(
-                Effect.sleep(action.delayMs),
-                Effect.sync(() => enqueue(action.event)),
+              Effect.interruptible(
+                Effect.andThen(
+                  Effect.sleep(action.delayMs),
+                  Effect.sync(() => enqueue(action.event)),
+                ),
               ),
               scope,
             );
@@ -232,7 +234,7 @@ export function WorkerPoolLive(options: WorkerPoolOptions) {
         for (const action of next.actions) yield* execute(action);
         if (state.status === "stopped")
           yield* Deferred.succeed(stopped, undefined);
-      });
+      }, Effect.uninterruptible);
 
       yield* apply({ type: "start" });
       yield* Scope.addFinalizer(scope, apply({ type: "stop" }));

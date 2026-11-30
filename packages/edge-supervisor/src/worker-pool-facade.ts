@@ -91,15 +91,24 @@ export async function startWorkerPool(
       : lifetime.signal;
   return {
     pushVersion: pool.pushVersion,
-    submit: (input, callerSignal) =>
-      facade
-        .run(
+    submit: async (input, callerSignal) => {
+      if (closing)
+        throw new WorkerPoolClientError("unavailable", "unavailable");
+      if (callerSignal?.aborted)
+        throw new WorkerPoolClientError("cancelled", "cancelled");
+      try {
+        return await facade.run(
           Effect.flatMap(WorkerPool, (pool) => pool.submit(input)),
           runSignal(callerSignal),
-        )
-        .catch((error) => {
-          throw toClientError(error);
-        }),
+        );
+      } catch (error) {
+        if (callerSignal?.aborted)
+          throw new WorkerPoolClientError("cancelled", "cancelled");
+        if (lifetime.signal.aborted)
+          throw new WorkerPoolClientError("unavailable", "unavailable");
+        throw toClientError(error);
+      }
+    },
     state: () =>
       facade.run(
         Effect.flatMap(WorkerPool, (pool) => pool.state()),

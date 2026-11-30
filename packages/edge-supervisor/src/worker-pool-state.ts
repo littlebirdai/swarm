@@ -266,8 +266,10 @@ export function transitionWorkerPool(
       state.status = "draining";
       rejectQueue();
       for (const slot of state.workers) {
-        if (slot.inflight.length) slot.status = "draining";
-        else terminate(slot);
+        if (slot.inflight.length) {
+          clearSlotTimer(slot);
+          slot.status = "draining";
+        } else terminate(slot);
       }
       finishDrain();
       break;
@@ -395,12 +397,16 @@ export function transitionWorkerPool(
         break;
       if (event.type === "slotTimer") {
         if (event.token !== slot.timer) break;
-        clearSlotTimer(slot);
         if (slot.status === "restarting") {
+          clearSlotTimer(slot);
           if (slot.retryAtMs > now) slotTimer(slot, slot.retryAtMs - now);
           else if (state.queue.length) spawn(slot);
           else slot.status = "stopped";
-        } else if (live(slot))
+        } else if (
+          slot.status === "starting" ||
+          slot.status === "syncing" ||
+          ready(slot)
+        )
           crash(slot, "worker acknowledgement expired", !waking());
         break;
       }
