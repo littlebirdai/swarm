@@ -53,7 +53,6 @@ import {
   resolveCore as resolveDecisionThreadCore,
 } from "./decisionThread";
 import { sendLineChatCore } from "./lineChat";
-import { beginReadAnchor, saveReadAnchor } from "./lib/conversationReadAnchors";
 import { askCore as askSideQuestionCore } from "./sideAnswers";
 import {
   clearHoldCore,
@@ -973,12 +972,6 @@ export async function applyPatches(
   }
 }
 const SIDE_EFFECTS: Record<string, HandlerFn> = {
-  beginSavedReadingAnchor: async (ctx, userId, args) => {
-    return beginReadAnchor(ctx, userId, args?.[0], args?.[1]);
-  },
-  saveSavedReadingAnchor: async (ctx, userId, args) => {
-    return saveReadAnchor(ctx, userId, args?.[0]);
-  },
   // Decisions (docs/architecture/decisions-as-documents.md D2 / D5). The web
   // patches sessionDecisions and decisionStacks on the draft first; these are
   // the server writes the optimistic rows reconcile against.
