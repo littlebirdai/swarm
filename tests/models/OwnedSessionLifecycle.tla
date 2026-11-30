@@ -583,8 +583,8 @@ SendEscape ==
        wrongInterrupt, openedDuringSwitch
      >>
 
-\* The daemon delivers Escape. turn.ended closes the cards of the turn and
-\* rejects a pending answer for the turn as stale.
+\* The daemon delivers Escape. turn.ended settles the turn's card as cancelled and
+\* finishes a pending answer for the turn (L15).
 DeliverEscape ==
   /\ escTurn > 0
   /\ escTurn' = 0
