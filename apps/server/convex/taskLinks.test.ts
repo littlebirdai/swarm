@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 // Links that do not block (docs/architecture/task-graph.md TG5): found_during
 // fills itself from the creating session's bound task, superseding and
 // marking a duplicate move the old task's dependents to the replacement (and
@@ -121,16 +122,16 @@ describe("found_during (TG5)", () => {
       api_token: TOKEN,
       short_id: "ct-2",
     });
-    expect(shown.links.found_during.short_id).toBe("ct-1");
-    expect(shown.links.superseded_by.short_id).toBe("ct-3");
+    expect(shown?.links.found_during?.short_id).toBe("ct-1");
+    expect(shown?.links.superseded_by?.short_id).toBe("ct-3");
     const ctx1 = await c.t.query(api.taskReads.context, {
       api_token: TOKEN,
       short_id: "ct-1",
     });
-    expect(ctx1.links.found_here).toEqual([
+    expect(ctx1?.links.found_here).toEqual([
       { short_id: "ct-2", title: "Title ct-2", status: "dropped" },
     ]);
-    expect(ctx1.links.related.map((r: any) => r.short_id)).toEqual(["ct-3"]);
+    expect(ctx1?.links.related.map((r: any) => r.short_id)).toEqual(["ct-3"]);
   });
 
   test("show lists every blocker with its live state, done, gone and another workspace's alike", async () => {
@@ -147,12 +148,12 @@ describe("found_during (TG5)", () => {
       api_token: TOKEN,
       short_id: "ct-4",
     });
-    expect(shown.links.blocked_by).toEqual([
+    expect(shown?.links.blocked_by).toEqual([
       { kind: "task", ref: "ct-1", status: "done", title: "Title ct-1" },
       { kind: "task", ref: "ct-9", missing: true },
       { kind: "task", ref: "ct-2", status: "unknown" },
     ]);
-    expect(shown.links.blocks).toEqual([
+    expect(shown?.links.blocks).toEqual([
       { short_id: "ct-5", title: "Title ct-5", status: "open" },
     ]);
   });
@@ -168,7 +169,7 @@ describe("found_during (TG5)", () => {
       api_token: TOKEN,
       short_id: "ct-1",
     });
-    expect(shown.links.blocks.map((r: any) => r.short_id)).toEqual([
+    expect(shown?.links.blocks.map((r: any) => r.short_id)).toEqual([
       "ct-2",
       "ct-3",
     ]);
@@ -416,7 +417,8 @@ describe("supersede (TG5)", () => {
     const h = (await c.read("task_history")).find(
       (r: any) => r.field === "superseded_by",
     );
-    expect([h.actor_type, h.conversation_id]).toEqual([
+    const history = requireFixture(h, "the task history entry");
+    expect([history.actor_type, history.conversation_id]).toEqual([
       "agent",
       c.conversation,
     ]);

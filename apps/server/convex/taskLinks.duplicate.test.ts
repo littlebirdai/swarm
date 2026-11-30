@@ -362,7 +362,7 @@ describe("duplicate (TG5)", () => {
 
 describe("status moves outside tasks.ts (TG5)", () => {
   const external = {
-    provider: "linear",
+    provider: "linear" as const,
     id: "issue_1",
     identifier: "LIN-1",
     url: "",

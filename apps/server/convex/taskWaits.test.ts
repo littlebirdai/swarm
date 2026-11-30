@@ -1,3 +1,7 @@
+import {
+  requireFixture,
+  requireResultWith,
+} from "../test-helpers/database.testkit";
 // Waits (docs/architecture/task-graph.md TG2): a wait checks its target when it
 // is set, settles on the PR, decision or time event it names, and the moment a
 // task's last blocker clears (a wait, or a blocker task closing) the task is
@@ -154,7 +158,10 @@ describe("setting a wait", () => {
     expect(
       (await c.read("task_history")).map((h) => [
         h.old_value,
-        h.new_value.replace(/until .*/, "until T"),
+        requireFixture(h.new_value, "a history value").replace(
+          /until .*/,
+          "until T",
+        ),
       ]),
     ).toEqual([
       ["", "Waiting on PR #42"],
@@ -170,11 +177,16 @@ describe("setting a wait", () => {
       repository: REPO,
       time_zone: "UTC",
     });
-    expect(res.waits.map((w: any) => [w.wait.kind, w.met])).toEqual([
+    expect(
+      requireFixture(res.waits, "the created waits").map((w) => [
+        w.wait.kind,
+        w.met,
+      ]),
+    ).toEqual([
       ["pr_merged", false],
       ["time", false],
     ]);
-    expect((await c.row(res.short_id)).waits.map((w: any) => w.state)).toEqual([
+    expect((await c.waits(res.short_id)).map((w) => w.state)).toEqual([
       "waiting",
       "waiting",
     ]);
@@ -214,22 +226,28 @@ describe("setting a wait", () => {
       ],
     });
     expect(
-      (
-        await c.add({
-          short_id: "ct-1",
-          ref: "#42",
-          repository: "other/repo",
-        })
-      ).wait.repository,
+      requireResultWith(
+        (
+          await c.add({
+            short_id: "ct-1",
+            ref: "#42",
+            repository: "other/repo",
+          })
+        ).wait,
+        "repository",
+      ).repository,
     ).toBe(REPO);
     expect(
-      (
-        await c.add({
-          short_id: "ct-2",
-          ref: "#42",
-          repository: "Other/Repo",
-        })
-      ).wait.repository,
+      requireResultWith(
+        (
+          await c.add({
+            short_id: "ct-2",
+            ref: "#42",
+            repository: "Other/Repo",
+          })
+        ).wait,
+        "repository",
+      ).repository,
     ).toBe("other/repo");
     await expect(c.add({ short_id: "ct-2", ref: "#43" })).rejects.toThrow(
       /names no repository/,
@@ -264,18 +282,24 @@ describe("setting a wait", () => {
       "acme/app#42, acme/web#42",
     );
     // Only one of them has #9: that one.
-    expect((await c.add({ short_id: "ct-1", ref: "#9" })).wait.repository).toBe(
-      REPO,
-    );
+    expect(
+      requireResultWith(
+        (await c.add({ short_id: "ct-1", ref: "#9" })).wait,
+        "repository",
+      ).repository,
+    ).toBe(REPO);
     // The caller's checkout settles it when it is one of them.
     expect(
-      (
-        await c.add({
-          short_id: "ct-1",
-          ref: "#42",
-          repository: "Acme/Web",
-        })
-      ).wait.repository,
+      requireResultWith(
+        (
+          await c.add({
+            short_id: "ct-1",
+            ref: "#42",
+            repository: "Acme/Web",
+          })
+        ).wait,
+        "repository",
+      ).repository,
     ).toBe("acme/web");
   });
 
@@ -320,7 +344,7 @@ describe("setting a wait", () => {
       ],
     });
     expect(res.wait.id).toBe("wmgh2k3l0a1");
-    expect((await c.row("ct-1")).waits[0]).toEqual({
+    expect((await c.waits("ct-1"))[0]).toEqual({
       kind: "decision",
       decision: "sd-4",
       id: "wmgh2k3l0a1",
