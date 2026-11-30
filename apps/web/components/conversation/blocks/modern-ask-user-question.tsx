@@ -17,11 +17,8 @@ import {
 import { ModernAnsweredRow, ModernAskCard } from "../ModernAsk";
 import type { ToolCall, ToolResult } from "../types";
 import { sentByCall } from "../../../lib/modernAskSent";
-import { useConversationProtocol } from "../../../hooks/use-fenced-conversation";
-import { useFencedPromptAddresses } from "../../../hooks/use-sync-fenced-prompt-addresses";
+import { useAskAnswerRoute } from "../../../hooks/use-ask-answer-route";
 import {
-  findFencedPromptAddress,
-  findToolCallPromptAddress,
   promptAnswererLabel,
   submitFencedPromptAnswer,
 } from "../../../store/fenced-prompt-answer";
@@ -69,19 +66,16 @@ export function ModernAskUserQuestion({
   const [texts, setTexts] = useState<Record<number, string>>({});
 
   const { fencedTurnId } = parsedInput;
-  const protocol = useConversationProtocol(conversationId);
+  const { protocol, ready, route } = useAskAnswerRoute({
+    conversationId,
+    toolCallId: tool.id,
+    fencedTurnId,
+    open: !result,
+  });
   const fencedTransport = Boolean(fencedTurnId) || protocol === "fenced";
-  const { ready, rows } = useFencedPromptAddresses(conversationId, !result);
-  const address = fencedTurnId
-    ? findFencedPromptAddress(rows, tool.id, fencedTurnId, "question")
-    : protocol !== "unfenced"
-      ? findToolCallPromptAddress(rows, tool.id)
-      : undefined;
+  const address = route.kind === "fenced" ? route.address : undefined;
   const fenced = fencedTransport || !!address;
-  const steerable =
-    !fenced &&
-    protocol === "unfenced" &&
-    (ready || conversationId === undefined);
+  const steerable = route.kind === "steer";
   const answerLabel = promptAnswererLabel(address?.answerer);
   const addressQuestions = address?.questions ?? [];
   const inputQuestions = (parsedInput.questions ?? []).map((question, index) =>

@@ -165,11 +165,10 @@ export function findFencedPromptAddress(
 export function findToolCallPromptAddress(
   rows: readonly FencedPromptAddress[],
   toolCallId: string,
+  kind: FencedPromptAddress["kind"] = "question",
 ) {
   return pickAddress(
-    rows.filter(
-      (row) => row.kind === "question" && row.tool_call_id === toolCallId,
-    ),
+    rows.filter((row) => row.kind === kind && row.tool_call_id === toolCallId),
   );
 }
 

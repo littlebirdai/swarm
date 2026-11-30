@@ -16,10 +16,8 @@ import { PERMISSION_SKIP_TOOLS } from "../components/permission-card";
 import type { QueueItem } from "../lib/decisionQueue";
 import { useApproveGate } from "../lib/passkeyPresence";
 import { useFencedPromptAddresses } from "./use-sync-fenced-prompt-addresses";
-import {
-  conversationProtocol,
-  useConversationProtocol,
-} from "./use-fenced-conversation";
+import { useConversationProtocol } from "./use-fenced-conversation";
+import { conversationProtocol } from "../lib/conversation-protocol";
 
 function steerBlocked(conversationId: string) {
   const state = useInboxStore.getState();

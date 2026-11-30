@@ -1,16 +1,7 @@
 import { useInboxStore } from "../store/inboxStore";
-
-export type ConversationProtocol = "fenced" | "unfenced" | "unknown";
-
-export function conversationProtocol(
-  conversations: Record<string, { execution_protocol_state?: unknown }>,
-  conversationId: string | undefined,
-): ConversationProtocol {
-  if (conversationId === undefined) return "unfenced";
-  const state = conversations[conversationId]?.execution_protocol_state;
-  if (state === undefined) return "unknown";
-  return state === "fenced" ? "fenced" : "unfenced";
-}
+import { findToolCallPromptAddress } from "../store/fenced-prompt-answer";
+import { conversationProtocol } from "../lib/conversation-protocol";
+import { useFencedPromptRows } from "./use-sync-fenced-prompt-addresses";
 
 export function useConversationProtocol(conversationId: string | undefined) {
   return useInboxStore((s) =>
@@ -22,15 +13,25 @@ export function useFencedConversation(conversationId: string | undefined) {
   return useConversationProtocol(conversationId) === "fenced";
 }
 
-export function useFencedAsk(
-  conversationId: string | undefined,
-  input: { fencedTurnId?: string },
-  result: unknown,
-) {
+export function useFencedAsk({
+  tool,
+  conversationId,
+  parsedInput,
+  result,
+}: {
+  tool: { id: string };
+  conversationId?: string;
+  parsedInput: { fencedTurnId?: string };
+  result?: unknown;
+}) {
   const protocol = useConversationProtocol(conversationId);
+  const addressed = !!findToolCallPromptAddress(
+    useFencedPromptRows(conversationId),
+    tool.id,
+  );
   return (
-    !!input.fencedTurnId ||
+    !!parsedInput.fencedTurnId ||
     protocol === "fenced" ||
-    (protocol === "unknown" && !result)
+    (!result && (protocol === "unknown" || addressed))
   );
 }

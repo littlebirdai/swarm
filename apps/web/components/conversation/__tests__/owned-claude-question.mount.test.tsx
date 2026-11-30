@@ -4,7 +4,13 @@ import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import type { FencedPromptAddress } from "../../../store/fenced-prompt-answer";
-import { AskUserQuestionBlock } from "../blocks/interactive-blocks";
+import {
+  AskUserQuestionBlock,
+  PlanModeBlock,
+} from "../blocks/interactive-blocks";
+import { TeamProposalContext } from "../../../hooks/useTeamProposals";
+import { ThemeContext } from "../../ThemeProvider";
+import { flushSyncPublishes } from "../../../store/syncTransaction";
 import { useDecisionAnswer } from "../../../hooks/useDecisionAnswer";
 import type { QueueItem } from "../../../lib/decisionQueue";
 import { pending } from "../../../test-helpers/testConvex";
@@ -292,6 +298,262 @@ test("the decision queue steers a legacy ask once the metadata and prompt feed l
     );
     await act(async () => button(web.container, "Type").click());
     expect(web.backend.mutations.length).toBeGreaterThan(0);
+  } finally {
+    await web.close();
+  }
+});
+
+const ownedTool = (id: string) => ({
+  id,
+  name: "AskUserQuestion",
+  input: JSON.stringify({ questions: [claudeQuestions[0]] }),
+});
+
+function hasButton(container: HTMLElement, label: string) {
+  return [...container.querySelectorAll("button")].some(
+    (candidate) =>
+      candidate.textContent?.trim() === label && !candidate.disabled,
+  );
+}
+
+test("a conversation the metadata query loaded without a protocol state steers its legacy ask, and a seeded stub does not", async () => {
+  const old: string[] = [];
+  const web = await mountWeb(
+    <AskUserQuestionBlock
+      tool={ownedTool("toolu_legacy_loaded")}
+      conversationId={conversationId}
+      onSendMessage={(payload) => old.push(payload)}
+    />,
+    {
+      authenticated: true,
+      setup(backend, store) {
+        store.syncTable("conversations", [{ _id: conversationId }]);
+        backend.set(query, promptFeed([]));
+      },
+    },
+  );
+  try {
+    expect(hasButton(web.container, "Full")).toBe(false);
+    await act(async () => {
+      web.store
+        .getState()
+        .syncRecord("conversations", conversationId, { access_level: "owner" });
+      flushSyncPublishes();
+    });
+    await act(async () => button(web.container, "Full").click());
+    expect(old.map((payload) => JSON.parse(payload))).toEqual([
+      { __cc_poll: true, keys: ["2"], display: "Full" },
+    ]);
+  } finally {
+    await web.close();
+  }
+});
+
+test("an ask in a conversation without a server id treats its prompt feed as empty and steers", async () => {
+  const old: string[] = [];
+  const fixtureId = "fixture-conversation";
+  const web = await mountWeb(
+    <ThemeContext.Provider
+      value={{
+        theme: "light",
+        toggleTheme: () => {},
+        visualStyle: "modern",
+        setVisualStyle: () => {},
+      }}
+    >
+      <AskUserQuestionBlock
+        tool={ownedTool("toolu_fixture")}
+        conversationId={fixtureId}
+        onSendMessage={(payload) => old.push(payload)}
+      />
+    </ThemeContext.Provider>,
+    {
+      authenticated: true,
+      setup(_backend, store) {
+        store.syncTable("conversations", [
+          { _id: fixtureId, execution_protocol_state: null },
+        ]);
+      },
+    },
+  );
+  try {
+    await act(async () => button(web.container, "Full").click());
+    expect(old).toHaveLength(1);
+  } finally {
+    await web.close();
+  }
+});
+
+test("a prompt address for the tool call wins over steering in a conversation that reads as unfenced", async () => {
+  const old: string[] = [];
+  const row = {
+    ...claudeAddress(),
+    tool_call_id: "toolu_unfenced_address",
+    questions: [{ id: "0", is_secret: false }],
+  };
+  const web = await mountWeb(
+    <AskUserQuestionBlock
+      tool={ownedTool("toolu_unfenced_address")}
+      conversationId={conversationId}
+      onSendMessage={(payload) => old.push(payload)}
+    />,
+    {
+      authenticated: true,
+      dispatch: true,
+      setup(backend, store) {
+        store.syncTable("conversations", [
+          { _id: conversationId, execution_protocol_state: null },
+        ]);
+        backend.set(query, promptFeed([row]));
+        backend.mutation(api.dispatch.dispatch, null);
+      },
+    },
+  );
+  try {
+    await act(async () => flushSyncPublishes());
+    await act(async () => button(web.container, "Full").click());
+    expect(old).toEqual([]);
+    expect(web.backend.mutations[0]?.args).toMatchObject({
+      action: "answerFencedPrompt",
+      args: [row._id, { answer: { answers: { "0": { answers: ["Full"] } } } }],
+    });
+  } finally {
+    await web.close();
+  }
+});
+
+test("the owner's card under a proposal role reads its conversation's prompt address", async () => {
+  const old: string[] = [];
+  const row = {
+    ...claudeAddress(),
+    tool_call_id: "toolu_owner_address",
+    questions: [{ id: "0", is_secret: false }],
+  };
+  const web = await mountWeb(
+    <TeamProposalContext.Provider
+      value={{ conversationId, role: "owner", ownerName: "Owner" }}
+    >
+      <AskUserQuestionBlock
+        tool={ownedTool("toolu_owner_address")}
+        onSendMessage={(payload) => old.push(payload)}
+      />
+    </TeamProposalContext.Provider>,
+    {
+      authenticated: true,
+      dispatch: true,
+      setup(backend, store) {
+        store.syncTable("conversations", [
+          { _id: conversationId, execution_protocol_state: null },
+        ]);
+        backend.set(query, promptFeed([row]));
+        backend.mutation(api.dispatch.dispatch, null);
+      },
+    },
+  );
+  try {
+    await act(async () => flushSyncPublishes());
+    await act(async () => button(web.container, "Full").click());
+    expect(old).toEqual([]);
+    expect(web.backend.mutations[0]?.args).toMatchObject({
+      action: "answerFencedPrompt",
+    });
+  } finally {
+    await web.close();
+  }
+});
+
+const planTool = {
+  id: "toolu_owned_plan",
+  name: "ExitPlanMode",
+  input: JSON.stringify({ plan: "# Ship it\n\n1. Do it." }),
+};
+
+function planAddress(): FencedPromptAddress {
+  return {
+    _id: JSON.stringify([leaseId, "turn", "1:claude-sdk:request-9"]),
+    conversation_id: conversationId,
+    lease_id: leaseId,
+    run: 1,
+    turn_id: "turn",
+    prompt_id: "1:claude-sdk:request-9",
+    kind: "permission",
+    tool_call_id: planTool.id,
+    questions: [],
+  };
+}
+
+const steerLabels = [
+  "Start (clear context)",
+  "Start (keep context)",
+  "Start, clear context",
+  "Start, keep context",
+];
+
+test.each([
+  ["fenced", "approve", "allow"],
+  ["fenced", "reject", "deny"],
+] as const)(
+  "a plan waiting in a %s conversation answers its permission prompt (%s)",
+  async (state, label, behavior) => {
+    const old: string[] = [];
+    const row = planAddress();
+    const web = await mountWeb(
+      <PlanModeBlock
+        tool={planTool}
+        conversationId={conversationId}
+        messageId="assistant"
+        onSendMessage={(payload) => old.push(payload)}
+      />,
+      {
+        authenticated: true,
+        dispatch: true,
+        setup(backend, store) {
+          store.syncTable("conversations", [
+            { _id: conversationId, execution_protocol_state: state },
+          ]);
+          backend.set(query, promptFeed([row]));
+          backend.mutation(api.dispatch.dispatch, null);
+        },
+      },
+    );
+    try {
+      for (const steer of steerLabels)
+        expect(hasButton(web.container, steer)).toBe(false);
+      const pressed = [...web.container.querySelectorAll("button")].find(
+        (candidate) =>
+          candidate.textContent?.trim().toLowerCase().startsWith(label),
+      );
+      expect(pressed).toBeDefined();
+      await act(async () => pressed?.click());
+      expect(old).toEqual([]);
+      expect(web.backend.mutations[0]?.args).toMatchObject({
+        action: "answerFencedPrompt",
+        args: [row._id, { answer: { behavior } }],
+      });
+    } finally {
+      await web.close();
+    }
+  },
+);
+
+test("a plan waiting before the conversation metadata loads offers no answer", async () => {
+  const old: string[] = [];
+  const web = await mountWeb(
+    <PlanModeBlock
+      tool={planTool}
+      conversationId={conversationId}
+      onSendMessage={(payload) => old.push(payload)}
+    />,
+    {
+      authenticated: true,
+      setup(backend) {
+        backend.set(query, pending);
+      },
+    },
+  );
+  try {
+    for (const label of [...steerLabels, "Approve", "Reject"])
+      expect(hasButton(web.container, label)).toBe(false);
   } finally {
     await web.close();
   }

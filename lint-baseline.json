@@ -6803,7 +6803,7 @@
   "apps/mobile/app/session/[id].tsx": {
     "react-hooks/exhaustive-deps": 9,
     "react/set-state-in-effect": 1,
-    "swarm/no-comments": 662
+    "swarm/no-comments": 659
   },
   "apps/mobile/app/settings/[section].tsx": {
     "swarm/no-comments": 1

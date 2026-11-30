@@ -8,7 +8,11 @@ import {
   markSrcDecoded,
 } from "../../../hooks/useStorageImageUrl";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
-import { useFencedAsk } from "../../../hooks/use-fenced-conversation";
+import {
+  useConversationProtocol,
+  useFencedAsk,
+} from "../../../hooks/use-fenced-conversation";
+import { FencedPromptAddressFeeder } from "../../../hooks/use-sync-fenced-prompt-addresses";
 import { ShortcutTooltip } from "../../KeyboardShortcutsHelp";
 import { LivePulseDot } from "../../SessionActivityLine";
 import { formatPlanFeedback } from "../../../lib/quoteFormat";
@@ -46,6 +50,7 @@ import { useIsModernStyle } from "../../../hooks/useVisualStyle";
 import { ModernImage } from "./ModernImage";
 import { ModernMonitorRow, ModernThinking } from "./ModernEventRows";
 import { ModernPlanMode } from "./ModernPlanMode";
+import { FencedPlanApproval } from "./fenced-plan-approval";
 import { ModernAskUserQuestion } from "./modern-ask-user-question";
 import {
   forgetModernAskSent,
@@ -307,7 +312,9 @@ export function PlanModeBlock({
   const isEnter =
     tool.name === "EnterPlanMode" || tool.name === "enter_plan_mode";
   const isExit = tool.name === "ExitPlanMode" || tool.name === "exit_plan_mode";
-  const isWaitingForApproval = isExit && !result && !!onSendMessage;
+  const protocol = useConversationProtocol(conversationId);
+  const isWaitingForApproval =
+    isExit && !result && !!onSendMessage && protocol === "unfenced";
   const [sent, setSent] = useState(false);
   const modern = useIsModernStyle();
 
@@ -333,6 +340,8 @@ export function PlanModeBlock({
         ).length
       : 0,
   );
+  if (isExit && protocol === "fenced")
+    return <FencedPlanApproval {...{ tool, result, plan, conversationId }} />;
 
   const requestChanges = () => {
     const batch = reviewKey ? takeReviewBatch(conversationId!, reviewKey) : "";
@@ -409,31 +418,13 @@ export function PlanModeBlock({
         <>
           <div className="flex items-center gap-1.5 mt-2 ml-0.5 flex-wrap">
             <button
-              onClick={() => {
-                setSent(true);
-                onSendMessage(
-                  JSON.stringify({
-                    __cc_poll: true,
-                    keys: ["1"],
-                    display: "Start (clear context)",
-                  }),
-                );
-              }}
+              onClick={() => start(false)}
               className="text-meta px-2.5 py-1 rounded border border-sol-border/40 bg-sol-bg-alt text-sol-text hover:border-sol-green/40 hover:bg-sol-green/10 hover:text-sol-green transition-colors cursor-pointer"
             >
               Start (clear context)
             </button>
             <button
-              onClick={() => {
-                setSent(true);
-                onSendMessage(
-                  JSON.stringify({
-                    __cc_poll: true,
-                    keys: ["3"],
-                    display: "Start (keep context)",
-                  }),
-                );
-              }}
+              onClick={() => start(true)}
               className="text-meta px-2.5 py-1 rounded border border-sol-border/40 bg-sol-bg-alt text-sol-text hover:border-sol-green/40 hover:bg-sol-green/10 hover:text-sol-green transition-colors cursor-pointer"
             >
               Start (keep context)
@@ -527,20 +518,14 @@ export function AskUserQuestionBlock(props: AskUserQuestionProps) {
   const proposals = useTeamProposalRole();
   const parsedInput = parseAskUserQuestionInput(props.tool.input);
   const conversationId = props.conversationId ?? proposals?.conversationId;
-  const fencedAsk = useFencedAsk(conversationId, parsedInput, props.result);
-  if (fencedAsk)
-    return (
-      <AskUserQuestionInner
-        {...props}
-        parsedInput={parsedInput}
-        conversationId={conversationId}
-      />
-    );
+  const routed = { ...props, parsedInput, conversationId };
+  const fencedAsk = useFencedAsk(routed);
+  if (fencedAsk) return <AskUserQuestionInner {...routed} />;
   if (proposals?.role === "teammate" && !props.onSendMessage && !props.result)
-    return <TeammateAskUserQuestion {...props} parsedInput={parsedInput} />;
+    return <TeammateAskUserQuestion {...routed} />;
   if (proposals?.role === "owner" && props.onSendMessage && !props.result)
-    return <OwnerAskUserQuestion {...props} parsedInput={parsedInput} />;
-  return <AskUserQuestionInner {...props} parsedInput={parsedInput} />;
+    return <OwnerAskUserQuestion {...routed} />;
+  return <AskUserQuestionInner {...routed} />;
 }
 
 // The owner's open question with the teammates' proposed answers under it.
@@ -673,7 +658,7 @@ function AskUserQuestionCard({
   const [otherOpen, setOtherOpen] = useState<Record<number, boolean>>({});
   const [otherTexts, setOtherTexts] = useState<Record<number, string>>({});
   const modern = useIsModernStyle();
-  const fencedAsk = useFencedAsk(conversationId, parsedInput, result);
+  const fencedAsk = useFencedAsk({ tool, conversationId, parsedInput, result });
   if (modern || fencedAsk)
     return (
       <ModernAskUserQuestion
@@ -744,6 +729,7 @@ function AskUserQuestionCard({
 
   return (
     <div className="my-1.5 ml-1 border-l-2 border-sol-violet/30 pl-3 space-y-2.5">
+      {!result && <FencedPromptAddressFeeder conversationId={conversationId} />}
       {questions.map((q, i) => {
         const answer = answers[q.question];
         // A multiSelect answer arrives as the chosen labels joined with ", " (the CLI's
