@@ -9,7 +9,7 @@ import { currentReveal, toggleReveal } from "../lib/revealHost";
 import { askSessionView, sessionViewAskFor } from "../lib/sessionViewVisit";
 import { webBuilders } from "./builders";
 import { expect, test } from "bun:test";
-import { act, createElement, useState } from "react";
+import { act, createElement, useEffect, useState } from "react";
 import { useAction, useMutation } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import Link from "next/link";
@@ -305,4 +305,31 @@ test("restores store actions and accepts browser calls that jsdom lacks", async 
   const second = await mountWeb(null);
   expect(useInboxStore.getState().touchMru).toBe(original);
   await second.close();
+});
+
+test("flushes mount animation frames inside act and binds rAF to the fake clock", async () => {
+  function FrameSettler() {
+    const [phase, setPhase] = useState("initial");
+    useEffect(() => {
+      const frame = requestAnimationFrame(() => setPhase("measured"));
+      return () => cancelAnimationFrame(frame);
+    }, []);
+    return <span data-phase>{phase}</span>;
+  }
+
+  const realMount = await mountWeb(<FrameSettler />);
+  expect(realMount.container.querySelector("[data-phase]")?.textContent).toBe(
+    "measured",
+  );
+  await realMount.close();
+
+  const clockedMount = await mountWeb(<FrameSettler />, { clock: true });
+  expect(
+    clockedMount.container.querySelector("[data-phase]")?.textContent,
+  ).toBe("initial");
+  await clockedMount.clock!.advance(16);
+  expect(
+    clockedMount.container.querySelector("[data-phase]")?.textContent,
+  ).toBe("measured");
+  await clockedMount.close();
 });
