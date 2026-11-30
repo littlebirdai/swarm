@@ -1,3 +1,4 @@
+import { isConversationExecutionStopped } from "./sessionStarts";
 import {
   endApprovalRun,
   fencedApprovalRunId,
@@ -121,6 +122,15 @@ export async function claimExecutionStartInDb(
       failure: {
         code: "EXECUTION_NOT_FENCED",
         message: "conversation is not fenced",
+      },
+    };
+  }
+  if (isConversationExecutionStopped(conversation)) {
+    return {
+      state: "rejected" as const,
+      failure: {
+        code: "EXECUTION_CONVERSATION_STOPPED",
+        message: "conversation execution is stopped",
       },
     };
   }
@@ -412,7 +422,12 @@ export async function publishReadyBindingInDb(
   const head = await executionHead(ctx, args.conversationId);
   const move =
     head && (await authorizeMoveBinding(ctx, head, userId, args, false));
-  if (!move) await requireOwnedConversation(ctx, args.conversationId, userId);
+  const conversation =
+    move?.conversation ??
+    (await requireOwnedConversation(ctx, args.conversationId, userId));
+  if (isConversationExecutionStopped(conversation)) {
+    return { accepted: false, reason: "conversation-stopped" };
+  }
   const binding =
     move?.binding ??
     (await executionBinding(ctx, args.conversationId, args.epoch));

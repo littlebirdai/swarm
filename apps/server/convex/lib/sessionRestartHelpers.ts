@@ -3,7 +3,9 @@ import { requestOwnedRunStop } from "./execution-binding.state";
 import { endApprovalRun } from "./approval-run.state";
 import { heartbeatsFor } from "./sessionHeartbeat";
 import { refuseSeatKill } from "./seatKill";
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { noteWriteCause } from "../lifecycleEvents";
+import { executionBinding, executionHead } from "./execution-binding.state";
 import { type MutationCtx } from "../functions";
 import { v } from "convex/values";
 import { subagentEnded } from "../subagentFleet";
@@ -282,30 +284,31 @@ export async function enqueueKillAndResume(
 ) {
   if (opts.cause) noteWriteCause(ctx, opts.cause);
   if (conv.execution_protocol_state === "fenced") {
-    if (
-      opts.switchAgent ||
-      opts.forceReconstitute ||
-      opts.model !== undefined ||
-      opts.effort !== undefined
-    ) {
-      throw new Error(
-        "Fenced owned sessions do not support legacy switchAgent, forceReconstitute, model, or effort restart options",
+    const head = await executionHead(ctx, conv._id);
+    const binding =
+      head?.current_epoch !== undefined
+        ? await executionBinding(ctx, conv._id, head.current_epoch)
+        : null;
+    if (binding?.required_capabilities.includes(STEER_BATON_CAPABILITY)) {
+      if (
+        opts.switchAgent ||
+        opts.model !== undefined ||
+        opts.effort !== undefined
+      ) {
+        throw new Error(
+          "Fenced owned sessions do not support legacy switchAgent, model, or effort restart options",
+        );
+      }
+      await requestOwnedResume(
+        ctx,
+        {
+          _id: conv._id,
+          execution_protocol_state: "fenced",
+        },
+        { restart: true },
       );
+      return { deduplicated: false, fenced: true as const };
     }
-    const resumed = await requestOwnedResume(
-      ctx,
-      {
-        _id: conv._id,
-        execution_protocol_state: "fenced",
-      },
-      { restart: true },
-    );
-    if (!resumed) {
-      throw new Error(
-        "Fenced owned session has no active execution binding to resume",
-      );
-    }
-    return { deduplicated: false, fenced: true as const };
   }
   const now = Date.now();
   // Throws for a hosted conversation: no daemon kills or resumes it.

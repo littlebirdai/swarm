@@ -1,3 +1,4 @@
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
@@ -351,10 +352,13 @@ export async function insertEscapeCommand(
   let turn: string | null | undefined;
   if (conv.execution_protocol_state === "fenced") {
     const head = await executionHead(ctx, conv._id);
-    if (head?.current_epoch !== undefined) {
-      run = head.current_epoch;
-      const binding = await executionBinding(ctx, conv._id, head.current_epoch);
-      if (binding?.state === "ready" && binding.claim_id) {
+    const binding =
+      head?.current_epoch !== undefined
+        ? await executionBinding(ctx, conv._id, head.current_epoch)
+        : null;
+    if (binding?.required_capabilities.includes(STEER_BATON_CAPABILITY)) {
+      run = head!.current_epoch;
+      if (binding.state === "ready" && binding.claim_id) {
         const lease = await ctx.db
           .query("run_leases")
           .withIndex("by_conversation_claim", (q: any) =>
@@ -368,14 +372,10 @@ export async function insertEscapeCommand(
       const projection = await ctx.db
         .query("run_turn_projections")
         .withIndex("by_conversation_run", (q: any) =>
-          q.eq("conversation_id", conv._id).eq("run", head.current_epoch),
+          q.eq("conversation_id", conv._id).eq("run", head!.current_epoch),
         )
         .unique();
       turn = projection?.open_turn?.id ?? null;
-    } else {
-      run = 0;
-      fencingToken = null;
-      turn = null;
     }
   }
   await ctx.db.insert("daemon_commands", {

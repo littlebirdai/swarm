@@ -770,7 +770,7 @@
   "OwnedSessionLifecycle": {
     "owned-session-lifecycle": {
       "violations": [],
-      "distinctStates": 1023,
+      "distinctStates": 1275,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
@@ -781,7 +781,7 @@
     },
     "owned-session-lifecycle-no-fence-guard": {
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 329,
+      "distinctStates": 424,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
@@ -793,7 +793,7 @@
     },
     "owned-session-lifecycle-no-stop-guard": {
       "violations": ["NoRespawnWhileStopped"],
-      "distinctStates": 10,
+      "distinctStates": 16,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
@@ -805,7 +805,7 @@
     },
     "owned-session-lifecycle-no-turn-guard": {
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 193,
+      "distinctStates": 250,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",

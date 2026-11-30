@@ -320,13 +320,167 @@ test("restoring a closed session or a killed persistent anchor keeps it stopped 
   expect(await listWork(p)).toHaveLength(1);
 });
 
-test("repairSession refuses legacy forceReconstitute on fenced owned sessions", async () => {
+test("repairSession restarts fenced owned sessions through requestOwnedResume", async () => {
   const f = await setupOwnedSession();
-  await expect(
-    asUser(f.t, f.owner).mutation(api.sessionRestart.repairSession, {
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.repairSession, {
+    conversation_id: f.conversation,
+  });
+
+  const head = await f.t.run(({ db }) => db.get(f.head));
+  expect(head?.resume_generation).toBe(1);
+  expect(head?.restart_generation).toBe(1);
+  expect(await listWork(f)).toHaveLength(1);
+});
+
+test("fenced sessions without STEER_BATON_CAPABILITY keep legacy Escape and restart routing", async () => {
+  const f = await setupRunLease();
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.sendEscapeToSession, {
+    conversation_id: f.conversation,
+    pressed_at: Date.now(),
+  });
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+    conversation_id: f.conversation,
+  });
+
+  const commands = await f.t.run(({ db }) =>
+    db.query("daemon_commands").collect(),
+  );
+  const escape = commands.find((cmd) => cmd.command === "escape");
+  expect(escape).toBeDefined();
+  const parsedEscape = JSON.parse(escape!.args);
+  expect(parsedEscape.run).toBeUndefined();
+  expect(parsedEscape.fencing_token).toBeUndefined();
+  expect(parsedEscape.turn).toBeUndefined();
+  expect(commands.some((cmd) => cmd.command === "resume_session")).toBe(true);
+});
+
+test("claimExecutionStart and publishReadyBinding refuse stopped conversations", async () => {
+  const f = await setupOwnedSession();
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+
+  const nextBoot = "boot-after-stop";
+  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    owner_device_id: machine,
+    daemon_boot_id: nextBoot,
+    api_token: f.bearer,
+    owned_agents: ["codex"],
+  });
+
+  const claimed = await f.t.mutation(
+    api.executionBindings.claimExecutionStart,
+    {
       conversation_id: f.conversation,
-    }),
-  ).rejects.toThrow("Fenced owned sessions do not support");
+      epoch: 1,
+      owner_device_id: machine,
+      daemon_boot_id: nextBoot,
+      configuration_revision: 1,
+      protocol_version: 1,
+      required_capabilities: [
+        ...EXECUTION_PROTOCOL_CAPABILITIES,
+        STEER_BATON_CAPABILITY,
+      ],
+      proposed_operation_id: "op-after-stop",
+      api_token: f.bearer,
+    },
+  );
+  expect(claimed).toMatchObject({
+    state: "rejected",
+    failure: { code: "EXECUTION_CONVERSATION_STOPPED" },
+  });
+
+  const bindingAfterClaim = await f.t.run(({ db }) => db.get(f.binding));
+  expect(bindingAfterClaim?.daemon_boot_id).toBe(boot);
+
+  const published = await f.t.mutation(
+    api.executionBindings.publishReadyBinding,
+    {
+      conversation_id: f.conversation,
+      epoch: 1,
+      requested_agent: "codex",
+      actual_agent: "codex",
+      transport: "app-server",
+      handle: ownedHandle,
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      runtime_id: "thr_owned_lifecycle",
+      operation_id: "operation",
+      applied_configuration_revision: 1,
+      protocol_version: 1,
+      capabilities: [
+        ...EXECUTION_PROTOCOL_CAPABILITIES,
+        STEER_BATON_CAPABILITY,
+      ],
+      api_token: f.bearer,
+    },
+  );
+  expect(published).toEqual({
+    accepted: false,
+    reason: "conversation-stopped",
+  });
+});
+
+test("late retryable failed settle on a pre-kill message cancels it instead of requeuing", async () => {
+  const f = await setupOwnedSession();
+  const grant = await f.claim("claim-before-prekill-settle");
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+
+  const leaseFence = {
+    v: 1 as const,
+    bearer: f.bearer,
+    session: f.conversation,
+    run: grant.run,
+    fencing_token: grant.fencing_token,
+  };
+  const permit = await f.t.mutation(internal.edgeDelivery.next, leaseFence);
+  if (permit.status !== "permit") throw new Error("Expected a permit");
+
+  await f.t.mutation(internal.edgeDelivery.start, {
+    ...leaseFence,
+    attempt_id: permit.attempt_id,
+    delivery_id: permit.delivery_id,
+    seq: permit.seq,
+    intent: permit.intent,
+    sender: permit.sender,
+  });
+
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+
+  const settled = await f.t.mutation(internal.edgeDelivery.settle, {
+    ...leaseFence,
+    attempt_id: permit.attempt_id,
+    delivery_id: permit.delivery_id,
+    seq: permit.seq,
+    intent: permit.intent,
+    sender: permit.sender,
+    outcome: "failed",
+    retryable: true,
+    detail: "closed during kill",
+  });
+  expect(settled).toEqual({ v: 1, status: "recorded" });
+
+  const state = await f.t.run(async ({ db }) => ({
+    conv: await db.get(f.conversation),
+    messages: await db
+      .query("pending_messages")
+      .withIndex("by_conversation_id", (q) =>
+        q.eq("conversation_id", f.conversation),
+      )
+      .collect(),
+  }));
+  expect(state.conv?.has_pending_messages).toBe(false);
+  expect(state.messages[0]?.status).toBe("cancelled");
+  expect(state.messages[0]?.delivery_status).toBe("rejected");
 });
 
 test("sendEscapeToSession stamps run, fencing_token, and open turn or explicit null turn", async () => {

@@ -192,8 +192,10 @@ function scanFilePatchSites(file: string): readonly PatchSite[] {
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       node.expression.name.text === "patch" &&
-      ts.isPropertyAccessExpression(node.expression.expression) &&
-      node.expression.expression.name.text === "db" &&
+      ((ts.isPropertyAccessExpression(node.expression.expression) &&
+        node.expression.expression.name.text === "db") ||
+        (ts.isIdentifier(node.expression.expression) &&
+          node.expression.expression.text === "db")) &&
       !isNonConversationDispatchFallback(file, node)
     ) {
       const payload = node.arguments.at(-1);

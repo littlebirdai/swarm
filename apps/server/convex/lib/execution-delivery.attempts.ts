@@ -491,7 +491,7 @@ export async function releaseClaimBeforeEffectInDb(
     requireNoDeviceMove(await executionHead(ctx, fence.conversationId));
     return { retryable: true, deliveryId: existingAttempt.delivery_id };
   }
-  const { head, message, attempt } = await verifyAttemptFence(
+  const { conversation, head, message, attempt } = await verifyAttemptFence(
     ctx,
     userId,
     fence,
@@ -505,6 +505,25 @@ export async function releaseClaimBeforeEffectInDb(
       "DELIVERY_ALREADY_STARTED",
       "only a claim that never crossed delivery-started can be safely released",
     );
+  }
+  if (
+    (message.kill_generation ?? 0) < (conversation.pending_kill_generation ?? 0)
+  ) {
+    await finishTerminalDelivery(ctx, head, message, attempt, {
+      attemptState: "failed-before-effect",
+      messageState: "rejected",
+      resolutionEvidence: fence.evidence,
+      rejection: {
+        code: deliveryRejectionCodes.finalFailure,
+        reason: "session killed before delivery took effect",
+      },
+      now: fence.now,
+    });
+    return {
+      retryable: false,
+      deliveryId: message.delivery_id,
+      outcome: "failed",
+    };
   }
   await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
     failure_code: "CLAIM_RELEASED_BEFORE_EFFECT",
@@ -647,7 +666,7 @@ export async function failDeliveryBeforeEffectInDb(
     requireNoDeviceMove(await executionHead(ctx, fence.conversationId));
     return { retryable: true, deliveryId: existingAttempt.delivery_id };
   }
-  const { head, message, attempt } = await verifyAttemptFence(
+  const { conversation, head, message, attempt } = await verifyAttemptFence(
     ctx,
     userId,
     fence,
@@ -659,6 +678,24 @@ export async function failDeliveryBeforeEffectInDb(
     message.delivery_status !== "delivery-started"
   ) {
     fail("DELIVERY_ATTEMPT_STATE_MISMATCH", "delivery was not durably started");
+  }
+  if (
+    (message.kill_generation ?? 0) < (conversation.pending_kill_generation ?? 0)
+  ) {
+    await finishTerminalDelivery(ctx, head, message, attempt, {
+      attemptState: "failed-before-effect",
+      messageState: "rejected",
+      rejection: {
+        code: deliveryRejectionCodes.finalFailure,
+        reason: "session killed before delivery took effect",
+      },
+      now: fence.now,
+    });
+    return {
+      retryable: false,
+      deliveryId: message.delivery_id,
+      outcome: "failed",
+    };
   }
   await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
     failure_code: fence.failureCode,
@@ -734,7 +771,7 @@ export async function resolveAmbiguousDeliveryInDb(
     fence.resolution !== "abandoned-ambiguous"
       ? ["ambiguous", "delivery-started"]
       : ["ambiguous"];
-  const { head, message, attempt } = await verifyAttemptFence(
+  const { conversation, head, message, attempt } = await verifyAttemptFence(
     ctx,
     userId,
     fence,
@@ -756,6 +793,22 @@ export async function resolveAmbiguousDeliveryInDb(
         "DELIVERY_ATTEMPT_STATE_MISMATCH",
         "An ambiguous steer requires an explicit resend",
       );
+    if (
+      (message.kill_generation ?? 0) <
+      (conversation.pending_kill_generation ?? 0)
+    ) {
+      await finishTerminalDelivery(ctx, head, message, attempt, {
+        attemptState: "failed-before-effect",
+        messageState: "rejected",
+        resolutionEvidence: fence.resolutionEvidence,
+        rejection: {
+          code: deliveryRejectionCodes.finalFailure,
+          reason: "session killed before delivery took effect",
+        },
+        now: fence.now,
+      });
+      return { state: "rejected" };
+    }
     await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
       resolution_evidence: fence.resolutionEvidence,
       completed_at: fence.now,
