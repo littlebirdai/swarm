@@ -32,3 +32,21 @@ test("the supervisor is absent from the CLI startup graph and loads once after t
     ),
   ).toBe(false);
 }, 20_000);
+
+test("an exit during boot runs the shutdown, and the wedge exit is armed only when boot ends", async () => {
+  const daemon = await Bun.file(new URL("./daemon.ts", import.meta.url)).text();
+  const main = daemon.slice(
+    daemon.indexOf("async function main(): Promise<void> {"),
+  );
+  const shutdownAssigned = main.indexOf("daemonShutdown = shutdown;");
+  const firstExitUse = main.indexOf("exitAfterSupervisorFailure,");
+  const supervisorStart = main.indexOf("heartbeatSupervisor.start(");
+  const armed = main.indexOf("heartbeatSupervisor.armWatchdog();");
+  const lastBootStep = main.lastIndexOf("setupCommandSubscription();");
+  expect(shutdownAssigned).toBeGreaterThan(0);
+  expect(firstExitUse).toBeGreaterThan(shutdownAssigned);
+  expect(supervisorStart).toBeGreaterThan(shutdownAssigned);
+  expect(main.split("heartbeatSupervisor.armWatchdog();")).toHaveLength(2);
+  expect(armed).toBeGreaterThan(lastBootStep);
+  expect(lastBootStep).toBeGreaterThan(supervisorStart);
+});
