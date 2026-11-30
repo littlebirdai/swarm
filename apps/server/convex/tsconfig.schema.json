@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["./schema.ts", "./schema/**/*", "./fileChanges/**/*"],
+  "exclude": ["./_generated", "./**/*.test.ts"]
+}

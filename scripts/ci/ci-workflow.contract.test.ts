@@ -373,8 +373,8 @@ describe("matrices", () => {
     typecheck: {
       programs: [
         "web sim",
-        "cli convex",
-        "evals playground packages",
+        "cli-e2e convex convex-schema",
+        "cli cli-tests evals playground packages",
         "web-mount relay",
       ],
     },

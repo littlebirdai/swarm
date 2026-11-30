@@ -66,6 +66,13 @@ import {
 } from "./checkOutcome.js";
 import { peakOfPids, recordPeak, type Peak } from "./watcherMemory.js";
 import { repoOf, startWhenSlotFrees } from "./checkCapacity.js";
+import {
+  dedupeProjects,
+  matchesTsconfigCoverage,
+  resolveCandidateBases,
+  resolveDirectoryProjects,
+  tsconfigCoverage,
+} from "./check-tsconfig-files.js";
 import { tscFileVersion } from "./tscFileVersion.js";
 export * from "./checkCapacity.js";
 
@@ -157,53 +164,44 @@ export function resolveProjects(
     }
     return [{ name: slugOf(path.dirname(nearest)), tsconfig: nearest }];
   }
-  return names.map((name) => {
-    const hit = configured?.find((p) => p.name === name);
-    if (hit) return hit;
-    // A path reads from the caller's directory first, then from the tree root,
-    // the way the config and the docs write paths (`outreach/backend` from inside outreach/backend).
-    const bases = [path.resolve(cwd, name), path.resolve(root, name)];
-    const isFile = /tsconfig[^/]*\.json$/.test(name);
-    // A directory a configured project lives in is that project, whatever its
-    // tsconfig is called (cli's is tsconfig.typecheck.json; the folder's plain
-    // tsconfig.json is a different program with errors of its own).
-    if (!isFile) {
-      for (const abs of bases) {
-        const relDir = path.relative(root, abs) || ".";
-        const owners = fs.existsSync(abs)
-          ? (configured ?? []).filter(
-              (p) => path.dirname(path.normalize(p.tsconfig)) === relDir,
-            )
-          : [];
-        if (owners.length === 1) return owners[0];
+  return dedupeProjects(
+    names.flatMap((name) => {
+      const hit = configured?.find((p) => p.name === name);
+      if (hit) return [hit];
+      const bases = resolveCandidateBases(root, cwd, name);
+      const isFile = /tsconfig[^/]*\.json$/.test(name);
+      if (!isFile) {
+        const owners = resolveDirectoryProjects(root, cwd, name, configured);
+        if (owners) return owners;
       }
-    }
-    const candidates = bases.map((abs) =>
-      isFile ? abs : path.join(abs, "tsconfig.json"),
-    );
-    const file = candidates.find((f) => fs.existsSync(f)) ?? candidates[0];
-    // Inside by path, not by string prefix: a sibling worktree (`repo-wt/`) starts with the tree's own path.
-    const rel = path.relative(root, file);
-    if (fs.existsSync(file) && !rel.startsWith("..") && !path.isAbsolute(rel)) {
-      // A path to a configured project's tsconfig is that project: its own
-      // name would start a second watcher holding the same program.
-      return (
-        configured?.find((p) => path.normalize(p.tsconfig) === rel) ?? {
-          name: slugOf(path.dirname(rel)),
-          tsconfig: rel,
-        }
+      const candidates = bases.map((abs) =>
+        isFile ? abs : path.join(abs, "tsconfig.json"),
       );
-    }
-    const known = configured?.map((p) => p.name).join(", ");
-    if (fs.existsSync(file)) {
+      const file = candidates.find((f) => fs.existsSync(f)) ?? candidates[0];
+      const rel = path.relative(root, file);
+      if (
+        fs.existsSync(file) &&
+        !rel.startsWith("..") &&
+        !path.isAbsolute(rel)
+      ) {
+        return [
+          configured?.find((p) => path.normalize(p.tsconfig) === rel) ?? {
+            name: slugOf(path.dirname(rel)),
+            tsconfig: rel,
+          },
+        ];
+      }
+      const known = configured?.map((p) => p.name).join(", ");
+      if (fs.existsSync(file)) {
+        throw new Error(
+          `'${name}' is outside this tree (${root}); a watcher belongs to one tree, so run cast check from inside that folder (cd ${path.dirname(file)} && cast check)`,
+        );
+      }
       throw new Error(
-        `'${name}' is outside this tree (${root}); a watcher belongs to one tree, so run cast check from inside that folder (cd ${path.dirname(file)} && cast check)`,
+        `unknown project '${name}': ${known ? `one of ${known}, or ` : ""}a directory with a tsconfig.json, or a tsconfig path`,
       );
-    }
-    throw new Error(
-      `unknown project '${name}': ${known ? `one of ${known}, or ` : ""}a directory with a tsconfig.json, or a tsconfig path`,
-    );
-  });
+    }),
+  );
 }
 
 /**
@@ -296,15 +294,31 @@ export function projectsTouching(
   if (!code.length) return [];
   return projects.filter((p) => {
     const files = programFiles(root, p);
+    const coverage = tsconfigCoverage(root, p.tsconfig);
     const dir = path.dirname(p.tsconfig);
+    const normalizedConfig = path
+      .normalize(p.tsconfig)
+      .split(path.sep)
+      .join("/");
     const under = (f: string) => dir === "." || f.startsWith(`${dir}/`);
-    return code.some(
-      (f) =>
-        files?.has(f) ||
-        ((!files || !files.has(f)) &&
-          under(f) &&
-          !otherProjectOwns(root, projects, p, f)),
-    );
+    return code.some((f) => {
+      if (files?.has(f)) return true;
+      if (f === normalizedConfig) return true;
+      if (/(^|\/)(tsconfig[^/]*|package)\.json$/.test(f) && under(f))
+        return true;
+      const covered = matchesTsconfigCoverage(
+        root,
+        f,
+        coverage,
+        Boolean(files),
+      );
+      if (covered !== null) return covered;
+      return (
+        (!files || !files.has(f)) &&
+        under(f) &&
+        !otherProjectOwns(root, projects, p, f)
+      );
+    });
   });
 }
 
