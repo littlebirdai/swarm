@@ -120,6 +120,11 @@ export function spawnProvider(
     code: "kill-failed",
     message: String(error),
   });
+  const stopUnconfirmed = (pid: number): CloseOutcome => ({
+    status: "failed",
+    code: "stop-unconfirmed",
+    message: `Provider process ${pid} has not exited`,
+  });
   function stopGroup(pid: number): CloseOutcome {
     try {
       if (pid <= 0 || processGone()) return closed;
@@ -129,11 +134,7 @@ export function spawnProvider(
     } catch (error) {
       return killFailure(error);
     }
-    return {
-      status: "failed",
-      code: "stop-unconfirmed",
-      message: `Provider process ${pid} has not exited`,
-    };
+    return stopUnconfirmed(pid);
   }
 
   const child = Bun.spawn({
@@ -398,7 +399,7 @@ export function spawnProvider(
     if (releasing) return releaseResult.promise;
     releasing = true;
     closing = true;
-    let outcome = stopGroup(child.pid);
+    let outcome = sentKill ? stopUnconfirmed(child.pid) : stopGroup(child.pid);
     await Promise.allSettled([stdout.cancel(), stderr.cancel()]);
     const endInput = Promise.resolve()
       .then(() => child.stdin.end())
