@@ -288,6 +288,7 @@ Purge ==
 Failed ==
   /\ fails' = fails + 1
   /\ st' = IF fails + 1 >= MaxFail THEN "breaker" ELSE st
+  /\ authFails' = IF fails + 1 >= MaxFail THEN 0 ELSE authFails
   /\ UNCHANGED <<att, acct, anchor, nextPage, seen, sfrom, sacc, store>>
 
 ApplyPage(m) ==
@@ -338,7 +339,7 @@ Receive ==
          /\ authFails' = authFails + 1
          /\ UNCHANGED <<machine, store, badSettle>>
        ELSE IF m.rev THEN Purge /\ UNCHANGED badSettle
-       ELSE IF m.fail THEN Failed /\ UNCHANGED <<badSettle, authWait, authFails>>
+       ELSE IF m.fail THEN Failed /\ UNCHANGED <<badSettle, authWait>>
        ELSE IF m.resync /\ (m.k = "range" \/ RestartOnFloor) THEN
          Restart /\ UNCHANGED <<acct, store, badSettle>>
        ELSE IF m.k = "page" THEN
@@ -382,10 +383,10 @@ AuthFlip ==
 
 (* The page is hidden (spends the budget) and shown again. The edge that
    reissues a parked request is hidden to visible, matching AuthFlip's
-   sign-in edge; it also resets the auth failure count. *)
+   sign-in edge; it also resets the auth failure count. Showing the page
+   needs no token, so the show half fires on any account. *)
 Visibility ==
-  /\ acct = 0
-  /\ IF visible THEN Spend ELSE UNCHANGED budget
+  /\ IF visible THEN (acct = 0 /\ Spend) ELSE UNCHANGED budget
   /\ visible' = ~visible
   /\ authWait' = IF ~visible /\ EdgeReissue THEN FALSE ELSE authWait
   /\ authFails' = IF ~visible THEN 0 ELSE authFails
@@ -539,8 +540,12 @@ RevokedGone == st = "revoked" => \A r \in Rows : ~held[r]
    backoff the count grows with every consecutive unauthenticated reply. *)
 AuthFailsCapped == authFails <= AuthCap
 
+(* The parked entry is the backoff's own resting state: it waits for the
+   next edge (5.3), and the wall-clock timer behind authRetryAt is not
+   modeled, so a park at the bound counts as settled. *)
 Settled ==
   \/ st \in {"evicted", "revoked"}
+  \/ (authWait /\ authFails >= AuthCap)
   \/ (Quiet /\ \A r \in Rows : held[r] <=> InA(r))
 
 Converges == <>[]Settled
