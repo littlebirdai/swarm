@@ -321,6 +321,30 @@ test.each([
   },
 );
 
+test.each([
+  ["completed", { status: "completed" as const }],
+  ["killed", { inbox_killed_at: 1 }],
+])(
+  "a flagged owned Claude session that is then %s loses the error when the daemon registers its next boot",
+  async (_state, retired) => {
+    const f = await launch("claude_code", ["claude"]);
+    await f.claimStart();
+    await f.publishReady(claudeHandle);
+    await f.register(["codex"]);
+    expect((await f.inspect()).conversation?.session_error).toBe(
+      unownedRuntimeError("claude"),
+    );
+    await f.t.run(({ db }) => db.patch(f.conversation, retired));
+    await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+      owner_device_id: machine,
+      daemon_boot_id: `${boot}-next`,
+      api_token: f.bearer,
+      owned_agents: ["codex"],
+    });
+    expect((await f.inspect()).conversation?.session_error).toBeUndefined();
+  },
+);
+
 test("a boot registration that changes nothing reads no session", async () => {
   const f = await launch("claude_code", ["claude"]);
   await f.claimStart();

@@ -195,7 +195,7 @@ async function settle(
     sourceUuid: rec?.attachment?.source_uuid ?? null,
     sentUuid: d.uuid,
     stampedIds: hit ? (hit.deliveryIds ?? []) : null,
-    confirmed: ledger.echoed(d.messageId),
+    confirmed: ledger.echoed(s.conv, d.messageId),
   };
 }
 
