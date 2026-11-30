@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { EventEmitter } from "events";
 import { PassThrough } from "stream";
-import { GrokAcpClient, defaultPermissionChoice } from "./grokAcp.js";
+import { GrokAcpClient } from "./grokAcp.js";
 
 // A fake `grok agent stdio`: captures what the client writes, lets the test
 // answer as grok would. Framing and dispatch are the contract under test; the
@@ -45,7 +45,6 @@ describe("GrokAcpClient", () => {
     const client = new GrokAcpClient({
       log: () => {},
       spawnFn: f.spawnFn,
-      agentArgs: ["--always-approve"],
     });
     const started = client.start();
     const init = await f.waitFor((m) => m.method === "initialize");
@@ -122,7 +121,7 @@ describe("GrokAcpClient", () => {
     client.stop();
   });
 
-  test("answers a permission request with the first allow option and declines unknown requests", async () => {
+  test("W6 rejects a permission without an approval handler", async () => {
     const f = fakeAgent();
     const client = new GrokAcpClient({ log: () => {}, spawnFn: f.spawnFn });
     const started = client.start();
@@ -147,7 +146,7 @@ describe("GrokAcpClient", () => {
     });
     const answer = await f.waitFor((m) => m.id === "srv-1");
     expect(answer.result).toEqual({
-      outcome: { outcome: "selected", optionId: "allow" },
+      outcome: { outcome: "selected", optionId: "reject" },
     });
     expect(seen).toEqual(["sess-1"]);
     f.reply({
@@ -195,24 +194,5 @@ describe("GrokAcpClient", () => {
     });
     await expect(load).rejects.toThrow(/session not found/);
     client.stop();
-  });
-
-  test("defaultPermissionChoice prefers allow_once, then any allow, then the first option", () => {
-    expect(
-      defaultPermissionChoice([
-        { optionId: "a", kind: "allow_always" },
-        { optionId: "o", kind: "allow_once" },
-      ]),
-    ).toBe("o");
-    expect(
-      defaultPermissionChoice([
-        { optionId: "r", kind: "reject_once" },
-        { optionId: "a", kind: "allow_always" },
-      ]),
-    ).toBe("a");
-    expect(
-      defaultPermissionChoice([{ optionId: "r", kind: "reject_once" }]),
-    ).toBe("r");
-    expect(defaultPermissionChoice([])).toBeNull();
   });
 });

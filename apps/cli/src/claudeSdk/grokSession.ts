@@ -32,7 +32,6 @@ import { sdkSessionEnv, type SdkLaunchSpec } from "./options.js";
 export interface ParsedGrokArgs {
   model?: string;
   effort?: string;
-  permissionMode?: string;
   rules?: string;
 }
 
@@ -41,7 +40,6 @@ const GROK_VALUE_FLAGS: Record<string, keyof ParsedGrokArgs> = {
   "-m": "model",
   "--reasoning-effort": "effort",
   "--effort": "effort",
-  "--permission-mode": "permissionMode",
   "--rules": "rules",
 };
 
@@ -140,7 +138,10 @@ export class GrokAcpSession extends EventEmitter<ClaudeSdkSessionEvents> {
         cwd: spec.cwd,
         env: sdkSessionEnv(base, spec, { effortSet: false }),
         spawnPrefix: spec.spawnPrefix,
-        onPermission: (_sid, request) => this.ask(request),
+        onPermission: (sessionId, request) =>
+          sessionId === this._grokSessionId
+            ? this.ask(request)
+            : Promise.resolve(null),
       });
     this.client.on("update", (u) => this.observe(u));
     this.client.on("exit", (code) =>

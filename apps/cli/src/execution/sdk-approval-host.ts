@@ -1,6 +1,7 @@
 import type { ServerResponse } from "node:http";
 import type { SdkLaunchSpec } from "../claudeSdk/options";
 import type { SyncService } from "../syncService";
+import { approvalHookSignal } from "./approval-hook-server";
 import {
   registeredUnfencedApproval,
   registerUnfencedApproval,
@@ -79,7 +80,7 @@ export async function serveSdkApproval(body: string, response: ServerResponse) {
       host.run,
       input,
       { cwd: host.cwd },
-      AbortSignal.timeout(260_000),
+      approvalHookSignal(response),
     );
     response.writeHead(200, { "Content-Type": "application/json" });
     response.end(JSON.stringify(result));

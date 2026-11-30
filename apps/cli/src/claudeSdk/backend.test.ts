@@ -181,11 +181,26 @@ describe("ClaudeSdkBackend", () => {
       first.backend.detachAll();
       backends.splice(backends.indexOf(first.backend), 1);
       // No reattachAll first: the delivery itself attaches.
-      const second = makeBackend(world);
+      let submit!: (value: SdkPermissionAnswer) => void;
+      const accepted = new Promise<SdkPermissionAnswer>((resolve) => {
+        submit = resolve;
+      });
+      const second = makeBackend(world, undefined, {
+        permission: () => accepted,
+      });
       await expect(
         second.backend.deliver("conv1", "m2", "Blue"),
       ).rejects.toThrow("Claude is waiting for an approval card answer");
       expect(second.activity.some((a) => a.turnCompletedAt)).toBe(false);
+      submit({
+        behavior: "allow",
+        updatedInput: { answers: { "Pick a colour?": "Blue" } },
+      });
+      await until(
+        () => second.activity.some((a) => a.turnCompletedAt),
+        240_000,
+        "turn end",
+      );
     },
     T,
   );
@@ -282,35 +297,25 @@ describe("ClaudeSdkBackend", () => {
   );
 
   test(
-    "the web's poll answer reaches a pending AskUserQuestion",
+    "AW4 delivers a typed answer to a pending AskUserQuestion",
     async () => {
       const world = fakeWorld(["ask"]);
       worlds.push(world);
-      const b = makeBackend(world);
+      const b = makeBackend(world, (request) => ({
+        behavior: "allow",
+        updatedInput: {
+          ...request.input,
+          answers: { "Pick a colour?": "Blue" },
+        },
+      }));
       await b.backend.start("conv1", world.spec());
       await b.backend.deliver("conv1", "m1", "ask me");
-      await until(
-        () =>
-          b.activity.some(
-            (a) =>
-              a.status === "permission_blocked" &&
-              a.message === "AskUserQuestion",
-          ),
-        240_000,
-        "question",
-      );
-      // Questions are not permission cards.
-      expect(b.permissions).toEqual([]);
-      await b.backend.deliver(
-        "conv1",
-        "m2",
-        JSON.stringify({ __cc_poll: true, keys: ["2"], display: "Blue" }),
-      );
       await until(
         () => b.activity.some((a) => a.turnCompletedAt),
         240_000,
         "turn end",
       );
+      expect(b.permissions).toMatchObject([{ toolName: "AskUserQuestion" }]);
     },
     T,
   );

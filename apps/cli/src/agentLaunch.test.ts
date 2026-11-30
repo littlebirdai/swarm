@@ -22,16 +22,11 @@ const reviewer: AgentDefinitionSpec = {
 };
 
 describe("definitionLaunchFlags", () => {
-  test("claude gets allow and deny lists and the appended prompt", () => {
+  test("L1 keeps Claude's tool denies and appended prompt", () => {
     const flags = definitionLaunchFlags(
       resolveAgentLaunch(reviewer, {}, "claude"),
     );
-    expect(flags.args).toEqual([
-      "--allowedTools",
-      "Read,Grep",
-      "--disallowedTools",
-      "Write",
-    ]);
+    expect(flags.args).toEqual(["--disallowedTools", "Write"]);
     expect(flags.appendSystemPrompt).toBe("You review.");
     expect(flags.dropped).toEqual([]);
   });
@@ -39,7 +34,7 @@ describe("definitionLaunchFlags", () => {
     const flags = definitionLaunchFlags(
       resolveAgentLaunch({ ...reviewer, mode: "propose" }, {}, "claude"),
     );
-    expect(flags.args.slice(2)).toEqual([
+    expect(flags.args).toEqual([
       "--disallowedTools",
       "Write",
       "Edit",
@@ -81,7 +76,7 @@ describe("definitionLaunchFragment", () => {
       { dir, key: "conv-1", escape },
     );
     expect(warning).toBeUndefined();
-    expect(fragment).toContain(" '--allowedTools' 'Read,Grep'");
+    expect(fragment).toContain(" '--disallowedTools' 'Write'");
     expect(fragment).toContain("'Bash(git push:*)'");
     const file = path.join(dir, "conv-1.md");
     expect(fragment.endsWith(` --append-system-prompt "$(cat ${file})"`)).toBe(

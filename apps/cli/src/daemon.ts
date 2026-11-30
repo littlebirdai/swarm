@@ -39935,9 +39935,11 @@ async function main(): Promise<void> {
 
   const { sharedCodexApproval } =
     await import("./execution/shared-codex-approval.js");
+  if (bootStop.stopped()) return;
   const appServerApproval = await sharedCodexApproval(syncService, (thread) =>
     appServerThreads.get(thread),
   );
+  if (bootStop.stopped(appServerApproval.close)) return;
   codexApprovalHookShutdown = appServerApproval.close;
   codexAppServerInstance = new CodexAppServer({
     log,

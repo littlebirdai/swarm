@@ -217,7 +217,6 @@ export function threadItemToMessage(
           input: args,
         },
       ];
-      // What the tool answered, once it has (the text parts of its output).
       const toolResults: ToolResult[] | undefined = item.contentItems
         ? [
             {
@@ -386,9 +385,6 @@ export function threadItemsToMessages(items: ThreadItem[]): ParsedMessage[] {
         mediaType: imageMediaTypeForPath(item.path),
         localPath: item.path,
       });
-      // Progress sync rebuilds the whole completed-item list after every item.
-      // Without a stable uuid an image-only group is inserted again on every
-      // rebuild instead of patching the same message.
       lastUuid = lastUuid || item.id;
       continue;
     }

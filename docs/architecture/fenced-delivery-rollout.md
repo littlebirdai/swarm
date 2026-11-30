@@ -33,7 +33,7 @@ to that sender and a verified open turn. See [Edge events](edge-events.md).
 - **Prompt responses.** Legacy responses can travel as inbox messages or
   through `sendKeysToSession`. The fenced prompt-answer route already has its
   own epoch-bound claim and settlement. See
-  `apps/server/convex/sessionRestart.ts`, `apps/cli/src/codex-prompt-cards.ts`
+  `apps/server/convex/sessionRestart.ts`, `apps/cli/src/execution/codex-pilot-prompt-cards.ts`
   and `apps/server/convex/lib/edge/prompt-answers.route.ts`.
 - **Queue state and settlement.** Legacy paths release, reorder, merge, retry,
   reset and cancel rows. Daemon status writes and transcript echoes can settle

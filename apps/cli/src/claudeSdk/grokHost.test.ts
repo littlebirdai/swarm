@@ -20,9 +20,7 @@ afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
 }, 30_000);
 
-async function grokHost(
-  opts: { permissionMode?: string; resume?: boolean } = {},
-) {
+async function grokHost(opts: { resume?: boolean; rules?: string } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "grok-host-"));
   const log = path.join(dir, "fake.log");
   const bin = path.join(dir, "grok");
@@ -38,13 +36,7 @@ async function grokHost(
     resume: opts.resume ?? true,
     cwd: dir,
     executable: bin,
-    args: [
-      "-m",
-      "grok-4.7",
-      ...(opts.permissionMode
-        ? ["--permission-mode", opts.permissionMode]
-        : []),
-    ],
+    args: ["-m", "grok-4.7", ...(opts.rules ? ["--rules", opts.rules] : [])],
     env: { CODECAST_LAUNCH_TOKEN: "tok" },
   };
   const paths = sdkHostPaths(SESSION, dir);
@@ -101,18 +93,18 @@ describe("grok direct host", () => {
   test(
     "loads the session with the launch's permission mode and lands idle at a boundary",
     async () => {
-      const h = await grokHost({ permissionMode: "bypassPermissions" });
+      const h = await grokHost();
       const info = await h.host.session.ready;
       expect(info).toMatchObject({
         version: "1.0.89",
         model: "grok-4.7",
-        permissionMode: "bypassPermissions",
+        permissionMode: "default",
       });
       const load = h.calls().find((c) => c.method === "session/load");
       expect(load.params).toMatchObject({
         sessionId: SESSION,
-        _meta: { yoloMode: true },
       });
+      expect(load.params._meta).toBeUndefined();
       // Model rides the agent's argv; the codecast status hook stands down inside the session.
       expect(load.argv).toEqual(["agent", "-m", "grok-4.7", "stdio"]);
       expect(load.sdkSession).toBe("1");
@@ -128,7 +120,7 @@ describe("grok direct host", () => {
   test(
     "a turn: thinking, working on the tool call, then idle with a turn stamp; a repeat id is one message",
     async () => {
-      const h = await grokHost({ permissionMode: "bypassPermissions" });
+      const h = await grokHost();
       expect((await h.client.send("m1", "hello")).ok).toBe(true);
       await until(() => h.results.length || null, T, "result");
       expect(h.results[0]).toMatchObject({
@@ -152,7 +144,7 @@ describe("grok direct host", () => {
   test(
     "a permission grok asks for waits for the answer, and the answer picks grok's option",
     async () => {
-      const h = await grokHost({ permissionMode: "default" });
+      const h = await grokHost();
       await h.client.send("m1", "PERMISSION please");
       const request = await until(
         () => h.permissions[0] ?? null,
@@ -160,7 +152,7 @@ describe("grok direct host", () => {
         "permission",
       );
       expect(request).toMatchObject({
-        toolName: "run_terminal_command",
+        toolName: "Bash",
         input: { command: "rm -rf build" },
       });
       await until(
@@ -171,7 +163,7 @@ describe("grok direct host", () => {
       expect(h.activity.at(-1)).toMatchObject({
         status: "permission_blocked",
         dialog: true,
-        message: "run_terminal_command: rm -rf build",
+        message: "Bash: rm -rf build",
       });
       expect(
         (await h.client.answer(request.requestId, { behavior: "allow" })).ok,
@@ -187,7 +179,7 @@ describe("grok direct host", () => {
   test(
     "interrupt cancels the running turn and waits for it to end",
     async () => {
-      const h = await grokHost({ permissionMode: "bypassPermissions" });
+      const h = await grokHost();
       await h.client.send("m1", "SLOW work");
       await until(
         () => (h.activity.some((a) => a.status === "working") ? true : null),
@@ -207,7 +199,7 @@ describe("grok direct host", () => {
   test(
     "a refused prompt is the turn's error",
     async () => {
-      const h = await grokHost({ permissionMode: "bypassPermissions" });
+      const h = await grokHost();
       await h.client.send("m1", "FAIL now");
       await until(() => h.results.length || null, T, "result");
       expect(h.results[0]).toMatchObject({
@@ -223,11 +215,13 @@ describe("grok direct host", () => {
     async () => {
       const h = await grokHost({
         resume: false,
-        permissionMode: "bypassPermissions",
+        rules: "Use read-only commands.",
       });
       await h.host.session.ready;
       const created = h.calls().find((c) => c.method === "session/new");
-      expect(created.params._meta).toMatchObject({ yoloMode: true });
+      expect(created.params._meta).toEqual({
+        rules: "Use read-only commands.",
+      });
       expect(h.host.session.claudeSessionId).toBe(
         "01a1f000-0000-7000-8000-000000000001",
       );
@@ -250,22 +244,13 @@ describe("grok direct host", () => {
 describe("grok session helpers", () => {
   test("parseGrokArgs reads the flags agent mode needs from the tmux argv", () => {
     expect(
-      parseGrokArgs([
-        "--resume",
-        "x",
-        "--permission-mode",
-        "bypassPermissions",
-        "-m",
-        "grok-4.7",
-        "--rules=be brief",
-      ]),
+      parseGrokArgs(["--resume", "x", "-m", "grok-4.7", "--rules=be brief"]),
     ).toEqual({
-      permissionMode: "bypassPermissions",
       model: "grok-4.7",
       rules: "be brief",
     });
   });
-  test("grokOptionFor maps a remembered allow to allow_always and a deny to reject", () => {
+  test("W6 sends only one-shot answers", () => {
     const options = [
       { optionId: "a1", kind: "allow_once" },
       { optionId: "a2", kind: "allow_always" },
@@ -277,7 +262,7 @@ describe("grok session helpers", () => {
         { behavior: "allow", updatedPermissions: [{} as never] },
         options,
       ),
-    ).toBe("a2");
+    ).toBe("a1");
     expect(grokOptionFor({ behavior: "deny", message: "no" }, options)).toBe(
       "r1",
     );
@@ -340,7 +325,7 @@ describe("grok on the direct backend", () => {
       resume: true,
       cwd: dir,
       executable: bin,
-      args: ["--permission-mode", "bypassPermissions"],
+      args: [],
       env: {},
     });
     expect(activity.find((a) => a.sessionBoundary)).toMatchObject({

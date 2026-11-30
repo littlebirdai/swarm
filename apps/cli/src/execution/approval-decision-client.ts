@@ -1,3 +1,7 @@
+import {
+  approvalLookupFailure,
+  waitForUnfencedAnswer,
+} from "./approval-answer-wait";
 import { redactSecrets } from "../redact.js";
 import type { AppServerPromptDetails } from "@codecast/provider-adapter";
 import type { EdgeJson } from "@codecast/edge-contract";
@@ -27,9 +31,6 @@ type ConversationId = Input["conversation_id"];
 const decide = makeFunctionReference<"mutation", Input, Decision>(
   "approvalDecisions:decide",
 );
-export const approvalLookupFailure =
-  "Swarm could not check the approval policy, so this was not run.";
-
 function record(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -446,10 +447,6 @@ type RegisterArgs = FunctionArgs<typeof api.approvalDecisions.registerRun>;
 type RegisterResult = FunctionReturnType<
   typeof api.approvalDecisions.registerRun
 >;
-type SettledArgs = FunctionArgs<typeof api.approvalDecisions.settledForRuns>;
-type SettledResult = FunctionReturnType<
-  typeof api.approvalDecisions.settledForRuns
->;
 type EndArgs = FunctionArgs<typeof api.approvalDecisions.endRun>;
 
 const registerRun = makeFunctionReference<
@@ -457,11 +454,6 @@ const registerRun = makeFunctionReference<
   RegisterArgs,
   RegisterResult
 >("approvalDecisions:registerRun");
-const settledForRuns = makeFunctionReference<
-  "query",
-  SettledArgs,
-  SettledResult
->("approvalDecisions:settledForRuns");
 const endRun = makeFunctionReference<"mutation", EndArgs, boolean>(
   "approvalDecisions:endRun",
 );
@@ -476,7 +468,7 @@ type UnfencedApproval = {
   wait: (
     cardId: string,
     signal: AbortSignal,
-  ) => Promise<SettledResult[number]["answer"]>;
+  ) => ReturnType<typeof waitForUnfencedAnswer>;
   end: () => Promise<boolean>;
 };
 const unfencedRuns = new Map<string, UnfencedApproval>();
@@ -615,23 +607,13 @@ export async function registerUnfencedApproval(
         ...address,
         api_token: sync.getApiToken() ?? "",
       }),
-    async wait(cardId: string, signal: AbortSignal) {
-      while (!signal.aborted) {
-        try {
-          const rows = await sync.getClient().query(settledForRuns, {
-            api_token: sync.getApiToken() ?? "",
-            runs: [address],
-          });
-          const card = rows.find(({ _id }) => _id === cardId);
-          if (!card)
-            return { type: "deny", message: approvalLookupFailure } as const;
-          if (card.status !== "pending")
-            return card.answer ?? ({ type: "cancel" } as const);
-        } catch {
-          if (signal.aborted) break;
-        }
-        await new Promise<void>((resolve) => setTimeout(resolve, 1_000));
-      }
+    wait(cardId, signal) {
+      return waitForUnfencedAnswer(
+        sync,
+        { api_token: sync.getApiToken() ?? "", runs: [address] },
+        cardId,
+        signal,
+      );
     },
     async end() {
       const ended = await sync.getClient().mutation(

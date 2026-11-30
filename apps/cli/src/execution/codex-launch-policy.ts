@@ -5,7 +5,7 @@ import {
 } from "convex/server";
 import type { api } from "../../../server/convex/_generated/api";
 import type { SyncService } from "../syncService";
-import { approvalLookupFailure } from "./approval-decision-client";
+import { approvalLookupFailure } from "./approval-answer-wait";
 import { codexConfiguredMcpServers } from "./owned-launch-env";
 import type { OwnedAccount } from "./provider-env";
 

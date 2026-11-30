@@ -16,16 +16,14 @@ import { spawn } from "./proc.js";
 import { type ChildProcess } from "./proc.js";
 import { EventEmitter } from "events";
 import * as readline from "readline";
+import { assertApprovalLaunchFlags } from "./launchCommand.js";
 
 export const GROK_ACP_PROTOCOL_VERSION = 1;
 export const GROK_ACP_REQUEST_TIMEOUT_MS = 30_000;
-/** A prompt runs until the turn ends; grok streams updates the whole time. */
-export const GROK_ACP_PROMPT_TIMEOUT_MS = 60 * 60_000;
 
 export interface GrokAcpOptions {
   log: (msg: string) => void;
   grokBinary?: string;
-  /** Extra `grok agent` flags before `stdio` (e.g. `--always-approve`, `-m <model>`). */
   agentArgs?: string[];
   spawnFn?: typeof spawn;
   cwd?: string;
@@ -33,11 +31,6 @@ export interface GrokAcpOptions {
   env?: Record<string, string | undefined>;
   /** argv prefix for the grok process (the TCC disclaim wrapper), empty for none. */
   spawnPrefix?: string[];
-  /**
-   * Answer a `session/request_permission` request. Return the optionId to
-   * select; the default picks the first `allow_*` option (bypassPermissions
-   * parity, the mode every daemon-managed grok pane already runs in).
-   */
   onPermission?: (
     sessionId: string,
     request: GrokPermissionRequest,
@@ -48,10 +41,6 @@ export interface GrokAcpOptions {
 export interface GrokSessionMeta {
   /** Extra rules appended to the system prompt; session/new only, kept by later loads. */
   rules?: string;
-  /** Always-approve for this session. */
-  yoloMode?: boolean;
-  /** Auto permission mode. */
-  autoMode?: boolean;
 }
 
 export interface GrokPermissionOption {
@@ -90,7 +79,7 @@ export interface GrokPromptResult {
 interface PendingRequest {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
+  timer?: ReturnType<typeof setTimeout>;
 }
 
 export declare interface GrokAcpClient {
@@ -132,6 +121,7 @@ export class GrokAcpClient extends EventEmitter {
     this.log = opts.log;
     this.grokBinary = opts.grokBinary || "grok";
     this.agentArgs = opts.agentArgs ?? [];
+    assertApprovalLaunchFlags("grok", this.agentArgs, "Grok ACP arguments");
     this.spawnFn = opts.spawnFn ?? spawn;
     this.cwd = opts.cwd;
     this.env = opts.env;
@@ -219,11 +209,6 @@ export class GrokAcpClient extends EventEmitter {
     if (child && child.exitCode === null) child.kill("SIGTERM");
   }
 
-  /**
-   * A fresh session in `cwd`; grok persists it under ~/.grok/sessions as usual.
-   * `meta` is grok's session `_meta` (rules, yoloMode, autoMode): rules set here
-   * stay with the session across every later load.
-   */
   async sessionNew(params: {
     cwd: string;
     mcpServers?: unknown[];
@@ -244,7 +229,6 @@ export class GrokAcpClient extends EventEmitter {
     sessionId: string;
     cwd: string;
     mcpServers?: unknown[];
-    meta?: Pick<GrokSessionMeta, "yoloMode" | "autoMode">;
   }): Promise<void> {
     await this.sendRequest(
       "session/load",
@@ -252,9 +236,8 @@ export class GrokAcpClient extends EventEmitter {
         sessionId: params.sessionId,
         cwd: params.cwd,
         mcpServers: params.mcpServers ?? [],
-        ...(params.meta ? { _meta: params.meta } : {}),
       },
-      GROK_ACP_PROMPT_TIMEOUT_MS,
+      60 * 60_000,
     );
   }
 
@@ -295,7 +278,7 @@ export class GrokAcpClient extends EventEmitter {
         sessionId: params.sessionId,
         prompt: blocks,
       },
-      GROK_ACP_PROMPT_TIMEOUT_MS,
+      null,
     )) as { stopReason?: string };
     const text = this.turnText.get(params.sessionId) ?? "";
     this.turnText.delete(params.sessionId);
@@ -326,7 +309,7 @@ export class GrokAcpClient extends EventEmitter {
   private sendRequest(
     method: string,
     params: object,
-    timeoutMs = GROK_ACP_REQUEST_TIMEOUT_MS,
+    timeoutMs: number | null = GROK_ACP_REQUEST_TIMEOUT_MS,
   ): Promise<unknown> {
     return new Promise((resolve, reject) => {
       if (!this.process?.stdin) {
@@ -334,12 +317,17 @@ export class GrokAcpClient extends EventEmitter {
         return;
       }
       const id = this.nextId++;
-      const timer = setTimeout(() => {
-        this.pendingRequests.delete(id);
-        reject(
-          new Error(`grok agent ${method} timed out after ${timeoutMs}ms`),
-        );
-      }, timeoutMs);
+      const timer =
+        timeoutMs === null
+          ? undefined
+          : setTimeout(() => {
+              this.pendingRequests.delete(id);
+              reject(
+                new Error(
+                  `grok agent ${method} timed out after ${timeoutMs}ms`,
+                ),
+              );
+            }, timeoutMs);
       this.pendingRequests.set(id, { resolve, reject, timer });
       this.writeMessage({ jsonrpc: "2.0", id, method, params });
     });
@@ -452,14 +440,20 @@ export class GrokAcpClient extends EventEmitter {
           `[grok-acp] permission handler failed: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
-      // A handler that answers nothing (its card was aborted) cancels the call; only no handler at all auto-allows.
-      if (!optionId && !this.onPermission)
-        optionId = defaultPermissionChoice(request.options);
+      if (!this.onPermission)
+        optionId =
+          request.options.find((option) => option.kind === "reject_once")
+            ?.optionId ?? null;
+      const selected = request.options.find(
+        (option) =>
+          option.optionId === optionId &&
+          (option.kind === "allow_once" || option.kind === "reject_once"),
+      );
       this.writeMessage({
         jsonrpc: "2.0",
         id,
-        result: optionId
-          ? { outcome: { outcome: "selected", optionId } }
+        result: selected
+          ? { outcome: { outcome: "selected", optionId: selected.optionId } }
           : { outcome: { outcome: "cancelled" } },
       });
       return;
@@ -473,15 +467,4 @@ export class GrokAcpClient extends EventEmitter {
       error: { code: -32601, message: `unsupported client method ${method}` },
     });
   }
-}
-
-/** bypassPermissions parity: the first allow option, preferring a one-off allow. */
-export function defaultPermissionChoice(
-  options: GrokPermissionOption[],
-): string | null {
-  const once = options.find((o) => o.kind === "allow_once");
-  const any = options.find(
-    (o) => typeof o.kind === "string" && o.kind.startsWith("allow"),
-  );
-  return (once ?? any ?? options[0])?.optionId ?? null;
 }

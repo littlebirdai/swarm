@@ -2,7 +2,6 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { SdkImage } from "./protocol.js";
 
-/** Image tags the daemon writes into a message for each attachment it downloaded: `[Image /path]`. */
 const IMAGE_TAG = /\[Image (\/[^\]\s]+)\]/g;
 const MEDIA_TYPES: Record<string, string> = {
   ".png": "image/png",
@@ -12,13 +11,8 @@ const MEDIA_TYPES: Record<string, string> = {
   ".webp": "image/webp",
 };
 
-/**
- * An image the API takes inline: 5 MB once base64-encoded. A bigger one (a phone photo) or a type
- * it does not take (HEIC) rides its tag alone, as on tmux, and Claude's Read tool opens and resizes it.
- */
 const MAX_INLINE_IMAGE_BYTES = 3_500_000;
 
-/** The images a message's tags name, read for the SDK. The text keeps the tags, as the tmux paste does. */
 export function imagesFromTags(
   text: string,
   read: (p: string) => Buffer = (p) => fs.readFileSync(p),
@@ -36,7 +30,6 @@ export function imagesFromTags(
   return out;
 }
 
-/** `args` with `flag`'s occurrences replaced by `replacement` (a flag and its value); unchanged when it is empty. */
 export function withFlags(
   args: string[],
   flag: string,

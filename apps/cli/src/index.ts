@@ -32540,6 +32540,7 @@ program
 
 program
   .command("_approval-print <metadata> <prompt-file>", { hidden: true })
+  .description("Run managed provider print")
   .action(async (metadata: string, promptFile: string) => {
     const { runApprovalPrintCommand } =
       await import("./execution/approval-print-client.js");

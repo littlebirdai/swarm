@@ -8,7 +8,7 @@ import { projectRootOf } from "./approval-project-root";
 
 export function claudeProjectInstructions(cwd: string): string {
   const root = projectRootOf(cwd);
-  const local = resolve(cwd);
+  const local = realpathSync.native(resolve(cwd));
   const dirs = [local];
   if (root) {
     while (dirs[0] !== root) {

@@ -166,6 +166,14 @@ async function servePreToolHook(
   };
 }
 
+export function approvalHookSignal(response: ServerResponse) {
+  const disconnect = new AbortController();
+  response.once("close", () => {
+    if (!response.writableEnded) disconnect.abort();
+  });
+  return AbortSignal.any([disconnect.signal, AbortSignal.timeout(260_000)]);
+}
+
 export async function serveUnfencedClaudeHook(
   run: Awaited<ReturnType<typeof registerUnfencedApproval>>,
   workspace: { cwd: string; gitRoot?: string },
@@ -184,7 +192,7 @@ export async function serveUnfencedClaudeHook(
         run,
         input,
         workspace,
-        AbortSignal.timeout(260_000),
+        approvalHookSignal(res),
       );
       reply(res, result);
       if (input.hook_event_name === "SessionEnd") server.close();
