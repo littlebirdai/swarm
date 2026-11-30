@@ -654,6 +654,7 @@ export const sessionDeliveryTables = {
         ),
         start_event_seq: v.optional(v.number()),
         baton_converted: v.optional(v.boolean()),
+        starter_claim_token: v.optional(v.number()),
         prompt_details: v.optional(
           v.array(
             v.object({

@@ -1,31 +1,37 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { requeueDeliveryBeforeEffect } from "./delivery-slot.state";
-import { pendingByIntent } from "./execution-queue.reads";
 
 type Db = Pick<MutationCtx, "db">;
 type Turn = NonNullable<Doc<"run_turn_projections">["open_turn"]>;
+type HeldBaton = Pick<Doc<"claims">, "holder" | "token">;
 type Baton = { run: number; holder: Id<"users">; token: number; now: number };
 
-const starterSteerScan = 64;
+export const BATON_CONVERTED_FAILURE = "BATON_CONVERTED";
 
-function isImpliedStarterSteer(
-  message: Doc<"pending_messages">,
+export function starterClaimToken(
   turn: Turn,
-  { run, holder }: Baton,
-) {
+  held: HeldBaton | null,
+  message: Doc<"pending_messages">,
+  run: number,
+): number | undefined {
+  const token = turn.starter_claim_token;
   const observed = message.delivery_observed_turn;
-  return (
+  return token !== undefined &&
     message.delivery_intent === "steer" &&
     message.delivery_baton_token === null &&
     message.human === true &&
     message.origin === undefined &&
     message.from_conversation_id === undefined &&
-    message.from_user_id === holder &&
     observed?.run === run &&
     observed.id === turn.id &&
-    observed.start_event_seq === turn.start_event_seq
-  );
+    observed.start_event_seq === turn.start_event_seq &&
+    turn.starter?.kind === "person" &&
+    turn.starter.id === message.from_user_id &&
+    held?.holder === message.from_user_id &&
+    held.token === token
+    ? token
+    : undefined;
 }
 
 async function claimedStarterSteer(
@@ -43,7 +49,7 @@ async function claimedStarterSteer(
   if (attempt?.state !== "claimed") return null;
   const message = await ctx.db.get(attempt.message_id);
   return message?.delivery_status === "claimed" &&
-    isImpliedStarterSteer(message, turn, baton)
+    starterClaimToken(turn, baton, message, baton.run) !== undefined
     ? { attempt, message }
     : null;
 }
@@ -56,38 +62,26 @@ export async function convertTurnBaton(
   baton: Baton,
 ) {
   if (turn.baton_converted) return;
-  await ctx.db.patch(projection._id, {
-    open_turn: { ...turn, baton_converted: true },
-  });
-  if (turn.starter?.kind !== "person" || turn.starter.id !== baton.holder)
-    return;
-  const pending = await pendingByIntent(
-    ctx,
-    head,
-    baton.run,
-    "steer",
-    starterSteerScan,
-  );
-  for (const message of pending)
-    if (
-      message.active_delivery_attempt_id === undefined &&
-      isImpliedStarterSteer(message, turn, baton)
-    )
-      await ctx.db.patch(message._id, { delivery_baton_token: baton.token });
-  const claimed = await claimedStarterSteer(ctx, head, turn, baton);
-  if (!claimed) return;
-  await requeueDeliveryBeforeEffect(
-    ctx,
-    head._id,
-    claimed.message,
-    claimed.attempt._id,
-    {
-      failure_code: "BATON_CONVERTED",
-      failure_message: "baton-converted",
-      completed_at: baton.now,
-    },
-  );
-  await ctx.db.patch(claimed.message._id, {
-    delivery_baton_token: baton.token,
-  });
+  const starterHolds =
+    turn.starter?.kind === "person" && turn.starter.id === baton.holder;
+  const converted: Turn = {
+    ...turn,
+    baton_converted: true,
+    ...(starterHolds && { starter_claim_token: baton.token }),
+  };
+  await ctx.db.patch(projection._id, { open_turn: converted });
+  if (!starterHolds) return;
+  const claimed = await claimedStarterSteer(ctx, head, converted, baton);
+  if (claimed)
+    await requeueDeliveryBeforeEffect(
+      ctx,
+      head._id,
+      claimed.message,
+      claimed.attempt._id,
+      {
+        failure_code: BATON_CONVERTED_FAILURE,
+        failure_message: "baton-converted",
+        completed_at: baton.now,
+      },
+    );
 }

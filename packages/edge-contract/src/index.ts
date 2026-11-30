@@ -49,6 +49,7 @@ export { classifyPrompt, type PromptOpened } from "./prompts";
 export * from "./events";
 export * from "./commands";
 export {
+  BATON_CONVERTED_START_REASON,
   parseBlobsGetRequest,
   parsePermitsNextRequest,
   parsePermitsNextResponse,

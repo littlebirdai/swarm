@@ -14,6 +14,7 @@ import {
 import type { SendAdmission } from "./pending-message-enqueue.rules";
 import { findClaim, takeoverForTurn } from "./claims";
 import { fail } from "./execution-binding.validators";
+import { starterClaimToken } from "./starter-baton-claim.state";
 import { byQueueOrder } from "./sessionQueue";
 import {
   advanceNonterminalHead,
@@ -293,10 +294,11 @@ export async function steerRefusal(
       : null;
   const matches =
     baton === null
-      ? !held &&
-        !turn.baton_converted &&
-        turn.starter?.kind === "person" &&
-        turn.starter.id === message.from_user_id
+      ? (!held &&
+          !turn.baton_converted &&
+          turn.starter?.kind === "person" &&
+          turn.starter.id === message.from_user_id) ||
+        starterClaimToken(turn, held, message, run) !== undefined
       : held?.holder === message.from_user_id && held?.token === baton;
   if (!matches) return "stale-baton";
   if (!(await canSendProductMessage(ctx, message.from_user_id, conversation)))
@@ -359,7 +361,26 @@ async function sweepPendingSteers(
     if (next === head.next_conversation_sequence)
       await clearPendingFlagIfQuiet(ctx, conversation._id);
   }
-  return { changed, advanced, firstSteer };
+  return { changed, advanced, firstSteer, claim };
+}
+
+async function withStarterClaimToken(
+  ctx: Db,
+  turn: Turn,
+  {
+    firstSteer,
+    claim,
+  }: { firstSteer?: Doc<"pending_messages">; claim?: Doc<"claims"> | null },
+  run: number,
+  now: number,
+) {
+  if (!firstSteer) return;
+  const held =
+    claim?.holder !== undefined && claim.lease_until > now ? claim : null;
+  const token = starterClaimToken(turn, held, firstSteer, run);
+  if (token === undefined) return firstSteer;
+  await ctx.db.patch(firstSteer._id, { delivery_baton_token: token });
+  return { ...firstSteer, delivery_baton_token: token };
 }
 
 export async function canStopAfterDrain(
@@ -453,7 +474,8 @@ export async function oldestEligibleDelivery(
     return oldest;
   if (!enabled) return oldest.delivery_intent === "steer" ? undefined : oldest;
   if (turn === undefined || head.current_epoch === undefined) return;
-  if (turn) return admission.firstSteer;
+  if (turn)
+    return withStarterClaimToken(ctx, turn, admission, head.current_epoch, now);
   if (oldest.delivery_intent !== "steer") return oldest;
 
   const [[queue], [legacy]] = await Promise.all([

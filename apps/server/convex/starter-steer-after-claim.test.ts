@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { TAKEOVER_FENCE_CAPABILITY } from "@codecast/edge-contract";
+import {
+  BATON_CONVERTED_START_REASON,
+  TAKEOVER_FENCE_CAPABILITY,
+} from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import { start } from "../test-helpers/run-lease.testkit";
 import {
@@ -26,11 +29,15 @@ test("a starter steer acknowledged before a teammate's send moves onto the new t
   await f.send("teammate", observed, f.other);
   expect(await message(f, "starter-steer")).toMatchObject({
     delivery_intent: "steer",
-    delivery_baton_token: 1,
+    delivery_baton_token: null,
     delivery_status: "pending",
   });
 
   const steer = await f.permit();
+  expect(await message(f, "starter-steer")).toMatchObject({
+    delivery_baton_token: 1,
+    delivery_status: "claimed",
+  });
   expect(steer.selected).toMatchObject({
     delivery_id: "starter-steer",
     intent: "steer",
@@ -61,7 +68,10 @@ test("a starter steer the machine received but did not start is handed out again
   });
   await f.send("teammate", observed, f.other);
 
-  expect(await f.begin(old.request)).toMatchObject({ status: "rejected" });
+  expect(await f.begin(old.request)).toMatchObject({
+    status: "rejected",
+    reason: BATON_CONVERTED_START_REASON,
+  });
   const again = await f.permit();
   expect(again.selected).toMatchObject({
     delivery_id: "starter-steer",
@@ -82,6 +92,66 @@ test("a starter steer the machine received but did not start is handed out again
     ["failed-before-effect", "BATON_CONVERTED"],
     ["delivered", undefined],
   ]);
+});
+
+test("older unswept steers ahead of the starter steer do not keep it from its token", async () => {
+  const f = await fixture();
+  const older = Array.from({ length: 64 }, (_, i) => `older-${i}`);
+  for (const id of older) await f.send(id, observed);
+  await f.t.run(async ({ db }) => {
+    for (const row of await db.query("pending_messages").collect())
+      if (older.includes(row.client_id!))
+        await db.patch(row._id, {
+          delivery_observed_turn: { ...observed, id: "older-turn" },
+        });
+  });
+  await f.send("starter-steer", observed);
+  await f.send("teammate", observed, f.other);
+
+  let selected = await f.next();
+  for (let tries = 0; selected.status === "empty" && tries < 3; tries++)
+    selected = await f.next();
+  expect(selected).toMatchObject({
+    status: "permit",
+    delivery_id: "starter-steer",
+    baton_token: 1,
+  });
+  const rows = await f.rows();
+  expect(
+    rows.messages
+      .filter((row) => older.includes(row.client_id!))
+      .every((row) => row.delivery_disposition_reason === "stale-turn"),
+  ).toBe(true);
+});
+
+test("a started starter steer that fails before effect after the claim is delivered with the new token", async () => {
+  const f = await fixture();
+  await f.send("starter-steer", observed);
+  const first = await f.permit();
+  expect(first.selected).toMatchObject({ baton_token: null });
+  expect(await f.begin(first.request)).toMatchObject({ status: "started" });
+  await f.send("teammate", observed, f.other);
+  expect(
+    await f.settle(first.request, "failed", { retryable: true }),
+  ).toMatchObject({ status: "recorded" });
+  expect(await message(f, "starter-steer")).toMatchObject({
+    delivery_status: "pending",
+    delivery_baton_token: null,
+  });
+
+  const retry = await f.permit();
+  expect(retry.selected).toMatchObject({
+    delivery_id: "starter-steer",
+    intent: "steer",
+    baton_token: 1,
+  });
+  expect(await f.begin(retry.request)).toMatchObject({ status: "started" });
+  expect(await f.settle(retry.request, "applied")).toMatchObject({
+    status: "recorded",
+  });
+  expect(await message(f, "starter-steer")).toMatchObject({
+    delivery_status: "delivered",
+  });
 });
 
 test("an untokened steer from anyone but the starter is not moved onto the starter's token", async () => {

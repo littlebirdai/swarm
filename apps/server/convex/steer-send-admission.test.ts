@@ -147,8 +147,9 @@ test("the starter steers without writes to claims, then the first contender mate
     lease_until: start + 30_000,
   });
   expect(joined.turn?.baton_converted).toBe(true);
+  expect(joined.turn?.starter_claim_token).toBe(1);
   expect(joined.messages.map(recorded)).toEqual([
-    ["lone", "steer", turn, 1, 2, "pending"],
+    ["lone", "steer", turn, null, 2, "pending"],
     ["contest", "queue", undefined, undefined, 3, "pending"],
   ]);
 
