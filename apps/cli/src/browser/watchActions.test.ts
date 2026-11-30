@@ -191,7 +191,8 @@ describe("the page script", () => {
       data: "4111",
       inputType: "insertText",
     });
-    expect(JSON.stringify(last(w))).not.toContain("4111");
+    expect(last(w)).toMatchObject({ kind: "type", secret: true });
+    expect(last(w).text).toBeUndefined();
   });
 
   test("reports a scroll with its deltas, coalesced", () => {
