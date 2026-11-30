@@ -293,16 +293,6 @@ async function mountSessionSurface(opts: {
         fencedSteerClaims: {
           [conversationId]: defaultSteerClaim(),
         } as never,
-        sessionReadAnchors: {
-          [conversationId]: {
-            _id: conversationId,
-            user_id: ownerId,
-            message_id: firstMessageId,
-            offset: 0.4,
-            timestamp: 100,
-            changed_at: 100,
-          },
-        },
         drafts: {
           [conversationId]: {
             draft_message: "persisted draft",

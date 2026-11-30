@@ -193,8 +193,6 @@ import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
 import { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { useOwnersFromStore, type HandoffInfo } from "./OwnersBadge";
 import { ThreadSuggestions } from "./org/SuggestionSet";
-import { LateJoinSummaryPanel } from "./conversation/late-join-summary-panel";
-import { useLateJoinSummaryController } from "../hooks/use-late-join-summary";
 import { useAttachCopy } from "../hooks/useAttachCopy";
 import { PERMISSION_SKIP_TOOLS } from "./permission-card";
 import {
@@ -280,9 +278,6 @@ import {
   mountedTranscriptRow,
   observeComposerBand,
   publishReadingPosition,
-  readingRowForMessage,
-  restoreReadingPosition,
-  watchReadingScroll,
   transcriptViewportRects,
 } from "./conversation/reading-viewport";
 import {
@@ -312,7 +307,6 @@ import {
   isParkedDispatchError,
 } from "../store/mutativeMiddleware";
 import { useCurrentUser } from "../hooks/useCurrentUser";
-import { useSavedReadingAnchor } from "../hooks/use-saved-reading-anchor";
 import { useForkNavigationStore } from "../store/forkNavigationStore";
 import {
   buildCompositeTimeline,
@@ -689,14 +683,6 @@ const ConversationViewInner = function ConversationView(
       ? { conversation_id: convexConvId, ...shareTokenArg(convexConvId) }
       : "skip",
   ).data;
-  const lateJoinNoteScrollRef = useRef<
-    (
-      isAtBottom: boolean,
-      moreBelow: boolean,
-      noPendingJump: boolean,
-      readerMovingDown: boolean,
-    ) => void
-  >(() => {});
   const [highlightedMessageId, setHighlightedMessageId] = useState<
     string | null
   >(null);
@@ -3255,44 +3241,6 @@ const ConversationViewInner = function ConversationView(
   useMountEffect(() =>
     observeComposerBand(containerRef.current, setMessageInputHeight),
   );
-  const observeSavedReading = useSavedReadingAnchor({
-    enabled: import.meta.env.VITE_SESSION_READ_ANCHORS === "1",
-    conversationId:
-      conversation?._id && isConvexId(conversation._id)
-        ? (conversation._id as Id<"conversations">)
-        : null,
-    userId: currentUser?._id,
-    loadingWindow: isLoadingOlder,
-    restore(anchor, requestedWindow, expired, windowLoaded) {
-      if (
-        userScrolledRef.current ||
-        targetMessageId ||
-        highlightQuery ||
-        window.location.hash ||
-        branchAnchorRef.current?.targetId === conversation?._id?.toString()
-      )
-        return "fallback";
-      const result = expired
-        ? "fallback"
-        : restoreReadingPosition(anchor, requestedWindow, {
-            container: containerRef.current,
-            timeline,
-            virtualizer,
-            jumpToTimestamp: onJumpToTimestamp,
-            windowLoaded,
-            resolveMessage: (id) =>
-              readingRowForMessage(
-                id,
-                feedDensity,
-                { ...turnAggregates, nudgeHeadOf: nudgeRuns.headOf },
-                expandedGroups,
-              ),
-            takePosition: () => setUserScrolled(true),
-          });
-      if (requestedWindow && result === "fallback") onJumpToEnd?.();
-      return result;
-    },
-  });
   useWatchEffect(() => {
     const el = containerRef.current;
     if (!el) {
@@ -3304,7 +3252,6 @@ const ConversationViewInner = function ConversationView(
       return;
     }
     let ticking = false;
-    let anchorScroll = false;
     const check = () => {
       ticking = false;
       if ((window as any).__STICKY_DEBUG) {
@@ -3333,14 +3280,11 @@ const ConversationViewInner = function ConversationView(
       );
       publishReadingPosition(
         conversation?._id,
-        observeSavedReading,
-        anchorScroll,
         rects,
         topVisibleIndex,
         containerRect.top,
         timelineMessageIds,
       );
-      anchorScroll = false;
       // A prompt the window does not hold wins over the one it resolved when
       // it is later and still above the top visible row (pickStickyFallback).
       const topTs =
@@ -3504,16 +3448,9 @@ const ConversationViewInner = function ConversationView(
       }
     };
     schedule();
-    const stopReadingScroll = watchReadingScroll(
-      el,
-      (readerMoved) => {
-        anchorScroll ||= readerMoved;
-        schedule();
-      },
-      !!observeSavedReading,
-    );
+    el.addEventListener("scroll", schedule, { passive: true });
     return () => {
-      stopReadingScroll();
+      el.removeEventListener("scroll", schedule);
       cancelAnimationFrame(frame);
     };
   }, [
@@ -3528,7 +3465,6 @@ const ConversationViewInner = function ConversationView(
     loadedMessageIds,
     headerHeight,
     stickyDisabled,
-    observeSavedReading,
   ]);
 
   const scrollToMessageById = useCallback(
@@ -3665,13 +3601,6 @@ const ConversationViewInner = function ConversationView(
       ) {
         setUserScrolled(false);
       }
-
-      lateJoinNoteScrollRef.current(
-        isAtBottom,
-        Boolean(paginationPropsRef.current.hasMoreBelow),
-        !jumpPendingRef.current,
-        readerMovingDown,
-      );
 
       if (scrollProgressRef.current && !jumpPendingRef.current) {
         const ctx = scrollCtxRef.current;
@@ -6426,28 +6355,6 @@ const ConversationViewInner = function ConversationView(
     conversation.fork_status !== "copying" &&
     !(conversation.message_count ?? 0) &&
     !runLogEnded;
-  const lateJoin = useLateJoinSummaryController({
-    conversationId: convexConvId ?? null,
-    visitKey: conversation?._id ? String(conversation._id) : null,
-    guest,
-    newSessionPage,
-    pendingPermissions,
-    loadedMessageIds,
-    scrollToMessageById,
-    onJumpToTimestamp,
-    hasMoreBelow,
-    onJumpToEnd,
-    setJumpPending,
-    setUserScrolled,
-    setGuestStayAtTop,
-    jumpDirectionRef,
-    paginationCooldownRef,
-    scrollToEdgeRef,
-    containerRef,
-  });
-  useWatchEffect(() => {
-    lateJoinNoteScrollRef.current = lateJoin.noteScrollPosition;
-  }, [lateJoin.noteScrollPosition]);
   const handleSelectStickyPrompt = useCallback(() => {
     if (!activeStickyMsg) return;
     if (activeStickyMsg.index >= 0) {
@@ -6500,18 +6407,15 @@ const ConversationViewInner = function ConversationView(
     setJumpPending,
     setUserScrolled,
   ]);
-  const { markReachedBottom } = lateJoin;
   const handleJumpBottomClick = useCallback(() => {
     if (jumpPending === "end") {
       handleCancelJump();
     } else if (hasMoreBelow && onJumpToEnd) {
-      markReachedBottom();
       jumpDirectionRef.current = "end";
       setJumpPending("end");
       setGuestStayAtTop(false);
       onJumpToEnd();
     } else {
-      markReachedBottom();
       setGuestStayAtTop(false);
       setUserScrolled(false);
       paginationCooldownRef.current = Date.now() + 1000;
@@ -6522,7 +6426,6 @@ const ConversationViewInner = function ConversationView(
     handleCancelJump,
     hasMoreBelow,
     onJumpToEnd,
-    markReachedBottom,
     setJumpPending,
     setGuestStayAtTop,
     setUserScrolled,
@@ -6846,13 +6749,6 @@ const ConversationViewInner = function ConversationView(
                                         />
                                       </ErrorBoundary>
                                     )}
-                                  {lateJoin.visible && lateJoin.summary && (
-                                    <LateJoinSummaryPanel
-                                      summary={lateJoin.summary}
-                                      onJump={lateJoin.handleJumpAnchor}
-                                      onJumpPrompt={lateJoin.handleJumpPrompt}
-                                    />
-                                  )}
                                   <div
                                     className={`flex-1 min-h-0 relative flex ${isImageLightboxActive ? "invisible" : ""}`}
                                   >

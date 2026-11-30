@@ -78,8 +78,6 @@ export {
   isSessionStashed,
 } from "../lib/sessionRetirement";
 import { create } from "zustand";
-import type { SavedReadingAnchor } from "../hooks/use-saved-reading-anchor";
-import { createReadingAnchorsSlice } from "./reading-anchors-slice";
 import { useSyncExternalStore, useRef } from "react";
 import {
   mutativeMiddleware,
@@ -6790,7 +6788,6 @@ export interface InboxStoreState
     TrialSliceActions,
     ExpectationsSliceActions,
     OpsSliceActions,
-    ReturnType<typeof createReadingAnchorsSlice>,
     FencedPromptAnswerActions,
     SteerComposerStore,
     RelayInboxSlice,
@@ -7976,7 +7973,6 @@ export interface InboxStoreState
   /** The viewer's read marks, keyed by row id (sessionReads.listMine). Unread
    *  is derived from these against each session's updated_at, never stored. */
   sessionReads: Record<string, SessionReadItem>;
-  sessionReadAnchors: Record<string, SavedReadingAnchor>;
   /** "I am looking at this session now." Called only while the conversation is
    *  the active view AND the reader is present (useAckActiveConversation);
    *  `at` is the session's own updated_at so the optimistic mark is exactly
@@ -11628,7 +11624,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   }),
   // -- Session unread --
   sessionReads: {},
-  ...createReadingAnchorsSlice(),
   ...createSteerComposerSlice(get),
   // Plain, not an action: an action() always dispatches, and the ack fires on
   // every presence change and every re-render of the open session. The guard

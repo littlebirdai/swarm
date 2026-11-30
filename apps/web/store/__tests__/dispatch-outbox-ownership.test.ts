@@ -298,27 +298,6 @@ test("old-server detection ignores nested validation errors and re-probes", asyn
   ]);
 });
 
-test("reading visits and checkpoints stay out of the durable outbox", async () => {
-  const base = {
-    accountId: TEST_PRINCIPAL,
-    args: [],
-    patches: null,
-    result: null,
-    ts: Date.now(),
-  };
-  await enqueueDispatch({
-    ...base,
-    id: "reading-visit",
-    action: "beginSavedReadingAnchor",
-  });
-  await enqueueDispatch({
-    ...base,
-    id: "reading-checkpoint",
-    action: "saveSavedReadingAnchor",
-  });
-  expect(await loadOutbox()).toEqual([]);
-});
-
 test("an unstamped cache with only the principal's composer retry keeps its outbox", async () => {
   const retryKey = `${COMPOSER_RETRY_PREFIX}${TEST_PRINCIPAL}:conversation:retry`;
   const parked = {
