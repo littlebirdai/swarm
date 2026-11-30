@@ -1,5 +1,4 @@
 import path from "node:path";
-import { ownedExecutionCwdFor } from "./execution/index.js";
 import type {
   CachedSessionProcess,
   ManagedSessionCatalogRow,
@@ -355,7 +354,6 @@ export function buildSessionProcessHost(
       startedSessionTmuxFor: bindings.teardown.startedSessionTmuxFor,
       persistedAppServerCwdFor: bindings.teardown.persistedAppServerCwdFor,
       claudeSdkCwdFor: bindings.teardown.claudeSdkCwdFor,
-      ownedCwdFor: ownedExecutionCwdFor,
       forgetClaudeSdkSession: bindings.teardown.forgetClaudeSdkSession,
       teardownConversationBackendsLive:
         bindings.teardown.teardownConversationBackendsLive,

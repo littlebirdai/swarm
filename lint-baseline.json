@@ -1340,7 +1340,7 @@
     "swarm/no-comments": 23
   },
   "apps/cli/src/claudeSdk/select.ts": {
-    "swarm/no-comments": 6
+    "swarm/no-comments": 3
   },
   "apps/cli/src/claudeSdk/session.test.ts": {
     "swarm/no-comments": 2
@@ -8780,7 +8780,7 @@
     "swarm/no-comments": 14
   },
   "apps/server/convex/cleanup.ts": {
-    "swarm/no-comments": 236
+    "swarm/no-comments": 220
   },
   "apps/server/convex/cliAuth.registration.test.ts": {
     "swarm/no-comments": 11
@@ -9326,7 +9326,7 @@
     "swarm/no-comments": 9
   },
   "apps/server/convex/devices.ts": {
-    "swarm/no-comments": 320
+    "swarm/no-comments": 319
   },
   "apps/server/convex/dispatch.close.test.ts": {
     "swarm/no-comments": 25

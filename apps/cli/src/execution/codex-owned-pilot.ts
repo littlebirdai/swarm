@@ -24,7 +24,6 @@ import { CodexPilotDisplay } from "./codex-pilot-display.js";
 import {
   buildSessionStartedEvent,
   ownedProfiles,
-  setOwnedWorktreeCwdReader,
   reportOwnedOpenFailure,
   resumeOwnedProvider,
   reportOwnedStartError,
@@ -122,7 +121,6 @@ export class CodexOwnedPilot {
   private stuckTimer?: ReturnType<typeof setTimeout>;
   private stuckMessage?: string;
   private shutDown = false;
-  private retireWorktree = false;
   private onConfirmedStop?: (token: string | undefined) => Promise<void>;
   private resumeGeneration = 0;
   private deliverySequence = 0;
@@ -164,7 +162,6 @@ export class CodexOwnedPilot {
     );
     this.children = new CodexOwnedChildren(
       this.registry,
-      (message) => this.options.log(message),
       () => this.stopped,
       (conversationId, epoch, profile, onChildClose, isChildCurrent) => {
         const child = new CodexOwnedPilot(
@@ -389,7 +386,6 @@ export class CodexOwnedPilot {
         onProcessSpawn: async (pid) => {
           if (!this.conversationId || this.epoch === undefined) return;
           const worktree = await import("./owned-worktree.js");
-          setOwnedWorktreeCwdReader(worktree.ownedWorktreeCwd);
           await worktree.recordOwnedWorktreeProcess(
             this.conversationId,
             this.epoch,
@@ -615,6 +611,7 @@ export class CodexOwnedPilot {
       claim,
       duration,
       stopping: () => this.stopping,
+      log: this.options.log,
       snapshot: () => ({
         session:
           this.deliveryReady && !this.stopping ? this.session : undefined,
@@ -676,8 +673,7 @@ export class CodexOwnedPilot {
     return this.close();
   }
 
-  close(retireWorktree = false): Promise<void> {
-    this.retireWorktree ||= retireWorktree;
+  close(): Promise<void> {
     if (
       this.stuckMessage &&
       this.session?.processGone &&
@@ -734,7 +730,6 @@ export class CodexOwnedPilot {
       conversationId: this.conversationId,
       epoch: this.epoch,
       shutdown: this.shutDown,
-      retireWorktree: this.retireWorktree,
       onConfirmed:
         this.onConfirmedStop &&
         (() => this.onConfirmedStop!(claim?.fencing_token)),

@@ -1,3 +1,4 @@
+import { withCliWorktreeClaim } from "../../execution/owned-worktree.js";
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { execSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -6,6 +7,7 @@ import * as path from "node:path";
 import {
   claimFromPool,
   currentRepoFingerprint,
+  drainPool,
   maintainPool,
   waitForReadySlot,
 } from "./manager.js";
@@ -410,4 +412,22 @@ describe("maintainPool — a recycled slot is checked out at the CURRENT head", 
     }).trim();
     expect(slotHead).toBe(newHead);
   }, 60000);
+});
+
+test("draining keeps a held slot and can remove it after its holder leaves", async () => {
+  await maintainPool(repoRoot, 1);
+  const slot = await waitForReadySlot(repoRoot, {
+    timeoutMs: 10000,
+    pollMs: 25,
+  });
+  const name = slot?.workspaceName;
+  expect(name).toBeDefined();
+  const workspace = path.join(repoRoot, ".codecast", "worktrees", name!);
+  await withCliWorktreeClaim(repoRoot, name!, async () => {
+    expect(await drainPool(repoRoot)).toBe(0);
+    expect(fs.existsSync(workspace)).toBe(true);
+    expect(readPoolState(repoRoot)?.slots[0]?.workspaceName).toBe(name);
+  });
+  expect(await drainPool(repoRoot)).toBe(1);
+  expect(fs.existsSync(workspace)).toBe(false);
 });

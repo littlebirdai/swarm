@@ -66,6 +66,7 @@ export class OwnedBootRegistration {
   constructor(private readonly options: OwnedBootRegistrationOptions) {}
 
   async allocate(): Promise<void> {
+    if (this.registration.state === "stopped") return;
     const { controlPlane, ownerDeviceId, daemonBootId } = this.options;
     const number = await controlPlane.startBoot(ownerDeviceId, daemonBootId);
     this.registration = transitionBoot(this.registration, {
@@ -138,6 +139,7 @@ export class OwnedBootRegistration {
         machine: ownerDeviceId,
         boot: daemonBootId,
       });
+      if (this.workFeedStarted) this.options.onAccept();
     } catch (error) {
       onLog(
         `[fenced-execution] lock reconciliation acknowledgment failed: ${String(error)}`,
@@ -211,6 +213,7 @@ export class OwnedBootRegistration {
         failure.data?.code === "stale_boot" ||
         failure.code === "stale_boot"
       ) {
+        this.stop();
         onLog("[fenced-execution] A newer daemon owns this device");
         onStale();
         return;

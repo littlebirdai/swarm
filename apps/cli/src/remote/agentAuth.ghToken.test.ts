@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { LOGIN_PATH_FILENAME } from "../loginShellPath.js";
 import { primeGhToken, readGhLogin } from "./agentAuth.js";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "gh-login-"));
@@ -16,10 +17,13 @@ fs.writeFileSync(
   `#!/bin/sh\necho x >> "${calls}"\n[ -e "${failFile}" ] && exit 1\necho "gho_token$(wc -l < "${calls}" | tr -d ' ')"\n`,
   { mode: 0o755 },
 );
-const savedPath = process.env.PATH;
-process.env.PATH = `${bin}:${savedPath}`;
+fs.writeFileSync(path.join(root, LOGIN_PATH_FILENAME), `${bin}:/usr/bin:/bin`);
+const configDir = process.env.CODECAST_DIR;
+process.env.CODECAST_DIR = root;
 afterAll(() => {
-  process.env.PATH = savedPath;
+  if (configDir === undefined) delete process.env.CODECAST_DIR;
+  else process.env.CODECAST_DIR = configDir;
+  fs.rmSync(root, { recursive: true, force: true });
 });
 
 const spawns = () =>

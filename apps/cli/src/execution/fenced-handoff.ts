@@ -123,54 +123,46 @@ export type OwnedLaunchEdge = (
   body: Record<string, string | number>,
 ) => Promise<void>;
 
-export async function stopRequestedOwnedRuns(
-  pilot: CodexOwnedPilot | undefined,
-  item: ExecutionWorkItem,
-): Promise<void> {
-  await Promise.all(
-    item.bindings
-      .filter(({ stopRequested }) => stopRequested)
-      .map(({ request }) =>
-        pilot?.children.get(item.conversationId, request.target.epoch)?.close(),
-      ),
-  );
-}
-
 export async function retireOwnedWorktrees(input: {
   retirements: readonly WorktreeRetirement[];
+  work: readonly ExecutionWorkItem[];
   pilot?: CodexOwnedPilot;
   edge?: OwnedLaunchEdge;
   machine: string;
   boot: string;
   log: (message: string) => void;
-}): Promise<void> {
-  if (!input.edge) return;
+}): Promise<boolean> {
+  if (!input.edge) return true;
   const edge = input.edge;
-  await Promise.all(
+  const handled = await Promise.all(
     input.retirements.map(async (retirement) => {
       try {
-        const child = input.pilot?.children.get(
-          retirement.conversationId,
-          retirement.epoch,
-        );
-        if (child) await child.close(true);
-        else {
-          const { retireOwnedWorktree } = await import("./owned-worktree.js");
-          await retireOwnedWorktree(retirement);
-        }
+        if (
+          input.work.some(
+            ({ conversationId }) =>
+              conversationId === retirement.conversationId,
+          ) ||
+          input.pilot?.children.get(retirement.conversationId, retirement.epoch)
+        )
+          return false;
+        const { retireOwnedWorktree } = await import("./owned-worktree.js");
+        await retireOwnedWorktree(retirement);
         await edge("worktree-retirement.confirm", {
           v: 1,
           machine: input.machine,
           boot: input.boot,
           retirement_id: retirement.id,
         });
+        return true;
       } catch (error) {
         input.log(
           `[owned-worktree] retirement failed for ${retirement.worktreePath}: ${String(error)}`,
         );
+        return false;
       }
     }),
   );
+  return handled.every(Boolean);
 }
 
 export async function prepareOwnedHandoff(input: {

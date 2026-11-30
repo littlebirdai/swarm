@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   OWNED_RUNTIMES,
@@ -239,8 +240,8 @@ export async function closeOwnedProvider(
         )
       : outcome?.status === "closed";
   let stopped = !session || (await confirmed());
-  if (!stopped && session?.terminate) {
-    for (const wait of shutdown ? [1_000] : [1_000, 5_000, 30_000]) {
+  if (!stopped && session?.terminate && !shutdown) {
+    for (const wait of [5_000, 30_000]) {
       await cleanup("process group termination", () => session.terminate());
       const deadline = performance.now() + wait;
       while (!(stopped = await confirmed()) && performance.now() < deadline) {
@@ -269,7 +270,6 @@ export async function closeOwnedPilotSession(deps: {
   conversationId: string | undefined;
   epoch?: number;
   shutdown?: boolean;
-  retireWorktree?: boolean;
   onConfirmed?: () => Promise<void>;
   promptCards: CodexPilotPromptCards;
   syncService: PilotOptions["display"]["syncService"];
@@ -301,11 +301,7 @@ export async function closeOwnedPilotSession(deps: {
   if (stopped && deps.conversationId && deps.epoch !== undefined) {
     const { releaseOwnedWorktreeOccupancy } =
       await import("./owned-worktree.js");
-    await releaseOwnedWorktreeOccupancy(
-      deps.conversationId,
-      deps.epoch,
-      deps.retireWorktree,
-    );
+    await releaseOwnedWorktreeOccupancy(deps.conversationId, deps.epoch);
   }
   return { disposed: Boolean(disposed), stopped: Boolean(stopped) };
 }
@@ -573,6 +569,17 @@ export async function startOwnedPilotSession(
     return started;
   } catch (error) {
     await onClose().catch(() => {});
+    if (error instanceof Error && error.name === "WorktreeWaitError")
+      return {
+        result: {
+          state: "failed-before-effect",
+          failure: structuredFailure(
+            ownedFailureCode(profile.agent, "WORKTREE_WAIT"),
+            error,
+            true,
+          ),
+        },
+      };
     return {
       result: {
         state: "ambiguous",
@@ -600,6 +607,7 @@ export async function renewOwnedPilotLease(deps: {
   progressAtRenewal: number;
   consecutiveMisses: number;
   maxConsecutiveMisses: number;
+  stopping: boolean;
   display: PilotOptions["display"];
   currentProgress: () => number;
   edge: ReleaseEdge;
@@ -618,7 +626,11 @@ export async function renewOwnedPilotLease(deps: {
   const started = performance.now();
   const result = await deps.edge(
     "renew",
-    { v, ...deliveryFence(deps.claim) },
+    {
+      v,
+      ...deliveryFence(deps.claim),
+      ...(deps.stopping ? { stopping: true } : {}),
+    },
     parseRenewResponse,
     deps.signal,
   );
@@ -686,9 +698,7 @@ export async function watchStuckOwnedProcess(input: {
 }): Promise<string> {
   const { ownedWorktreeCwd } = await import("./owned-worktree.js");
   const cwd = ownedWorktreeCwd(input.conversationId);
-  const workspace = cwd
-    ? ` Worktree ${cwd.split("/").at(-1)} stays locked.`
-    : "";
+  const workspace = cwd ? ` Worktree ${basename(cwd)} stays locked.` : "";
   const message = `The ${input.agent} process ${input.session.getProcessId?.() ?? "unknown"} did not exit.${workspace}`;
   await input.display.syncService
     .setSessionError(input.conversationId, message, {
@@ -716,6 +726,7 @@ export class OwnedPilotLeaseRenewal {
     claim: ClaimGrant;
     duration: number;
     stopping: () => boolean;
+    log: PilotOptions["log"];
     snapshot: () => Pick<
       Parameters<typeof renewOwnedPilotLease>[0],
       "session" | "streamProgress" | "display" | "currentProgress" | "edge"
@@ -735,6 +746,7 @@ export class OwnedPilotLeaseRenewal {
           progressAtRenewal: this.progress,
           consecutiveMisses: this.misses,
           maxConsecutiveMisses: 3,
+          stopping: input.stopping(),
         })
           .then(({ misses, leaseMs, deadline }) => {
             this.misses = misses;
@@ -744,8 +756,12 @@ export class OwnedPilotLeaseRenewal {
           })
           .catch((error) => {
             if (signal.aborted) return;
-            if (input.stopping()) schedule(Math.min(duration, 2_000));
-            else input.failed(error);
+            if (input.stopping()) {
+              input.log(
+                `[owned-codex] lease renewal while stopping failed: ${String(error)}`,
+              );
+              schedule(Math.min(duration, 2_000));
+            } else input.failed(error);
           });
       }, duration / 2).unref();
     };

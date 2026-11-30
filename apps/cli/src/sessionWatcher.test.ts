@@ -270,11 +270,15 @@ describe("SessionWatcher", () => {
     await watcher.start();
     await watcher.whenPrimed();
 
-    fs.writeFileSync(path.join(realProj, "real-session.jsonl"), "{}");
+    const realSession = waitForSessionEvent(
+      watcher,
+      (event) => event.sessionId === "real-session",
+    );
     fs.writeFileSync(path.join(harnessProj, "harness-session.jsonl"), "{}");
     fs.writeFileSync(path.join(shimProj, "shim-session.jsonl"), "{}");
+    fs.writeFileSync(path.join(realProj, "real-session.jsonl"), "{}");
 
-    await new Promise((r) => setTimeout(r, 500));
+    await Promise.all([realSession, Bun.sleep(500)]);
 
     expect(events.map((e) => e.sessionId).sort()).toEqual(["real-session"]);
   });

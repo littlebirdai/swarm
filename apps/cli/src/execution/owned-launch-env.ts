@@ -257,7 +257,7 @@ export function resolveOwnedCodexAccount(
     );
   try {
     const { home } = resolveCodexAccount(name, {
-      activeHome: join(homedir(), ".codex"),
+      activeHome: join(process.env.HOME || homedir(), ".codex"),
     });
     const auth = decodeCodexAuth(
       fs.readFileSync(join(home, "auth.json"), "utf8"),

@@ -290,9 +290,10 @@ export class OwnedProfileSet {
         settledAt: 0,
         retryAfter: 0,
         delay: 5_000,
-        state: profile
-          ? { status: "supported", version: profile.provider.version }
-          : { status: "unknown" },
+        state:
+          profile && !profile.checkVersion
+            ? { status: "supported", version: profile.provider.version }
+            : { status: "unknown" },
       });
     }
   }
@@ -384,6 +385,7 @@ export class OwnedProfileSet {
               reason: "probe-error",
               detail,
             });
+            gate.message = detail;
             this.log(
               `[owned-runtime] could not load the owned profiles: ${detail}`,
             );

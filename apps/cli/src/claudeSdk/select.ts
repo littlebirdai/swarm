@@ -1,7 +1,3 @@
-// Which backend runs a Claude session, and why the SDK one is refused when it
-// is. A start can ask for one (`backend` on start_session), else
-// CODECAST_CLAUDE_BACKEND on the daemon, else DEFAULT_CLAUDE_BACKEND.
-
 import * as fs from "node:fs";
 import { execFileAsync } from "../proc.js";
 import {

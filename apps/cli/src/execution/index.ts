@@ -14,7 +14,6 @@ export * from "./drivers/codex-app-server.js";
 export { createCodexOwnedPilot } from "./codex-owned-pilot.js";
 export {
   assertLegacyDeliveryEnvelope,
-  ownedExecutionCwdFor,
   registerCodexExecutionDriver,
 } from "./codex-pilot-settings.js";
 

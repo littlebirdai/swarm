@@ -174,7 +174,6 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
 export interface BindingWork {
   state: string;
   daemonBootMatch: boolean;
-  stopRequested?: boolean;
   request: EnsureBindingRequest;
   binding?: ReadyBinding;
 }
@@ -216,7 +215,6 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
       return {
         state,
         daemonBootMatch: binding.daemonBootMatch,
-        stopRequested: binding.stopRequested === true,
         request: parseEnsureRequest(binding.request),
         ...(binding.binding === undefined
           ? {}

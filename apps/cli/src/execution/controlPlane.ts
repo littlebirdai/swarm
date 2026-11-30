@@ -27,7 +27,13 @@ export type StartClaimResult =
             previousBootTerminated: true;
           };
     }
-  | { state: "busy"; operationId?: string; failure: StructuredFailure }
+  | {
+      state: "busy";
+      operationId?: string;
+      reason?: "boot_reconciling";
+      retry_after_ms?: number;
+      failure: StructuredFailure;
+    }
   | { state: "rejected"; failure: StructuredFailure };
 
 /**

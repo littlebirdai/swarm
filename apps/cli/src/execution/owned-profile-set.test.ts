@@ -1,3 +1,4 @@
+import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { OwnedProfileSet, type OwnedRuntimeProfile } from "./driver.js";
@@ -50,6 +51,11 @@ test("a failed gated() load transitions unready agents to failed and retries on 
     status: "failed",
     reason: "probe-error",
     detail: "import failed",
+  });
+  expect(set.agentStatuses()).toContainEqual({
+    agent: "claude",
+    status: "failed",
+    message: "import failed",
   });
   expect(logs.join("\n")).toContain("import failed");
   at(6_000);
@@ -204,4 +210,144 @@ test("replacing the installed executable rechecks supported and unsupported vers
   stamp = "upgrade";
   await set.checkVersions();
   expect(set.ownedAgents()).toEqual(["claude"]);
+});
+
+test("discard a probe which settled for a replaced executable", async () => {
+  let stamp = "old";
+  const entered = Promise.withResolvers<void>();
+  const first =
+    Promise.withResolvers<
+      Awaited<ReturnType<NonNullable<OwnedRuntimeProfile["checkVersion"]>>>
+    >();
+  const second = Promise.withResolvers<void>();
+  const set = new OwnedProfileSet(
+    [
+      {
+        ...claude(async () => {
+          if (stamp === "old") {
+            entered.resolve();
+            return first.promise;
+          }
+          second.resolve();
+          return { status: "supported", version: "2.1.327" };
+        }),
+        versionStamp: () => stamp,
+      },
+    ],
+    async () => [],
+    () => {},
+  );
+  const pending = set.checkVersions();
+  try {
+    await entered.promise;
+    stamp = "new";
+    first.resolve({ status: "supported", version: "2.1.326" });
+    await pending;
+    expect(set.gateState("claude").status).toBe("unknown");
+    await second.promise;
+    await set.checkVersions();
+    expect(set.gateState("claude")).toEqual({
+      status: "supported",
+      version: "2.1.327",
+    });
+  } finally {
+    set.stop();
+  }
+});
+
+test("stop aborts a probe and ignores its late result", async () => {
+  const entered = Promise.withResolvers<AbortSignal>();
+  const set = new OwnedProfileSet(
+    [
+      claude(async (signal) => {
+        entered.resolve(signal);
+        await new Promise<void>((resolve) =>
+          signal.addEventListener("abort", () => resolve(), { once: true }),
+        );
+        return { status: "supported", version: "2.1.326" };
+      }),
+    ],
+    async () => [],
+    () => {},
+  );
+  const checking = set.checkVersions();
+  const signal = await entered.promise;
+  set.stop();
+  expect(signal.aborted).toBe(true);
+  await checking;
+  expect(set.gateState("claude")).toEqual({ status: "unknown" });
+  expect(set.ownedAgents()).toEqual([]);
+});
+
+test("a selected profile refuses to launch after its executable stamp changes", async () => {
+  let stamp = "checked";
+  let launches = 0;
+  const set = new OwnedProfileSet(
+    [
+      {
+        ...claude(async () => ({ status: "supported", version: "2.1.326" })),
+        versionStamp: () => stamp,
+        command: () => {
+          launches++;
+          return ["claude"];
+        },
+      },
+    ],
+    async () => [],
+    () => {},
+  );
+  try {
+    await set.checkVersions();
+    const profile = set.select({
+      target: { requestedAgent: "claude", transport: "sdk" },
+      requiredCapabilities: ["steer-baton-v1"],
+    } as never);
+    expect(profile).toBeDefined();
+    stamp = "replaced";
+    expect(() => profile!.command()).toThrow(
+      "installed Claude version changed",
+    );
+    expect(launches).toBe(0);
+  } finally {
+    set.stop();
+  }
+});
+
+test("both agents can fail without waiting on the other agent's probe", async () => {
+  const first = Promise.withResolvers<void>();
+  const second = Promise.withResolvers<void>();
+  const set = new OwnedProfileSet(
+    [
+      {
+        ...codex,
+        checkVersion: async () => {
+          await second.promise;
+          return { status: "failed", reason: "missing" };
+        },
+      },
+      claude(async () => {
+        await first.promise;
+        return { status: "failed", reason: "timeout" };
+      }),
+    ],
+    async () => [],
+    () => {},
+  );
+  try {
+    const checking = set.checkVersions();
+    second.resolve();
+    await until(
+      () => set.gateState("codex").status === "failed",
+      "Codex settles independently",
+    );
+    expect(set.gateState("claude").status).toBe("probing");
+    first.resolve();
+    await checking;
+    expect(set.agentStatuses()).toMatchObject([
+      { agent: "codex", status: "failed" },
+      { agent: "claude", status: "failed" },
+    ]);
+  } finally {
+    set.stop();
+  }
 });

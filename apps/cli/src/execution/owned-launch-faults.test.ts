@@ -1,3 +1,9 @@
+import { resolveOwnedCodexAccount } from "./owned-launch-env.js";
+import { retireOwnedWorktrees } from "./fenced-handoff.js";
+import {
+  isTerminalOwnedFailure,
+  reportOwnedOpenFailure,
+} from "./codex-pilot-settings.js";
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -31,6 +37,7 @@ import { forceUnlockWorktree, worktreeHeld } from "./owned-worktree.js";
 import {
   readWorktreeLock,
   withWorktreeLock,
+  WorktreeWaitError,
   writeWorktreeLock,
 } from "./worktree-lock-file.js";
 
@@ -508,4 +515,283 @@ test("a foreign holder cannot be changed by boot reconciliation", async () => {
     resolveOwnedWorktree(target("other", 1, repo, "foreign")),
   ).rejects.toThrow("in use on device another-device");
   expect(readWorktreeLock(file)?.generation).toBe(lock.generation);
+});
+
+test("a live CLI holder transfers to the current boot and can still release its claim", async () => {
+  const repo = makeRepo();
+  const name = "Cli-Worktree";
+  const cwd = join(repo, ".codecast", "worktrees", name);
+  execFileSync("git", ["worktree", "add", "-q", "--detach", cwd], {
+    cwd: repo,
+  });
+  const file = lockPath(repo, cwd);
+  await ownedWorktree.withCliWorktreeClaim(repo, name, async (holder) => {
+    expect(readWorktreeLock(file)).toMatchObject({
+      holder: "cli",
+      conversationId: holder,
+    });
+    await ownedWorktree.reconcileOwnedWorktreeLocks([repo], "current-cli-boot");
+    await ownedWorktree.worktreeReconciliationDone();
+    expect(readWorktreeLock(file)).toMatchObject({
+      bootId: "current-cli-boot",
+      conversationId: holder,
+    });
+  });
+  expect(existsSync(file)).toBe(false);
+  expect(existsSync(cwd)).toBe(true);
+});
+
+test("reconciliation unlocks the real-cased git directory from its canonical key", async () => {
+  const repo = makeRepo();
+  const tree = await resolveOwnedWorktree(
+    target("mixed-case", 1, repo, "Mixed-Case"),
+  );
+  const file = lockPath(repo, tree.cwd);
+  const row = readWorktreeLock(file)!;
+  if (caseInsensitive(tree.cwd)) expect(row.path).not.toBe(tree.cwd);
+  const gitList = () =>
+    execFileSync("git", ["worktree", "list", "--porcelain"], {
+      cwd: repo,
+      encoding: "utf8",
+    });
+  expect(gitList()).toContain("locked codecast mixed-case");
+  await ownedWorktree.reconcileOwnedWorktreeLocks([repo], "new-case-boot");
+  await ownedWorktree.worktreeReconciliationDone();
+  expect(gitList()).not.toContain("locked codecast mixed-case");
+  expect(existsSync(file)).toBe(false);
+});
+
+test("a checkout-less live epoch fences another epoch and preserves its stuck error", async () => {
+  const dir = scratch("owned-process-registry-");
+  await ownedWorktree.reconcileOwnedWorktreeLocks([], "registry-boot", dir);
+  const child = Bun.spawn(["sleep", "30"], { detached: true });
+  try {
+    await ownedWorktree.prepareOwnedProcess("main-checkout", 1);
+    await ownedWorktree.recordOwnedWorktreeProcess(
+      "main-checkout",
+      1,
+      child.pid,
+    );
+    const error = await ownedWorktree
+      .prepareOwnedProcess("main-checkout", 2)
+      .catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(WorktreeWaitError);
+    expect(isTerminalOwnedFailure(error)).toBe(false);
+    const report = spyOn(
+      { setSessionError: async () => {} },
+      "setSessionError",
+    );
+    const display = { syncService: { setSessionError: report } } as never;
+    {
+      await reportOwnedOpenFailure(
+        display,
+        () => {},
+        {
+          conversationId: "main-checkout",
+          runtimeId: "test-run",
+          epoch: 1,
+        } as never,
+        error,
+      );
+      expect(report).not.toHaveBeenCalled();
+    }
+    await expect(
+      ownedWorktree.prepareOwnedProcess("main-checkout", 1),
+    ).rejects.toThrow("previous run still stopping");
+  } finally {
+    process.kill(-child.pid, "SIGKILL");
+    await child.exited;
+    await ownedWorktree.releaseOwnedWorktreeOccupancy("main-checkout", 1);
+    await ownedWorktree.reconcileOwnedWorktreeLocks([], "after-registry");
+  }
+});
+
+test.each(["removed", "kept"] as const)(
+  "retirement confirms a %s worktree after stopping the child and skips a revived run",
+  async (result) => {
+    const repo = makeRepo();
+    execFileSync("git", ["branch", "-M", "main"], { cwd: repo });
+    execFileSync("git", ["remote", "add", "origin", repo], { cwd: repo });
+    execFileSync("git", ["fetch", "-q", "origin", "main"], { cwd: repo });
+    const name = "retire-fixture";
+    const cwd = join(repo, ".codecast", "worktrees", name);
+    execFileSync(
+      "git",
+      ["worktree", "add", "-q", "-b", `codecast/${name}`, cwd],
+      { cwd: repo },
+    );
+    if (result === "kept")
+      writeFileSync(join(cwd, "README.md"), "local edits\n");
+    const actions: string[] = [];
+    const options = {
+      machine: "machine",
+      boot: "boot",
+      log: (message: string) => actions.push(message),
+      retirements: [
+        {
+          id: "retirement",
+          conversationId: "retire-fixture",
+          projectPath: repo,
+          worktreePath: cwd,
+          worktreeName: name,
+          epoch: 1,
+        },
+      ],
+      edge: async () => {
+        expect(existsSync(cwd)).toBe(result === "kept");
+        expect(worktreeHeld(cwd)).toBe(false);
+        actions.push("confirm");
+      },
+    };
+    await retireOwnedWorktrees({
+      ...options,
+      work: [
+        {
+          conversationId: "retire-fixture",
+          bindings: [{ state: "ready" }],
+        },
+      ] as never,
+    });
+    expect(actions).toEqual([]);
+    await retireOwnedWorktrees({ ...options, work: [] });
+    expect(actions).toEqual(["confirm"]);
+  },
+);
+
+test.each(["creating", "retiring"] as const)(
+  "a claim waits for the same conversation's %s lock",
+  async (phase) => {
+    const repo = makeRepo();
+    const tree = await resolveOwnedWorktree(
+      target("transient", 1, repo, "phase"),
+    );
+    const file = lockPath(repo, tree.cwd);
+    const row = readWorktreeLock(file)!;
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...row,
+        phase,
+        epochs: phase === "retiring" ? [] : row.epochs,
+      }),
+    );
+    const err = await resolveOwnedWorktree(
+      target("transient", 2, repo, "phase"),
+    ).catch((error: unknown) => error);
+    expect(err).toBeInstanceOf(WorktreeWaitError);
+    expect((err as Error).message).toContain(
+      phase === "creating" ? "being created" : "being removed",
+    );
+    expect(readWorktreeLock(file)).toMatchObject({ phase, maxEpoch: 1 });
+  },
+);
+
+test("an owned Codex resume uses its pinned account while the active account changes", async () => {
+  const dir = scratch("owned-pin-");
+  const oldDir = process.env.CODECAST_DIR;
+  const oldHome = process.env.HOME;
+  process.env.CODECAST_DIR = dir;
+  process.env.HOME = dir;
+  cleanup.push(() => {
+    if (oldDir === undefined) delete process.env.CODECAST_DIR;
+    else process.env.CODECAST_DIR = oldDir;
+    if (oldHome === undefined) delete process.env.HOME;
+    else process.env.HOME = oldHome;
+  });
+  const pinned = join(dir, "codex-accounts", "pinned");
+  const active = join(dir, ".codex");
+  mkdirSync(pinned, { recursive: true });
+  mkdirSync(active, { recursive: true });
+  const auth = (account_id: string) =>
+    JSON.stringify({ tokens: { account_id, refresh_token: "fixture-token" } });
+  writeFileSync(
+    join(dir, "codex-accounts.json"),
+    JSON.stringify({ profiles: { pinned: { account_id: "pin-id" } } }),
+  );
+  writeFileSync(join(active, "auth.json"), auth("other-account"));
+  const request = {
+    target: { isolation: { codexAccount: "pinned" } },
+  } as never;
+  expect(() => resolveOwnedCodexAccount(request)).toThrow(
+    "Codex account pinned needs a new sign-in",
+  );
+  writeFileSync(join(pinned, "auth.json"), auth("pin-id"));
+  const account = resolveOwnedCodexAccount(request);
+  writeFileSync(join(active, "auth.json"), auth("different-account"));
+  const dump = join(dir, "resolved-home");
+  await openOwnedProvider(
+    undefined,
+    {
+      provider: { agent: "codex", version: MIN_PROVIDER_VERSIONS.codex },
+      command: () => [
+        "/bin/sh",
+        "-c",
+        `printf '%s' "$CODEX_HOME" > '${dump}'; exit 3`,
+      ],
+      retainRaw: () => {},
+      receiptJournal: undefined,
+      account,
+    },
+    startSpec(dir),
+    AbortSignal.timeout(3_000),
+  ).catch(() => undefined);
+  expect(readFileSync(dump, "utf8")).toBe(pinned);
+});
+
+test("the work feed dropping a conversation closes its pilot once through reconciliation", async () => {
+  const f = fixture("receipt");
+  try {
+    f.initial([item(f.pilotRequest)]);
+    await f.runtime.start();
+    const subscription = f.workSubscription();
+    subscription.onUpdate([]);
+    await until(
+      () => f.releasedSessions.includes("pilot"),
+      "work feed closes the pilot",
+    );
+    subscription.onUpdate([]);
+    expect(f.releasedSessions.filter((id) => id === "pilot")).toEqual([
+      "pilot",
+    ]);
+  } finally {
+    await f.dispose();
+  }
+});
+
+test("retirement keeps a lock held by another session and retries after release", async () => {
+  const repo = makeRepo();
+  const name = "other-holder";
+  const tree = await resolveOwnedWorktree(
+    target("other-session", 1, repo, name),
+  );
+  const file = lockPath(repo, tree.cwd);
+  const before = readWorktreeLock(file);
+  const confirmations: string[] = [];
+  const args = {
+    machine: "machine",
+    boot: "boot",
+    work: [],
+    log: () => {},
+    edge: async (operation: string) => {
+      confirmations.push(operation);
+    },
+    retirements: [
+      {
+        id: "retry-retire",
+        conversationId: "old-session",
+        projectPath: repo,
+        worktreePath: tree.cwd,
+        worktreeName: name,
+        epoch: 1,
+      },
+    ],
+  };
+  expect(await retireOwnedWorktrees(args)).toBe(false);
+  expect(readWorktreeLock(file)).toEqual(before);
+  expect(confirmations).toEqual([]);
+  await ownedWorktree.releaseOwnedWorktreeOccupancy("other-session", 1);
+  writeFileSync(join(tree.cwd, "README.md"), "keep these edits\n");
+  expect(await retireOwnedWorktrees(args)).toBe(true);
+  expect(confirmations).toEqual(["worktree-retirement.confirm"]);
+  expect(existsSync(tree.cwd)).toBe(true);
 });

@@ -56,6 +56,7 @@ function writeTranscript(sessionId: string) {
 
 function profile() {
   return claudeOwnedProfile({
+    account: () => ({ agent: "claude", env: {} }),
     binary: () => "claude",
     spawnPrefix: () => [],
     launchArgs: () => ["--allow-dangerously-skip-permissions"],

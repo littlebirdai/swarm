@@ -127,7 +127,6 @@ test("a closed owned child releases its conversation from the runtime profile at
   const closers: Array<(pilot: CodexOwnedPilot) => void> = [];
   const children = new CodexOwnedChildren(
     new ParkedPilotRegistry(),
-    () => {},
     () => false,
     (conversationId, _epoch, _profile, onClose) => {
       closers.push(onClose);

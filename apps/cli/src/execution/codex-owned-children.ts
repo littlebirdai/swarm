@@ -1,3 +1,4 @@
+import { OwnedOpenError } from "./codex-pilot-settings.js";
 import type { EnsureBindingRequest } from "./types.js";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
@@ -15,7 +16,7 @@ export function activeChildKeys(
   const keys = new Set<string>();
   for (const item of work) {
     for (const work of item.bindings)
-      if (!ENDED_BINDING_STATES.has(work.state) && !work.stopRequested)
+      if (!ENDED_BINDING_STATES.has(work.state))
         keys.add(ownedChildKey(item.conversationId, work.request.target.epoch));
     if (item.pendingIntent)
       keys.add(
@@ -41,7 +42,6 @@ export class CodexOwnedChildren {
 
   constructor(
     private readonly registry: ParkedPilotRegistry,
-    private readonly log: (message: string) => void,
     private readonly isStopped: () => boolean,
     private readonly create: OwnedChildFactory,
   ) {}
@@ -67,7 +67,7 @@ export class CodexOwnedChildren {
           (existing) => existing.conversationId === conversationId,
         )
       ) {
-        throw new Error("previous run still stopping");
+        throw new OwnedOpenError("previous run still stopping", false);
       }
       child = this.create(
         conversationId,
@@ -107,7 +107,7 @@ export class CodexOwnedChildren {
     await Promise.all(
       [...this.children]
         .filter(([key]) => !active.has(key))
-        .map(([, child]) => this.closeChild(child)),
+        .map(([, child]) => child.close()),
     );
   }
 
@@ -115,14 +115,14 @@ export class CodexOwnedChildren {
     await Promise.all(
       [...this.children.values()]
         .filter((child) => child.conversationId === conversationId)
-        .map((child) => this.closeChild(child)),
+        .map((child) => child.close()),
     );
     this.registry.forgetConversation(conversationId);
   }
 
   async closeUnclaimed(conversationId: string, epoch: number): Promise<void> {
     const child = this.get(conversationId, epoch);
-    if (child && !child.claimed) await this.closeChild(child);
+    if (child && !child.claimed) await child.close();
   }
 
   async resume<T>(input: {
@@ -169,16 +169,6 @@ export class CodexOwnedChildren {
     return [...this.children.values()].flatMap((pilot) =>
       pilot.getProcessIds(),
     );
-  }
-
-  private closeChild(child: CodexOwnedPilot): Promise<void> {
-    return child
-      .close()
-      .catch((error) =>
-        this.log(
-          `[owned-codex] could not close ${child.conversationId}: ${String(error)}`,
-        ),
-      );
   }
 }
 

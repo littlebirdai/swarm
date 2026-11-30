@@ -42,7 +42,10 @@ import {
   type RuntimeDriver,
   type RuntimeDriverRegistry,
 } from "./driver.js";
-import type { EnsureBindingRequest } from "./types.js";
+import {
+  ExecutionCoordinatorError,
+  type EnsureBindingRequest,
+} from "./types.js";
 import type { ClaudeOwnedOptions } from "./claude-owned-profile.js";
 import type { OwnedPromptPilotNode } from "./owned-prompt-pump.js";
 
@@ -543,21 +546,6 @@ export class PilotErrorClearer {
   }
 }
 
-let getOwnedWorktreeCwd: (conversationId: string) => string | undefined = () =>
-  undefined;
-
-export function setOwnedWorktreeCwdReader(
-  reader: typeof getOwnedWorktreeCwd,
-): void {
-  getOwnedWorktreeCwd = reader;
-}
-
-export function ownedExecutionCwdFor(
-  conversationId: string,
-): string | undefined {
-  return getOwnedWorktreeCwd(conversationId);
-}
-
 export class OwnedOpenError extends Error {
   constructor(
     message: string,
@@ -570,7 +558,16 @@ export class OwnedOpenError extends Error {
 
 export function isTerminalOwnedFailure(error: unknown): boolean {
   if (error instanceof OwnedOpenError) return error.terminal;
-  if (error instanceof Error && error.name === "AbortError") return false;
+  if (
+    error instanceof ExecutionCoordinatorError &&
+    (error.code === "START_BUSY" || error.failure?.retryable === true)
+  )
+    return false;
+  if (
+    error instanceof Error &&
+    ["AbortError", "WorktreeWaitError"].includes(error.name)
+  )
+    return false;
   const message = error instanceof Error ? error.message : String(error);
   if (
     /\bHTTP\s+(?:408|425|429|5\d\d)\b/iu.test(message) ||
@@ -590,6 +587,8 @@ export async function reportOwnedOpenFailure(
   error: unknown,
 ): Promise<string> {
   const message = error instanceof Error ? error.message : String(error);
+  if (error instanceof Error && error.name === "WorktreeWaitError")
+    return message;
   const terminal = isTerminalOwnedFailure(error);
   display.sendAgentStatus(
     display.syncService,
@@ -621,7 +620,6 @@ export async function reportOwnedStartError(
   await display.syncService
     .setSessionError(conversationId, message, {
       force: true,
-      failed: true,
       epoch,
     })
     .catch((err) => {

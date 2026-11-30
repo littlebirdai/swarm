@@ -1,3 +1,4 @@
+import { OwnedPilotLeaseRenewal } from "./codex-pilot-cleanup.js";
 import { expect, spyOn, test } from "bun:test";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
@@ -24,7 +25,7 @@ test("a registered boot owns two Codex sessions and leaves an unmarked session o
       agent: "codex",
       status: "owned",
     });
-    expect(f.workSubscription().args.owned_agents).toEqual(["codex"]);
+    expect(f.workSubscription().args).not.toHaveProperty("owned_agents");
     expect(f.permitSessions).toContain("pilot");
     expect(f.permitSessions).toContain("new");
     expect(f.permitSessions).not.toContain("legacy");
@@ -241,8 +242,13 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
         "cleanup could not be confirmed",
       );
       expect(attemptedDisposal).not.toHaveBeenCalled();
-      expect(terminate).toHaveBeenCalledTimes(3);
+      expect(terminate).toHaveBeenCalledTimes(2);
       expect(images).toHaveBeenCalledTimes(1);
+      const stuck = f.setSessionErrorCalls.find(
+        ({ conversationId, error }) =>
+          conversationId === "new" && error?.includes("did not exit"),
+      );
+      expect(stuck).toBeDefined();
       expect(f.pilot.pilotFor(f.newRequest)).toBe(child);
       expect(f.releasedSessions).toEqual([]);
       const claims = f.actions.filter((action) => action === "edge:claim");
@@ -259,6 +265,13 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
       expect(session.processGone?.()).toBe(true);
       await f.runtime.processWorkUpdate([resumed]);
       expect(f.releasedSessions).toEqual(["new"]);
+      expect(f.setSessionErrorCalls).toContainEqual(
+        expect.objectContaining({
+          conversationId: "new",
+          error: undefined,
+          onlyIfEquals: stuck!.error,
+        }),
+      );
       expect(f.pilot.pilotFor(f.newRequest)).not.toBe(child);
       expect(
         f.actions.filter((action) => action === "edge:claim"),
@@ -707,5 +720,53 @@ test("advancing resumeGeneration during a busy-lease backoff resets the retry bu
   } finally {
     timer?.mockRestore();
     await f.dispose();
+  }
+});
+
+test("stale renewals while stopping are logged and never restart the close ladder", async () => {
+  const calls: object[] = [];
+  const logs: string[] = [];
+  const renewal = new OwnedPilotLeaseRenewal();
+  const sent = Promise.withResolvers<void>();
+  const failed = spyOn({ fail: () => {} }, "fail");
+  try {
+    renewal.schedule({
+      claim: {
+        v: 1,
+        status: "granted",
+        session: "stopping",
+        run: 1,
+        fencing_token: "fence",
+        lease_ms: 30000,
+        last_pane_instance: 0,
+      },
+      duration: 2,
+      stopping: () => true,
+      log: (message) => logs.push(message),
+      snapshot: () => ({
+        session: undefined,
+        streamProgress: 0,
+        display: undefined as never,
+        currentProgress: () => 0,
+        edge: (async (_operation: string, address: object) => {
+          calls.push(address);
+          if (calls.length === 2) sent.resolve();
+          return { status: "stale" };
+        }) as never,
+      }),
+      renewed: () => {},
+      failed,
+    });
+    await sent.promise;
+    expect(calls).toEqual([
+      expect.objectContaining({ stopping: true }),
+      expect.objectContaining({ stopping: true }),
+    ]);
+    expect(logs).toContainEqual(
+      expect.stringContaining("lease renewal while stopping failed"),
+    );
+    expect(failed).not.toHaveBeenCalled();
+  } finally {
+    renewal.stop();
   }
 });

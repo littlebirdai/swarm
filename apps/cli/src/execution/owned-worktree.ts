@@ -4,14 +4,19 @@ import * as path from "node:path";
 import { isValidWorktreeName } from "@codecast/agent-clients/executionBinding";
 import { deviceId } from "../remote/device.js";
 import {
-  groupAlive,
   killOwnedGroup,
-  osBootId,
   processIdentity,
 } from "@codecast/provider-adapter/process-identity";
 import {
   canonicalName,
+  epochAlive,
+  stateOf,
+  transitionWorktree,
+  type Location,
+  type WorktreeEvent,
   git,
+  gitWorktreePath,
+  WorktreeWaitError,
   roots,
   readWorktreeLock,
   removeWorktreeLock,
@@ -32,51 +37,8 @@ export type ResolvedOwnedWorktree = {
   };
 };
 
-type Location = {
-  cwd: string;
-  key: string;
-  directory: string;
-  file: string;
-  name: string;
-  root?: string;
-};
-type WorktreeState =
-  | { kind: "free" }
-  | {
-      kind:
-        | "creating"
-        | "held"
-        | "missing_on_disk"
-        | "retiring"
-        | "crash_surviving"
-        | "foreign";
-      row: WorktreeLock;
-    };
-type WorktreeEvent =
-  | {
-      kind: "claim";
-      conversationId: string;
-      epoch: number;
-      cli?: { pid: number; pidStart: string };
-    }
-  | { kind: "retire"; conversationId: string; epoch: number }
-  | { kind: "created"; conversationId: string; epoch: number }
-  | {
-      kind: "open";
-      conversationId: string;
-      epoch: number;
-      pid: number;
-      pidStart: string;
-    }
-  | {
-      kind: "release" | "create_failed";
-      conversationId: string;
-      epoch: number;
-    };
-
 const reconciliations = new Map<string, Promise<void>>();
-const recoveryTasks = new Set<Promise<boolean>>();
-const stuckLocks = new Map<string, WorktreeLock>();
+const recoveryTasks = new Set<Promise<void>>();
 const claimedPaths = new Map<string, Map<number, Location>>();
 let defaultBootId: string = randomUUID();
 let processLockDirectory: string | undefined;
@@ -113,132 +75,10 @@ export function defaultOwnedWorktreeName(conversationId: string): string {
   return `cc-${safe || "session"}`;
 }
 
-function stateOf(
-  loc: Location,
-  row: WorktreeLock | undefined,
-  bootId: string,
-): WorktreeState {
-  if (!row) return { kind: "free" };
-  if (row.deviceId !== deviceId()) return { kind: "foreign", row };
-  if (row.bootId !== bootId) return { kind: "crash_surviving", row };
-  if (row.phase === "held" && !fs.existsSync(loc.cwd))
-    return { kind: "missing_on_disk", row };
-  return { kind: row.phase, row };
-}
-
-function transitionWorktree(
-  state: WorktreeState,
-  event: WorktreeEvent,
-  loc: Location,
-  bootId: string,
-): WorktreeLock | undefined {
-  const { name, key } = loc;
-  const { conversationId, epoch } = event;
-  if (event.kind === "retire") {
-    if (
-      state.kind === "free" ||
-      ((state.kind === "held" || state.kind === "missing_on_disk") &&
-        state.row.conversationId === conversationId &&
-        state.row.epochs.length === 1 &&
-        state.row.epochs[0]?.epoch === epoch)
-    ) {
-      return {
-        path: key,
-        phase: "retiring",
-        holder: "conversation",
-        conversationId,
-        epochs: [],
-        maxEpoch: epoch,
-        deviceId: deviceId(),
-        osBootId: osBootId(),
-        bootId,
-        generation: state.kind === "free" ? 1 : state.row.generation,
-      };
-    }
-    throw new Error(
-      `Worktree ${name} cannot retire while another run holds it`,
-    );
-  }
-  if (event.kind === "claim") {
-    if (state.kind === "free") {
-      return {
-        path: key,
-        phase: !loc.root || fs.existsSync(loc.cwd) ? "held" : "creating",
-        holder: event.cli ? "cli" : "conversation",
-        conversationId,
-        epochs: [{ epoch, ...event.cli }],
-        maxEpoch: epoch,
-        deviceId: deviceId(),
-        osBootId: osBootId(),
-        bootId,
-        generation: 1,
-      };
-    }
-    const row = state.row;
-    if (state.kind === "foreign")
-      throw new Error(`Worktree ${name} is in use on device ${row.deviceId}`);
-    if (state.kind === "crash_surviving")
-      throw new Error(`Worktree ${name} is being reconciled`);
-    if (row.conversationId !== conversationId)
-      throw new Error(
-        `Worktree ${name} is already in use by session ${row.conversationId}`,
-      );
-    if (state.kind === "retiring")
-      throw new Error(`Worktree ${name} is being removed`);
-    if (epoch <= row.maxEpoch)
-      throw new Error(
-        `Epoch ${epoch} of ${conversationId} is older than the epoch that holds worktree ${name}`,
-      );
-    if (state.kind === "creating")
-      throw new Error(`Worktree ${name} is being created`);
-    if (row.epochs.length)
-      throw new Error(`Worktree ${name}: previous run still stopping`);
-    return {
-      ...row,
-      epochs: [...row.epochs, { epoch }],
-      maxEpoch: epoch,
-      phase: state.kind === "missing_on_disk" ? "creating" : "held",
-    };
-  }
-  if (state.kind === "free") return;
-  const row = state.row;
-  if (
-    state.kind === "foreign" ||
-    state.kind === "crash_surviving" ||
-    row.conversationId !== conversationId ||
-    !row.epochs.some((entry) => entry.epoch === epoch)
-  )
-    return row;
-  if (event.kind === "created") return { ...row, phase: "held" };
-  if (event.kind === "open") {
-    return {
-      ...row,
-      epochs: row.epochs.map((entry) =>
-        entry.epoch === epoch
-          ? { epoch, pid: event.pid, pidStart: event.pidStart }
-          : entry,
-      ),
-    };
-  }
-  const epochs = row.epochs.filter((entry) => entry.epoch !== epoch);
-  if (epochs.length === 0 && row.phase !== "retiring") return;
-  return {
-    ...row,
-    epochs,
-    phase: event.kind === "create_failed" ? "held" : row.phase,
-  };
-}
-
 function unlock(loc: Location): void {
   if (!loc.root) return;
-  const marked = git(loc.root, "worktree", "list", "--porcelain")
-    .split("\n\n")
-    .some(
-      (entry) =>
-        entry.split("\n")[0] === `worktree ${loc.cwd}` &&
-        /^locked(?: |$)/mu.test(entry),
-    );
-  if (marked) git(loc.root, "worktree", "unlock", loc.cwd);
+  const entry = gitWorktreePath(loc.root, loc.directory, loc.key);
+  if (entry?.locked) git(loc.root, "worktree", "unlock", entry.cwd);
 }
 
 function mark(loc: Location, row: WorktreeLock): void {
@@ -260,16 +100,33 @@ function update(
   bootId: string,
 ): Promise<WorktreeLock | undefined> {
   return withWorktreeLock(loc.file, loc.name, () => {
-    const old = readWorktreeLock(loc.file);
+    let old: WorktreeLock | undefined;
+    try {
+      old = readWorktreeLock(loc.file);
+    } catch (error) {
+      if (event.kind !== "force" || event.expected !== "corrupt") throw error;
+      transitionWorktree({ kind: "free" }, event, loc, bootId);
+      unlock(loc);
+      removeWorktreeLock(loc.file);
+      return;
+    }
+    if (
+      "expected" in event &&
+      (event.expected === "corrupt" ||
+        old?.bootId !== event.expected.bootId ||
+        old.generation !== event.expected.generation)
+    )
+      return old;
     if (
       (event.kind === "release" || event.kind === "retire") &&
       old?.conversationId === event.conversationId &&
       old.epochs.some(
         (entry) => entry.epoch === event.epoch && epochAlive(old, entry),
       )
-    ) {
-      throw new Error(`Worktree ${loc.name}: previous run still stopping`);
-    }
+    )
+      throw new WorktreeWaitError(
+        `Worktree ${loc.name}: previous run still stopping`,
+      );
     const next = transitionWorktree(
       stateOf(loc, old, bootId),
       event,
@@ -279,9 +136,22 @@ function update(
     if (next === old) return next;
     if (old && (!next || (next.phase !== "held" && old.phase === "held")))
       unlock(loc);
-    if (!writeWorktreeLock(loc.file, old, next, bootId))
-      throw new Error(`Worktree ${loc.name} changed during ${event.kind}`);
-    if (next?.phase === "held" && fs.existsSync(loc.cwd)) mark(loc, next);
+    if (event.kind === "discard" && event.removePartial && loc.root)
+      fs.rmSync(loc.cwd, { recursive: true, force: true });
+    const expectedBoot =
+      "expected" in event || event.kind === "cli_done"
+        ? (old?.bootId ?? bootId)
+        : bootId;
+    if (!writeWorktreeLock(loc.file, old, next, expectedBoot))
+      throw new WorktreeWaitError(
+        `Worktree ${loc.name} changed during ${event.kind}`,
+      );
+    if (
+      next?.phase === "held" &&
+      event.kind !== "adopt" &&
+      fs.existsSync(loc.cwd)
+    )
+      mark(loc, next);
     return next;
   });
 }
@@ -291,20 +161,25 @@ async function finishRetirement(
   row: WorktreeLock,
 ): Promise<void> {
   const { releaseSessionWorktree } = await import("../worktreeGc.js");
-  await releaseSessionWorktree(
-    loc.cwd,
+  const cwd = loc.root
+    ? (gitWorktreePath(loc.root, loc.directory, loc.key)?.cwd ?? loc.cwd)
+    : loc.cwd;
+  const verdict = await releaseSessionWorktree(
+    cwd,
     undefined,
     undefined,
     undefined,
     row.conversationId,
   );
-  await withWorktreeLock(loc.file, loc.name, () => {
-    const current = readWorktreeLock(loc.file);
-    if (current?.bootId !== row.bootId || current.generation !== row.generation)
-      return;
-    unlock(loc);
-    writeWorktreeLock(loc.file, row, undefined, row.bootId);
-  });
+  if (
+    (verdict.action === "kept" &&
+      !/^(?:uncommitted changes|changes since the laptop seed|\d+ commit\(s\) not on origin)$/u.test(
+        verdict.reason,
+      )) ||
+    (verdict.action === "skipped" && verdict.reason !== "already gone")
+  )
+    throw new WorktreeWaitError(verdict.reason);
+  await update(loc, { kind: "discard", expected: row }, defaultBootId);
 }
 
 export async function retireOwnedWorktree(input: {
@@ -330,26 +205,11 @@ export async function retireOwnedWorktree(input: {
 export async function releaseOwnedWorktreeOccupancy(
   conversationId: string,
   epoch: number,
-  retire = false,
 ): Promise<void> {
   const byEpoch = claimedPaths.get(conversationId);
   const loc = byEpoch?.get(epoch);
   if (!loc) return;
-  if (retire) {
-    const next = await update(
-      loc,
-      { kind: "retire", conversationId, epoch },
-      defaultBootId,
-    );
-    const row = readWorktreeLock(loc.file);
-    if (next && row?.phase === "retiring") await finishRetirement(loc, row);
-  } else {
-    await update(
-      loc,
-      { kind: "release", conversationId, epoch },
-      defaultBootId,
-    );
-  }
+  await update(loc, { kind: "release", conversationId, epoch }, defaultBootId);
   byEpoch!.delete(epoch);
   if (!byEpoch!.size) claimedPaths.delete(conversationId);
 }
@@ -360,38 +220,66 @@ export function ownedWorktreeCwd(conversationId: string): string | undefined {
     .at(-1)?.cwd;
 }
 
+function processLocation(conversationId: string): Location | undefined {
+  const directory = processLockDirectory;
+  if (!directory) return;
+  const key = path.join(
+    directory,
+    Buffer.from(conversationId).toString("base64url"),
+  );
+  return {
+    directory,
+    name: conversationId,
+    key,
+    file: worktreeLockPath(directory, key),
+    cwd: key,
+  };
+}
+
+function rememberClaim(
+  conversationId: string,
+  epoch: number,
+  loc: Location,
+): void {
+  const byEpoch =
+    claimedPaths.get(conversationId) ?? new Map<number, Location>();
+  byEpoch.set(epoch, loc);
+  claimedPaths.set(conversationId, byEpoch);
+}
+
 export async function prepareOwnedProcess(
   conversationId: string,
   epoch: number,
 ): Promise<void> {
-  const stuck = stuckLocks.get(conversationId);
-  if (stuck?.epochs.some((entry) => epochAlive(stuck, entry)))
-    throw new Error("previous run still stopping");
-  const known = claimedPaths.get(conversationId)?.get(epoch);
-  if (!known && !processLockDirectory) return;
-  const name = JSON.stringify([conversationId, epoch]);
-  const directory = processLockDirectory;
-  let loc = known;
-  if (!loc && directory) {
-    fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
-    const key = path.join(directory, Buffer.from(name).toString("base64url"));
-    loc = {
-      directory,
-      name,
-      key,
-      file: worktreeLockPath(directory, key),
-      cwd: key,
-    };
-    await update(loc, { kind: "claim", conversationId, epoch }, defaultBootId);
-    const byEpoch =
-      claimedPaths.get(conversationId) ?? new Map<number, Location>();
-    byEpoch.set(epoch, loc);
-    claimedPaths.set(conversationId, byEpoch);
-  }
+  const claim = claimedPaths.get(conversationId)?.get(epoch);
+  const current = claim && readWorktreeLock(claim.file);
+  const known = current?.epochs.some((entry) => entry.epoch === epoch)
+    ? claim
+    : undefined;
+  if (known && current?.bootId !== defaultBootId)
+    throw new WorktreeWaitError(`Worktree ${known.name} is being reconciled`);
+  const registry = processLocation(conversationId);
+  const loc = known ?? registry;
   if (!loc) return;
+  const others = [
+    ...(claimedPaths.get(conversationId)?.values() ?? []),
+    registry,
+  ];
+  for (const other of others) {
+    if (!other || other.file === loc.file) continue;
+    const lock = readWorktreeLock(other.file);
+    if (lock?.conversationId === conversationId && lock.epochs.length)
+      throw new WorktreeWaitError("previous run still stopping");
+  }
+  if (!known) {
+    await update(loc, { kind: "claim", conversationId, epoch }, defaultBootId);
+    rememberClaim(conversationId, epoch, loc);
+  }
   const row = readWorktreeLock(loc.file);
   if (row?.epochs.some((entry) => epochAlive(row, entry)))
-    throw new Error(`Worktree ${loc.name}: previous run still stopping`);
+    throw new WorktreeWaitError(
+      `Worktree ${loc.name}: previous run still stopping`,
+    );
 }
 
 export async function recordOwnedWorktreeProcess(
@@ -411,22 +299,6 @@ export async function recordOwnedWorktreeProcess(
   );
 }
 
-function epochAlive(
-  row: WorktreeLock,
-  entry: WorktreeLock["epochs"][number],
-): boolean {
-  if (
-    row.osBootId !== osBootId() ||
-    entry.pid === undefined ||
-    entry.pidStart === undefined
-  )
-    return false;
-  if (row.holder === "conversation")
-    return groupAlive(entry.pid, entry.pidStart);
-  const current = processIdentity(entry.pid);
-  return current?.start === entry.pidStart && !current.state.startsWith("Z");
-}
-
 function observeReconciledLock(loc: Location, row: WorktreeLock): void {
   const poll = async () => {
     const current = readWorktreeLock(loc.file);
@@ -440,15 +312,18 @@ function observeReconciledLock(loc: Location, row: WorktreeLock): void {
       setTimeout(() => void poll().catch(report), 30_000).unref();
       return;
     }
-    await withWorktreeLock(loc.file, loc.name, () => {
-      const latest = readWorktreeLock(loc.file);
-      if (latest?.bootId !== row.bootId || latest.generation !== row.generation)
-        return;
-      unlock(loc);
-      writeWorktreeLock(loc.file, row, undefined, row.bootId);
-    });
+    const changed = await update(
+      loc,
+      { kind: "discard", expected: row },
+      defaultBootId,
+    );
+    if (changed) return;
     if (row.holder === "conversation") {
-      stuckLocks.delete(row.conversationId);
+      const claims = claimedPaths.get(row.conversationId);
+      for (const entry of row.epochs)
+        if (claims?.get(entry.epoch)?.file === loc.file)
+          claims.delete(entry.epoch);
+      if (claims?.size === 0) claimedPaths.delete(row.conversationId);
       const { epoch, pid } = row.epochs[0]!;
       await onStuckProcess(
         row.conversationId,
@@ -459,14 +334,14 @@ function observeReconciledLock(loc: Location, row: WorktreeLock): void {
       );
     }
   };
-  const report = (error: unknown) => console.error(String(error));
+  const report = (error: unknown) => {
+    console.error(String(error));
+    setTimeout(() => void poll().catch(report), 30_000).unref();
+  };
   setTimeout(() => void poll().catch(report), 30_000).unref();
 }
 
-async function settleOldLock(
-  loc: Location,
-  row: WorktreeLock,
-): Promise<boolean> {
+async function settleOldLock(loc: Location, row: WorktreeLock): Promise<void> {
   await Bun.sleep(0);
   let live = row.epochs.filter((entry) => epochAlive(row, entry));
   if (row.holder === "conversation") {
@@ -487,7 +362,6 @@ async function settleOldLock(
     }
   }
   if (row.holder === "conversation" && live.length) {
-    stuckLocks.set(row.conversationId, row);
     await onStuckProcess(
       row.conversationId,
       live[0]!.epoch,
@@ -497,32 +371,100 @@ async function settleOldLock(
   }
   if (row.phase === "retiring" && !live.length) {
     await finishRetirement(loc, row);
-    return true;
+    return;
   }
-  await withWorktreeLock(loc.file, loc.name, () => {
-    const current = readWorktreeLock(loc.file);
-    if (current?.bootId !== row.bootId || current.generation !== row.generation)
+  if (live.length) {
+    const adopted = await update(
+      loc,
+      { kind: "adopt", expected: row, live },
+      defaultBootId,
+    );
+    if (
+      adopted?.bootId !== defaultBootId ||
+      adopted.generation !== row.generation
+    )
       return;
-    if (live.length) {
-      if (row.holder === "cli") {
-        observeReconciledLock(loc, row);
-        return;
-      }
-      const adopted = { ...row, bootId: defaultBootId, epochs: live };
-      if (writeWorktreeLock(loc.file, row, adopted, row.bootId)) {
-        observeReconciledLock(loc, {
-          ...adopted,
-          generation: row.generation + 1,
-        });
-      }
-      return;
+    if (row.holder === "conversation")
+      for (const entry of live)
+        rememberClaim(row.conversationId, entry.epoch, loc);
+    observeReconciledLock(loc, {
+      ...adopted,
+      generation: adopted.generation + 1,
+    });
+    return;
+  }
+  await update(
+    loc,
+    {
+      kind: "discard",
+      expected: row,
+      ...(row.phase === "creating" ? { removePartial: true } : {}),
+    },
+    defaultBootId,
+  );
+}
+
+async function retryReconciliation(
+  loc: Location,
+  bootId: string,
+  delay = 250,
+  reported?: WorktreeLock,
+): Promise<void> {
+  if (defaultBootId !== bootId) return;
+  let row: WorktreeLock | undefined;
+  try {
+    row = readWorktreeLock(loc.file);
+    if (row && row.deviceId === deviceId() && row.bootId !== bootId) {
+      const target = loc.root
+        ? {
+            ...loc,
+            cwd:
+              gitWorktreePath(loc.root, loc.directory, loc.key)?.cwd ?? loc.cwd,
+          }
+        : loc;
+      await settleOldLock(target, row);
     }
-    unlock(loc);
-    if (row.phase === "creating" && loc.root)
-      fs.rmSync(loc.cwd, { recursive: true, force: true });
-    writeWorktreeLock(loc.file, row, undefined, row.bootId);
-  });
-  return true;
+    if (reported && !readWorktreeLock(loc.file)) {
+      const entry = reported.epochs.find(({ pid }) => pid !== undefined);
+      if (entry?.pid !== undefined)
+        await onStuckProcess(
+          reported.conversationId,
+          entry.epoch,
+          entry.pid,
+          loc.root ? loc.name : undefined,
+          true,
+        );
+    }
+  } catch (error) {
+    console.error(String(error));
+    if (row?.holder === "conversation")
+      for (const entry of row.epochs)
+        rememberClaim(row.conversationId, entry.epoch, loc);
+    const entry = row?.epochs.find(({ pid }) => pid !== undefined);
+    if (
+      !reported &&
+      row?.holder === "conversation" &&
+      entry?.pid !== undefined
+    ) {
+      reported = row;
+      await onStuckProcess(
+        row.conversationId,
+        entry.epoch,
+        entry.pid,
+        loc.root ? loc.name : undefined,
+      ).catch((failure) => console.error(String(failure)));
+    }
+    setTimeout(
+      () =>
+        void retryReconciliation(
+          loc,
+          bootId,
+          Math.min(delay * 2, 30_000),
+          reported,
+        ),
+      delay,
+    ).unref();
+  }
 }
 
 function reconcileDirectory(
@@ -556,12 +498,7 @@ function reconcileDirectory(
         key: row.path,
         name: path.basename(row.path),
       };
-      recoveryTasks.add(
-        settleOldLock(loc, row).catch((error) => {
-          console.error(String(error));
-          return false;
-        }),
-      );
+      recoveryTasks.add(retryReconciliation(loc, defaultBootId));
     }
   });
   reconciliations.set(directory, scan);
@@ -578,7 +515,6 @@ export async function reconcileOwnedWorktreeLocks(
   if (defaultBootId !== bootId) {
     reconciliations.clear();
     recoveryTasks.clear();
-    stuckLocks.clear();
     defaultBootId = bootId;
   }
   processLockDirectory = processDirectory;
@@ -598,7 +534,8 @@ export async function reconcileOwnedWorktreeLocks(
 }
 
 export async function worktreeReconciliationDone(): Promise<boolean> {
-  return (await Promise.all(recoveryTasks)).every(Boolean);
+  await Promise.all(recoveryTasks);
+  return true;
 }
 
 export function worktreeHolder(
@@ -668,7 +605,11 @@ export async function withCliWorktreeClaim<T>(
   try {
     return await operation(conversationId);
   } finally {
-    await update(loc, { kind: "release", conversationId, epoch: 0 }, bootId);
+    await update(
+      loc,
+      { kind: "cli_done", conversationId, epoch: 0, pidStart },
+      bootId,
+    );
   }
 }
 
@@ -692,34 +633,25 @@ export async function forceUnlockWorktree(
     file: worktreeLockPath(directory, key),
     name,
   };
-  const inspect = () => {
-    let row: WorktreeLock | undefined;
-    try {
-      row = readWorktreeLock(loc.file);
-    } catch (error) {
-      if (force) {
-        unlock(loc);
-        removeWorktreeLock(loc.file);
-      }
-      return [String(error)];
-    }
-    if (!row) return [`Worktree ${name} has no lock`];
-    const lines = [
-      `Worktree ${name} is held by ${row.conversationId} on ${row.deviceId}`,
-    ];
-    for (const entry of row.epochs) {
-      if (entry.pid !== undefined)
-        lines.push(
-          `PID ${entry.pid}: ${row.deviceId !== deviceId() ? "unknown" : epochAlive(row, entry) ? "alive" : "dead"}`,
-        );
-    }
-    if (force) {
-      unlock(loc);
-      writeWorktreeLock(loc.file, row, undefined, row.bootId);
-    }
-    return lines;
-  };
-  return force ? withWorktreeLock(loc.file, name, inspect) : inspect();
+  let row: WorktreeLock | undefined;
+  try {
+    row = readWorktreeLock(loc.file);
+  } catch (error) {
+    if (force)
+      await update(loc, { kind: "force", expected: "corrupt" }, defaultBootId);
+    return [String(error)];
+  }
+  if (!row) return [`Worktree ${name} has no lock`];
+  const lines = [
+    `Worktree ${name} is held by ${row.conversationId} on ${row.deviceId}`,
+  ];
+  for (const entry of row.epochs)
+    if (entry.pid !== undefined)
+      lines.push(
+        `PID ${entry.pid}: ${row.deviceId !== deviceId() ? "unknown" : epochAlive(row, entry) ? "alive" : "dead"}`,
+      );
+  if (force) await update(loc, { kind: "force", expected: row }, defaultBootId);
+  return lines;
 }
 
 export async function resolveOwnedWorktree(
@@ -744,6 +676,7 @@ export async function resolveOwnedWorktree(
   try {
     let branch: string;
     if (claimed?.phase === "creating") {
+      git(loc.root, "worktree", "prune", "--expire", "now");
       if (fs.existsSync(path.join(loc.root, ".codecast/workspace.toml"))) {
         const ws = await import("../workspace/index.js");
         const acquired = await ws.acquireWorkspace(loc.root, name, {
@@ -761,7 +694,6 @@ export async function resolveOwnedWorktree(
         }
         branch = ws.toWorktreeResult(acquired.workspace).worktreeBranch;
       } else {
-        git(loc.root, "worktree", "prune");
         const result = createWorktreeLegacy(loc.root, name, log);
         if ("error" in result) throw new Error(result.error);
         branch = result.worktreeBranch;
@@ -770,10 +702,7 @@ export async function resolveOwnedWorktree(
     } else {
       branch = git(loc.cwd, "rev-parse", "--abbrev-ref", "HEAD");
     }
-    const byEpoch =
-      claimedPaths.get(conversationId) ?? new Map<number, Location>();
-    byEpoch.set(epoch, loc);
-    claimedPaths.set(conversationId, byEpoch);
+    rememberClaim(conversationId, epoch, loc);
     return { cwd: loc.cwd, worktree: { name, branch, path: loc.cwd } };
   } catch (error) {
     if (claimed?.phase === "creating" && fs.existsSync(loc.cwd))

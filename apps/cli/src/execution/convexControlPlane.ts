@@ -1,7 +1,6 @@
 import {
   parseReadyBinding,
   parseStartedDeliveryPermit,
-  type OwnedAgent,
   type OwnedAgentStatus,
   type ReadyBinding,
   type StartedDeliveryPermit,
@@ -39,7 +38,6 @@ type ExecutionWorkHandshake = {
   daemonBootId: string;
   protocolVersion: number;
   capabilities: readonly string[];
-  ownedAgents: readonly OwnedAgent[];
 };
 
 function executionWorkArguments(handshake: ExecutionWorkHandshake) {
@@ -48,9 +46,6 @@ function executionWorkArguments(handshake: ExecutionWorkHandshake) {
     daemon_boot_id: handshake.daemonBootId,
     protocol_version: handshake.protocolVersion,
     capabilities: [...handshake.capabilities],
-    ...(handshake.ownedAgents.length && {
-      owned_agents: [...handshake.ownedAgents],
-    }),
   };
 }
 
@@ -188,6 +183,15 @@ function parseStartClaim(value: unknown): StartClaimResult {
     case "busy":
       return {
         state: "busy",
+        ...(input.reason === "boot_reconciling"
+          ? {
+              reason: input.reason,
+              retry_after_ms: positive(
+                input.retry_after_ms,
+                "busy retry after",
+              ),
+            }
+          : {}),
         ...(input.operationId === undefined
           ? {}
           : { operationId: nonEmpty(input.operationId, "busy operation id") }),

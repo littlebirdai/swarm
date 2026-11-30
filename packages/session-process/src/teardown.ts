@@ -133,7 +133,6 @@ export async function killConversationBackends(
     startedSessionTmuxFor,
     persistedAppServerCwdFor,
     claudeSdkCwdFor,
-    ownedCwdFor,
     teardownConversationBackendsLive,
     forgetProcessExecutionConversation,
     markSessionCompletedAndStopStatus,
@@ -159,12 +158,10 @@ export async function killConversationBackends(
   let result: string | undefined;
   let error: string | undefined;
 
-  const ownedCwd = ownedCwdFor?.(conversationId);
   let gcCwd: string | undefined =
     startedSessionTmuxFor(conversationId)?.projectPath ??
     persistedAppServerCwdFor(conversationId) ??
-    claudeSdkCwdFor(conversationId) ??
-    ownedCwd;
+    claudeSdkCwdFor(conversationId);
 
   const teardown = await teardownConversationBackendsLive(conversationId, {
     interruptActiveTurn: true,
@@ -288,7 +285,6 @@ export async function killConversationBackends(
     gcCwd &&
     (teardown.killedAppServer ||
       teardown.killedSdk ||
-      Boolean(ownedCwd) ||
       teardownPlan.reapPidTree) &&
     !error
   ) {

@@ -20,17 +20,21 @@ import {
   checkOwnedProviderSettings,
   ownedClaudeSettings,
   resolveClaudeAccountEnv,
+  resolveOwnedClaudeAccount,
   resolveClaudeStableEnv,
   stablePrefsFromTarget,
 } from "./owned-launch-env.js";
 
 describe("owned launch env and error classification", () => {
   const savedConfigDir = process.env.CODECAST_CONFIG_DIR;
+  const savedCodecastDir = process.env.CODECAST_DIR;
   let tempDir: string | undefined;
 
   afterEach(() => {
     if (savedConfigDir === undefined) delete process.env.CODECAST_CONFIG_DIR;
     else process.env.CODECAST_CONFIG_DIR = savedConfigDir;
+    if (savedCodecastDir === undefined) delete process.env.CODECAST_DIR;
+    else process.env.CODECAST_DIR = savedCodecastDir;
     invalidateAccountsCache();
     if (tempDir) {
       fs.rmSync(tempDir, { recursive: true, force: true });
@@ -66,6 +70,46 @@ describe("owned launch env and error classification", () => {
     expect(() => resolveClaudeAccountEnv("missing-profile")).toThrow(
       OwnedOpenError,
     );
+  });
+
+  test("empty Claude token exports and expired logins fail before launch", () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "owned-claude-account-"));
+    process.env.CODECAST_DIR = tempDir;
+    process.env.CODECAST_CONFIG_DIR = tempDir;
+    const file = path.join(tempDir, "empty-token");
+    fs.writeFileSync(file, "export CLAUDE_CODE_OAUTH_TOKEN=''\n");
+    expect(() =>
+      resolveClaudeAccountEnv("expired", () => ({
+        files: [file],
+        env: {},
+        unset: [],
+      })),
+    ).toThrow("has an empty CLAUDE_CODE_OAUTH_TOKEN");
+    fs.writeFileSync(
+      path.join(tempDir, "cc-accounts.json"),
+      JSON.stringify({
+        profiles: { expired: { login_expired_at: 1 } },
+      }),
+    );
+    invalidateAccountsCache();
+    expect(() =>
+      resolveOwnedClaudeAccount({
+        target: { ...baseTarget, isolation: { ccAccount: "expired" } },
+      }),
+    ).toThrow("Claude account expired needs a new sign-in");
+  });
+
+  test("Claude project settings cannot select a different credential", () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "owned-claude-config-"));
+    const projectSettings = path.join(tempDir, ".claude", "settings.json");
+    fs.mkdirSync(path.dirname(projectSettings));
+    fs.writeFileSync(
+      projectSettings,
+      JSON.stringify({ env: { ANTHROPIC_API_KEY: "fixture" } }),
+    );
+    expect(() =>
+      checkOwnedProviderSettings({ agent: "claude", env: {} }, tempDir!),
+    ).toThrow(`${projectSettings} sets env.ANTHROPIC_API_KEY`);
   });
 
   test("the per-launch Claude settings hook reads stable context with no user settings", () => {

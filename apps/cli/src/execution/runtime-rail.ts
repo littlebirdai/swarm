@@ -44,7 +44,6 @@ import {
   readyWorkBindings,
   retireOwnedWorktrees,
   type OwnedLaunchEdge,
-  stopRequestedOwnedRuns,
 } from "./fenced-handoff.js";
 import { defaultConfigDir } from "../config/configDir.js";
 import {
@@ -94,6 +93,7 @@ export class DaemonExecutionRuntime {
   private workChain: Promise<void> = Promise.resolve();
   private activeChildren: ReadonlySet<string> = new Set();
   private childSweep?: ReturnType<typeof setInterval>;
+  private retirementRetry?: ReturnType<typeof setTimeout>;
   private promptPump?: LazyOwnedPromptPump;
   private readonly deferredWakes = new Map<
     string,
@@ -177,7 +177,6 @@ export class DaemonExecutionRuntime {
       daemonBootId: this.daemonBootId,
       protocolVersion: FENCED_EXECUTION_PROTOCOL_VERSION,
       capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-      ownedAgents: this.ownedAgents(),
     };
   }
 
@@ -276,17 +275,26 @@ export class DaemonExecutionRuntime {
       ?.checkVersions()
       .catch((error) => this.onLog(String(error)));
     const next = this.workChain.then(async () => {
-      await retireOwnedWorktrees({
+      await this.processItems(work);
+      if (this.stopped) return;
+      await this.reconcileWork(work).catch((error) =>
+        this.onLog(String(error)),
+      );
+      clearTimeout(this.retirementRetry);
+      const retired = await retireOwnedWorktrees({
         retirements: pendingWorktreeRetirements,
+        work,
         pilot: this.ownedPilot,
         edge: this.bootOptions.ownedEdge,
         machine: this.ownerDeviceId,
         boot: this.daemonBootId,
         log: this.onLog,
       });
-      await this.processItems(work);
-      if (this.stopped) return;
-      await this.reconcileWork(work);
+      if (!retired)
+        this.retirementRetry = setTimeout(
+          () => this.refreshWorkFeed(),
+          1000,
+        ).unref();
     });
     this.workChain = next.catch(() => {});
     return next;
@@ -304,6 +312,7 @@ export class DaemonExecutionRuntime {
 
   private clearAllTimers(): void {
     clearInterval(this.childSweep);
+    clearTimeout(this.retirementRetry);
     for (const id of [...this.pilotPolls.keys()]) this.stopPilotPoll(id);
     for (const id of [...this.deferredWakes.keys()])
       this.cancelDeferredWake(id);
@@ -375,15 +384,6 @@ export class DaemonExecutionRuntime {
     const deferred = this.deferredWakes.get(item.conversationId);
     if (deferred && deferred.item.currentEpoch < item.currentEpoch) {
       this.cancelDeferredWake(item.conversationId);
-    }
-    const stopRequests = item.bindings.filter(
-      ({ stopRequested }) => stopRequested,
-    );
-    if (stopRequests.length) {
-      this.stopPilotPoll(item.conversationId);
-      this.cancelDeferredWake(item.conversationId);
-      await stopRequestedOwnedRuns(this.ownedPilot, item);
-      return;
     }
     const handoff = await prepareOwnedHandoff({
       item,
