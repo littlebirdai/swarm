@@ -200,7 +200,9 @@ export function createRpcChannelManager(deps: RpcChannelState) {
       try {
         ownedWorker.postMessage(request);
       } catch (error) {
-        settleReject(waiter.id, new WorkerRpcError("closed", String(error)));
+        if (!waiter.retriable) loseWrite(waiter, String(error));
+        else
+          settleReject(waiter.id, new WorkerRpcError("closed", String(error)));
       }
       return;
     }
@@ -224,15 +226,14 @@ export function createRpcChannelManager(deps: RpcChannelState) {
       } catch (error) {
         closeWorkerOutbox();
         clearKnownWorker();
-        settleReject(waiter.id, new WorkerRpcError("closed", String(error)));
+        if (!waiter.retriable) loseWrite(waiter, String(error));
+        else
+          settleReject(waiter.id, new WorkerRpcError("closed", String(error)));
       }
       return;
     }
     if (!waiter.retriable) {
-      settleReject(
-        waiter.id,
-        new WorkerRpcError("closed", "Worker unavailable for write"),
-      );
+      loseWrite(waiter, "Worker unavailable for write");
       return;
     }
     waiter.targetWorkerId = null;
@@ -358,10 +359,14 @@ export function createRpcChannelManager(deps: RpcChannelState) {
       pendingRequests.set(reqId, waiter);
     });
     if (!currentTargetWorkerId()) {
-      settleReject(
-        reqId,
-        new WorkerRpcError("closed", "No worker target available"),
-      );
+      if (!waiter.retriable) {
+        loseWrite(waiter, "No worker target available");
+      } else {
+        settleReject(
+          reqId,
+          new WorkerRpcError("closed", "No worker target available"),
+        );
+      }
       return resultPromise;
     }
     dispatchWaiter(waiter);
