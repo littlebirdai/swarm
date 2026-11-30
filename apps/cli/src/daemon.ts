@@ -41553,6 +41553,7 @@ async function main(): Promise<void> {
       binary: () => launchBinary("claude", { warn: log }),
       spawnPrefix: disclaimArgv,
       permissionSetting: () => activeConfig?.agent_permission_modes?.claude,
+      configuredArgs: () => getConfiguredAgentArgs("claude", activeConfig),
       projectsDirs: () => claudeProjectsDirs(),
       checkpointDir: () => path.join(CONFIG_DIR, "owned-claude-checkpoints"),
       bindTranscript: bindSessionToConversation,

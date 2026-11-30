@@ -49,6 +49,7 @@ function profile() {
     binary: () => "claude",
     spawnPrefix: () => [],
     permissionSetting: () => "default",
+    configuredArgs: () => "",
     projectsDirs: () => [projects],
     checkpointDir: () => join(projects, "checkpoints"),
     versionTimeoutMs: 1_000,
@@ -121,9 +122,9 @@ test("a Claude checkpoint must name the binding's session and a known mode", asy
 });
 
 test("the daemon's Claude settings map to the owned launch", () => {
-  expect(ownedClaudePermissionMode(undefined)).toBe("bypassPermissions");
-  expect(ownedClaudePermissionMode("bypass")).toBe("bypassPermissions");
-  expect(ownedClaudePermissionMode("default")).toBe("default");
+  expect(ownedClaudePermissionMode("", undefined)).toBe("bypassPermissions");
+  expect(ownedClaudePermissionMode("", "bypass")).toBe("bypassPermissions");
+  expect(ownedClaudePermissionMode("", "default")).toBe("default");
   expect(ownedClaudeCommand([], "/bin/claude")).toEqual(["/bin/claude"]);
   expect(ownedClaudeCommand(["disclaim", "--"], "/bin/claude")).toEqual([
     "disclaim",
@@ -131,3 +132,17 @@ test("the daemon's Claude settings map to the owned launch", () => {
     "/bin/claude",
   ]);
 });
+
+test.each([
+  ["--permission-mode plan", "bypass", "plan"],
+  ["--permission-mode=acceptEdits --model opus", undefined, "acceptEdits"],
+  ["--permission-mode auto", "bypass", "default"],
+  ["--allow-dangerously-skip-permissions", "bypass", "default"],
+  ["--dangerously-skip-permissions", "default", "bypassPermissions"],
+  ["--model opus", "default", "default"],
+] as const)(
+  "configured Claude args %j with the machine setting %j run owned Claude in %s",
+  (args, setting, mode) => {
+    expect(ownedClaudePermissionMode(args, setting)).toBe(mode);
+  },
+);

@@ -6,6 +6,7 @@ import {
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { claudeSendUuid } from "@codecast/provider-adapter";
+import { parseClaudeArgs } from "../claudeSdk/options.js";
 import type { AgentPermissionMode } from "../config/types.js";
 import {
   checkOwnedVersion,
@@ -35,6 +36,7 @@ export type ClaudeOwnedOptions = {
   binary: () => string;
   spawnPrefix: () => readonly string[];
   permissionSetting: () => AgentPermissionMode | undefined;
+  configuredArgs: () => string;
   projectsDirs: () => readonly string[];
   checkpointDir: () => string;
   versionTimeoutMs: number;
@@ -56,10 +58,23 @@ export const OWNED_CLAUDE_PROVIDER = {
   version: "2.1.319",
 } as const;
 
+function isPermissionMode(mode: unknown): mode is ClaudePermissionMode {
+  return permissionModes.includes(mode as ClaudePermissionMode);
+}
+
 export function ownedClaudePermissionMode(
-  mode: AgentPermissionMode | undefined,
+  configuredArgs: string,
+  setting: AgentPermissionMode | undefined,
 ): ClaudePermissionMode {
-  return mode === "default" ? "default" : "bypassPermissions";
+  const configured = parseClaudeArgs(
+    configuredArgs.split(/\s+/).filter(Boolean),
+  );
+  if (configured.permissionMode)
+    return isPermissionMode(configured.permissionMode)
+      ? configured.permissionMode
+      : "default";
+  if (configured.allowDangerouslySkipPermissions) return "default";
+  return setting === "default" ? "default" : "bypassPermissions";
 }
 
 export function ownedClaudeCommand(
@@ -98,7 +113,7 @@ export function claudeCheckpointOf(binding: ReadyBinding): {
     typeof sessionId !== "string" ||
     !sessionIdPattern.test(sessionId) ||
     sessionId !== binding.runtimeId ||
-    !permissionModes.includes(permissionMode)
+    !isPermissionMode(permissionMode)
   )
     throw new Error("Invalid owned Claude checkpoint");
   return { sessionId, permissionMode };
@@ -141,6 +156,7 @@ export function claudeOwnedProfile(
     async start(request) {
       const sessionId = randomUUID();
       const permissionMode = ownedClaudePermissionMode(
+        options.configuredArgs(),
         options.permissionSetting(),
       );
       return {
