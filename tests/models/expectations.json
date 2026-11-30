@@ -1,4 +1,65 @@
 {
+  "ApprovalPolicy": {
+    "approval-policy": {
+      "violations": [],
+      "distinctStates": 76,
+      "invariants": [
+        "DenylistNeverAllowed",
+        "NoAllowedAfterTightenOnResume",
+        "NoStaleCacheAllow",
+        "ErrorAlwaysDenies"
+      ],
+      "properties": []
+    },
+    "approval-policy-bypass-launch": {
+      "violations": ["DenylistNeverAllowed"],
+      "distinctStates": 19,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "DenylistNeverAllowed",
+        "NoAllowedAfterTightenOnResume",
+        "NoStaleCacheAllow",
+        "ErrorAlwaysDenies"
+      ],
+      "properties": []
+    },
+    "approval-policy-fail-open": {
+      "violations": ["ErrorAlwaysDenies"],
+      "distinctStates": 20,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "DenylistNeverAllowed",
+        "NoAllowedAfterTightenOnResume",
+        "NoStaleCacheAllow",
+        "ErrorAlwaysDenies"
+      ],
+      "properties": []
+    },
+    "approval-policy-no-invalidation": {
+      "violations": ["NoStaleCacheAllow"],
+      "distinctStates": 31,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "DenylistNeverAllowed",
+        "NoAllowedAfterTightenOnResume",
+        "NoStaleCacheAllow",
+        "ErrorAlwaysDenies"
+      ],
+      "properties": []
+    },
+    "approval-policy-snapshot-resume": {
+      "violations": ["NoAllowedAfterTightenOnResume"],
+      "distinctStates": 51,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "DenylistNeverAllowed",
+        "NoAllowedAfterTightenOnResume",
+        "NoStaleCacheAllow",
+        "ErrorAlwaysDenies"
+      ],
+      "properties": []
+    }
+  },
   "CacheHost": {
     "cache-host": {
       "violations": [],
