@@ -24,7 +24,8 @@ export type {
   HeartbeatLogEntry,
   HeartbeatSessionPayload,
 } from "./heartbeat-flush";
-export type { MachineOptions } from "./machine";
+export type { MachineOptions, SupervisionLimits } from "./machine";
+export type { RestartLimit } from "./service-supervision";
 
 export type MachineConnection = {
   siteUrl: string;
@@ -44,6 +45,7 @@ export interface MachineSupervisor {
   stopSessionHeartbeat(sessionId: string | undefined): Promise<void>;
   flushHeartbeats(): Promise<void>;
   memoryParkingBudget(): Promise<number | undefined>;
+  armWatchdog(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -120,6 +122,11 @@ export async function startMachine(
     memoryParkingBudget: () =>
       facade.run(
         Effect.flatMap(Machine, (service) => service.memoryParkingBudget()),
+        lifetime.signal,
+      ),
+    armWatchdog: () =>
+      facade.run(
+        Effect.flatMap(Machine, (service) => service.armWatchdog()),
         lifetime.signal,
       ),
     close: () => {

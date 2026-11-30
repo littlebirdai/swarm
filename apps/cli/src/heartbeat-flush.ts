@@ -9,6 +9,10 @@ const CLOSE_START_WAIT_MS = 5_000;
 
 type PendingSource = "pane" | "transcript";
 
+type OpenMachine = (
+  exit: (reason: string) => void,
+) => Promise<MachineSupervisor>;
+
 export function createEdgeMachineCoordinator(deps: {
   log: (msg: string) => void;
   retryDelaysMs?: readonly number[];
@@ -22,6 +26,8 @@ export function createEdgeMachineCoordinator(deps: {
   let pendingConnection: MachineConnection | undefined;
   let machine: MachineSupervisor | undefined;
   let stopped = false;
+  let exited = false;
+  let watchdogArmed = false;
   let activeStart: Promise<void> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let wakeRetry: (() => void) | undefined;
@@ -69,6 +75,7 @@ export function createEdgeMachineCoordinator(deps: {
     const connection = pendingConnection;
     pendingConnection = undefined;
     if (connection) connectNow(started, connection);
+    if (watchdogArmed) send((m) => m.armWatchdog());
     const replay = [...pending];
     pending.clear();
     for (const [sessionId, source] of replay)
@@ -92,29 +99,43 @@ export function createEdgeMachineCoordinator(deps: {
   }
 
   async function runStart(
-    open: () => Promise<MachineSupervisor>,
+    open: OpenMachine,
     giveUp: (reason: string) => void,
   ): Promise<void> {
-    for (let attempt = 0; !stopped; attempt++) {
+    const exitOnce = (reason: string): void => {
+      if (exited) return;
+      exited = true;
+      giveUp(reason);
+    };
+    for (let attempt = 0; !stopped && !exited; attempt++) {
+      let adopted: MachineSupervisor | undefined;
+      const exit = (reason: string): void => {
+        if (stopped || exited || !adopted || machine !== adopted) return;
+        deps.log(
+          `[CRITICAL] [EDGE] The machine service cannot recover, so the daemon exits for its process supervisor to restart it: ${reason}`,
+        );
+        exitOnce(reason);
+      };
       try {
-        const started = await open();
-        if (stopped) {
+        const started = await open(exit);
+        if (stopped || exited) {
           await started.close().catch(() => {});
           return;
         }
         adopt(started);
+        adopted = started;
         if (attempt > 0)
           deps.log(`[EDGE] Supervisor started after ${attempt + 1} attempts`);
         return;
       } catch (err) {
-        if (stopped) return;
+        if (stopped || exited) return;
         const reason = err instanceof Error ? err.message : String(err);
         const delay = retryDelaysMs[attempt];
         if (delay === undefined) {
           deps.log(
             `[CRITICAL] [EDGE] Supervisor start failed ${attempt + 1} times; session heartbeats cannot run, so the daemon exits for its process supervisor to restart it: ${reason}`,
           );
-          giveUp(reason);
+          exitOnce(reason);
           return;
         }
         deps.log(
@@ -126,7 +147,7 @@ export function createEdgeMachineCoordinator(deps: {
   }
 
   function start(
-    open: () => Promise<MachineSupervisor>,
+    open: OpenMachine,
     giveUp: (reason: string) => void,
   ): Promise<void> {
     if (activeStart) return activeStart;
@@ -179,6 +200,11 @@ export function createEdgeMachineCoordinator(deps: {
       await lastOp;
       if (stopped || !machine) return;
       await machine.flushHeartbeats();
+    },
+    armWatchdog: (): void => {
+      if (stopped || watchdogArmed) return;
+      watchdogArmed = true;
+      send((m) => m.armWatchdog());
     },
     memoryParkingBudget: async (): Promise<number | undefined> =>
       stopped || !machine

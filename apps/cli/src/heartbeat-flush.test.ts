@@ -35,6 +35,9 @@ function fakeMachine(calls: string[]) {
       calls.push("flush");
     },
     memoryParkingBudget: async () => 512,
+    armWatchdog: async () => {
+      calls.push("arm");
+    },
     close: async () => {
       calls.push("close");
     },
@@ -193,6 +196,120 @@ test("a start that keeps failing gives up after the last retry and asks the daem
   expect(logs.at(-1)).toBe(
     "[CRITICAL] [EDGE] Supervisor start failed 3 times; session heartbeats cannot run, so the daemon exits for its process supervisor to restart it: down 3",
   );
+});
+
+test("a started machine that cannot recover asks the daemon to exit once it is adopted", async () => {
+  const logs: string[] = [];
+  const gaveUp: string[] = [];
+  const calls: string[] = [];
+  const edge = createEdgeMachineCoordinator({ log: (line) => logs.push(line) });
+  let exit!: (reason: string) => void;
+  await edge.start(
+    async (machineExit) => {
+      exit = machineExit;
+      return fakeMachine(calls);
+    },
+    (reason) => gaveUp.push(reason),
+  );
+  exit("edge-link failed 6 times within 600000ms");
+  expect(gaveUp).toEqual(["edge-link failed 6 times within 600000ms"]);
+  expect(logs).toEqual([
+    "[CRITICAL] [EDGE] The machine service cannot recover, so the daemon exits for its process supervisor to restart it: edge-link failed 6 times within 600000ms",
+  ]);
+});
+
+test("a machine exit after close does not ask the daemon to exit", async () => {
+  const gaveUp: string[] = [];
+  const edge = createEdgeMachineCoordinator({ log: () => {} });
+  let exit!: (reason: string) => void;
+  await edge.start(
+    async (machineExit) => {
+      exit = machineExit;
+      return fakeMachine([]);
+    },
+    (reason) => gaveUp.push(reason),
+  );
+  await edge.close();
+  exit("the main loop was held for 31000ms, past the 30000ms limit");
+  expect(gaveUp).toEqual([]);
+});
+
+test("a second machine exit asks the daemon to exit only once", async () => {
+  const gaveUp: string[] = [];
+  const edge = createEdgeMachineCoordinator({ log: () => {} });
+  let exit!: (reason: string) => void;
+  await edge.start(
+    async (machineExit) => {
+      exit = machineExit;
+      return fakeMachine([]);
+    },
+    (reason) => gaveUp.push(reason),
+  );
+  exit("edge-link failed 6 times within 600000ms");
+  exit("the main loop was held for 31000ms, past the 30000ms limit");
+  expect(gaveUp).toEqual(["edge-link failed 6 times within 600000ms"]);
+});
+
+test("an exit from a start attempt that was not adopted is ignored", async () => {
+  const gaveUp: string[] = [];
+  const calls: string[] = [];
+  const edge = createEdgeMachineCoordinator({
+    log: () => {},
+    retryDelaysMs: [1],
+  });
+  const exits: Array<(reason: string) => void> = [];
+  await edge.start(
+    async (machineExit) => {
+      exits.push(machineExit);
+      if (exits.length === 1) throw new Error("down");
+      return fakeMachine(calls);
+    },
+    (reason) => gaveUp.push(reason),
+  );
+  exits[0]!("edge-link failed 6 times within 600000ms");
+  expect(gaveUp).toEqual([]);
+  exits[1]!("delivery failed 6 times within 600000ms");
+  expect(gaveUp).toEqual(["delivery failed 6 times within 600000ms"]);
+});
+
+test("an exit stops later starts", async () => {
+  const gaveUp: string[] = [];
+  const edge = createEdgeMachineCoordinator({ log: () => {} });
+  let exit!: (reason: string) => void;
+  await edge.start(
+    async (machineExit) => {
+      exit = machineExit;
+      return fakeMachine([]);
+    },
+    (reason) => gaveUp.push(reason),
+  );
+  exit("edge-link failed 6 times within 600000ms");
+  edge.setMachineForTests(undefined);
+  let opened = 0;
+  await edge.start(async () => {
+    opened++;
+    return fakeMachine([]);
+  }, neverGiveUp);
+  expect(opened).toBe(0);
+});
+
+test("arming the watchdog before the machine starts arms it on adoption", async () => {
+  const calls: string[] = [];
+  const edge = createEdgeMachineCoordinator({ log: () => {} });
+  edge.armWatchdog();
+  edge.armWatchdog();
+  await edge.start(async () => fakeMachine(calls), neverGiveUp);
+  await edge.flushMembershipForTests();
+  expect(calls).toEqual(["arm"]);
+});
+
+test("arming the watchdog after the machine starts arms it at once", async () => {
+  const calls: string[] = [];
+  const edge = createEdgeMachineCoordinator({ log: () => {} });
+  await edge.start(async () => fakeMachine(calls), neverGiveUp);
+  edge.armWatchdog();
+  await edge.flushMembershipForTests();
+  expect(calls).toEqual(["arm"]);
 });
 
 test("close during a retry wait stops the retries", async () => {

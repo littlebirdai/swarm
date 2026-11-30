@@ -1,36 +1,64 @@
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Metric from "effect/Metric";
 
 const intervalMs = 100;
 
-export const mainLoopHold = Metric.summary("daemon_main_loop_hold_ms", {
-  maxAge: "1 minute",
-  maxSize: 600,
-  quantiles: [0.5, 0.99],
-});
+export const DEFAULT_MAIN_LOOP_HOLD_LIMIT_MS = 30_000;
+
+export type WatchdogClocks = {
+  readonly wallMillis: Effect.Effect<number>;
+  readonly awakeMillis: Effect.Effect<number>;
+};
+
+export type WatchdogOptions = {
+  readonly holdLimitMs: number;
+  exit(reason: string): void;
+  readonly clocks?: WatchdogClocks;
+};
+
+const systemClocks: WatchdogClocks = {
+  wallMillis: Clock.currentTimeMillis,
+  awakeMillis: Effect.sync(() => performance.now()),
+};
 
 export class Watchdog extends Context.Service<
   Watchdog,
-  { run: Effect.Effect<never> }
+  { arm: Effect.Effect<void>; run: Effect.Effect<never> }
 >()("@codecast/edge-supervisor/Watchdog") {
-  static layer(
-    now = Effect.map(Clock.monotonicTimeNanos, (ns) => Number(ns) / 1e6),
-  ) {
+  static layer(options: WatchdogOptions) {
+    const { wallMillis, awakeMillis } = options.clocks ?? systemClocks;
     const sample = Effect.fn("Watchdog.sample")(function* () {
-      const before = yield* now;
+      const wallBefore = yield* wallMillis;
+      const awakeBefore = yield* awakeMillis;
       yield* Effect.sleep(intervalMs);
-      const after = yield* now;
-      yield* Metric.update(
-        mainLoopHold,
-        Math.max(0, after - before - intervalMs),
-      );
+      const wallLate = (yield* wallMillis) - wallBefore - intervalMs;
+      const awakeLate = (yield* awakeMillis) - awakeBefore - intervalMs;
+      return Math.max(0, Math.min(wallLate, awakeLate));
     });
     return Layer.effect(
       Watchdog,
-      Effect.sync(() => Watchdog.of({ run: Effect.forever(sample()) })),
+      Effect.gen(function* () {
+        const armed = yield* Deferred.make<void>();
+        const run = Effect.gen(function* () {
+          yield* Deferred.await(armed);
+          for (;;) {
+            const holdMs = yield* sample();
+            if (holdMs > options.holdLimitMs) {
+              options.exit(
+                `the main loop was held for ${Math.round(holdMs)}ms, past the ${options.holdLimitMs}ms limit`,
+              );
+              return yield* Effect.never;
+            }
+          }
+        });
+        return Watchdog.of({
+          arm: Effect.asVoid(Deferred.succeed(armed, undefined)),
+          run,
+        });
+      }),
     );
   }
 }

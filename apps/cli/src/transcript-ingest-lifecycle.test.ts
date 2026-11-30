@@ -116,7 +116,7 @@ describe("transcript ingest lifecycle", () => {
     expect(counts.legacy).toBe(0);
   });
 
-  test("a service that finishes loading after stop is disposed, not kept", async () => {
+  test("a service that finishes loading after stop gave up waiting is disposed, not kept", async () => {
     let finishLoad!: (service: TranscriptIngestFacade) => void;
     let disposed = 0;
     const { lifecycle } = harness({
@@ -124,6 +124,7 @@ describe("transcript ingest lifecycle", () => {
         new Promise((resolve) => {
           finishLoad = resolve;
         }),
+      stopStartWaitMs: 20,
     });
     const starting = lifecycle.start(host);
     await lifecycle.stop();
@@ -150,5 +151,51 @@ describe("transcript ingest lifecycle", () => {
     await lifecycle.stop();
     expect(await lifecycle.start(host)).toBeUndefined();
     expect(loads).toBe(0);
+  });
+
+  test("stop waits for a start in flight and disposes the service it loads", async () => {
+    let finishLoad!: () => void;
+    let disposed = 0;
+    const { lifecycle } = harness({
+      load: () =>
+        new Promise<TranscriptIngestFacade>((resolve) => {
+          finishLoad = () =>
+            resolve(
+              strictStub<TranscriptIngestFacade>("ingest", {
+                dispose: async () => {
+                  disposed++;
+                },
+              }),
+            );
+        }),
+    });
+    const starting = lifecycle.start(host);
+    let stopped = false;
+    const stopping = lifecycle.stop().then(() => {
+      stopped = true;
+    });
+    await Promise.resolve();
+    expect(stopped).toBe(false);
+    finishLoad();
+    await stopping;
+    expect(disposed).toBe(1);
+    expect(await starting).toBeUndefined();
+    expect(lifecycle.service).toBeUndefined();
+  });
+
+  test("stop gives up on a start that never settles after its time limit", async () => {
+    const { lifecycle, logs } = harness({
+      load: () => new Promise<TranscriptIngestFacade>(() => {}),
+      stopStartWaitMs: 20,
+    });
+    void lifecycle.start(host);
+    const outcome = await Promise.race([
+      lifecycle.stop().then(() => "stopped"),
+      new Promise((resolve) => setTimeout(() => resolve("stalled"), 2_000)),
+    ]);
+    expect(outcome).toBe("stopped");
+    expect(logs).toEqual([
+      "Transcript ingest start did not settle within 20ms of stop",
+    ]);
   });
 });

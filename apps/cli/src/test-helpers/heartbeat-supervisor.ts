@@ -9,6 +9,7 @@ export async function startTestHeartbeatSupervisor(): Promise<
 > {
   const machine = await startMachine({
     log: () => {},
+    exit: () => {},
     heartbeatFlush: heartbeatFlushHostForTests(),
   });
   edgeSupervisorForTests.setMachineForTests(machine);

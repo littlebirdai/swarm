@@ -773,6 +773,8 @@ import {
 import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
 import { startDaemonTranscriptUplink } from "@codecast/transcript-ingest/write";
 import { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js";
+import type { DaemonBootParts } from "./daemon-boot-parts.js";
+import { createBootStop } from "./daemon-boot-stop.js";
 import { subagentPromptParent } from "./agentPromptOrigin.js";
 import { declaredSpawnParent } from "./spawnParents.js";
 import { redactSecrets, maskToken } from "./redact.js";
@@ -37934,6 +37936,145 @@ async function main(): Promise<void> {
         openTranscriptUplink(syncTarget, opts),
       ),
   });
+  const boot: DaemonBootParts = {};
+  let unsubscribe: (() => void) | null = null;
+  let permissionUnsubscribe: (() => void) | null = null;
+  let commandUnsubscribe: (() => void) | null = null;
+  let shutdownRun: Promise<void> | undefined;
+  const bootStop = createBootStop(() => shutdownRun !== undefined, log);
+  const shutdown = (exitCode = 0) => (shutdownRun ??= runShutdown(exitCode));
+  const runShutdown = async (exitCode: number) => {
+    const terminalTypingStopped = stopTerminalTyping?.();
+    closeDaemonWorkers();
+    stopEvalsBridge();
+    void mirrorProcess
+      ?.stop()
+      .catch((err) =>
+        log(
+          `[MIRROR] stop failed: ${err instanceof Error ? err.message : String(err)}`,
+        ),
+      );
+    for (const [key] of [...reaches.entries()])
+      reaches.close(key, "daemon shutting down");
+    browserLinks?.closeAll("daemon shutting down");
+    appServerShuttingDown = true;
+    clearInterval(boot.appServerRecoveryTimer);
+    skipRespawn = true;
+    log("Shutting down gracefully");
+
+    // Hard exit guarantee: if graceful shutdown takes too long, force exit.
+    // This prevents zombie daemons that hold the event loop open via in-flight retries.
+    const hardExitTimer = setTimeout(() => {
+      try {
+        fs.appendFileSync(
+          LOG_FILE,
+          `[${new Date().toISOString()}] [CRITICAL] Hard exit after shutdown timeout\n`,
+        );
+      } catch {}
+      releasePidFileIfOwned(PID_FILE, process.pid);
+      clearDaemonStampsIfUnheld();
+      process.exit(1);
+    }, 15_000);
+    hardExitTimer.unref();
+    await heartbeatSupervisor.close();
+    if (terminalTypingStopped) await terminalTypingStopped;
+
+    saveDaemonState({ connected: false });
+
+    if (unsubscribe) {
+      unsubscribe();
+    }
+    await boot.fencedRuntime?.stop();
+    await (await transcriptUplink?.catch(() => undefined))?.close();
+
+    if (permissionUnsubscribe) {
+      permissionUnsubscribe();
+    }
+
+    if (commandUnsubscribe) {
+      commandUnsubscribe();
+    }
+
+    clearInterval(boot.watchdogInterval);
+    clearInterval(boot.versionCheckInterval);
+    clearInterval(boot.reconciliationInterval);
+    clearInterval(eventLoopMonitorInterval);
+    clearInterval(boot.statusCleanupInterval);
+    await stopWorktreePools();
+    log("Watchdog and reconciliation stopped");
+
+    stopHookServer();
+    boot.statusWatcher?.stop();
+    boot.watcher?.stop();
+    boot.cursorWatcher?.stop();
+    boot.cursorTranscriptWatcher?.stop();
+    for (const dirEventWatcher of boot.dirEventWatchers ?? []) {
+      dirEventWatcher.stop();
+    }
+    codexAppServerInstance?.stop();
+    opencodeServerInstance?.stop();
+
+    // Drain the retry queue before stopping it. The ops survive a restart
+    // either way (the queue persists on process exit), but every one of them
+    // otherwise waits out the whole restart before its first retry. A few
+    // seconds here delivers most of them now, and fits inside the 15s hard exit.
+    // Guarded on its own. A throw from the queue here would reach the signal
+    // handler's catch, which exits(1) before the pid file release, the stamp
+    // cleanup, the remote log flush and the stop lifecycle line.
+    const queue = boot.retryQueue;
+    try {
+      const pendingOps = queue?.getQueueSize() ?? 0;
+      if (queue && pendingOps > 0) {
+        log(`Flushing ${pendingOps} pending retry operation(s) before exit`);
+        const remaining = await flushRetryQueueForShutdown(queue);
+        log(
+          remaining > 0
+            ? `Retry flush left ${remaining} operation(s) queued for the next boot`
+            : `Retry flush drained the queue`,
+        );
+      }
+    } catch (err) {
+      log(
+        `Retry flush failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    queue?.stop();
+
+    // Give back any command lease still held, so the next daemon on this device
+    // is offered the command now rather than after the grace window.
+    try {
+      const shutdownConfig = readConfig();
+      if (shutdownConfig) {
+        const released = await releaseHeldCommandClaims(shutdownConfig);
+        if (released > 0) log(`Released ${released} command claim(s)`);
+      }
+    } catch (err) {
+      log(
+        `Command claim release failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+
+    await sessionProcessLifecycle.stop();
+    await boot.ingestLifecycle?.stop();
+    transcriptRetryOwners.stop();
+    subagentFinish.stop();
+    await bootStop.settled();
+
+    if (releasePidFileIfOwned(PID_FILE, process.pid)) {
+      log("PID file removed");
+    }
+
+    clearDaemonStampsIfUnheld();
+
+    logLifecycle("daemon_stop", "graceful shutdown");
+    sendLogImmediate("info", "[LIFECYCLE] daemon_stop: graceful shutdown", {
+      error_code: "daemon_stop",
+    });
+    await flushRemoteLogs();
+    persistLogQueue();
+    process.exit(exitCode);
+  };
+  daemonShutdown = shutdown;
   if (
     !(await ensureSessionProcessOrExit(
       sessionProcessLifecycle,
@@ -37943,6 +38084,7 @@ async function main(): Promise<void> {
   ) {
     return;
   }
+  if (bootStop.stopped()) return;
 
   // Open the Convex WebSocket now, before the tmux warm restart. That scan
   // awaits every managed pane (133s for 135 sessions on 2026-09-15) and used
@@ -37989,9 +38131,13 @@ async function main(): Promise<void> {
   // Register this device early + on its own interval, so device presence never
   // depends on later (potentially slow) init steps.
   void heartbeatSupervisor.start(
-    () =>
+    (exit) =>
       import("@codecast/edge-supervisor").then((m) =>
-        m.startMachine({ log, heartbeatFlush: createHeartbeatFlushHost() }),
+        m.startMachine({
+          log,
+          exit,
+          heartbeatFlush: createHeartbeatFlushHost(),
+        }),
       ),
     exitAfterSupervisorFailure,
   );
@@ -38008,6 +38154,7 @@ async function main(): Promise<void> {
     log,
     logError,
   });
+  boot.ingestLifecycle = ingestLifecycle;
 
   // Hourly re-assert of the settings-level transcript pin (asserted once at
   // boot already) — converges a settings.json rewritten out from under us.
@@ -38781,6 +38928,7 @@ async function main(): Promise<void> {
     // add(), which runs well after setup, so the forward reference is safe.
     onEnqueue: () => updateState(),
   });
+  boot.retryQueue = retryQueue;
 
   retryQueueRef = retryQueue;
 
@@ -39195,8 +39343,10 @@ async function main(): Promise<void> {
     },
   });
   await ingestLifecycle.start(transcriptHandoffHost);
+  if (bootStop.stopped()) return;
 
   const watcher = new SessionWatcher();
+  boot.watcher = watcher;
 
   watcher.on("ready", () => {
     log(`Session watcher ready (${watcher.roots().join(", ")})`);
@@ -39241,6 +39391,7 @@ async function main(): Promise<void> {
       if (eventType !== "unlink") handleStatusFile(filePath);
     },
   });
+  boot.statusWatcher = statusWatcher;
   statusWatcher.on("error", (error: Error) =>
     logError("Status watcher error", error),
   );
@@ -40510,6 +40661,7 @@ async function main(): Promise<void> {
     },
     30 * 60 * 1000,
   );
+  boot.statusCleanupInterval = statusCleanupInterval;
 
   const CLAUDE_PLANS_DIR = path.join(
     process.env.HOME || "",
@@ -40950,17 +41102,21 @@ async function main(): Promise<void> {
       ingestLifecycle.service?.syncStaleCursorTranscript(filePath) ??
       Promise.resolve(),
   });
+  boot.watchdogInterval = watchdogInterval;
 
   const versionCheckInterval = startVersionChecker(syncService);
+  boot.versionCheckInterval = versionCheckInterval;
   const reconciliationInterval = startReconciliation(
     syncService,
     retryQueue,
     conversationCache,
     config,
   );
+  boot.reconciliationInterval = reconciliationInterval;
   startWorktreePools();
 
   const cursorWatcher = new CursorWatcher();
+  boot.cursorWatcher = cursorWatcher;
 
   cursorWatcher.on("ready", () => {
     log("Cursor watcher ready");
@@ -41012,6 +41168,7 @@ async function main(): Promise<void> {
   }
 
   const cursorTranscriptWatcher = new CursorTranscriptWatcher();
+  boot.cursorTranscriptWatcher = cursorTranscriptWatcher;
 
   cursorTranscriptWatcher.on("ready", () => {
     log("Cursor transcript watcher ready");
@@ -41153,6 +41310,7 @@ async function main(): Promise<void> {
     () => codexRecoveryQueue?.request(),
     30_000,
   );
+  boot.appServerRecoveryTimer = appServerRecoveryTimer;
   appServerRecoveryTimer.unref();
 
   codexAppServerInstance.on("exited", () => {
@@ -41373,6 +41531,7 @@ async function main(): Promise<void> {
     );
   });
 
+  if (bootStop.stopped()) return;
   try {
     codexAppServerInstance.start();
     log("[codex-app-server] started");
@@ -41451,9 +41610,12 @@ async function main(): Promise<void> {
       downloadAttachedFile(ref, (id) => syncService.getImageUrl(id), log),
     log,
   });
+  if (bootStop.stopped(() => startedFenced.fencedRuntime.stop())) return;
   codexOwnedPilot = startedFenced.codexOwnedPilot;
   const fencedRuntime = startedFenced.fencedRuntime;
+  boot.fencedRuntime = fencedRuntime;
   const dirEventWatchers: DirEventWatcher[] = [];
+  boot.dirEventWatchers = dirEventWatchers;
   const registerJsonlDirWatcher = (
     dirWatcher: DirEventWatcher,
     label: string,
@@ -41590,9 +41752,6 @@ async function main(): Promise<void> {
   );
 
   const subscriptionClient = syncService.getSubscriptionClient();
-  let unsubscribe: (() => void) | null = null;
-  let permissionUnsubscribe: (() => void) | null = null;
-  let commandUnsubscribe: (() => void) | null = null;
   const processedPermissionIds = new Set<string>();
   const messageRetryTimers = new Set<string>();
 
@@ -42678,139 +42837,9 @@ async function main(): Promise<void> {
     }
   };
 
+  if (bootStop.stopped()) return;
   setupCommandSubscription();
-  let shutdownRun: Promise<void> | undefined;
-  const shutdown = (exitCode = 0) => (shutdownRun ??= runShutdown(exitCode));
-  const runShutdown = async (exitCode: number) => {
-    const terminalTypingStopped = stopTerminalTyping?.();
-    closeDaemonWorkers();
-    stopEvalsBridge();
-    void mirrorProcess
-      ?.stop()
-      .catch((err) =>
-        log(
-          `[MIRROR] stop failed: ${err instanceof Error ? err.message : String(err)}`,
-        ),
-      );
-    for (const [key] of [...reaches.entries()])
-      reaches.close(key, "daemon shutting down");
-    browserLinks?.closeAll("daemon shutting down");
-    appServerShuttingDown = true;
-    clearInterval(appServerRecoveryTimer);
-    skipRespawn = true;
-    log("Shutting down gracefully");
-
-    // Hard exit guarantee: if graceful shutdown takes too long, force exit.
-    // This prevents zombie daemons that hold the event loop open via in-flight retries.
-    const hardExitTimer = setTimeout(() => {
-      try {
-        fs.appendFileSync(
-          LOG_FILE,
-          `[${new Date().toISOString()}] [CRITICAL] Hard exit after shutdown timeout\n`,
-        );
-      } catch {}
-      releasePidFileIfOwned(PID_FILE, process.pid);
-      clearDaemonStampsIfUnheld();
-      process.exit(1);
-    }, 15_000);
-    hardExitTimer.unref();
-    await heartbeatSupervisor.close();
-    if (terminalTypingStopped) await terminalTypingStopped;
-
-    saveDaemonState({ connected: false });
-
-    if (unsubscribe) {
-      unsubscribe();
-    }
-    await fencedRuntime?.stop();
-    await (await transcriptUplink?.catch(() => undefined))?.close();
-
-    if (permissionUnsubscribe) {
-      permissionUnsubscribe();
-    }
-
-    if (commandUnsubscribe) {
-      commandUnsubscribe();
-    }
-
-    clearInterval(watchdogInterval);
-    clearInterval(versionCheckInterval);
-    clearInterval(reconciliationInterval);
-    clearInterval(eventLoopMonitorInterval);
-    clearInterval(statusCleanupInterval);
-    await stopWorktreePools();
-    log("Watchdog and reconciliation stopped");
-
-    stopHookServer();
-    statusWatcher.stop();
-    watcher.stop();
-    cursorWatcher.stop();
-    cursorTranscriptWatcher.stop();
-    for (const dirEventWatcher of dirEventWatchers) {
-      dirEventWatcher.stop();
-    }
-    codexAppServerInstance?.stop();
-    opencodeServerInstance?.stop();
-
-    // Drain the retry queue before stopping it. The ops survive a restart
-    // either way (the queue persists on process exit), but every one of them
-    // otherwise waits out the whole restart before its first retry. A few
-    // seconds here delivers most of them now, and fits inside the 15s hard exit.
-    // Guarded on its own. A throw from the queue here would reach the signal
-    // handler's catch, which exits(1) before the pid file release, the stamp
-    // cleanup, the remote log flush and the stop lifecycle line.
-    try {
-      const pendingOps = retryQueue.getQueueSize();
-      if (pendingOps > 0) {
-        log(`Flushing ${pendingOps} pending retry operation(s) before exit`);
-        const remaining = await flushRetryQueueForShutdown(retryQueue);
-        log(
-          remaining > 0
-            ? `Retry flush left ${remaining} operation(s) queued for the next boot`
-            : `Retry flush drained the queue`,
-        );
-      }
-    } catch (err) {
-      log(
-        `Retry flush failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-    retryQueue.stop();
-
-    // Give back any command lease still held, so the next daemon on this device
-    // is offered the command now rather than after the grace window.
-    try {
-      const shutdownConfig = readConfig();
-      if (shutdownConfig) {
-        const released = await releaseHeldCommandClaims(shutdownConfig);
-        if (released > 0) log(`Released ${released} command claim(s)`);
-      }
-    } catch (err) {
-      log(
-        `Command claim release failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    }
-
-    await sessionProcessLifecycle.stop();
-    await ingestLifecycle.stop();
-    transcriptRetryOwners.stop();
-    subagentFinish.stop();
-
-    if (releasePidFileIfOwned(PID_FILE, process.pid)) {
-      log("PID file removed");
-    }
-
-    clearDaemonStampsIfUnheld();
-
-    logLifecycle("daemon_stop", "graceful shutdown");
-    sendLogImmediate("info", "[LIFECYCLE] daemon_stop: graceful shutdown", {
-      error_code: "daemon_stop",
-    });
-    await flushRemoteLogs();
-    persistLogQueue();
-    process.exit(exitCode);
-  };
-  daemonShutdown = shutdown;
+  heartbeatSupervisor.armWatchdog();
 
   process.on("SIGTERM", () => {
     shutdown().catch((err) => {

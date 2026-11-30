@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -52,6 +53,22 @@ function welcome(revision = 1) {
   };
 }
 
+function helloArrivals() {
+  let hellos = 0;
+  let markSecond!: () => void;
+  const second = new Promise<void>((resolve) => {
+    markSecond = resolve;
+  });
+  return {
+    arrived() {
+      hellos++;
+      if (hellos === 2) markSecond();
+      return hellos;
+    },
+    second: Effect.promise(() => second),
+  };
+}
+
 const heartbeat = (revision = 1) => ({
   status: 200,
   body: { v: 1, policy_revision: revision },
@@ -69,6 +86,7 @@ it.effect("a link defect restarts only the failed link", () =>
       Effect.sync(() => {
         watchdogRuns++;
         return Watchdog.of({
+          arm: Effect.void,
           run: Effect.forever(
             Effect.sleep(100).pipe(
               Effect.tap(() => Effect.sync(() => watchdogSamples++)),
@@ -92,11 +110,11 @@ it.effect("a link defect restarts only the failed link", () =>
       expect(links).toBe(2);
       expect(calls).toEqual(["hello", "heartbeat", "hello", "heartbeat"]);
       expect(watchdogRuns).toBe(1);
-      expect(logs).toEqual(["[EDGE] Restarting link"]);
+      expect(logs).toEqual(["[EDGE] Restarting edge-link"]);
     }).pipe(
       Effect.provide(
         MachineLive(
-          { log: (message) => logs.push(message) },
+          { log: (message) => logs.push(message), exit: () => {} },
           {
             watchdog,
             transport: () => {
@@ -124,6 +142,7 @@ it.effect("closing the machine stops the heartbeat and watchdog fibers", () =>
     const watchdog = Layer.succeed(
       Watchdog,
       Watchdog.of({
+        arm: Effect.void,
         run: Effect.forever(
           Effect.sleep(100).pipe(
             Effect.tap(() => Effect.sync(() => watchdogTicks++)),
@@ -148,7 +167,7 @@ it.effect("closing the machine stops the heartbeat and watchdog fibers", () =>
     }).pipe(
       Effect.provide(
         MachineLive(
-          { log: () => {} },
+          { log: () => {}, exit: () => {} },
           {
             watchdog,
             transport: () => async (operation, _, signal) => {
@@ -184,6 +203,7 @@ it.effect(
     Effect.gen(function* () {
       const transports: string[] = [];
       const calls: string[] = [];
+      const hellos = helloArrivals();
       let policy = 1;
       yield* Effect.gen(function* () {
         const machine = yield* Machine;
@@ -195,6 +215,7 @@ it.effect(
         expect(transports).toEqual(["test-token"]);
         policy = 2;
         yield* adjust(800);
+        yield* hellos.second;
         expect(calls).toEqual(["hello", "heartbeat", "hello"]);
         expect(transports).toEqual(["test-token", "test-token"]);
         yield* machine.connect({ ...link, bearer: "new-token" });
@@ -211,12 +232,13 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: ({ bearer }) => {
                 transports.push(bearer);
                 return async (operation) => {
                   calls.push(operation);
+                  if (operation === "hello") hellos.arrived();
                   return operation === "hello"
                     ? welcome(policy)
                     : heartbeat(policy);
@@ -244,6 +266,7 @@ it.effect(
         Effect.provide(
           MachineLive({
             log: () => {},
+            exit: () => {},
             heartbeatFlush: {
               log: () => {},
               isReady: () => true,
@@ -275,6 +298,7 @@ it.effect(
       const order: string[] = [];
       const supervisor = await startMachine({
         log: () => {},
+        exit: () => {},
         heartbeatFlush: {
           log: () => {},
           isReady: () => true,
@@ -379,7 +403,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation, body) => {
                 if (operation === "hello") {
@@ -444,7 +468,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation) => {
                 if (operation === "hello") return parked;
@@ -463,24 +487,23 @@ it.effect(
   "a policy revision change clears the parking budget before the next hello answers",
   () =>
     Effect.gen(function* () {
-      let hellos = 0;
+      const hellos = helloArrivals();
       yield* Effect.gen(function* () {
         const machine = yield* Machine;
         yield* machine.connect(link);
         yield* adjust(0);
         expect(yield* machine.memoryParkingBudget()).toBe(512);
         yield* adjust(1_000);
-        expect(hellos).toBe(2);
+        yield* hellos.second;
         expect(yield* machine.memoryParkingBudget()).toBeUndefined();
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation) => {
                 if (operation !== "hello") return heartbeat(2);
-                hellos++;
-                if (hellos > 1) return new Promise<never>(() => {});
+                if (hellos.arrived() > 1) return new Promise<never>(() => {});
                 const body = welcome().body;
                 return {
                   status: 200,
@@ -532,7 +555,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation) =>
                 operation === "hello"
@@ -562,13 +585,101 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation) => {
                 if (operation !== "hello")
                   return { status: 400, body: { error: "bad" } };
                 hellos++;
                 return parkedWelcome(60_000, hellos === 1 ? 1 : 2);
+              },
+            },
+          ),
+        ),
+      );
+    }),
+);
+
+it.effect(
+  "an edge link that fails past its restart limit exits the machine service",
+  () =>
+    Effect.gen(function* () {
+      let hellos = 0;
+      const exits: string[] = [];
+      const logs: string[] = [];
+      yield* Effect.gen(function* () {
+        const machine = yield* Machine;
+        yield* machine.connect(link);
+        yield* adjust(0);
+        yield* adjust(150_000);
+        expect(hellos).toBe(6);
+        expect(exits).toEqual(["edge-link failed 6 times within 600000ms"]);
+        yield* adjust(600_000);
+        expect(hellos).toBe(6);
+        expect(exits).toHaveLength(1);
+        expect(
+          logs.filter((line) => line === "[EDGE] Restarting edge-link"),
+        ).toHaveLength(5);
+      }).pipe(
+        Effect.provide(
+          MachineLive(
+            {
+              log: (message) => logs.push(message),
+              exit: (reason) => exits.push(reason),
+            },
+            {
+              transport: () => async () => {
+                hellos++;
+                throw new Error("transport defect");
+              },
+            },
+          ),
+        ),
+      );
+    }),
+);
+
+it.effect(
+  "the configured hold limit exits the machine service only after the watchdog is armed",
+  () =>
+    Effect.gen(function* () {
+      const exits: string[] = [];
+      const gaps = { heldMs: 0 };
+      const testMillis = Effect.map(
+        Clock.monotonicTimeNanos,
+        (ns) => Number(ns) / 1e6 + gaps.heldMs,
+      );
+      yield* Effect.gen(function* () {
+        const machine = yield* Machine;
+        gaps.heldMs = 5_000;
+        yield* adjust(100);
+        yield* adjust(100);
+        expect(exits).toEqual([]);
+        yield* machine.armWatchdog();
+        yield* adjust(100);
+        gaps.heldMs += 1_000;
+        yield* adjust(100);
+        expect(exits).toEqual([]);
+        gaps.heldMs += 1_001;
+        yield* adjust(100);
+        expect(exits).toEqual([
+          "the main loop was held for 1001ms, past the 1000ms limit",
+        ]);
+        gaps.heldMs += 60_000;
+        yield* adjust(60_000);
+        expect(exits).toHaveLength(1);
+      }).pipe(
+        Effect.provide(
+          MachineLive(
+            {
+              log: () => {},
+              exit: (reason) => exits.push(reason),
+              limits: { mainLoopHoldMs: 1_000 },
+            },
+            {
+              watchdogClocks: {
+                wallMillis: testMillis,
+                awakeMillis: testMillis,
               },
             },
           ),

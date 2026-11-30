@@ -43,7 +43,10 @@ test("the supervisor negotiates through the real hello route and reports the par
       return t.fetch(path, init);
     },
   );
-  const supervisor = await startMachine({ log: (line) => logs.push(line) });
+  const supervisor = await startMachine({
+    log: (line) => logs.push(line),
+    exit: () => {},
+  });
   try {
     expect(await supervisor.memoryParkingBudget()).toBeUndefined();
     await supervisor.connect({

@@ -43,7 +43,7 @@ describe("daemon warm worktree pool wiring", () => {
     expect(boot.text).toContain("startWorktreePools()");
     const shutdown = sliceBetween(
       daemon,
-      "clearInterval(statusCleanupInterval);",
+      "clearInterval(boot.statusCleanupInterval);",
       "stopHookServer();",
       0,
     );
