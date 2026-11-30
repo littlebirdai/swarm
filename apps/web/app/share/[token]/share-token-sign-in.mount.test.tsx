@@ -4,10 +4,14 @@ import { expect, test } from "bun:test";
 import { useConvex } from "convex/react";
 import { Route, Routes } from "react-router";
 import { CONVEX_URL } from "../../../lib/localAuth";
+import { webBuilders } from "../../../test-helpers/builders";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import SharedConversationClient from "./SharedConversationClient";
 
 const path = "/share/link-token";
+const session = webBuilders(
+  "share-token-sign-in.mount.test.tsx",
+).conversation.build();
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 function SignedOut() {
@@ -47,11 +51,11 @@ test("a signed-in viewer goes on to the session with the token", async () => {
         description: "",
         author: null,
         message_count: 0,
-        conversation_id: "jx7666xkcfbmvq69jv7a3g1kb18bn73m",
+        conversation_id: session._id,
       }),
   });
   await settle();
   expect(navigationLog.at(-1)?.path).toBe(
-    "/conversation/jx7666xkcfbmvq69jv7a3g1kb18bn73m?share=link-token",
+    `/conversation/${session._id}?share=link-token`,
   );
 });

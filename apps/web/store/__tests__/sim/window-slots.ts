@@ -376,10 +376,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "hooks/useStorageImageUrl.ts:urlCache": IMAGE_URLS,
   "hooks/useStorageImageUrl.ts:loadedSrcs": IMAGE_URLS,
   "hooks/useStorageImageUrl.ts:persistScheduled": IMAGE_URLS,
-  "hooks/useStorageImageUrl.ts:guestImageScope": {
-    shared:
-      "a guest share page's image scope; sim windows are signed in and set none",
-  },
   "hooks/useStorageImageUrl.ts:pendingIds": IMAGE_URLS,
   "hooks/useStorageImageUrl.ts:waiters": IMAGE_URLS,
   "hooks/useStorageImageUrl.ts:flushScheduled": IMAGE_URLS,
