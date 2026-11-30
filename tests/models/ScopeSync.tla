@@ -37,6 +37,7 @@ CONSTANTS FenceAttempts,   \* drop replies of an earlier attempt
           TrackLatestHead, \* keep pushed heads while a read is in flight
           EpochFence,      \* drop replies of the previous account
           BreakerCools,    \* the breaker closes after its cooldown
+          AuthReissue,     \* AUTH_RESTORED reissues a request dropped as unauthenticated
           MaxFail,         \* consecutive failures that open the breaker
           PendCap,         \* pending slots above this make the settle busy
           Budget           \* number of environment events
@@ -47,12 +48,12 @@ Active == {"refilling", "settling", "backfilling", "live", "breaker"}
 
 VARIABLES
   home, pend, logPos, logUp, head, floor, access, budget,
-  pushed, lh,
+  pushed, lh, authWait,
   st, att, acct, anchor, nextPage, seen, sfrom, sacc, fails, net,
   held, cur, badSettle
 
 server == <<home, pend, logPos, logUp, head, floor, access>>
-heads == <<pushed, lh>>
+heads == <<pushed, lh, authWait>>
 machine == <<st, att, acct, anchor, nextPage, seen, sfrom, sacc, fails>>
 store == <<held, cur>>
 vars == <<server, budget, heads, machine, net, store, badSettle>>
@@ -73,6 +74,7 @@ Init ==
   /\ budget = Budget
   /\ pushed = 0
   /\ lh = 0
+  /\ authWait = FALSE
   /\ st = "refilling"
   /\ att = 1
   /\ acct = 0
@@ -151,13 +153,14 @@ HeadPush ==
   /\ pushed # head
   /\ pushed' = head
   /\ lh' = IF ~TrackLatestHead /\ st \in {"settling", "backfilling"} THEN lh ELSE head
+  /\ authWait' = IF ~AuthReissue /\ st \in {"live", "breaker"} THEN FALSE ELSE authWait
   /\ UNCHANGED <<server, budget, machine, net, store, badSettle>>
 
 (* ---------------- Requests: the server reads now, the reply arrives later ---------------- *)
 
 Mine(m) == m.att = att /\ m.acct = acct
 Outstanding == \E m \in net : Mine(m)
-CanSend == ~Outstanding /\ Cardinality(net) < 2
+CanSend == ~Outstanding /\ Cardinality(net) < 2 /\ ~authWait
 
 Reply(k, idx, val, h, act, nh, truth, resync, rev, fail, last) ==
   [k |-> k, att |-> att, acct |-> acct, idx |-> idx, val |-> val,
@@ -289,6 +292,7 @@ ApplyRange(m) ==
 Receive ==
   \E m \in net :
     /\ net' = net \ {m}
+    /\ authWait' = (authWait \/ (Fresh(m) /\ m.unauth))
     /\ IF ~Fresh(m) \/ m.unauth THEN UNCHANGED <<machine, store, badSettle>>
        ELSE IF m.rev THEN Purge /\ UNCHANGED badSettle
        ELSE IF m.fail THEN Failed /\ UNCHANGED badSettle
@@ -298,7 +302,15 @@ Receive ==
        ELSE IF m.k = "settle" /\ ~m.last THEN ApplySettlePage(m) /\ UNCHANGED badSettle
        ELSE IF m.k = "settle" THEN ApplySettleLast(m)
        ELSE ApplyRange(m)
-  /\ UNCHANGED <<server, budget, heads>>
+  /\ UNCHANGED <<server, budget, pushed, lh>>
+
+(* The auth state returns: the request dropped as unauthenticated is
+   reissued from the same page or cursor. *)
+AuthRestored ==
+  /\ authWait
+  /\ AuthReissue
+  /\ authWait' = FALSE
+  /\ UNCHANGED <<server, budget, pushed, lh, machine, net, store, badSettle>>
 
 Behind ==
   /\ st = "live"
@@ -317,6 +329,7 @@ HostChange ==
   /\ Spend
   /\ pushed' = 0
   /\ lh' = 0
+  /\ UNCHANGED authWait
   /\ IF cur = -1 THEN Restart
      ELSE /\ st' = "backfilling" /\ att' = att + 1
           /\ UNCHANGED <<anchor, nextPage, seen, sfrom, sacc, fails>>
@@ -340,6 +353,7 @@ SignOut ==
   /\ cur' = -1
   /\ pushed' = 0
   /\ lh' = 0
+  /\ authWait' = FALSE
   /\ UNCHANGED <<server, net, badSettle>>
 
 Evict ==
@@ -383,6 +397,7 @@ Protocol ==
   \/ Receive
   \/ Behind
   \/ Cooldown
+  \/ AuthRestored
 
 Environment ==
   \/ \E r \in Rows : Move(r) \/ Delete(r)
@@ -405,6 +420,7 @@ Fairness ==
   /\ WF_vars(Receive)
   /\ WF_vars(Behind)
   /\ WF_vars(Cooldown)
+  /\ WF_vars(AuthRestored)
 
 Spec == Init /\ [][Next]_vars
 LiveSpec == Spec /\ Fairness

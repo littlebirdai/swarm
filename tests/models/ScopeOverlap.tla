@@ -12,14 +12,17 @@
    actions; the client then settles that scope (exact, as ScopeSync proves).
 
    Client: per followed scope, a cursor. A log upsert applies the fields it
-   carries; every commit that writes the row, a removal included, records
-   the log-apply sequence number on the row. A log
+   carries; every applied log action for the row id (a delete of a row the
+   client does not hold included) and every commit of server data records
+   the log-apply sequence number for the row id. Eviction and
+   revocation are local drops and record nothing. A log
    delete, and a settle prune of a row that another followed scope claims,
    send one byIds request; the server answers later, and other scopes' log
    applies can run before the answer arrives. The answer upserts the row
-   when its fields put it in a followed scope and removes it otherwise,
-   unless a log apply wrote the row after the request was sent (then the
-   newer write stands). Leaving a scope (eviction or revocation) removes the
+   when its fields put it in a followed scope and removes it otherwise. An
+   answer for a row that another commit wrote after the request was sent is
+   read again: the other write may carry older server data than the answer,
+   so neither may simply win. Leaving a scope (eviction or revocation) removes the
    row unless the other followed scope claims it.
 
    Each guard CONSTANT, set to FALSE, must give the counterexample named in
@@ -28,7 +31,8 @@ EXTENDS Integers
 
 CONSTANTS ByIdsOnDelete, \* a log delete goes through byIds, never removes directly
           ByIdsOnPrune,  \* a prune of a row another scope claims goes through byIds
-          FreshByIds,    \* a byIds answer never overrides a newer log apply
+          FreshByIds,    \* an answer never overrides a write made after its request
+          RereadOnConflict, \* such an answer is read again, never skipped
           Budget         \* number of server writes, retention runs and scope changes
 
 All == {"S1", "S2", "S3"}
@@ -41,7 +45,7 @@ VARIABLES inS, budget, head, floor, op, fields,
 vars == <<inS, budget, head, floor, op, fields,
           followed, held, claim, cursor, seq, rowSeq, req>>
 
-None == [st |-> "none", s |-> "S1", start |-> 0, to |-> 0,
+None == [st |-> "none", kind |-> "byids", s |-> "S1", start |-> 0, to |-> 0,
          ex |-> FALSE, f |-> [x \in All |-> FALSE]]
 
 InFollowed(f) == \E s \in Logged : followed[s] /\ f[s]
@@ -85,16 +89,21 @@ Retention(s) ==
   /\ op' = [op EXCEPT ![s] = "none"]
   /\ UNCHANGED <<inS, head, fields, followed, held, claim, cursor, seq, rowSeq, req>>
 
-(* The server reads the row for a byIds request. *)
+(* The server answers a request: a byIds read returns the row wherever it
+   is; a settle read returns whether the row is in the settled scope, and
+   that scope's head. *)
 ByIdsServe ==
   /\ req.st = "sent"
-  /\ req' = [req EXCEPT !.st = "answered", !.ex = \E x \in All : inS[x], !.f = inS]
+  /\ req' = [req EXCEPT !.st = "answered",
+                        !.ex = IF req.kind = "settle" THEN inS[req.s] ELSE \E x \in All : inS[x],
+                        !.f = inS,
+                        !.to = IF req.kind = "settle" THEN head[req.s] ELSE req.to]
   /\ UNCHANGED <<inS, budget, head, floor, op, fields, followed, held, claim, cursor, seq, rowSeq>>
 
 (* ---------------- Client ---------------- *)
 
-Send(s, to) ==
-  req' = [st |-> "sent", s |-> s, start |-> seq, to |-> to,
+Send(kind, s, to) ==
+  req' = [st |-> "sent", kind |-> kind, s |-> s, start |-> seq, to |-> to,
           ex |-> FALSE, f |-> [x \in All |-> FALSE]]
 
 Remove ==
@@ -102,6 +111,12 @@ Remove ==
   /\ seq' = seq + 1
   /\ rowSeq' = seq + 1
   /\ UNCHANGED claim
+
+Upsert(f) ==
+  /\ held' = TRUE
+  /\ claim' = f
+  /\ seq' = seq + 1
+  /\ rowSeq' = seq + 1
 
 (* Apply scope s's log from its cursor. *)
 Apply(s) ==
@@ -119,68 +134,72 @@ Apply(s) ==
             /\ cursor' = [cursor EXCEPT ![s] = head[s]]
             /\ UNCHANGED req
        [] op[s] = "del" /\ ByIdsOnDelete /\ held ->
-            /\ Send(s, head[s])
+            /\ Send("byids", s, head[s])
             /\ UNCHANGED <<held, claim, seq, rowSeq, cursor>>
-       [] op[s] = "del" /\ ~(ByIdsOnDelete /\ held) ->
+       [] op[s] = "del" /\ held /\ ~ByIdsOnDelete ->
             /\ Remove
             /\ cursor' = [cursor EXCEPT ![s] = head[s]]
             /\ UNCHANGED req
+       [] op[s] = "del" /\ ~held ->
+            /\ seq' = seq + 1
+            /\ rowSeq' = seq + 1
+            /\ cursor' = [cursor EXCEPT ![s] = head[s]]
+            /\ UNCHANGED <<held, claim, req>>
        [] OTHER ->
             /\ cursor' = [cursor EXCEPT ![s] = head[s]]
             /\ UNCHANGED <<held, claim, seq, rowSeq, req>>
   /\ UNCHANGED <<inS, budget, head, floor, op, fields, followed>>
 
 (* Settle scope s after retention passed its cursor, or after it was
-   followed again. *)
+   followed again: the settle read is a request, and other scopes can apply
+   their logs, or leave, before its answer arrives. *)
 Settle(s) ==
-  /\ Idle \/ req.s # s
+  /\ Idle
   /\ followed[s]
   /\ cursor[s] = -1 \/ floor[s] > cursor[s]
-  /\ (~inS[s] /\ held /\ claim[Other(s)] /\ followed[Other(s)] /\ ByIdsOnPrune) => Idle
-  /\ IF inS[s] THEN
-       /\ held' = TRUE
-       /\ claim' = inS
-       /\ seq' = seq + 1
-       /\ rowSeq' = seq + 1
-       /\ cursor' = [cursor EXCEPT ![s] = head[s]]
-       /\ UNCHANGED req
-     ELSE IF held /\ claim[Other(s)] /\ followed[Other(s)] THEN
-       IF ByIdsOnPrune THEN
-         /\ Send(s, head[s])
-         /\ UNCHANGED <<held, claim, seq, rowSeq, cursor>>
-       ELSE
-         /\ cursor' = [cursor EXCEPT ![s] = head[s]]
-         /\ UNCHANGED <<held, claim, seq, rowSeq, req>>
-     ELSE
-       /\ Remove
-       /\ cursor' = [cursor EXCEPT ![s] = head[s]]
-       /\ UNCHANGED req
-  /\ UNCHANGED <<inS, budget, head, floor, op, fields, followed>>
+  /\ Send("settle", s, 0)
+  /\ UNCHANGED <<inS, budget, head, floor, op, fields, followed, held, claim, cursor, seq, rowSeq>>
 
-(* The byIds answer arrives and commits with the scope's cursor. *)
+Stale == FreshByIds /\ rowSeq > req.start
+
+(* An answer arrives and commits with the scope's cursor. A settle answer
+   for a row that left the scope while another followed scope claims it
+   turns into a byIds request. *)
 ByIdsReply ==
   /\ req.st = "answered"
-  /\ req' = None
-  /\ cursor' = IF followed[req.s] THEN [cursor EXCEPT ![req.s] = req.to] ELSE cursor
-  /\ IF FreshByIds /\ rowSeq > req.start THEN
-       UNCHANGED <<held, claim, seq, rowSeq>>
-     ELSE IF req.ex /\ InFollowed(req.f) THEN
-       /\ held' = TRUE
-       /\ claim' = req.f
-       /\ seq' = seq + 1
-       /\ rowSeq' = seq + 1
-     ELSE Remove
+  /\ IF req.kind = "settle" /\ ~req.ex /\ held /\ claim[Other(req.s)]
+        /\ followed[Other(req.s)] THEN
+       IF ByIdsOnPrune THEN
+         /\ Send("byids", req.s, req.to)
+         /\ UNCHANGED <<held, claim, seq, rowSeq, cursor>>
+       ELSE
+         /\ req' = None
+         /\ cursor' = [cursor EXCEPT ![req.s] = req.to]
+         /\ UNCHANGED <<held, claim, seq, rowSeq>>
+     ELSE
+       /\ IF Stale /\ RereadOnConflict THEN
+            /\ req' = [req EXCEPT !.st = "sent", !.start = seq]
+            /\ UNCHANGED cursor
+          ELSE
+            /\ req' = None
+            /\ cursor' = IF followed[req.s] THEN [cursor EXCEPT ![req.s] = req.to] ELSE cursor
+       /\ IF Stale THEN UNCHANGED <<held, claim, seq, rowSeq>>
+          ELSE IF req.kind = "settle" THEN
+            (IF req.ex THEN Upsert(req.f) ELSE Remove)
+          ELSE IF req.ex /\ InFollowed(req.f) THEN Upsert(req.f)
+          ELSE Remove
   /\ UNCHANGED <<inS, budget, head, floor, op, fields, followed>>
 
 (* Eviction or revocation of scope s: the row stays if the other followed
-   scope claims it. A request in flight for s becomes stale. *)
+   scope claims it. It is a local drop, not newer server truth, so it does
+   not record the sequence. A request in flight for s becomes stale. *)
 Leave(s) ==
   /\ followed[s]
   /\ Spend
   /\ followed' = [followed EXCEPT ![s] = FALSE]
   /\ cursor' = [cursor EXCEPT ![s] = -1]
   /\ IF held /\ claim[Other(s)] /\ followed[Other(s)] THEN UNCHANGED <<held, claim, seq, rowSeq>>
-     ELSE Remove
+     ELSE /\ held' = FALSE /\ UNCHANGED <<claim, seq, rowSeq>>
   /\ req' = IF req.s = s THEN None ELSE req
   /\ UNCHANGED <<inS, head, floor, op, fields>>
 

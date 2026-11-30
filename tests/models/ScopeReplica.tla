@@ -29,6 +29,7 @@ CONSTANTS PersistPrune,            \* a prune is written to disk with the cursor
           ProbeFence,              \* a probe answer applies only to the removal that sent it
           FollowerPurgesPinned,    \* a replicated revocation drops open details
           PromoteAppliesTombstone, \* a promoted window applies a persisted revocation
+          DiskChecksOutbox,        \* a disk delete re-reads the shared outbox in its transaction
           Budget                   \* number of environment events
 
 Rows == {"r1", "r2"}
@@ -37,11 +38,11 @@ Other(w) == IF w = "w1" THEN "w2" ELSE "w1"
 
 VARIABLES
   home, ver, access, budget, st,
-  host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur,
+  host, held, dirty, knows, deferred, wcur, disk, diskDef, diskCur, repOps, repCur,
   openR1, detR1, markR1, probe
 
 server == <<home, ver, access>>
-stores == <<host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur>>
+stores == <<host, held, dirty, knows, deferred, wcur, disk, diskDef, diskCur, repOps, repCur>>
 detail == <<openR1, detR1, markR1, probe>>
 vars == <<server, budget, st, stores, detail>>
 
@@ -58,6 +59,7 @@ Init ==
   /\ host = "w1"
   /\ held = [w \in Windows |-> NoRows]
   /\ dirty = [w \in Windows |-> NoRows]
+  /\ knows = [w \in Windows |-> NoRows]
   /\ deferred = [w \in Windows |-> NoRows]
   /\ wcur = [w \in Windows |-> -1]
   /\ disk = NoRows
@@ -75,6 +77,11 @@ Spend == budget > 0 /\ budget' = budget - 1
 (* The outbox is one table per origin and account, so an unsent write of
    any window protects the row on every window. *)
 Prot(r) == \E w \in Windows : dirty[w][r]
+(* What window w knows of the shared outbox in memory: its own entries and
+   the enqueue broadcasts it has received. *)
+Knows(w, r) == knows[w][r]
+(* A disk delete runs in one transaction that re-reads the shared outbox. *)
+DiskProt(r) == IF DiskChecksOutbox THEN Prot(r) ELSE knows[host][r]
 Pinned(w, r) == w = "w1" /\ r = "r1" /\ openR1
 
 (* Detail of r1 on w1 when window w changes whether it holds r1. Removing an
@@ -152,7 +159,8 @@ Commit ==
                       IF InA(r) THEN "up"
                       ELSE IF held[host][r] THEN (IF viaPrune[r] THEN "prune" ELSE "del")
                       ELSE "none"]
-           keep(r) == ProtectDirty /\ Prot(r) /\ held[host][r]
+           keep(r) == ProtectDirty /\ Knows(host, r) /\ held[host][r]
+           diskKeep(r) == ProtectDirty /\ DiskProt(r) /\ disk[r]
            newHeld == [r \in Rows |->
                          IF kind[r] = "up" THEN TRUE
                          ELSE IF kind[r] = "none" THEN held[host][r]
@@ -167,8 +175,14 @@ Commit ==
        /\ held' = [held EXCEPT ![host] = newHeld]
        /\ deferred' = [deferred EXCEPT ![host] = newDef]
        /\ wcur' = [wcur EXCEPT ![host] = ver]
-       /\ disk' = [r \in Rows |-> IF onDisk(r) THEN newHeld[r] ELSE disk[r] \/ newHeld[r]]
-       /\ diskDef' = newDef
+       /\ disk' = [r \in Rows |->
+                    CASE kind[r] = "up" -> TRUE
+                      [] kind[r] = "none" -> disk[r]
+                      [] OTHER -> IF onDisk(r) THEN diskKeep(r) ELSE disk[r]]
+       /\ diskDef' = [r \in Rows |->
+                       CASE kind[r] = "up" -> FALSE
+                         [] kind[r] = "none" -> diskDef[r]
+                         [] OTHER -> IF onDisk(r) THEN diskKeep(r) ELSE diskDef[r]]
        /\ diskCur' = ver
        /\ repOps' = [r \in Rows |->
                        IF kind[r] = "up" THEN "up"
@@ -176,7 +190,7 @@ Commit ==
                        ELSE repOps[r]]
        /\ repCur' = ver
        /\ DetailStep(host, newHeld["r1"])
-  /\ UNCHANGED <<server, budget, st, host, dirty>>
+  /\ UNCHANGED <<server, budget, st, host, dirty, knows>>
 
 (* The server refuses the scope: purge the host and its disk, plant the
    persisted tombstone (st = "revoked"), and send the purge. *)
@@ -194,11 +208,16 @@ Refuse ==
   /\ repOps' = [r \in Rows |-> "rv"]
   /\ repCur' = -1
   /\ PurgeDetailOn(host)
+  /\ knows' = [v \in Windows |-> [r \in Rows |->
+                  knows[v][r] /\ \E u \in Windows : u # host /\ dirty[u][r]]]
   /\ UNCHANGED <<server, budget, host>>
 
+(* The replication channel is ordered; the model merges operations per row,
+   so a purge must reach the follower before the next operation. *)
 Resubscribe ==
   /\ st \in {"evicted", "revoked"}
   /\ access
+  /\ \A r \in Rows : repOps[r] # "rv"
   /\ Spend
   /\ st' = "live"
   /\ UNCHANGED <<server, stores, detail>>
@@ -207,26 +226,27 @@ Resubscribe ==
    whose detail is open stay with a deferred removal and no mark. *)
 Evict ==
   LET pinned(r) == r = "r1" /\ host = "w1" /\ openR1
-      keep(r) == held[host][r] /\ (Prot(r) \/ pinned(r)) IN
+      keep(r) == held[host][r] /\ (Knows(host, r) \/ pinned(r))
+      diskKeep(r) == disk[r] /\ (DiskProt(r) \/ pinned(r)) IN
   /\ st = "live"
   /\ Spend
   /\ st' = "evicted"
   /\ held' = [held EXCEPT ![host] = [r \in Rows |-> keep(r)]]
   /\ deferred' = [deferred EXCEPT ![host] = [r \in Rows |-> keep(r)]]
   /\ wcur' = [wcur EXCEPT ![host] = -1]
-  /\ disk' = [r \in Rows |-> keep(r)]
-  /\ diskDef' = [r \in Rows |-> keep(r)]
+  /\ disk' = [r \in Rows |-> diskKeep(r)]
+  /\ diskDef' = [r \in Rows |-> diskKeep(r)]
   /\ diskCur' = -1
   /\ repOps' = [r \in Rows |-> "ev"]
   /\ repCur' = -1
   /\ DetailStep(host, keep("r1"))
-  /\ UNCHANGED <<server, host, dirty>>
+  /\ UNCHANGED <<server, host, dirty, knows>>
 
 (* ---------------- Follower ---------------- *)
 
 FollowerApply ==
   LET f == Other(host)
-      keep(r) == FollowerProtects /\ Prot(r) /\ held[f][r]
+      keep(r) == FollowerProtects /\ Knows(f, r) /\ held[f][r]
       pinned(r) == r = "r1" /\ f = "w1" /\ openR1 /\ held[f][r]
       newHeld == [r \in Rows |->
                     CASE repOps[r] = "up" -> TRUE
@@ -249,10 +269,17 @@ FollowerApply ==
   /\ repOps' = NoOps
   /\ IF purge /\ FollowerPurgesPinned THEN PurgeDetailOn(f)
      ELSE DetailStep(f, newHeld["r1"])
+  /\ knows' = IF purge THEN [v \in Windows |-> [r \in Rows |->
+                                knows[v][r] /\ \E u \in Windows : u # f /\ dirty[u][r]]]
+             ELSE knows
   /\ UNCHANGED <<server, budget, st, host, disk, diskDef, diskCur, repCur>>
 
 (* ---------------- Windows and roles ---------------- *)
 
+(* A local write. The host persists the written row: its own write through
+   its write-through, a follower's write when the follower's mut arrives
+   (taken here as one step). A row the host no longer holds is persisted
+   with a deferred removal. *)
 LocalWrite(w, r) ==
   /\ st # "revoked"
   /\ held[w][r]
@@ -260,7 +287,17 @@ LocalWrite(w, r) ==
   /\ ~(w = "w1" /\ r = "r1" /\ markR1 # "none")
   /\ Spend
   /\ dirty' = [dirty EXCEPT ![w][r] = TRUE]
-  /\ UNCHANGED <<server, st, host, held, deferred, wcur, disk, diskDef, diskCur, repOps, repCur, detail>>
+  /\ knows' = [knows EXCEPT ![w][r] = TRUE]
+  /\ disk' = [disk EXCEPT ![r] = TRUE]
+  /\ diskDef' = [diskDef EXCEPT ![r] = IF held[host][r] THEN deferred[host][r] ELSE TRUE]
+  /\ UNCHANGED <<server, st, host, held, deferred, wcur, diskCur, repOps, repCur, detail>>
+
+(* The enqueue broadcast on the outbox channel reaches another window. *)
+EnqueueSeen(w, r) ==
+  /\ Prot(r)
+  /\ ~knows[w][r]
+  /\ knows' = [knows EXCEPT ![w][r] = TRUE]
+  /\ UNCHANGED <<server, budget, st, host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur, detail>>
 
 (* The write settles, accepted or rejected, and its outbox entry retires.
    Every window watches the shared outbox; a removal deferred on any window
@@ -271,9 +308,11 @@ Ack(w, r) ==
   IN
   /\ dirty[w][r]
   /\ dirty' = [dirty EXCEPT ![w][r] = FALSE]
+  /\ knows' = IF stillProt THEN knows
+             ELSE [v \in Windows |-> [knows[v] EXCEPT ![r] = FALSE]]
   /\ held' = [v \in Windows |-> [held[v] EXCEPT ![r] = @ /\ ~release(v)]]
   /\ deferred' = [v \in Windows |-> [deferred[v] EXCEPT ![r] = @ /\ ~release(v)]]
-  /\ IF release(host) THEN
+  /\ IF diskDef[r] /\ ~stillProt /\ ~Pinned(host, r) THEN
        /\ disk' = [disk EXCEPT ![r] = FALSE]
        /\ diskDef' = [diskDef EXCEPT ![r] = FALSE]
      ELSE UNCHANGED <<disk, diskDef>>
@@ -302,17 +341,22 @@ Close ==
        /\ disk' = [disk EXCEPT !["r1"] = FALSE]
        /\ diskDef' = [diskDef EXCEPT !["r1"] = FALSE]
      ELSE UNCHANGED <<disk, diskDef>>
-  /\ UNCHANGED <<server, budget, st, host, dirty, wcur, diskCur, repOps, repCur, probe>>
+  /\ UNCHANGED <<server, budget, st, host, dirty, knows, wcur, diskCur, repOps, repCur, probe>>
 
 (* The host loses its lock and the other window is promoted. It writes no
-   rows. A revoked scope's persisted tombstone purges the promoted window
+   rows except those it keeps for its own unsent writes, with a deferral. A revoked scope's persisted tombstone purges the promoted window
    first. Otherwise the promoted window adopts the scope's rows, deferrals
-   and cursor from disk (the old host wrote them before it published) and
-   replays its own unsent writes; the demoted window resyncs from it. *)
+   and cursor from disk (the old host wrote them before it published),
+   reseeds its outbox knowledge, and merges: a row that its own pending
+   locks or its open page hold stays, with a deferred removal when the disk
+   no longer has it (an evicted scope's row is not probed); the demoted
+   window resyncs from it. *)
 Failover ==
   LET f == Other(host)
-      fromDisk == [r \in Rows |-> (disk[r] /\ (~diskDef[r] \/ Prot(r))) \/ dirty[f][r]]
-      keepDef(r) == fromDisk[r] /\ Prot(r) /\ (diskDef[r] \/ ~disk[r])
+      fromDisk == [r \in Rows |-> disk[r] /\ (~diskDef[r] \/ Prot(r))]
+      ownKeep(r) == held[f][r] /\ (dirty[f][r] \/ Pinned(f, r))
+      adopted == [r \in Rows |-> fromDisk[r] \/ ownKeep(r)]
+      keepDef(r) == adopted[r] /\ ((Prot(r) /\ diskDef[r]) \/ (ownKeep(r) /\ ~fromDisk[r]))
   IN
   /\ Spend
   /\ host' = f
@@ -329,23 +373,27 @@ Failover ==
        /\ repCur' = wcur[f]
        /\ UNCHANGED <<held, dirty, deferred, wcur, detail>>
      ELSE
-       /\ held' = [held EXCEPT ![f] = fromDisk]
+       /\ held' = [held EXCEPT ![f] = adopted]
        /\ deferred' = [deferred EXCEPT ![f] = [r \in Rows |-> keepDef(r)]]
        /\ wcur' = [wcur EXCEPT ![f] = diskCur]
-       /\ repOps' = [r \in Rows |-> IF fromDisk[r] /\ ~keepDef(r) THEN "up" ELSE "rm"]
+       /\ repOps' = [r \in Rows |-> IF adopted[r] /\ ~keepDef(r) THEN "up" ELSE "rm"]
        /\ repCur' = diskCur
-       /\ DetailStep(f, fromDisk["r1"])
+       /\ DetailStep(f, adopted["r1"])
        /\ UNCHANGED dirty
-  /\ UNCHANGED <<server, st, disk, diskDef, diskCur>>
+  /\ knows' = [knows EXCEPT ![f] = [r \in Rows |-> Prot(r)]]
+  /\ LET keepWrite(r) == st # "revoked" /\ held[f][r] /\ dirty[f][r] /\ ~fromDisk[r] IN
+     /\ disk' = [r \in Rows |-> disk[r] \/ keepWrite(r)]
+     /\ diskDef' = [r \in Rows |-> diskDef[r] \/ keepWrite(r)]
+  /\ UNCHANGED <<server, st, diskCur>>
 
-(* The host window reloads from disk and replays its own unsent writes.
-   When its outbox protection is ready (seeded from the shared outbox), a
-   deferred removal that no unsent write protects applies, and a replayed
-   row that the disk no longer holds keeps a deferred removal. The follower resyncs; in
+(* The host window reloads its rows from disk; its unsent writes stay in the
+   outbox (sent to the server) and keep their pending locks. When its outbox
+   protection is ready (seeded from the shared outbox), a deferred removal
+   that no unsent write protects applies. The follower resyncs; in
    a revoked scope the persisted tombstone sends the purge again. *)
 Reload ==
-  LET newHeld == [r \in Rows |-> (disk[r] /\ (~diskDef[r] \/ Prot(r))) \/ dirty[host][r]]
-      keepDef(r) == newHeld[r] /\ Prot(r) /\ (diskDef[r] \/ ~disk[r])
+  LET newHeld == [r \in Rows |-> disk[r] /\ (~diskDef[r] \/ Prot(r))]
+      keepDef(r) == newHeld[r] /\ Prot(r) /\ diskDef[r]
   IN
   /\ Spend
   /\ held' = [held EXCEPT ![host] = newHeld]
@@ -360,7 +408,28 @@ Reload ==
   /\ IF host = "w1" THEN /\ openR1' = FALSE /\ detR1' = FALSE /\ markR1' = "none"
                         /\ UNCHANGED probe
      ELSE UNCHANGED detail
+  /\ knows' = [knows EXCEPT ![host] = [r \in Rows |-> Prot(r)]]
   /\ UNCHANGED <<server, st, host, dirty, diskCur>>
+
+(* A follower window reloads: its rows come from the shared disk (its
+   unsent writes stay in the outbox and keep their pending locks, but their
+   row data comes from disk), then it asks the host for a snapshot. *)
+FollowerReload ==
+  LET f == Other(host)
+      newHeld == [r \in Rows |-> disk[r] /\ (~diskDef[r] \/ Prot(r))]
+  IN
+  /\ st # "revoked"
+  /\ Spend
+  /\ held' = [held EXCEPT ![f] = newHeld]
+  /\ deferred' = [deferred EXCEPT ![f] = [r \in Rows |-> newHeld[r] /\ Prot(r) /\ diskDef[r]]]
+  /\ knows' = [knows EXCEPT ![f] = [r \in Rows |-> Prot(r)]]
+  /\ wcur' = [wcur EXCEPT ![f] = diskCur]
+  /\ repOps' = [r \in Rows |-> IF held[host][r] /\ ~deferred[host][r] THEN "up" ELSE "rm"]
+  /\ repCur' = wcur[host]
+  /\ IF f = "w1" THEN /\ openR1' = FALSE /\ detR1' = FALSE /\ markR1' = "none"
+                     /\ UNCHANGED probe
+     ELSE UNCHANGED detail
+  /\ UNCHANGED <<server, st, host, dirty, disk, diskDef, diskCur>>
 
 Next ==
   \/ \E r \in Rows : Move(r) \/ Delete(r)
@@ -371,13 +440,14 @@ Next ==
   \/ Resubscribe
   \/ Evict
   \/ FollowerApply
-  \/ \E w \in Windows, r \in Rows : LocalWrite(w, r) \/ Ack(w, r)
+  \/ \E w \in Windows, r \in Rows : LocalWrite(w, r) \/ Ack(w, r) \/ EnqueueSeen(w, r)
   \/ Open
   \/ Close
   \/ ProbeServe
   \/ ProbeReply
   \/ Failover
   \/ Reload
+  \/ FollowerReload
 
 Spec == Init /\ [][Next]_vars
 
