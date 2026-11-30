@@ -767,6 +767,40 @@
       "properties": []
     }
   },
+  "OwnedSessionLifecycle": {
+    "owned-session-lifecycle": {
+      "violations": [],
+      "distinctStates": 176,
+      "invariants": [
+        "NoRespawnWhileStopped",
+        "InterruptOnlyNamedTurn",
+        "StoppedHasNoActiveTurn"
+      ],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-stop-guard": {
+      "violations": ["NoRespawnWhileStopped"],
+      "distinctStates": 7,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoRespawnWhileStopped",
+        "InterruptOnlyNamedTurn",
+        "StoppedHasNoActiveTurn"
+      ],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-turn-guard": {
+      "violations": ["InterruptOnlyNamedTurn"],
+      "distinctStates": 55,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoRespawnWhileStopped",
+        "InterruptOnlyNamedTurn",
+        "StoppedHasNoActiveTurn"
+      ],
+      "properties": []
+    }
+  },
   "TurnBaton": {
     "turn-baton": {
       "violations": [],

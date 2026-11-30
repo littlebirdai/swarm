@@ -254,7 +254,8 @@ export const restartSession = mutation({
       args.conversation_id,
       args,
     );
-    if (!conv.session_id) throw new Error("No session to restart");
+    if (!conv.session_id && conv.execution_protocol_state !== "fenced")
+      throw new Error("No session to restart");
     // The hosted assistant runs on the server, not on a machine: no daemon
     // polls for it, and its turn engine owns delivery.
     if (isHostedAgentType(conv.agent_type))
@@ -292,7 +293,8 @@ export const repairSession = mutation({
       args.conversation_id,
       args,
     );
-    if (!conv.session_id) throw new Error("No session to repair");
+    if (!conv.session_id && conv.execution_protocol_state !== "fenced")
+      throw new Error("No session to repair");
 
     // Runner-routed for the same reason as restartSession above.
     await enqueueKillAndResume(ctx, conv.user_id, conv, {

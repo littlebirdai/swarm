@@ -43,7 +43,18 @@ const DERIVED_FROM = [
   "migration",
   "pending_api_error_kind",
   "session_error",
+  "inbox_killed_at",
+  "status",
 ] satisfies (keyof Doc<"conversations">)[];
+
+export function isConversationExecutionStopped(conversation: {
+  inbox_killed_at?: number | null;
+  status?: string | null;
+}): boolean {
+  return (
+    conversation.inbox_killed_at != null || conversation.status === "completed"
+  );
+}
 
 export function sessionStartOf(
   db: QueryCtx["db"],
@@ -77,7 +88,7 @@ export function sessionStartFields(conv: Doc<"conversations">) {
     card: cardOf(conv),
     daemon_delivery: daemonDeliveryStateOf(conv),
     execution_safety_blocked: isConversationSafetyBlocked(conv),
-    execution_stopped: conv.execution_stopped,
+    execution_stopped: isConversationExecutionStopped(conv),
   };
 }
 

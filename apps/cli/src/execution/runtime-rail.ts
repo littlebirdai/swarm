@@ -34,6 +34,7 @@ import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
 import {
   OWNED_CODEX_CHILD_SWEEP_MS,
   activeChildKeys,
+  type OwnedInterruptRequest,
 } from "./codex-owned-children.js";
 import {
   drainFencedRuntimeWork,
@@ -266,6 +267,12 @@ export class DaemonExecutionRuntime {
     this.cancelDeferredWake(conversationId);
     await this.ownedPilot?.children.closeConversation(conversationId);
     this.ownedPilot?.forgetConversation(conversationId);
+  }
+
+  interruptConversation(id: string, req: OwnedInterruptRequest) {
+    return (
+      this.ownedPilot?.interruptConversation(id, req) ?? Promise.resolve(null)
+    );
   }
 
   private async applyWorkFeed(value: unknown): Promise<void> {
@@ -798,3 +805,4 @@ export class DaemonExecutionRuntime {
     poll.timer.unref();
   }
 }
+

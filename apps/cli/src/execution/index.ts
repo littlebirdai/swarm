@@ -1,3 +1,4 @@
+import type { OwnedInterruptRequest } from "./codex-owned-children.js";
 import {
   DaemonExecutionRuntime,
   type DaemonExecutionRuntimeOptions,
@@ -31,3 +32,8 @@ export async function forgetProcessExecutionConversation(
 ): Promise<void> {
   await processRuntime?.forgetConversation(conversationId);
 }
+
+export const interruptProcessExecutionConversation = (
+  id: string,
+  req: OwnedInterruptRequest,
+) => processRuntime?.interruptConversation(id, req) ?? Promise.resolve(null);

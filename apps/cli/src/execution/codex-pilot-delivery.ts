@@ -83,6 +83,7 @@ export class CodexPilotDelivery {
   private readonly appendedReceipts = new Set<string>();
   private readonly images = new Map<string, string>();
   private activeTurn: string | null = null;
+  private activeTurnStartedAt: number | null = null;
   private pendingStarter?: PilotPermit["sender"];
   private headDeliveryId: string | null = null;
   private service?: DeliveryFacade;
@@ -232,9 +233,20 @@ export class CodexPilotDelivery {
           );
       }
     }
-    if (event.kind === "turn.started") this.activeTurn = event.turn;
-    if (event.kind === "turn.ended" && this.activeTurn === event.turn)
+    if (event.kind === "turn.started") {
+      this.activeTurn = event.turn;
+      this.activeTurnStartedAt = Date.now();
+    }
+    if (event.kind === "turn.ended" && this.activeTurn === event.turn) {
       this.activeTurn = null;
+      this.activeTurnStartedAt = null;
+    }
+  }
+
+  currentTurn(): { turn: string; startedAt: number } | null {
+    return this.activeTurn
+      ? { turn: this.activeTurn, startedAt: this.activeTurnStartedAt ?? 0 }
+      : null;
   }
 
   attributeTurnStart(event: CanonicalEvent): CanonicalEvent {

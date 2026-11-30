@@ -355,6 +355,13 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
             .filter(Boolean)
             .map((line) => JSON.parse(line))
         : [],
+    interrupts: () =>
+      existsSync(join(directory, "interrupts"))
+        ? readFileSync(join(directory, "interrupts"), "utf8")
+            .split("\n")
+            .filter(Boolean)
+            .map((line) => JSON.parse(line))
+        : [],
     echoes,
     bound,
     displayed,

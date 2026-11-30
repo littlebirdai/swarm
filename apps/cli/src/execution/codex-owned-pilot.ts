@@ -64,6 +64,7 @@ import {
   CodexOwnedChildren,
   ParkedPilotRegistry,
   type ParkRecord,
+  type OwnedInterruptRequest,
 } from "./codex-owned-children.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 import type {
@@ -145,7 +146,7 @@ export class CodexOwnedPilot {
   constructor(
     readonly conversationId: string | undefined,
     private readonly options: PilotOptions,
-    private readonly epoch = 1,
+    readonly epoch = 1,
     private readonly onClose?: (pilot: CodexOwnedPilot) => void,
     private readonly registry = new ParkedPilotRegistry(),
     private readonly isCurrent: () => boolean = () => true,
@@ -315,6 +316,21 @@ export class CodexOwnedPilot {
     pilot.sourceMove = { moveId, binding };
     await pilot.close();
   }
+
+  interruptTarget() {
+    return {
+      session: this.session,
+      claim: this.claim,
+      stopping: this.stopping,
+      currentTurn: this.delivery.currentTurn(),
+      signal: this.controller.signal,
+    };
+  }
+
+  interruptConversation(id: string, request: OwnedInterruptRequest) {
+    return this.children.interrupt(id, request);
+  }
+
   getProcessId(): number | undefined {
     return this.session?.getProcessId?.();
   }

@@ -1,5 +1,6 @@
 import { settledCodexRecord } from "../codexTurnRecovery.js";
 import { decideEscape, turnLooksActive } from "../escapeInterrupt.js";
+import { interruptProcessExecutionConversation } from "../execution/index.js";
 import {
   type TmuxLiveState,
   glyphlessPromptPattern,
@@ -22,6 +23,7 @@ export async function handleSessionInputCommand(
     | "codexAppServerInstance"
     | "detectSessionAgentType"
     | "findActiveTurnForThread"
+    | "interruptOwnedSession"
     | "lastHookStatus"
     | "latestInjectionTsFor"
     | "log"
@@ -102,6 +104,40 @@ export async function handleSessionInputCommand(
           `[REMOTE] Escape skipped for ${conversationId.slice(0, 12)} (${where}): ${verdict.reason}${pressedAt ? ` pressed ${Date.now() - pressedAt}ms ago` : ""}${lastInjectedAt ? `, last injection ${Date.now() - lastInjectedAt}ms ago` : ""}`,
         );
       };
+
+      const ownedEscape = await (
+        daemon.interruptOwnedSession ?? interruptProcessExecutionConversation
+      )(conversationId, {
+        pressedAt,
+        lastInjectedAt,
+        run: typeof parsed.run === "number" ? parsed.run : undefined,
+        turn: typeof parsed.turn === "string" ? parsed.turn : undefined,
+      });
+      if (ownedEscape) {
+        if (ownedEscape.status === "interrupted") {
+          commandOutcome.result = "escape_interrupted";
+          log(
+            `[REMOTE] Interrupted owned session turn ${ownedEscape.turn.slice(0, 8)} for ${conversationId.slice(0, 12)}`,
+          );
+        } else if (ownedEscape.status === "skip") {
+          skipEscape(
+            { action: "skip", reason: ownedEscape.reason },
+            "owned session",
+          );
+        } else if (
+          ownedEscape.status === "no_active_turn" ||
+          ownedEscape.status === "stale_turn"
+        ) {
+          commandOutcome.result = "escape_no_active_turn";
+          releaseStopAndSend();
+          log(
+            `[REMOTE] Escape ignored for owned session ${conversationId.slice(0, 12)}: ${ownedEscape.status}`,
+          );
+        } else {
+          commandOutcome.error = ownedEscape.message;
+        }
+        break;
+      }
 
       // A Claude SDK session: a real interrupt, answered once the turn has drained.
       if (daemon.claudeSdkBackend?.owns(conversationId)) {

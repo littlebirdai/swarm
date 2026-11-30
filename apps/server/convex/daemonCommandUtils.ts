@@ -1,4 +1,5 @@
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
+import { executionHead } from "./lib/execution-binding.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import type { Doc, Id } from "./_generated/dataModel";
 import { commandsSession } from "@codecast/inbox/inboxProjection";
@@ -345,6 +346,21 @@ export async function insertEscapeCommand(
   conv: Doc<"conversations">,
   args: { pressed_at?: number; request_id?: string; release_queued?: boolean },
 ): Promise<void> {
+  let run: number | undefined;
+  let turn: string | undefined;
+  if (conv.execution_protocol_state === "fenced") {
+    const head = await executionHead(ctx, conv._id);
+    if (head?.current_epoch !== undefined) {
+      run = head.current_epoch;
+      const projection = await ctx.db
+        .query("run_turn_projections")
+        .withIndex("by_conversation_run", (q: any) =>
+          q.eq("conversation_id", conv._id).eq("run", head.current_epoch),
+        )
+        .unique();
+      if (projection?.open_turn?.id) turn = projection.open_turn.id;
+    }
+  }
   await ctx.db.insert("daemon_commands", {
     user_id: conv.user_id,
     command: "escape",
@@ -354,6 +370,8 @@ export async function insertEscapeCommand(
       conversation_id: conv._id,
       ...(args.pressed_at !== undefined ? { pressed_at: args.pressed_at } : {}),
       ...(args.release_queued ? { release_queued: true } : {}),
+      ...(run !== undefined ? { run } : {}),
+      ...(turn !== undefined ? { turn } : {}),
     }),
     created_at: Date.now(),
   });

@@ -34,6 +34,7 @@ import {
 } from "@codecast/agent-clients/agentClients";
 import { scheduleLiveActivityRefresh } from "./liveActivityRefresh";
 import { resolveTeamForPath } from "../privacy";
+import { requestOwnedResume } from "./fenced-session-resume.state";
 
 /**
  * Resolve a session the caller may command, for the CLI's session-scoped verbs
@@ -264,6 +265,7 @@ export async function enqueueKillAndResume(
     agent_type?: string;
     fork_status?: string;
     fork_daemon_args?: string;
+    execution_protocol_state?: string;
   },
   // requestId: the client's id for this restart (store restartSession).
   // It lands on the resume row, the one whose outcome IS the restart's, so the
@@ -278,6 +280,13 @@ export async function enqueueKillAndResume(
   } = {},
 ) {
   if (opts.cause) noteWriteCause(ctx, opts.cause);
+  if (conv.execution_protocol_state === "fenced") {
+    await requestOwnedResume(ctx, {
+      _id: conv._id,
+      execution_protocol_state: "fenced",
+    });
+    return { deduplicated: false, fenced: true as const };
+  }
   const now = Date.now();
   // Throws for a hosted conversation: no daemon kills or resumes it.
   const agentType = localAgentTypeOf(conv.agent_type);

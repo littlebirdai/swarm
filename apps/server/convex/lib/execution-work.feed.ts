@@ -17,7 +17,10 @@ import {
   requireProtocolVersion,
   wireIsolation,
 } from "./execution-binding.validators";
-import { sessionStartOf } from "./sessionStarts";
+import {
+  isConversationExecutionStopped,
+  sessionStartOf,
+} from "./sessionStarts";
 
 function sourceMoveFor(
   head: Doc<"conversation_execution_heads">,
@@ -121,16 +124,18 @@ export async function executionWorkFor(
   ]) {
     const conversationId = head.conversation_id as Id<"conversations">;
     const card = await sessionStartOf(ctx.db, conversationId);
-    if (card?.execution_stopped) continue;
-    if (card?.execution_safety_blocked === undefined) {
+    if (
+      card?.execution_safety_blocked === undefined ||
+      card?.execution_stopped === undefined
+    ) {
       const conversation = await ctx.db.get(conversationId);
       if (
         !conversation ||
-        conversation.execution_stopped ||
-        isConversationSafetyBlocked(conversation)
+        isConversationSafetyBlocked(conversation) ||
+        isConversationExecutionStopped(conversation)
       )
         continue;
-    } else if (card.execution_safety_blocked) {
+    } else if (card.execution_safety_blocked || card.execution_stopped) {
       continue;
     }
     if (head.protocol_version !== args.protocol_version) {

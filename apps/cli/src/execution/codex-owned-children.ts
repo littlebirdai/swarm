@@ -1,8 +1,89 @@
+import type { ClaimGrant } from "@codecast/edge-client";
+import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+import { decideEscape, type EscapeSkipReason } from "../escapeInterrupt.js";
 import { OwnedOpenError } from "./codex-pilot-settings.js";
 import type { EnsureBindingRequest } from "./types.js";
 import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
 import type { ExecutionWorkItem } from "./work-feed-parser.js";
+
+export type OwnedInterruptRequest = {
+  readonly pressedAt?: number | null;
+  readonly lastInjectedAt?: number | null;
+  readonly run?: number;
+  readonly turn?: string;
+};
+
+export type OwnedInterruptOutcome =
+  | { readonly status: "interrupted"; readonly turn: string }
+  | { readonly status: "no_active_turn" }
+  | { readonly status: "stale_turn" }
+  | { readonly status: "skip"; readonly reason: EscapeSkipReason }
+  | { readonly status: "error"; readonly message: string };
+
+export async function interruptOwnedPilotSession(
+  target: {
+    readonly session?: ProviderOwnedSession;
+    readonly claim?: ClaimGrant;
+    readonly stopping: boolean;
+    readonly currentTurn: {
+      readonly turn: string;
+      readonly startedAt: number;
+    } | null;
+    readonly signal: AbortSignal;
+  },
+  request: OwnedInterruptRequest,
+): Promise<OwnedInterruptOutcome> {
+  const { session, claim, stopping, currentTurn, signal } = target;
+  if (!session || !claim || stopping) return { status: "no_active_turn" };
+  if (request.run !== undefined && request.run !== claim.run)
+    return { status: "stale_turn" };
+  const now = Date.now();
+  if (request.turn !== undefined) {
+    const ageVerdict = decideEscape({
+      pressedAt: request.pressedAt,
+      now,
+      lastInjectedAt: null,
+      turnActive: true,
+    });
+    if (ageVerdict.action === "skip")
+      return { status: "skip", reason: ageVerdict.reason };
+    if (!currentTurn || currentTurn.turn !== request.turn)
+      return { status: "stale_turn" };
+  } else {
+    const verdict = decideEscape({
+      pressedAt: request.pressedAt,
+      now,
+      lastInjectedAt:
+        Math.max(request.lastInjectedAt ?? 0, currentTurn?.startedAt ?? 0) ||
+        null,
+      turnActive: currentTurn !== null,
+    });
+    if (verdict.action === "skip")
+      return { status: "skip", reason: verdict.reason };
+  }
+  const targetTurn = request.turn ?? currentTurn!.turn;
+  const outcome = await session.interrupt(
+    {
+      expected: {
+        run: claim.run,
+        fencing_token: claim.fencing_token,
+        turn: targetTurn,
+      },
+    },
+    signal,
+  );
+  if (outcome.status === "applied")
+    return { status: "interrupted", turn: targetTurn };
+  if (outcome.status === "stale") return { status: "stale_turn" };
+  if (outcome.status === "closed") return { status: "no_active_turn" };
+  if (outcome.status === "unsupported")
+    return {
+      status: "error",
+      message: `Owned session does not support interrupt (${outcome.requires})`,
+    };
+  return { status: "error", message: outcome.message };
+}
 
 export const OWNED_CODEX_CHILD_SWEEP_MS = 5 * 60_000;
 export const ownedChildKey = (conversationId: string, epoch: number) =>
@@ -48,6 +129,25 @@ export class CodexOwnedChildren {
 
   get(conversationId: string, epoch: number): CodexOwnedPilot | undefined {
     return this.children.get(ownedChildKey(conversationId, epoch));
+  }
+
+  activeForConversation(conversationId: string): CodexOwnedPilot | undefined {
+    let best: CodexOwnedPilot | undefined;
+    for (const child of this.children.values()) {
+      if (child.conversationId !== conversationId || child.closed) continue;
+      if (!best || child.epoch > best.epoch) best = child;
+    }
+    return best;
+  }
+
+  interrupt(
+    conversationId: string,
+    request: OwnedInterruptRequest,
+  ): Promise<OwnedInterruptOutcome | null> {
+    const child = this.activeForConversation(conversationId);
+    return child
+      ? interruptOwnedPilotSession(child.interruptTarget(), request)
+      : Promise.resolve(null);
   }
 
   values(): IterableIterator<CodexOwnedPilot> {

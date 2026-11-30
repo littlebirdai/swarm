@@ -2,6 +2,7 @@ import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { executionBinding, executionHead } from "./execution-binding.state";
+import { patchConversationLifecycle } from "./sessionStatusWriter";
 
 export async function requestOwnedResume(
   ctx: Pick<MutationCtx, "db">,
@@ -25,8 +26,18 @@ export async function requestOwnedResume(
     )
     .collect();
   for (const retirement of retirements) await ctx.db.delete(retirement._id);
-  if (conversation.execution_stopped)
-    await ctx.db.patch(conversation._id, { execution_stopped: undefined });
+  const current = await ctx.db.get(conversation._id);
+  if (current) {
+    const revive: Partial<Doc<"conversations">> = { execution_stopped: undefined };
+    if (current.status === "completed") revive.status = "active";
+    if (current.inbox_killed_at !== undefined)
+      revive.inbox_killed_at = undefined;
+    if (current.inbox_dismissed_at !== undefined)
+      revive.inbox_dismissed_at = undefined;
+    if (Object.keys(revive).length > 0) {
+      await patchConversationLifecycle(ctx, conversation._id, revive);
+    }
+  }
   if (!head.device_move && !head.pending_epoch && binding.state === "ready") {
     if (onlyIfStopped && !conversation.execution_stopped && !retirements.length)
       return true;
