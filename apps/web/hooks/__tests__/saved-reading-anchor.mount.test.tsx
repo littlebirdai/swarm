@@ -1,5 +1,6 @@
 import { expect, mock, test } from "bun:test";
-import { act, useLayoutEffect } from "react";
+import { ConvexProviderWithAuth, useConvex } from "convex/react";
+import { act, useLayoutEffect, type ReactNode } from "react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import type { FunctionArgs } from "convex/server";
@@ -48,7 +49,37 @@ const checkpoint: SavedReadingAnchor = {
   timestamp: 2,
 };
 
+async function fetchAccessToken() {
+  const claims = Buffer.from(JSON.stringify({ iat: 1, exp: 3601 })).toString(
+    "base64url",
+  );
+  return "eyJhbGciOiJIUzI1NiJ9." + claims + ".test";
+}
+
+function Identity({
+  authenticated,
+  children,
+}: {
+  authenticated: boolean;
+  children: ReactNode;
+}) {
+  const client = useConvex();
+  return (
+    <ConvexProviderWithAuth
+      client={client}
+      useAuth={() => ({
+        isAuthenticated: authenticated,
+        isLoading: false,
+        fetchAccessToken,
+      })}
+    >
+      {children}
+    </ConvexProviderWithAuth>
+  );
+}
+
 async function open({
+  identity,
   answer = null,
   restoreResult = "restored",
   lostExit = false,
@@ -56,6 +87,7 @@ async function open({
   beginReply,
   beginError = false,
 }: {
+  identity?: boolean;
   answer?: SavedReadingAnchor | typeof pending | null;
   restoreResult?: "restored" | "loading" | "requested";
   lostExit?: boolean;
@@ -87,33 +119,45 @@ async function open({
     }, [measure]);
     return null;
   }
-  const ui = await mountWeb(<View />, {
-    authenticated: true,
-    clock: true,
-    dispatch: true,
-    expectedConsoleErrors:
-      lostExit || beginError
-        ? [/CONVEX M\(dispatch:dispatch\).*Disconnected/]
-        : [],
-    setup(backend, store) {
-      if (wireLate) store._setDispatch(null);
-      document.hasFocus = () => true;
-      backend.set(anchors.get, answer);
-      backend.mutation(api.dispatch.dispatch, ({ action, args: [args] }) => {
-        if (action === "beginSavedReadingAnchor")
-          return beginReply?.() ?? viewId;
-        if (action !== "saveSavedReadingAnchor") throw new Error(action);
-        saves++;
-        if (lostExit && saves > 1) return new Error("Uncaught Disconnected");
-        saved = {
-          ...checkpoint,
-          message_id: args.message_id,
-          offset: args.offset,
-        };
-        return "saved";
-      });
+  const withIdentity = (authenticated: boolean) => (
+    <Identity authenticated={authenticated}>
+      <View />
+    </Identity>
+  );
+  const ui = await mountWeb(
+    identity === undefined ? <View /> : withIdentity(identity),
+    {
+      authenticated: identity === undefined,
+      clock: true,
+      dispatch: true,
+      expectedConsoleErrors:
+        lostExit || beginError
+          ? [/CONVEX M\(dispatch:dispatch\).*Disconnected/]
+          : [],
+      setup(backend, store) {
+        if (wireLate) store._setDispatch(null);
+        document.hasFocus = () => true;
+        backend.set(anchors.get, answer);
+        backend.mutation(api.dispatch.dispatch, ({ action, args: [args] }) => {
+          if (action === "beginSavedReadingAnchor")
+            return beginReply?.() ?? viewId;
+          if (action !== "saveSavedReadingAnchor") throw new Error(action);
+          saves++;
+          if (lostExit && saves > 1) return new Error("Uncaught Disconnected");
+          saved = {
+            ...checkpoint,
+            message_id: args.message_id,
+            offset: args.offset,
+          };
+          return "saved";
+        });
+      },
     },
-  });
+  );
+  const authenticate = async (next: boolean) => {
+    await ui.rerender(withIdentity(next));
+    await ui.clock!.advance(0);
+  };
   const sample = (id: string, offset: number, scrolled = true) =>
     act(() => observe?.(id, offset, scrolled));
   const writes = () =>
@@ -122,7 +166,25 @@ async function open({
         ? [{ args: event.args[0] }]
         : [],
     );
-  return { ...ui, sample, writes, restore, View, saved: () => saved };
+  const begins = () =>
+    dispatches(ui.backend).filter(
+      ({ action }) => action === "beginSavedReadingAnchor",
+    ).length;
+  const reads = () =>
+    ui.backend.queryRequests.filter(
+      ({ name }) => name === "conversationReadAnchors:get",
+    ).length;
+  return {
+    ...ui,
+    sample,
+    writes,
+    begins,
+    reads,
+    authenticate,
+    restore,
+    View,
+    saved: () => saved,
+  };
 }
 
 test("solo capture checkpoints at most twice per viewer-minute and saves the final position on clean exit", async () => {
@@ -134,7 +196,7 @@ test("solo capture checkpoints at most twice per viewer-minute and saves the fin
     await ui.clock!.advance(3000);
   }
   expect(ui.writes()).toEqual([]);
-  expect(ui.backend.mutations).toHaveLength(1);
+  expect(ui.backend.mutations).toHaveLength(0);
   for (let tick = 1; tick <= 60; tick++) {
     await ui.sample(
       second,
@@ -309,7 +371,7 @@ test("a stalled restore expires and the next real movement can be checkpointed",
   expect(ui.writes()).toHaveLength(1);
 });
 
-test("window focus and programmatic movement do not claim or checkpoint again", async () => {
+test("window focus and programmatic movement do not claim or checkpoint", async () => {
   const ui = await open();
   await ui.sample(first, 0, false);
   await act(() => {
@@ -324,9 +386,7 @@ test("window focus and programmatic movement do not claim or checkpoint again", 
   ui.backend.ping();
   await ui.clock!.advance(30_000);
   await ui.close();
-  expect(dispatches(ui.backend).map((event) => event.action)).toEqual([
-    "beginSavedReadingAnchor",
-  ]);
+  expect(dispatches(ui.backend)).toEqual([]);
 });
 
 test.each(["visible tab", "tab hidden while loading"] as const)(
@@ -420,11 +480,7 @@ test.each(["visible tab", "tab hidden while loading"] as const)(
         ({ name }) => name === "conversationReadAnchors:get",
       ),
     ).toBe(true);
-    expect(
-      dispatches(ui.backend).some(
-        ({ action }) => action === "beginSavedReadingAnchor",
-      ),
-    ).toBe(true);
+    expect(dispatches(ui.backend)).toEqual([]);
     await ui.close();
   },
 );
@@ -490,19 +546,23 @@ test("an ended visit does not retry a failed begin request", async () => {
     dispatches(ui.backend).filter(
       ({ action }) => action === "beginSavedReadingAnchor",
     ).length;
+  expect(claimCount()).toBe(0);
+  await ui.sample(second, 0.8);
   expect(claimCount()).toBe(1);
   await setVisibility("hidden");
   await ui.clock!.advance(8000);
   expect(claimCount()).toBe(1);
 });
 
-test("showing the same mounted view claims again without restoring again", async () => {
+test("showing the same mounted view claims again on the next scroll without restoring again", async () => {
   const ui = await open({ answer: checkpoint });
+  await ui.sample(second, 0.8);
   await setVisibility("hidden");
   await act(async () => {
     await setVisibility("visible");
     await ui.clock!.advance(0);
   });
+  await ui.sample(second, 0.5);
   const claims = dispatches(ui.backend).filter(
     ({ action }) => action === "beginSavedReadingAnchor",
   );
@@ -533,3 +593,87 @@ test("a visit opened before dispatch wiring claims and saves after wiring", asyn
   await ui.close();
   expect(ui.writes()).toHaveLength(1);
 });
+
+test("a visit waits for server auth and saves the position read before auth settled", async () => {
+  const ui = await open({ identity: false });
+  await ui.sample(first, 0, false);
+  await ui.sample(second, 0.8);
+  expect(ui.reads()).toBe(0);
+  expect(ui.backend.mutations).toEqual([]);
+  await ui.authenticate(true);
+  expect(ui.reads()).toBe(1);
+  expect(ui.begins()).toBe(1);
+  expect(ui.writes().map((w) => w.args)).toEqual([
+    {
+      conversation_id: conversation,
+      message_id: second,
+      offset: 0.8,
+      sequence: 1,
+      view_id: viewId,
+    },
+  ]);
+  await ui.close();
+  expect(ui.writes()).toHaveLength(1);
+});
+
+test("a token refresh keeps the visit and its anchor and holds saves until the identity returns", async () => {
+  const ui = await open({ identity: true, answer: checkpoint });
+  expect(ui.restore).toHaveBeenCalledTimes(1);
+  await ui.sample(first, 0.3, false);
+  await ui.sample(second, 0.8);
+  expect(ui.begins()).toBe(1);
+  await ui.authenticate(false);
+  await act(() => ui.backend.set(anchors.get, null));
+  await ui.clock!.advance(30_000 + TYPING_QUIET_MS);
+  expect(ui.writes()).toEqual([]);
+  expect(ui.store.getState().sessionReadAnchors[conversation]).toEqual(
+    checkpoint,
+  );
+  await act(() => ui.backend.set(anchors.get, checkpoint));
+  await ui.authenticate(true);
+  expect(ui.writes().map((w) => w.args)).toEqual([
+    {
+      conversation_id: conversation,
+      message_id: second,
+      offset: 0.8,
+      sequence: 1,
+      view_id: viewId,
+    },
+  ]);
+  expect(ui.begins()).toBe(1);
+  expect(ui.restore).toHaveBeenCalledTimes(1);
+  await ui.close();
+  expect(ui.writes()).toHaveLength(1);
+});
+
+test.each(["a reconnect", "the identity returning"] as const)(
+  "a tripped read circuit subscribes again on %s and saving resumes",
+  async (cause) => {
+    const ui = await open({ identity: true, answer: pending });
+    await ui.clock!.advance(5000);
+    expect(ui.reads()).toBe(1);
+    await act(() => ui.backend.set(anchors.get, null));
+    if (cause === "a reconnect") {
+      await act(async () => {
+        ui.backend.disconnect();
+        await ui.clock!.advance(0);
+      });
+      await act(async () => {
+        await ui.clock!.advance(10_000);
+      });
+      await act(async () => {
+        await ui.clock!.advance(0);
+      });
+    } else {
+      await ui.authenticate(false);
+      await ui.authenticate(true);
+    }
+    expect(ui.reads()).toBeGreaterThan(1);
+    await ui.sample(first, 0, false);
+    await ui.sample(second, 0.8);
+    ui.backend.ping();
+    await ui.clock!.advance(30_000 + TYPING_QUIET_MS);
+    expect(ui.writes()).toHaveLength(1);
+    await ui.close();
+  },
+);

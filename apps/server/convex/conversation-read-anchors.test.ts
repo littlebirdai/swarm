@@ -85,6 +85,7 @@ test("lost exit retains the checkpoint and a newer view and sequence fence delay
   expect(await f.save(current, 2)).toBe("stale");
   jest.setSystemTime(12000);
   expect(await f.save(current, 3, f.second)).toBe("unchanged");
+  expect((await f.rows())[0]?.sequence).toBe(2);
   expect(await f.get()).toMatchObject({
     message_id: f.second,
     changed_at: 9000,

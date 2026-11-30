@@ -172,20 +172,18 @@ export async function saveReadAnchor(
     return "stale" as const;
   if (!(await readAnchorMessage(ctx, args.conversation_id, args)))
     return "invalid" as const;
-  const unchanged =
+  if (
     row.anchor?.message_id === args.message_id &&
-    row.anchor.offset === args.offset;
+    row.anchor.offset === args.offset
+  )
+    return "unchanged" as const;
   await ctx.db.patch(row._id, {
     sequence: args.sequence,
-    ...(unchanged
-      ? {}
-      : {
-          anchor: {
-            message_id: args.message_id,
-            offset: args.offset,
-            changed_at: Date.now(),
-          },
-        }),
+    anchor: {
+      message_id: args.message_id,
+      offset: args.offset,
+      changed_at: Date.now(),
+    },
   });
-  return unchanged ? ("unchanged" as const) : ("saved" as const);
+  return "saved" as const;
 }

@@ -8,8 +8,9 @@ import { msUntilInputQuiet, TYPING_QUIET_MS } from "../lib/inputQuiet";
 import type { ReadingAnchorsSlice } from "../store/reading-anchors-slice";
 import { useInboxStore } from "../store/inboxStore";
 import { useTabVisible } from "./usePagePresence";
-import { useQueryNoThrow } from "./useQueryNoThrow";
-import { useServerAuthenticated } from "./useServerAuthSettled";
+import { queryCircuitOpenError, useQueryNoThrow } from "./useQueryNoThrow";
+import { useServerAuthState } from "./useServerAuthSettled";
+import { useWsConnected } from "./useWsConnected";
 import { useWatchEffect } from "./useWatchEffect";
 
 export type SavedReadingAnchor = NonNullable<
@@ -22,6 +23,9 @@ type Visit = {
   observe: (position: Position, scrolled: boolean) => void;
   confirmed: (position: Position | null) => void;
   placed: () => void;
+  restored: () => void;
+  hold: (held: boolean) => void;
+  carry: (position: Position) => void;
   startRestoreDeadline: (expire: () => void) => void;
   sawWindowLoading: boolean;
   restore: "pending" | "waiting" | "done";
@@ -48,12 +52,16 @@ function createReadingVisit(
   active: Id<"conversations">,
   key: string,
   restored: boolean,
+  startHeld: boolean,
   save: ReadingAnchorsSlice["saveSavedReadingAnchor"],
 ) {
   const lifetime = new AbortController();
   const { claim, end } = startReadingAnchorClaim();
   let wiring: ReturnType<typeof setTimeout> | undefined;
   let ready = false;
+  let held = startHeld;
+  let owed = false;
+  let beginning = false;
   let viewId: string | null | undefined;
   let initial: Position | null = null;
   let sequence = 0;
@@ -62,22 +70,34 @@ function createReadingVisit(
   let latest: Position | null = null;
   let lastSent: Position | null = null;
   const acquire = () => {
-    if (lifetime.signal.aborted) return;
+    if (lifetime.signal.aborted || held || beginning) return;
     const store = useInboxStore.getState();
     if (!store._isDispatchWired()) {
-      wiring = setTimeout(acquire, 100);
+      wiring ??= setTimeout(() => {
+        wiring = undefined;
+        acquire();
+      }, 100);
       return;
     }
+    beginning = true;
     void store
       .beginSavedReadingAnchor(active, claim)
       .then((id) => {
-        if (!lifetime.signal.aborted) viewId = id;
+        if (lifetime.signal.aborted) return;
+        viewId = id;
+        if (owed) flush();
       })
       .catch(() => {});
   };
-  acquire();
-  const flush = (id: string | null | undefined, final = false) => {
-    if (!id || !ready || !latest || current.restore !== "done") return;
+  const flush = (final = false) => {
+    if (!ready || !latest || current.restore !== "done") return;
+    if (!final && (held || viewId === undefined)) {
+      owed = true;
+      acquire();
+      return;
+    }
+    owed = false;
+    if (!viewId) return;
     if (final) {
       if (
         latest.message_id === lastSent?.message_id &&
@@ -85,6 +105,7 @@ function createReadingVisit(
       )
         return;
     } else if (!materiallyDifferent(latest, lastSent)) return;
+    const id = viewId;
     const position = latest;
     const previous = lastSent;
     lastSent = position;
@@ -105,6 +126,9 @@ function createReadingVisit(
         if (lastSent === position) lastSent = previous;
       });
   };
+  const flushOwed = () => {
+    if (owed && !lifetime.signal.aborted) flush();
+  };
   const checkpointWhenQuiet = () => {
     const wait = msUntilInputQuiet(TYPING_QUIET_MS);
     if (wait > 0) {
@@ -112,7 +136,7 @@ function createReadingVisit(
       return;
     }
     checkpoint = undefined;
-    flush(viewId);
+    flush();
   };
   const current: Visit = {
     key,
@@ -121,12 +145,29 @@ function createReadingVisit(
     confirmed(position) {
       if (!ready) lastSent = position;
       ready = true;
+      flushOwed();
+    },
+    restored() {
+      current.restore = "done";
+      flushOwed();
+    },
+    hold(next) {
+      held = next;
+      if (held) return;
+      if (owed) acquire();
+      flushOwed();
+    },
+    carry(position) {
+      current.observe(position, true);
+      if (latest) owed = true;
+      flushOwed();
     },
     startRestoreDeadline(expire) {
       restoreDeadline ??= setTimeout(expire, RESTORE_LIMIT_MS);
     },
     placed() {
       latest = null;
+      owed = false;
       clearTimeout(checkpoint);
       checkpoint = undefined;
     },
@@ -134,9 +175,10 @@ function createReadingVisit(
       if (lifetime.signal.aborted || current.restore === "waiting") return;
       const baseline = lastSent ?? initial;
       initial ??= position;
-      if (scrolled) latest = position;
+      if (!scrolled) return;
+      latest = position;
+      acquire();
       if (
-        scrolled &&
         baseline &&
         materiallyDifferent(position, baseline) &&
         checkpoint === undefined
@@ -151,7 +193,7 @@ function createReadingVisit(
     clearTimeout(wiring);
     clearTimeout(restoreDeadline);
     clearTimeout(checkpoint);
-    flush(viewId, true);
+    flush(true);
   };
   return { current, finish };
 }
@@ -172,23 +214,25 @@ export function useSavedReadingAnchor({
     windowLoaded: boolean,
   ) => "restored" | "loading" | "requested" | "fallback";
 }) {
-  const serverAuthenticated = useServerAuthenticated();
+  const { settled, identityLost } = useServerAuthState();
+  const connected = useWsConnected();
   const tabVisible = useTabVisible();
   const visible = useSyncExternalStore(
     subscribeVisibility,
     readVisibility,
     hiddenOnServer,
   );
-  const active =
-    serverAuthenticated && tabVisible && visible && userId
-      ? conversationId
-      : null;
+  const shown = tabVisible && visible && !!userId;
+  const active = settled && shown ? conversationId : null;
   const mountedKey =
     conversationId && userId ? `${userId}:${conversationId}` : "";
   const key = active ? mountedKey : "";
+  const watchedKey = shown ? mountedKey : "";
   const restoredKey = useRef("");
+  const early = useRef<{ key: string; position: Position } | null>(null);
   useWatchEffect(() => {
     restoredKey.current = "";
+    early.current = null;
   }, [mountedKey]);
   const restoreRef = useRef(restore);
   useWatchEffect(() => {
@@ -200,6 +244,23 @@ export function useSavedReadingAnchor({
     { breakAfterMs: RESTORE_LIMIT_MS },
   );
   const visit = useRef<Visit | null>(null);
+  const heldRef = useRef(identityLost);
+
+  useWatchEffect(() => {
+    heldRef.current = identityLost;
+    visit.current?.hold(identityLost);
+  }, [identityLost]);
+
+  const reconnect = useRef({ connected, identityLost });
+  const { retry } = response;
+  useWatchEffect(() => {
+    const before = reconnect.current;
+    reconnect.current = { connected, identityLost };
+    const regained =
+      (connected && !before.connected) ||
+      (!identityLost && before.identityLost);
+    if (regained && response.error === queryCircuitOpenError) retry();
+  }, [connected, identityLost, response.error, retry]);
 
   useWatchEffect(() => {
     if (!active) return;
@@ -208,9 +269,13 @@ export function useSavedReadingAnchor({
       active,
       key,
       restoredKey.current === key,
+      heldRef.current,
       saveSavedReadingAnchor,
     );
     visit.current = current;
+    const carried = early.current;
+    early.current = null;
+    if (carried?.key === key) current.carry(carried.position);
     window.addEventListener("pagehide", finish);
     return () => {
       finish();
@@ -221,22 +286,22 @@ export function useSavedReadingAnchor({
   }, [active, key]);
 
   useWatchEffect(() => {
-    if (!active) return;
+    if (!active || identityLost) return;
     const state = useInboxStore.getState();
     const answer = response.data;
     if (answer && answer.user_id === userId)
       state.syncRecord("sessionReadAnchors", active, answer);
     else if (answer !== undefined || response.error)
       dropSavedReadingAnchor(active);
-  }, [active, userId, response.data, response.error]);
+  }, [active, userId, identityLost, response.data, response.error]);
 
   useWatchEffect(() => {
     const current = visit.current;
-    if (!current || current.key !== key) return;
+    if (!current || current.key !== key || identityLost) return;
     if (response.error || response.data === null) {
       if (!response.error) current.confirmed(null);
       restoredKey.current = key;
-      current.restore = "done";
+      current.restored();
       return;
     }
     const saved = active
@@ -248,8 +313,8 @@ export function useSavedReadingAnchor({
     current.startRestoreDeadline(() => {
       if (current.restore === "done") return;
       const requested = current.restore === "waiting";
-      current.restore = "done";
       restoredKey.current = key;
+      current.restored();
       restoreRef.current(saved, requested, true, false);
     });
     const requested = current.restore === "waiting";
@@ -268,11 +333,12 @@ export function useSavedReadingAnchor({
     }
     restoredKey.current = key;
     if (result === "restored") current.placed();
-    current.restore = "done";
+    current.restored();
   }, [
     key,
     active,
     userId,
+    identityLost,
     response.data,
     response.error,
     restore,
@@ -281,14 +347,16 @@ export function useSavedReadingAnchor({
 
   const observe = useCallback(
     (messageId: string, offset: number, scrolled: boolean) => {
+      if (!watchedKey || !isConvexId(messageId)) return;
+      const position = { message_id: messageId as Id<"messages">, offset };
       const current = visit.current;
-      if (current?.key !== key || !isConvexId(messageId)) return;
-      current.observe(
-        { message_id: messageId as Id<"messages">, offset },
-        scrolled,
-      );
+      if (current?.key === watchedKey) {
+        current.observe(position, scrolled);
+        return;
+      }
+      if (scrolled) early.current = { key: watchedKey, position };
     },
-    [key],
+    [watchedKey],
   );
-  return active ? observe : null;
+  return watchedKey ? observe : null;
 }
