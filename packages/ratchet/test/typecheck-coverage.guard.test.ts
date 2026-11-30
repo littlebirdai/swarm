@@ -113,7 +113,7 @@ function collectSourceFiles(): string[] {
     files.push(full);
   }
 
-  return files.toSorted();
+  return [...files].sort();
 }
 
 describe("typecheck program coverage", () => {
