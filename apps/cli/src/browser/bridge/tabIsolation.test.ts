@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -26,15 +27,14 @@ afterEach(() => codecastDir.restore());
 let host: Awaited<ReturnType<typeof testBridgeHost>>;
 let extension: FakeExtension;
 let dir: string;
-let previousSocketDir: string | undefined;
+let restoreSocketDir: (() => void) | undefined;
 const connections: CdpConnection[] = [];
 const humanId = 505538306;
 const humanUrl = "https://www.reddit.com/r/parkslope/comments/example/";
 
 beforeEach(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-tab-isolation-"));
-  previousSocketDir = process.env.AGENT_BROWSER_SOCKET_DIR;
-  process.env.AGENT_BROWSER_SOCKET_DIR = dir;
+  restoreSocketDir = patchEnv({ AGENT_BROWSER_SOCKET_DIR: dir });
   host = await testBridgeHost();
   extension = await new FakeExtension([
     FakeExtension.tab(humanId, humanUrl),
@@ -42,13 +42,15 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  for (const conn of connections.splice(0)) conn.close();
-  extension?.ws.close();
-  await host?.close();
-  if (previousSocketDir === undefined)
-    delete process.env.AGENT_BROWSER_SOCKET_DIR;
-  else process.env.AGENT_BROWSER_SOCKET_DIR = previousSocketDir;
-  fs.rmSync(dir, { recursive: true, force: true });
+  try {
+    for (const conn of connections.splice(0)) conn.close();
+    extension?.ws.close();
+    await host?.close();
+  } finally {
+    restoreSocketDir?.();
+    restoreSocketDir = undefined;
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 const endpoint = (session?: string) => ({

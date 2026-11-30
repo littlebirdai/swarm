@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -22,13 +23,13 @@ import {
 } from "./stableContext";
 
 const originalFetch = globalThis.fetch;
-const originalHome = process.env.HOME;
+let restoreEnv: (() => void) | undefined;
 let scratchHome: string | undefined;
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
-  if (originalHome === undefined) delete process.env.HOME;
-  else process.env.HOME = originalHome;
+  restoreEnv?.();
+  restoreEnv = undefined;
   if (scratchHome) {
     fs.rmSync(scratchHome, { recursive: true, force: true });
     scratchHome = undefined;
@@ -607,7 +608,7 @@ describe("stable-context SessionStart hook", () => {
     scratchHome = fs.mkdtempSync(
       path.join(os.tmpdir(), "codecast-stable-context-"),
     );
-    process.env.HOME = scratchHome;
+    restoreEnv = patchEnv({ HOME: scratchHome });
     const claudeDir = path.join(scratchHome, ".claude");
     fs.mkdirSync(claudeDir, { recursive: true });
     fs.writeFileSync(
@@ -715,8 +716,7 @@ describe("per-client stable hook installers", () => {
     scratchHome = fs.mkdtempSync(
       path.join(os.tmpdir(), "codecast-stable-clients-"),
     );
-    process.env.HOME = scratchHome;
-    delete process.env.XDG_CONFIG_HOME;
+    restoreEnv = patchEnv({ HOME: scratchHome, XDG_CONFIG_HOME: undefined });
     return scratchHome;
   }
 

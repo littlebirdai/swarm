@@ -23,9 +23,10 @@ import { tmuxSessionEnvUpdates } from "./processEnv.js";
 import { stillRunning } from "./test-helpers/processLiveness.js";
 import { sessionSocketName } from "./tmuxRoute.js";
 
-const tmuxDir = fs.mkdtempSync("/tmp/reap-");
+let tmuxDir: string | undefined;
 let restoreTmuxEnv: (() => void) | undefined;
 beforeAll(() => {
+  tmuxDir = fs.mkdtempSync("/tmp/reap-");
   restoreTmuxEnv = patchEnv({ TMUX_TMPDIR: tmuxDir, TMUX: undefined });
 });
 
@@ -46,7 +47,12 @@ async function killTmuxSessionAndTree(session: string): Promise<void> {
       "--",
       session,
     ],
-    { cwd: import.meta.dir, env: { ...process.env }, timeout: 10_000 },
+    {
+      cwd: import.meta.dir,
+      env: { ...process.env },
+      timeout: 60_000,
+      killSignal: "SIGKILL",
+    },
   );
 }
 
@@ -345,7 +351,7 @@ afterAll(async () => {
       ownScriptPath,
     ])
       fs.rmSync(file, { force: true });
-    fs.rmSync(tmuxDir, { recursive: true, force: true });
+    if (tmuxDir) fs.rmSync(tmuxDir, { recursive: true, force: true });
   } finally {
     restoreTmuxEnv?.();
   }

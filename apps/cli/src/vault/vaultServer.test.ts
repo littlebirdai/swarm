@@ -10,6 +10,7 @@ import {
   afterAll,
   beforeEach,
 } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
@@ -33,7 +34,6 @@ import {
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const ORIGIN = "http://localhost:3000";
-const REAL_HOME = process.env.HOME;
 
 let base = "";
 let configDir = "";
@@ -117,7 +117,6 @@ afterAll(() => {
   // fetch keeps its connections alive, so a plain close() would never settle.
   server.closeAllConnections?.();
   server.close();
-  if (REAL_HOME) process.env.HOME = REAL_HOME;
   try {
     fs.rmSync(base, { recursive: true, force: true });
   } catch {}
@@ -630,7 +629,7 @@ describe("POST /vault/op", () => {
       process.platform === "darwin" ? ".Trash" : ".local/share/Trash/files",
     );
     fs.mkdirSync(trash, { recursive: true });
-    process.env.HOME = home;
+    const restoreEnv = patchEnv({ HOME: home });
     try {
       const res = await postOp({ op: "delete", path: "notes/one.md" });
       expect(res.status).toBe(200);
@@ -642,12 +641,12 @@ describe("POST /vault/op", () => {
         (await postOp({ op: "delete", path: "notes/one.md" })).status,
       ).toBe(404);
     } finally {
-      process.env.HOME = REAL_HOME;
+      restoreEnv();
     }
   });
 
   test("falls back to the vault's own .trash when the OS trash is unusable", async () => {
-    process.env.HOME = "/vault-test-no-such-root/home";
+    const restoreEnv = patchEnv({ HOME: "/vault-test-no-such-root/home" });
     try {
       const res = await postOp({ op: "delete", path: "notes/sub/two.md" });
       expect(res.status).toBe(200);
@@ -656,7 +655,7 @@ describe("POST /vault/op", () => {
         fs.readFileSync(path.join(root, ".trash", "two.md"), "utf-8"),
       ).toBe("two\n");
     } finally {
-      process.env.HOME = REAL_HOME;
+      restoreEnv();
     }
   });
 

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -20,7 +21,7 @@ import {
 // rollout heads with readSync. classifySharedPidSessions loads both off the
 // loop first; the verdict then answers from memory.
 
-const realHome = process.env.HOME;
+let restoreEnv: (() => void) | undefined;
 let tmpHome: string;
 
 const PARENT = "019fd000-0000-7000-8000-0000000000aa";
@@ -51,7 +52,7 @@ function writeRollout(
 
 beforeAll(() => {
   tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-resource-prologue-"));
-  process.env.HOME = tmpHome;
+  restoreEnv = patchEnv({ HOME: tmpHome });
   const rollouts = path.join(tmpHome, ".codex", "sessions", "2026", "09", "02");
   fs.mkdirSync(rollouts, { recursive: true });
   writeRollout(rollouts, PARENT, {
@@ -100,7 +101,8 @@ beforeAll(() => {
 afterAll(() => {
   setSlowSyncSink(null);
   setSlowSyncFsThresholdForTests(null);
-  process.env.HOME = realHome;
+  restoreEnv?.();
+  restoreEnv = undefined;
   resetSessionFileIndexForTests();
   try {
     fs.rmSync(tmpHome, { recursive: true, force: true });

@@ -5,6 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -20,20 +21,16 @@ import { CdpTimeout, type CdpClient, type CdpEvent } from "./cdp.js";
 
 describe("openDriver verdicts", () => {
   let home: string;
-  const saved = {
-    HOME: process.env.HOME,
-    CODECAST_DIR: process.env.CODECAST_DIR,
-  };
+  let restoreEnv: (() => void) | undefined;
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-driver-"));
-    process.env.HOME = home;
-    process.env.CODECAST_DIR = path.join(home, ".codecast");
-    fs.mkdirSync(process.env.CODECAST_DIR, { recursive: true });
+    const codecastDir = path.join(home, ".codecast");
+    fs.mkdirSync(codecastDir, { recursive: true });
+    restoreEnv = patchEnv({ HOME: home, CODECAST_DIR: codecastDir });
   });
   afterEach(() => {
-    process.env.HOME = saved.HOME;
-    if (saved.CODECAST_DIR === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = saved.CODECAST_DIR;
+    restoreEnv?.();
+    restoreEnv = undefined;
     fs.rmSync(home, { recursive: true, force: true });
   });
 

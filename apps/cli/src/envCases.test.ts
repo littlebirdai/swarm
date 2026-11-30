@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -205,7 +206,9 @@ console.log(JSON.stringify({ env: "union/x", env_version: split === "held" ? "ab
   }, 15_000);
 
   test("a runner sees only the file it was given: a stray variable in the environment is dropped", async () => {
-    process.env[CASES_FILE_ENV] = path.join(dir, "held.json");
+    const restoreEnv = patchEnv({
+      [CASES_FILE_ENV]: path.join(dir, "held.json"),
+    });
     try {
       const r = await runEnv(decl, {
         dir,
@@ -216,7 +219,7 @@ console.log(JSON.stringify({ env: "union/x", env_version: split === "held" ? "ab
       if (!r.ok) throw new Error(r.error);
       expect(r.result.env_version).toBe("v1");
     } finally {
-      delete process.env[CASES_FILE_ENV];
+      restoreEnv();
     }
   });
 });

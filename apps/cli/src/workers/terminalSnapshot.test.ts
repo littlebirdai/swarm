@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -76,23 +77,22 @@ test("actual terminal HTTP handler never awaits a probe and never turns a probe 
   // The preload's tmux dir is shared by every file a --parallel worker runs, and a
   // session server another file left there turns this listing into a fleet of them.
   const tmuxDir = fs.mkdtempSync(path.join(os.tmpdir(), "term-snap-"));
-  const priorTmuxDir = process.env.TMUX_TMPDIR;
-  process.env.TMUX_TMPDIR = tmuxDir;
-  terminalSessionSnapshot.invalidate();
   const server = http.createServer((req, res) => {
     handleTerminalHttp(req, res, { token: "fixture", log() {} });
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/term/sessions`;
-  const get = () =>
-    fetch(url, {
-      headers: {
-        Origin: "https://codecast.sh",
-        Authorization: "Bearer fixture",
-      },
-      signal: AbortSignal.timeout(1000),
-    });
+  const restoreEnv = patchEnv({ TMUX_TMPDIR: tmuxDir });
   try {
+    terminalSessionSnapshot.invalidate();
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/term/sessions`;
+    const get = () =>
+      fetch(url, {
+        headers: {
+          Origin: "https://codecast.sh",
+          Authorization: "Bearer fixture",
+        },
+        signal: AbortSignal.timeout(1000),
+      });
     const cold = await get();
     expect(cold.status).toBe(503);
     expect(await cold.json()).toMatchObject({ unavailable: true });
@@ -115,11 +115,15 @@ test("actual terminal HTTP handler never awaits a probe and never turns a probe 
     reply(true);
     await terminalSessionSnapshot.refresh();
   } finally {
-    await closeDaemonWorkers();
-    resetDaemonWorkersForTest();
-    terminalSessionSnapshot.invalidate();
-    await new Promise<void>((r) => server.close(() => r()));
-    process.env.TMUX_TMPDIR = priorTmuxDir;
-    fs.rmSync(tmuxDir, { recursive: true, force: true });
+    restoreEnv();
+    try {
+      await closeDaemonWorkers();
+      resetDaemonWorkersForTest();
+      terminalSessionSnapshot.invalidate();
+      if (server.listening)
+        await new Promise<void>((r) => server.close(() => r()));
+    } finally {
+      fs.rmSync(tmuxDir, { recursive: true, force: true });
+    }
   }
 });

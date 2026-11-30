@@ -1,4 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -48,8 +49,6 @@ const dormant = (
 describe("dormant background task refresh", () => {
   test("boot restores discovered dormant transcripts while the remaining scan is pending", async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "dormant-slow-scan-"));
-    const priorHome = process.env.HOME;
-    const priorConfig = process.env.CODECAST_DIR;
     const id = "dddddddd-0000-4000-8000-000000000089";
     const project = path.join(home, ".claude", "projects", "project");
     const file = path.join(project, `${id}.jsonl`);
@@ -73,9 +72,11 @@ describe("dormant background task refresh", () => {
       return (original as any)(dir, ...args);
     }) as any);
     let warm: Promise<void> | undefined;
+    const restoreEnv = patchEnv({
+      HOME: home,
+      CODECAST_DIR: path.join(home, ".codecast"),
+    });
     try {
-      process.env.HOME = home;
-      process.env.CODECAST_DIR = path.join(home, ".codecast");
       fs.mkdirSync(project, { recursive: true });
       fs.writeFileSync(
         file,
@@ -93,12 +94,13 @@ describe("dormant background task refresh", () => {
       expect(findSessionFile(id, { staleOk: true })?.path).toBe(file);
       expect(resolveTurnEndStatus(id)).toBe("dormant");
     } finally {
-      release();
-      await warm;
-      read.mockRestore();
-      process.env.HOME = priorHome;
-      if (priorConfig === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = priorConfig;
+      try {
+        release();
+        await warm;
+      } finally {
+        restoreEnv();
+        read.mockRestore();
+      }
       resetSessionFileIndexForTests();
       fs.rmSync(home, { recursive: true, force: true });
     }
@@ -106,14 +108,14 @@ describe("dormant background task refresh", () => {
 
   test("boot rediscovers a dormant wait despite unrelated transcript symlinks", async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "dormant-restart-"));
-    const priorHome = process.env.HOME;
-    const priorConfig = process.env.CODECAST_DIR;
     const id = "dddddddd-0000-4000-8000-000000000088";
     const project = path.join(home, ".claude", "projects", "project");
     const file = path.join(project, `${id}.jsonl`);
+    const restoreEnv = patchEnv({
+      HOME: home,
+      CODECAST_DIR: path.join(home, ".codecast"),
+    });
     try {
-      process.env.HOME = home;
-      process.env.CODECAST_DIR = path.join(home, ".codecast");
       fs.mkdirSync(project, { recursive: true });
       fs.writeFileSync(
         file,
@@ -164,11 +166,9 @@ describe("dormant background task refresh", () => {
       fs.symlinkSync(file, path.join(codex, `rollout-${id}.jsonl`));
       expect(await acquireSessionProcessOwnership(id)).toBe("unknown");
     } finally {
+      restoreEnv();
       await closeDaemonWorkers();
       resetDaemonWorkersForTest();
-      process.env.HOME = priorHome;
-      if (priorConfig === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = priorConfig;
       resetSessionFileIndexForTests();
       fs.rmSync(home, { recursive: true, force: true });
     }

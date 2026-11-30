@@ -6,6 +6,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -28,13 +29,15 @@ import { readAudit } from "./audit.js";
 import type { SitePolicy } from "./policy.js";
 
 let dir: string;
+let restoreEnv: (() => void) | undefined;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-guard-"));
-  process.env.CODECAST_DIR = dir;
+  restoreEnv = patchEnv({ CODECAST_DIR: dir });
 });
 afterEach(() => {
-  delete process.env.CODECAST_DIR;
-  fs.rmSync(dir, { recursive: true, force: true });
+  restoreEnv?.();
+  restoreEnv = undefined;
+  if (dir) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 const lockdown: SitePolicy = {

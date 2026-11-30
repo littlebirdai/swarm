@@ -9,6 +9,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -47,30 +48,28 @@ const onTailnet = {
   tailnet: { ip: TAILNET, name: NODE, checkedAt: 1 },
 } as CloudHost;
 
-let dir: string,
-  prevPath: string | undefined,
-  prevBin: string | undefined,
-  prevDir: string | undefined;
+let dir: string;
+
+let restoreEnv: (() => void) | undefined;
+let restoreTailnetEnv: (() => void) | undefined;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-tailnet-"));
-  prevPath = process.env.PATH;
-  prevBin = process.env.CODECAST_TAILSCALE_BIN;
-  prevDir = process.env.CODECAST_DIR;
-  process.env.CODECAST_DIR = dir;
   // No binary anywhere unless a test installs one: a real Tailscale.app on
   // the machine running the suite must not decide these cases.
-  process.env.CODECAST_TAILSCALE_BIN = path.join(dir, "no-such-tailscale");
-  process.env.PATH = `/usr/bin:/bin`;
+  restoreEnv = patchEnv({
+    CODECAST_DIR: dir,
+    CODECAST_TAILSCALE_BIN: path.join(dir, "no-such-tailscale"),
+    PATH: "/usr/bin:/bin",
+  });
   resetDialFailuresForTests();
 });
 
 afterEach(() => {
-  process.env.PATH = prevPath;
-  if (prevBin === undefined) delete process.env.CODECAST_TAILSCALE_BIN;
-  else process.env.CODECAST_TAILSCALE_BIN = prevBin;
-  if (prevDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prevDir;
+  restoreTailnetEnv?.();
+  restoreTailnetEnv = undefined;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -86,8 +85,11 @@ function fakeTailscale(opts: { status?: unknown; script?: string }): void {
     `#!/bin/sh\n${opts.script ?? `cat '${json}'`}\n`,
     { mode: 0o755 },
   );
-  process.env.PATH = `${bin}:/usr/bin:/bin`;
-  delete process.env.CODECAST_TAILSCALE_BIN;
+  restoreTailnetEnv?.();
+  restoreTailnetEnv = patchEnv({
+    PATH: `${bin}:/usr/bin:/bin`,
+    CODECAST_TAILSCALE_BIN: undefined,
+  });
 }
 
 const status = (

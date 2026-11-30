@@ -995,13 +995,11 @@ describe("git push access line (`cast hosts ls`)", () => {
 });
 
 describe("grantDeployKey through gh", () => {
-  let dir: string, savedPath: string | undefined;
+  let dir: string;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-gh-"));
-    savedPath = process.env.PATH;
   });
   afterEach(() => {
-    process.env.PATH = savedPath;
     fs.rmSync(dir, { recursive: true, force: true });
   });
   /** A gh whose `auth status` passes (unless told otherwise) and whose `repo deploy-key add` runs `body`. */

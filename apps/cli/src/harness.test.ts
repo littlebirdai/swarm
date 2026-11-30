@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -13,16 +14,18 @@ import {
 } from "./harness.js";
 
 let dir: string;
-let prevLedger: string | undefined;
+let restoreEnv: (() => void) | undefined;
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "harness-ledger-"));
-  prevLedger = process.env.CODECAST_HARNESS_LEDGER;
-  process.env.CODECAST_HARNESS_LEDGER = path.join(dir, "changes.jsonl");
+  restoreEnv = patchEnv({
+    CODECAST_HARNESS_LEDGER: path.join(dir, "changes.jsonl"),
+  });
 });
 
 afterEach(() => {
-  process.env.CODECAST_HARNESS_LEDGER = prevLedger;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

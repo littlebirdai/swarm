@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -118,8 +119,7 @@ test("an installed Codex version within 0.153.4 <= v < 1.0.0 is supported", asyn
 });
 
 test("boot version probe passes agentSpawnPath in PATH", async () => {
-  const originalPath = process.env.PATH;
-  process.env.PATH = "/usr/bin:/bin";
+  const restorePath = patchEnv({ PATH: "/usr/bin:/bin" });
   try {
     const result = await checkOwnedVersion(
       [
@@ -132,7 +132,7 @@ test("boot version probe passes agentSpawnPath in PATH", async () => {
     );
     expect(result).toEqual({ status: "supported", version: "0.172.0" });
   } finally {
-    process.env.PATH = originalPath;
+    restorePath();
   }
 });
 

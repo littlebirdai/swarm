@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -213,14 +214,14 @@ describe("createTurnSnapshot", () => {
     });
     expect(gitlinks().length).toBe(3);
     const trace = path.join(tmpdir("trace"), "t2.json");
-    process.env.GIT_TRACE2_EVENT = trace;
+    const restoreEnv = patchEnv({ GIT_TRACE2_EVENT: trace });
     try {
       fs.writeFileSync(path.join(cwd, "worktrees", "notes.txt"), "edited\n");
       const second = (await createTurnSnapshot(cwd))!;
       expect(second.changedPaths).toEqual(["worktrees/notes.txt"]);
       await createTurnSnapshot(cwd);
     } finally {
-      delete process.env.GIT_TRACE2_EVENT;
+      restoreEnv();
     }
     const statusRuns = fs
       .readFileSync(trace, "utf8")

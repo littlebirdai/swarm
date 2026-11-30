@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -16,15 +17,15 @@ import { isTranscriptFileInSyncScope } from "./reconciliation.js";
 
 const uuid = "281e2ac7-683f-4812-94b7-21a25c8a730c";
 let home: string;
-let savedHome: string | undefined;
+let restoreEnv: (() => void) | undefined;
 
 beforeEach(() => {
-  savedHome = process.env.HOME;
   home = fs.mkdtempSync(path.join(os.tmpdir(), "watch-shape-"));
-  process.env.HOME = home;
+  restoreEnv = patchEnv({ HOME: home });
 });
 afterEach(() => {
-  process.env.HOME = savedHome;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(home, { recursive: true, force: true });
 });
 

@@ -5,6 +5,7 @@
 // the hand's teardown 232 times that day. A Propose hand the runner killed at
 // its 30 minute timeout was still running 26 minutes later.
 import { describe, expect, spyOn, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,8 +19,6 @@ import {
 describe("kill_session ownership while the session index refreshes", () => {
   test("a Claude hand reads owned at once, and a Codex rollout under its id still vetoes", async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "kill-ownership-"));
-    const priorHome = process.env.HOME;
-    const priorConfig = process.env.CODECAST_DIR;
     const id = "9b7cf9bb-5742-4293-82f3-2fe0f799482f";
     const projects = path.join(home, ".claude", "projects");
     const file = path.join(
@@ -41,9 +40,11 @@ describe("kill_session ownership while the session index refreshes", () => {
       return (original as any)(dir, ...args);
     }) as any);
     let refresh: Promise<void> | undefined;
+    const restoreEnv = patchEnv({
+      HOME: home,
+      CODECAST_DIR: path.join(home, ".codecast"),
+    });
     try {
-      process.env.HOME = home;
-      process.env.CODECAST_DIR = path.join(home, ".codecast");
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(
         file,
@@ -81,9 +82,7 @@ describe("kill_session ownership while the session index refreshes", () => {
       release();
       await refresh;
       read.mockRestore();
-      process.env.HOME = priorHome;
-      if (priorConfig === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = priorConfig;
+      restoreEnv();
       resetSessionFileIndexForTests();
       fs.rmSync(home, { recursive: true, force: true });
     }

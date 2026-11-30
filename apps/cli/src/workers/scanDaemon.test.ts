@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,7 +37,11 @@ import {
   setSlowSyncSink,
 } from "../slowSync.js";
 import { defaultCursorPath } from "../cursorWatcher.js";
-const originalHome = process.env.HOME;
+let restoreEnv: (() => void) | undefined;
+function useHome(home: string): void {
+  restoreEnv?.();
+  restoreEnv = patchEnv({ HOME: home });
+}
 const dirs: string[] = [];
 const temp = () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "f2-index-"));
@@ -52,12 +57,13 @@ const write = (home: string, rel: string, text = "{}\n") => {
 const start = (enabled: boolean) =>
   enabled ? configureDaemonWorkers() : Promise.resolve();
 afterEach(async () => {
+  restoreEnv?.();
+  restoreEnv = undefined;
   resetSessionFileIndexForTests();
   resetSkillsScanMemoForTests();
   invalidateLocalProjectRoots();
   await closeDaemonWorkers();
   resetDaemonWorkersForTest();
-  process.env.HOME = originalHome;
   setSlowSyncSink(null);
   setSlowSyncFsThresholdForTests(null);
   for (const d of dirs.splice(0))
@@ -74,7 +80,7 @@ const ids = [
 for (const enabled of [false, true])
   test(`production index, recent lookup, stale and scope decisions agree with worker=${enabled}`, async () => {
     const home = temp();
-    process.env.HOME = home;
+    useHome(home);
     resetSessionFileIndexForTests();
     await start(enabled);
     const paths = [
@@ -176,10 +182,10 @@ test("an old HOME scan cannot install over a newer root or clear its inflight bu
   write(a, `.claude/projects/p/${ids[0]}.jsonl`);
   const target = write(b, `.claude/projects/p/${ids[0]}.jsonl`);
   await start(true);
-  process.env.HOME = a;
+  useHome(a);
   resetSessionFileIndexForTests();
   const old = refreshSessionFileIndex();
-  process.env.HOME = b;
+  useHome(b);
   const current = refreshSessionFileIndex();
   expect(current).not.toBe(old);
   await Promise.all([old, current]);
@@ -192,7 +198,7 @@ test("an old HOME scan cannot install over a newer root or clear its inflight bu
 
 test("unknown rollout ownership fails closed while worker scan is pending despite a Claude mirror", async () => {
   const home = temp();
-  process.env.HOME = home;
+  useHome(home);
   await start(true);
   resetSessionFileIndexForTests();
   await ensureSessionProcessForTests();
@@ -234,7 +240,7 @@ test("worker roots and skills retain honest HOME ownership and refresh without s
     ".claude/skills/two/SKILL.md",
     "---\nname: two\ndescription: second\n---",
   );
-  process.env.HOME = a;
+  useHome(a);
   await start(true);
   invalidateLocalProjectRoots();
   resetSkillsScanMemoForTests();
@@ -244,7 +250,7 @@ test("worker roots and skills retain honest HOME ownership and refresh without s
   expect(first).toContain(path.join(a, "src", "one"));
   expect(computeLocalProjectRoots()).toBe(first);
   expect((await readAvailableSkills()).map((s) => s.name)).toContain("one");
-  process.env.HOME = b;
+  useHome(b);
   expect(computeLocalProjectRoots()).toEqual([]);
   await refreshLocalProjectRoots();
   expect(computeLocalProjectRoots()).toContain(path.join(b, "src", "two"));
@@ -255,7 +261,7 @@ test("worker roots and skills retain honest HOME ownership and refresh without s
 
 test("unreadable fresh rollout evidence cannot become owned and root outage retains last good", async () => {
   const home = temp();
-  process.env.HOME = home;
+  useHome(home);
   await start(true);
   resetSessionFileIndexForTests();
   await ensureSessionProcessForTests();
@@ -342,7 +348,7 @@ test("Cursor workspace stale observations run in worker and preserve position co
   const { Database } = await import("bun:sqlite");
   const { findStaleCursorSessions } = await import("../daemon.js");
   const home = temp();
-  process.env.HOME = home;
+  useHome(home);
   const dir = path.join(defaultCursorPath(), "User/workspaceStorage/hash");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "state.vscdb");
@@ -367,7 +373,7 @@ test("Cursor workspace stale observations run in worker and preserve position co
 test("hibernation retains the E1 refusal for old indexed Codex rollouts before any process probe", async () => {
   const { inspectHibernationTarget } = await import("../daemon.js");
   const home = temp();
-  process.env.HOME = home;
+  useHome(home);
   const id = "99999999-1111-4111-8111-111111111111";
   const file = write(
     home,
@@ -384,7 +390,7 @@ test("hibernation retains the E1 refusal for old indexed Codex rollouts before a
 });
 test("a lookup answers from the complete index while a refresh walks, rather than waiting the walk out", async () => {
   const home = temp();
-  process.env.HOME = home;
+  useHome(home);
   resetSessionFileIndexForTests();
   const { awaitRecentSessionFile } = await import("../daemon.js");
   const transcript = write(home, `.claude/projects/p/${ids[0]}.jsonl`);

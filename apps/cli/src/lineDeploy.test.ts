@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -246,7 +247,7 @@ describe("a deploy step", () => {
   });
 
   test("a model key in this shell does not reach a step", async () => {
-    process.env.OPENROUTER_API_KEY = "sk-test-not-real";
+    const restoreEnv = patchEnv({ OPENROUTER_API_KEY: "sk-test-not-real" });
     try {
       const s = fakeServer({
         sha: "abc1234def",
@@ -264,7 +265,7 @@ describe("a deploy step", () => {
       });
       expect(r.code).toBe(0);
     } finally {
-      delete process.env.OPENROUTER_API_KEY;
+      restoreEnv();
     }
   });
 });

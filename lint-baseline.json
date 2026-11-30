@@ -4774,7 +4774,7 @@
     "swarm/no-comments": 8
   },
   "apps/cli/src/terminal/terminalHub.e2e.test.ts": {
-    "swarm/no-comments": 36
+    "swarm/no-comments": 34
   },
   "apps/cli/src/terminal/terminalHub.test.ts": {
     "swarm/no-comments": 4

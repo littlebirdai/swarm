@@ -11,6 +11,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -214,13 +215,15 @@ describe("enforcement decision", () => {
 
 describe("loading from disk", () => {
   let dir: string;
+  let restoreEnv: (() => void) | undefined;
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-policy-"));
-    process.env.CODECAST_DIR = path.join(dir, "codecast-home");
+    restoreEnv = patchEnv({ CODECAST_DIR: path.join(dir, "codecast-home") });
   });
   afterEach(() => {
-    delete process.env.CODECAST_DIR;
-    fs.rmSync(dir, { recursive: true, force: true });
+    restoreEnv?.();
+    restoreEnv = undefined;
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
   });
 
   const writeManifest = (root: string, body: string) => {

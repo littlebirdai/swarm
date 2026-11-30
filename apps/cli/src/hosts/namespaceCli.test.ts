@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -311,15 +312,16 @@ describe("--max-run durations", () => {
     fs.copyFileSync(path.join(fake.bin, "devbox"), path.join(spaced, "devbox"));
     fs.chmodSync(path.join(spaced, "devbox"), 0o755);
     fs.rmSync(path.join(fake.bin, "devbox"));
-    const prev = process.env.PATH;
-    process.env.PATH = `${spaced}:${prev}`;
+    const restorePath = patchEnv({
+      PATH: `${spaced}:${process.env.PATH ?? ""}`,
+    });
     try {
       const { namespaceHost } = await import("./namespaceCli");
       expect(namespaceHost(FAKE_BOX, undefined, undefined).proxyCommand).toBe(
         `'${spaced}/devbox' ssh-proxy cast-box`,
       );
     } finally {
-      process.env.PATH = prev;
+      restorePath();
     }
   });
 

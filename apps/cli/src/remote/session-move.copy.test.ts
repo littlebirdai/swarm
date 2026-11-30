@@ -10,6 +10,7 @@
 // SSH runs and nothing leaves the machine.
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -27,7 +28,7 @@ const REMOTE = "/home/cast/work/repo";
 
 let dir = "";
 let repo = "";
-let savedEnv: NodeJS.ProcessEnv;
+let restoreEnv: (() => void) | undefined;
 let scheduled: string[][] = [];
 let remoteDirs: string[] = [];
 let warnings: string[] = [];
@@ -54,7 +55,6 @@ function transferred(): string[] {
 }
 
 beforeEach(() => {
-  savedEnv = { ...process.env };
   dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "legacy-copy-")));
   repo = path.join(dir, "repo");
   fs.mkdirSync(repo, { recursive: true });
@@ -62,9 +62,11 @@ beforeEach(() => {
   // walks the real checkout it is running inside.
   const home = path.join(dir, "home");
   fs.mkdirSync(home, { recursive: true });
-  process.env.HOME = home;
-  process.env.XDG_CONFIG_HOME = path.join(home, ".config");
-  process.env.GIT_CONFIG_GLOBAL = path.join(home, ".gitconfig");
+  restoreEnv = patchEnv({
+    HOME: home,
+    XDG_CONFIG_HOME: path.join(home, ".config"),
+    GIT_CONFIG_GLOBAL: path.join(home, ".gitconfig"),
+  });
   // The manifest resolver enumerates the project through git, so the fixture
   // has to be a real repository for a declared copy list to resolve at all.
   spawnSync("git", ["init", "-q"], { cwd: repo });
@@ -74,7 +76,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  process.env = savedEnv;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

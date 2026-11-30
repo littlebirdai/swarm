@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import path from "node:path";
 import { liveTmuxServerPid, restoreTmuxServerSocket } from "./processTable.js";
@@ -7,14 +8,13 @@ import { tmuxRunAsync } from "./tmux.js";
 // A private socket directory of this test's own: it replaces and restores a
 // server socket, which the suite's shared isolated server must never see.
 let dir: string;
-let priorTmpdir: string | undefined;
+let restoreEnv: (() => void) | undefined;
 const pids: number[] = [];
 
 beforeEach(() => {
-  priorTmpdir = process.env.TMUX_TMPDIR;
   dir = fs.mkdtempSync("/tmp/cc-sock-");
   fs.chmodSync(dir, 0o700);
-  process.env.TMUX_TMPDIR = dir;
+  restoreEnv = patchEnv({ TMUX_TMPDIR: dir });
 });
 
 afterEach(() => {
@@ -23,8 +23,9 @@ afterEach(() => {
       process.kill(pid, "SIGKILL");
     } catch {}
   }
-  process.env.TMUX_TMPDIR = priorTmpdir;
-  fs.rmSync(dir, { recursive: true, force: true });
+  restoreEnv?.();
+  restoreEnv = undefined;
+  if (dir) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 async function startServer(session: string): Promise<number> {

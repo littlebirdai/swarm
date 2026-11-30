@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import type { CloudPlacementProgress } from "@codecast/cloud-hosts/cloudPlacementProgress";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -91,7 +92,7 @@ test("every push lands in the local sink, token or not, and the saved copy outli
   });
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "placements-"));
-  process.env.CAST_PLACEMENT_TIMINGS_DIR = dir;
+  const restoreEnv = patchEnv({ CAST_PLACEMENT_TIMINGS_DIR: dir });
   try {
     savePlacementTimings("jx7abc123", { ...last, token: "secret-token" });
     savePlacementTimings("../escape", last);
@@ -99,7 +100,7 @@ test("every push lands in the local sink, token or not, and the saved copy outli
     expect(read.map((x) => x.conversation_id)).toEqual(["jx7abc123"]);
     expect(JSON.stringify(read)).not.toContain("secret-token");
   } finally {
-    delete process.env.CAST_PLACEMENT_TIMINGS_DIR;
+    restoreEnv();
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -417,8 +418,9 @@ describe("cast dev never calls another checkout's server its own", () => {
         `#!/bin/sh\necho "$*" >> "${calls}"\nexec "${real}" "$@"\n`,
         { mode: 0o755 },
       );
-      const savedPath = process.env.PATH;
-      process.env.PATH = `${bin}:${savedPath}`;
+      const restorePath = patchEnv({
+        PATH: `${bin}:${process.env.PATH ?? ""}`,
+      });
       try {
         const base = await freePorts(1);
         const checkout = gitRepo();
@@ -429,7 +431,7 @@ describe("cast dev never calls another checkout's server its own", () => {
         // A query that walks every process on the machine took over 15s at a busy laptop's load.
         expect(asked.filter((args) => !args.includes(" -g "))).toEqual([]);
       } finally {
-        process.env.PATH = savedPath;
+        restorePath();
       }
     },
     60_000,
@@ -447,8 +449,9 @@ describe("cast dev never calls another checkout's server its own", () => {
       fs.writeFileSync(path.join(bin, "lsof"), "#!/bin/sh\nexit 2\n", {
         mode: 0o755,
       });
-      const savedPath = process.env.PATH;
-      process.env.PATH = `${bin}:${savedPath}`;
+      const restorePath = patchEnv({
+        PATH: `${bin}:${process.env.PATH ?? ""}`,
+      });
       try {
         const reuse = await ensure(web(base), checkout, 3);
         expect(reuse.state).toBe("failed");
@@ -467,7 +470,7 @@ describe("cast dev never calls another checkout's server its own", () => {
         );
         expect(assigned.state).toBe("failed");
       } finally {
-        process.env.PATH = savedPath;
+        restorePath();
       }
     },
     60_000,

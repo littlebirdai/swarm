@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
@@ -176,7 +177,7 @@ process.exit(await runLanded(process.cwd(), o as any));
       fs.readFileSync(path.join(root, "run", "since"), "utf-8").trim(),
     ).toBe(before);
     // The rebase station reads the environment this process has.
-    process.env.REAL_LANDED = "1";
+    const restoreEnv = patchEnv({ REAL_LANDED: "1" });
     try {
       const again = station();
       expect(again.json).toMatchObject({ rebased: true, landed: true });
@@ -186,7 +187,7 @@ process.exit(await runLanded(process.cwd(), o as any));
       station();
       expect(fs.existsSync(path.join(root, "run", "merge.json"))).toBe(false);
     } finally {
-      delete process.env.REAL_LANDED;
+      restoreEnv();
     }
   });
 
@@ -221,11 +222,11 @@ process.exit(await runLanded(process.cwd(), o as any));
     );
     git(work, "push", "-q", "origin", "HEAD:main");
     shim();
-    process.env.REAL_LANDED = "1";
+    const restoreEnv = patchEnv({ REAL_LANDED: "1" });
     try {
       station();
     } finally {
-      delete process.env.REAL_LANDED;
+      restoreEnv();
     }
     expect(fs.readFileSync(path.join(root, "landed-args"), "utf-8")).toContain(
       `--since\n${start}\n`,

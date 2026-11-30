@@ -6,6 +6,7 @@
 // good one lands under the right account.
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import * as os from "node:os";
@@ -34,7 +35,7 @@ const payload = (session = 41, weekly = 62) =>
 const PAYLOAD = payload();
 
 let home: string;
-let savedHome: string | undefined;
+let restoreEnv: (() => void) | undefined;
 let server: http.Server;
 let base: string;
 
@@ -78,9 +79,8 @@ function seedUsage(): void {
 }
 
 beforeEach(async () => {
-  savedHome = process.env.HOME;
   home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-statusline-route-"));
-  process.env.HOME = home;
+  restoreEnv = patchEnv({ HOME: home });
   fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
   fs.writeFileSync(
     path.join(home, ".codecast", "cc-accounts.json"),
@@ -98,10 +98,14 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await new Promise<void>((r) => server.close(() => r()));
-  if (savedHome === undefined) delete process.env.HOME;
-  else process.env.HOME = savedHome;
-  fs.rmSync(home, { recursive: true, force: true });
+  try {
+    if (server?.listening)
+      await new Promise<void>((r) => server.close(() => r()));
+  } finally {
+    restoreEnv?.();
+    restoreEnv = undefined;
+    if (home) fs.rmSync(home, { recursive: true, force: true });
+  }
 });
 
 describe("/hook/statusline", () => {

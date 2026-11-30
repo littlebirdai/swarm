@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -1385,14 +1386,13 @@ describe("openBackgroundTasks window growth and primeOpenTaskScan", () => {
     const tmpHome = fs.mkdtempSync(
       path.join(os.tmpdir(), "open-tasks-managed-"),
     );
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
-    resetSessionFileIndexForTests();
+    const restoreHome = patchEnv({ HOME: tmpHome });
     cleanups.push(() => {
-      process.env.HOME = prevHome;
+      restoreHome();
       resetSessionFileIndexForTests();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     });
+    resetSessionFileIndexForTests();
     const sid = "bbbbbbbb-0000-4000-8000-000000000002";
     const projectDir = path.join(
       tmpHome,

@@ -1,4 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -135,8 +136,6 @@ function proveHandTranscript(): string {
 describe("a settle finds a transcript born while an index walk was in flight", () => {
   test("ct-59925 shape: the landing walk neither drops nor denies the fresh transcript", async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "settle-fresh-"));
-    const priorHome = process.env.HOME;
-    const priorConfig = process.env.CODECAST_DIR;
     const project = path.join(
       home,
       ".claude",
@@ -167,9 +166,11 @@ describe("a settle finds a transcript born while an index walk was in flight", (
       return (original as any)(dir, ...args);
     }) as any);
     let walk: Promise<void> | undefined;
+    const restoreEnv = patchEnv({
+      HOME: home,
+      CODECAST_DIR: path.join(home, ".codecast"),
+    });
     try {
-      process.env.HOME = home;
-      process.env.CODECAST_DIR = path.join(home, ".codecast");
       fs.mkdirSync(path.join(home, ".claude", "projects"), { recursive: true });
       fs.mkdirSync(path.join(home, ".codex", "sessions"), { recursive: true });
       resetSessionFileIndexForTests();
@@ -195,12 +196,13 @@ describe("a settle finds a transcript born while an index walk was in flight", (
       expect(findSessionFile(ID, { staleOk: true })?.path).toBe(file);
       expect(resolveTurnEndStatus(ID)).toBe("waiting");
     } finally {
-      release();
-      await walk;
-      read.mockRestore();
-      process.env.HOME = priorHome;
-      if (priorConfig === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = priorConfig;
+      try {
+        release();
+        await walk;
+      } finally {
+        restoreEnv();
+        read.mockRestore();
+      }
       resetSessionFileIndexForTests();
       fs.rmSync(home, { recursive: true, force: true });
     }
@@ -208,13 +210,13 @@ describe("a settle finds a transcript born while an index walk was in flight", (
 
   test("the Stop hook's transcript settles the turn though the index has never seen it", async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "settle-hook-path-"));
-    const priorHome = process.env.HOME;
-    const priorConfig = process.env.CODECAST_DIR;
     // Outside every store the index walks: only the hook can name it.
     const file = path.join(home, "elsewhere", `${ID}.jsonl`);
+    const restoreEnv = patchEnv({
+      HOME: home,
+      CODECAST_DIR: path.join(home, ".codecast"),
+    });
     try {
-      process.env.HOME = home;
-      process.env.CODECAST_DIR = path.join(home, ".codecast");
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, proveHandTranscript());
       resetSessionFileIndexForTests();
@@ -225,9 +227,7 @@ describe("a settle finds a transcript born while an index walk was in flight", (
         resolveTurnEndStatus(ID, { path: file, agentType: "claude" }),
       ).toBe("waiting");
     } finally {
-      process.env.HOME = priorHome;
-      if (priorConfig === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = priorConfig;
+      restoreEnv();
       resetSessionFileIndexForTests();
       fs.rmSync(home, { recursive: true, force: true });
     }

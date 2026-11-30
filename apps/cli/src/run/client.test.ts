@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -83,13 +84,14 @@ async function start(argv: string[], env: Record<string, string> = {}) {
   return rec;
 }
 
+let restoreRunDir: (() => void) | undefined;
+
 beforeAll(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "cast-run-"));
   laptop = path.join(root, "laptop");
   host = path.join(root, "host");
   fs.mkdirSync(laptop, { recursive: true });
   fs.mkdirSync(path.join(host, "src"), { recursive: true });
-  process.env.CAST_RUN_LOCAL_DIR = path.join(root, "records");
   git(laptop, "init", "-q", ".");
   git(laptop, "config", "user.email", "t@t");
   git(laptop, "config", "user.name", "t");
@@ -123,10 +125,11 @@ outputs = ["out/**", "gen.txt"]
   git(laptop, "commit", "-qm", "init");
   git(root, "clone", "-q", laptop, path.join(host, "src", "demo"));
   t = localTransport(host);
+  restoreRunDir = patchEnv({ CAST_RUN_LOCAL_DIR: path.join(root, "records") });
 });
 
 afterAll(() => {
-  delete process.env.CAST_RUN_LOCAL_DIR;
+  restoreRunDir?.();
   // Where sudo needs no password (CI), slots get the golden's node_modules as
   // overlayfs mounts, and their root-owned work dirs refuse an rm until the
   // mounts are gone; a hardlinked golden is sealed read-only. Release both.
@@ -495,11 +498,21 @@ describe("pure pieces", () => {
       "test",
       "--host",
     ]);
-    process.env.CAST_RUN_TEST_VAR = "here";
-    expect(
-      parseRunArgs(["--env", "A=b=c", "--env", "CAST_RUN_TEST_VAR", "--", "x"])
-        .flags.env,
-    ).toEqual({ A: "b=c", CAST_RUN_TEST_VAR: "here" });
+    const restoreEnv = patchEnv({ CAST_RUN_TEST_VAR: "here" });
+    try {
+      expect(
+        parseRunArgs([
+          "--env",
+          "A=b=c",
+          "--env",
+          "CAST_RUN_TEST_VAR",
+          "--",
+          "x",
+        ]).flags.env,
+      ).toEqual({ A: "b=c", CAST_RUN_TEST_VAR: "here" });
+    } finally {
+      restoreEnv();
+    }
     expect(() => parseRunArgs(["--bail", "x"])).toThrow(
       "unknown option --bail",
     );

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -11,8 +12,6 @@ import { SessionWatcher, type SessionEvent } from "./sessionWatcher.js";
 // so those sessions never synced, parked or moved (Alexander Green, 2026-11-03).
 
 let home: string;
-let prevHome: string | undefined;
-let prevEnv: string | undefined;
 
 function configDir(name: string): string {
   const dir = path.join(home, name);
@@ -21,19 +20,20 @@ function configDir(name: string): string {
   return dir;
 }
 
+let restoreEnv: (() => void) | undefined;
+let restoreConfigDir: (() => void) | undefined;
+
 beforeEach(() => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "claude-config-dirs-"));
-  prevHome = process.env.HOME;
-  prevEnv = process.env.CLAUDE_CONFIG_DIR;
-  process.env.HOME = home;
-  delete process.env.CLAUDE_CONFIG_DIR;
+  restoreEnv = patchEnv({ HOME: home, CLAUDE_CONFIG_DIR: undefined });
   fs.mkdirSync(path.join(home, ".claude", "projects"), { recursive: true });
 });
 
 afterEach(() => {
-  process.env.HOME = prevHome;
-  if (prevEnv === undefined) delete process.env.CLAUDE_CONFIG_DIR;
-  else process.env.CLAUDE_CONFIG_DIR = prevEnv;
+  restoreConfigDir?.();
+  restoreConfigDir = undefined;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -67,12 +67,14 @@ describe("claudeConfigDirs", () => {
   });
 
   test("the daemon's own CLAUDE_CONFIG_DIR counts, wherever it is", () => {
-    process.env.CLAUDE_CONFIG_DIR = "~/elsewhere/claude";
+    restoreConfigDir = patchEnv({ CLAUDE_CONFIG_DIR: "~/elsewhere/claude" });
     expect(claudeConfigDirs()).toEqual([
       path.join(home, ".claude"),
       path.join(home, "elsewhere", "claude"),
     ]);
-    process.env.CLAUDE_CONFIG_DIR = path.join(home, ".claude");
+    restoreConfigDir = patchEnv({
+      CLAUDE_CONFIG_DIR: path.join(home, ".claude"),
+    });
     expect(claudeConfigDirs()).toEqual([path.join(home, ".claude")]);
   });
 });
