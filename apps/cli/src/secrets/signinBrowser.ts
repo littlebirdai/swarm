@@ -16,6 +16,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { resolveSiteUrl } from "../config/types.js";
 import { browserCookies, localCookiesForHost } from "../browser/credentials.js";
 import {
   CdpConnection,
@@ -339,7 +340,7 @@ export function cliEndpoint(): Endpoint | null {
     );
     if (!cfg.auth_token || !cfg.convex_url) return null;
     return {
-      siteUrl: cfg.convex_url.replace(".cloud", ".site"),
+      siteUrl: resolveSiteUrl(cfg),
       apiToken: bearerFromStored(cfg.auth_token),
     };
   } catch {

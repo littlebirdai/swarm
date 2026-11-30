@@ -22,6 +22,7 @@ import {
   readAuthConfig,
   defaultConfigDir,
 } from "../src/config/readAuthConfig.ts";
+import { resolveSiteUrl } from "../src/config/types.ts";
 import { apiPost, type PublishDeps } from "../src/castApi.ts";
 import { scopeFor } from "../src/lineScope.ts";
 import { JUDGES_DIR } from "../src/momentsHost.ts";
@@ -102,7 +103,7 @@ if (!config?.auth_token || !config.convex_url) {
 }
 const deps: PublishDeps = {
   getCliEndpoint: () => ({
-    siteUrl: config.convex_url!.replace(".cloud", ".site"),
+    siteUrl: resolveSiteUrl(config),
     apiToken: config.auth_token!,
   }),
   detectCurrentSessionId: () => null,

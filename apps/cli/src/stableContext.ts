@@ -18,6 +18,7 @@ import {
 } from "@codecast/snippets/stableContext";
 import { type StableMode } from "@codecast/snippets/snippets";
 import { formatFeedResults } from "./formatter.js";
+import { resolveSiteUrl } from "./config/types.js";
 import type { PushedPoolRow } from "./workflow/flowPool.js";
 import { fetchMappedProjects, teamForDirectory } from "./directoryTeam.js";
 import { orgContextBlock, type OrgWhere } from "@codecast/messages/orgWhere";
@@ -109,7 +110,7 @@ function stableScope(
   config: { auth_token: string; convex_url: string },
   opts: BuildStableContextOptions,
 ) {
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   const projectPath = opts.global ? undefined : opts.cwd;
   const key = crypto
     .createHash("sha256")
@@ -819,7 +820,7 @@ export async function recordStableContext(
 ): Promise<void> {
   if (!config?.auth_token || !config?.convex_url) return;
   if (!payload.session_id && !payload.conversation_id) return;
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   try {
     await fetch(`${siteUrl}/cli/stable-context`, {
       method: "POST",

@@ -52,6 +52,7 @@ export interface Config extends CloudSessionSyncSettings {
   user_id?: string;
   team_id?: string;
   convex_url?: string;
+  convex_site_url?: string;
   web_url?: string;
 
   // --- Working-tree snapshots (daemon.ts sweepWipSnapshots) ---
@@ -400,4 +401,26 @@ export function isOpencodeServerEnabled(
 export function opencodeServerPort(config: Config | null | undefined): number {
   const p = config?.opencode_server?.port;
   return typeof p === "number" && Number.isInteger(p) && p > 0 ? p : 0;
+}
+
+export function resolveSiteUrl(
+  config:
+    | Pick<Config, "convex_url" | "convex_site_url">
+    | string
+    | null
+    | undefined,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const configured =
+    typeof config === "object" && config !== null
+      ? config.convex_site_url?.trim()
+      : undefined;
+  if (configured) return configured.replace(/\/+$/, "");
+  const fromEnv = env.CONVEX_SITE_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/+$/, "");
+  const convexUrl =
+    typeof config === "string"
+      ? config.trim()
+      : (config?.convex_url?.trim() ?? "");
+  return convexUrl.replace(".cloud", ".site").replace(/\/+$/, "");
 }

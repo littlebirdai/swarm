@@ -16,6 +16,7 @@
  */
 
 import { cliFetchRead } from "../cliHttp.js";
+import { resolveSiteUrl } from "../config/types.js";
 import { fetchTurnSnapshots } from "../turnsCommand.js";
 import {
   snapshotAtLine,
@@ -58,7 +59,7 @@ async function fetchMessages(
   auth: { convexUrl: string; authToken: string },
   upTo: number,
 ): Promise<TurnMessage[]> {
-  const siteUrl = auth.convexUrl.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(auth.convexUrl);
   const resp = await cliFetchRead(`${siteUrl}/cli/read`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

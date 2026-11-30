@@ -5,6 +5,7 @@ import { shellQuote } from "./shellQuote.js";
 import { tmuxRunAsync } from "./tmux.js";
 import { routeTmuxArgs } from "./tmuxRoute.js";
 import { cliFetchRead } from "./cliHttp.js";
+import { resolveSiteUrl } from "./config/types.js";
 import type { CodecastPane } from "./tmux.js";
 import {
   HERD_PROJECT_TOKEN,
@@ -71,17 +72,14 @@ export function serverTitles(
   return new HerdTitles(async (sessionIds) => {
     const out = new Map<string, string>();
     if (!config?.auth_token || !config.convex_url) return out;
-    const resp = await cliFetchRead(
-      `${config.convex_url.replace(".cloud", ".site")}/cli/sessions`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          api_token: config.auth_token,
-          session_ids: sessionIds,
-        }),
-      },
-    );
+    const resp = await cliFetchRead(`${resolveSiteUrl(config)}/cli/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        api_token: config.auth_token,
+        session_ids: sessionIds,
+      }),
+    });
     if (!resp.ok) return out;
     const data = (await resp.json()) as {
       conversations?: Array<{ session_id?: string; title?: string }>;

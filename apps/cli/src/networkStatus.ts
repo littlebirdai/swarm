@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { networkInterfaces } from "node:os";
 import { cliFetch } from "./cliHttp.js";
-import type { Config } from "./config/types.js";
+import { resolveSiteUrl, type Config } from "./config/types.js";
 
 export const STATUS_NETWORK_TIMEOUT_MS = 3_000;
 export const STATUS_STATE_STALE_MS = 2 * 60_000;
@@ -100,7 +100,7 @@ export async function collectNetworkStatus(
       return addresses.length ? [{ name, addresses }] : [];
     },
   );
-  const rawUrl = config?.convex_url;
+  const rawUrl = resolveSiteUrl(config) || config?.convex_url;
   const url = rawUrl && URL.canParse(rawUrl) ? new URL(rawUrl) : null;
   const valid =
     url &&
@@ -108,7 +108,6 @@ export async function collectNetworkStatus(
     !url.username &&
     !url.password;
   if (valid) {
-    url.hostname = url.hostname.replace(/\.cloud$/, ".site");
     url.search = "";
     url.hash = "";
   }

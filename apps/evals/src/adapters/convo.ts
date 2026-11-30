@@ -19,6 +19,7 @@ import {
   defaultConfigDir,
   readAuthConfig,
 } from "../../../../apps/cli/src/config/readAuthConfig";
+import { resolveSiteUrl } from "../../../../apps/cli/src/config/types";
 
 // Codecast's conversations, read only through access-checked doors: /cli/read
 // and /cli/search with the CLI's own token, and `cast sessions --json` for
@@ -127,7 +128,7 @@ export function apiConfig(): ApiConfig {
       "not signed in to codecast here: run `cast auth`, then retry",
     );
   return {
-    siteUrl: config.convex_url.replace(".cloud", ".site"),
+    siteUrl: resolveSiteUrl(config),
     apiToken: config.auth_token,
   };
 }

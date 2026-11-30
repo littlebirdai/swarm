@@ -19,6 +19,9 @@
 	handle /cli/* {
 		reverse_proxy {$CONVEX_SITE_UPSTREAM}
 	}
+	handle /edge/v1/* {
+		reverse_proxy {$CONVEX_SITE_UPSTREAM}
+	}
 	# Reading a public repository with no account (convex/repoPublicHttp.ts).
 	handle /api/public/* {
 		reverse_proxy {$CONVEX_SITE_UPSTREAM}
