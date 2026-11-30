@@ -6,6 +6,9 @@ import type { Id } from "./_generated/dataModel";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { clearClaim } from "./lib/claims";
+import { clearEventTurn } from "./lib/edge/runEvents";
+import { convertTurnBaton } from "./lib/starter-baton-claim.state";
+import { deleteTerminalViewer } from "./lib/terminalWatchRows";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 
 const MINUTE = 60_000;
@@ -376,4 +379,145 @@ test("a live terminal watch keeps a Type rung, and its end starts the idle time"
   w.at(45 * MINUTE + 1);
   await w.sweep();
   expect(await w.mine(w.ids.teammate)).toBe("drive");
+});
+
+test("a send counts however many other sends came after it", async () => {
+  const w = await world();
+  await w.grant(w.ids.guest, "drive");
+  w.at(10 * MINUTE);
+  await w.as(w.ids.guest).mutation(api.pendingMessages.sendMessageV2, {
+    ...w.target,
+    command_id: "lapse-early",
+    client_id: "lapse-early",
+    content: "mine",
+  });
+  await w.t.run(async ({ db }) => {
+    for (let i = 0; i < 80; i++)
+      await db.insert("pending_messages", {
+        conversation_id: w.ids.conversation,
+        from_user_id: w.ids.owner,
+        owner_user_id: w.ids.owner,
+        content: `owner ${i}`,
+        status: "pending",
+        created_at: START + 11 * MINUTE + i,
+        retry_count: 0,
+        client_id: `owner-${i}`,
+      });
+  });
+  w.at(20 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+});
+
+test("the newest prompt answer counts, whatever its turn and prompt ids", async () => {
+  const w = await world();
+  await w.grant(w.ids.guest, "drive");
+  const { lease } = await w.run();
+  const answer = (actor: Id<"users">, turn: string) =>
+    w.t.run(({ db }) =>
+      db.insert("edge_prompt_answers", {
+        conversation_id: w.ids.conversation,
+        owner_user_id: w.ids.owner,
+        actor_user_id: String(actor),
+        device_id: "lapse-machine",
+        boot: "lapse-boot",
+        run: 1,
+        lease_id: lease,
+        turn_id: turn,
+        prompt_id: "prompt",
+        answer: { option_id: "yes" },
+      }),
+    );
+  w.at(MINUTE);
+  for (let i = 0; i < 40; i++) await answer(w.ids.owner, `z-${i}`);
+  w.at(10 * MINUTE);
+  await answer(w.ids.guest, "a-turn");
+  w.at(20 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+});
+
+test("the end of a turn the person started starts the idle time", async () => {
+  const w = await world();
+  await w.grant(w.ids.guest, "drive");
+  const { binding } = await w.run();
+  await w.turn(binding, w.ids.guest);
+  w.at(16 * MINUTE);
+  await w.sweep();
+  w.at(20 * MINUTE);
+  await w.t.run(async (ctx) =>
+    clearEventTurn(ctx, (await ctx.db.get(binding))!, Date.now()),
+  );
+  w.at(32 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+  w.at(35 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("view");
+});
+
+test("leaving a terminal watch starts the idle time", async () => {
+  const w = await world();
+  await w.grant(w.ids.teammate, "type");
+  const viewer = await w.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "participant-lapse-leave");
+    const share = await db.insert("terminal_watch_shares", {
+      conversation_id: w.ids.conversation,
+      team_id: (await db.get(w.ids.conversation))!.team_id!,
+      owner_id: w.ids.owner,
+      device: await rows.device(w.ids.owner),
+      session: await rows.session(w.ids.owner),
+      session_id: "lapse-leave",
+      target: "lapse-pane",
+    });
+    return db.insert("terminal_watch_viewers", {
+      share,
+      user_id: w.ids.teammate,
+      expires_at: START + 20 * MINUTE + 50_000,
+      revoked: false,
+    });
+  });
+  w.at(16 * MINUTE);
+  await w.sweep();
+  w.at(20 * MINUTE);
+  await w.t.run(async ({ db }) =>
+    deleteTerminalViewer(db, (await db.get(viewer))!),
+  );
+  w.at(32 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.teammate)).toBe("type");
+  w.at(35 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.teammate)).toBe("drive");
+});
+
+test("another person taking the baton of a person's turn starts their idle time", async () => {
+  const w = await world();
+  await w.grant(w.ids.guest, "drive");
+  const { binding } = await w.run();
+  const projection = await w.turn(binding, w.ids.guest);
+  w.at(16 * MINUTE);
+  await w.sweep();
+  w.at(20 * MINUTE);
+  await w.t.run(async (ctx) => {
+    const head = await ctx.db
+      .query("conversation_execution_heads")
+      .withIndex("by_conversation", (q) =>
+        q.eq("conversation_id", w.ids.conversation),
+      )
+      .unique();
+    const row = (await ctx.db.get(projection))!;
+    await convertTurnBaton(ctx, head!, row, row.open_turn!, {
+      run: 1,
+      holder: w.ids.owner,
+      token: 1,
+      now: Date.now(),
+    });
+  });
+  w.at(32 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+  w.at(35 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("view");
 });

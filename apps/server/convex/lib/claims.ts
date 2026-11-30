@@ -1,4 +1,5 @@
 import type { Doc, Id } from "../_generated/dataModel";
+import { stampRungActivity } from "./participant-activity.state";
 import type {
   DatabaseReader,
   DatabaseWriter,
@@ -198,15 +199,13 @@ export async function recordLeaseEnd(
   now: number,
 ) {
   if (!row.holder || row.kind === "task") return;
-  const participant = await leaseParticipant(db, row);
-  const rung = row.kind === "terminal" ? "type" : "drive";
-  const endedAt = Math.min(row.lease_until, now);
-  if (
-    participant?.user_id === row.holder &&
-    participant.rung === rung &&
-    (participant.active_at ?? 0) < endedAt
-  )
-    await db.patch(participant._id, { active_at: endedAt });
+  await stampRungActivity(
+    db,
+    await leaseParticipant(db, row),
+    row.holder,
+    row.kind === "terminal" ? "type" : "drive",
+    Math.min(row.lease_until, now),
+  );
 }
 
 export async function clearClaim(

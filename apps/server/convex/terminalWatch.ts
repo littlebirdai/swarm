@@ -13,6 +13,7 @@ import { isTeamMember, teamReadLevel } from "./privacy";
 import { typeStanding } from "./lib/terminal-type-grant.rules";
 import { resolveReachableRunnerDevice } from "./devices";
 import { terminalPublisher } from "./lib/terminalPublisher";
+import { recordWatchEnd } from "./lib/participant-activity.state";
 import {
   deleteTerminalShare,
   deleteTerminalViewer,
@@ -366,7 +367,10 @@ export const watch = mutation({
       );
       if (retained.length >= MAX_VIEWERS) return false;
       for (const row of viewers) {
-        if (row.revoked || row.expires_at <= now) await ctx.db.delete(row._id);
+        if (row.revoked || row.expires_at <= now) {
+          await recordWatchEnd(ctx.db, row, now);
+          await ctx.db.delete(row._id);
+        }
       }
       await ctx.db.insert("terminal_watch_viewers", {
         share: share._id,

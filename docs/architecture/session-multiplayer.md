@@ -44,9 +44,9 @@ The server configuration sets the idle times: `PARTICIPANT_DRIVE_IDLE_MS` and `P
 
 A cron job runs `participantLapse.sweep` each minute. It reads only the Drive and Type rows whose `active_at` is older than the idle time. For each row it reads the activity that the server already records:
 
-- Drive: a held steer lease, an open turn that the person started and whose baton is not converted, a message that the person sent in the session (the newest 64 sends since the idle time), or an answer to a routine prompt (the newest 32 answers).
+- Drive: a held steer lease, an open turn that the person started and whose baton is not converted, the person's newest message in the session, or their newest answer to a routine prompt. Each is one indexed read (`by_conversation_from_user_created` on `pending_messages`, `by_conversation_actor` on `edge_prompt_answers`).
 - Type: a held terminal input lease, or a terminal watch lease that is not revoked.
-- Both: the end of a lease. When a lease ends, the claim writer copies the end time into `active_at` of that person's row (`recordLeaseEnd` in `apps/server/convex/lib/claims.ts`).
+- Both: the end of a lease, a baton or a watch. When a steer or terminal lease ends, when a turn that a person started closes or its baton converts, and when a watch lease row is deleted, the writer copies the end time into `active_at` of that person's row (`apps/server/convex/lib/participant-activity.state.ts`). This is one write for each end, never one for each renewal.
 
 If the person was active, the sweep moves `active_at` forward. If not, the sweep removes the rung, so the person has the default rung again (Drive for a teammate, View for a link viewer), and it ends the leases above that rung. Renewals, keystrokes and heartbeats write nothing for this.
 
