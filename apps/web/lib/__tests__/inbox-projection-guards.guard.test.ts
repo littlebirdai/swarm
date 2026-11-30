@@ -74,9 +74,10 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
     // Everything — the panel's toggle render included — goes through
     // resolveShowOld / computeInboxVisible, both in the store.
     const allowed = new Map<string, string>([
+      ["store/inboxStore.ts", "computeInboxVisible + setShowOldSessions"],
       [
-        "store/inboxStore.ts",
-        "resolveShowOld + computeInboxVisible + the LWW key registry",
+        "store/slices/client-state-slice.ts",
+        "ClientUI + resolveShowOld + the LWW key registry",
       ],
     ]);
     expect(offendersFor(ALL_DIRS, /\binbox_show_old\b/, allowed)).toEqual([]);
@@ -86,8 +87,9 @@ describe("the chokepoint is the only counting reader of the synced view keys", (
     const allowed = new Map<string, string>([
       [
         "store/inboxStore.ts",
-        "the chokepoint (computeInboxVisible/filterInboxScope), LWW registry",
+        "the chokepoint (computeInboxVisible/filterInboxScope)",
       ],
+      ["store/slices/client-state-slice.ts", "ClientUI + the LWW key registry"],
       [
         "store/inbox-hydration.ts",
         "boot seed: gates the cached team inbox, counts nothing",
