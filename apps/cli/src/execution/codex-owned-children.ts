@@ -154,41 +154,61 @@ export class CodexOwnedChildren {
     generation: number,
     deliverySequence: number,
     restartGeneration: number,
+    spawn: () => CodexOwnedPilot | undefined,
   ): Promise<
-    | { kind: "reuse"; pilot: CodexOwnedPilot }
     | { kind: "parked" }
     | { kind: "defer"; notBeforeMs: number }
-    | { kind: "spawn"; singleClaimAttempt: boolean }
+    | { kind: "wake"; pilot: CodexOwnedPilot; singleClaimAttempt: boolean }
   > {
     const existing = this.get(conversationId, epoch);
+    let singleClaimAttempt: boolean | undefined;
+    let pilot: CodexOwnedPilot | undefined;
     if (existing) {
       if (
         !existing.closed &&
-        (!existing.claimed || restartGeneration <= existing.restartGen)
-      )
-        return { kind: "reuse", pilot: existing };
-      if (
+        (!existing.claimed || restartGeneration <= existing.restartGeneration)
+      ) {
+        pilot = existing;
+      } else if (
         existing.closed &&
         generation <= existing.parkState.resumeGeneration &&
         deliverySequence <= existing.parkState.deliverySequence
-      )
+      ) {
         return { kind: "parked" };
-      const restarting =
-        !existing.closed && restartGeneration > existing.restartGen;
-      if (restarting) existing.markGracefulRestart();
-      await existing.close();
-      if (this.isStopped()) return { kind: "parked" };
-      if (restarting) return { kind: "spawn", singleClaimAttempt: false };
+      } else {
+        const restarting =
+          !existing.closed && restartGeneration > existing.restartGeneration;
+        if (restarting) existing.gracefulRestart = true;
+        await existing.close();
+        if (this.isStopped()) return { kind: "parked" };
+        if (restarting) singleClaimAttempt = false;
+      }
     }
-    const decision = this.registry.wakeDecision(
-      conversationId,
-      epoch,
-      generation,
-      deliverySequence,
-      Date.now(),
-    );
-    if (decision.kind !== "wake") return decision;
-    return { kind: "spawn", singleClaimAttempt: decision.singleClaimAttempt };
+    if (!pilot) {
+      if (singleClaimAttempt === undefined) {
+        const decision = this.registry.wakeDecision(
+          conversationId,
+          epoch,
+          generation,
+          deliverySequence,
+          Date.now(),
+        );
+        if (decision.kind !== "wake") return decision;
+        singleClaimAttempt = decision.singleClaimAttempt;
+      }
+      pilot = spawn();
+      if (!pilot) return { kind: "parked" };
+    }
+    return {
+      kind: "wake",
+      pilot,
+      singleClaimAttempt: pilot.recordWake(
+        generation,
+        deliverySequence,
+        restartGeneration,
+        singleClaimAttempt,
+      ),
+    };
   }
 
   values(): IterableIterator<CodexOwnedPilot> {

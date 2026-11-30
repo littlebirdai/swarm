@@ -17,6 +17,21 @@ import type { ConvexExecutionControlPlane } from "./convexControlPlane.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 import type { EnsureBindingRequest } from "./types.js";
 
+export function assertLegacyDeliveryEnvelope(
+  message: Record<string, unknown>,
+): void {
+  if (
+    message.delivery_protocol_version !== undefined ||
+    message.delivery_id !== undefined ||
+    message.conversation_sequence !== undefined ||
+    message.execution_epoch !== undefined ||
+    message.delivery_status !== undefined ||
+    message.active_delivery_attempt_id !== undefined
+  ) {
+    throw new Error("FENCED_MESSAGE_ON_LEGACY_DELIVERY_RAIL");
+  }
+}
+
 export interface BindingWork {
   binding: ReadyBinding;
   request: EnsureBindingRequest;

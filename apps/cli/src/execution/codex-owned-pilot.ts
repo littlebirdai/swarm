@@ -126,8 +126,8 @@ export class CodexOwnedPilot {
   private shutDown = false;
   private onConfirmedStop?: (token: string | undefined) => Promise<void>;
   private resumeGeneration = 0;
-  private restartGeneration = 0;
-  private gracefulRestart = false;
+  restartGeneration = 0;
+  gracefulRestart = false;
   private deliverySequence = 0;
   private parkFailure?: { retryAfterMs?: number };
   private singleClaimOnly = false;
@@ -271,49 +271,31 @@ export class CodexOwnedPilot {
     return this.children.acquire(conversationId, epoch, profile);
   }
 
-  get restartGen(): number {
-    return this.restartGeneration;
+  recordWake(gen: number, seq: number, restart: number, single?: boolean) {
+    if (single !== undefined) this.singleClaimOnly = single;
+    else if (gen > this.resumeGeneration) this.singleClaimOnly = false;
+    this.resumeGeneration = Math.max(this.resumeGeneration, gen);
+    this.restartGeneration = Math.max(this.restartGeneration, restart);
+    this.deliverySequence = Math.max(this.deliverySequence, seq);
+    return this.singleClaimOnly;
   }
 
-  markGracefulRestart(): void {
-    this.gracefulRestart = true;
-  }
-
-  async resumePilotFor(
+  resumePilotFor(
     request: EnsureBindingRequest,
     generation = 0,
     deliverySequence = 0,
     restartGeneration = 0,
   ) {
     if (this.stopped || !this.profiles.select(request))
-      return { kind: "parked" as const };
-    const { conversationId, epoch } = request.target;
-    const resolved = await this.children.resolveResume(
-      conversationId,
-      epoch,
+      return Promise.resolve({ kind: "parked" as const });
+    return this.children.resolveResume(
+      request.target.conversationId,
+      request.target.epoch,
       generation,
       deliverySequence,
       restartGeneration,
+      () => this.pilotFor(request),
     );
-    if (resolved.kind === "parked" || resolved.kind === "defer")
-      return resolved;
-    const pilot =
-      resolved.kind === "reuse" ? resolved.pilot : this.pilotFor(request);
-    if (!pilot) return { kind: "parked" as const };
-    if (resolved.kind === "spawn")
-      pilot.singleClaimOnly = resolved.singleClaimAttempt;
-    else if (generation > pilot.resumeGeneration) pilot.singleClaimOnly = false;
-    pilot.resumeGeneration = Math.max(pilot.resumeGeneration, generation);
-    pilot.restartGeneration = Math.max(
-      pilot.restartGeneration,
-      restartGeneration,
-    );
-    pilot.deliverySequence = Math.max(pilot.deliverySequence, deliverySequence);
-    return {
-      kind: "wake" as const,
-      pilot,
-      singleClaimAttempt: pilot.singleClaimOnly,
-    };
   }
 
   private pilotOwning(binding: ReadyBinding): CodexOwnedPilot | undefined {
