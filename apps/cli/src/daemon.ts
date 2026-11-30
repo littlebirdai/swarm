@@ -37821,7 +37821,7 @@ async function main(): Promise<void> {
     }),
     log,
   });
-  void configureDaemonWorkers()
+  const workersReady = configureDaemonWorkers()
     .then(resumeStartedSessionDiscovery)
     .catch((error) => logError("worker configuration failed", error));
 
@@ -37981,6 +37981,8 @@ async function main(): Promise<void> {
     process.exit(exitCode);
   };
   daemonShutdown = shutdown;
+  await workersReady;
+  if (bootStop.stopped("worker startup")) return;
   if (
     !(await ensureSessionProcessOrExit(
       sessionProcessLifecycle,

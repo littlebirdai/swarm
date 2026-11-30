@@ -145,9 +145,12 @@ test("both watcher backends discard delayed priming after stop; failed scan wait
       }
       return result;
     };
-    await w.restart();
-    await w.whenPrimed();
-    host.request = request;
+    try {
+      await w.restart();
+      await expect(w.whenPrimed()).rejects.toBeInstanceOf(WorkerUnavailable);
+    } finally {
+      host.request = request;
+    }
     expect(primes).toBe(0);
     await configureDaemonWorkers();
     await w.restart();

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { workerEnv } from "./invocation.js";
-import { FrameDecoder } from "./protocol.js";
+import { FrameDecoder, type WorkerFrame } from "./protocol.js";
 
 test("the real probe exits when the parent closes stdin", async () => {
   const entry = fileURLToPath(new URL("./probe-entry.ts", import.meta.url));
@@ -16,7 +16,7 @@ test("the real probe exits when the parent closes stdin", async () => {
   const reader = child.stdout.getReader();
   try {
     const decoder = new FrameDecoder();
-    let frames = [];
+    let frames: WorkerFrame[] = [];
     while (!frames.length) {
       const read = await reader.read();
       if (read.done) throw new Error("probe exited before sending a heartbeat");

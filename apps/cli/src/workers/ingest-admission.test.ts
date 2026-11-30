@@ -119,7 +119,14 @@ async function controlledWorker(hold: (id: string) => boolean = () => false) {
       });
     },
   );
-  restoreRequest = () => fake.mockRestore();
+  const rejectPending = (error: Error) => {
+    for (const waiter of pending.values()) waiter.reject(error);
+    pending.clear();
+  };
+  restoreRequest = () => {
+    fake.mockRestore();
+    rejectPending(new IngestCancelled("ingest stopped"));
+  };
   return {
     opens,
     release: async (index: number) => {
@@ -128,14 +135,10 @@ async function controlledWorker(hold: (id: string) => boolean = () => false) {
     },
     refuse: (index: number) =>
       pending.get(index)?.reject(new WorkerOperationError("operation_failed")),
-    crash: () => {
-      for (const waiter of pending.values())
-        waiter.reject(new WorkerUnavailable("worker unavailable"));
-    },
+    crash: () => rejectPending(new WorkerUnavailable("worker unavailable")),
     stop: async () => {
       await closeDaemonWorkers();
-      for (const waiter of pending.values())
-        waiter.reject(new IngestCancelled("ingest stopped"));
+      rejectPending(new IngestCancelled("ingest stopped"));
     },
   };
 }
