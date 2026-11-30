@@ -37780,8 +37780,14 @@ async function main(): Promise<void> {
   // secret values from here on (known-value-redaction.ts).
   liveTranscriptRetries.start();
   let primedWorkerIndex = false;
+  const workerActive = Promise.withResolvers<void>();
+  const afterWorkerActivation = (start: () => unknown) =>
+    workerActive.promise.then(() => {
+      if (!shutdownRun) return start();
+    });
   observeDaemonWorkers({
     onActive: () => {
+      workerActive.resolve();
       liveTranscriptRetries.retry();
       if (!primedWorkerIndex)
         void primeSessionFileIndexAtBoot().then(() => {
@@ -37821,9 +37827,10 @@ async function main(): Promise<void> {
     }),
     log,
   });
-  const workersReady = configureDaemonWorkers()
-    .then(resumeStartedSessionDiscovery)
-    .catch((error) => logError("worker configuration failed", error));
+  void configureDaemonWorkers().catch((error) =>
+    logError("worker configuration failed", error),
+  );
+  void workerActive.promise.then(resumeStartedSessionDiscovery);
 
   const stopTerminalTyping = startDaemonTerminalTyping(
     convexUrl,
@@ -37981,8 +37988,6 @@ async function main(): Promise<void> {
     process.exit(exitCode);
   };
   daemonShutdown = shutdown;
-  await workersReady;
-  if (bootStop.stopped()) return;
   if (
     !(await ensureSessionProcessOrExit(
       sessionProcessLifecycle,
@@ -38813,14 +38818,12 @@ async function main(): Promise<void> {
       }
     } catch {}
   };
-  setImmediate(() => {
-    void syncStartupSkills().catch((err) =>
-      logError(
-        "Startup skills scan failed",
-        err instanceof Error ? err : new Error(String(err)),
-      ),
-    );
-  });
+  void afterWorkerActivation(syncStartupSkills).catch((err) =>
+    logError(
+      "Startup skills scan failed",
+      err instanceof Error ? err : new Error(String(err)),
+    ),
+  );
 
   const retryQueue = new RetryQueue({
     initialDelayMs: 3000,
@@ -39268,7 +39271,7 @@ async function main(): Promise<void> {
     logError("Watcher error", error);
   });
 
-  watcher.start();
+  void afterWorkerActivation(() => watcher.start());
 
   claudeCloudRef = new ClaudeCloudWatcher({
     resolveRepoDir: resolveLocalRepoFor,
@@ -40887,110 +40890,115 @@ async function main(): Promise<void> {
   };
 
   // Run startup scan in background (don't block daemon startup)
-  syncUnsyncedFiles("Startup scan")
-    .then(runHistoryImport)
-    .then(async () => {
-      // Backfill: detect unlinked plan handoff children.
-      //
-      // Iterates FILES (one readdir per project dir), not cache entries: the old
-      // shape re-listed the projects dir and existsSync-probed every dir for each
-      // of ~14k cached sessions, then head-read nearly every transcript — hundreds
-      // of thousands of synchronous FS calls that pinned the event loop ~8s per
-      // boot (and 30s+ under load), which is what starved message delivery on
-      // 2026-08-15. A handoff prompt is the child's FIRST user message, so only
-      // recently-modified transcripts can still need linking — old ones were
-      // linked when first seen or never will be. All FS via fs.promises, with a
-      // yield per directory, so the loop stays responsive throughout.
-      const claudeProjectsDir = path.join(
-        process.env.HOME || "",
-        ".claude",
-        "projects",
-      );
-      const HANDOFF_BACKFILL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
-      const cutoffMs = Date.now() - HANDOFF_BACKFILL_WINDOW_MS;
-      let linked = 0;
-      const alreadyLinked = new Set(planHandoffChildren.values());
-      const examined = new Set<string>();
-      let projDirs: string[] = [];
-      try {
-        projDirs = await fs.promises.readdir(claudeProjectsDir);
-      } catch {}
-      for (const dir of projDirs) {
-        let entries: string[] = [];
+  void afterWorkerActivation(() =>
+    syncUnsyncedFiles("Startup scan")
+      .then(runHistoryImport)
+      .then(async () => {
+        // Backfill: detect unlinked plan handoff children.
+        //
+        // Iterates FILES (one readdir per project dir), not cache entries: the old
+        // shape re-listed the projects dir and existsSync-probed every dir for each
+        // of ~14k cached sessions, then head-read nearly every transcript — hundreds
+        // of thousands of synchronous FS calls that pinned the event loop ~8s per
+        // boot (and 30s+ under load), which is what starved message delivery on
+        // 2026-08-15. A handoff prompt is the child's FIRST user message, so only
+        // recently-modified transcripts can still need linking — old ones were
+        // linked when first seen or never will be. All FS via fs.promises, with a
+        // yield per directory, so the loop stays responsive throughout.
+        const claudeProjectsDir = path.join(
+          process.env.HOME || "",
+          ".claude",
+          "projects",
+        );
+        const HANDOFF_BACKFILL_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+        const cutoffMs = Date.now() - HANDOFF_BACKFILL_WINDOW_MS;
+        let linked = 0;
+        const alreadyLinked = new Set(planHandoffChildren.values());
+        const examined = new Set<string>();
+        let projDirs: string[] = [];
         try {
-          entries = await fs.promises.readdir(
-            path.join(claudeProjectsDir, dir),
-          );
-        } catch {
-          continue;
-        }
-        for (const entry of entries) {
-          if (!entry.endsWith(".jsonl")) continue;
-          const childSessionId = entry.slice(0, -".jsonl".length);
-          if (examined.has(childSessionId)) continue;
-          const childConvId = conversationCache[childSessionId];
-          if (!childConvId || alreadyLinked.has(childConvId)) continue;
-          const fp = path.join(claudeProjectsDir, dir, entry);
+          projDirs = await fs.promises.readdir(claudeProjectsDir);
+        } catch {}
+        for (const dir of projDirs) {
+          let entries: string[] = [];
           try {
-            const st = await fs.promises.stat(fp);
-            if (st.mtimeMs < cutoffMs) continue;
+            entries = await fs.promises.readdir(
+              path.join(claudeProjectsDir, dir),
+            );
           } catch {
             continue;
           }
-          examined.add(childSessionId);
-          try {
-            const headContent = readFileHeadLines(fp, 16, 1024 * 1024);
-            const msgs = parseSessionFile(headContent);
-            const userMsgs = msgs.filter((m) => m.role === "user").slice(0, 3);
-            for (const msg of userMsgs) {
-              if (!msg.content) continue;
-              const parentSessionId = handoffParentSessionId(
-                msg.content,
-                childSessionId,
-              );
-              if (parentSessionId !== null) {
-                if (parentSessionId) {
-                  const parentConvId = conversationCache[parentSessionId];
-                  if (
-                    parentConvId &&
-                    linkPlanHandoffChild(
-                      planHandoffChildren,
-                      parentConvId,
-                      childConvId,
-                    )
-                  ) {
-                    try {
-                      await syncService.linkPlanHandoff(
+          for (const entry of entries) {
+            if (!entry.endsWith(".jsonl")) continue;
+            const childSessionId = entry.slice(0, -".jsonl".length);
+            if (examined.has(childSessionId)) continue;
+            const childConvId = conversationCache[childSessionId];
+            if (!childConvId || alreadyLinked.has(childConvId)) continue;
+            const fp = path.join(claudeProjectsDir, dir, entry);
+            try {
+              const st = await fs.promises.stat(fp);
+              if (st.mtimeMs < cutoffMs) continue;
+            } catch {
+              continue;
+            }
+            examined.add(childSessionId);
+            try {
+              const headContent = readFileHeadLines(fp, 16, 1024 * 1024);
+              const msgs = parseSessionFile(headContent);
+              const userMsgs = msgs
+                .filter((m) => m.role === "user")
+                .slice(0, 3);
+              for (const msg of userMsgs) {
+                if (!msg.content) continue;
+                const parentSessionId = handoffParentSessionId(
+                  msg.content,
+                  childSessionId,
+                );
+                if (parentSessionId !== null) {
+                  if (parentSessionId) {
+                    const parentConvId = conversationCache[parentSessionId];
+                    if (
+                      parentConvId &&
+                      linkPlanHandoffChild(
+                        planHandoffChildren,
                         parentConvId,
                         childConvId,
-                      );
-                      linked++;
-                      log(
-                        `Backfill: linked plan handoff ${childSessionId.slice(0, 8)} -> parent ${parentSessionId.slice(0, 8)}`,
-                      );
-                    } catch (err) {
-                      log(
-                        `Backfill: failed to link ${childSessionId.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`,
-                      );
+                      )
+                    ) {
+                      try {
+                        await syncService.linkPlanHandoff(
+                          parentConvId,
+                          childConvId,
+                        );
+                        linked++;
+                        log(
+                          `Backfill: linked plan handoff ${childSessionId.slice(0, 8)} -> parent ${parentSessionId.slice(0, 8)}`,
+                        );
+                      } catch (err) {
+                        log(
+                          `Backfill: failed to link ${childSessionId.slice(0, 8)}: ${err instanceof Error ? err.message : String(err)}`,
+                        );
+                      }
                     }
                   }
+                  break;
                 }
-                break;
               }
-            }
-          } catch {}
+            } catch {}
+          }
+          // One yield per directory keeps the backfill from monopolizing the loop.
+          await new Promise<void>((resolve) => setImmediate(resolve));
         }
-        // One yield per directory keeps the backfill from monopolizing the loop.
-        await new Promise<void>((resolve) => setImmediate(resolve));
-      }
-      if (linked > 0) log(`Backfill: linked ${linked} plan handoff session(s)`);
-    })
-    .catch((err) => {
-      logError(
-        "Startup scan failed",
-        err instanceof Error ? err : new Error(String(err)),
-      );
-    });
+        if (linked > 0)
+          log(`Backfill: linked ${linked} plan handoff session(s)`);
+      })
+      .catch((err) => {
+        logError(
+          "Startup scan failed",
+          err instanceof Error ? err : new Error(String(err)),
+        );
+      }),
+  );
 
   turnClaimRecovery = makeTurnClaimRecovery(syncService);
   // The first pass waits for what the previous daemon left on disk: the
@@ -41063,7 +41071,7 @@ async function main(): Promise<void> {
         if (process.platform === "darwin" && probe === "ok") {
           saveDaemonState({ cursorAccess: "granted" });
         }
-        cursorWatcher.start();
+        void afterWorkerActivation(() => cursorWatcher.start());
       }
     })();
   } else if (
@@ -41091,7 +41099,7 @@ async function main(): Promise<void> {
   });
 
   if (config.cursor_sync !== "off") {
-    cursorTranscriptWatcher.start();
+    void afterWorkerActivation(() => cursorTranscriptWatcher.start());
   }
 
   const pendingCloudGit = new Map<string, CloudAgentGit>();
@@ -41123,60 +41131,62 @@ async function main(): Promise<void> {
         );
       });
   };
-  cloudAgents.startWatchers({
-    syncSetting: (field) => {
-      const value = (activeConfig as Record<string, unknown> | null)?.[field];
-      return typeof value === "boolean" ? value : undefined;
-    },
-    resolveRepoDir: resolveLocalRepoFor,
-    log,
-    onTranscript: (spec, event) => {
-      const client =
-        spec.agentType !== "claude" &&
-        (INGEST_CLIENTS as readonly string[]).includes(spec.agentType)
-          ? (spec.agentType as CloudMirrorSource["mirror"])
-          : null;
-      if (!client) {
-        log(
-          `${cloudAgentLogTag({ spec })} no ingest for agent type ${spec.agentType}: its mirror is written but never synced`,
-        );
-        return;
-      }
-      void ingestLifecycle.service
-        ?.handleTranscriptFileEvent(
-          event,
-          spec.label,
-          client,
-          async () =>
-            (await readMetaJson(path.dirname(event.filePath)))?.cwd ?? null,
-          async () => {
-            await processTranscriptDeltaSession(
-              { mirror: client },
-              event.filePath,
-              event.sessionId,
-              syncService,
-              config.user_id!,
-              config.team_id,
-              conversationCache,
-              retryQueue,
-              pendingMessages,
-              updateState,
-            );
-            applyCloudGit(event.sessionId);
-          },
-        )
-        .catch((error) =>
-          logError(
-            `${spec.label} mirror event failed (${event.filePath})`,
-            error,
-          ),
-        );
-    },
-    onGit: (git) => {
-      pendingCloudGit.set(git.agentId, git);
-      applyCloudGit(git.agentId);
-    },
-  });
+  void afterWorkerActivation(() =>
+    cloudAgents.startWatchers({
+      syncSetting: (field) => {
+        const value = (activeConfig as Record<string, unknown> | null)?.[field];
+        return typeof value === "boolean" ? value : undefined;
+      },
+      resolveRepoDir: resolveLocalRepoFor,
+      log,
+      onTranscript: (spec, event) => {
+        const client =
+          spec.agentType !== "claude" &&
+          (INGEST_CLIENTS as readonly string[]).includes(spec.agentType)
+            ? (spec.agentType as CloudMirrorSource["mirror"])
+            : null;
+        if (!client) {
+          log(
+            `${cloudAgentLogTag({ spec })} no ingest for agent type ${spec.agentType}: its mirror is written but never synced`,
+          );
+          return;
+        }
+        void ingestLifecycle.service
+          ?.handleTranscriptFileEvent(
+            event,
+            spec.label,
+            client,
+            async () =>
+              (await readMetaJson(path.dirname(event.filePath)))?.cwd ?? null,
+            async () => {
+              await processTranscriptDeltaSession(
+                { mirror: client },
+                event.filePath,
+                event.sessionId,
+                syncService,
+                config.user_id!,
+                config.team_id,
+                conversationCache,
+                retryQueue,
+                pendingMessages,
+                updateState,
+              );
+              applyCloudGit(event.sessionId);
+            },
+          )
+          .catch((error) =>
+            logError(
+              `${spec.label} mirror event failed (${event.filePath})`,
+              error,
+            ),
+          );
+      },
+      onGit: (git) => {
+        pendingCloudGit.set(git.agentId, git);
+        applyCloudGit(git.agentId);
+      },
+    }),
+  );
 
   const { onApprovalRequested, ...promptHandlers } = codexPromptHandlers(
     syncService,

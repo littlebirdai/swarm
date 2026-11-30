@@ -167,3 +167,51 @@ test("suspend callback order never records sleep as a crash or accepts a pre-sle
   reply(h.children[4]);
   expect(await fresh).toBe("pong");
 });
+
+test("a cancelled probe releases capacity when the worker acknowledges it", async () => {
+  const { host, children } = harness();
+  const controller = new AbortController();
+  const first = host.request("ping", null, {
+    timeoutMs: 1000,
+    signal: controller.signal,
+  });
+  const others = Array.from({ length: MAX_INFLIGHT }, () => ping(host));
+  const settled = Promise.allSettled([first, ...others]);
+  const child = children[0];
+  const initial = drain(child.stdin)
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  expect(initial).toHaveLength(MAX_INFLIGHT);
+  controller.abort();
+  const cancel = JSON.parse(drain(child.stdin));
+  expect(cancel).toMatchObject({ type: "cancel", id: initial[0].id });
+  child.stdout.write(
+    encodeFrame({
+      v: 1,
+      kind: "probe",
+      type: "error",
+      id: cancel.id,
+      error: "cancelled",
+    }),
+  );
+  const fifth = JSON.parse(drain(child.stdin));
+  expect(fifth).toMatchObject({ type: "request", operation: "ping" });
+  expect(initial.map((frame) => frame.id)).not.toContain(fifth.id);
+  for (const frame of [...initial.slice(1), fifth]) {
+    child.stdout.write(
+      encodeFrame({
+        v: 1,
+        kind: "probe",
+        type: "result",
+        id: frame.id,
+        operation: "ping",
+        result: "pong",
+      }),
+    );
+  }
+  expect((await settled).map((result) => result.status)).toEqual([
+    "rejected",
+    ...others.map(() => "fulfilled"),
+  ]);
+});

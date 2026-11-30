@@ -207,6 +207,8 @@ async function runRequest(
         : error instanceof Error && workerCodes.has(error.message)
           ? error.message
           : "operation_failed");
+    if (failureCode === "deadline" || abort.signal.aborted)
+      await closeJobCursor(id);
     fail(code);
   } finally {
     clearTimeout(timer);

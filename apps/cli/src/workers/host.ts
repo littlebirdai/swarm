@@ -232,7 +232,10 @@ export class WorkerHost {
       this.lastHeartbeat = this.monoNow();
       return;
     }
-    if (frame.id && this.cancelled.delete(frame.id)) return;
+    if (frame.id && this.cancelled.delete(frame.id)) {
+      this.pump();
+      return;
+    }
     const p = frame.id && this.pending.get(frame.id);
     if (!p || !p.sent || !["result", "error"].includes(frame.type))
       throw new Error("unexpected worker response");
@@ -251,7 +254,9 @@ export class WorkerHost {
   }
   private pump() {
     if (!this.child) return;
-    let active = [...this.pending.values()].filter((p) => p.sent).length;
+    let active =
+      this.cancelled.size +
+      [...this.pending.values()].filter((p) => p.sent).length;
     for (const p of this.pending.values()) {
       if (active >= MAX_INFLIGHT) break;
       if (p.sent) continue;

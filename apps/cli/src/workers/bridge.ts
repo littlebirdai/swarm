@@ -8,7 +8,10 @@ import type { WorkerHost, WorkerHostOptions } from "./host.js";
 import type { ProbeResult } from "./operations.js";
 import { WorkerOperationError, WorkerUnavailable } from "./worker-errors.js";
 import {
+  initialPoolSupervisor,
   initialSupervisor,
+  transitionPool,
+  type PoolEvent,
   transitionLifecycle,
   type SupervisorEvent,
 } from "./pool-supervisor-state.js";
@@ -17,28 +20,12 @@ import {
   type WorkerHealth,
 } from "@codecast/machines/worker-health";
 
-const poolPolicy = {
-  backoff: [30_000, 60_000, 120_000, 300_000],
-  startCode: "worker_pool_start_failed",
-  faultCode: "worker_pool_restart_limit",
-  healthyMs: 600_000,
-};
 const probePolicy = {
   backoff: [30_000],
   startCode: "probe_start_failed",
   faultCode: "probe_restart_limit",
 };
-type Redaction = {
-  version: number;
-  lastGoodVersion: number;
-  snapshot?: SharedArrayBuffer;
-  failed: boolean;
-  fingerprint?: string;
-};
-let pool = {
-  ...initialSupervisor<SharedWorkerThreadPool>(),
-  redaction: { version: 0, lastGoodVersion: 0, failed: false } as Redaction,
-};
+let pool = initialPoolSupervisor<SharedWorkerThreadPool>();
 let probe = initialSupervisor<WorkerHost>();
 let nextGeneration = 0;
 let probeOptions: WorkerHostOptions | undefined;
@@ -78,68 +65,6 @@ export function observeWorkerGenerations(
   onGenerationEnded = handler;
 }
 
-function healthFor(redaction: Redaction): WorkerHealth {
-  return redaction.failed
-    ? { status: "degraded", code: "redaction_snapshot_failed", retryAt: 0 }
-    : HEALTHY_WORKER_HEALTH;
-}
-
-type SnapshotEvent = {
-  type: "snapshot";
-  body?: SharedArrayBuffer;
-  fingerprint?: string;
-};
-type PoolEvent = SupervisorEvent<SharedWorkerThreadPool> | SnapshotEvent;
-
-function transitionPool(event: PoolEvent) {
-  if (event.type !== "snapshot") {
-    const next = transitionLifecycle(
-      pool,
-      event,
-      poolPolicy,
-      healthFor(pool.redaction),
-    );
-    return {
-      state: {
-        ...next.state,
-        redaction:
-          event.type === "reset"
-            ? { version: 0, lastGoodVersion: 0, failed: false }
-            : pool.redaction,
-      },
-      actions: next.actions,
-      snapshotChanged: false,
-    };
-  }
-  const previous = pool.redaction;
-  if (
-    event.body &&
-    !previous.failed &&
-    event.fingerprint === previous.fingerprint
-  ) {
-    return { state: pool, actions: [], snapshotChanged: false };
-  }
-  const version = previous.version + 1;
-  const redaction = event.body
-    ? {
-        version,
-        lastGoodVersion: version,
-        snapshot: event.body,
-        failed: false,
-        fingerprint: event.fingerprint,
-      }
-    : { ...previous, version, failed: true };
-  return {
-    state: {
-      ...pool,
-      redaction,
-      health: pool.stage === "active" ? healthFor(redaction) : pool.health,
-    },
-    actions: [],
-    snapshotChanged: true,
-  };
-}
-
 function finishWaiters(
   waiters: Map<number, () => void>,
   state: typeof probe | typeof pool,
@@ -153,9 +78,9 @@ function finishWaiters(
   if (pool.stage === "closed" && probe.stage === "closed") finishClose?.();
 }
 
-function runPoolEvent(event: PoolEvent): void {
+function runPoolEvent(event: PoolEvent<SharedWorkerThreadPool>): void {
   const previous = pool;
-  const { state, actions, snapshotChanged } = transitionPool(event);
+  const { state, actions, snapshotChanged } = transitionPool(pool, event);
   pool = state;
   for (const action of actions) {
     switch (action.type) {

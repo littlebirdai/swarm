@@ -174,3 +174,91 @@ export function transitionLifecycle<Host>(
     state.stage = "closed";
   return finish();
 }
+
+export const poolPolicy = {
+  backoff: [30_000, 60_000, 120_000, 300_000],
+  startCode: "worker_pool_start_failed",
+  faultCode: "worker_pool_restart_limit",
+  healthyMs: 600_000,
+};
+type Redaction = {
+  version: number;
+  lastGoodVersion: number;
+  snapshot?: SharedArrayBuffer;
+  failed: boolean;
+  fingerprint?: string;
+};
+
+type PoolSupervisorState<Host> = SupervisorState<Host> & {
+  redaction: Redaction;
+};
+
+export const initialPoolSupervisor = <Host>(): PoolSupervisorState<Host> => ({
+  ...initialSupervisor<Host>(),
+  redaction: { version: 0, lastGoodVersion: 0, failed: false },
+});
+
+function healthFor(redaction: Redaction): WorkerHealth {
+  return redaction.failed
+    ? { status: "degraded", code: "redaction_snapshot_failed", retryAt: 0 }
+    : HEALTHY_WORKER_HEALTH;
+}
+
+type SnapshotEvent = {
+  type: "snapshot";
+  body?: SharedArrayBuffer;
+  fingerprint?: string;
+};
+export type PoolEvent<Host> = SupervisorEvent<Host> | SnapshotEvent;
+
+export function transitionPool<Host>(
+  pool: PoolSupervisorState<Host>,
+  event: PoolEvent<Host>,
+) {
+  if (event.type !== "snapshot") {
+    const next = transitionLifecycle(
+      pool,
+      event,
+      poolPolicy,
+      healthFor(pool.redaction),
+    );
+    return {
+      state: {
+        ...next.state,
+        redaction:
+          event.type === "reset"
+            ? { version: 0, lastGoodVersion: 0, failed: false }
+            : pool.redaction,
+      },
+      actions: next.actions,
+      snapshotChanged: false,
+    };
+  }
+  const previous = pool.redaction;
+  if (
+    event.body &&
+    !previous.failed &&
+    event.fingerprint === previous.fingerprint
+  ) {
+    return { state: pool, actions: [], snapshotChanged: false };
+  }
+  const version = previous.version + 1;
+  const redaction = event.body
+    ? {
+        version,
+        lastGoodVersion: version,
+        snapshot: event.body,
+        failed: false,
+        fingerprint: event.fingerprint,
+      }
+    : { ...previous, version, failed: true };
+  return {
+    state: {
+      ...pool,
+      redaction,
+      health: pool.stage === "active" ? healthFor(redaction) : pool.health,
+    },
+    actions: [],
+    snapshotChanged: true,
+  };
+}

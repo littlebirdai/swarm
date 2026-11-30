@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import {
+  initialPoolSupervisor,
   initialSupervisor,
+  poolPolicy,
+  transitionPool,
   transitionLifecycle,
   type SupervisorEvent,
   type SupervisorState,
@@ -100,12 +103,7 @@ const rows: Record<string, [SupervisorEvent<string>, readonly Stage[]]> = {
 };
 
 for (const policy of [
-  {
-    backoff: [30_000, 60_000, 120_000, 300_000],
-    startCode: "worker_pool_start_failed",
-    faultCode: "worker_pool_restart_limit",
-    healthyMs: 600_000,
-  },
+  poolPolicy,
   {
     backoff: [30_000],
     startCode: "probe_start_failed",
@@ -182,3 +180,121 @@ test("close waits for both current and superseded starts to stop", () => {
     transitionLifecycle(state, { type: "stopped" }, policy).state.stage,
   ).toBe("closed");
 });
+
+test("S8 resets the pool's 30, 60, 120 and 300 second backoff after a healthy interval", () => {
+  let state = transitionPool(initialPoolSupervisor<string>(), {
+    type: "configure",
+  }).state;
+  for (const ms of [30_000, 60_000, 120_000, 300_000, 300_000]) {
+    const failed = transitionPool(state, {
+      type: "failed",
+      epoch: state.epoch,
+      now: 100,
+    });
+    expect(failed.state.health.retryAt).toBe(100 + ms);
+    expect(failed.actions).toEqual([
+      { type: "clear" },
+      { type: "timer", event: { type: "cooldown", epoch: state.epoch }, ms },
+    ]);
+    state = transitionPool(failed.state, {
+      type: "cooldown",
+      epoch: state.epoch,
+    }).state;
+  }
+  const active = transitionPool(state, {
+    type: "started",
+    host: "worker",
+    epoch: state.epoch,
+  });
+  const event = { type: "healthy", epoch: state.epoch } as const;
+  expect(active.actions).toEqual([
+    { type: "timer", event, ms: 600_000 },
+    { type: "activate" },
+  ]);
+  expect(active.state.step).toBe(3);
+  const healthy = transitionPool(active.state, event).state;
+  expect(healthy.step).toBe(0);
+  expect(
+    transitionPool(healthy, { type: "fault", epoch: state.epoch, now: 100 })
+      .state.health.retryAt,
+  ).toBe(30_100);
+});
+
+for (const stage of stages) {
+  test(`S12 and S13 in ${stage} preserve the stage and advance redaction versions`, () => {
+    const snapshot = new SharedArrayBuffer(1);
+    const nextSnapshot = new SharedArrayBuffer(2);
+    const initial = {
+      ...initialPoolSupervisor<string>(),
+      stage,
+      health:
+        stage === "cooldown"
+          ? ({
+              status: "degraded",
+              code: "worker_pool_restart_limit",
+              retryAt: 30000,
+            } as const)
+          : ({ status: "ok", code: "", retryAt: 0 } as const),
+    };
+    const success = transitionPool(initial, {
+      type: "snapshot",
+      body: snapshot,
+      fingerprint: "one",
+    });
+    expect(success).toEqual({
+      state: {
+        ...initial,
+        redaction: {
+          version: 1,
+          lastGoodVersion: 1,
+          snapshot,
+          failed: false,
+          fingerprint: "one",
+        },
+      },
+      actions: [],
+      snapshotChanged: true,
+    });
+    const failure = transitionPool(success.state, { type: "snapshot" });
+    expect(failure).toEqual({
+      state: {
+        ...success.state,
+        redaction: { ...success.state.redaction, version: 2, failed: true },
+        health:
+          stage === "active"
+            ? {
+                status: "degraded",
+                code: "redaction_snapshot_failed",
+                retryAt: 0,
+              }
+            : initial.health,
+      },
+      actions: [],
+      snapshotChanged: true,
+    });
+    const repeated = transitionPool(failure.state, { type: "snapshot" });
+    expect(repeated.state.redaction).toEqual({
+      ...failure.state.redaction,
+      version: 3,
+    });
+    const recovered = transitionPool(repeated.state, {
+      type: "snapshot",
+      body: nextSnapshot,
+      fingerprint: "two",
+    });
+    expect(recovered).toEqual({
+      state: {
+        ...initial,
+        redaction: {
+          version: 4,
+          lastGoodVersion: 4,
+          snapshot: nextSnapshot,
+          failed: false,
+          fingerprint: "two",
+        },
+      },
+      actions: [],
+      snapshotChanged: true,
+    });
+  });
+}
