@@ -35,6 +35,7 @@ import {
 } from "./delivery-slot.state";
 import { clearEventTurn } from "./edge/runEvents";
 import { canRecoverQueueAfterSteer } from "./execution-queue.reads";
+import { flagUnownedBootSessions } from "./unowned-boot.state";
 
 export async function registeredDaemonBoot(
   ctx: DbCtx,
@@ -94,6 +95,7 @@ export async function registerExecutionDaemonBootInDb(
   requireNonEmpty(args.daemonBootId, "daemonBootId");
   const existing = await registeredDaemonBoot(ctx, userId, args.ownerDeviceId);
   const owned = normalizedOwnedAgents(args.ownedAgents);
+  await flagUnownedBootSessions(ctx, userId, args.ownerDeviceId, owned);
   const ownedAgents = owned.length ? owned : undefined;
   if (existing) {
     if (

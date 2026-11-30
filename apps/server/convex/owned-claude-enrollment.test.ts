@@ -14,6 +14,7 @@ import {
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
+import { unownedRuntimeError } from "./lib/unowned-boot.state";
 
 const ownedCapabilities = [
   ...EXECUTION_PROTOCOL_CAPABILITIES,
@@ -275,3 +276,31 @@ test.each([
       await expect(initialize).resolves.toEqual({ state: "fenced", epoch: 1 });
   },
 );
+
+test("a boot that stops owning Claude flags its owned Claude session until it owns Claude again", async () => {
+  const f = await launch("claude_code", ["claude"]);
+  await f.claimStart();
+  await f.publishReady(claudeHandle);
+  await f.register(["codex"]);
+  expect((await f.inspect()).conversation?.session_error).toBe(
+    unownedRuntimeError("claude"),
+  );
+  expect(unownedRuntimeError("claude")).toContain("Claude Code");
+  await f.register(["codex", "claude"]);
+  expect((await f.inspect()).conversation?.session_error).toBeUndefined();
+});
+
+test("an unrelated session error survives a boot registration", async () => {
+  const f = await launch("claude_code", ["claude"]);
+  await f.claimStart();
+  await f.publishReady(claudeHandle);
+  await f.t.run(({ db }) =>
+    db.patch(f.conversation, { session_error: "something else" }),
+  );
+  await f.register(["claude"]);
+  await f.register(["codex"]);
+  await f.register(["claude"]);
+  expect((await f.inspect()).conversation?.session_error).toBe(
+    "something else",
+  );
+});
