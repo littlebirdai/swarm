@@ -53,6 +53,7 @@ function profile() {
     projectsDirs: () => [projects],
     checkpointDir: () => join(projects, "checkpoints"),
     versionTimeoutMs: 1_000,
+    expectEcho: () => {},
     bindTranscript: async (conversationId, sessionId, cwd) => {
       bound.push(`${conversationId}:${sessionId}:${cwd}`);
     },
