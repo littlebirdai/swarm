@@ -492,13 +492,14 @@ fi
         },
       },
       {
-        "name": "Unit tests (TLC output)",
+        "if": "matrix.shard == 1",
+        "name": "Unit tests (model runner)",
         "run": "bun test",
         "working-directory": "tests/models",
       },
       {
         "name": "Check protocol models",
-        "run": "JAVA_HOME="$JAVA_HOME_17_X64" bun tests/models/run-models.ts",
+        "run": "JAVA_HOME="$JAVA_HOME_17_X64" bun tests/models/run-models.ts --shard \${{ matrix.shard }}/\${{ strategy.job-total }}",
       },
     ],
   },

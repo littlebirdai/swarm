@@ -1,9 +1,11 @@
 import { mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import { checkTraces } from "./check-traces";
 import { parseRuleSections } from "./config-rules";
 import expectations from "./expectations.json";
+import { assignModelShards } from "./model-shards";
 import { parseTlcResult } from "./tlc-result";
 
 const version = "1.7.4";
@@ -180,16 +182,47 @@ async function check(
 }
 
 const entries: Record<string, Record<string, Expected>> = expectations;
+const configs = Object.entries(entries).flatMap(([model, registered]) =>
+  Object.entries(registered).map(([name, expected]) => ({
+    model,
+    name,
+    expected,
+  })),
+);
 const files = await readdir(modelDir);
-const registered = Object.entries(entries).flatMap(([model, configs]) => [
-  `${model}.tla`,
-  ...Object.keys(configs).map((name) => `${name}.cfg`),
-]);
+const registered = [
+  ...Object.keys(entries).map((model) => `${model}.tla`),
+  ...configs.map(({ name }) => `${name}.cfg`),
+];
 const checkedFiles = files.filter((name) => /\.(cfg|tla)$/.test(name)).sort();
 if (JSON.stringify(registered.sort()) !== JSON.stringify(checkedFiles)) {
   throw new Error(
     "Each TLA+ module and config must appear once in expectations.json.",
   );
+}
+
+const { values } = parseArgs({
+  options: {
+    shard: { type: "string" },
+    traces: { type: "boolean" },
+    update: { type: "boolean" },
+  },
+});
+if (
+  (values.traces && values.shard !== undefined) ||
+  (values.update && !values.traces)
+) {
+  throw new Error("Use --shard i/n or --traces [--update].");
+}
+const shard = /^([1-9]\d*)\/([1-9]\d*)$/.exec(values.shard ?? "1/1");
+const index = Number(shard?.[1]);
+const count = Number(shard?.[2]);
+if (
+  !Number.isSafeInteger(index) ||
+  !Number.isSafeInteger(count) ||
+  index > count
+) {
+  throw new Error("Use --shard i/n with 1 <= i <= n.");
 }
 
 const java = Bun.which(
@@ -204,27 +237,22 @@ if (
   );
 }
 const jar = await tlcJar();
-const traceMode = process.argv.slice(2);
-if (traceMode.length > 0) {
-  if (
-    traceMode.join(" ") !== "--traces" &&
-    traceMode.join(" ") !== "--traces --update"
-  ) {
-    throw new Error("Use --traces or --traces --update.");
-  }
-  await checkTraces(java, jar, traceMode.includes("--update"));
-  process.exit(0);
+if (index === 1) {
+  await checkTraces(java, jar, values.update ?? false);
 }
-await checkTraces(java, jar, false);
+if (values.traces) process.exit(0);
+
+const selected =
+  values.shard === undefined
+    ? configs
+    : (assignModelShards(configs, count)[index - 1] ?? []);
 let failed = false;
-for (const [model, configs] of Object.entries(entries)) {
-  for (const [name, expected] of Object.entries(configs)) {
-    try {
-      await check(java, jar, model, `${name}.cfg`, expected);
-    } catch (error) {
-      console.error(`${name}.cfg: ${error}`);
-      failed = true;
-    }
+for (const { model, name, expected } of selected) {
+  try {
+    await check(java, jar, model, `${name}.cfg`, expected);
+  } catch (error) {
+    console.error(`${name}.cfg: ${error}`);
+    failed = true;
   }
 }
 if (failed) process.exitCode = 1;

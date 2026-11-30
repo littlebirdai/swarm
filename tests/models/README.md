@@ -9,7 +9,19 @@ Use Bun and Java 17 or later. If Java is outside your PATH, set `JAVA_HOME`.
 
 ```sh
 bun tests/models/run-models.ts
-bun test tests/models/tlc-result.test.ts
+bun test tests/models
+```
+
+CI runs four groups of configurations, called shards, in parallel. Each job
+has five minutes, so adding models spreads the extra work across the four jobs.
+The runner uses state counts and expected counterexamples to estimate how long
+each configuration will take. Shard 1 also checks the traces.
+
+To rerun the second CI shard locally, use the same shard number and total
+shown in the CI job name.
+
+```sh
+bun tests/models/run-models.ts --shard 2/4
 ```
 
 The runner downloads TLC 1.7.4 on first use and checks its SHA-256 before each

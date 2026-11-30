@@ -402,6 +402,7 @@ describe("matrices", () => {
         "e2e",
       ],
     },
+    "test-models": { shard: [1, 2, 3, 4] },
     "computer-macos": { shard: [1, 2, 3] },
   };
   const STEPS: Record<string, Array<[string | undefined, string]>> = {
@@ -595,8 +596,10 @@ describe("pinned content", () => {
   });
 });
 
-test("the protocol models job can only read repository contents", () => {
-  expect(jobs["test-models"].permissions).toEqual({ contents: "read" });
+test("the protocol model shards have read-only access and a five-minute limit", () => {
+  const job = jobs["test-models"];
+  expect(job.permissions).toEqual({ contents: "read" });
+  expect(job["timeout-minutes"]).toBe(5);
 });
 
 describe("gates", () => {
