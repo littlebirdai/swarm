@@ -1,9 +1,9 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { expect, test } from "bun:test";
-import { useConvex } from "convex/react";
+import { ConvexProviderWithAuth, useConvex } from "convex/react";
 import { Route, Routes } from "react-router";
-import { CONVEX_URL } from "../../../lib/localAuth";
+import { AUTH_JWT_STORAGE_KEY, CONVEX_URL } from "../../../lib/localAuth";
 import { webBuilders } from "../../../test-helpers/builders";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 import SharedConversationClient from "./SharedConversationClient";
@@ -58,4 +58,31 @@ test("a signed-in viewer goes on to the session with the token", async () => {
   expect(navigationLog.at(-1)?.path).toBe(
     `/conversation/${session._id}?share=link-token`,
   );
+});
+
+const unconfirmed = {
+  isLoading: true,
+  isAuthenticated: false,
+  fetchAccessToken: async () => null,
+};
+
+function TokenNotConfirmed() {
+  const client = useConvex();
+  return (
+    <ConvexProviderWithAuth client={client} useAuth={() => unconfirmed}>
+      <Routes>
+        <Route path="/share/:token" element={<SharedConversationClient />} />
+      </Routes>
+    </ConvexProviderWithAuth>
+  );
+}
+
+test("a stored token waits for the server to confirm it before the link is looked up", async () => {
+  const { container } = await mountWeb(<TokenNotConfirmed />, {
+    path,
+    setup: () => localStorage.setItem(AUTH_JWT_STORAGE_KEY, "stored.jwt.token"),
+  });
+  await settle();
+  expect(container.textContent).toContain("Redirecting");
+  expect(container.textContent).not.toContain("Invalid Link");
 });

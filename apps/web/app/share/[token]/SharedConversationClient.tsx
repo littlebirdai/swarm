@@ -1,4 +1,4 @@
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { useAuthGate } from "@platform/auth/web";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useParams, useRouter } from "next/navigation";
@@ -39,11 +39,10 @@ function SignedInShare() {
   const token = params.token as string;
   const router = useRouter();
 
+  const { isAuthenticated } = useConvexAuth();
   const conversation = useQuery(
     api.conversationSharing.getSharedConversationMeta,
-    {
-      share_token: token,
-    },
+    isAuthenticated ? { share_token: token } : "skip",
   );
   const conversationId = conversation?.conversation_id;
 
