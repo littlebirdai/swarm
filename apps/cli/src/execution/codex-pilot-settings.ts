@@ -121,6 +121,23 @@ export type PilotOptions = {
   log: (message: string) => void;
 };
 
+function codexApprovalPolicyOf(
+  level: "agent_decides" | "always_ask" | "always_allow" | "never" | undefined,
+  fallback: Permissions["approvalPolicy"],
+): Permissions["approvalPolicy"] {
+  switch (level) {
+    case "agent_decides":
+      return "on-request";
+    case "always_ask":
+    case "never":
+      return "untrusted";
+    case "always_allow":
+      return "never";
+    default:
+      return fallback;
+  }
+}
+
 export async function codexPilotSettings(
   instructions: CodexPilotInstructions,
   request: EnsureBindingRequest,
@@ -145,7 +162,10 @@ export async function codexPilotSettings(
       ? { model: request.configuration.model }
       : {}),
     sandbox: request.target.isolation?.sandbox ?? sandbox,
-    approvalPolicy: request.target.isolation?.approvalPolicy ?? approvalPolicy,
+    approvalPolicy: codexApprovalPolicyOf(
+      request.target.isolation?.approvalPolicy,
+      approvalPolicy,
+    ),
     ...(request.configuration.effort
       ? { config: { model_reasoning_effort: request.configuration.effort } }
       : {}),
@@ -226,8 +246,10 @@ export function codexOwnedProfile(
       const defaults = options.permissions();
       const permissions = {
         sandbox: request.target.isolation?.sandbox ?? defaults.sandbox,
-        approvalPolicy:
-          request.target.isolation?.approvalPolicy ?? defaults.approvalPolicy,
+        approvalPolicy: codexApprovalPolicyOf(
+          request.target.isolation?.approvalPolicy,
+          defaults.approvalPolicy,
+        ),
       };
       const { resolveOwnedCodexAccount } =
         await import("./owned-launch-env.js");

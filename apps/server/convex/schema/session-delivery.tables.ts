@@ -355,9 +355,9 @@ export const sessionDeliveryTables = {
             ),
             approval_policy: v.optional(
               v.union(
-                v.literal("untrusted"),
-                v.literal("on-failure"),
-                v.literal("on-request"),
+                v.literal("agent_decides"),
+                v.literal("always_ask"),
+                v.literal("always_allow"),
                 v.literal("never"),
               ),
             ),
@@ -529,9 +529,9 @@ export const sessionDeliveryTables = {
         ),
         approval_policy: v.optional(
           v.union(
-            v.literal("untrusted"),
-            v.literal("on-failure"),
-            v.literal("on-request"),
+            v.literal("agent_decides"),
+            v.literal("always_ask"),
+            v.literal("always_allow"),
             v.literal("never"),
           ),
         ),

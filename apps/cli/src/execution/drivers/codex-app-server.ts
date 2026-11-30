@@ -96,10 +96,15 @@ export class CodexAppServerRuntimeDriver implements RuntimeDriver {
         request.target.isolation?.sandbox ??
         defaults?.sandbox ??
         "danger-full-access";
+      const isolationPolicy = request.target.isolation?.approvalPolicy;
       const approvalPolicy =
-        request.target.isolation?.approvalPolicy ??
-        defaults?.approvalPolicy ??
-        "never";
+        isolationPolicy === "always_allow"
+          ? "never"
+          : isolationPolicy === "always_ask" || isolationPolicy === "never"
+            ? "untrusted"
+            : isolationPolicy === "agent_decides"
+              ? "on-request"
+              : (defaults?.approvalPolicy ?? "never");
       const response = await this.io.client.threadStart({
         cwd: request.target.projectPath,
         sandbox,

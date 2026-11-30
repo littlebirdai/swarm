@@ -108,7 +108,7 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
     const approvalPolicy = optionalEnum(
       raw.approvalPolicy,
       "isolation approval policy",
-      ["untrusted", "on-failure", "on-request", "never"] as const,
+      ["agent_decides", "always_ask", "always_allow", "never"] as const,
     );
     if (raw.isolated !== undefined && typeof raw.isolated !== "boolean") {
       throw new TypeError("Invalid isolation flag: expected boolean");

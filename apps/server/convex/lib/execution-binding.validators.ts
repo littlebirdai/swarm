@@ -42,7 +42,7 @@ export type TargetInput = {
   projectPath: string;
   isolation?: {
     sandbox?: "read-only" | "workspace-write" | "danger-full-access";
-    approvalPolicy?: "untrusted" | "on-failure" | "on-request" | "never";
+    approvalPolicy?: "agent_decides" | "always_ask" | "always_allow" | "never";
     isolated?: boolean;
     worktreeName?: string;
     ccAccount?: string;
@@ -270,9 +270,9 @@ const isolationValidator = v.object({
   ),
   approval_policy: v.optional(
     v.union(
-      v.literal("untrusted"),
-      v.literal("on-failure"),
-      v.literal("on-request"),
+      v.literal("agent_decides"),
+      v.literal("always_ask"),
+      v.literal("always_allow"),
       v.literal("never"),
     ),
   ),

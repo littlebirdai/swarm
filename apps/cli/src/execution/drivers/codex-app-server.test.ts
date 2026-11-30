@@ -99,7 +99,7 @@ describe("CodexAppServerRuntimeDriver", () => {
     const request = startRequest();
     request.target.isolation = {
       sandbox: "read-only",
-      approvalPolicy: "never",
+      approvalPolicy: "always_allow",
     };
     expect(
       (await new CodexAppServerRuntimeDriver({ io }).start(request)).state,
@@ -109,6 +109,28 @@ describe("CodexAppServerRuntimeDriver", () => {
       sandbox: "read-only",
       approvalPolicy: "never",
     });
+  });
+
+  test("maps canonical isolation approval policy levels to Codex values", async () => {
+    for (const [level, expected] of [
+      ["agent_decides", "on-request"],
+      ["always_ask", "untrusted"],
+      ["always_allow", "never"],
+      ["never", "untrusted"],
+    ] as const) {
+      const io = fakeIo();
+      let startedPolicy: unknown;
+      io.client.threadStart = async (input) => {
+        startedPolicy = input.approvalPolicy;
+        return { thread: { id: "thread-1" } };
+      };
+      const request = startRequest();
+      request.target.isolation = { approvalPolicy: level };
+      expect(
+        (await new CodexAppServerRuntimeDriver({ io }).start(request)).state,
+      ).toBe("started");
+      expect(startedPolicy).toBe(expected);
+    }
   });
 
   test("a thread/start error is ambiguous, never a signal to choose another agent", async () => {
