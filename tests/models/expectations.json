@@ -770,100 +770,159 @@
   "OwnedSessionLifecycle": {
     "owned-session-lifecycle": {
       "violations": [],
-      "distinctStates": 1454,
+      "distinctStates": 1231607,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
         "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill",
-        "NoPreKillMessageRequeued"
+        "NoTwoLocalProviders",
+        "OrphanOnlyWithWarning",
+        "KillSettleCancels",
+        "CloseKeepsQueuedWork",
+        "NoStrandedMessage",
+        "NoOrphanPrompt",
+        "InflightHasLease",
+        "RestartOncePerRequest",
+        "NoOpenDuringSwitch"
       ],
-      "properties": ["RecoverableToReady"]
+      "properties": []
     },
-    "owned-session-lifecycle-no-ambiguous-recovery": {
-      "violations": ["RecoverableToReady"],
-      "distinctStates": 1454,
+    "owned-session-lifecycle-move": {
+      "violations": [],
+      "distinctStates": 206118,
+      "invariants": [],
+      "properties": ["MoveCompletes"]
+    },
+    "owned-session-lifecycle-no-account-gate": {
       "stopAfterCounterexamples": true,
-      "invariants": [
-        "NoRespawnWhileStopped",
-        "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill",
-        "NoPreKillMessageRequeued"
-      ],
-      "properties": ["RecoverableToReady"]
+      "violations": ["NoOpenDuringSwitch"],
+      "distinctStates": 26,
+      "invariants": ["NoOpenDuringSwitch"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-admission-update": {
+      "stopAfterCounterexamples": true,
+      "violations": ["NoStrandedMessage"],
+      "distinctStates": 55,
+      "invariants": ["NoStrandedMessage"],
+      "properties": []
     },
     "owned-session-lifecycle-no-clean-start-stop": {
-      "violations": ["RecoverableAfterStartupKill"],
-      "distinctStates": 35,
+      "violations": ["RecoverableToReady"],
+      "distinctStates": 27045,
+      "invariants": [],
+      "properties": ["RecoverableToReady"]
+    },
+    "owned-session-lifecycle-no-close-requeue": {
       "stopAfterCounterexamples": true,
-      "invariants": [
-        "NoRespawnWhileStopped",
-        "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill",
-        "NoPreKillMessageRequeued"
-      ],
+      "violations": ["CloseKeepsQueuedWork"],
+      "distinctStates": 781,
+      "invariants": ["CloseKeepsQueuedWork"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-escape-answer-reject": {
+      "stopAfterCounterexamples": true,
+      "violations": ["NoOrphanPrompt"],
+      "distinctStates": 3893,
+      "invariants": ["NoOrphanPrompt"],
       "properties": []
     },
     "owned-session-lifecycle-no-fence-guard": {
-      "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 498,
       "stopAfterCounterexamples": true,
-      "invariants": [
-        "NoRespawnWhileStopped",
-        "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill",
-        "NoPreKillMessageRequeued"
-      ],
+      "violations": ["InterruptOnlyNamedTurn"],
+      "distinctStates": 13750,
+      "invariants": ["InterruptOnlyNamedTurn"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-graceful-exit": {
+      "stopAfterCounterexamples": true,
+      "violations": ["OrphanOnlyWithWarning"],
+      "distinctStates": 82,
+      "invariants": ["OrphanOnlyWithWarning"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-idle-park-guard": {
+      "stopAfterCounterexamples": true,
+      "violations": ["InflightHasLease"],
+      "distinctStates": 307,
+      "invariants": ["InflightHasLease"],
       "properties": []
     },
     "owned-session-lifecycle-no-kill-settle-guard": {
-      "violations": ["NoPreKillMessageRequeued"],
-      "distinctStates": 91,
       "stopAfterCounterexamples": true,
-      "invariants": [
-        "NoRespawnWhileStopped",
-        "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill",
-        "NoPreKillMessageRequeued"
-      ],
+      "violations": ["KillSettleCancels"],
+      "distinctStates": 775,
+      "invariants": ["KillSettleCancels"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-legacy-writer-guard": {
+      "stopAfterCounterexamples": true,
+      "violations": ["NoRespawnWhileStopped"],
+      "distinctStates": 95,
+      "invariants": ["NoRespawnWhileStopped"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-old-child-block": {
+      "stopAfterCounterexamples": true,
+      "violations": ["NoTwoLocalProviders"],
+      "distinctStates": 218,
+      "invariants": ["NoTwoLocalProviders"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-parked-move-proof": {
+      "violations": ["MoveCompletes"],
+      "distinctStates": 25144,
+      "invariants": [],
+      "properties": ["MoveCompletes"]
+    },
+    "owned-session-lifecycle-no-prompt-close": {
+      "stopAfterCounterexamples": true,
+      "violations": ["NoOrphanPrompt"],
+      "distinctStates": 795,
+      "invariants": ["NoOrphanPrompt"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-recovery-proof": {
+      "stopAfterCounterexamples": true,
+      "violations": ["OrphanOnlyWithWarning"],
+      "distinctStates": 240,
+      "invariants": ["OrphanOnlyWithWarning"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-restart-dedupe": {
+      "stopAfterCounterexamples": true,
+      "violations": ["RestartOncePerRequest"],
+      "distinctStates": 720,
+      "invariants": ["RestartOncePerRequest"],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-retarget": {
+      "stopAfterCounterexamples": true,
+      "violations": ["NoStrandedMessage"],
+      "distinctStates": 180,
+      "invariants": ["NoStrandedMessage"],
       "properties": []
     },
     "owned-session-lifecycle-no-stop-guard": {
-      "violations": ["NoRespawnWhileStopped"],
-      "distinctStates": 35,
       "stopAfterCounterexamples": true,
-      "invariants": [
-        "NoRespawnWhileStopped",
-        "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill",
-        "NoPreKillMessageRequeued"
-      ],
+      "violations": ["NoRespawnWhileStopped"],
+      "distinctStates": 24,
+      "invariants": ["NoRespawnWhileStopped"],
       "properties": []
     },
     "owned-session-lifecycle-no-turn-guard": {
-      "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 290,
       "stopAfterCounterexamples": true,
-      "invariants": [
-        "NoRespawnWhileStopped",
-        "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill",
-        "NoPreKillMessageRequeued"
-      ],
+      "violations": ["InterruptOnlyNamedTurn"],
+      "distinctStates": 7760,
+      "invariants": ["InterruptOnlyNamedTurn"],
       "properties": []
+    },
+    "owned-session-lifecycle-recovery": {
+      "violations": [],
+      "distinctStates": 206118,
+      "invariants": [],
+      "properties": ["RecoverableToReady"]
     }
   },
   "TurnBaton": {
