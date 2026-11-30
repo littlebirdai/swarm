@@ -35,6 +35,7 @@
 // own toasts is the exact failure this file's read rule exists to prevent.
 
 import { useCallsAvailable, useTeamFeature } from "../../lib/teamFeatures";
+import { useScopeViewTarget } from "../../hooks/use-scope-view-target";
 import { TeamFeatureOff } from "../../components/TeamFeatureOff";
 import {
   useCallback,
@@ -251,6 +252,7 @@ export default function ChatPage({
     return rail[0]?.id;
   }, [urlChannelId, supersededTo, rail, outOfScopeChannel, isThreadsView]);
   const activeChannel = rail.find((c) => c.id === activeChannelId);
+  useScopeViewTarget("channel", activeChannelId);
 
   // ── Data ──────────────────────────────────────────────────────────────────
   const feed = useChannelMessagesSync(activeChannelId);
