@@ -10,7 +10,7 @@ VARIABLES counter, bno, alive, snap, n, sent, msgs, rowB, rowN, rowV,
 vars == <<counter, bno, alive, snap, n, sent, msgs, rowB, rowN, rowV,
           accepted, changes, losses>>
 
-Settled == {"owned", "unsupported", "failed"}
+Settled == {"owned", "failed"}
 Statuses == Settled \cup {"probing"}
 Newer(b1, n1, b2, n2) == b1 > b2 \/ (b1 = b2 /\ n1 > n2)
 Msgs == [d : D, b : 1..Cardinality(D), n : 1..MaxN, v : Statuses]

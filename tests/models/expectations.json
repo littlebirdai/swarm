@@ -584,6 +584,12 @@
         "EpochCovered",
         "NoRemoveWhileLive"
       ],
+      "properties": []
+    },
+    "owned-worktree-occupancy-liveness": {
+      "violations": [],
+      "distinctStates": 1372,
+      "invariants": [],
       "properties": ["UnconfirmedSettles", "DeadLockReleased"]
     },
     "owned-worktree-occupancy-single-epoch": {
@@ -602,14 +608,14 @@
     },
     "owned-worktree-occupancy-no-stop-retry": {
       "violations": ["UnconfirmedSettles"],
-      "distinctStates": 12106,
+      "distinctStates": 558,
       "stopAfterCounterexamples": true,
       "invariants": [],
       "properties": ["UnconfirmedSettles"]
     },
     "owned-worktree-occupancy-no-reconcile": {
       "violations": ["DeadLockReleased"],
-      "distinctStates": 48059,
+      "distinctStates": 1399,
       "stopAfterCounterexamples": true,
       "invariants": [],
       "properties": ["DeadLockReleased"]
@@ -639,7 +645,7 @@
   "OwnedVersionGate": {
     "owned-version-gate": {
       "violations": [],
-      "distinctStates": 109212,
+      "distinctStates": 16654,
       "invariants": [
         "TypeOK",
         "RespectsBackoff",
@@ -651,55 +657,55 @@
     },
     "owned-version-gate-hang": {
       "violations": [],
-      "distinctStates": 109212,
+      "distinctStates": 16654,
       "invariants": [],
       "properties": ["ProbeSettles"]
     },
     "owned-version-gate-reach": {
       "violations": ["NotBothFailed"],
-      "distinctStates": 334,
+      "distinctStates": 98,
       "stopAfterCounterexamples": true,
       "invariants": ["NotBothFailed"],
       "properties": []
     },
     "owned-version-gate-backoff-from-start": {
       "violations": ["BackoffFromSettlement", "RespectsBackoff"],
-      "distinctStates": 3610,
+      "distinctStates": 813,
       "stopAfterCounterexamples": true,
       "invariants": ["BackoffFromSettlement", "RespectsBackoff"],
       "properties": []
     },
     "owned-version-gate-shared-backoff": {
       "violations": ["BackoffFromSettlement", "RespectsBackoff"],
-      "distinctStates": 4510,
+      "distinctStates": 1125,
       "stopAfterCounterexamples": true,
       "invariants": ["BackoffFromSettlement", "RespectsBackoff"],
       "properties": []
     },
     "owned-version-gate-probe-outlives-stop": {
       "violations": ["StoppedQuiet"],
-      "distinctStates": 77,
+      "distinctStates": 23,
       "stopAfterCounterexamples": true,
       "invariants": ["StoppedQuiet"],
       "properties": []
     },
     "owned-version-gate-no-timeout": {
       "violations": ["ProbeSettles"],
-      "distinctStates": 109212,
+      "distinctStates": 16654,
       "stopAfterCounterexamples": true,
       "invariants": [],
       "properties": ["ProbeSettles"]
     },
     "owned-version-gate-no-binary-check": {
       "violations": ["NoLaunchOnChangedBinary"],
-      "distinctStates": 1165,
+      "distinctStates": 307,
       "stopAfterCounterexamples": true,
       "invariants": ["NoLaunchOnChangedBinary"],
       "properties": []
     },
     "owned-version-gate-no-retry-timer": {
       "violations": ["FailedRecovers"],
-      "distinctStates": 65628,
+      "distinctStates": 9892,
       "stopAfterCounterexamples": true,
       "invariants": [],
       "properties": ["FailedRecovers"]
@@ -708,20 +714,20 @@
   "OwnedBootRegistration": {
     "owned-boot-registration": {
       "violations": [],
-      "distinctStates": 96385,
+      "distinctStates": 4633,
       "invariants": ["RowFromNewestBoot"],
       "properties": ["ServerConverges"]
     },
     "owned-boot-registration-no-sequence": {
       "violations": ["RowFromNewestBoot"],
-      "distinctStates": 700,
+      "distinctStates": 288,
       "stopAfterCounterexamples": true,
       "invariants": ["RowFromNewestBoot"],
       "properties": []
     },
     "owned-boot-registration-no-retry": {
       "violations": ["ServerConverges"],
-      "distinctStates": 47633,
+      "distinctStates": 2417,
       "stopAfterCounterexamples": true,
       "invariants": [],
       "properties": ["ServerConverges"]

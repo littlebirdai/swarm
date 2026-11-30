@@ -25,7 +25,7 @@ Rules for the build pass: one system, no fallback, no backward compatibility, no
 | D9  | The server allocates boot numbers in an idempotent `startExecutionDaemonBoot(ownerDeviceId, daemonBootId)` step. The daemon calls it at startup before it probes, and registers a `probing` status for each agent at once. Every backoff and retry timer uses the monotonic clock (`performance.now()`).                                       |
 | D10 | A downgrade or removal during a boot keeps live sessions. A `ready` binding whose `daemon_boot_id` is the current boot stays in the work feed whatever the agent's status. `flagUnownedBootSessions` skips sessions that are open on the current boot. Only fresh enrollment and new-epoch starts need the status `owned`.                     |
 | D11 | `enqueueStartSession` stays only for remote hosts, wake-on-use cloud hosts, and agents that are not owned. An online local device with no boot row, or an owned agent that is `probing`, `unsupported` or `failed`, fails visibly. An offline local device fails with an offline message.                                                      |
-| D12 | A live process in state `D` or `U` keeps its lock. A zombie (`Z` in `ps -o stat=`) counts as dead. The stop ladders at boot run asynchronously for each key, so a stuck key never blocks the boot or other keys. `cast worktree unlock --force <name>` is the operator's escape.                                                               |
+| D12 | A live process in state `D` or `U` keeps its lock. A zombie (`Z` in `ps -o stat=`) counts as dead. The stop ladders at boot run asynchronously for each key, so a stuck key never blocks the boot or other keys. An operator force-unlock command, which the build adds, is the escape.                                                        |
 | D13 | Two functions build the environment: `scrubProviderEnv(baseEnv)` and `ownedProviderEnv(agent, account, extraEnv)` (C.1). `preflightAgents` and `probeSecureStorageSupport` use only `scrubProviderEnv`. Removal uses `delete`, never `undefined`.                                                                                              |
 | D14 | A lock records `deviceId`, `osBootId` and a process start time that does not depend on the locale. Reconciliation never touches a lock from another device. Writes are exclusive creates or locked compare-and-swap renames. Corrupt JSON fails closed. Keys are lowercased on a case-insensitive filesystem. One daemon runs on each machine. |
 
@@ -74,7 +74,7 @@ A recorded process is **alive** when all of these hold: `osBootId` equals the cu
 - **Create:** open the file with `O_CREAT | O_EXCL` (Node flag `wx`), write the JSON with `generation: 1`, `fsync` the file, `fsync` the directory. If the file exists, the claim follows the rules for the existing lock.
 - **Update:** take an exclusive `flock` on `<sha256>.flock` in the same directory. Read the lock. Check that `generation` equals the generation the writer last read and that `bootId` equals the writer's boot id (reconciliation is the only writer that changes `bootId`). Write `<sha256>.json.tmp-<pid>-<random>`, `fsync` it, `rename` it over the lock, `fsync` the directory, release the `flock`. A failed check aborts the write, and the caller re-reads.
 - **Delete:** under the `flock`, check `generation` and `bootId`, then `unlink`, then `fsync` the directory.
-- **Corrupt or empty JSON** fails closed. A claim fails with "The lock file <path> cannot be read. Run `cast worktree unlock --force <name>`". Reapers treat the key as held.
+- **Corrupt or empty JSON** fails closed. A claim fails with "The lock file <path> cannot be read. Use the operator force-unlock command". Reapers treat the key as held.
 - **Temporary files:** at boot, reconciliation deletes each `*.json.tmp-*` file whose writer PID is not alive.
 
 **One daemon on each machine.** The daemon holds an exclusive `flock` on `~/.codecast/daemon.lock` for its whole life. A second daemon that cannot take it exits with "Another daemon is running (pid <pid>)".
@@ -170,7 +170,7 @@ The waits after attempts 1, 2 and 3 are 1 s, 5 s and 30 s on the monotonic clock
 | any                                | `killConversationBackendsForAgentSwitch`                      | unchanged                                          | Stops legacy backends only. Its fallback `killConversationBackends(…, retireWorkspace = false)` stops owned epochs through the ladder above.                                      |
 | any held state                     | `daemon_stop`                                                 | each open epoch `stopping`; the lock stays on disk | `closeAll` runs the first attempt of each ladder. A confirmed exit releases its epoch. Every other epoch stays in the lock for the next boot.                                     |
 | any held state                     | `daemon_crash`                                                | `crash_surviving`                                  | Memory is lost. The lock and the detached provider process (`detached: true` in `packages/provider-adapter/src/provider-process.ts`) survive.                                     |
-| any                                | `cast worktree unlock --force <name>`                         | `free`                                             | Print the holder and each recorded PID with its liveness. Then run `git worktree unlock` and delete the lock. It kills nothing. Without `--force`, it prints and changes nothing. |
+| any                                | operator force-unlock of <name> (a command the build adds)    | `free`                                             | Print the holder and each recorded PID with its liveness. Then run `git worktree unlock` and delete the lock. It kills nothing. Without `--force`, it prints and changes nothing. |
 
 ### A.5 Reapers that do not own the worktree
 
@@ -512,11 +512,12 @@ The server passes a pin only when the person chose one. With no pin, the daemon 
 
 Run `JAVA_HOME=/opt/homebrew/opt/openjdk bun tests/models/run-models.ts`. The runner checks temporal properties after the search ends (`-lncheck final`), so the results do not depend on the machine's speed. Every configuration is in `tests/models/expectations.json`.
 
-**`OwnedWorktreeOccupancy`** (2 conversations, 2 epochs, `MaxRetry = 2`, 2 boots). Invariants: `TypeOK`, `NoDualConversation`, `LockCoversLive`, `EpochCovered`, `NoRemoveWhileLive`. Properties: `UnconfirmedSettles`, `DeadLockReleased`. `FinishRetire` ends with the directory absent or kept. A claim requires an epoch newer than every epoch the conversation used.
+**`OwnedWorktreeOccupancy`** (2 epochs, `MaxRetry = 2`, 2 boots). Invariants, checked with 2 conversations: `TypeOK`, `NoDualConversation`, `LockCoversLive`, `EpochCovered`, `NoRemoveWhileLive`. Properties, checked with 1 conversation under weak fairness: `UnconfirmedSettles`, `DeadLockReleased`. Both properties are about one conversation's own lock, and a second conversation can only be refused, so one conversation covers them. `FinishRetire` ends with the directory absent or kept. A claim requires an epoch newer than every epoch the conversation used.
 
 | Configuration                                  | Guard removed                | Result                                                                                                          |
 | ---------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `owned-worktree-occupancy`                     | none                         | holds, 51,826 states                                                                                            |
+| `owned-worktree-occupancy`                     | none (invariants)            | holds, 51,826 states                                                                                            |
+| `owned-worktree-occupancy-liveness`            | none (properties)            | holds, 1,372 states                                                                                             |
 | `owned-worktree-occupancy-single-epoch`        | the lock holds one epoch     | `LockCoversLive`, then `NoDualConversation`: the successor fails to open and frees the lock while epoch 1 runs. |
 | `owned-worktree-occupancy-memory-lock`         | the lock is in memory        | `LockCoversLive`, then `NoDualConversation` after a crash                                                       |
 | `owned-worktree-occupancy-no-stop-retry`       | no retry, no escalation      | `UnconfirmedSettles`                                                                                            |
@@ -525,11 +526,11 @@ Run `JAVA_HOME=/opt/homebrew/opt/openjdk bun tests/models/run-models.ts`. The ru
 | `owned-worktree-occupancy-early-retire`        | retire while epochs are live | `NoRemoveWhileLive`                                                                                             |
 | `owned-worktree-occupancy-reaper-ignores-lock` | reapers ignore the lock      | `NoRemoveWhileLive`                                                                                             |
 
-**`OwnedVersionGate`** (2 agents, time 0 to 3, delay 2, timeout 2, 1 transient failure for each agent, 1 binary change). `MaxTime` is a horizon: at the horizon every timer has expired. Invariants: `TypeOK`, `RespectsBackoff`, `BackoffFromSettlement` (`retryAfter >= settledAt + delay`), `StoppedQuiet` (no probe runs after `daemon_stop`), `NoLaunchOnChangedBinary`. Properties: `ProbeSettles`, `FailedRecovers` (a failed agent with a good binary becomes `supported`). `FairSpec` gives the probe strong fairness. `HangSpec` lets a probe hang forever, so only the timeout settles it.
+**`OwnedVersionGate`** (2 agents that start with good binaries, time 0 to 3, delay 2, timeout 2, 1 transient failure for each agent, 1 binary change, which can reach `old` or `gone`). `MaxTime` is a horizon: at the horizon every timer has expired. Invariants: `TypeOK`, `RespectsBackoff`, `BackoffFromSettlement` (`retryAfter >= settledAt + delay`), `StoppedQuiet` (no probe runs after `daemon_stop`), `NoLaunchOnChangedBinary`. Properties: `ProbeSettles`, `FailedRecovers` (a failed agent with a good binary becomes `supported`). `FairSpec` gives the probe strong fairness. `HangSpec` lets a probe hang forever, so only the timeout settles it.
 
 | Configuration                            | Guard removed                          | Result                                          |
 | ---------------------------------------- | -------------------------------------- | ----------------------------------------------- |
-| `owned-version-gate`                     | none                                   | holds, 109,212 states                           |
+| `owned-version-gate`                     | none                                   | holds, 16,654 states                            |
 | `owned-version-gate-hang`                | none, under `HangSpec`                 | holds                                           |
 | `owned-version-gate-reach`               | none; `NotBothFailed` is a reach check | violated: both agents fail together             |
 | `owned-version-gate-backoff-from-start`  | backoff from the probe start           | `BackoffFromSettlement`, then `RespectsBackoff` |
@@ -539,13 +540,15 @@ Run `JAVA_HOME=/opt/homebrew/opt/openjdk bun tests/models/run-models.ts`. The ru
 | `owned-version-gate-no-binary-check`     | no stamp check at launch               | `NoLaunchOnChangedBinary`                       |
 | `owned-version-gate-no-retry-timer`      | a failed agent is never probed again   | `FailedRecovers`                                |
 
-**`OwnedBootRegistration`** (2 daemons that may run at the same time, 1 status change, 1 lost message, messages delivered in any order). `StartBoot` allocates the boot number. Each daemon registers `probing` first. The server refuses an older boot with `stale_boot`, which stops that daemon. Invariant: `RowFromNewestBoot` (once the newest boot has a registration accepted, the row belongs to it). Property: `ServerConverges` (eventually the row always equals the newest daemon's statuses).
+**`OwnedBootRegistration`** (2 daemons that may run at the same time, 1 lost message, messages delivered in any order). Each daemon's status changes once, from `probing` to `owned` or `failed`. `unsupported` orders the same way as `failed`, so the model leaves it out. `StartBoot` allocates the boot number. Each daemon registers `probing` first. The server refuses an older boot with `stale_boot`, which stops that daemon. Invariant: `RowFromNewestBoot` (once the newest boot has a registration accepted, the row belongs to it). Property: `ServerConverges` (eventually the row always equals the newest daemon's statuses).
 
-| Configuration                         | Guard removed                           | Result               |
-| ------------------------------------- | --------------------------------------- | -------------------- |
-| `owned-boot-registration`             | none                                    | holds, 96,385 states |
-| `owned-boot-registration-no-sequence` | the server accepts any order            | `RowFromNewestBoot`  |
-| `owned-boot-registration-no-retry`    | a lost registration counts as delivered | `ServerConverges`    |
+| Configuration                         | Guard removed                           | Result              |
+| ------------------------------------- | --------------------------------------- | ------------------- |
+| `owned-boot-registration`             | none                                    | holds, 4,633 states |
+| `owned-boot-registration-no-sequence` | the server accepts any order            | `RowFromNewestBoot` |
+| `owned-boot-registration-no-retry`    | a lost registration counts as delivered | `ServerConverges`   |
+
+**Time.** Every configuration of the three models finishes in under 4 seconds on a laptop, about 19 seconds for all 21. The full `run-models.ts` takes 98 seconds on a laptop, inside the CI job's 5 minute limit.
 
 **Rules removed in round 3.** `NoStaleOpen`, `NoSettleAfterStop`, `NoRegression` and `NoStaleEnroll` tested a flag that only the removed guard could set. `StoppedQuiet` and `RowFromNewestBoot` replace two of them with checks of real state. The stale-epoch check is one comparison with `maxEpoch`, and the daemon's recheck at the start claim is one comparison of statuses. Tests cover both.
 

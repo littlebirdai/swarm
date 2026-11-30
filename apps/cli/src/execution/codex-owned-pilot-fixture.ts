@@ -150,7 +150,9 @@ export function fixture(
       instructions: async () => undefined,
       display: {
         syncService: strictStub<SyncService>("syncService", {
-          async updateProjectPath() {},
+          async updateProjectPath() {
+            return null;
+          },
           async addMessages({ messages }) {
             if (
               messages.some((message) => message.toolResults) &&

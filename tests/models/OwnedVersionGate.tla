@@ -17,7 +17,7 @@ Horizon == now = MaxTime
 Init ==
   /\ now = 0
   /\ gate = [a \in A |-> "unknown"]
-  /\ binary \in [A -> Bins]
+  /\ binary = [a \in A |-> "ok"]
   /\ stamp = [a \in A |-> 0]
   /\ probedStamp = [a \in A |-> 0]
   /\ probedBin = [a \in A |-> "ok"]

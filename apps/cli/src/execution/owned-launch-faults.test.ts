@@ -114,8 +114,8 @@ test.failing(
       }
     }, "epoch 1 is ready");
     const current = f.pilot.pilotFor(f.pilotRequest) as unknown as {
-      session: { close(): unknown };
-      adapter: { dispose(): unknown };
+      session: { close(): Promise<unknown> };
+      adapter: { dispose(): Promise<void> };
     };
     spyOn(current.session, "close").mockRejectedValue(new Error("close"));
     spyOn(current.adapter, "dispose").mockRejectedValue(new Error("dispose"));
