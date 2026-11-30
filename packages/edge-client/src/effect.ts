@@ -4,6 +4,8 @@ import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
   parseClaimResponse,
+  parseCommandsNextResponse,
+  parseCommandsResultResponse,
   parseDeliverySettleResponse,
   parseDeliveryStartResponse,
   parseHeartbeatResponse,
@@ -153,6 +155,20 @@ function makeService(options: EdgeClientOptions) {
         ({ value }) => value,
       ),
   );
+  const commandsNext = Effect.fn("edgeClient.commandsNext")(
+    (request: EdgeRequests["commands.next"]) =>
+      Effect.map(
+        send("commands.next", request, parseCommandsNextResponse),
+        ({ value }) => value,
+      ),
+  );
+  const commandsResult = Effect.fn("edgeClient.commandsResult")(
+    (request: EdgeRequests["commands.result"]) =>
+      Effect.map(
+        send("commands.result", request, parseCommandsResultResponse),
+        ({ value }) => value,
+      ),
+  );
   return {
     hello,
     deliverNext,
@@ -160,6 +176,8 @@ function makeService(options: EdgeClientOptions) {
     deliveryStart,
     deliverySettle,
     takeoverAck,
+    commandsNext,
+    commandsResult,
     heartbeat,
     claim: (request: EdgeRequests["claim"]) =>
       Effect.map(claim(request), ({ value }) => value),
@@ -180,3 +198,4 @@ export {
   TranscriptUplinkError,
 } from "./transcript-uplink";
 export { fileTranscriptSpool, type TranscriptSpool } from "./transcript-spool";
+export { PromptCommandPump } from "./prompt-commands";

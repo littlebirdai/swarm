@@ -11,6 +11,7 @@ import {
   parseDeliverySettleResponse,
   parseDeliveryStartResponse,
   parsePermitsNextResponse,
+  parseTakeoverAckResponse,
   type CanonicalEvent,
   type EdgeParseResult,
   type PermitsNextRequest,
@@ -238,8 +239,10 @@ export class CodexPilotDelivery {
       next.fencing_token !== claim.fencing_token
     )
       throw new Error("Owned Codex permit does not match the lease");
-    if (next.status === "takeover_fence")
-      throw new Error("Owned Codex pilot cannot acknowledge a takeover fence");
+    if (next.status === "takeover_fence") {
+      this.headDeliveryId = null;
+      return;
+    }
     this.headDeliveryId = next.delivery_id;
     return next;
   }
@@ -291,7 +294,7 @@ export class CodexPilotDelivery {
       const facade = createDeliveryService({
         log: this.log,
         receiptJournal: receipts,
-        allowTakeover: false,
+        allowTakeover: true,
         runningTurn: () => this.activeTurn,
         canSendNew: (permit) => {
           const turn = permit.intent === "queue" ? null : permit.expected?.turn;
@@ -455,6 +458,26 @@ export class CodexPilotDelivery {
             }
             return { ok: true, response: value };
           },
+          takeoverAck: async (request, signal) => {
+            const value = await readEdge(
+              this.fetch,
+              signal,
+              "takeover.ack",
+              request,
+              parseTakeoverAckResponse,
+            );
+            if (value.status === "error") {
+              return {
+                ok: false,
+                retryable: value.retryable,
+                code: value.code,
+                ...(value.retry_after_ms === undefined
+                  ? {}
+                  : { retry_after_ms: value.retry_after_ms }),
+              };
+            }
+            return { ok: true, response: value };
+          },
           blobGet: async (request, signal): Promise<EdgeBlobResult> => {
             const response = await this.fetch("blobs.get", request, signal);
             if (!response.ok) {
@@ -523,21 +546,7 @@ export class CodexPilotDelivery {
     };
     this.context = ctx;
     for (let count = 0; count < 1024 && !signal.aborted; count++) {
-      let outcome;
-      try {
-        outcome = await service.deliverNext(fence, { sendNew }, signal);
-      } catch (error) {
-        if (
-          error instanceof Error &&
-          (error.message.includes("takeover_unsupported") ||
-            (error as { code?: string }).code === "takeover_unsupported")
-        ) {
-          throw new Error(
-            "Owned Codex pilot cannot acknowledge a takeover fence",
-          );
-        }
-        throw error;
-      }
+      const outcome = await service.deliverNext(fence, { sendNew }, signal);
 
       if (
         outcome.status === "retry_scheduled" &&
@@ -580,8 +589,9 @@ export class CodexPilotDelivery {
         return false;
       }
       if (
-        outcome.status === "rejected" &&
-        outcome.reason === BATON_CONVERTED_START_REASON
+        outcome.status === "takeover" ||
+        (outcome.status === "rejected" &&
+          outcome.reason === BATON_CONVERTED_START_REASON)
       )
         continue;
       if (outcome.status !== "delivered" && outcome.status !== "duplicate") {

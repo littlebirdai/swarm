@@ -121,6 +121,7 @@ export class CodexOwnedPilot {
   private leaseDeadline = 0;
   private sourceMove?: { moveId: string; binding: ReadyBinding };
   private draining?: Promise<boolean>;
+  private promptListener?: () => void;
   readonly children: CodexOwnedChildren;
   private readonly profiles: OwnedProfileSet;
 
@@ -159,6 +160,7 @@ export class CodexOwnedPilot {
           profile,
         );
         child.useReceiptJournal(this.delivery.receiptJournal);
+        child.setPromptListener(() => this.promptListener?.());
         return child;
       },
     );
@@ -197,6 +199,18 @@ export class CodexOwnedPilot {
 
   get claimed(): boolean {
     return this.claim !== undefined;
+  }
+
+  promptState() {
+    if (this.stopping || !this.claim || !this.session) return;
+    return { claim: this.claim, session: this.session };
+  }
+  edgeOptions() {
+    const { siteUrl, bearer, log } = this.options;
+    return bearer ? { siteUrl, bearer, log } : undefined;
+  }
+  setPromptListener(listener: (() => void) | undefined): void {
+    this.promptListener = listener;
   }
 
   get parkState() {
@@ -642,6 +656,7 @@ export class CodexOwnedPilot {
       profile: this.runtime,
       publishDelta: () => this.relay?.publishDelta,
       onProgress: () => (this.streamProgress += 1),
+      onPromptChange: () => this.promptListener?.(),
     });
   }
 

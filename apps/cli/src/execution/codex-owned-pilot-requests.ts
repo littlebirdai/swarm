@@ -207,3 +207,31 @@ export function started(
     runtimeId: binding.runtimeId,
   });
 }
+
+export function permitStatusReply(
+  status: "stale" | "takeover_fence" | "error" | undefined,
+  lease: string,
+): Response | undefined {
+  if (status === "error") {
+    return Response.json({
+      v: 1,
+      status: "error",
+      code: "invalid",
+      retryable: false,
+    });
+  }
+  if (status === "stale") return Response.json({ v: 1, status: "stale" });
+  if (status === "takeover_fence") {
+    return Response.json({
+      v: 1,
+      status,
+      session: "pilot",
+      run: 1,
+      fencing_token: lease,
+      fence_id: "takeover",
+      turn: "actual-turn-1",
+      baton_token: null,
+      new_baton_token: 1,
+    });
+  }
+}

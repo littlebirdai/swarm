@@ -1,12 +1,17 @@
 import type {
   ClaimRequest,
   ClaimResponse,
+  CommandsNextRequest,
+  CommandsNextResponse,
+  CommandsResultRequest,
+  CommandsResultResponse,
   DeliveryResolutionRequest,
   DeliverySettleRequest,
   DeliverySettleResponse,
   DeliveryStartRequest,
   DeliveryStartResponse,
   EdgeErrorResponse,
+  EdgeJson,
   EdgeParseErrorCode,
   HeartbeatRequest,
   HeartbeatResponse,
@@ -35,6 +40,8 @@ export type EdgeRequests = {
   "delivery.start": DeliveryStartRequest;
   "delivery.settle": DeliverySettleRequest | DeliveryResolutionRequest;
   "takeover.ack": TakeoverAckRequest;
+  "commands.next": CommandsNextRequest;
+  "commands.result": CommandsResultRequest;
 };
 
 export type EdgeOperation = keyof EdgeRequests;
@@ -174,10 +181,96 @@ export interface EdgeClient {
   renew: Call<RenewRequest, Renewed>;
   release: Call<ReleaseRequest, Exclude<ReleaseResponse, EdgeErrorResponse>>;
   deliverNext: Call<PermitsNextRequest, EdgeDeliveryStep>;
+  commandsNext: Call<
+    CommandsNextRequest,
+    Exclude<CommandsNextResponse, EdgeErrorResponse>
+  >;
+  commandsResult: Call<
+    CommandsResultRequest,
+    Exclude<CommandsResultResponse, EdgeErrorResponse>
+  >;
   withClaim<T>(
     request: ClaimRequest,
     work: (grant: ClaimGrant, signal: AbortSignal) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<EdgeResult<T>>;
+  close(): Promise<void>;
+}
+
+export type PromptSessionSnapshot = {
+  readonly run: number;
+  readonly fencing_token: string;
+  readonly openPromptIds: readonly string[];
+};
+
+export type PromptAnswerOutcome =
+  | { readonly status: "applied" }
+  | {
+      readonly status: "stale";
+      readonly observed: {
+        readonly kind: "prompt";
+        readonly run: number | null;
+        readonly prompt_id: string | null;
+      };
+    }
+  | { readonly status: "closed" }
+  | { readonly status: "unsupported"; readonly requires: string }
+  | {
+      readonly status: "refused";
+      readonly code: string;
+      readonly message: string;
+    }
+  | {
+      readonly status: "in-doubt";
+      readonly reason: "best-effort" | "unknown";
+      readonly code: string;
+      readonly message: string;
+    };
+
+export type PromptAnswerDispatch = {
+  readonly expected: {
+    readonly run: number;
+    readonly fencing_token: string;
+    readonly prompt_id: string;
+  };
+  readonly by: {
+    readonly kind: "person" | "agent" | "system";
+    readonly id: string;
+  };
+  readonly answer: EdgeJson;
+};
+
+export interface PromptCommandTarget {
+  inspect(session: string): PromptSessionSnapshot | undefined;
+  answer(
+    session: string,
+    request: PromptAnswerDispatch,
+    signal: AbortSignal,
+  ): Promise<PromptAnswerOutcome>;
+  hasOpenPrompts?(): boolean;
+}
+
+export type PromptCommandLatency = {
+  readonly command_id: string;
+  readonly session: string;
+  readonly prompt_id: string;
+  readonly outcome: CommandsResultRequest["outcome"];
+  readonly duration_ms: number;
+};
+
+export interface PromptCommandPumpOptions {
+  readonly machine: string;
+  readonly boot: string;
+  readonly target: PromptCommandTarget;
+  readonly fallbackPollMs?: number;
+  readonly maxCommandsPerDrain?: number;
+  readonly onLatency?: (entry: PromptCommandLatency) => void;
+  readonly log?: (message: string) => void;
+}
+
+export interface PromptCommandPumpFacade {
+  drainOnce(signal?: AbortSignal): Promise<{ readonly processed: number }>;
+  wake(): void;
+  notifyPromptState(hasOpen: boolean): void;
   close(): Promise<void>;
 }

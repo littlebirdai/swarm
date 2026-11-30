@@ -29,6 +29,7 @@ import {
   CodexPilotLeaseBusy,
   type CodexOwnedPilot,
 } from "./codex-owned-pilot.js";
+import { startOwnedPromptPump } from "./owned-prompt-pump.js";
 import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
 import {
   OWNED_CODEX_CHILD_SWEEP_MS,
@@ -94,6 +95,7 @@ export class DaemonExecutionRuntime {
   private workChain: Promise<void> = Promise.resolve();
   private activeChildren: ReadonlySet<string> = new Set();
   private childSweep?: ReturnType<typeof setInterval>;
+  private promptPump?: ReturnType<typeof startOwnedPromptPump>;
   private readonly deferredWakes = new Map<
     string,
     {
@@ -137,6 +139,12 @@ export class DaemonExecutionRuntime {
           path.join(defaultConfigDir(), "execution-journal"),
       );
     this.ownedPilot?.useReceiptJournal(journal.deliveryReceipts);
+    if (this.ownedPilot)
+      this.promptPump = startOwnedPromptPump({
+        pilot: this.ownedPilot,
+        machine: this.ownerDeviceId,
+        boot: this.daemonBootId,
+      });
     this.coordinator = new ExecutionCoordinator({
       controlPlane: this.controlPlane,
       drivers: this.drivers,
@@ -210,6 +218,7 @@ export class DaemonExecutionRuntime {
     this.clearAllTimers();
     await this.workChain;
     this.clearAllTimers();
+    await this.promptPump?.close().catch((error) => this.onLog(String(error)));
     await this.ownedPilot
       ?.closeAll()
       .catch((error) => this.onLog(String(error)));
@@ -284,6 +293,7 @@ export class DaemonExecutionRuntime {
           `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
         );
       }
+      if (item.pendingPromptAnswerId) this.promptPump?.wake();
     }
   }
 

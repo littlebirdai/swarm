@@ -660,6 +660,7 @@ export async function writeOwnedPilotEvents(deps: {
       }) => boolean)
     | undefined;
   onProgress: () => void;
+  onPromptChange?: () => void;
 }): Promise<void> {
   const { syncService, sendAgentStatus } = deps.options.display;
   const { conversationId, runtimeId } = deps.binding;
@@ -684,6 +685,13 @@ export async function writeOwnedPilotEvents(deps: {
     );
     await deps.delivery.observe(event, deps.session, deps.signal);
     await deps.profile.observe(deps.binding, event);
+    if (
+      event.kind === "prompt.opened" ||
+      event.kind === "prompt.settled" ||
+      event.kind === "turn.ended" ||
+      event.kind === "session.ended"
+    )
+      deps.onPromptChange?.();
     await deps.promptCards
       .publish(event, deps.claim, deps.session, syncService, () => {
         sendAgentStatus(

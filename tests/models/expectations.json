@@ -268,9 +268,10 @@
   "PromptAnswer": {
     "prompt-answer": {
       "violations": [],
-      "distinctStates": 70596,
+      "distinctStates": 1050606,
       "invariants": [
         "OneAnswerSettles",
+        "AppliedAtMostOnce",
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
         "OnlyAllowedPersonAnswers",
@@ -282,11 +283,13 @@
       "violations": [
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
+        "AppliedAtMostOnce",
         "OneAnswerSettles"
       ],
       "stopAfterCounterexamples": true,
       "invariants": [
         "OneAnswerSettles",
+        "AppliedAtMostOnce",
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
         "OnlyAllowedPersonAnswers",
@@ -296,9 +299,10 @@
     },
     "prompt-answer-no-fallback": {
       "violations": ["SomeoneCanAnswer"],
-      "distinctStates": 70596,
+      "distinctStates": 1050606,
       "invariants": [
         "OneAnswerSettles",
+        "AppliedAtMostOnce",
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
         "OnlyAllowedPersonAnswers",
@@ -311,6 +315,20 @@
       "stopAfterCounterexamples": true,
       "invariants": [
         "OneAnswerSettles",
+        "AppliedAtMostOnce",
+        "NeverALaterPrompt",
+        "EscalationOnlyByOwner",
+        "OnlyAllowedPersonAnswers",
+        "SomeoneCanAnswer"
+      ],
+      "properties": []
+    },
+    "prompt-answer-no-machine-once": {
+      "violations": ["AppliedAtMostOnce"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "OneAnswerSettles",
+        "AppliedAtMostOnce",
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
         "OnlyAllowedPersonAnswers",
@@ -323,6 +341,7 @@
       "stopAfterCounterexamples": true,
       "invariants": [
         "OneAnswerSettles",
+        "AppliedAtMostOnce",
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
         "OnlyAllowedPersonAnswers",
@@ -335,6 +354,7 @@
       "stopAfterCounterexamples": true,
       "invariants": [
         "OneAnswerSettles",
+        "AppliedAtMostOnce",
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
         "OnlyAllowedPersonAnswers",
@@ -344,9 +364,10 @@
     },
     "prompt-answer-small": {
       "violations": [],
-      "distinctStates": 171,
+      "distinctStates": 273,
       "invariants": [
         "OneAnswerSettles",
+        "AppliedAtMostOnce",
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
         "OnlyAllowedPersonAnswers",

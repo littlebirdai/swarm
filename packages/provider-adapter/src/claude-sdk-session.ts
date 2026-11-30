@@ -429,6 +429,8 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
     mode: "own" as const,
     getCheckpoint: turns.checkpoint,
     getUnknownPayloadCount: raw.getUnknownPayloadCount,
+    getPendingPrompts: () =>
+      [...prompts].map(([id, { turn }]) => ({ id, turn })),
     recoveredReceipts: receipts.recovered,
     events: events.events,
     unsubscribe: events.unsubscribe,
