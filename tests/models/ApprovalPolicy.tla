@@ -30,6 +30,7 @@ CONSTANTS
   OneCardPerRequest,  \* a repeated delivery of the same request joins its open card
   NoProviderMemory,   \* "remember" saves a Swarm rule, never a provider-native allow
   UnattendedTimeout,  \* an unattended ask is declined when the timeout expires
+  StopLooseRuns,      \* a run with no approval channel is stopped when its launch rule fails
   Track,              \* record reached events for the reachability configuration
   MaxVersion          \* model bound: last policy version (1 or 2)
 
@@ -48,6 +49,7 @@ VARIABLES
   view,      \* machine: the version the subscription delivered (0 = none)
   push,      \* channel: a push of the current version is in flight
   conn,      \* machine: the subscription is connected
+  ungated,   \* the run has no approval channel (L4): its tool calls never reach Swarm
   attended,  \* launch flag: FALSE for scheduled, workflow, anchor and unattended spawns
   run,       \* agent process: "live" or "stopped"
   resumed,   \* the process was resumed at least once
@@ -63,7 +65,7 @@ VARIABLES
   bad,       \* names of the rules that an outcome broke
   seen       \* reached events (Track only)
 
-vars == <<level, floor, deny, ver, first, view, push, conn, attended, run, resumed,
+vars == <<level, floor, deny, ver, first, view, push, conn, ungated, attended, run, resumed,
           bypass, pmem, rst, kind, safe, err, cards, answered, applied, bad, seen>>
 
 Server == [lv |-> level, floor |-> floor, deny |-> deny]
@@ -111,6 +113,8 @@ Broken(how) ==
       \/ r = "AllowMatchesLivePolicy" /\ (Truth = "deny" \/ (how = "auto" /\ Truth = "ask"))
       \/ r = "ErrorAlwaysDenies" /\ err }
 
+LaunchOk(p) == Level(p, TRUE) \in {"always_allow", "agent_decides"} /\ ~p.deny
+
 LaunchBypass(lv) == ~IsolatedLaunch /\ lv = "always_allow"
 
 Init ==
@@ -122,6 +126,8 @@ Init ==
   /\ view = 1
   /\ push = FALSE
   /\ conn = TRUE
+  /\ ungated \in BOOLEAN
+  /\ ungated => LaunchOk(Server)
   /\ attended \in BOOLEAN
   /\ run = "live"
   /\ resumed = FALSE
@@ -145,7 +151,7 @@ Finish ==
 
 ReqVars == <<rst, kind, safe, err, cards, answered, applied>>
 MachVars == <<view, push, conn>>
-RunVars == <<attended, run, resumed, bypass, pmem>>
+RunVars == <<ungated, attended, run, resumed, bypass, pmem>>
 PolVars == <<level, floor, deny, ver, first>>
 
 Change(l, f, d) ==
@@ -181,10 +187,10 @@ Reconnect ==
 SwitchMode ==
   /\ ~IsolatedLaunch /\ run = "live" /\ ~bypass
   /\ bypass' = TRUE
-  /\ UNCHANGED <<PolVars, MachVars, attended, run, resumed, pmem, ReqVars, bad, seen>>
+  /\ UNCHANGED <<PolVars, MachVars, ungated, attended, run, resumed, pmem, ReqVars, bad, seen>>
 
 Issue(k, s, e) ==
-  /\ run = "live" /\ rst = "idle"
+  /\ run = "live" /\ rst = "idle" /\ ~ungated
   /\ IF bypass \/ (pmem /\ k = "plain")
        THEN /\ bad' = bad \cup Broken("auto")
             /\ UNCHANGED ReqVars
@@ -232,7 +238,7 @@ Answer(who, allowIt, remember) ==
                  THEN Finish
                  ELSE /\ answered' = answered + 1 /\ applied' = applied + 1
                       /\ UNCHANGED <<rst, kind, safe, err, cards>>
-  /\ UNCHANGED <<PolVars, MachVars, attended, run, resumed, bypass>>
+  /\ UNCHANGED <<PolVars, MachVars, ungated, attended, run, resumed, bypass>>
 
 Decline(event) ==
   /\ Finish
@@ -253,15 +259,22 @@ Stop ==
   /\ run = "live"
   /\ run' = "stopped"
   /\ IF rst = "idle" THEN UNCHANGED ReqVars ELSE Finish
-  /\ UNCHANGED <<PolVars, MachVars, attended, resumed, bypass, pmem, bad, seen>>
+  /\ UNCHANGED <<PolVars, MachVars, ungated, attended, resumed, bypass, pmem, bad, seen>>
+
+StopLoose ==
+  /\ StopLooseRuns /\ ungated /\ run = "live" /\ ~LaunchOk(Server)
+  /\ run' = "stopped"
+  /\ Mark({"StoppedLoose"})
+  /\ UNCHANGED <<PolVars, MachVars, ungated, attended, resumed, bypass, pmem, ReqVars, bad>>
 
 Resume ==
   /\ run = "stopped"
+  /\ ungated => LaunchOk(Server)
   /\ run' = "live" /\ resumed' = TRUE
   /\ view' = IF LiveLookup THEN 0 ELSE ver
   /\ push' = FALSE
   /\ bypass' = LaunchBypass(IF NoSnapshot THEN Effective(Server) ELSE first.lv)
-  /\ UNCHANGED <<PolVars, conn, attended, pmem, ReqVars, bad, seen>>
+  /\ UNCHANGED <<PolVars, conn, ungated, attended, pmem, ReqVars, bad, seen>>
 
 Next ==
   \/ \E l \in Levels : SetLevel(l)
@@ -270,7 +283,7 @@ Next ==
   \/ Deliver \/ DropPush \/ Disconnect \/ Reconnect \/ SwitchMode
   \/ \E k \in Kinds, s \in BOOLEAN : Issue(k, s, FALSE)
   \/ Issue("plain", FALSE, TRUE)
-  \/ Decide \/ RepeatDelivery \/ Recheck \/ Timeout \/ Stop \/ Resume
+  \/ Decide \/ RepeatDelivery \/ Recheck \/ Timeout \/ Stop \/ StopLoose \/ Resume
   \/ Answer("owner", TRUE, TRUE) \/ Answer("owner", TRUE, FALSE) \/ Answer("owner", FALSE, FALSE)
   \/ \E w \in {"mate", "typist"}, a \in BOOLEAN : Answer(w, a, FALSE)
 
@@ -283,6 +296,7 @@ FairSpec ==
   /\ WF_vars(Decide)
   /\ WF_vars(Timeout)
   /\ WF_vars(Recheck)
+  /\ WF_vars(StopLoose)
   /\ WF_vars(attended /\ OwnerAnswers)
 
 DenylistNeverAllowed == "DenylistNeverAllowed" \notin bad
@@ -295,9 +309,12 @@ AppliedAtMostOnce == "AppliedAtMostOnce" \notin bad
 
 AskSettles == (rst = "asked") ~> (rst # "asked")
 
+LooseRunStops == (ungated /\ run = "live" /\ ~LaunchOk(Server)) ~> (run = "stopped")
+
 NoAlwaysAskCard == "AlwaysAsked" \notin seen
 NoAgentDecidedAllow == "AgentDecided" \notin seen
 NoRecheckRefusal == "RecheckRefused" \notin seen
 NoTimeout == "TimedOut" \notin seen
 NoRecheckDecline == "Rechecked" \notin seen
+NoLooseStop == "StoppedLoose" \notin seen
 ====

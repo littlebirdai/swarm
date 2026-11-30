@@ -11,8 +11,8 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
-      "distinctStates": 85936
+      "properties": ["AskSettles", "LooseRunStops"],
+      "distinctStates": 87824
     },
     "approval-policy-no-fail-closed": {
       "violations": ["ErrorAlwaysDenies"],
@@ -25,7 +25,7 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
     },
     "approval-policy-no-floor-first": {
@@ -39,7 +39,7 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
     },
     "approval-policy-no-hook-first": {
@@ -53,7 +53,7 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
     },
     "approval-policy-no-isolated-launch": {
@@ -67,7 +67,7 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
     },
     "approval-policy-no-live-lookup": {
@@ -81,7 +81,7 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
     },
     "approval-policy-no-one-card-per-request": {
@@ -95,7 +95,7 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
     },
     "approval-policy-no-opaque-deny": {
@@ -109,7 +109,7 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
     },
     "approval-policy-no-role-check": {
@@ -123,7 +123,7 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
     },
     "approval-policy-no-server-recheck": {
@@ -137,8 +137,22 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
+    },
+    "approval-policy-no-stop-loose-runs": {
+      "violations": ["LooseRunStops"],
+      "invariants": [
+        "DenylistNeverAllowed",
+        "TeamFloorHolds",
+        "OpaqueDenied",
+        "AllowMatchesLivePolicy",
+        "ErrorAlwaysDenies",
+        "OnlyOwnerAllows",
+        "AppliedAtMostOnce"
+      ],
+      "properties": ["LooseRunStops"],
+      "distinctStates": 87824
     },
     "approval-policy-no-unattended-timeout": {
       "violations": ["AskSettles"],
@@ -152,7 +166,7 @@
         "AppliedAtMostOnce"
       ],
       "properties": ["AskSettles"],
-      "distinctStates": 85936
+      "distinctStates": 87824
     },
     "approval-policy-provider-memory": {
       "violations": ["TeamFloorHolds"],
@@ -165,8 +179,28 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
+    },
+    "approval-policy-reach": {
+      "violations": [
+        "NoAgentDecidedAllow",
+        "NoLooseStop",
+        "NoAlwaysAskCard",
+        "NoTimeout",
+        "NoRecheckDecline",
+        "NoRecheckRefusal"
+      ],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoAlwaysAskCard",
+        "NoAgentDecidedAllow",
+        "NoRecheckRefusal",
+        "NoTimeout",
+        "NoRecheckDecline",
+        "NoLooseStop"
+      ],
+      "properties": []
     },
     "approval-policy-snapshot-resume": {
       "violations": ["AllowMatchesLivePolicy"],
@@ -179,26 +213,8 @@
         "OnlyOwnerAllows",
         "AppliedAtMostOnce"
       ],
-      "properties": ["AskSettles"],
+      "properties": ["AskSettles", "LooseRunStops"],
       "stopAfterCounterexamples": true
-    },
-    "approval-policy-reach": {
-      "violations": [
-        "NoAgentDecidedAllow",
-        "NoAlwaysAskCard",
-        "NoTimeout",
-        "NoRecheckDecline",
-        "NoRecheckRefusal"
-      ],
-      "stopAfterCounterexamples": true,
-      "invariants": [
-        "NoAlwaysAskCard",
-        "NoAgentDecidedAllow",
-        "NoRecheckRefusal",
-        "NoTimeout",
-        "NoRecheckDecline"
-      ],
-      "properties": []
     }
   },
   "CacheHost": {

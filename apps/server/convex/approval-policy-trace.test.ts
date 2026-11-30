@@ -1,8 +1,20 @@
-import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import {
+  describe,
+  expect,
+  setDefaultTimeout,
+  setSystemTime,
+  test,
+} from "bun:test";
 import { shellRequest } from "@codecast/policy/permissionRules";
 import { setupPolicyFixture } from "../test-helpers/approval-policy.testkit";
+import {
+  edgePromptFixture,
+  installEdgePromptTestClock,
+} from "../test-helpers/edge-prompt.testkit";
+import { leaseMs, start } from "../test-helpers/run-lease.testkit";
 
 setDefaultTimeout(60_000);
+installEdgePromptTestClock();
 
 type Fixture = Awaited<ReturnType<typeof setupPolicyFixture>>;
 
@@ -275,5 +287,65 @@ describe("before: answers on an unfenced card", () => {
     expect(
       await f.t.run(async (ctx) => (await ctx.db.get(sibling))?.status),
     ).toBe("approved");
+  });
+});
+
+describe("before: a fenced answer and the run lease", () => {
+  test("an answer queued before the lease lapses is finished and dropped by the next fetch", async () => {
+    const f = await edgePromptFixture("permission");
+    await f.answer({ behavior: "allow" });
+    setSystemTime(new Date(start + leaseMs + 1));
+    expect(await f.next()).toEqual({ v: 1, status: "empty" });
+    const [row] = await f.rows();
+    expect(row?.finished_at).toBeNumber();
+  });
+
+  test.failing(
+    "after: an answer whose run lease lapsed stays pending for the run",
+    async () => {
+      const f = await edgePromptFixture("permission");
+      await f.answer({ behavior: "allow" });
+      setSystemTime(new Date(start + leaseMs + 1));
+      await f.next();
+      const [row] = await f.rows();
+      expect(row?.finished_at).toBeUndefined();
+    },
+  );
+});
+
+describe("before: an index range over an optional field", () => {
+  test("lte on a field that is absent returns the rows without it, and gt(0) excludes them", async () => {
+    const f = await setupPolicyFixture();
+    const insert = (status: "pending" | "approved", resolved?: number) =>
+      f.t.run((ctx) =>
+        ctx.db.insert("pending_permissions", {
+          conversation_id: f.ids.teamConv,
+          session_id: "s-team",
+          tool_name: "Bash",
+          arguments_preview: status,
+          status,
+          created_at: start,
+          owner_user_id: f.ids.owner,
+          ...(resolved === undefined ? {} : { resolved_at: resolved }),
+        } as never),
+      );
+    await insert("pending");
+    await insert("approved", start);
+    const read = (lowerBound: boolean) =>
+      f.t.run(async (ctx) =>
+        (
+          await ctx.db
+            .query("pending_permissions")
+            .withIndex("by_owner_resolved", (q) => {
+              const owner = q.eq("owner_user_id", f.ids.owner);
+              return lowerBound
+                ? owner.gt("resolved_at", 0).lte("resolved_at", start + 1)
+                : owner.lte("resolved_at", start + 1);
+            })
+            .collect()
+        ).map((row) => row.status),
+      );
+    expect(await read(false)).toEqual(["pending", "approved"]);
+    expect(await read(true)).toEqual(["approved"]);
   });
 });
