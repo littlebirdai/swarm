@@ -112,4 +112,17 @@ describe("resolveConversationForViewer", () => {
     const result = await resolveConversationForViewer({ db }, "jx7666x", null);
     expect(result).toEqual({ access_level: "denied", conversation_id: null });
   });
+
+  test("issue #27: a signed-in outsider with only the short id or a wrong token is denied", async () => {
+    const db = fixtures();
+    db._tables.conversations[0].share_token = "tok_1";
+    db._tables.conversations[0].share_token_at = Date.now();
+    const outsider = "uOutsider" as any;
+    expect(
+      await resolveConversationForViewer({ db }, "jx7666x", outsider),
+    ).toEqual({ access_level: "denied", conversation_id: null });
+    expect(
+      await resolveConversationForViewer({ db }, "jx7666x", outsider, "guess"),
+    ).toEqual({ access_level: "denied", conversation_id: null });
+  });
 });

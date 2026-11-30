@@ -90,6 +90,16 @@ describe("getConversationMeta unfurl gate", () => {
     ).toBeNull();
   });
 
+  test("a signed-in stranger with a bare id gets nothing even when a share token exists", async () => {
+    expect(await meta(STRANGER, tables({ share_token: "tok" }))).toBeNull();
+  });
+
+  test("a signed-in stranger presenting a wrong token gets nothing", async () => {
+    expect(
+      await meta(STRANGER, tables({ share_token: "tok" }), "guess"),
+    ).toBeNull();
+  });
+
   test("the owner always gets their own meta", async () => {
     const r = await meta(OWNER, tables());
     expect(r?.title).toBe("Secret refactor");
