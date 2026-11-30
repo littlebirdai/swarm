@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  codexApprovalLaunchFacts,
   decideApproval,
   type ApprovalAspect,
   type ApprovalDecision,
@@ -309,4 +310,26 @@ test("a denial on a second aspect overrides an ask on the first", () => {
       "pre_check",
     ),
   ).toEqual({ outcome: "deny", reason: "policy" });
+});
+
+test.each([
+  ["agent", "multi_agent", false],
+  ["image", "view_image", false],
+  ["mcp__search", "mcp_enabled", ["notes"]],
+] as const)(
+  "LX3 switches off %s when its policy is never",
+  (action, field, expected) => {
+    const launch = codexApprovalLaunchFacts(["search", "notes"], {
+      user: owner("never", action),
+    });
+    expect(launch[field]).toEqual(expected === false ? false : [...expected]);
+  },
+);
+
+test("LX3 disables Codex sub-agents when a saved deny rule applies", () => {
+  expect(
+    codexApprovalLaunchFacts([], {
+      saved: [{ action: "deny", permission: "agent", pattern: "worker" }],
+    }),
+  ).toMatchObject({ multi_agent: false, view_image: true });
 });

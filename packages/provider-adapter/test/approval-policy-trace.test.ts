@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ProviderOwnedSession } from "../src";
+import { codexApprovalHook } from "../src/app-server-hooks";
 import { requireOpened } from "./provider-fixture";
 import {
   answer,
@@ -25,6 +26,25 @@ const subThreadStarted = {
     },
   },
 };
+
+test("LX1: the launch flag contains the hook and its trust record", () => {
+  const command = "printf '%s' '{}'";
+  expect(Bun.TOML.parse(codexApprovalHook(command))).toEqual({
+    hooks: {
+      PreToolUse: [
+        {
+          matcher: "*",
+          hooks: [{ type: "command", command, timeout: 60 }],
+        },
+      ],
+      state: {
+        "/<session-flags>/config.toml:pre_tool_use:0:0": {
+          trusted_hash: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
+        },
+      },
+    },
+  });
+});
 
 async function withSession(
   run: (

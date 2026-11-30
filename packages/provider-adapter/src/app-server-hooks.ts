@@ -31,7 +31,9 @@ export function codexApprovalHook(command: string): string {
     matcher: "*",
   });
   const hash = `sha256:${createHash("sha256").update(body).digest("hex")}`;
-  return `hooks={PreToolUse=[{matcher="*",hooks=[{type="command",command=${JSON.stringify(command)},timeout=60}]}],state={${JSON.stringify(hookKey)}={trusted_hash=${JSON.stringify(hash)}}}`;
+  const state = `{${JSON.stringify(hookKey)}={trusted_hash=${JSON.stringify(hash)}}}`;
+  const hookConfig = `{matcher="*",hooks=[{type="command",command=${JSON.stringify(command)},timeout=60}]}`;
+  return `hooks={PreToolUse=[${hookConfig}],state=${state}}`;
 }
 
 export function approvalHookRefusal(
