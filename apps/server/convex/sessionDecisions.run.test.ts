@@ -1,10 +1,16 @@
+import {
+  requireFixtureId,
+  requireResultWith,
+  requireFixture,
+} from "../test-helpers/database.testkit";
 // `cast decide --run` (decisions/src/commandRun.ts): the card carries the
 // command; only the session's person, signed in and confirmed with Touch ID,
 // can press Run; Run sends it to the session's machine; the machine's report
 // delivers the answer with the output; Don't run sends nothing to the machine.
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
-import { anyApi } from "convex/server";
+import { api } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { hashToken } from "./apiTokens";
 import { allModules } from "./testModules.testkit";
@@ -18,7 +24,6 @@ import { isHumanOnlyCategory } from "./lib/decisionCategory";
 
 setDefaultTimeout(60_000);
 
-const api = anyApi as any;
 const ANA_TOKEN = "a".repeat(64);
 const BEN_TOKEN = "b".repeat(64);
 const GRANT = `cast role authority @ads --team Union --grant '[{"id":"ads-spend","kind":"spend","label":"Ads","limit":{"usd_per_month":500}}]'`;
@@ -77,7 +82,8 @@ async function seed() {
     } as any);
     return { ana, ben, conv };
   });
-  const as = (u: unknown) => t.withIdentity({ subject: `${String(u)}|test` });
+  const as = (u: Id<"users">) =>
+    t.withIdentity({ subject: `${String(u)}|test` });
   const ask = (run: string) =>
     t.mutation(api.sessionDecisions.ask, {
       api_token: ANA_TOKEN,
@@ -86,11 +92,22 @@ async function seed() {
       options: [],
       run,
     });
-  const row = (id: string) => t.run((ctx: any) => ctx.db.get(id));
+  const row = async (id: unknown) => {
+    const decision = requireFixture(
+      await t.run(({ db }) =>
+        db.get(requireFixtureId(db, "session_decisions", id)),
+      ),
+      "the decision",
+    );
+    return {
+      ...decision,
+      run: requireFixture(decision.run, "the decision run"),
+    };
+  };
   const commands = () =>
-    t.run((ctx: any) => ctx.db.query("daemon_commands").collect());
+    t.run((ctx) => ctx.db.query("daemon_commands").collect());
   const messages = () =>
-    t.run((ctx: any) => ctx.db.query("pending_messages").collect());
+    t.run((ctx) => ctx.db.query("pending_messages").collect());
   return { t, ...ids, as, ask, row, commands, messages };
 }
 
@@ -113,7 +130,7 @@ test("the card carries the parsed command, fixed options, and is the session's p
     "--grant",
     `[{"id":"ads-spend","kind":"spend","label":"Ads","limit":{"usd_per_month":500}}]`,
   ]);
-  expect(d.options.map((o: any) => o.label)).toEqual([RUN_OPTION, SKIP_OPTION]);
+  expect(d.options.map((o) => o.label)).toEqual([RUN_OPTION, SKIP_OPTION]);
   expect(d.blocking).toBe(true);
   expect(isHumanOnlyCategory(d.category)).toBe(true);
   expect(d.addressed).toBe(true);
@@ -188,7 +205,9 @@ test("a person's Run goes to the session's machine, and the report delivers the 
     command: "run_cast",
     target_device_id: "dev-ana",
   });
-  expect(JSON.parse(cmds[0].args)).toMatchObject({
+  expect(
+    JSON.parse(requireFixture(cmds[0].args, "command arguments")),
+  ).toMatchObject({
     decision_id: String(id),
     argv: (await row(id)).run.argv,
     cwd: "/repo",
@@ -288,7 +307,7 @@ test("a run card cannot be edited into another command", async () => {
     decision_id: id,
     question: "Something else?",
   });
-  expect(edited.error).toMatch(/cannot be edited/);
+  expect(requireResultWith(edited, "error").error).toMatch(/cannot be edited/);
 });
 
 test("an out-of-date client's bare Run answer never reaches the session; its Don't run does", async () => {
@@ -298,7 +317,7 @@ test("an out-of-date client's bare Run answer never reaches the session; its Don
     as(ana).mutation(api.dispatch.dispatch, {
       action: "sendMessage",
       args: [
-        String((ids as any).conv),
+        String(ids.conv),
         formatDecisionAnswer({
           id: String(id),
           question: "Grant @ads $500 a month?",
@@ -308,8 +327,11 @@ test("an out-of-date client's bare Run answer never reaches the session; its Don
         client,
       ],
     });
-  const ids = await t.run(async (ctx: any) => ({
-    conv: (await ctx.db.query("conversations").first())._id,
+  const ids = await t.run(async ({ db }) => ({
+    conv: requireFixture(
+      await db.query("conversations").first(),
+      "the conversation",
+    )._id,
   }));
   await expect(send(RUN_OPTION, "client-run-1")).rejects.toThrow(/out of date/);
   expect(await messages()).toHaveLength(0);

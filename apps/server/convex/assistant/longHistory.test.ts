@@ -1,3 +1,4 @@
+import { requireFixture } from "../../test-helpers/database.testkit";
 // A hosted conversation's history past the replayed window (longHistory.ts),
 // under convex-test on pi-ai's faux provider: tidemark's store contract on
 // this deployment's schema; a conversation longer than HISTORY_MAX_ROWS that
@@ -219,7 +220,7 @@ describe("a conversation longer than the replayed window", () => {
     expect(system).toContain("## Earlier in this conversation");
     expect(system).toContain("The project codename is BLUEHERON");
     expect(tools).toContain("read_history");
-    const state = await t.run((ctx: any) =>
+    const state = await t.run((ctx) =>
       ctx.db.query("assistant_history").collect(),
     );
     expect(state).toHaveLength(1);
@@ -363,7 +364,7 @@ describe("a conversation longer than the replayed window", () => {
       });
     });
     await turn(t, conversationId, user, [() => reply("ok")]);
-    const state = await t.run((ctx: any) =>
+    const state = await t.run((ctx) =>
       ctx.db.query("assistant_history").collect(),
     );
     expect(state[0].outside).toBe(true);
@@ -432,13 +433,16 @@ describe("the summary pass", () => {
     expect(summaryCalls.length).toBeLessThanOrEqual(
       historyDeps.failuresToStop + 4,
     );
-    const spend = await t.run((ctx: any) =>
+    const spend = await t.run((ctx) =>
       ctx.db.query("assistant_history_spend").collect(),
     );
-    const everyone = spend.find((row: any) => row.who === "all");
-    expect(everyone.failures).toBe(summaryCalls.length);
+    const everyone = requireFixture(
+      spend.find((row) => row.who === "all"),
+      "overall history spend",
+    );
+    expect(everyone?.failures).toBe(summaryCalls.length);
     // No usage came back, so each call is billed at the estimate for its prompt.
-    expect(everyone.usd).toBeGreaterThan(0);
+    expect(everyone?.usd).toBeGreaterThan(0);
 
     // The turn still shows the beginning, raw.
     let system = "";
@@ -488,12 +492,10 @@ describe("the summary pass", () => {
     expect(report.leaves).toBe(0);
     expect(report.failures).toBeGreaterThan(0);
     const everyone = (
-      await t.run((ctx: any) =>
-        ctx.db.query("assistant_history_spend").collect(),
-      )
-    ).find((row: any) => row.who === "all");
-    expect(everyone.failures).toBe(summaryCalls.length);
-    expect(everyone.usd).toBeGreaterThan(0);
+      await t.run((ctx) => ctx.db.query("assistant_history_spend").collect())
+    ).find((row) => row.who === "all");
+    expect(everyone?.failures).toBe(summaryCalls.length);
+    expect(everyone?.usd).toBeGreaterThan(0);
   });
 
   test("a summary cut off at its token limit is billed, writes nothing, counts toward the breaker, and is retried", async () => {
@@ -516,12 +518,10 @@ describe("the summary pass", () => {
     expect(cut.leaves).toBe(0);
     expect(cut.stoppedForFailures).toBe(true);
     const everyone = (
-      await t.run((ctx: any) =>
-        ctx.db.query("assistant_history_spend").collect(),
-      )
-    ).find((row: any) => row.who === "all");
-    expect(everyone.failures).toBe(summaryCalls.length);
-    expect(everyone.usd).toBeCloseTo(
+      await t.run((ctx) => ctx.db.query("assistant_history_spend").collect())
+    ).find((row) => row.who === "all");
+    expect(everyone?.failures).toBe(summaryCalls.length);
+    expect(everyone?.usd).toBeCloseTo(
       summaryCalls.length *
         cheapModelCost({
           input_tokens: 400,
@@ -569,10 +569,8 @@ describe("the summary pass", () => {
     historyDeps.passCapUsd = 1000;
     const day = new Date().toISOString().slice(0, 10);
     const before = (
-      await t.run((ctx: any) =>
-        ctx.db.query("assistant_history_spend").collect(),
-      )
-    ).find((row: any) => row.who === "all").usd;
+      await t.run((ctx) => ctx.db.query("assistant_history_spend").collect())
+    ).find((row) => row.who === "all")?.usd;
     const estimated = await t.action(
       internal.assistant.longHistory.compress,
       {},
@@ -585,18 +583,18 @@ describe("the summary pass", () => {
     expect(summaryCalls.length).toBeGreaterThan(0);
     expect(estimated.spentUsd).toBeCloseTo(expected, 10);
     // The person's own row is charged too, so their day's cap sees it.
-    const rows = await t.run((ctx: any) =>
+    const rows = await t.run((ctx) =>
       ctx.db.query("assistant_history_spend").collect(),
     );
-    expect(rows.find((row: any) => row.who === "all").usd).toBeCloseTo(
-      before + expected,
+    expect(rows.find((row) => row.who === "all")?.usd).toBeCloseTo(
+      requireFixture(before, "the prior spend") + expected,
       10,
     );
     expect(
       rows
         .filter((row: any) => row.who !== "all" && row.day === day)
         .reduce((sum: number, row: any) => sum + row.usd, 0),
-    ).toBeCloseTo(before + expected, 10);
+    ).toBeCloseTo(requireFixture(before, "the prior spend") + expected, 10);
   });
 
   test("with summaries at their longest, the cover still holds the conversation's first block", async () => {
@@ -678,7 +676,7 @@ describe("the summary pass", () => {
     ]);
     expect(system).not.toContain("## Earlier in this conversation");
     expect(tools).not.toContain("read_history");
-    const turns = await t.run((ctx: any) =>
+    const turns = await t.run((ctx) =>
       ctx.db.query("assistant_turns").collect(),
     );
     expect(turns.every((x: any) => x.status === "done")).toBe(true);
@@ -688,7 +686,7 @@ describe("the summary pass", () => {
     const t = convexTest(schema, modules);
     const { conversationId } = await backlog(t);
     const state = (
-      await t.run((ctx: any) => ctx.db.query("assistant_history").collect())
+      await t.run((ctx) => ctx.db.query("assistant_history").collect())
     )[0];
     const ctx = {
       runQuery: (ref: any, args: any) => t.query(ref, args),
@@ -748,7 +746,7 @@ describe("the summary pass", () => {
     expect(
       await store.treeIndex(scopeOf(conversationId), partitionOf(user), {}),
     ).toEqual([]);
-    const rows = await t.run((ctx: any) =>
+    const rows = await t.run((ctx) =>
       ctx.db.query("assistant_history").collect(),
     );
     expect(rows.map((r: any) => r.conversation_id)).toEqual([
@@ -774,7 +772,7 @@ describe("the summary pass", () => {
       await store.treeIndex(scopeOf(conversationId), partitionOf(user), {}),
     ).toEqual([]);
     expect(
-      await t.run((ctx: any) => ctx.db.query("assistant_history").collect()),
+      await t.run((ctx) => ctx.db.query("assistant_history").collect()),
     ).toEqual([]);
   });
 
