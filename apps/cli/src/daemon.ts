@@ -38818,12 +38818,17 @@ async function main(): Promise<void> {
       }
     } catch {}
   };
-  void afterWorkerActivation(syncStartupSkills).catch((err) =>
-    logError(
-      "Startup skills scan failed",
-      err instanceof Error ? err : new Error(String(err)),
-    ),
-  );
+  void afterWorkerActivation(() => {
+    setImmediate(() => {
+      if (shutdownRun) return;
+      void syncStartupSkills().catch((err) =>
+        logError(
+          "Startup skills scan failed",
+          err instanceof Error ? err : new Error(String(err)),
+        ),
+      );
+    });
+  });
 
   const retryQueue = new RetryQueue({
     initialDelayMs: 3000,
