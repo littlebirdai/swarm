@@ -1,10 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
   assertSafeToStartLocalConvex,
   cleanConvexEnv,
+  createShutdownGuard,
   startLocalE2eStack,
 } from "./local-stack.ts";
 
@@ -96,5 +104,85 @@ describe("local E2E harness deployment safety guards", () => {
     expect(cleaned.CONVEX_DEPLOYMENT).toBeUndefined();
     expect(cleaned.CONVEX_URL).toBeUndefined();
     expect(cleaned.CONVEX_SITE_URL).toBeUndefined();
+  });
+});
+
+describe("shutdown guard signal handling", () => {
+  test("memoizes one in-flight stop promise and keeps onExit armed until cleanup completes", async () => {
+    let calls = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    const guard = createShutdownGuard({
+      stopAsync: async () => {
+        calls++;
+        await gate;
+      },
+      cleanupSync: () => {},
+      exit: () => {},
+    });
+
+    const first = guard.stop();
+    const second = guard.stop();
+    expect(second).toBe(first);
+    expect(guard.isCleanedUp()).toBe(false);
+    release();
+    await Promise.all([first, second]);
+    expect(calls).toBe(1);
+    expect(guard.isCleanedUp()).toBe(true);
+  });
+
+  test("awaits slow async cleanup before exiting when SIGINT arrives", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "swarm-e2e-sigint-"));
+    const marker = join(dir, "cleaned");
+    const modulePath = resolve(import.meta.dir, "local-stack.ts");
+    const script = [
+      `import { writeFileSync } from "node:fs";`,
+      `import { createShutdownGuard } from ${JSON.stringify(modulePath)};`,
+      `const guard = createShutdownGuard({`,
+      `  stopAsync: async () => {`,
+      `    await Bun.sleep(250);`,
+      `    writeFileSync(${JSON.stringify(marker)}, "async");`,
+      `  },`,
+      `  cleanupSync: () => {`,
+      `    writeFileSync(${JSON.stringify(marker)}, "sync");`,
+      `  },`,
+      `});`,
+      `process.stdout.write("READY\\n");`,
+      `await new Promise(() => {});`,
+    ].join("\n");
+
+    try {
+      const child = spawn("bun", ["-e", script], {
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+
+      await new Promise<void>((done, reject) => {
+        let buf = "";
+        child.stdout.on("data", (chunk: Buffer) => {
+          buf += chunk.toString("utf8");
+          if (buf.includes("READY")) done();
+        });
+        child.once("exit", (code) => {
+          reject(new Error(`Child exited before READY (${code})`));
+        });
+      });
+
+      const exitCode = new Promise<number | null>((done) => {
+        child.once("exit", (code) => done(code));
+      });
+
+      child.kill("SIGINT");
+      await Bun.sleep(50);
+      child.kill("SIGINT");
+
+      const code = await exitCode;
+      expect(code).toBe(130);
+      expect(existsSync(marker)).toBe(true);
+      expect(readFileSync(marker, "utf8")).toBe("async");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -299,6 +299,65 @@ export async function waitUntil<T>(
   );
 }
 
+export interface ShutdownGuard {
+  stop: () => Promise<void>;
+  isCleanedUp: () => boolean;
+}
+
+export function createShutdownGuard(deps: {
+  stopAsync: () => Promise<void>;
+  cleanupSync: () => void;
+  exit?: (code: number) => void;
+}): ShutdownGuard {
+  const exit = deps.exit ?? ((code: number) => process.exit(code));
+  let stopPromise: Promise<void> | null = null;
+  let cleanedUp = false;
+
+  const onExit = () => {
+    if (!cleanedUp) {
+      cleanedUp = true;
+      deps.cleanupSync();
+    }
+  };
+
+  const onSigInt = () => {
+    void stop().finally(() => exit(130));
+  };
+
+  const onSigTerm = () => {
+    void stop().finally(() => exit(143));
+  };
+
+  const unregisterHandlers = () => {
+    process.off("SIGINT", onSigInt);
+    process.off("SIGTERM", onSigTerm);
+    process.off("exit", onExit);
+  };
+
+  const stop = (): Promise<void> => {
+    if (!stopPromise) {
+      stopPromise = (async () => {
+        try {
+          await deps.stopAsync();
+        } finally {
+          cleanedUp = true;
+          unregisterHandlers();
+        }
+      })();
+    }
+    return stopPromise;
+  };
+
+  process.on("SIGINT", onSigInt);
+  process.on("SIGTERM", onSigTerm);
+  process.on("exit", onExit);
+
+  return {
+    stop,
+    isCleanedUp: () => cleanedUp,
+  };
+}
+
 export async function startLocalE2eStack(
   options: StartLocalE2eOptions = {},
 ): Promise<LocalE2eStack> {
@@ -310,7 +369,6 @@ export async function startLocalE2eStack(
   let fakeClaudeDir: string | null = null;
   let convexChild: ChildProcess | null = null;
   let daemonChild: ChildProcess | null = null;
-  let stopped = false;
   const dotConvexDir = join(serverDir, ".convex");
   const hadDotConvexDir = existsSync(dotConvexDir);
   const localStateDir = join(dotConvexDir, "local");
@@ -343,45 +401,23 @@ export async function startLocalE2eStack(
     }
   };
 
-  const stop = async (): Promise<void> => {
-    if (stopped) return;
-    stopped = true;
-    unregisterHandlers();
-    if (fakeClaudeDir) {
-      killPidFile(join(fakeClaudeDir, "pid"), "SIGTERM");
-    }
-    await stopChild(daemonChild);
-    await stopChild(convexChild);
-    if (fakeClaudeDir) {
-      killPidFile(join(fakeClaudeDir, "pid"), "SIGKILL");
-    }
-    restoreServerFiles();
-    if (tempDir) {
-      rmSync(tempDir, { recursive: true, force: true });
-    }
-  };
-
-  const onSigInt = () => {
-    void stop().finally(() => process.exit(130));
-  };
-  const onSigTerm = () => {
-    void stop().finally(() => process.exit(143));
-  };
-  const onExit = () => {
-    if (!stopped) {
-      stopped = true;
-      cleanupSync();
-    }
-  };
-  const unregisterHandlers = () => {
-    process.off("SIGINT", onSigInt);
-    process.off("SIGTERM", onSigTerm);
-    process.off("exit", onExit);
-  };
-
-  process.on("SIGINT", onSigInt);
-  process.on("SIGTERM", onSigTerm);
-  process.on("exit", onExit);
+  const { stop } = createShutdownGuard({
+    stopAsync: async () => {
+      if (fakeClaudeDir) {
+        killPidFile(join(fakeClaudeDir, "pid"), "SIGTERM");
+      }
+      await stopChild(daemonChild);
+      await stopChild(convexChild);
+      if (fakeClaudeDir) {
+        killPidFile(join(fakeClaudeDir, "pid"), "SIGKILL");
+      }
+      restoreServerFiles();
+      if (tempDir) {
+        rmSync(tempDir, { recursive: true, force: true });
+      }
+    },
+    cleanupSync,
+  });
 
   try {
     tempDir = mkdtempSync(join(tmpdir(), "swarm-e2e-local-"));
