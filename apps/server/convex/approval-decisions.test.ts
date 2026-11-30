@@ -1,9 +1,16 @@
 import { setupPolicyFixture } from "../test-helpers/approval-policy.testkit";
 import { shellRequest } from "@codecast/policy/permissionRules";
+import {
+  STEER_BATON_CAPABILITY,
+  TAKEOVER_FENCE_CAPABILITY,
+} from "@codecast/edge-contract";
 import { expect, setSystemTime, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import { asUser } from "../test-helpers/database.testkit";
 import { installEdgePromptTestClock } from "../test-helpers/edge-prompt.testkit";
+import type { FunctionArgs } from "convex/server";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
 import { endApprovalRun, startApprovalRun } from "./lib/approval-run.state";
 import {
   leaseMs,
@@ -40,8 +47,9 @@ async function launched() {
     fenced_prompt_turn_id: "turn",
     request_key: "request",
   };
-  const decide = (patch: Partial<typeof request> = {}) =>
-    f.t.mutation(api.approvalDecisions.decide, { ...request, ...patch });
+  const decide = (
+    patch: Partial<FunctionArgs<typeof api.approvalDecisions.decide>> = {},
+  ) => f.t.mutation(api.approvalDecisions.decide, { ...request, ...patch });
   const cards = () =>
     f.t.run(({ db }) => db.query("pending_permissions").collect());
   const append = (events: object[]) =>
@@ -459,6 +467,41 @@ test("A13 remembers a rejection with raw patterns when always is empty", async (
   ).toBe(1);
 });
 
+async function shareWith(
+  db: MutationCtx["db"],
+  conversation: Id<"conversations">,
+  owner: Id<"users">,
+  ...teammates: Id<"users">[]
+) {
+  const team = await db.insert("teams", {
+    name: "Approval team",
+    invite_code: "approval-fixture-team",
+    created_at: start,
+  });
+  for (const user_id of [owner, ...teammates])
+    await db.insert("team_memberships", {
+      user_id,
+      team_id: team,
+      role: "member",
+      joined_at: start,
+    });
+  await db.patch(conversation, {
+    team_id: team,
+    is_private: false,
+    team_visibility: "full",
+  });
+}
+
+function matchingMachine(db: MutationCtx["db"], viewer: Id<"users">) {
+  return db.insert("devices", {
+    user_id: viewer,
+    device_id: machine,
+    label: "Machine",
+    platform: "macos",
+    last_seen: start,
+  });
+}
+
 test.each(["co-owner", "machine owner"] as const)(
   "A3/A4 tell the %s to ask the session owner",
   async (role) => {
@@ -474,13 +517,8 @@ test.each(["co-owner", "machine owner"] as const)(
           added_by: f.owner,
         });
       } else {
-        await db.insert("devices", {
-          user_id: id,
-          device_id: machine,
-          label: "Machine",
-          platform: "macos",
-          last_seen: Date.now(),
-        });
+        await shareWith(db, f.conversation, f.owner, id);
+        await matchingMachine(db, id);
       }
       return id;
     });
@@ -497,6 +535,133 @@ test.each(["co-owner", "machine owner"] as const)(
     expect(await f.cards()).toMatchObject([{ status: "pending" }]);
   },
 );
+
+test("A4 a matching device ID grants no access to a private approval card", async () => {
+  const f = await launched();
+  const card = await f.decide();
+  const stranger = await f.t.run(async ({ db }) => {
+    const id = await db.insert("users", { name: "Unrelated viewer" });
+    await matchingMachine(db, id);
+    return id;
+  });
+  expect(
+    await asUser(f.t, stranger).mutation(api.approvalDecisions.answer, {
+      card_id: card.card_id!,
+      answer: { type: "allow" },
+      remember: false,
+    }),
+  ).toMatchObject({ status: "refused", code: "STALE_OR_UNAUTHORIZED_PROMPT" });
+  expect(await f.cards()).toMatchObject([{ status: "pending" }]);
+});
+
+test("A1 the owner can answer a fenced routine question after retaking the baton", async () => {
+  const f = await launched();
+  const { teammate, coOwner, machineOwner } = await f.t.run(async ({ db }) => {
+    const binding = (await db.get(f.binding))!;
+    await db.patch(binding._id, {
+      capabilities: [
+        ...(binding.capabilities ?? []),
+        STEER_BATON_CAPABILITY,
+        TAKEOVER_FENCE_CAPABILITY,
+      ],
+    });
+    const teammate = await db.insert("users", { name: "Drive teammate" });
+    const coOwner = await db.insert("users", { name: "Co-owner" });
+    const machineOwner = await db.insert("users", { name: "Machine owner" });
+    await shareWith(db, f.conversation, f.owner, teammate, machineOwner);
+    await matchingMachine(db, machineOwner);
+    await db.insert("session_owners", {
+      conversation_id: f.conversation,
+      user_id: coOwner,
+      added_by: f.owner,
+      added_at: start,
+    });
+    await db.insert("claims", {
+      conversation_id: f.conversation,
+      kind: "steer",
+      holder: teammate,
+      token: 1,
+      lease_until: start + leaseMs,
+    });
+    return { teammate, coOwner, machineOwner };
+  });
+  await f.append([
+    {
+      v: 1,
+      session: f.conversation,
+      run: 1,
+      seq: 1,
+      source: "provider",
+      at: start,
+      turn: "turn",
+      kind: "turn.started",
+      body: {},
+    },
+  ]);
+  const card = await f.decide({
+    kind: "question_routine",
+    tool_name: "AskUserQuestion",
+    aspects: [
+      { class: "question", permission: "question", patterns: [], always: [] },
+    ],
+    question: {
+      type: "input",
+      summary: "Choose a color",
+      questions: [
+        {
+          id: "color",
+          label: "Color",
+          options: [{ id: "blue", label: "Blue" }],
+        },
+      ],
+    },
+  });
+  expect(card.outcome).toBe("ask");
+  const answer = (viewer: Id<"users">) =>
+    asUser(f.t, viewer).mutation(api.approvalDecisions.answer, {
+      card_id: card.card_id!,
+      answer: { type: "option", option_id: "blue" },
+      remember: false,
+    });
+  for (const viewer of [f.owner, coOwner, machineOwner]) {
+    expect(await answer(viewer)).toMatchObject({
+      status: "refused",
+      code: "STALE_OR_UNAUTHORIZED_PROMPT",
+    });
+  }
+  expect(
+    await f.browser.mutation(api.collab.takeOverSteer, {
+      conversation_id: f.conversation,
+      expected: { id: "turn", run: 1, start_event_seq: 1 },
+      expected_holder: teammate,
+      expected_token: 1,
+    }),
+  ).toMatchObject({ status: "granted" });
+  expect(await answer(f.owner)).toMatchObject({ status: "accepted" });
+});
+
+test("T5 prunes settled cards after 24 hours and keeps pending cards", async () => {
+  const f = await launched();
+  const settled = await f.decide();
+  const pending = await f.decide({
+    request_key: "other-request",
+    fenced_prompt_id: "other-item",
+  });
+  await f.browser.mutation(api.approvalDecisions.answer, {
+    card_id: settled.card_id!,
+    answer: { type: "allow" },
+    remember: false,
+  });
+  const prune = () => f.t.mutation(internal.approvalDecisions.prune, {});
+  setSystemTime(new Date(start + 86_400_000));
+  await prune();
+  expect(await f.cards()).toHaveLength(2);
+  setSystemTime(new Date(start + 86_400_001));
+  await prune();
+  expect(await f.cards()).toMatchObject([
+    { _id: pending.card_id, status: "pending" },
+  ]);
+});
 
 test.each(["bypassPermissions", "acceptEdits", "dontAsk", "auto"] as const)(
   "M1 the server refuses permission mode %s",

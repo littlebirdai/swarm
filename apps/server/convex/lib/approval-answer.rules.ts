@@ -3,7 +3,7 @@ import { validApprovalFormContent } from "@codecast/policy/approval-form";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../functions";
 import { findClaim } from "./claims";
-import { isSessionOwner } from "../sessionOwners";
+import { checkConversationAccess } from "../privacy";
 import {
   cardAnswerer,
   rememberableAllowRules,
@@ -151,33 +151,39 @@ export async function answerApproval(
     return staleApprovalAnswer;
   const answerer = await cardAnswerer(ctx, conversation, card);
   if (answerer !== actor) {
-    const machine = conversation.owner_device_id
-      ? await ctx.db
-          .query("devices")
-          .withIndex("by_user_device", (q) =>
-            q
-              .eq("user_id", actor)
-              .eq("device_id", conversation.owner_device_id!),
-          )
-          .first()
-      : null;
-    if (machine || (await isSessionOwner(ctx, conversation._id, actor)))
+    if (
+      actor === conversation.user_id ||
+      (card.kind === "question_routine" &&
+        conversation.execution_protocol_state === "fenced")
+    )
+      return staleApprovalAnswer;
+    const access = await checkConversationAccess(ctx, actor, conversation);
+    if (access === "denied") return staleApprovalAnswer;
+    const deviceId = conversation.owner_device_id;
+    const machine =
+      access !== "owner" && deviceId
+        ? await ctx.db
+            .query("devices")
+            .withIndex("by_user_device", (q) =>
+              q.eq("user_id", actor).eq("device_id", deviceId),
+            )
+            .first()
+        : null;
+    const knownOwner = access === "owner" || !!machine;
+    const claim = knownOwner
+      ? null
+      : await findClaim(ctx.db, {
+          kind: "steer",
+          id: conversation._id,
+        });
+    if (
+      knownOwner ||
+      (claim?.holder === actor && claim.lease_until > Date.now())
+    )
       return typedRefusal(
         "SESSION_OWNER_REQUIRED",
         "Only the session owner can answer this.",
       );
-    if (card.kind !== "question_routine") {
-      const claim = await findClaim(ctx.db, {
-        kind: "steer",
-        id: conversation._id,
-      });
-      if (claim?.holder === actor && claim.lease_until > Date.now()) {
-        return typedRefusal(
-          "SESSION_OWNER_REQUIRED",
-          "Only the session owner can answer this.",
-        );
-      }
-    }
     return staleApprovalAnswer;
   }
   if (card.status !== "pending") {
