@@ -103,3 +103,21 @@ test("a late stop that fails is logged and does not block the shutdown", async (
     "[BOOT] A part that started during the shutdown did not stop: still starting",
   ]);
 });
+
+test("a late stop that never settles does not hold the shutdown past the limit", async () => {
+  const logs: string[] = [];
+  const bootStop = createBootStop(
+    () => true,
+    (message) => logs.push(message),
+    20,
+  );
+  expect(bootStop.stopped(() => new Promise<never>(() => {}))).toBe(true);
+  const outcome = await Promise.race([
+    bootStop.settled().then(() => "settled"),
+    new Promise((resolve) => setTimeout(() => resolve("stalled"), 2_000)),
+  ]);
+  expect(outcome).toBe("settled");
+  expect(logs).toEqual([
+    "[BOOT] The parts that started during the shutdown did not stop within 20ms; the shutdown continues",
+  ]);
+});
