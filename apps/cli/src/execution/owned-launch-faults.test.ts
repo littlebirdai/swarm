@@ -15,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { MIN_PROVIDER_VERSIONS } from "@codecast/provider-adapter";
 import type { StartSpec } from "@codecast/provider-contract";
+import { deviceId } from "../remote/device.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { OWNED_CLAUDE_PROVIDER } from "./claude-owned-profile.js";
 import { fixture, item, pending } from "./codex-owned-pilot-fixture.js";
@@ -23,10 +24,8 @@ import {
   closeOwnedPilotSession,
   openOwnedProvider,
 } from "./codex-pilot-cleanup.js";
-import {
-  releaseOwnedWorktreeOccupancy,
-  resolveOwnedWorktree,
-} from "./owned-worktree.js";
+import * as ownedWorktree from "./owned-worktree.js";
+import { resolveOwnedWorktree } from "./owned-worktree.js";
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {
@@ -194,13 +193,48 @@ test.failing(
   },
 );
 
+function caseInsensitive(dir: string): boolean {
+  const upper = dir.toUpperCase();
+  if (upper === dir) return false;
+  try {
+    return realpathSync(upper) === realpathSync(dir);
+  } catch {
+    return false;
+  }
+}
+
+function lockKey(worktree: string): string {
+  const real = realpathSync(worktree);
+  return caseInsensitive(real) ? real.toLowerCase() : real;
+}
+
 function lockPath(repo: string, worktree: string): string {
   const common = execFileSync("git", ["rev-parse", "--git-common-dir"], {
     cwd: repo,
     encoding: "utf8",
   }).trim();
-  const key = createHash("sha256").update(realpathSync(worktree)).digest("hex");
+  const key = createHash("sha256").update(lockKey(worktree)).digest("hex");
   return join(resolve(repo, common), "codecast-locks", `${key}.json`);
+}
+
+function osBootId(): string {
+  if (process.platform === "linux")
+    return readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+  const boottime = execFileSync("sysctl", ["-n", "kern.boottime"], {
+    encoding: "utf8",
+  });
+  return /sec = (\d+)/u.exec(boottime)![1]!;
+}
+
+function processStart(pid: number): string {
+  if (process.platform === "linux")
+    return readFileSync(`/proc/${pid}/stat`, "utf8")
+      .slice(readFileSync(`/proc/${pid}/stat`, "utf8").lastIndexOf(")") + 2)
+      .split(" ")[19]!;
+  return execFileSync("ps", ["-o", "lstart=", "-p", String(pid)], {
+    encoding: "utf8",
+    env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
+  }).trim();
 }
 
 test.failing(
@@ -212,48 +246,66 @@ test.failing(
     );
     const lock = JSON.parse(readFileSync(lockPath(repo, resolved.cwd), "utf8"));
     expect(lock).toMatchObject({
-      path: realpathSync(resolved.cwd),
+      path: lockKey(resolved.cwd),
       phase: "held",
       conversationId: "conv-crash",
       maxEpoch: 1,
+      deviceId: deviceId(),
+      osBootId: osBootId(),
+      generation: expect.any(Number),
       epochs: [expect.objectContaining({ epoch: 1 })],
     });
-    expect(typeof lock.deviceId).toBe("string");
-    expect(typeof lock.osBootId).toBe("string");
-    expect(typeof lock.generation).toBe("number");
   },
 );
 
 test.failing(
-  "daemon crash: a lock left by the previous boot with a live process refuses another conversation",
+  "daemon crash: a lock from the previous boot with a live process is held while reconciliation stops it",
   async () => {
     const repo = makeRepo();
-    const resolved = await resolveOwnedWorktree(
-      target("conv-crash", 1, repo, "survivor"),
+    const worktree = join(repo, ".codecast", "worktrees", "survivor");
+    execFileSync(
+      "git",
+      ["worktree", "add", "-q", "-b", "codecast/survivor", worktree],
+      { cwd: repo },
     );
     const child = Bun.spawn(["sleep", "30"], { detached: true });
-    cleanup.push(() => process.kill(-child.pid, "SIGKILL"));
-    const path = lockPath(repo, resolved.cwd);
+    cleanup.push(() => {
+      try {
+        process.kill(-child.pid, "SIGKILL");
+      } catch {}
+    });
+    const path = lockPath(repo, worktree);
     mkdirSync(dirname(path), { recursive: true });
-    const existing = existsSync(path)
-      ? JSON.parse(readFileSync(path, "utf8"))
-      : {};
     writeFileSync(
       path,
       JSON.stringify({
-        ...existing,
-        path: realpathSync(resolved.cwd),
+        path: lockKey(worktree),
         phase: "held",
         conversationId: "conv-crash",
+        epochs: [
+          { epoch: 1, pid: child.pid, pidStart: processStart(child.pid) },
+        ],
         maxEpoch: 1,
+        deviceId: deviceId(),
+        osBootId: osBootId(),
         bootId: "previous-boot",
-        epochs: [{ epoch: 1, pid: child.pid }],
+        generation: 1,
       }),
     );
-    releaseOwnedWorktreeOccupancy("conv-crash");
+    const reconcile = (ownedWorktree as Record<string, unknown>)
+      .reconcileOwnedWorktreeLocks as
+      | ((roots: readonly string[]) => Promise<void>)
+      | undefined;
+    expect(reconcile).toBeFunction();
+    await reconcile!([repo]);
     await expect(
       resolveOwnedWorktree(target("conv-b", 1, repo, "survivor")),
-    ).rejects.toThrow(/in use/u);
+    ).rejects.toThrow(/being reconciled/u);
+    await child.exited;
+    await until(
+      () => !existsSync(path),
+      "the lock is released once the process is gone",
+    );
   },
 );
 

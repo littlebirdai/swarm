@@ -594,14 +594,14 @@
     },
     "owned-worktree-occupancy-single-epoch": {
       "violations": ["LockCoversLive", "NoDualConversation"],
-      "distinctStates": 755,
+      "distinctStates": 714,
       "stopAfterCounterexamples": true,
       "invariants": ["LockCoversLive", "NoDualConversation"],
       "properties": []
     },
     "owned-worktree-occupancy-memory-lock": {
       "violations": ["LockCoversLive", "NoDualConversation"],
-      "distinctStates": 1066,
+      "distinctStates": 1022,
       "stopAfterCounterexamples": true,
       "invariants": ["LockCoversLive", "NoDualConversation"],
       "properties": []
@@ -622,21 +622,21 @@
     },
     "owned-worktree-occupancy-unpinned-retire": {
       "violations": ["NoRemoveWhileLive"],
-      "distinctStates": 761,
+      "distinctStates": 717,
       "stopAfterCounterexamples": true,
       "invariants": ["NoRemoveWhileLive"],
       "properties": []
     },
     "owned-worktree-occupancy-early-retire": {
       "violations": ["NoRemoveWhileLive"],
-      "distinctStates": 191,
+      "distinctStates": 176,
       "stopAfterCounterexamples": true,
       "invariants": ["NoRemoveWhileLive"],
       "properties": []
     },
     "owned-worktree-occupancy-reaper-ignores-lock": {
       "violations": ["NoRemoveWhileLive"],
-      "distinctStates": 72,
+      "distinctStates": 65,
       "stopAfterCounterexamples": true,
       "invariants": ["NoRemoveWhileLive"],
       "properties": []

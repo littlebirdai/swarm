@@ -38,6 +38,7 @@ SetPhase(c, e, p) == phase' = [phase EXCEPT ![c][e] = p]
 Claim(c, e) ==
   /\ up /\ reconciled
   /\ ~used[c][e]
+  /\ disk # "creating"
   /\ \/ lockConv \in {"none", c} /\ (PinRetiring => disk # "retiring")
      \/ ~PinRetiring /\ disk = "retiring"
   /\ \A x \in E : used[c][x] => x < e

@@ -77,7 +77,12 @@ test.failing(
     expect(await start(boot)).toEqual(older);
     const newer = await start(`${boot}-next`);
     expect(newer.boot_number).toBeGreaterThan(older.boot_number);
-    await register(`${boot}-next`, newer.boot_number, 1, ["claude", "codex"]);
+    expect(
+      await register(`${boot}-next`, newer.boot_number, 2, ["claude", "codex"]),
+    ).toEqual({ status: "accepted" });
+    expect(
+      await register(`${boot}-next`, newer.boot_number, 1, ["claude"]),
+    ).toEqual({ status: "superseded" });
     await expect(
       register(boot, older.boot_number, 2, ["claude"]),
     ).rejects.toThrow(/stale_boot/u);
