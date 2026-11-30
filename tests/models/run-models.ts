@@ -100,6 +100,7 @@ async function check(
         [
           java,
           "-Xmx512m",
+          `-Djava.io.tmpdir=${dir}`,
           "-XX:+UseParallelGC",
           "-cp",
           jar,

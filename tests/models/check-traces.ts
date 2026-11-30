@@ -120,6 +120,7 @@ async function dumpGraph(
       [
         java,
         "-Xmx128m",
+        `-Djava.io.tmpdir=${dir}`,
         "-XX:+UseParallelGC",
         "-cp",
         jar,
