@@ -97,6 +97,7 @@ function mount(path: string, opts: { tab?: boolean; trail?: boolean } = {}) {
         backend.set(api.transcripts.webCallsForConversation, pending);
         backend.set(api.users.getMySkills, pending);
         backend.set(api.workflows.webList, pending);
+        backend.set(api.lateJoinSummary.get, pending);
         backend.set(api.org.tree, pending);
         backend.set(api.org.roles, pending);
         backend.set(api.org.sessionsUnder, pending);

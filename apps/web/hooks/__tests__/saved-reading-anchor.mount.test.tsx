@@ -413,6 +413,7 @@ test.each(["flag off", "visible tab", "tab hidden while loading"] as const)(
             api.pull_requests.sessionCardPRs,
             api.users.getMySkills,
             api.accountSwitch.listAccountProfiles,
+            api.lateJoinSummary.get,
           ])
             backend.set(query, pending);
           backend.mutation(api.users.requestTerminalEndpoints, {

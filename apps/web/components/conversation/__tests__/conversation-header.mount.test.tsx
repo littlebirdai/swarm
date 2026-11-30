@@ -162,6 +162,7 @@ function setupBackend(
     api.pull_requests.sessionCardPRs,
     api.users.getMySkills,
     api.accountSwitch.listAccountProfiles,
+    api.lateJoinSummary.get,
   ]) {
     backend.set(query, pending);
   }

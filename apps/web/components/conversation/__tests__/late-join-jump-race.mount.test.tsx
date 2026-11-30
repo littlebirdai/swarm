@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { act } from "react";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -8,14 +8,6 @@ import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";
 import { ConversationView } from "../../conversation-view";
 import type { Message } from "../types";
-
-const FLAG = "VITE_LATE_JOIN_SUMMARY";
-const previousFlag = process.env[FLAG];
-
-afterEach(() => {
-  if (previousFlag === undefined) delete process.env[FLAG];
-  else process.env[FLAG] = previousFlag;
-});
 
 const conversationId = "j".repeat(32) as Id<"conversations">;
 const userId = "u".repeat(32) as Id<"users">;
@@ -66,7 +58,6 @@ async function mountConversation({
   clock?: boolean;
   onSetup?: () => void;
 } = {}) {
-  process.env[FLAG] = "1";
   const jump = mock((_timestamp: number) => {});
   const ui = await mountWeb(
     <ConversationView

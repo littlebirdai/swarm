@@ -84,6 +84,7 @@ function setupBackend(
     api.users.getMySkills,
     api.accountSwitch.listAccountProfiles,
     api.conversationTrees.getConversationTree,
+    api.lateJoinSummary.get,
   ]) {
     backend.set(query, pending);
   }
