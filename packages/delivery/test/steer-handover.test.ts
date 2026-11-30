@@ -216,3 +216,36 @@ it.effect("a stale takeover acknowledgement is pending, not a takeover", () =>
     );
   }),
 );
+
+it.effect(
+  "drain asks for the next permit after a start the baton conversion requeued",
+  () =>
+    Effect.gen(function* () {
+      const journal = makeMemorySteerJournal();
+      const server = makeFakeServer([makeSteerPermit()]);
+      server.convertBaton(1);
+      const harness = makeTestHarness(server);
+
+      yield* Effect.gen(function* () {
+        yield* harness.attach;
+        const delivery = yield* Delivery;
+        const outcome = yield* delivery.drain(run);
+        expect(outcome).toEqual({ status: "empty" });
+        expect(server.starts.map((start) => start.attempt_id)).toEqual([
+          "attempt-1",
+          "attempt-1-converted",
+        ]);
+        expect(harness.deliveries).toHaveLength(1);
+        expect(server.settles).toMatchObject([
+          { attempt_id: "attempt-1-converted", outcome: "applied" },
+        ]);
+      }).pipe(
+        Effect.provide(
+          Layer.provideMerge(
+            Delivery.layer(steerOptions(journal)),
+            SupervisorBus.layer,
+          ),
+        ),
+      );
+    }),
+);

@@ -6,6 +6,7 @@ import type { ClaimGrant } from "@codecast/edge-client";
 import type { DeliveryFacade, ReceiptJournal } from "@codecast/delivery";
 import type { EdgeBlobResult } from "@codecast/edge-supervisor";
 import {
+  BATON_CONVERTED_START_REASON,
   EDGE_PROTOCOL_VERSION as v,
   parseDeliverySettleResponse,
   parseDeliveryStartResponse,
@@ -573,6 +574,11 @@ export class CodexPilotDelivery {
       if (outcome.status === "failed" && outcome.retryable === false) {
         return false;
       }
+      if (
+        outcome.status === "rejected" &&
+        outcome.reason === BATON_CONVERTED_START_REASON
+      )
+        continue;
       if (outcome.status !== "delivered" && outcome.status !== "duplicate") {
         return false;
       }

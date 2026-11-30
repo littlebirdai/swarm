@@ -1,4 +1,5 @@
 import {
+  BATON_CONVERTED_START_REASON,
   matchesExpected,
   type PermitsNextRequest,
 } from "@codecast/edge-contract";
@@ -621,7 +622,9 @@ export class Delivery extends Context.Service<
             if (
               lastOutcome.status === "delivered" ||
               lastOutcome.status === "duplicate" ||
-              lastOutcome.status === "takeover"
+              lastOutcome.status === "takeover" ||
+              (lastOutcome.status === "rejected" &&
+                lastOutcome.reason === BATON_CONVERTED_START_REASON)
             ) {
               continue;
             }

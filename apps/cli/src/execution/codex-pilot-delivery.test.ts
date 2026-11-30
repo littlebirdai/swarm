@@ -131,6 +131,38 @@ test("a live work update sends a newly queued message through the owned bridge",
   }
 });
 
+test("one drain asks for the next permit after a start the baton conversion requeued", async () => {
+  const f = fixture("receipt-before-reply");
+  try {
+    f.initial([item(f.pilotRequest)]);
+    await f.runtime.start();
+    const { onUpdate } = f.workSubscription();
+
+    f.enqueue(1);
+    f.convertBatonOnNextStart();
+    onUpdate([
+      {
+        ...item(f.pilotRequest, f.ready(f.pilotRequest)),
+        nextDeliverySequence: 2,
+      },
+    ]);
+    const settledByUpdate = f.runtime
+      .processWorkUpdate([])
+      .then(() => structuredClone(f.settlements));
+    await reportReceipt(f, 1, true);
+    expect(await settledByUpdate).toContainEqual(
+      expect.objectContaining({
+        attempt_id: "attempt-1-converted",
+        delivery_id: "delivery-1",
+        outcome: "applied",
+      }),
+    );
+    expect(providerSends(f)).toHaveLength(1);
+  } finally {
+    await f.dispose();
+  }
+});
+
 test("a negotiated owned session attributes a queue delivery's turn to its sender", async () => {
   const f = fixture("receipt-before-reply");
   try {
