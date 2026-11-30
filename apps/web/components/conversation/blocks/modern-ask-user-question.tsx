@@ -17,6 +17,7 @@ import {
 import { ModernAnsweredRow, ModernAskCard } from "../ModernAsk";
 import type { ToolCall, ToolResult } from "../types";
 import { sentByCall } from "../../../lib/modernAskSent";
+import { useFencedConversation } from "../../../hooks/use-fenced-conversation";
 import { useFencedPromptAddresses } from "../../../hooks/use-sync-fenced-prompt-addresses";
 import {
   findFencedPromptAddress,
@@ -53,11 +54,9 @@ export function ModernAskUserQuestion({
   onSendMessage,
   parsedInput,
   deadline,
-  fencedConversation,
 }: {
   tool: ToolCall;
   conversationId?: string;
-  fencedConversation?: boolean;
   result?: ToolResult;
   onSendMessage?: (content: string) => void;
   parsedInput: AskInput;
@@ -70,7 +69,8 @@ export function ModernAskUserQuestion({
   const [texts, setTexts] = useState<Record<number, string>>({});
 
   const { fencedTurnId } = parsedInput;
-  const fenced = Boolean(fencedTurnId) || fencedConversation === true;
+  const fencedConversation = useFencedConversation(conversationId);
+  const fenced = Boolean(fencedTurnId) || fencedConversation;
   const { ready, rows } = useFencedPromptAddresses(
     conversationId,
     fenced && !result,
