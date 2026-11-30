@@ -30408,7 +30408,7 @@
     "swarm/no-comments": 17
   },
   "scripts/ci/test-reach.ts": {
-    "swarm/no-comments": 41
+    "swarm/no-comments": 40
   },
   "scripts/ci/vendor-manifest.test.ts": {
     "swarm/no-comments": 31

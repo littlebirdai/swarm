@@ -52,6 +52,7 @@ jobs:
       run_test_mobile: ${{ steps.scope.outputs.run_test_mobile }}
       run_test_electron: ${{ steps.scope.outputs.run_test_electron }}
       run_test_models: ${{ steps.scope.outputs.run_test_models }}
+      run_test_cli_worker_windows: ${{ steps.scope.outputs.run_test_cli_worker_windows }}
       run_test_injection: ${{ steps.injection_scope.outputs.run_test_injection }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -663,7 +664,7 @@ jobs:
   test-cli-worker-windows:
     name: Daemon workers (Windows)
     needs: [code_paths]
-    if: needs.code_paths.outputs.run_test_cli == 'true'
+    if: needs.code_paths.outputs.run_test_cli_worker_windows == 'true'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -807,12 +808,12 @@ jobs:
       - test-convex
       - test-web
       - test-cli
-      - test-cli-worker-windows
       - test-platform
       - test-shared
       - test-mobile
       - test-electron
       - test-models
+      - test-cli-worker-windows
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -832,7 +833,6 @@ jobs:
           TEST_WEB: ${{ needs.test-web.result }}
           TEST_WEB_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_web }}
           TEST_CLI: ${{ needs.test-cli.result }}
-          TEST_CLI_WORKER_WINDOWS: ${{ needs.test-cli-worker-windows.result }}
           TEST_CLI_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_cli }}
           TEST_PLATFORM: ${{ needs.test-platform.result }}
           TEST_PLATFORM_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_platform }}
@@ -844,6 +844,8 @@ jobs:
           TEST_ELECTRON_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_electron }}
           TEST_MODELS: ${{ needs.test-models.result }}
           TEST_MODELS_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_models }}
+          TEST_CLI_WORKER_WINDOWS: ${{ needs.test-cli-worker-windows.result }}
+          TEST_CLI_WORKER_WINDOWS_SHOULD_RUN: ${{ needs.code_paths.outputs.run_test_cli_worker_windows }}
         run: |
           failed=0
           # The ungated jobs. If code_paths or ci-contract did not succeed, the
@@ -887,10 +889,10 @@ jobs:
           check_job test-convex "$TEST_CONVEX" "$TEST_CONVEX_SHOULD_RUN"
           check_job test-web "$TEST_WEB" "$TEST_WEB_SHOULD_RUN"
           check_job test-cli "$TEST_CLI" "$TEST_CLI_SHOULD_RUN"
-          check_job test-cli-worker-windows "$TEST_CLI_WORKER_WINDOWS" "$TEST_CLI_SHOULD_RUN"
           check_job test-platform "$TEST_PLATFORM" "$TEST_PLATFORM_SHOULD_RUN"
           check_job test-shared "$TEST_SHARED" "$TEST_SHARED_SHOULD_RUN"
           check_job test-mobile "$TEST_MOBILE" "$TEST_MOBILE_SHOULD_RUN"
           check_job test-electron "$TEST_ELECTRON" "$TEST_ELECTRON_SHOULD_RUN"
           check_job test-models "$TEST_MODELS" "$TEST_MODELS_SHOULD_RUN"
+          check_job test-cli-worker-windows "$TEST_CLI_WORKER_WINDOWS" "$TEST_CLI_WORKER_WINDOWS_SHOULD_RUN"
           exit "$failed"

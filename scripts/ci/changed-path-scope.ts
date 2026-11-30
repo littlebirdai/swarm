@@ -126,6 +126,7 @@ export const JOB_AREAS: Record<string, Area[]> = {
   // The shell requires @platform/desktop and nothing else in the repo.
   "test-electron": ["electron", "platform"],
   "test-models": ["models"],
+  "test-cli-worker-windows": ["cli", "packages", "platform", "extension"],
 };
 
 export const WEB_FFMPEG_INPUTS = new Set([

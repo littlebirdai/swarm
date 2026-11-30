@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { workerHealthFields } from "@codecast/machines/worker-health";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -21,6 +22,7 @@ type DeviceRow = FunctionReturnType<typeof api.devices.listDevices>[number];
 
 function makeDevice(overrides: Partial<DeviceRow> = {}): DeviceRow {
   return {
+    ...workerHealthFields(),
     device_id: deviceId,
     label: "studio-mac",
     display_name: "Studio Mac",

@@ -32,7 +32,6 @@ export const TREE_WIDE_TEST =
 
 const ROOT = join(import.meta.dir, "..", "..");
 
-/** The directories whose test files each gated test job runs. */
 export const JOB_TEST_ROOTS: Record<string, string[]> = {
   "test-convex": ["apps/server/convex", "apps/server/scripts"],
   "test-web": ["apps/web"],
@@ -45,6 +44,13 @@ export const JOB_TEST_ROOTS: Record<string, string[]> = {
   "test-mobile": ["apps/mobile"],
   "test-electron": ["apps/desktop"],
   "test-models": ["tests/models"],
+  "test-cli-worker-windows": [
+    "apps/cli/src/daemon-pool-worker-host-trace.test.ts",
+    "apps/cli/src/workers/probe-parent-exit.test.ts",
+    "apps/cli/src/workers/host.test.ts",
+    "apps/cli/src/workers/protocol.test.ts",
+    "apps/cli/src/workerEntries.test.ts",
+  ],
 };
 
 /**
@@ -335,7 +341,10 @@ export function reachOfFile(test: string): Reach {
 export function jobTestFiles(job: string): string[] {
   const excludes = (JOB_TEST_EXCLUDES[job] ?? []).map((dir) => join(ROOT, dir));
   return JOB_TEST_ROOTS[job]
-    .flatMap((root) => testFiles(join(ROOT, root)))
+    .flatMap((root) => {
+      const path = join(ROOT, root);
+      return TEST_FILE.test(root) ? [path] : testFiles(path);
+    })
     .filter((file) => !excludes.some((dir) => file.startsWith(dir)));
 }
 

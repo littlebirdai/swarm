@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { resolve } from "node:path";
 import {
   FrameDecoder,
   encodeFrame,
@@ -148,13 +149,17 @@ test("fixed program shapes and bounded options forbid arbitrary exec or write ca
   ).toBe(true);
 });
 test("entry invocation supports source, built JavaScript and compiled Bun without runtime TS assumptions", () => {
-  expect(workerInvocation("probe", "/bin/bun", "/repo/src/daemon.ts")).toEqual({
+  expect(
+    workerInvocation("probe", "/bin/bun", resolve("repo/src/daemon.ts")),
+  ).toEqual({
     command: "/bin/bun",
-    args: ["/repo/src/main.ts", "_worker", "probe"],
+    args: [resolve("repo/src/main.ts"), "_worker", "probe"],
   });
-  expect(workerInvocation("probe", "/bin/bun", "/repo/dist/main.js")).toEqual({
+  expect(
+    workerInvocation("probe", "/bin/bun", resolve("repo/dist/main.js")),
+  ).toEqual({
     command: "/bin/bun",
-    args: ["/repo/dist/main.js", "_worker", "probe"],
+    args: [resolve("repo/dist/main.js"), "_worker", "probe"],
   });
   expect(
     workerInvocation("probe", "/bin/cast", "/$bunfs/root/main.js"),
