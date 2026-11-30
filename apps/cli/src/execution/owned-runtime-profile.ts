@@ -6,7 +6,11 @@ import {
   type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY, type EdgeJson } from "@codecast/edge-contract";
+import {
+  STEER_BATON_CAPABILITY,
+  type CanonicalEvent,
+  type EdgeJson,
+} from "@codecast/edge-contract";
 import type { ProviderOwnedSession } from "@codecast/provider-adapter";
 import type { ResumeSpec, StartSpec } from "@codecast/provider-contract";
 import type { RuntimeDriver } from "./driver.js";
@@ -36,6 +40,7 @@ export interface OwnedRuntimeProfile {
     | (() => Promise<{ owned: boolean; message: string }>)
     | null;
   command(): readonly [string, ...string[]];
+  observe(binding: ReadyBinding, event: CanonicalEvent): Promise<void>;
   beforeSteer(
     binding: ReadyBinding,
     delivery: { readonly deliveryId: string; readonly text: string },

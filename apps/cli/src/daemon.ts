@@ -41554,6 +41554,7 @@ async function main(): Promise<void> {
       spawnPrefix: disclaimArgv,
       permissionSetting: () => activeConfig?.agent_permission_modes?.claude,
       projectsDirs: () => claudeProjectsDirs(),
+      checkpointDir: () => path.join(CONFIG_DIR, "owned-claude-checkpoints"),
       bindTranscript: bindSessionToConversation,
       expectEcho: (delivery) => deliveryEchoLedger().expect(delivery),
     },

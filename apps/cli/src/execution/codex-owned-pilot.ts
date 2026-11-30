@@ -635,7 +635,7 @@ export class CodexOwnedPilot {
       delivery: this.delivery,
       promptCards: this.promptCards,
       display: this.display,
-      displaysMessages: this.runtime.displaysMessages,
+      profile: this.runtime,
       publishDelta: () => this.relay?.publishDelta,
       onProgress: () => (this.streamProgress += 1),
     });

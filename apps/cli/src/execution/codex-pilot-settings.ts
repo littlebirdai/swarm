@@ -138,6 +138,7 @@ export function codexOwnedProfile(
     displaysMessages: true,
     checkVersion: null,
     beforeSteer: () => {},
+    observe: async () => {},
     command: options.command,
     async start(request, open) {
       const defaults = options.permissions();

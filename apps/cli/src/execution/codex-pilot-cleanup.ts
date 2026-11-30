@@ -654,7 +654,7 @@ export async function writeOwnedPilotEvents(deps: {
   delivery: CodexPilotDelivery;
   promptCards: CodexPilotPromptCards;
   display: CodexPilotDisplay;
-  displaysMessages: boolean;
+  profile: Pick<OwnedRuntimeProfile, "displaysMessages" | "observe">;
   publishDelta?: () =>
     | ((delta: {
         session: string;
@@ -689,6 +689,7 @@ export async function writeOwnedPilotEvents(deps: {
       deps.delivery.attributeTurnStart(event),
     );
     await deps.delivery.observe(event, deps.session, deps.signal);
+    await deps.profile.observe(deps.binding, event);
     await deps.promptCards
       .publish(event, deps.claim, deps.session, syncService, () => {
         sendAgentStatus(
@@ -708,7 +709,7 @@ export async function writeOwnedPilotEvents(deps: {
         runtimeId,
         event,
         (effect) =>
-          deps.displaysMessages || !transcriptEffects.has(effect.type)
+          deps.profile.displaysMessages || !transcriptEffects.has(effect.type)
             ? applyPilotDisplayEffect(
                 deps.options.display,
                 conversationId,

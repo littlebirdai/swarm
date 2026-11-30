@@ -15,11 +15,12 @@ if (process.argv.includes("--version")) {
 const directory = process.env.FAKE_CLAUDE_DIR;
 const flag = process.argv.find((arg) => /^--(session-id|resume)=/u.test(arg));
 if (!directory || !flag) process.exit(2);
-const [mode, sessionId] = flag.slice(2).split("=") as [string, string];
+const [mode, launched] = flag.slice(2).split("=") as [string, string];
+let sessionId = launched;
 
 appendFileSync(
   join(directory, "launches"),
-  JSON.stringify({ mode, sessionId, pid: process.pid }) + "\n",
+  JSON.stringify({ mode, sessionId: launched, pid: process.pid }) + "\n",
 );
 writeFileSync(join(directory, "pid"), String(process.pid));
 
@@ -80,6 +81,19 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     command_uuid: frame.uuid,
     state: "started",
   });
+  if (text === "/clear") {
+    scoped({ type: "conversation_reset" });
+    sessionId = randomUUID();
+    scoped({ type: "system", subtype: "init" });
+    scoped({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      result: "",
+      user_message_uuids: [frame.uuid],
+    });
+    return;
+  }
   if (text.startsWith("ask:")) {
     send({
       type: "control_request",

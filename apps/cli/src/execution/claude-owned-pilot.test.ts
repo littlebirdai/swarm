@@ -274,3 +274,42 @@ test(
   },
   testTimeoutMs,
 );
+
+test(
+  "a /clear moves the owned Claude run to the new session id across a restart",
+  async () => {
+    const f = claudeFixture();
+    try {
+      const first = f.launch("boot");
+      await first.runtime.start();
+      await deliver(f, first.runtime, 1, "/clear");
+      const original = f.binding()!.runtimeId;
+      await pollUntil(
+        () => f.bound.some(({ sessionId }) => sessionId !== original),
+        "the new Claude transcript is bound",
+        { ms: 10_000 },
+      );
+      const rotated = f.bound.at(-1)!.sessionId;
+      expect(f.bound.at(-1)).toEqual({
+        conversationId: f.conversationId,
+        sessionId: rotated,
+        cwd: f.request.target.projectPath,
+      });
+      await deliver(f, first.runtime, 2, "after clear");
+      expect(f.transcript(rotated)).toContain("after clear");
+      await first.runtime.stop();
+
+      f.restartBoot("restarted-boot");
+      const second = f.launch("restarted-boot");
+      await second.runtime.start();
+      await pollUntil(() => f.launches().length === 2, "Claude resumes once");
+      expect(f.launches()[1]).toMatchObject({
+        mode: "resume",
+        sessionId: rotated,
+      });
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);

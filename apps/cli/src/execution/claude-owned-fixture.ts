@@ -245,6 +245,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
               ],
         permissionSetting: () => "bypass",
         projectsDirs: () => [join(directory, "projects")],
+        checkpointDir: () => join(directory, "checkpoints"),
         versionTimeoutMs: 1_000,
         expectEcho: (delivery) => echoes.expect(delivery),
         bindTranscript: async (conversationId, sessionId, cwd) => {

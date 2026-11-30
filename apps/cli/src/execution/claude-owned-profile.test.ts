@@ -50,6 +50,7 @@ function profile() {
     spawnPrefix: () => [],
     permissionSetting: () => "default",
     projectsDirs: () => [projects],
+    checkpointDir: () => join(projects, "checkpoints"),
     versionTimeoutMs: 1_000,
     bindTranscript: async (conversationId, sessionId, cwd) => {
       bound.push(`${conversationId}:${sessionId}:${cwd}`);

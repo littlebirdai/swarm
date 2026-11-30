@@ -11,6 +11,11 @@ import {
   checkOwnedVersion,
   describeVersionCheck,
 } from "./owned-agent-version.js";
+import {
+  readClaudeCheckpoint,
+  rotatedCheckpoint,
+  writeClaudeCheckpoint,
+} from "./claude-owned-checkpoints.js";
 import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
 
 const permissionModes = [
@@ -31,6 +36,7 @@ export type ClaudeOwnedOptions = {
   spawnPrefix: () => readonly string[];
   permissionSetting: () => AgentPermissionMode | undefined;
   projectsDirs: () => readonly string[];
+  checkpointDir: () => string;
   versionTimeoutMs: number;
   expectEcho: (delivery: {
     messageId: string;
@@ -152,13 +158,38 @@ export function claudeOwnedProfile(
         },
       };
     },
-    async reopen(binding, request) {
-      const { sessionId, permissionMode } = claudeCheckpointOf(binding);
-      await options.bindTranscript(
-        binding.conversationId,
-        sessionId,
-        request.target.projectPath,
+    async observe(binding, event) {
+      const next =
+        event.kind === "context"
+          ? rotatedCheckpoint(event.body.data)
+          : undefined;
+      if (!next) return;
+      const { conversationId, epoch } = binding;
+      const stored = readClaudeCheckpoint(
+        options.checkpointDir(),
+        conversationId,
+        epoch,
       );
+      if (!stored || stored.sessionId === next) return;
+      writeClaudeCheckpoint(options.checkpointDir(), conversationId, {
+        ...stored,
+        sessionId: next,
+      });
+      await options.bindTranscript(conversationId, next, stored.cwd);
+    },
+    async reopen(binding, request) {
+      const { conversationId, epoch } = binding;
+      const { permissionMode, ...handle } = claudeCheckpointOf(binding);
+      const sessionId =
+        readClaudeCheckpoint(options.checkpointDir(), conversationId, epoch)
+          ?.sessionId ?? handle.sessionId;
+      const cwd = request.target.projectPath;
+      writeClaudeCheckpoint(options.checkpointDir(), conversationId, {
+        epoch,
+        sessionId,
+        cwd,
+      });
+      await options.bindTranscript(conversationId, sessionId, cwd);
       const resume = claudeSessionHasTranscript(
         sessionId,
         options.projectsDirs(),
