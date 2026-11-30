@@ -128,21 +128,10 @@ export type PromptOpened = ReturnType<typeof readPromptOpened>;
 
 export function classifyPrompt(
   prompt: PromptOpened,
-  verifiedKind?: "workspace_read" | "question",
+  verifiedKind?: "question",
 ): "routine" | "escalation" {
-  const { kind, summary, rule_request, tool_call_id, tool_name } = prompt;
+  const { kind, summary, rule_request } = prompt;
   if (!summary?.trim() || rule_request?.opaque) return "escalation";
   if (verifiedKind === "question" && kind === "question") return "routine";
-  if (
-    verifiedKind === "workspace_read" &&
-    kind === "permission" &&
-    tool_call_id &&
-    tool_name &&
-    rule_request?.permission === "read" &&
-    rule_request.patterns.length > 0 &&
-    rule_request.patterns.every((pattern) => pattern.trim().length > 0)
-  ) {
-    return "routine";
-  }
   return "escalation";
 }

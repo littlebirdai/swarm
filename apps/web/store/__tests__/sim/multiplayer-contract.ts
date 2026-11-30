@@ -26,7 +26,7 @@ export type Turn = { id: string; starter: Person };
 export type Prompt = {
   run: number;
   opened: PromptOpened;
-  verifiedKind?: "workspace_read" | "question";
+  verifiedKind?: "question";
 };
 export type PromptCard = {
   expected: PromptExpected;

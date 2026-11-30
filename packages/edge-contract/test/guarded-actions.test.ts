@@ -295,33 +295,25 @@ test("current and unguarded actions can take effect", () => {
   expect(edge.matchesExpected(turn, prompt)).toBe(false);
 });
 
-test("prompt events preserve optional details and default to escalation", () => {
+test("prompt events preserve optional details and escalate every permission prompt", () => {
   const bare = { prompt_id: "prompt-1", kind: "permission" };
   const event = { ...promptOpened, body: bare };
   expectParsed(edge.parseCanonicalEvent(event), event);
   expectParsed(edge.parseCanonicalEvent(promptOpened), promptOpened);
-  expect(edge.classifyPrompt(bare, "workspace_read")).toBe("escalation");
+  expect(edge.classifyPrompt(bare)).toBe("escalation");
   expect(edge.classifyPrompt(promptOpened.body)).toBe("escalation");
-  expect(edge.classifyPrompt(promptOpened.body, "workspace_read")).toBe(
-    "routine",
-  );
+  expect(edge.classifyPrompt(promptOpened.body, "question")).toBe("escalation");
   expect(
-    edge.classifyPrompt(
-      {
-        ...promptOpened.body,
-        rule_request: { ...promptOpened.body.rule_request, opaque: true },
-      },
-      "workspace_read",
-    ),
+    edge.classifyPrompt({
+      ...promptOpened.body,
+      rule_request: { ...promptOpened.body.rule_request, opaque: true },
+    }),
   ).toBe("escalation");
   expect(
-    edge.classifyPrompt(
-      {
-        ...promptOpened.body,
-        rule_request: { ...promptOpened.body.rule_request, permission: "edit" },
-      },
-      "workspace_read",
-    ),
+    edge.classifyPrompt({
+      ...promptOpened.body,
+      rule_request: { ...promptOpened.body.rule_request, permission: "edit" },
+    }),
   ).toBe("escalation");
 });
 
@@ -355,20 +347,12 @@ test("a verification for another kind of prompt escalates", () => {
   expect(edge.classifyPrompt({ ...question, summary: " " }, "question")).toBe(
     "escalation",
   );
-  for (const kind of ["question", "plan"])
-    expect(
-      edge.classifyPrompt({ ...promptOpened.body, kind }, "workspace_read"),
-    ).toBe("escalation");
-});
-
-test("a verified workspace read needs its tool call and tool name", () => {
-  for (const field of ["tool_call_id", "tool_name"])
-    expect(
-      edge.classifyPrompt(
-        { ...promptOpened.body, [field]: undefined },
-        "workspace_read",
-      ),
-    ).toBe("escalation");
+  expect(
+    edge.classifyPrompt(
+      promptOpened.body,
+      "workspace_read" as unknown as "question",
+    ),
+  ).toBe("escalation");
 });
 
 test("only an opaque request with one pattern carries a long pattern", () => {
@@ -389,19 +373,22 @@ test("only an opaque request with one pattern carries a long pattern", () => {
   expect(parse({ ...rule, always: ["a"] })).toBe(false);
 });
 
-test("a verified workspace read needs a nonempty list of non-blank patterns", () => {
-  const { rule_request, ...body } = promptOpened.body;
-  for (const patterns of [[], ["notes.txt", ""], ["notes.txt", " \t"]]) {
-    expect(
-      edge.classifyPrompt(
-        {
-          ...body,
-          rule_request: { ...rule_request, patterns },
-        },
-        "workspace_read",
-      ),
-    ).toBe("escalation");
-  }
+test("prompt events accept opaque requests with empty patterns from the rule builder", () => {
+  const event = {
+    ...promptOpened,
+    body: {
+      ...promptOpened.body,
+      tool_name: "Glob",
+      rule_request: {
+        permission: "read",
+        patterns: ["", "../*.txt"],
+        always: [],
+        opaque: true,
+      },
+    },
+  };
+  expectParsed(edge.parseCanonicalEvent(event), event);
+  expect(edge.classifyPrompt(event.body)).toBe("escalation");
 });
 
 test("prompt details reject wrong types, excess lengths, and unknown request fields", () => {
@@ -477,22 +464,4 @@ test("prompt details reject wrong types, excess lengths, and unknown request fie
     },
   };
   expectParsed(edge.parseCanonicalEvent(opaque), opaque);
-});
-
-test("prompt events accept opaque requests with empty patterns from the rule builder", () => {
-  const event = {
-    ...promptOpened,
-    body: {
-      ...promptOpened.body,
-      tool_name: "Glob",
-      rule_request: {
-        permission: "read",
-        patterns: ["", "../*.txt"],
-        always: [],
-        opaque: true,
-      },
-    },
-  };
-  expectParsed(edge.parseCanonicalEvent(event), event);
-  expect(edge.classifyPrompt(event.body, "workspace_read")).toBe("escalation");
 });

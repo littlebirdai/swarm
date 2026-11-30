@@ -172,13 +172,12 @@ Use this object in the `prompt_answer` command's `args.answer` and in
 applies an option only when the open prompt offered that ID.
 
 The server decides whether the prompt is routine independently of its
-options. It can verify a read inside the workspace or a question that runs
-no code. Pass that verification to
-`classifyPrompt`. A verified question needs a prompt of kind `question` and a
-non-blank summary. A verified workspace read needs a prompt of kind
-`permission`, a non-blank summary, a tool call ID, a tool name, and a `read` rule request with
-at least one pattern. Each pattern must be non-blank. The default is
-escalation. An opaque rule request always gives an escalation.
+options. Routine means a question that runs nothing. Pass `"question"` to
+`classifyPrompt` only when the server has verified that the prompt is a
+question that runs no code. A verified question needs a prompt of kind
+`question` and a non-blank summary. Every permission prompt is an escalation,
+including a read inside the workspace. The default is escalation. An opaque
+rule request always gives an escalation.
 
 ## Blobs
 
