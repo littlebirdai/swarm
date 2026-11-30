@@ -187,9 +187,10 @@ export function reopenSpec(
   scope: StartSpec,
   inDoubtDeliveryIds: readonly string[],
 ): StartSpec | ResumeSpec {
+  const floored = { ...scope, turnFloor: scope.afterSeq };
   return reopen.resume
-    ? { ...scope, checkpoint: reopen.checkpoint, inDoubtDeliveryIds }
-    : scope;
+    ? { ...floored, checkpoint: reopen.checkpoint, inDoubtDeliveryIds }
+    : floored;
 }
 
 export function isOwnedBinding(binding: ReadyBinding): boolean {

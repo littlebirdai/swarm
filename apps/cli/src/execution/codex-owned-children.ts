@@ -148,6 +148,49 @@ export class CodexOwnedChildren {
       : Promise.resolve(null);
   }
 
+  async resolveResume(
+    conversationId: string,
+    epoch: number,
+    generation: number,
+    deliverySequence: number,
+    restartGeneration: number,
+  ): Promise<
+    | { kind: "reuse"; pilot: CodexOwnedPilot }
+    | { kind: "parked" }
+    | { kind: "defer"; notBeforeMs: number }
+    | { kind: "spawn"; singleClaimAttempt: boolean }
+  > {
+    const existing = this.get(conversationId, epoch);
+    if (existing) {
+      if (
+        !existing.closed &&
+        (!existing.claimed || restartGeneration <= existing.restartGen)
+      )
+        return { kind: "reuse", pilot: existing };
+      if (
+        existing.closed &&
+        generation <= existing.parkState.resumeGeneration &&
+        deliverySequence <= existing.parkState.deliverySequence
+      )
+        return { kind: "parked" };
+      const restarting =
+        !existing.closed && restartGeneration > existing.restartGen;
+      if (restarting) existing.markGracefulRestart();
+      await existing.close();
+      if (this.isStopped()) return { kind: "parked" };
+      if (restarting) return { kind: "spawn", singleClaimAttempt: false };
+    }
+    const decision = this.registry.wakeDecision(
+      conversationId,
+      epoch,
+      generation,
+      deliverySequence,
+      Date.now(),
+    );
+    if (decision.kind !== "wake") return decision;
+    return { kind: "spawn", singleClaimAttempt: decision.singleClaimAttempt };
+  }
+
   values(): IterableIterator<CodexOwnedPilot> {
     return this.children.values();
   }

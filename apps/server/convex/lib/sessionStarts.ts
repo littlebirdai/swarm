@@ -47,6 +47,7 @@ const DERIVED_FROM = [
   "inbox_killed_at",
   "inbox_closed_at",
   "inbox_dismissed_at",
+  "execution_stopped",
   "status",
 ] satisfies (keyof Doc<"conversations">)[];
 
@@ -54,11 +55,13 @@ export function isConversationExecutionStopped(conversation: {
   inbox_killed_at?: number | null;
   inbox_closed_at?: number | null;
   inbox_dismissed_at?: number | null;
+  execution_stopped?: boolean | null;
   status?: string | null;
 }): boolean {
   return (
     conversation.inbox_killed_at != null ||
     conversation.status === "completed" ||
+    conversation.execution_stopped === true ||
     isClosedSession(conversation)
   );
 }

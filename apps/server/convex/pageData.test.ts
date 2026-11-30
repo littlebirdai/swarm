@@ -680,6 +680,7 @@ describe("session_starts follows conversation writes", () => {
           agent_type,
           started_at: now - 1000,
           subagent: false,
+          execution_stopped: false,
           visible_team_id: team,
           ...extra,
         } as any);

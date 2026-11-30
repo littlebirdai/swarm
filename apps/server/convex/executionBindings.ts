@@ -1104,6 +1104,7 @@ export async function abandonAmbiguousAndResendInDb(
       ? { inbox_stashed_at: undefined }
       : {}),
     ...(conversation.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+    ...(conversation.execution_stopped ? { execution_stopped: undefined } : {}),
   });
   return {
     originalDeliveryId: fence.deliveryId,

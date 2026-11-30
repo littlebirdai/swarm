@@ -770,44 +770,48 @@
   "OwnedSessionLifecycle": {
     "owned-session-lifecycle": {
       "violations": [],
-      "distinctStates": 296,
+      "distinctStates": 1023,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn"
+        "StoppedHasNoActiveTurn",
+        "LeaseHeldMatchesPilot"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-fence-guard": {
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 102,
+      "distinctStates": 329,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn"
+        "StoppedHasNoActiveTurn",
+        "LeaseHeldMatchesPilot"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-stop-guard": {
       "violations": ["NoRespawnWhileStopped"],
-      "distinctStates": 8,
+      "distinctStates": 10,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn"
+        "StoppedHasNoActiveTurn",
+        "LeaseHeldMatchesPilot"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-turn-guard": {
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 63,
+      "distinctStates": 193,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
-        "StoppedHasNoActiveTurn"
+        "StoppedHasNoActiveTurn",
+        "LeaseHeldMatchesPilot"
       ],
       "properties": []
     }

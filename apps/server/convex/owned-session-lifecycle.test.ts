@@ -8,7 +8,8 @@ import {
   machine,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
+import { resumeConversationSession } from "./daemonCommandUtils";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { sessionStartOf, syncSessionStart } from "./lib/sessionStarts";
 
@@ -179,10 +180,144 @@ test("restarting a killed owned session routes through requestOwnedResume withou
 
   const head = await f.t.run(({ db }) => db.get(f.head));
   expect(head?.resume_generation).toBe(1);
+  expect(head?.restart_generation).toBe(1);
 
   const work = await listWork(f);
   expect(work).toHaveLength(1);
   expect(work[0]?.resumeGeneration).toBe(1);
+  expect(work[0]?.restartGeneration).toBe(1);
+});
+
+test("releaseRunLease succeeds after kill so a human send within 30s can claim immediately", async () => {
+  const f = await setupOwnedSession();
+  const grant = await f.claim("claim-before-kill");
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+
+  const released = await f.t.mutation(
+    internal.edgeRunLease.release,
+    f.requestFence(grant.fencing_token),
+  );
+  expect(released).toMatchObject({ status: "released" });
+
+  await asUser(f.t, f.owner).mutation(
+    api.pendingMessages.sendMessageToSession,
+    {
+      conversation_id: f.conversation,
+      content: "wake back up immediately",
+      client_id: "human-send-within-30s",
+      human: true,
+    },
+  );
+
+  expect(await listWork(f)).toHaveLength(1);
+  const reclaimed = await f.claim("claim-after-revive");
+  expect(reclaimed.status).toBe("granted");
+});
+
+test("executionWorkFor omits bindings whose session_starts card or conversation is missing", async () => {
+  const f = await setupOwnedSession();
+  expect(await listWork(f)).toHaveLength(1);
+
+  await f.t.run(async ({ db }) => {
+    const card = await sessionStartOf(db, f.conversation);
+    if (card) await db.delete(card._id);
+  });
+  expect(await listWork(f)).toEqual([]);
+
+  await f.t.run(async ({ db }) => {
+    await db.delete(f.conversation);
+  });
+  expect(await listWork(f)).toEqual([]);
+});
+
+test("gentle resume does not disturb a live leased owned session while restart bumps restart_generation", async () => {
+  const f = await setupOwnedSession();
+  const grant = await f.claim("live-lease-for-resume");
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+
+  await f.t.run((ctx) =>
+    resumeConversationSession(ctx, f.owner, f.conversation),
+  );
+
+  let head = await f.t.run(({ db }) => db.get(f.head));
+  expect(head?.resume_generation ?? 0).toBe(0);
+  expect(head?.restart_generation ?? 0).toBe(0);
+
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+    conversation_id: f.conversation,
+  });
+
+  head = await f.t.run(({ db }) => db.get(f.head));
+  expect(head?.resume_generation).toBe(1);
+  expect(head?.restart_generation).toBe(1);
+});
+
+test("restoring a closed session or a killed persistent anchor keeps it stopped until explicit restart", async () => {
+  const f = await setupOwnedSession();
+  await f.t.run(async ({ db }) => {
+    await db.patch(f.conversation, {
+      session_id: "sess-closed-restore",
+      message_count: 1,
+      has_pending_messages: false,
+      inbox_dismissed_at: 1000,
+      inbox_closed_at: 1000,
+    });
+    await syncSessionStart(db, f.conversation);
+  });
+  expect(await listWork(f)).toEqual([]);
+
+  await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+    action: "restoreSession",
+    args: [f.conversation],
+    patches: {
+      conversations: {
+        [f.conversation]: { inbox_dismissed_at: null },
+      },
+    },
+  });
+  expect(await listWork(f)).toEqual([]);
+  const restoredClosed = await f.t.run(({ db }) => db.get(f.conversation));
+  expect(restoredClosed?.status).toBe("completed");
+
+  const p = await setupOwnedSession();
+  await p.t.run(async ({ db }) => {
+    await db.patch(p.conversation, { persistent: true });
+    await syncSessionStart(db, p.conversation);
+  });
+  await asUser(p.t, p.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: p.conversation,
+    mark_completed: false,
+  });
+  expect(await listWork(p)).toEqual([]);
+
+  await asUser(p.t, p.owner).mutation(api.dispatch.dispatch, {
+    action: "restoreSession",
+    args: [p.conversation],
+    patches: {
+      conversations: {
+        [p.conversation]: {
+          inbox_dismissed_at: null,
+          inbox_killed_at: null,
+        },
+      },
+    },
+  });
+  const restoredPersistent = await p.t.run(({ db }) => db.get(p.conversation));
+  expect(restoredPersistent?.status).toBe("active");
+  expect(restoredPersistent?.execution_stopped).toBe(true);
+  expect(await listWork(p)).toEqual([]);
+
+  await asUser(p.t, p.owner).mutation(api.sessionRestart.restartSession, {
+    conversation_id: p.conversation,
+  });
+  const revivedPersistent = await p.t.run(({ db }) => db.get(p.conversation));
+  expect(revivedPersistent?.execution_stopped).toBeUndefined();
+  expect(await listWork(p)).toHaveLength(1);
 });
 
 test("repairSession refuses legacy forceReconstitute on fenced owned sessions", async () => {

@@ -232,6 +232,7 @@ export const sessionDeliveryTables = {
     last_pane_instance: v.optional(v.number()),
     current_epoch: v.optional(v.number()),
     resume_generation: v.optional(v.number()),
+    restart_generation: v.optional(v.number()),
     pending_epoch: v.optional(v.number()),
     device_move: v.optional(
       v.object({

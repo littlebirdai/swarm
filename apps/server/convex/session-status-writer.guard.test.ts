@@ -230,7 +230,23 @@ test("moved pending status patches go through the status writer", () => {
 
 test("no Convex source file directly patches conversation lifecycle placement fields", () => {
   const fields =
-    /^(?:inbox_(?:closed_at|stash_hidden|dismissed_at|stashed_at|pinned_at|adopted_at|snoozed_until|deferred_at|killed_at)|thread_state(?:_\w+)?)$/;
+    /^(?:execution_stopped|inbox_(?:closed_at|stash_hidden|dismissed_at|stashed_at|pinned_at|adopted_at|snoozed_until|deferred_at|killed_at)|thread_state(?:_\w+)?)$/;
+  const files = [...new Bun.Glob("**/*.ts").scanSync(import.meta.dir)]
+    .filter(
+      (file) =>
+        !file.startsWith("_generated/") &&
+        !/\.(test|testkit|d)\.ts$/.test(file) &&
+        file !== "lib/sessionStatusWriter.ts" &&
+        file !== "lib/sessionStarts.ts",
+    )
+    .sort();
+  expect(
+    files.flatMap((file) => directPatches(file, fields, false)).sort(),
+  ).toEqual([]);
+});
+
+test("conversation db.patch calls never write status or unexpected dynamic payloads", () => {
+  const fields = /^(?:status|execution_stopped)$/;
   const files = [...new Bun.Glob("**/*.ts").scanSync(import.meta.dir)]
     .filter(
       (file) =>
@@ -239,9 +255,33 @@ test("no Convex source file directly patches conversation lifecycle placement fi
         file !== "lib/sessionStatusWriter.ts",
     )
     .sort();
-  expect(
-    files.flatMap((file) => directPatches(file, fields, false)).sort(),
-  ).toEqual([]);
+  const sites = files
+    .flatMap((file) => directPatches(file, fields, true))
+    .filter((entry) => {
+      const target = entry.split(": ")[0]?.split(" ").slice(2).join(" ") ?? "";
+      return /(?:conv|conversation|Id<"conversations">)/i.test(target);
+    })
+    .sort();
+  expect(sites).toEqual([
+    "accountSwitch.ts acknowledgeBlocked convId: dynamic(BLOCKED_FLAG_CLEAR)",
+    "accountSwitch.ts dismissSkippedWorkers conv._id: dynamic(BLOCKED_FLAG_CLEAR)",
+    "anchors.ts provisionStandingAgent conversationId: dynamic(markers)",
+    'conversationForks.ts makeForkCtx id as Id<"conversations">: dynamic(patch)',
+    "conversationMetadata.ts setConversationIcon args.conversation_id: dynamic(patch)",
+    "conversationMetadata.ts updateProjectPath conversation._id: dynamic(patch)",
+    "conversationMetadata.ts updateSessionId args.conversation_id: dynamic(patch)",
+    "conversationStatus.ts setSessionError convId: dynamic(safetyPatch)",
+    "conversationStatus.ts updateGitState convId: dynamic(next)",
+    "devices.ts claimConversation convId: dynamic(await unparkForMove(ctx, conv, device))",
+    "devices.ts setConversationOwner args.conversation_id: dynamic(await unparkForMove(ctx, conv, device))",
+    "idleSummary.ts performSetIdleSummary args.conversation_id: dynamic(patch)",
+    "lib/conversationVisibility.ts patchConversationVisibility conversation._id: dynamic(drop.patch), dynamic(updates)",
+    "messages.ts addMessage args.conversation_id: dynamic(convPatch)",
+    "messages.ts writeMessageBatch args.conversation_id: dynamic(convPatch)",
+    "sessionControl.ts reconfigureSessionDefinition args.conversation_id: dynamic(patch)",
+    "sessionControl.ts switchSessionAgent conv._id: dynamic(patch)",
+    "titleGeneration.ts setTitleAndSubtitle args.conversation_id: dynamic(patch)",
+  ]);
 });
 
 test("moved inbox placement and thread pin patches go through the status writer", () => {

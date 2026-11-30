@@ -126,6 +126,8 @@ export class CodexOwnedPilot {
   private shutDown = false;
   private onConfirmedStop?: (token: string | undefined) => Promise<void>;
   private resumeGeneration = 0;
+  private restartGeneration = 0;
+  private gracefulRestart = false;
   private deliverySequence = 0;
   private parkFailure?: { retryAfterMs?: number };
   private singleClaimOnly = false;
@@ -269,37 +271,49 @@ export class CodexOwnedPilot {
     return this.children.acquire(conversationId, epoch, profile);
   }
 
-  private wakePilot(
-    pilot: CodexOwnedPilot,
-    generation: number,
-    deliverySequence: number,
-    singleClaimAttempt?: boolean,
+  get restartGen(): number {
+    return this.restartGeneration;
+  }
+
+  markGracefulRestart(): void {
+    this.gracefulRestart = true;
+  }
+
+  async resumePilotFor(
+    request: EnsureBindingRequest,
+    generation = 0,
+    deliverySequence = 0,
+    restartGeneration = 0,
   ) {
-    if (singleClaimAttempt !== undefined)
-      pilot.singleClaimOnly = singleClaimAttempt;
+    if (this.stopped || !this.profiles.select(request))
+      return { kind: "parked" as const };
+    const { conversationId, epoch } = request.target;
+    const resolved = await this.children.resolveResume(
+      conversationId,
+      epoch,
+      generation,
+      deliverySequence,
+      restartGeneration,
+    );
+    if (resolved.kind === "parked" || resolved.kind === "defer")
+      return resolved;
+    const pilot =
+      resolved.kind === "reuse" ? resolved.pilot : this.pilotFor(request);
+    if (!pilot) return { kind: "parked" as const };
+    if (resolved.kind === "spawn")
+      pilot.singleClaimOnly = resolved.singleClaimAttempt;
     else if (generation > pilot.resumeGeneration) pilot.singleClaimOnly = false;
     pilot.resumeGeneration = Math.max(pilot.resumeGeneration, generation);
+    pilot.restartGeneration = Math.max(
+      pilot.restartGeneration,
+      restartGeneration,
+    );
     pilot.deliverySequence = Math.max(pilot.deliverySequence, deliverySequence);
     return {
       kind: "wake" as const,
       pilot,
       singleClaimAttempt: pilot.singleClaimOnly,
     };
-  }
-
-  resumePilotFor(
-    request: EnsureBindingRequest,
-    generation = 0,
-    deliverySequence = 0,
-  ) {
-    return this.children.resume({
-      request,
-      generation,
-      deliverySequence,
-      wake: (pilot, attempt) =>
-        this.wakePilot(pilot, generation, deliverySequence, attempt),
-      acquire: () => this.pilotFor(request),
-    });
   }
 
   private pilotOwning(binding: ReadyBinding): CodexOwnedPilot | undefined {
@@ -728,8 +742,11 @@ export class CodexOwnedPilot {
     this.registry.clearAll();
   }
   private async closeOwned(): Promise<void> {
-    if (this.sourceMove) await this.draining?.catch(() => {});
-    this.controller.abort();
+    if (this.sourceMove || this.gracefulRestart) {
+      this.deliveryReady = false;
+      await this.draining?.catch(() => {});
+    }
+    if (!this.gracefulRestart) this.controller.abort();
     this.promptListener?.();
     clearTimeout(this.stuckTimer);
     this.errorClearer.cancel();
@@ -753,6 +770,7 @@ export class CodexOwnedPilot {
       promptCards: this.promptCards,
       syncService: this.options.display.syncService,
       delivery: this.delivery,
+      onEventsDrained: () => this.controller.abort(),
       releaseLease: claim
         ? () =>
             proveStopOrRelease({

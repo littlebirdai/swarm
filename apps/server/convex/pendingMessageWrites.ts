@@ -206,11 +206,12 @@ export async function reviveConversationOnDelivery(
   const revive: Partial<
     Pick<
       Doc<"conversations">,
-      "inbox_killed_at" | "inbox_dismissed_at" | "status"
+      "inbox_killed_at" | "inbox_dismissed_at" | "execution_stopped" | "status"
     >
   > = {};
   if (conversation.inbox_killed_at) revive.inbox_killed_at = undefined;
   if (conversation.inbox_dismissed_at) revive.inbox_dismissed_at = undefined;
+  if (conversation.execution_stopped) revive.execution_stopped = undefined;
   if (conversation.status === "completed") revive.status = "active";
   if (Object.keys(revive).length === 0) return false;
   await patchConversationLifecycle(ctx, conversationId, revive);

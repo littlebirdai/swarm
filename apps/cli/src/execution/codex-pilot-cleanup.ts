@@ -268,6 +268,7 @@ export async function closeOwnedPilotSession(deps: {
   promptCards: CodexPilotPromptCards;
   syncService: PilotOptions["display"]["syncService"];
   delivery: CodexPilotDelivery;
+  onEventsDrained?: () => void;
   releaseLease?: () => Promise<unknown>;
 }): Promise<{ disposed: boolean; stopped: boolean }> {
   const { stopped, disposed, cleanup } = await closeOwnedProvider(
@@ -277,6 +278,7 @@ export async function closeOwnedPilotSession(deps: {
     deps.shutdown,
   );
   if (stopped) await cleanup("event writer cleanup", () => deps.eventWriter);
+  deps.onEventsDrained?.();
   await cleanup("event cleanup", () => deps.events.close());
   if (deps.conversationId) {
     await cleanup("prompt card cleanup", () =>

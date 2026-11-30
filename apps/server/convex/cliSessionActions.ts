@@ -1,4 +1,5 @@
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
+import { isClosedSession } from "@codecast/inbox/closedSession";
 import { noteWriteCause } from "./lifecycleEvents";
 import { mutation, query, type MutationCtx } from "./functions";
 import { v } from "convex/values";
@@ -49,6 +50,7 @@ async function resurfaceHiddenSession(
   ctx: MutationCtx,
   conv: Doc<"conversations">,
   userId: Id<"users">,
+  opts?: { keepStopped?: boolean },
 ): Promise<{ wasHidden: boolean; rearmed: number }> {
   const wasHidden = !!(
     conv.inbox_dismissed_at ||
@@ -57,12 +59,17 @@ async function resurfaceHiddenSession(
   );
   if (!wasHidden) return { wasHidden: false, rearmed: 0 };
 
+  const wasStopped = !!(conv.inbox_killed_at || isClosedSession(conv));
   await patchConversationLifecycle(ctx, conv._id, {
     inbox_dismissed_at: undefined,
     inbox_stashed_at: undefined,
     inbox_killed_at: undefined,
-    ...(conv.inbox_killed_at && !conv.persistent && conv.status !== "completed"
-      ? { status: "completed" as const }
+    ...(opts?.keepStopped && wasStopped
+      ? conv.persistent
+        ? { execution_stopped: true }
+        : conv.status !== "completed"
+          ? { status: "completed" as const }
+          : {}
       : {}),
   });
   // The un-kill mirror (same as the web restore path in dispatch): bring back
@@ -176,6 +183,7 @@ export const cliSetSessionVisibility = mutation({
         ctx,
         conv,
         userId,
+        { keepStopped: true },
       );
       return {
         ok: true as const,

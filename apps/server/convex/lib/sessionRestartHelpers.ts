@@ -133,6 +133,7 @@ export async function resolveRestartTarget(
     if (conv.inbox_killed_at) revive.inbox_killed_at = undefined;
     if (conv.inbox_dismissed_at) revive.inbox_dismissed_at = undefined;
     if (conv.inbox_stashed_at) revive.inbox_stashed_at = undefined;
+    if (conv.execution_stopped) revive.execution_stopped = undefined;
     if (Object.keys(revive).length > 0) {
       await patchConversationLifecycle(ctx, conv._id, revive);
       // A revival is a revival: undismiss re-arms the schedules the kill
@@ -291,10 +292,14 @@ export async function enqueueKillAndResume(
         "Fenced owned sessions do not support legacy switchAgent, forceReconstitute, model, or effort restart options",
       );
     }
-    const resumed = await requestOwnedResume(ctx, {
-      _id: conv._id,
-      execution_protocol_state: "fenced",
-    });
+    const resumed = await requestOwnedResume(
+      ctx,
+      {
+        _id: conv._id,
+        execution_protocol_state: "fenced",
+      },
+      { restart: true },
+    );
     if (!resumed) {
       throw new Error(
         "Fenced owned session has no active execution binding to resume",

@@ -176,6 +176,7 @@ export interface ExecutionWorkItem {
   conversationId: string;
   currentEpoch: number;
   resumeGeneration?: number;
+  restartGeneration?: number;
   nextDeliverySequence?: number;
   pendingPromptAnswerId?: string;
   pendingEpoch?: number;
@@ -259,6 +260,14 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
             resumeGeneration: integer(
               item.resumeGeneration,
               "resume generation",
+            ),
+          }),
+      ...(item.restartGeneration === undefined
+        ? {}
+        : {
+            restartGeneration: integer(
+              item.restartGeneration,
+              "restart generation",
             ),
           }),
       ...(item.nextDeliverySequence === undefined

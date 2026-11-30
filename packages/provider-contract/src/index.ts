@@ -71,6 +71,7 @@ export interface StartSpec extends SessionScope {
   readonly cwd: string;
   readonly fencing_token: string;
   readonly options?: EdgeJson;
+  readonly turnFloor?: number;
 }
 
 export interface ResumeSpec extends StartSpec {

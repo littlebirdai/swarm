@@ -178,7 +178,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
           Effect.catch(() => Effect.succeed(false)),
         ),
     },
-    "checkpoint" in spec ? spec.afterSeq : 0,
+    spec.turnFloor ?? ("checkpoint" in spec ? spec.afterSeq : 0),
   );
 
   type Projection = ReturnType<typeof durable>[];

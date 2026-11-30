@@ -136,8 +136,7 @@ export async function runForDeliverySettlement(
     conversation?.user_id !== auth.userId ||
     isHostedAgentType(conversation.agent_type) ||
     conversation.execution_protocol_state !== "fenced" ||
-    !conversation.owner_device_id ||
-    isConversationExecutionStopped(conversation)
+    !conversation.owner_device_id
   )
     return null;
   const head = await ctx.db
@@ -171,7 +170,7 @@ export async function runForDeliverySettlement(
     head,
     binding,
     conversationDeviceId: conversation.owner_device_id,
-    executionStopped: conversation.execution_stopped,
+    executionStopped: isConversationExecutionStopped(conversation),
   };
 }
 

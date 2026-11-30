@@ -2,6 +2,7 @@ import {
   launchDispatchedSession,
   launchFencedSuccessor,
 } from "./lib/fenced-session-launch.state";
+import { isClosedSession } from "@codecast/inbox/closedSession";
 import {
   dispatchParticipant,
   dispatchSteerComposer,
@@ -822,6 +823,8 @@ export async function applyPatches(
           table === "conversations" && !!(doc as any).inbox_dismissed_at;
         const wasKilled =
           table === "conversations" && !!(doc as any).inbox_killed_at;
+        const wasClosed =
+          table === "conversations" && isClosedSession(doc as any);
         if (table === "conversations" && "is_favorite" in finalSafe) {
           await patchConversationThroughFavoriteView(
             ctx as any,
@@ -907,18 +910,22 @@ export async function applyPatches(
           // trusting a client to send the field) also keeps old clients working
           // and matches `cast undismiss`. `status` is left alone: restore brings
           // the CARD back, Restart brings the agent back.
-          if (wasKilled) {
-            await patchConversationLifecycle(
-              ctx,
-              doc._id as Id<"conversations">,
-              {
-                inbox_killed_at: undefined,
-                ...(!(doc as any).persistent &&
-                (doc as any).status !== "completed"
+          if (wasKilled || wasClosed) {
+            const stopPatch = {
+              ...(wasKilled ? { inbox_killed_at: undefined } : {}),
+              ...((doc as any).persistent
+                ? { execution_stopped: true }
+                : (doc as any).status !== "completed"
                   ? { status: "completed" as const }
                   : {}),
-              },
-            );
+            };
+            if (Object.keys(stopPatch).length > 0) {
+              await patchConversationLifecycle(
+                ctx,
+                doc._id as Id<"conversations">,
+                stopPatch,
+              );
+            }
           }
           await reactivateTasksCanceledOnKill(
             ctx,

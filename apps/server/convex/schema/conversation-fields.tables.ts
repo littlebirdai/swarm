@@ -313,6 +313,7 @@ export const conversationFields = {
   // cleared), so a clear of the stamp needs no companion clear here.
   inbox_stash_hidden: v.optional(v.boolean()),
   inbox_killed_at: v.optional(v.number()),
+  execution_stopped: v.optional(v.boolean()),
   // A Close (web/phone): equal to the inbox_dismissed_at it stamped while the
   // row stays closed (shared isClosedSession). Never cleared: an un-hide clears
   // the dismissed stamp, which ends the equality.

@@ -701,7 +701,7 @@ export async function enqueuePendingMessage(
     fields.client_id,
   );
 
-  if (fenced) await requestOwnedResume(ctx, conversation, true);
+  if (fenced) await requestOwnedResume(ctx, conversation, { onlyIfStopped: true });
 
   const messageId = await insertEnqueuedPendingMessage(ctx, {
     conversationId: conversation._id,
@@ -782,6 +782,7 @@ export async function enqueuePendingMessage(
       ? { inbox_stashed_at: undefined }
       : {}),
     ...(conversation.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+    ...(conversation.execution_stopped ? { execution_stopped: undefined } : {}),
     ...(!machineWake && !fields.quiet && conversation.inbox_snoozed_until
       ? { inbox_snoozed_until: undefined }
       : {}),

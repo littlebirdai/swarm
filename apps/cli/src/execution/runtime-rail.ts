@@ -450,6 +450,7 @@ export class DaemonExecutionRuntime {
             current.request,
             item.resumeGeneration,
             item.nextDeliverySequence,
+            item.restartGeneration,
           )
         : undefined;
     if (this.stopped) return;

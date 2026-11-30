@@ -230,7 +230,7 @@ test(
 );
 
 test(
-  "restarting a live owned session closes and reopens the provider process from its checkpoint",
+  "gentle resume leaves a live owned session running while explicit restart gracefully reopens from checkpoint",
   async () => {
     const f = claudeFixture();
     try {
@@ -241,6 +241,12 @@ test(
       const sessionId = f.binding()!.runtimeId;
 
       await runtime.processWorkUpdate([{ ...f.item(1), resumeGeneration: 1 }]);
+      expect(f.launches()).toHaveLength(1);
+      expect(alive(started!.pid)).toBe(true);
+
+      await runtime.processWorkUpdate([
+        { ...f.item(1), resumeGeneration: 1, restartGeneration: 1 },
+      ]);
       await pollUntil(
         () => f.launches().length === 2,
         "live owned session reopens from checkpoint",
@@ -263,3 +269,19 @@ test(
   },
   testTimeoutMs,
 );
+
+test("reopenSpec floors turn ids on StartSpec reopens when no resume checkpoint exists", async () => {
+  const { reopenSpec } = await import("./driver.js");
+  const spec = reopenSpec(
+    { resume: false, config: {} },
+    {
+      conversationId: "conv-start-reopen",
+      run: 1,
+      afterSeq: 12,
+      workDir: "/tmp",
+    },
+    [],
+  );
+  expect("checkpoint" in spec).toBe(false);
+  expect(spec.turnFloor).toBe(12);
+});

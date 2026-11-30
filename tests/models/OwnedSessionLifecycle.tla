@@ -17,28 +17,34 @@ CONSTANTS
 VARIABLES
   convStatus,            \* server: "active" | "stopped"
   resumeGen,             \* server: 0..MaxGen
+  restartGen,            \* server: 0..MaxGen (explicit restart only)
   leaseToken,            \* server: monotonic lease fencing token (0..MaxToken)
+  leaseHeld,             \* server: TRUE while daemon holds the run lease
   pilot,                 \* daemon: "none" | "running" | "parked" | "stopping"
   parkedGen,             \* daemon: resumeGen at park time
+  pilotRestartGen,       \* daemon: restartGen when pilot opened
   turn,                  \* daemon: 0 = idle, 1..MaxTurn = active local turn
-  localTurnCounter,      \* resets on Park and DaemonRestart
+  localTurnCounter,      \* resets on Park, FeedRestart, and DaemonRestart
   pendingInterruptTurn,  \* 0 = none, 1..MaxTurn = Escape naming that local turn
   pendingInterruptToken, \* 0 = none, 1..MaxToken = Escape fencing token
   respawnedWhileStopped, \* TRUE if daemon launched while convStatus = "stopped"
   wrongTurnInterrupted   \* TRUE if an interrupt hit a different turn or lease
 
 vars == <<
-  convStatus, resumeGen, leaseToken, pilot, parkedGen, turn, localTurnCounter,
-  pendingInterruptTurn, pendingInterruptToken,
-  respawnedWhileStopped, wrongTurnInterrupted
+  convStatus, resumeGen, restartGen, leaseToken, leaseHeld, pilot, parkedGen,
+  pilotRestartGen, turn, localTurnCounter, pendingInterruptTurn,
+  pendingInterruptToken, respawnedWhileStopped, wrongTurnInterrupted
 >>
 
 Init ==
   /\ convStatus = "active"
   /\ resumeGen = 0
+  /\ restartGen = 0
   /\ leaseToken = 0
+  /\ leaseHeld = FALSE
   /\ pilot = "none"
   /\ parkedGen = 0
+  /\ pilotRestartGen = 0
   /\ turn = 0
   /\ localTurnCounter = 0
   /\ pendingInterruptTurn = 0
@@ -51,14 +57,33 @@ FeedOffered == FeedExcludesStopped => convStatus = "active"
 \* Work feed launches or wakes the daemon pilot with a new lease fencing token.
 FeedWake ==
   /\ FeedOffered
+  /\ ~leaseHeld
   /\ leaseToken < MaxToken
   /\ (pilot = "none" \/ (pilot = "parked" /\ resumeGen > parkedGen))
   /\ pilot' = "running"
+  /\ leaseHeld' = TRUE
   /\ leaseToken' = leaseToken + 1
+  /\ pilotRestartGen' = restartGen
   /\ respawnedWhileStopped' = (respawnedWhileStopped \/ convStatus = "stopped")
   /\ UNCHANGED <<
-       convStatus, resumeGen, parkedGen, turn, localTurnCounter,
+       convStatus, resumeGen, restartGen, parkedGen, turn, localTurnCounter,
        pendingInterruptTurn, pendingInterruptToken, wrongTurnInterrupted
+     >>
+
+\* Explicit restart gracefully drains and reopens a live running pilot.
+FeedRestart ==
+  /\ FeedOffered
+  /\ pilot = "running"
+  /\ restartGen > pilotRestartGen
+  /\ leaseToken < MaxToken
+  /\ leaseToken' = leaseToken + 1
+  /\ pilotRestartGen' = restartGen
+  /\ turn' = 0
+  /\ localTurnCounter' = 0
+  /\ UNCHANGED <<
+       convStatus, resumeGen, restartGen, leaseHeld, pilot, parkedGen,
+       pendingInterruptTurn, pendingInterruptToken,
+       respawnedWhileStopped, wrongTurnInterrupted
      >>
 
 \* Running pilot starts a new local turn.
@@ -69,8 +94,8 @@ StartTurn ==
   /\ turn' = localTurnCounter + 1
   /\ localTurnCounter' = localTurnCounter + 1
   /\ UNCHANGED <<
-       convStatus, resumeGen, leaseToken, pilot, parkedGen,
-       pendingInterruptTurn, pendingInterruptToken,
+       convStatus, resumeGen, restartGen, leaseToken, leaseHeld, pilot,
+       parkedGen, pilotRestartGen, pendingInterruptTurn, pendingInterruptToken,
        respawnedWhileStopped, wrongTurnInterrupted
      >>
 
@@ -80,7 +105,8 @@ EndTurn ==
   /\ turn > 0
   /\ turn' = 0
   /\ UNCHANGED <<
-       convStatus, resumeGen, leaseToken, pilot, parkedGen, localTurnCounter,
+       convStatus, resumeGen, restartGen, leaseToken, leaseHeld, pilot,
+       parkedGen, pilotRestartGen, localTurnCounter,
        pendingInterruptTurn, pendingInterruptToken,
        respawnedWhileStopped, wrongTurnInterrupted
      >>
@@ -92,8 +118,9 @@ SendEscape ==
   /\ pendingInterruptTurn' = turn
   /\ pendingInterruptToken' = leaseToken
   /\ UNCHANGED <<
-       convStatus, resumeGen, leaseToken, pilot, parkedGen, turn,
-       localTurnCounter, respawnedWhileStopped, wrongTurnInterrupted
+       convStatus, resumeGen, restartGen, leaseToken, leaseHeld, pilot,
+       parkedGen, pilotRestartGen, turn, localTurnCounter,
+       respawnedWhileStopped, wrongTurnInterrupted
      >>
 
 \* Daemon delivers Escape to the owned pilot.
@@ -109,19 +136,20 @@ DeliverEscape ==
                /\ wrongTurnInterrupted' = (wrongTurnInterrupted \/ ~sameActualTurn)
           ELSE UNCHANGED <<turn, wrongTurnInterrupted>>
   /\ UNCHANGED <<
-       convStatus, resumeGen, leaseToken, pilot, parkedGen, localTurnCounter,
-       respawnedWhileStopped
+       convStatus, resumeGen, restartGen, leaseToken, leaseHeld, pilot,
+       parkedGen, pilotRestartGen, localTurnCounter, respawnedWhileStopped
      >>
 
-\* Idle pilot parks cleanly; provider process closes and resets local turn counter.
+\* Idle pilot parks cleanly; provider process closes and releases lease.
 Park ==
   /\ pilot = "running"
   /\ turn = 0
   /\ pilot' = "parked"
+  /\ leaseHeld' = FALSE
   /\ parkedGen' = resumeGen
   /\ localTurnCounter' = 0
   /\ UNCHANGED <<
-       convStatus, resumeGen, leaseToken, turn,
+       convStatus, resumeGen, restartGen, leaseToken, pilotRestartGen, turn,
        pendingInterruptTurn, pendingInterruptToken,
        respawnedWhileStopped, wrongTurnInterrupted
      >>
@@ -130,47 +158,63 @@ Park ==
 Kill ==
   /\ convStatus = "active"
   /\ convStatus' = "stopped"
-  /\ pilot' = IF pilot = "running" THEN "stopping" ELSE "none"
+  /\ pilot' = IF pilot \in {"running", "stopping"} THEN "stopping" ELSE "none"
   /\ turn' = 0
   /\ localTurnCounter' = 0
   /\ UNCHANGED <<
-       resumeGen, leaseToken, parkedGen,
+       resumeGen, restartGen, leaseToken, leaseHeld, parkedGen, pilotRestartGen,
        pendingInterruptTurn, pendingInterruptToken,
        respawnedWhileStopped, wrongTurnInterrupted
      >>
 
-\* Daemon finishes closing a stopping pilot.
+\* Daemon finishes closing a stopping pilot and releases its lease even while stopped.
 FinishStop ==
   /\ pilot = "stopping"
   /\ pilot' = "none"
+  /\ leaseHeld' = FALSE
   /\ UNCHANGED <<
-       convStatus, resumeGen, leaseToken, parkedGen, turn, localTurnCounter,
+       convStatus, resumeGen, restartGen, leaseToken, parkedGen,
+       pilotRestartGen, turn, localTurnCounter,
        pendingInterruptTurn, pendingInterruptToken,
        respawnedWhileStopped, wrongTurnInterrupted
      >>
 
-\* Decision D27: daemon restart ends every owned run and resets local turn counter.
+\* Decision D27: daemon restart ends every owned run, releases lease, and resets local turn counter.
 DaemonRestart ==
   /\ pilot # "none"
   /\ pilot' = "none"
+  /\ leaseHeld' = FALSE
   /\ parkedGen' = 0
   /\ turn' = 0
   /\ localTurnCounter' = 0
   /\ UNCHANGED <<
-       convStatus, resumeGen, leaseToken,
+       convStatus, resumeGen, restartGen, leaseToken, pilotRestartGen,
        pendingInterruptTurn, pendingInterruptToken,
        respawnedWhileStopped, wrongTurnInterrupted
      >>
 
-\* Explicit resume revives a stopped session or wakes a parked one.
-ExplicitResume ==
+\* Gentle resume revives a stopped session or wakes a parked one without disturbing a running pilot.
+GentleResume ==
   /\ resumeGen < MaxGen
   /\ (convStatus = "stopped" \/ pilot = "parked")
   /\ convStatus' = "active"
   /\ resumeGen' = resumeGen + 1
   /\ UNCHANGED <<
-       leaseToken, pilot, parkedGen, turn, localTurnCounter,
-       pendingInterruptTurn, pendingInterruptToken,
+       restartGen, leaseToken, leaseHeld, pilot, parkedGen, pilotRestartGen,
+       turn, localTurnCounter, pendingInterruptTurn, pendingInterruptToken,
+       respawnedWhileStopped, wrongTurnInterrupted
+     >>
+
+\* Explicit restart revives or restarts the session by bumping both resumeGen and restartGen.
+ExplicitRestart ==
+  /\ resumeGen < MaxGen
+  /\ restartGen < MaxGen
+  /\ convStatus' = "active"
+  /\ resumeGen' = resumeGen + 1
+  /\ restartGen' = restartGen + 1
+  /\ UNCHANGED <<
+       leaseToken, leaseHeld, pilot, parkedGen, pilotRestartGen,
+       turn, localTurnCounter, pendingInterruptTurn, pendingInterruptToken,
        respawnedWhileStopped, wrongTurnInterrupted
      >>
 
@@ -183,6 +227,7 @@ AtBound ==
 
 Next ==
   \/ FeedWake
+  \/ FeedRestart
   \/ StartTurn
   \/ EndTurn
   \/ SendEscape
@@ -191,7 +236,8 @@ Next ==
   \/ Kill
   \/ FinishStop
   \/ DaemonRestart
-  \/ ExplicitResume
+  \/ GentleResume
+  \/ ExplicitRestart
   \/ AtBound
 
 Spec == Init /\ [][Next]_vars
@@ -199,4 +245,5 @@ Spec == Init /\ [][Next]_vars
 NoRespawnWhileStopped == ~respawnedWhileStopped
 InterruptOnlyNamedTurn == ~wrongTurnInterrupted
 StoppedHasNoActiveTurn == convStatus = "stopped" => turn = 0
+LeaseHeldMatchesPilot == leaseHeld <=> pilot \in {"running", "stopping"}
 ====

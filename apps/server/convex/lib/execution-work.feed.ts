@@ -121,12 +121,11 @@ export async function executionWorkFor(
   ]) {
     const conversationId = head.conversation_id as Id<"conversations">;
     const card = await sessionStartOf(ctx.db, conversationId);
-    if (card?.execution_stopped) continue;
-    if (card?.execution_safety_blocked === undefined) {
-      const conversation = await ctx.db.get(conversationId);
-      if (conversation && isConversationSafetyBlocked(conversation)) continue;
-    } else if (card.execution_safety_blocked) {
+    if (!card || card.execution_stopped || card.execution_safety_blocked)
       continue;
+    if (card.execution_safety_blocked === undefined) {
+      const conversation = await ctx.db.get(conversationId);
+      if (!conversation || isConversationSafetyBlocked(conversation)) continue;
     }
     if (head.protocol_version !== args.protocol_version) {
       fail(
@@ -268,6 +267,9 @@ export async function executionWorkFor(
                 String(head.conversation_id),
               ),
             }
+          : {}),
+        ...(watchesInbox && head.restart_generation !== undefined
+          ? { restartGeneration: head.restart_generation }
           : {}),
       });
     }
