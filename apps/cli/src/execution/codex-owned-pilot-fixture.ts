@@ -11,6 +11,7 @@ import { fake } from "../../../../tests/codex-driver-parity/peers.js";
 import type { RetryQueue } from "../retryQueue.js";
 import type { SyncService } from "../syncService.js";
 import { strictStub } from "../test-helpers/strictStub.js";
+import { makeBatonConversion } from "./codex-owned-pilot-baton-conversion.js";
 import { createCodexOwnedPilot } from "./codex-owned-pilot.js";
 import {
   bindingFor,
@@ -27,7 +28,6 @@ import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import type { RuntimeDriver } from "./driver.js";
 import { FileExecutionOperationJournal } from "./local-journal.js";
 import {
-  BATON_CONVERTED_START_REASON,
   parseDeliverySettleRequest,
   RELAY_SESSION_LIVENESS_CAPABILITY,
   STEER_BATON_CAPABILITY,
@@ -402,7 +402,7 @@ export function fixture(
   const permitSessions: string[] = [];
   const settlements: DeliverySettleRequest[] = [];
   let refuseSettlement = false;
-  let convertBatonOnStart = false;
+  const batonConversion = makeBatonConversion();
   let permitReadStatus: "stale" | "takeover_fence" | undefined;
   let permitRead: { started(): void; resume: Promise<void> } | undefined;
   let lease = "edge-lease";
@@ -521,15 +521,8 @@ export function fixture(
           const head = queue[0]!;
           expect(parsed.value.fencing_token).toBe(lease);
           expect(parsed.value.attempt_id).toBe(head.attempt_id);
-          if (convertBatonOnStart && head.state === "new") {
-            convertBatonOnStart = false;
-            queue[0] = { ...head, attempt_id: `${head.attempt_id}-converted` };
-            return Response.json({
-              v: 1,
-              status: "rejected",
-              reason: BATON_CONVERTED_START_REASON,
-            });
-          }
+          const converted = batonConversion.startReply(queue);
+          if (converted) return converted;
           const status = head.state === "new" ? "started" : "already_started";
           head.state = "started";
           return Response.json({ ...head, fencing_token: lease, status });
@@ -739,9 +732,7 @@ export function fixture(
     failNextActivation() {
       failActivation = true;
     },
-    convertBatonOnNextStart() {
-      convertBatonOnStart = true;
-    },
+    convertBatonOnNextStart: batonConversion.arm,
     rejectSettlements(value: boolean) {
       refuseSettlement = value;
     },
