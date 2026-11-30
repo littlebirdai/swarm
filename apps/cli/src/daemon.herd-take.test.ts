@@ -110,11 +110,14 @@ describe("the swap hold", () => {
       source.indexOf("    kill: async (tmuxSession, sessionId) => {"),
     );
     const cached = kill.indexOf("resumeSessionCache.delete(sessionId)");
+    const processCacheCleared = kill.indexOf(
+      "clearCachedSessionSync(sessionId)",
+    );
+    const tmuxKill = kill.indexOf("killTmuxSessionAndTree(");
     expect(cached).toBeGreaterThan(0);
-    expect(
-      kill.indexOf("registeredTmuxBySession.delete(sessionId)"),
-    ).toBeGreaterThan(0);
-    expect(cached).toBeLessThan(kill.indexOf("killTmuxSessionAndTree("));
+    expect(processCacheCleared).toBeGreaterThan(0);
+    expect(cached).toBeLessThan(tmuxKill);
+    expect(processCacheCleared).toBeLessThan(tmuxKill);
   });
 });
 

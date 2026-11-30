@@ -69,6 +69,7 @@ async function verify() {
       await reconcileSessionLiveness();
       setSyncServiceForTests(null);
     } else {
+      await getCachedSessionProcess(sessionId).catch(() => null);
       cacheSessionProcess(
         sessionId,
         { pid: Number(pid), tty: "", sessionId },

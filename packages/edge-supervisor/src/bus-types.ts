@@ -228,6 +228,25 @@ export type BusMessage =
   | {
       readonly kind: "ingest.transcript.stop";
       readonly key?: string;
+    }
+  | {
+      readonly kind: "session.process.register";
+      readonly session_id: string;
+      readonly agent_type: string;
+    }
+  | {
+      readonly kind: "session.process.reconcile";
+      readonly platform?: string;
+    }
+  | {
+      readonly kind: "session.process.validate";
+    }
+  | {
+      readonly kind: "session.process.reap_orphans";
+    }
+  | {
+      readonly kind: "session.process.forget";
+      readonly session_id: string;
     };
 
 export type BusMessageKind = BusMessage["kind"];

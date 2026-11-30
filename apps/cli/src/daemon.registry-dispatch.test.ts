@@ -19,10 +19,8 @@ import {
   parseGrokSessionFile,
   parseMuseSessionFile,
 } from "./parser.js";
-import {
-  classifyTranscriptTailFor,
-  sessionProcessGrepToken,
-} from "./daemon.js";
+import { sessionProcessGrepToken } from "@codecast/session-process";
+import { classifyTranscriptTailFor } from "./daemon.js";
 import { classifyGlyphlessClientPaneState } from "./tmuxPaneState.js";
 
 // ── Cluster 3: fresh-launch prompt-readiness pattern ────────────────────────

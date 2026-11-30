@@ -60,6 +60,8 @@ const SUPERVISOR_FLUSH =
   "../../../packages/edge-supervisor/src/heartbeat-flush.ts";
 const TRANSCRIPT_INGEST_HANDOFF =
   "../../../packages/transcript-ingest/src/handoff.ts";
+const SESSION_PROCESS_LIVENESS =
+  "../../../packages/session-process/src/liveness.ts";
 const MAIN = "async function main(";
 const ROWS: Row[] = [
   {
@@ -399,7 +401,7 @@ const ROWS: Row[] = [
     mustContain: "planLeadPaneHeal",
   },
   {
-    file: D,
+    file: SESSION_PROCESS_LIVENESS,
     name: "reconcileSessionLiveness",
     kind: "function",
     minLines: 20,

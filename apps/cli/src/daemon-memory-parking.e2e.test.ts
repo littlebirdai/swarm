@@ -8,6 +8,7 @@ import {
   edgeSupervisorForTests,
   cacheSessionProcess,
   flushHibernationStamps,
+  getCachedSessionProcess,
   hibernationConcurrencyForTests as internals,
   inspectHibernationTarget,
   reconcileSessionLiveness,
@@ -108,6 +109,7 @@ test.skipIf(!hasTmux())(
   "live parking follows the edge budget, prompt and safety interlock",
   async () => {
     const f = await fixture();
+    await getCachedSessionProcess(f.id).catch(() => null);
     cacheSessionProcess(
       f.id,
       { pid: f.pid, tty: "", sessionId: f.id },

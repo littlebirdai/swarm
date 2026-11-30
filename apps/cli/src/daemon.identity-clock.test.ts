@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { describeProcessIdentity } from "./daemon.js";
-import { registrationPredatesProcess } from "./sessionProcessMatcher.js";
+import { describeProcessIdentity } from "@codecast/session-process";
+import {
+  argvSessionId,
+  processStartSecFromEtime,
+  registrationPredatesProcess,
+} from "./sessionProcessMatcher.js";
 
 // The identity verdict dates a process by `ps -o etime=` minus the clock. That
 // clock must be the one ps answered against: the hook-claims scan that follows
@@ -27,6 +31,8 @@ describe("describeProcessIdentity", () => {
         ];
       },
       now: () => nowMs,
+      argvSessionId,
+      processStartSecFromEtime,
     });
     expect(identity.processStartSec).toBe(startSec);
     expect(identity.claims).toHaveLength(1);
@@ -42,6 +48,8 @@ describe("describeProcessIdentity", () => {
       },
       claims: async () => [],
       now: () => 1_000_000,
+      argvSessionId,
+      processStartSecFromEtime,
     });
     expect(identity.processStartSec).toBeNull();
     expect(registrationPredatesProcess(5, identity.processStartSec)).toBe(

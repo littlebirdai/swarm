@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { orphanedTmuxClientPids } from "./daemon.js";
+import { orphanedTmuxClientPids } from "@codecast/session-process";
 
 // Lines as `ps -axo pid=,ppid=,args=` prints them. A one-shot tmux client whose
 // parent is launchd (pid 1) outlived the daemon that spawned it and, when wedged,

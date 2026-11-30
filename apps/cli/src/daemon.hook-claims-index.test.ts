@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { indexHookClaims } from "./daemon.js";
+import { indexHookClaims } from "@codecast/session-process";
 
 // The hook claim index is on the delivery path (every inject asks whether the
 // pane's pid still belongs to the session). The registry had grown to 11k

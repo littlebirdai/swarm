@@ -49,7 +49,6 @@ import {
   transcriptRecordsSend,
 } from "./deliveryEchoLedger.js";
 import { VersionedObservationSet } from "./versionedObservationSet.js";
-import { ProcessCwdCache } from "./processCwdCache.js";
 import {
   PendingDeliveryHeldError,
   createDeliveryAdmission,
@@ -693,28 +692,20 @@ import {
 } from "./codex-prompt-cards.js";
 import { CodexRecoveryQueue } from "./codexRecoveryQueue.js";
 import {
-  choosePreferredCodexCandidate,
   collectAncestorPids,
-  hasCodexSessionFileOpen,
   isRecognizedAgentComm,
   headlessAgentOfCommand,
-  isResumeInvocation,
   matchStartedConversation,
   parseLsofPidPaths,
   parsePidPpidMap,
   planSessionTeardown,
   resolveSpawnerSessionId,
   classifyProcessOwnership,
+  isHookRegistration,
   shortId,
   argvSessionId,
-  processStartSecFromEtime,
   judgeProcessIdentity,
-  processDeclaredSessionId,
-  registeredTerminalFor,
-  registrySupersedesCachedPid,
-  registrationPredatesProcess,
   type ProcessOwnership,
-  type ProcessSessionClaim,
 } from "./sessionProcessMatcher.js";
 import { getPosition, setPosition } from "./positionTracker.js";
 import { TokenDecryptError } from "./tokenEncryption.js";
@@ -772,6 +763,14 @@ import {
   type ConversationLifecycle,
   type CreateConversationParams,
 } from "./syncService.js";
+import type {
+  HookClaimEntry,
+  SessionProcessFacade,
+} from "@codecast/session-process";
+import {
+  ensureSessionProcessOrExit,
+  startSessionProcessLifecycle,
+} from "./session-process-lifecycle.js";
 import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
 import { startDaemonTranscriptUplink } from "@codecast/transcript-ingest/write";
 import { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js";
@@ -865,7 +864,6 @@ import {
   runTmuxSync,
   tmuxRunAsync,
 } from "./tmux.js";
-import { classifyTmuxLiveness } from "./tmuxLiveness.js";
 import {
   hasSessionServer,
   listEveryServer,
@@ -1062,7 +1060,6 @@ import {
 import {
   orcaPaneKeyOf,
   terminalProgramOf,
-  terminalProgramOnTty,
   tmuxEnvNamesSession,
   tmuxSessionEnvUpdates,
   withoutSessionIds,
@@ -2769,6 +2766,71 @@ function applyClaudeCloudSync(enabled: boolean): void {
   else claudeCloudRef?.stop();
 }
 let conversationCacheRef: ConversationCache | null = null;
+
+const sessionProcessLifecycle = startSessionProcessLifecycle({
+  load: (host) =>
+    import("@codecast/session-process").then(
+      ({ createSessionProcessService }) =>
+        createSessionProcessService({ host }),
+    ),
+  log,
+  logError,
+});
+
+async function loadSessionProcessHost() {
+  const { buildSessionProcessHost } = await import("./session-process-host.js");
+  return buildSessionProcessHost({
+    configDir: CONFIG_DIR,
+    platform,
+    safeEnv: SAFE_ENV,
+    log,
+    execCommand: (cmd, opts) => execAsync(cmd, opts),
+    execFile: _execFileAsync,
+    hasTmux,
+    tmuxExec,
+    findTmuxPaneForTty,
+    findTmuxSessionsById: (sessionId) =>
+      findTmuxSessionsById(sessionId, tmuxExec),
+    isTmuxSessionMissingError,
+    normalizeTty,
+    isStaleLaunchToken: (token) => launchTokenLedger().isStaleToken(token),
+    pidsWithFileOpen,
+    isDaemonGuessForSubagent,
+    findSessionJsonlPath,
+    readFileHeadLines,
+    sessionRegistryProcessAlive,
+    hasManagedHeartbeat: (sessionId) => managedHeartbeatSessions.has(sessionId),
+    ensureManagedHeartbeat: (sessionId, source) =>
+      ensureManagedSessionHeartbeat(sessionId, source),
+    readConversationCache,
+    registerManagedSession: (sessionId, pid, tmuxSession, conversationId) =>
+      syncServiceRef?.registerManagedSession(
+        sessionId,
+        pid,
+        tmuxSession,
+        conversationId,
+      ),
+    listManagedSessions: () => syncServiceRef?.listManagedSessions(),
+    isInWakeGrace,
+    ownsCodexThread: (sessionId) =>
+      Boolean(codexOwnedPilot?.ownsThread(sessionId)),
+    cwdMatchCandidates,
+    processCache: sessionProcessCache,
+    deadClaims,
+  });
+}
+
+async function ensureSessionProcess(): Promise<SessionProcessFacade> {
+  const service = await sessionProcessLifecycle.ensure(loadSessionProcessHost);
+  if (!service) throw new Error("Session process service unavailable");
+  return service;
+}
+
+function sessionProcessService(): SessionProcessFacade {
+  const service = sessionProcessLifecycle.service;
+  if (!service) throw new Error("Session process service unavailable");
+  return service;
+}
 
 // Cloud agent providers (cloudAgents/): each one's mirror watcher, started
 // with the transcript watchers, and the conversations that run on its agents.
@@ -4577,7 +4639,7 @@ export function herdTakeDeps(
       // Forgotten before the kill: a health check that read the cache earlier must not find a dead pane and
       // reconstitute over the transcript, and the tmux placement must not be re-registered with the server.
       resumeSessionCache.delete(sessionId);
-      registeredTmuxBySession.delete(sessionId);
+      sessionProcessService().clearCachedSessionSync(sessionId);
       sessionProcessCache.delete(sessionId);
       // The kill ends the tmux copy's hold on the login; the herdr copy takes it over from here, and the
       // process scan (unstampedClaudeHolders) keeps counting it once it runs.
@@ -12680,9 +12742,7 @@ async function walkSpawnerCandidates(
 ): Promise<SpawnerCandidate[]> {
   let pids = await pidsWithFileOpen(filePath);
   if (pids.length === 0) {
-    const proc = await findSessionProcess(sessionId, agentType).catch(
-      () => null,
-    );
+    const proc = await findSessionProcess(sessionId, agentType);
     pids = proc ? [proc.pid] : pidsRegisteredForSession(sessionId);
   }
   if (pids.length === 0) return [];
@@ -17170,1068 +17230,47 @@ function tryRegisterSessionProcess(
   sessionId: string,
   agentType: AgentClientId,
 ): void {
-  try {
-    // Heartbeat membership is in-memory and lost on daemon restart, while registry
-    // files persist on disk. A known session whose registered process still runs
-    // beats again at once, without the expensive process discovery below; one
-    // whose process is gone is left to that discovery, which finds only live ones.
-    if (
-      syncServiceRef &&
-      !managedHeartbeatSessions.has(sessionId) &&
-      sessionRegistryProcessAlive(sessionId)
-    ) {
-      const cache = readConversationCache();
-      const conversationId = cache[sessionId];
-      if (conversationId) {
-        ensureManagedSessionHeartbeat(sessionId, "transcript");
-      }
-    }
-
-    const registryDir = path.join(CONFIG_DIR, "session-registry");
-    const registryFile = path.join(registryDir, `${sessionId}.json`);
-
-    if (fs.existsSync(registryFile)) {
-      const stat = fs.statSync(registryFile);
-      if (Date.now() - stat.mtimeMs < 300_000) return;
-      // A hook-written claim is the process's own word about which session it
-      // runs (see judgeProcessIdentity). While that pid lives, an opportunistic
-      // rewrite would replace the truth with a lookup heuristic — the very
-      // heuristic the identity check exists to second-guess — so leave it alone.
-      try {
-        const reg = JSON.parse(fs.readFileSync(registryFile, "utf-8"));
-        if (
-          isHookRegistration(reg) &&
-          typeof reg.pid === "number" &&
-          isProcessRunning(reg.pid)
-        )
-          return;
-      } catch {}
-    }
-
-    findSessionProcess(sessionId, agentType)
-      .then((result) => {
-        if (!result) return;
-        try {
-          fs.mkdirSync(registryDir, { recursive: true });
-          fs.writeFileSync(
-            registryFile,
-            JSON.stringify({
-              pid: result.pid,
-              tty: result.tty,
-              ts: Math.floor(Date.now() / 1000),
-              src: "daemon",
-            }),
-          );
-          log(
-            `Opportunistically registered session ${sessionId.slice(0, 8)}: pid=${result.pid}, tty=${result.tty}`,
-          );
-        } catch {}
-        if (syncServiceRef) {
-          const cache = readConversationCache();
-          const conversationId = cache[sessionId];
-          if (conversationId) {
-            findTmuxPaneForTty(result.tty)
-              .then((tmuxPane) => {
-                const tmuxSessionName = tmuxPane?.split(":")[0];
-                syncServiceRef!
-                  .registerManagedSession(
-                    sessionId,
-                    result.pid,
-                    tmuxSessionName,
-                    conversationId,
-                  )
-                  .catch(() => {});
-              })
-              .catch(() => {
-                syncServiceRef!
-                  .registerManagedSession(
-                    sessionId,
-                    result.pid,
-                    undefined,
-                    conversationId,
-                  )
-                  .catch(() => {});
-              });
-            ensureManagedSessionHeartbeat(sessionId, "transcript");
-          }
-        }
-      })
-      .catch(() => {});
-  } catch {}
-}
-
-// One `ps aux` for the whole daemon, refreshed at most every few seconds.
-// findSessionProcessImpl used to grep the process table per session; a fleet
-// sweep on a cache-cold daemon fired dozens of concurrent `ps aux | grep`
-// pipelines, each 8s and ~20% CPU on a loaded box (load avg 389 on
-// 2026-08-21) — a feedback loop where the probe itself was the load. Snapshot
-// once, share across callers, filter in JS. `codecast` lines are dropped as the
-// old `grep -v codecast` did (the daemon's own processes).
-const PS_SNAPSHOT_TTL_MS = 3_000;
-// One shared snapshot per `ps` argument list ("aux", "-axo pid=,ppid="), with
-// in-flight dedup. execFile, not exec: through `/bin/sh -c` a timeout kills the
-// shell and orphans `ps` to launchd still burning CPU (9 such orphans seen
-// 2026-08-21); execFile's timeout kills ps itself. The duration is logged when
-// slow so saturation is visible — on a 2000-process box one ps took 20s+.
-const psSnapshots = new Map<string, { ts: number; lines: string[] }>();
-const psSnapshotInflight = new Map<string, Promise<string[]>>();
-async function psSnapshotLines(args: string[]): Promise<string[]> {
-  const key = args.join(" ");
-  const cached = psSnapshots.get(key);
-  if (cached && Date.now() - cached.ts < PS_SNAPSHOT_TTL_MS)
-    return cached.lines;
-  const inflight = psSnapshotInflight.get(key);
-  if (inflight) return inflight;
-  const startedAt = Date.now();
-  const run = (async () => {
-    try {
-      const { stdout } = await _execFileAsync("ps", args, {
-        timeout: 30_000,
-        killSignal: "SIGKILL",
-        maxBuffer: 64 * 1024 * 1024,
-        env: SAFE_ENV,
-      });
-      const lines = String(stdout)
-        .split("\n")
-        .filter((l) => l.trim() && !l.includes("codecast"));
-      psSnapshots.set(key, { ts: Date.now(), lines });
-      const took = Date.now() - startedAt;
-      if (took > 2_000)
-        log(`[PS-SNAPSHOT] ps ${key} took ${took}ms (${lines.length} lines)`);
-      return lines;
-    } finally {
-      psSnapshotInflight.delete(key);
-    }
-  })();
-  psSnapshotInflight.set(key, run);
-  return run;
-}
-async function psAuxLines(): Promise<string[]> {
-  return psSnapshotLines(["aux"]);
-}
-
-// tmux verbs the daemon runs to completion through tmuxExec. A client running one
-// of these whose parent is launchd (pid 1) has outlived the daemon that spawned
-// it: the spawn's timeout would have SIGKILLed a slow one, but a daemon shutdown
-// mid-call takes that timer with it, and a client wedged against a tmux server
-// that died in the same restart then spins forever (three `tmux has-session`
-// clients at ~90% CPU each for 2.5h, load average 266, 2026-09-03). The server
-// (`new-session`) and interactive clients (`attach`) are long-lived by design and
-// are never listed here. Note psSnapshotLines drops lines containing "codecast",
-// so a client whose argument text carries that word is not seen.
-const TMUX_ONE_SHOT_VERBS = new Set([
-  "has-session",
-  "show-options",
-  "set-option",
-  "capture-pane",
-  "send-keys",
-  "list-panes",
-  "list-sessions",
-  "list-windows",
-  "list-clients",
-  "display-message",
-  "kill-session",
-  "kill-window",
-  "kill-pane",
-  "select-pane",
-  "select-window",
-  "resize-window",
-  "resize-pane",
-  "respawn-pane",
-  "rename-session",
-  "rename-window",
-  "paste-buffer",
-  "load-buffer",
-  "set-buffer",
-  "delete-buffer",
-  "clear-history",
-  "show-environment",
-  "set-environment",
-  "set-hook",
-  "show-hooks",
-  "refresh-client",
-]);
-// tmux options that take a value, so the verb is the token after the value.
-const TMUX_VALUE_OPTIONS = new Set(["-S", "-L", "-f", "-c", "-T"]);
-
-/** Orphaned one-shot tmux clients in `ps -axo pid=,ppid=,args=` output. Exported for tests. */
-export function orphanedTmuxClientPids(
-  psLines: string[],
-  orphanParentPid = 1,
-): Array<{ pid: number; args: string }> {
-  const out: Array<{ pid: number; args: string }> = [];
-  for (const line of psLines) {
-    const m = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line);
-    if (!m) continue;
-    if (parseInt(m[2], 10) !== orphanParentPid) continue;
-    const argv = m[3].trim().split(/\s+/);
-    if (path.basename(argv[0]) !== "tmux") continue;
-    let verb: string | undefined;
-    for (let i = 1; i < argv.length; i++) {
-      if (argv[i].startsWith("-")) {
-        if (TMUX_VALUE_OPTIONS.has(argv[i])) i++;
-        continue;
-      }
-      verb = argv[i];
-      break;
-    }
-    if (verb && TMUX_ONE_SHOT_VERBS.has(verb))
-      out.push({ pid: parseInt(m[1], 10), args: m[3].trim() });
-  }
-  return out;
+  if (!syncServiceRef) return;
+  void ensureSessionProcess()
+    .then((service) => service.registerOpportunistic(sessionId, agentType))
+    .catch(() => {});
 }
 
 async function reapOrphanedTmuxClients(): Promise<void> {
-  const orphans = orphanedTmuxClientPids(
-    await psSnapshotLines(["-axo", "pid=,ppid=,args="]),
-  );
-  const killed: string[] = [];
-  for (const { pid, args } of orphans) {
-    try {
-      process.kill(pid, "SIGKILL");
-      killed.push(`${pid} ${args.slice(0, 80)}`);
-    } catch {}
-  }
-  if (killed.length > 0)
-    log(
-      `[TMUX-REAP] killed ${killed.length} orphaned tmux client(s): ${killed.join("; ")}`,
-    );
-}
-/** Lines of the shared `ps aux` snapshot matching an ERE-style pattern. */
-async function psAuxGrep(pattern: string): Promise<string[]> {
-  const re = new RegExp(pattern);
-  return (await psAuxLines()).filter((l) => re.test(l));
-}
-
-const findSessionProcessInflight = new Map<
-  string,
-  Promise<ClaudeSessionInfo | null>
->();
-
-// Strategy C's cwd reads: one lsof for every candidate pid, kept briefly (processCwdCache.ts).
-// execFile, not a shell, so a timeout kills lsof itself (see psSnapshotLines).
-const processCwdCache = new ProcessCwdCache(async (pids) => {
-  try {
-    const { stdout } = await _execFileAsync(
-      "lsof",
-      ["-a", "-d", "cwd", "-p", pids.join(","), "-F", "pn"],
-      {
-        timeout: 15_000,
-        killSignal: "SIGKILL",
-        maxBuffer: 4 * 1024 * 1024,
-        env: SAFE_ENV,
-      },
-    );
-    return String(stdout);
-  } catch (err) {
-    // lsof exits 1 when any listed pid is gone, with the rest on stdout.
-    const partial = String((err as { stdout?: unknown })?.stdout ?? "");
-    if (partial) return partial;
-    throw err;
-  }
-});
-
-/**
- * The token to grep the process table with (`ps aux | grep -E '<token>'`) when
- * locating a live session's process, per client. codex and gemini match by their
- * registry binary name (so a new jsonl-dir client plugs in via its descriptor).
- * claude and cursor share the caller-supplied claude-process pattern: cursor owns
- * a SQLite store and has no local process to resume, so a cursor lookup falls
- * through to claude's pattern exactly as before the registry. The two call sites
- * pass different claude patterns (a bare "claude" vs a hardened regex), so the
- * claude pattern stays a parameter rather than a descriptor field.
- */
-export function sessionProcessGrepToken(
-  agentType: AgentClientId,
-  claudePattern: string,
-): string {
-  // grok is a compiled Rust binary whose ps comm/argv is its registry binary name
-  // (verified live on v1.0.5) — same rule as codex/gemini. Falling through to the
-  // claude pattern would grep for claude processes and never find a grok session.
-  // agy is a single native binary run as itself (~/.local/bin/agy, ps comm
-  // "agy"), the same rule.
-  if (
-    agentType === "codex" ||
-    agentType === "gemini" ||
-    agentType === "grok" ||
-    agentType === "antigravity"
-  )
-    return AGENT_CLIENTS[agentType].binary;
-  // muse launches through a bash launcher shim that execs `muse-bin-<version>`,
-  // so the registry binary "muse" never appears in ps — match the real binary
-  // (same reason pi matches "pi-coding-agent" instead of "pi").
-  if (agentType === "muse") return "muse-bin";
-  // pi runs as `node …/@mariozechner/pi-coding-agent/dist/cli.js`, so its registry
-  // binary "pi" is far too generic for `ps … | grep` (would match python/pip/…). Match
-  // the distinctive package path that always appears in the process command line.
-  if (agentType === "pi") return "pi-coding-agent";
-  return claudePattern;
-}
-
-export function processLookupAllowsCwdFallback(
-  agentType: AgentClientId,
-): boolean {
-  return agentType !== "codex";
+  await (await ensureSessionProcess()).reapOrphanedTmuxClients();
 }
 
 async function findSessionProcess(
   sessionId: string,
   agentType: AgentClientId = "claude",
 ): Promise<ClaudeSessionInfo | null> {
-  const key = `${sessionId}:${agentType}`;
-  const inflight = findSessionProcessInflight.get(key);
-  if (inflight) return inflight;
-
-  // Every strategy below answers "where did this session run"; the identity
-  // check answers "what does that pid run now". Strategies 0 and B check inline
-  // so the search can continue past a foreign pid; this is the backstop for the
-  // rest (the process cache, the cwd heuristics).
-  const promise = findSessionProcessImpl(sessionId, agentType).then(
-    async (result) => {
-      if (
-        result &&
-        (await rejectsForeignProcess(sessionId, result.pid, "lookup"))
-      ) {
-        sessionProcessCache.delete(sessionId);
-        return null;
-      }
-      // Only Claude Code's hook names the terminal; every other strategy reads it off the process.
-      if (result && !result.termProgram) {
-        const cached = sessionProcessCache.get(sessionId);
-        result.termProgram =
-          (cached?.pid === result.pid ? cached.termProgram : undefined) ??
-          (await terminalProgramOnTty(result.pid));
-        if (cached?.pid === result.pid) cached.termProgram = result.termProgram;
-      }
-      return result;
-    },
-  );
-  findSessionProcessInflight.set(key, promise);
-  return promise.finally(() => findSessionProcessInflight.delete(key));
-}
-
-// ── Process identity: which session does a pid actually run? ────────────────
-// The verdict logic is pure (sessionProcessMatcher.judgeProcessIdentity); this
-// is the plumbing: the pid's argv and start time from `ps`, and the hook claims
-// for that pid from the session registry.
-const HOOK_CLAIM_INDEX_TTL_MS = 60_000;
-const HOOK_CLAIM_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
-/** A registration untouched this long names a process that is gone; the file
- *  is removed on the next index pass. Nothing else prunes the registry, and it
- *  had grown to 11k files (10.4k over a week old) by 2026-09-15. */
-const REGISTRY_PRUNE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-let hookClaimsByPid = new Map<number, ProcessSessionClaim[]>();
-let hookClaimsIndexedAt = 0;
-/** Per-file index state, keyed by file name: the mtime the entry was read at
- *  and the claim it yielded (null for a file that is not a hook registration). */
-export type HookClaimFileEntry = {
-  mtimeMs: number;
-  pid: number | null;
-  claim: ProcessSessionClaim | null;
-};
-let hookClaimFiles = new Map<string, HookClaimFileEntry>();
-
-/** The SessionStart hook always records `term`; the daemon's opportunistic
- *  writes never did (and now carry `src: "daemon"`). Only the hook speaks for
- *  the process itself. */
-function isHookRegistration(reg: unknown): boolean {
-  return (
-    !!reg &&
-    typeof reg === "object" &&
-    typeof (reg as { term?: unknown }).term === "string" &&
-    (reg as { src?: unknown }).src !== "daemon"
+  return (await ensureSessionProcess()).findSessionProcess(
+    sessionId,
+    agentType,
   );
 }
 
-/** One pass over the registry dir. Every file is stat'ed; only a file whose
- *  mtime moved since `previous` is read and parsed, so a steady-state pass is
- *  a readdir plus one stat per live registration. Files past the prune age
- *  are unlinked (the index never read them anyway: they are past the claim
- *  cutoff), so the directory stays the size of the live fleet. Pure apart
- *  from the unlinks — unit-tested. */
-export async function indexHookClaims(
-  dir: string,
-  previous: Map<string, HookClaimFileEntry>,
-  nowMs = Date.now(),
-): Promise<{
-  files: Map<string, HookClaimFileEntry>;
-  byPid: Map<number, ProcessSessionClaim[]>;
-  pruned: number;
-}> {
-  const files = new Map<string, HookClaimFileEntry>();
-  const byPid = new Map<number, ProcessSessionClaim[]>();
-  const cutoffMs = nowMs - HOOK_CLAIM_MAX_AGE_MS;
-  const pruneMs = nowMs - REGISTRY_PRUNE_AGE_MS;
-  let pruned = 0;
-  let names: string[];
-  try {
-    names = await fs.promises.readdir(dir);
-  } catch {
-    return { files, byPid, pruned };
-  }
-  await mapLimit(names, 16, async (file) => {
-    if (!file.endsWith(".json")) return;
-    const full = path.join(dir, file);
-    try {
-      const mtimeMs = (await fs.promises.stat(full)).mtimeMs;
-      if (mtimeMs < pruneMs) {
-        await fs.promises.unlink(full).then(
-          () => {
-            pruned++;
-          },
-          () => {},
-        );
-        return;
-      }
-      if (mtimeMs < cutoffMs) return;
-      let entry = previous.get(file);
-      if (!entry || entry.mtimeMs !== mtimeMs) {
-        const reg = JSON.parse(await fs.promises.readFile(full, "utf-8"));
-        entry = { mtimeMs, pid: null, claim: null };
-        if (
-          isHookRegistration(reg) &&
-          typeof reg.pid === "number" &&
-          typeof reg.ts === "number"
-        ) {
-          // launch_token: which launch wrote the claim (session-register.sh).
-          // Absent from an older hook script, which reads as unfenced.
-          entry.pid = reg.pid;
-          entry.claim = {
-            sessionId: file.slice(0, -5),
-            ts: reg.ts,
-            ...(typeof reg.launch_token === "string" && reg.launch_token
-              ? { launchToken: reg.launch_token }
-              : {}),
-          };
-        }
-      }
-      files.set(file, entry);
-      if (entry.pid !== null && entry.claim) {
-        const list = byPid.get(entry.pid) ?? [];
-        list.push(entry.claim);
-        byPid.set(entry.pid, list);
-      }
-    } catch {}
-  });
-  return { files, byPid, pruned };
-}
-
-let hookClaimsIndexing: Promise<void> | null = null;
-
-async function hookClaimsForPid(pid: number): Promise<ProcessSessionClaim[]>;
+async function hookClaimsForPid(pid: number): Promise<HookClaimEntry[]>;
 async function hookClaimsForPid(
   pid: number,
   opts: { fresh: true; registryDir?: string },
-): Promise<ProcessSessionClaim[] | null>;
+): Promise<HookClaimEntry[] | null>;
 async function hookClaimsForPid(
   pid: number,
   opts?: { fresh: true; registryDir?: string },
-): Promise<ProcessSessionClaim[] | null> {
-  if (opts?.fresh) {
-    const claims: ProcessSessionClaim[] = [];
-    const dir = opts.registryDir ?? path.join(CONFIG_DIR, "session-registry");
-    let scanned = 0;
-    try {
-      for await (const file of await fs.promises.opendir(dir)) {
-        if (++scanned > 50_000) return null;
-        if (!file.name.endsWith(".json")) continue;
-        const reg = JSON.parse(
-          await fs.promises.readFile(path.join(dir, file.name), "utf8"),
-        );
-        if (!isHookRegistration(reg)) continue;
-        if (
-          !Number.isInteger(reg.pid) ||
-          reg.pid <= 1 ||
-          !Number.isFinite(reg.ts)
-        )
-          return null;
-        if (reg.pid === pid)
-          claims.push({ sessionId: file.name.slice(0, -5), ts: reg.ts });
-      }
-      return claims;
-    } catch (err) {
-      log(`[IDENTITY] destructive claim read unavailable: ${String(err)}`);
-      return null;
-    }
-  }
-  if (Date.now() - hookClaimsIndexedAt >= HOOK_CLAIM_INDEX_TTL_MS) {
-    hookClaimsIndexing ??= (async () => {
-      const dir = path.join(CONFIG_DIR, "session-registry");
-      const started = Date.now();
-      const next = await indexHookClaims(dir, hookClaimFiles, started);
-      hookClaimFiles = next.files;
-      hookClaimsByPid = next.byPid;
-      hookClaimsIndexedAt = Date.now();
-      const took = hookClaimsIndexedAt - started;
-      if (next.pruned > 0 || took > 5_000)
-        log(
-          `[IDENTITY] hook claim index: ${next.files.size} files, ${next.pruned} pruned, ${took}ms`,
-        );
-    })().finally(() => {
-      hookClaimsIndexing = null;
-    });
-    // Only a daemon with NO index yet waits for the pass. With one in hand the
-    // caller reads it and the refresh lands behind it: a pass over a large or
-    // slow directory took 60 to 70s on 2026-09-15, longer than the TTL, so the
-    // index was always rebuilding and every delivery waited on it (the 180s
-    // delivery timeouts that read as "unresponsive sessions"). The staleness
-    // is the same class as before: an index up to one TTL old.
-    if (hookClaimsIndexedAt === 0) await hookClaimsIndexing;
-  }
-  return hookClaimsByPid.get(pid) ?? [];
+): Promise<HookClaimEntry[] | null> {
+  const service = await ensureSessionProcess();
+  return opts
+    ? service.hookClaimsForPid(pid, opts)
+    : service.hookClaimsForPid(pid);
 }
 
-/** The impure inputs of describeProcessIdentity, swappable by its test. */
-export type ProcessIdentityDeps = {
-  exec: (cmd: string) => Promise<{ stdout: string }>;
-  claims: (pid: number) => Promise<ProcessSessionClaim[]>;
-  now: () => number;
-};
-
-/** argv, start time and hook claims of a live pid — the inputs to the identity verdict. */
-export async function describeProcessIdentity(
-  pid: number,
-  deps: ProcessIdentityDeps = {
-    exec: (cmd) => execAsync(cmd, { timeout: 3000, killSignal: "SIGKILL" }),
-    claims: (p) => hookClaimsForPid(p),
-    now: Date.now,
-  },
-): Promise<{
-  argvId: string | null;
-  claims: ProcessSessionClaim[];
-  processStartSec: number | null;
-}> {
-  let etime = "";
-  let argv = "";
-  // The start time is fixed the instant ps answers (processStartSecFromEtime);
-  // the claims scan below can take seconds on a loaded machine and must not
-  // shift it.
-  let processStartSec: number | null = null;
-  try {
-    const { stdout } = await deps.exec(
-      `ps -o etime=,command= -p ${pid} 2>/dev/null`,
-    );
-    const sampledAtMs = deps.now();
-    const line = stdout.trim();
-    const sp = line.indexOf(" ");
-    etime = sp === -1 ? line : line.slice(0, sp);
-    argv = sp === -1 ? "" : line.slice(sp + 1).trim();
-    processStartSec = processStartSecFromEtime(etime, sampledAtMs);
-  } catch {}
-  return {
-    argvId: argvSessionId(argv),
-    claims: await deps.claims(pid),
-    processStartSec,
-  };
-}
-
-/** The session a live pid runs by its own account (hook claim, else argv), or null. */
 async function processDeclaredSession(pid: number): Promise<string | null> {
-  return processDeclaredSessionId(await describeProcessIdentity(pid));
+  return (await ensureSessionProcess()).processDeclaredSession(pid);
 }
 
-/**
- * True (and logged) when `pid` demonstrably runs a session other than
- * `sessionId`, or runs the right session under a launch the pane has already
- * replaced — an orphan of a previous launch is not this session's process even
- * though it claims the same id (ct-49532).
- */
-/** The controlling tty of a pid as "/dev/ttysNNN", or "" when it has none. */
-async function ttyOfPid(pid: number): Promise<string> {
-  try {
-    const { stdout } = await execAsync(`ps -o tty= -p ${pid} 2>/dev/null`, {
-      timeout: 3000,
-      killSignal: "SIGKILL",
-    });
-    const tty = stdout.trim();
-    return !tty || tty === "?" || tty === "??" ? "" : normalizeTty(tty);
-  } catch {
-    return "";
-  }
-}
-
-async function rejectsForeignProcess(
-  sessionId: string,
-  pid: number,
-  via: string,
-  registeredAtSec?: number,
-): Promise<boolean> {
-  const ledger = launchTokenLedger();
-  const identity = await describeProcessIdentity(pid);
-  // A pid the OS handed to a new process after the registration bound it to
-  // this session: no identity claim can convict it, because the new process
-  // names no session of its own (ct-49537).
-  if (registrationPredatesProcess(registeredAtSec, identity.processStartSec)) {
-    log(
-      `[IDENTITY] pid=${pid} (${via}) started after session ${shortId(sessionId)} was bound to it — reused pid, not using it`,
-    );
-    return true;
-  }
-  const { verdict, declared, reason } = judgeProcessIdentity({
-    sessionId,
-    ...identity,
-    staleLaunchToken: (token) => ledger.isStaleToken(token),
-  });
-  if (verdict !== "foreign") return false;
-  log(
-    reason === "stale-token"
-      ? `[IDENTITY] pid=${pid} (${via}) is a superseded launch of ${shortId(sessionId)} — not using it`
-      : `[IDENTITY] pid=${pid} (${via}) runs session ${shortId(declared!)}, not ${shortId(sessionId)} — not using it`,
-  );
-  return true;
-}
-
-// The last SessionStart claim of a session whose process was found dead, kept
-// after Strategy 0 below deletes the file: the delivery path asks it which
-// terminal last ran the session before resuming one in tmux (handHostGrace.ts).
-// Bounded: one small record per session that died this daemon lifetime.
-const deadClaims = new Map<string, unknown>();
-function rememberDeadClaim(sessionId: string, claim: unknown): void {
-  deadClaims.delete(sessionId);
-  deadClaims.set(sessionId, claim);
-  if (deadClaims.size > 1000) {
-    const oldest = deadClaims.keys().next().value;
-    if (oldest !== undefined) deadClaims.delete(oldest);
-  }
-}
-
-async function findSessionProcessImpl(
-  sessionId: string,
-  agentType: AgentClientId = "claude",
-): Promise<ClaudeSessionInfo | null> {
-  // Check process cache first
-  const cached = await getCachedSessionProcess(sessionId);
-  if (cached) {
-    log(
-      `Process cache hit for session ${shortId(sessionId)}: pid=${cached.pid}`,
-    );
-    return cached;
-  }
-
-  const binaryPattern = sessionProcessGrepToken(agentType, "claude");
-
-  try {
-    const codexResumeCandidates: Array<{ pid: number; tty: string }> = [];
-    // Strategy 0: Check session registry (written by SessionStart hook)
-    try {
-      const registryFile = path.join(
-        CONFIG_DIR,
-        "session-registry",
-        `${sessionId}.json`,
-      );
-      if (fs.existsSync(registryFile)) {
-        const reg = JSON.parse(fs.readFileSync(registryFile, "utf-8"));
-        const pid = reg.pid;
-        const tty = normalizeTty(reg.tty);
-        const termProgram = reg.term || undefined;
-        if (isDaemonGuessForSubagent(reg, findSessionJsonlPath(sessionId))) {
-          // The daemon's own guess for a subagent, which could only have named
-          // its parent's pid (isSubagentTranscriptPath). Not this session's process.
-          try {
-            fs.unlinkSync(registryFile);
-          } catch {}
-        } else if (
-          (await execAsync(`ps -o comm= -p ${pid} 2>/dev/null`)).stdout.trim()
-        ) {
-          // Alive and a claude-like process.
-          if (agentType === "codex") {
-            log(
-              `Ignoring registry candidate for codex session ${shortId(sessionId)} (pid=${pid})`,
-            );
-          } else if (
-            await rejectsForeignProcess(
-              sessionId,
-              pid,
-              "registry",
-              typeof reg.ts === "number" ? reg.ts : undefined,
-            )
-          ) {
-            // The pid lives on but runs another session now (a reused pid, or an
-            // in-process switch): this registration is stale, not this session's.
-            try {
-              fs.unlinkSync(registryFile);
-            } catch {}
-          } else {
-            const result = { pid, tty, sessionId, termProgram };
-            cacheSessionProcess(sessionId, result);
-            log(
-              `Found session ${shortId(sessionId)} via registry: pid=${pid}, tty=${tty}, term=${termProgram ?? "unknown"}`,
-            );
-            return result;
-          }
-        } else {
-          // Process is dead, clean up stale registry. The claim still says
-          // which terminal last ran the session; the delivery path reads it
-          // before resuming (handHostGrace.ts).
-          rememberDeadClaim(sessionId, reg);
-          try {
-            fs.unlinkSync(registryFile);
-          } catch {}
-        }
-      }
-    } catch {}
-
-    // Strategy A: find resumed sessions by command line
-    try {
-      const lines = await psAuxGrep(binaryPattern);
-      const geminiCandidates: Array<{ pid: number; tty: string }> = [];
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        const isResume = isResumeInvocation(agentType, line);
-        if (!isResume && agentType !== "gemini") continue;
-        const parts = line.trim().split(/\s+/);
-        if (parts.length < 7) continue;
-        const pid = parseInt(parts[1], 10);
-        const tty = parts[6];
-        if (isNaN(pid) || tty === "?" || tty === "??") continue;
-        const normalizedTty = normalizeTty(tty);
-        if (line.includes(sessionId)) {
-          if (agentType === "codex") {
-            codexResumeCandidates.push({ pid, tty: normalizedTty });
-            continue;
-          }
-          // argv carries no TERM_PROGRAM; the session's claim for this pid may.
-          const termProgram = registeredTerminalFor(
-            registryRegistrationFor(sessionId),
-            pid,
-          );
-          const result = {
-            pid,
-            tty: normalizedTty,
-            sessionId,
-            ...(termProgram ? { termProgram } : {}),
-          };
-          cacheSessionProcess(sessionId, result);
-          log(
-            `Found session ${shortId(sessionId)} via resume process match: pid=${pid}${termProgram ? `, term=${termProgram}` : ""}`,
-          );
-          return result;
-        }
-        if (agentType === "gemini") {
-          geminiCandidates.push({ pid, tty: normalizedTty });
-        }
-      }
-
-      if (agentType === "gemini" && geminiCandidates.length > 0) {
-        if (geminiCandidates.length === 1) {
-          const only = geminiCandidates[0];
-          const result = { pid: only.pid, tty: only.tty, sessionId };
-          cacheSessionProcess(sessionId, result);
-          log(
-            `Found Gemini session ${shortId(sessionId)} via single process candidate: pid=${only.pid}`,
-          );
-          return result;
-        }
-
-        // Gemini CLI may not expose session ids in argv; pick most recently started candidate.
-        let newest: { pid: number; tty: string; startedAt: number } | null =
-          null;
-        for (const c of geminiCandidates) {
-          try {
-            const { stdout: startOut } = await execAsync(
-              `ps -o lstart= -p ${c.pid}`,
-            );
-            const startedAt = new Date(startOut.trim()).getTime();
-            if (
-              !isNaN(startedAt) &&
-              (!newest || startedAt > newest.startedAt)
-            ) {
-              newest = { pid: c.pid, tty: c.tty, startedAt };
-            }
-          } catch {}
-        }
-
-        if (newest) {
-          const result = { pid: newest.pid, tty: newest.tty, sessionId };
-          cacheSessionProcess(sessionId, result);
-          log(
-            `Found Gemini session ${shortId(sessionId)} via newest process heuristic: pid=${newest.pid}`,
-          );
-          return result;
-        }
-
-        const fallback = geminiCandidates[0];
-        const result = { pid: fallback.pid, tty: fallback.tty, sessionId };
-        cacheSessionProcess(sessionId, result);
-        log(
-          `Found Gemini session ${shortId(sessionId)} via fallback process candidate: pid=${fallback.pid}`,
-        );
-        return result;
-      }
-    } catch {}
-
-    // Strategy A1c: cursor-agent writes no registry, but the live process holds
-    // its chat's store.db open (~/.cursor/chats/<md5(cwd)>/<chatId>/store.db).
-    if (agentType === "cursor") {
-      const { findCursorCliChat } =
-        await import("./workers/cursorObservation.js");
-      const chat = await findCursorCliChat(
-        process.env.HOME || "",
-        sessionId,
-      ).catch(() => null);
-      if (!chat) return null;
-      for (const pid of await pidsWithFileOpen(
-        path.join(chat.dir, "store.db"),
-      )) {
-        const tty = await ttyOfPid(pid);
-        if (!tty) continue;
-        const tmuxTarget = await findTmuxPaneForTty(tty).catch(() => null);
-        const result = { pid, tty, sessionId };
-        cacheSessionProcess(sessionId, result, tmuxTarget || undefined);
-        log(
-          `Found cursor session ${shortId(sessionId)} via open chat store: pid=${pid}${tmuxTarget ? ` tmux=${tmuxTarget}` : ""}`,
-        );
-        return result;
-      }
-      return null;
-    }
-
-    // Strategy A2: Codex live-session matching by open JSONL file (works for non-resume iTerm sessions)
-    if (agentType === "codex") {
-      try {
-        const stdout = (await psAuxGrep("codex")).join("\n");
-        const lines = stdout.trim().split("\n");
-        const candidates: Array<{
-          pid: number;
-          tty: string;
-          tmuxTarget: string | null;
-        }> = [];
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const parts = line.trim().split(/\s+/);
-          if (parts.length < 7) continue;
-          const pid = parseInt(parts[1], 10);
-          const tty = parts[6];
-          if (isNaN(pid) || tty === "?" || tty === "??") continue;
-
-          try {
-            const { stdout: lsofOut } = await execAsync(
-              `lsof -p ${pid} 2>/dev/null`,
-            );
-            if (!hasCodexSessionFileOpen(lsofOut, sessionId)) continue;
-            const normalizedTty = normalizeTty(tty);
-            let tmuxTarget: string | null = null;
-            try {
-              tmuxTarget = await findTmuxPaneForTty(normalizedTty);
-            } catch {}
-            candidates.push({ pid, tty: normalizedTty, tmuxTarget });
-          } catch {}
-        }
-
-        if (candidates.length > 0) {
-          const preferred = choosePreferredCodexCandidate(candidates);
-          if (!preferred) return null;
-          const result = { pid: preferred.pid, tty: preferred.tty, sessionId };
-          cacheSessionProcess(
-            sessionId,
-            result,
-            preferred.tmuxTarget || undefined,
-          );
-          if (preferred.tmuxTarget) {
-            log(
-              `Found codex session ${shortId(sessionId)} via lsof session file match (tmux): pid=${preferred.pid}`,
-            );
-          } else {
-            log(
-              `Found codex session ${shortId(sessionId)} via lsof session file match (non-tmux preferred): pid=${preferred.pid}`,
-            );
-          }
-          return result;
-        }
-
-        if (codexResumeCandidates.length > 0) {
-          const candidate = codexResumeCandidates[0];
-          const result = { pid: candidate.pid, tty: candidate.tty, sessionId };
-          cacheSessionProcess(sessionId, result);
-          log(
-            `Found codex session ${shortId(sessionId)} via resume process fallback: pid=${candidate.pid}`,
-          );
-          return result;
-        }
-      } catch {}
-    }
-
-    // Strategy B: Scan tmux sessions named cc-resume-* or codecast-*
-    try {
-      for (const tmuxName of await findTmuxSessionsById(sessionId, tmuxExec)) {
-        // Get the pane TTY for this tmux session
-        try {
-          const { stdout: paneInfo } = await tmuxExec([
-            "list-panes",
-            "-t",
-            tmuxName,
-            "-F",
-            "#{pane_tty} #{pane_pid}",
-          ]);
-          const paneLine = paneInfo.trim().split("\n")[0];
-          if (paneLine) {
-            const [paneTty, panePidStr] = paneLine.split(" ");
-            const panePid = parseInt(panePidStr, 10);
-            if (!isNaN(panePid) && paneTty) {
-              try {
-                const { stdout: childPs } = await execAsync(
-                  `pgrep -P ${panePid} -f ${binaryPattern} 2>/dev/null`,
-                );
-                const childPid = parseInt(
-                  childPs.trim().split("\n")[0]?.trim(),
-                  10,
-                );
-                // A tmux named for this session can host another session's agent
-                // (observed: cc-resume-c291b8e9 running `claude --resume 3d2a9117`).
-                // The name is where the session was PUT; the process says what
-                // runs there now.
-                if (
-                  !isNaN(childPid) &&
-                  (await rejectsForeignProcess(
-                    sessionId,
-                    childPid,
-                    `tmux ${tmuxName}`,
-                  ))
-                )
-                  continue;
-                if (!isNaN(childPid)) {
-                  const result = {
-                    pid: childPid,
-                    tty: normalizeTty(paneTty),
-                    sessionId,
-                  };
-                  cacheSessionProcess(sessionId, result, `${tmuxName}:0.0`);
-                  log(
-                    `Found session ${shortId(sessionId)} via tmux session ${tmuxName}: pid=${childPid}`,
-                  );
-                  return result;
-                }
-                // No agent child process found - check if pane shell itself is an agent
-                if (
-                  (await isAgentProcess(panePid)) &&
-                  !(await rejectsForeignProcess(
-                    sessionId,
-                    panePid,
-                    `tmux ${tmuxName}`,
-                  ))
-                ) {
-                  const result = {
-                    pid: panePid,
-                    tty: normalizeTty(paneTty),
-                    sessionId,
-                  };
-                  cacheSessionProcess(sessionId, result, `${tmuxName}:0.0`);
-                  log(
-                    `Found session ${shortId(sessionId)} via tmux session ${tmuxName}: pid=${panePid} (direct)`,
-                  );
-                  return result;
-                }
-                log(
-                  `Tmux session ${tmuxName} has no active agent (shell pid=${panePid}), skipping`,
-                );
-              } catch {}
-            }
-          }
-        } catch {}
-      }
-    } catch {}
-
-    // Strategy C: CWD-based matching for non-resumed sessions. Never for a
-    // subagent: the only process in its cwd that could be it is its parent.
-    const jsonlPath = processLookupAllowsCwdFallback(agentType)
-      ? findSessionJsonlPath(sessionId)
-      : null;
-    if (jsonlPath) {
-      const jsonlStat = fs.statSync(jsonlPath);
-      const recentlyModified = Date.now() - jsonlStat.mtimeMs < 60_000;
-
-      if (recentlyModified) {
-        // Determine the project directory from the JSONL content
-        const jsonlContent = readFileHeadLines(jsonlPath);
-        const projectCwd =
-          extractCwd(jsonlContent) ||
-          (agentType === "codex" ? extractCodexCwd(jsonlContent) : null);
-
-        if (projectCwd) {
-          try {
-            const psPattern = sessionProcessGrepToken(
-              agentType,
-              "/claude\\b|claude-code",
-            );
-            const { candidates, unclaimed } = await cwdMatchCandidates(
-              jsonlPath,
-              projectCwd,
-              {
-                psLines: () => psAuxGrep(psPattern),
-                cwds: (pids) => processCwdCache.cwds(pids),
-                claimedElsewhere: (pid) =>
-                  [...sessionProcessCache].some(
-                    ([sid, info]) => sid !== sessionId && info.pid === pid,
-                  ),
-              },
-            );
-
-            if (unclaimed.length === 1) {
-              const result = {
-                pid: unclaimed[0].pid,
-                tty: unclaimed[0].tty,
-                sessionId,
-              };
-              cacheSessionProcess(sessionId, result);
-              log(
-                `Found session ${shortId(sessionId)} via CWD match: pid=${unclaimed[0].pid}, cwd=${projectCwd}`,
-              );
-              return result;
-            } else if (unclaimed.length > 1) {
-              // Disambiguate using JSONL birth time vs process start time
-              const jsonlBirthMs = jsonlStat.birthtimeMs;
-              let bestCandidate: { pid: number; tty: string } | null = null;
-              let bestDelta = Infinity;
-
-              for (const c of unclaimed) {
-                try {
-                  const { stdout: etimeOut } = await execAsync(
-                    `ps -o lstart= -p ${c.pid}`,
-                  );
-                  const processStart = new Date(etimeOut.trim()).getTime();
-                  const delta = Math.abs(processStart - jsonlBirthMs);
-                  if (delta < bestDelta) {
-                    bestDelta = delta;
-                    bestCandidate = c;
-                  }
-                } catch {}
-              }
-
-              if (bestCandidate && bestDelta < 300_000) {
-                const result = {
-                  pid: bestCandidate.pid,
-                  tty: bestCandidate.tty,
-                  sessionId,
-                };
-                cacheSessionProcess(sessionId, result);
-                log(
-                  `Found session ${shortId(sessionId)} via CWD+timing match: pid=${bestCandidate.pid}, delta=${Math.round(bestDelta / 1000)}s`,
-                );
-                return result;
-              }
-              log(
-                `CWD match found ${unclaimed.length} unclaimed candidates for ${shortId(sessionId)}, could not disambiguate`,
-              );
-            } else {
-              // Debug: it fires on every pass for every unmatched subagent and was a
-              // tenth of daemon.log, which keeps only ~50 MB of history.
-              log(
-                `CWD match found ${candidates.length} candidates for ${shortId(sessionId)} but all claimed by other sessions`,
-                "debug",
-              );
-            }
-          } catch {}
-        }
-      }
-    }
-
-    return null;
-  } catch (err) {
-    log(
-      `Error finding Claude session process: ${err instanceof Error ? err.message : String(err)}`,
-    );
-    return null;
-  }
+async function psSnapshotLines(args: string[]): Promise<string[]> {
+  return (await ensureSessionProcess()).psSnapshotLines(args);
 }
 
 // Session-control commands (escape / rewind / send_keys) must act on the SAME
@@ -30571,9 +29610,7 @@ async function discoverAndLinkSession(
     let foundInOtherTmux = false;
     for (const sessionId of candidates) {
       try {
-        const proc = await findSessionProcess(sessionId, "claude").catch(
-          () => null,
-        );
+        const proc = await findSessionProcess(sessionId, "claude");
         if (proc) {
           const tmuxPane = await findTmuxPaneForTty(proc.tty);
           if (tmuxPane && tmuxPane.split(":")[0] === tmuxSession) {
@@ -30758,180 +29795,33 @@ interface CachedProcessInfo {
 }
 
 const sessionProcessCache = new Map<string, CachedProcessInfo>();
-const PROCESS_CACHE_TTL_MS = 30_000;
+const deadClaims = new Map<string, unknown>();
 
-// ── Registry supersession probe ─────────────────────────────────────────────
-// The session's own registry file, read cheaply and memoized: the sync settle
-// paths (agentProcessPid → verifiedOpenTasks) consult it on every settle, so
-// the read must not hit disk each time. A short TTL keeps the heal window
-// close to the cache's own revalidation cadence.
-const REGISTRY_PROBE_TTL_MS = 30_000;
-const registryProbeCache = new Map<string, { at: number; reg: unknown }>();
 function registryRegistrationFor(sessionId: string): unknown {
-  const hit = registryProbeCache.get(sessionId);
-  if (hit && Date.now() - hit.at < REGISTRY_PROBE_TTL_MS) return hit.reg;
-  let reg: unknown = null;
-  try {
-    reg = JSON.parse(
-      fs.readFileSync(
-        path.join(CONFIG_DIR, "session-registry", `${sessionId}.json`),
-        "utf-8",
-      ),
-    );
-  } catch {
-    reg = null;
-  }
-  // Bounded: entries are per live-ish session; a runaway caller must not grow
-  // this without limit.
-  if (registryProbeCache.size > 1000) registryProbeCache.clear();
-  registryProbeCache.set(sessionId, { at: Date.now(), reg });
-  return reg;
+  return sessionProcessService().registryRegistrationFor(sessionId);
 }
 
-// Drop a cached session→pid mapping the session's own registry has proven
-// stale (a newer hook registration names a different pid). Returns true when
-// the entry was dropped; the next discovery re-fills from the registry
-// (Strategy 0). This is the self-heal for the "unknown verdict fails open"
-// hole: the old pid often can't be CONVICTED as foreign (it has no current
-// claims), but the session's own file can still outvote it.
 function dropSupersededProcessCacheEntry(sessionId: string): boolean {
-  const cached = sessionProcessCache.get(sessionId);
-  if (!cached) return false;
-  const reg = registryRegistrationFor(sessionId);
-  if (
-    !registrySupersedesCachedPid(
-      reg as {
-        pid?: unknown;
-        ts?: unknown;
-        term?: unknown;
-        src?: unknown;
-      } | null,
-      cached.pid,
-      cached.filledAt,
-    )
-  )
-    return false;
-  log(
-    `[IDENTITY] session ${shortId(sessionId)}: registry hook claim names pid ${(reg as { pid: number }).pid}, newer than cached fill — dropping stale cached pid ${cached.pid}`,
-  );
-  sessionProcessCache.delete(sessionId);
-  return true;
+  if (!sessionProcessCache.has(sessionId)) return false;
+  return sessionProcessService().dropSupersededProcessCacheEntry(sessionId);
 }
-
-// Server rows registered with their tmux name, so a later tmux discovery for
-// the same session (e.g. a session that started OUTSIDE tmux and was resumed
-// into one — registration happens once at first detection, so its row carries
-// tmux_session=null forever and the web header never shows the copy-tmux-attach
-// icon) re-registers exactly once per name change.
-const registeredTmuxBySession = new Map<string, string>();
 
 export function cacheSessionProcess(
   sessionId: string,
   info: ClaudeSessionInfo,
   tmuxTarget?: string,
 ): void {
-  // A re-fill for the same process that knows no terminal (the liveness pass, a
-  // resume process match) keeps the one an earlier fill learned: the process's
-  // terminal cannot have changed, and losing it sends delivery to iTerm2. A
-  // first fill with none reads it from the process's environment.
-  const prior = sessionProcessCache.get(sessionId);
-  const termProgram =
-    info.termProgram ??
-    (prior?.pid === info.pid ? prior.termProgram : undefined) ??
-    terminalProgramOf(info.pid);
-  sessionProcessCache.set(sessionId, {
-    pid: info.pid,
-    tty: info.tty,
-    tmuxTarget,
-    termProgram,
-    lastVerified: Date.now(),
-    filledAt: Date.now(),
-  });
-  // A fresh fill is a fresh answer — don't let a pre-fill registry probe hide
-  // a registration written moments before this mapping was discovered.
-  registryProbeCache.delete(sessionId);
-  // Backfill tmux_session on the server row when this cache fill is the first
-  // place the tmux placement shows up. registerManagedSession patches the
-  // existing row by session_id; conversation_id/device_id are omitted so the
-  // ownership stamp is untouched.
-  const tmuxName = tmuxTarget?.split(":")[0];
-  if (
-    tmuxName &&
-    syncServiceRef &&
-    registeredTmuxBySession.get(sessionId) !== tmuxName
-  ) {
-    registeredTmuxBySession.set(sessionId, tmuxName);
-    // A notOwner refusal is a lease conflict (e.g. the source machine of a
-    // reparent still heartbeats its row). Forget the name so a later scan
-    // retries — once the conflict clears, the backfill lands without waiting
-    // for a daemon restart.
-    syncServiceRef
-      .registerManagedSession(sessionId, info.pid, tmuxName)
-      .then((res) => {
-        if (
-          res &&
-          (res as any).notOwner &&
-          registeredTmuxBySession.get(sessionId) === tmuxName
-        ) {
-          registeredTmuxBySession.delete(sessionId);
-        }
-      })
-      .catch(() => {});
-  }
-}
-
-// Dead, provably not an agent, or now another session's agent. A ps that gave
-// no answer proves none of these, so the cached pid stands.
-async function cachedProcessGone(
-  sessionId: string,
-  cached: { pid: number; filledAt: number },
-  label: string,
-): Promise<boolean> {
-  return (
-    !isProcessRunning(cached.pid) ||
-    (await agentProcessVerdict(cached.pid)) === false ||
-    (await rejectsForeignProcess(
-      sessionId,
-      cached.pid,
-      label,
-      Math.floor(cached.filledAt / 1000),
-    ))
-  );
+  sessionProcessService().cacheSessionProcess(sessionId, info, tmuxTarget);
 }
 
 export async function getCachedSessionProcess(
   sessionId: string,
 ): Promise<ClaudeSessionInfo | null> {
-  // Supersession outranks the TTL: a registry hook claim newer than this
-  // mapping proves it stale however recently the pid checked out as alive.
-  if (dropSupersededProcessCacheEntry(sessionId)) return null;
-  const cached = sessionProcessCache.get(sessionId);
-  if (!cached) return null;
-  if (Date.now() - cached.lastVerified > PROCESS_CACHE_TTL_MS) {
-    // Alive, an agent, and still THIS session's agent — a cached pid outlives an
-    // in-process /clear or /resume switch as easily as it outlives the process.
-    if (await cachedProcessGone(sessionId, cached, "cache")) {
-      sessionProcessCache.delete(sessionId);
-      return null;
-    }
-    cached.lastVerified = Date.now();
-  }
-  if (!cached.tty) cached.tty = await ttyOfPid(cached.pid);
-  return {
-    pid: cached.pid,
-    tty: cached.tty,
-    sessionId,
-    termProgram: cached.termProgram,
-  };
+  return (await ensureSessionProcess()).getCachedSessionProcess(sessionId);
 }
 
 async function validateProcessCache(): Promise<void> {
-  for (const [sessionId, cached] of sessionProcessCache) {
-    if (dropSupersededProcessCacheEntry(sessionId)) continue;
-    if (await cachedProcessGone(sessionId, cached, "cache sweep")) {
-      sessionProcessCache.delete(sessionId);
-    }
-  }
+  await (await ensureSessionProcess()).validateCache();
 }
 
 const latestSessionResources = new Map<string, SessionResources>();
@@ -31290,131 +30180,13 @@ async function pushSessionMetrics(
   }
 }
 
-const LIVENESS_RECONCILE_INTERVAL_MS = 120_000; // 2 min — conservative; daemon is load-sensitive
+const LIVENESS_RECONCILE_INTERVAL_MS = 120_000;
 
-// Periodic liveness reconciliation for the Sessions page.
-//
-// sessionProcessCache is otherwise seeded only by event-driven discovery (a
-// JSONL write), so a session that goes idle and stops writing is never
-// re-tracked after a daemon restart and wrongly shows as "dead". This sweep
-// re-establishes the session→pid mapping for every managed_sessions row whose
-// agent is still alive, so collectResourceSnapshot reports fresh metrics and the
-// page's liveness signal becomes accurate.
-//
-// Cheap by construction: one Convex query + one `tmux list-panes -a`, then a
-// bounded process-tree walk only for rows whose tmux session is actually live.
 export async function reconcileSessionLiveness(
   platform = process.platform,
 ): Promise<void> {
-  if (platform !== "darwin" && platform !== "linux") return;
   if (!syncServiceRef) return;
-  if (isInWakeGrace()) return;
-
-  const catalog = await syncServiceRef.listManagedSessions();
-  if (!catalog || catalog.length === 0) return;
-
-  const pending = catalog.filter(
-    ({ session_id }) =>
-      !sessionProcessCache.has(session_id) &&
-      !codexOwnedPilot?.ownsThread(session_id),
-  );
-  if (!pending.length) return;
-
-  // session_name -> pane_pid for every live pane, in one call.
-  const paneByTmux = new Map<string, { pid: number; tty: string }>();
-  if (hasTmux()) {
-    try {
-      const { stdout } = await tmuxExec(
-        ["list-panes", "-a", "-F", "#{session_name} #{pane_pid} #{pane_tty}"],
-        { timeout: 5000, killSignal: "SIGKILL" },
-      );
-      for (const line of stdout.trim().split("\n")) {
-        const [name, pid, tty] = line.trim().split(/\s+/);
-        const n = parseInt(pid, 10);
-        if (name && !isNaN(n) && !paneByTmux.has(name))
-          paneByTmux.set(name, { pid: n, tty: tty ? normalizeTty(tty) : "" });
-      }
-    } catch {}
-  }
-
-  // Resolve agent pids with bounded concurrency — each resolution is a
-  // process-tree walk (pgrep), and doing ~160 sequentially stalls for tens of
-  // seconds under load. A small pool keeps the boot sweep to a few seconds
-  // without flooding the process table.
-  let seeded = 0;
-  const CONCURRENCY = 12;
-  for (let i = 0; i < pending.length; i += CONCURRENCY) {
-    const batch = pending.slice(i, i + CONCURRENCY);
-    await Promise.all(
-      batch.map(async (row) => {
-        let agentPid: number | null = null;
-        let tty = "";
-        const pane = row.tmux_session
-          ? paneByTmux.get(row.tmux_session)
-          : undefined;
-        if (pane !== undefined) {
-          // The row's tmux name is where the session was PUT; the pane says what
-          // runs there now. One long-lived resume tmux carried six sessions' rows
-          // on 2026-09-07 and this sweep seeded all six with its one agent pid.
-          const found = await findAgentPidInTree(pane.pid);
-          if (
-            found !== null &&
-            !(await rejectsForeignProcess(
-              row.session_id,
-              found,
-              `liveness tmux ${row.tmux_session}`,
-            ))
-          ) {
-            agentPid = found;
-            tty = pane.tty;
-          }
-        } else if (
-          row.agent_pid &&
-          isProcessRunning(row.agent_pid) &&
-          (await isAgentProcess(row.agent_pid))
-        ) {
-          // A bare pid off the server row carries no stamp, so a reused pid can't
-          // be told from the real one by age, and "agent-shaped" admits any bun or
-          // node process (a leaked test fixture took one on 2026-09-07). Only a
-          // process that says it runs this session — argv or hook claim — is
-          // taken; an unknown one is left to on-demand discovery.
-          const identity = await describeProcessIdentity(row.agent_pid);
-          if (
-            judgeProcessIdentity({ sessionId: row.session_id, ...identity })
-              .verdict === "owned"
-          ) {
-            agentPid = row.agent_pid;
-            tty = await ttyOfPid(row.agent_pid);
-          }
-        }
-        if (agentPid !== null) {
-          // The terminal comes from the session's own SessionStart claim for this
-          // pid: a session resumed by hand in herdr or Ghostty is still a managed
-          // row here, and a fill without its terminal sends delivery to iTerm2.
-          // The row's tmux name is passed on only when a pane still runs there;
-          // otherwise registering it again keeps the server pointing at a dead one.
-          const termProgram = registeredTerminalFor(
-            registryRegistrationFor(row.session_id),
-            agentPid,
-          );
-          cacheSessionProcess(
-            row.session_id,
-            {
-              pid: agentPid,
-              tty,
-              sessionId: row.session_id,
-              ...(termProgram ? { termProgram } : {}),
-            },
-            pane !== undefined ? row.tmux_session : undefined,
-          );
-          seeded++;
-        }
-      }),
-    );
-  }
-
-  if (seeded > 0)
-    log(`[LIVENESS] Reconciled ${seeded} live session(s) into process cache`);
+  await (await ensureSessionProcess()).runReconcileNow(platform);
 }
 
 function resolveSessionId(filePath: string): string {
@@ -32296,7 +31068,7 @@ async function relocateForeignOccupant(
         timeout: 3000,
         killSignal: "SIGKILL",
       });
-      homeLive = await isTmuxAgentAlive(home, occupant);
+      homeLive = (await tmuxAgentLiveness(home, occupant)) !== false;
     } catch {}
     if (homeLive) {
       log(
@@ -33311,7 +32083,7 @@ async function autoResumeSessionInner(
       }
     }
     if (!ready) {
-      const alive = await isTmuxAgentAlive(tmuxSession).catch(() => false);
+      const alive = await isTmuxAgentAlive(tmuxSession);
       if (!alive) {
         await assertResumePaneReplaceable(tmuxSession);
         logDelivery(
@@ -33933,12 +32705,16 @@ async function postDeliveryHealthCheck(
   // — a missing agent process or empty pane is not enough signal to tear
   // down a session out from under the user. They drive repair from the UI's
   // Kill & restart action when something looks wrong.
-  const alive = await isTmuxAgentAlive(tmuxSession);
-  if (alive) {
+  const alive = await tmuxAgentLiveness(tmuxSession);
+  if (alive === true) {
     log(`Health check: session ${sessionId.slice(0, 8)} is healthy`);
     try {
       await syncService.setSessionError(conversationId);
     } catch {}
+  } else if (alive === null) {
+    log(
+      `Health check: session ${sessionId.slice(0, 8)} liveness unknown in ${tmuxSession}`,
+    );
   } else {
     log(
       `Health check: session ${sessionId.slice(0, 8)} agent looks idle/missing in ${tmuxSession}; not auto-killing (use Kill & restart in UI if wedged)`,
@@ -34003,7 +32779,7 @@ async function findLiveTmuxForConversation(
     )) {
       if (
         (await matchesTmuxConversation(name, conversationId, tmuxExec)) &&
-        (await isTmuxAgentAlive(name))
+        (await tmuxAgentLiveness(name)) !== false
       ) {
         candidates.push({ tmuxSession: name, conversationId, alive: true });
         break;
@@ -34015,7 +32791,7 @@ async function findLiveTmuxForConversation(
           await findTmuxSessionsById(conversationId, tmuxExec, "conversation")
         ).filter(isManagedTmuxName);
     for (const name of names) {
-      const alive = await isTmuxAgentAlive(name);
+      const alive = (await tmuxAgentLiveness(name)) !== false;
       candidates.push({ tmuxSession: name, conversationId, alive });
     }
     const match = pickReusableConversationTmux(candidates, conversationId);
@@ -36181,141 +34957,35 @@ function isProcessRunning(pid: number): boolean {
   }
 }
 
-/**
- * Is a live agent running in this tmux session — and, when `sessionId` is given,
- * is it THIS session's agent? A tmux named for a session can host a different
- * session's process (see judgeProcessIdentity); for the caller that is not
- * "alive", it is "occupied by someone else", and reusing it would inject this
- * session's messages into that other agent.
- */
 async function isTmuxAgentAlive(
   tmuxSession: string,
   sessionId?: string,
 ): Promise<boolean> {
-  return (await tmuxAgentLiveness(tmuxSession, sessionId)) === true;
+  return (await ensureSessionProcess()).isTmuxAgentAlive(
+    tmuxSession,
+    sessionId,
+  );
 }
 
-// true: an agent runs in the pane. false: tmux, ps and the pane all answered and
-// none shows one (pane content alone never counts: it is likely the dead
-// process's last output). null: a probe got no answer (tmuxLiveness.ts).
 async function tmuxAgentLiveness(
   tmuxSession: string,
   sessionId?: string,
 ): Promise<boolean | null> {
-  if (!hasTmux()) return false;
-  let panePid: number | "gone" | null;
-  try {
-    const { stdout } = await tmuxExec(
-      ["list-panes", "-t", tmuxSession, "-F", "#{pane_pid}"],
-      { timeout: 3000, killSignal: "SIGKILL" },
-    );
-    const pid = parseInt(stdout.trim(), 10);
-    panePid = Number.isFinite(pid) ? pid : "gone";
-  } catch (err) {
-    panePid = isTmuxSessionMissingError(err) ? "gone" : null;
-  }
-  if (typeof panePid !== "number")
-    return classifyTmuxLiveness({ panePid, agent: null, pane: null });
-
-  const agent = await agentInTree(panePid);
-  if (
-    typeof agent === "number" &&
-    sessionId &&
-    (await rejectsForeignProcess(sessionId, agent, `tmux ${tmuxSession}`))
-  )
-    return false;
-  let pane: string | null = null;
-  try {
-    ({ stdout: pane } = await tmuxExec(
-      ["capture-pane", "-p", "-J", "-t", tmuxSession, "-S", "-10"],
-      { timeout: 3000, killSignal: "SIGKILL" },
-    ));
-  } catch {}
-  const live = classifyTmuxLiveness({ panePid, agent, pane });
-  if (live && sessionId && typeof agent === "number")
-    cacheSessionProcess(
-      sessionId,
-      { pid: agent, tty: "", sessionId },
-      tmuxSession,
-    );
-  return live;
+  return (await ensureSessionProcess()).tmuxAgentLiveness(
+    tmuxSession,
+    sessionId,
+  );
 }
 
-// Walk a process tree (BFS, bounded depth) and return the first agent process
-// pid found, or null. The pid is what we seed into sessionProcessCache — it must
-// be the agent itself (not the parent shell) so the cache's isAgentProcess
-// revalidation keeps it alive.
 async function findAgentPidInTree(
   rootPid: number,
   maxDepth = 4,
 ): Promise<number | null> {
-  const found = await agentInTree(rootPid, maxDepth);
-  return typeof found === "number" ? found : null;
+  return (await ensureSessionProcess()).findAgentPidInTree(rootPid, maxDepth);
 }
 
-// The same walk, telling "no agent here" ("absent": every ps and pgrep
-// answered) from "could not see" (null: one timed out). The root is checked
-// first: a bare `claude` pane_pid is the agent.
-async function agentInTree(
-  rootPid: number,
-  maxDepth = 4,
-): Promise<number | "absent" | null> {
-  const visited = new Set<number>();
-  let unsure = false;
-  async function scan(pids: number[], depth: number): Promise<number | null> {
-    if (depth > maxDepth || pids.length === 0) return null;
-    for (const pid of pids) {
-      if (visited.has(pid)) continue;
-      visited.add(pid);
-      const verdict = await agentProcessVerdict(pid);
-      if (verdict === true) return pid;
-      if (verdict === null) unsure = true;
-    }
-    for (const pid of pids) {
-      let children: number[] = [];
-      try {
-        const { stdout } = await execAsync(`pgrep -P ${pid}`, {
-          timeout: 3000,
-          killSignal: "SIGKILL",
-        });
-        children = stdout.trim().split(/\s+/).filter(Boolean).map(Number);
-      } catch (err) {
-        // pgrep exits 1 when the process has no children; anything else is no answer.
-        if (
-          (err as { code?: number; killed?: boolean }).code !== 1 ||
-          (err as { killed?: boolean }).killed
-        )
-          unsure = true;
-      }
-      const found = await scan(children, depth + 1);
-      if (found !== null) return found;
-    }
-    return null;
-  }
-  const found = await scan([rootPid], 0);
-  return found ?? (unsure ? null : "absent");
-}
-
-// Async on purpose: this runs per session in fleet-wide sweeps (liveness
-// reconcile, process-tree scans). As a sync `ps` it blocked the event loop
-// ~1.8s per call under load (SLOW-SYNC-SPAWN, 2026-08-21) — dozens of calls per
-// sweep froze delivery for the whole fleet.
-// null when the pid is alive but ps gave no answer: under heavy load its 3s
-// budget runs out, and that says nothing about what runs there.
 async function agentProcessVerdict(pid: number): Promise<boolean | null> {
-  try {
-    const { stdout } = await execAsync(`ps -o comm= -p ${pid} 2>/dev/null`, {
-      timeout: 3000,
-      killSignal: "SIGKILL",
-    });
-    return isRecognizedAgentComm(stdout.trim());
-  } catch {
-    return isProcessRunning(pid) ? null : false;
-  }
-}
-
-async function isAgentProcess(pid: number): Promise<boolean> {
-  return (await agentProcessVerdict(pid)) === true;
+  return (await ensureSessionProcess()).agentProcessVerdict(pid);
 }
 
 let skipRespawn = false;
@@ -39814,8 +38484,6 @@ async function main(): Promise<void> {
     config.auth_token,
     observePaneInput,
   );
-  // Every echo this daemon uploads names the delivery it settles. Nothing
-  // above has awaited since syncService was built, so no upload precedes it.
   syncService.setDeliveryEchoes(deliveryEchoLedger());
   const transcriptUplink = startDaemonTranscriptUplink(syncService, {
     convexUrl,
@@ -39827,6 +38495,15 @@ async function main(): Promise<void> {
         openTranscriptUplink(syncTarget, opts),
       ),
   });
+  if (
+    !(await ensureSessionProcessOrExit(
+      sessionProcessLifecycle,
+      loadSessionProcessHost,
+      exitAfterSupervisorFailure,
+    ))
+  ) {
+    return;
+  }
 
   // Open the Convex WebSocket now, before the tmux warm restart. That scan
   // awaits every managed pane (133s for 135 sessions on 2026-09-15) and used
@@ -40316,7 +38993,9 @@ async function main(): Promise<void> {
     reconcileSessionLiveness().catch(() => {});
   }, 10_000);
   setInterval(() => {
-    reconcileSessionLiveness().catch(() => {});
+    void ensureSessionProcess()
+      .then((service) => service.reconcileLiveness())
+      .catch(() => {});
   }, LIVENESS_RECONCILE_INTERVAL_MS);
 
   // Send initial heartbeat
@@ -40387,8 +39066,8 @@ async function main(): Promise<void> {
           bootPacing.reattachConcurrency,
           async (tmuxSession) => {
             try {
-              const alive = await isTmuxAgentAlive(tmuxSession);
-              if (!alive) return;
+              const alive = await tmuxAgentLiveness(tmuxSession);
+              if (alive === false) return;
 
               const [sessionId, tmuxConvId, tmuxAgentType, tmuxProjectPath] =
                 await Promise.all([
@@ -44667,6 +43346,7 @@ async function main(): Promise<void> {
       );
     }
 
+    await sessionProcessLifecycle.stop();
     await ingestLifecycle.stop();
     transcriptRetryOwners.stop();
     subagentFinish.stop();

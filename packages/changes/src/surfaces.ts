@@ -67,6 +67,7 @@ const PACKAGE_AREAS = [
   "search",
   "secrets",
   "session-contract",
+  "session-process",
   "sessions",
   "ship",
   "signals",
