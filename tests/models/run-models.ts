@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { checkTraces } from "./check-traces";
 import { parseRuleSections } from "./config-rules";
 import expectations from "./expectations.json";
-import { assignModelShards } from "./model-shards";
+import { assignModelShards, TRACE_CHECK_COST } from "./model-shards";
 import { parseTlcResult } from "./tlc-result";
 
 const version = "1.7.4";
@@ -251,7 +251,7 @@ if (values.traces) process.exit(0);
 const selected =
   values.shard === undefined
     ? configs
-    : assignModelShards(configs, count)[index - 1];
+    : assignModelShards(configs, count, [TRACE_CHECK_COST])[index - 1];
 if (selected === undefined || selected.length === 0) {
   throw new Error(`Shard ${index}/${count} has no configurations.`);
 }
