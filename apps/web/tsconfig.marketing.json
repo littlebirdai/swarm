@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "vite-env.d.ts",
+    "lib/novnc.d.ts",
+    "app/(marketing)/**/*.ts",
+    "app/(marketing)/**/*.tsx",
+    "components/marketing/**/*.ts",
+    "components/marketing/**/*.tsx"
+  ]
+}

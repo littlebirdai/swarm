@@ -372,10 +372,11 @@ describe("matrices", () => {
     build: { target: ["web", "other"] },
     typecheck: {
       programs: [
-        "web sim",
-        "cli convex",
-        "evals playground packages",
-        "web-mount relay",
+        "web-app web-store sim",
+        "web-components web-marketing",
+        "web-lib web-mount",
+        "cli cli-tests cli-e2e relay",
+        "convex convex-schema evals playground packages",
       ],
     },
     "test-convex": { shard: [1, 2, 3] },

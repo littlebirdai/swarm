@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.typecheck.json",
+  "include": [
+    "src/**/*.d.ts",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "../../tests/codex-driver-parity/*.ts"
+  ],
+  "exclude": ["src/**/*.e2e.test.ts", "src/**/*.e2e.test.tsx"]
+}
