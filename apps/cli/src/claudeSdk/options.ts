@@ -42,6 +42,7 @@ export interface SdkLaunchSpec {
 export interface ParsedClaudeArgs {
   model?: string;
   effort?: string;
+  permissionMode?: "default";
   sessionId?: string;
   resume?: string;
   disallowedTools?: string[];
@@ -99,6 +100,7 @@ export function parseClaudeArgs(args: string[]): ParsedClaudeArgs {
     const flag = eq > 0 ? raw.slice(0, eq) : raw;
     const inline = eq > 0 ? raw.slice(eq + 1) : undefined;
     if (flag === "--permission-mode" && (inline ?? args[i + 1]) === "default") {
+      out.permissionMode = "default";
       if (inline === undefined) i++;
       continue;
     }

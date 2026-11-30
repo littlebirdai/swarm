@@ -115,12 +115,14 @@ test("a Claude session without a transcript reopens as a start with the same ses
   });
 });
 
-test("a Claude checkpoint must name the binding's session and a known mode", async () => {
+test("a Claude checkpoint must name the binding's session and use default mode", async () => {
   const binding = await readyBinding();
   expect(claudeCheckpointOf(binding).sessionId).toBe(binding.runtimeId);
   for (const handle of [
     binding.handle.replace(binding.runtimeId, crypto.randomUUID()),
-    binding.handle.replace('"default"', '"auto"'),
+    ...["auto", "acceptEdits", "plan", "dontAsk", "bypassPermissions"].map(
+      (mode) => binding.handle.replace('"default"', JSON.stringify(mode)),
+    ),
   ])
     expect(() => claudeCheckpointOf({ ...binding, handle })).toThrow(
       "Invalid owned Claude checkpoint",

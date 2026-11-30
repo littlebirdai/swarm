@@ -21,18 +21,10 @@ import {
 } from "./claude-owned-checkpoints.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
 
-const permissionModes = [
-  "default",
-  "acceptEdits",
-  "plan",
-  "dontAsk",
-  "bypassPermissions",
-] as const;
-
 const sessionIdPattern =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu;
 
-export type ClaudePermissionMode = (typeof permissionModes)[number];
+export type ClaudePermissionMode = "default";
 
 export type ClaudeOwnedOptions = {
   binary: () => string;
@@ -64,7 +56,7 @@ export const OWNED_CLAUDE_PROVIDER = {
 } as const;
 
 function isPermissionMode(mode: unknown): mode is ClaudePermissionMode {
-  return permissionModes.includes(mode as ClaudePermissionMode);
+  return mode === "default";
 }
 
 export function ownedClaudePermissionMode(
