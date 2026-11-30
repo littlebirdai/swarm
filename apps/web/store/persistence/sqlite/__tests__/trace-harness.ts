@@ -16,7 +16,11 @@ import {
   SQLITE_EPOCH_STORAGE_KEY,
   type CacheEpoch,
 } from "../protocol";
-import type { SqliteWorkerCacheClient } from "../worker-client";
+import {
+  createSqliteWorkerClient,
+  type SqliteWorkerCacheClient,
+} from "../worker-client";
+import { createIdbJournalBridge } from "../journal-bridge";
 import { installBrowserSqliteWorker } from "./browser-worker-globals";
 import { removeTempDirs, tempDir } from "./client-harness";
 
@@ -474,4 +478,91 @@ function hookTimeline(origin: TraceOrigin): () => void {
     db.meta.hook("updating").unsubscribe(onUpdate);
     db.delete = originalDelete;
   };
+}
+
+export function browserAdapters(): Pick<
+  Parameters<typeof createSqliteWorkerClient>[0],
+  "epochStore" | "locks" | "channelTransport" | "spawnWorker" | "opfsSupported"
+> {
+  return {
+    epochStore: {
+      read() {
+        try {
+          return parseCacheEpoch(
+            localStorage.getItem(SQLITE_EPOCH_STORAGE_KEY),
+          );
+        } catch {
+          return null;
+        }
+      },
+      write(epoch) {
+        try {
+          localStorage.setItem(SQLITE_EPOCH_STORAGE_KEY, JSON.stringify(epoch));
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      subscribe(listener) {
+        const target = window as unknown as EventTarget;
+        const handler = (event: Event) => {
+          const { key, newValue } = event as Event & {
+            key: string | null;
+            newValue: string | null;
+          };
+          if (key !== SQLITE_EPOCH_STORAGE_KEY) return;
+          listener(parseCacheEpoch(newValue));
+        };
+        target.addEventListener("storage", handler);
+        return () => target.removeEventListener("storage", handler);
+      },
+    },
+    locks: {
+      request(name, signal, onAcquired) {
+        return (navigator as unknown as { locks: LockManager }).locks
+          .request(name, { mode: "exclusive", signal }, onAcquired)
+          .then(() => undefined);
+      },
+    },
+    channelTransport: {
+      open(channelName, onMessage) {
+        const channel = new BroadcastChannel(channelName);
+        const handler = (event: MessageEvent) => onMessage(event.data);
+        channel.addEventListener("message", handler);
+        return {
+          post: (data) => channel.postMessage(data),
+          close() {
+            channel.removeEventListener("message", handler);
+            channel.close();
+          },
+        };
+      },
+    },
+    spawnWorker: (_epoch, onMessage, onError) => {
+      const worker = new Worker("worker.ts");
+      worker.onmessage = (event) => onMessage(event.data);
+      worker.onerror = (event) => onError(event.message || "Worker error");
+      return {
+        postMessage: (message) => worker.postMessage(message),
+        terminate: () => worker.terminate(),
+      };
+    },
+    opfsSupported: () => true,
+  };
+}
+
+export function startClientWithSchema(
+  origin: TraceOrigin,
+  target: TraceWindow,
+  schemaVersion: number,
+): SqliteWorkerCacheClient {
+  return inWindow(origin, target, () => {
+    target.client = createSqliteWorkerClient({
+      auth: authPrincipal,
+      schemaVersion,
+      journal: createIdbJournalBridge(),
+      ...browserAdapters(),
+    });
+    return target.client;
+  });
 }

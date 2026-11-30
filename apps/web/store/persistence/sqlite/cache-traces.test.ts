@@ -4,8 +4,6 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "../db";
 import { epochDirectory, SQLITE_EPOCH_STORAGE_KEY } from "./protocol";
-import { createSqliteWorkerClient } from "./worker-client";
-import { createIdbJournalBridge } from "./journal-bridge";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import { AUTH_JWT_STORAGE_KEY } from "../../__tests__/fixtures/fakeAuthToken";
 import {
@@ -18,6 +16,7 @@ import {
   signedInState,
   signIn,
   startClient,
+  startClientWithSchema,
   step,
   type TraceOrigin,
 } from "./__tests__/trace-harness";
@@ -448,49 +447,64 @@ test("localStorage cleared, then another account boots: the file name is reused"
   record("local-storage-cleared-file-reuse", { loaded });
 });
 
-test("mixed schema versions ping-pong the account epoch", async () => {
+test("mixed schema versions: two real clients alternate the account epoch", async () => {
+  origin = await openOrigin();
+  const older = await openWindow(origin);
+  const newer = await openWindow(origin);
+  const c1 = await startClient(origin, older);
+  const c2 = startClientWithSchema(origin, newer, 117);
+  await step(origin, older, "boot(v116)", () => boot(c1));
+  await step(origin, newer, "boot(v117)", () => boot(c2));
+  await step(origin, older, "read(v116)", () => c1.loadCache(["threadUnread"]));
+  await step(origin, newer, "read(v117)", () => c2.loadCache(["threadUnread"]));
+  record("mixed-schema");
+});
+
+test("pagehide keeps the lock and the worker", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
-  await step(origin, w1, "boot(v116)", () => boot(c1));
-  const storage = origin.storage;
-  const newer = createSqliteWorkerClient({
-    auth: authPrincipal,
-    schemaVersion: 117,
-    epochStore: {
-      read: () => {
-        const raw = storage.getItem(SQLITE_EPOCH_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : null;
-      },
-      write: (epoch) => {
-        storage.setItem(SQLITE_EPOCH_STORAGE_KEY, JSON.stringify(epoch));
-        return true;
-      },
-    },
-    locks: null,
-    channelTransport: null,
-    spawnWorker: () => {
-      throw new Error("unused");
-    },
-    opfsSupported: () => false,
-    journal: createIdbJournalBridge(),
+  await step(origin, w1, "boot", () => boot(c1));
+  let holdsLock = false;
+  await step(origin, w1, "pagehide", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 9));
+    w1.dispatchEvent(new Event("pagehide"));
+    await settle(40);
+    holdsLock = c1.holdsLock();
   });
-  const w2 = await openWindow(origin);
-  w2.client = newer;
-  await step(origin, w2, "boot(v117 tab writes its epoch)", () => {
-    storage.setItem(
-      SQLITE_EPOCH_STORAGE_KEY,
-      JSON.stringify({
-        schemaVersion: 117,
-        accountEpoch: 2,
-        generation: 1,
-        principal: "userA",
-        updatedAt: 1,
-      }),
-    );
+  record("pagehide", { holdsLockAfterPagehide: holdsLock });
+});
+
+test("a batch with one row that cannot be encoded commits the other rows", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  const good = "a".repeat(32);
+  const bad = "b".repeat(32);
+  const firstEpoch = c1.currentEpoch()!;
+  await step(origin, w1, "flush(one bad row)", async () => {
+    c1.writePatches([{ op: "replace", path: ["sessions"], value: null }], {
+      ...signedInState("userA", 1),
+      sessions: {
+        [good]: { _id: good, session_id: "good", updated_at: 1 },
+        [bad]: { _id: bad, session_id: "bad", updated_at: 1, size: 1n },
+      },
+    });
+    await c1.flushPersistence();
   });
-  await step(origin, w1, "read(v116)", () => c1.loadCache(["threadUnread"]));
-  record("mixed-schema");
+  const reader = new Database(
+    join(origin.root, epochDirectory(firstEpoch).slice(1), "cache.sqlite3"),
+    { readonly: true },
+  );
+  const stored = reader
+    .query<{ id: string }, []>(
+      "SELECT id FROM collection_rows WHERE collection = 'sessions' ORDER BY id",
+    )
+    .all()
+    .map((row) => row.id.slice(0, 1));
+  reader.close();
+  record("partial-batch", { firstFileSessionRows: stored });
 });
 
 test("IndexedDB open never settles: boot waits on it", async () => {
