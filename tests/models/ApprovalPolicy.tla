@@ -1,5 +1,5 @@
 ---- MODULE ApprovalPolicy ----
-(* One agent session under an approval policy (docs/architecture/approval-policy.md).
+(* One agent session under an approval policy.
    The server holds the policy and a version that increases on every change.
    The machine holds a view of the policy that a subscription pushes to it.
    A push can arrive late or be lost, and the subscription can disconnect.

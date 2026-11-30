@@ -28,6 +28,7 @@ export interface ConversationApprovalLayers {
   team: TeamApprovalPolicy | null;
   user: OwnerApprovalPolicy | null;
   machineOwner: OwnerApprovalPolicy | null;
+  version: { team: number; user: number; device: number };
 }
 
 export async function loadConversationApprovalLayers(
@@ -54,11 +55,15 @@ export async function loadConversationApprovalLayers(
           .first()
       : null,
   ]);
+  const activeTeam =
+    membership && teamDoc && !teamDoc.deleted_at ? teamDoc : null;
   return {
-    team:
-      membership && teamDoc && !teamDoc.deleted_at
-        ? (teamDoc.approval_policy ?? null)
-        : null,
+    version: {
+      team: activeTeam?.approval_policy_version ?? 0,
+      user: userDoc?.approval_policy_version ?? 0,
+      device: deviceDoc?.approval_policy_version ?? 0,
+    },
+    team: activeTeam?.approval_policy ?? null,
     user: userDoc?.approval_policy ?? null,
     machineOwner: deviceDoc?.approval_policy ?? null,
   };

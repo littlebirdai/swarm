@@ -1,4 +1,10 @@
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
+import {
+  endApprovalRun,
+  fencedApprovalRunId,
+  startApprovalRun,
+} from "./lib/approval-run.state";
+import { approvalLaunch } from "./lib/approval-run.validators";
 import { executionWorkFor } from "./lib/execution-work.feed";
 /**
  * Convex authority for fenced runtime selection and ordered delivery.
@@ -83,6 +89,8 @@ import {
   cancelUnstartedOldEpoch,
   advanceNonterminalHead,
   clearPendingFlagIfQuiet,
+  setCurrentExecutionEpoch,
+  insertFencedExecutionHead,
 } from "./lib/execution-binding.state";
 import {
   requireOwnedRuntimeBoot,
@@ -365,18 +373,7 @@ export async function initializeFencedExecutionInDb(
     );
   }
 
-  await ctx.db.insert("conversation_execution_heads", {
-    conversation_id: args.conversationId,
-    owner_user_id: userId,
-    protocol_state: "fenced" as const,
-    protocol_version: args.target.protocolVersion,
-    current_epoch: 1,
-    admission_epoch: 1,
-    next_conversation_sequence: 1,
-    next_nonterminal_sequence: 1,
-    created_at: args.now,
-    updated_at: args.now,
-  });
+  await insertFencedExecutionHead(ctx, userId, args);
   const binding = await insertRequestedBinding(
     ctx,
     conversation,
@@ -527,9 +524,9 @@ export async function activateAfterLegacyQuiescenceInDb(
     args.now,
   );
   await seedEventRun(ctx, binding, conversation, 1, args.now);
+  await setCurrentExecutionEpoch(ctx, head, 1);
   await ctx.db.patch(head._id, {
     protocol_state: "fenced" as const,
-    current_epoch: 1,
     admission_epoch: 1,
     next_conversation_sequence: sequence,
     next_nonterminal_sequence: 1,
@@ -1201,6 +1198,9 @@ export async function publishRuntimeDispositionInDb(
     stopped_reason: args.reason,
     updated_at: args.now,
   });
+  await endApprovalRun(ctx, args.conversationId, args.reason, {
+    runId: fencedApprovalRunId(args.epoch),
+  });
   return { accepted: true };
 }
 
@@ -1532,8 +1532,8 @@ export async function activateExecutionSuccessorInDb(
     successor.epoch,
     args.now,
   );
+  await setCurrentExecutionEpoch(ctx, head, args.successorEpoch);
   await ctx.db.patch(head._id, {
-    current_epoch: args.successorEpoch,
     admission_epoch: args.successorEpoch,
     pending_epoch: undefined,
     pending_policy: undefined,
@@ -1555,6 +1555,8 @@ export async function activateExecutionSuccessorInDb(
     project_path: successor.project_path,
     git_root: successor.project_path,
   });
+  if (successor.transport === "tmux" && !successor.requires_run_lease)
+    await startApprovalRun(ctx, successor);
   await clearPendingFlagIfQuiet(ctx, args.conversationId);
   return { activated: true, epoch: args.successorEpoch, cancelledMessages };
 }
@@ -1802,6 +1804,7 @@ export const publishReadyBinding = mutation({
     applied_configuration_revision: v.number(),
     protocol_version: v.number(),
     capabilities: v.array(capabilityValidator),
+    launch: v.optional(approvalLaunch),
     api_token: v.string(),
     move_id: v.optional(v.string()),
   },
@@ -1823,6 +1826,7 @@ export const publishReadyBinding = mutation({
         appliedConfigurationRevision: args.applied_configuration_revision,
         protocolVersion: args.protocol_version,
         capabilities: args.capabilities,
+        launch: args.launch,
         now: Date.now(),
         moveId: args.move_id,
         moveBearer: args.api_token,

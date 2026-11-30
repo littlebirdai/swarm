@@ -209,7 +209,7 @@ test("a started human delivery supplies the durable starter and exact accepted t
   await f.append(
     f.event(6, "follow-up", {
       kind: "prompt.settled",
-      body: { prompt_id: "approval", by: starter, answer: null },
+      body: { prompt_id: "approval", by: starter, answer: { type: "cancel" } },
     }),
   );
   expect((await f.projection())?.open_turn).toEqual({

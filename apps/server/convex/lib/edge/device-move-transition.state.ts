@@ -1,11 +1,19 @@
 import { bootOwnsAgent } from "../execution-daemon.state";
+import {
+  endApprovalRun,
+  fencedApprovalRunId,
+  startApprovalRun,
+} from "../approval-run.state";
 import { isOwnedAgent } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
-import { insertRequestedBinding } from "../execution-binding.state";
+import {
+  insertRequestedBinding,
+  setCurrentExecutionEpoch,
+} from "../execution-binding.state";
 import {
   capabilitiesEqual,
   wireIsolation,
@@ -330,6 +338,9 @@ export async function confirmMoveSourceStopped(
     );
   await ctx.db.patch(lease._id, { released_at: now });
   await clearEventTurn(ctx, source, now, true);
+  await endApprovalRun(ctx, source.conversation_id, "device_move", {
+    runId: fencedApprovalRunId(source.epoch),
+  });
   await ctx.db.patch(head._id, {
     device_move: {
       ...move,
@@ -539,6 +550,9 @@ export async function abortDeviceMove(
     await ctx.db.patch(lease._id, { released_at: now });
   await ctx.db.patch(source._id, { requires_run_lease: true });
   await clearEventTurn(ctx, source, now, true);
+  await endApprovalRun(ctx, source.conversation_id, "device_move_aborted", {
+    runId: fencedApprovalRunId(source.epoch),
+  });
   await expireMoveSettlement(ctx, head._id, source.epoch, now);
   const done = move.phase === undefined;
   await ctx.db.patch(head._id, {
@@ -647,6 +661,9 @@ export async function activateRecordedDeviceMove(
   if (lease && lease.released_at === undefined)
     await ctx.db.patch(lease._id, { released_at: now });
   await clearEventTurn(ctx, source, now, true);
+  await endApprovalRun(ctx, source.conversation_id, "device_move", {
+    runId: fencedApprovalRunId(source.epoch),
+  });
   await ctx.db.patch(source._id, {
     ...(move.forced
       ? {
@@ -707,9 +724,9 @@ export async function activateRecordedDeviceMove(
       if (runner) await ctx.db.patch(task._id, { user_id: runner });
     }
   } else await handRoleTriggersToRunner(ctx, conversation._id);
+  await setCurrentExecutionEpoch(ctx, head, binding.epoch);
   await ctx.db.patch(head._id, {
     owner_user_id: binding.owner_user_id,
-    current_epoch: binding.epoch,
     admission_epoch: binding.epoch,
     pending_epoch: undefined,
     device_move: undefined,
@@ -729,5 +746,7 @@ export async function activateRecordedDeviceMove(
     }),
     updated_at: now,
   });
+  if (binding.transport === "tmux" && !binding.requires_run_lease)
+    await startApprovalRun(ctx, binding);
   return { epoch: binding.epoch };
 }

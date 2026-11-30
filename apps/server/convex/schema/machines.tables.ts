@@ -109,6 +109,7 @@ export const deviceTables = {
     last_input_at: v.optional(v.number()),
     status: v.optional(v.union(v.literal("online"), v.literal("offline"))),
     approval_policy: v.optional(ownerApprovalPolicyValidator),
+    approval_policy_version: v.optional(v.number()),
     // Per-device daemon health, written on every beat: boot time, ms the event
     // loop was blocked in the last minute, and the sync backlog. The web derives
     // "restarted, catching up" / "under load" / "syncing N" PER MACHINE from

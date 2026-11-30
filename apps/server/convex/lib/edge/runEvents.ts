@@ -1,3 +1,5 @@
+import { settleCard } from "../approval-card.state";
+import { fencedApprovalRunId } from "../approval-run.state";
 import { bindingHasBatonCapability } from "./baton-capabilities.rules";
 import { retainTerminalEvents } from "./terminal-events.state";
 import type {
@@ -15,7 +17,6 @@ import {
   classifyPrompt,
   STEER_BATON_CAPABILITY,
 } from "@codecast/edge-contract";
-import { boundedRuleRequest } from "@codecast/policy/permissionRules";
 import { findClaim } from "../claims";
 import { convexToJson } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
@@ -189,15 +190,7 @@ function projectPromptTurn(
       );
       return bytes.length <= MAX_PROMPT_DETAILS_BYTES;
     };
-    if (fits(prompt)) {
-      details.set(prompt.prompt_id, prompt);
-      return;
-    }
-    if (prompt.rule_request !== undefined) {
-      const { rule_request: _dropped, ...withoutRuleRequest } = prompt;
-      if (fits(withoutRuleRequest))
-        details.set(prompt.prompt_id, withoutRuleRequest);
-    }
+    if (fits(prompt)) details.set(prompt.prompt_id, prompt);
   };
   for (const event of events) {
     const before = state.openTurn;
@@ -236,8 +229,7 @@ function projectPromptTurn(
         if (!after) opened = undefined;
         else if (!before && event.kind === "turn.started") opened = event;
         if (event.kind === "prompt.opened") {
-          const { prompt_id, kind, tool_call_id, options, rule_request } =
-            event.body;
+          const { prompt_id, kind, tool_call_id, options } = event.body;
           const permanentOptionIds = (options ?? [])
             .filter(
               (option) =>
@@ -261,11 +253,6 @@ function projectPromptTurn(
                 : {}),
               ...(permanentOptionIds.length
                 ? { permanent_option_ids: permanentOptionIds }
-                : {}),
-              ...(rule_request &&
-              !rule_request.opaque &&
-              rule_request.always.length > 0
-                ? { rule_request: boundedRuleRequest(rule_request) }
                 : {}),
             });
         } else if (
@@ -343,12 +330,77 @@ async function verifiedStarter(
     return starter;
 }
 
+async function finishApprovalTurn(
+  ctx: Db,
+  binding: Doc<"execution_bindings">,
+  suffix: readonly CanonicalEvent[],
+  now: number,
+) {
+  const turns = new Set<string>();
+  const prompts = new Map<string, Set<string>>();
+  for (const event of suffix) {
+    if (!event.turn) continue;
+    if (event.kind === "turn.ended") turns.add(event.turn);
+    if (event.kind === "prompt.settled") {
+      const keys = prompts.get(event.turn) ?? new Set<string>();
+      keys.add(event.body.prompt_id);
+      prompts.set(event.turn, keys);
+    }
+  }
+  if (turns.size === 0 && prompts.size === 0) return;
+
+  const runId = fencedApprovalRunId(binding.epoch);
+  const cards = await ctx.db
+    .query("pending_permissions")
+    .withIndex("by_run", (q) => q.eq("run_id", runId).eq("status", "pending"))
+    .filter((q) => q.eq(q.field("conversation_id"), binding.conversation_id))
+    .collect();
+  for (const card of cards) {
+    if (
+      card.fenced_prompt_id === undefined ||
+      !card.fenced_prompt_turn_id ||
+      (!turns.has(card.fenced_prompt_turn_id) &&
+        !prompts.get(card.fenced_prompt_turn_id)?.has(card.fenced_prompt_id))
+    )
+      continue;
+    await settleCard(
+      ctx,
+      card,
+      {
+        status: "cancelled",
+        answer: { type: "cancel" },
+        settled_by: { kind: "system", reason: "agent_cancelled" },
+      },
+      now,
+    );
+  }
+
+  for (const turn of new Set([...turns, ...prompts.keys()])) {
+    const rows = await ctx.db
+      .query("edge_prompt_answers")
+      .withIndex("by_run_turn_pending", (q) =>
+        q
+          .eq("conversation_id", binding.conversation_id)
+          .eq("run", binding.epoch)
+          .eq("turn_id", turn)
+          .eq("finished_at", undefined),
+      )
+      .collect();
+    for (const row of rows) {
+      if (turns.has(turn) || prompts.get(turn)?.has(row.prompt_id)) {
+        await transitionPromptAnswer(ctx, { kind: "finish", answer: row, now });
+      }
+    }
+  }
+}
+
 export async function appendRunEvents(
   ctx: Db,
   binding: Doc<"execution_bindings">,
   events: readonly CanonicalEvent[],
   now: number,
   abandonTerminalSeq?: number,
+  leaseId?: Id<"run_leases">,
 ): Promise<AppendResult> {
   const session = String(binding.conversation_id);
   const cursor = await eventCursor(ctx, binding.conversation_id, binding.epoch);
@@ -373,6 +425,7 @@ export async function appendRunEvents(
   if (conflict !== undefined)
     return { session, status: "conflict", seq: conflict };
 
+  if (leaseId) await finishApprovalTurn(ctx, binding, suffix, now);
   const row = await turnProjection(ctx, binding);
   if (
     !row ||
@@ -496,3 +549,4 @@ export async function appendRunEvents(
 
   return { session, status: "appended", through_seq };
 }
+import { transitionPromptAnswer } from "./prompt-answer.state";

@@ -137,12 +137,11 @@ const settlementWithAnswer = (answer: unknown) => ({
   },
 });
 
-test("preserves option selections and free text with the same ID", () => {
+test("preserves tagged option selections and typed answers with the same ID", () => {
   for (const answer of [
-    "allow-once",
-    { option_id: "allow-once" },
-    { allow: true },
-    null,
+    { type: "option", option_id: "allow-once" },
+    { type: "answers", answers: { choice: ["allow-once"] } },
+    { type: "cancel" },
   ]) {
     const command = commandWithAnswer(answer);
     const event = settlementWithAnswer(answer);
@@ -151,11 +150,39 @@ test("preserves option selections and free text with the same ID", () => {
   }
 });
 
+test.each(["allow-once", { option_id: "allow-once" }, { allow: true }, null])(
+  "rejects untagged answers in commands and events (%j)",
+  (answer) => {
+    expect(parseCommandsNextResponse(commandWithAnswer(answer)).ok).toBe(false);
+    expect(parseCanonicalEvent(settlementWithAnswer(answer)).ok).toBe(false);
+  },
+);
+
 test.each([
-  ["a numeric ID", { option_id: 1 }, "invalid_type", "option_id"],
-  ["a blank ID", { option_id: " \t" }, "invalid_value", "option_id"],
-  ["a long ID", { option_id: "x".repeat(129) }, "invalid_value", "option_id"],
-  ["an extra field", { option_id: "x", extra: true }, "unknown_field", "extra"],
+  [
+    "a numeric ID",
+    { type: "option", option_id: 1 },
+    "invalid_type",
+    "option_id",
+  ],
+  [
+    "a blank ID",
+    { type: "option", option_id: " \t" },
+    "invalid_value",
+    "option_id",
+  ],
+  [
+    "a long ID",
+    { type: "option", option_id: "x".repeat(129) },
+    "invalid_value",
+    "option_id",
+  ],
+  [
+    "an extra field",
+    { type: "option", option_id: "x", extra: true },
+    "unknown_field",
+    "extra",
+  ],
 ] as const)(
   "rejects an option selection with %s",
   (_name, answer, code, field) => {

@@ -58,7 +58,7 @@ describe("approval policy resolution", () => {
     });
   });
 
-  test("machine owner wins over team policy whenever they disagree", () => {
+  test("P2 and P12: a device tightens the team floor", () => {
     const strictTeam: TeamApprovalPolicy = {
       actions: {
         bash: { level: "never", enforcement: "team" },
@@ -74,8 +74,8 @@ describe("approval policy resolution", () => {
     expect(
       resolveApprovalLevel("bash", { team: strictTeam, machineOwner }),
     ).toEqual({
-      level: "always_ask",
-      source: "machine_owner",
+      level: "never",
+      source: "team",
     });
     expect(
       resolveApprovalLevel("edit", { team: strictTeam, machineOwner }),
@@ -378,11 +378,7 @@ describe("normalization and Codex mapping", () => {
       user,
       machineOwner: { actions: { bash: "agent_decides" } },
     });
-    expect(withMachineOverride).toContainEqual({
-      permission: "bash",
-      pattern: "git *",
-      action: "allow",
-    });
+    expect(withMachineOverride).toEqual(bashRules);
   });
 
   test("rejects policies whose action or rule lists exceed bounds instead of truncating", () => {

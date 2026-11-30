@@ -10,6 +10,7 @@ import { conversationFields } from "./conversation-fields.tables";
 export const conversationTables = {
   conversations: defineTable({
     ...conversationFields,
+    tool_fence: v.optional(v.array(v.string())),
     last_message_role: v.optional(
       v.union(
         v.literal("user"),

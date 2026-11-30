@@ -344,7 +344,8 @@ test("an answer to a routine prompt counts as Drive activity", async () => {
       lease_id: lease,
       turn_id: "turn-1",
       prompt_id: "prompt-1",
-      answer: { option_id: "yes" },
+      request_key: "prompt-1",
+      answer: { type: "option", option_id: "yes" },
     }),
   );
   w.at(20 * MINUTE);
@@ -429,7 +430,8 @@ test("the newest prompt answer counts, whatever its turn and prompt ids", async 
         lease_id: lease,
         turn_id: turn,
         prompt_id: "prompt",
-        answer: { option_id: "yes" },
+        request_key: turn,
+        answer: { type: "option", option_id: "yes" },
       }),
     );
   w.at(MINUTE);

@@ -1,3 +1,4 @@
+import { endApprovalRun, fencedApprovalRunId } from "./approval-run.state";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import {
   ownedRuntimeHandle,
@@ -23,6 +24,57 @@ import {
 } from "./execution-queue.reads";
 
 export type DbCtx = { db: any };
+
+export async function setCurrentExecutionEpoch(
+  ctx: DbCtx,
+  head: Pick<
+    Doc<"conversation_execution_heads">,
+    "_id" | "conversation_id" | "current_epoch"
+  >,
+  epoch: number | undefined,
+) {
+  if (head.current_epoch === epoch) return;
+  if (head.current_epoch !== undefined) {
+    await endApprovalRun(ctx, head.conversation_id, "epoch_changed", {
+      runId: fencedApprovalRunId(head.current_epoch),
+    });
+  }
+  await ctx.db.patch(head._id, { current_epoch: epoch });
+}
+
+export async function insertFencedExecutionHead(
+  ctx: DbCtx,
+  userId: Id<"users">,
+  {
+    conversationId,
+    target,
+    now,
+  }: {
+    conversationId: Id<"conversations">;
+    target: Pick<TargetInput, "protocolVersion">;
+    now: number;
+  },
+) {
+  const headId = await ctx.db.insert("conversation_execution_heads", {
+    conversation_id: conversationId,
+    owner_user_id: userId,
+    protocol_state: "fenced" as const,
+    protocol_version: target.protocolVersion,
+    admission_epoch: 1,
+    next_conversation_sequence: 1,
+    next_nonterminal_sequence: 1,
+    created_at: now,
+    updated_at: now,
+  });
+  await setCurrentExecutionEpoch(
+    ctx,
+    {
+      _id: headId,
+      conversation_id: conversationId,
+    },
+    1,
+  );
+}
 
 export async function executionHead(
   ctx: DbCtx,
@@ -325,6 +377,9 @@ export function bindingEvidenceWire(binding: any): any {
     appliedConfigurationRevision: binding.applied_configuration_revision,
     protocolVersion: binding.protocol_version,
     capabilities: binding.capabilities,
+    ...(binding.launch?.multi_agent !== undefined && {
+      launch: binding.launch,
+    }),
   };
 }
 

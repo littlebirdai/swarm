@@ -45,7 +45,12 @@ export {
   type Observed,
   type PaneInstance,
 } from "./expected";
-export { classifyPrompt, type PromptOpened } from "./prompts";
+export {
+  classifyPrompt,
+  parsePromptAnswer,
+  type PromptAnswer,
+  type PromptOpened,
+} from "./prompts";
 export * from "./events";
 export * from "./commands";
 export {

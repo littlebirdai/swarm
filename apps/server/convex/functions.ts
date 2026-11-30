@@ -24,6 +24,7 @@ import { makeSyncAckCollector, type SyncAckPosition } from "./syncLog";
 import { attachSyncOutbox } from "./syncOutboxWriter";
 import { makeLifecycleEventDb } from "./lifecycleEvents";
 import { makeSessionStartsDb } from "./lib/sessionStarts";
+import { withApprovalPolicyWrites } from "./lib/approval-policy-writes.state";
 import { makeWellFormedDb } from "./lib/wellFormed";
 
 const SYNC_ACK = Symbol.for("codecast.syncAckCollector");
@@ -43,8 +44,12 @@ function withChangeLog(ctx: any): any {
   // Outermost of all: every layer beneath sees only well-formed strings (lib/wellFormed.ts).
   const wrapped: any = {
     ...ctx,
-    db: makeWellFormedDb(
-      makeLifecycleEventDb(makeSessionStartsDb(tracked, ctx.db), ctx.db),
+    db: withApprovalPolicyWrites(
+      makeWellFormedDb(
+        makeLifecycleEventDb(makeSessionStartsDb(tracked, ctx.db), ctx.db),
+      ),
+      ctx.scheduler,
+      ctx.db,
     ),
   };
   wrapped[SYNC_ACK] = collector;

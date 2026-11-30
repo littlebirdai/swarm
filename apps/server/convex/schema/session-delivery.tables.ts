@@ -1,6 +1,6 @@
+import { approvalLaunch } from "../lib/approval-run.validators";
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { ruleRequestValidator } from "../lib/permissionRuleRequest";
 
 export const sessionDeliveryTables = {
   pending_messages: defineTable({
@@ -354,14 +354,6 @@ export const sessionDeliveryTables = {
                 v.literal("danger-full-access"),
               ),
             ),
-            policy_level: v.optional(
-              v.union(
-                v.literal("agent_decides"),
-                v.literal("always_ask"),
-                v.literal("always_allow"),
-                v.literal("never"),
-              ),
-            ),
             isolated: v.optional(v.boolean()),
             worktree_name: v.optional(v.string()),
             cc_account: v.optional(v.string()),
@@ -493,6 +485,7 @@ export const sessionDeliveryTables = {
   // Ready-only fields are optional in storage and validated as a complete set
   // by executionBindings.publishReadyBinding before state becomes `ready`.
   execution_bindings: defineTable({
+    launch: v.optional(approvalLaunch),
     conversation_id: v.id("conversations"),
     epoch: v.number(),
     owner_user_id: v.id("users"),
@@ -526,14 +519,6 @@ export const sessionDeliveryTables = {
             v.literal("read-only"),
             v.literal("workspace-write"),
             v.literal("danger-full-access"),
-          ),
-        ),
-        policy_level: v.optional(
-          v.union(
-            v.literal("agent_decides"),
-            v.literal("always_ask"),
-            v.literal("always_allow"),
-            v.literal("never"),
           ),
         ),
         isolated: v.optional(v.boolean()),
@@ -714,7 +699,6 @@ export const sessionDeliveryTables = {
               tool_call_id: v.optional(v.string()),
               routine_question: v.optional(v.literal(true)),
               permanent_option_ids: v.optional(v.array(v.string())),
-              rule_request: v.optional(ruleRequestValidator),
               questions: v.optional(
                 v.array(v.object({ id: v.string(), is_secret: v.boolean() })),
               ),

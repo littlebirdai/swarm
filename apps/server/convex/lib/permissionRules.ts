@@ -49,7 +49,7 @@ type Ctx = { db: any };
 
 export async function rulesForConversation(
   ctx: Ctx,
-  conv: ConvLike,
+  conv: Omit<ConvLike, "_id">,
 ): Promise<Doc<"permission_rules">[]> {
   // No repository and no path: no project to hold rules, so none apply.
   if (!permissionProjectKey(conv)) return [];

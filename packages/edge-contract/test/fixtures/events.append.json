@@ -216,7 +216,7 @@
                 "kind": "person",
                 "id": "person-1"
               },
-              "answer": { "option_id": "allow-once" }
+              "answer": { "type": "option", "option_id": "allow-once" }
             }
           },
           {

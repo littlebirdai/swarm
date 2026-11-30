@@ -1,3 +1,4 @@
+import { hasPendingApproval } from "./lib/approval-input.rules";
 import { noteWriteCause } from "./lifecycleEvents";
 import { mutation, query, type MutationCtx } from "./functions";
 import { v } from "convex/values";
@@ -99,6 +100,14 @@ export const sendKeysToSession = mutation({
       args.conversation_id,
     );
 
+    if (
+      args.keys.split(/\s+/).includes("BTab") ||
+      (await hasPendingApproval(ctx, conv._id))
+    ) {
+      throw new Error(
+        "Raw keys are unavailable while an approval is open or for permission mode changes",
+      );
+    }
     await ctx.db.insert("daemon_commands", {
       user_id: conv.user_id,
       command: "send_keys",
@@ -119,7 +128,7 @@ export const sendKeysToSession = mutation({
 export const setPermissionMode = mutation({
   args: {
     conversation_id: v.id("conversations"),
-    target: v.optional(v.string()),
+    target: v.union(v.literal("default"), v.literal("plan")),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -136,13 +145,18 @@ export const setPermissionMode = mutation({
     // answers "Unknown command" and swallows the press (2 of 5 lost on
     // 2026-09-12). Unresolved owner = broadcast, and the daemon's own owner
     // guard decides.
+    if (conv.user_id !== userId || (await hasPendingApproval(ctx, conv._id))) {
+      throw new Error(
+        "Only the session owner can change permission mode when no approval is open",
+      );
+    }
     await ctx.db.insert("daemon_commands", {
       user_id: conv.user_id,
       command: "set_permission_mode",
       target_device_id: conv.owner_device_id ?? undefined,
       args: JSON.stringify({
         conversation_id: args.conversation_id,
-        ...(args.target ? { target: args.target } : {}),
+        target: args.target,
       }),
       created_at: Date.now(),
     });

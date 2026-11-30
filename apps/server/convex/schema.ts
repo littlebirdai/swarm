@@ -31,6 +31,7 @@ import { slackTables } from "./slackSchema";
 import { passkeyTables } from "./passkeysSchema";
 import { accessLogTables } from "./accessLogSchema";
 import { teamReadKeyTables } from "./teamReadKeysSchema";
+import { approvalRunTables } from "./schema/approval-run.tables";
 import { edgePromptAnswerTables } from "./schema/edge-prompt-answers.tables";
 import { edgeTranscriptReceiptTables } from "./schema/edge-transcript-receipts.tables";
 import { dataDeletionTables } from "./dataDeletionsSchema";
@@ -178,6 +179,7 @@ export default defineSchema(
     ...accountTables,
     ...daemonCommandTables,
     ...edgePromptAnswerTables,
+    ...approvalRunTables,
     ...edgeTranscriptReceiptTables,
     ...teamTables,
     ...subscriptionTables,

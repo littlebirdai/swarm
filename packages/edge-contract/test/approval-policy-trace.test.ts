@@ -12,16 +12,27 @@ const promptAnswer = (answer: unknown) =>
     args: { by: { kind: "agent", id: "system:policy_changed" }, answer },
   });
 
-test("before: a bare option selection and a system actor parse, and an option with a type field does not", () => {
-  expect(promptAnswer({ option_id: "allow-once" }).ok).toBe(true);
-  expect(promptAnswer({ type: "allow" }).ok).toBe(true);
-  expect(promptAnswer({ type: "option", option_id: "allow-once" }).ok).toBe(
-    false,
-  );
-});
+const answers = [
+  ["AN1", { type: "allow" }],
+  ["AN2", { type: "deny", message: "Please skip this step." }],
+  ["AN3", { type: "answers", answers: { project: ["Documentation"] } }],
+  ["AN4", { type: "option", option_id: "project#0" }],
+  [
+    "AN5",
+    { type: "elicitation", action: "accept", content: { checked: true } },
+  ],
+  ["AN6", { type: "cancel" }],
+] as const;
 
-test.failing("after: every card answer shape parses on the wire", () => {
-  expect(promptAnswer({ type: "option", option_id: "allow-once" }).ok).toBe(
-    true,
+for (const [id, answer] of answers) {
+  test(`AW1: ${id} parses on the wire`, () => {
+    expect(promptAnswer(answer).ok).toBe(true);
+  });
+}
+
+test("AW1 rejects invalid tagged answers", () => {
+  expect(promptAnswer({ type: "cancel", option_id: "x" }).ok).toBe(false);
+  expect(promptAnswer({ type: "answers", answers: { id: "x" } }).ok).toBe(
+    false,
   );
 });

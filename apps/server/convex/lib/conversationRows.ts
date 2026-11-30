@@ -44,6 +44,8 @@ export const CONVERSATION_ROW_TABLES: ReadonlyArray<readonly [string, string]> =
     ["call_session_links", "by_conversation"],
     ["external_events", "by_conversation_created"],
     ["delivery_attempts", "by_conversation_sequence"],
+    ["approval_decisions", "by_conversation_decided"],
+    ["approval_runs", "by_conversation_status"],
     ["edge_prompt_answers", "by_conversation_prompt"],
     ["run_event_cursors", "by_conversation_run"],
     ["run_terminal_panes", "by_conversation_run_pane"],

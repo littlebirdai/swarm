@@ -289,10 +289,11 @@ async function ownerRevokesType(
   expect(stopped).not.toHaveProperty("input");
 }
 
-const routine = { answers: { choice: { answers: ["Unit tests only"] } } };
-const approval = { behavior: "allow" } as const;
-const closed =
-  "The prompt has closed or you no longer have permission to answer it.";
+const routine = {
+  type: "answers" as const,
+  answers: { choice: ["Unit tests only"] },
+};
+const approval = { type: "allow" } as const;
 
 async function teammateTakesTheBaton(s: TwoPersonSession, turn: ObservedTurn) {
   await s.advance(31_000);
@@ -348,11 +349,13 @@ async function promptsGoToTheRightPerson(
       },
     }),
   );
+  await s.openApproval(turn.id, "routine", "question_routine");
+  await s.openApproval(turn.id, "permission", "permission");
   const answerers = async (who: "owner" | "teammate") =>
     Object.fromEntries(
-      (await s.promptFeed(who)).prompts.map((prompt) => [
-        prompt.prompt_id,
-        prompt.answerer,
+      (await s.promptFeed(who)).map((prompt) => [
+        "tool_call_id" in prompt ? prompt.tool_call_id : undefined,
+        "answerer" in prompt ? prompt.answerer : undefined,
       ]),
     );
   expect(await answerers("teammate")).toEqual({
@@ -365,10 +368,10 @@ async function promptsGoToTheRightPerson(
   });
   await expect(
     s.answerPrompt("owner", turn.id, "routine", routine),
-  ).rejects.toThrow(closed);
+  ).resolves.toMatchObject({ status: "refused" });
   await expect(
     s.answerPrompt("teammate", turn.id, "permission", approval),
-  ).rejects.toThrow(closed);
+  ).resolves.toMatchObject({ status: "refused" });
   await s.answerPrompt("teammate", turn.id, "routine", routine);
   expect(await s.nextPromptAnswer()).toMatchObject({
     name: "prompt_answer",
@@ -404,7 +407,7 @@ async function ownerAnswersPermission(s: TwoPersonSession, turn: ObservedTurn) {
   });
   await settlePrompt(s, turn, "permission", s.ownerId, approval);
   expect(await s.nextPromptAnswer()).toMatchObject({ status: "empty" });
-  expect((await s.promptFeed("teammate")).prompts).toEqual([]);
+  expect(await s.promptFeed("teammate")).toEqual([]);
 }
 
 async function ownerTakesOverAndReleases(

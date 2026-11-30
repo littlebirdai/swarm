@@ -311,21 +311,40 @@ test.each(paths)(
         ]),
       }),
     ).toMatchObject({ status: "appended" });
-    const target = {
+    const result = await f.t.mutation(api.approvalDecisions.decide, {
+      api_token: f.bearer,
       conversation_id: f.conversation,
-      run: 1,
-      turn_id: "turn",
-      prompt_id: "permission",
-    };
-    const address = await f.viewer.query(
-      api.permissions.getPromptAddress,
-      target,
-    );
-    if (!address) throw Error("Expected a prompt address");
-    const command_id = await f.viewer.mutation(api.permissions.answerPrompt, {
-      ...address,
-      answer: { behavior: "allow" },
+      run_id: "fenced:1",
+      fencing_token: lease.fencing_token,
+      request_key: "request",
+      stage: "provider_asked",
+      kind: "permission",
+      aspects: [
+        {
+          class: "plain",
+          permission: "bash",
+          patterns: ["git status"],
+          always: ["git status"],
+        },
+      ],
+      tool_name: "Bash",
+      arguments_preview: "git status",
+      fenced_prompt_id: "permission",
+      fenced_prompt_turn_id: "turn",
     });
+    if (!result.card_id) throw Error("Expected an approval card");
+    expect(
+      await f.viewer.mutation(api.approvalDecisions.answer, {
+        card_id: result.card_id,
+        remember: false,
+        answer: { type: "allow" },
+      }),
+    ).toMatchObject({ status: "accepted" });
+    const row = await f.t.run(({ db }) =>
+      db.query("edge_prompt_answers").unique(),
+    );
+    if (!row) throw Error("Expected a queued answer");
+    const command_id = row._id;
     const post = async (operation: string, input: object) => {
       const response = await f.t.fetch(`/edge/v1/${operation}`, {
         method: "POST",

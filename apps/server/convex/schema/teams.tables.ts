@@ -65,6 +65,7 @@ export const teamTables = {
     // and sent to those devices on the heartbeat.
     policy: v.optional(teamPolicyValidator),
     approval_policy: v.optional(teamApprovalPolicyValidator),
+    approval_policy_version: v.optional(v.number()),
     // The library flow a session's change is offered first (flows.md FL4): a
     // flow's slug, set by an admin on /flows. Unset: the shipped `change`.
     default_flow: v.optional(v.string()),

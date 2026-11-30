@@ -6,6 +6,7 @@ import {
   type OwnerApprovalPolicy,
   type TeamApprovalPolicy,
 } from "@codecast/policy/approval-policy";
+import { internal } from "./_generated/api";
 import { mutation, query } from "./functions";
 import { requireTeamAdmin } from "./lib/access";
 import { resolveConversationApproval } from "./lib/approval-policy.rules";
@@ -67,6 +68,12 @@ export const setTeamPolicy = mutation({
     const policy = normalizeTeamApprovalPolicy(args.policy);
     await ctx.db.patch(args.team_id, {
       approval_policy: hasTeamPolicyEntries(policy) ? policy : undefined,
+      approval_policy_version: (team.approval_policy_version ?? 0) + 1,
+    });
+    await ctx.scheduler.runAfter(0, internal.approvalDecisions.recheckOpen, {
+      target: { scope: "team", id: args.team_id },
+      phase: "cards",
+      cursor: null,
     });
     return { policy };
   },
@@ -88,8 +95,15 @@ export const setUserPolicy = mutation({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Unauthorized");
     const policy = normalizeOwnerApprovalPolicy(args.policy);
+    const user = await ctx.db.get(userId);
     await ctx.db.patch(userId, {
       approval_policy: hasOwnerPolicyEntries(policy) ? policy : undefined,
+      approval_policy_version: (user?.approval_policy_version ?? 0) + 1,
+    });
+    await ctx.scheduler.runAfter(0, internal.approvalDecisions.recheckOpen, {
+      target: { scope: "user", id: userId },
+      phase: "cards",
+      cursor: null,
     });
     return { policy };
   },
@@ -132,6 +146,12 @@ export const setDevicePolicy = mutation({
     const policy = normalizeOwnerApprovalPolicy(args.policy);
     await ctx.db.patch(device._id, {
       approval_policy: hasOwnerPolicyEntries(policy) ? policy : undefined,
+      approval_policy_version: (device.approval_policy_version ?? 0) + 1,
+    });
+    await ctx.scheduler.runAfter(0, internal.approvalDecisions.recheckOpen, {
+      target: { scope: "device", owner_user_id: userId, id: device.device_id },
+      phase: "cards",
+      cursor: null,
     });
     return { device_id: device.device_id, policy };
   },

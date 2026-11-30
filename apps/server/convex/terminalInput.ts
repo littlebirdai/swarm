@@ -1,3 +1,4 @@
+import { hasPendingApproval } from "./lib/approval-input.rules";
 import { v } from "convex/values";
 import {
   PANE_MAX_PENDING_INPUT_BYTES,
@@ -342,6 +343,8 @@ export const send = mutation({
       !(await canUseLease(ctx, found.pane, found.terminal, user))
     )
       return stale;
+    if (await hasPendingApproval(ctx, args.conversation_id))
+      return { status: "not_ready" as const };
     const { row, terminal } = found;
     const result = await withHeldClaim(ctx, claimUse(args, user), async () => {
       if (terminal.ack_sequence !== terminal.sequence)
@@ -354,6 +357,14 @@ export const send = mutation({
       )
         return { status: "invalid_input" as const };
       const pending_input = (terminal.pending_input ?? "") + args.data;
+      for (let offset = 0; offset < pending_input.length; offset += 2) {
+        if (
+          pending_input.startsWith("1b5b5a", offset) ||
+          pending_input.startsWith("1b5b393b3275", offset)
+        ) {
+          return { status: "invalid_input" as const };
+        }
+      }
       if (pending_input.length > PANE_MAX_PENDING_INPUT_BYTES * 2)
         return { status: "backlog" as const };
       await ctx.db.patch(row._id, { terminal: { ...terminal, pending_input } });

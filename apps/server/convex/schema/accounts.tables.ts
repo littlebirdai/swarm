@@ -73,6 +73,7 @@ export const accountTables = {
     // model picker's "Set as default"; validated against findModelOption.
     default_models: v.optional(v.record(v.string(), v.string())),
     approval_policy: v.optional(ownerApprovalPolicyValidator),
+    approval_policy_version: v.optional(v.number()),
     // The agent clients this user's pickers show (registry ids). Absent means
     // the registry default (pinnedAgentIds in agent-clients/src/agentClients).
     pinned_agents: v.optional(v.array(v.string())),

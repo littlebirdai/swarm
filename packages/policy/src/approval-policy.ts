@@ -1,3 +1,4 @@
+import { permissionActionKeys } from "./approval-action-keys";
 import {
   evaluatePermission,
   type PermissionRule,
@@ -115,17 +116,31 @@ function lookupAction<T>(
   actionType: string,
 ): T | undefined {
   if (!actions) return undefined;
-  const key = normalizeActionKey(actionType);
-  if (!key) return actions["*"];
-  if (Object.prototype.hasOwnProperty.call(actions, key)) return actions[key];
-  if (
-    key.startsWith("mcp__") &&
-    Object.prototype.hasOwnProperty.call(actions, "mcp")
-  ) {
-    return actions.mcp;
-  }
-  if (Object.prototype.hasOwnProperty.call(actions, "*")) return actions["*"];
-  return undefined;
+  const key = permissionActionKeys(actionType).find((candidate) =>
+    Object.prototype.hasOwnProperty.call(actions, candidate),
+  );
+  return key === undefined ? undefined : actions[key];
+}
+
+const LEVEL_STRICTNESS: Record<ApprovalLevel, number> = {
+  always_allow: 0,
+  agent_decides: 1,
+  always_ask: 2,
+  never: 3,
+};
+
+export interface ApprovalLayers {
+  saved?: readonly PermissionRule[];
+  team?: TeamApprovalPolicy | null;
+  user?: OwnerApprovalPolicy | null;
+  machineOwner?: OwnerApprovalPolicy | null;
+}
+
+export function teamApprovalEntry(
+  actionType: string,
+  layers: ApprovalLayers,
+): TeamActionPolicy | undefined {
+  return lookupAction(layers.team?.actions, actionType);
 }
 
 function normalizeRules<A extends "allow" | "deny">(
@@ -216,19 +231,19 @@ export function normalizeOwnerApprovalPolicy(
 
 export function resolveApprovalLevel(
   actionType: string,
-  layers: {
-    team?: TeamApprovalPolicy | null;
-    user?: OwnerApprovalPolicy | null;
-    machineOwner?: OwnerApprovalPolicy | null;
-  },
+  layers: ApprovalLayers,
 ): ResolvedApprovalLevel {
   const machineLevel = lookupAction(layers.machineOwner?.actions, actionType);
+  const teamEntry = teamApprovalEntry(actionType, layers);
+  if (
+    teamEntry?.enforcement === "team" &&
+    (machineLevel === undefined ||
+      LEVEL_STRICTNESS[teamEntry.level] >= LEVEL_STRICTNESS[machineLevel])
+  ) {
+    return { level: teamEntry.level, source: "team" };
+  }
   if (machineLevel !== undefined) {
     return { level: machineLevel, source: "machine_owner" };
-  }
-  const teamEntry = lookupAction(layers.team?.actions, actionType);
-  if (teamEntry?.enforcement === "team") {
-    return { level: teamEntry.level, source: "team" };
   }
   const userLevel = lookupAction(layers.user?.actions, actionType);
   if (userLevel !== undefined) {
@@ -240,55 +255,42 @@ export function resolveApprovalLevel(
   return { level: "agent_decides", source: "default" };
 }
 
-function hasRelevantDenyRule(
+export function hasRelevantDenyRule(
   actionType: string,
   rules: readonly PermissionRule[],
 ): boolean {
-  const key = normalizeActionKey(actionType);
-  return rules.some((rule) => {
-    if (rule.action !== "deny") return false;
-    const rulePerm = normalizeActionKey(rule.permission);
-    if (!rulePerm) return false;
-    return (
-      rulePerm === "*" ||
-      (key !== null &&
-        (rulePerm === key || (rulePerm === "mcp" && key.startsWith("mcp__"))))
-    );
-  });
+  const keys = permissionActionKeys(actionType);
+  return rules.some(
+    (rule) =>
+      rule.action === "deny" &&
+      keys.includes(rule.permission.trim().toLowerCase()),
+  );
 }
 
 export function collectApprovalRulesForAction(
   actionType: string,
-  layers: {
-    saved?: readonly PermissionRule[];
-    team?: TeamApprovalPolicy | null;
-    user?: OwnerApprovalPolicy | null;
-    machineOwner?: OwnerApprovalPolicy | null;
-  },
+  layers: ApprovalLayers,
 ): PermissionRule[] {
-  const resolved = resolveApprovalLevel(actionType, layers);
-  const teamEnforced = resolved.source === "team";
-  const rules: PermissionRule[] = [];
-  if (layers.machineOwner?.denylist)
-    rules.push(...layers.machineOwner.denylist);
-  if (layers.user?.denylist) rules.push(...layers.user.denylist);
-  if (layers.team?.denylist) rules.push(...layers.team.denylist);
-  if (layers.saved) rules.push(...layers.saved);
-  if (layers.machineOwner?.allowlist)
-    rules.push(...layers.machineOwner.allowlist);
-  if (!teamEnforced && layers.user?.allowlist)
-    rules.push(...layers.user.allowlist);
-  if (layers.team?.allowlist) rules.push(...layers.team.allowlist);
-  return rules;
-}
-
-export function collectApprovalRules(layers: {
-  saved?: readonly PermissionRule[];
-  team?: TeamApprovalPolicy | null;
-  user?: OwnerApprovalPolicy | null;
-  machineOwner?: OwnerApprovalPolicy | null;
-}): PermissionRule[] {
-  return collectApprovalRulesForAction("*", layers);
+  const teamEnforced =
+    teamApprovalEntry(actionType, layers)?.enforcement === "team";
+  const baseRules = [
+    ...(layers.team?.denylist ?? []),
+    ...(layers.machineOwner?.denylist ?? []),
+    ...(layers.user?.denylist ?? []),
+    ...(layers.team?.allowlist ?? []),
+  ];
+  if (teamEnforced) {
+    return [
+      ...baseRules,
+      ...(layers.saved ?? []).filter((rule) => rule.action === "deny"),
+    ];
+  }
+  return [
+    ...baseRules,
+    ...(layers.saved ?? []),
+    ...(layers.machineOwner?.allowlist ?? []),
+    ...(layers.user?.allowlist ?? []),
+  ];
 }
 
 export function evaluateApprovalPolicy(

@@ -1,3 +1,4 @@
+import { permissionActionKeys } from "./approval-action-keys";
 // Codecast's own permission rules: what a tool call asks for, what "always"
 // keeps, and how kept rules settle the next call. One module for every
 // harness, so a rule saved from a Claude card settles the same command from
@@ -679,14 +680,10 @@ export function evaluatePermission(
   rules: readonly PermissionRule[],
 ): PermissionVerdict {
   const reqPerm = request.permission.trim().toLowerCase();
-  const relevant = rules.filter((r) => {
-    const rulePerm = r.permission.trim().toLowerCase();
-    return (
-      rulePerm === reqPerm ||
-      rulePerm === "*" ||
-      (rulePerm === "mcp" && reqPerm.startsWith("mcp__"))
-    );
-  });
+  const keys = permissionActionKeys(reqPerm);
+  const relevant = rules.filter((rule) =>
+    keys.includes(rule.permission.trim().toLowerCase()),
+  );
   if (!request.patterns.length) {
     const wildcardDeny = relevant.find(
       (r) => r.action === "deny" && r.pattern.trim() === "*",
@@ -698,7 +695,9 @@ export function evaluatePermission(
     const deny = relevant.find(
       (r) =>
         r.action === "deny" &&
-        denyMatches(pattern, r.pattern, !!request.opaque),
+        (reqPerm === "bash"
+          ? denyMatches(pattern, r.pattern, !!request.opaque)
+          : wildcardMatch(pattern, r.pattern)),
     );
     if (deny) return { action: "deny", rule: deny, pattern };
   }

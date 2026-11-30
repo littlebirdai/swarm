@@ -187,14 +187,23 @@ crons.interval(
   internal.daemonLogs.checkDaemonHealth,
   {},
 );
-// Separate entry from "check daemon health" so a failure in one alert never
-// stops the other. The 5 minute cadence is also this alert's debounce.
-// Pending permissions on a machine that stopped beating can never be answered;
-// expiring them keeps Needs You honest. Its own entry, like the freeze alert.
 crons.interval(
-  "expire offline device permissions",
+  "end approval cards without a run lease",
   { minutes: 5 },
-  internal.permissions.expireOfflinePermissions,
+  internal.approvalDecisions.sweepCards,
+  { cursor: null, fenced: true },
+);
+crons.interval(
+  "finish pending prompt answers past their deadline",
+  { minutes: 5 },
+  internal.approvalDecisions.sweepAnswers,
+  {},
+);
+crons.interval(
+  "expire abandoned approval cards",
+  { hours: 1 },
+  internal.approvalDecisions.sweepCards,
+  { cursor: null, fenced: false },
 );
 crons.interval(
   "check daemon loop freeze",
@@ -202,13 +211,11 @@ crons.interval(
   internal.daemonLogs.checkDeviceLoopFreeze,
 );
 
-crons.interval(
-  // pending_permissions was never pruned — resolved rows matter for ~5 min and
-  // the daemon cancels its own after ~1h, so drop the leftovers hourly to keep
-  // the table (and every reader's scan) small.
-  "prune resolved pending_permissions",
-  { hours: 1 },
-  internal.permissions.prunePendingPermissions,
+crons.daily(
+  "prune approval history",
+  { hourUTC: 4, minuteUTC: 40 },
+  internal.approvalDecisions.prune,
+  {},
 );
 
 crons.interval(
