@@ -308,7 +308,65 @@ test("restores store actions and accepts browser calls that jsdom lacks", async 
   await second.close();
 });
 
-test("flushes mount animation frames inside act and binds rAF to the fake clock", async () => {
+test("runs post-mount animation frames inside act without warning", async () => {
+  function ClickFrame() {
+    const [phase, setPhase] = useState("idle");
+    return (
+      <>
+        <button
+          data-trigger
+          onClick={() => {
+            requestAnimationFrame(() => setPhase("updated"));
+          }}
+        >
+          Trigger
+        </button>
+        <span data-phase>{phase}</span>
+      </>
+    );
+  }
+
+  const ui = await mountWeb(<ClickFrame />);
+  await act(async () => {
+    ui.container.querySelector<HTMLButtonElement>("[data-trigger]")?.click();
+  });
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  expect(ui.container.querySelector("[data-phase]")?.textContent).toBe(
+    "updated",
+  );
+  await ui.close();
+});
+
+test("cancels frame loops before timer cleanup and honors cancelAnimationFrame", async () => {
+  let cancelledRuns = 0;
+  let loopTicks = 0;
+  function FrameLoop() {
+    useMountEffect(() => {
+      const cancelled = requestAnimationFrame(() => {
+        cancelledRuns += 1;
+      });
+      cancelAnimationFrame(cancelled);
+      const tick = () => {
+        loopTicks += 1;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    return null;
+  }
+
+  const ui = await mountWeb(<FrameLoop />);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  expect(cancelledRuns).toBe(0);
+  expect(loopTicks).toBeGreaterThan(0);
+  await ui.close();
+  const ticksAtClose = loopTicks;
+  expect(ui.pendingTimers).toEqual([]);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  expect(loopTicks).toBe(ticksAtClose);
+});
+
+test("holds animation frames until clock.advance when clock is enabled", async () => {
   function FrameSettler() {
     const [phase, setPhase] = useState("initial");
     useMountEffect(() => {
@@ -317,12 +375,6 @@ test("flushes mount animation frames inside act and binds rAF to the fake clock"
     });
     return <span data-phase>{phase}</span>;
   }
-
-  const realMount = await mountWeb(<FrameSettler />);
-  expect(realMount.container.querySelector("[data-phase]")?.textContent).toBe(
-    "measured",
-  );
-  await realMount.close();
 
   const clockedMount = await mountWeb(<FrameSettler />, { clock: true });
   expect(

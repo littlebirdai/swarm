@@ -1,7 +1,21 @@
 import { JSDOM } from "jsdom";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
+import * as React from "react";
+import { act } from "react";
 import { replaceGlobals } from "./globals";
 import { closeDomWindow } from "./domGlobals";
+
+const reactInternals = (
+  React as unknown as {
+    __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE?: {
+      actQueue?: unknown[] | null;
+    };
+  }
+).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+
+function isInsideAct() {
+  return reactInternals?.actQueue != null;
+}
 
 const noop = () => {};
 class InertObserver {
@@ -28,7 +42,16 @@ export function createTestDom(url: string) {
     const id = nextFrameId++;
     const timer = globalThis.setTimeout(() => {
       if (!frames.delete(id)) return;
-      callback(w.performance.now());
+      const run = () => callback(w.performance.now());
+      if (
+        (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean })
+          .IS_REACT_ACT_ENVIRONMENT &&
+        !isInsideAct()
+      ) {
+        act(run);
+      } else {
+        run();
+      }
     }, 16);
     frames.set(id, { callback, timer });
     return id;
@@ -39,18 +62,11 @@ export function createTestDom(url: string) {
     frames.delete(id);
     globalThis.clearTimeout(entry.timer);
   };
-  const flushFrames = () => {
-    const ids = Array.from(frames.keys());
-    let ran = 0;
-    for (const id of ids) {
-      const entry = frames.get(id);
-      if (!entry) continue;
-      frames.delete(id);
+  const cancelFrames = () => {
+    for (const entry of frames.values()) {
       globalThis.clearTimeout(entry.timer);
-      ran += 1;
-      entry.callback(w.performance.now());
     }
-    return ran;
+    frames.clear();
   };
   const matchMedia = (media: string) => ({
     matches: false,
@@ -164,13 +180,9 @@ export function createTestDom(url: string) {
   w.HTMLCanvasElement.prototype.getContext = () => null;
   return {
     dom,
-    flushFrames,
-    hasPendingFrames: () => frames.size > 0,
+    cancelFrames,
     close() {
-      for (const entry of frames.values()) {
-        globalThis.clearTimeout(entry.timer);
-      }
-      frames.clear();
+      cancelFrames();
       try {
         closeDomWindow(dom);
       } finally {

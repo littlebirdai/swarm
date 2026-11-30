@@ -97,6 +97,7 @@ export async function mountWeb(node: ReactNode, options: Options = {}) {
         resetStore?.();
       } finally {
         try {
+          env.cancelFrames();
           timers.close();
         } finally {
           try {
@@ -209,15 +210,8 @@ export async function mountWeb(node: ReactNode, options: Options = {}) {
     const Provider = options.authenticated
       ? ConvexProviderWithAuth
       : ConvexProvider;
-    const flushFrames = async () => {
-      for (let pass = 0; pass < 8 && env.hasPendingFrames(); pass += 1) {
-        await act(async () => {
-          env.flushFrames();
-        });
-      }
-    };
-    const rerender = async (next: ReactNode) => {
-      await act(async () => {
+    const rerender = (next: ReactNode) =>
+      act(async () => {
         mounted.render(
           <Provider client={backend.client} useAuth={useTestAuth}>
             <MemoryRouter initialEntries={[path]}>
@@ -234,8 +228,6 @@ export async function mountWeb(node: ReactNode, options: Options = {}) {
           </Provider>,
         );
       });
-      if (!clock) await flushFrames();
-    };
 
     await rerender(node);
     check();
