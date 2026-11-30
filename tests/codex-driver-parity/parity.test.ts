@@ -83,8 +83,8 @@ async function replay(directory: string, path: "legacy" | "adapter") {
     trace.api.push(await peer.steer(midInput, "mid-delivery", turnId));
     await phase("mid-turn");
 
-    await prompt(approval("allow"), { behavior: "allow" });
-    await prompt(approval("deny"), { behavior: "deny" });
+    await prompt(approval("allow"), { type: "allow" });
+    await prompt(approval("deny"), { type: "deny" });
     await prompt(
       {
         ...approval("ask"),
@@ -96,7 +96,7 @@ async function replay(directory: string, path: "legacy" | "adapter") {
           questions: [question],
         },
       },
-      { answers: { question: { answers: ["Short"] } } },
+      { type: "answers", answers: { question: ["Short"] } },
     );
     await phase("prompts");
 
@@ -264,6 +264,13 @@ test("legacy Codex and the owned adapter replay one recorded turn schedule", asy
     );
     expect(before.start).toEqual({ api: [["opened", "thread"]], events: [] });
     expect(before.interrupt).toEqual({ api: ["applied"], events: [] });
+    for (const phase of [before.prompts, after.prompts]) {
+      expect([phase.api[1], phase.api[3], phase.api[5]]).toEqual([
+        { decision: "accept" },
+        { decision: "decline" },
+        { answers: { question: { answers: ["Short"] } } },
+      ]);
+    }
     const differences = Object.fromEntries(
       Object.entries(before).flatMap(([phase, legacy]) => {
         const adapter = after[phase];

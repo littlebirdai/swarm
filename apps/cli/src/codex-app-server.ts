@@ -1001,23 +1001,12 @@ export class CodexAppServer extends EventEmitter {
     return response;
   }
 
-  respondToApproval(
-    id: number | string,
-    approved: boolean,
-    method?: string,
-    params?: Record<string, unknown>,
-  ): void {
-    void this.writeApproval(id, method ?? "", params ?? {}, {
-      type: approved ? "allow" : "deny",
-    });
-  }
-
   private consecutiveQuickExits = 0;
   private static readonly QUICK_EXIT_THRESHOLD_MS = 3000;
   private static readonly MAX_CONSECUTIVE_QUICK_EXITS = 5;
   private lastSpawnTime = 0;
 
-  private async writeApproval(
+  async respondToApproval(
     id: string | number,
     method: string,
     params: object,
@@ -1331,7 +1320,7 @@ export class CodexAppServer extends EventEmitter {
         .catch(() => ({ type: "deny" }) as const)
         .then(async (answer) => {
           if (controller.signal.aborted || process !== this.process) return;
-          await this.writeApproval(id, method, params, answer);
+          await this.respondToApproval(id, method, params, answer);
         })
         .catch(() => {})
         .finally(() => this.userInputRequests.delete(id));

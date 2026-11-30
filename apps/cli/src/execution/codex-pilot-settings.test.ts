@@ -174,6 +174,7 @@ test("an owned Codex run publishes relay session liveness with no setting", asyn
 test("L2 starts and reopens Codex with untrusted approvals and a read-only sandbox", async () => {
   const profile = codexOwnedProfile({
     command: () => ["codex"] as const,
+    codexAccount: () => ({ agent: "codex", home: "/fixture-codex" }),
     permissions: () => ({
       sandbox: "workspace-write",
       approvalPolicy: "on-request",

@@ -284,7 +284,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
                   : []),
                 process.execPath,
               ],
-        launchArgs: () => ["--permission-mode", "bypassPermissions"],
+        launchArgs: () => ["--permission-mode", "default"],
         projectsDirs: () => [join(directory, "projects")],
         checkpointDir: () => join(directory, "checkpoints"),
         versionTimeoutMs: 1_000,
