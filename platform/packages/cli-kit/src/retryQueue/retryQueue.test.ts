@@ -399,3 +399,38 @@ describe("atomicWriteFile diagnostics", () => {
     expect(() => atomicWriteFile(a, "x")).toThrow(/symlink loop.*repoint or delete/s);
   });
 });
+
+it("keeps a backed-off serial head ahead of a due sibling while keyless work runs", async () => {
+  const started: string[] = [];
+  const queue = new RetryQueue<{ id: string; key?: string }>({
+    initialDelayMs: 1,
+    concurrency: 3,
+    serialKey: (op) => op.params.key ?? null,
+  });
+  const head = queue.add("send", { id: "head", key: "conversation" });
+  const sibling = queue.add("send", { id: "sibling", key: "conversation" });
+  const keyless = queue.add("send", { id: "other" });
+  const queued = queue.getPendingOperations();
+  queued[0].nextRetryAt = Date.now() + 90_000;
+  queue.setExecutor(async (operation) => {
+    started.push(operation.id);
+    return operation.id !== keyless;
+  });
+  try {
+    await until(() => started.includes(keyless));
+    expect(started).not.toContain(sibling);
+    queue.notifyConnectionRestored();
+    await until(() => started.includes(sibling));
+    expect(started.indexOf(head)).toBeLessThan(started.indexOf(sibling));
+  } finally {
+    queue.stop();
+  }
+});
+
+it("replacements occupy the position of the first removed operation", () => {
+  const queue = new RetryQueue();
+  const ids = ["first", "replace", "barrier", "replace", "last"].map((type) => queue.add(type, {}));
+  queue.replaceInPlace([ids[1], ids[3]], [queue.buildOperation("replacement", {})]);
+  expect(queue.getPendingOperations().map((op) => op.type)).toEqual(["first", "replacement", "barrier", "last"]);
+  queue.stop();
+});
