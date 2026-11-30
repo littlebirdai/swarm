@@ -5,6 +5,7 @@ import {
 } from "../lib/deviceUpdate";
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
+import { ownerApprovalPolicyValidator } from "../lib/approval-policy.validators";
 import { DAEMON_COMMANDS } from "@codecast/daemon/daemonCommands";
 import {
   cloudAutoscaleValidator,
@@ -107,6 +108,7 @@ export const deviceTables = {
     // Consumed by pushRouter unless the user opted out of machine_wide_presence.
     last_input_at: v.optional(v.number()),
     status: v.optional(v.union(v.literal("online"), v.literal("offline"))),
+    approval_policy: v.optional(ownerApprovalPolicyValidator),
     // Per-device daemon health, written on every beat: boot time, ms the event
     // loop was blocked in the last minute, and the sync backlog. The web derives
     // "restarted, catching up" / "under load" / "syncing N" PER MACHINE from

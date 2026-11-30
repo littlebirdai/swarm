@@ -1,6 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { cloudSessionSyncFields } from "../deviceSettingsShared";
+import { ownerApprovalPolicyValidator } from "../lib/approval-policy.validators";
 
 export const accountTables = {
   users: defineTable({
@@ -71,6 +72,7 @@ export const accountTables = {
     // a file any /model one-shot can rewrite — never decides. Set from the
     // model picker's "Set as default"; validated against findModelOption.
     default_models: v.optional(v.record(v.string(), v.string())),
+    approval_policy: v.optional(ownerApprovalPolicyValidator),
     // The agent clients this user's pickers show (registry ids). Absent means
     // the registry default (pinnedAgentIds in agent-clients/src/agentClients).
     pinned_agents: v.optional(v.array(v.string())),

@@ -6,6 +6,7 @@ import {
 } from "@codecast/policy/teamFeatures";
 import { TASK_STATUS_COLORS } from "@codecast/tasks/statuses";
 import { teamPolicyValidator } from "../managedDevicesSchema";
+import { teamApprovalPolicyValidator } from "../lib/approval-policy.validators";
 import { taskStatusCategoryValidator } from "./task-status.tables";
 
 // A team's editable task statuses (Linear-style): named statuses within the
@@ -63,6 +64,7 @@ export const teamTables = {
     // workspace and for every device enrolled in the team (lib/teamPolicyGuard),
     // and sent to those devices on the heartbeat.
     policy: v.optional(teamPolicyValidator),
+    approval_policy: v.optional(teamApprovalPolicyValidator),
     // The library flow a session's change is offered first (flows.md FL4): a
     // flow's slug, set by an admin on /flows. Unset: the shipped `change`.
     default_flow: v.optional(v.string()),

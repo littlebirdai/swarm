@@ -241,8 +241,12 @@ describe("normalization and Codex mapping", () => {
           " Bash ": { level: "always_ask", enforcement: "team" },
           bad: { level: "unknown" as never, enforcement: "team" },
         },
-        denylist: [{ permission: "Bash", pattern: " rm -rf * ", action: "deny" }],
-        allowlist: [{ permission: "read", pattern: " /repo/* ", action: "allow" }],
+        denylist: [
+          { permission: "Bash", pattern: " rm -rf * ", action: "deny" },
+        ],
+        allowlist: [
+          { permission: "read", pattern: " /repo/* ", action: "allow" },
+        ],
       }),
     ).toEqual({
       actions: {

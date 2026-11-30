@@ -11,10 +11,10 @@ import {
 import { mutation, query } from "./functions";
 import { getAuthenticatedUserId } from "./permissions";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
+import { settleConversationPermission } from "./lib/approval-policy.rules";
 import {
   ruleRequestValidator,
   rulesForConversation,
-  settle,
 } from "./lib/permissionRules";
 import type { Id } from "./_generated/dataModel";
 
@@ -33,14 +33,25 @@ export const check = query({
     if (!userId || !conv || String(conv.user_id) !== String(userId))
       return { action: "ask" as const };
     const rules = await rulesForConversation(ctx, conv);
-    const settled = settle(conv, boundedRuleRequest(args.request), rules);
+    const settled = await settleConversationPermission(
+      ctx,
+      conv,
+      boundedRuleRequest(args.request),
+      rules,
+    );
     return settled.action === "deny"
       ? {
           action: "deny" as const,
           reason: settled.reason,
           message: settled.message,
+          level: settled.level,
+          source: settled.source,
         }
-      : { action: settled.action };
+      : {
+          action: settled.action,
+          level: settled.level,
+          source: settled.source,
+        };
   },
 });
 
