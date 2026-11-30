@@ -8,6 +8,7 @@ import {
 import { installEdgePromptTestClock } from "../test-helpers/edge-prompt.testkit";
 import { endApprovalRun } from "./lib/approval-run.state";
 import { setCurrentExecutionEpoch } from "./lib/execution-binding.state";
+import { publishReadyBindingInDb } from "./lib/execution-daemon.state";
 
 installEdgePromptTestClock();
 
@@ -135,3 +136,52 @@ test("RR9: a boot still reconciling does not start approvals", async () => {
   expect(await f.claim("ready")).toMatchObject({ status: "granted" });
   expect(await runs()).toMatchObject([{ status: "live", run_id: "fenced:1" }]);
 });
+
+test.each([
+  ["current", 1, true],
+  ["pending", 2, false],
+] as const)(
+  "SC5 starts a fenced tmux approval run only for the current epoch: %s",
+  async (_kind, epoch, live) => {
+    const f = await setupRunLease();
+    const result = await f.t.run(async (ctx) => {
+      const existing = (await ctx.db.get(f.binding))!;
+      const starting = {
+        epoch,
+        state: "starting" as const,
+        transport: "tmux" as const,
+        requires_run_lease: false,
+      };
+      if (epoch === 1) await ctx.db.patch(f.binding, starting);
+      else {
+        const { _id, _creationTime, ...fields } = existing;
+        await ctx.db.insert("execution_bindings", { ...fields, ...starting });
+        await ctx.db.patch(f.head, { pending_epoch: epoch });
+      }
+      const published = await publishReadyBindingInDb(ctx, f.owner, {
+        conversationId: f.conversation,
+        epoch,
+        requestedAgent: "codex",
+        actualAgent: "codex",
+        transport: "tmux",
+        handle: "pane",
+        ownerDeviceId: machine,
+        daemonBootId: boot,
+        runtimeId: "runtime",
+        operationId: "operation",
+        appliedConfigurationRevision: 1,
+        protocolVersion: 1,
+        capabilities: existing.required_capabilities,
+        now: start,
+      });
+      return { published, runs: await ctx.db.query("approval_runs").collect() };
+    });
+    expect(result.published).toMatchObject({ accepted: true });
+    expect(result.runs).toHaveLength(live ? 1 : 0);
+    if (live)
+      expect(result.runs[0]).toMatchObject({
+        run_id: "fenced:1",
+        status: "live",
+      });
+  },
+);

@@ -294,3 +294,72 @@ test("A12 and A14 keep the approved rule and settle only siblings it allows", as
   ]);
   expect(state.user?.approval_policy_version).toBe(1);
 });
+
+test.each([
+  ["A1", { type: "allow" }, "approved"],
+  ["A9", { type: "deny", message: "Use a different command." }, "denied"],
+] as const)(
+  "%s applies the owner's answer once",
+  async (_id, answer, status) => {
+    const f = await launched();
+    await f.decide();
+    const [card] = await f.cards();
+    const result = await f.browser.mutation(api.approvalDecisions.answer, {
+      card_id: card!._id,
+      answer,
+      remember: false,
+    });
+    expect(result).toMatchObject({ status: "accepted" });
+    expect(await f.cards()).toMatchObject([
+      { status, answer, settled_by: { kind: "person", id: f.owner } },
+    ]);
+    expect(
+      await f.t.run(({ db }) => db.query("permission_rules").collect()),
+    ).toEqual([]);
+  },
+);
+
+test("A6 refuses an anonymous answer without changing the card", async () => {
+  const f = await launched();
+  await f.decide();
+  const [card] = await f.cards();
+  const result = await f.t.mutation(api.approvalDecisions.answer, {
+    card_id: card!._id,
+    answer: { type: "allow" },
+    remember: false,
+  });
+  expect(result).toMatchObject({
+    status: "refused",
+    code: "STALE_OR_UNAUTHORIZED_PROMPT",
+  });
+  expect(await f.cards()).toEqual([card]);
+});
+
+test("A7 refuses a second answer and reports the first", async () => {
+  const f = await launched();
+  await f.decide();
+  const [card] = await f.cards();
+  const submit = (answer: { type: "allow" | "deny" }) =>
+    f.browser.mutation(api.approvalDecisions.answer, {
+      card_id: card!._id,
+      answer,
+      remember: false,
+    });
+  expect(await submit({ type: "deny" })).toMatchObject({ status: "accepted" });
+  const settled = await f.cards();
+  expect(await submit({ type: "allow" })).toMatchObject({
+    status: "refused",
+    code: "ALREADY_ANSWERED",
+    answer: { type: "deny" },
+  });
+  expect(await f.cards()).toEqual(settled);
+});
+
+test("G4 refuses a request for an unknown run even with a valid lease token", async () => {
+  const f = await launched();
+  expect(await f.decide({ run_id: "fenced:999" })).toMatchObject({
+    outcome: "deny",
+    reason: "context",
+  });
+  expect(await f.cards()).toEqual([]);
+});
