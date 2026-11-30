@@ -9,6 +9,10 @@ const CLOSE_START_WAIT_MS = 5_000;
 
 type PendingSource = "pane" | "transcript";
 
+type OpenMachine = (
+  exit: (reason: string) => void,
+) => Promise<MachineSupervisor>;
+
 export function createEdgeMachineCoordinator(deps: {
   log: (msg: string) => void;
   retryDelaysMs?: readonly number[];
@@ -92,12 +96,19 @@ export function createEdgeMachineCoordinator(deps: {
   }
 
   async function runStart(
-    open: () => Promise<MachineSupervisor>,
+    open: OpenMachine,
     giveUp: (reason: string) => void,
   ): Promise<void> {
+    const exit = (reason: string): void => {
+      if (stopped) return;
+      deps.log(
+        `[CRITICAL] [EDGE] The machine service cannot recover, so the daemon exits for its process supervisor to restart it: ${reason}`,
+      );
+      giveUp(reason);
+    };
     for (let attempt = 0; !stopped; attempt++) {
       try {
-        const started = await open();
+        const started = await open(exit);
         if (stopped) {
           await started.close().catch(() => {});
           return;
@@ -126,7 +137,7 @@ export function createEdgeMachineCoordinator(deps: {
   }
 
   function start(
-    open: () => Promise<MachineSupervisor>,
+    open: OpenMachine,
     giveUp: (reason: string) => void,
   ): Promise<void> {
     if (activeStart) return activeStart;

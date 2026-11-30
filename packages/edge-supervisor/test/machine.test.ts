@@ -92,11 +92,11 @@ it.effect("a link defect restarts only the failed link", () =>
       expect(links).toBe(2);
       expect(calls).toEqual(["hello", "heartbeat", "hello", "heartbeat"]);
       expect(watchdogRuns).toBe(1);
-      expect(logs).toEqual(["[EDGE] Restarting link"]);
+      expect(logs).toEqual(["[EDGE] Restarting edge-link"]);
     }).pipe(
       Effect.provide(
         MachineLive(
-          { log: (message) => logs.push(message) },
+          { log: (message) => logs.push(message), exit: () => {} },
           {
             watchdog,
             transport: () => {
@@ -148,7 +148,7 @@ it.effect("closing the machine stops the heartbeat and watchdog fibers", () =>
     }).pipe(
       Effect.provide(
         MachineLive(
-          { log: () => {} },
+          { log: () => {}, exit: () => {} },
           {
             watchdog,
             transport: () => async (operation, _, signal) => {
@@ -211,7 +211,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: ({ bearer }) => {
                 transports.push(bearer);
@@ -244,6 +244,7 @@ it.effect(
         Effect.provide(
           MachineLive({
             log: () => {},
+            exit: () => {},
             heartbeatFlush: {
               log: () => {},
               isReady: () => true,
@@ -275,6 +276,7 @@ it.effect(
       const order: string[] = [];
       const supervisor = await startMachine({
         log: () => {},
+        exit: () => {},
         heartbeatFlush: {
           log: () => {},
           isReady: () => true,
@@ -379,7 +381,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation, body) => {
                 if (operation === "hello") {
@@ -444,7 +446,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation) => {
                 if (operation === "hello") return parked;
@@ -475,7 +477,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation) => {
                 if (operation !== "hello") return heartbeat(2);
@@ -532,7 +534,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation) =>
                 operation === "hello"
@@ -562,7 +564,7 @@ it.effect(
       }).pipe(
         Effect.provide(
           MachineLive(
-            { log: () => {} },
+            { log: () => {}, exit: () => {} },
             {
               transport: () => async (operation) => {
                 if (operation !== "hello")
@@ -574,5 +576,81 @@ it.effect(
           ),
         ),
       );
+    }),
+);
+
+it.effect(
+  "an edge link that fails past its restart limit exits the machine service",
+  () =>
+    Effect.gen(function* () {
+      let hellos = 0;
+      const exits: string[] = [];
+      const logs: string[] = [];
+      yield* Effect.gen(function* () {
+        const machine = yield* Machine;
+        yield* machine.connect(link);
+        yield* adjust(0);
+        yield* adjust(150_000);
+        expect(hellos).toBe(6);
+        expect(exits).toEqual(["edge-link failed 6 times within 600000ms"]);
+        yield* adjust(600_000);
+        expect(hellos).toBe(6);
+        expect(exits).toHaveLength(1);
+        expect(
+          logs.filter((line) => line === "[EDGE] Restarting edge-link"),
+        ).toHaveLength(5);
+      }).pipe(
+        Effect.provide(
+          MachineLive(
+            {
+              log: (message) => logs.push(message),
+              exit: (reason) => exits.push(reason),
+            },
+            {
+              transport: () => async () => {
+                hellos++;
+                throw new Error("transport defect");
+              },
+            },
+          ),
+        ),
+      );
+    }),
+);
+
+it.effect(
+  "startMachine exits once when its main loop is held past the configured limit",
+  () =>
+    Effect.promise(async () => {
+      const exits: string[] = [];
+      let exited!: () => void;
+      const firstExit = new Promise<void>((resolve) => {
+        exited = resolve;
+      });
+      const supervisor = await startMachine({
+        log: () => {},
+        exit: (reason) => {
+          exits.push(reason);
+          exited();
+        },
+        limits: { mainLoopHoldMs: 50 },
+      });
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const heldUntil = performance.now() + 300;
+        while (performance.now() < heldUntil) {}
+        const outcome = await Promise.race([
+          firstExit.then(() => "exited"),
+          new Promise((resolve) => setTimeout(() => resolve("no exit"), 3_000)),
+        ]);
+        expect(outcome).toBe("exited");
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(exits).toHaveLength(1);
+        expect(exits[0]).toMatch(
+          /^the main loop was held for \d+ms, past the 50ms limit$/,
+        );
+      } finally {
+        await supervisor.close();
+      }
     }),
 );

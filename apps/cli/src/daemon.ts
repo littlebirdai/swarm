@@ -37989,9 +37989,13 @@ async function main(): Promise<void> {
   // Register this device early + on its own interval, so device presence never
   // depends on later (potentially slow) init steps.
   void heartbeatSupervisor.start(
-    () =>
+    (exit) =>
       import("@codecast/edge-supervisor").then((m) =>
-        m.startMachine({ log, heartbeatFlush: createHeartbeatFlushHost() }),
+        m.startMachine({
+          log,
+          exit,
+          heartbeatFlush: createHeartbeatFlushHost(),
+        }),
       ),
     exitAfterSupervisorFailure,
   );

@@ -24,7 +24,8 @@ export type {
   HeartbeatLogEntry,
   HeartbeatSessionPayload,
 } from "./heartbeat-flush";
-export type { MachineOptions } from "./machine";
+export type { MachineOptions, SupervisionLimits } from "./machine";
+export type { RestartLimit } from "./service-supervision";
 
 export type MachineConnection = {
   siteUrl: string;

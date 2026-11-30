@@ -85,6 +85,7 @@ describe("daemon heartbeat flush supervisor", () => {
     let supervisorStopCalls = 0;
     const supervisor = await startMachine({
       log: () => {},
+      exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
     edgeSupervisorForTests.setMachineForTests({
@@ -148,6 +149,7 @@ describe("daemon heartbeat flush supervisor", () => {
 
     const supervisor = await startMachine({
       log: () => {},
+      exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
     edgeSupervisorForTests.setMachineForTests(supervisor);
@@ -188,6 +190,7 @@ describe("daemon heartbeat flush supervisor", () => {
     const order: string[] = [];
     const supervisor = await startMachine({
       log: () => {},
+      exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
     edgeSupervisorForTests.setMachineForTests({
@@ -274,6 +277,7 @@ describe("daemon heartbeat flush supervisor", () => {
     let delayStop = false;
     const supervisor = await startMachine({
       log: () => {},
+      exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
     edgeSupervisorForTests.setMachineForTests({
@@ -368,6 +372,7 @@ describe("daemon heartbeat flush supervisor", () => {
 
     const supervisor = await startMachine({
       log: () => {},
+      exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
     edgeSupervisorForTests.setMachineForTests({
@@ -418,6 +423,7 @@ describe("daemon heartbeat flush supervisor", () => {
 
     const supervisor = await startMachine({
       log: () => {},
+      exit: () => {},
       heartbeatFlush: heartbeatFlushHostForTests(),
     });
     edgeSupervisorForTests.setMachineForTests(supervisor);
@@ -461,7 +467,11 @@ describe("daemon heartbeat flush supervisor", () => {
         attempts++;
         if (attempts === 1) throw new Error("supervisor failed");
         await secondAttempt;
-        real = await startMachine({ log: () => {}, heartbeatFlush: host });
+        real = await startMachine({
+          log: () => {},
+          exit: () => {},
+          heartbeatFlush: host,
+        });
         return real;
       },
       (reason) => gaveUp.push(reason),

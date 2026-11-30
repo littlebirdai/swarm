@@ -195,6 +195,42 @@ test("a start that keeps failing gives up after the last retry and asks the daem
   );
 });
 
+test("a started machine that cannot recover asks the daemon to exit once it is adopted", async () => {
+  const logs: string[] = [];
+  const gaveUp: string[] = [];
+  const calls: string[] = [];
+  const edge = createEdgeMachineCoordinator({ log: (line) => logs.push(line) });
+  let exit!: (reason: string) => void;
+  await edge.start(
+    async (machineExit) => {
+      exit = machineExit;
+      return fakeMachine(calls);
+    },
+    (reason) => gaveUp.push(reason),
+  );
+  exit("edge-link failed 6 times within 600000ms");
+  expect(gaveUp).toEqual(["edge-link failed 6 times within 600000ms"]);
+  expect(logs).toEqual([
+    "[CRITICAL] [EDGE] The machine service cannot recover, so the daemon exits for its process supervisor to restart it: edge-link failed 6 times within 600000ms",
+  ]);
+});
+
+test("a machine exit after close does not ask the daemon to exit", async () => {
+  const gaveUp: string[] = [];
+  const edge = createEdgeMachineCoordinator({ log: () => {} });
+  let exit!: (reason: string) => void;
+  await edge.start(
+    async (machineExit) => {
+      exit = machineExit;
+      return fakeMachine([]);
+    },
+    (reason) => gaveUp.push(reason),
+  );
+  await edge.close();
+  exit("the main loop was held for 31000ms, past the 30000ms limit");
+  expect(gaveUp).toEqual([]);
+});
+
 test("close during a retry wait stops the retries", async () => {
   const edge = createEdgeMachineCoordinator({
     log: () => {},

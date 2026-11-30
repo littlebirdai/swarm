@@ -33,5 +33,23 @@ export {
   type HeartbeatLogEntry,
   type HeartbeatSessionPayload,
 } from "./heartbeat-flush";
-export { Machine, MachineLive, type LinkSettings } from "./machine";
-export { mainLoopHold, Watchdog } from "./watchdog";
+export {
+  Machine,
+  MachineLive,
+  type LinkSettings,
+  type MachineOptions,
+  type SupervisionLimits,
+} from "./machine";
+export {
+  DEFAULT_RESTART_LIMIT,
+  superviseService,
+  type RestartLimit,
+  type SupervisedService,
+  type SupervisionHost,
+} from "./service-supervision";
+export {
+  DEFAULT_MAIN_LOOP_HOLD_LIMIT_MS,
+  Watchdog,
+  type WatchdogClocks,
+  type WatchdogOptions,
+} from "./watchdog";

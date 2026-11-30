@@ -2,28 +2,78 @@ import { expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import * as Metric from "effect/Metric";
 import { adjust } from "effect/testing/TestClock";
-import { mainLoopHold, Watchdog } from "../src/effect";
+import { Watchdog } from "../src/effect";
 
-it.effect("records an injected main-loop hold at p50 and p99", () =>
-  Effect.gen(function* () {
-    let hold = 0;
-    const now = Effect.map(
+function watch() {
+  return Effect.gen(function* () {
+    const exits: string[] = [];
+    const gaps = { heldMs: 0, sleptMs: 0 };
+    const testMillis = Effect.map(
       Clock.monotonicTimeNanos,
-      (ns) => Number(ns) / 1e6 + hold,
+      (ns) => Number(ns) / 1e6,
     );
-    yield* Effect.gen(function* () {
-      const watchdog = yield* Watchdog;
-      yield* Effect.forkScoped(watchdog.run, { startImmediately: true });
-      hold = 175;
-      yield* adjust(100);
-      const sample = yield* Metric.value(mainLoopHold);
-      expect(sample.count).toBe(1);
-      expect(sample.quantiles).toEqual([
-        [0.5, 175],
-        [0.99, 175],
-      ]);
-    }).pipe(Effect.provide(Watchdog.layer(now)));
-  }).pipe(Effect.provideService(Metric.MetricRegistry, new Map())),
+    const watchdog = yield* Effect.provide(
+      Watchdog,
+      Watchdog.layer({
+        holdLimitMs: 30_000,
+        exit: (reason) => exits.push(reason),
+        clocks: {
+          wallMillis: Effect.map(
+            testMillis,
+            (ms) => ms + gaps.heldMs + gaps.sleptMs,
+          ),
+          awakeMillis: Effect.map(testMillis, (ms) => ms + gaps.heldMs),
+        },
+      }),
+    );
+    yield* Effect.forkScoped(watchdog.run, { startImmediately: true });
+    return { exits, gaps };
+  });
+}
+
+it.effect("a main loop held up to the limit does not exit", () =>
+  Effect.gen(function* () {
+    const { exits, gaps } = yield* watch();
+    gaps.heldMs = 30_000;
+    yield* adjust(100);
+    yield* adjust(100);
+    expect(exits).toEqual([]);
+  }),
+);
+
+it.effect("a main loop held past the limit exits once", () =>
+  Effect.gen(function* () {
+    const { exits, gaps } = yield* watch();
+    gaps.heldMs = 30_001;
+    yield* adjust(100);
+    expect(exits).toEqual([
+      "the main loop was held for 30001ms, past the 30000ms limit",
+    ]);
+    gaps.heldMs = 90_000;
+    yield* adjust(60_000);
+    expect(exits).toHaveLength(1);
+  }),
+);
+
+it.effect("a sleep gap does not count as a hold", () =>
+  Effect.gen(function* () {
+    const { exits, gaps } = yield* watch();
+    gaps.sleptMs = 3_600_000;
+    yield* adjust(100);
+    yield* adjust(100);
+    expect(exits).toEqual([]);
+  }),
+);
+
+it.effect("a hold inside the same sample as a sleep still exits", () =>
+  Effect.gen(function* () {
+    const { exits, gaps } = yield* watch();
+    gaps.sleptMs = 600_000;
+    gaps.heldMs = 40_000;
+    yield* adjust(100);
+    expect(exits).toEqual([
+      "the main loop was held for 40000ms, past the 30000ms limit",
+    ]);
+  }),
 );
