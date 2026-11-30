@@ -1,4 +1,5 @@
 import { formatSessionMessage } from "@codecast/messages/machineMessages";
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
@@ -75,6 +76,43 @@ test("expiry and ordinary release do not prove a stop, but a confirmed new sourc
   await expect(move.replacement(boot)).rejects.toThrow("newly registered boot");
   await move.replacement("replacement-source");
   expect(await move.begin()).toMatchObject({ state: "claimed" });
+});
+
+test("killing an owned conversation during a device move queues its source worktree retirement", async () => {
+  const f = await fixture();
+  const move = await f.record();
+  await f.t.run(async ({ db }) => {
+    const binding = await db.get(f.binding);
+    await db.patch(f.binding, {
+      isolation: { isolated: true, worktree_name: "move-source" },
+      required_capabilities: [
+        ...binding!.required_capabilities,
+        STEER_BATON_CAPABILITY,
+      ],
+    });
+  });
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+  expect((await f.read()).head?.device_move?.move_id).toBe(
+    move.address.move_id,
+  );
+  await f.t.run(async ({ db }) => {
+    expect(await db.get(f.conversation)).toMatchObject({
+      execution_stopped: true,
+    });
+    expect(await db.query("pending_worktree_retirements").collect()).toEqual([
+      expect.objectContaining({
+        owner_user_id: f.owner,
+        owner_device_id: machine,
+        conversation_id: f.conversation,
+        worktree_path: "/fixture/.codecast/worktrees/move-source",
+        epoch: 1,
+      }),
+    ]);
+    expect(await db.query("daemon_commands").collect()).toEqual([]);
+  });
 });
 
 test("an expired but unreleased source lease cannot confirm a stop", async () => {

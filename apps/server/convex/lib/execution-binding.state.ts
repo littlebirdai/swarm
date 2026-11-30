@@ -389,7 +389,7 @@ export async function requestOwnedRunStop(
   conversationId: Id<"conversations">,
   retireWorktree: boolean,
 ): Promise<boolean> {
-  const head = await executionHead(ctx, conversationId, "work");
+  const head = await executionHead(ctx, conversationId);
   if (!head || head.protocol_state !== "fenced") return false;
   const conversation = retireWorktree ? await ctx.db.get(conversationId) : null;
   let owned = false;
