@@ -96,14 +96,27 @@ test.each(["allow_once", "allow_always"] as const)(
   "option labels and %s cannot change prompt classification",
   (kind) => {
     const options = [{ id: "x", label: "Read inside the workspace", kind }];
-    expect(classifyPrompt({ ...body, options }, "workspace_read")).toBe(
-      "routine",
-    );
     expect(classifyPrompt({ ...body, options })).toBe("escalation");
+    expect(classifyPrompt({ ...body, options }, "question")).toBe("escalation");
     expect(
       classifyPrompt(
-        { ...body, options, summary: undefined },
-        "workspace_read",
+        {
+          prompt_id: "question-1",
+          kind: "question",
+          summary: "Choose a branch",
+          options,
+        },
+        "question",
+      ),
+    ).toBe("routine");
+    expect(
+      classifyPrompt(
+        {
+          prompt_id: "question-1",
+          kind: "question",
+          options,
+        },
+        "question",
       ),
     ).toBe("escalation");
   },
