@@ -1,4 +1,5 @@
 import { DISPATCHABLE_CONVERSATION_FIELDS } from "@codecast/sessions/conversationFields";
+import type { ClientSyncRegistryEntry } from "./clientSyncRegistry";
 
 const CONVERSATION_WRITER_MODULES = [
   "cliSessionActions",
@@ -18,6 +19,20 @@ const CONVERSATION_WRITER_MODULES = [
   "sessionRestart",
   "sessionThreadState",
 ] as const;
+
+export const PENDING_PERMISSION_SYNC = {
+  sync: {
+    isDelta: true,
+    deepFields: ["question", "answerer"],
+    preserveFields: ["answer_pending"],
+  },
+  unprotectedFields: ["answer_pending"],
+  persistence: { kind: "collection", key: "pendingPermissions" },
+  hydration: { phase: "deferred" },
+  localFirst: true,
+  indexes: "_id, conversation_id",
+  feeds: ["permissions.getPendingPermissions"],
+} satisfies ClientSyncRegistryEntry;
 
 export const CONVERSATION_SYNC_COLLECTIONS = {
   sessions: {

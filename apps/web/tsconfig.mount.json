@@ -18,6 +18,7 @@
     "hooks/__tests__/doc-detail-timed-caps.mount.test.tsx",
     "components/conversation/HostedMadeLine.mount.test.tsx",
     "components/conversation/__tests__/fenced-prompt-answer.mount.test.tsx",
+    "components/conversation/__tests__/approval-card-styles.mount.test.tsx",
     "components/conversation/__tests__/owned-claude-question.mount.test.tsx",
     "components/conversation/__tests__/prompt-baton-authority.mount.test.tsx",
     "components/conversation/__tests__/fenced-permission-acceptance.mount.test.tsx",

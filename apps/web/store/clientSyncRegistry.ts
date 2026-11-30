@@ -1,4 +1,7 @@
-import { CONVERSATION_SYNC_COLLECTIONS } from "./clientSyncRegistry.conversations";
+import {
+  CONVERSATION_SYNC_COLLECTIONS,
+  PENDING_PERMISSION_SYNC,
+} from "./clientSyncRegistry.conversations";
 import { CHAT_SYNC_COLLECTIONS } from "./clientSyncRegistry.chat";
 import { FLOW_SYNC_COLLECTIONS } from "./clientSyncRegistry.flows";
 import { OPS_SYNC_COLLECTIONS } from "./clientSyncRegistry.ops";
@@ -1722,19 +1725,7 @@ export const CLIENT_SYNC_REGISTRY = {
     feeds: ["managedSessions.getAggregateMetrics"],
   },
   ...collabRegistry.COLLAB_SYNC_COLLECTIONS,
-  pendingPermissions: {
-    sync: {
-      isDelta: true,
-      deepFields: ["question", "answerer"],
-      preserveFields: ["answer_pending"],
-    },
-    unprotectedFields: ["answer_pending"],
-    persistence: { kind: "collection", key: "pendingPermissions" },
-    hydration: { phase: "deferred" },
-    localFirst: true,
-    indexes: "_id, conversation_id",
-    feeds: ["permissions.getPendingPermissions"],
-  },
+  pendingPermissions: PENDING_PERMISSION_SYNC,
   // The viewer's saved approvals and denies (permission_rules), listed in
   // Settings > Approvals. permissionRules.list answers the complete set, so
   // a snapshot (absence means removed). localFirst: Remove deletes the row on
