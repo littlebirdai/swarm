@@ -1,4 +1,4 @@
-import { execFileAsync } from "../proc.js";
+import { spawn } from "../proc.js";
 
 export type OwnedVersionCheck =
   | { status: "match"; version: string }
@@ -11,35 +11,49 @@ export type VersionCommand = readonly [string, ...string[]];
 
 export type VersionRun = (
   argv: VersionCommand,
-  timeoutMs: number,
+  signal: AbortSignal,
 ) => Promise<string>;
 
-const runVersion: VersionRun = async ([file, ...args], timeoutMs) =>
-  (
-    await execFileAsync(file, args, {
-      encoding: "utf8",
-      timeout: timeoutMs,
-      killSignal: "SIGKILL",
-    })
-  ).stdout;
+const maxVersionOutput = 4_096;
+
+const runVersion: VersionRun = ([file, ...args], signal) =>
+  new Promise((resolve, reject) => {
+    const child = spawn(file, args, {
+      stdio: ["ignore", "pipe", "ignore"],
+      detached: true,
+    });
+    let output = "";
+    const stopGroup = () => {
+      if (child.pid === undefined) return;
+      try {
+        process.kill(-child.pid, "SIGKILL");
+      } catch {}
+    };
+    signal.addEventListener("abort", stopGroup, { once: true });
+    child.stdout?.on("data", (chunk: Buffer) => {
+      if (output.length < maxVersionOutput) output += chunk.toString("utf8");
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      signal.removeEventListener("abort", stopGroup);
+      if (code === 0) resolve(output);
+      else reject(new Error(`the version command exited with ${code}`));
+    });
+  });
 
 class VersionTimeout extends Error {}
 
 function classify(error: unknown): OwnedVersionCheck {
   if (error instanceof VersionTimeout) return { status: "timeout" };
-  const failure = error as {
-    code?: unknown;
-    killed?: unknown;
-    signal?: unknown;
-  };
-  if (failure?.code === "ENOENT") return { status: "missing" };
-  if (failure?.killed === true || typeof failure?.signal === "string")
-    return { status: "timeout" };
+  if ((error as { code?: unknown })?.code === "ENOENT")
+    return { status: "missing" };
   return {
     status: "unreadable",
     reason: error instanceof Error ? error.message : String(error),
   };
 }
+
+const versionToken = /\b\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?/u;
 
 export async function checkOwnedVersion(
   argv: VersionCommand,
@@ -47,14 +61,22 @@ export async function checkOwnedVersion(
   timeoutMs: number,
   run: VersionRun = runVersion,
 ): Promise<OwnedVersionCheck> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new VersionTimeout()), timeoutMs);
-    timer.unref?.();
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  timer.unref?.();
+  const deadline = new Promise<never>((_, reject) =>
+    controller.signal.addEventListener(
+      "abort",
+      () => reject(new VersionTimeout()),
+      { once: true },
+    ),
+  );
+  const probe = run(argv, controller.signal);
+  probe.catch(() => {});
+  deadline.catch(() => {});
   try {
-    const output = await Promise.race([run(argv, timeoutMs), deadline]);
-    const version = /\d+\.\d+\.\d+/u.exec(output)?.[0];
+    const output = await Promise.race([probe, deadline]);
+    const version = versionToken.exec(output)?.[0];
     if (!version)
       return { status: "unreadable", reason: "no version in the output" };
     return version === expected
@@ -64,6 +86,7 @@ export async function checkOwnedVersion(
     return classify(error);
   } finally {
     clearTimeout(timer);
+    controller.abort();
   }
 }
 
