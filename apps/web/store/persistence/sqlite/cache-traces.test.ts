@@ -18,6 +18,7 @@ import {
   startClient,
   startClientWithSchema,
   step,
+  inWindow,
   type TraceOrigin,
 } from "./__tests__/trace-harness";
 
@@ -507,6 +508,150 @@ test("a batch with one row that cannot be encoded commits the other rows", async
   record("partial-batch", { firstFileSessionRows: stored });
 });
 
+test("two windows purge at once: the steps interleave with no owner lock", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const w2 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  const c2 = await startClient(origin, w2);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w2, "boot", () => boot(c2));
+  await step(origin, w1, "reset+siblingSignOut(concurrent)", async () => {
+    const reset = c1.purgeLocalCache({
+      keepPendingInputFor: "userA",
+      reason: "reset",
+    });
+    signIn(origin!, null);
+    const signOut = inWindow(origin!, w2, () =>
+      c2.purgeLocalCache({ reason: "left-account" }),
+    );
+    await Promise.all([reset, signOut]);
+  });
+  record("concurrent-purges");
+});
+
+test("pagehide during the first owner read", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  let holdsLock = false;
+  await step(origin, w1, "boot+pagehide", async () => {
+    const booting = boot(c1);
+    w1.dispatchEvent(new Event("pagehide"));
+    await booting;
+    holdsLock = c1.holdsLock();
+  });
+  record("pagehide-during-boot", { holdsLockAfter: holdsLock });
+});
+
+test("a purge right after a rotation, while the old worker drains", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  const epoch = c1.currentEpoch()!;
+  const file = join(
+    origin.root,
+    epochDirectory(epoch).slice(1),
+    "cache.sqlite3",
+  );
+  const blocker = new Database(file);
+  blocker.exec("BEGIN EXCLUSIVE");
+  await step(origin, w1, "flushFail+reset", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 2));
+    const flushing = c1.flushPersistence();
+    const purging = c1.purgeLocalCache({
+      keepPendingInputFor: "userA",
+      reason: "reset",
+    });
+    await Promise.all([flushing, purging]);
+  });
+  blocker.exec("ROLLBACK");
+  blocker.close();
+  record("purge-while-draining");
+});
+
+test("disk full in the owner's file while a peer flushes", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const w2 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  const c2 = await startClient(origin, w2);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w2, "boot", () => boot(c2));
+  for (const open of origin.worker.databases)
+    open.exec("PRAGMA max_page_count = 1");
+  let peerFallback = false;
+  await step(origin, w2, "peerFlush(diskFull)", async () => {
+    c2.writePatches([{ op: "replace", path: ["sessions"], value: null }], {
+      ...signedInState("userA", 1),
+      sessions: {
+        ["c".repeat(32)]: { _id: "c".repeat(32), note: "x".repeat(8000) },
+      },
+    });
+    await c2.flushPersistence();
+    peerFallback = c2.isMemoryFallback();
+  });
+  record("peer-disk-full", {
+    peerFallback,
+    ownerFallback: c1.isMemoryFallback(),
+  });
+});
+
+test("an outbox write that IndexedDB rejects is not retried", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  const reject = () => {
+    throw new DOMException(
+      "The quota has been exceeded.",
+      "QuotaExceededError",
+    );
+  };
+  db.dispatchOutbox.hook("creating", reject);
+  let enqueueError = "none";
+  await step(origin, w1, "enqueue(quota)", async () => {
+    try {
+      await c1.enqueueDispatch(outboxEntry("q1", "userA"));
+    } catch (error) {
+      enqueueError = (error as Error).name;
+    }
+  });
+  db.dispatchOutbox.hook("creating").unsubscribe(reject);
+  await step(origin, w1, "laterWrite", async () => {
+    await c1.enqueueDispatch(outboxEntry("q2", "userA"));
+  });
+  const ids = (await db.dispatchOutbox.toArray())
+    .map((row) => row.id)
+    .toSorted();
+  record("idb-quota", { enqueueError, outboxIds: ids });
+});
+
+test("a memory-only window ignores a sibling's same-account reset", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const w2 = await openWindow(origin);
+  origin.storageFault = "quota-on-write";
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot(epochWriteFails)", () => boot(c1));
+  origin.storageFault = "none";
+  const c2 = await startClient(origin, w2);
+  await step(origin, w2, "boot", () => boot(c2));
+  await step(origin, w1, "memoryWrite", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 7));
+    await c1.flushPersistence();
+  });
+  await step(origin, w2, "reset", () =>
+    c2.purgeLocalCache({ keepPendingInputFor: "userA", reason: "reset" }),
+  );
+  let memoryLoaded: Record<string, any> | null = null;
+  await step(origin, w1, "read", async () => {
+    memoryLoaded = await c1.loadCache(["threadUnread"]);
+  });
+  record("memory-only-sibling-reset", { memoryLoaded });
+});
+
 test("IndexedDB open never settles: boot waits on it", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
@@ -522,9 +667,8 @@ test("IndexedDB open never settles: boot waits on it", async () => {
     indexedDB: stalled,
   });
   let outcome: unknown = null;
-  const run = raceTimeout(boot(c1), 500);
   await step(origin, w1, "boot(idbStalled)", async () => {
-    outcome = await run;
+    outcome = await raceTimeout(boot(c1), 500);
   });
   record("idb-stalled", { outcome });
 });
