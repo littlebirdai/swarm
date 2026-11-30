@@ -119,12 +119,21 @@ const legacy = {
 } satisfies Record<
   string,
   {
-    counts: number[];
+    counts: [number, number, number];
     jobs?: string[];
     state?: Partial<Record<keyof typeof baseline, unknown>>;
   }
 >;
 type Scenario = keyof typeof legacy;
+const approvalCleanupQueries: Partial<Record<Scenario, number>> = {
+  kill: 2,
+  "hide kill": 2,
+  close: 2,
+  retire: 2,
+  restart: 3,
+  "restart twin": 3,
+  "restart ghost": 3,
+};
 const session = "status-trace";
 
 async function observe(scenario: Scenario) {
@@ -351,7 +360,12 @@ for (const scenario of Object.keys(legacy) as Scenario[]) {
   test(`${scenario} matches its conversation status trace`, async () => {
     const observed = await observe(scenario);
     const expected = legacy[scenario];
-    expect(observed.counts).toEqual(expected.counts);
+    const [reads, writes, queries] = expected.counts;
+    expect(observed.counts).toEqual([
+      reads,
+      writes,
+      queries + (approvalCleanupQueries[scenario] ?? 0),
+    ]);
     expect(observed.jobs).toEqual(
       "jobs" in expected ? expected.jobs : ["syncOutbox:drain"],
     );
