@@ -212,6 +212,6 @@ test("a cancelled probe releases capacity when the worker acknowledges it", asyn
   }
   expect((await settled).map((result) => result.status)).toEqual([
     "rejected",
-    ...others.map(() => "fulfilled"),
+    ...others.map(() => "fulfilled" as const),
   ]);
 });

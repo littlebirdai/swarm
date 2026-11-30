@@ -17,13 +17,20 @@ import {
 import { encodeFrame, type WorkerFrame } from "./protocol.js";
 import { WorkerUnavailable } from "./worker-errors.js";
 
+type ProbeChild = EventEmitter & {
+  pid: number;
+  stdin: PassThrough;
+  stdout: PassThrough;
+  stderr: PassThrough;
+};
+
 function fakeProbe() {
-  const children = new Map<number, ReturnType<typeof makeChild>>();
+  const children: ProbeChild[] = [];
   const firstRequest = Promise.withResolvers<WorkerFrame>();
   const killed: number[] = [];
   let activeRequest = firstRequest;
   function makeChild() {
-    const pid = 900100 + children.size;
+    const pid = 900100 + children.length;
     const child = Object.assign(new EventEmitter(), {
       pid,
       stdin: new PassThrough(),
@@ -33,7 +40,7 @@ function fakeProbe() {
     child.stdin.on("data", (line: Buffer) =>
       activeRequest.resolve(JSON.parse(line.toString())),
     );
-    children.set(pid, child);
+    children.push(child);
     return child;
   }
   return {
@@ -47,7 +54,7 @@ function fakeProbe() {
       activeRequest = Promise.withResolvers<WorkerFrame>();
       return activeRequest.promise;
     },
-    child: () => children.values().next().value!,
+    child: () => children[0],
     killed,
   };
 }
