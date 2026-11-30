@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { act } from "react";
+import { pendingApprovalCard } from "../../../test-helpers/pending-approval-card";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import { PermissionStackView } from "../../permission-card";
+import { PermissionStack, PermissionStackView } from "../../permission-card";
 import { ModernPermissionStack } from "../ModernPermissionStack";
 import { mountWeb } from "../../../test-helpers/mountWeb";
 
@@ -49,3 +51,45 @@ test.each([
     }
   },
 );
+
+test("A10 approving all submits one answer per open card and skips a settled card", async () => {
+  const keys = ["a", "b", "c"].map(
+    (letter) => letter.repeat(32) as Id<"pending_permissions">,
+  );
+  const permissions = keys.map((id, i) => ({
+    ...pendingApprovalCard(conversation, id),
+    tool_name: "Read",
+    kind: "permission" as const,
+    status: i === 2 ? ("approved" as const) : ("pending" as const),
+  }));
+  const calls: unknown[] = [];
+  const dispatchOwner = {};
+  const web = await mountWeb(<PermissionStack permissions={permissions} />, {
+    setup: (_backend, store) => {
+      store.syncTable("pendingPermissions", permissions, {});
+      store._setDispatch(
+        async (action, args) => {
+          calls.push({ action, args });
+          return null;
+        },
+        { owner: dispatchOwner },
+      );
+    },
+  });
+  try {
+    const approve = [...web.container.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "Approve all",
+    );
+    expect(approve).toBeDefined();
+    await act(async () => approve!.click());
+    expect(calls).toEqual(
+      keys.slice(0, 2).map((id) => ({
+        action: "answerApprovalCard",
+        args: [id, { type: "allow" }, false],
+      })),
+    );
+  } finally {
+    web.store.getState()._clearDispatch(dispatchOwner);
+    await web.close();
+  }
+});

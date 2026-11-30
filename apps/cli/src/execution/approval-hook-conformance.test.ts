@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,12 +6,16 @@ import type { Id } from "../../../server/convex/_generated/dataModel";
 import {
   answerUnfencedAcpPrompt,
   codexHookDecision,
+  fencedApprovalDecision,
   unfencedClaudeHook,
 } from "./approval-decision-client";
 import { serveUnfencedClaudeHook } from "./approval-hook-server";
 import { checkCodexApprovalRules } from "./codex-approval-rules";
 import { claudeProjectInstructions } from "./approval-launch";
 import { approvalToolFence } from "../launchCommand";
+import type { SyncService } from "../syncService";
+import { runTerminalPrint } from "./approval-print-client";
+import { writeIdentity } from "../loopbackIdentity";
 
 type Run = Parameters<typeof unfencedClaudeHook>[0];
 type Decision = Awaited<ReturnType<Run["decide"]>>;
@@ -355,4 +359,78 @@ test("the tool fence uses approval action keys for the provider's tool names", (
     "agent",
     "bash",
   ]);
+});
+
+test("T8 a hung decide request fails closed after the 30-second deadline", async () => {
+  const deadline = new AbortController();
+  const timeout = spyOn(AbortSignal, "timeout").mockReturnValue(
+    deadline.signal,
+  );
+  const pending = Promise.withResolvers<never>();
+  const sync = {
+    getApiToken: () => "fixture-token",
+    getClient: () => ({ mutation: () => pending.promise }),
+  } as unknown as SyncService;
+  const decide = fencedApprovalDecision(sync, {
+    session: "fixture",
+    run: 1,
+    fencing_token: "lease",
+  });
+  try {
+    const result = decide({
+      request_key: "request",
+      stage: "pre_check",
+      kind: "permission",
+      aspects: [
+        { class: "plain", permission: "bash", patterns: ["pwd"], always: [] },
+      ],
+      tool_name: "Bash",
+      arguments_preview: "pwd",
+    });
+    expect(timeout).toHaveBeenCalledWith(30_000);
+    deadline.abort();
+    expect(await result).toMatchObject({
+      outcome: "deny",
+      reason: "lookup_failed",
+    });
+  } finally {
+    timeout.mockRestore();
+  }
+});
+
+test("RR2 terminal print refuses an unreachable local daemon before spawning the provider", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "approval-daemon-unreachable-"));
+  const previous = process.env.CODECAST_DIR;
+  const listener = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: () => new Response(),
+  });
+  const port = listener.port!;
+  listener.stop(true);
+  try {
+    process.env.CODECAST_DIR = directory;
+    writeIdentity(directory, {
+      port,
+      token: "fixture-token",
+      created_at: Date.now(),
+    });
+    await expect(
+      runTerminalPrint(
+        "claude",
+        "fixture-claude",
+        [],
+        { cwd: directory, inheritStdin: false },
+        async () => {
+          throw new Error("Unreachable daemon started the provider");
+        },
+      ),
+    ).rejects.toThrow(
+      "Start the codecast daemon first; the approval policy needs it.",
+    );
+  } finally {
+    if (previous === undefined) delete process.env.CODECAST_DIR;
+    else process.env.CODECAST_DIR = previous;
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

@@ -1,10 +1,10 @@
 # Public entrypoint inventory
 
-Generated 2026-11-30T20:23:59.359Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-11-30T21:13:42.226Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-11-30T20:23:59.359Z |
+| generatedAt | 2026-11-30T21:13:42.226Z |
 | files | 1052 |
 | functions | 3259 |
 | public | 1892 |
@@ -13,9 +13,9 @@ Generated 2026-11-30T20:23:59.359Z by apps/server/scripts/security-inventory.ts.
 | byAuthClass | {"authenticated":1281,"token":40,"mixed":234,"anonymous":337} |
 | unresolved | 737 |
 | unresolvedByRisk | {"high":480,"medium":257,"low":0} |
-| publicWithoutTests | 1105 |
+| publicWithoutTests | 1104 |
 | httpRoutes | 99 |
-| openCells | 3361 |
+| openCells | 3355 |
 
 ## Unresolved public rows, highest risk first
 
@@ -113,7 +113,7 @@ Generated 2026-11-30T20:23:59.359Z by apps/server/scripts/security-inventory.ts.
 | high | codeComments.resolve | mutation | authenticated | review_comments | authenticated caller, takes ids for review_comments with no visible resource judge | 0 |
 | high | codeComments.unresolve | mutation | authenticated | review_comments | authenticated caller, takes ids for review_comments with no visible resource judge | 0 |
 | high | collab.cancelSteerTakeover | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
-| high | collab.takeOverSteer | mutation | authenticated | conversations,users | authenticated caller, takes ids for conversations,users with no visible resource judge | 3 |
+| high | collab.takeOverSteer | mutation | authenticated | conversations,users | authenticated caller, takes ids for conversations,users with no visible resource judge | 4 |
 | high | comments.resolveThread | mutation | authenticated | conversations,messages | authenticated caller, takes ids for conversations,messages with no visible resource judge | 0 |
 | high | composerSuggestions.recordSuggestionOutcome | mutation | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | conversationFavorites.setFavoriteV2 | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
@@ -324,7 +324,7 @@ Generated 2026-11-30T20:23:59.359Z by apps/server/scripts/security-inventory.ts.
 | high | pendingMessages.resetInjectedMessages | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | pendingMessages.sendMessageToSession | mutation | authenticated | conversations,_storage | authenticated caller, takes ids for conversations,_storage with no visible resource judge | 6 |
 | high | pendingMessages.sendMessageV2 | mutation | authenticated | conversations,_storage | authenticated caller, takes ids for conversations,_storage with no visible resource judge | 11 |
-| high | permissionRules.remove | mutation | authenticated | permission_rules | authenticated caller, takes ids for permission_rules with no visible resource judge | 0 |
+| high | permissionRules.remove | mutation | authenticated | permission_rules | authenticated caller, takes ids for permission_rules with no visible resource judge | 1 |
 | high | permissions.cancelPermissionRequest | mutation | anonymous | pending_permissions | no authentication or token check visible in the handler | 2 |
 | high | prGuides.write | action | authenticated | pull_requests | authenticated caller, takes ids for pull_requests with no visible resource judge | 0 |
 | high | projectSources.webAddSource | mutation | authenticated | projects | authenticated caller, takes ids for projects with no visible resource judge | 1 |
@@ -455,9 +455,9 @@ Generated 2026-11-30T20:23:59.359Z by apps/server/scripts/security-inventory.ts.
 | high | teams.createTeam | mutation | mixed | users | authenticated caller, takes ids for users with no visible resource judge | 4 |
 | high | teams.deleteTeam | mutation | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 4 |
 | high | teams.inviteToTeam | mutation | mixed | teams,users | authenticated caller, takes ids for teams,users with no visible resource judge | 0 |
-| high | teams.joinTeam | mutation | mixed | users | authenticated caller, takes ids for users with no visible resource judge | 1 |
+| high | teams.joinTeam | mutation | mixed | users | authenticated caller, takes ids for users with no visible resource judge | 2 |
 | high | teams.regenerateInviteCode | mutation | mixed | teams,users | authenticated caller, takes ids for teams,users with no visible resource judge | 1 |
-| high | teams.removeFromTeam | mutation | authenticated | teams,users | authenticated caller, takes ids for teams,users with no visible resource judge | 4 |
+| high | teams.removeFromTeam | mutation | authenticated | teams,users | authenticated caller, takes ids for teams,users with no visible resource judge | 5 |
 | high | teams.removeMember | mutation | authenticated | users,teams | authenticated caller, takes ids for users,teams with no visible resource judge | 0 |
 | high | teams.renameTeam | mutation | authenticated | teams,users | authenticated caller, takes ids for teams,users with no visible resource judge | 0 |
 | high | teams.sendInviteEmail | mutation | mixed | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |

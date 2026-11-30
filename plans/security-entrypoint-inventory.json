@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T20:23:59.359Z",
+    "generatedAt": "2026-11-30T21:13:42.226Z",
     "files": 1052,
     "functions": 3259,
     "public": 1892,
@@ -23,9 +23,9 @@
       "medium": 257,
       "low": 0
     },
-    "publicWithoutTests": 1105,
+    "publicWithoutTests": 1104,
     "httpRoutes": 99,
-    "openCells": 3361
+    "openCells": 3355
   },
   "roles": [
     "anonymous",
@@ -16493,6 +16493,7 @@
       "risk": "high",
       "reason": "authenticated caller, takes ids for conversations,users with no visible resource judge",
       "testedBy": [
+        "apps/server/convex/approval-decisions.test.ts",
         "apps/server/convex/starter-steer-after-claim.test.ts",
         "apps/server/convex/steer-takeover.test.ts",
         "apps/server/convex/two-person-session.test.ts"
@@ -52615,7 +52616,9 @@
       "status": "unresolved",
       "risk": "high",
       "reason": "authenticated caller, takes ids for permission_rules with no visible resource judge",
-      "testedBy": [],
+      "testedBy": [
+        "apps/server/convex/approval-policy.test.ts"
+      ],
       "routes": [],
       "line": 113
     },
@@ -76152,6 +76155,7 @@
       "risk": "high",
       "reason": "authenticated caller, takes ids for users with no visible resource judge",
       "testedBy": [
+        "apps/server/convex/approval-policy.test.ts",
         "apps/server/convex/teamBilling.test.ts"
       ],
       "routes": [],
@@ -76214,6 +76218,7 @@
       "risk": "high",
       "reason": "authenticated caller, takes ids for teams,users with no visible resource judge",
       "testedBy": [
+        "apps/server/convex/approval-policy.test.ts",
         "apps/server/convex/participants.test.ts",
         "apps/server/convex/teamBilling.test.ts",
         "apps/server/convex/terminal-input.test.ts",
@@ -102785,13 +102790,13 @@
       "id": "permissionRules.remove",
       "cells": {
         "anonymous": "judged",
-        "owner": "unresolved",
-        "teammate": "unresolved",
-        "admin": "unresolved",
-        "other_team": "unresolved",
-        "revoked_member": "unresolved",
+        "owner": "tested",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
         "share_guest": "n/a",
-        "wrong_table_id": "unresolved",
+        "wrong_table_id": "tested",
         "expired_or_wrong_purpose_token": "n/a",
         "missing_device": "n/a",
         "stale_runner": "n/a"
@@ -116293,12 +116298,6 @@
     "pendingMessages.getPendingMessages × other_team",
     "pendingMessages.getPendingMessages × revoked_member",
     "pendingMessages.getPendingMessages × wrong_table_id",
-    "permissionRules.remove × owner",
-    "permissionRules.remove × teammate",
-    "permissionRules.remove × admin",
-    "permissionRules.remove × other_team",
-    "permissionRules.remove × revoked_member",
-    "permissionRules.remove × wrong_table_id",
     "permissions.cancelPermissionRequest × teammate",
     "permissions.cancelPermissionRequest × admin",
     "permissions.cancelPermissionRequest × other_team",
