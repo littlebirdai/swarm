@@ -67,6 +67,7 @@ describe("CodexAppServerRuntimeDriver", () => {
         sandbox: "danger-full-access",
         approvalPolicy: "never",
       });
+    expect(permissions[1]).toMatchObject({ policyLevel: "always_ask" });
   });
 
   test("configured restrictions apply when no per-session isolation was supplied", async () => {

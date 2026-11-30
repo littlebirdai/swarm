@@ -190,6 +190,7 @@ test("codexOwnedProfile preserves policyLevel never and read-only sandbox across
       protocolVersion: 1,
       requiredCapabilities: [],
       configuration: { revision: 1 },
+      trigger: "start-session",
       target: {
         conversationId: "conv-1",
         epoch: 1,
@@ -221,12 +222,12 @@ test("codexOwnedProfile preserves policyLevel never and read-only sandbox across
     policyLevel: "never",
   });
   const reopened = await profile.reopen(savedBinding, {
-    operationId: "op-2",
     ownerDeviceId: "machine-1",
     daemonBootId: "boot-2",
     protocolVersion: 1,
     requiredCapabilities: [],
     configuration: { revision: 1 },
+    trigger: "recovery",
     target: {
       conversationId: "conv-1",
       epoch: 1,

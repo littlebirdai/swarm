@@ -248,10 +248,13 @@ import {
   applyPolicyInPlace,
   codexResumeParams,
   buildPersistedCodexThread,
+  clampCodexLaunchPermissions,
   normalizePersistedCodexThread,
+  persistedCodexTurnStart,
   persistedPolicyFor,
   recoverCodexTurn,
   registerPolicyPersistenceHandlers,
+  resolveCodexPolicyLevel,
   settledCodexRecord,
   type AppServerThreadEntry,
   type PersistedCodexThread,
@@ -32172,11 +32175,11 @@ async function recoverBlankCodexForDelivery(
     appServerConversations.has(conversationId) ||
     persistedAppServerThreads.has(conversationId);
   if (unavailable()) return false;
-  const params = blankCodexRecoveryParams(
-    data,
-    projectPath,
+  const blankDefaults = clampCodexLaunchPermissions(
+    await resolveCodexPolicyLevel(syncServiceRef, conversationId),
     resolveCodexPermissionDefaults(config),
   );
+  const params = blankCodexRecoveryParams(data, projectPath, blankDefaults);
   if (!params) return false;
   const builtContext = await buildCodexStableContext(
     config,
@@ -32204,6 +32207,7 @@ async function recoverBlankCodexForDelivery(
   registerAppServerConversation(conversationId, threadId, {
     cwd: projectPath!,
     ...params,
+    policyLevel: blankDefaults.policyLevel,
     persist: true,
   });
   await pushSessionIdBinding(conversationId, threadId, projectPath!);
@@ -41336,17 +41340,16 @@ async function main(): Promise<void> {
         );
       if (entry) {
         const previous = persistedAppServerThreads.get(entry.conversationId);
-        persistedAppServerThreads.set(entry.conversationId, {
-          threadId,
-          cwd: entry.cwd,
-          approvalPolicy: entry.approvalPolicy,
-          sandboxPolicy: policyForPersist(threadId, previous),
-          updatedAt: Date.now(),
-          activeTurnId: turnId,
-          recoveryAttempts: appServerRecoveringThreads.has(threadId)
-            ? previous?.recoveryAttempts
-            : 0,
-        });
+        persistedAppServerThreads.set(
+          entry.conversationId,
+          persistedCodexTurnStart({
+            entry,
+            previous,
+            turnId,
+            sandboxPolicy: policyForPersist(threadId, previous),
+            recovering: appServerRecoveringThreads.has(threadId),
+          }),
+        );
         persistAppServerThreadRegistrations();
         appServerRecoveryRetryAt.delete(entry.conversationId);
         markTurnStarted(threadId, Date.now());

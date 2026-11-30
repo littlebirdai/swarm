@@ -23,6 +23,14 @@ export type CodexApprovalPolicy =
   | "on-request"
   | "never";
 
+export interface ApprovalAllowRule extends PermissionRule {
+  action: "allow";
+}
+
+export interface ApprovalDenyRule extends PermissionRule {
+  action: "deny";
+}
+
 export interface TeamActionPolicy {
   level: ApprovalLevel;
   enforcement: PolicyEnforcement;
@@ -30,14 +38,14 @@ export interface TeamActionPolicy {
 
 export interface TeamApprovalPolicy {
   actions: Record<string, TeamActionPolicy>;
-  allowlist?: PermissionRule[];
-  denylist?: PermissionRule[];
+  allowlist?: ApprovalAllowRule[];
+  denylist?: ApprovalDenyRule[];
 }
 
 export interface OwnerApprovalPolicy {
   actions: Record<string, ApprovalLevel>;
-  allowlist?: PermissionRule[];
-  denylist?: PermissionRule[];
+  allowlist?: ApprovalAllowRule[];
+  denylist?: ApprovalDenyRule[];
 }
 
 export type ApprovalLevelSource =
@@ -120,17 +128,17 @@ function lookupAction<T>(
   return undefined;
 }
 
-function normalizeRules(
+function normalizeRules<A extends "allow" | "deny">(
   rules: readonly PermissionRule[] | undefined,
-  expectedAction: "allow" | "deny",
-): PermissionRule[] | undefined {
+  expectedAction: A,
+): Array<{ permission: string; pattern: string; action: A }> | undefined {
   if (!Array.isArray(rules) || rules.length === 0) return undefined;
   if (rules.length > MAX_POLICY_RULES) {
     throw new Error(
       `Approval policy rule list exceeds maximum of ${MAX_POLICY_RULES} entries`,
     );
   }
-  const result: PermissionRule[] = [];
+  const result: Array<{ permission: string; pattern: string; action: A }> = [];
   const seen = new Set<string>();
   for (const rule of rules) {
     if (!rule || typeof rule !== "object") continue;

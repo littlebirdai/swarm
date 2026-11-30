@@ -3096,7 +3096,7 @@ export class SyncService {
     request: PermissionRuleRequest,
   ): Promise<{
     action: "allow" | "deny" | "ask";
-    reason?: "rule" | "unattended";
+    reason?: "rule" | "policy" | "unattended";
     message?: string;
   }> {
     const { boundedRuleRequest } = await ruleBounds();
@@ -3109,6 +3109,8 @@ export class SyncService {
         })) as any,
     );
   }
+
+  getApiToken = () => this.apiToken;
 
   async cancelPermissionRequest(permissionId: string): Promise<boolean> {
     return this.guarded(async () => {

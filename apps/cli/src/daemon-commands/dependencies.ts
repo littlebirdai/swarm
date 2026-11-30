@@ -503,6 +503,7 @@ export interface DaemonCommandDeps {
       updatedAt?: number;
       persist?: boolean;
       approvalPolicy?: ApprovalPolicy;
+      policyLevel?: PersistedCodexThread["policyLevel"];
       sandbox?: PersistedCodexThread["sandbox"];
     },
   ) => void;

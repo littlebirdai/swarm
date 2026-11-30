@@ -11,7 +11,7 @@ import type {
 import { holdConversationForPrompt } from "./pendingPromptHold.js";
 import {
   handlePermissionRequest,
-  settlePermission,
+  settlePermissionOutcome,
 } from "./permissionHandler.js";
 import { projectRootOf } from "./permissionHookWait.js";
 import { parsePollMessage, type PollMessage } from "./pollMessage.js";
@@ -147,28 +147,19 @@ export function codexPromptHandlers(
         },
       );
       if (entry.policyLevel === "never") return false;
-      let prechecked = false;
-      if (entry.approvalPolicy === "never") {
-        const settled = await settlePermission(
-          syncService,
-          entry.conversationId,
-          ruleRequest,
-          log,
-        );
-        if (settled && !settled.approved) return false;
-        if (settled?.approved === true || entry.policyLevel === undefined) {
-          log(
-            `[codex-app-server] auto-approving ${approval.method} for thread ${threadId.slice(0, 8)} (approvalPolicy=never)`,
-          );
-          return true;
-        }
-        prechecked = true;
-      }
+      const outcome = await settlePermissionOutcome(
+        syncService,
+        entry.conversationId,
+        ruleRequest,
+        log,
+      );
+      if (outcome.kind === "error") return false;
+      if (outcome.kind === "settled") return outcome.decision.approved;
       const permissionPrompt = {
         tool_name: approval.method,
         arguments_preview: JSON.stringify(approval.params).slice(0, 200),
         ruleRequest,
-        ...(prechecked ? { prechecked: true } : {}),
+        prechecked: true,
       };
       try {
         const decision = await handlePermissionRequest(
@@ -178,12 +169,12 @@ export function codexPromptHandlers(
           permissionPrompt,
           log,
         );
-        return decision?.approved ?? true;
+        return decision?.approved ?? false;
       } catch (err) {
         log(
           `[codex-app-server] approval error: ${err instanceof Error ? err.message : String(err)}`,
         );
-        return true;
+        return false;
       }
     },
     onApprovalRequested: (threadId: string, approval: ApprovalRequest) => {

@@ -48,6 +48,7 @@ export interface CodexAppServerIo {
     approvalPolicy?: "untrusted" | "on-failure" | "on-request" | "never";
     policyLevel?: ApprovalLevel;
   }): void;
+  resolvePolicyLevel?(conversationId: string): Promise<ApprovalLevel>;
   inspectThread(threadId: string): Promise<"alive" | "missing" | "unknown">;
   stopThread(threadId: string): Promise<void>;
   quarantineThread(threadId: string, reason: string): Promise<void>;
@@ -94,7 +95,14 @@ export class CodexAppServerRuntimeDriver implements RuntimeDriver {
     }
     try {
       const defaults = this.defaultPermissions?.();
-      const policyLevel = request.target.isolation?.policyLevel;
+      const explicitPolicyLevel = request.target.isolation?.policyLevel;
+      const policyLevel: ApprovalLevel =
+        explicitPolicyLevel ??
+        (this.io.resolvePolicyLevel
+          ? await this.io
+              .resolvePolicyLevel(request.target.conversationId)
+              .catch(() => "always_ask" as const)
+          : "always_ask");
       const sandbox =
         policyLevel === "never"
           ? "read-only"
@@ -102,11 +110,13 @@ export class CodexAppServerRuntimeDriver implements RuntimeDriver {
             defaults?.sandbox ??
             "danger-full-access");
       const approvalPolicy =
-        policyLevel !== undefined
+        explicitPolicyLevel !== undefined
           ? (
               await import("@codecast/policy/approval-policy")
-            ).toCodexApprovalPolicy(policyLevel)
-          : (defaults?.approvalPolicy ?? "never");
+            ).toCodexApprovalPolicy(explicitPolicyLevel)
+          : policyLevel === "never"
+            ? "untrusted"
+            : (defaults?.approvalPolicy ?? "never");
       const response = await this.io.client.threadStart({
         cwd: request.target.projectPath,
         sandbox,
@@ -126,7 +136,7 @@ export class CodexAppServerRuntimeDriver implements RuntimeDriver {
         cwd: request.target.projectPath,
         sandbox,
         approvalPolicy,
-        ...(policyLevel !== undefined ? { policyLevel } : {}),
+        policyLevel,
       });
       return {
         state: "started",

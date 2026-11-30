@@ -2,11 +2,14 @@ import { describe, expect, test } from "bun:test";
 import {
   applyPolicyInPlace,
   buildPersistedCodexThread,
+  clampCodexLaunchPermissions,
   codexRecoveryAction,
   codexResumeParams,
   normalizePersistedCodexThread,
+  persistedCodexTurnStart,
   recoverCodexTurn,
   registerPolicyPersistenceHandlers,
+  resolveCodexPolicyLevel,
   settledCodexRecord,
   type PersistedCodexThread,
 } from "./codexTurnRecovery.js";
@@ -73,6 +76,64 @@ describe("Codex interrupted turn recovery", () => {
       cwd: "/project",
       approvalPolicy: "untrusted",
       sandbox: "read-only",
+    });
+  });
+
+  test("normalizes persisted records lacking policyLevel to resolved level or always_ask", async () => {
+    const legacy = { threadId: "t-old", updatedAt: 1, cwd: "/project" };
+    expect(normalizePersistedCodexThread(legacy, 2).policyLevel).toBe(
+      "always_ask",
+    );
+    expect(normalizePersistedCodexThread(legacy, 2, "never").policyLevel).toBe(
+      "never",
+    );
+    expect(
+      await resolveCodexPolicyLevel(
+        { resolveApprovalPolicy: async () => "never" },
+        "conv-1",
+      ),
+    ).toBe("never");
+    expect(
+      await resolveCodexPolicyLevel(
+        {
+          resolveApprovalPolicy: async () => {
+            throw new Error("offline");
+          },
+        },
+        "conv-1",
+      ),
+    ).toBe("always_ask");
+    expect(
+      clampCodexLaunchPermissions("never", {
+        approvalPolicy: "never",
+        sandbox: "danger-full-access",
+      }),
+    ).toEqual({
+      approvalPolicy: "untrusted",
+      sandbox: "read-only",
+      policyLevel: "never",
+    });
+  });
+
+  test("persistedCodexTurnStart preserves policyLevel never and sandbox before resumable rewrite", () => {
+    const written = persistedCodexTurnStart({
+      entry: {
+        threadId: "thread-never",
+        conversationId: "conv-1",
+        cwd: "/project",
+        approvalPolicy: "untrusted",
+        policyLevel: "never",
+        sandbox: "read-only",
+      },
+      turnId: "turn-1",
+      recovering: false,
+      updatedAt: 50,
+    });
+    expect(written).toMatchObject({
+      threadId: "thread-never",
+      policyLevel: "never",
+      sandbox: "read-only",
+      activeTurnId: "turn-1",
     });
   });
 

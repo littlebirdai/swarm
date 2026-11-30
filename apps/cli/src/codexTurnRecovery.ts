@@ -40,38 +40,149 @@ export function buildPersistedCodexThread(input: {
   policyLevel?: ApprovalLevel;
   sandbox?: SandboxMode;
   sandboxPolicy?: SandboxPolicy | null;
+  activeTurnId?: string;
+  recoveryAttempts?: number;
 }): PersistedCodexThread {
   const { carried, sandboxPolicy } = input;
+  const policyLevel = input.policyLevel ?? carried?.policyLevel ?? "always_ask";
   return {
     ...(carried ?? {}),
     threadId: input.threadId,
     updatedAt: input.updatedAt,
     cwd: input.cwd ?? carried?.cwd,
     approvalPolicy: input.approvalPolicy ?? carried?.approvalPolicy,
-    policyLevel: input.policyLevel ?? carried?.policyLevel,
+    policyLevel,
     sandbox:
       sandboxPolicy === undefined
         ? (input.sandbox ?? carried?.sandbox)
         : undefined,
     sandboxPolicy,
+    ...(input.activeTurnId !== undefined
+      ? { activeTurnId: input.activeTurnId }
+      : {}),
+    ...(input.recoveryAttempts !== undefined
+      ? { recoveryAttempts: input.recoveryAttempts }
+      : {}),
   };
 }
 
 export function normalizePersistedCodexThread(
   record: PersistedCodexThread,
   updatedAt: number,
+  resolvedPolicyLevel?: ApprovalLevel,
 ): PersistedCodexThread {
   return {
     threadId: record.threadId,
     updatedAt,
     cwd: record.cwd,
     approvalPolicy: record.approvalPolicy,
-    policyLevel: record.policyLevel,
+    policyLevel: record.policyLevel ?? resolvedPolicyLevel ?? "always_ask",
     sandbox: record.sandbox,
     sandboxPolicy: record.sandboxPolicy,
     activeTurnId: record.activeTurnId,
     recoveryAttempts: record.recoveryAttempts,
   };
+}
+
+export async function queryApprovalPolicyLevel(
+  client: { query(name: any, args: Record<string, unknown>): Promise<unknown> },
+  conversationId: string,
+  actionType = "*",
+  apiToken?: string,
+): Promise<ApprovalLevel> {
+  const result = (await client.query(
+    "approvalPolicy:resolveForConversation" as any,
+    {
+      conversation_id: conversationId,
+      action_type: actionType,
+      api_token: apiToken,
+    },
+  )) as { level?: string } | null;
+  const level = result?.level;
+  return level === "agent_decides" ||
+    level === "always_ask" ||
+    level === "always_allow" ||
+    level === "never"
+    ? level
+    : "always_ask";
+}
+
+export async function resolveCodexPolicyLevel(
+  syncService:
+    | {
+        resolveApprovalPolicy?: (
+          conversationId: string,
+        ) => Promise<ApprovalLevel>;
+        getClient?: () => {
+          query(name: any, args: Record<string, unknown>): Promise<unknown>;
+        };
+        getApiToken?: () => string | undefined;
+      }
+    | null
+    | undefined,
+  conversationId: string | undefined,
+  explicit?: ApprovalLevel,
+): Promise<ApprovalLevel> {
+  if (explicit !== undefined) return explicit;
+  if (!syncService || !conversationId) return "always_ask";
+  try {
+    if (syncService.resolveApprovalPolicy) {
+      return await syncService.resolveApprovalPolicy(conversationId);
+    }
+    if (syncService.getClient) {
+      return await queryApprovalPolicyLevel(
+        syncService.getClient(),
+        conversationId,
+        "*",
+        syncService.getApiToken?.(),
+      );
+    }
+  } catch {
+    return "always_ask";
+  }
+  return "always_ask";
+}
+
+export function clampCodexLaunchPermissions(
+  policyLevel: ApprovalLevel,
+  permissions: { approvalPolicy: ApprovalPolicy; sandbox: SandboxMode },
+): {
+  approvalPolicy: ApprovalPolicy;
+  sandbox: SandboxMode;
+  policyLevel: ApprovalLevel;
+} {
+  if (policyLevel === "never") {
+    return {
+      approvalPolicy: "untrusted",
+      sandbox: "read-only",
+      policyLevel,
+    };
+  }
+  return { ...permissions, policyLevel };
+}
+
+export function persistedCodexTurnStart(input: {
+  entry: AppServerThreadEntry;
+  previous?: PersistedCodexThread;
+  turnId: string;
+  sandboxPolicy?: SandboxPolicy | null;
+  recovering: boolean;
+  updatedAt?: number;
+}): PersistedCodexThread {
+  const { entry, previous } = input;
+  const carried = previous?.threadId === entry.threadId ? previous : undefined;
+  return buildPersistedCodexThread({
+    carried,
+    threadId: entry.threadId,
+    cwd: entry.cwd,
+    approvalPolicy: entry.approvalPolicy,
+    policyLevel: entry.policyLevel,
+    sandbox: entry.sandbox,
+    sandboxPolicy: input.sandboxPolicy,
+    updatedAt: input.updatedAt ?? Date.now(),
+    activeTurnId: input.turnId,
+    recoveryAttempts: input.recovering ? previous?.recoveryAttempts : 0,
+  });
 }
 
 /**

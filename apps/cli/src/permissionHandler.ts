@@ -39,31 +39,57 @@ const TIMEOUT_MS = 60 * 60 * 1000;
  *  permissionRules.check): a saved approval allows it, a configured deny or a
  *  session nobody watches denies it with a message the agent reads. Null
  *  means ask a person, and so does a server that cannot answer. */
+export type SettlePermissionResult =
+  | { kind: "settled"; decision: PermissionDecision }
+  | { kind: "ask" }
+  | { kind: "error" };
+
+export async function settlePermissionOutcome(
+  syncService: SyncService,
+  conversationId: string,
+  request: PermissionRuleRequest,
+  log: (msg: string) => void,
+): Promise<SettlePermissionResult> {
+  let verdict: Awaited<ReturnType<SyncService["checkPermission"]>> | null;
+  try {
+    verdict = await syncService.checkPermission(conversationId, request);
+  } catch (err) {
+    log(
+      `Permission check failed: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return { kind: "error" };
+  }
+  if (!verdict) return { kind: "error" };
+  if (verdict.action === "ask") return { kind: "ask" };
+  log(
+    `Permission ${verdict.action === "allow" ? "allowed" : "denied"} by codecast (${verdict.reason ?? "rule"}): ${request.permission} ${request.patterns.join(" ; ").slice(0, 200)}`,
+  );
+  return {
+    kind: "settled",
+    decision:
+      verdict.action === "allow"
+        ? { approved: true, settled: "rule" }
+        : {
+            approved: false,
+            message: verdict.message,
+            settled: verdict.reason === "unattended" ? "unattended" : "rule",
+          },
+  };
+}
+
 export async function settlePermission(
   syncService: SyncService,
   conversationId: string,
   request: PermissionRuleRequest,
   log: (msg: string) => void,
 ): Promise<PermissionDecision | null> {
-  const verdict = await syncService
-    .checkPermission(conversationId, request)
-    .catch((err) => {
-      log(
-        `Permission check failed, asking instead: ${err instanceof Error ? err.message : String(err)}`,
-      );
-      return null;
-    });
-  if (!verdict || verdict.action === "ask") return null;
-  log(
-    `Permission ${verdict.action === "allow" ? "allowed" : "denied"} by codecast (${verdict.reason ?? "rule"}): ${request.permission} ${request.patterns.join(" ; ").slice(0, 200)}`,
+  const outcome = await settlePermissionOutcome(
+    syncService,
+    conversationId,
+    request,
+    log,
   );
-  return verdict.action === "allow"
-    ? { approved: true, settled: "rule" }
-    : {
-        approved: false,
-        message: verdict.message,
-        settled: verdict.reason === "unattended" ? "unattended" : "rule",
-      };
+  return outcome.kind === "settled" ? outcome.decision : null;
 }
 
 export async function handlePermissionRequest(

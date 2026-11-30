@@ -3,6 +3,10 @@ import { CODEX_EFFORT_LEVELS } from "@codecast/agent-clients/modelOptions";
 import * as fs from "fs";
 import { randomUUID } from "node:crypto";
 import { threadForkTimeoutMsForBytes } from "../codex-app-server.js";
+import {
+  clampCodexLaunchPermissions,
+  resolveCodexPolicyLevel,
+} from "../codexTurnRecovery.js";
 import { setPosition } from "../positionTracker.js";
 import {
   fetchExport,
@@ -174,8 +178,13 @@ export async function resumeForks(
       );
       const importBytes = fs.statSync(importPath).size;
       setPosition(importPath, importBytes);
-      const { approvalPolicy, sandbox } =
-        resolveCodexPermissionDefaults(config);
+      const rawDefaults = resolveCodexPermissionDefaults(config);
+      const resolvedLevel = await resolveCodexPolicyLevel(
+        daemon.syncServiceRef,
+        conversationId,
+      );
+      const { approvalPolicy, sandbox, policyLevel } =
+        clampCodexLaunchPermissions(resolvedLevel, rawDefaults);
       pendingAppServerForkParents.add(importSessionId);
       pendingForkParentId = importSessionId;
       forkTimeoutMs = threadForkTimeoutMsForBytes(importBytes);
@@ -209,6 +218,7 @@ export async function resumeForks(
         cwd,
         persist: true,
         approvalPolicy,
+        policyLevel,
         sandbox,
       });
       if (forked.thread.path && fs.existsSync(forked.thread.path)) {

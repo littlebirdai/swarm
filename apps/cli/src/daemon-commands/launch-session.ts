@@ -11,6 +11,10 @@ import { TMUX_SIZE_ARGS } from "../terminal/daemon-bridge.js";
 import { recordStableContext } from "../stableContext.js";
 import { claudeProjectDirName } from "../projectPathResolver.js";
 import { codexPermissionsFromArgs } from "../launchCommand.js";
+import {
+  clampCodexLaunchPermissions,
+  resolveCodexPolicyLevel,
+} from "../codexTurnRecovery.js";
 import { type Config } from "../config/types.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 import type { ModelOption } from "@codecast/agent-clients/modelOptions";
@@ -89,7 +93,15 @@ export async function launchSession(
   } = daemon;
 
   let codexThreadId: string | null = null;
-  const codexPermissions = codexPermissionsFromArgs(binaryArgs);
+  const rawCodexPermissions = codexPermissionsFromArgs(binaryArgs);
+  const codexPolicyLevel =
+    agentType === "codex"
+      ? await resolveCodexPolicyLevel(daemon.syncServiceRef, conversationId)
+      : "always_ask";
+  const codexPermissions = clampCodexLaunchPermissions(
+    codexPolicyLevel,
+    rawCodexPermissions,
+  );
   const codexApprovalPolicy = codexPermissions.approvalPolicy;
   const activeCodexAppServer =
     agentType === "codex"
@@ -171,6 +183,7 @@ export async function launchSession(
       registerAppServerConversation(conversationId, codexThreadId, {
         cwd,
         approvalPolicy: codexApprovalPolicy,
+        policyLevel: codexPermissions.policyLevel,
         sandbox: codexPermissions.sandbox,
         persist: true,
       });

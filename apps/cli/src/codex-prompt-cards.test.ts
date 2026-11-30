@@ -54,13 +54,9 @@ describe("codexPromptHandlers approval policy enforcement", () => {
       () => {},
       () => {},
     );
-    expect(
-      await handlers.onApproval!(
-        "thread-1",
-        approval as never,
-        new AbortController().signal,
-      ),
-    ).toBe(false);
+    expect(await handlers.onApproval!("thread-1", approval as never)).toBe(
+      false,
+    );
     expect(calls).toEqual([]);
   });
 
@@ -83,13 +79,9 @@ describe("codexPromptHandlers approval policy enforcement", () => {
         () => {},
         () => {},
       );
-      expect(
-        await handlers.onApproval!(
-          "thread-1",
-          approval as never,
-          new AbortController().signal,
-        ),
-      ).toBe(false);
+      expect(await handlers.onApproval!("thread-1", approval as never)).toBe(
+        false,
+      );
       expect(calls).toEqual(["check"]);
     }
   });
@@ -108,13 +100,9 @@ describe("codexPromptHandlers approval policy enforcement", () => {
       () => {},
       () => {},
     );
-    expect(
-      await handlers.onApproval!(
-        "thread-1",
-        approval as never,
-        new AbortController().signal,
-      ),
-    ).toBe(false);
+    expect(await handlers.onApproval!("thread-1", approval as never)).toBe(
+      false,
+    );
     expect(calls).toEqual(["check", "create", "decision"]);
   });
 
@@ -132,13 +120,78 @@ describe("codexPromptHandlers approval policy enforcement", () => {
       () => {},
       () => {},
     );
-    expect(
-      await handlers.onApproval!(
-        "thread-1",
-        approval as never,
-        new AbortController().signal,
-      ),
-    ).toBe(true);
+    expect(await handlers.onApproval!("thread-1", approval as never)).toBe(
+      true,
+    );
     expect(calls).toEqual(["check"]);
+  });
+
+  test("declines when server permission check fails or returns null", async () => {
+    const throwingSync = {
+      checkPermission: async () => {
+        throw new Error("network down");
+      },
+    } as unknown as SyncService;
+    const handlers = codexPromptHandlers(
+      throwingSync,
+      () => ({
+        conversationId: "conv-1",
+        cwd: "/repo",
+        approvalPolicy: "never",
+        policyLevel: "always_allow",
+      }),
+      () => {},
+      () => {},
+      () => {},
+    );
+    expect(await handlers.onApproval!("thread-1", approval as never)).toBe(
+      false,
+    );
+  });
+
+  test("declines when permission card times out, is cancelled, or errors", async () => {
+    const cancelledSync = {
+      checkPermission: async () => ({ action: "ask" }),
+      createPermissionRequest: async () => "perm-1",
+      getPermissionDecision: async () => ({ status: "cancelled" }),
+      cancelPermissionRequest: async () => {},
+    } as unknown as SyncService;
+    const cancelledHandlers = codexPromptHandlers(
+      cancelledSync,
+      () => ({
+        conversationId: "conv-1",
+        cwd: "/repo",
+        approvalPolicy: "on-request",
+        policyLevel: "always_ask",
+      }),
+      () => {},
+      () => {},
+      () => {},
+    );
+    expect(
+      await cancelledHandlers.onApproval!("thread-1", approval as never),
+    ).toBe(false);
+
+    const failingCardSync = {
+      checkPermission: async () => ({ action: "ask" }),
+      createPermissionRequest: async () => {
+        throw new Error("card create failed");
+      },
+    } as unknown as SyncService;
+    const failingHandlers = codexPromptHandlers(
+      failingCardSync,
+      () => ({
+        conversationId: "conv-1",
+        cwd: "/repo",
+        approvalPolicy: "on-request",
+        policyLevel: "always_ask",
+      }),
+      () => {},
+      () => {},
+      () => {},
+    );
+    expect(
+      await failingHandlers.onApproval!("thread-1", approval as never),
+    ).toBe(false);
   });
 });
