@@ -29802,6 +29802,7 @@ function registryRegistrationFor(sessionId: string): unknown {
 }
 
 function dropSupersededProcessCacheEntry(sessionId: string): boolean {
+  if (!sessionProcessCache.has(sessionId)) return false;
   return sessionProcessService().dropSupersededProcessCacheEntry(sessionId);
 }
 
@@ -38439,7 +38440,6 @@ async function main(): Promise<void> {
     userId: config.user_id,
   });
   syncServiceRef = syncService;
-  syncService.setDeliveryEchoes(deliveryEchoLedger());
   // Before any transcript is read: redactSecrets replaces this machine's real
   // secret values from here on (known-value-redaction.ts).
   startKnownValueRedaction({
@@ -38469,15 +38469,6 @@ async function main(): Promise<void> {
     }),
     log,
   });
-  if (
-    !(await ensureSessionProcessOrExit(
-      sessionProcessLifecycle,
-      loadSessionProcessHost,
-      exitAfterSupervisorFailure,
-    ))
-  ) {
-    return;
-  }
   resumeStartedSessionDiscovery();
 
   // Listen NOW, before the forced update check, the warm restart scan and the
@@ -38493,6 +38484,7 @@ async function main(): Promise<void> {
     config.auth_token,
     observePaneInput,
   );
+  syncService.setDeliveryEchoes(deliveryEchoLedger());
   const transcriptUplink = startDaemonTranscriptUplink(syncService, {
     convexUrl,
     account: config.user_id,
@@ -38503,6 +38495,15 @@ async function main(): Promise<void> {
         openTranscriptUplink(syncTarget, opts),
       ),
   });
+  if (
+    !(await ensureSessionProcessOrExit(
+      sessionProcessLifecycle,
+      loadSessionProcessHost,
+      exitAfterSupervisorFailure,
+    ))
+  ) {
+    return;
+  }
 
   // Open the Convex WebSocket now, before the tmux warm restart. That scan
   // awaits every managed pane (133s for 135 sessions on 2026-09-15) and used

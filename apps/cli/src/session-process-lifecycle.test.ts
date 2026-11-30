@@ -145,10 +145,16 @@ describe("session process lifecycle", () => {
       daemonSource.indexOf("syncService.setDeliveryEchoes(", mainAt),
     ).toBeLessThan(bootCallAt);
     expect(
-      daemonSource.indexOf("resumeStartedSessionDiscovery()", mainAt),
-    ).toBeGreaterThan(bootCallAt);
-    expect(
       daemonSource.indexOf("hookServer = startHookServer(", mainAt),
+    ).toBeLessThan(bootCallAt);
+    expect(
+      daemonSource.indexOf(
+        "const transcriptUplink = startDaemonTranscriptUplink(syncService",
+        mainAt,
+      ),
+    ).toBeLessThan(bootCallAt);
+    expect(
+      daemonSource.indexOf("repairProjectPaths(syncService", mainAt),
     ).toBeGreaterThan(bootCallAt);
     expect(
       daemonSource.indexOf("const watchdogInterval = startWatchdog(", mainAt),
