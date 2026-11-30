@@ -1,5 +1,5 @@
 import {
-  OWNED_CODEX_CHECKPOINT_PREFIX as handlePrefix,
+  OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import type { ClaimGrant } from "@codecast/edge-client";
@@ -71,7 +71,7 @@ export class CodexPilotLeaseBusy extends Error {
 }
 
 export function ownsCodexCheckpoint(handle: string): boolean {
-  return handle.startsWith(handlePrefix);
+  return handle.startsWith(OWNED_RUNTIMES.codex.checkpointPrefix);
 }
 
 export function createCodexOwnedPilot(

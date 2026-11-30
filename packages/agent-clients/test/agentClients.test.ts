@@ -159,7 +159,7 @@ describe("print mode", () => {
 
 describe("fenced execution transports", () => {
   it("declares the exact implemented transport set for every agent family", () => {
-    expect(AGENT_CLIENTS.claude.executionTransports).toEqual(["tmux"]);
+    expect(AGENT_CLIENTS.claude.executionTransports).toEqual(["tmux", "sdk"]);
     expect(AGENT_CLIENTS.codex.executionTransports).toEqual([
       "tmux",
       "app-server",
@@ -176,6 +176,8 @@ describe("fenced execution transports", () => {
   it("rejects unsupported app-server and external routing without fallback", () => {
     expect(agentSupportsExecutionTransport("codex", "app-server")).toBe(true);
     expect(agentSupportsExecutionTransport("claude", "app-server")).toBe(false);
+    expect(agentSupportsExecutionTransport("claude", "sdk")).toBe(true);
+    expect(agentSupportsExecutionTransport("codex", "sdk")).toBe(false);
     expect(agentSupportsExecutionTransport("opencode", "app-server")).toBe(
       false,
     );

@@ -1,5 +1,5 @@
 import { expect, jest, test } from "bun:test";
-import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import {
   parsePermitsNextResponse,
   STEER_BATON_CAPABILITY,
@@ -20,7 +20,7 @@ import {
 } from "./lib/sessionStarts";
 
 const ownedHandle =
-  OWNED_CODEX_CHECKPOINT_PREFIX +
+  OWNED_RUNTIMES.codex.checkpointPrefix +
   JSON.stringify({
     threadId: "thr_owned",
     sandbox: "read-only",
@@ -37,7 +37,7 @@ function listWork(
     protocol_version: 1,
     capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
     api_token: bearer,
-    ...(ownsNewCodex ? { owned_codex_new_sessions: true } : {}),
+    ...(ownsNewCodex ? { owned_agents: ["codex" as const] } : {}),
   });
 }
 
@@ -46,7 +46,7 @@ async function acceptOwnedCodex(f: Awaited<ReturnType<typeof setupRunLease>>) {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
-    owned_codex_new_sessions: true,
+    owned_agents: ["codex"],
   });
   await f.t.run(async ({ db }) => {
     const binding = (await db.get(f.binding))!;

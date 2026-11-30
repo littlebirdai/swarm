@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import {
   FENCED_EXECUTION_PROTOCOL_VERSION,
   FENCED_RUNTIME_CAPABILITIES,
+  OWNED_RUNTIMES,
+  type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { ConvexExecutionControlPlane } from "./convexControlPlane.js";
@@ -139,15 +141,24 @@ export class DaemonExecutionRuntime {
     });
   }
 
+  private ownedAgents(): OwnedAgent[] {
+    return this.codexOwnedPilot &&
+      this.drivers.supports(
+        "codex",
+        OWNED_RUNTIMES.codex.transport,
+        STEER_BATON_CAPABILITY,
+      )
+      ? ["codex"]
+      : [];
+  }
+
   private handshake() {
     return {
       ownerDeviceId: this.ownerDeviceId,
       daemonBootId: this.daemonBootId,
       protocolVersion: FENCED_EXECUTION_PROTOCOL_VERSION,
       capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-      ownedCodexNewSessions:
-        !!this.codexOwnedPilot &&
-        this.drivers.supports("codex", "app-server", STEER_BATON_CAPABILITY),
+      ownedAgents: this.ownedAgents(),
     };
   }
 
@@ -159,7 +170,7 @@ export class DaemonExecutionRuntime {
     await this.controlPlane.registerBoot({
       ownerDeviceId: this.ownerDeviceId,
       daemonBootId: this.daemonBootId,
-      ownedCodexNewSessions: this.handshake().ownedCodexNewSessions,
+      ownedAgents: this.ownedAgents(),
     });
     if (this.stopped) return;
     // Startup recovery is an actual read/process pass before reactive updates;

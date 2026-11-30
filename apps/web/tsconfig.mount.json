@@ -64,6 +64,7 @@
     "components/__tests__/reviveDivider.test.tsx",
     "components/__tests__/seatSessionPage.mount.test.tsx",
     "components/__tests__/sessionControlMenu.mount.test.tsx",
+    "components/__tests__/sdk-backend-pill-fence.mount.test.tsx",
     "components/__tests__/stationStrip.mount.test.tsx",
     "components/__tests__/teamBarFace.test.tsx",
     "components/__tests__/walkieKeyRing.test.tsx",

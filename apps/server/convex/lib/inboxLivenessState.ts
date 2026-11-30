@@ -1,4 +1,5 @@
 import { wakeFieldsOf } from "../wakeCost";
+import { claudeBackendFact } from "./claude-backend.rules";
 import { v } from "convex/values";
 import {
   computeBucketStale,
@@ -120,7 +121,7 @@ function deriveLivenessAt(
     awaiting_input: live.awaiting_input,
     is_connected: live.daemon_alive,
     tmux_session: maps.tmuxSessionMap.get(cid) ?? null,
-    claude_backend: maps.sdkBackendConvIds.has(cid) ? ("sdk" as const) : null,
+    claude_backend: claudeBackendFact(conv, maps.sdkBackendConvIds),
     permission_mode: maps.permissionModeMap.get(cid) ?? null,
     agent_started_at: maps.agentStartedAtMap.get(cid) ?? null,
     open_tasks: facts.open_tasks,

@@ -1,4 +1,8 @@
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import {
+  normalizedOwnedAgents,
+  type OwnedAgent,
+} from "@codecast/agent-clients/executionBinding";
 import { registeredDaemonBoot } from "./execution-daemon.state";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
@@ -7,7 +11,7 @@ import {
   bindingEvidenceWire,
   executionBinding,
   executionRequestWire,
-  watchesOwnedCodexInbox,
+  watchesOwnedInbox,
 } from "./execution-binding.state";
 import {
   capabilitiesEqual,
@@ -55,7 +59,7 @@ export async function executionWorkFor(
     daemon_boot_id: string;
     protocol_version: number;
     capabilities: Doc<"execution_bindings">["required_capabilities"];
-    owned_codex_new_sessions?: boolean;
+    owned_agents?: readonly OwnedAgent[];
   },
 ) {
   requireNonEmpty(device, "ownerDeviceId");
@@ -66,12 +70,15 @@ export async function executionWorkFor(
     (capability) => capability !== STEER_BATON_CAPABILITY,
   );
   const boot =
-    boundToDevice && args.owned_codex_new_sessions
+    boundToDevice && args.owned_agents?.length
       ? await registeredDaemonBoot(ctx, userId, device)
       : null;
-  const ownsNewCodex =
-    boot?.daemon_boot_id === args.daemon_boot_id &&
-    boot.owned_codex_new_sessions === true;
+  const ownedAgents: readonly string[] =
+    boot?.daemon_boot_id === args.daemon_boot_id
+      ? normalizedOwnedAgents(args.owned_agents).filter((agent) =>
+          boot.owned_agents?.includes(agent),
+        )
+      : [];
   const heads = await (ctx.db as any)
     .query("conversation_execution_heads")
     .withIndex("by_owner_state", (q: any) =>
@@ -145,7 +152,7 @@ export async function executionWorkFor(
         continue;
       if (
         binding.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
-        !ownsNewCodex
+        !ownedAgents.includes(binding.requested_agent)
       )
         continue;
       if (
@@ -178,7 +185,7 @@ export async function executionWorkFor(
     const pendingIntent =
       intent?.status === "pending" &&
       intent.owner_device_id === device &&
-      (ownsNewCodex ||
+      (ownedAgents.includes(intent.requested_agent) ||
         !intent.required_capabilities.includes(STEER_BATON_CAPABILITY))
         ? {
             intentId: intent.intent_id,
@@ -209,9 +216,9 @@ export async function executionWorkFor(
     const moveSource =
       move || !boundToDevice ? undefined : sourceMoveFor(head, bindings);
     if (bindings.length > 0 || pendingIntent) {
-      const watchesInbox = watchesOwnedCodexInbox(head, bindings, ownsNewCodex);
+      const watchesInbox = watchesOwnedInbox(head, bindings, ownedAgents);
       const turn =
-        watchesInbox && ownsNewCodex && head.current_epoch !== undefined
+        watchesInbox && head.current_epoch !== undefined
           ? await ctx.db
               .query("run_turn_projections")
               .withIndex("by_conversation_run", (q) =>

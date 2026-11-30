@@ -334,6 +334,7 @@ export const sessionDeliveryTables = {
         transport: v.union(
           v.literal("tmux"),
           v.literal("app-server"),
+          v.literal("sdk"),
           v.literal("external"),
         ),
         project_path: v.string(),
@@ -437,7 +438,9 @@ export const sessionDeliveryTables = {
       }),
     ),
     registered_at: v.number(),
-    owned_codex_new_sessions: v.optional(v.boolean()),
+    owned_agents: v.optional(
+      v.array(v.union(v.literal("codex"), v.literal("claude"))),
+    ),
   }).index("by_user_device", ["user_id", "owner_device_id"]),
 
   // Ready-only fields are optional in storage and validated as a complete set
@@ -465,6 +468,7 @@ export const sessionDeliveryTables = {
     transport: v.union(
       v.literal("tmux"),
       v.literal("app-server"),
+      v.literal("sdk"),
       v.literal("external"),
     ),
     project_path: v.string(),

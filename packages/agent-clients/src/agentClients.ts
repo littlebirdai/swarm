@@ -66,6 +66,7 @@ export type LocalAgentClientId = Exclude<AgentClientId, "codecast">;
 export type AgentExecutionTransport =
   | "tmux"
   | "app-server"
+  | "sdk"
   | "external"
   | "hosted";
 
@@ -659,7 +660,7 @@ export const LOCAL_AGENT_CLIENTS: Record<
     id: "claude",
     displayName: "Claude",
     convexId: "claude_code",
-    executionTransports: ["tmux"],
+    executionTransports: ["tmux", "sdk"],
     binary: "claude",
     launchArgs: [],
     printMode: { kind: "flag", token: "-p" },

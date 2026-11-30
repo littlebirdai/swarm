@@ -1,5 +1,5 @@
 import {
-  OWNED_CODEX_CHECKPOINT_PREFIX as handlePrefix,
+  OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import type { ClaimGrant } from "@codecast/edge-client";
@@ -31,7 +31,7 @@ export function checkpointOf(
   binding: ReadyBinding,
 ): Permissions & { threadId: string } {
   const { threadId, sandbox, approvalPolicy } = JSON.parse(
-    binding.handle.slice(handlePrefix.length),
+    binding.handle.slice(OWNED_RUNTIMES.codex.checkpointPrefix.length),
   );
   if (
     threadId !== binding.runtimeId ||

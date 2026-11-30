@@ -1,4 +1,5 @@
 import { readInboxChildren } from "./cli-inbox-reads.rules";
+import { claudeBackendFact } from "./claude-backend.rules";
 import { wakeFieldsOf } from "../wakeCost";
 import { fleetRowFields } from "../subagentFleet";
 import { identityFieldsOf } from "./sessionIdentityFields";
@@ -352,9 +353,7 @@ export async function enrichInboxSessionRow(
     // clock (trustedStatusAt), since a verdict does not replay (ct-56054).
     agent_status: maps.agentStatusMap.get(conv._id.toString()) ?? null,
     tmux_session: maps.tmuxSessionMap.get(conv._id.toString()) ?? null,
-    claude_backend: maps.sdkBackendConvIds.has(conv._id.toString())
-      ? ("sdk" as const)
-      : null,
+    claude_backend: claudeBackendFact(conv, maps.sdkBackendConvIds),
     permission_mode: maps.permissionModeMap.get(conv._id.toString()) ?? null,
     agent_started_at: maps.agentStartedAtMap.get(conv._id.toString()) ?? null,
     open_tasks: maps.openTasksMap.get(conv._id.toString())?.tasks ?? null,
@@ -606,9 +605,7 @@ export async function buildSubagentChildRow(
     inbox_rest_at: userRestStampOf(child)?.at ?? null,
     agent_status: maps.agentStatusMap.get(child._id.toString()) ?? null,
     tmux_session: maps.tmuxSessionMap.get(child._id.toString()) ?? null,
-    claude_backend: maps.sdkBackendConvIds.has(child._id.toString())
-      ? ("sdk" as const)
-      : null,
+    claude_backend: claudeBackendFact(child, maps.sdkBackendConvIds),
     permission_mode: maps.permissionModeMap.get(child._id.toString()) ?? null,
     agent_started_at: maps.agentStartedAtMap.get(child._id.toString()) ?? null,
     open_tasks: maps.openTasksMap.get(child._id.toString())?.tasks ?? null,

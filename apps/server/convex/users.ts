@@ -1,6 +1,6 @@
 import { enqueuePendingMessage } from "./pendingMessages";
 import {
-  enrollLocalCodexLaunch,
+  enrollLocalOwnedLaunch,
   launchPromptId,
 } from "./lib/fenced-session-launch.state";
 import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
@@ -4529,7 +4529,7 @@ export const startSession = mutation({
     });
 
     if (
-      await enrollLocalCodexLaunch(ctx, userId, {
+      await enrollLocalOwnedLaunch(ctx, userId, {
         conversationId,
         agentType: fromConvexAgentType(args.agent_type),
         projectPath: args.project_path,

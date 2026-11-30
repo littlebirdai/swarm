@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import {
   parseCommandsNextResponse,
   STEER_BATON_CAPABILITY,
@@ -54,7 +54,7 @@ async function fixture(path: (typeof paths)[number], optedIn = true) {
     f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
       owner_device_id: machine,
       daemon_boot_id,
-      owned_codex_new_sessions: optedIn,
+      owned_agents: optedIn ? ["codex"] : [],
       api_token: f.bearer,
     });
   await register(boot);
@@ -190,7 +190,7 @@ test.each(paths)(
         actual_agent: "codex",
         transport: "app-server",
         runtime_id: "thread",
-        handle: OWNED_CODEX_CHECKPOINT_PREFIX + '{"threadId":"thread"}',
+        handle: OWNED_RUNTIMES.codex.checkpointPrefix + '{"threadId":"thread"}',
         applied_configuration_revision: 1,
       }),
     ).toMatchObject({ accepted: true });
@@ -258,7 +258,7 @@ test.each(paths)(
       protocol_version: 1,
       daemon_boot_id: nextBoot,
       capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
-      owned_codex_new_sessions: true,
+      owned_agents: ["codex"],
     });
     expect(work).toContainEqual(
       expect.objectContaining({

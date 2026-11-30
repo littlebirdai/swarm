@@ -1,5 +1,9 @@
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
+import {
+  normalizedOwnedAgents,
+  ownedRuntimeHandle,
+  type OwnedAgent,
+} from "@codecast/agent-clients/executionBinding";
 import {
   authorizeMoveBinding,
   type MoveBindingCredential,
@@ -45,7 +49,14 @@ export async function registeredDaemonBoot(
     .first();
 }
 
-export async function requireOwnedCodexBoot(
+export function bootOwnsAgent(
+  boot: { owned_agents?: readonly string[] } | null | undefined,
+  agent: string,
+): boolean {
+  return boot?.owned_agents?.includes(agent) === true;
+}
+
+export async function requireOwnedRuntimeBoot(
   ctx: DbCtx,
   userId: Id<"users">,
   target: TargetInput,
@@ -53,12 +64,12 @@ export async function requireOwnedCodexBoot(
   if (!target.requiredCapabilities.includes(STEER_BATON_CAPABILITY)) return;
   const boot = await registeredDaemonBoot(ctx, userId, target.ownerDeviceId);
   if (
-    !boot?.owned_codex_new_sessions ||
+    !bootOwnsAgent(boot, target.requestedAgent) ||
     boot.daemon_boot_id !== target.daemonBootId
   ) {
     fail(
       "EXECUTION_CAPABILITY_MISMATCH",
-      "the daemon boot did not offer owned Codex sessions",
+      `the daemon boot did not offer owned ${target.requestedAgent} sessions`,
     );
   }
 }
@@ -75,23 +86,24 @@ export async function registerExecutionDaemonBootInDb(
   args: {
     ownerDeviceId: string;
     daemonBootId: string;
-    ownedCodexNewSessions?: boolean;
+    ownedAgents?: readonly OwnedAgent[];
     now: number;
   },
 ): Promise<{ registered: true }> {
   requireNonEmpty(args.ownerDeviceId, "ownerDeviceId");
   requireNonEmpty(args.daemonBootId, "daemonBootId");
   const existing = await registeredDaemonBoot(ctx, userId, args.ownerDeviceId);
-  const ownedCodexNewSessions = args.ownedCodexNewSessions || undefined;
+  const owned = normalizedOwnedAgents(args.ownedAgents);
+  const ownedAgents = owned.length ? owned : undefined;
   if (existing) {
     if (
       existing.daemon_boot_id !== args.daemonBootId ||
-      existing.owned_codex_new_sessions !== ownedCodexNewSessions
+      (existing.owned_agents ?? []).join() !== owned.join()
     ) {
       await ctx.db.patch(existing._id, {
         daemon_boot_id: args.daemonBootId,
         registered_at: args.now,
-        owned_codex_new_sessions: ownedCodexNewSessions,
+        owned_agents: ownedAgents,
       });
     }
     return { registered: true };
@@ -101,7 +113,7 @@ export async function registerExecutionDaemonBootInDb(
     owner_device_id: args.ownerDeviceId,
     daemon_boot_id: args.daemonBootId,
     registered_at: args.now,
-    owned_codex_new_sessions: ownedCodexNewSessions,
+    owned_agents: ownedAgents,
   });
   return { registered: true };
 }
@@ -209,10 +221,10 @@ export async function claimExecutionStartInDb(
   const activeAttempt = activeAttemptId && (await ctx.db.get(activeAttemptId));
   const repairDelivery =
     activeAttempt && activeAttempt.daemon_boot_id !== args.daemonBootId;
-  const needsOwnedCodex = args.requiredCapabilities.includes(
+  const needsOwnedRuntime = args.requiredCapabilities.includes(
     STEER_BATON_CAPABILITY,
   );
-  if (bootTransfer || repairDelivery || needsOwnedCodex) {
+  if (bootTransfer || repairDelivery || needsOwnedRuntime) {
     const registration = await registeredDaemonBoot(
       ctx,
       userId,
@@ -220,7 +232,8 @@ export async function claimExecutionStartInDb(
     );
     if (
       registration?.daemon_boot_id !== args.daemonBootId ||
-      (needsOwnedCodex && !registration.owned_codex_new_sessions)
+      (needsOwnedRuntime &&
+        !bootOwnsAgent(registration, binding.requested_agent))
     ) {
       return {
         state: "rejected" as const,
@@ -447,9 +460,7 @@ export async function publishReadyBindingInDb(
   }
   if (
     args.capabilities.includes(STEER_BATON_CAPABILITY) &&
-    (args.actualAgent !== "codex" ||
-      args.transport !== "app-server" ||
-      !args.handle.startsWith(OWNED_CODEX_CHECKPOINT_PREFIX))
+    !ownedRuntimeHandle(args.actualAgent, args.transport, args.handle)
   ) {
     return { accepted: false, reason: "steer-runtime-mismatch" };
   }

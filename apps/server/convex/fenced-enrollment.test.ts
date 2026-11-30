@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { OWNED_CODEX_CHECKPOINT_PREFIX } from "@codecast/agent-clients/executionBinding";
+import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
@@ -47,7 +47,7 @@ async function launch(optedIn = true) {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
-    owned_codex_new_sessions: optedIn,
+    owned_agents: optedIn ? ["codex"] : [],
   });
   const signedIn = asUser(f.t, f.owner);
   const conversation = (await signedIn.mutation(
@@ -118,7 +118,7 @@ async function openTurn(
       actual_agent: "codex",
       transport: "app-server",
       runtime_id: "thread",
-      handle: OWNED_CODEX_CHECKPOINT_PREFIX + '{"threadId":"thread"}',
+      handle: OWNED_RUNTIMES.codex.checkpointPrefix + '{"threadId":"thread"}',
       operation_id: "launch-operation",
       applied_configuration_revision: 1,
       capabilities: cap,

@@ -46,6 +46,7 @@ import {
 
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { useClaudeBackend } from "../hooks/useSessionCommands";
+import { useFencedConversation } from "../hooks/use-fenced-conversation";
 import { SdkBackendPill } from "./ClaudeBackendControl";
 
 export function TmuxAttachPill({
@@ -74,6 +75,7 @@ export function TmuxAttachPill({
     conversationKey,
   );
   const { backend } = useClaudeBackend(conversationKey);
+  const fenced = useFencedConversation(conversationKey);
 
   useWatchEffect(() => {
     const p = prev.current;
@@ -90,7 +92,7 @@ export function TmuxAttachPill({
       <SdkBackendPill
         conversationId={conversationKey}
         isLive={isLive}
-        canSwitch={canSwitchBackend}
+        canSwitch={canSwitchBackend && !fenced}
       />
     );
   if (!tmuxSession && agentType !== "codex") return null;

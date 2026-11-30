@@ -46,12 +46,20 @@ describe("Runs in rows", () => {
   });
 
   test("only a started Claude session has a backend to move", () => {
-    expect(canSwitchClaudeBackend("claude_code", "s", 3)).toBe(true);
-    expect(canSwitchClaudeBackend(undefined, "s", 3)).toBe(true);
-    expect(canSwitchClaudeBackend("codex", "s", 3)).toBe(false);
-    expect(canSwitchClaudeBackend("grok", "s", 3)).toBe(GROK_DIRECT_BACKEND);
-    expect(canSwitchClaudeBackend("claude_code", "s", 0)).toBe(false);
-    expect(canSwitchClaudeBackend("claude_code", null, 3)).toBe(false);
+    expect(canSwitchClaudeBackend("claude_code", "s", 3, false)).toBe(true);
+    expect(canSwitchClaudeBackend(undefined, "s", 3, false)).toBe(true);
+    expect(canSwitchClaudeBackend("codex", "s", 3, false)).toBe(false);
+    expect(canSwitchClaudeBackend("grok", "s", 3, false)).toBe(
+      GROK_DIRECT_BACKEND,
+    );
+    expect(canSwitchClaudeBackend("claude_code", "s", 0, false)).toBe(false);
+    expect(canSwitchClaudeBackend("claude_code", null, 3, false)).toBe(false);
+  });
+
+  test("a session on the fenced runtime has no backend to move", () => {
+    expect(canSwitchClaudeBackend("claude_code", "s", 3, true)).toBe(false);
+    expect(canSwitchClaudeBackend(undefined, "s", 3, true)).toBe(false);
+    expect(canSwitchClaudeBackend("grok", "s", 3, true)).toBe(false);
   });
 });
 

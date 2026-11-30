@@ -1,6 +1,7 @@
 import {
   parseReadyBinding,
   parseStartedDeliveryPermit,
+  type OwnedAgent,
   type ReadyBinding,
   type StartedDeliveryPermit,
   type StructuredFailure,
@@ -37,7 +38,7 @@ type ExecutionWorkHandshake = {
   daemonBootId: string;
   protocolVersion: number;
   capabilities: readonly string[];
-  ownedCodexNewSessions?: boolean;
+  ownedAgents: readonly OwnedAgent[];
 };
 
 function executionWorkArguments(handshake: ExecutionWorkHandshake) {
@@ -46,7 +47,9 @@ function executionWorkArguments(handshake: ExecutionWorkHandshake) {
     daemon_boot_id: handshake.daemonBootId,
     protocol_version: handshake.protocolVersion,
     capabilities: [...handshake.capabilities],
-    ...(handshake.ownedCodexNewSessions && { owned_codex_new_sessions: true }),
+    ...(handshake.ownedAgents.length && {
+      owned_agents: [...handshake.ownedAgents],
+    }),
   };
 }
 
@@ -253,14 +256,16 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
   async registerBoot(input: {
     ownerDeviceId: string;
     daemonBootId: string;
-    ownedCodexNewSessions?: boolean;
+    ownedAgents: readonly OwnedAgent[];
   }): Promise<void> {
     await this.transport.executionControlMutation(
       "registerExecutionDaemonBoot",
       {
         owner_device_id: input.ownerDeviceId,
         daemon_boot_id: input.daemonBootId,
-        ...(input.ownedCodexNewSessions && { owned_codex_new_sessions: true }),
+        ...(input.ownedAgents.length && {
+          owned_agents: [...input.ownedAgents],
+        }),
       },
     );
   }

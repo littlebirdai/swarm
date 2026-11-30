@@ -105,7 +105,7 @@ test("a live work update sends a newly queued message through the owned bridge",
     await f.runtime.start();
     expect(providerSends(f)).toEqual([]);
     const { args, onUpdate } = f.workSubscription();
-    expect(args.owned_codex_new_sessions).toBe(true);
+    expect(args.owned_agents).toEqual(["codex"]);
 
     f.enqueue(1);
     onUpdate([

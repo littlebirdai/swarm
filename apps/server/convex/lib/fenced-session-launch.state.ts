@@ -4,17 +4,23 @@ import {
 } from "@codecast/cloud-hosts/cloudPlacement";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { findModelOption } from "@codecast/agent-clients/agentClients";
+import {
+  OWNED_RUNTIMES,
+  isOwnedAgent,
+  type OwnedAgent,
+} from "@codecast/agent-clients/executionBinding";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { DEVICE_ONLINE_MS } from "../deviceRouting";
 import { enqueueStartSession, ownDevice, resolveOwnerDevice } from "../devices";
 import { initializeFencedExecutionInDb } from "../executionBindings";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./execution-binding.validators";
-import { registeredDaemonBoot } from "./execution-daemon.state";
+import { bootOwnsAgent, registeredDaemonBoot } from "./execution-daemon.state";
 
-export async function enrollFreshOwnedCodex(
+export async function enrollFreshOwnedRuntime(
   ctx: Pick<MutationCtx, "db">,
   userId: Id<"users">,
+  agent: OwnedAgent,
   conversationId: Id<"conversations">,
   launch: {
     project_path?: string;
@@ -26,17 +32,21 @@ export async function enrollFreshOwnedCodex(
     stable_exclude?: string[];
     model?: string;
     effort?: string;
+    cc_account?: string;
   },
   now: number,
 ): Promise<boolean> {
   if (
     !launch.project_path?.trim() ||
+    launch.cc_account ||
     launch.isolated ||
     launch.worktree_name ||
     launch.stable_mode ||
     launch.stable_exclude?.length
   )
     return false;
+  const person = await ctx.db.get(userId);
+  if (agent === "claude" && person?.claude_backend === "tmux") return false;
   const target = await resolveOwnerDevice(ctx, userId, {
     projectPath: launch.project_path,
     gitRoot: launch.git_root,
@@ -54,18 +64,16 @@ export async function enrollFreshOwnedCodex(
     return false;
 
   const boot = await registeredDaemonBoot(ctx, userId, target);
-  if (!boot?.owned_codex_new_sessions) return false;
+  if (!bootOwnsAgent(boot, agent)) return false;
 
-  const defaultModel =
-    launch.model ?? (await ctx.db.get(userId))?.default_models?.codex;
-  const model =
-    defaultModel && findModelOption("codex", defaultModel)?.cliAlias;
+  const defaultModel = launch.model ?? person?.default_models?.[agent];
+  const model = defaultModel && findModelOption(agent, defaultModel)?.cliAlias;
   await initializeFencedExecutionInDb(ctx, userId, {
     conversationId,
     now,
     target: {
-      requestedAgent: "codex",
-      transport: "app-server",
+      requestedAgent: agent,
+      transport: OWNED_RUNTIMES[agent].transport,
       projectPath: launch.project_path,
       model: model || undefined,
       effort: launch.effort,
@@ -120,13 +128,14 @@ export async function launchDispatchedSession(
     opts,
   } = args;
   if (
-    daemonType === "codex" &&
+    isOwnedAgent(daemonType) &&
     runnerUserId === userId &&
     !definition &&
     !handThread &&
-    (await enrollFreshOwnedCodex(
+    (await enrollFreshOwnedRuntime(
       ctx,
       userId,
+      daemonType,
       conversationId,
       { ...opts, project_path: projectPath, git_root: gitRoot, model, effort },
       createdAt,
@@ -155,22 +164,23 @@ export async function launchDispatchedSession(
 
 type FreshLaunch = Parameters<typeof enqueueStartSession>[2];
 
-export async function enrollLocalCodexLaunch(
+export async function enrollLocalOwnedLaunch(
   ctx: Pick<MutationCtx, "db">,
   runner: Id<"users">,
   start: FreshLaunch,
 ): Promise<boolean> {
   if (
-    start.agentType !== "codex" ||
+    !isOwnedAgent(start.agentType) ||
     (start.callerUserId && start.callerUserId !== runner) ||
     start.definition ||
     start.prompt
   )
     return false;
 
-  return await enrollFreshOwnedCodex(
+  return await enrollFreshOwnedRuntime(
     ctx,
     runner,
+    start.agentType,
     start.conversationId,
     {
       project_path: start.projectPath || start.gitRoot || undefined,
@@ -182,6 +192,7 @@ export async function enrollLocalCodexLaunch(
       stable_exclude: start.stableExclude,
       model: start.model,
       effort: start.effort,
+      cc_account: start.ccAccount,
     },
     Date.now(),
   );
@@ -192,7 +203,7 @@ export async function enqueueFreshLocalSession(
   runner: Id<"users">,
   start: FreshLaunch,
 ): Promise<void> {
-  if (await enrollLocalCodexLaunch(ctx, runner, start)) return;
+  if (await enrollLocalOwnedLaunch(ctx, runner, start)) return;
   await enqueueStartSession(ctx, runner, start);
 }
 

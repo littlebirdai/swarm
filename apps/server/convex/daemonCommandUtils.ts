@@ -1,4 +1,4 @@
-import { requestOwnedCodexResume } from "./lib/fenced-session-resume.state";
+import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import type { Doc, Id } from "./_generated/dataModel";
 import { commandsSession } from "@codecast/inbox/inboxProjection";
@@ -190,7 +190,7 @@ export async function enqueueResumeSession(
   command_id?: Id<"daemon_commands">;
   fenced?: true;
 }> {
-  if (await requestOwnedCodexResume(ctx, conv))
+  if (await requestOwnedResume(ctx, conv))
     return { deduplicated: true, fenced: true };
   // Throws for a hosted conversation: no daemon resumes it.
   const agentType = localAgentTypeOf(conv.agent_type);
@@ -466,7 +466,7 @@ export async function resumeConversationSession(
     throw new Error("No session ID on this conversation");
   }
 
-  if (await requestOwnedCodexResume(ctx, conversation)) {
+  if (await requestOwnedResume(ctx, conversation)) {
     if (isClosedSession(conversation))
       await patchConversationLifecycle(ctx, conversationId, {
         inbox_dismissed_at: undefined,

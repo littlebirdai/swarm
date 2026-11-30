@@ -5,7 +5,6 @@ import type {
 
 /** The first protocol version whose delivery side effects require a server permit. */
 export const FENCED_EXECUTION_PROTOCOL_VERSION = 1 as const;
-export const OWNED_CODEX_CHECKPOINT_PREFIX = "owned-codex-v1:";
 
 export const FENCED_RUNTIME_CAPABILITIES = [
   "single-flight-binding",
@@ -18,6 +17,48 @@ export type RuntimeCapability =
   | (typeof FENCED_RUNTIME_CAPABILITIES)[number]
   | "steer-baton-v1";
 export type RuntimeTransport = AgentExecutionTransport;
+
+export const OWNED_RUNTIMES = {
+  codex: { transport: "app-server", checkpointPrefix: "owned-codex-v1:" },
+  claude: { transport: "sdk", checkpointPrefix: "owned-claude-v1:" },
+} as const satisfies Record<
+  string,
+  { transport: RuntimeTransport; checkpointPrefix: string }
+>;
+
+export type OwnedAgent = keyof typeof OWNED_RUNTIMES;
+
+export const OWNED_AGENTS = Object.keys(OWNED_RUNTIMES) as OwnedAgent[];
+
+export function isOwnedAgent(agent: string): agent is OwnedAgent {
+  return Object.prototype.hasOwnProperty.call(OWNED_RUNTIMES, agent);
+}
+
+export function ownedRuntimeTarget(
+  agent: string,
+  transport: string,
+): OwnedAgent | undefined {
+  return isOwnedAgent(agent) && OWNED_RUNTIMES[agent].transport === transport
+    ? agent
+    : undefined;
+}
+
+export function ownedRuntimeHandle(
+  agent: string,
+  transport: string,
+  handle: string | undefined,
+): OwnedAgent | undefined {
+  const owned = ownedRuntimeTarget(agent, transport);
+  return owned && handle?.startsWith(OWNED_RUNTIMES[owned].checkpointPrefix)
+    ? owned
+    : undefined;
+}
+
+export function normalizedOwnedAgents(
+  agents: readonly string[] | undefined,
+): OwnedAgent[] {
+  return OWNED_AGENTS.filter((agent) => agents?.includes(agent));
+}
 
 export interface IsolationSpec {
   sandbox?: "read-only" | "workspace-write" | "danger-full-access";
@@ -161,7 +202,7 @@ function requireRuntimeTransport(
   field: string,
 ): RuntimeTransport {
   const candidate = requireNonEmptyString(value, field);
-  if (!["tmux", "app-server", "external"].includes(candidate)) {
+  if (!["tmux", "app-server", "sdk", "external"].includes(candidate)) {
     throw new TypeError(
       `Invalid ready binding: ${field} is not a runtime transport`,
     );
