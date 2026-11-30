@@ -53,9 +53,21 @@ function welcome(revision = 1) {
   };
 }
 
-const settle = Effect.promise(
-  () => new Promise<void>((resolve) => setImmediate(resolve)),
-);
+function helloArrivals() {
+  let hellos = 0;
+  let markSecond!: () => void;
+  const second = new Promise<void>((resolve) => {
+    markSecond = resolve;
+  });
+  return {
+    arrived() {
+      hellos++;
+      if (hellos === 2) markSecond();
+      return hellos;
+    },
+    second: Effect.promise(() => second),
+  };
+}
 
 const heartbeat = (revision = 1) => ({
   status: 200,
@@ -191,6 +203,7 @@ it.effect(
     Effect.gen(function* () {
       const transports: string[] = [];
       const calls: string[] = [];
+      const hellos = helloArrivals();
       let policy = 1;
       yield* Effect.gen(function* () {
         const machine = yield* Machine;
@@ -202,7 +215,7 @@ it.effect(
         expect(transports).toEqual(["test-token"]);
         policy = 2;
         yield* adjust(800);
-        yield* settle;
+        yield* hellos.second;
         expect(calls).toEqual(["hello", "heartbeat", "hello"]);
         expect(transports).toEqual(["test-token", "test-token"]);
         yield* machine.connect({ ...link, bearer: "new-token" });
@@ -225,6 +238,7 @@ it.effect(
                 transports.push(bearer);
                 return async (operation) => {
                   calls.push(operation);
+                  if (operation === "hello") hellos.arrived();
                   return operation === "hello"
                     ? welcome(policy)
                     : heartbeat(policy);
@@ -473,15 +487,14 @@ it.effect(
   "a policy revision change clears the parking budget before the next hello answers",
   () =>
     Effect.gen(function* () {
-      let hellos = 0;
+      const hellos = helloArrivals();
       yield* Effect.gen(function* () {
         const machine = yield* Machine;
         yield* machine.connect(link);
         yield* adjust(0);
         expect(yield* machine.memoryParkingBudget()).toBe(512);
         yield* adjust(1_000);
-        yield* settle;
-        expect(hellos).toBe(2);
+        yield* hellos.second;
         expect(yield* machine.memoryParkingBudget()).toBeUndefined();
       }).pipe(
         Effect.provide(
@@ -490,8 +503,7 @@ it.effect(
             {
               transport: () => async (operation) => {
                 if (operation !== "hello") return heartbeat(2);
-                hellos++;
-                if (hellos > 1) return new Promise<never>(() => {});
+                if (hellos.arrived() > 1) return new Promise<never>(() => {});
                 const body = welcome().body;
                 return {
                   status: 200,
