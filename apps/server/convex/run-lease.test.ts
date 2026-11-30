@@ -515,9 +515,9 @@ test("renewal writes only the side row that the work subscription never reads", 
   expect(renewal.filter(({ method }) => method === "get")).toEqual([
     { method: "get", key: fence.conversation_id },
   ]);
-  expect(
+  expect(before).toEqual(
     await t.query(api.executionBindings.listExecutionWork, workArgs),
-  ).toEqual(before);
+  );
 });
 
 test("retention schedules another bounded batch when the index page is full", async () => {

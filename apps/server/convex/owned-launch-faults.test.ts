@@ -10,7 +10,11 @@ import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./lib/execution-binding.validators";
 import { expect, test } from "bun:test";
 import type { OwnedAgent } from "@codecast/agent-clients/executionBinding";
-import { asUser } from "../test-helpers/database.testkit";
+import {
+  asUser,
+  requireFixture,
+  requireFixtureId,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
@@ -18,7 +22,6 @@ import {
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
 
 async function device() {
   const f = await setupRunLease();
@@ -38,7 +41,15 @@ async function device() {
     });
   const bootRow = () =>
     f.t.run(async ({ db }) =>
-      (await db.query("execution_daemon_boots" as never).collect()).at(0),
+      requireFixture(
+        await db
+          .query("execution_daemon_boots")
+          .withIndex("by_user_device", (q) =>
+            q.eq("user_id", f.owner).eq("owner_device_id", machine),
+          )
+          .unique(),
+        "the device's current boot",
+      ),
     );
   const post = (operation: string, body: object) =>
     f.t.fetch(`/edge/v1/${operation}`, {
@@ -67,18 +78,12 @@ test("a newer boot's registration replaces the older boot", async () => {
 
 test("boot start allocates boot numbers and a late registration from an older boot is refused", async () => {
   const f = await device();
-  const startBoot = (api.executionBindings as Record<string, unknown>)
-    .startExecutionDaemonBoot;
-  expect(startBoot).toBeDefined();
   const start = (daemon_boot_id: string) =>
-    f.t.mutation(
-      startBoot as never,
-      {
-        owner_device_id: machine,
-        daemon_boot_id,
-        api_token: f.bearer,
-      } as never,
-    ) as Promise<{ boot_number: number }>;
+    f.t.mutation(api.executionBindings.startExecutionDaemonBoot, {
+      owner_device_id: machine,
+      daemon_boot_id,
+      api_token: f.bearer,
+    });
   const register = (
     daemon_boot_id: string,
     boot_number: number,
@@ -114,22 +119,19 @@ test("boot start allocates boot numbers and a late registration from an older bo
 test("a failed probe fails new launches visibly instead of starting tmux", async () => {
   const f = await device();
   await f.register(boot, []);
-  const conversation = (await asUser(f.t, f.owner).mutation(
-    api.dispatch.dispatch,
-    {
-      action: "createSession",
-      args: [
-        {
-          agent_type: "claude_code",
-          project_path: "/fixture",
-          session_id: "claude-probe-failed-session",
-          target_device_id: machine,
-        },
-      ],
-    },
-  )) as Id<"conversations">;
+  const result = await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+    action: "createSession",
+    args: [
+      {
+        agent_type: "claude_code",
+        project_path: "/fixture",
+        session_id: "claude-probe-failed-session",
+        target_device_id: machine,
+      },
+    ],
+  });
   const state = await f.t.run(async ({ db }) => ({
-    conversation: await db.get(conversation),
+    conversation: await db.get(requireFixtureId(db, "conversations", result)),
     commands: await db.query("daemon_commands").collect(),
   }));
   expect(state.commands).toHaveLength(0);
@@ -146,9 +148,7 @@ test("a device acknowledges reconciliation only for its current boot", async () 
   });
   const post = (daemonBoot: string) =>
     f.post("boot.reconciled", { v: 1, machine, boot: daemonBoot });
-  expect(
-    ((await f.bootRow()) as { reconciled_at?: number })?.reconciled_at,
-  ).toBeUndefined();
+  expect((await f.bootRow()).reconciled_at).toBeUndefined();
   expect(await (await post(boot)).json()).toMatchObject({ status: "stale" });
   expect(await (await post("next-boot")).json()).toMatchObject({
     status: "recorded",
@@ -211,7 +211,7 @@ test("kill queues one named retirement and the current device confirms it indepe
       owner_device_id: machine,
       daemon_boot_id: boot,
       protocol_version: 1,
-      capabilities: EXECUTION_PROTOCOL_CAPABILITIES,
+      capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
       api_token: f.bearer,
     });
   expect((await feed()).pendingWorktreeRetirements).toEqual([]);
@@ -472,7 +472,7 @@ test("a launch on a probing boot reports the agent check without enqueuing a com
     daemon_boot_id: boot,
     api_token: f.bearer,
   });
-  const id = (await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+  const result = await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
     action: "createSession",
     args: [
       {
@@ -481,9 +481,9 @@ test("a launch on a probing boot reports the agent check without enqueuing a com
         target_device_id: machine,
       },
     ],
-  })) as Id<"conversations">;
+  });
   const state = await f.t.run(async ({ db }) => ({
-    session: await db.get(id),
+    session: await db.get(requireFixtureId(db, "conversations", result)),
     commands: await db.query("daemon_commands").collect(),
   }));
   expect(state.session).toMatchObject({
