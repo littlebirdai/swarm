@@ -20,12 +20,18 @@ function staysOnSite(path: string): boolean {
   }
 }
 
+const LEADING_ENCODED_SLASH = /^\/(?:%2f|%5c)/i;
+
 export function safeReturnTo(
   raw: string | null | undefined,
   fallback: string,
 ): string {
-  if (!raw || hasControlCharacter(raw)) return fallback;
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\"))
+  if (!raw || hasControlCharacter(raw) || raw.includes("\\")) return fallback;
+  if (
+    !raw.startsWith("/") ||
+    raw.startsWith("//") ||
+    LEADING_ENCODED_SLASH.test(raw)
+  )
     return fallback;
   return staysOnSite(raw) ? raw : fallback;
 }
