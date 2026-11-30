@@ -129,6 +129,7 @@ export function startOwnedPromptPump(options: {
   options.pilot.promptListener = () => {
     pump.notifyPromptState(hasOpenPrompts());
   };
+  if (hasOpenPrompts()) pump.notifyPromptState(true);
   return {
     drainOnce: (signal) => pump.drainOnce(signal),
     wake: () => pump.wake(),

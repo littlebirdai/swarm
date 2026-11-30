@@ -557,18 +557,16 @@ export class CodexOwnedPilot {
     }
     await this.events.startWatching();
     const session = this.session;
-    const recovery =
-      previous > 0 && this.options.bearer && session.getPendingPrompts
-        ? this.promptCards.recover(
-            claim.session,
-            this.options.bearer,
-            this.options.display.syncService,
-            session.getPendingPrompts,
-            this.controller.signal,
-          )
-        : Promise.resolve();
-    await recovery;
+    if (previous > 0 && this.options.bearer && session.getPendingPrompts)
+      await this.promptCards.recover(
+        claim.session,
+        this.options.bearer,
+        this.options.display.syncService,
+        session.getPendingPrompts,
+        this.controller.signal,
+      );
     this.controller.signal.throwIfAborted();
+    this.promptListener?.();
     await this.errorClearer.clear(
       claim.session,
       this.controller.signal,

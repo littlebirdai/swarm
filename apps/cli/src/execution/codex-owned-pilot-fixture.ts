@@ -739,7 +739,11 @@ export function fixture(
     pauseReceiptReplay(gate: Promise<void>) {
       receiptReplay = gate;
     },
-    async restart(activeTurn?: string, afterStop?: () => void) {
+    async restart(
+      activeTurn?: string,
+      afterStop?: () => void,
+      beforeStart?: (resumed: NonNullable<typeof pilot>) => void,
+    ) {
       await runtime.stop();
       afterStop?.();
       resumedTurn = activeTurn;
@@ -754,6 +758,7 @@ export function fixture(
         resumed.driver("codex", legacy),
       );
       runtimes.push(restarted);
+      beforeStart?.(resumed);
       const result = item(row[0], row[1]);
       await restarted.processWorkUpdate([result]);
       return { restarted, work: result };

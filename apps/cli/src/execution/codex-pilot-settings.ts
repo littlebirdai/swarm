@@ -297,6 +297,7 @@ export function createLazyOwnedPromptPump(options: {
   readonly pilot: OwnedPromptPilotNode;
   readonly machine: string;
   readonly boot: string;
+  readonly fallbackPollMs?: number;
   readonly onLog: (message: string) => void;
 }): LazyOwnedPromptPump {
   let closed = false;
@@ -313,6 +314,7 @@ export function createLazyOwnedPromptPump(options: {
           pilot: options.pilot,
           machine: options.machine,
           boot: options.boot,
+          fallbackPollMs: options.fallbackPollMs,
         });
         return loaded;
       })

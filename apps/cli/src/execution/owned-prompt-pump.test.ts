@@ -1,6 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
 import type { ClaimGrant } from "@codecast/edge-client";
 import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+import { until } from "../../../../tests/codex-driver-parity/peers.js";
+import { fixture, item } from "./codex-owned-pilot-fixture.js";
+import { createLazyOwnedPromptPump } from "./codex-pilot-settings.js";
 import {
   isPromptStateEvent,
   startOwnedPromptPump,
@@ -139,7 +142,11 @@ test("startOwnedPromptPump routes prompt answers by (conversationId, run) and de
   })!;
   try {
     expect(root.promptListener).toBeDefined();
-    expect(await pump.drainOnce()).toEqual({ processed: 1 });
+    await pump.drainOnce();
+    await until(
+      () => results.length === 1 && run2.answers.length === 1,
+      "prompt answer applied and settled",
+    );
     expect(run1.answers).toEqual([]);
     expect(run2.answers).toEqual([
       {
@@ -188,5 +195,80 @@ test("startOwnedPromptPump routes prompt answers by (conversationId, run) and de
     await pump.close();
     expect(root.promptListener).toBeUndefined();
     network.mockRestore();
+  }
+});
+
+test("lazy prompt pump polls commands.next when a prompt is already open before import resolves", async () => {
+  const child = makeChild({
+    conversationId: "conv-preopen",
+    run: 1,
+    fencingToken: "fence-preopen",
+    openPrompts: ["prompt-already-open"],
+  });
+  const root: OwnedPromptPilotNode = {
+    conversationId: undefined,
+    children: {
+      values: () => [child.node][Symbol.iterator](),
+    },
+    promptState: () => undefined,
+    edgeOptions: () => ({
+      siteUrl: "https://pump.invalid",
+      bearer: "token-preopen",
+      log: () => {},
+    }),
+  };
+
+  let polls = 0;
+  const network = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async (input: Parameters<typeof fetch>[0]) => {
+        const operation = new URL(String(input)).pathname.split("/").at(-1);
+        if (operation === "commands.next") {
+          polls += 1;
+          return Response.json({ v: 1, status: "empty" });
+        }
+        return new Response(null, { status: 404 });
+      },
+      { preconnect: fetch.preconnect },
+    ),
+  );
+
+  const pump = createLazyOwnedPromptPump({
+    pilot: root,
+    machine: "machine-1",
+    boot: "boot-1",
+    fallbackPollMs: 30,
+    onLog: () => {},
+  });
+  try {
+    pump.start();
+    await until(
+      () => polls >= 2,
+      "lazy prompt pump polls commands.next for pre-opened prompt",
+    );
+    expect(root.promptListener).toBeDefined();
+    expect(polls).toBeGreaterThanOrEqual(2);
+  } finally {
+    await pump.close();
+    network.mockRestore();
+  }
+});
+
+test("claimAndRead notifies promptListener after prompt recovery on restart", async () => {
+  const f = fixture("receipt-before-reply");
+  try {
+    f.initial([item(f.pilotRequest)]);
+    await f.runtime.start();
+
+    let notified = 0;
+    const { work } = await f.restart("actual-turn-1", undefined, (resumed) => {
+      resumed.promptListener = () => {
+        notified += 1;
+      };
+    });
+    expect(work.conversationId).toBe("pilot");
+    expect(notified).toBeGreaterThanOrEqual(1);
+  } finally {
+    await f.dispose();
   }
 });
