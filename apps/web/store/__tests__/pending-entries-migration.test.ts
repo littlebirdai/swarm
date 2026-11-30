@@ -1,7 +1,3 @@
-import { loadCache } from "../persistence/boot-loader";
-
-import { decodeOutboxRow } from "../persistence/outbox-row";
-import { CACHE_SCHEMA_VERSION } from "../persistence/schema";
 import "fake-indexeddb/auto";
 import {
   installSignedInPrincipal,
@@ -9,52 +5,43 @@ import {
 } from "./fixtures/signedInPrincipal";
 import { authPrincipal } from "../../lib/authPrincipal";
 import { AUTH_JWT_STORAGE_KEY } from "./fixtures/fakeAuthToken";
-import { expect, spyOn, test } from "bun:test";
+import { cacheStorage } from "../idb-cache";
+import { expect, test } from "bun:test";
 import Dexie from "dexie";
-import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { db, _reopenForTests } from "../persistence/db";
-import { SYSTEM_TABLES, WEB_COLLECTION_INDEXES } from "../persistence/schema";
+import { SYSTEM_TABLES } from "../persistence/schema";
 
-test("a cache reset with an empty outbox rolls back on failure and clears stale rows on retry", async () => {
+test("the journal uses codecast-durable-v1 at fixed version 1 and deletes legacy codecast-store once without writing meta", async () => {
   const indexedDB = new IDBFactory();
-  const legacy = new Dexie(db.name, { indexedDB, IDBKeyRange });
-  const { pendingEntries: _, ...oldTables } = SYSTEM_TABLES;
-  legacy.version(113).stores({ ...WEB_COLLECTION_INDEXES, ...oldTables });
-  const pending = {
-    "docs:first:title": { type: "field", value: "local", ts: 1 },
-    "docs:second": { type: "exclude", ts: 2 },
-  };
+  const legacy = new Dexie("codecast-store", { indexedDB, IDBKeyRange });
+  legacy.version(115).stores({ ...SYSTEM_TABLES, sessions: "_id" });
+  const deleteCalls: string[] = [];
+  const origDelete = indexedDB.deleteDatabase.bind(indexedDB);
+  indexedDB.deleteDatabase = ((name: string) => {
+    deleteCalls.push(name);
+    return origDelete(name);
+  }) as typeof indexedDB.deleteDatabase;
   try {
-    await legacy.table("meta").bulkPut([
-      { key: "pending", value: pending },
-      { key: "currentUser", value: { _id: TEST_PRINCIPAL } },
-    ]);
+    await legacy
+      .table("meta")
+      .put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
+    await legacy.table("sessions").put({ _id: "old-session" });
     legacy.close();
-    const clear = IDBObjectStore.prototype.clear;
-    const abort = spyOn(IDBObjectStore.prototype, "clear").mockImplementation(
-      function (this: IDBObjectStore) {
-        const request = clear.call(this);
-        if (this.name === "sessions") this.transaction.abort();
-        return request;
-      },
-    );
-    try {
-      const error = await _reopenForTests({ indexedDB, IDBKeyRange }).catch(
-        (error) => error,
-      );
-      expect(error).toBeInstanceOf(Error);
-    } finally {
-      abort.mockRestore();
-    }
-    await legacy.open();
-    expect(await legacy.table("meta").get("pending")).toEqual({
-      key: "pending",
-      value: pending,
-    });
-    legacy.close();
+
     await _reopenForTests({ indexedDB, IDBKeyRange });
-    expect(await db.meta.get("pending")).toBeUndefined();
-    expect(await db.pendingEntries.count()).toBe(0);
+    expect(db.name).toBe("codecast-durable-v1");
+    expect(db.verno).toBe(1);
+    expect(db.tables.map((table) => table.name).sort()).toEqual(
+      Object.keys(SYSTEM_TABLES).sort(),
+    );
+    for (const table of db.tables) expect(await table.count()).toBe(0);
+    const dbs = await indexedDB.databases();
+    expect(dbs.some((entry) => entry.name === "codecast-store")).toBe(false);
+    expect(deleteCalls).toEqual(["codecast-store"]);
+
+    await _reopenForTests({ indexedDB, IDBKeyRange });
+    expect(deleteCalls).toEqual(["codecast-store"]);
     expect(await db.meta.count()).toBe(0);
   } finally {
     legacy.close();
@@ -62,41 +49,51 @@ test("a cache reset with an empty outbox rolls back on failure and clears stale 
   }
 });
 
-test("a cache reset retains the owner and legacy unsent writes", async () => {
+test("concurrent boots serialize legacy store deletion under a cross-window lock", async () => {
   const indexedDB = new IDBFactory();
-  const legacy = new Dexie(db.name, { indexedDB, IDBKeyRange });
-  legacy.version(116).stores({ ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES });
-  const key = "sessions:old:title";
-  try {
-    await legacy.table("dispatchOutbox").put({
-      id: "old",
-      action: "renameSession",
-      accountId: TEST_PRINCIPAL,
-      locks: [{ key, storeKey: "sessions", recordId: "old", field: "title" }],
-    });
-    await legacy.table("pendingEntries").put({ key, value: { type: "field" } });
-    await legacy
-      .table("sessions")
-      .put({ _id: "old", title: "Optimistic edit" });
-    await legacy
-      .table("meta")
-      .put({ key: "cacheOwner", value: { principal: TEST_PRINCIPAL } });
-    legacy.close();
+  const legacy = new Dexie("codecast-store", { indexedDB, IDBKeyRange });
+  legacy.version(115).stores({ ...SYSTEM_TABLES, sessions: "_id" });
+  const deleteCalls: string[] = [];
+  const origDelete = indexedDB.deleteDatabase.bind(indexedDB);
+  indexedDB.deleteDatabase = ((name: string) => {
+    deleteCalls.push(name);
+    return origDelete(name);
+  }) as typeof indexedDB.deleteDatabase;
 
+  const lockNames: string[] = [];
+  let lockChain = Promise.resolve();
+  const locks = {
+    request<T>(
+      name: string,
+      _options: { mode: "exclusive" },
+      cb: () => Promise<T> | T,
+    ): Promise<T> {
+      lockNames.push(name);
+      const next = lockChain.then(() => cb());
+      lockChain = next.then(
+        () => undefined,
+        () => undefined,
+      );
+      return next;
+    },
+  };
+
+  try {
     await _reopenForTests({ indexedDB, IDBKeyRange });
-    expect(db.verno).toBe(CACHE_SCHEMA_VERSION);
-    const [stored] = await db.dispatchOutbox.toArray();
-    expect(decodeOutboxRow(stored)).toMatchObject({
-      id: "old",
-      accountId: TEST_PRINCIPAL,
-      locks: [{ key }],
-    });
-    expect(await db.pendingEntries.count()).toBe(0);
-    expect(await db.table("sessions").count()).toBe(0);
-    expect(await db.meta.get("cacheOwner")).toEqual({
-      key: "cacheOwner",
-      value: { principal: TEST_PRINCIPAL },
-    });
+    await legacy.table("sessions").put({ _id: "old" });
+    legacy.close();
+    deleteCalls.length = 0;
+
+    await Promise.all([
+      db.deleteLegacyStoreOnce(indexedDB, locks),
+      db.deleteLegacyStoreOnce(indexedDB, locks),
+    ]);
+    expect(lockNames).toEqual([
+      "codecast-durable-v1:legacy-store-delete",
+      "codecast-durable-v1:legacy-store-delete",
+    ]);
+    expect(deleteCalls).toEqual(["codecast-store"]);
+    expect(await db.meta.count()).toBe(0);
   } finally {
     legacy.close();
     db.close();
@@ -107,11 +104,11 @@ test("a second account purges pending locks left by a stale window after sign-ou
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   try {
     await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
-    await loadCache(["pending"]);
+    await cacheStorage.loadCache(["pending"]);
     localStorage.removeItem(AUTH_JWT_STORAGE_KEY);
     authPrincipal.check();
     expect(await authPrincipal.resolve()).toBeNull();
-    await loadCache(["pending"]);
+    await cacheStorage.loadCache(["pending"]);
     expect((await db.meta.get("cacheOwner"))?.value.principal).toBeNull();
     await db.pendingEntries.put({
       key: "docs:shared:title",
@@ -121,13 +118,17 @@ test("a second account purges pending locks left by a stale window after sign-ou
     installSignedInPrincipal("userB");
     authPrincipal.check();
     expect(await authPrincipal.resolve()).toBe("userB");
-    expect((await loadCache(["pending"]))?.pending).toBeUndefined();
+    expect(
+      (await cacheStorage.loadCache(["pending"]))?.pending,
+    ).toBeUndefined();
     expect(await db.pendingEntries.count()).toBe(0);
-    expect((await loadCache(["pending"]))?.pending).toBeUndefined();
+    expect(
+      (await cacheStorage.loadCache(["pending"]))?.pending,
+    ).toBeUndefined();
   } finally {
     installSignedInPrincipal();
     authPrincipal.check();
-    await loadCache(["pending"]);
+    await cacheStorage.loadCache(["pending"]);
     db.close();
   }
 });

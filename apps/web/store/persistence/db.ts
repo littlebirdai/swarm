@@ -3,28 +3,32 @@ import type { PendingEntry } from "@platform/engine";
 import { DOCS_SHOTS } from "../../lib/docsShots/flag";
 import { recordCacheEvent } from "../cache-events";
 import type { OutboxRow } from "./outbox-row";
-import {
-  CACHE_SCHEMA_VERSION,
-  SYSTEM_TABLES,
-  WEB_COLLECTION_INDEXES,
-} from "./schema";
+import { SYSTEM_TABLES } from "./schema";
 import { storageTimings } from "./storage-timings";
+
+export const JOURNAL_DB_NAME = "codecast-durable-v1";
+export const JOURNAL_DB_VERSION = 1;
+const LEGACY_STORE_DB_NAME = "codecast-store";
+const LEGACY_STORE_DELETE_LOCK = `${JOURNAL_DB_NAME}:legacy-store-delete`;
 
 // Docs shots (lib/docsShots) render a fixture world and keep nothing.
 export let PERSISTENCE_AVAILABLE = typeof window !== "undefined" && !DOCS_SHOTS;
 
-export type ConversationMessageRow = {
-  convId: string;
-  messageKey: string;
-  position: number;
-  revision: string;
-  message: any;
+type LegacyDeleteLock = {
+  request<T>(
+    name: string,
+    options: { mode: "exclusive" },
+    cb: () => Promise<T> | T,
+  ): Promise<T>;
 };
-type ConversationMessageMeta = {
-  convId: string;
-  pagination: Record<string, unknown> | undefined;
-  latestTimestamp: number;
-};
+
+function isWarmSpareWindow(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(
+    (window as { __CODECAST_ELECTRON__?: { isWarmSpare?: boolean } })
+      .__CODECAST_ELECTRON__?.isWarmSpare,
+  );
+}
 
 class CacheDB extends Dexie {
   meta!: Dexie.Table<{ key: string; value: any }, string>;
@@ -32,30 +36,88 @@ class CacheDB extends Dexie {
     { key: string; accountId: string; value: PendingEntry },
     string
   >;
-  conversationMessageMeta!: Dexie.Table<ConversationMessageMeta, string>;
-  conversationMessageRows!: Dexie.Table<
-    ConversationMessageRow,
-    [string, string]
-  >;
-  conversationUserMessages!: Dexie.Table<
-    { convId: string; userMessages: any[] },
-    string
-  >;
   dispatchOutbox!: Dexie.Table<OutboxRow, string>;
 
   constructor() {
-    super("codecast-store");
-    const tables = { ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES };
-    this.version(CACHE_SCHEMA_VERSION)
-      .stores(tables)
-      .upgrade(async (tx) => {
-        await Promise.all([
-          ...Object.keys(tables)
-            .filter((name) => name !== "meta" && name !== "dispatchOutbox")
-            .map((name) => tx.table(name).clear()),
-          tx.table("meta").where(":id").notEqual("cacheOwner").delete(),
-        ]);
+    super(JOURNAL_DB_NAME);
+    this.version(JOURNAL_DB_VERSION).stores(SYSTEM_TABLES);
+  }
+
+  async deleteLegacyStoreOnce(
+    idb?: unknown,
+    locks?: LegacyDeleteLock | null,
+  ): Promise<void> {
+    const target =
+      (idb as
+        | {
+            deleteDatabase?: (name: string) => unknown;
+            databases?: () => Promise<Array<{ name?: string }>>;
+          }
+        | undefined) ??
+      ((this as any)._deps?.indexedDB as
+        | {
+            deleteDatabase?: (name: string) => unknown;
+            databases?: () => Promise<Array<{ name?: string }>>;
+          }
+        | undefined) ??
+      (typeof indexedDB !== "undefined" ? indexedDB : undefined);
+    if (!target || typeof target.deleteDatabase !== "function") return;
+    const hasLegacyStore = async (): Promise<boolean> => {
+      if (typeof target.databases !== "function") return true;
+      const dbs = await target.databases();
+      return dbs.some((entry) => entry.name === LEGACY_STORE_DB_NAME);
+    };
+    try {
+      if (!(await hasLegacyStore())) return;
+    } catch {
+      return;
+    }
+    const run = async () => {
+      if (!(await hasLegacyStore())) return;
+      await new Promise<void>((resolve) => {
+        try {
+          const req = target.deleteDatabase!(LEGACY_STORE_DB_NAME) as
+            | {
+                onsuccess?: (() => void) | null;
+                onerror?: (() => void) | null;
+                onblocked?: (() => void) | null;
+              }
+            | undefined;
+          if (!req || typeof req !== "object") {
+            resolve();
+            return;
+          }
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          req.onsuccess = finish;
+          req.onerror = finish;
+          req.onblocked = finish;
+        } catch {
+          resolve();
+        }
       });
+    };
+    const lockManager =
+      locks !== undefined
+        ? locks
+        : typeof navigator !== "undefined" && navigator.locks
+          ? (navigator.locks as unknown as LegacyDeleteLock)
+          : null;
+    try {
+      if (lockManager && typeof lockManager.request === "function") {
+        await lockManager.request(
+          LEGACY_STORE_DELETE_LOCK,
+          { mode: "exclusive" },
+          run,
+        );
+      } else {
+        await run();
+      }
+    } catch {}
   }
 }
 
@@ -110,7 +172,7 @@ function attachDbEvents(): void {
   dbEventsAttached = true;
   db.on("blocked", (ev: any) => {
     console.warn(
-      `[idbCache] codecast-store upgrade to schema v${CACHE_SCHEMA_VERSION} is blocked by another Codecast tab still on schema v${Math.ceil((ev?.oldVersion ?? 0) / 10)} — close or reload other tabs`,
+      `[idbCache] ${JOURNAL_DB_NAME} upgrade to schema v${JOURNAL_DB_VERSION} is blocked by another Codecast tab still on schema v${Math.ceil((ev?.oldVersion ?? 0) / 10)} — close or reload other tabs`,
     );
     upgradeBlockedListener?.(true);
   });
@@ -120,6 +182,11 @@ function attachDbEvents(): void {
     "ready",
     () => {
       upgradeBlockedListener?.(false);
+      if (PERSISTENCE_AVAILABLE && !isWarmSpareWindow()) {
+        queueMicrotask(() => {
+          void db.deleteLegacyStoreOnce();
+        });
+      }
     },
     true,
   );
@@ -161,30 +228,6 @@ function attachDbEvents(): void {
 }
 attachDbEvents();
 
-const COLLECTION_STORE_KEYS = Object.keys(WEB_COLLECTION_INDEXES);
-export const COLLECTION_TABLES: Record<
-  string,
-  Dexie.Table<any, string>
-> = Object.fromEntries(
-  COLLECTION_STORE_KEYS.filter((key) => (db as any)[key]).map((key) => [
-    key,
-    (db as any)[key],
-  ]),
-);
-
-// The schema is derived from the registry, so every registered collection has
-// a table by construction; this list should always be empty. Kept as a loud
-// runtime guard (a registered collection with no table would reject
-// loadCache's Promise.all and silently disable the ENTIRE cache).
-export const MISSING_COLLECTION_TABLES: string[] = COLLECTION_STORE_KEYS.filter(
-  (key) => !(db as any)[key],
-);
-if (MISSING_COLLECTION_TABLES.length > 0) {
-  console.error(
-    `[idbCache] registry collections missing Dexie tables: ${MISSING_COLLECTION_TABLES.join(", ")}`,
-  );
-}
-
 const testReopenListeners: Array<() => void> = [];
 
 export function registerTestReopen(fn: () => void): void {
@@ -193,7 +236,6 @@ export function registerTestReopen(fn: () => void): void {
 
 export function bindWindowFlush(flush: () => void): () => void {
   let boundWindow: Window | null = null;
-  let disposed = false;
   const onVisibilityChange = () => {
     if (
       typeof document !== "undefined" &&
@@ -211,7 +253,6 @@ export function bindWindowFlush(flush: () => void): () => void {
   const rebind = () => {
     detach();
     if (
-      disposed ||
       typeof window === "undefined" ||
       typeof window.addEventListener !== "function"
     )
@@ -223,7 +264,6 @@ export function bindWindowFlush(flush: () => void): () => void {
   rebind();
   registerTestReopen(rebind);
   return () => {
-    disposed = true;
     detach();
     const index = testReopenListeners.indexOf(rebind);
     if (index >= 0) testReopenListeners.splice(index, 1);
@@ -238,7 +278,7 @@ export function _refreshPersistenceAvailableForTests(): void {
   PERSISTENCE_AVAILABLE = typeof window !== "undefined" && !DOCS_SHOTS;
 }
 
-export function _reopenForTests(deps: {
+export async function _reopenForTests(deps: {
   indexedDB: unknown;
   IDBKeyRange: unknown;
 }): Promise<unknown> {
@@ -250,7 +290,9 @@ export function _reopenForTests(deps: {
   for (const listener of testReopenListeners) listener();
   Object.assign((db as any)._deps, deps);
   db.close();
-  return db.open();
+  const opened = await db.open();
+  await db.deleteLegacyStoreOnce(deps.indexedDB);
+  return opened;
 }
 
 export function markCacheServed() {

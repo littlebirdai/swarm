@@ -1000,9 +1000,6 @@ export const nativeCachedRows = {
   principal: () => readCachePrincipal().principal,
 };
 
-export async function salvageLocalFirstV2Data(): Promise<number> {
-  return 0;
-}
 
 // -- Cache ownership --
 //

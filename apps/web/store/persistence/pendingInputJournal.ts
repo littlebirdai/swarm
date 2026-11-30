@@ -2,7 +2,6 @@ import { captureException } from "@sentry/react";
 import {
   applyPendingMessageWrite,
   clearPendingMessageJournal,
-  importLegacyQueuedMessages,
   pendingMessageWrites,
   pendingMessagesFromRecords,
   readPendingMessageJournal,
@@ -72,32 +71,6 @@ export async function loadPendingInput(
   if (!ownerId) return {};
   await flushPendingMessageJournal();
   return db.transaction("rw", db.meta, async () => {
-    const legacy = await db.meta.get("pendingMessages");
-    const cachedUser = await db.meta.get("currentUser");
-    if (legacy?.value && cachedUser?.value?._id === ownerId) {
-      for (const write of pendingMessageWrites({}, legacy.value)) {
-        const key = pendingInputKey(ownerId, write.id);
-        if (await db.meta.get(key)) continue;
-        await db.meta.put({
-          key,
-          value: applyPendingMessageWrite(undefined, write),
-        });
-      }
-      await db.meta.delete("pendingMessages");
-    }
-    const queued = await db.meta.get("queuedMessages");
-    if (queued?.value && cachedUser?.value?._id === ownerId) {
-      for (const write of pendingMessageWrites(
-        {},
-        importLegacyQueuedMessages(queued.value),
-      )) {
-        await db.meta.put({
-          key: pendingInputKey(ownerId, write.id),
-          value: applyPendingMessageWrite(undefined, write),
-        });
-      }
-      await db.meta.delete("queuedMessages");
-    }
     const rows = await db.meta
       .where("key")
       .startsWith(`${PENDING_INPUT_PREFIX}${ownerId}:`)
@@ -114,6 +87,7 @@ export async function loadPendingInput(
 
 export function clearPendingInputJournal(): Promise<void> | null {
   pendingJournalEpoch++;
-  clearPendingMessageJournal(localStorage);
+  if (typeof localStorage !== "undefined")
+    clearPendingMessageJournal(localStorage);
   return pendingJournalFlush;
 }

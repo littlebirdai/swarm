@@ -137,7 +137,7 @@ scripts/heap-budgets.sh          # human-readable table; exits non-zero past any
 bun perf/heap-budgets.ts --json  # machine-readable JSON report
 ```
 
-Each window runs in a fresh subprocess, triggers a full GC (`Bun.gc(true)`), and measures `heapStats().heapSize` delta (`heapBytes`) after populating its store. Small desktop windows (`palette`, `people`, `call-panel`, `agent-dock`) run on the same 80-row-per-collection replication fixture as `main` and must stay both under their own threshold and below `main`. `main-account` loads the calibrated fixture account (`detail-rows-size.ts`, 1,000 thin docs, retained collections from `store-budget-fixture.ts`, and 400 conversations bounded by the 32 MiB message cache budget).
+Each window runs in a fresh subprocess, triggers a full GC (`Bun.gc(true)`), and measures `heapStats().heapSize` delta (`heapBytes`) after populating its store. Small desktop windows (`palette`, `people`, `call-panel`, `agent-dock`) run with `VITE_DESKTOP_PANEL_SCOPE=1` on the same 80-row-per-collection replication fixture as `main` and must stay both under their own threshold and below `main`. `main-account` loads the calibrated fixture account (`detail-rows-size.ts`, 1,000 thin docs, retained collections from `store-budget-fixture.ts`, and 400 conversations bounded by the 32 MiB message cache budget).
 
 | Window         | Keys | Typical heap | Threshold | Deliberate regression and failing value |
 | -------------- | ---: | -----------: | --------: | --------------------------------------- |
@@ -146,7 +146,7 @@ Each window runs in a fresh subprocess, triggers a full GC (`Bun.gc(true)`), and
 | `people`       |   16 |      1.8 MiB |   3.0 MiB | Disable panel scoping → ~9.2 MiB        |
 | `call-panel`   |   49 |      3.9 MiB |   5.5 MiB | Disable panel scoping → ~9.2 MiB        |
 | `agent-dock`   |   14 |      1.6 MiB |   3.0 MiB | Disable panel scoping → ~9.1 MiB        |
-| `main-account` |   14 |     54.0 MiB |  72.0 MiB | Skip message eviction → ~102.7 MiB      |
+| `main-account` |   14 |     26.6 MiB |  72.0 MiB | Skip message eviction → ~102.7 MiB      |
 
 ## React Compiler
 
