@@ -286,3 +286,194 @@ test("reopenSpec floors turn ids on StartSpec reopens when no resume checkpoint 
   expect("checkpoint" in spec).toBe(false);
   expect(spec.turnFloor).toBe(12);
 });
+
+test("coordinator stops without quarantining when publishReady returns conversation-stopped", async () => {
+  const { ExecutionCoordinator } = await import("./coordinator.js");
+  const { InMemoryExecutionOperationJournal } =
+    await import("./local-journal.js");
+  const { ExecutionCoordinatorError } = await import("./types.js");
+  const { FENCED_EXECUTION_PROTOCOL_VERSION, FENCED_RUNTIME_CAPABILITIES } =
+    await import("@codecast/agent-clients/executionBinding");
+
+  const stopped: string[] = [];
+  const quarantined: string[] = [];
+  const ambiguous: string[] = [];
+  const journal = new InMemoryExecutionOperationJournal();
+  const coordinator = new ExecutionCoordinator({
+    journal,
+    drivers: [
+      {
+        id: "test-codex-app-server",
+        transport: "app-server",
+        supportedAgents: new Set(["codex"]),
+        capabilities: [...FENCED_RUNTIME_CAPABILITIES],
+        start: async () => ({
+          state: "started",
+          handle: {
+            runtimeId: "thr_stopped_during_start",
+            handle: "thr_stopped_during_start",
+            actualAgent: "codex",
+            transport: "app-server",
+            capabilities: [...FENCED_RUNTIME_CAPABILITIES],
+          },
+        }),
+        adopt: async () => ({ state: "missing" }),
+        deliver: async () => ({ state: "delivered" }),
+        stop: async (binding) => {
+          stopped.push(binding.runtimeId);
+        },
+        quarantine: async (binding) => {
+          quarantined.push(binding.runtimeId);
+        },
+      },
+    ],
+    controlPlane: {
+      ...strictStub<
+        ConstructorParameters<typeof ExecutionCoordinator>[0]["controlPlane"]
+      >("controlPlane"),
+      claimStart: async (req) => ({
+        state: "claimed",
+        operationId: req.proposedOperationId,
+        recovery: { state: "fresh" },
+      }),
+      publishReady: async () => ({
+        accepted: false,
+        reason: "conversation-stopped",
+      }),
+      publishStartAmbiguous: async (input) => {
+        ambiguous.push(input.operationId);
+      },
+    },
+  });
+
+  const request = {
+    target: {
+      conversationId: "conv-kill-mid-start",
+      epoch: 1,
+      requestedAgent: "codex" as const,
+      transport: "app-server" as const,
+      projectPath: "/tmp",
+    },
+    configuration: { revision: 1 },
+    ownerDeviceId: "dev-1",
+    daemonBootId: "boot-1",
+    requiredCapabilities: [...FENCED_RUNTIME_CAPABILITIES],
+    protocolVersion: FENCED_EXECUTION_PROTOCOL_VERSION,
+    trigger: "start-session" as const,
+  };
+
+  let caught: unknown;
+  try {
+    await coordinator.ensureBinding(request);
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(ExecutionCoordinatorError);
+  expect((caught as InstanceType<typeof ExecutionCoordinatorError>).code).toBe(
+    "CONVERSATION_STOPPED",
+  );
+  expect(stopped).toEqual(["thr_stopped_during_start"]);
+  expect(quarantined).toEqual([]);
+  expect(ambiguous).toEqual([]);
+  expect(journal.get("conv-kill-mid-start", 1)?.phase).toBe("stopped");
+});
+
+test("runtime-rail skips a stopped non-owned fenced item and still processes remaining items", async () => {
+  const { DaemonExecutionRuntime } = await import("./runtime-rail.js");
+  const { InMemoryExecutionOperationJournal } =
+    await import("./local-journal.js");
+  const { FENCED_EXECUTION_PROTOCOL_VERSION, FENCED_RUNTIME_CAPABILITIES } =
+    await import("@codecast/agent-clients/executionBinding");
+
+  const started: string[] = [];
+  const runtime = new DaemonExecutionRuntime({
+    ownerDeviceId: "dev-1",
+    daemonBootId: "boot-1",
+    journal: new InMemoryExecutionOperationJournal(),
+    drivers: [
+      {
+        id: "test-codex-legacy-fenced",
+        transport: "app-server",
+        supportedAgents: new Set(["codex"]),
+        capabilities: [...FENCED_RUNTIME_CAPABILITIES],
+        start: async (req) => {
+          started.push(req.target.conversationId);
+          return {
+            state: "started",
+            handle: {
+              runtimeId: `rt-${req.target.conversationId}`,
+              handle: `rt-${req.target.conversationId}`,
+              actualAgent: "codex",
+              transport: "app-server",
+              capabilities: [...FENCED_RUNTIME_CAPABILITIES],
+            },
+          };
+        },
+        adopt: async () => ({ state: "missing" }),
+        deliver: async () => ({ state: "delivered" }),
+        stop: async () => {},
+        quarantine: async () => {},
+      },
+    ],
+    transport: {
+      executionControlQuery: async () => [],
+      executionControlMutation: async (name, args) => {
+        if (name === "claimExecutionStart") {
+          if (args.conversation_id === "conv-stopped-first") {
+            return {
+              state: "rejected",
+              failure: {
+                code: "EXECUTION_CONVERSATION_STOPPED",
+                message: "conversation execution is stopped",
+              },
+            };
+          }
+          return {
+            state: "claimed",
+            operationId: args.proposed_operation_id,
+            recovery: { state: "fresh" },
+          };
+        }
+        if (name === "publishReadyBinding") {
+          return { accepted: true };
+        }
+        if (name === "claimNextDelivery") {
+          return { state: "empty" };
+        }
+        return {};
+      },
+    },
+  });
+
+  const makeItem = (conversationId: string) => ({
+    conversationId,
+    currentEpoch: 1,
+    bindings: [
+      {
+        state: "requested",
+        daemonBootMatch: true,
+        request: {
+          target: {
+            conversationId,
+            epoch: 1,
+            requestedAgent: "codex",
+            transport: "app-server",
+            projectPath: "/tmp",
+          },
+          configuration: { revision: 1 },
+          ownerDeviceId: "dev-1",
+          daemonBootId: "boot-1",
+          requiredCapabilities: [...FENCED_RUNTIME_CAPABILITIES],
+          protocolVersion: FENCED_EXECUTION_PROTOCOL_VERSION,
+          trigger: "start-session",
+        },
+      },
+    ],
+  });
+
+  await runtime.processWorkUpdate([
+    makeItem("conv-stopped-first"),
+    makeItem("conv-active-second"),
+  ]);
+  expect(started).toEqual(["conv-active-second"]);
+});

@@ -113,6 +113,7 @@ const ALLOWED_TRANSITIONS: Record<
     "ready",
     "start-ambiguous",
     "quarantined",
+    "stopped",
   ]),
   ready: new Set(["ready", "quarantined", "stopped"]),
   "start-failed-before-effect": new Set([

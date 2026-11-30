@@ -16,6 +16,44 @@ import type {
 import type { ConvexExecutionControlPlane } from "./convexControlPlane.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 import type { EnsureBindingRequest } from "./types.js";
+import { ExecutionCoordinatorError } from "./types.js";
+import type { RuntimeDriver } from "./driver.js";
+
+export function requestFingerprint(request: EnsureBindingRequest): string {
+  return JSON.stringify({
+    target: request.target,
+    configuration: request.configuration,
+    ownerDeviceId: request.ownerDeviceId,
+    daemonBootId: request.daemonBootId,
+    requiredCapabilities: [...request.requiredCapabilities].sort(),
+    protocolVersion: request.protocolVersion,
+  });
+}
+
+export function isStoppedConversationError(error: unknown): boolean {
+  return (
+    error instanceof ExecutionCoordinatorError &&
+    (error.code === "CONVERSATION_STOPPED" ||
+      error.failure?.code === "EXECUTION_CONVERSATION_STOPPED")
+  );
+}
+
+export async function abandonStoppedStart(
+  driver: RuntimeDriver,
+  binding: ReadyBinding,
+  markStopped: () => void,
+): Promise<never> {
+  try {
+    await driver.stop(binding);
+  } catch {}
+  try {
+    markStopped();
+  } catch {}
+  throw new ExecutionCoordinatorError(
+    "CONVERSATION_STOPPED",
+    "Conversation was stopped during startup",
+  );
+}
 
 export function assertLegacyDeliveryEnvelope(
   message: Record<string, unknown>,

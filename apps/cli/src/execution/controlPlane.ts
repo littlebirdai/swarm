@@ -42,7 +42,9 @@ export type StartClaimResult =
  */
 export interface ExecutionControlPlane {
   claimStart(request: ClaimStartRequest): Promise<StartClaimResult>;
-  publishReady(binding: ReadyBinding): Promise<{ accepted: boolean }>;
+  publishReady(
+    binding: ReadyBinding,
+  ): Promise<{ accepted: boolean; reason?: string }>;
   publishStartFailedBeforeEffect(input: {
     request: EnsureBindingRequest;
     operationId: string;

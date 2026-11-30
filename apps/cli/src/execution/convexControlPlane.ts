@@ -308,7 +308,9 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     );
   }
 
-  async publishReady(binding: ReadyBinding): Promise<{ accepted: boolean }> {
+  async publishReady(
+    binding: ReadyBinding,
+  ): Promise<{ accepted: boolean; reason?: string }> {
     const result = record(
       await this.transport.executionControlMutation("publishReadyBinding", {
         conversation_id: binding.conversationId,
@@ -334,7 +336,10 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
       );
     }
     if (result.binding !== undefined) parseReadyBinding(result.binding);
-    return { accepted: result.accepted };
+    return {
+      accepted: result.accepted,
+      ...(typeof result.reason === "string" ? { reason: result.reason } : {}),
+    };
   }
 
   async publishStartFailedBeforeEffect(input: {

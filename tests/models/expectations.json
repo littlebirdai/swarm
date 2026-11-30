@@ -770,48 +770,65 @@
   "OwnedSessionLifecycle": {
     "owned-session-lifecycle": {
       "violations": [],
-      "distinctStates": 1275,
+      "distinctStates": 1047,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot"
+        "LeaseHeldMatchesPilot",
+        "RecoverableAfterStartupKill"
+      ],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-clean-start-stop": {
+      "violations": ["RecoverableAfterStartupKill"],
+      "distinctStates": 33,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoRespawnWhileStopped",
+        "InterruptOnlyNamedTurn",
+        "StoppedHasNoActiveTurn",
+        "LeaseHeldMatchesPilot",
+        "RecoverableAfterStartupKill"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-fence-guard": {
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 424,
+      "distinctStates": 391,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot"
+        "LeaseHeldMatchesPilot",
+        "RecoverableAfterStartupKill"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-stop-guard": {
       "violations": ["NoRespawnWhileStopped"],
-      "distinctStates": 16,
+      "distinctStates": 33,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot"
+        "LeaseHeldMatchesPilot",
+        "RecoverableAfterStartupKill"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-turn-guard": {
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 250,
+      "distinctStates": 245,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
-        "LeaseHeldMatchesPilot"
+        "LeaseHeldMatchesPilot",
+        "RecoverableAfterStartupKill"
       ],
       "properties": []
     }

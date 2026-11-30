@@ -45,6 +45,7 @@ import {
   readyWorkBindings,
   retireOwnedWorktrees,
   type OwnedLaunchEdge,
+  isStoppedConversationError,
 } from "./fenced-handoff.js";
 import { defaultConfigDir } from "../config/configDir.js";
 import {
@@ -345,6 +346,7 @@ export class DaemonExecutionRuntime {
         return this.processItem(item);
       },
       async (item, error) => {
+        if (isStoppedConversationError(error)) return;
         this.onLog(
           `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
         );

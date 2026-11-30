@@ -425,12 +425,53 @@ export async function publishReadyBindingInDb(
   const conversation =
     move?.conversation ??
     (await requireOwnedConversation(ctx, args.conversationId, userId));
-  if (isConversationExecutionStopped(conversation)) {
-    return { accepted: false, reason: "conversation-stopped" };
-  }
   const binding =
     move?.binding ??
     (await executionBinding(ctx, args.conversationId, args.epoch));
+  if (isConversationExecutionStopped(conversation)) {
+    if (
+      !move &&
+      head &&
+      binding &&
+      head.current_epoch === args.epoch &&
+      binding.state === "starting" &&
+      binding.owner_device_id === args.ownerDeviceId &&
+      binding.daemon_boot_id === args.daemonBootId &&
+      binding.operation_id === args.operationId
+    ) {
+      await ctx.db.patch(binding._id, {
+        state: "stopped" as const,
+        failure_code: "EXECUTION_CONVERSATION_STOPPED",
+        failure_message: "conversation execution was stopped during startup",
+        updated_at: args.now,
+      });
+      const nextEpoch = head.current_epoch + 1;
+      await ctx.db.insert("execution_bindings", {
+        conversation_id: binding.conversation_id,
+        epoch: nextEpoch,
+        owner_user_id: binding.owner_user_id,
+        owner_device_id: binding.owner_device_id,
+        daemon_boot_id: binding.daemon_boot_id,
+        requested_agent: binding.requested_agent,
+        transport: binding.transport,
+        project_path: binding.project_path,
+        isolation: binding.isolation,
+        configuration_revision: binding.configuration_revision,
+        model: binding.model,
+        effort: binding.effort,
+        protocol_version: binding.protocol_version,
+        required_capabilities: binding.required_capabilities,
+        state: "requested" as const,
+        created_at: args.now,
+        updated_at: args.now,
+      });
+      await ctx.db.patch(head._id, {
+        current_epoch: nextEpoch,
+        updated_at: args.now,
+      });
+    }
+    return { accepted: false, reason: "conversation-stopped" };
+  }
   if (
     !head ||
     !binding ||

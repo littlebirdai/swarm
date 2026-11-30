@@ -481,6 +481,180 @@ test("late retryable failed settle on a pre-kill message cancels it instead of r
   expect(state.conv?.has_pending_messages).toBe(false);
   expect(state.messages[0]?.status).toBe("cancelled");
   expect(state.messages[0]?.delivery_status).toBe("rejected");
+
+  const replayed = await f.t.mutation(internal.edgeDelivery.settle, {
+    ...leaseFence,
+    attempt_id: permit.attempt_id,
+    delivery_id: permit.delivery_id,
+    seq: permit.seq,
+    intent: permit.intent,
+    sender: permit.sender,
+    outcome: "failed",
+    retryable: true,
+    detail: "closed during kill",
+  });
+  expect(replayed).toEqual({ v: 1, status: "duplicate" });
+});
+
+test("replaying a pre-kill proven-no-effect settle returns duplicate instead of stale", async () => {
+  const f = await setupOwnedSession();
+  const grant = await f.claim("claim-before-prekill-evidence-settle");
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+
+  const leaseFence = {
+    v: 1 as const,
+    bearer: f.bearer,
+    session: f.conversation,
+    run: grant.run,
+    fencing_token: grant.fencing_token,
+  };
+  const permit = await f.t.mutation(internal.edgeDelivery.next, leaseFence);
+  if (permit.status !== "permit") throw new Error("Expected a permit");
+
+  await f.t.mutation(internal.edgeDelivery.start, {
+    ...leaseFence,
+    attempt_id: permit.attempt_id,
+    delivery_id: permit.delivery_id,
+    seq: permit.seq,
+    intent: permit.intent,
+    sender: permit.sender,
+  });
+
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+
+  const settleArgs = {
+    ...leaseFence,
+    attempt_id: permit.attempt_id,
+    delivery_id: permit.delivery_id,
+    seq: permit.seq,
+    intent: permit.intent,
+    sender: permit.sender,
+    outcome: "failed" as const,
+    retryable: true,
+    resolution_evidence: "proven-no-effect-after-kill",
+  };
+  expect(await f.t.mutation(internal.edgeDelivery.settle, settleArgs)).toEqual({
+    v: 1,
+    status: "recorded",
+  });
+  expect(await f.t.mutation(internal.edgeDelivery.settle, settleArgs)).toEqual({
+    v: 1,
+    status: "duplicate",
+  });
+});
+
+test("kill during startup cleanly stops epoch 1 and opens epoch 2 for later resume", async () => {
+  const f = await setupOwnedSession();
+  await f.t.run(async ({ db }) => {
+    await db.patch(f.binding, {
+      state: "requested",
+      actual_agent: undefined,
+      runtime_id: undefined,
+      handle: undefined,
+      operation_id: undefined,
+      applied_configuration_revision: undefined,
+    });
+  });
+
+  const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+  const claimed = await f.t.mutation(
+    api.executionBindings.claimExecutionStart,
+    {
+      conversation_id: f.conversation,
+      epoch: 1,
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      configuration_revision: 1,
+      protocol_version: 1,
+      required_capabilities: caps,
+      proposed_operation_id: "op-start-1",
+      api_token: f.bearer,
+    },
+  );
+  expect(claimed).toMatchObject({ state: "claimed" });
+
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+
+  const published = await f.t.mutation(
+    api.executionBindings.publishReadyBinding,
+    {
+      conversation_id: f.conversation,
+      epoch: 1,
+      requested_agent: "codex",
+      actual_agent: "codex",
+      transport: "app-server",
+      handle: ownedHandle,
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      runtime_id: "thr_killed_during_start",
+      operation_id: "op-start-1",
+      applied_configuration_revision: 1,
+      protocol_version: 1,
+      capabilities: caps,
+      api_token: f.bearer,
+    },
+  );
+  expect(published).toEqual({
+    accepted: false,
+    reason: "conversation-stopped",
+  });
+  expect(await listWork(f)).toEqual([]);
+
+  const epoch1 = await f.t.run(({ db }) => db.get(f.binding));
+  expect(epoch1?.state).toBe("stopped");
+  const head = await f.t.run(({ db }) => db.get(f.head));
+  expect(head?.current_epoch).toBe(2);
+
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+    conversation_id: f.conversation,
+  });
+  const work = await listWork(f);
+  expect(work).toHaveLength(1);
+  expect(work[0]?.currentEpoch).toBe(2);
+  expect(work[0]?.bindings[0]?.state).toBe("requested");
+
+  const claimed2 = await f.t.mutation(
+    api.executionBindings.claimExecutionStart,
+    {
+      conversation_id: f.conversation,
+      epoch: 2,
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      configuration_revision: 1,
+      protocol_version: 1,
+      required_capabilities: caps,
+      proposed_operation_id: "op-start-2",
+      api_token: f.bearer,
+    },
+  );
+  expect(claimed2).toMatchObject({ state: "claimed" });
+
+  const published2 = await f.t.mutation(
+    api.executionBindings.publishReadyBinding,
+    {
+      conversation_id: f.conversation,
+      epoch: 2,
+      requested_agent: "codex",
+      actual_agent: "codex",
+      transport: "app-server",
+      handle: ownedHandle,
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      runtime_id: "thr_recovered_epoch_2",
+      operation_id: "op-start-2",
+      applied_configuration_revision: 1,
+      protocol_version: 1,
+      capabilities: caps,
+      api_token: f.bearer,
+    },
+  );
+  expect(published2).toMatchObject({ accepted: true });
 });
 
 test("sendEscapeToSession stamps run, fencing_token, and open turn or explicit null turn", async () => {

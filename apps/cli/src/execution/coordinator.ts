@@ -31,6 +31,7 @@ import type {
   RuntimeHandle,
 } from "./types.js";
 import { ExecutionCoordinatorError, structuredFailure } from "./types.js";
+import { abandonStoppedStart, requestFingerprint } from "./fenced-handoff.js";
 
 interface BindingFlight {
   fingerprint: string;
@@ -76,17 +77,6 @@ export interface ExecutionCoordinatorOptions {
 
 function bindingKey(request: EnsureBindingRequest): string {
   return `${request.target.conversationId}\u0000${request.target.epoch}`;
-}
-
-function requestFingerprint(request: EnsureBindingRequest): string {
-  return JSON.stringify({
-    target: request.target,
-    configuration: request.configuration,
-    ownerDeviceId: request.ownerDeviceId,
-    daemonBootId: request.daemonBootId,
-    requiredCapabilities: [...request.requiredCapabilities].sort(),
-    protocolVersion: request.protocolVersion,
-  });
 }
 
 function journalRequestFingerprint(journal: ExecutionJournalRecord): string {
@@ -828,13 +818,19 @@ export class ExecutionCoordinator {
       );
     }
 
-    let accepted = false;
+    let published: { accepted: boolean; reason?: string } = { accepted: false };
     try {
-      accepted = (await this.controlPlane.publishReady(binding)).accepted;
+      published = await this.controlPlane.publishReady(binding);
     } catch {
       // A lost response is not permission to publish or create another runtime.
     }
-    if (!accepted) {
+    if (!published.accepted && published.reason === "conversation-stopped") {
+      const current = journal;
+      await abandonStoppedStart(driver, binding, () => {
+        journal = this.transitionJournal(current, "stopped", { binding });
+      });
+    }
+    if (!published.accepted) {
       const failure: StructuredFailure = {
         code: "STALE_READY_PUBLICATION",
         message:

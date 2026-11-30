@@ -503,7 +503,7 @@ export const settle = internalMutation({
       if (
         outcome === "failed" &&
         args.retryable !== false &&
-        evidence === undefined &&
+        attempt.resolution_evidence === evidence &&
         finalDeliveryReceipt(attempt)
       )
         return { v: v1, status: "duplicate" };
