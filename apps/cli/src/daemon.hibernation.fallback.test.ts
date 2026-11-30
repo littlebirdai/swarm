@@ -279,7 +279,7 @@ describe("dry run reports without parking", () => {
 
   test("the parking IO excludes an owned Codex thread before reading park evidence", async () => {
     const { h, io, calls } = fixture();
-    io.ownedCodex = {
+    io.ownedRunsNeverParked = {
       ownsThread: (id) => id === "session",
       getProcessId: () => undefined,
     };

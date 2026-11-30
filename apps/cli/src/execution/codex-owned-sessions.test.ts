@@ -400,7 +400,7 @@ test("exhausting busy lease retries publishes a session error, closes the child,
       {
         conversationId: "new",
         error:
-          "Could not resume Codex session: the previous run still holds its lease.",
+          "Could not resume this session: the previous run still holds its lease.",
         force: true,
       },
     ]);
@@ -427,7 +427,7 @@ test("exhausting busy lease retries publishes a session error, closes the child,
       {
         conversationId: "new",
         error:
-          "Could not resume Codex session: the previous run still holds its lease.",
+          "Could not resume this session: the previous run still holds its lease.",
         force: true,
       },
       {

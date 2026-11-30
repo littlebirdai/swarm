@@ -185,6 +185,25 @@ function remember<T>(entries: Map<string, T>, key: string, value: T): void {
   entries.set(key, value);
 }
 
+export async function publishOwnedStatus(
+  event: CanonicalEvent,
+  sink: CodexPilotDisplaySink,
+): Promise<void> {
+  if (event.kind === "turn.started")
+    await sink({ type: "statusChanged", status: { type: "active" } });
+  else if (event.kind === "turn.ended")
+    await sink({
+      type: "statusChanged",
+      status: {
+        type: event.body.reason === "completed" ? "idle" : "systemError",
+      },
+    });
+  else if (event.kind === "session.ended")
+    await sink({ type: "statusChanged", status: { type: "systemError" } });
+  else if (event.kind === "error")
+    await sink({ type: "error", message: event.body.message });
+}
+
 export class CodexPilotDisplay {
   private readonly rawItems = new Map<string, ItemFrame>();
   private readonly rawErrors = new Map<

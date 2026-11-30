@@ -313,3 +313,24 @@ test(
   },
   testTimeoutMs,
 );
+
+test(
+  "a failed Claude turn shows its error on the session",
+  async () => {
+    const f = claudeFixture();
+    try {
+      const { runtime } = f.launch("boot");
+      await runtime.start();
+      await deliver(f, runtime, 1, "fail:the model is overloaded");
+      await pollUntil(
+        () => f.sessionErrors.includes("the model is overloaded"),
+        "the turn error reaches the session",
+        { ms: 10_000 },
+      );
+      expect(f.statuses).toContain("stopped");
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);

@@ -27730,7 +27730,7 @@ async function parkHibernationTerminal(
 export const parkHibernationTerminalForTests = parkHibernationTerminal;
 
 const productionHibernationIo: HibernationPassIo = {
-  get ownedCodex() {
+  get ownedRunsNeverParked() {
     return codexOwnedPilot;
   },
   terminal: (args) => tmuxExec(args, { timeout: 3000, killSignal: "SIGKILL" }),
@@ -27900,7 +27900,7 @@ async function collectHibernationCandidates(
   for (const [sessionId, tmux] of resumeSessionCache) {
     if (
       !managedHeartbeatSessions.has(sessionId) ||
-      io.ownedCodex?.ownsThread(sessionId)
+      io.ownedRunsNeverParked?.ownsThread(sessionId)
     )
       continue;
     const attached = attachedByTmux.get(tmux);
@@ -28147,7 +28147,10 @@ export async function runHibernationPass(
   if (budget && !policy.memory)
     policy.memory = await memoryParking.sampleParkingMemory(
       budget,
-      memoryParking.parkingMemoryRoots(sessionProcessCache, io.ownedCodex),
+      memoryParking.parkingMemoryRoots(
+        sessionProcessCache,
+        io.ownedRunsNeverParked,
+      ),
       log,
     );
   if (!memoryParking.underPressure(policy.memory)) delete policy.memory;

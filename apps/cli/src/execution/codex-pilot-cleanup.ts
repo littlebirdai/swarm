@@ -31,9 +31,10 @@ import {
   deliveryFence,
   type CodexPilotDelivery,
 } from "./codex-pilot-delivery.js";
-import type {
-  CodexPilotDisplay,
-  CodexPilotDisplayEffect,
+import {
+  publishOwnedStatus,
+  type CodexPilotDisplay,
+  type CodexPilotDisplayEffect,
 } from "./codex-pilot-display.js";
 import type { CodexPilotEvents } from "./codex-pilot-events.js";
 import type { CodexPilotPromptCards } from "./codex-pilot-prompt-cards.js";
@@ -53,7 +54,7 @@ import {
 } from "./types.js";
 
 export const PILOT_RESUME_BUSY_ERROR =
-  "Could not resume Codex session: the previous run still holds its lease.";
+  "Could not resume this session: the previous run still holds its lease.";
 
 export type SessionErrorOptions = {
   force?: boolean;
@@ -527,7 +528,7 @@ export async function checkPilotRenewalLiveness(deps: {
         "stopped",
       );
     }
-    throw new Error("Owned Codex app-server stopped responding");
+    throw new Error("The owned agent process stopped responding");
   }
   return misses;
 }
@@ -554,9 +555,7 @@ export async function claimOwnedPilotRun(
   );
   if (claim.status === "busy") throw onBusy(claim.retry_after_ms);
   if (claim.status !== "granted") {
-    throw new Error(
-      `Owned Codex pilot could not claim the run: ${claim.status}`,
-    );
+    throw new Error(`The owned pilot could not claim the run: ${claim.status}`);
   }
   return claim;
 }
@@ -638,11 +637,6 @@ export async function openOwnedProvider(
   return { adapter: nextAdapter, session: result.session };
 }
 
-const transcriptEffects = new Set<CodexPilotDisplayEffect["type"]>([
-  "messages",
-  "itemStarted",
-]);
-
 export async function writeOwnedPilotEvents(deps: {
   claim: ClaimGrant;
   session: ProviderOwnedSession;
@@ -704,26 +698,20 @@ export async function writeOwnedPilotEvents(deps: {
           `[owned-codex] prompt card update failed: ${String(error)}`,
         ),
       );
-    await deps.display
-      .publish(
+    const sink = (effect: CodexPilotDisplayEffect) =>
+      applyPilotDisplayEffect(
+        deps.options.display,
+        conversationId,
         runtimeId,
-        event,
-        (effect) =>
-          deps.profile.displaysMessages || !transcriptEffects.has(effect.type)
-            ? applyPilotDisplayEffect(
-                deps.options.display,
-                conversationId,
-                runtimeId,
-                effect,
-              )
-            : Promise.resolve(),
-        deps.model,
-      )
-      .catch((error) =>
-        deps.options.log(
-          `[owned-codex] display update failed: ${String(error)}`,
-        ),
+        effect,
       );
+    await (
+      deps.profile.displaysMessages
+        ? deps.display.publish(runtimeId, event, sink, deps.model)
+        : publishOwnedStatus(event, sink)
+    ).catch((error) =>
+      deps.options.log(`[owned-codex] display update failed: ${String(error)}`),
+    );
   }
 }
 

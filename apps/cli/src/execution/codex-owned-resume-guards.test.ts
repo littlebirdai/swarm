@@ -321,7 +321,7 @@ test("a provider error emitted during resume survives after the pilot clears its
       {
         conversationId: "new",
         error:
-          "Could not resume Codex session: the previous run still holds its lease.",
+          "Could not resume this session: the previous run still holds its lease.",
         force: true,
       },
       {

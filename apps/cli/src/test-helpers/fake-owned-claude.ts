@@ -94,6 +94,16 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     });
     return;
   }
+  if (text.startsWith("fail:")) {
+    scoped({
+      type: "result",
+      subtype: "error_during_execution",
+      is_error: true,
+      result: text.slice(5),
+      user_message_uuids: [frame.uuid],
+    });
+    return;
+  }
   if (text.startsWith("ask:")) {
     send({
       type: "control_request",

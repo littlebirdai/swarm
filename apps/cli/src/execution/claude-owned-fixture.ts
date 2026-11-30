@@ -42,6 +42,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
     [];
   const displayed: unknown[] = [];
   const cardMessages: unknown[] = [];
+  const sessionErrors: string[] = [];
   const echoes = new DeliveryEchoLedger(join(directory, "echoes.sqlite"));
   let boot = "boot";
   let lease = "lease-1";
@@ -207,7 +208,9 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
       cardMessages.push(...structuredClone(messages));
       return { inserted: messages.length, ids: [] };
     },
-    async setSessionError() {},
+    async setSessionError(_conversationId, error) {
+      if (error) sessionErrors.push(error);
+    },
     async updateTitle() {},
     getClient() {
       return strictStub<ReturnType<SyncService["getClient"]>>("prompts", {
@@ -257,12 +260,12 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
         syncService,
         retryQueue: strictStub<RetryQueue>("retryQueue"),
         conversationCache: {},
-        mapCodexAppServerThreadStatusToAgentStatus: (status) =>
-          status?.type === "active"
-            ? "working"
-            : status?.type === "idle"
-              ? "idle"
-              : null,
+        mapCodexAppServerThreadStatusToAgentStatus: (status) => {
+          if (status?.type === "active") return "working";
+          if (status?.type === "idle") return "idle";
+          if (status?.type === "systemError") return "stopped";
+          return null;
+        },
         sendAgentStatus: (_sync, _conversation, _runtime, status) =>
           statuses.push(status),
         trackTmuxSpawns: async () => {},
@@ -306,6 +309,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
           .map((line) => JSON.parse(line))
       : [];
   return {
+    sessionErrors,
     cardMessages,
     responses: () =>
       existsSync(join(directory, "responses"))

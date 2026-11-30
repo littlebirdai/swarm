@@ -69,7 +69,7 @@ const maxConsecutiveLivenessMisses = 3;
 
 export class CodexPilotLeaseBusy extends Error {
   constructor(readonly retryAfterMs: number) {
-    super("Owned Codex pilot could not claim the run: busy");
+    super("The owned pilot could not claim the run: busy");
   }
 }
 
@@ -361,6 +361,7 @@ export class CodexOwnedPilot {
         provider: this.runtime.provider,
         command: this.runtime.command,
         retainRaw: (frame) => {
+          if (!this.runtime.displaysMessages) return;
           this.display.retain(frame);
           this.promptCards.retain(frame);
         },

@@ -24,7 +24,7 @@ export type HibernationBoundary = {
 
 export type HibernationPassIo = {
   attemptTimeoutMs?: number;
-  ownedCodex?: OwnedParkingProcess;
+  ownedRunsNeverParked?: OwnedParkingProcess;
   terminal(args: string[]): Promise<{ stdout: string }>;
   policy(): HibernationPolicy;
   parkingRefusal?(
