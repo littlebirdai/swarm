@@ -533,16 +533,16 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
         })
         .pipe(Effect.raceFirst(incoming.stopped));
       const resuming = "checkpoint" in spec;
-    const { policyLevel, ...wireSettings } = settings;
-    const effectiveSettings =
-      policyLevel === "never"
-        ? {
-            ...wireSettings,
-            sandbox: "read-only" as const,
-            approvalPolicy: "untrusted" as const,
-          }
-        : wireSettings;
-    const thread = yield* roundTrip(
+      const { policyLevel, ...wireSettings } = settings;
+      const effectiveSettings =
+        policyLevel === "never"
+          ? {
+              ...wireSettings,
+              sandbox: "read-only" as const,
+              approvalPolicy: "untrusted" as const,
+            }
+          : wireSettings;
+      const thread = yield* roundTrip(
         resuming ? "thread/resume" : "thread/start",
         {
           ...effectiveSettings,

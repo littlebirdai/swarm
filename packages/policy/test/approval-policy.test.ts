@@ -327,7 +327,12 @@ describe("normalization and Codex mapping", () => {
 
     expect(
       evaluateApprovalPolicy(
-        { permission: "bash", patterns: ["eval $CMD"], always: [], opaque: true },
+        {
+          permission: "bash",
+          patterns: ["eval $CMD"],
+          always: [],
+          opaque: true,
+        },
         { level: "always_allow", rules: [specificDeny] },
       ),
     ).toMatchObject({ action: "ask", reason: "policy" });
@@ -389,11 +394,14 @@ describe("normalization and Codex mapping", () => {
       normalizeOwnerApprovalPolicy({ actions: tooManyActions }),
     ).toThrow();
 
-    const tooManyRules = Array.from({ length: MAX_POLICY_RULES + 1 }, (_, i) => ({
-      permission: "bash",
-      pattern: `cmd-${i} *`,
-      action: "deny" as const,
-    }));
+    const tooManyRules = Array.from(
+      { length: MAX_POLICY_RULES + 1 },
+      (_, i) => ({
+        permission: "bash",
+        pattern: `cmd-${i} *`,
+        action: "deny" as const,
+      }),
+    );
     expect(() =>
       normalizeTeamApprovalPolicy({ actions: {}, denylist: tooManyRules }),
     ).toThrow();

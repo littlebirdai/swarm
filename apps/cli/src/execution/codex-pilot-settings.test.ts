@@ -212,7 +212,8 @@ test("codexOwnedProfile preserves policyLevel never and read-only sandbox across
   const savedBinding: ReadyBinding = {
     ...binding,
     runtimeId: "thread-never",
-    handle: started.result.state === "started" ? started.result.handle.handle : "",
+    handle:
+      started.result.state === "started" ? started.result.handle.handle : "",
   };
   expect(checkpointOf(savedBinding)).toEqual({
     threadId: "thread-never",

@@ -656,11 +656,13 @@ describe("fenced prompt classification and holder remember refusal", () => {
       turn: "turn-large",
       at: start,
     } as const;
-    const largePatterns = Array.from({ length: 32 }, (_, i) =>
-      `${i}-` + "a".repeat(950),
+    const largePatterns = Array.from(
+      { length: 32 },
+      (_, i) => `${i}-` + "a".repeat(950),
     );
-    const largeAlways = Array.from({ length: 8 }, (_, i) =>
-      `${i}-` + "b".repeat(950),
+    const largeAlways = Array.from(
+      { length: 8 },
+      (_, i) => `${i}-` + "b".repeat(950),
     );
     const events: CanonicalEvent[] = [
       { ...base, seq: 1, kind: "turn.started", body: {} },

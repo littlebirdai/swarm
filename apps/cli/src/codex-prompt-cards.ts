@@ -49,9 +49,7 @@ export async function deliverCodexPromptAnswer(
 
 export function codexPromptHandlers(
   syncService: SyncService,
-  threadFor: (
-    threadId: string,
-  ) =>
+  threadFor: (threadId: string) =>
     | {
         conversationId: string;
         cwd?: string;
