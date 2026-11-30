@@ -148,7 +148,7 @@ test("the starter steers without writes to claims, then the first contender mate
   });
   expect(joined.turn?.baton_converted).toBe(true);
   expect(joined.messages.map(recorded)).toEqual([
-    ["lone", "steer", turn, null, 2, "pending"],
+    ["lone", "steer", turn, 1, 2, "pending"],
     ["contest", "queue", undefined, undefined, 3, "pending"],
   ]);
 

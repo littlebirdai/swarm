@@ -8,6 +8,7 @@ import type { MutationCtx } from "../_generated/server";
 import { claim, findClaim, takeoverForTurn } from "./claims";
 import { impliedTurnDriver } from "./participant-access.rules";
 import { fail } from "./execution-binding.validators";
+import { convertTurnBaton } from "./starter-baton-claim.state";
 
 export const observedTurnValidator = v.object({
   id: v.string(),
@@ -177,10 +178,12 @@ export async function admitFencedHumanSend(
   });
 
   if (current?.holder !== undefined && current.lease_until > now) {
-    if (!turn.baton_converted)
-      await ctx.db.patch(projection._id, {
-        open_turn: { ...turn, baton_converted: true },
-      });
+    await convertTurnBaton(ctx, head, projection, turn, {
+      run,
+      holder: current.holder,
+      token: current.token,
+      now,
+    });
     return current.holder === sender ? steer(current.token) : queue;
   }
 
@@ -202,9 +205,11 @@ export async function admitFencedHumanSend(
       : { mode: "contested" },
   });
   if (result.status !== "held") return queue;
-  if (!turn.baton_converted)
-    await ctx.db.patch(projection._id, {
-      open_turn: { ...turn, baton_converted: true },
-    });
+  await convertTurnBaton(ctx, head, projection, turn, {
+    run,
+    holder: implied ? starter : sender,
+    token: result.token,
+    now,
+  });
   return implied ? queue : steer(result.token);
 }
