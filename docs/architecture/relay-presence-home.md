@@ -98,7 +98,7 @@ The rollout flags (`VITE_RELAY_PRESENCE`, `VITE_RELAY_TOKEN_DELTAS`, `CODECAST_R
 
 ### 1. Save reading positions
 
-Add the private read-anchor API and storage. With the flag on, save checkpoints and the final anchor on clean exit. Copy a valid last anchor from a legacy composer row before removal only while the step 1 flag is on. Keep the live reading marks on Convex. The flag restores the old landing behavior.
+The private read-anchor API and storage are always enabled (`VITE_SESSION_READ_ANCHORS` and `CODECAST_SESSION_READ_ANCHORS` have been removed). Save checkpoints and the final anchor on clean exit, while keeping the live reading marks on Convex.
 
 Test clean exit, lost exit, reconnect, two tabs, stale writes, deleted or inaccessible messages, access revocation, and cross-user reads. Test account merge with anchors on both accounts and retain the newest valid row. Cover session delete, regulated deletion, and account delete. Measure anchor writes per viewer-minute, restore success, and fallback to normal landing. Verify zero writes on an idle viewer heartbeat.
 

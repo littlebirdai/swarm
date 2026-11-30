@@ -136,6 +136,7 @@ async function mountConversation({
           api.edgeRunLease.forcedMoveOptions,
           api.sessionOwnership.listOwners,
           api.conversationNav.getUserMessages,
+          api.conversationReadAnchors.get,
           api.commentTwins.conversationComments,
           api.pendingMessages.getConversationPendingMessage,
           api.messages.getConversationImages,
@@ -158,6 +159,7 @@ async function mountConversation({
         backend.mutation(api.users.requestTerminalEndpoints, {
           commands: [],
         });
+        backend.mutation(api.dispatch.dispatch, null);
         backend.set(api.lateJoinSummary.get, summary);
       },
     },
@@ -208,6 +210,7 @@ test("absent when VITE_LATE_JOIN_SUMMARY flag is off and triggers no scroll or s
           api.edgeRunLease.forcedMoveOptions,
           api.sessionOwnership.listOwners,
           api.conversationNav.getUserMessages,
+          api.conversationReadAnchors.get,
           api.commentTwins.conversationComments,
           api.pendingMessages.getConversationPendingMessage,
           api.messages.getConversationImages,
@@ -230,6 +233,7 @@ test("absent when VITE_LATE_JOIN_SUMMARY flag is off and triggers no scroll or s
         backend.mutation(api.users.requestTerminalEndpoints, {
           commands: [],
         });
+        backend.mutation(api.dispatch.dispatch, null);
         backend.set(api.lateJoinSummary.get, populatedSummary);
       },
     },
@@ -661,6 +665,7 @@ test("jumps locally to a loaded message folded in condensed density without remo
           api.edgeRunLease.forcedMoveOptions,
           api.sessionOwnership.listOwners,
           api.conversationNav.getUserMessages,
+          api.conversationReadAnchors.get,
           api.commentTwins.conversationComments,
           api.pendingMessages.getConversationPendingMessage,
           api.messages.getConversationImages,
@@ -683,6 +688,7 @@ test("jumps locally to a loaded message folded in condensed density without remo
         backend.mutation(api.users.requestTerminalEndpoints, {
           commands: [],
         });
+        backend.mutation(api.dispatch.dispatch, null);
         backend.set(api.lateJoinSummary.get, populatedSummary);
       },
     },

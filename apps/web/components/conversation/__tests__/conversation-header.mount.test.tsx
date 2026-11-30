@@ -145,6 +145,7 @@ function setupBackend(
     api.devices.ownerDeviceDisplay,
     api.sessionOwnership.listOwners,
     api.conversationNav.getUserMessages,
+    api.conversationReadAnchors.get,
     api.commentTwins.conversationComments,
     api.pendingMessages.getConversationPendingMessage,
     api.messages.getConversationImages,

@@ -102,6 +102,7 @@ async function mountConversation({
           api.edgeRunLease.forcedMoveOptions,
           api.sessionOwnership.listOwners,
           api.conversationNav.getUserMessages,
+          api.conversationReadAnchors.get,
           api.commentTwins.conversationComments,
           api.pendingMessages.getConversationPendingMessage,
           api.messages.getConversationImages,
@@ -124,6 +125,7 @@ async function mountConversation({
         backend.mutation(api.users.requestTerminalEndpoints, {
           commands: [],
         });
+        backend.mutation(api.dispatch.dispatch, null);
         backend.set(api.lateJoinSummary.get, inlineSummary);
       },
     },

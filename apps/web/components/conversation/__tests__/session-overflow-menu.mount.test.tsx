@@ -70,6 +70,7 @@ function setupConversationBackend(
     api.devices.listDevices,
     api.sessionOwnership.listOwners,
     api.conversationNav.getUserMessages,
+    api.conversationReadAnchors.get,
     api.commentTwins.conversationComments,
     api.pendingMessages.getConversationPendingMessage,
     api.messages.getConversationImages,
@@ -98,6 +99,7 @@ function setupConversationBackend(
   backend.mutation(api.users.requestTerminalEndpoints, {
     commands: [],
   });
+  backend.mutation(api.dispatch.dispatch, null);
 }
 
 async function openOverflowMenu(container: HTMLElement) {

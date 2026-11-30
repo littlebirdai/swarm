@@ -16,7 +16,7 @@ Both drive `harness.tsx`: the real components mounted in jsdom over a synthetic 
 | the same two, Modern style (`inbox-load-modern`, `inbox-heartbeat-modern`; budgets only) | The panel under the Modern theme context, drawing `ModernSessionCardView` and its section header                                                                                                                                                          | the same counts: 51 cards, 2 subscriptions; 0 commits, 0 DOM mutations, 0 layout reads       |
 | open a long diff                                                                         | A 1,560-line TypeScript file with 52 changed lines, shown whole and highlighted, in a warm app, mounted at the top of a scroller a viewport (800px) tall                                                                                                  | 2 commits, 18 DOM mutation records, 32 layout reads, 0 store writes, 150 of 1,612 rows drawn |
 
-The warm-switch fixture leaves server authentication unconfirmed. The collaboration request feeder waits for confirmation, so the switch opens one fewer subscription than the former direct query.
+The warm-switch fixture leaves server authentication unconfirmed. The collaboration request feeder and saved reading anchors wait for confirmation, so the switch opens the same 14 subscriptions with zero one-shot queries.
 
 The budgets also check that a rename arriving through the feed reaches its card.
 

@@ -61,6 +61,7 @@ function setupBackend(
     api.devices.listDevices,
     api.sessionOwnership.listOwners,
     api.conversationNav.getUserMessages,
+    api.conversationReadAnchors.get,
     api.commentTwins.conversationComments,
     api.pendingMessages.getConversationPendingMessage,
     api.messages.getConversationImages,
@@ -92,6 +93,7 @@ function setupBackend(
   });
   backend.mutation(api.docSync.updatePresence, null);
   backend.mutation(api.docSync.removePresence, null);
+  backend.mutation(api.dispatch.dispatch, null);
 }
 
 test("ConversationView mounts scroll tools and triggers jump callbacks", async () => {
