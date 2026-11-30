@@ -774,6 +774,7 @@ import type { TranscriptWatcherHandoffHost } from "@codecast/transcript-ingest";
 import { startDaemonTranscriptUplink } from "@codecast/transcript-ingest/write";
 import { startTranscriptIngestLifecycle } from "./transcript-ingest-lifecycle.js";
 import type { DaemonBootParts } from "./daemon-boot-parts.js";
+import { createBootStop } from "./daemon-boot-stop.js";
 import { subagentPromptParent } from "./agentPromptOrigin.js";
 import { declaredSpawnParent } from "./spawnParents.js";
 import { redactSecrets, maskToken } from "./redact.js";
@@ -37940,6 +37941,7 @@ async function main(): Promise<void> {
   let permissionUnsubscribe: (() => void) | null = null;
   let commandUnsubscribe: (() => void) | null = null;
   let shutdownRun: Promise<void> | undefined;
+  const bootStop = createBootStop(() => shutdownRun !== undefined, log);
   const shutdown = (exitCode = 0) => (shutdownRun ??= runShutdown(exitCode));
   const runShutdown = async (exitCode: number) => {
     const terminalTypingStopped = stopTerminalTyping?.();
@@ -38056,6 +38058,7 @@ async function main(): Promise<void> {
     await boot.ingestLifecycle?.stop();
     transcriptRetryOwners.stop();
     subagentFinish.stop();
+    await bootStop.settled();
 
     if (releasePidFileIfOwned(PID_FILE, process.pid)) {
       log("PID file removed");
@@ -38081,6 +38084,7 @@ async function main(): Promise<void> {
   ) {
     return;
   }
+  if (bootStop.stopped()) return;
 
   // Open the Convex WebSocket now, before the tmux warm restart. That scan
   // awaits every managed pane (133s for 135 sessions on 2026-09-15) and used
@@ -39339,6 +39343,7 @@ async function main(): Promise<void> {
     },
   });
   await ingestLifecycle.start(transcriptHandoffHost);
+  if (bootStop.stopped()) return;
 
   const watcher = new SessionWatcher();
   boot.watcher = watcher;
@@ -41526,6 +41531,7 @@ async function main(): Promise<void> {
     );
   });
 
+  if (bootStop.stopped()) return;
   try {
     codexAppServerInstance.start();
     log("[codex-app-server] started");
@@ -41604,6 +41610,7 @@ async function main(): Promise<void> {
       downloadAttachedFile(ref, (id) => syncService.getImageUrl(id), log),
     log,
   });
+  if (bootStop.stopped(() => startedFenced.fencedRuntime.stop())) return;
   codexOwnedPilot = startedFenced.codexOwnedPilot;
   const fencedRuntime = startedFenced.fencedRuntime;
   boot.fencedRuntime = fencedRuntime;
@@ -42830,6 +42837,7 @@ async function main(): Promise<void> {
     }
   };
 
+  if (bootStop.stopped()) return;
   setupCommandSubscription();
   heartbeatSupervisor.armWatchdog();
 
