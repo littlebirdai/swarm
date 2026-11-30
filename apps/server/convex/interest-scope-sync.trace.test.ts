@@ -151,6 +151,7 @@ async function keysetPage(
     const skip = new Set(cursor?.skipIds ?? []);
     const ids: string[] = [];
     let bytes = 0;
+    let largest = 0;
     let last: { creationTime: number; skipIds: string[] } | null = null;
     let done = true;
     const query = ctx.db
@@ -160,12 +161,17 @@ async function keysetPage(
     for await (const row of query) {
       const id = String(row._id);
       if (row._creationTime === from && skip.has(id)) continue;
-      if (ids.length >= maxRows || (ids.length > 0 && bytes >= maxBytes)) {
+      const size = JSON.stringify(row).length;
+      if (
+        ids.length >= maxRows ||
+        (ids.length > 0 && bytes + size > maxBytes)
+      ) {
         done = false;
         break;
       }
       ids.push(id);
-      bytes += JSON.stringify(row).length;
+      bytes += size;
+      largest = Math.max(largest, bytes);
       last =
         last && last.creationTime === row._creationTime
           ? { creationTime: row._creationTime, skipIds: [...last.skipIds, id] }
@@ -173,7 +179,7 @@ async function keysetPage(
       if (last.creationTime === from)
         last.skipIds = [...new Set([...skip, ...last.skipIds])];
     }
-    return { ids, cursor: done ? null : last, done };
+    return { ids, cursor: done ? null : last, done, bytes: largest };
   });
 }
 
@@ -186,6 +192,7 @@ async function readScope(
   between?: (page: number) => Promise<void>,
 ) {
   const seen: string[] = [];
+  const pageBytes: number[] = [];
   let cursor: KeysetCursor = null;
   let pages = 0;
   for (let done = false; !done; pages++) {
@@ -198,11 +205,12 @@ async function readScope(
       maxBytes,
     );
     seen.push(...next.ids);
+    pageBytes.push(next.bytes);
     cursor = next.cursor;
     done = next.done;
     if (between) await between(pages);
   }
-  return { seen, pages };
+  return { seen, pages, pageBytes };
 }
 
 type Op = "upsert" | "delete";
@@ -216,6 +224,7 @@ async function settle(
 ) {
   const ops = new Map<string, Op>();
   const rangeOnly = new Map<string, Op>();
+  const cargo = new Map<string, boolean>();
   let from = anchor;
   let pages = 0;
   for (;;) {
@@ -231,8 +240,13 @@ async function settle(
         .slice(0, pageSize)
         .filter((row) => row.op === "upsert" || row.op === "delete")
         .map((row) => {
-          const projected = projectAction(row, viewer, false);
-          return [projected.entity_id, projected.op, row.position] as const;
+          const projected = projectAction(row, viewer, true);
+          return [
+            projected.entity_id,
+            projected.op,
+            row.position,
+            projected.patch !== undefined,
+          ] as const;
         });
       const last = rows.length <= pageSize;
       const slots = last
@@ -263,14 +277,15 @@ async function settle(
         });
       return { actions, pending, last };
     });
-    for (const [id, op, position] of page.actions) {
+    for (const [id, op, position, hasCargo] of page.actions) {
+      cargo.set(id, hasCargo);
       ops.set(id, op as Op);
       rangeOnly.set(id, op as Op);
       from = position;
     }
     if (page.last) {
       for (const [id, op] of page.pending) ops.set(id, op as Op);
-      return { ops, rangeOnly, pages };
+      return { ops, rangeOnly, pages, cargo };
     }
   }
 }
@@ -407,8 +422,15 @@ describe("interest-scope sync observed traces", () => {
   test("keyset pages that close at a byte cap resume without skipping or repeating a row", async () => {
     const f = await seed();
     const scope = scopeOf(f);
-    const { seen, pages } = await readScope(f, "docs", scope, 12, 2000);
+    const { seen, pages, pageBytes } = await readScope(
+      f,
+      "docs",
+      scope,
+      12,
+      2000,
+    );
     expect(pages).toBeGreaterThan(11);
+    expect(pageBytes.every((bytes) => bytes <= 2000)).toBe(true);
     expect(new Set(seen).size).toBe(seen.length);
     expect(sorted(seen)).toEqual(sorted(await truth(f, "docs", scope)));
   });
@@ -439,6 +461,9 @@ describe("interest-scope sync observed traces", () => {
     expect([...outsider.ops.values()].every((op) => op === "delete")).toBe(
       true,
     );
+    const drained = [f.tasks[1], f.tasks[2]].map(String);
+    expect(drained.every((id) => owner.cargo.get(id) === true)).toBe(true);
+    expect(drained.every((id) => outsider.cargo.get(id) === false)).toBe(true);
   });
 
   test("the user scope log holds owned rows in every workspace and tasks assigned by others", async () => {
@@ -540,7 +565,7 @@ describe("interest-scope sync observed traces", () => {
 
   test("the heads reply grows with the digits of its positions", async () => {
     const f = await seed();
-    const scope = scopeOf(f);
+    const scope = `user:${f.owner}`;
     const bytes = async (position: number, floor: number) => {
       await f.t.run(async (ctx) => {
         const row = await ctx.db
@@ -560,6 +585,7 @@ describe("interest-scope sync observed traces", () => {
       return JSON.stringify(convexToJson(reply)).length;
     };
     const small = await bytes(1, 0);
+    expect(small).toBe(88);
     expect(await bytes(1234, 0)).toBe(small + 3);
     expect(await bytes(1234567, 1200000)).toBe(small + 12);
   });

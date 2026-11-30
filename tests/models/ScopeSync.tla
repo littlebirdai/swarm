@@ -65,10 +65,10 @@ Refused == ~access \/ acct = 1
 Init ==
   /\ home = [r \in Rows |-> "A"]
   /\ pend = NoRows
-  /\ logPos = [r \in Rows |-> 0]
-  /\ logUp = NoRows
-  /\ head = 1
-  /\ floor = 1
+  /\ head = 2
+  /\ floor \in {0, 2}
+  /\ logPos = [r \in Rows |-> IF floor = 0 THEN (IF r = "r1" THEN 1 ELSE 2) ELSE 0]
+  /\ logUp = [r \in Rows |-> TRUE]
   /\ access = TRUE
   /\ budget = Budget
   /\ pushed = 0
@@ -162,13 +162,21 @@ CanSend == ~Outstanding /\ Cardinality(net) < 2
 Reply(k, idx, val, h, act, nh, truth, resync, rev, fail, last) ==
   [k |-> k, att |-> att, acct |-> acct, idx |-> idx, val |-> val,
    h |-> h, act |-> act, nh |-> nh, truth |-> truth, resync |-> resync,
-   rev |-> rev, fail |-> fail, last |-> last]
+   rev |-> rev, fail |-> fail, last |-> last, unauth |-> FALSE]
 
+(* The server answers now; the reply arrives later. A spent budget can turn
+   the answer into a transient failure or into "unauthenticated" (a token
+   refresh). *)
 Send(msg, fail) ==
-  /\ (fail => Spend)
-  /\ (~fail => UNCHANGED budget)
-  /\ net' = net \cup {msg}
-  /\ UNCHANGED <<server, heads, machine, store, badSettle>>
+  \/ /\ (fail => Spend)
+     /\ (~fail => UNCHANGED budget)
+     /\ net' = net \cup {msg}
+     /\ UNCHANGED <<server, heads, machine, store, badSettle>>
+  \/ /\ ~fail
+     /\ Spend
+     /\ net' = net \cup {[msg EXCEPT !.unauth = TRUE, !.act = NoOps, !.truth = NoRows,
+                                     !.val = FALSE, !.rev = FALSE, !.resync = FALSE]}
+     /\ UNCHANGED <<server, heads, machine, store, badSettle>>
 
 RequestPage ==
   /\ st = "refilling"
@@ -281,7 +289,7 @@ ApplyRange(m) ==
 Receive ==
   \E m \in net :
     /\ net' = net \ {m}
-    /\ IF ~Fresh(m) THEN UNCHANGED <<machine, store, badSettle>>
+    /\ IF ~Fresh(m) \/ m.unauth THEN UNCHANGED <<machine, store, badSettle>>
        ELSE IF m.rev THEN Purge /\ UNCHANGED badSettle
        ELSE IF m.fail THEN Failed /\ UNCHANGED badSettle
        ELSE IF m.resync /\ (m.k = "range" \/ RestartOnFloor) THEN
@@ -301,14 +309,15 @@ Behind ==
 (* ---------------- Host changes, accounts and subscriptions ---------------- *)
 
 (* A failover or a reload: the new host has a fresh heads subscription and a
-   new attempt, and starts from its cursor, or refills without one. *)
+   new attempt, and starts from its cursor (a range read that may answer
+   resync), or refills without one. It never reads the server floor. *)
 HostChange ==
   /\ acct = 0
   /\ st \in Active
   /\ Spend
   /\ pushed' = 0
   /\ lh' = 0
-  /\ IF cur = -1 \/ floor > cur THEN Restart
+  /\ IF cur = -1 THEN Restart
      ELSE /\ st' = "backfilling" /\ att' = att + 1
           /\ UNCHANGED <<anchor, nextPage, seen, sfrom, sacc, fails>>
   /\ UNCHANGED <<server, acct, net, store, badSettle>>

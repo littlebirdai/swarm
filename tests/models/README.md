@@ -80,8 +80,8 @@ counterexamples from the original bounded checks.
   the protections: removals persist and reach the follower, unsent writes
   survive, revocations purge every window, and an open detail is marked
   honestly. ScopeOverlap checks one row in two followed scopes: a delete or a
-  prune goes through byIds, so no deleted row survives and no moved row is
-  lost.
+  prune goes through byIds, a stale byIds answer never overrides a newer
+  write, so no deleted row survives and no moved row is lost.
 - **StaleSteer** models a steer or interrupt that names the turn from which it
   was sent. It checks that the action affects only that turn and that the
   machine check also works by itself.

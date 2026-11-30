@@ -12,9 +12,11 @@
    the row; the ack (accepted or rejected write) applies it. The follower
    applies replicated operations with its own protections. A revocation
    purges every window, open details included. A promoted window applies a
-   persisted revocation before it serves. Window w1 can open r1's detail;
-   a removed open parent keeps its detail with a probed mark, "deleted" or
-   "moved", until the window closes it.
+   persisted revocation before it serves, and otherwise adopts the scope
+   from disk without writing. Window w1 can open r1's detail; a removed open
+   parent keeps its detail, marked "probing" until a byIds probe answers
+   "deleted" or "moved", until the window closes it. Eviction keeps an open
+   row with no mark.
 
    Each guard CONSTANT, set to FALSE, must give the counterexample named in
    expectations.json. *)
@@ -24,7 +26,7 @@ CONSTANTS PersistPrune,            \* a prune is written to disk with the cursor
           ReplicateRemoval,        \* a prune is replicated to the follower
           FollowerProtects,        \* the follower defers removal of a dirty row
           ProtectDirty,            \* the host defers removal of a dirty row
-          ProbeOpenDetail,         \* a removed open parent is probed: deleted or moved
+          ProbeFence,              \* a probe answer applies only to the removal that sent it
           FollowerPurgesPinned,    \* a replicated revocation drops open details
           PromoteAppliesTombstone, \* a promoted window applies a persisted revocation
           Budget                   \* number of environment events
@@ -36,11 +38,11 @@ Other(w) == IF w = "w1" THEN "w2" ELSE "w1"
 VARIABLES
   home, ver, access, budget, st,
   host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur,
-  openR1, detR1, markR1
+  openR1, detR1, markR1, probe
 
 server == <<home, ver, access>>
 stores == <<host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur>>
-detail == <<openR1, detR1, markR1>>
+detail == <<openR1, detR1, markR1, probe>>
 vars == <<server, budget, st, stores, detail>>
 
 NoRows == [r \in Rows |-> FALSE]
@@ -66,25 +68,48 @@ Init ==
   /\ openR1 = FALSE
   /\ detR1 = FALSE
   /\ markR1 = "none"
+  /\ probe = "none"
 
 Spend == budget > 0 /\ budget' = budget - 1
 
+(* The outbox is one table per origin and account, so an unsent write of
+   any window protects the row on every window. *)
+Prot(r) == \E w \in Windows : dirty[w][r]
+Pinned(w, r) == w = "w1" /\ r = "r1" /\ openR1
+
+(* Detail of r1 on w1 when window w changes whether it holds r1. Removing an
+   open parent sends a single-id byIds probe and marks the detail "probing"
+   until the answer arrives. *)
 DetailStep(w, has) ==
   IF w = "w1" /\ held["w1"]["r1"] /\ ~has THEN
     IF openR1 THEN
-      /\ markR1' = IF ProbeOpenDetail /\ home["r1"] # "X" THEN "moved" ELSE "deleted"
+      /\ markR1' = "probing"
+      /\ probe' = "sent"
       /\ UNCHANGED <<openR1, detR1>>
     ELSE
       /\ detR1' = FALSE
-      /\ UNCHANGED <<openR1, markR1>>
+      /\ UNCHANGED <<openR1, markR1, probe>>
   ELSE IF w = "w1" /\ ~held["w1"]["r1"] /\ has THEN
     /\ markR1' = "none"
-    /\ UNCHANGED <<openR1, detR1>>
+    /\ UNCHANGED <<openR1, detR1, probe>>
   ELSE UNCHANGED detail
 
 PurgeDetailOn(w) ==
   IF w = "w1" THEN /\ openR1' = FALSE /\ detR1' = FALSE /\ markR1' = "none"
+                   /\ UNCHANGED probe
   ELSE UNCHANGED detail
+
+ProbeServe ==
+  /\ probe = "sent"
+  /\ probe' = IF home["r1"] = "X" THEN "deleted" ELSE "moved"
+  /\ UNCHANGED <<server, budget, st, stores, openR1, detR1, markR1>>
+
+(* The probe answer marks the detail only if the detail still waits for it. *)
+ProbeReply ==
+  /\ probe \in {"deleted", "moved"}
+  /\ probe' = "none"
+  /\ markR1' = IF ~ProbeFence \/ markR1 = "probing" THEN probe ELSE markR1
+  /\ UNCHANGED <<server, budget, st, stores, openR1, detR1>>
 
 (* ---------------- Server ---------------- *)
 
@@ -127,7 +152,7 @@ Commit ==
                       IF InA(r) THEN "up"
                       ELSE IF held[host][r] THEN (IF viaPrune[r] THEN "prune" ELSE "del")
                       ELSE "none"]
-           keep(r) == ProtectDirty /\ dirty[host][r] /\ held[host][r]
+           keep(r) == ProtectDirty /\ Prot(r) /\ held[host][r]
            newHeld == [r \in Rows |->
                          IF kind[r] = "up" THEN TRUE
                          ELSE IF kind[r] = "none" THEN held[host][r]
@@ -178,10 +203,12 @@ Resubscribe ==
   /\ st' = "live"
   /\ UNCHANGED <<server, stores, detail>>
 
+(* Eviction removes the scope's rows on every window; a dirty row and a row
+   whose detail is open stay with a deferred removal and no mark. *)
 Evict ==
-  LET keep(r) == dirty[host][r] /\ held[host][r] IN
+  LET pinned(r) == r = "r1" /\ host = "w1" /\ openR1
+      keep(r) == held[host][r] /\ (Prot(r) \/ pinned(r)) IN
   /\ st = "live"
-  /\ ~openR1
   /\ Spend
   /\ st' = "evicted"
   /\ held' = [held EXCEPT ![host] = [r \in Rows |-> keep(r)]]
@@ -190,7 +217,7 @@ Evict ==
   /\ disk' = [r \in Rows |-> keep(r)]
   /\ diskDef' = [r \in Rows |-> keep(r)]
   /\ diskCur' = -1
-  /\ repOps' = [r \in Rows |-> "rm"]
+  /\ repOps' = [r \in Rows |-> "ev"]
   /\ repCur' = -1
   /\ DetailStep(host, keep("r1"))
   /\ UNCHANGED <<server, host, dirty>>
@@ -199,10 +226,12 @@ Evict ==
 
 FollowerApply ==
   LET f == Other(host)
-      keep(r) == FollowerProtects /\ dirty[f][r] /\ held[f][r]
+      keep(r) == FollowerProtects /\ Prot(r) /\ held[f][r]
+      pinned(r) == r = "r1" /\ f = "w1" /\ openR1 /\ held[f][r]
       newHeld == [r \in Rows |->
                     CASE repOps[r] = "up" -> TRUE
                       [] repOps[r] = "rm" -> keep(r)
+                      [] repOps[r] = "ev" -> keep(r) \/ pinned(r)
                       [] repOps[r] = "rv" -> FALSE
                       [] OTHER -> held[f][r]]
       purge == \E r \in Rows : repOps[r] = "rv"
@@ -213,6 +242,7 @@ FollowerApply ==
   /\ deferred' = [deferred EXCEPT ![f] = [r \in Rows |->
                     CASE repOps[r] = "up" -> FALSE
                       [] repOps[r] = "rm" -> keep(r)
+                      [] repOps[r] = "ev" -> keep(r) \/ pinned(r)
                       [] repOps[r] = "rv" -> FALSE
                       [] OTHER -> deferred[f][r]]]
   /\ wcur' = [wcur EXCEPT ![f] = repCur]
@@ -232,21 +262,23 @@ LocalWrite(w, r) ==
   /\ dirty' = [dirty EXCEPT ![w][r] = TRUE]
   /\ UNCHANGED <<server, st, host, held, deferred, wcur, disk, diskDef, diskCur, repOps, repCur, detail>>
 
-(* The write settles, accepted or rejected, and its protection clears. A
-   removal deferred for it applies now. *)
+(* The write settles, accepted or rejected, and its outbox entry retires.
+   Every window watches the shared outbox; a removal deferred on any window
+   applies once no unsent write protects the row. *)
 Ack(w, r) ==
-  LET newHeld == [held[w] EXCEPT ![r] = @ /\ ~deferred[w][r]] IN
+  LET stillProt == \E v \in Windows : v # w /\ dirty[v][r]
+      release(v) == deferred[v][r] /\ ~stillProt /\ ~Pinned(v, r)
+  IN
   /\ dirty[w][r]
   /\ dirty' = [dirty EXCEPT ![w][r] = FALSE]
-  /\ held' = [held EXCEPT ![w] = newHeld]
-  /\ deferred' = [deferred EXCEPT ![w][r] = FALSE]
-  /\ IF w = host THEN
-       /\ disk' = [disk EXCEPT ![r] = newHeld[r]]
-       /\ diskDef' = deferred'[w]
-       /\ diskCur' = wcur[w]
-     ELSE UNCHANGED <<disk, diskDef, diskCur>>
-  /\ DetailStep(w, newHeld["r1"])
-  /\ UNCHANGED <<server, budget, st, host, wcur, repOps, repCur>>
+  /\ held' = [v \in Windows |-> [held[v] EXCEPT ![r] = @ /\ ~release(v)]]
+  /\ deferred' = [v \in Windows |-> [deferred[v] EXCEPT ![r] = @ /\ ~release(v)]]
+  /\ IF release(host) THEN
+       /\ disk' = [disk EXCEPT ![r] = FALSE]
+       /\ diskDef' = [diskDef EXCEPT ![r] = FALSE]
+     ELSE UNCHANGED <<disk, diskDef>>
+  /\ DetailStep("w1", held["w1"]["r1"] /\ ~(r = "r1" /\ release("w1")))
+  /\ UNCHANGED <<server, budget, st, host, wcur, diskCur, repOps, repCur>>
 
 Open ==
   /\ held["w1"]["r1"]
@@ -254,21 +286,34 @@ Open ==
   /\ openR1' = TRUE
   /\ detR1' = TRUE
   /\ markR1' = "none"
-  /\ UNCHANGED <<server, budget, st, stores>>
+  /\ UNCHANGED <<server, budget, st, stores, probe>>
 
+(* Closing the detail drops it and its mark, and applies a removal that the
+   open detail alone deferred. *)
 Close ==
+  LET release == deferred["w1"]["r1"] /\ ~Prot("r1") IN
   /\ openR1
   /\ openR1' = FALSE
   /\ detR1' = FALSE
   /\ markR1' = "none"
-  /\ UNCHANGED <<server, budget, st, stores>>
+  /\ held' = IF release THEN [held EXCEPT !["w1"]["r1"] = FALSE] ELSE held
+  /\ deferred' = IF release THEN [deferred EXCEPT !["w1"]["r1"] = FALSE] ELSE deferred
+  /\ IF release /\ host = "w1" THEN
+       /\ disk' = [disk EXCEPT !["r1"] = FALSE]
+       /\ diskDef' = [diskDef EXCEPT !["r1"] = FALSE]
+     ELSE UNCHANGED <<disk, diskDef>>
+  /\ UNCHANGED <<server, budget, st, host, dirty, wcur, diskCur, repOps, repCur, probe>>
 
-(* The host loses its lock and the other window is promoted. A revoked
-   scope's persisted tombstone purges the promoted window first; otherwise
-   the promoted window writes its store and its own cursor to disk in one
-   transaction, and the demoted window resyncs from it. *)
+(* The host loses its lock and the other window is promoted. It writes no
+   rows. A revoked scope's persisted tombstone purges the promoted window
+   first. Otherwise the promoted window adopts the scope's rows, deferrals
+   and cursor from disk (the old host wrote them before it published) and
+   replays its own unsent writes; the demoted window resyncs from it. *)
 Failover ==
-  LET f == Other(host) IN
+  LET f == Other(host)
+      fromDisk == [r \in Rows |-> (disk[r] /\ (~diskDef[r] \/ Prot(r))) \/ dirty[f][r]]
+      keepDef(r) == fromDisk[r] /\ Prot(r) /\ (diskDef[r] \/ ~disk[r])
+  IN
   /\ Spend
   /\ host' = f
   /\ IF st = "revoked" /\ PromoteAppliesTombstone THEN
@@ -279,24 +324,28 @@ Failover ==
        /\ repOps' = [r \in Rows |-> "rv"]
        /\ repCur' = -1
        /\ PurgeDetailOn(f)
-     ELSE
+     ELSE IF st = "revoked" THEN
        /\ repOps' = [r \in Rows |-> IF held[f][r] /\ ~deferred[f][r] THEN "up" ELSE "rm"]
        /\ repCur' = wcur[f]
        /\ UNCHANGED <<held, dirty, deferred, wcur, detail>>
-  /\ disk' = IF st = "revoked" /\ PromoteAppliesTombstone THEN NoRows ELSE held[f]
-  /\ diskDef' = IF st = "revoked" /\ PromoteAppliesTombstone THEN NoRows ELSE deferred[f]
-  /\ diskCur' = IF st = "revoked" /\ PromoteAppliesTombstone THEN -1 ELSE wcur[f]
-  /\ UNCHANGED <<server, st>>
+     ELSE
+       /\ held' = [held EXCEPT ![f] = fromDisk]
+       /\ deferred' = [deferred EXCEPT ![f] = [r \in Rows |-> keepDef(r)]]
+       /\ wcur' = [wcur EXCEPT ![f] = diskCur]
+       /\ repOps' = [r \in Rows |-> IF fromDisk[r] /\ ~keepDef(r) THEN "up" ELSE "rm"]
+       /\ repCur' = diskCur
+       /\ DetailStep(f, fromDisk["r1"])
+       /\ UNCHANGED dirty
+  /\ UNCHANGED <<server, st, disk, diskDef, diskCur>>
 
-(* The host window reloads from disk and replays its own outbox, which
-   brings back its unsent writes. When its outbox protection is ready, a
-   deferred removal that no write of this window protects applies (the
-   mark may belong to another window's write), and a replayed row that the
-   disk no longer holds keeps a deferred removal. The follower resyncs; in
+(* The host window reloads from disk and replays its own unsent writes.
+   When its outbox protection is ready (seeded from the shared outbox), a
+   deferred removal that no unsent write protects applies, and a replayed
+   row that the disk no longer holds keeps a deferred removal. The follower resyncs; in
    a revoked scope the persisted tombstone sends the purge again. *)
 Reload ==
-  LET keepDef(r) == dirty[host][r] /\ (diskDef[r] \/ ~disk[r])
-      newHeld == [r \in Rows |-> (disk[r] /\ ~diskDef[r]) \/ dirty[host][r]]
+  LET newHeld == [r \in Rows |-> (disk[r] /\ (~diskDef[r] \/ Prot(r))) \/ dirty[host][r]]
+      keepDef(r) == newHeld[r] /\ Prot(r) /\ (diskDef[r] \/ ~disk[r])
   IN
   /\ Spend
   /\ held' = [held EXCEPT ![host] = newHeld]
@@ -308,7 +357,9 @@ Reload ==
                   IF st = "revoked" THEN "rv"
                   ELSE IF newHeld[r] /\ ~keepDef(r) THEN "up" ELSE "rm"]
   /\ repCur' = diskCur
-  /\ PurgeDetailOn(host)
+  /\ IF host = "w1" THEN /\ openR1' = FALSE /\ detR1' = FALSE /\ markR1' = "none"
+                        /\ UNCHANGED probe
+     ELSE UNCHANGED detail
   /\ UNCHANGED <<server, st, host, dirty, diskCur>>
 
 Next ==
@@ -323,6 +374,8 @@ Next ==
   \/ \E w \in Windows, r \in Rows : LocalWrite(w, r) \/ Ack(w, r)
   \/ Open
   \/ Close
+  \/ ProbeServe
+  \/ ProbeReply
   \/ Failover
   \/ Reload
 
@@ -333,15 +386,22 @@ Spec == Init /\ [][Next]_vars
 F == Other(host)
 Quiet == st = "live" /\ wcur[host] = ver
 
-(* A caught-up host holds exactly the server's rows of A, except rows with
-   an unsent local write. *)
+(* A caught-up host holds exactly the server's rows of A, except rows that
+   an unsent write protects. *)
 LiveExact ==
-  Quiet => \A r \in Rows : ~dirty[host][r] => (held[host][r] <=> InA(r))
+  Quiet => \A r \in Rows : (~Prot(r) /\ ~deferred[host][r]) => (held[host][r] <=> InA(r))
 
 (* After replication settles, the follower holds what the host holds. *)
 FollowerSynced ==
   (Quiet /\ repOps = NoOps) =>
-    \A r \in Rows : (~dirty[F][r] /\ ~dirty[host][r]) => (held[F][r] <=> held[host][r])
+    \A r \in Rows : (~Prot(r) /\ ~deferred[F][r] /\ ~deferred[host][r]) =>
+                     (held[F][r] <=> held[host][r])
+
+(* Once replication settles, a deferred removal waits only for an unsent
+   write or an open detail. *)
+DeferralJustified ==
+  repOps = NoOps =>
+    \A w \in Windows, r \in Rows : deferred[w][r] => (Prot(r) \/ Pinned(w, r))
 
 NoLostLocalWrites ==
   st # "revoked" => \A w \in Windows, r \in Rows : dirty[w][r] => held[w][r]
