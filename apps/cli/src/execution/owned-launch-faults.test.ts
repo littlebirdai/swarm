@@ -74,6 +74,14 @@ function startSpec(cwd: string): StartSpec {
   } as never;
 }
 
+test("a second conversation is refused while the first holds the worktree", async () => {
+  const repo = makeRepo();
+  await resolveOwnedWorktree(target("conv-a", 1, repo, "contended"));
+  await expect(
+    resolveOwnedWorktree(target("conv-b", 1, repo, "contended")),
+  ).rejects.toThrow(/already in use/u);
+});
+
 test.failing(
   "epoch handoff: closing the unclaimed successor keeps the live epoch's claim",
   async () => {

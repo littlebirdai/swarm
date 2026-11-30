@@ -33,6 +33,16 @@ async function device() {
   return { ...f, register, bootRow };
 }
 
+test("a newer boot's registration replaces the older boot", async () => {
+  const f = await device();
+  await f.register(boot, ["claude"]);
+  await f.register(`${boot}-next`, ["claude", "codex"]);
+  expect(await f.bootRow()).toMatchObject({
+    daemon_boot_id: `${boot}-next`,
+    owned_agents: ["codex", "claude"],
+  });
+});
+
 test.failing(
   "a late registration from an older boot leaves the newer boot registered",
   async () => {

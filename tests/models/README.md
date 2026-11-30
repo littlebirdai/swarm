@@ -42,6 +42,10 @@ Each TLC run also gets its own Java temporary directory. TLC unpacks its
 standard modules there, and a shared directory let one run, or a system
 cleanup, remove the modules while another run was parsing.
 
+The runner checks temporal properties only after the search ends
+(`-lncheck final`). Otherwise TLC checks them at times that depend on the speed
+of the machine, and a counterexample can arrive before the queue is empty.
+
 `distinctStates` is TLC's count after a complete search. For configurations with
 `stopAfterCounterexamples`, it is the count at the last expected counterexample,
 if specified. The largest mutations use this mode to preserve the known
