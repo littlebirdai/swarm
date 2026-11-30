@@ -69,17 +69,17 @@ describe("recorded Grok ACP turn", () => {
         const events = await readTurn(session.events[Symbol.asyncIterator]());
         const start = initial(acp.scope);
         expect(projectTurn(start, events.slice(0, 2)).openTurn).toEqual({
-          id: "1:1",
+          id: "1:11",
 
           promptIds: [],
         });
         expect(events.at(-1)).toMatchObject({
-          turn: "1:1",
+          turn: "1:11",
           body: { reason: "end_turn" },
         });
         expect(projectTurn(start, events)).toMatchObject({
           openTurn: null,
-          turnIds: ["1:1"],
+          turnIds: ["1:11"],
           eventSeq: acp.scope.afterSeq + events.length,
         });
       } finally {

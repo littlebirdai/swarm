@@ -62,7 +62,7 @@ const legacy = {
     state: { continues: true, turns: ["done", "running"] },
   },
   "pin blocked": {
-    counts: [16, 8, 17],
+    counts: [17, 9, 19],
     jobs: [drain],
     state: { pin: "blocked", result: '{"ready":true}' },
   },
