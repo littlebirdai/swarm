@@ -132,10 +132,17 @@ const reconfigureSessionDefinition = {
         !(await isSessionOwner(ctx, conv._id, userId)))
     )
       throw new Error("Not found");
+    const targetChanged =
+      args.target_device_id !== undefined &&
+      args.target_device_id !== conv.owner_device_id;
+    if (args.cloud_device_id !== undefined || targetChanged) {
+      const reason = fencedMoveRefusal(conv);
+      if (reason) return { reconfigured: false as const, reason };
+    }
     if (conv.execution_protocol_state) {
       const outcome = await launchFencedSuccessor(ctx, conv.user_id, {
         conversationId: conv._id,
-        agentType: fromConvexAgentType(conv.agent_type),
+        agentType: fromConvexAgentType(args.agent_type ?? conv.agent_type),
         projectPath: args.project_path,
         targetDeviceId: args.cloud_device_id ?? args.target_device_id,
         isolated: args.isolated,
@@ -146,13 +153,6 @@ const reconfigureSessionDefinition = {
         callerUserId: userId,
       });
       return { reconfigured: outcome === "enrolled" };
-    }
-    const targetChanged =
-      args.target_device_id !== undefined &&
-      args.target_device_id !== conv.owner_device_id;
-    if (args.cloud_device_id !== undefined || targetChanged) {
-      const reason = fencedMoveRefusal(conv);
-      if (reason) return { reconfigured: false as const, reason };
     }
     const hostedRefusal = agentTypeChangeRefusal(
       conv.agent_type,

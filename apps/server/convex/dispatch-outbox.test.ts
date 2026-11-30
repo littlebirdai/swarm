@@ -1,3 +1,4 @@
+import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import {
   deliveryReceiptRequests,
@@ -601,7 +602,8 @@ test("a repeated capture-length read schedules its read only once", async () => 
 
 test("reconfigure dispatch returns the durable receipt for its conversation update", async () => {
   const { t, actor, owner, outbox, conversation } = await setup();
-  await t.run(async ({ db }) => {
+  await t.run(async (ctx) => {
+    const { db } = ctx;
     const fixtures = fixtureRows(db, "reconfigure dispatch");
     await fixtures.device(owner, {
       device_id: "laptop",
@@ -610,6 +612,12 @@ test("reconfigure dispatch returns the durable receipt for its conversation upda
     await fixtures.device(owner, {
       device_id: "studio",
       last_seen: Date.now(),
+    });
+    await registerFixtureBootInDb(ctx, owner, {
+      ownerDeviceId: "studio",
+      daemonBootId: "studio-boot",
+      now: Date.now(),
+      ownedAgents: ["claude"],
     });
     await db.patch(conversation, {
       owner_device_id: "laptop",

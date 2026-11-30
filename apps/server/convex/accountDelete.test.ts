@@ -77,6 +77,10 @@ describe("purgeAccountPass", () => {
       ],
       conversations: [...conversations, { _id: "mateconv", user_id: MATE }],
       notifications: [{ _id: "n1", recipient_user_id: ME }],
+      pending_worktree_retirements: [
+        { _id: "retire-1", owner_user_id: ME, conversation_id: "mateconv" },
+        { _id: "retire-2", owner_user_id: MATE, conversation_id: "mateconv" },
+      ],
       team_memberships: [{ _id: "tm1", user_id: ME }],
       // My side answers on a teammate's session go with my account; theirs stay.
       side_answers: [
@@ -111,6 +115,9 @@ describe("purgeAccountPass", () => {
     expect(rows("team_memberships")).toEqual([]);
     expect(rows("side_answers").map((r: any) => r._id)).toEqual(["sa2"]);
     expect(rows("authAccounts")).toEqual([]);
+    expect(rows("pending_worktree_retirements").map((r: any) => r._id)).toEqual(
+      ["retire-2"],
+    );
     expect(rows("users").map((r: any) => r._id)).toEqual([MATE]);
   });
 });

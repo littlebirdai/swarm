@@ -1,3 +1,6 @@
+import { requestOwnedResume } from "./lib/fenced-session-resume.state";
+import { enqueuePendingMessage } from "./pendingMessages";
+import { publishStartOutcomeInDb } from "./lib/execution-daemon.state";
 import {
   fixtureAgentStatuses,
   registerFixtureBoot,
@@ -198,4 +201,232 @@ test("kill queues one named retirement and the current device confirms it indepe
   });
   expect(await confirm.json()).toMatchObject({ status: "recorded" });
   expect((await feed()).pendingWorktreeRetirements).toEqual([]);
+});
+
+test("both claim routes report busy until a registered boot is reconciled", async () => {
+  const f = await device();
+  const identity = {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    api_token: f.bearer,
+  };
+  await f.t.mutation(api.executionBindings.startExecutionDaemonBoot, identity);
+  const claimStart = () =>
+    f.t.mutation(api.executionBindings.claimExecutionStart, {
+      ...identity,
+      conversation_id: f.conversation,
+      epoch: 1,
+      configuration_revision: 1,
+      protocol_version: 1,
+      required_capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+      proposed_operation_id: "try-start",
+    });
+  const busy = { reason: "boot_reconciling", retry_after_ms: 1000 };
+  expect(await claimStart()).toMatchObject({ state: "busy", ...busy });
+  expect(await f.claim("try-run")).toMatchObject({ status: "busy", ...busy });
+  await f.register(boot, ["codex"]);
+  expect(await claimStart()).toMatchObject({ state: "ready" });
+  expect(await f.claim("try-run")).toMatchObject({ status: "granted" });
+});
+
+test("a stopping run renews its current lease without reviving the conversation", async () => {
+  const f = await device();
+  await f.register(boot, ["codex"]);
+  const claim = await f.claim("stop-claim");
+  if (claim.status !== "granted") throw new Error("expected lease");
+  await f.t.run(async ({ db }) => {
+    await db.patch(f.binding, { state: "stopped" });
+    await db.patch(f.conversation, { status: "completed" });
+  });
+  const renew = async (options: {
+    stopping?: boolean;
+    fencing_token?: string;
+  }) =>
+    (
+      await f.post("renew", {
+        v: 1,
+        run: 1,
+        session: f.conversation,
+        fencing_token: claim.fencing_token,
+        ...options,
+      })
+    ).json();
+  expect(await renew({})).toMatchObject({ status: "stale" });
+  expect(
+    await renew({ stopping: true, fencing_token: "old-claim" }),
+  ).toMatchObject({ status: "stale" });
+  expect(await renew({ stopping: true })).toMatchObject({ status: "renewed" });
+  expect(await f.t.run(({ db }) => db.get(f.conversation))).toMatchObject({
+    status: "completed",
+  });
+});
+
+test.each(["revive", "message"] as const)(
+  "%s removes every pending retirement for the conversation",
+  async (mode) => {
+    const f = await device();
+    await f.register(boot, ["codex"]);
+    await f.t.run(async (ctx) => {
+      await ctx.db.patch(f.binding, {
+        isolation: { isolated: true, worktree_name: "keep-this" },
+        required_capabilities: [
+          ...EXECUTION_PROTOCOL_CAPABILITIES,
+          STEER_BATON_CAPABILITY,
+        ],
+      });
+      await ctx.db.patch(f.conversation, { execution_stopped: true });
+      await requestOwnedRunStop(ctx, f.conversation, true);
+      expect(
+        await ctx.db.query("pending_worktree_retirements").collect(),
+      ).toHaveLength(1);
+      const conversation = (await ctx.db.get(f.conversation))!;
+      if (mode === "revive") await requestOwnedResume(ctx, conversation);
+      else
+        await enqueuePendingMessage(ctx, conversation, f.owner, {
+          content: "Continue",
+          client_id: "revive-message",
+        });
+      expect(
+        await ctx.db.query("pending_worktree_retirements").collect(),
+      ).toEqual([]);
+      expect(await ctx.db.get(f.conversation)).not.toHaveProperty(
+        "execution_stopped",
+      );
+    });
+  },
+);
+
+test.each(["start-failed-before-effect", "start-ambiguous"] as const)(
+  "%s leaves the conversation open for recovery",
+  async (outcome) => {
+    const f = await device();
+    await f.t.run(async (ctx) => {
+      await ctx.db.patch(f.binding, { state: "starting" });
+      const conversation = (await ctx.db.get(f.conversation))!;
+      expect(
+        await publishStartOutcomeInDb(ctx, f.owner, {
+          conversationId: f.conversation,
+          epoch: 1,
+          ownerDeviceId: machine,
+          daemonBootId: boot,
+          configurationRevision: 1,
+          operationId: "operation",
+          failureCode: "START_FAILED",
+          failureMessage: "Check this launch",
+          outcome,
+          now: Date.now(),
+        }),
+      ).toEqual({ accepted: true });
+      expect(await ctx.db.get(f.conversation)).toMatchObject({
+        status: conversation.status,
+        session_error: "Check this launch",
+      });
+    });
+  },
+);
+
+test("reconfigure switches the fenced successor agent without inheriting its model or an unsupported effort", async () => {
+  const f = await device();
+  await f.register(boot, ["claude", "codex"]);
+  await f.t.run(async ({ db }) => {
+    await db.patch(f.conversation, { agent_type: "claude_code" });
+    await db.patch(f.binding, {
+      requested_agent: "claude",
+      model: "opus",
+      effort: "unsupported-fixture-effort",
+    });
+  });
+  expect(
+    await asUser(f.t, f.owner).mutation(api.sessionControl.reconfigureSession, {
+      conversation_id: f.conversation,
+      agent_type: "codex",
+      project_path: "/fixture/next",
+    }),
+  ).toMatchObject({ reconfigured: true });
+  const head = await f.t.run(({ db }) => db.get(f.head));
+  expect(head).toMatchObject({
+    current_epoch: 1,
+    successor_intent: {
+      requested_agent: "codex",
+      transport: "app-server",
+      project_path: "/fixture/next",
+      status: "pending",
+    },
+  });
+  expect(head?.successor_intent).not.toHaveProperty("model");
+  expect(head?.successor_intent).not.toHaveProperty("effort");
+});
+
+test("a launch on a probing boot reports the agent check without enqueuing a command", async () => {
+  const f = await device();
+  await f.t.mutation(api.executionBindings.startExecutionDaemonBoot, {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    api_token: f.bearer,
+  });
+  const id = (await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+    action: "createSession",
+    args: [
+      {
+        agent_type: "claude_code",
+        project_path: "/fixture",
+        target_device_id: machine,
+      },
+    ],
+  })) as Id<"conversations">;
+  const state = await f.t.run(async ({ db }) => ({
+    session: await db.get(id),
+    commands: await db.query("daemon_commands").collect(),
+  }));
+  expect(state.session).toMatchObject({
+    status: "completed",
+    session_error: expect.stringContaining("Checking the claude version"),
+  });
+  expect(state.commands).toEqual([]);
+});
+
+test("stopping a card drops work and an explicit revival returns the same epoch", async () => {
+  const f = await device();
+  await f.register(boot, ["codex"]);
+  const work = () =>
+    f.t.query(api.executionBindings.listExecutionWork, {
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      protocol_version: 1,
+      capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+      api_token: f.bearer,
+    });
+  await f.t.run(({ db }) =>
+    db.patch(f.binding, {
+      required_capabilities: [
+        ...EXECUTION_PROTOCOL_CAPABILITIES,
+        STEER_BATON_CAPABILITY,
+      ],
+    }),
+  );
+  expect(
+    (await work()).work.map(({ conversationId }) => conversationId),
+  ).toContain(f.conversation);
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+  expect(
+    (await work()).work.map(({ conversationId }) => conversationId),
+  ).not.toContain(f.conversation);
+  expect(
+    await f.t.run(({ db }) => db.query("daemon_commands").collect()),
+  ).toEqual([]);
+  expect(await f.t.run(({ db }) => db.get(f.conversation))).toMatchObject({
+    execution_stopped: true,
+  });
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+    conversation_id: f.conversation,
+  });
+  expect((await work()).work).toContainEqual(
+    expect.objectContaining({
+      conversationId: f.conversation,
+      currentEpoch: 1,
+    }),
+  );
 });

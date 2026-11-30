@@ -1,6 +1,7 @@
 import { RELAY_MAX_GRANTS_PER_TOKEN } from "@codecast/relay-contract";
 import {
   array,
+  boolean,
   count,
   EdgeParseError,
   nonEmptyString,
@@ -41,11 +42,16 @@ const claimResponse = response(
       v: readV1,
       status: oneOf("busy"),
       retry_after_ms: count,
+      reason: optional(oneOf("boot_reconciling")),
     }),
     stale: responseObject({ v: readV1, status: oneOf("stale") }),
   }),
 );
-const renewRequest = object({ v: readV1, ...fence });
+const renewRequest = object({
+  v: readV1,
+  ...fence,
+  stopping: optional(boolean),
+});
 const renewResponse = response(
   tagged("status", {
     renewed: responseObject({

@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   STEER_BATON_CAPABILITY,
@@ -345,14 +346,12 @@ test("the session store action dispatches a send with the exact observed turn", 
 
 test("the authenticated hello attaches negotiated capabilities to its registered boot and lease", async () => {
   const f = await setupRunLease();
-  await f.t.run(({ db }) =>
-    db.insert("execution_daemon_boots", {
-      user_id: f.owner,
-      owner_device_id: machine,
-      daemon_boot_id: boot,
-      registered_at: start,
-    }),
-  );
+  await registerFixtureBoot(f.t, {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    api_token: f.bearer,
+    owned_agents: ["codex"],
+  });
   const hello = async (offeredBoot: string) =>
     (
       await f.t.fetch("/edge/v1/hello", {

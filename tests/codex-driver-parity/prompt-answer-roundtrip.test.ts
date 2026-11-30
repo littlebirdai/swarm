@@ -266,7 +266,6 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
         daemon_boot_id: boot,
         protocol_version: FENCED_EXECUTION_PROTOCOL_VERSION,
         capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-        owned_agents: ["claude"],
         api_token: f.bearer,
       });
       expect(work[0]?.pendingPromptAnswerId).toBe(String(commandId));
@@ -505,7 +504,6 @@ test("real permissions:answerPrompt round trips permission and AskUserQuestion i
         daemon_boot_id: boot,
         protocol_version: FENCED_EXECUTION_PROTOCOL_VERSION,
         capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-        owned_agents: ["codex"],
         api_token: f.bearer,
       });
       expect(work[0]?.pendingPromptAnswerId).toBe(String(commandId));

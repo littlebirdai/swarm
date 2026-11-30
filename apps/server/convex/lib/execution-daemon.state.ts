@@ -87,6 +87,25 @@ export async function claimExecutionStartInDb(
   const conversation =
     move?.conversation ??
     (await requireOwnedConversation(ctx, args.conversationId, userId));
+  const registration = await registeredDaemonBoot(
+    ctx,
+    userId,
+    args.ownerDeviceId,
+  );
+  if (
+    registration?.daemon_boot_id === args.daemonBootId &&
+    registration.reconciled_at === undefined
+  )
+    return {
+      state: "busy" as const,
+      reason: "boot_reconciling",
+      retry_after_ms: 1000,
+      failure: {
+        code: "BOOT_RECONCILING",
+        message: "The daemon is reconciling its previous boot",
+        retryable: true,
+      },
+    };
   if (
     !head ||
     head.protocol_state !== "fenced" ||
@@ -166,16 +185,8 @@ export async function claimExecutionStartInDb(
     STEER_BATON_CAPABILITY,
   );
   if (bootTransfer || repairDelivery || needsOwnedRuntime) {
-    const registration = await registeredDaemonBoot(
-      ctx,
-      userId,
-      args.ownerDeviceId,
-    );
     if (
       registration?.daemon_boot_id !== args.daemonBootId ||
-      (bootTransfer &&
-        needsOwnedRuntime &&
-        registration.reconciled_at === undefined) ||
       (needsOwnedRuntime &&
         (binding.state !== "ready" || bootTransfer) &&
         !bootOwnsAgent(registration, binding.requested_agent))
@@ -535,13 +546,10 @@ export async function publishStartOutcomeInDb(
     suspected_runtime_id: args.suspectedRuntimeId,
     updated_at: args.now,
   });
-  if (head.current_epoch === args.epoch && !args.failureRetryable) {
-    const conv = await ctx.db.get(args.conversationId);
+  if (head.current_epoch === args.epoch && !args.failureRetryable)
     await patchConversationLifecycle(ctx, args.conversationId, {
       session_error: args.failureMessage,
-      ...(conv && !conv.persistent ? { status: "completed" as const } : {}),
     });
-  }
   return { accepted: true };
 }
 

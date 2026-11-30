@@ -50,7 +50,10 @@ export const claim = internalMutation({
   handler: claimRunLease,
 });
 
-export const renew = internalMutation({ args: fence, handler: renewRunLease });
+export const renew = internalMutation({
+  args: { ...fence, stopping: v.optional(v.boolean()) },
+  handler: renewRunLease,
+});
 export const release = internalMutation({
   args: fence,
   handler: releaseRunLease,

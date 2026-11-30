@@ -51,7 +51,7 @@ import {
   type AgentToolSetupStatus,
 } from "@codecast/capabilities/agentToolSetup";
 import { verifyApiToken } from "./apiTokens";
-import { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { canAccessConversation } from "./lib/access";
 import { runnerDeviceOf } from "./lib/runnerDevice";
@@ -245,22 +245,21 @@ export function planConversationOwnershipClaim(opts: {
   return { won: true };
 }
 
-/**
- * Enqueue a `start_session` command routed to the device that owns the session,
- * and stamp that ownership on the conversation so it stays in sync with routing.
- * Single chokepoint for every start_session producer — replaces ad-hoc inserts
- * so the targeting/ownership logic can never drift between call sites.
- */
 export async function enqueueStartSession(
   ctx: Parameters<typeof enqueueLegacyStartSession>[0],
   userId: Parameters<typeof enqueueLegacyStartSession>[1],
   opts: Parameters<typeof enqueueLegacyStartSession>[2],
 ): ReturnType<typeof enqueueLegacyStartSession> {
-  const successor = await launchFencedSuccessor(ctx, userId, opts);
+  const conv = await ctx.db.get(opts.conversationId);
+  const successor = await launchFencedSuccessor(ctx, userId, opts, conv);
   if (successor !== undefined) return null;
-  if ((await enrollLocalOwnedLaunch(ctx, userId, opts)) !== "skipped")
+  if (
+    (await enrollLocalOwnedLaunch(ctx, userId, opts, {
+      conversation: conv,
+    })) !== "skipped"
+  )
     return null;
-  return enqueueLegacyStartSession(ctx, userId, opts);
+  return enqueueLegacyStartSession(ctx, userId, opts, conv);
 }
 
 export async function enqueueLegacyStartSession(
@@ -296,8 +295,9 @@ export async function enqueueLegacyStartSession(
     // runner is its bot, and parking a teammate's box spawn would strand it.
     callerUserId?: Id<"users"> | null;
   },
+  conv?: Doc<"conversations"> | null,
 ): Promise<Id<"daemon_commands"> | null> {
-  const conv = await ctx.db.get(opts.conversationId);
+  if (conv === undefined) conv = await ctx.db.get(opts.conversationId);
   if (conv?.execution_protocol_state) {
     throw new Error(
       `EXECUTION_PROTOCOL_LEGACY_START_REFUSED: conversation is ${conv.execution_protocol_state}`,

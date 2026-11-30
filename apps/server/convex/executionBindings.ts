@@ -30,7 +30,6 @@ import { verifyApiToken } from "./apiTokens";
 import { insertRiskResendPendingMessage } from "./pendingMessageWrites";
 import {
   capabilityValidator,
-  ownedAgentValidator,
   permitValidator,
 } from "./lib/edge/execution.validators";
 import {
@@ -2205,7 +2204,6 @@ export const listExecutionWork = query({
     daemon_boot_id: v.string(),
     protocol_version: v.number(),
     capabilities: v.array(capabilityValidator),
-    owned_agents: v.optional(v.array(ownedAgentValidator)),
     api_token: v.string(),
   },
   handler: async (

@@ -112,14 +112,13 @@ async function launch(
       applied_configuration_revision: 1,
       capabilities: ownedCapabilities,
     });
-  const listWork = (owned_agents?: OwnedAgent[]) =>
+  const listWork = () =>
     fixtureExecutionWork(f.t, {
       owner_device_id: machine,
       daemon_boot_id: boot,
       protocol_version: 1,
       capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
       api_token: f.bearer,
-      ...(owned_agents ? { owned_agents } : {}),
     });
   return {
     ...f,
@@ -351,7 +350,7 @@ test("an owned launch with an invalid worktree_name returns failed and enqueuePe
   expect(row.conversation?.session_error).toContain("Invalid worktree name");
 });
 
-test("a terminal failed owned start sets session_error and completed status, while retryable or persistent stays active", async () => {
+test("a terminal failed owned start records its error without completing the session", async () => {
   const retryable = await launch("codex", ["codex"]);
   expect(await retryable.claimStart()).toMatchObject({ state: "claimed" });
   await retryable.t.run(async ({ db }) => {
@@ -417,7 +416,7 @@ test("a terminal failed owned start sets session_error and completed status, whi
     expect(result).toEqual({ accepted: true });
   });
   const state = await terminal.inspect();
-  expect(state.conversation?.status).toBe("completed");
+  expect(state.conversation?.status).toBe("active");
   expect(state.conversation?.session_error).toContain("0.153.3");
 });
 
@@ -454,7 +453,7 @@ test("the current boot keeps its ready Claude work after a downgrade", async () 
   await f.claimStart();
   await f.publishReady(claudeHandle);
   await f.register(["codex"]);
-  expect(await f.listWork(["codex"])).toContainEqual(
+  expect(await f.listWork()).toContainEqual(
     expect.objectContaining({
       conversationId: f.conversation,
       nextDeliverySequence: expect.any(Number),

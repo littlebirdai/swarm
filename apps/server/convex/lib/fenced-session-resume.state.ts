@@ -5,7 +5,11 @@ import { executionBinding, executionHead } from "./execution-binding.state";
 
 export async function requestOwnedResume(
   ctx: Pick<MutationCtx, "db">,
-  conversation: Pick<Doc<"conversations">, "_id" | "execution_protocol_state">,
+  conversation: Pick<
+    Doc<"conversations">,
+    "_id" | "execution_protocol_state" | "execution_stopped"
+  >,
+  onlyIfStopped = false,
 ): Promise<boolean> {
   if (conversation.execution_protocol_state !== "fenced") return false;
   const head = await executionHead(ctx, conversation._id);
@@ -14,19 +18,18 @@ export async function requestOwnedResume(
   const binding = await executionBinding(ctx, conversation._id, run);
   if (!binding?.required_capabilities.includes(STEER_BATON_CAPABILITY))
     return false;
+  const retirements = await ctx.db
+    .query("pending_worktree_retirements")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", conversation._id),
+    )
+    .collect();
+  for (const retirement of retirements) await ctx.db.delete(retirement._id);
+  if (conversation.execution_stopped)
+    await ctx.db.patch(conversation._id, { execution_stopped: undefined });
   if (!head.device_move && !head.pending_epoch && binding.state === "ready") {
-    const retirement = await ctx.db
-      .query("pending_worktree_retirements")
-      .withIndex("by_owner_device_key", (q) =>
-        q
-          .eq("owner_user_id", binding.owner_user_id)
-          .eq("owner_device_id", binding.owner_device_id)
-          .eq("conversation_id", conversation._id),
-      )
-      .first();
-    if (retirement) return true;
-    if (binding.owned_stop_requested)
-      await ctx.db.patch(binding._id, { owned_stop_requested: false });
+    if (onlyIfStopped && !conversation.execution_stopped && !retirements.length)
+      return true;
     await ctx.db.patch(head._id, {
       resume_generation: (head.resume_generation ?? 0) + 1,
     });

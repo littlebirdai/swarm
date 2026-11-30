@@ -399,14 +399,13 @@ export async function requestOwnedRunStop(
     if (!binding?.required_capabilities.includes(STEER_BATON_CAPABILITY))
       continue;
     owned = true;
-    await ctx.db.patch(binding._id, { owned_stop_requested: true });
     if (
       !retireWorktree ||
       (!binding.isolation?.isolated && !binding.isolation?.worktree_name)
     )
       continue;
     const name = binding.isolation.worktree_name ?? `cc-${conversationId}`;
-    const target = `${binding.project_path.replace(/\/+$/u, "")}/.codecast/worktrees/${name}`;
+    const target = `${binding.project_path.replace(/[\\/]+$/u, "")}/.codecast/worktrees/${name}`;
     const worktreePath =
       epoch === head.current_epoch
         ? (conversation?.worktree_path ?? target)

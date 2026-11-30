@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { spawnSessionForTask } from "./taskSpawn";
@@ -34,6 +35,7 @@ async function fixture() {
   const tables = {
     users: [{ _id: "users_one", name: "Tester" }],
     tasks: [task],
+    devices: [remoteLaunchDevice("users_one")],
     plans: [plan],
     conversations: [
       {

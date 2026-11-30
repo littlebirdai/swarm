@@ -373,12 +373,13 @@ export function registerEdgeRoutes(http: HttpRouter) {
     method: "POST",
     handler: workAction(
       parseRenewRequest,
-      (ctx, bearer, { session, run, fencing_token }) =>
+      (ctx, bearer, { session, run, fencing_token, stopping }) =>
         ctx.runMutation(internal.edgeRunLease.renew, {
           bearer,
           conversation_id: session,
           run,
           fencing_token,
+          stopping,
         }),
       { operation: "renew" },
     ),
@@ -440,10 +441,11 @@ export function registerEdgeRoutes(http: HttpRouter) {
     handler: workAction(
       parseCommandsNextRequest,
       (ctx, bearer, { machine, boot }) =>
-        ctx.runMutation(
-          internal["edge-owned-launch"].confirmBootReconciliation,
-          { bearer, machine, boot },
-        ),
+        ctx.runMutation(internal.edgeOwnedLaunch.confirmBootReconciliation, {
+          bearer,
+          machine,
+          boot,
+        }),
     ),
   });
   http.route({
@@ -452,7 +454,7 @@ export function registerEdgeRoutes(http: HttpRouter) {
     handler: workAction(
       parseRetirementConfirmation,
       (ctx, bearer, { machine, boot, retirement_id }) =>
-        ctx.runMutation(internal["edge-owned-launch"].confirmWorktreeRetired, {
+        ctx.runMutation(internal.edgeOwnedLaunch.confirmWorktreeRetired, {
           bearer,
           machine,
           boot,

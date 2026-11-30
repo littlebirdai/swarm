@@ -1,3 +1,4 @@
+import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { admitAgentSend } from "./lib/execution-steer-admission.rules";
 import { writePendingStatus } from "./lib/sessionStatusWriter";
 import {
@@ -699,6 +700,8 @@ export async function enqueuePendingMessage(
     conversation,
     fields.client_id,
   );
+
+  if (fenced) await requestOwnedResume(ctx, conversation, true);
 
   const messageId = await insertEnqueuedPendingMessage(ctx, {
     conversationId: conversation._id,

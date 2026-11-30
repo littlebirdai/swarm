@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
@@ -20,7 +21,11 @@ const PARENT = {
 };
 
 function world() {
-  const db = makeFakeDb({ users: [{ _id: OWNER }], conversations: [PARENT] });
+  const db = makeFakeDb({
+    users: [{ _id: OWNER }],
+    conversations: [PARENT],
+    devices: [remoteLaunchDevice(OWNER, "mac")],
+  });
   const ctx = {
     db,
     scheduler: { runAfter: async () => null },

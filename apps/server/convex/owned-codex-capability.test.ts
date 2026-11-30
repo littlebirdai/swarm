@@ -68,7 +68,6 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
       api_token: f.bearer,
       protocol_version: 1,
       capabilities,
-      owned_agents: ownsCodex ? ["codex"] : undefined,
     });
   expect(await list()).toEqual(await list(true));
   expect(await list(true)).toContainEqual(

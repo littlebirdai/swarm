@@ -3,7 +3,11 @@ import {
   isReservedDevice,
 } from "@codecast/cloud-hosts/cloudPlacement";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { findModelOption } from "@codecast/agent-clients/agentClients";
+import {
+  AGENT_MODEL_CONFIG,
+  findModelOption,
+  modelAgentKey,
+} from "@codecast/agent-clients/agentClients";
 import {
   OWNED_RUNTIMES,
   isOwnedAgent,
@@ -90,6 +94,7 @@ export async function enrollFreshOwnedRuntime(
     project_path?: string;
     git_root?: string;
     target_device_id?: string;
+    owner_device_id?: string;
     isolated?: boolean;
     worktree_name?: string;
     stable_mode?: string;
@@ -106,6 +111,7 @@ export async function enrollFreshOwnedRuntime(
     projectPath: launch.project_path,
     gitRoot: launch.git_root,
     targetDeviceId: launch.target_device_id,
+    ownerDeviceId: launch.owner_device_id,
   });
   const device = target ? await ownDevice(ctx, userId, target) : null;
   const boot = target ? await registeredDaemonBoot(ctx, userId, target) : null;
@@ -160,6 +166,8 @@ export async function enrollFreshOwnedRuntime(
             : {}),
         }
       : undefined;
+  if (launch.owner_device_id && launch.owner_device_id !== target)
+    await ctx.db.patch(conversationId, { owner_device_id: target });
   await initializeFencedExecutionInDb(ctx, userId, {
     conversationId,
     now,
@@ -267,7 +275,7 @@ export async function enrollLocalOwnedLaunch(
   ctx: Pick<MutationCtx, "db">,
   runner: Id<"users">,
   start: FreshLaunch,
-  opts?: { human?: boolean },
+  opts?: { human?: boolean; conversation?: Doc<"conversations"> | null },
 ): Promise<OwnedEnrollmentOutcome> {
   if (
     !isOwnedAgent(start.agentType) ||
@@ -276,14 +284,21 @@ export async function enrollLocalOwnedLaunch(
   )
     return "skipped";
 
+  const current =
+    opts && "conversation" in opts
+      ? opts.conversation
+      : await ctx.db.get(start.conversationId);
+  if (current?.cloud_placement === "pending") return "skipped";
+  const gitRoot = start.gitRoot ?? current?.git_root;
   const outcome = await enrollFreshOwnedRuntime(
     ctx,
     runner,
     start.agentType,
     start.conversationId,
     {
-      project_path: start.projectPath || start.gitRoot || undefined,
-      git_root: start.gitRoot || undefined,
+      project_path: start.projectPath ?? current?.project_path ?? gitRoot,
+      git_root: gitRoot ?? undefined,
+      owner_device_id: current?.owner_device_id,
       target_device_id: start.targetDeviceId ?? undefined,
       isolated: start.isolated,
       worktree_name: start.worktreeName,
@@ -313,8 +328,10 @@ export async function launchFencedSuccessor(
   ctx: Pick<MutationCtx, "db">,
   runner: Id<"users">,
   start: FreshLaunch,
+  conversation?: Doc<"conversations"> | null,
 ): Promise<OwnedEnrollmentOutcome | undefined> {
-  const conversation = await ctx.db.get(start.conversationId);
+  if (conversation === undefined)
+    conversation = await ctx.db.get(start.conversationId);
   if (!conversation?.execution_protocol_state) return;
   const now = start.createdAt ?? Date.now();
   const head = await executionHead(ctx, start.conversationId, "work");
@@ -364,6 +381,9 @@ export async function launchFencedSuccessor(
     ccAccount: start.ccAccount ?? current.isolation?.cc_account,
     codexAccount: start.codexAccount ?? current.isolation?.codex_account,
   };
+  const sameAgent = start.agentType === current.requested_agent;
+  const efforts = AGENT_MODEL_CONFIG[modelAgentKey(start.agentType)]?.efforts;
+  const effort = start.effort ?? current.effort;
   await ctx.db.patch(head._id, {
     successor_intent: {
       intent_id: `launch:${start.conversationId}:${current.configuration_revision + 1}`,
@@ -378,8 +398,11 @@ export async function launchFencedSuccessor(
       configuration_revision: current.configuration_revision + 1,
       model: start.model
         ? findModelOption(start.agentType, start.model)?.cliAlias
-        : current.model,
-      effort: start.effort ?? current.effort,
+        : sameAgent
+          ? current.model
+          : undefined,
+      effort:
+        effort && (sameAgent || efforts?.includes(effort)) ? effort : undefined,
       owner_device_id: target,
       protocol_version: head.protocol_version,
       required_capabilities: current.required_capabilities,
@@ -397,11 +420,15 @@ export async function enqueueFreshLocalSession(
   start: FreshLaunch,
   opts?: { human?: boolean },
 ): Promise<OwnedEnrollmentOutcome> {
+  const conversation = await ctx.db.get(start.conversationId);
   const outcome =
-    (await launchFencedSuccessor(ctx, runner, start)) ??
-    (await enrollLocalOwnedLaunch(ctx, runner, start, opts));
+    (await launchFencedSuccessor(ctx, runner, start, conversation)) ??
+    (await enrollLocalOwnedLaunch(ctx, runner, start, {
+      ...opts,
+      conversation,
+    }));
   if (outcome !== "skipped") return outcome;
-  await enqueueLegacyStartSession(ctx, runner, start);
+  await enqueueLegacyStartSession(ctx, runner, start, conversation);
   return "skipped";
 }
 

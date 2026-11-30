@@ -442,12 +442,14 @@ export const sessionDeliveryTables = {
     project_path: v.string(),
     worktree_name: v.string(),
     epoch: v.number(),
-  }).index("by_owner_device_key", [
-    "owner_user_id",
-    "owner_device_id",
-    "conversation_id",
-    "worktree_path",
-  ]),
+  })
+    .index("by_owner_device_key", [
+      "owner_user_id",
+      "owner_device_id",
+      "conversation_id",
+      "worktree_path",
+    ])
+    .index("by_conversation", ["conversation_id"]),
 
   execution_daemon_boot_allocations: defineTable({
     user_id: v.id("users"),
@@ -496,7 +498,6 @@ export const sessionDeliveryTables = {
     daemon_boot_id: v.string(),
     move_id: v.optional(v.string()),
     requires_run_lease: v.optional(v.boolean()),
-    owned_stop_requested: v.optional(v.boolean()),
     claim_id: v.optional(v.string()),
     requested_agent: v.union(
       v.literal("claude"),

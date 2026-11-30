@@ -49,6 +49,7 @@ const AFTER_CONVERSATIONS: ReadonlyArray<readonly [string, string, string]> = [
   ["edge_prompt_answers", "by_owner", "owner_user_id"],
   ["edge_transcript_receipts", "by_owner", "owner_user_id"],
   ["run_leases", "by_owner", "owner_user_id"],
+  ["pending_worktree_retirements", "by_owner_device_key", "owner_user_id"],
   ["run_event_cursors", "by_owner", "owner_user_id"],
   ["run_terminal_panes", "by_owner", "owner_user_id"],
   ["run_turn_projections", "by_owner", "owner_user_id"],

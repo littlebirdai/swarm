@@ -10,7 +10,7 @@ const TOKEN = "e".repeat(64);
 const T0 = 1_790_000_000_000;
 const CHECKOUT = "/home/steven/src/widgets";
 
-async function setup() {
+async function setup(legacyHost = false) {
   const t = convexTest(schema, allModules);
   const seeded = await t.run(async (ctx) => {
     const owner = await ctx.db.insert("users", { name: "Owner" } as any);
@@ -41,16 +41,20 @@ async function setup() {
     await ctx.db.insert("devices", {
       user_id: owner,
       device_id: "dev_linux",
+      ...(legacyHost
+        ? { is_remote: true, local_project_roots: [CHECKOUT] }
+        : {}),
       label: "Linux - box",
       platform: "linux",
-      last_seen: T0,
+      last_seen: legacyHost ? Date.now() : T0,
     } as any);
     await ctx.db.insert("devices", {
       user_id: owner,
       device_id: "dev_mac",
+      ...(legacyHost ? { is_remote: true } : {}),
       label: "macOS - mbp",
       platform: "darwin",
-      last_seen: T0,
+      last_seen: legacyHost ? Date.now() : T0,
     } as any);
     const bot = await ctx.db.insert("users", {
       name: "Team box",
@@ -182,7 +186,7 @@ describe("spawnSessionForTaskInternal", () => {
   });
 
   test("with no options the row carries none, as before", async () => {
-    const { t, task, owner } = await setup();
+    const { t, task, owner } = await setup(true);
     await t.mutation(internal.taskSpawn.spawnSessionForTaskInternal, {
       task_id: task,
       user_id: owner,
@@ -194,7 +198,7 @@ describe("spawnSessionForTaskInternal", () => {
   });
 
   test("an explicit worktree name wins over the identifier", async () => {
-    const { t, task, owner } = await setup();
+    const { t, task, owner } = await setup(true);
     await t.mutation(internal.taskSpawn.spawnSessionForTaskInternal, {
       task_id: task,
       user_id: owner,

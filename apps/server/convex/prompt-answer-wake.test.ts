@@ -30,7 +30,6 @@ test("listExecutionWork wakes with pendingPromptAnswerId on answerPrompt and cle
     daemon_boot_id: boot,
     protocol_version: FENCED_EXECUTION_PROTOCOL_VERSION,
     capabilities: [...FENCED_RUNTIME_CAPABILITIES],
-    owned_agents: ["codex", "claude"] as ("codex" | "claude")[],
     api_token: f.bearer,
   };
 

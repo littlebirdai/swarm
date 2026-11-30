@@ -78,7 +78,11 @@ async function seed() {
   const ids = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "session creation status replay");
     const user = await rows.user({ name: "Owner" });
-    await rows.device(user, { device_id: "trace-machine", last_seen: now });
+    await rows.device(user, {
+      device_id: "trace-machine",
+      is_remote: true,
+      last_seen: now,
+    });
     const task = await rows.task(user, {
       workspace: `user:${user}`,
       short_id: "ct-trace",

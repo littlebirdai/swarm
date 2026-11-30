@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -83,7 +84,7 @@ function world() {
     session_owners: [],
     messages: [],
     user_presence: [],
-    devices: [],
+    devices: [remoteLaunchDevice(ME), remoteLaunchDevice(RUNNER)],
     docs: [],
     projects: [
       {
@@ -453,6 +454,7 @@ describe("cast role restart --fresh", () => {
         _id: "devices_host",
         user_id: ME,
         device_id: "host-1",
+        is_remote: true,
         last_seen: now,
         local_project_roots: [],
       },
@@ -460,6 +462,7 @@ describe("cast role restart --fresh", () => {
         _id: "devices_laptop",
         user_id: ME,
         device_id: "laptop-1",
+        is_remote: true,
         last_seen: now,
         local_project_roots: ["/repo"],
       },
@@ -483,6 +486,7 @@ describe("cast role restart --fresh", () => {
         _id: "devices_old",
         user_id: ME,
         device_id: "old-1",
+        is_remote: true,
         last_seen: now - 7 * 86_400_000,
         local_project_roots: ["/repo"],
       },
@@ -490,6 +494,7 @@ describe("cast role restart --fresh", () => {
         _id: "devices_live",
         user_id: ME,
         device_id: "live-1",
+        is_remote: true,
         last_seen: now,
         local_project_roots: ["/repo"],
       },

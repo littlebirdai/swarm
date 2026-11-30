@@ -262,7 +262,6 @@ test.each(paths)(
       protocol_version: 1,
       daemon_boot_id: nextBoot,
       capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
-      owned_agents: ["codex"],
     });
     expect(work).toContainEqual(
       expect.objectContaining({

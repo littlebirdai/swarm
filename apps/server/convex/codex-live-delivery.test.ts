@@ -31,17 +31,13 @@ const ownedHandle =
     approvalPolicy: "on-request",
   });
 
-function listWork(
-  { t, bearer }: Awaited<ReturnType<typeof setupRunLease>>,
-  ownsNewCodex = false,
-) {
+function listWork({ t, bearer }: Awaited<ReturnType<typeof setupRunLease>>) {
   return fixtureExecutionWork(t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     protocol_version: 1,
     capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
     api_token: bearer,
-    ...(ownsNewCodex ? { owned_agents: ["codex" as const] } : {}),
   });
 }
 
@@ -81,14 +77,14 @@ test.each([
     const f = await setupRunLease();
     await acceptOwnedCodex(f);
     await f.t.run(({ db }) => db.patch(f.binding, binding));
-    const before = await listWork(f, true);
+    const before = await listWork(f);
     expect(before).toHaveLength(1);
     expect(before[0]).not.toHaveProperty("nextDeliverySequence");
     await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
       action: "sendMessage",
       args: [f.conversation, "from the composer", [], "no-pilot-wake"],
     });
-    expect(await listWork(f, true)).toEqual(before);
+    expect(await listWork(f)).toEqual(before);
   },
 );
 
@@ -121,16 +117,13 @@ test("a composer send changes the owned Codex work result and becomes an edge pe
     await call("delivery.settle", { ...permit, outcome: "applied" }),
   ).toMatchObject({ status: "recorded" });
 
-  const before = await listWork(f, true);
-  const legacyWork = await listWork(f);
+  const before = await listWork(f);
   expect(before[0]?.nextDeliverySequence).toBe(2);
-  expect(legacyWork[0]?.nextDeliverySequence).toBe(2);
 
   await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
     action: "sendMessage",
     args: [f.conversation, "from the composer", [], "live-codex-message"],
   });
-  expect((await listWork(f, true))[0]?.nextDeliverySequence).toBe(3);
   expect((await listWork(f))[0]?.nextDeliverySequence).toBe(3);
   expect(await call("permits.next", fence)).toMatchObject({
     status: "permit",
@@ -257,7 +250,7 @@ test("a ready pending successor gets no pilot wake before it activates", async (
   await f.t.run(({ db }) =>
     db.patch(f.head, { pending_epoch: 2, resume_generation: 3 }),
   );
-  const [work] = await listWork(f, true);
+  const [work] = await listWork(f);
   expect(
     work?.bindings.map(
       (binding: { request: { target: { epoch: number } } }) =>
@@ -286,7 +279,7 @@ test("a device move destination binding gets no pilot wake before it activates",
       },
     }),
   );
-  const [work] = await listWork(f, true);
+  const [work] = await listWork(f);
   expect(
     work?.bindings.map(
       (binding: { request: { target: { epoch: number } } }) =>

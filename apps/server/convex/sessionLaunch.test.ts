@@ -1,3 +1,4 @@
+import { fixtureAgentStatuses } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { dispatch } from "./dispatch";
@@ -21,6 +22,19 @@ const PERSON = "users_teammate";
 const OTHER_BOT = "users_other_bot";
 const TEAM = "teams_ours";
 const DEVICE = "mini";
+
+function ownedLaptopBoot() {
+  return {
+    _id: "boot-laptop",
+    user_id: ME,
+    owner_device_id: "laptop",
+    daemon_boot_id: "daemon-laptop",
+    boot_number: 1,
+    registration_seq: 1,
+    registered_at: Date.now(),
+    agent_statuses: fixtureAgentStatuses({ owned_agents: ["claude", "codex"] }),
+  };
+}
 
 function fixture() {
   return makeFakeDb({
@@ -229,6 +243,7 @@ describe("agent box session launch", () => {
 
   test("own machines keep their original owner and automatic routing", async () => {
     const db = fixture();
+    db._tables.execution_daemon_boots = [ownedLaptopBoot()];
     const id = await create(db, { target_device_id: undefined });
     expect(await db.get(id)).toMatchObject({
       user_id: ME,
@@ -414,8 +429,9 @@ describe("reconfigureSession — park, un-park and placed-row rules (ct-49427)",
     expect(spawns(db)[0].target_device_id).toBe("laptop");
   });
 
-  test("a following target_device_id=laptop un-parks: fields cleared, cloud_spawn superseded, start_session enqueued", async () => {
+  test("a following target_device_id=laptop un-parks: fields cleared, cloud_spawn superseded, owned run enrolled", async () => {
     const db = cloudFixture();
+    db._tables.execution_daemon_boots = [ownedLaptopBoot()];
     await reconfigure(db, { cloud_device_id: HOST });
     await reconfigure(db, { target_device_id: "laptop" });
     const row = await db.get("conv_1");
@@ -425,10 +441,11 @@ describe("reconfigureSession — park, un-park and placed-row rules (ct-49427)",
     expect(row.owner_device_id).toBe("laptop");
     expect(spawns(db)[0]).toMatchObject({ error: "superseded" });
     expect(spawns(db)[0].executed_at).toBeGreaterThan(0);
-    const start = db._tables.daemon_commands.find(
-      (c: any) => c.command === "start_session",
+    expect(row.execution_protocol_state).toBe("fenced");
+    expect(commands(db)).not.toContain("start_session");
+    expect(db._tables.execution_bindings).toContainEqual(
+      expect.objectContaining({ owner_device_id: "laptop", epoch: 1 }),
     );
-    expect(start.target_device_id).toBe("laptop");
   });
 
   test("a model-only reconfigure on a pending row patches the model and enqueues nothing", async () => {

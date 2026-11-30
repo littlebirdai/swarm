@@ -38,6 +38,7 @@ const DERIVED_FROM = [
   ...CARD_FIELDS,
   "owner_device_id",
   "execution_protocol_state",
+  "execution_stopped",
   "cloud_placement",
   "migration",
   "pending_api_error_kind",
@@ -76,6 +77,7 @@ export function sessionStartFields(conv: Doc<"conversations">) {
     card: cardOf(conv),
     daemon_delivery: daemonDeliveryStateOf(conv),
     execution_safety_blocked: isConversationSafetyBlocked(conv),
+    execution_stopped: conv.execution_stopped,
   };
 }
 
@@ -108,6 +110,7 @@ const same = (row: any, next: ReturnType<typeof sessionStartFields>) =>
   row.daemon_delivery?.owner_device_id ===
     next.daemon_delivery.owner_device_id &&
   row.execution_safety_blocked === next.execution_safety_blocked &&
+  row.execution_stopped === next.execution_stopped &&
   sameCard(row.card, next.card);
 
 /** Re-derive one conversation's row from what it is now: write it, rewrite it, or drop it with the conversation. */

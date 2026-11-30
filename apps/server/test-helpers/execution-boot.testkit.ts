@@ -82,7 +82,7 @@ export async function registerFixtureBoot(
     },
   );
   if (result.status === "accepted") {
-    await t.mutation(internal["edge-owned-launch"].confirmBootReconciliation, {
+    await t.mutation(internal.edgeOwnedLaunch.confirmBootReconciliation, {
       bearer: input.api_token,
       machine: input.owner_device_id,
       boot: input.daemon_boot_id,
@@ -134,4 +134,14 @@ export async function fixtureExecutionWork(
   >,
 ) {
   return (await t.query(api.executionBindings.listExecutionWork, args)).work;
+}
+
+export function remoteLaunchDevice(userId: string, deviceId = "fixture-host") {
+  return {
+    _id: `device-${userId}-${deviceId}`,
+    user_id: userId,
+    device_id: deviceId,
+    is_remote: true,
+    last_seen: Date.now() - 10_000,
+  };
 }

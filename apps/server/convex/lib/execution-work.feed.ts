@@ -1,5 +1,4 @@
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { type OwnedAgent } from "@codecast/agent-clients/executionBinding";
 import { ownedAgentsOf, registeredDaemonBoot } from "./execution-daemon.state";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
@@ -56,7 +55,6 @@ export async function executionWorkFor(
     daemon_boot_id: string;
     protocol_version: number;
     capabilities: Doc<"execution_bindings">["required_capabilities"];
-    owned_agents?: readonly OwnedAgent[];
   },
 ) {
   requireNonEmpty(device, "ownerDeviceId");
@@ -123,9 +121,15 @@ export async function executionWorkFor(
   ]) {
     const conversationId = head.conversation_id as Id<"conversations">;
     const card = await sessionStartOf(ctx.db, conversationId);
+    if (card?.execution_stopped) continue;
     if (card?.execution_safety_blocked === undefined) {
       const conversation = await ctx.db.get(conversationId);
-      if (conversation && isConversationSafetyBlocked(conversation)) continue;
+      if (
+        !conversation ||
+        conversation.execution_stopped ||
+        isConversationSafetyBlocked(conversation)
+      )
+        continue;
     } else if (card.execution_safety_blocked) {
       continue;
     }
@@ -167,7 +171,6 @@ export async function executionWorkFor(
           binding.state === "ready" &&
           binding.daemon_boot_id === args.daemon_boot_id
         ) &&
-        !binding.owned_stop_requested &&
         !ownedAgents.includes(binding.requested_agent)
       )
         continue;
@@ -191,7 +194,6 @@ export async function executionWorkFor(
       bindings.push({
         state: binding.state,
         daemonBootMatch: binding.daemon_boot_id === args.daemon_boot_id,
-        stopRequested: binding.owned_stop_requested === true,
         request: executionRequestWire(binding),
         ...(hasRuntimeEvidence && !binding.pre_ready_disposition
           ? { binding: bindingEvidenceWire(binding) }

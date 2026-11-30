@@ -1,3 +1,4 @@
+import { requestOwnedResume } from "./fenced-session-resume.state";
 import { requestOwnedRunStop } from "./execution-binding.state";
 import { heartbeatsFor } from "./sessionHeartbeat";
 import { refuseSeatKill } from "./seatKill";
@@ -254,6 +255,8 @@ export async function enqueueKillAndResume(
   userId: Id<"users">,
   conv: {
     _id: Id<"conversations">;
+    execution_protocol_state?: Doc<"conversations">["execution_protocol_state"];
+    execution_stopped?: boolean;
     session_id?: string;
     project_path?: string;
     git_root?: string;
@@ -283,6 +286,7 @@ export async function enqueueKillAndResume(
   ) {
     return { deduplicated: true };
   }
+  if (await requestOwnedResume(ctx, conv)) return { deduplicated: true };
   const resumeArgs = {
     session_id: conv.session_id,
     conversation_id: conv._id,
@@ -424,13 +428,14 @@ export async function killConversation(
   // session_id the client passes along. Address the command to the RUNNER's
   // daemon (conv.user_id) — an owner's kill must reach the machine actually
   // running the session; ghost rows fall back to the caller.
-  if (
-    !(await requestOwnedRunStop(
+  const owned =
+    conv?.execution_protocol_state &&
+    (await requestOwnedRunStop(
       ctx,
       args.conversation_id,
       !opts?.keepWorkspace,
-    ))
-  )
+    ));
+  if (!owned)
     await ctx.db.insert("daemon_commands", {
       user_id: conv?.user_id ?? userId,
       command: "kill_session",
@@ -456,6 +461,7 @@ export async function killConversation(
     // A persistent anchor session never auto-completes — a dismiss/kill gesture
     // on its pinned card puts it to sleep, it isn't retired. Only an explicit
     // decommissionAnchor (which clears `persistent` first) may complete it.
+    if (owned) patch.execution_stopped = true;
     if (args.mark_completed && !conv.persistent) {
       patch.status = "completed";
     }
