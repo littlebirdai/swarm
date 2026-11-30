@@ -143,7 +143,11 @@ export interface OwnedRuntimeProfile {
     | null;
   command(): readonly [string, ...string[]];
   observe(binding: ReadyBinding, event: CanonicalEvent): Promise<void>;
-  receiptJournal?(journal: DeliveryReceiptJournal): DeliveryReceiptJournal;
+  receiptJournal?(
+    journal: DeliveryReceiptJournal,
+    epoch: number,
+  ): DeliveryReceiptJournal;
+  close?(conversationId: string, epoch: number): void;
   beforeSteer(
     binding: ReadyBinding,
     delivery: { readonly deliveryId: string; readonly text: string },
@@ -260,17 +264,42 @@ export class OwnedProfileSet {
   }
 
   checkVersions(): Promise<void> {
-    return (this.checking ??= this.gated().then((gated) =>
-      Promise.all(
-        gated.map(async (profile) => {
-          const check = await profile.checkVersion?.();
-          if (!check) return;
-          this.log(`[owned-${profile.agent}] ${check.message}`);
-          if (!check.owned) return;
-          this.profiles.push(profile);
-          this.ready.add(profile.agent);
-        }),
-      ).then(() => {}),
-    ));
+    return (this.checking ??= this.loadGated().then((complete) => {
+      if (!complete) this.checking = undefined;
+    }));
+  }
+
+  private async loadGated(): Promise<boolean> {
+    let gated: readonly OwnedRuntimeProfile[];
+    try {
+      gated = await this.gated();
+    } catch (error) {
+      this.log(
+        `[owned-runtime] could not load the owned profiles: ${String(error)}`,
+      );
+      return false;
+    }
+    const checked = await Promise.all(
+      gated.map((profile) => this.admit(profile)),
+    );
+    return checked.every(Boolean);
+  }
+
+  private async admit(profile: OwnedRuntimeProfile): Promise<boolean> {
+    if (this.ready.has(profile.agent)) return true;
+    try {
+      const check = await profile.checkVersion?.();
+      if (!check) return true;
+      this.log(`[owned-${profile.agent}] ${check.message}`);
+      if (!check.owned) return true;
+    } catch (error) {
+      this.log(
+        `[owned-${profile.agent}] version check failed: ${String(error)}`,
+      );
+      return false;
+    }
+    this.profiles.push(profile);
+    this.ready.add(profile.agent);
+    return true;
   }
 }
