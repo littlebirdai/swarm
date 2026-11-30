@@ -1,8 +1,6 @@
 import { test, expect } from "bun:test";
-import { readFileSync } from "node:fs";
 import { SyncService } from "./syncService.js";
-import { functionBlock } from "./test-helpers/sourceRegion.js";
-import { redactSecrets } from "./redact.js";
+import { mapMessageForSync } from "./workers/prepared-sync.js";
 import {
   beginMessagePreparation,
   finishPreparationMessage,
@@ -11,15 +9,7 @@ import {
 } from "./messagePreparation.js";
 
 test("preparation matches actual daemon and SyncService content, thinking, tool and UTF16 contracts", async () => {
-  const source = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
-  const bodies = ["mapRole", "prepMessageForSync"]
-    .map((name) => functionBlock(source, name).text)
-    .join("\n");
-  const code = new Bun.Transpiler({ loader: "ts" }).transformSync(bodies);
-  const prepare = new Function(
-    "redactSecrets",
-    code + "\nreturn prepMessageForSync;",
-  )(redactSecrets);
+  const prepare = (msg: any) => mapMessageForSync(msg, true);
   const token = "ghp_" + "A".repeat(36);
   const contents = [
     "ordinary text",

@@ -919,11 +919,8 @@ import {
   closeDaemonWorkers,
   daemonWorkersEnabled,
 } from "./workers/bridge.js";
-import {
-  collectScan,
-  visitScan,
-  scanCanFallback,
-} from "./workers/scanClient.js";
+import { mapMessageForSync } from "./workers/prepared-sync.js";
+import { collectScan, visitScan } from "./workers/scanClient.js";
 import { ScanCancelled, yieldScanBatch } from "./scanBatch.js";
 import { recentScan } from "./workers/scanJobs.js";
 import type { ScanJob, ScanRow } from "./workers/scanTypes.js";
@@ -5941,16 +5938,11 @@ export function refreshLocalProjectRoots(): Promise<void> {
   const promise = (async () => {
     let roots: string[];
     if (daemonWorkersEnabled()) {
-      try {
-        const rows = await collectScan({ name: "roots", home, started });
-        roots = rows.map((r) => {
-          if (r.type !== "root") throw new Error("invalid root observation");
-          return r.path;
-        });
-      } catch (error) {
-        if (!scanCanFallback(error)) throw error;
-        roots = await enumerateLocalRootsAsync(home, started);
-      }
+      const rows = await collectScan({ name: "roots", home, started });
+      roots = rows.map((r) => {
+        if (r.type !== "root") throw new Error("invalid root observation");
+        return r.path;
+      });
     } else roots = await enumerateLocalRootsAsync(home, started);
     if (
       generation === localRootsGeneration &&
@@ -11496,46 +11488,6 @@ export type RawMessage = {
 // now belongs to a different user (Convex returns "Unauthorized: can only add messages to
 // your own conversations"). Both mean: drop the cache, let createConversation re-resolve
 // by (session_id, current user_id). Retrying without re-resolving spins forever.
-function mapRole(role: string): "human" | "assistant" | "system" {
-  return role === "user" ? "human" : role === "system" ? "system" : "assistant";
-}
-
-function prepMessageForSync(msg: RawMessage): {
-  messageUuid?: string;
-  role: "human" | "assistant" | "system";
-  content: string;
-  timestamp: number;
-  thinking?: string;
-  toolCalls?: any;
-  toolResults?: any;
-  images?: any;
-  files?: any;
-  subtype?: string;
-  model?: string;
-  usage?: ParsedMessage["usage"];
-  apiMessageId?: string;
-  sourceUuid?: string;
-} {
-  return {
-    messageUuid: msg.uuid,
-    sourceUuid: (msg as ParsedMessage).sourceUuid,
-    role: mapRole(msg.role),
-    content: redactSecrets(msg.content),
-    timestamp: msg.timestamp,
-    thinking: msg.thinking,
-    toolCalls: msg.toolCalls,
-    toolResults: msg.toolResults,
-    images: msg.images,
-    files: msg.files,
-    subtype: msg.subtype,
-    model: msg.model,
-    // Token usage and the Claude message id ride to the server, which counts
-    // usage once per id (org-roles-standing.md T4).
-    usage: (msg as ParsedMessage).usage,
-    apiMessageId: (msg as ParsedMessage).apiMessageId,
-  };
-}
-
 // Codex's app-server streams only the AGENT's output items back to us; the prompt we send
 // via turn/start is never replayed (unlike Claude, whose JSONL echoes the user turn, so
 // parseSessionFile captures it). Left to the live stream alone a Codex conversation persists
@@ -11587,7 +11539,8 @@ async function syncMessagesBatch(
         }
       }
     : undefined;
-  const prepared = messages.map(prepMessageForSync);
+  const redactInLoop = !daemonWorkersEnabled();
+  const prepared = messages.map((msg) => mapMessageForSync(msg, redactInLoop));
   await syncService.offloadImages(prepared);
   guard?.();
   if (retryQueue.hasPendingConversation(conversationId)) {
@@ -23203,12 +23156,7 @@ async function freshSessionObservation(
   };
   let rows: ScanRow[];
   if (daemonWorkersEnabled()) {
-    try {
-      rows = await collectScan(job);
-    } catch (error) {
-      if (!scanCanFallback(error)) throw error;
-      rows = await recentScan(job);
-    }
+    rows = await collectScan(job);
   } else rows = await recentScan(job);
   if (
     home !== (process.env.HOME || "") ||
@@ -35544,16 +35492,7 @@ export async function findStaleCursorSessions(
       .map(([file]) => file);
     for (let i = 0; i < changed.length; i += 128) {
       const paths = changed.slice(i, i + 128);
-      let rows: ScanRow[];
-      try {
-        rows = await collectScan({ name: "cursorDatabases", paths });
-      } catch (error) {
-        if (!scanCanFallback(error)) throw error;
-        const { observeCursorDatabase } =
-          await import("./workers/cursorObservation.js");
-        rows = [];
-        for (const file of paths) rows.push(await observeCursorDatabase(file));
-      }
+      const rows = await collectScan({ name: "cursorDatabases", paths });
       for (const row of rows) {
         if (row.type === "cursorError") continue;
         if (row.type !== "cursorDb")

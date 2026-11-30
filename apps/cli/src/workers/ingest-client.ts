@@ -1,18 +1,16 @@
 import fs from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { ingestWorkerHost } from "./bridge.js";
-import { WorkerUnavailable } from "./host.js";
 import { yieldScanBatch } from "../scanBatch.js";
 import { IngestAssembler, ingestRetainedWeight } from "./ingestTransport.js";
 import {
-  readIngestJob,
   ingestIdentity,
   sameIngestFile,
   samePersistedFile,
   sameIngestSnapshot,
   ingestWalIdentity,
   sameIngestWal,
-} from "./ingest-jobs.js";
+} from "./ingest-identity.js";
 import {
   validIngestPage,
   type IngestJob,
@@ -261,59 +259,57 @@ export async function readTranscriptIngest(
       current();
       return result;
     };
-    if (!host) return await finish(await readIngestJob(job, current));
-    const assembler = new IngestAssembler();
-    try {
-      for (;;) {
-        current();
-        const page = (await host.request(
-          "ingest",
-          cursor
-            ? { action: "next", cursor, generation: job.generation, sequence }
-            : { action: "open", job },
-          { timeoutMs: budget.remaining(), signal: budget.signal },
-        )) as IngestPage;
-        closeSequence = sequence + 1;
-        if (!cursor) {
-          cursor = page.cursor;
-          hostGeneration = host.state.generation;
-        }
-        current();
-        if (!validIngestPage(page))
-          throw new Error("invalid ingest page or no progress");
-        if (
-          (hostGeneration !== undefined &&
-            hostGeneration !== host.state.generation) ||
-          page.generation !== job.generation ||
-          page.sequence !== sequence ||
-          (cursor && page.cursor !== cursor)
-        )
-          throw new Error("ingest response identity mismatch");
-        hostGeneration = host.state.generation;
-        cursor = page.cursor;
-        sequence++;
-        assembler.push(page.tokens);
-        await yieldScanBatch();
-        current();
-        if (page.done) {
-          cursor = undefined;
-          break;
-        }
-      }
-      return await finish(assembler.finish());
-    } catch (error) {
-      current();
-      if (
-        !(error instanceof WorkerUnavailable) ||
-        job.identity.size > 256 * 1024 ||
-        ["cursorDb", "opencode"].includes(job.client) ||
-        job.recoverBackup
-      )
-        throw error;
-      const result = await readIngestJob(job, current);
-      current();
-      return await finish(result);
+    if (!host) {
+      const { readIngestJob } = await import("./ingest-jobs.js");
+      return await finish(await readIngestJob(job, current));
     }
+    if (host.isThreadPool) {
+      current();
+      const raw = await host.request("ingestDirect", job, {
+        timeoutMs: budget.remaining(),
+        signal: budget.signal,
+      });
+      current();
+      return await finish(raw);
+    }
+    const assembler = new IngestAssembler();
+    for (;;) {
+      current();
+      const page = (await host.request(
+        "ingest",
+        cursor
+          ? { action: "next", cursor, generation: job.generation, sequence }
+          : { action: "open", job },
+        { timeoutMs: budget.remaining(), signal: budget.signal },
+      )) as IngestPage;
+      closeSequence = sequence + 1;
+      if (!cursor) {
+        cursor = page.cursor;
+        hostGeneration = host.state.generation;
+      }
+      current();
+      if (!validIngestPage(page))
+        throw new Error("invalid ingest page or no progress");
+      if (
+        (hostGeneration !== undefined &&
+          hostGeneration !== host.state.generation) ||
+        page.generation !== job.generation ||
+        page.sequence !== sequence ||
+        (cursor && page.cursor !== cursor)
+      )
+        throw new Error("ingest response identity mismatch");
+      hostGeneration = host.state.generation;
+      cursor = page.cursor;
+      sequence++;
+      assembler.push(page.tokens);
+      await yieldScanBatch();
+      current();
+      if (page.done) {
+        cursor = undefined;
+        break;
+      }
+    }
+    return await finish(assembler.finish());
   } finally {
     try {
       if (

@@ -26,6 +26,25 @@ export type {
 } from "./heartbeat-flush";
 export type { MachineOptions, SupervisionLimits } from "./machine";
 export type { RestartLimit } from "./service-supervision";
+export {
+  DEFAULT_WORKER_POOL_CONFIG,
+  startWorkerPool,
+  WorkerPoolClientError,
+  type PoolJob,
+  type PoolStatus,
+  type WorkerPoolConfig,
+  type WorkerPoolFacade,
+  type WorkerPoolFailureReason,
+  type WorkerPoolOptions,
+  type WorkerPoolState,
+  type WorkerPoolSubmitInput,
+  type WorkerPoolSubmitResult,
+  type WorkerSlotState,
+  type WorkerSlotStatus,
+  type WorkerThreadCallbacks,
+  type WorkerThreadFactory,
+  type WorkerThreadHandle,
+} from "./worker-pool-facade";
 
 export type MachineConnection = {
   siteUrl: string;

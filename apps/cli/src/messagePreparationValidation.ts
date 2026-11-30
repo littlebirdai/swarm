@@ -152,6 +152,9 @@ function* input(value: unknown, origin: PreparationOrigin): Generator<number> {
       "subtype",
       "model",
       "stopReason",
+      "usage",
+      "apiMessageId",
+      "deliveryIds",
     ]);
     requireValue(
       typeof msg.role === "string" &&
@@ -168,6 +171,7 @@ function* input(value: unknown, origin: PreparationOrigin): Generator<number> {
       "subtype",
       "model",
       "stopReason",
+      "apiMessageId",
     ]);
     for (const key of ["toolCalls", "toolResults", "images", "files"])
       requireValue(msg[key] === undefined || Array.isArray(msg[key]));
@@ -226,13 +230,22 @@ function* wire(value: unknown): Generator<number> {
     "files",
     "subtype",
     "model",
+    "usage",
+    "api_message_id",
+    "delivery_ids",
   ]);
   requireValue(
     ["user", "assistant", "system"].includes(value.role) &&
       typeof value.content === "string" &&
       Number.isFinite(value.timestamp),
   );
-  strings(value, ["message_uuid", "thinking", "subtype", "model"]);
+  strings(value, [
+    "message_uuid",
+    "thinking",
+    "subtype",
+    "model",
+    "api_message_id",
+  ]);
   for (const key of ["tool_calls", "tool_results", "images", "files"])
     requireValue(value[key] === undefined || Array.isArray(value[key]));
   for (const call of value.tool_calls ?? []) {

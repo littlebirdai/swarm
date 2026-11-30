@@ -1874,107 +1874,31 @@ export class SyncService {
     await this.offloadImages(params.messages);
     await this.offloadFiles(params.messages);
 
-    const roleMap: Record<string, "user" | "assistant" | "system" | "tool"> = {
-      human: "user",
-      assistant: "assistant",
-      system: "system",
-    };
-
     const preparedMessages: Array<any> = [];
     const preparedIndexes = onBatchAccepted
       ? new Map<object, number>()
       : undefined;
-    for (const [inputIndex, msg] of params.messages.entries()) {
-      const redactedContent = truncate(
-        redactSecrets(msg.content),
-        MAX_CONTENT_SIZE,
-      );
-      const redactedThinking = msg.thinking
-        ? truncate(redactSecrets(msg.thinking), MAX_CONTENT_SIZE)
-        : undefined;
-      const toolCalls = msg.toolCalls?.map((tc) => ({
-        id: tc.id,
-        name: tc.name,
-        input: truncate(
-          redactSecrets(JSON.stringify(tc.input)),
-          MAX_TOOL_RESULT_SIZE,
-        ),
-      }));
-      const toolResults = msg.toolResults?.map((tr) => ({
-        tool_use_id: tr.toolUseId,
-        content: truncate(redactSecrets(tr.content), MAX_TOOL_RESULT_SIZE),
-        is_error: tr.isError,
-      }));
-
-      const images: Array<{
-        media_type: string;
-        storage_id?: string;
-        data?: string;
-        tool_use_id?: string;
-      }> = [];
-      if (msg.images && msg.images.length > 0) {
-        const imagesToProcess = msg.images.slice(0, MAX_IMAGES_PER_MESSAGE);
-        for (const img of imagesToProcess) {
-          // Already offloaded (e.g. by offloadImages before enqueue) — pass through.
-          if (img.storageId) {
-            images.push({
-              media_type: img.mediaType,
-              storage_id: img.storageId,
-              tool_use_id: img.toolUseId,
-            });
-            continue;
-          }
-          if (!img.data) continue;
-          const storageId = await this.uploadImage(img.data, img.mediaType);
-          if (storageId) {
-            images.push({
-              media_type: img.mediaType,
-              storage_id: storageId,
-              tool_use_id: img.toolUseId,
-            });
-          } else {
-            const decoded = decodeImageBase64(img.data);
-            const dataBytes = decoded?.data.length;
-            if (
-              decoded &&
-              dataBytes !== undefined &&
-              dataBytes <= MAX_INLINE_IMAGE_SIZE
-            ) {
-              images.push({
-                media_type: decoded.mediaType,
-                data: img.data,
-                tool_use_id: img.toolUseId,
-              });
-            } else {
-              console.warn(
-                decoded
-                  ? `[SyncService] Image dropped: upload failed and too large for inline (${dataBytes} bytes)`
-                  : "[SyncService] Image dropped: unsupported or invalid image payload",
-              );
-            }
-          }
-        }
-      }
-
-      preparedMessages.push({
-        message_uuid: msg.messageUuid,
-        role: roleMap[msg.role],
-        content: redactedContent,
-        thinking: redactedThinking,
-        tool_calls: toolCalls,
-        tool_results: toolResults,
-        images: images.length > 0 ? images : undefined,
-        files: filesForWire(msg.files),
-        subtype: msg.subtype,
-        model: msg.model,
-        timestamp: msg.timestamp,
-        usage: msg.usage,
-        api_message_id: msg.apiMessageId,
-        ...(msg.deliveryIds?.length ? { delivery_ids: msg.deliveryIds } : {}),
-      });
-      preparedIndexes?.set(
-        preparedMessages[preparedMessages.length - 1],
-        inputIndex,
+    const { tryPrepareMessagesInWorker, prepareMessagesLocally } =
+      await import("./workers/prepared-sync.js");
+    if (
+      !(await tryPrepareMessagesInWorker(
+        params.messages,
+        MAX_IMAGES_PER_MESSAGE,
+        preparedMessages,
+        preparedIndexes,
+      ))
+    ) {
+      await prepareMessagesLocally(
+        params.messages,
+        {
+          maxContentSize: MAX_CONTENT_SIZE,
+          maxToolResultSize: MAX_TOOL_RESULT_SIZE,
+          maxImagesPerMessage: MAX_IMAGES_PER_MESSAGE,
+          maxInlineImageSize: MAX_INLINE_IMAGE_SIZE,
+          uploadImage: (data, mediaType) => this.uploadImage(data, mediaType),
+        },
+        preparedMessages,
+        preparedIndexes,
       );
     }
 

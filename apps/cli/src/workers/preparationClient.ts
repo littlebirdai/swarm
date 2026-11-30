@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
+import type { WorkerRequestHost } from "../daemon-pool-worker-host.js";
 import { ingestWorkerHost } from "./bridge.js";
-import { WorkerHost, WorkerUnavailable } from "./host.js";
+import { WorkerUnavailable } from "./host.js";
 import { IngestAssembler, ingestTokenPages } from "./ingestTransport.js";
 import {
   PREPARATION_COMPUTE_MS,
@@ -22,7 +23,7 @@ type Command = PreparationPayload extends infer P
     ? Omit<P, "cursor" | "generation" | "sequence">
     : never
   : never;
-const occupied = new WeakSet<WorkerHost>();
+const occupied = new WeakSet<WorkerRequestHost>();
 const yieldMain = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 export class MessagePreparation {
@@ -43,7 +44,7 @@ export class MessagePreparation {
   peakWorkerRss = 0;
   maxPageBytes = 0;
   private constructor(
-    private readonly host: WorkerHost,
+    private readonly host: WorkerRequestHost,
     private readonly messageCount: number,
     private readonly signal?: AbortSignal,
   ) {
@@ -56,7 +57,7 @@ export class MessagePreparation {
   static async open(
     messages: PreparationMessage[],
     origin: PreparationOrigin,
-    options: { host?: WorkerHost; signal?: AbortSignal } = {},
+    options: { host?: WorkerRequestHost; signal?: AbortSignal } = {},
   ): Promise<MessagePreparation> {
     const host = options.host ?? ingestWorkerHost();
     if (!host || occupied.has(host))

@@ -15,18 +15,45 @@
  * the same call that sets it is the one that creates `probe`.
  */
 
+import type { WorkerRequestHost } from "../daemon-pool-worker-host.js";
 import type { WorkerHost, WorkerHostOptions } from "./host.js";
 import type { ProbeOptions, ProbeResult } from "./operations.js";
 
 let probe: WorkerHost | null = null;
-let scan: WorkerHost | null = null;
-let ingest: WorkerHost | null = null;
+let scan: WorkerRequestHost | null = null;
+let ingest: WorkerRequestHost | null = null;
+let sharedPool: { close(): void } | null = null;
 
 /** The values `routeProbe` needs, captured when the workers were turned on. */
 let runtime: {
   probeForExec: typeof import("./operations.js").probeForExec;
   WorkerUnavailable: typeof import("./host.js").WorkerUnavailable;
 } | null = null;
+
+function wantsSubprocessHost(options: WorkerHostOptions): boolean {
+  return Boolean(options.invocation || options.spawnChild);
+}
+
+function defaultProbeOptions(options: WorkerHostOptions): WorkerHostOptions {
+  if (
+    options.invocation ||
+    options.spawnChild ||
+    typeof Bun === "undefined" ||
+    import.meta.url.includes("/$bunfs/") ||
+    import.meta.url.includes("~BUN/")
+  ) {
+    return options;
+  }
+  const entry = new URL("./probe-entry.ts", import.meta.url).pathname;
+  if (!entry.endsWith(".ts")) return options;
+  return {
+    ...options,
+    invocation: {
+      command: process.execPath,
+      args: ["--smol", entry],
+    },
+  };
+}
 
 export async function configureDaemonWorkers(
   options: WorkerHostOptions = {},
@@ -43,25 +70,44 @@ export async function configureDaemonWorkers(
       probeForExec: operations.probeForExec,
       WorkerUnavailable: host.WorkerUnavailable,
     };
-    probe = new host.WorkerHost("probe", options);
-    scan = new host.WorkerHost("scan", scanOptions);
-    ingest = new host.WorkerHost("ingest", ingestOptions);
+    probe = new host.WorkerHost("probe", defaultProbeOptions(options));
+    const useScanSubprocess = wantsSubprocessHost(scanOptions);
+    const useIngestSubprocess = wantsSubprocessHost(ingestOptions);
+    if (!useScanSubprocess || !useIngestSubprocess) {
+      const { SharedWorkerThreadPool } =
+        await import("../daemon-pool-worker-host.js");
+      const pool = await SharedWorkerThreadPool.start();
+      sharedPool = pool;
+      scan = useScanSubprocess
+        ? new host.WorkerHost("scan", scanOptions)
+        : pool.createKindHost("scan");
+      ingest = useIngestSubprocess
+        ? new host.WorkerHost("ingest", ingestOptions)
+        : pool.createKindHost("ingest");
+    } else {
+      scan = new host.WorkerHost("scan", scanOptions);
+      ingest = new host.WorkerHost("ingest", ingestOptions);
+    }
   }
   return probe;
 }
 
 export function closeDaemonWorkers() {
   probe?.close();
+  if (sharedPool) {
+    sharedPool.close();
+    sharedPool = null;
+  }
   scan?.close();
   ingest?.close();
   probe = null;
   scan = null;
   ingest = null;
 }
-export function scanWorkerHost(): WorkerHost | null {
+export function scanWorkerHost(): WorkerRequestHost | null {
   return scan;
 }
-export function ingestWorkerHost(): WorkerHost | null {
+export function ingestWorkerHost(): WorkerRequestHost | null {
   return ingest;
 }
 export function daemonWorkersEnabled(): boolean {

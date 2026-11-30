@@ -30,14 +30,16 @@ if (
   });
   process.exit(guarded.status ?? 1);
 } else if (workerArgs[0] === "_worker") {
-  import("./workers/runtime.js")
-    .then(({ runWorker }) =>
-      runWorker(workerArgs.length === 2 ? workerArgs[1] : ""),
-    )
-    .catch(() => {
-      process.stderr.write("worker startup failed\n");
-      process.exit(64);
-    });
+  const kind = workerArgs.length === 2 ? workerArgs[1] : "";
+  (kind === "probe"
+    ? import("./workers/probe-runtime.js").then(({ runProbeWorker }) =>
+        runProbeWorker(),
+      )
+    : import("./workers/runtime.js").then(({ runWorker }) => runWorker(kind))
+  ).catch(() => {
+    process.stderr.write("worker startup failed\n");
+    process.exit(64);
+  });
 } else if (process.env.CODECAST_WORKER === "1") {
   process.stderr.write("worker CLI recursion refused\n");
   process.exit(64);

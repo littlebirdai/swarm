@@ -32,6 +32,9 @@ export type PreparationMessage = {
   files?: SyncFile[];
   subtype?: string;
   model?: string;
+  usage?: unknown;
+  apiMessageId?: string;
+  deliveryIds?: string[];
 };
 export type PreparationOrigin = "transcript" | "service";
 export type PreparedWireMessage = ReturnType<typeof finishPreparationMessage>;
@@ -82,6 +85,9 @@ export function beginMessagePreparation(
           files: msg.files,
           subtype: msg.subtype,
           model: msg.model,
+          usage: msg.usage,
+          apiMessageId: msg.apiMessageId,
+          deliveryIds: msg.deliveryIds,
         },
   );
 }
@@ -169,5 +175,10 @@ export function finishPreparationMessage(msg: PreparationMessage) {
     subtype: msg.subtype,
     model: msg.model,
     timestamp: msg.timestamp,
+    ...(msg.usage !== undefined ? { usage: msg.usage } : {}),
+    ...(msg.apiMessageId !== undefined
+      ? { api_message_id: msg.apiMessageId }
+      : {}),
+    ...(msg.deliveryIds?.length ? { delivery_ids: msg.deliveryIds } : {}),
   };
 }
