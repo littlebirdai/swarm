@@ -1,7 +1,6 @@
 import {
   DEFAULT_WORKER_POOL_CONFIG,
   type PoolJob,
-  type PoolStatus,
   type WorkerPoolAction,
   type WorkerPoolConfig,
   type WorkerPoolEvent,
@@ -9,784 +8,475 @@ import {
   type WorkerSlotState,
 } from "./worker-pool-types";
 
-export {
-  DEFAULT_WORKER_POOL_CONFIG,
-  type PoolJob,
-  type PoolStatus,
-  type WorkerPoolAction,
-  type WorkerPoolConfig,
-  type WorkerPoolEvent,
-  type WorkerPoolFailureReason,
-  type WorkerPoolState,
-  type WorkerSlotState,
-  type WorkerSlotStatus,
-} from "./worker-pool-types";
+export * from "./worker-pool-types";
+
+function emptySlot(slot: number, generation = 0): WorkerSlotState {
+  return {
+    slot,
+    generation,
+    status: "stopped",
+    inflight: [],
+    retryAtMs: 0,
+    lastHeartbeatMs: 0,
+    ackedVersion: -1,
+    pushedVersion: 0,
+    openCursors: 0,
+    retainedBytes: 0,
+    marked: false,
+  };
+}
 
 export function createInitialWorkerPoolState(
-  config: WorkerPoolConfig = DEFAULT_WORKER_POOL_CONFIG,
+  config = DEFAULT_WORKER_POOL_CONFIG,
+  incarnation = 1,
+  version = 0,
+  lastGoodVersion = 0,
+  snapshot = new SharedArrayBuffer(0),
 ): WorkerPoolState {
-  const workers: WorkerSlotState[] = [];
-  for (let slot = 0; slot < config.poolSize; slot++) {
-    workers.push({
-      slot,
-      status: "stopped",
-      generation: 0,
-      inflight: [],
-      retryAtMs: 0,
-      lastHeartbeatMs: 0,
-    });
-  }
   return {
-    status: "running",
-    workers,
+    status: "new",
+    incarnation,
+    version,
+    lastGoodVersion,
+    snapshot,
+    workers: Array.from({ length: config.poolSize }, (_, slot) =>
+      emptySlot(slot),
+    ),
     queue: [],
-    nextGeneration: 1,
     crashes: [],
+    wakeUntil: -1,
+    nextToken: 0,
   };
-}
-
-function compatibleForSlot(job: PoolJob, worker: WorkerSlotState): boolean {
-  return (
-    job.pinnedGeneration === undefined ||
-    job.pinnedGeneration === worker.generation
-  );
-}
-
-function updateWorker(
-  workers: ReadonlyArray<WorkerSlotState>,
-  slot: number,
-  next: WorkerSlotState,
-): ReadonlyArray<WorkerSlotState> {
-  return workers.map((w) => (w.slot === slot ? next : w));
-}
-
-function dispatchQueueToSlot(
-  state: WorkerPoolState,
-  slot: number,
-  config: WorkerPoolConfig,
-  actions: WorkerPoolAction[],
-): WorkerPoolState {
-  const worker = state.workers[slot];
-  if (!worker || (worker.status !== "ready" && worker.status !== "busy"))
-    return state;
-  let inflight = [...worker.inflight];
-  const remaining: PoolJob[] = [];
-  for (const job of state.queue) {
-    if (
-      inflight.length < config.maxInflightPerWorker &&
-      compatibleForSlot(job, worker)
-    ) {
-      const dispatched: PoolJob = { ...job, attempts: job.attempts + 1 };
-      inflight.push(dispatched);
-      actions.push({
-        type: "sendJob",
-        slot,
-        generation: worker.generation,
-        job: dispatched,
-      });
-    } else {
-      remaining.push(job);
-    }
-  }
-  const nextWorker: WorkerSlotState = {
-    ...worker,
-    status: inflight.length > 0 ? "busy" : "ready",
-    inflight,
-  };
-  return {
-    ...state,
-    workers: updateWorker(state.workers, slot, nextWorker),
-    queue: remaining,
-  };
-}
-
-function handleCrash(
-  state: WorkerPoolState,
-  slot: number,
-  generation: number,
-  reason: string,
-  nowMs: number,
-  waking: boolean,
-  config: WorkerPoolConfig,
-  actions: WorkerPoolAction[],
-): WorkerPoolState {
-  const worker = state.workers[slot];
-  if (!worker || worker.generation !== generation) return state;
-  if (worker.status === "stopped" || worker.status === "restarting")
-    return state;
-
-  actions.push({ type: "terminateWorker", slot, generation });
-
-  const requeued: PoolJob[] = [];
-  for (const job of worker.inflight) {
-    if (
-      state.status === "running" &&
-      job.retryable &&
-      job.pinnedGeneration === undefined &&
-      job.attempts < job.maxAttempts &&
-      nowMs < job.deadlineMs
-    ) {
-      requeued.push(job);
-    } else {
-      actions.push({
-        type: "rejectJob",
-        jobId: job.id,
-        reason: "unavailable",
-        message: reason,
-      });
-    }
-  }
-
-  const otherLive = state.workers.some(
-    (w) =>
-      w.slot !== slot &&
-      (w.status === "starting" || w.status === "ready" || w.status === "busy"),
-  );
-  const keptQueue: PoolJob[] = [];
-  for (const job of state.queue) {
-    if (job.pinnedGeneration === generation || (!otherLive && !job.retryable)) {
-      actions.push({
-        type: "rejectJob",
-        jobId: job.id,
-        reason: "unavailable",
-        message: reason,
-      });
-    } else {
-      keptQueue.push(job);
-    }
-  }
-  const nextQueue = [...requeued, ...keptQueue];
-
-  let nextCrashes = state.crashes.filter(
-    (t) => nowMs - t < config.restartWindowMs,
-  );
-  if (state.status === "running" && !waking) {
-    nextCrashes = [...nextCrashes, nowMs];
-  }
-
-  const hitLimit =
-    state.status === "running" &&
-    !waking &&
-    nextCrashes.length >= config.maxRestarts;
-
-  if (state.status !== "running" || hitLimit) {
-    const stoppedWorker: WorkerSlotState = {
-      ...worker,
-      status: "stopped",
-      inflight: [],
-      retryAtMs: 0,
-    };
-    const nextWorkers = updateWorker(state.workers, slot, stoppedWorker);
-    const allStopped = nextWorkers.every((w) => w.status === "stopped");
-    const nextStatus: PoolStatus =
-      hitLimit || (state.status === "draining" && allStopped)
-        ? "stopped"
-        : state.status;
-    if (nextStatus === "stopped") {
-      for (const other of nextWorkers) {
-        if (other.slot !== slot && other.status !== "stopped") {
-          actions.push({
-            type: "terminateWorker",
-            slot: other.slot,
-            generation: other.generation,
-          });
-          for (const job of other.inflight) {
-            actions.push({
-              type: "rejectJob",
-              jobId: job.id,
-              reason: "unavailable",
-              message: reason,
-            });
-          }
-        }
-      }
-      for (const job of nextQueue) {
-        actions.push({
-          type: "rejectJob",
-          jobId: job.id,
-          reason: "unavailable",
-          message: reason,
-        });
-      }
-      return {
-        ...state,
-        status: "stopped",
-        workers: nextWorkers.map((w) => ({
-          ...w,
-          status: "stopped",
-          inflight: [],
-          retryAtMs: 0,
-        })),
-        queue: [],
-        crashes: nextCrashes,
-      };
-    }
-    return {
-      ...state,
-      status: nextStatus,
-      workers: nextWorkers,
-      queue: nextQueue,
-      crashes: nextCrashes,
-    };
-  }
-
-  const delayMs = waking
-    ? 0
-    : (config.backoffMs[
-        Math.min(
-          Math.max(nextCrashes.length - 1, 0),
-          config.backoffMs.length - 1,
-        )
-      ] ?? 1_000);
-  const restartingWorker: WorkerSlotState = {
-    ...worker,
-    status: "restarting",
-    inflight: [],
-    retryAtMs: nowMs + delayMs,
-  };
-  actions.push({ type: "scheduleRestart", slot, delayMs });
-
-  let nextState: WorkerPoolState = {
-    ...state,
-    workers: updateWorker(state.workers, slot, restartingWorker),
-    queue: nextQueue,
-    crashes: nextCrashes,
-  };
-  for (const other of nextState.workers) {
-    if (
-      other.slot !== slot &&
-      (other.status === "ready" || other.status === "busy") &&
-      other.inflight.length < config.maxInflightPerWorker &&
-      nextState.queue.length > 0
-    ) {
-      nextState = dispatchQueueToSlot(nextState, other.slot, config, actions);
-    }
-  }
-  return nextState;
 }
 
 export function transitionWorkerPool(
-  state: WorkerPoolState,
+  previous: WorkerPoolState,
   event: WorkerPoolEvent,
-  config: WorkerPoolConfig = DEFAULT_WORKER_POOL_CONFIG,
-): {
-  readonly state: WorkerPoolState;
-  readonly actions: ReadonlyArray<WorkerPoolAction>;
-} {
+  config: WorkerPoolConfig,
+  now: number,
+  generation: number,
+  wall?: number,
+): { state: WorkerPoolState; actions: WorkerPoolAction[] } {
+  const state: WorkerPoolState = {
+    ...previous,
+    workers: previous.workers.map((slot) => ({
+      ...slot,
+      inflight: [...slot.inflight],
+    })),
+    queue: [...previous.queue],
+  };
   const actions: WorkerPoolAction[] = [];
-
-  switch (event.type) {
-    case "submit": {
-      const { job, nowMs } = event;
-      if (state.status !== "running") {
-        actions.push({
-          type: "rejectJob",
-          jobId: job.id,
-          reason: "unavailable",
-          message: "worker pool unavailable",
-        });
-        return { state, actions };
+  const finish = () => ({ state, actions });
+  const waking = () => now <= state.wakeUntil;
+  const identity = ({ slot, generation }: WorkerSlotState) => ({
+    slot,
+    generation,
+  });
+  const live = (slot: WorkerSlotState) =>
+    slot.status !== "stopped" && slot.status !== "restarting";
+  const ready = (slot: WorkerSlotState) =>
+    slot.status === "ready" || slot.status === "busy";
+  const disarm = (key: string) => actions.push({ type: "disarm", key });
+  const reject = (job: PoolJob, reason: string) => {
+    disarm(job.id);
+    if (!job.cancelling) actions.push({ type: "reject", id: job.id, reason });
+  };
+  const clearSlotTimer = (slot: WorkerSlotState) => {
+    if (slot.timer === undefined) return;
+    disarm(`slot.${slot.slot}`);
+    delete slot.timer;
+  };
+  const slotTimer = (slot: WorkerSlotState, delayMs: number) => {
+    const token = ++state.nextToken;
+    slot.timer = token;
+    actions.push({
+      type: "arm",
+      key: `slot.${slot.slot}`,
+      delayMs,
+      event: {
+        type: "slotTimer",
+        ...identity(slot),
+        incarnation: state.incarnation,
+        token,
+      },
+    });
+  };
+  const spawn = (slot: WorkerSlotState) => {
+    Object.assign(slot, emptySlot(slot.slot, generation), {
+      status: "starting",
+      lastHeartbeatMs: now,
+    });
+    actions.push({ type: "spawn", ...identity(slot) });
+    slotTimer(slot, config.readyTimeoutMs);
+  };
+  const pinMatches = (job: PoolJob, slot: WorkerSlotState) =>
+    !job.pin ||
+    (job.pin.incarnation === state.incarnation &&
+      job.pin.generation === slot.generation);
+  const canSend = (job: PoolJob, slot: WorkerSlotState) =>
+    ready(slot) &&
+    slot.inflight.length < config.maxInflightPerWorker &&
+    pinMatches(job, slot) &&
+    slot.ackedVersion >= job.requiredRedactionVersion;
+  const send = (slot: WorkerSlotState, job: PoolJob) => {
+    slot.inflight.push(job);
+    slot.status = "busy";
+    actions.push({
+      type: "send",
+      ...identity(slot),
+      job,
+      budgetMs: Math.max(1, Math.ceil(job.deadlineMs - now)),
+    });
+  };
+  const expiredReason = (job: PoolJob) =>
+    job.requiredRedactionVersion > state.lastGoodVersion
+      ? "redaction_not_ready"
+      : "deadline";
+  const dispatch = () => {
+    if (state.status !== "running") return;
+    state.queue = state.queue.filter((job) => {
+      if (job.deadlineMs <= now) {
+        reject(job, expiredReason(job));
+        return false;
       }
-
-      if (job.pinnedGeneration !== undefined) {
-        const target = state.workers.find(
-          (w) =>
-            w.generation === job.pinnedGeneration &&
-            (w.status === "ready" || w.status === "busy"),
-        );
-        if (!target) {
-          actions.push({
-            type: "rejectJob",
-            jobId: job.id,
-            reason: "unavailable",
-            message: "worker generation unavailable",
-          });
-          return { state, actions };
-        }
-        if (target.inflight.length < config.maxInflightPerWorker) {
-          const dispatched: PoolJob = { ...job, attempts: job.attempts + 1 };
-          const nextWorker: WorkerSlotState = {
-            ...target,
-            status: "busy",
-            inflight: [...target.inflight, dispatched],
-          };
-          actions.push({
-            type: "sendJob",
-            slot: target.slot,
-            generation: target.generation,
-            job: dispatched,
-          });
-          return {
-            state: {
-              ...state,
-              workers: updateWorker(state.workers, target.slot, nextWorker),
-            },
-            actions,
-          };
-        }
-        if (state.queue.length >= config.maxQueue) {
-          actions.push({
-            type: "rejectJob",
-            jobId: job.id,
-            reason: "queue_full",
-            message: "worker queue full",
-          });
-          return { state, actions };
-        }
-        return { state: { ...state, queue: [...state.queue, job] }, actions };
-      }
-
-      const available = state.workers
-        .filter(
-          (w) =>
-            (w.status === "ready" || w.status === "busy") &&
-            w.inflight.length < config.maxInflightPerWorker,
-        )
-        .sort((a, b) => a.inflight.length - b.inflight.length)[0];
-
-      if (available) {
-        const dispatched: PoolJob = { ...job, attempts: job.attempts + 1 };
-        const nextWorker: WorkerSlotState = {
-          ...available,
-          status: "busy",
-          inflight: [...available.inflight, dispatched],
-        };
-        actions.push({
-          type: "sendJob",
-          slot: available.slot,
-          generation: available.generation,
-          job: dispatched,
-        });
-        return {
-          state: {
-            ...state,
-            workers: updateWorker(state.workers, available.slot, nextWorker),
-          },
-          actions,
-        };
-      }
-
-      const stopped = state.workers.find((w) => w.status === "stopped");
-      if (stopped) {
-        if (state.queue.length >= config.maxQueue) {
-          actions.push({
-            type: "rejectJob",
-            jobId: job.id,
-            reason: "queue_full",
-            message: "worker queue full",
-          });
-          return { state, actions };
-        }
-        const generation = state.nextGeneration;
-        const starting: WorkerSlotState = {
-          ...stopped,
-          status: "starting",
-          generation,
-          inflight: [],
-          lastHeartbeatMs: nowMs,
-        };
-        actions.push({
-          type: "spawnWorker",
-          slot: stopped.slot,
-          generation,
-        });
-        return {
-          state: {
-            ...state,
-            nextGeneration: generation + 1,
-            workers: updateWorker(state.workers, stopped.slot, starting),
-            queue: [...state.queue, job],
-          },
-          actions,
-        };
-      }
-
-      const hasStartingOrReady = state.workers.some(
-        (w) =>
-          w.status === "starting" ||
-          w.status === "ready" ||
-          w.status === "busy",
-      );
-      if (!hasStartingOrReady) {
-        actions.push({
-          type: "rejectJob",
-          jobId: job.id,
-          reason: "unavailable",
-          message: "worker unavailable",
-        });
-        return { state, actions };
-      }
-
-      if (state.queue.length >= config.maxQueue) {
-        actions.push({
-          type: "rejectJob",
-          jobId: job.id,
-          reason: "queue_full",
-          message: "worker queue full",
-        });
-        return { state, actions };
-      }
-      return { state: { ...state, queue: [...state.queue, job] }, actions };
+      const slot = state.workers.find((candidate) => canSend(job, candidate));
+      if (!slot) return true;
+      send(slot, job);
+      return false;
+    });
+  };
+  const startForQueue = () => {
+    if (
+      !state.queue.length ||
+      state.workers.some(
+        (slot) => slot.status === "starting" || slot.status === "syncing",
+      )
+    )
+      return;
+    const slot = state.workers.find(
+      (candidate) => candidate.status === "stopped",
+    );
+    if (slot) spawn(slot);
+  };
+  const terminate = (slot: WorkerSlotState, reason = "unavailable") => {
+    clearSlotTimer(slot);
+    if (live(slot)) actions.push({ type: "terminate", ...identity(slot) });
+    for (const job of slot.inflight) reject(job, reason);
+    state.queue = state.queue.filter((job) => {
+      if (!job.pin || !pinMatches(job, slot)) return true;
+      reject(job, reason);
+      return false;
+    });
+    Object.assign(slot, emptySlot(slot.slot, slot.generation));
+  };
+  const finishDrain = () => {
+    if (
+      state.status === "draining" &&
+      state.workers.every((slot) => slot.status === "stopped")
+    )
+      state.status = "stopped";
+  };
+  const rejectQueue = () => {
+    for (const job of state.queue) reject(job, "unavailable");
+    state.queue = [];
+  };
+  const stop = () => {
+    state.status = "stopped";
+    rejectQueue();
+    for (const slot of state.workers) terminate(slot);
+  };
+  const crash = (slot: WorkerSlotState, reason: string, counted: boolean) => {
+    if (!live(slot)) return;
+    terminate(slot);
+    if (state.status !== "running") {
+      finishDrain();
+      return;
     }
-
-    case "workerReady": {
-      const worker = state.workers[event.slot];
-      if (
-        !worker ||
-        worker.generation !== event.generation ||
-        worker.status !== "starting"
-      ) {
-        return { state, actions };
-      }
-      const readyWorker: WorkerSlotState = {
-        ...worker,
-        status: "ready",
-        lastHeartbeatMs: event.nowMs,
-      };
-      const withReady: WorkerPoolState = {
-        ...state,
-        workers: updateWorker(state.workers, event.slot, readyWorker),
-      };
-      return {
-        state: dispatchQueueToSlot(withReady, event.slot, config, actions),
-        actions,
-      };
+    state.crashes = state.crashes.filter(
+      (time) => now - time < config.restartWindowMs,
+    );
+    if (counted) state.crashes.push(now);
+    if (counted && state.crashes.length >= config.maxRestarts) {
+      stop();
+      actions.push({ type: "fault", reason });
+      return;
     }
-
-    case "workerHeartbeat": {
-      const worker = state.workers[event.slot];
-      if (
-        !worker ||
-        worker.generation !== event.generation ||
-        worker.status === "stopped" ||
-        worker.status === "restarting"
-      ) {
-        return { state, actions };
-      }
-      const updated: WorkerSlotState = {
-        ...worker,
-        lastHeartbeatMs: event.nowMs,
-      };
-      return {
-        state: {
-          ...state,
-          workers: updateWorker(state.workers, event.slot, updated),
-        },
-        actions,
-      };
+    const delay = counted
+      ? (config.backoffMs[
+          Math.min(state.crashes.length - 1, config.backoffMs.length - 1)
+        ] ?? 1_000)
+      : 0;
+    slot.status = "restarting";
+    slot.retryAtMs = now + delay;
+    slotTimer(slot, delay);
+    dispatch();
+  };
+  const release = (slot: WorkerSlotState) => {
+    if (state.status === "draining") {
+      if (!slot.inflight.length) terminate(slot);
+      finishDrain();
+      return;
     }
-
-    case "jobCompleted": {
-      const worker = state.workers[event.slot];
-      if (!worker || worker.generation !== event.generation) {
-        return { state, actions };
-      }
-      const index = worker.inflight.findIndex((j) => j.id === event.jobId);
-      if (index === -1) return { state, actions };
-      const nextInflight = worker.inflight.filter((j) => j.id !== event.jobId);
-      if (event.ok) {
-        actions.push({
-          type: "resolveJob",
-          jobId: event.jobId,
-          generation: worker.generation,
-          result: event.result,
-        });
-      } else {
-        actions.push({
-          type: "rejectJob",
-          jobId: event.jobId,
-          reason: "operation_failed",
-          message: event.error ?? "operation_failed",
-        });
-      }
-      if (worker.status === "draining") {
-        const nextWorker: WorkerSlotState = {
-          ...worker,
-          status: nextInflight.length === 0 ? "stopped" : "draining",
-          inflight: nextInflight,
-        };
-        if (nextInflight.length === 0) {
-          actions.push({
-            type: "terminateWorker",
-            slot: worker.slot,
-            generation: worker.generation,
-          });
-        }
-        const nextWorkers = updateWorker(
-          state.workers,
-          worker.slot,
-          nextWorker,
-        );
-        const allStopped = nextWorkers.every((w) => w.status === "stopped");
-        return {
-          state: {
-            ...state,
-            status:
-              state.status === "draining" && allStopped
-                ? "stopped"
-                : state.status,
-            workers: nextWorkers,
-          },
-          actions,
-        };
-      }
-      const updatedWorker: WorkerSlotState = {
-        ...worker,
-        status: nextInflight.length > 0 ? "busy" : "ready",
-        inflight: nextInflight,
-      };
-      const withUpdated: WorkerPoolState = {
-        ...state,
-        workers: updateWorker(state.workers, worker.slot, updatedWorker),
-      };
-      return {
-        state: dispatchQueueToSlot(withUpdated, worker.slot, config, actions),
-        actions,
-      };
+    slot.status = slot.inflight.length ? "busy" : "ready";
+    if (slot.marked && !slot.inflight.length && slot.openCursors === 0) {
+      terminate(slot);
+      if (state.queue.length) spawn(slot);
     }
+    dispatch();
+  };
+  const push = (slot: WorkerSlotState) => {
+    slot.pushedVersion = state.lastGoodVersion;
+    actions.push({
+      type: "push",
+      ...identity(slot),
+      version: state.lastGoodVersion,
+      snapshot: state.snapshot,
+    });
+  };
 
-    case "jobCancelled": {
-      const queued = state.queue.find((j) => j.id === event.jobId);
-      if (queued) {
-        actions.push({
-          type: "rejectJob",
-          jobId: event.jobId,
-          reason: "cancelled",
-          message: "cancelled",
-        });
-        return {
-          state: {
-            ...state,
-            queue: state.queue.filter((j) => j.id !== event.jobId),
-          },
-          actions,
-        };
-      }
-      const owner = state.workers.find((w) =>
-        w.inflight.some((j) => j.id === event.jobId),
-      );
-      if (!owner) return { state, actions };
-      const nextInflight = owner.inflight.filter((j) => j.id !== event.jobId);
-      actions.push({
-        type: "rejectJob",
-        jobId: event.jobId,
-        reason: "cancelled",
-        message: "cancelled",
-      });
-      actions.push({
-        type: "cancelJob",
-        slot: owner.slot,
-        generation: owner.generation,
-        jobId: event.jobId,
-      });
-      const nextWorker: WorkerSlotState = {
-        ...owner,
-        status:
-          owner.status === "draining"
-            ? nextInflight.length === 0
-              ? "stopped"
-              : "draining"
-            : nextInflight.length > 0
-              ? "busy"
-              : "ready",
-        inflight: nextInflight,
-      };
-      if (owner.status === "draining" && nextInflight.length === 0) {
-        actions.push({
-          type: "terminateWorker",
-          slot: owner.slot,
-          generation: owner.generation,
-        });
-      }
-      const nextWorkers = updateWorker(state.workers, owner.slot, nextWorker);
-      const allStopped = nextWorkers.every((w) => w.status === "stopped");
-      const withUpdated: WorkerPoolState = {
-        ...state,
-        status:
-          state.status === "draining" && allStopped ? "stopped" : state.status,
-        workers: nextWorkers,
-      };
-      return {
-        state:
-          nextWorker.status === "ready" || nextWorker.status === "busy"
-            ? dispatchQueueToSlot(withUpdated, owner.slot, config, actions)
-            : withUpdated,
-        actions,
-      };
-    }
+  if (state.status === "stopped" && event.type !== "submit")
+    return { state: previous, actions };
 
-    case "jobTimedOut": {
-      const queued = state.queue.find((j) => j.id === event.jobId);
-      if (queued) {
-        actions.push({
-          type: "rejectJob",
-          jobId: event.jobId,
-          reason: "deadline",
-          message: "worker queue deadline",
-        });
-        return {
-          state: {
-            ...state,
-            queue: state.queue.filter((j) => j.id !== event.jobId),
-          },
-          actions,
-        };
-      }
-      const owner = state.workers.find((w) =>
-        w.inflight.some((j) => j.id === event.jobId),
-      );
-      if (!owner) return { state, actions };
-      return {
-        state: handleCrash(
-          state,
-          owner.slot,
-          owner.generation,
-          "worker deadline",
-          event.nowMs,
-          false,
-          config,
-          actions,
-        ),
-        actions,
-      };
-    }
-
-    case "workerCrashed": {
-      return {
-        state: handleCrash(
-          state,
-          event.slot,
-          event.generation,
-          event.reason,
-          event.nowMs,
-          event.waking,
-          config,
-          actions,
-        ),
-        actions,
-      };
-    }
-
-    case "restartDue": {
-      if (state.status !== "running") return { state, actions };
-      const worker = state.workers[event.slot];
-      if (!worker || worker.status !== "restarting") return { state, actions };
-      if (event.nowMs < worker.retryAtMs) return { state, actions };
-      if (state.queue.length === 0) {
-        const idle: WorkerSlotState = {
-          ...worker,
-          status: "stopped",
-          retryAtMs: 0,
-        };
-        return {
-          state: {
-            ...state,
-            workers: updateWorker(state.workers, event.slot, idle),
-          },
-          actions,
-        };
-      }
-      const generation = state.nextGeneration;
-      const starting: WorkerSlotState = {
-        ...worker,
-        status: "starting",
-        generation,
-        inflight: [],
-        retryAtMs: 0,
-        lastHeartbeatMs: event.nowMs,
-      };
-      actions.push({
-        type: "spawnWorker",
-        slot: event.slot,
-        generation,
-      });
-      return {
-        state: {
-          ...state,
-          nextGeneration: generation + 1,
-          workers: updateWorker(state.workers, event.slot, starting),
-        },
-        actions,
-      };
-    }
-
-    case "drain": {
-      if (state.status === "stopped") return { state, actions };
-      for (const job of state.queue) {
-        actions.push({
-          type: "rejectJob",
-          jobId: job.id,
-          reason: "unavailable",
-          message: "worker pool draining",
-        });
-      }
-      const nextWorkers = state.workers.map((worker): WorkerSlotState => {
-        if (worker.status === "stopped") return worker;
-        if (worker.inflight.length > 0) {
-          return { ...worker, status: "draining", retryAtMs: 0 };
-        }
-        if (worker.status !== "restarting") {
-          actions.push({
-            type: "terminateWorker",
-            slot: worker.slot,
-            generation: worker.generation,
-          });
-        }
-        return { ...worker, status: "stopped", inflight: [], retryAtMs: 0 };
-      });
-      const allStopped = nextWorkers.every((w) => w.status === "stopped");
-      return {
-        state: {
-          ...state,
-          status: allStopped ? "stopped" : "draining",
-          workers: nextWorkers,
-          queue: [],
-        },
-        actions,
-      };
-    }
-
-    case "stop": {
-      if (state.status === "stopped") return { state, actions };
-      for (const job of state.queue) {
-        actions.push({
-          type: "rejectJob",
-          jobId: job.id,
-          reason: "unavailable",
-          message: "worker closed",
-        });
-      }
-      for (const worker of state.workers) {
-        if (worker.status !== "stopped" && worker.status !== "restarting") {
-          actions.push({
-            type: "terminateWorker",
-            slot: worker.slot,
-            generation: worker.generation,
-          });
-        }
-        for (const job of worker.inflight) {
-          actions.push({
-            type: "rejectJob",
-            jobId: job.id,
-            reason: "unavailable",
-            message: "worker closed",
-          });
-        }
-      }
-      return {
-        state: {
-          ...state,
-          status: "stopped",
-          workers: state.workers.map((w) => ({
-            ...w,
-            status: "stopped",
-            inflight: [],
-            retryAtMs: 0,
-          })),
-          queue: [],
-        },
-        actions,
-      };
+  const sampledWall = event.type === "sweep" ? event.wall : wall;
+  if (sampledWall !== undefined && state.status !== "new") {
+    const prior = state.sweep;
+    const gap = prior ? now - prior.mono : 0;
+    const woke =
+      prior &&
+      (gap > 3 * config.heartbeatIntervalMs ||
+        sampledWall - prior.wall - gap >= 30_000);
+    if (event.type === "sweep" || woke)
+      state.sweep = { wall: sampledWall, mono: now };
+    if (woke) {
+      state.wakeUntil =
+        now + Math.max(config.wakeGraceMs, 2 * config.heartbeatIntervalMs);
+      for (const slot of state.workers.filter(live)) slot.lastHeartbeatMs = now;
     }
   }
+
+  switch (event.type) {
+    case "start":
+      if (state.status === "new") state.status = "running";
+      break;
+    case "stop":
+      stop();
+      break;
+    case "drain":
+      if (state.status === "draining") break;
+      state.status = "draining";
+      rejectQueue();
+      for (const slot of state.workers) {
+        if (slot.inflight.length) slot.status = "draining";
+        else terminate(slot);
+      }
+      finishDrain();
+      break;
+    case "version":
+      if (event.version <= state.version) break;
+      state.version = event.version;
+      if (!event.snapshot) break;
+      state.lastGoodVersion = event.version;
+      state.snapshot = event.snapshot;
+      for (const slot of state.workers) {
+        if (slot.status === "syncing" || ready(slot)) {
+          push(slot);
+          if (slot.timer === undefined) slotTimer(slot, config.readyTimeoutMs);
+        }
+      }
+      break;
+    case "submit": {
+      const job = {
+        ...event.job,
+        requiredRedactionVersion: event.job.requiresRedaction
+          ? state.version
+          : 0,
+      };
+      if (state.status !== "running") {
+        reject(job, "unavailable");
+        break;
+      }
+      if (job.deadlineMs <= now) {
+        reject(job, "deadline");
+        break;
+      }
+      if (
+        (job.pin && job.operation !== "scan") ||
+        (job.pin &&
+          !state.workers.some((slot) => ready(slot) && pinMatches(job, slot)))
+      ) {
+        reject(job, "unavailable");
+        break;
+      }
+      const slot = state.workers.find((candidate) => canSend(job, candidate));
+      if (
+        !slot &&
+        (state.queue.length >= config.maxQueue ||
+          state.queue.reduce(
+            (total, queued) => total + queued.bodyBytes,
+            job.bodyBytes,
+          ) > config.maxQueuedBytes)
+      ) {
+        reject(job, "queue_full");
+        break;
+      }
+      actions.push({
+        type: "arm",
+        key: job.id,
+        delayMs: job.deadlineMs - now,
+        event: { type: "deadline", id: job.id },
+      });
+      if (slot) send(slot, job);
+      else {
+        state.queue.push(job);
+        startForQueue();
+      }
+      break;
+    }
+    case "sweep": {
+      if (!waking()) {
+        for (const slot of state.workers.filter(live)) {
+          if (now - slot.lastHeartbeatMs > config.heartbeatTimeoutMs)
+            crash(slot, "worker heartbeat expired", true);
+        }
+      }
+      break;
+    }
+    case "cancel":
+    case "deadline":
+    case "confirmation": {
+      const queued = state.queue.find((job) => job.id === event.id);
+      if (queued && event.type !== "confirmation") {
+        state.queue = state.queue.filter((job) => job !== queued);
+        reject(
+          queued,
+          event.type === "cancel" ? "cancelled" : expiredReason(queued),
+        );
+        break;
+      }
+      const slot = state.workers.find((worker) =>
+        worker.inflight.some((job) => job.id === event.id),
+      );
+      const job = slot?.inflight.find((candidate) => candidate.id === event.id);
+      if (!slot || !job) break;
+      if (job.cancelling) {
+        if (event.type === "confirmation")
+          crash(slot, "worker cancellation expired", !waking());
+        break;
+      }
+      if (event.type === "confirmation") break;
+      if (event.type === "deadline" || job.deadlineMs <= now) {
+        reject(job, "deadline");
+        slot.inflight = slot.inflight.filter((candidate) => candidate !== job);
+        crash(slot, "worker deadline expired", !waking());
+        break;
+      }
+      reject(job, "cancelled");
+      slot.inflight = slot.inflight.map((candidate) =>
+        candidate === job ? { ...job, cancelling: true } : candidate,
+      );
+      actions.push({ type: "cancel", ...identity(slot), id: job.id });
+      actions.push({
+        type: "arm",
+        key: job.id,
+        delayMs: Math.min(config.cancelTimeoutMs, job.deadlineMs - now),
+        event: { type: "confirmation", id: job.id },
+      });
+      break;
+    }
+    case "fault":
+    case "slotTimer":
+    case "message": {
+      const slot = state.workers[event.slot];
+      if (
+        !slot ||
+        event.incarnation !== state.incarnation ||
+        slot.generation !== event.generation
+      )
+        break;
+      if (event.type === "slotTimer") {
+        if (event.token !== slot.timer) break;
+        clearSlotTimer(slot);
+        if (slot.status === "restarting") {
+          if (slot.retryAtMs > now) slotTimer(slot, slot.retryAtMs - now);
+          else if (state.queue.length) spawn(slot);
+          else slot.status = "stopped";
+        } else if (live(slot))
+          crash(slot, "worker acknowledgement expired", !waking());
+        break;
+      }
+      if (!live(slot)) break;
+      if (event.type === "fault") {
+        crash(slot, event.reason, event.counted || !waking());
+        break;
+      }
+      const message = event.message;
+      if (message.type === "fatal") {
+        crash(slot, message.reason, true);
+        break;
+      }
+      if (message.type === "ready") {
+        if (slot.status === "starting") {
+          slot.status = "syncing";
+          push(slot);
+        }
+        break;
+      }
+      if (message.type === "redactionAck") {
+        if (message.version > slot.pushedVersion)
+          crash(slot, "worker acknowledgement out of range", true);
+        else if (
+          slot.status !== "starting" &&
+          message.version >= slot.ackedVersion
+        ) {
+          const progressed = message.version > slot.ackedVersion;
+          slot.ackedVersion = message.version;
+          if (slot.status === "draining") break;
+          if (message.version === slot.pushedVersion) {
+            clearSlotTimer(slot);
+            if (slot.status === "syncing") slot.status = "ready";
+            dispatch();
+          } else if (progressed) slotTimer(slot, config.readyTimeoutMs);
+        }
+        break;
+      }
+      if (message.type === "heartbeat") {
+        slot.openCursors = message.openCursors;
+        slot.lastHeartbeatMs = now;
+        slot.retainedBytes = message.retainedBytes;
+        if (ready(slot)) {
+          slot.marked = message.retainedBytes > config.retainedBytesWatermark;
+          if (slot.marked && !slot.inflight.length && !slot.openCursors)
+            release(slot);
+        }
+        break;
+      }
+      const job = slot.inflight.find(
+        (candidate) => candidate.id === message.id,
+      );
+      if (!job) break;
+      slot.openCursors = message.openCursors;
+      if (job.cancelling !== (message.type === "cancelAck")) break;
+      slot.inflight = slot.inflight.filter((candidate) => candidate !== job);
+      if (
+        message.type === "result" &&
+        message.body.byteLength <= config.maxFrameBytes
+      ) {
+        disarm(job.id);
+        actions.push({
+          type: "resolve",
+          id: job.id,
+          generation: slot.generation,
+          body: message.body,
+        });
+      } else {
+        reject(
+          job,
+          message.type === "error" ? message.code : "result_too_large",
+        );
+      }
+      release(slot);
+      break;
+    }
+  }
+  return finish();
 }

@@ -55,12 +55,8 @@ export {
 } from "./watchdog";
 export {
   WorkerPool,
-  WorkerPoolCancelledError,
+  WorkerPoolError,
   WorkerPoolLive,
-  WorkerPoolOperationError,
-  WorkerPoolQueueFullError,
-  WorkerPoolUnavailableError,
-  type WorkerPoolError,
   type WorkerPoolOptions,
   type WorkerPoolSubmitInput,
   type WorkerPoolSubmitResult,

@@ -2,11 +2,8 @@ import { makeFacade } from "@codecast/effect-kit/effect";
 import * as Effect from "effect/Effect";
 import {
   WorkerPool,
-  WorkerPoolCancelledError,
+  WorkerPoolError,
   WorkerPoolLive,
-  WorkerPoolOperationError,
-  WorkerPoolQueueFullError,
-  WorkerPoolUnavailableError,
   type WorkerPoolOptions,
   type WorkerPoolSubmitInput,
   type WorkerPoolSubmitResult,
@@ -16,6 +13,8 @@ import {
 } from "./worker-pool";
 import {
   DEFAULT_WORKER_POOL_CONFIG,
+  type VersionEvent,
+  type WorkerMessage,
   type PoolJob,
   type PoolStatus,
   type WorkerPoolConfig,
@@ -27,6 +26,8 @@ import {
 
 export {
   DEFAULT_WORKER_POOL_CONFIG,
+  type VersionEvent,
+  type WorkerMessage,
   type PoolJob,
   type PoolStatus,
   type WorkerPoolConfig,
@@ -57,23 +58,14 @@ export interface WorkerPoolFacade {
     signal?: AbortSignal,
   ): Promise<WorkerPoolSubmitResult>;
   state(): Promise<WorkerPoolState>;
+  pushVersion(event: VersionEvent): void;
   drain(): Promise<void>;
   close(): Promise<void>;
 }
 
 function toClientError(error: unknown): Error {
-  if (error instanceof WorkerPoolCancelledError) {
-    return new WorkerPoolClientError("cancelled", error.message);
-  }
-  if (error instanceof WorkerPoolOperationError) {
-    return new WorkerPoolClientError("operation_failed", error.message);
-  }
-  if (error instanceof WorkerPoolQueueFullError) {
-    return new WorkerPoolClientError("queue_full", error.message);
-  }
-  if (error instanceof WorkerPoolUnavailableError) {
-    return new WorkerPoolClientError("unavailable", error.message);
-  }
+  if (error instanceof WorkerPoolError)
+    return new WorkerPoolClientError(error.reason, error.reason);
   return error instanceof Error
     ? error
     : new WorkerPoolClientError("unavailable", "worker pool unavailable");
@@ -84,8 +76,9 @@ export async function startWorkerPool(
   signal?: AbortSignal,
 ): Promise<WorkerPoolFacade> {
   const facade = makeFacade(WorkerPoolLive(options));
+  let pool;
   try {
-    await facade.run(Effect.asVoid(WorkerPool), signal);
+    pool = await facade.run(WorkerPool, signal);
   } catch (error) {
     await facade.dispose();
     throw error;
@@ -97,6 +90,7 @@ export async function startWorkerPool(
       ? AbortSignal.any([callerSignal, lifetime.signal])
       : lifetime.signal;
   return {
+    pushVersion: pool.pushVersion,
     submit: (input, callerSignal) =>
       facade
         .run(
@@ -117,8 +111,10 @@ export async function startWorkerPool(
         lifetime.signal,
       ),
     close: () => {
-      lifetime.abort();
-      return (closing ??= facade.dispose());
+      return (closing ??= facade.run(pool.stop()).finally(async () => {
+        lifetime.abort();
+        await facade.dispose();
+      }));
     },
   };
 }
