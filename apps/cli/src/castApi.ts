@@ -23,7 +23,11 @@ const TASK_CLAIM_CONFLICT_ROUTES = new Set([
 /** Where to POST and who as. index.ts owns both and hands them in, so every
  *  command module stays importable by a test that supplies its own. */
 export interface PublishDeps {
-  getCliEndpoint: () => { siteUrl: string; apiToken: string };
+  getCliEndpoint: () => {
+    siteUrl: string;
+    convexUrl?: string;
+    apiToken: string;
+  };
   detectCurrentSessionId: () => string | null;
 }
 

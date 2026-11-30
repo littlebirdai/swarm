@@ -56,10 +56,13 @@ export function parseRewindRef(ref: string): {
 
 async function fetchMessages(
   conversationId: string,
-  auth: { convexUrl: string; authToken: string },
+  auth: { convexUrl: string; convexSiteUrl?: string; authToken: string },
   upTo: number,
 ): Promise<TurnMessage[]> {
-  const siteUrl = resolveSiteUrl(auth.convexUrl);
+  const siteUrl = resolveSiteUrl({
+    convex_url: auth.convexUrl,
+    convex_site_url: auth.convexSiteUrl,
+  });
   const resp = await cliFetchRead(`${siteUrl}/cli/read`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -84,7 +87,7 @@ async function fetchMessages(
 export async function resolveRewind(
   repoRoot: string,
   ref: string,
-  auth: { convexUrl: string; authToken: string },
+  auth: { convexUrl: string; convexSiteUrl?: string; authToken: string },
   branchOverride?: string,
 ): Promise<ResolvedRewind> {
   const { session, line } = parseRewindRef(ref);

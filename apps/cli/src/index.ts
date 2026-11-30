@@ -24163,16 +24163,17 @@ function formatRunAt(timestamp: number): string {
 
 // --- Work Items (codecast task) ---
 
-function readCliEndpoint(): { siteUrl: string; apiToken: string } | null {
+function readCliEndpoint() {
   const config = readConfig();
   if (!config?.auth_token || !config?.convex_url) return null;
   return {
     siteUrl: resolveSiteUrl(config),
+    convexUrl: config.convex_url,
     apiToken: config.auth_token,
   };
 }
 
-function getCliEndpoint(): { siteUrl: string; apiToken: string } {
+function getCliEndpoint() {
   const endpoint = readCliEndpoint();
   if (endpoint) return endpoint;
   console.error("Not authenticated. Run: cast auth");

@@ -743,6 +743,7 @@ async function resolvePickup(
     throw new PickupError("not signed in; run: cast auth");
   const conversation = await fetchPickupConversation(ref, {
     convexUrl: config.convex_url,
+    convexSiteUrl: config.convex_site_url,
     authToken: config.auth_token,
   });
   const snapshot = await preparePickup(repoRoot, conversation);
@@ -764,7 +765,11 @@ async function resolveRewindFromConfig(
   return resolveRewind(
     repoRoot,
     ref,
-    { convexUrl: config.convex_url, authToken: config.auth_token },
+    {
+      convexUrl: config.convex_url,
+      convexSiteUrl: config.convex_site_url,
+      authToken: config.auth_token,
+    },
     branchOverride,
   );
 }

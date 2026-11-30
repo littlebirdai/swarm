@@ -3230,7 +3230,8 @@ async function resumeOrphanedWorkflowRuns(): Promise<void> {
 }
 
 function getSiteUrl(): string | null {
-  return resolveSiteUrl(activeConfig || readConfig()) || null;
+  const config = activeConfig || readConfig();
+  return config?.convex_url ? resolveSiteUrl(config) || null : null;
 }
 
 function getAuthToken(): string | null {

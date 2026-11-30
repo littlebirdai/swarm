@@ -77,9 +77,12 @@ function stderrOf(e: unknown): string {
  */
 export async function fetchPickupConversation(
   ref: string,
-  auth: { convexUrl: string; authToken: string },
+  auth: { convexUrl: string; convexSiteUrl?: string; authToken: string },
 ): Promise<PickupConversation> {
-  const siteUrl = resolveSiteUrl(auth.convexUrl);
+  const siteUrl = resolveSiteUrl({
+    convex_url: auth.convexUrl,
+    convex_site_url: auth.convexSiteUrl,
+  });
   const resp = await cliFetchRead(`${siteUrl}/cli/export`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

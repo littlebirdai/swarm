@@ -281,6 +281,12 @@ describe("the watch socket URL", () => {
       "https://convex.codecast.sh",
     );
   });
+
+  test("prefers explicit convex_url when present", () => {
+    expect(
+      convexUrlFromSiteUrl("http://127.0.0.1:3211", "http://127.0.0.1:3210/"),
+    ).toBe("http://127.0.0.1:3210");
+  });
 });
 
 describe("the comment arguments", () => {
