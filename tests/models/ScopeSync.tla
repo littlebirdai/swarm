@@ -39,6 +39,8 @@ CONSTANTS FenceAttempts,   \* drop replies of an earlier attempt
           BreakerCools,    \* the breaker closes after its cooldown
           AuthReissue,     \* a parked request is reissued when the auth returns
           LevelAuthReissue, \* it is reissued whenever signed in, visible and with heads a=1, not only on an edge
+          AuthBackoff,     \* consecutive unauthenticated replies park the reissue at the count bound
+          AuthCap,         \* the count of consecutive unauthenticated replies that parks the reissue
           MaxFail,         \* consecutive failures that open the breaker
           PendCap,         \* pending slots above this make the settle busy
           Budget           \* number of environment events
@@ -49,12 +51,12 @@ Active == {"refilling", "settling", "backfilling", "live", "breaker"}
 
 VARIABLES
   home, pend, logPos, logUp, head, floor, access, budget,
-  pushed, lh, authWait, signedIn, visible, headsOn,
+  pushed, lh, authWait, authFails, signedIn, visible, headsOn,
   st, att, acct, anchor, nextPage, seen, sfrom, sacc, fails, net,
   held, cur, badSettle
 
 server == <<home, pend, logPos, logUp, head, floor, access>>
-heads == <<pushed, lh, authWait, signedIn, visible, headsOn>>
+heads == <<pushed, lh, authWait, authFails, signedIn, visible, headsOn>>
 machine == <<st, att, acct, anchor, nextPage, seen, sfrom, sacc, fails>>
 store == <<held, cur>>
 vars == <<server, budget, heads, machine, net, store, badSettle>>
@@ -76,6 +78,7 @@ Init ==
   /\ pushed = 0
   /\ lh = 0
   /\ authWait = FALSE
+  /\ authFails = 0
   /\ signedIn = TRUE
   /\ visible = TRUE
   /\ headsOn = FALSE
@@ -96,7 +99,8 @@ Init ==
 Spend == budget > 0 /\ budget' = budget - 1
 
 (* A restart, a revocation, an eviction, a host change and a sign-out drop
-   the parked request with the attempt: each clears authWait. *)
+   the parked request with the attempt: each clears authWait and the auth
+   failure count. *)
 Restart ==
   /\ st' = "refilling"
   /\ att' = att + 1
@@ -107,6 +111,7 @@ Restart ==
   /\ sacc' = NoOps
   /\ fails' = 0
   /\ authWait' = FALSE
+  /\ authFails' = 0
 
 AuthOK == signedIn /\ visible /\ headsOn
 
@@ -160,7 +165,8 @@ Restore ==
 EdgeReissue == authWait /\ AuthReissue /\ ~LevelAuthReissue
 
 (* The heads subscription pushes each new head; its first reply carries
-   a = 1 even when the head did not move. *)
+   a = 1 even when the head did not move. The first reply is an edge: it
+   resets the auth failure count. *)
 HeadPush ==
   /\ acct = 0
   /\ signedIn
@@ -170,6 +176,7 @@ HeadPush ==
   /\ lh' = IF ~TrackLatestHead /\ st \in {"settling", "backfilling"} THEN lh ELSE head
   /\ headsOn' = TRUE
   /\ authWait' = IF ~headsOn /\ EdgeReissue THEN FALSE ELSE authWait
+  /\ authFails' = IF ~headsOn THEN 0 ELSE authFails
   /\ UNCHANGED <<server, budget, signedIn, visible, machine, net, store, badSettle>>
 
 HeadsReply ==
@@ -177,6 +184,7 @@ HeadsReply ==
   /\ ~headsOn
   /\ headsOn' = TRUE
   /\ authWait' = IF EdgeReissue THEN FALSE ELSE authWait
+  /\ authFails' = 0
   /\ UNCHANGED <<server, budget, pushed, lh, signedIn, visible, machine, net, store, badSettle>>
 
 (* ---------------- Requests: the server reads now, the reply arrives later ---------------- *)
@@ -274,6 +282,7 @@ Purge ==
   /\ held' = NoRows
   /\ cur' = -1
   /\ authWait' = FALSE
+  /\ authFails' = 0
   /\ UNCHANGED <<att, acct, anchor, nextPage, seen, sfrom, sacc, fails>>
 
 Failed ==
@@ -323,32 +332,40 @@ ApplyRange(m) ==
 Receive ==
   \E m \in net :
     /\ net' = net \ {m}
-    /\ IF ~Fresh(m) THEN UNCHANGED <<machine, store, badSettle, authWait>>
+    /\ IF ~Fresh(m) THEN UNCHANGED <<machine, store, badSettle, authWait, authFails>>
        ELSE IF m.unauth THEN
          /\ authWait' = TRUE
+         /\ authFails' = authFails + 1
          /\ UNCHANGED <<machine, store, badSettle>>
        ELSE IF m.rev THEN Purge /\ UNCHANGED badSettle
-       ELSE IF m.fail THEN Failed /\ UNCHANGED <<badSettle, authWait>>
+       ELSE IF m.fail THEN Failed /\ UNCHANGED <<badSettle, authWait, authFails>>
        ELSE IF m.resync /\ (m.k = "range" \/ RestartOnFloor) THEN
          Restart /\ UNCHANGED <<acct, store, badSettle>>
-       ELSE IF m.k = "page" THEN ApplyPage(m) /\ UNCHANGED <<badSettle, authWait>>
-       ELSE IF m.k = "settle" /\ ~m.last THEN ApplySettlePage(m) /\ UNCHANGED <<badSettle, authWait>>
-       ELSE IF m.k = "settle" THEN ApplySettleLast(m) /\ UNCHANGED authWait
-       ELSE ApplyRange(m) /\ UNCHANGED authWait
+       ELSE IF m.k = "page" THEN
+         ApplyPage(m) /\ UNCHANGED <<badSettle, authWait>> /\ authFails' = 0
+       ELSE IF m.k = "settle" /\ ~m.last THEN
+         ApplySettlePage(m) /\ UNCHANGED <<badSettle, authWait>> /\ authFails' = 0
+       ELSE IF m.k = "settle" THEN
+         ApplySettleLast(m) /\ UNCHANGED authWait /\ authFails' = 0
+       ELSE ApplyRange(m) /\ UNCHANGED authWait /\ authFails' = 0
   /\ UNCHANGED <<server, budget, pushed, lh, signedIn, visible, headsOn>>
 
 (* Level-triggered: while a request is parked, the window is signed in, the
    page is visible and the latest heads said a = 1, the request is reissued
    from the same page or cursor. The token can refresh and the heads can
    flip to a = 1 before the unauthenticated reply lands, so no edge may be
-   required. *)
+   required. Consecutive unauthenticated replies with no edge between them
+   park the reissue at the count bound: an ok reply or an edge resets the
+   count. *)
 AuthRestored ==
   /\ authWait
   /\ AuthReissue
   /\ LevelAuthReissue
   /\ AuthOK
+  /\ (AuthBackoff => authFails < AuthCap)
   /\ authWait' = FALSE
-  /\ UNCHANGED <<server, budget, pushed, lh, signedIn, visible, headsOn, machine, net, store, badSettle>>
+  /\ UNCHANGED <<server, budget, pushed, lh, authFails, signedIn, visible, headsOn,
+                 machine, net, store, badSettle>>
 
 (* The Convex client signs out and in again; signing out spends the budget,
    so the window ends signed in. The heads subscription restarts with it. *)
@@ -360,16 +377,18 @@ AuthFlip ==
   /\ pushed' = 0
   /\ lh' = 0
   /\ authWait' = IF ~signedIn /\ EdgeReissue THEN FALSE ELSE authWait
+  /\ authFails' = IF ~signedIn THEN 0 ELSE authFails
   /\ UNCHANGED <<server, visible, machine, net, store, badSettle>>
 
 (* The page is hidden (spends the budget) and shown again. The edge that
    reissues a parked request is hidden to visible, matching AuthFlip's
-   sign-in edge. *)
+   sign-in edge; it also resets the auth failure count. *)
 Visibility ==
   /\ acct = 0
   /\ IF visible THEN Spend ELSE UNCHANGED budget
   /\ visible' = ~visible
   /\ authWait' = IF ~visible /\ EdgeReissue THEN FALSE ELSE authWait
+  /\ authFails' = IF ~visible THEN 0 ELSE authFails
   /\ UNCHANGED <<server, pushed, lh, signedIn, headsOn, machine, net, store, badSettle>>
 
 Behind ==
@@ -393,6 +412,7 @@ HostChange ==
   /\ IF cur = -1 THEN Restart
      ELSE /\ st' = "backfilling" /\ att' = att + 1
           /\ authWait' = FALSE
+          /\ authFails' = 0
           /\ UNCHANGED <<anchor, nextPage, seen, sfrom, sacc, fails>>
   /\ UNCHANGED <<server, acct, signedIn, visible, net, store, badSettle>>
 
@@ -415,6 +435,7 @@ SignOut ==
   /\ pushed' = 0
   /\ lh' = 0
   /\ authWait' = FALSE
+  /\ authFails' = 0
   /\ headsOn' = FALSE
   /\ signedIn' = TRUE
   /\ UNCHANGED <<server, visible, net, badSettle>>
@@ -428,6 +449,7 @@ Evict ==
   /\ held' = NoRows
   /\ cur' = -1
   /\ authWait' = FALSE
+  /\ authFails' = 0
   /\ UNCHANGED <<server, acct, pushed, lh, signedIn, visible, headsOn, anchor, nextPage, seen, sfrom, sacc, fails, net, badSettle>>
 
 Resubscribe ==
@@ -451,6 +473,7 @@ Cooldown ==
   /\ sacc' = NoOps
   /\ fails' = MaxFail - 1
   /\ authWait' = FALSE
+  /\ authFails' = 0
   /\ UNCHANGED <<server, budget, pushed, lh, signedIn, visible, headsOn, acct, net, store, badSettle>>
 
 Protocol ==
@@ -511,6 +534,10 @@ LiveExact == Quiet => \A r \in Rows : held[r] <=> InA(r)
 NoCrossAccount == acct = 1 => \A r \in Rows : ~held[r]
 
 RevokedGone == st = "revoked" => \A r \in Rows : ~held[r]
+
+(* The auth backoff parks the reissue at the count bound: without the
+   backoff the count grows with every consecutive unauthenticated reply. *)
+AuthFailsCapped == authFails <= AuthCap
 
 Settled ==
   \/ st \in {"evicted", "revoked"}

@@ -741,16 +741,17 @@
         "RefillExact",
         "LiveExact",
         "NoCrossAccount",
-        "RevokedGone"
+        "RevokedGone",
+        "AuthFailsCapped"
       ],
       "properties": [],
-      "distinctStates": 553356
+      "distinctStates": 598306
     },
     "scope-sync-liveness": {
       "violations": [],
       "invariants": [],
       "properties": ["Converges"],
-      "distinctStates": 38644
+      "distinctStates": 40538
     },
     "scope-sync-no-attempt-fence": {
       "violations": ["RefillExact"],
@@ -759,10 +760,11 @@
         "RefillExact",
         "LiveExact",
         "NoCrossAccount",
-        "RevokedGone"
+        "RevokedGone",
+        "AuthFailsCapped"
       ],
       "properties": [],
-      "distinctStates": 260893
+      "distinctStates": 276308
     },
     "scope-sync-no-auth-level": {
       "violations": ["Converges"],
@@ -776,14 +778,14 @@
       "stopAfterCounterexamples": true,
       "invariants": [],
       "properties": ["Converges"],
-      "distinctStates": 1796
+      "distinctStates": 1814
     },
     "scope-sync-no-breaker-cooldown": {
       "violations": ["Converges"],
       "stopAfterCounterexamples": true,
       "invariants": [],
       "properties": ["Converges"],
-      "distinctStates": 1778
+      "distinctStates": 1820
     },
     "scope-sync-no-epoch-fence": {
       "violations": ["NoCrossAccount"],
@@ -792,7 +794,8 @@
         "RefillExact",
         "LiveExact",
         "NoCrossAccount",
-        "RevokedGone"
+        "RevokedGone",
+        "AuthFailsCapped"
       ],
       "properties": [],
       "distinctStates": 508
@@ -804,17 +807,18 @@
         "RefillExact",
         "LiveExact",
         "NoCrossAccount",
-        "RevokedGone"
+        "RevokedGone",
+        "AuthFailsCapped"
       ],
       "properties": [],
-      "distinctStates": 118464
+      "distinctStates": 124327
     },
     "scope-sync-no-latest-head": {
       "violations": ["Converges"],
       "stopAfterCounterexamples": true,
       "invariants": [],
       "properties": ["Converges"],
-      "distinctStates": 2238
+      "distinctStates": 2284
     },
     "scope-sync-no-pending-in-settle": {
       "violations": ["RefillExact"],
@@ -823,10 +827,24 @@
         "RefillExact",
         "LiveExact",
         "NoCrossAccount",
-        "RevokedGone"
+        "RevokedGone",
+        "AuthFailsCapped"
       ],
       "properties": [],
-      "distinctStates": 43207
+      "distinctStates": 44594
+    },
+    "scope-sync-no-auth-backoff": {
+      "violations": ["AuthFailsCapped"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "RefillExact",
+        "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone",
+        "AuthFailsCapped"
+      ],
+      "properties": [],
+      "distinctStates": 1757157
     }
   },
   "ScopeReplica": {
@@ -838,10 +856,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 364973
+      "distinctStates": 454103
     },
     "scope-replica-no-dirty-protect": {
       "violations": ["NoLostLocalWrites"],
@@ -852,10 +872,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 1492
+      "distinctStates": 1952
     },
     "scope-replica-no-disk-outbox-check": {
       "violations": ["NoLostLocalWrites"],
@@ -866,10 +888,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 8325
+      "distinctStates": 31523
     },
     "scope-replica-no-follower-pinned-purge": {
       "violations": ["RevokedGone"],
@@ -880,10 +904,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 23058
+      "distinctStates": 30460
     },
     "scope-replica-no-follower-protect": {
       "violations": ["NoLostLocalWrites"],
@@ -894,10 +920,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 7679
+      "distinctStates": 10061
     },
     "scope-replica-no-persist-prune": {
       "violations": ["LiveExact"],
@@ -908,10 +936,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 1497
+      "distinctStates": 1954
     },
     "scope-replica-no-probe-auth": {
       "violations": ["DetailHonest"],
@@ -922,10 +952,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 16809
+      "distinctStates": 22161
     },
     "scope-replica-no-probe-fence": {
       "violations": ["DetailHonest"],
@@ -936,10 +968,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 41140
+      "distinctStates": 54573
     },
     "scope-replica-no-promote-tombstone": {
       "violations": ["RevokedGone"],
@@ -950,10 +984,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 22912
+      "distinctStates": 30194
     },
     "scope-replica-no-replicate-removal": {
       "violations": ["FollowerSynced"],
@@ -964,10 +1000,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 1496
+      "distinctStates": 1952
     },
     "scope-replica-no-sqlite-restore": {
       "violations": ["NoLostLocalWrites"],
@@ -978,10 +1016,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 37768
+      "distinctStates": 50179
     },
     "scope-replica-no-post-commit-recheck": {
       "violations": ["DeferralJustified"],
@@ -992,10 +1032,12 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 39801
+      "distinctStates": 52880
     },
     "scope-replica-no-rotation-refill": {
       "violations": ["LiveExact"],
@@ -1006,10 +1048,76 @@
         "NoLostLocalWrites",
         "DetailHonest",
         "RevokedGone",
-        "DeferralJustified"
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
       ],
       "properties": [],
-      "distinctStates": 1845
+      "distinctStates": 2379
+    },
+    "scope-replica-no-hydrate-replay": {
+      "violations": ["NoLostLocalWrites"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
+      ],
+      "properties": [],
+      "distinctStates": 2479
+    },
+    "scope-replica-no-disk-tombstone": {
+      "violations": ["RevokedGone"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
+      ],
+      "properties": [],
+      "distinctStates": 144292
+    },
+    "scope-replica-no-commit-fence": {
+      "violations": ["SwitchClean"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
+      ],
+      "properties": [],
+      "distinctStates": 537
+    },
+    "scope-replica-no-targeted-boot-delete": {
+      "violations": ["NoSiblingWipe"],
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone",
+        "DeferralJustified",
+        "SwitchClean",
+        "NoSiblingWipe"
+      ],
+      "properties": [],
+      "distinctStates": 97
     }
   },
   "ScopeOverlap": {
