@@ -11,7 +11,10 @@ The local end-to-end harness runs the core Swarm path on one machine with no clo
 3. Ephemeral auth environment variables on that local backend: freshly generated RSA-2048 `JWT_PRIVATE_KEY` and `JWKS`, plus `SITE_URL=http://127.0.0.1:3200`.
 4. A fresh user account created through the `auth:signIn` password sign-up flow and a device-bound API token from `apiTokens:createToken`.
 5. An isolated daemon process (`bun apps/cli/src/index.ts _daemon`) with its own `HOME`, `CODECAST_DIR`, `CLAUDE_CONFIG_DIR`, `FAKE_CLAUDE_DIR`, `FAKE_CODEX_DIR`, and `TMUX_TMPDIR`. `sweepOrphanDaemons` only targets daemons sharing the same config directory, and `sweepStaleTmuxServers` skips when `TMUX_TMPDIR` or a non-default `CODECAST_DIR` is set.
-6. `PATH` shims that point `claude` at `apps/cli/src/test-helpers/fake-owned-claude.ts` and `codex app-server` at `tests/codex-driver-parity/fake-app-server.ts`.
+6. A fake Claude login at `$HOME/.claude/.credentials.json` in the isolated home. The daemon gets `CC_ACCOUNTS_FORCE_FILE=1`, so it reads this file and never reads the macOS keychain of the person who runs the harness.
+7. `PATH` shims that point `claude` at `apps/cli/src/test-helpers/fake-owned-claude.ts` and `codex app-server` at `tests/codex-driver-parity/fake-app-server.ts`.
+
+The stack is ready when the daemon offers owned Claude sessions. The harness reads the `execution_daemon_boots` table of the local backend with `convex data` until the row for the isolated device has the `claude` agent in the `owned` state. If a session starts before this, the server cannot enroll it on the owned path.
 
 Signal (`SIGINT`, `SIGTERM`) and `exit` handlers are registered before startup. On stop, error, or signal, the harness kills any fake Claude PID, stops the daemon and local Convex process groups, removes the local Convex state directory under `apps/server`, and deletes the temporary directory.
 
@@ -42,6 +45,6 @@ cd tests/e2e-local && bun run stack
 - Machine comes online (`devices:listDevices`).
 - Starting an owned Claude session (`users:startSession`) enrolls it on the fenced path and its transcript arrives (`conversationMessages:getAllMessages`).
 - Sending a message (`pendingMessages:sendMessageV2`) delivers it once, and resending with the same `client_id` deduplicates.
-- Prompt answer reaches the agent (`permissions:answerPrompt`, marked `test.failing` until the daemon polls `/edge/v1/commands.next`).
-- Escape interrupts a turn (`sessionRestart:sendEscapeToSession` + `interrupt` control request logged by `fake-owned-claude.ts`, marked `test.failing` until `session-input` calls `ProviderOwnedSession.interrupt()`).
-- Stopping a session (`sessionRestart:killSession`) exits the fake Claude PID and does not respawn it (marked `test.failing` until `executionWorkFor` excludes killed and completed rows).
+- A prompt answer reaches the agent (`permissions:getPendingPermissions`, then `approvalDecisions:answer` with the card's `prompt_digest`, and the `control_response` logged by `fake-owned-claude.ts`).
+- Escape interrupts a turn (`sessionRestart:sendEscapeToSession` and the `interrupt` control request logged by `fake-owned-claude.ts`).
+- Stopping a session (`sessionRestart:killSession`) exits the fake Claude process and does not start it again.

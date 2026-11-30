@@ -64,37 +64,28 @@ const sendMessageV2 = makeFunctionReference<
   { status: string; code?: string; message?: string }
 >("pendingMessages:sendMessageV2");
 
-const getFencedPromptFeed = makeFunctionReference<
+const getPendingPermissions = makeFunctionReference<
   "query",
   { conversation_id: string },
-  {
-    prompts: Array<{
-      run: number;
-      turn_id: string;
-      prompt_id: string;
-      lease_id?: string;
-      questions?: Array<{ id: string }>;
-    }>;
-  }
->("permissions:getFencedPromptFeed");
+  Array<{
+    _id: string;
+    kind?: string;
+    status?: string;
+    prompt_digest?: string;
+    question?: { questions?: Array<{ id: string }> };
+  }>
+>("permissions:getPendingPermissions");
 
-const answerPrompt = makeFunctionReference<
+const answerApprovalCard = makeFunctionReference<
   "mutation",
   {
-    conversation_id: string;
-    run: number;
-    turn_id: string;
-    prompt_id: string;
-    lease_id: string;
-    answer:
-      | null
-      | string
-      | { behavior: "allow" | "deny" }
-      | { option_id: string }
-      | { answers: Record<string, { answers: string[] }> };
+    card_id: string;
+    answer: { type: "answers"; answers: Record<string, string[]> };
+    remember: boolean;
+    prompt_digest: string;
   },
   unknown
->("permissions:answerPrompt");
+>("approvalDecisions:answer");
 
 const killSession = makeFunctionReference<
   "mutation",
@@ -159,7 +150,7 @@ describeE2e("local end-to-end core journeys", () => {
 
   beforeAll(async () => {
     stack = await startLocalE2eStack();
-  }, 90_000);
+  }, 150_000);
 
   afterAll(async () => {
     if (stack) {
@@ -280,116 +271,105 @@ describeE2e("local end-to-end core journeys", () => {
     expect(writes.length).toBe(1);
   });
 
-  test.failing(
-    "a prompt answer reaches the agent (known failure: daemon does not poll /edge/v1/commands.next yet)",
-    async () => {
-      expect(conversationId).toBeTruthy();
-      const question = `Pick a color ${randomUUID().slice(0, 8)}`;
-      const clientId = randomUUID();
-      await stack.client.mutation(sendMessageV2, {
-        command_id: clientId,
-        client_id: clientId,
-        conversation_id: conversationId,
-        content: `ask:${question}`,
-      });
+  test("a prompt answer reaches the agent", async () => {
+    expect(conversationId).toBeTruthy();
+    const question = `Pick a color ${randomUUID().slice(0, 8)}`;
+    const clientId = randomUUID();
+    await stack.client.mutation(sendMessageV2, {
+      command_id: clientId,
+      client_id: clientId,
+      conversation_id: conversationId,
+      content: `ask:${question}`,
+    });
 
-      const prompt = await waitUntil(
-        async () => {
-          const feed = await stack.client.query(getFencedPromptFeed, {
-            conversation_id: conversationId,
-          });
-          return feed.prompts.find((item) => Boolean(item.lease_id)) ?? null;
-        },
-        { timeoutMs: 15_000, label: "fenced prompt to appear in feed" },
-      );
+    const card = await waitUntil(
+      async () => {
+        const cards = await stack.client.query(getPendingPermissions, {
+          conversation_id: conversationId,
+        });
+        return cards.find((item) => Boolean(item.prompt_digest)) ?? null;
+      },
+      { timeoutMs: 15_000, label: "fenced prompt card to appear" },
+    );
 
-      const questionId = prompt.questions?.[0]?.id ?? question;
-      await stack.client.mutation(answerPrompt, {
-        conversation_id: conversationId,
-        run: prompt.run,
-        turn_id: prompt.turn_id,
-        prompt_id: prompt.prompt_id,
-        lease_id: prompt.lease_id!,
-        answer: { answers: { [questionId]: { answers: ["Blue"] } } },
-      });
+    const questionId = card.question?.questions?.[0]?.id ?? question;
+    await stack.client.mutation(answerApprovalCard, {
+      card_id: card._id,
+      answer: { type: "answers", answers: { [questionId]: ["Blue"] } },
+      remember: false,
+      prompt_digest: card.prompt_digest!,
+    });
 
-      const responsesPath = join(stack.fakeClaudeDir, "responses");
-      const received = await waitUntil(
-        async () => {
-          const rows = readJsonLines(responsesPath);
-          return rows.length > 0 ? rows : null;
-        },
-        {
-          timeoutMs: 6_000,
-          label: "fake Claude to receive control_response for prompt answer",
-        },
-      );
-      expect(received.length).toBeGreaterThan(0);
-    },
-  );
+    const responsesPath = join(stack.fakeClaudeDir, "responses");
+    const received = await waitUntil(
+      async () => {
+        const rows = readJsonLines(responsesPath);
+        return rows.length > 0 ? rows : null;
+      },
+      {
+        timeoutMs: 6_000,
+        label: "fake Claude to receive control_response for prompt answer",
+      },
+    );
+    expect(received.length).toBeGreaterThan(0);
+  });
 
-  test.failing(
-    "Escape interrupts a turn (known failure: session-input does not call ProviderOwnedSession.interrupt yet)",
-    async () => {
-      expect(conversationId).toBeTruthy();
-      const interruptsPath = join(stack.fakeClaudeDir, "interrupts");
-      const interruptsBefore = readJsonLines(interruptsPath).length;
-      const requestId = `esc-${randomUUID()}`;
-      await stack.client.mutation(sendEscapeToSession, {
-        conversation_id: conversationId,
-        pressed_at: Date.now(),
-        request_id: requestId,
-      });
+  test("Escape interrupts a turn", async () => {
+    expect(conversationId).toBeTruthy();
+    const interruptsPath = join(stack.fakeClaudeDir, "interrupts");
+    const interruptsBefore = readJsonLines(interruptsPath).length;
+    const requestId = `esc-${randomUUID()}`;
+    await stack.client.mutation(sendEscapeToSession, {
+      conversation_id: conversationId,
+      pressed_at: Date.now(),
+      request_id: requestId,
+    });
 
-      const outcome = await waitUntil(
-        async () => {
-          const rows = await stack.client.query(sessionCommandResults, {
-            request_ids: [requestId],
-          });
-          const row = rows.find((item) => item._id === requestId);
-          return row && row.executed_at !== null ? row : null;
-        },
-        { timeoutMs: 15_000, label: "Escape command to settle" },
-      );
-      expect(outcome.error).toBeNull();
+    const outcome = await waitUntil(
+      async () => {
+        const rows = await stack.client.query(sessionCommandResults, {
+          request_ids: [requestId],
+        });
+        const row = rows.find((item) => item._id === requestId);
+        return row && row.executed_at !== null ? row : null;
+      },
+      { timeoutMs: 15_000, label: "Escape command to settle" },
+    );
+    expect(outcome.error).toBeNull();
 
-      const interrupts = await waitUntil(
-        async () => {
-          const rows = readJsonLines(interruptsPath);
-          return rows.length > interruptsBefore ? rows : null;
-        },
-        {
-          timeoutMs: 5_000,
-          label: "fake Claude to receive interrupt control_request",
-        },
-      );
-      expect(interrupts.length).toBeGreaterThan(interruptsBefore);
-    },
-  );
+    const interrupts = await waitUntil(
+      async () => {
+        const rows = readJsonLines(interruptsPath);
+        return rows.length > interruptsBefore ? rows : null;
+      },
+      {
+        timeoutMs: 5_000,
+        label: "fake Claude to receive interrupt control_request",
+      },
+    );
+    expect(interrupts.length).toBeGreaterThan(interruptsBefore);
+  });
 
-  test.failing(
-    "stopping a session does not respawn it (known failure: executionWorkFor still returns killed rows)",
-    async () => {
-      expect(conversationId).toBeTruthy();
-      const pidPath = join(stack.fakeClaudeDir, "pid");
-      const launchesPath = join(stack.fakeClaudeDir, "launches");
-      const pidBefore = Number(readFileSync(pidPath, "utf8").trim());
-      expect(Number.isInteger(pidBefore) && pidBefore > 0).toBe(true);
-      const launchesBefore = readJsonLines(launchesPath).length;
+  test("stopping a session does not respawn it", async () => {
+    expect(conversationId).toBeTruthy();
+    const pidPath = join(stack.fakeClaudeDir, "pid");
+    const launchesPath = join(stack.fakeClaudeDir, "launches");
+    const pidBefore = Number(readFileSync(pidPath, "utf8").trim());
+    expect(Number.isInteger(pidBefore) && pidBefore > 0).toBe(true);
+    const launchesBefore = readJsonLines(launchesPath).length;
 
-      await stack.client.mutation(killSession, {
-        conversation_id: conversationId,
-        mark_completed: true,
-      });
+    await stack.client.mutation(killSession, {
+      conversation_id: conversationId,
+      mark_completed: true,
+    });
 
-      await waitUntil(async () => !isPidAlive(pidBefore), {
-        timeoutMs: 10_000,
-        label: "stopped fake Claude process to exit",
-      });
+    await waitUntil(async () => !isPidAlive(pidBefore), {
+      timeoutMs: 10_000,
+      label: "stopped fake Claude process to exit",
+    });
 
-      await Bun.sleep(5_000);
-      const launchesAfter = readJsonLines(launchesPath).length;
-      expect(launchesAfter).toBe(launchesBefore);
-    },
-  );
+    await Bun.sleep(5_000);
+    const launchesAfter = readJsonLines(launchesPath).length;
+    expect(launchesAfter).toBe(launchesBefore);
+  });
 });

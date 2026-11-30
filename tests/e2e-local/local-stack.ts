@@ -200,6 +200,48 @@ async function stopChild(child: ChildProcess | null): Promise<void> {
   }
 }
 
+async function daemonOffersOwnedClaude(
+  deviceId: string,
+  envFilePath: string,
+  env: NodeJS.ProcessEnv,
+  serverDir: string,
+): Promise<boolean> {
+  const proc = Bun.spawn(
+    [
+      "bunx",
+      "convex",
+      "data",
+      "execution_daemon_boots",
+      "--format",
+      "jsonLines",
+      "--env-file",
+      envFilePath,
+    ],
+    { cwd: serverDir, env, stdout: "pipe", stderr: "ignore" },
+  );
+  const output = await new Response(proc.stdout).text();
+  if ((await proc.exited) !== 0) return false;
+  return output
+    .split("\n")
+    .filter((line) => line.trim().startsWith("{"))
+    .map(
+      (line) =>
+        JSON.parse(line) as {
+          owner_device_id?: string;
+          agent_statuses?: Array<{ agent: string; status: string }>;
+        },
+    )
+    .some(
+      (boot) =>
+        boot.owner_device_id === deviceId &&
+        Boolean(
+          boot.agent_statuses?.some(
+            (entry) => entry.agent === "claude" && entry.status === "owned",
+          ),
+        ),
+    );
+}
+
 function setLocalConvexEnvVar(
   key: string,
   value: string,
@@ -248,6 +290,23 @@ function writeBinShims(binDir: string): void {
     ].join("\n"),
   );
   chmodSync(codexShim, 0o755);
+}
+
+function writeFakeClaudeLogin(homeDir: string): void {
+  const claudeDir = join(homeDir, ".claude");
+  mkdirSync(claudeDir, { recursive: true });
+  writeFileSync(
+    join(claudeDir, ".credentials.json"),
+    JSON.stringify({
+      claudeAiOauth: {
+        accessToken: `e2e-access-${randomUUID()}`,
+        refreshToken: `e2e-refresh-${randomUUID()}`,
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+        scopes: ["user:inference"],
+      },
+    }),
+    { mode: 0o600 },
+  );
 }
 
 function computeIsolatedDeviceId(daemonEnv: NodeJS.ProcessEnv): string {
@@ -569,6 +628,7 @@ export async function startLocalE2eStack(
     client.setAuth(sessionJwt);
 
     writeBinShims(binDir);
+    writeFakeClaudeLogin(homeDir);
     const daemonEnv: NodeJS.ProcessEnv = {
       ...callerEnv,
       HOME: homeDir,
@@ -577,6 +637,7 @@ export async function startLocalE2eStack(
       FAKE_CLAUDE_DIR: fakeClaudeDir,
       FAKE_CODEX_DIR: fakeCodexDir,
       TMUX_TMPDIR: tmuxTmpDir,
+      CC_ACCOUNTS_FORCE_FILE: "1",
       CONVEX_SITE_URL: siteUrl,
       PATH: `${binDir}:${callerEnv.PATH ?? ""}`,
     };
@@ -622,6 +683,16 @@ export async function startLocalE2eStack(
     daemonChild.once("exit", () => {
       daemonLog.end();
     });
+
+    await waitUntil(
+      () =>
+        daemonOffersOwnedClaude(deviceId, envFilePath, convexEnv, serverDir),
+      {
+        timeoutMs: 45_000,
+        intervalMs: 500,
+        label: "isolated daemon to offer owned Claude sessions",
+      },
+    );
 
     return {
       client,

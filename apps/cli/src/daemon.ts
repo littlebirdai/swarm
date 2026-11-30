@@ -272,7 +272,11 @@ import {
   terminalOfPath,
   type ProcRow,
 } from "./processTable.js";
-import * as lineage from "./processLineage.js";
+import {
+  filterSameConfigDirDaemons,
+  ProcessLineage,
+  shouldSkipStaleTmuxSweep,
+} from "./processLineage.js";
 import {
   DEFAULT_HIBERNATE_IDLE_MS,
   DEFAULT_MAX_LIVE_SESSIONS,
@@ -2284,7 +2288,7 @@ const PROCESS_LINEAGE_FILE = path.join(
   defaultConfigDir(),
   "process-lineage.json",
 );
-const processLineage = lineage.ProcessLineage.load(PROCESS_LINEAGE_FILE);
+const processLineage = ProcessLineage.load(PROCESS_LINEAGE_FILE);
 
 /** The function that called the caller of this one, for log lines that say who acted. */
 function callerName(): string {
@@ -34421,9 +34425,9 @@ async function sweepOrphanDaemons(): Promise<void> {
     const rows = findOtherDaemonRows(
       await snapshotProcessTableAsync({ timeout: 15_000 }),
     );
-    const daemons = (
-      await lineage.filterSameConfigDirDaemons(rows, CONFIG_DIR)
-    ).filter((p) => p.pid !== protectedPid && isProcessRunning(p.pid));
+    const daemons = (await filterSameConfigDirDaemons(rows, CONFIG_DIR)).filter(
+      (p) => p.pid !== protectedPid && isProcessRunning(p.pid),
+    );
     if (daemons.length === 0) return;
     log(
       `Sweeping ${daemons.length} orphan daemon process(es): ${daemons.map((p) => p.pid).join(", ")}`,
@@ -34449,7 +34453,7 @@ async function sweepOrphanDaemons(): Promise<void> {
  * daemon.
  */
 async function sweepStaleTmuxServers(restored = false): Promise<void> {
-  if (lineage.shouldSkipStaleTmuxSweep()) return;
+  if (shouldSkipStaleTmuxSweep()) return;
   try {
     const procs = await snapshotProcessTableAsync({ timeout: 15_000 });
     const livePid = await liveTmuxServerPid();
