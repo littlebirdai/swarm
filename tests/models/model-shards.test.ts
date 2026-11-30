@@ -66,3 +66,35 @@ test("weights a search that checks temporal properties above a safety search of 
     ["safety-a", "safety-b"],
   ]);
 });
+
+test("counts one TLC run per expected violation when the last one stops the search", () => {
+  const configs = [
+    {
+      name: "stops",
+      expected: {
+        distinctStates: 0,
+        violations: ["A", "B"],
+        stopAfterCounterexamples: true,
+      },
+    },
+    { name: "holds-a", expected: { violations: [] } },
+    { name: "holds-b", expected: { violations: [] } },
+  ];
+
+  expect(
+    assignModelShards(configs, 2).map((shard) => shard.map(({ name }) => name)),
+  ).toEqual([["stops"], ["holds-a", "holds-b"]]);
+});
+
+test("charges the first shard for the trace check it runs", () => {
+  const configs = [
+    { name: "a", expected: { violations: [] } },
+    { name: "b", expected: { violations: [] } },
+  ];
+
+  expect(
+    assignModelShards(configs, 2, [4]).map((shard) =>
+      shard.map(({ name }) => name),
+    ),
+  ).toEqual([[], ["a", "b"]]);
+});
