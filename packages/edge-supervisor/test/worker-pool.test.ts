@@ -75,6 +75,37 @@ it.effect(
     }),
 );
 
+it.effect("submit rejects oversized payloads and incorrect byte counts", () =>
+  Effect.gen(function* () {
+    const pool = yield* WorkerPool;
+    const tooLarge = Result.fail(
+      new WorkerPoolError({ reason: "payload_too_large" }),
+    );
+    const largeBody = new SharedArrayBuffer(2);
+    expect(
+      yield* Effect.result(
+        pool.submit({
+          ...input,
+          body: largeBody,
+          bodyBytes: largeBody.byteLength,
+        }),
+      ),
+    ).toEqual(tooLarge);
+    expect(
+      yield* Effect.result(pool.submit({ ...input, bodyBytes: 1 })),
+    ).toEqual(tooLarge);
+  }).pipe(
+    Effect.provide(
+      WorkerPoolLive({
+        config: { maxFrameBytes: 1 },
+        spawn() {
+          throw new Error("invalid payload reached a worker");
+        },
+      }),
+    ),
+  ),
+);
+
 it.effect("drain waits for a cancelling job's acknowledgement", () =>
   Effect.gen(function* () {
     const sent = yield* Deferred.make<string>();
