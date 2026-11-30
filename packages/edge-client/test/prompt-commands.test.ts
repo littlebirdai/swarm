@@ -48,7 +48,7 @@ function makeCommand(
     },
     args: {
       by: { kind: "person", id: "user-1" },
-      answer: overrides.answer ?? { behavior: "allow" },
+      answer: overrides.answer ?? { type: "allow" },
     },
   };
 }
@@ -121,7 +121,7 @@ it.effect(
               prompt_id: "prompt-1",
             },
             by: { kind: "person", id: "user-1" },
-            answer: { behavior: "allow" },
+            answer: { type: "allow" },
           },
         },
       ]);

@@ -124,7 +124,16 @@ describe("owned launch env and error classification", () => {
       CODECAST_STABLE_MODE: "solo",
       CODECAST_CONVERSATION_ID: "conv123",
     };
-    const bundle = JSON.parse(ownedClaudeSettings(env));
+    const bundle = JSON.parse(
+      ownedClaudeSettings(env, "/fixture/check-approval"),
+    );
+    expect(bundle.hooks.PreToolUse).toMatchObject([
+      {
+        matcher: "*",
+        hooks: [{ type: "command", command: "/fixture/check-approval" }],
+      },
+    ]);
+    expect(bundle).not.toHaveProperty("permissions");
     const hook = bundle.hooks.SessionStart[0].hooks[0];
     const result = Bun.spawnSync(["/bin/bash", "-c", hook.command], { env });
     expect(result.exitCode).toBe(0);

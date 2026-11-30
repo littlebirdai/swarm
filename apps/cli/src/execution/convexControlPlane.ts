@@ -99,7 +99,6 @@ function targetWire(request: EnsureBindingRequest): Record<string, unknown> {
     isolation: request.target.isolation
       ? {
           sandbox: request.target.isolation.sandbox,
-          policy_level: request.target.isolation.policyLevel,
           isolated: request.target.isolation.isolated,
           worktree_name: request.target.isolation.worktreeName,
           cc_account: request.target.isolation.ccAccount,
@@ -325,6 +324,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
         applied_configuration_revision: binding.appliedConfigurationRevision,
         protocol_version: binding.protocolVersion,
         capabilities: [...binding.capabilities],
+        ...(binding.launch && { launch: binding.launch }),
       }),
       "ready publication",
     );

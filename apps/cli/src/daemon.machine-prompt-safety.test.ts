@@ -61,7 +61,6 @@ import {
   formatDeliveryFailedNotice,
   parseDeliveryFailedNotice,
 } from "@codecast/sessions/deliveryFailed";
-import { typedMenuReply, typedPollAnswer } from "./typedPollAnswer";
 import {
   closeOwnCommandPanel,
   mayOpenPanel,
@@ -108,7 +107,6 @@ import { assertCodexDeliveryDedup } from "./test-helpers/codex-delivery-dedup.js
 const source = [
   "./daemon.ts",
   "./tmuxPaneState.ts",
-  "./pollMessage.ts",
   "./terminal/daemon-bridge.ts",
 ]
   .map((file) => fs.readFileSync(new URL(file, import.meta.url), "utf8"))
@@ -366,8 +364,6 @@ function fixture(transport = "tmux", cached = true) {
     holdConversationForPrompt,
     promptHoldRemainingMs,
     releasePromptHold,
-    typedPollAnswer,
-    typedMenuReply,
     isForcedPastDialog,
     setForcedPastDialog,
     closeOwnCommandPanel,
@@ -681,9 +677,6 @@ function fixture(transport = "tmux", cached = true) {
   };
   if (!fixtureFactory) {
     const names = [
-      "parsePollMessage",
-      "pollDeclineText",
-      "pollMenuSteps",
       "extractTmuxLiveRegion",
       "newestPaintedFrame",
       "isCodexTrustDialog",
@@ -739,7 +732,6 @@ function fixture(transport = "tmux", cached = true) {
       "verifyTmuxSubmitAfterPaste",
       "runTmuxSubmitVerify",
       "deliverIntoPane",
-      "paneInteractiveQuestion",
       "paneInteractivePrompt",
       "transcriptEchoes",
       "injectViaTmux",
@@ -898,7 +890,7 @@ function fixture(transport = "tmux", cached = true) {
     fixtureFactory = new Function(
       ...Object.keys(deps),
       new Bun.Transpiler({ loader: "ts" }).transformSync(code) +
-        "; return { deliverMessage, injectViaTmux, injectViaTerminal, handlePendingMessagesUpdate, scheduleMessageRetry, parsePollMessage, parseInteractivePrompt, buildAppleScript, inputGuard, assertPromptAbsent, InputBlockedError, autoResumeSessionInner, probeStartedPane, resumeReadiness, resumeWarnings, propagation: [propagation0, propagation1, propagation2, propagation3], MID_TURN_COMMAND_HOLD_REASON };",
+        "; return { deliverMessage, injectViaTmux, injectViaTerminal, handlePendingMessagesUpdate, scheduleMessageRetry, parseInteractivePrompt, buildAppleScript, inputGuard, assertPromptAbsent, InputBlockedError, autoResumeSessionInner, probeStartedPane, resumeReadiness, resumeWarnings, propagation: [propagation0, propagation1, propagation2, propagation3], MID_TURN_COMMAND_HOLD_REASON };",
     ) as (...args: any[]) => any;
   }
   const api = fixtureFactory(...Object.values(deps));
@@ -2010,29 +2002,19 @@ describe("machine prompt delivery safety", () => {
     },
   );
 
-  test("AppleScript defaults preserve human submit and explicit poll scripts", () => {
+  test("AppleScript submits by default and supports a guarded paste", () => {
     const f = fixture();
-    const human = f.buildAppleScript("iTerm2", "/dev/ttys-test", "hello", null);
+    const human = f.buildAppleScript("iTerm2", "/dev/ttys-test", "hello");
     expect(human.script).toContain('tell s to write text ""');
-    const answer = f.buildAppleScript(
-      "iTerm2",
-      "/dev/ttys-test",
-      poll,
-      f.parsePollMessage(poll),
-    );
-    expect(answer.script).toContain(
-      'tell s to write text "Enter" without newline',
-    );
-    const machinePaste = f.buildAppleScript(
+    const body = f.buildAppleScript(
       "iTerm2",
       "/dev/ttys-test",
       session("hello"),
-      null,
       false,
       true,
       false,
     );
-    expect(machinePaste.script).not.toContain('tell s to write text ""');
+    expect(body.script).not.toContain('tell s to write text ""');
   });
 
   // A session launched with its first message as the prompt argument: delivery

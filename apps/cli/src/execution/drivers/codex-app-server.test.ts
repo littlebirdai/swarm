@@ -47,103 +47,31 @@ function fakeIo(): CodexAppServerIo {
 }
 
 describe("CodexAppServerRuntimeDriver", () => {
-  test("an ordinary launch starts and registers full access without approvals", async () => {
-    const io = fakeIo();
-    const permissions: unknown[] = [];
-    io.client.threadStart = async (input) => {
-      permissions.push(input);
-      return { thread: { id: "thread-1" } };
-    };
-    io.registerThread = (input) => {
-      permissions.push(input);
-    };
-    expect(
-      (await new CodexAppServerRuntimeDriver({ io }).start(startRequest()))
-        .state,
-    ).toBe("started");
-    expect(permissions).toHaveLength(2);
-    for (const permission of permissions)
-      expect(permission).toMatchObject({
-        sandbox: "danger-full-access",
-        approvalPolicy: "never",
-      });
-    expect(permissions[1]).toMatchObject({ policyLevel: "always_ask" });
-  });
-
-  test("configured restrictions apply when no per-session isolation was supplied", async () => {
-    const io = fakeIo();
-    let permission: unknown;
-    io.client.threadStart = async (input) => {
-      permission = input;
-      return { thread: { id: "thread-1" } };
-    };
-    const defaultPermissions = () =>
-      ({ sandbox: "read-only", approvalPolicy: "on-request" }) as const;
-    expect(
-      (
-        await new CodexAppServerRuntimeDriver({ io, defaultPermissions }).start(
-          startRequest(),
-        )
-      ).state,
-    ).toBe("started");
-    expect(permission).toMatchObject(defaultPermissions());
-  });
-
-  test("registers the sandbox used to start the thread for later recovery", async () => {
-    const io = fakeIo();
-    let registration:
-      | Parameters<NonNullable<CodexAppServerIo["registerThread"]>>[0]
-      | undefined;
-    io.registerThread = (input) => {
-      registration = input;
-    };
-    const request = startRequest();
-    request.target.isolation = {
-      sandbox: "read-only",
-      policyLevel: "always_allow",
-    };
-    expect(
-      (await new CodexAppServerRuntimeDriver({ io }).start(request)).state,
-    ).toBe("started");
-    expect(registration).toMatchObject({
-      threadId: "thread-1",
-      sandbox: "read-only",
-      approvalPolicy: "never",
-      policyLevel: "always_allow",
-    });
-  });
-
-  test("maps canonical isolation policyLevel to Codex values and enforces read-only sandbox for never", async () => {
-    for (const [level, expectedPolicy, expectedSandbox] of [
-      ["agent_decides", "on-request", "workspace-write"],
-      ["always_ask", "untrusted", "workspace-write"],
-      ["always_allow", "never", "workspace-write"],
-      ["never", "untrusted", "read-only"],
-    ] as const) {
+  test.each(["read-only", "workspace-write", "danger-full-access"] as const)(
+    "L2 starts and registers untrusted read-only even when the target names %s",
+    async (sandbox) => {
       const io = fakeIo();
-      let started: { approvalPolicy?: string; sandbox?: string } | undefined;
-      let registered: { policyLevel?: string; sandbox?: string } | undefined;
+      const recorded: unknown[] = [];
       io.client.threadStart = async (input) => {
-        started = input;
+        recorded.push(input);
         return { thread: { id: "thread-1" } };
       };
       io.registerThread = (input) => {
-        registered = input;
+        recorded.push(input);
       };
       const request = startRequest();
-      request.target.isolation = {
-        sandbox: "workspace-write",
-        policyLevel: level,
-      };
+      request.target.isolation = { sandbox };
       expect(
         (await new CodexAppServerRuntimeDriver({ io }).start(request)).state,
       ).toBe("started");
-      expect(started?.approvalPolicy).toBe(expectedPolicy);
-      expect(started?.sandbox).toBe(expectedSandbox);
-      expect(registered?.policyLevel).toBe(level);
-      expect(registered?.sandbox).toBe(expectedSandbox);
-    }
-  });
+      expect(recorded).toHaveLength(2);
+      for (const entry of recorded)
+        expect(entry).toMatchObject({
+          sandbox: "read-only",
+          approvalPolicy: "untrusted",
+        });
+    },
+  );
 
   test("a thread/start error is ambiguous, never a signal to choose another agent", async () => {
     const io = fakeIo();

@@ -391,83 +391,73 @@ describe("wake-time self-knowledge", () => {
   });
 });
 
-describe("spawned run launch flags", () => {
-  it("pins the trigger's model after the configured flags, so it wins", () => {
-    const { agentBin, extraAgentArgs } = buildRunLaunch(
+describe("spawned run approval policy", () => {
+  it("pins the trigger's model over the configured model", () => {
+    const launch = buildRunLaunch(
       { ...spawnTask("t1"), mode: "apply", model: "opus" },
       { agent_args: { claude: "--model fable" } } as any,
     );
-    expect(agentBin).toBe("claude");
-    const last = extraAgentArgs.lastIndexOf("--model");
-    expect(extraAgentArgs[last + 1]).toBe("opus");
-    expect(extraAgentArgs.indexOf("--model")).toBeLessThan(last);
+    expect(launch).toMatchObject({
+      agent: "claude",
+      input: { model: "opus", unattended: true },
+    });
   });
 
-  it("launches on the agent's saved default when no model is pinned", () => {
-    const { extraAgentArgs } = buildRunLaunch(
-      { ...spawnTask("t1"), mode: "apply" },
-      {} as any,
-    );
-    expect(extraAgentArgs).not.toContain("--model");
+  it("preserves the configured model when no model is pinned", () => {
+    const launch = buildRunLaunch({ ...spawnTask("t1"), mode: "apply" }, {
+      agent_args: { claude: "--model fable" },
+    } as any);
+    expect(launch).toMatchObject({ input: { model: "fable" } });
   });
 
-  it("a run parked at a usage limit resumes its own session instead of starting a fresh one", () => {
-    const { extraAgentArgs, runSessionUuid } = buildRunLaunch(
+  it("resumes a parked run with the same session and hands print to the daemon", () => {
+    const sessionId = "f51a420b-946b-45e7-a8da-7e96a780f503";
+    const launch = buildRunLaunch(
       {
         ...spawnTask("t1"),
         mode: "apply",
-        parked_run_session_uuid: "parked-uuid",
+        parked_run_session_uuid: sessionId,
       },
       {} as any,
     );
-    expect(runSessionUuid).toBe("parked-uuid");
-    expect(extraAgentArgs).toContain("--resume");
-    expect(extraAgentArgs[extraAgentArgs.indexOf("--resume") + 1]).toBe(
-      "parked-uuid",
-    );
-    expect(extraAgentArgs).not.toContain("--session-id");
-  });
-
-  // ct-56748: a bare `claude -p` reads the machine keychain, which can sit
-  // signed out while every other launch runs on the fleet store.
-  it("runs a Claude run on the launch account, never the bare keychain login", () => {
-    const prefix = ". /home/x/.codecast/cc-fleet.env 2>/dev/null || true; ";
-    const script = buildRunScript({
-      agentType: "claude",
-      agentBin: "claude",
-      extraAgentArgs: ["--session-id", "u1"],
-      promptFile: "/tmp/p.txt",
-      scriptFile: "/tmp/s.sh",
-      accountPrefix: prefix,
+    expect(launch).toMatchObject({
+      agent: "claude",
+      input: { sessionId, resume: true, unattended: true },
     });
-    const line = script.split("\n").find((l) => l.includes(" -p "))!;
-    expect(line.startsWith(`${prefix}claude -p "$(cat /tmp/p.txt)"`)).toBe(
-      true,
-    );
-  });
-
-  it("leaves a codex run's launch alone", () => {
     const script = buildRunScript({
-      agentType: "codex",
-      agentBin: "codex",
-      extraAgentArgs: [],
-      promptFile: "/tmp/p.txt",
-      scriptFile: "/tmp/s.sh",
-      accountPrefix: ". /x 2>/dev/null || true; ",
+      launch,
+      promptFile: "/tmp/my prompt",
+      scriptFile: "/tmp/run.sh",
+      invocation: { cmd: "/usr/local/bin/cast", prefixArgs: [] },
     });
-    expect(script).not.toContain("/x 2>");
+    expect(script).toContain(`export CODECAST_RUN_SESSION_UUID=${sessionId}`);
+    expect(script).toContain("_approval-print");
+    expect(script).toContain("'/tmp/my prompt'");
+    expect(script).not.toContain("claude -p");
   });
 
-  it("uses codex's -m for a codex trigger", () => {
-    const { agentBin, extraAgentArgs } = buildRunLaunch(
+  for (const [agent, flag] of [
+    ["claude", "--dangerously-skip-permissions"],
+    ["codex", "--yolo"],
+  ] as const) {
+    it(`refuses ${flag} in the configured ${agent} arguments`, () => {
+      expect(() =>
+        buildRunLaunch({ ...spawnTask("t1"), agent_type: agent }, {
+          agent_args: { [agent]: flag },
+        } as any),
+      ).toThrow(flag);
+    });
+  }
+
+  it("hands scheduled Codex to the managed print adapter", () => {
+    const launch = buildRunLaunch(
       { ...spawnTask("t1"), agent_type: "codex", model: "gpt-5.3-codex" },
       {} as any,
     );
-    expect(agentBin).toBe("codex");
-    expect(extraAgentArgs).toContain("-m");
-    expect(extraAgentArgs[extraAgentArgs.indexOf("-m") + 1]).toBe(
-      "gpt-5.3-codex",
-    );
+    expect(launch).toMatchObject({
+      agent: "codex",
+      input: { unattended: true, model: "gpt-5.3-codex" },
+    });
   });
 });
 
@@ -617,9 +607,16 @@ describe("trigger run lifecycle guidance", () => {
     expect(prompt).toContain(
       "Never modify files, run state-changing commands, commit, push, or deploy",
     );
-    const { extraAgentArgs } = buildRunLaunch(input, {} as any);
-    expect(extraAgentArgs).toContain("--disallowedTools");
-    expect(extraAgentArgs.join(" ")).toContain("strictly read-only");
+    expect(buildRunLaunch(input, {} as any)).toMatchObject({
+      input: {
+        appendSystemPrompt: expect.stringContaining("strictly read-only"),
+        disallowedTools: expect.arrayContaining([
+          "Edit",
+          "Write",
+          "NotebookEdit",
+        ]),
+      },
+    });
   });
 
   it("an inline run inherits its session permissions without a new mode mandate", async () => {

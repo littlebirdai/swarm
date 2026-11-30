@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
+import { getFunctionName } from "convex/server";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -141,12 +142,18 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
     display: {
       ...options.display,
       syncService: strictStub<SyncService>("syncService", {
+        getApiToken: () => "fixture-bearer",
         getClient() {
           return strictStub<ReturnType<SyncService["getClient"]>>(
             "prompt query",
             {
-              async query() {
-                return { page: [], isDone: true, continueCursor: "" } as never;
+              async query(reference, ..._args) {
+                const result =
+                  getFunctionName(reference) ===
+                  "approvalDecisions:codexLaunchFacts"
+                    ? { multi_agent: false, view_image: true, mcp_enabled: [] }
+                    : { page: [], isDone: true, continueCursor: "" };
+                return result as never;
               },
             },
           );
@@ -281,7 +288,8 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
           cwd: directory,
           model: "test-model",
           sandbox: "read-only",
-          approvalPolicy: "on-request",
+          approvalPolicy: "untrusted",
+          approvalsReviewer: "user",
           developerInstructions: "Keep the checkout read-only.",
         }),
       }),
@@ -326,7 +334,8 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
       expect(params).toMatchObject({
         threadId: appServer.thread,
         sandbox: "read-only",
-        approvalPolicy: "on-request",
+        approvalPolicy: "untrusted",
+        approvalsReviewer: "user",
       });
     }
     expect(savedEvents.map(({ kind, seq }) => [kind, seq])).toEqual([

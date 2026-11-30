@@ -6,7 +6,12 @@ import {
   type Turn,
   type ThreadItem,
 } from "./codex-app-server.js";
-import { persistedCodexTurnStart } from "./codexTurnRecovery";
+import {
+  codexApprovalSettings,
+  codexResumeParams,
+  persistedCodexTurnStart,
+} from "./codexTurnRecovery";
+import { isMissingAppServerThreadError } from "./daemon";
 import { CodexRecoveryQueue } from "./codexRecoveryQueue";
 import { functionBlock, sliceBetween } from "./test-helpers/sourceRegion";
 
@@ -112,8 +117,9 @@ function fixture() {
     logConvexFailure: (error: unknown) => errors.push(error),
     conversationUsesCodexAppServer: (type: string) => type === "codex",
     activeConfig: {},
-    resolveCodexPermissionDefaults: () => ({ approvalPolicy: "never" }),
-    codexResumeParams: (record: unknown) => record,
+    codexApprovalSettings,
+    codexResumeParams,
+    isMissingAppServerThreadError,
     persistedCodexTurnStart,
     registerAppServerConversation: (
       id: string,
@@ -258,7 +264,6 @@ test("a late turn start keeps resumed output and completion replaces the seeded 
   expect(f.saved.get(conversationId)).toMatchObject({
     threadId,
     activeTurnId: turnId,
-    policyLevel: "always_ask",
   });
   f.events.emit("itemCompleted", threadId, turnId, completed);
   expect(f.published).toEqual([

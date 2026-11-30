@@ -26,8 +26,7 @@ const binding: ReadyBinding = {
   actualAgent: "codex",
   transport: "app-server",
   runtimeId: "thread-1",
-  handle:
-    'owned-codex:{"threadId":"thread-1","sandbox":"read-only","policyLevel":"agent_decides"}',
+  handle: 'owned-codex:{"threadId":"thread-1"}',
   ownerDeviceId: "machine-1",
   daemonBootId: "boot-1",
   operationId: "op-1",
@@ -172,7 +171,7 @@ test("an owned Codex run publishes relay session liveness with no setting", asyn
   }
 });
 
-test("codexOwnedProfile preserves policyLevel never and read-only sandbox across start and reopen", async () => {
+test("L2 starts and reopens Codex with untrusted approvals and a read-only sandbox", async () => {
   const profile = codexOwnedProfile({
     command: () => ["codex"] as const,
     permissions: () => ({
@@ -197,7 +196,7 @@ test("codexOwnedProfile preserves policyLevel never and read-only sandbox across
         requestedAgent: "codex",
         transport: "app-server",
         projectPath: "/repo",
-        isolation: { sandbox: "workspace-write", policyLevel: "never" },
+        isolation: { sandbox: "workspace-write" },
       },
     },
     async (spec) => {
@@ -208,7 +207,6 @@ test("codexOwnedProfile preserves policyLevel never and read-only sandbox across
   expect(openedOptions).toMatchObject({
     sandbox: "read-only",
     approvalPolicy: "untrusted",
-    policyLevel: "never",
   });
   const savedBinding: ReadyBinding = {
     ...binding,
@@ -216,11 +214,7 @@ test("codexOwnedProfile preserves policyLevel never and read-only sandbox across
     handle:
       started.result.state === "started" ? started.result.handle.handle : "",
   };
-  expect(checkpointOf(savedBinding)).toEqual({
-    threadId: "thread-never",
-    sandbox: "read-only",
-    policyLevel: "never",
-  });
+  expect(checkpointOf(savedBinding)).toEqual({ threadId: "thread-never" });
   const reopened = await profile.reopen(savedBinding, {
     ownerDeviceId: "machine-1",
     daemonBootId: "boot-2",
@@ -236,13 +230,11 @@ test("codexOwnedProfile preserves policyLevel never and read-only sandbox across
       projectPath: "/repo",
       isolation: {
         sandbox: "danger-full-access",
-        policyLevel: "always_allow",
       },
     },
   });
   expect(reopened.options).toMatchObject({
     sandbox: "read-only",
     approvalPolicy: "untrusted",
-    policyLevel: "never",
   });
 });

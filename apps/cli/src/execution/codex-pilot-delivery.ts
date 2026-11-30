@@ -62,6 +62,8 @@ type PilotPermit = Extract<PermitsNextResponse, { status: "permit" }>;
 
 export class CodexPilotLeaseLost extends Error {}
 
+export class CodexPilotApprovalHookRefusal extends Error {}
+
 const HELD_WITHOUT_RECEIPT = "owned_codex_receipt_pending";
 const STALE_SETTLE_LIMIT = 5;
 const STALE_SETTLE_BASE_MS = 2_000;
@@ -615,6 +617,9 @@ export class CodexPilotDelivery {
         return false;
       }
       if (outcome.status === "failed" && outcome.retryable === false) {
+        if (outcome.code === "foreign-permission-hook") {
+          throw new CodexPilotApprovalHookRefusal(outcome.message);
+        }
         return false;
       }
       if (

@@ -40,6 +40,28 @@ inbox.on("line", (line) => {
         result: { userAgent: `codex_cli_rs/${version} (parity)` },
       });
       break;
+    case "hooks/list":
+      send({
+        id,
+        result: {
+          data: params.cwds.map((cwd: string) => ({
+            cwd,
+            errors: [],
+            hooks: process.argv.some((arg) => arg.startsWith("hooks="))
+              ? [
+                  {
+                    key: "/<session-flags>/config.toml:pre_tool_use:0:0",
+                    eventName: "preToolUse",
+                    sourcePath: "/<session-flags>/config.toml",
+                    trustStatus: "trusted",
+                    enabled: true,
+                  },
+                ]
+              : [],
+          })),
+        },
+      });
+      break;
     case "thread/start":
       send({
         id,

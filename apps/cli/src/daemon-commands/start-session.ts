@@ -89,6 +89,7 @@ export async function handleStartSessionCommand(
     | "stableLaunchOptions"
     | "stampCodexPaneAccount"
     | "startClaudeSdkSession"
+    | "startGrokDirectSession"
     | "startCodexThreadThenRecordStableContext"
     | "startedSessionTmux"
     | "syncServiceRef"
@@ -140,7 +141,7 @@ export async function handleStartSessionCommand(
       // silently downgraded any client it didn't enumerate (e.g. opencode) to claude.
       const agentType: AgentClientId = fromConvexAgentType(rawAgentType);
       const rawPath: string = parsed.project_path || process.env.HOME || "/tmp";
-      const conversationId: string | undefined = parsed.conversation_id;
+      let conversationId: string | undefined = parsed.conversation_id;
       const expectedSessionId: string | undefined = parsed.session_id;
       const isolated: boolean = parsed.isolated === true;
       const worktreeName: string | undefined = parsed.worktree_name;
@@ -657,7 +658,8 @@ export async function handleStartSessionCommand(
       // self-responsible: privacy prompts name the agent (its own signed
       // identity), not codecast/bun (see disclaim.ts). The wrapper execs
       // plain argv, which works here because envPrefix starts with `env`.
-      let cmdText = `${accountPrefix}${keyPrefix}${disclaimPrefix()}${envPrefix} ${[binary, ...binaryArgs].join(" ")}`;
+      const commandPrefix = `${accountPrefix}${keyPrefix}${disclaimPrefix()}${envPrefix}`;
+      let cmdText = [binary, ...binaryArgs].join(" ");
       if (
         agentType === "antigravity" &&
         cwd &&
@@ -734,6 +736,7 @@ export async function handleStartSessionCommand(
         stableEnvVars,
         launchToken,
         requestedAccount,
+        commandPrefix,
         cmdText,
         tmuxSession,
         launchedAccount,

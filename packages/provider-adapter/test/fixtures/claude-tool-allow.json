@@ -102,7 +102,7 @@
         "id": "owner"
       },
       "answer": {
-        "option_id": "allow"
+        "type": "allow"
       }
     },
     "v": 1,

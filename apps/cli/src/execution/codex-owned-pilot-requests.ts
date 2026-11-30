@@ -160,7 +160,6 @@ export function bindingFor(
         JSON.stringify({
           threadId: runtimeId,
           sandbox: "read-only",
-          policyLevel: "agent_decides",
         })
       : runtimeId,
     ownerDeviceId: start.ownerDeviceId,
@@ -234,4 +233,28 @@ export function permitStatusReply(
       new_baton_token: 1,
     });
   }
+}
+
+export function fixtureApprovalDecision(
+  value: unknown,
+  promptPermissions: Map<string, { id: string; turn: string }>,
+) {
+  const request = value as {
+    stage: string;
+    kind: string;
+    fenced_prompt_id: string;
+    fenced_prompt_turn_id: string;
+    aspects: Array<{ class: string }>;
+  };
+  if (request.aspects.some(({ class: type }) => type === "unclassified"))
+    return { outcome: "deny" };
+  if (request.stage === "pre_check") return { outcome: "ask" };
+  const id = request.fenced_prompt_id;
+  const card_id = `row-${id}`;
+  if (request.kind === "permission")
+    promptPermissions.set(card_id, {
+      id,
+      turn: request.fenced_prompt_turn_id,
+    });
+  return { outcome: "ask", card_id };
 }

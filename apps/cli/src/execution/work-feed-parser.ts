@@ -105,11 +105,6 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
       "workspace-write",
       "danger-full-access",
     ] as const);
-    const policyLevel = optionalEnum(
-      raw.policyLevel,
-      "isolation policy level",
-      ["agent_decides", "always_ask", "always_allow", "never"] as const,
-    );
     if (raw.isolated !== undefined && typeof raw.isolated !== "boolean") {
       throw new TypeError("Invalid isolation flag: expected boolean");
     }
@@ -134,7 +129,6 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
     }
     isolation = {
       ...(sandbox === undefined ? {} : { sandbox }),
-      ...(policyLevel === undefined ? {} : { policyLevel }),
       ...(raw.isolated === undefined ? {} : { isolated: raw.isolated }),
       ...(worktreeName === undefined ? {} : { worktreeName }),
       ...(ccAccount === undefined ? {} : { ccAccount }),

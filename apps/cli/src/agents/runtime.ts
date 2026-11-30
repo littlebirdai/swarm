@@ -15,6 +15,7 @@ import {
 import { dirname } from "path";
 import { tmuxRun } from "../tmux.js";
 import { withTmuxSession } from "../tmuxRoute.js";
+import { resolveCastInvocation } from "../castInvocation.js";
 import {
   appendModelEffortFlags,
   formatPrintCommand,
@@ -493,6 +494,7 @@ export class TmuxRuntime implements AgentRuntime {
   spawn(opts: SpawnOpts): AgentHandle {
     const promptFile = `/tmp/agent-prompt-${opts.sessionName}.md`;
     writeFileSync(promptFile, opts.prompt);
+    const { cmd, prefixArgs } = resolveCastInvocation();
 
     // The pane's command runs through sh, and a task's model is anyone's to
     // write: every argument is quoted.
@@ -503,11 +505,12 @@ export class TmuxRuntime implements AgentRuntime {
       opts.sessionName,
       "-c",
       opts.workingDir,
-      formatPrintCommand("claude", [
+      formatPrintCommand(cmd, [
+        ...prefixArgs,
+        "claude",
         "--model",
         opts.model,
         ...effortArgs("claude", opts.effort),
-        "--dangerously-skip-permissions",
       ]),
     ]);
 

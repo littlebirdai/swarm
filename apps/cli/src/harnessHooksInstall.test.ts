@@ -13,7 +13,6 @@ import {
   syncHarnessHooks,
 } from "./harnessHooksInstall.js";
 import { readHarnessChanges, withHarnessCause } from "./harness.js";
-import { PERMISSION_HOOK_TIMEOUT_S } from "./permissionHookWait.js";
 
 let home: string;
 let prevHome: string | undefined;
@@ -345,7 +344,7 @@ describe("removeHarnessHooks", () => {
 });
 
 describe("per-event timeouts", () => {
-  test("the status hook waits long on PermissionRequest and stays at 10s elsewhere", () => {
+  test("the status hook uses the same timeout for every event", () => {
     syncHarnessHooks({});
     const s = readSettings();
     const timeoutOf = (event: string) =>
@@ -353,7 +352,7 @@ describe("per-event timeouts", () => {
         .flatMap((m: any) => m.hooks ?? [])
         .find((h: any) => String(h.command).endsWith("codecast-status.sh"))
         ?.timeout;
-    expect(timeoutOf("PermissionRequest")).toBe(PERMISSION_HOOK_TIMEOUT_S);
+    expect(timeoutOf("PermissionRequest")).toBe(10);
     expect(timeoutOf("Stop")).toBe(10);
     expect(timeoutOf("PreToolUse")).toBe(10);
     // A refresh keeps one entry per event, both events still registered.

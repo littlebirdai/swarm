@@ -44,45 +44,30 @@ const agy = AGENT_CLIENTS.antigravity;
 const id = "42733a6f-f5ef-48ca-9f08-d571bd62efdd";
 
 describe("launch", () => {
-  test("a managed pane auto-approves tool requests unless agent_args pins a mode", () => {
-    expect(getPermissionFlags("antigravity", null)).toBe(
-      "--dangerously-skip-permissions",
-    );
-    expect(
-      getPermissionFlags("antigravity", {
-        agent_args: { antigravity: "--mode plan" },
-      } as Config),
-    ).toBeNull();
-    expect(
-      getPermissionFlags("antigravity", {
-        agent_args: { antigravity: "--dangerously-skip-permissions" },
-      } as Config),
-    ).toBeNull();
-    expect(
-      getPermissionFlags("antigravity", {
-        agent_permission_modes: { antigravity: "default" },
-      } as Config),
-    ).toBeNull();
-    expect(
-      getPermissionFlags("antigravity", {
-        agent_permission_modes: { antigravity: "bypass" },
-      } as Config),
-    ).toBe("--dangerously-skip-permissions");
+  test("L4 starts Antigravity without approval mode flags", () => {
+    expect(getPermissionFlags("antigravity", null)).toBeNull();
+    expect(buildBlankLaunchArgs("antigravity", null)).toEqual([]);
   });
 
-  test("cast exec's permission modes map onto agy's own", () => {
-    expect(permissionFlagsForMode("antigravity", "bypass", "")).toBe(
-      "--dangerously-skip-permissions",
-    );
-    expect(permissionFlagsForMode("antigravity", "plan", "")).toBe(
-      "--mode plan",
-    );
-    expect(permissionFlagsForMode("antigravity", "default", "")).toBeNull();
-    expect(permissionFlagsForMode("antigravity", "acceptEdits", "")).toBeNull();
-    expect(
-      permissionFlagsForMode("antigravity", "plan", "--mode auto"),
-    ).toBeNull();
-  });
+  test.each(["--mode plan", "--dangerously-skip-permissions"])(
+    "F rejects %s in Antigravity configuration",
+    (configured) => {
+      expect(() =>
+        getPermissionFlags("antigravity", {
+          agent_args: { antigravity: configured },
+        } as Config),
+      ).toThrow("agent_args.antigravity");
+    },
+  );
+
+  test.each(["bypass", "plan", "acceptEdits"])(
+    "F rejects the %s permission override for cast exec",
+    (mode) => {
+      expect(() => permissionFlagsForMode("antigravity", mode, "")).toThrow(
+        "--permission-mode",
+      );
+    },
+  );
 
   test("model and effort ride --model <base> --effort <level>, after configured args", () => {
     const { binaryArgs } = buildLaunchArgs({
@@ -96,7 +81,6 @@ describe("launch", () => {
     expect(binaryArgs).toEqual([
       "--add-dir",
       "/extra",
-      "--dangerously-skip-permissions",
       "--model",
       "gemini-4-neon",
       "--effort",
@@ -110,12 +94,6 @@ describe("launch", () => {
       requestedEffort: "ultra",
     });
     expect(unknownEffort.binaryArgs).toEqual([]);
-  });
-
-  test("a blank pane gets the same permission flag", () => {
-    expect(buildBlankLaunchArgs("antigravity", null)).toEqual([
-      "--dangerously-skip-permissions",
-    ]);
   });
 
   test("cast exec: -p takes the prompt as its value, resume is --conversation", () => {
@@ -132,7 +110,6 @@ describe("launch", () => {
     expect(binaryArgs).toEqual([
       "--conversation",
       id,
-      "--dangerously-skip-permissions",
       "--output-format",
       "stream-json",
       "-p",

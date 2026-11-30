@@ -131,7 +131,7 @@ export class GrokAcpClient extends EventEmitter {
     super();
     this.log = opts.log;
     this.grokBinary = opts.grokBinary || "grok";
-    this.agentArgs = opts.agentArgs ?? ["--always-approve"];
+    this.agentArgs = opts.agentArgs ?? [];
     this.spawnFn = opts.spawnFn ?? spawn;
     this.cwd = opts.cwd;
     this.env = opts.env;

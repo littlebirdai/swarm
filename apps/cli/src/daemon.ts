@@ -32,12 +32,8 @@ import type {
   ClaudeSessionInfo,
   ClaimAnswer,
 } from "./daemon-commands/dependencies.js";
+import { shellArg } from "./shellQuote.js";
 import { LOGIN_PATH_FILENAME } from "./loginShellPath.js";
-import {
-  parsePollMessage,
-  pollDeclineText,
-  pollMenuSteps,
-} from "./pollMessage.js";
 import { ClaudeSdkBackend } from "./claudeSdk/backend.js";
 import { sdkBackendRefusal } from "./claudeSdk/select.js";
 import { stepTimer } from "./stepTimer.js";
@@ -47,7 +43,6 @@ import {
   switchClaudeBackend,
 } from "./claudeSdk/switchBackend.js";
 import type { SdkLaunchSpec } from "./claudeSdk/options.js";
-import type { SdkPermissionAnswer } from "./claudeSdk/protocol.js";
 import {
   DeliveryEchoLedger,
   deliveryEchoLedger,
@@ -153,7 +148,6 @@ import {
   setForcedPastDialog,
   setPendingRedrive,
 } from "./pendingPromptHold.js";
-import { typedMenuReply, typedPollAnswer } from "./typedPollAnswer.js";
 import {
   closeOwnCommandPanel,
   confirmModelSwitch,
@@ -248,13 +242,12 @@ import {
   applyPolicyInPlace,
   codexResumeParams,
   buildPersistedCodexThread,
-  clampCodexLaunchPermissions,
+  codexApprovalSettings,
   normalizePersistedCodexThread,
   persistedCodexTurnStart,
   persistedPolicyFor,
   recoverCodexTurn,
   registerPolicyPersistenceHandlers,
-  resolveCodexPolicyLevel,
   settledCodexRecord,
   type AppServerThreadEntry,
   type PersistedCodexThread,
@@ -699,10 +692,6 @@ import {
   type SandboxPolicy,
   type ThreadItem,
 } from "./codex-app-server.js";
-import {
-  codexPromptHandlers,
-  deliverCodexPromptAnswer,
-} from "./codex-prompt-cards.js";
 import { CodexRecoveryQueue } from "./codexRecoveryQueue.js";
 import {
   collectAncestorPids,
@@ -809,30 +798,7 @@ import {
   InvalidateSync,
   type InvalidateSyncOptions,
 } from "./invalidateSync.js";
-import { watchPromptSettled } from "./permissionPromptWatch.js";
-import { describeRemovals, type RemovalPreview } from "./removalPreview.js";
 import { isOutsideGitRepo } from "./gitRepoProbe.js";
-import {
-  handlePermissionRequest,
-  settlePermission,
-  waitForPermissionDecision,
-  type PermissionDecision,
-  type PermissionSource,
-} from "./permissionHandler.js";
-import {
-  keptPatterns,
-  type PermissionRuleRequest,
-} from "@codecast/policy/permissionRules";
-import {
-  PermissionHookWaiters,
-  glanceCommand,
-  permissionDecisionOutput,
-  parsePermissionHookInput,
-  PERMISSION_HOOK_PATH,
-  PERMISSION_LAUNCH_TOKEN_HEADER,
-  PERMISSION_HOOK_MAX_BODY,
-  type PermissionHookInput,
-} from "./permissionHookWait.js";
 import {
   getVersion,
   performUpdate,
@@ -1131,8 +1097,6 @@ import {
   CLAUDE_AUTO_TRIM_TARGET_TOKENS,
   buildNonClaudeResumeCommand,
   chooseClaudeAutoTrim,
-  combineClaudeResumeFlags,
-  extractJsonlPermissionMode,
   isForkArtifactSessionId,
   isWorkflowAgentTranscriptPath,
   isManagedTmuxName,
@@ -1176,12 +1140,11 @@ import {
 import {
   blankCodexRecoveryParams,
   buildLaunchArgs,
-  claudeSessionIdArgs,
   getConfiguredAgentArgs,
   getDefaultParamFlags,
   getPermissionFlags,
   claudePermissionFlagsFor,
-  codexPermissionsFromArgs,
+  assertApprovalLaunchFlags,
   launchBinary,
   terminalLaunchArgs,
 } from "./launchCommand.js";
@@ -2610,74 +2573,17 @@ export function buildBlankLaunchArgs(
   config: Config | null | undefined,
   assignedClaudeSessionId?: string,
 ): string[] {
-  const permFlags = getPermissionFlags(agentType, config);
-  if (agentType === "claude") {
-    const configured = getAgentArgs(config, "claude");
-    const flags = combineClaudeResumeFlags(configured, permFlags, false);
-    return [
-      ...claudeSessionIdArgs(assignedClaudeSessionId, configured || ""),
-      ...(flags ? flags.split(/\s+/).filter(Boolean) : []),
-    ];
-  }
-  if (agentType === "codex") {
-    // getPermissionFlags already returns null when codex_args pins an approval
-    // flag, so concatenating can't double up.
-    const flags = [getAgentArgs(config, "codex") || "", permFlags || ""]
-      .filter(Boolean)
-      .join(" ");
-    return [
-      "-c",
-      "check_for_update_on_startup=false",
-      ...(flags ? flags.split(/\s+/).filter(Boolean) : []),
-    ];
-  }
-  if (agentType === "opencode") {
-    // Managed opencode runs auto-approved (the daemon can't answer TUI permission
-    // prompts), matching buildLaunchArgs. Honor a user-pinned --auto in configured args.
-    const configured = getAgentArgs(config, "opencode") || "";
-    const args = configured ? configured.split(/\s+/).filter(Boolean) : [];
-    if (!args.includes("--auto")) args.push("--auto");
-    return args;
-  }
-  if (agentType === "grok") {
-    // Same codex shape: getPermissionFlags returns null when agent_args.grok pins
-    // a permission mode, so concatenating can't double up. Without this branch a
-    // blank grok launched in its default permission mode and parked on TUI
-    // prompts nobody can answer.
-    const flags = [getAgentArgs(config, "grok") || "", permFlags || ""]
-      .filter(Boolean)
-      .join(" ");
-    return flags ? flags.split(/\s+/).filter(Boolean) : [];
-  }
-  if (agentType === "muse") {
-    // Same codex shape: getPermissionFlags returns null when agent_args.muse
-    // pins an approval mode, so concatenating can't double up. The flags
-    // carry `--yolo` unless the stored mode is explicitly "default".
-    const flags = [getAgentArgs(config, "muse") || "", permFlags || ""]
-      .filter(Boolean)
-      .join(" ");
-    return flags ? flags.split(/\s+/).filter(Boolean) : [];
-  }
-  if (agentType === "antigravity") {
-    // Same codex shape: getPermissionFlags returns null when agent_args pins
-    // --dangerously-skip-permissions or a --mode, so they can't double up.
-    const flags = [getAgentArgs(config, "antigravity") || "", permFlags || ""]
-      .filter(Boolean)
-      .join(" ");
-    return flags ? flags.split(/\s+/).filter(Boolean) : [];
-  }
-  // cursor/gemini/pi: no configured args or permission flags yet.
-  return [];
+  return buildLaunchArgs({
+    agentType,
+    configuredArgs: getAgentArgs(config, agentType) ?? "",
+    permFlags: getPermissionFlags(agentType, config),
+    defaultFlags: null,
+    assignedClaudeSessionId,
+  }).binaryArgs;
 }
 
-function resolveCodexPermissionDefaults(config?: Config | null) {
-  const { binaryArgs } = buildLaunchArgs({
-    agentType: "codex",
-    configuredArgs: getAgentArgs(config, "codex") || "",
-    permFlags: getPermissionFlags("codex", config),
-    defaultFlags: null,
-  });
-  return codexPermissionsFromArgs(binaryArgs);
+function resolveCodexPermissionDefaults(_config?: Config | null) {
+  return codexApprovalSettings;
 }
 
 interface PendingMessages {
@@ -3429,20 +3335,6 @@ const PERMISSION_MODES: ReadonlySet<string> = new Set([
   "dontAsk",
   "auto",
 ]);
-// Shift+Tab's cycle in Claude Code, for an SDK session asked to step its mode
-// (codecast launches every Claude with bypass allowed, so bypass is in it).
-const SDK_PERMISSION_MODE_CYCLE = [
-  "default",
-  "acceptEdits",
-  "plan",
-  "bypassPermissions",
-] as const;
-function nextSdkPermissionMode(current: string | null | undefined): string {
-  const i = SDK_PERMISSION_MODE_CYCLE.indexOf(
-    (current ?? "default") as (typeof SDK_PERMISSION_MODE_CYCLE)[number],
-  );
-  return SDK_PERMISSION_MODE_CYCLE[(i + 1) % SDK_PERMISSION_MODE_CYCLE.length];
-}
 // Claude Code paints the active permission mode in its composer footer
 // ("⏵⏵ bypass permissions on (shift+tab to cycle)", "⏸ plan mode on",
 // "⏸ manual mode on"). Which mode a shift+tab lands on is the TUI's own
@@ -4511,10 +4403,6 @@ export interface HookIngressDeps {
     data: HookStatusData,
   ) => "delivered" | "deferred";
   statusLine: (req: http.IncomingMessage, res: http.ServerResponse) => void;
-  /** Hold a PermissionRequest hook for a web answer (permissionHookWait.ts).
-   *  Absent until boot registers it: the route answers 503 and the hook falls
-   *  back to reporting status. */
-  permission?: (input: PermissionHookInput, res: http.ServerResponse) => void;
 }
 
 export function handleHookIngressHttp(
@@ -4535,36 +4423,6 @@ export function handleHookIngressHttp(
       return true;
     }
     deps.statusLine(req, res);
-    return true;
-  }
-
-  if (req.method === "POST" && req.url?.startsWith(PERMISSION_HOOK_PATH)) {
-    const admitted = deps.admit(req);
-    if (!admitted.ok) {
-      req.resume();
-      deps.refuse(PERMISSION_HOOK_PATH, admitted.reason, res);
-      return true;
-    }
-    readHookBody(req, res, PERMISSION_HOOK_MAX_BODY, (body) => {
-      const input = parsePermissionHookInput(body);
-      // The id names files and records downstream, as on /hook/status.
-      if (!input || !isSafeStatusSessionId(input.sessionId)) {
-        res.writeHead(400);
-        res.end("bad payload");
-      } else if (!deps.permission) {
-        res.writeHead(503, { "Content-Type": "application/json" });
-        res.end('{"status":"warming"}');
-      } else {
-        const launchToken =
-          req.headers[PERMISSION_LAUNCH_TOKEN_HEADER.toLowerCase()];
-        deps.permission(
-          typeof launchToken === "string" && launchToken
-            ? { ...input, launchToken }
-            : input,
-          res,
-        );
-      }
-    });
     return true;
   }
 
@@ -4642,7 +4500,6 @@ export function daemonHookIngressDeps(): HookIngressDeps {
     refuse: refuseHookIngress,
     deliver: (sessionId, data) => hookStatusGate.deliver(sessionId, data),
     statusLine: handleStatusLinePost,
-    ...(permissionHookHandler && { permission: permissionHookHandler }),
   };
 }
 
@@ -4759,15 +4616,24 @@ export function herdTakeDeps(
       const sessionFile = findSessionFile(sessionId);
       if (!sessionFile)
         throw new Error("no transcript for the session on this machine");
-      const jsonlContent = readFileHeadLines(sessionFile.path);
       const built = await buildClaudeResumeCommand({
         sessionId,
         cwd,
         jsonlPath: sessionFile.path,
-        jsonlContent,
         config: readConfig(),
         conversationId: readConversationCache()[sessionId],
         keychain: true,
+      });
+      const sync = syncServiceRef;
+      if (!sync) throw new Error("The approval policy needs a connection.");
+      const { prepareTerminalApproval } =
+        await import("./execution/approval-launch.js");
+      const approval = await prepareTerminalApproval(sync, {
+        agent: "claude",
+        cwd,
+        providerSession: built.resumeId,
+        conversationId: readConversationCache()[sessionId],
+        unattended: false,
       });
       const was =
         built.displacedAccount === FLEET_GATE_ACCOUNT
@@ -4780,7 +4646,8 @@ export function herdTakeDeps(
           pane: herdrPaneName(sessionId),
           sessionId,
           resumeAccountPrefix: built.resumeAccountPrefix,
-          resumeCmd: built.resumeCmd,
+          approvalEnv: approval.approvalEnv,
+          resumeCmd: `${built.resumeCmd} ${approval.approvalFlags}`,
         }),
         ...(was
           ? {
@@ -4846,6 +4713,61 @@ function startHookServer(): http.Server {
 
   const server = http.createServer((req, res) => {
     if (handleHookIngressHttp(req, res, daemonHookIngressDeps())) return;
+
+    const route = req.url;
+    const printAgent =
+      route === "/approval/claude-print"
+        ? "claude"
+        : route === "/approval/codex-print"
+          ? "codex"
+          : route === "/approval/grok-print"
+            ? "grok"
+            : undefined;
+    if (
+      req.method === "POST" &&
+      (printAgent ||
+        route === "/approval/terminal/register" ||
+        route === "/approval/terminal/end" ||
+        route === "/approval/sdk-hook")
+    ) {
+      if (!authorizeLocalRequest(req, terminalServerOptions())) {
+        res.writeHead(403).end();
+        return;
+      }
+      const sync = syncServiceRef;
+      if (!sync) {
+        res.writeHead(503).end();
+        return;
+      }
+      readHookBody(req, res, 1024 * 1024, (body) => {
+        const handle =
+          route === "/approval/sdk-hook"
+            ? import("./execution/sdk-approval-host.js").then(
+                ({ serveSdkApproval }) => serveSdkApproval(body, res),
+              )
+            : printAgent
+              ? import("./execution/approval-print.js").then(
+                  ({ serveApprovalPrint }) =>
+                    serveApprovalPrint(printAgent, body, sync, res),
+                )
+              : import("./execution/approval-terminal-daemon.js").then(
+                  ({ terminalApprovalRequest }) =>
+                    terminalApprovalRequest(
+                      route === "/approval/terminal/end"
+                        ? route
+                        : "/approval/terminal/register",
+                      body,
+                      sync,
+                      res,
+                    ),
+                );
+        void handle.catch(() => {
+          if (!res.headersSent) res.writeHead(503);
+          res.end();
+        });
+      });
+      return;
+    }
 
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "Content-Type": "text/plain" });
@@ -5073,34 +4995,6 @@ export async function extractPendingToolUseFromTranscriptAsync(
   }
 }
 
-// Prompts answered by their own card (a question, a plan, a task move), never
-// by an Approve/Deny row. Matches PERMISSION_SKIP_TOOLS on the web.
-// How long an SDK session's permission prompt waits on its card; canUseTool itself has no deadline.
-const SDK_PERMISSION_WAIT_MS = 7 * 24 * 60 * 60 * 1000;
-const PERMISSION_CARD_SKIP_TOOLS: ReadonlySet<string> = new Set([
-  "AskUserQuestion",
-  "EnterPlanMode",
-  "ExitPlanMode",
-  "TaskCreate",
-  "TaskUpdate",
-  "TaskList",
-  "TaskGet",
-]);
-const permissionRecordPending = new Set<string>();
-// Sessions whose PermissionRequest hook is being settled against codecast's
-// rules: the status path opens no card meanwhile, since the hook opens
-// its own if the rules leave the call to a person.
-const permissionSettling = new Map<string, number>();
-// The id of the web card a session's open prompt got, once it exists. A
-// PermissionRequest hook that arrives after a Notification already opened the
-// card binds to it rather than opening a second one.
-const permissionRecordIds = new Map<string, Promise<string | null>>();
-// PermissionRequest hooks holding for a web answer, and the boot-registered
-// handler that holds them (it closes over the conversation caches).
-const permissionHookWaiters = new PermissionHookWaiters();
-let permissionHookHandler:
-  | ((input: PermissionHookInput, res: http.ServerResponse) => void)
-  | null = null;
 const permissionJustResolved = new VersionedObservationSet<string>();
 // Sessions with a permission dialog on screen, opened by a PermissionRequest and
 // held until a non-blocked status arrives. The Notifications Claude Code sends while
@@ -8897,6 +8791,7 @@ async function startClaudeSdkSession(o: {
   binary: string;
   binaryArgs: string[];
   definition?: AgentDefinitionSpec;
+  unattended?: boolean;
   portIndex?: number;
   stableEnvVars: Record<string, string>;
   launchToken: string;
@@ -8928,6 +8823,8 @@ async function startClaudeSdkSession(o: {
         ),
       ),
     cwd: o.cwd,
+    toolFence: o.definition?.tools?.map((tool) => tool.toLowerCase()),
+    unattended: o.unattended,
     executable: o.binary,
     args: [...o.binaryArgs, ...(definition?.args ?? [])],
     // The variables the tmux launch line sets, as values (no shell quoting to undo).
@@ -8963,27 +8860,28 @@ async function startGrokDirectSession(o: {
   conversationId: string;
   sessionId: string;
   cwd: string;
-  permissionMode?: string;
-}): Promise<void> {
+  args?: string[];
+  resume?: boolean;
+  unattended?: boolean;
+}): Promise<string> {
   if (!claudeSdkBackend)
     throw new Error("the direct backend is not running in this daemon");
   const config = readConfig() ?? {};
   if (ensureGrokFolderTrusted(o.cwd))
     log(`grok folder trust granted for ${o.cwd}`);
-  const words = (flags: string | null | undefined) =>
-    (flags ?? "").split(/\s+/).filter(Boolean);
-  const configured = words(getAgentArgs(config, "grok"));
-  const permFlags = o.permissionMode
-    ? ["--permission-mode", o.permissionMode]
-    : words(getPermissionFlags("grok", config));
+  const configured = (getAgentArgs(config, "grok") ?? "")
+    .split(/\s+/)
+    .filter(Boolean);
+  assertApprovalLaunchFlags("grok", configured, "agent_args.grok");
   const spec: SdkLaunchSpec = {
     agent: "grok",
     conversationId: o.conversationId,
     sessionId: o.sessionId,
-    resume: true,
+    resume: o.resume ?? true,
+    unattended: o.unattended,
     cwd: o.cwd,
     executable: launchBinary("grok", { warn: log }),
-    args: [...configured, ...permFlags],
+    args: o.args ?? configured,
     env: {
       ...worktreeEnv(o.cwd),
       ...(hostAgentSocket() ? { SSH_AUTH_SOCK: hostAgentSocket()! } : {}),
@@ -8998,7 +8896,10 @@ async function startGrokDirectSession(o: {
     },
   };
   await claudeSdkBackend.start(o.conversationId, spec);
-  await bindSdkSession(o.conversationId, o.sessionId, o.cwd);
+  const sessionId =
+    claudeSdkBackend.sessionFor(o.conversationId) ?? o.sessionId;
+  await bindSdkSession(o.conversationId, sessionId, o.cwd);
+  return sessionId;
 }
 
 /**
@@ -9109,21 +9010,19 @@ async function switchConversationBackend(
         await stopLocalSessionBackends(conversationId, sessionId);
         // A permission prompt the old process held has nobody to answer it now: its card closes, and
         // the resumed Claude asks again if it still needs the call.
-        permissionRecordPending.delete(sessionId);
-        permissionRecordIds.delete(sessionId);
-        permissionHookWaiters.releaseSession(sessionId);
         await syncServiceRef
           ?.cancelPendingPermissions(sessionId, Date.now())
           .catch(() => 0);
       },
       startSdk: async () => {
-        if (agent === "grok")
-          return startGrokDirectSession({
+        if (agent === "grok") {
+          await startGrokDirectSession({
             conversationId,
             sessionId,
             cwd: cwd!,
-            ...(permissionMode && { permissionMode }),
           });
+          return;
+        }
         const { binaryArgs } = buildLaunchArgs({
           agentType: "claude",
           configuredArgs: getConfiguredAgentArgs("claude", config),
@@ -13764,95 +13663,6 @@ async function processSessionFilePass(
       .pop();
     if (lastAssistantMessage && conversationId) {
       const permissionPrompt = metadata.permissionPrompt;
-      if (permissionPrompt && !permissionRecordPending.has(sessionId)) {
-        log(
-          `Permission prompt detected for tool: ${permissionPrompt.tool_name}`,
-        );
-        permissionRecordPending.add(sessionId);
-        permissionJustResolved.add(sessionId);
-        sendAgentStatus(
-          syncService,
-          conversationId,
-          sessionId,
-          "permission_blocked",
-        );
-
-        const permArgPreview = truncateForNotification(
-          `${permissionPrompt.tool_name}: ${glanceCommand(permissionPrompt.arguments_preview || "")}`,
-          150,
-        );
-        syncService
-          .createSessionNotification({
-            conversation_id: conversationId,
-            type: "needs_you",
-            title: `codecast - Permission needed`,
-            message: permArgPreview,
-          })
-          .catch(() => {});
-
-        handlePermissionRequest(
-          syncService,
-          conversationId,
-          sessionId,
-          permissionPrompt,
-          log,
-        )
-          .then((decision) => {
-            if (decision) {
-              const key = decision.approved ? "Enter" : "Escape";
-              log(
-                `Attempting to inject '${key}' to session ${sessionId.slice(0, 8)}`,
-              );
-
-              findSessionProcess(sessionId, detectSessionAgentType(sessionId))
-                .then((proc) => {
-                  if (!proc) {
-                    log("No process found for session");
-                    return;
-                  }
-                  findTmuxPaneForTty(proc.tty).then(async (tmuxTarget) => {
-                    try {
-                      if (tmuxTarget) {
-                        await tmuxExec(["send-keys", "-t", tmuxTarget, key]);
-                        log(
-                          `Injected '${key}' via tmux for session ${sessionId.slice(0, 8)}`,
-                        );
-                      } else {
-                        await injectViaTerminal(
-                          proc.tty,
-                          decision.approved ? "\r" : "\x1b",
-                          proc.termProgram,
-                          { keystrokes: true, pid: proc.pid },
-                        );
-                        log(
-                          `Injected '${key}' via terminal for session ${sessionId.slice(0, 8)}`,
-                        );
-                      }
-                    } catch (err) {
-                      log(
-                        `Failed to inject permission: ${err instanceof Error ? err.message : String(err)}`,
-                      );
-                    }
-                  });
-                })
-                .catch((err) => {
-                  log(
-                    `Failed to find Claude session: ${err instanceof Error ? err.message : String(err)}`,
-                  );
-                });
-            } else {
-              log("Permission request timed out or failed");
-            }
-            permissionRecordPending.delete(sessionId);
-          })
-          .catch((err) => {
-            log(
-              `Permission handling error: ${err instanceof Error ? err.message : String(err)}`,
-            );
-            permissionRecordPending.delete(sessionId);
-          });
-      }
-
       if (!permissionPrompt) {
         const existingTimer = idleTimers.get(sessionId);
         if (existingTimer) clearTimeout(existingTimer);
@@ -14793,12 +14603,7 @@ async function processCodexSessionPass(
           );
           setConversationCache(conversationId);
           if (tmuxEntry)
-            startCodexPermissionPoller(
-              sessionId,
-              tmuxEntry.tmuxSession,
-              conversationId,
-              syncService,
-            );
+            startCodexPermissionPoller(sessionId, tmuxEntry.tmuxSession);
         } else {
           const firstUserMessage = messages.find((msg) => msg.role === "user");
           const title = firstUserMessage
@@ -16930,16 +16735,6 @@ export function resolveInteractiveQuestions(
   ];
 }
 
-// `multi` marks a poll whose digit keys are multiSelect checkbox TOGGLES: the menu is
-// expected to stay on the same question after each one, so the tmux closed-loop must
-// not "confirm" them with Enter (Enter on a multiSelect list toggles the highlighted
-// row, corrupting the selection). The sender navigates tabs itself via Right/Enter.
-export {
-  parsePollMessage,
-  pollDeclineText,
-  pollMenuSteps,
-} from "./pollMessage.js";
-
 // The synthetic poll the daemon emits for a live interactive prompt must carry a
 // STABLE message id. checkForInteractivePrompt fires from several call sites
 // (post-inject, post-resume, heartbeat) that can race inside the capture-delay
@@ -17396,13 +17191,17 @@ async function checkForInteractivePrompt(
       }
     }
 
-    // A permission dialog already has its Approve/Deny card (opened by the
-    // PermissionRequest hook or the Notification path), and that card answers
-    // it. Scraping the same dialog again posts a second, bare "Do you want to
-    // proceed?" Yes/No card under it (jx78mec, 2026-11-04).
-    if (permissionRecordPending.has(sessionId)) {
+    if (
+      prompt.isConfirmation &&
+      /allow|approve|permission|proceed/i.test(prompt.question)
+    ) {
+      const { registeredUnfencedApproval } =
+        await import("./execution/approval-decision-client.js");
+      if (registeredUnfencedApproval(conversationId)?.channel === "structured")
+        return;
+      await tmuxExec(["send-keys", "-t", tmuxTarget, "Escape"]);
       log(
-        `Skipping scraped card for ${sessionId.slice(0, 8)}: its permission dialog has an Approve/Deny card`,
+        `Declined unclassified terminal permission for ${sessionId.slice(0, 8)}`,
       );
       return;
     }
@@ -20064,14 +19863,6 @@ export async function ensureTmuxReady(
   }
 }
 
-// Read the question of any interactive menu currently on the pane (null if none).
-// Lets a numbered poll keystroke tell whether it submitted (menu gone, or advanced to
-// the next question) or merely moved the highlight (same question still up). See the
-// closed-loop in injectViaTmuxInner.
-async function paneInteractiveQuestion(target: string): Promise<string | null> {
-  return (await paneInteractivePrompt(target))?.question ?? null;
-}
-
 async function paneInteractivePrompt(
   target: string,
 ): Promise<InteractivePrompt | null> {
@@ -21086,121 +20877,6 @@ async function injectViaTmuxInner(
   // prepareInjectedContent. Applies to poll free-text answers too: those are
   // usually one line, but nothing stops a user from writing several.
   const bracketed = clientAcceptsBracketedPaste(agentType);
-  const poll = parsePollMessage(content);
-  if (poll) {
-    // Poll keys only mean anything against a live menu. A stale card click (the
-    // menu resolved minutes ago) otherwise fires arrows/Enter/Escape into
-    // whatever the TUI shows NOW — a blind Enter is how a dead /model card
-    // opened a Shell-details overlay and wedged every later delivery
-    // (2026-08-21). Menu gone: a free-text answer still delivers as a plain
-    // message; a key-only answer is dropped as stale.
-    const liveMenu = await paneInteractivePrompt(target);
-    if (!liveMenu) {
-      const fallbackText = (poll.text || pollDeclineText(poll) || "").trim();
-      if (!fallbackText) {
-        log(
-          `Interactive menu no longer on screen in ${target}; dropped stale poll keys`,
-        );
-        return;
-      }
-      log(
-        `Interactive menu no longer on screen in ${target}; delivering poll answer as plain text`,
-      );
-      return injectViaTmuxInner(target, fallbackText, agentType, opts);
-    }
-    // A free-text answer can't be entered into Claude Code's AUQ menu — decline the whole
-    // menu once (Escape) and type the answer at the prompt. See pollDeclineText for why.
-    const declineText = pollDeclineText(poll);
-    if (declineText !== null) {
-      await tmuxExec(["send-keys", "-t", target, "Escape"]);
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      if (declineText) {
-        await deliverIntoPane(target, declineText, bracketed, agentType);
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        await tmuxExec(["send-keys", "-t", target, "Enter"]);
-      }
-      log(
-        `Injected poll free-text answer (declined menu) via tmux to ${target}`,
-      );
-      return;
-    }
-
-    const menuSteps = pollMenuSteps(poll);
-    for (const step of menuSteps) {
-      // An unnumbered select list ignores digits (see parseSelectDialog), so the
-      // digit names an option: land the highlight on it and confirm it there.
-      // selectHighlightedOption presses Enter only once the highlight provably
-      // sits on that row, so a refusal pressed nothing and the retry is safe.
-      if (liveMenu.unnumbered && /^\d+$/.test(step.key)) {
-        const option = liveMenu.options[Number(step.key) - 1];
-        const selected =
-          !!option &&
-          (await selectHighlightedOption(
-            target,
-            (line) => selectRowHasLabel(line, option.label),
-            `the "${liveMenu.question}" dialog`,
-          ));
-        if (!selected)
-          throw new Error(
-            `AGENT_STDIN_NOT_READY: could not select option ${step.key} of "${liveMenu.question}"`,
-          );
-        continue;
-      }
-      // A bare digit submits a plain AskUserQuestion menu, but an AUQ whose options
-      // carry `preview`s renders side-by-side and the digit ONLY navigates — its
-      // footer reads "Enter to select", so the answer never lands without a follow-up
-      // Enter (verified in tmux on Claude Code 2.1.166). Decide per keypress instead
-      // of guessing: note the on-screen question, send the digit, then look again. If
-      // the SAME question is still up the digit only highlighted, so confirm with
-      // Enter; if the menu is gone (auto-submitted) or advanced to the next question,
-      // a follow-up Enter would be spurious, so skip it. On a `multi` poll the digits
-      // are checkbox toggles and the menu is SUPPOSED to stay up — the confirm Enter
-      // would re-toggle the highlighted row, so skip the probe entirely.
-      const qBefore =
-        !poll.multi && /^\d+$/.test(step.key)
-          ? await paneInteractiveQuestion(target)
-          : null;
-      await tmuxExec(["send-keys", "-t", target, step.key]);
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      if (qBefore && (await paneInteractiveQuestion(target)) === qBefore) {
-        await tmuxExec(["send-keys", "-t", target, "Enter"]);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
-    }
-    if (poll.text) {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await deliverIntoPane(target, poll.text, bracketed, agentType);
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      await tmuxExec(["send-keys", "-t", target, "Enter"]);
-    } else if (menuSteps.length > 0) {
-      // Claude Code ≥2.1.x no longer auto-continues AskUserQuestion forms: every
-      // multi-question (and multiSelect) form parks on a final "Review your answers"
-      // pane with the cursor on "1. Submit answers" (verified in tmux on 2.1.201).
-      // Payloads that predate the pane — one digit per question — stall there, so
-      // after the steps run, confirm the pane if (and only if) it's what's on screen.
-      const { stdout } = await tmuxExec([
-        "capture-pane",
-        "-p",
-        "-J",
-        "-t",
-        target,
-        "-S",
-        "-30",
-      ]);
-      if (
-        /Ready to submit your answers\?/.test(stdout) &&
-        /❯\s*1[.)]\s*Submit answers/.test(stdout)
-      ) {
-        await tmuxExec(["send-keys", "-t", target, "Enter"]);
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
-    }
-    log(`Injected poll response via tmux to ${target}`);
-    return;
-  }
-  // Newlines survive when this client's TUI brackets the paste (`paste-buffer
-  // -p` only emits the markers for a program that asked for the mode) — see
-  // prepareInjectedContent and the bracketedPaste capability.
   const sanitized = prepareInjectedContent(content, { bracketed });
   const receiptJournal = opts?.delivery
     ? (opts.journal ?? tmuxDeliveryJournal())
@@ -21369,34 +21045,6 @@ async function injectViaTmuxInner(
     log(
       `Closed the panel our slash command left open in ${target} before delivering`,
     );
-  // A person's message answers an open question menu (typedMenuReply); a machine's waits for one.
-  // Only a menu the paste guard would hold on (assertPromptAbsent's reading) is answered.
-  const menuPane =
-    !pastDialog &&
-    (agentType ?? "claude") === "claude" &&
-    !isMachineDeliveredMessage(content)
-      ? (
-          await tmuxExec([
-            "capture-pane",
-            "-p",
-            "-J",
-            "-t",
-            target,
-            "-S",
-            "-80",
-          ]).catch(() => ({ stdout: "" }))
-        ).stdout
-      : "";
-  const held = menuPane ? parseInteractivePrompt(menuPane, true) : null;
-  const menu = held && (parseInteractivePrompt(menuPane) ?? held);
-  const reply =
-    menu && !promptIsOwnText(menu, sanitized)
-      ? typedMenuReply(menu, withoutDeliveryId(content))
-      : null;
-  if (reply) {
-    log(`Answering "${menu!.question}" in ${target} with the person's message`);
-    return injectViaTmuxInner(target, reply, agentType, opts);
-  }
   const ready = await ensureTmuxReady(
     target,
     agentType,
@@ -21786,7 +21434,6 @@ export function buildAppleScript(
   app: "iTerm2" | "Terminal",
   normalizedTty: string,
   content: string,
-  poll: ReturnType<typeof parsePollMessage>,
   keystrokes = false,
   bracketed = true,
   submit = true,
@@ -21796,103 +21443,6 @@ export function buildAppleScript(
     const prepared = prepareInjectedContent(text, { bracketed });
     return bracketed ? `${PASTE_START}${prepared}${PASTE_END}` : prepared;
   };
-  const appleScriptMessageExpression = (text: string): string => {
-    const prepared = prepareInjectedContent(text, { bracketed })
-      .replace(/\\/g, "\\\\")
-      .replace(/"/g, '\\"');
-    const literal = `"${prepared}"`;
-    return bracketed
-      ? `(ASCII character 27) & "[200~" & ${literal} & (ASCII character 27) & "[201~"`
-      : literal;
-  };
-
-  if (poll) {
-    // A free-text answer can't be entered into the AUQ menu: decline it once (Escape),
-    // then type the answer at the prompt (textAction below). Otherwise drive the option
-    // keystrokes. See pollDeclineText — declining per-step spilled the leftover option
-    // digits into the reopened prompt box (the "211" bug).
-    const declineText = pollDeclineText(poll);
-    const menuSteps = pollMenuSteps(poll);
-
-    let stepActions: string;
-    if (declineText !== null) {
-      stepActions = isIterm
-        ? `            tell s to write text (ASCII character 27)`
-        : `          do script (ASCII character 27) in t`;
-    } else if (isIterm) {
-      stepActions = menuSteps
-        .map((step, i) => {
-          const lines = [
-            `            tell s to write text "${step.key}" without newline`,
-          ];
-          if (i < menuSteps.length - 1) lines.push("            delay 0.5");
-          return lines.join("\n");
-        })
-        .join("\n");
-    } else {
-      stepActions = menuSteps
-        .map((step, i) => {
-          const lines = [`          do script "${step.key}" in t`];
-          if (i < menuSteps.length - 1) lines.push("          delay 0.5");
-          return lines.join("\n");
-        })
-        .join("\n");
-    }
-
-    // The text to type at the prompt: the declined free-text answer, or `poll.text` typed
-    // into a field a menu option opened (plan feedback).
-    const promptText = declineText !== null ? declineText : poll.text;
-    const promptExpression = promptText
-      ? appleScriptMessageExpression(promptText)
-      : "";
-    const textAction = promptText
-      ? isIterm
-        ? `\n            delay 0.3\n            tell s to write text ${promptExpression} without newline\n            delay 0.15\n            tell s to write text ""`
-        : `\n          delay 0.3\n          do script ${promptExpression} in t`
-      : "";
-
-    const script = isIterm
-      ? `on run argv
-  set targetTty to item 1 of argv
-  tell application "iTerm2"
-    repeat with w in windows
-      repeat with t in tabs of w
-        repeat with s in sessions of t
-          set sTty to tty of s
-          if sTty is targetTty then
-${stepActions}${textAction}
-            return "ok"
-          end if
-        end repeat
-      end repeat
-    end repeat
-  end tell
-  return "not_found"
-end run`
-      : `on run argv
-  set targetTty to item 1 of argv
-  tell application "Terminal"
-    repeat with w in windows
-      repeat with t in tabs of w
-        if tty of t is targetTty then
-${stepActions}${textAction}
-          return "ok"
-        end if
-      end repeat
-    end repeat
-  end tell
-  return "not_found"
-end run`;
-    return { script, args: `'${normalizedTty}'` };
-  }
-
-  // Bracket message text so a multi-line prompt reaches the composer as one
-  // message (see prepareInjectedContent). Both apps write the string as raw
-  // bytes, so the markers do the same job here as `tmux paste-buffer -p`. The
-  // submitting return lands after the closing marker: iTerm2 sends it as the
-  // explicit empty `write text` below, Terminal.app as `do script`'s implicit
-  // one. Keystroke payloads (an approve/deny "\r" or Escape) skip all of this —
-  // they must stay raw keys.
   const payload = keystrokes ? content : prepareMessageText(content);
   const escapedContent = payload.replace(/'/g, "'\\''");
   const script = isIterm
@@ -22025,21 +21575,17 @@ async function injectViaAppleScript(
   bracketed = true,
 ): Promise<void> {
   const normalizedTty = normalizeTty(tty);
-  const poll = keystrokes ? null : parsePollMessage(content);
 
   const app: "iTerm2" | "Terminal" =
     termProgram === "Apple_Terminal" ? "Terminal" : "iTerm2";
-  // A card answer (a poll) answers the dialog; everything else is a paste the dialog would refuse.
-  const beforeInput =
-    keystrokes || poll
-      ? undefined
-      : inputGuard(() => captureAppleScriptPane(app, normalizedTty));
+  const beforeInput = keystrokes
+    ? undefined
+    : inputGuard(() => captureAppleScriptPane(app, normalizedTty));
   const write = async (text: string, keys: boolean, submit = true) => {
     const { script, args } = buildAppleScript(
       app,
       normalizedTty,
       text,
-      poll,
       keys,
       bracketed,
       submit,
@@ -22064,9 +21610,7 @@ async function injectViaAppleScript(
   } else {
     await write(content, keystrokes);
   }
-  log(
-    `Injected ${poll ? "poll response" : "message"} via ${app} for TTY ${normalizedTty}`,
-  );
+  log(`Injected message via ${app} for TTY ${normalizedTty}`);
 }
 
 export function writeTerminalInjectionScript(
@@ -22371,36 +21915,6 @@ async function injectThroughPane(
 ): Promise<void> {
   if (keystrokes) {
     await t.sendKeystrokes(content);
-    return;
-  }
-
-  const poll = parsePollMessage(content);
-  if (poll) {
-    // Free-text answer: decline the AUQ menu once (Escape) and type at the prompt. See
-    // pollDeclineText — doing it per-step spilled leftover option digits into the prompt.
-    const declineText = pollDeclineText(poll);
-    if (declineText !== null) {
-      await t.sendKey("Escape");
-      await new Promise((r) => setTimeout(r, 500));
-      if (declineText) {
-        await t.sendText(declineText);
-        await new Promise((r) => setTimeout(r, 150));
-        await t.sendKey("Enter");
-      }
-      log(`Injected poll free-text answer (declined menu) via ${t.name}`);
-      return;
-    }
-    for (const step of pollMenuSteps(poll)) {
-      await t.sendKey(step.key);
-      await new Promise((r) => setTimeout(r, 500));
-    }
-    if (poll.text) {
-      await new Promise((r) => setTimeout(r, 300));
-      await t.sendText(poll.text);
-      await new Promise((r) => setTimeout(r, 150));
-      await t.sendKey("Enter");
-    }
-    log(`Injected poll response via ${t.name}`);
     return;
   }
 
@@ -23345,10 +22859,10 @@ const HEALTH_CHECK_EVERY_N_HEARTBEATS = 3;
 
 // Codex tmux pane monitoring for permission prompts
 const codexPermissionPollers = new Map<string, NodeJS.Timeout>();
-const codexPermissionPending = new Set<string>(); // sessionIds currently waiting for permission decision
 const codexPermissionRunning = new Set<string>(); // sessionIds with an in-flight tmux capture
 
 let codexAppServerInstance: CodexAppServer | null = null;
+let codexApprovalHookShutdown: (() => void) | undefined;
 type PersistedAppServerThreadRecord = PersistedCodexThread;
 type AppServerTurnProgress = {
   threadId: string;
@@ -24021,7 +23535,7 @@ function registerAppServerConversation(
   opts: Partial<
     Pick<
       PersistedCodexThread,
-      "cwd" | "updatedAt" | "approvalPolicy" | "policyLevel" | "sandbox"
+      "cwd" | "updatedAt" | "approvalPolicy" | "sandbox"
     >
   > & { persist?: boolean } = {},
 ): void {
@@ -24035,7 +23549,6 @@ function registerAppServerConversation(
     {
       cwd: opts.cwd,
       approvalPolicy: opts.approvalPolicy,
-      policyLevel: opts.policyLevel,
       sandbox: opts.sandbox,
     },
   );
@@ -24053,7 +23566,6 @@ function registerAppServerConversation(
       updatedAt,
       cwd: opts.cwd,
       approvalPolicy: opts.approvalPolicy,
-      policyLevel: opts.policyLevel,
       sandbox: opts.sandbox,
       sandboxPolicy: policyForPersist(threadId, carried),
     }),
@@ -24119,7 +23631,6 @@ function markAppServerConversationResumable(
       updatedAt,
       cwd: liveEntry?.cwd,
       approvalPolicy: liveEntry?.approvalPolicy,
-      policyLevel: liveEntry?.policyLevel,
       sandbox: liveEntry?.sandbox,
       sandboxPolicy: policyForPersist(resolvedThreadId, carried),
     }),
@@ -24208,11 +23719,8 @@ async function rehydratePersistedAppServerThreads(
         if (hasPendingMessages && appServerConversations.has(conversationId))
           continue;
       }
-      const policy =
-        record.approvalPolicy ??
-        resolveCodexPermissionDefaults(activeConfig).approvalPolicy;
       const { thread, model, sandbox } = await server.threadResume(
-        codexResumeParams(record, policy),
+        codexResumeParams(record),
       );
       if (
         appServerShuttingDown ||
@@ -24225,12 +23733,10 @@ async function rehydratePersistedAppServerThreads(
         cwd: record.cwd,
         updatedAt: record.updatedAt,
         persist: false,
-        approvalPolicy: record.policyLevel === "never" ? "untrusted" : policy,
-        policyLevel: record.policyLevel,
-        sandbox: record.policyLevel === "never" ? "read-only" : record.sandbox,
+        ...codexApprovalSettings,
       });
       log(
-        `[codex-app-server] resumed thread ${record.threadId.slice(0, 8)} policy=${sandbox?.type ?? "server-default"} approvalPolicy=${policy}`,
+        `[codex-app-server] resumed thread ${record.threadId.slice(0, 8)} policy=${sandbox?.type ?? "server-default"}`,
       );
       // The server row that names this thread may be gone (reaped while the
       // daemon was down). Heartbeats only refresh a row that exists, and the
@@ -24348,136 +23854,41 @@ const CODEX_PERMISSION_PATTERNS = [
   /Do you want to proceed\?/,
 ];
 
-function detectCodexPermissionFromPane(
-  paneContent: string,
-): { reason: string; command: string } | null {
-  if (!CODEX_PERMISSION_PATTERNS.some((p) => p.test(paneContent))) return null;
-
-  let reason = "";
-  let command = "";
-  const lines = paneContent.split("\n");
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (line.includes("Reason:")) {
-      reason = line.replace(/.*Reason:\s*/, "").trim();
-    }
-    if (line.startsWith("$ ")) {
-      command = line.slice(2).trim();
-      // Collect continuation lines (long commands wrap)
-      for (let j = i + 1; j < lines.length && j < i + 5; j++) {
-        const next = lines[j].trim();
-        if (
-          next &&
-          !next.startsWith("1.") &&
-          !next.startsWith("2.") &&
-          !next.startsWith("3.") &&
-          !next.startsWith("Press ")
-        ) {
-          command += " " + next;
-        } else break;
-      }
-    }
-  }
-
-  return {
-    reason: reason || "Command approval requested",
-    command: command.slice(0, 300),
-  };
-}
-
 function startCodexPermissionPoller(
   sessionId: string,
   tmuxSession: string,
-  conversationId: string,
-  syncService: SyncService,
 ): void {
   if (codexPermissionPollers.has(sessionId)) return;
-
+  let lastDeclinedPane: string | undefined;
   const interval = setInterval(async () => {
-    if (codexPermissionPending.has(sessionId)) return;
-    if (codexPermissionRunning.has(sessionId)) return;
-    if (isInWakeGrace()) return;
-
+    if (codexPermissionRunning.has(sessionId) || isInWakeGrace()) return;
     codexPermissionRunning.add(sessionId);
     try {
       const { stdout: paneContent } = await tmuxExec(
-        ["capture-pane", "-p", "-J", "-t", tmuxSession, "-S", "-30"],
+        ["capture-pane", "-p", "-J", "-t", tmuxSession],
         { timeout: 3000, killSignal: "SIGKILL" },
       );
-      const prompt = detectCodexPermissionFromPane(paneContent);
-      if (!prompt) return;
-
-      codexPermissionPending.add(sessionId);
+      if (
+        !CODEX_PERMISSION_PATTERNS.some((pattern) => pattern.test(paneContent))
+      ) {
+        lastDeclinedPane = undefined;
+        return;
+      }
+      if (paneContent === lastDeclinedPane) return;
+      await tmuxExec(["send-keys", "-t", tmuxSession, "Escape"]);
+      lastDeclinedPane = paneContent;
       log(
-        `Codex permission prompt detected in tmux for session ${sessionId.slice(0, 8)}: ${prompt.reason.slice(0, 100)}`,
+        `Declined unclassified Codex pane permission for session ${sessionId.slice(0, 8)}`,
       );
-
-      sendAgentStatus(
-        syncService,
-        conversationId,
-        sessionId,
-        "permission_blocked",
+    } catch (err) {
+      log(
+        `Could not check Codex pane permissions: ${err instanceof Error ? err.message : String(err)}`,
       );
-
-      const preview = truncateForNotification(
-        glanceCommand(prompt.command || prompt.reason),
-        200,
-      );
-      syncService
-        .createSessionNotification({
-          conversation_id: conversationId,
-          type: "needs_you",
-          title: "codecast - Permission needed",
-          message: preview,
-        })
-        .catch(() => {});
-
-      const permissionPrompt = {
-        tool_name: "exec_command",
-        arguments_preview: prompt.command || prompt.reason,
-      };
-
-      handlePermissionRequest(
-        syncService,
-        conversationId,
-        sessionId,
-        permissionPrompt,
-        log,
-      )
-        .then(async (decision) => {
-          if (decision) {
-            const key = decision.approved ? "Enter" : "Escape";
-            log(
-              `Injecting Codex permission '${key}' for session ${sessionId.slice(0, 8)}`,
-            );
-            try {
-              await tmuxExec(["send-keys", "-t", tmuxSession, key]);
-            } catch (err) {
-              log(
-                `Failed to inject Codex permission key: ${err instanceof Error ? err.message : String(err)}`,
-              );
-            }
-          }
-          sendAgentStatus(syncService, conversationId, sessionId, "working");
-          codexPermissionPending.delete(sessionId);
-        })
-        .catch((err) => {
-          log(
-            `Codex permission handling error: ${err instanceof Error ? err.message : String(err)}`,
-          );
-          codexPermissionPending.delete(sessionId);
-        });
-    } catch {
-      // tmux session may have ended
     } finally {
       codexPermissionRunning.delete(sessionId);
     }
   }, 3000);
-
   codexPermissionPollers.set(sessionId, interval);
-  log(
-    `Started Codex permission poller for session ${sessionId.slice(0, 8)} on tmux ${tmuxSession}`,
-  );
 }
 
 function stopCodexPermissionPoller(sessionId: string): void {
@@ -24485,7 +23896,6 @@ function stopCodexPermissionPoller(sessionId: string): void {
   if (interval) {
     clearInterval(interval);
     codexPermissionPollers.delete(sessionId);
-    codexPermissionPending.delete(sessionId);
   }
 }
 
@@ -28059,12 +27469,7 @@ export async function runHibernationPass(
   if (!memoryParking.underPressure(policy.memory)) delete policy.memory;
   if (policy.memory) {
     io.parkingRefusal ??= memoryParking.interlock(syncServiceRef, getAuthToken);
-    io.promptOpen ??= (id) =>
-      [
-        openPermissionDialogs,
-        permissionRecordPending,
-        codexPermissionPending,
-      ].some((open) => open.has(id));
+    io.promptOpen ??= (id) => openPermissionDialogs.has(id);
   }
   // Both knobs off is the shipping default: no tmux call, no log line, nothing.
   if (policy.maxLive <= 0 && policy.idleMs <= 0 && !policy.memory) return 0;
@@ -30461,7 +29866,6 @@ export async function buildClaudeResumeCommand(a: {
   sessionId: string;
   cwd: string;
   jsonlPath: string;
-  jsonlContent: string;
   config: Config | null;
   conversationId?: string;
   permissionMode?: string;
@@ -30469,20 +29873,16 @@ export async function buildClaudeResumeCommand(a: {
   keychain?: boolean;
 }): Promise<{
   resumeCmd: string;
+  resumeId: string;
   resumeAccountPrefix: string;
   resumeAccount: string | undefined;
   displacedAccount?: string;
 }> {
-  const { sessionId, cwd, jsonlPath, jsonlContent, config, conversationId } = a;
-  // A mode the session reported on the backend it leaves wins over the one its transcript recorded at launch.
-  const jsonlBypass =
-    !a.permissionMode &&
-    extractJsonlPermissionMode(jsonlContent) === "bypassPermissions";
-  const extraFlags = combineClaudeResumeFlags(
-    getAgentArgs(config, "claude"),
-    claudePermissionFlagsFor(a.permissionMode, config),
-    jsonlBypass,
-  );
+  const { sessionId, cwd, jsonlPath, config, conversationId } = a;
+  const configuredArgs =
+    getAgentArgs(config, "claude")?.split(/\s+/).filter(Boolean) ?? [];
+  assertApprovalLaunchFlags("claude", configuredArgs, "agent_args.claude");
+  const extraFlags = configuredArgs.map(shellArg).join(" ");
   let resumeId = sessionId;
   let resumeJsonlPath = jsonlPath;
   try {
@@ -30585,7 +29985,7 @@ export async function buildClaudeResumeCommand(a: {
   // was asked for.
   const { prefix: resumeAccountPrefix, account: resumeAccount } =
     launchAccountPrefix(pinnedAccount, log);
-  const resumeCmd = `${launchBinary("claude", { warn: log })} --resume ${resumeId}${modelFlag}${effortFlag}${extraFlags ? " " + extraFlags : ""}`;
+  const resumeCmd = `${launchBinary("claude", { warn: log })} --resume ${resumeId}${modelFlag}${effortFlag} ${claudePermissionFlagsFor(a.permissionMode, config)} ${extraFlags}`;
   if (a.keychain) {
     // The active profile already runs on the keychain, so only another account is displaced.
     const displacedAccount =
@@ -30594,12 +29994,13 @@ export async function buildClaudeResumeCommand(a: {
         : undefined;
     return {
       resumeCmd,
+      resumeId,
       resumeAccountPrefix: ACCOUNT_LAUNCH_UNSET,
       resumeAccount: undefined,
       displacedAccount,
     };
   }
-  return { resumeCmd, resumeAccountPrefix, resumeAccount };
+  return { resumeCmd, resumeId, resumeAccountPrefix, resumeAccount };
 }
 
 /**
@@ -30616,6 +30017,7 @@ function resumeLaunchLine(a: {
   pane: string;
   sessionId: string;
   resumeAccountPrefix: string;
+  approvalEnv?: string;
   resumeCmd: string;
 }): string {
   const env = buildResumeEnvPrefix(
@@ -30624,7 +30026,7 @@ function resumeLaunchLine(a: {
     launchTokenLedger().issue(a.pane, a.sessionId),
     { effortSet: /(^|\s)--effort\s/.test(a.resumeCmd) },
   );
-  return `${a.resumeAccountPrefix}${providerKeySourcePrefix(a.agentType, CONFIG_DIR)}${disclaimPrefix()}${env} ${a.resumeCmd}`;
+  return `${a.resumeAccountPrefix}${providerKeySourcePrefix(a.agentType, CONFIG_DIR)}${disclaimPrefix()}${env}${a.approvalEnv ?? ""} ${a.resumeCmd}`;
 }
 
 async function autoResumeSessionInner(
@@ -31125,6 +30527,7 @@ async function autoResumeSessionInner(
       );
     }
   }
+  let providerSession = sessionId;
   const nonClaudeResumeCmd = buildNonClaudeResumeCommand(agentType, sessionId, {
     model: opts?.model,
     effort: opts?.effort,
@@ -31140,16 +30543,19 @@ async function autoResumeSessionInner(
     // session ids are their own.
     resumeCmd = nonClaudeResumeCmd;
   } else {
-    ({ resumeCmd, resumeAccountPrefix, resumeAccount } =
-      await buildClaudeResumeCommand({
-        sessionId,
-        cwd,
-        jsonlPath,
-        jsonlContent,
-        config,
-        conversationId,
-        permissionMode: opts?.permissionMode,
-      }));
+    ({
+      resumeCmd,
+      resumeId: providerSession,
+      resumeAccountPrefix,
+      resumeAccount,
+    } = await buildClaudeResumeCommand({
+      sessionId,
+      cwd,
+      jsonlPath,
+      config,
+      conversationId,
+      permissionMode: opts?.permissionMode,
+    }));
   }
 
   const tmuxSession = resumeTmuxName(agentType, sessionId, slug);
@@ -31169,6 +30575,14 @@ async function autoResumeSessionInner(
   if (await reuseLiveSession(live, agentType)) return true;
   if (refuseSecondCopy(live)) return false;
 
+  let approval:
+    | Awaited<
+        ReturnType<
+          typeof import("./execution/approval-launch.js").prepareTerminalApproval
+        >
+      >
+    | undefined;
+  let launched = false;
   try {
     await relocateForeignOccupant(tmuxSession, sessionId, agentType);
     await assertResumePaneReplaceable(tmuxSession);
@@ -31226,17 +30640,30 @@ async function autoResumeSessionInner(
     // account just like a fresh launch does.
     await stampCodexPaneAccount(agentType, tmuxSession, conversationId);
 
+    const sync = syncServiceRef;
+    if (!sync) throw new Error("The approval policy needs a connection.");
+    const { prepareTerminalApproval } =
+      await import("./execution/approval-launch.js");
+    approval = await prepareTerminalApproval(sync, {
+      agent: agentType,
+      cwd,
+      providerSession,
+      conversationId,
+      unattended: opts?.delivery ? isMachineDeliveredMessage(content) : false,
+    });
     const launchLine = resumeLaunchLine({
       agentType,
       cwd,
       pane: tmuxSession,
       sessionId,
       resumeAccountPrefix,
-      resumeCmd,
+      approvalEnv: approval.approvalEnv,
+      resumeCmd: `${resumeCmd} ${approval.approvalFlags}`,
     });
     const releaseSpawn = await accountLifecycleGate.acquireResume(agentType);
     try {
       await typeIntoPane(tmuxSession, launchLine);
+      launched = true;
       if (agentType === "claude") {
         await new Promise((resolve) =>
           setTimeout(resolve, CLAUDE_SPAWN_CREDENTIAL_GRACE_MS),
@@ -31269,12 +30696,7 @@ async function autoResumeSessionInner(
 
       // Start tmux pane monitoring for Codex permission prompts
       if (agentType === "codex" && conversationId) {
-        startCodexPermissionPoller(
-          sessionId,
-          tmuxSession,
-          conversationId,
-          syncServiceRef,
-        );
+        startCodexPermissionPoller(sessionId, tmuxSession);
       }
     }
 
@@ -31342,12 +30764,9 @@ async function autoResumeSessionInner(
           );
           continue;
         }
-        if (!parsePollMessage(content) && isAgentLoginScreen(paneContent))
+        if (isAgentLoginScreen(paneContent))
           throw signedOutError(agentType, holdScreen(paneContent));
-        if (
-          !parsePollMessage(content) &&
-          parseInteractivePrompt(paneContent, true)
-        ) {
+        if (parseInteractivePrompt(paneContent, true)) {
           throw new InputBlockedError("terminal is waiting for a human answer");
         }
         // Scan only output below the echoed launch command — shell rc noise
@@ -31474,21 +30893,20 @@ async function autoResumeSessionInner(
         const warningPatterns =
           /⚠|recorded with model|weekly limit|Update available|Press enter to continue/;
         if (warningPatterns.test(preInjectPane)) {
-          if (!parsePollMessage(content))
-            await inputGuard(
-              async () =>
-                (
-                  await tmuxExec([
-                    "capture-pane",
-                    "-p",
-                    "-J",
-                    "-t",
-                    tmuxSession,
-                    "-S",
-                    "-80",
-                  ])
-                ).stdout,
-            )();
+          await inputGuard(
+            async () =>
+              (
+                await tmuxExec([
+                  "capture-pane",
+                  "-p",
+                  "-J",
+                  "-t",
+                  tmuxSession,
+                  "-S",
+                  "-80",
+                ])
+              ).stdout,
+          )();
           logDelivery(
             `Clearing startup warnings for ${shortId} before injection`,
           );
@@ -31541,6 +30959,11 @@ async function autoResumeSessionInner(
       `Auto-resume EXCEPTION ${agentType} ${shortId}: ${err instanceof Error ? err.message : String(err)}`,
     );
     return false;
+  } finally {
+    if (!launched && approval) {
+      approval.hook?.close();
+      await approval.end().catch(logConvexFailure);
+    }
   }
 }
 
@@ -32175,11 +31598,11 @@ async function recoverBlankCodexForDelivery(
     appServerConversations.has(conversationId) ||
     persistedAppServerThreads.has(conversationId);
   if (unavailable()) return false;
-  const blankDefaults = clampCodexLaunchPermissions(
-    await resolveCodexPolicyLevel(syncServiceRef, conversationId),
-    resolveCodexPermissionDefaults(config),
+  const params = blankCodexRecoveryParams(
+    data,
+    projectPath,
+    codexApprovalSettings,
   );
-  const params = blankCodexRecoveryParams(data, projectPath, blankDefaults);
   if (!params) return false;
   const builtContext = await buildCodexStableContext(
     config,
@@ -32207,7 +31630,6 @@ async function recoverBlankCodexForDelivery(
   registerAppServerConversation(conversationId, threadId, {
     cwd: projectPath!,
     ...params,
-    policyLevel: blankDefaults.policyLevel,
     persist: true,
   });
   await pushSessionIdBinding(conversationId, threadId, projectPath!);
@@ -32938,15 +32360,13 @@ async function deliverMessageIntoSession(
     tmuxTarget: string | undefined,
     sid: string,
   ): void => {
-    const isPollResponse = !!parsePollMessage(content);
-    if (!tmuxTarget || !(content.trimStart().startsWith("/") || isPollResponse))
-      return;
+    if (!tmuxTarget || !content.trimStart().startsWith("/")) return;
     checkForInteractivePrompt(
       tmuxTarget,
       sid,
       conversationId,
       syncService,
-      isPollResponse ? 4000 : 2000,
+      2000,
     ).catch(() => {});
   };
 
@@ -33048,19 +32468,6 @@ async function deliverMessageIntoSession(
     const appServerThreadId = appServerConversations.get(conversationId);
     let state: "admitting" | "starting" | "accepted" = "admitting";
     if (appServerThreadId) {
-      const prompt = await deliverCodexPromptAnswer(
-        appServerThreadId,
-        withoutDeliveryId(content),
-        messageId,
-        admit,
-        syncService,
-      );
-      if (prompt === "handled") return true;
-      if (prompt === "blocked")
-        throw new InputBlockedError(
-          "Codex is waiting for a question card answer",
-          "waiting for an answer to the Codex question",
-        );
       try {
         await deliveryStep(messageId, "admit_app_server", admit);
         state = "starting";
@@ -33281,48 +32688,9 @@ async function deliverMessageIntoSession(
   // This message reached delivery past the hold (a card answer, or the hold
   // lapsed): whatever it does to the prompt, the next scan looks again.
   releasePromptHold(conversationId);
-  // A person's typed text can answer the scraped card by naming an option;
-  // a session message carries its wrapper and is never an answer.
   if (!isMachineDeliveredMessage(content)) {
-    const pendingPrompt = pendingInteractivePrompts.get(
-      sessionId || conversationId,
-    );
     pendingInteractivePrompts.delete(sessionId || conversationId);
-
-    // If there's an active poll and the message is plain text (not already a poll response),
-    // check if it matches one of the poll options and convert to a poll response
-    if (pendingPrompt && !parsePollMessage(content)) {
-      const answer = typedPollAnswer(pendingPrompt, withoutDeliveryId(content));
-      if (answer) {
-        content = answer;
-        logDelivery(
-          `Converted plain text to poll ${answer} for session=${(sessionId || conversationId).slice(0, 8)}`,
-        );
-      }
-    }
-
-    // The answer to a scraped TUI menu resolves it: retire the synthetic card so
-    // no client keeps an open question for a dialog that is about to be gone
-    // (closeSyntheticPrompt also drops the re-emit record, so a genuine re-ask of
-    // the same menu later mints a fresh card). A plain-text delivery only clears
-    // the re-emit record, matching the old behavior — its card, if any, is
-    // retired by the heartbeat once the menu leaves the pane.
-    {
-      const outgoingPoll = parsePollMessage(content);
-      if (outgoingPoll) {
-        const display = outgoingPoll.display || outgoingPoll.text || "";
-        await closeSyntheticPrompt(
-          sessionId || conversationId,
-          conversationId,
-          syncService,
-          display
-            ? `Answered from the app: ${display}`
-            : "Answered from the app",
-        );
-      } else {
-        lastEmittedSyntheticPrompt.delete(sessionId || conversationId);
-      }
-    }
+    lastEmittedSyntheticPrompt.delete(sessionId || conversationId);
   }
 
   // Try delivering via a recently started tmux session (from start_session command)
@@ -33337,10 +32705,7 @@ async function deliverMessageIntoSession(
         await new Promise((resolve) => setTimeout(resolve, 250));
         // A card answer (a poll) answers the dialog; every other message is a paste the dialog would refuse.
         const probe = await deliveryStep(messageId, "probe_started_pane", () =>
-          probeStartedPane(
-            entry,
-            parsePollMessage(content) ? undefined : assertPromptAbsent,
-          ),
+          probeStartedPane(entry, assertPromptAbsent),
         );
         if (probe.state === "gone")
           throw new Error(`tmux session ${entry.tmuxSession} is gone`);
@@ -37845,7 +37210,6 @@ async function main(): Promise<void> {
   });
   const boot: DaemonBootParts = {};
   let unsubscribe: (() => void) | null = null;
-  let permissionUnsubscribe: (() => void) | null = null;
   let commandUnsubscribe: (() => void) | null = null;
   let shutdownRun: Promise<void> | undefined;
   const bootStop = createBootStop(() => shutdownRun !== undefined, log);
@@ -37895,10 +37259,6 @@ async function main(): Promise<void> {
     await boot.fencedRuntime?.stop();
     await (await transcriptUplink?.catch(() => undefined))?.close();
 
-    if (permissionUnsubscribe) {
-      permissionUnsubscribe();
-    }
-
     if (commandUnsubscribe) {
       commandUnsubscribe();
     }
@@ -37920,6 +37280,7 @@ async function main(): Promise<void> {
       dirEventWatcher.stop();
     }
     codexAppServerInstance?.stop();
+    codexApprovalHookShutdown?.();
     opencodeServerInstance?.stop();
 
     // Drain the retry queue before stopping it. The ops survive a restart
@@ -38640,8 +38001,6 @@ async function main(): Promise<void> {
                       startCodexPermissionPoller(
                         cachedSessionId,
                         recoveredTmuxSession,
-                        tmuxConvId,
-                        syncServiceRef,
                       );
                     }
                   }
@@ -39344,83 +38703,6 @@ async function main(): Promise<void> {
 
   /** A subagent's transcript: beside its parent's under <parent>/subagents/,
    *  else wherever the index has it (a workflow's agents sit a level deeper). */
-  function subagentTranscriptFor(
-    parentSessionId: string,
-    subagentSessionId: string,
-  ): string | undefined {
-    const parent = claudeTranscriptFor(parentSessionId);
-    const direct =
-      parent &&
-      path.join(
-        path.dirname(parent),
-        parentSessionId,
-        "subagents",
-        `${subagentSessionId}.jsonl`,
-      );
-    if (direct && fs.existsSync(direct)) return direct;
-    return claudeTranscriptFor(subagentSessionId);
-  }
-
-  // Returns true when the status was handed to the async idle hop; the hop's
-  // re-entry persists it, so a caller must not persist meanwhile (that wrote
-  // the previous record under the new hook, one stale write per settle).
-  /** Open the web card for a session's prompt: the push notification, the
-   *  pending row, and the wait on its answer. `id` resolves once the row
-   *  exists (null if it never did); the pending mark clears with the answer. */
-  function openPermissionRecord(
-    convId: string,
-    sessionId: string,
-    prompt: {
-      tool_name: string;
-      arguments_preview: string;
-      glance?: string;
-      suggestions?: unknown[];
-      source?: PermissionSource;
-      ruleRequest?: PermissionRuleRequest;
-      prechecked?: boolean;
-    },
-  ): {
-    id: Promise<string | null>;
-    decision: Promise<PermissionDecision | null>;
-  } {
-    permissionRecordPending.add(sessionId);
-    let setId!: (id: string | null) => void;
-    const id = new Promise<string | null>((r) => {
-      setId = r;
-    });
-    permissionRecordIds.set(sessionId, id);
-    // The push goes out only once a card exists: a call codecast's rules
-    // settled (handlePermissionRequest) never pings anyone.
-    const onCreated = (permissionId: string) => {
-      setId(permissionId);
-      syncService
-        .createSessionNotification({
-          conversation_id: convId,
-          type: "needs_you",
-          title: "codecast - Permission needed",
-          message: truncateForNotification(
-            `${prompt.tool_name}: ${prompt.glance ?? glanceCommand(prompt.arguments_preview)}`,
-            150,
-          ),
-        })
-        .catch(() => {});
-    };
-    const decision = handlePermissionRequest(
-      syncService,
-      convId,
-      sessionId,
-      prompt,
-      log,
-      onCreated,
-    ).finally(() => {
-      setId(null);
-      permissionRecordPending.delete(sessionId);
-      if (permissionRecordIds.get(sessionId) === id)
-        permissionRecordIds.delete(sessionId);
-    });
-    return { id, decision };
-  }
-
   function handleStatusData(
     sessionId: string,
     data: HookStatusData,
@@ -39708,183 +38990,6 @@ async function main(): Promise<void> {
           fs.unlinkSync(filePath);
         } catch {}
       }
-
-      if (
-        data.status === "permission_blocked" &&
-        !permissionRecordPending.has(sessionId) &&
-        !permissionSettling.has(sessionId)
-      ) {
-        permissionRecordPending.add(sessionId);
-        permissionJustResolved.add(sessionId);
-        const transcriptPath =
-          data.transcript_path || claudeTranscriptFor(sessionId);
-
-        const hookToolName = data.message?.split(/[:\s]/)[0] || null;
-        // The transcript tail names the tool when the hook message does not;
-        // read it off the loop. The pending mark above stays synchronous so a
-        // second prompt for the session cannot start a second record.
-        const prompt = data;
-        void (
-          hookToolName
-            ? Promise.resolve(null)
-            : extractPendingToolUseFromTranscriptAsync(transcriptPath || "")
-        ).then((toolInfo) => {
-          // The prompt may have resolved during the read (a stale
-          // permission_prompt followed at once by PostToolUse). A record
-          // created now would outlive the cutoff the resolve branch took.
-          if (lastHookStatus.get(sessionId)?.status !== "permission_blocked") {
-            permissionRecordPending.delete(sessionId);
-            return;
-          }
-          try {
-            const data = prompt;
-            const toolName =
-              hookToolName ||
-              toolInfo?.tool_name ||
-              extractToolFromMessage(data.message || "");
-            const preview = toolInfo?.arguments_preview || data.message || "";
-
-            if (toolName && !PERMISSION_CARD_SKIP_TOOLS.has(toolName)) {
-              log(
-                `Creating permission record: ${toolName} for session ${sessionId.slice(0, 8)}`,
-              );
-              const record = openPermissionRecord(convId, sessionId, {
-                tool_name: toolName,
-                arguments_preview: preview,
-              });
-              record.decision
-                .then(async (decision) => {
-                  // A PermissionRequest hook bound to this card answered the
-                  // agent itself; a key now would land in the next prompt.
-                  const permissionId = decision ? await record.id : null;
-                  if (
-                    decision &&
-                    permissionId &&
-                    permissionHookWaiters.answer(permissionId, decision)
-                  )
-                    return;
-                  if (decision) {
-                    const key = decision.approved ? "Enter" : "Escape";
-                    log(
-                      `Permission ${decision.approved ? "approved" : "denied"} for session ${sessionId.slice(0, 8)}, sending '${key}'`,
-                    );
-                    findSessionProcess(
-                      sessionId,
-                      detectSessionAgentType(sessionId),
-                    )
-                      .then((proc) => {
-                        if (!proc) {
-                          log("No process found for permission injection");
-                          return;
-                        }
-                        findTmuxPaneForTty(proc.tty).then(
-                          async (tmuxTarget) => {
-                            try {
-                              if (tmuxTarget) {
-                                await tmuxExec([
-                                  "send-keys",
-                                  "-t",
-                                  tmuxTarget,
-                                  key,
-                                ]);
-                              } else {
-                                await injectViaTerminal(
-                                  proc.tty,
-                                  decision.approved ? "\r" : "\x1b",
-                                  proc.termProgram,
-                                  { keystrokes: true, pid: proc.pid },
-                                );
-                              }
-                              log(
-                                `Injected '${key}' for session ${sessionId.slice(0, 8)}`,
-                              );
-                              sendAgentStatus(
-                                syncService,
-                                convId,
-                                sessionId,
-                                "working",
-                              );
-                            } catch (err) {
-                              log(
-                                `Failed to inject permission: ${err instanceof Error ? err.message : String(err)}`,
-                              );
-                            }
-                          },
-                        );
-                      })
-                      .catch((err) => {
-                        log(
-                          `Failed to find session process: ${err instanceof Error ? err.message : String(err)}`,
-                        );
-                      });
-                  }
-                })
-                .catch((err) => {
-                  log(
-                    `Permission handling error: ${err instanceof Error ? err.message : String(err)}`,
-                  );
-                });
-            } else {
-              log(
-                `Skipped permission record for ${toolName || "unknown"} (SKIP_TOOLS) session ${sessionId.slice(0, 8)}`,
-              );
-              permissionRecordPending.delete(sessionId);
-              if (toolName === "AskUserQuestion") {
-                findSessionProcess(sessionId, detectSessionAgentType(sessionId))
-                  .then(async (proc) => {
-                    if (!proc) return;
-                    const tmuxTarget =
-                      (await findTmuxPaneForTty(proc.tty)) ||
-                      (resumeSessionCache.get(sessionId) ?? null);
-                    if (tmuxTarget) {
-                      checkForInteractivePrompt(
-                        tmuxTarget,
-                        sessionId,
-                        convId,
-                        syncService,
-                        3000,
-                      ).catch(() => {});
-                    }
-                  })
-                  .catch(() => {});
-              }
-            }
-          } catch {
-            permissionRecordPending.delete(sessionId);
-          }
-        });
-      }
-
-      if (
-        data.status !== "permission_blocked" &&
-        prev?.status === "permission_blocked"
-      ) {
-        permissionRecordPending.delete(sessionId);
-        permissionRecordIds.delete(sessionId);
-        // The prompt closed without a web answer: a hook still holding it
-        // returns empty, and the terminal's answer stands.
-        permissionHookWaiters.releaseSession(sessionId);
-        // The agent moved past the permission point without the web UI's
-        // approval — bypass auto-approved, the user answered in the TUI, or
-        // Claude Code emitted a stale permission_prompt for a tool that never
-        // actually blocked. Either way, records created up to this transition
-        // are stale; pass a cutoff so a freshly created record for the *next*
-        // tool can't be racily cancelled by an in-flight mutation.
-        const cutoff = Date.now();
-        syncService
-          .cancelPendingPermissions(sessionId, cutoff)
-          .then((n) => {
-            if (n > 0)
-              log(
-                `Cancelled ${n} stale permission record(s) for session ${sessionId.slice(0, 8)}`,
-              );
-          })
-          .catch((err) =>
-            log(
-              `Failed to cancel pending permissions: ${err instanceof Error ? err.message : String(err)}`,
-            ),
-          );
-      }
     } catch {}
   }
 
@@ -39956,210 +39061,6 @@ async function main(): Promise<void> {
     return claudeTranscriptFor(sessionId);
   }
 
-  // What a Bash call's rms would delete, so the card can say it. The read is
-  // capped (removalPreview.ts) and a failure only leaves the card without it.
-  function removalsFor(input: PermissionHookInput): {
-    removals?: RemovalPreview[];
-  } {
-    if (input.toolName !== "Bash" || !input.command || !input.cwd) return {};
-    try {
-      const removals = describeRemovals(input.command, input.cwd);
-      return removals.length ? { removals } : {};
-    } catch (err) {
-      log(
-        `[PERMISSION] removal preview failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-      return {};
-    }
-  }
-
-  // The card a permission prompt opens: the tool, its preview, and who asks.
-  // A subagent's card links to the subagent's own conversation.
-  function permissionCardPrompt(input: PermissionHookInput) {
-    const subagentConv = input.agentId
-      ? conversationCache[`agent-${input.agentId}`]
-      : undefined;
-    return {
-      tool_name: input.toolName,
-      arguments_preview: input.preview,
-      glance: input.glance,
-      suggestions: input.suggestions,
-      ruleRequest: input.ruleRequest,
-      // Every caller settles codecast's rules before opening a card.
-      prechecked: true,
-      source: {
-        ...(input.subagentType && { subagent_type: input.subagentType }),
-        ...(subagentConv && { subagent_conversation_id: subagentConv }),
-        ...(input.permissionMode === "bypassPermissions" && {
-          safety_check: true,
-        }),
-        ...(input.intent && { intent: input.intent }),
-        ...removalsFor(input),
-      },
-    };
-  }
-
-  // A PermissionRequest hook waiting for the web (permissionHookWait.ts). Its
-  // status goes through the same sink a status post would, so the session
-  // reads as blocked at once; the card it opens is the one the hook answers.
-  permissionHookHandler = (input, res) => {
-    const { sessionId, toolName, preview } = input;
-    const reply = (output: string | null) => {
-      if (res.writableEnded) return;
-      if (output) {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(output);
-      } else {
-        res.writeHead(204);
-        res.end();
-      }
-    };
-    const convId = conversationCache[sessionId];
-    const answerable = !!convId && !PERMISSION_CARD_SKIP_TOOLS.has(toolName);
-    // The card a person answers, with the hook waiting on it.
-    const openHookCard = () => {
-      // A subagent's call sits in its own transcript (subagents/agent-<id>.jsonl),
-      // synced as its own conversation: the card links there, and the watch
-      // below reads that file, since the parent's only shows the Task call.
-      const subagentSession = input.agentId
-        ? `agent-${input.agentId}`
-        : undefined;
-      // Bind to a card a Notification already opened for this prompt, unless a
-      // hook holds that one (a second prompt in parallel gets its own card).
-      const opened =
-        answerable && permissionRecordPending.has(sessionId)
-          ? permissionRecordIds.get(sessionId)
-          : undefined;
-      const record =
-        answerable && !permissionRecordPending.has(sessionId)
-          ? openPermissionRecord(convId, sessionId, permissionCardPrompt(input))
-          : null;
-      if (record) permissionJustResolved.add(sessionId);
-      hookStatusGate.deliver(
-        sessionId,
-        normalizeHookStatus({
-          status: "permission_blocked",
-          ts: Math.floor(Date.now() / 1000),
-          ...(input.permissionMode && {
-            permission_mode: input.permissionMode as PermissionMode,
-          }),
-          ...(input.launchToken && { launch_token: input.launchToken }),
-          message: preview ? `${toolName}: ${preview}` : toolName,
-          dialog: true,
-        }),
-      );
-      const idPromise = record?.id ?? opened;
-      if (!idPromise) {
-        reply(null);
-        return;
-      }
-
-      // Codecast keeps an "always" answer itself (the row's rule_request);
-      // Claude's suggestions go back to Claude only for a call codecast can
-      // keep nothing for, the same rule the server and the card follow.
-      const wait = permissionHookWaiters.wait(
-        sessionId,
-        keptPatterns(input.ruleRequest).length ? [] : input.suggestions,
-      );
-      // The prompt can end without the web: answered in the terminal, timed out
-      // (the dangerous rm dialog denies itself after 120s), interrupted. The
-      // status transition usually cancels the card, but it never fires when this
-      // prompt's permission_blocked was refused (launch fence, bypass-mode
-      // phantom), and the card then waits for a press that can only type a stray
-      // key into the pane. permissionPromptWatch.ts has the rest.
-      const abandon = (why: string) => {
-        void idPromise
-          .then((id) => (id ? syncService.cancelPermissionRequest(id) : false))
-          .then((ok) => {
-            if (ok)
-              log(
-                `[PERMISSION] cancelled ${toolName} card for ${shortId(sessionId)}: ${why}`,
-              );
-          })
-          .catch((err) =>
-            log(
-              `Failed to cancel abandoned permission card: ${err instanceof Error ? err.message : String(err)}`,
-            ),
-          );
-      };
-      const transcript = subagentSession
-        ? subagentTranscriptFor(sessionId, subagentSession)
-        : claudeTranscriptFor(sessionId);
-      const stopWatch = transcript
-        ? watchPromptSettled({
-            readPending: () =>
-              extractPendingToolUseFromTranscriptAsync(transcript),
-            toolName,
-            onSettled: () => {
-              wait.cancel();
-              abandon("its call settled in the transcript");
-            },
-          })
-        : () => {};
-      res.on("close", () => {
-        stopWatch();
-        wait.cancel();
-        if (!res.writableEnded) abandon("its hook was dropped unanswered");
-      });
-      void idPromise.then((id) => {
-        if (!id || (!record && permissionHookWaiters.holds(id))) {
-          wait.cancel();
-          return;
-        }
-        wait.bind(id);
-        // The row's own poll backs up the subscription.
-        record?.decision.then((decision) => {
-          if (decision) permissionHookWaiters.answer(id, decision);
-        });
-      });
-      void wait.done.then((output) => {
-        reply(output);
-        if (!output) return;
-        log(
-          `[PERMISSION] answered ${toolName} for ${shortId(sessionId)} through its hook`,
-        );
-        sendAgentStatus(syncService, convId, sessionId, "working");
-      });
-    };
-    // Codecast's rules answer first: a saved approval, a configured deny, or a
-    // session nobody watches settles the call with no card, push or blocked
-    // status. Only a call they leave open reaches a person.
-    if (!answerable) {
-      openHookCard();
-      return;
-    }
-    permissionSettling.set(
-      sessionId,
-      (permissionSettling.get(sessionId) ?? 0) + 1,
-    );
-    void settlePermission(syncService, convId, input.ruleRequest, log).then(
-      (settled) => {
-        const left = (permissionSettling.get(sessionId) ?? 1) - 1;
-        if (left > 0) permissionSettling.set(sessionId, left);
-        else permissionSettling.delete(sessionId);
-        if (!settled) {
-          if (!res.writableEnded && !res.destroyed) openHookCard();
-          return;
-        }
-        reply(permissionDecisionOutput(settled, []));
-        // A Notification can open a card before the hook arrives; the call is
-        // settled now, so that card goes (its own poll then presses nothing).
-        // A card a hook holds is another call's, still waiting on a person.
-        void permissionRecordIds
-          .get(sessionId)
-          ?.then((id) =>
-            id && !permissionHookWaiters.holds(id)
-              ? syncService.cancelPermissionRequest(id)
-              : false,
-          )
-          .catch(() => {});
-        log(
-          `[PERMISSION] ${settled.approved ? "allowed" : "denied"} ${toolName} for ${shortId(sessionId)} by codecast (${settled.settled})`,
-        );
-      },
-    );
-  };
-
   // The Claude SDK backend (claudeSdk/backend.ts). Its sessions take the paths
   // a hook post takes: activity goes through the status sink a hook post feeds,
   // and a canUseTool prompt opens the same web card and waits in the same
@@ -40212,165 +39113,23 @@ async function main(): Promise<void> {
         }),
       );
     },
-    permission: (convId, sessionId, request, settled, cardOpened) =>
-      new Promise(async (resolve) => {
-        const input = parsePermissionHookInput(
-          JSON.stringify({
-            hook_event_name: "PermissionRequest",
-            session_id: sessionId,
-            tool_name: request.toolName,
-            tool_input: request.input,
-            cwd: claudeSdkBackend?.specFor(convId)?.cwd,
-            ...(request.agentId && { agent_id: request.agentId }),
-            permission_suggestions: request.suggestions ?? [],
-          }),
-        );
-        if (!input) return resolve(null);
-        log(
-          `[claude-sdk] ${input.toolName} prompt ${request.requestId.slice(0, 8)} for ${shortId(sessionId)}${request.cardId ? ` (rebinding card ${request.cardId.slice(0, 8)})` : ""}`,
-        );
-        // Codecast's rules answer first, as on the hook path: a saved approval, a
-        // configured deny or an unattended session settles the call with no card.
-        // A daemon that reattached to an open card already passed this step.
-        if (
-          !request.cardId &&
-          !PERMISSION_CARD_SKIP_TOOLS.has(input.toolName)
-        ) {
-          // The host reports permission_blocked as the prompt starts; while the
-          // rules answer, the status sink must not open a card for it (as on the
-          // hook path), or a call the rules settle still flashes a card and a push.
-          permissionSettling.set(
-            sessionId,
-            (permissionSettling.get(sessionId) ?? 0) + 1,
-          );
-          const settled = await settlePermission(
-            syncService,
-            convId,
-            input.ruleRequest,
-            log,
-          ).finally(() => {
-            const left = (permissionSettling.get(sessionId) ?? 1) - 1;
-            if (left > 0) permissionSettling.set(sessionId, left);
-            else permissionSettling.delete(sessionId);
-          });
-          if (settled) {
-            log(
-              `[PERMISSION] ${settled.approved ? "allowed" : "denied"} ${input.toolName} for ${shortId(sessionId)} by codecast (${settled.settled})`,
-            );
-            return resolve(
-              JSON.parse(permissionDecisionOutput(settled, []))
-                .hookSpecificOutput.decision,
-            );
-          }
-        }
-        // Codecast keeps an "always" answer itself when the call has rules it can
-        // keep; Claude's own suggestions (its settings rules, a mode change) go
-        // back only for a call codecast keeps nothing for, as on the hook path.
-        const suggestions = keptPatterns(input.ruleRequest).length
-          ? []
-          : input.suggestions;
-        // A daemon that reattached binds to the card the previous daemon opened.
-        const record = request.cardId
-          ? null
-          : openPermissionRecord(
-              convId,
-              sessionId,
-              permissionCardPrompt(input),
-            );
-        const idPromise = request.cardId
-          ? Promise.resolve<string | null>(request.cardId)
-          : record!.id;
-        let finished = false;
-        const release = () => {
-          if (!request.cardId) return;
-          permissionRecordPending.delete(sessionId);
-          if (permissionRecordIds.get(sessionId) === idPromise)
-            permissionRecordIds.delete(sessionId);
-        };
-        const finish = (answer: SdkPermissionAnswer | null) => {
-          if (finished) return;
-          finished = true;
-          release();
-          resolve(answer);
-        };
-        if (request.cardId) {
-          // Bound to the card a previous daemon opened: marked pending as openPermissionRecord marks its
-          // own, so the status sink's card path does not open a second card for the same prompt.
-          permissionRecordPending.add(sessionId);
-          permissionRecordIds.set(sessionId, idPromise);
-        }
-        // canUseTool has no deadline, so the wait has none either; the card's own poll ends an
-        // unanswered card after an hour, and that denies the call. A waiter released by anything but an
-        // answer (a status move, a session release) leaves the prompt waiting on its card: wait again.
-        let wait = permissionHookWaiters.wait(
-          sessionId,
-          suggestions,
-          SDK_PERMISSION_WAIT_MS,
-        );
-        let boundId: string | null = null;
-        const listen = (w: typeof wait) =>
-          void w.done.then((output) => {
-            if (finished || w !== wait) return;
-            if (output) {
-              try {
-                finish(JSON.parse(output).hookSpecificOutput.decision);
-              } catch {
-                finish(null);
-              }
-              return;
-            }
-            if (settled.aborted || !boundId) return finish(null);
-            wait = permissionHookWaiters.wait(
-              sessionId,
-              suggestions,
-              SDK_PERMISSION_WAIT_MS,
-            );
-            wait.bind(boundId);
-            listen(wait);
-          });
-        listen(wait);
-        settled.addEventListener(
-          "abort",
-          () => {
-            wait.cancel();
-            finish(null);
-            void idPromise
-              .then((id) =>
-                id ? syncService.cancelPermissionRequest(id) : false,
-              )
-              .catch(() => {});
-          },
-          { once: true },
-        );
-        void idPromise.then((id) => {
-          // No card could be created: nothing can answer, and the backend denies the call.
-          if (!id) return finish(null);
-          boundId = id;
-          cardOpened(id);
-          wait.bind(id);
-          const decision = record
-            ? record.decision
-            : waitForPermissionDecision(
-                syncService,
-                sessionId,
-                id,
-                request.toolName,
-                log,
-              );
-          void decision.then((d) => {
-            if (settled.aborted || finished) return;
-            const answer = d ?? {
-              approved: false,
-              message: "The permission request expired unanswered.",
-            };
-            if (!permissionHookWaiters.answer(id, answer))
-              finish(
-                JSON.parse(permissionDecisionOutput(answer, suggestions))
-                  .hookSpecificOutput.decision,
-              );
-          });
-        });
-      }),
+    prepareApproval: async (spec, attached) =>
+      (await import("./execution/sdk-approval-host.js")).prepareSdkApproval(
+        syncService,
+        spec,
+        attached,
+      ),
+    endApproval: async (spec) =>
+      (await import("./execution/sdk-approval-host.js")).endSdkApproval(spec),
+    permission: async (convId, _sessionId, request, settled) => {
+      const { requestHostedApproval } =
+        await import("./claudeSdk/approval-hook.js");
+      return requestHostedApproval(
+        claudeSdkBackend?.specFor(convId),
+        request,
+        settled,
+      );
+    },
     turnError: (convId, sessionId, err) =>
       log(
         `[claude-sdk] turn for ${shortId(sessionId)} ended on ${err.kind}: ${err.message.slice(0, 200)}`,
@@ -40460,7 +39219,6 @@ async function main(): Promise<void> {
       );
       for (const id of abandonedCards)
         syncService.cancelPermissionRequest(id).catch(() => {});
-      permissionHookWaiters.releaseSession(sessionId);
       stopManagedSessionHeartbeat(sessionId);
       sendAgentStatus(syncService, convId, sessionId, "stopped");
       // A host that died mid-turn holds its claim; the pass continues it.
@@ -40531,19 +39289,6 @@ async function main(): Promise<void> {
       }
     }
   });
-
-  function extractToolFromMessage(message: string): string {
-    const colonMatch = message.match(/^(\w+):\s/);
-    if (colonMatch) return colonMatch[1];
-    const m =
-      message.match(/permission to use (\w+)/i) ||
-      message.match(/allow (\w+)/i);
-    // No "Bash" default: the generic permission_prompt Notification carries an
-    // empty message, so the only honest tool source is the transcript. Guessing
-    // "Bash" here manufactures a phantom Approve/Deny when extraction finds no
-    // genuinely-pending tool (e.g. while a buffered AskUserQuestion is open).
-    return m?.[1] || "";
-  }
 
   // Clean up stale agent-status files every 30 minutes
   const statusCleanupInterval = setInterval(
@@ -41188,31 +39933,16 @@ async function main(): Promise<void> {
     }),
   );
 
-  const { onApprovalRequested, ...promptHandlers } = codexPromptHandlers(
-    syncService,
-    (threadId) => appServerThreads.get(threadId),
-    log,
-    (conversationId, threadId) =>
-      sendAgentStatus(
-        syncService,
-        conversationId,
-        threadId,
-        "permission_blocked",
-      ),
-    (threadId, conversationId, promptUuid, resolution) => {
-      lastEmittedSyntheticPrompt.set(threadId, promptUuid);
-      void closeSyntheticPrompt(
-        threadId,
-        conversationId,
-        syncService,
-        resolution,
-      );
-    },
+  const { sharedCodexApproval } =
+    await import("./execution/shared-codex-approval.js");
+  const appServerApproval = await sharedCodexApproval(syncService, (thread) =>
+    appServerThreads.get(thread),
   );
+  codexApprovalHookShutdown = appServerApproval.close;
   codexAppServerInstance = new CodexAppServer({
     log,
     defaultPermissions: () => resolveCodexPermissionDefaults(activeConfig),
-    ...promptHandlers,
+    approval: appServerApproval.policy,
   });
 
   codexRecoveryQueue = new CodexRecoveryQueue(
@@ -41232,6 +39962,7 @@ async function main(): Promise<void> {
   appServerRecoveryTimer.unref();
 
   codexAppServerInstance.on("exited", () => {
+    void appServerApproval.endAll();
     if (appServerThreads.size > 0 || appServerConversations.size > 0) {
       log(
         `[codex-app-server] clearing ${appServerThreads.size} live thread registration(s) after exit`,
@@ -41435,8 +40166,6 @@ async function main(): Promise<void> {
       } catch {}
     },
   );
-
-  codexAppServerInstance.on("approvalRequested", onApprovalRequested);
 
   codexAppServerInstance.on("error", (err: Error) => {
     log(`[codex-app-server] error: ${err.message}`);
@@ -41664,7 +40393,6 @@ async function main(): Promise<void> {
   );
 
   const subscriptionClient = syncService.getSubscriptionClient();
-  const processedPermissionIds = new Set<string>();
   const messageRetryTimers = new Set<string>();
 
   function scheduleMessageRetry(
@@ -41772,10 +40500,7 @@ async function main(): Promise<void> {
         // window lapses (see pendingPromptHold). Not a retry, not an attempt.
         // Only a card answer goes through: it is what closes the prompt, and a
         // message the person chose to Send anyway past it.
-        const holdMs =
-          parsePollMessage(msg.content) || forced
-            ? 0
-            : promptHoldRemainingMs(msg.conversation_id);
+        const holdMs = forced ? 0 : promptHoldRemainingMs(msg.conversation_id);
         if (holdMs > 0) {
           logDelivery(
             `Skipping msg=${msg._id.slice(0, 8)} - conv=${msg.conversation_id.slice(0, 12)} is waiting for a human answer (next try in ${Math.ceil(holdMs / 1000)}s)`,
@@ -42465,144 +41190,6 @@ async function main(): Promise<void> {
   // A closed human prompt re-drives held messages through the same scan.
   setPendingRedrive(pollPendingNow);
 
-  const setupPermissionSubscription = () => {
-    try {
-      log("Setting up permission responses subscription");
-      permissionUnsubscribe = subscriptionClient.onUpdate(
-        "permissions:getAllRespondedPermissions" as any,
-        { user_id: config.user_id, api_token: config.auth_token },
-        async (permissions: any) => {
-          log(
-            `Permission subscription update received: ${JSON.stringify(permissions)?.slice(0, 200)}`,
-          );
-
-          if (!permissions || !Array.isArray(permissions)) {
-            log("No permissions in update or invalid format");
-            return;
-          }
-
-          for (const permission of permissions) {
-            if (processedPermissionIds.has(permission._id)) {
-              continue;
-            }
-
-            log(
-              `New permission response: ${permission._id} status=${permission.status} tool=${permission.tool_name}`,
-            );
-
-            // "cancelled" means the daemon itself marked the record resolved
-            // because the agent moved past the permission point. Injecting
-            // Enter/Escape would land in a TUI that no longer has a prompt
-            // open and corrupt the next user input.
-            if (permission.status === "cancelled") {
-              processedPermissionIds.add(permission._id);
-              continue;
-            }
-
-            try {
-              const approved = permission.status === "approved";
-              // A PermissionRequest hook holding this prompt answers the agent
-              // with a real decision; the keys are for prompts nothing holds.
-              if (
-                permissionHookWaiters.answer(permission._id, {
-                  approved,
-                  message: permission.deny_message,
-                  remember: permission.remember,
-                })
-              ) {
-                processedPermissionIds.add(permission._id);
-                continue;
-              }
-              const key = approved ? "Enter" : "Escape";
-              const sessionId = permission.session_id;
-              let injected = false;
-
-              if (sessionId) {
-                const proc = await findSessionProcess(
-                  sessionId,
-                  detectSessionAgentType(sessionId),
-                );
-                if (proc) {
-                  const tmuxTarget = await findTmuxPaneForTty(proc.tty);
-                  if (tmuxTarget) {
-                    try {
-                      await tmuxExec(["send-keys", "-t", tmuxTarget, key]);
-                      injected = true;
-                    } catch {}
-                  }
-                  if (!injected) {
-                    try {
-                      await injectViaTerminal(
-                        proc.tty,
-                        approved ? "\r" : "\x1b",
-                        proc.termProgram,
-                        { keystrokes: true, pid: proc.pid },
-                      );
-                      injected = true;
-                    } catch {}
-                  }
-                }
-              }
-
-              if (injected) {
-                log(
-                  `Injected permission '${key}' for session ${sessionId?.slice(0, 8)}`,
-                );
-              } else {
-                // Check if the permission is stale (resolved > 60s ago) — no point retrying
-                const resolvedAge = permission.resolved_at
-                  ? Date.now() - permission.resolved_at
-                  : Infinity;
-                if (resolvedAge > 60_000) {
-                  log(
-                    `Skipping stale permission response for session ${sessionId?.slice(0, 8)} (resolved ${Math.round(resolvedAge / 1000)}s ago)`,
-                  );
-                } else {
-                  log(
-                    `Failed to inject permission response for session ${sessionId?.slice(0, 8)}, will retry on next update`,
-                  );
-                }
-              }
-              // Always mark as processed — if the session process is gone, retrying won't help
-              processedPermissionIds.add(permission._id);
-            } catch (err) {
-              const errMsg = err instanceof Error ? err.message : String(err);
-              log(`Error handling permission response: ${errMsg}`);
-            }
-          }
-
-          resetReconnectDelay();
-        },
-        makeSubscriptionErrorHandler(
-          "Permission",
-          () => {
-            if (permissionUnsubscribe) {
-              permissionUnsubscribe();
-              permissionUnsubscribe = null;
-            }
-          },
-          () => setupPermissionSubscription(),
-        ),
-      );
-      log("Permission subscription established successfully");
-    } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
-      logError("Permission subscription error", error);
-      if (permissionUnsubscribe) {
-        permissionUnsubscribe();
-        permissionUnsubscribe = null;
-      }
-
-      const delay = getReconnectDelay();
-      logWarn(`Permission subscription lost, reconnecting in ${delay}ms`);
-      setTimeout(() => {
-        setupPermissionSubscription();
-      }, delay);
-    }
-  };
-
-  setupPermissionSubscription();
-
   // On-demand repository reads: a page asked for a file, a deeper tree, an
   // older history page, a blame, a compare or a commit's diff in a repository
   // no GitHub App covers, and this machine publishes a checkout of it (see
@@ -42615,9 +41202,15 @@ async function main(): Promise<void> {
     if (!Array.isArray(requests) || requests.length === 0) return;
     for (const request of requests as LocalReadRequest[]) {
       if (!request?._id || localReadsInFlight.has(request._id)) continue;
-      if (!fs.existsSync(request.root)) continue;
       localReadsInFlight.add(request._id);
       (async () => {
+        if (
+          !(await fs.promises.access(request.root).then(
+            () => true,
+            () => false,
+          ))
+        )
+          return;
         const answer = await answerLocalRead(request);
         const result = await syncService.answerLocalRead({
           request_id: request._id,
@@ -43250,7 +41843,6 @@ const daemonCommandDeps: DaemonCommandDeps = {
   MINT_FLOW_TMUX,
   mintFlow,
   mintUrlPath,
-  nextSdkPermissionMode,
   observePaneInput,
   observeSessionInput,
   ownedByAnotherDevice,
@@ -43310,6 +41902,7 @@ const daemonCommandDeps: DaemonCommandDeps = {
   stableLaunchOptions,
   stampCodexPaneAccount,
   startClaudeSdkSession,
+  startGrokDirectSession,
   startCodexThreadThenRecordStableContext,
   startedSessionGuard,
   startedSessionTmux,

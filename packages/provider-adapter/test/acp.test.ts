@@ -255,9 +255,10 @@ it.effect(
               ...answer,
               answer: { behavior: "allow", updatedPermissions: ["remember"] },
             }),
-          ).toEqual(controlOutcome);
+          ).toMatchObject({ status: "refused", code: "invalid-option" });
+          expect(await opened.session.answer(answer)).toEqual(controlOutcome);
           expect(fake.observed().map(({ message }) => message.result)).toEqual([
-            { outcome: { outcome: "selected", optionId: "always" } },
+            { outcome: { outcome: "selected", optionId: "allow" } },
           ]);
           expect(await opened.session.answer(answer)).toMatchObject({
             status: "stale",
@@ -308,7 +309,6 @@ it.effect(
         expect(parsed.ok).toBe(true);
         if (!parsed.ok || parsed.value.kind !== "prompt.opened")
           throw new Error("Expected an ACP permission prompt");
-        expect(parsed.value.body.options?.[1]).not.toHaveProperty("kind");
         expect(prompt).toMatchObject({
           value: {
             kind: "prompt.opened",
@@ -320,11 +320,6 @@ it.effect(
                   label: "Read [redacted:stripe-secret-key]",
                   kind: "allow_once",
                 },
-                { id: "other", label: "x".repeat(128) },
-                ...Array.from({ length: 14 }, (_, i) => ({
-                  id: `choice-${i}`,
-                  label: `Option ${i + 3}`,
-                })),
               ],
             },
           },
@@ -332,7 +327,7 @@ it.effect(
         expect(
           await session.answer({
             ...answer,
-            answer: { option_id: "choice-14" },
+            answer: { type: "option", option_id: "choice-14" },
           }),
         ).toMatchObject({ status: "refused", code: "invalid-option" });
         expect(
@@ -342,7 +337,10 @@ it.effect(
           }),
         ).toMatchObject({ status: "refused", code: "invalid-option" });
         expect(
-          await session.answer({ ...answer, answer: { option_id: id } }),
+          await session.answer({
+            ...answer,
+            answer: { type: "option", option_id: id },
+          }),
         ).toEqual(controlOutcome);
         expect(fake.observed()[0]?.message.result).toEqual({
           outcome: { outcome: "selected", optionId: id },
@@ -491,7 +489,7 @@ const semanticChoices = [
       { optionId: " ", kind: "allow_once" },
       { optionId: "valid", kind: "allow_always" },
     ],
-    selected: "valid",
+    selected: null,
   },
   {
     label: "allow skips shadowed duplicate IDs",
@@ -501,7 +499,7 @@ const semanticChoices = [
       { optionId: "duplicate", kind: "allow_once" },
       { optionId: "valid", kind: "allow_always" },
     ],
-    selected: "valid",
+    selected: null,
   },
 ];
 
@@ -522,10 +520,13 @@ for (const { label, behavior, options, selected } of semanticChoices) {
           },
         });
         expect(
-          await session.answer({ ...answer, answer: { behavior } }),
+          await session.answer({ ...answer, answer: { type: behavior } }),
         ).toEqual(controlOutcome);
         expect(fake.observed()[0]?.message.result).toEqual({
-          outcome: { outcome: "selected", optionId: selected },
+          outcome:
+            selected === null
+              ? { outcome: "cancelled" }
+              : { outcome: "selected", optionId: selected },
         });
       } finally {
         await session.close();

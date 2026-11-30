@@ -8,22 +8,15 @@ import { STABLE_ENV_MODE } from "@codecast/snippets/stableContext";
 import { type CodexTurnError } from "@codecast/agent-clients/apiErrorBanner";
 import { codexTurnErrorMessage } from "./codexTurnError.js";
 import { agentSpawnPath } from "./agentSpawnPath.js";
-import { extractInlineImages } from "./inlineImage.js";
+import { threadItemsToMessages } from "./codex-thread-messages.js";
+export {
+  threadItemToMessage,
+  threadItemsToMessages,
+} from "./codex-thread-messages.js";
 import { withWorktreeConfig } from "./worktreeEnv.js";
-import type {
-  ParsedMessage,
-  ToolCall,
-  ToolResult,
-  ImageBlock,
-} from "./parser.js";
+import type { ParsedMessage } from "./parser.js";
 
-import {
-  approvalResultForMethod,
-  codexUserInputResponse,
-  readCodexQuestions,
-  type CodexQuestion,
-} from "./codex-user-input.js";
-import type { PollMessage } from "./pollMessage.js";
+import type { EdgeJson } from "@codecast/edge-contract";
 
 export type SandboxMode =
   | "read-only"
@@ -330,35 +323,35 @@ export type ThreadItem =
   | ImageGenerationItem
   | ContextCompactionItem;
 
-function imageMediaTypeForPath(imagePath: string): string {
-  const cleanPath = imagePath.split(/[?#]/, 1)[0].toLowerCase();
-  if (cleanPath.endsWith(".jpg") || cleanPath.endsWith(".jpeg"))
-    return "image/jpeg";
-  if (cleanPath.endsWith(".gif")) return "image/gif";
-  if (cleanPath.endsWith(".webp")) return "image/webp";
-  if (cleanPath.endsWith(".bmp")) return "image/bmp";
-  if (cleanPath.endsWith(".svg")) return "image/svg+xml";
-  if (cleanPath.endsWith(".avif")) return "image/avif";
-  return "image/png";
-}
-
 export interface ApprovalRequest {
   id: number | string;
   method: string;
   params: Record<string, unknown>;
 }
 
+export type SharedCodexPolicy = {
+  process(): { args: string[]; env: NodeJS.ProcessEnv };
+  prepare(
+    cwd: string,
+    threadId?: string,
+    fork?: boolean,
+  ): Promise<Record<string, unknown>>;
+  beforeTurn(cwd: string, threadId: string): Promise<void>;
+  hooks(report: unknown, cwd: string): string | undefined;
+  answer(
+    prompt: ApprovalRequest,
+    context: {
+      threadId: string;
+      turnId?: string;
+      paths: string[];
+      signal: AbortSignal;
+    },
+  ): Promise<EdgeJson>;
+};
+
 export interface CodexAppServerOptions {
-  onUserInput?: (
-    threadId: string,
-    request: { id: number | string; questions: CodexQuestion[] },
-    signal: AbortSignal,
-  ) => Promise<PollMessage | null>;
+  approval?: SharedCodexPolicy;
   log: (msg: string) => void;
-  onApproval?: (
-    threadId: string,
-    approval: ApprovalRequest,
-  ) => Promise<boolean>;
   codexBinary?: string;
   defaultPermissions?: () => Pick<
     ThreadStartParams,
@@ -437,6 +430,7 @@ const APPROVAL_METHODS = new Set([
   "item/fileChange/requestApproval",
   "item/permissions/requestApproval",
   "item/tool/requestUserInput",
+  "mcpServer/elicitation/request",
   "item/tool/call",
 ]);
 
@@ -493,19 +487,18 @@ export class CodexAppServer extends EventEmitter {
   private reviveMinMs: number;
   private reviveDelay: number;
   private log: (msg: string) => void;
-  private onUserInput?: CodexAppServerOptions["onUserInput"];
-  private onApproval?: (
-    threadId: string,
-    approval: ApprovalRequest,
-  ) => Promise<boolean>;
+  private readonly approval?: SharedCodexPolicy;
+  private readonly approvalThreads = new Map<string, string>();
+  private readonly subThreads = new Map<string, string>();
+  private readonly hookRefusals = new Map<string, string>();
+  private readonly fileChanges = new Map<string, string[]>();
   private codexBinary: string;
   private defaultPermissions?: CodexAppServerOptions["defaultPermissions"];
 
   constructor(opts: CodexAppServerOptions) {
     super();
     this.log = opts.log;
-    this.onApproval = opts.onApproval;
-    this.onUserInput = opts.onUserInput;
+    this.approval = opts.approval;
     this.codexBinary = opts.codexBinary || "codex";
     this.defaultPermissions = opts.defaultPermissions;
     this.reviveMinMs = opts.reviveDelayMs ?? REVIVE_MIN_MS;
@@ -682,12 +675,47 @@ export class CodexAppServer extends EventEmitter {
     this.emit("ready");
   }
 
+  private async approvalParams<T extends ThreadStartParams>(
+    params: T,
+    threadId?: string,
+    fork = false,
+  ): Promise<T> {
+    if (!this.approval) return this.withDefaultPermissions(params);
+    const cwd =
+      params.cwd ??
+      (threadId && this.approvalThreads.get(threadId)) ??
+      process.cwd();
+    const floor = await this.approval.prepare(cwd, threadId, fork);
+    await this.assertApprovalHooks(cwd);
+    return {
+      ...params,
+      cwd,
+      sandbox: "read-only",
+      approvalPolicy: "untrusted",
+      approvalsReviewer: "user",
+      config: { ...params.config, ...floor, web_search: "disabled" },
+    };
+  }
+
+  private async assertApprovalHooks(cwd: string) {
+    if (!this.approval) return;
+    const report = await this.sendRequest(
+      "hooks/list",
+      { cwds: [cwd] },
+      DEFAULT_TIMEOUT_MS,
+    );
+    const refusal = this.approval.hooks(report, cwd);
+    if (refusal) throw new CodexRequestRefused(refusal);
+  }
+
   async threadStart(params: ThreadStartParams): Promise<ThreadStartResponse> {
+    params = await this.approvalParams(params);
     const response = (await this.sendRequest(
       "thread/start",
-      withWorktreeConfig(this.withDefaultPermissions(params)),
+      withWorktreeConfig(params),
       THREAD_START_TIMEOUT_MS,
     )) as ThreadStartResponse;
+    if (params.cwd) this.approvalThreads.set(response.thread.id, params.cwd);
     this.threadModels.set(response.thread.id, response.model);
     this.rememberPolicy(
       response.thread.id,
@@ -708,6 +736,27 @@ export class CodexAppServer extends EventEmitter {
   }
 
   async turnStart(params: TurnStartParams): Promise<TurnStartResponse> {
+    if (this.approval) {
+      const cwd = this.approvalThreads.get(params.threadId);
+      if (!cwd)
+        throw new CodexRequestRefused("Swarm cannot locate this Codex run.");
+      const previous = this.hookRefusals.get(params.threadId);
+      if (previous) throw new CodexRequestRefused(previous);
+      try {
+        await this.assertApprovalHooks(cwd);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.hookRefusals.set(params.threadId, message);
+        throw error;
+      }
+      await this.approval.beforeTurn(cwd, params.threadId);
+      params = {
+        ...params,
+        approvalsReviewer: "user",
+        approvalPolicy: "untrusted",
+        sandboxPolicy: { type: "readOnly", networkAccess: false },
+      } as TurnStartParams;
+    }
     if (params.model) this.threadModels.set(params.threadId, params.model);
     const previous = this.threadPolicies.get(params.threadId);
 
@@ -867,6 +916,8 @@ export class CodexAppServer extends EventEmitter {
   async threadResume(
     params: ThreadResumeParams,
   ): Promise<ThreadResumeResponse> {
+    if (this.approval)
+      params = await this.approvalParams(params, params.threadId);
     const knownPolicy = this.policyForThread(params.threadId);
     if (!params.sandbox && knownPolicy) {
       const known = sandboxResumeParams(knownPolicy);
@@ -894,6 +945,7 @@ export class CodexAppServer extends EventEmitter {
         withWorktreeConfig(params),
         THREAD_START_TIMEOUT_MS,
       )) as ThreadResumeResponse;
+      if (params.cwd) this.approvalThreads.set(response.thread.id, params.cwd);
       this.threadModels.set(response.thread.id, response.model);
       for (const turn of response.thread.turns ?? []) {
         if (turn.status !== "inProgress" || this.turnAccumulators.has(turn.id))
@@ -933,11 +985,13 @@ export class CodexAppServer extends EventEmitter {
     params: ThreadForkParams,
     timeoutMs = THREAD_START_TIMEOUT_MS,
   ): Promise<ThreadForkResponse> {
+    params = await this.approvalParams(params, params.threadId, true);
     const response = (await this.sendRequest(
       "thread/fork",
-      withWorktreeConfig(this.withDefaultPermissions(params)),
+      withWorktreeConfig(params),
       timeoutMs,
     )) as ThreadForkResponse;
+    if (params.cwd) this.approvalThreads.set(response.thread.id, params.cwd);
     this.threadModels.set(response.thread.id, response.model);
     this.rememberPolicy(
       response.thread.id,
@@ -953,11 +1007,9 @@ export class CodexAppServer extends EventEmitter {
     method?: string,
     params?: Record<string, unknown>,
   ): void {
-    const result = approvalResultForMethod(method || "", approved, params);
-    this.log(
-      `[codex-app-server] approval response: method=${method} approved=${approved} result=${JSON.stringify(result)}`,
-    );
-    this.writeMessage({ jsonrpc: "2.0", id, result });
+    void this.writeApproval(id, method ?? "", params ?? {}, {
+      type: approved ? "allow" : "deny",
+    });
   }
 
   private consecutiveQuickExits = 0;
@@ -965,8 +1017,34 @@ export class CodexAppServer extends EventEmitter {
   private static readonly MAX_CONSECUTIVE_QUICK_EXITS = 5;
   private lastSpawnTime = 0;
 
+  private async writeApproval(
+    id: string | number,
+    method: string,
+    params: object,
+    answer: EdgeJson,
+  ) {
+    const { appServerWireAnswer } = await import("@codecast/provider-adapter");
+    const result = await appServerWireAnswer(method, params, answer);
+    this.writeMessage(
+      result
+        ? { jsonrpc: "2.0", id, result }
+        : {
+            jsonrpc: "2.0",
+            id,
+            error: { code: -32602, message: "Invalid approval request" },
+          },
+    );
+  }
+
   private spawnProcess(): void {
-    const args = ["app-server"];
+    let policy: ReturnType<SharedCodexPolicy["process"]> | undefined;
+    try {
+      policy = this.approval?.process();
+    } catch (error) {
+      this.disableSelf(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    const args = ["app-server", ...(policy?.args ?? [])];
     this.log(
       `[codex-app-server] spawning: ${this.codexBinary} ${args.join(" ")}`,
     );
@@ -978,7 +1056,7 @@ export class CodexAppServer extends EventEmitter {
     try {
       child = spawn(this.codexBinary, args, {
         stdio: ["pipe", "pipe", "pipe"],
-        env: {
+        env: policy?.env ?? {
           ...process.env,
           PATH: agentSpawnPath(),
           // App-server threads get stable context via developerInstructions at
@@ -1101,6 +1179,10 @@ export class CodexAppServer extends EventEmitter {
     for (const { controller } of this.userInputRequests.values())
       controller.abort();
     this.userInputRequests.clear();
+    this.approvalThreads.clear();
+    this.subThreads.clear();
+    this.hookRefusals.clear();
+    this.fileChanges.clear();
     if (this.rl) {
       this.rl.close();
       this.rl = null;
@@ -1214,42 +1296,45 @@ export class CodexAppServer extends EventEmitter {
     const params = (msg.params || {}) as Record<string, unknown>;
 
     if (APPROVAL_METHODS.has(method)) {
-      const threadId = (params.threadId as string) || "";
+      const providerThread =
+        typeof params.threadId === "string" ? params.threadId : "";
+      const threadId = this.subThreads.get(providerThread) ?? providerThread;
+      const turn = [...this.turnAccumulators.entries()].find(
+        ([, item]) => item.threadId === threadId,
+      );
+      const matchingTurn =
+        turn &&
+        (threadId !== providerThread ||
+          params.turnId == null ||
+          params.turnId === turn[0]);
       const approval: ApprovalRequest = { id, method, params };
-      if (method !== "item/tool/requestUserInput" || !this.onUserInput)
-        this.emit("approvalRequested", threadId, approval);
-
-      if (method === "item/tool/requestUserInput" && this.onUserInput) {
-        const questions = readCodexQuestions(params.questions);
-        const controller = new AbortController();
-        this.userInputRequests.set(id, { turnId: params.turnId, controller });
-        const answer =
-          questions.length && !questions.some(({ isSecret }) => isSecret)
-            ? this.onUserInput(threadId, { id, questions }, controller.signal)
-            : Promise.resolve(null);
-        void answer
-          .catch(() => null)
-          .then((poll) => {
-            if (controller.signal.aborted) return;
-            this.userInputRequests.delete(id);
-            this.writeMessage({
-              jsonrpc: "2.0",
-              id,
-              result: codexUserInputResponse(questions, poll),
-            });
-          });
-      } else if (this.onApproval) {
-        this.onApproval(threadId, approval)
-          .then((approved) => {
-            this.respondToApproval(id, approved, method, params);
-          })
-          .catch((err) => {
-            this.log(
-              `[codex-app-server] approval handler error: ${err.message}`,
-            );
-            this.respondToApproval(id, false, method, params);
-          });
+      if (!this.approval) {
+        this.emit("approvalRequested", providerThread, approval);
+        return;
       }
+      const controller = new AbortController();
+      this.userInputRequests.set(id, {
+        turnId: matchingTurn ? turn[0] : undefined,
+        controller,
+      });
+      const paths =
+        this.fileChanges.get(JSON.stringify([providerThread, params.itemId])) ??
+        [];
+      const process = this.process;
+      void this.approval
+        .answer(approval, {
+          threadId,
+          turnId: matchingTurn ? turn[0] : undefined,
+          paths,
+          signal: controller.signal,
+        })
+        .catch(() => ({ type: "deny" }) as const)
+        .then(async (answer) => {
+          if (controller.signal.aborted || process !== this.process) return;
+          await this.writeApproval(id, method, params, answer);
+        })
+        .catch(() => {})
+        .finally(() => this.userInputRequests.delete(id));
       return;
     }
 
@@ -1259,6 +1344,20 @@ export class CodexAppServer extends EventEmitter {
       id,
       error: { code: -32601, message: "Method not found" },
     });
+  }
+
+  private trackApprovalItems(threadId: string, item: ThreadItem) {
+    const root = this.subThreads.get(threadId) ?? threadId;
+    if (!this.approvalThreads.has(root)) return;
+    if (item.type === "collabAgentToolCall") {
+      for (const id of item.receiverThreadIds ?? [])
+        this.subThreads.set(id, root);
+    } else if (item.type === "fileChange") {
+      this.fileChanges.set(
+        JSON.stringify([threadId, item.id]),
+        (item.changes ?? []).map(({ path }) => path),
+      );
+    }
   }
 
   private handleNotification(msg: Record<string, unknown>): void {
@@ -1276,6 +1375,15 @@ export class CodexAppServer extends EventEmitter {
       case "thread/started": {
         const thread = params.thread as Record<string, unknown>;
         const threadId = (thread?.id || params.threadId) as string;
+        const source = thread?.source as
+          | { subAgent?: { thread_spawn?: { parent_thread_id?: string } } }
+          | undefined;
+        const parent = source?.subAgent?.thread_spawn?.parent_thread_id;
+        if (
+          parent &&
+          (this.approvalThreads.has(parent) || this.subThreads.has(parent))
+        )
+          this.subThreads.set(threadId, this.subThreads.get(parent) ?? parent);
         this.emit("threadStarted", threadId);
         break;
       }
@@ -1305,6 +1413,11 @@ export class CodexAppServer extends EventEmitter {
         const acc = this.turnAccumulators.get(turn.id);
         const items = [...(acc?.items.values() ?? [])];
         this.turnAccumulators.delete(turn.id);
+        for (const key of this.fileChanges.keys()) {
+          const [source] = JSON.parse(key);
+          if ((this.subThreads.get(source) ?? source) === threadId)
+            this.fileChanges.delete(key);
+        }
         const messages: ParsedMessage[] = threadItemsToMessages(items).map(
           (message) => ({ ...message, model: acc?.model }),
         );
@@ -1336,6 +1449,8 @@ export class CodexAppServer extends EventEmitter {
       case "item/started": {
         const turnId = params.turnId as string;
         const item = params.item as ThreadItem;
+        const threadId = params.threadId as string;
+        this.trackApprovalItems(threadId, item);
         const acc = this.turnAccumulators.get(turnId);
         if (acc) {
           this.emit("itemStarted", params.threadId as string, turnId, item);
@@ -1347,6 +1462,7 @@ export class CodexAppServer extends EventEmitter {
         const threadId = params.threadId as string;
         const turnId = params.turnId as string;
         const item = params.item as ThreadItem;
+        this.trackApprovalItems(threadId, item);
         const acc = this.turnAccumulators.get(turnId);
         acc?.items.set(item.id, item);
         this.emit("itemCompleted", threadId, turnId, item);
@@ -1408,392 +1524,4 @@ export class CodexAppServer extends EventEmitter {
         break;
     }
   }
-}
-
-export function threadItemToMessage(
-  item: ThreadItem,
-  timestamp = Date.now(),
-): ParsedMessage | null {
-  switch (item.type) {
-    case "userMessage": {
-      const texts: string[] = [];
-      const images: ImageBlock[] = [];
-      for (const input of item.content) {
-        if (input.type === "text") {
-          texts.push(input.text);
-        } else if (input.type === "localImage") {
-          images.push({
-            mediaType: imageMediaTypeForPath(input.path),
-            localPath: input.path,
-          });
-        }
-      }
-      return {
-        uuid: item.id,
-        role: "user",
-        content: texts.join("\n"),
-        timestamp,
-        images: images.length > 0 ? images : undefined,
-      };
-    }
-
-    case "agentMessage": {
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: item.text,
-        timestamp,
-        subtype: item.phase || undefined,
-      };
-    }
-
-    case "reasoning": {
-      const thinkingText =
-        item.content.length > 0
-          ? item.content.join("\n")
-          : item.summary.join("\n");
-      if (!thinkingText) return null;
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: "",
-        timestamp,
-        thinking: thinkingText,
-      };
-    }
-
-    case "commandExecution": {
-      const output = extractInlineImages(item.aggregatedOutput || "");
-      const toolCalls: ToolCall[] = [
-        {
-          id: item.id,
-          name: "commandExecution",
-          input: { command: item.command, cwd: item.cwd },
-        },
-      ];
-      const toolResults: ToolResult[] = [
-        {
-          toolUseId: item.id,
-          content: output.text,
-          isError: item.status === "failed",
-        },
-      ];
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: "",
-        timestamp,
-        toolCalls,
-        toolResults,
-        images:
-          output.paths.length > 0
-            ? output.paths.map((localPath) => ({
-                mediaType: imageMediaTypeForPath(localPath),
-                localPath,
-                toolUseId: item.id,
-              }))
-            : undefined,
-      };
-    }
-
-    case "fileChange": {
-      const diffSummary = item.changes
-        .map(
-          (c) =>
-            `${typeof c.kind === "string" ? c.kind : c.kind.type}: ${c.path}`,
-        )
-        .join("\n");
-      const fullDiff = item.changes
-        .map((c) => {
-          const kind = typeof c.kind === "string" ? c.kind : c.kind.type;
-          if (kind === "add" || kind === "delete") {
-            const lines = c.diff ? c.diff.replace(/\n$/, "").split("\n") : [];
-            const adding = kind === "add";
-            return (
-              `--- ${adding ? "/dev/null" : c.path}\n+++ ${adding ? c.path : "/dev/null"}\n` +
-              `@@ -${adding ? "0,0" : `1,${lines.length}`} +${adding ? `1,${lines.length}` : "0,0"} @@\n` +
-              lines.map((line) => `${adding ? "+" : "-"}${line}`).join("\n")
-            );
-          }
-          return /^diff --git |^--- [^\n]*\n\+\+\+ /m.test(c.diff)
-            ? c.diff
-            : `--- ${c.path}\n+++ ${c.path}\n${c.diff}`;
-        })
-        .join("\n");
-      const toolCalls: ToolCall[] = [
-        {
-          id: item.id,
-          name: "fileChange",
-          input: { changes: diffSummary },
-        },
-      ];
-      const toolResults: ToolResult[] = [
-        {
-          toolUseId: item.id,
-          content: fullDiff,
-          isError: item.status === "failed" || item.status === "declined",
-        },
-      ];
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: "",
-        timestamp,
-        toolCalls,
-        toolResults,
-      };
-    }
-
-    case "mcpToolCall": {
-      let args: Record<string, unknown> = {};
-      if (
-        item.arguments &&
-        typeof item.arguments === "object" &&
-        !Array.isArray(item.arguments)
-      ) {
-        args = item.arguments as Record<string, unknown>;
-      } else if (item.arguments !== undefined) {
-        args = { input: item.arguments };
-      }
-
-      const toolCalls: ToolCall[] = [
-        {
-          id: item.id,
-          name: `${item.server}__${item.tool}`,
-          input: args,
-        },
-      ];
-
-      let resultContent = "";
-      if (item.error) {
-        resultContent = item.error.message;
-      } else if (item.result?.content) {
-        resultContent = JSON.stringify(item.result.content);
-      }
-
-      const toolResults: ToolResult[] = [
-        {
-          toolUseId: item.id,
-          content: resultContent,
-          isError: item.status === "failed" || !!item.error,
-        },
-      ];
-
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: "",
-        timestamp,
-        toolCalls,
-        toolResults,
-      };
-    }
-
-    case "dynamicToolCall": {
-      let args: Record<string, unknown> = {};
-      if (
-        item.arguments &&
-        typeof item.arguments === "object" &&
-        !Array.isArray(item.arguments)
-      ) {
-        args = item.arguments as Record<string, unknown>;
-      } else if (item.arguments !== undefined) {
-        args = { input: item.arguments };
-      }
-
-      const toolCalls: ToolCall[] = [
-        {
-          id: item.id,
-          name: item.tool,
-          input: args,
-        },
-      ];
-      // What the tool answered, once it has (the text parts of its output).
-      const toolResults: ToolResult[] | undefined = item.contentItems
-        ? [
-            {
-              toolUseId: item.id,
-              content: item.contentItems
-                .map((c) => c.text ?? "")
-                .filter(Boolean)
-                .join("\n"),
-              isError: item.status === "failed" || item.success === false,
-            },
-          ]
-        : undefined;
-
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: "",
-        timestamp,
-        toolCalls,
-        ...(toolResults ? { toolResults } : {}),
-      };
-    }
-
-    case "collabAgentToolCall": {
-      const toolCalls: ToolCall[] = [
-        {
-          id: item.id,
-          name: `collab:${item.tool}`,
-          input: {
-            sender: item.senderThreadId,
-            receivers: item.receiverThreadIds,
-            prompt: item.prompt || "",
-          },
-        },
-      ];
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: "",
-        timestamp,
-        toolCalls,
-      };
-    }
-
-    case "webSearch": {
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: "",
-        timestamp,
-        toolCalls: [
-          {
-            id: item.id,
-            name: "webSearch",
-            input: { query: item.query },
-          },
-        ],
-      };
-    }
-
-    case "plan": {
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: item.text,
-        timestamp,
-        subtype: "plan",
-      };
-    }
-
-    case "imageView": {
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: "",
-        timestamp,
-        images: [
-          {
-            mediaType: imageMediaTypeForPath(item.path),
-            localPath: item.path,
-          },
-        ],
-      };
-    }
-
-    case "imageGeneration": {
-      return {
-        uuid: item.id,
-        role: "assistant",
-        content: item.result,
-        timestamp,
-        subtype: "imageGeneration",
-      };
-    }
-
-    case "contextCompaction":
-      return null;
-
-    default:
-      return null;
-  }
-}
-
-export function threadItemsToMessages(items: ThreadItem[]): ParsedMessage[] {
-  let currentText = "";
-  let currentThinking = "";
-  let currentImages: ImageBlock[] = [];
-  let lastUuid: string | undefined;
-
-  const messages: ParsedMessage[] = [];
-  const baseTimestamp = Date.now();
-  let timestampOffset = 0;
-
-  const nextTimestamp = () => baseTimestamp + timestampOffset++;
-
-  const flushAssistant = () => {
-    if (currentText || currentThinking || currentImages.length > 0) {
-      messages.push({
-        uuid: lastUuid,
-        role: "assistant",
-        content: currentText.trim(),
-        timestamp: nextTimestamp(),
-        thinking: currentThinking.trim() || undefined,
-        images: currentImages.length > 0 ? [...currentImages] : undefined,
-      });
-      currentText = "";
-      currentThinking = "";
-      currentImages = [];
-      lastUuid = undefined;
-    }
-  };
-
-  for (const item of items) {
-    if (item.type === "userMessage") {
-      flushAssistant();
-      continue;
-    }
-
-    if (item.type === "contextCompaction") continue;
-
-    if (item.type === "agentMessage") {
-      currentText += (currentText ? "\n" : "") + item.text;
-      lastUuid = lastUuid || item.id;
-      continue;
-    }
-
-    if (item.type === "reasoning") {
-      const text =
-        item.content.length > 0
-          ? item.content.join("\n")
-          : item.summary.join("\n");
-      if (text) {
-        currentThinking += (currentThinking ? "\n" : "") + text;
-      }
-      continue;
-    }
-
-    if (item.type === "plan") {
-      currentText += (currentText ? "\n" : "") + item.text;
-      lastUuid = lastUuid || item.id;
-      continue;
-    }
-
-    if (item.type === "imageView") {
-      currentImages.push({
-        mediaType: imageMediaTypeForPath(item.path),
-        localPath: item.path,
-      });
-      // Progress sync rebuilds the whole completed-item list after every item.
-      // Without a stable uuid an image-only group is inserted again on every
-      // rebuild instead of patching the same message.
-      lastUuid = lastUuid || item.id;
-      continue;
-    }
-
-    const converted = threadItemToMessage(item);
-    if (converted) {
-      flushAssistant();
-      messages.push({
-        ...converted,
-        timestamp: nextTimestamp(),
-      });
-    }
-  }
-
-  flushAssistant();
-  return messages;
 }

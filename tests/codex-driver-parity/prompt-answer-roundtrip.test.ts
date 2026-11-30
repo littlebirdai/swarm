@@ -31,6 +31,85 @@ import {
   setupRunLease,
 } from "../../apps/server/test-helpers/run-lease.testkit";
 
+import type { FunctionArgs } from "convex/server";
+
+async function openCard(
+  fixture: Awaited<ReturnType<typeof setupRunLease>>,
+  fencingToken: string,
+  event: CanonicalEvent,
+  answer: FunctionArgs<typeof api.approvalDecisions.answer>["answer"],
+) {
+  if (event.kind !== "prompt.opened" || !event.turn)
+    throw new Error("Expected an open prompt event");
+  const promptId = event.body.prompt_id;
+  const question =
+    answer.type === "option"
+      ? {
+          type: "input" as const,
+          summary: "Choose an option",
+          questions: [
+            {
+              id: "0",
+              label: "Choice",
+              options: [{ id: answer.option_id, label: "Approve" }],
+            },
+          ],
+        }
+      : answer.type === "answers"
+        ? {
+            type: "input" as const,
+            summary: "Answer a question",
+            questions: Object.keys(answer.answers).map((id) => ({
+              id,
+              label: id,
+              allow_text: true,
+            })),
+          }
+        : undefined;
+  const decision = await fixture.t.mutation(api.approvalDecisions.decide, {
+    api_token: fixture.bearer,
+    conversation_id: fixture.conversation,
+    run_id: "fenced:1",
+    fencing_token: fencingToken,
+    request_key: promptId,
+    stage: "provider_asked",
+    kind: question ? "question_routine" : "permission",
+    aspects: [
+      {
+        class: question ? "question" : "plain",
+        permission: question ? "question" : "bash",
+        patterns: question ? [] : ["ls"],
+        always: question ? [] : ["ls"],
+      },
+    ],
+    tool_name: question ? "AskUserQuestion" : "Bash",
+    arguments_preview: event.body.summary ?? "Approval request",
+    question,
+    fenced_prompt_id: promptId,
+    fenced_prompt_turn_id: event.turn,
+  });
+  if (!("card_id" in decision) || !decision.card_id)
+    throw new Error("Expected an approval card");
+  return {
+    id: decision.card_id,
+    promptId,
+    async queuedAnswer() {
+      const row = await fixture.t.run(({ db }) =>
+        db
+          .query("edge_prompt_answers")
+          .withIndex("by_conversation_request_key", (q) =>
+            q
+              .eq("conversation_id", fixture.conversation)
+              .eq("request_key", promptId),
+          )
+          .unique(),
+      );
+      if (!row) throw new Error("Expected a queued answer");
+      return row._id;
+    },
+  };
+}
+
 const fakeClaudePath = resolve(
   import.meta.dir,
   "../../apps/cli/src/test-helpers/fake-owned-claude.ts",
@@ -173,7 +252,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
       {
         label: "permission",
         text: "perm:echo hello",
-        answer: { behavior: "allow" as const },
+        answer: { type: "allow" as const },
         requestId: "perm-1",
         expectedResponse: {
           behavior: "allow",
@@ -184,7 +263,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
       {
         label: "AskUserQuestion",
         text: "ask:Which color?",
-        answer: { option_id: "0" },
+        answer: { type: "option" as const, option_id: "0#0" },
         requestId: "ask-1",
         expectedResponse: {
           behavior: "allow",
@@ -200,7 +279,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
       {
         label: "ExitPlanMode",
         text: "plan:Ship prompt pump",
-        answer: { behavior: "allow" as const },
+        answer: { type: "option" as const, option_id: "approve" },
         requestId: "plan-1",
         expectedResponse: {
           behavior: "allow",
@@ -242,24 +321,21 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
         return prompts.length > openedCountBefore ? prompts.at(-1) : undefined;
       }, `${entry.label} prompt.opened appended`);
 
-      const promptId =
-        promptEvent.kind === "prompt.opened" ? promptEvent.body.prompt_id : "";
-      const address = await waitFor(
-        async () =>
-          (await browser.query(api.permissions.getPromptAddress, {
-            conversation_id: f.conversation,
-            run: 1,
-            turn_id: promptEvent.turn!,
-            prompt_id: promptId,
-          })) ?? undefined,
-        `${entry.label} prompt address`,
+      const card = await openCard(
+        f,
+        lease.fencing_token,
+        promptEvent,
+        entry.answer,
       );
-
       const startedAt = performance.now();
-      const commandId = await browser.mutation(api.permissions.answerPrompt, {
-        ...address,
-        answer: entry.answer,
-      });
+      expect(
+        await browser.mutation(api.approvalDecisions.answer, {
+          card_id: card.id,
+          answer: entry.answer,
+          remember: false,
+        }),
+      ).toMatchObject({ status: "accepted" });
+      const commandId = await card.queuedAnswer();
 
       const work = await fixtureExecutionWork(f.t, {
         owner_device_id: machine,
@@ -292,7 +368,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
           appended.some(
             (event) =>
               event.kind === "prompt.settled" &&
-              event.body.prompt_id === promptId,
+              event.body.prompt_id === card.promptId,
           ),
         `${entry.label} prompt.settled appended`,
       );
@@ -430,7 +506,7 @@ test("real permissions:answerPrompt round trips permission and AskUserQuestion i
             availableDecisions: ["accept", "decline"],
           },
         },
-        answer: { behavior: "allow" as const },
+        answer: { type: "allow" as const },
         expectedMessage: {
           jsonrpc: "2.0",
           id: "req-perm-1",
@@ -456,7 +532,7 @@ test("real permissions:answerPrompt round trips permission and AskUserQuestion i
             ],
           },
         },
-        answer: { answers: { q1: { answers: ["Blue"] } } },
+        answer: { type: "answers" as const, answers: { q1: ["Blue"] } },
         expectedMessage: {
           jsonrpc: "2.0",
           id: "req-ask-1",
@@ -483,21 +559,21 @@ test("real permissions:answerPrompt round trips permission and AskUserQuestion i
         return prompts.length > openedCountBefore ? prompts.at(-1) : undefined;
       }, `codex ${entry.label} prompt.opened`);
 
-      const promptId =
-        promptEvent.kind === "prompt.opened" ? promptEvent.body.prompt_id : "";
-      const address = await browser.query(api.permissions.getPromptAddress, {
-        conversation_id: f.conversation,
-        run: 1,
-        turn_id: turnId,
-        prompt_id: promptId,
-      });
-      if (!address) throw new Error(`Expected ${entry.label} prompt address`);
-
+      const card = await openCard(
+        f,
+        lease.fencing_token,
+        promptEvent,
+        entry.answer,
+      );
       const startedAt = performance.now();
-      const commandId = await browser.mutation(api.permissions.answerPrompt, {
-        ...address,
-        answer: entry.answer,
-      });
+      expect(
+        await browser.mutation(api.approvalDecisions.answer, {
+          card_id: card.id,
+          answer: entry.answer,
+          remember: false,
+        }),
+      ).toMatchObject({ status: "accepted" });
+      const commandId = await card.queuedAnswer();
 
       const work = await fixtureExecutionWork(f.t, {
         owner_device_id: machine,

@@ -1,22 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import {
   applyPolicyInPlace,
-  buildPersistedCodexThread,
-  clampCodexLaunchPermissions,
   codexRecoveryAction,
   codexResumeParams,
-  normalizePersistedCodexThread,
   persistedCodexTurnStart,
   recoverCodexTurn,
   registerPolicyPersistenceHandlers,
-  resolveCodexPolicyLevel,
   settledCodexRecord,
   type PersistedCodexThread,
 } from "./codexTurnRecovery.js";
 import {
   CodexAppServer,
   CodexPolicyInvalidationFailed,
-  sandboxResumeParams,
   type SandboxPolicy,
   type TurnStatus,
 } from "./codex-app-server.js";
@@ -36,106 +31,17 @@ const thread = (status: TurnStatus) => ({
 
 describe("Codex interrupted turn recovery", () => {
   test.each(["read-only", "workspace-write", "danger-full-access"] as const)(
-    "preserves %s across restart",
+    "L2 resumes a previously %s thread with the current launch settings",
     (sandbox) => {
       const saved = JSON.parse(JSON.stringify({ ...record, sandbox }));
-      expect(codexResumeParams(saved, saved.approvalPolicy)).toEqual({
+      expect(codexResumeParams(saved)).toEqual({
         threadId: "thread",
         cwd: "/project",
-        approvalPolicy: "on-request",
-        sandbox,
+        approvalPolicy: "untrusted",
+        sandbox: "read-only",
       });
-      expect(
-        codexResumeParams(settledCodexRecord(saved, "turn"), "never").sandbox,
-      ).toBe(sandbox);
     },
   );
-
-  test("does not infer unrestricted access from an old never-approve registration", () => {
-    expect(
-      codexResumeParams({ ...record, approvalPolicy: "never" }, "never")
-        .sandbox,
-    ).toBe("read-only");
-  });
-
-  test("clamps codexResumeParams to read-only and untrusted when policyLevel is never", () => {
-    const saved = buildPersistedCodexThread({
-      threadId: "thread-never",
-      updatedAt: 10,
-      cwd: "/project",
-      approvalPolicy: "never",
-      policyLevel: "never",
-      sandbox: "danger-full-access",
-      sandboxPolicy: { type: "dangerFullAccess" },
-    });
-    expect(saved.policyLevel).toBe("never");
-    const reloaded = normalizePersistedCodexThread(saved, 20);
-    expect(reloaded.policyLevel).toBe("never");
-    expect(codexResumeParams(reloaded, "never")).toEqual({
-      threadId: "thread-never",
-      cwd: "/project",
-      approvalPolicy: "untrusted",
-      sandbox: "read-only",
-    });
-  });
-
-  test("normalizes persisted records lacking policyLevel to resolved level or always_ask", async () => {
-    const legacy = { threadId: "t-old", updatedAt: 1, cwd: "/project" };
-    expect(normalizePersistedCodexThread(legacy, 2).policyLevel).toBe(
-      "always_ask",
-    );
-    expect(normalizePersistedCodexThread(legacy, 2, "never").policyLevel).toBe(
-      "never",
-    );
-    expect(
-      await resolveCodexPolicyLevel(
-        { resolveApprovalPolicy: async () => "never" },
-        "conv-1",
-      ),
-    ).toBe("never");
-    expect(
-      await resolveCodexPolicyLevel(
-        {
-          resolveApprovalPolicy: async () => {
-            throw new Error("offline");
-          },
-        },
-        "conv-1",
-      ),
-    ).toBe("always_ask");
-    expect(
-      clampCodexLaunchPermissions("never", {
-        approvalPolicy: "never",
-        sandbox: "danger-full-access",
-      }),
-    ).toEqual({
-      approvalPolicy: "untrusted",
-      sandbox: "read-only",
-      policyLevel: "never",
-    });
-  });
-
-  test("persistedCodexTurnStart preserves policyLevel never and sandbox before resumable rewrite", () => {
-    const written = persistedCodexTurnStart({
-      entry: {
-        threadId: "thread-never",
-        conversationId: "conv-1",
-        cwd: "/project",
-        approvalPolicy: "untrusted",
-        policyLevel: "never",
-        sandbox: "read-only",
-      },
-      turnId: "turn-1",
-      recovering: false,
-      updatedAt: 50,
-    });
-    expect(written).toMatchObject({
-      threadId: "thread-never",
-      policyLevel: "never",
-      sandbox: "read-only",
-      activeTurnId: "turn-1",
-    });
-  });
 
   test("continues an interrupted turn with persisted intent", async () => {
     let saved = JSON.parse(JSON.stringify(record));
@@ -254,154 +160,6 @@ describe("Codex interrupted turn recovery", () => {
 // losing both. The same resume carrying the `config` overrides came back with
 // the exact original policy. thread/resume cannot take a SandboxPolicy, so the
 // config map is the only channel the protocol offers for the fine-grained values.
-describe("Codex restart policy preservation", () => {
-  const WORKSPACE: SandboxPolicy = {
-    type: "workspaceWrite",
-    writableRoots: ["/Users/x/proj", "/tmp/extra"],
-    networkAccess: true,
-    excludeTmpdirEnvVar: false,
-    excludeSlashTmp: true,
-  };
-
-  // Every field fails closed. An absent exclude flag must mean "exclude": the
-  // opposite default would hand back a writable /tmp or $TMPDIR the recorded
-  // policy never granted.
-  test("malformed or absent workspace fields fail closed", () => {
-    const partial = { type: "workspaceWrite" } as unknown as SandboxPolicy;
-    expect(sandboxResumeParams(partial)).toEqual({
-      sandbox: "workspace-write",
-      config: {
-        "sandbox_workspace_write.writable_roots": [],
-        "sandbox_workspace_write.network_access": false,
-        "sandbox_workspace_write.exclude_tmpdir_env_var": true,
-        "sandbox_workspace_write.exclude_slash_tmp": true,
-      },
-    });
-  });
-
-  test("a non-array roots field does not become a broader grant", () => {
-    const junk = {
-      type: "workspaceWrite",
-      writableRoots: "/etc",
-    } as unknown as SandboxPolicy;
-    const out = sandboxResumeParams(junk);
-    expect(out.config?.["sandbox_workspace_write.writable_roots"]).toEqual([]);
-  });
-
-  // KNOWN GAP, reported rather than papered over: readOnly carries networkAccess
-  // but thread/resume has no channel to restore it, so a read-only thread that
-  // had network comes back without it. Narrower, never broader.
-  test("read-only network access is not preserved, and fails closed", () => {
-    expect(
-      sandboxResumeParams({ type: "readOnly", networkAccess: true }),
-    ).toEqual({ sandbox: "read-only" });
-    expect(
-      sandboxResumeParams({ type: "readOnly", networkAccess: false }),
-    ).toEqual({ sandbox: "read-only" });
-  });
-
-  test("workspace-write roots and network are carried through config", () => {
-    expect(sandboxResumeParams(WORKSPACE)).toEqual({
-      sandbox: "workspace-write",
-      config: {
-        "sandbox_workspace_write.writable_roots": [
-          "/Users/x/proj",
-          "/tmp/extra",
-        ],
-        "sandbox_workspace_write.network_access": true,
-        "sandbox_workspace_write.exclude_tmpdir_env_var": false,
-        "sandbox_workspace_write.exclude_slash_tmp": true,
-      },
-    });
-  });
-
-  test("the coarse modes need no config", () => {
-    expect(sandboxResumeParams({ type: "dangerFullAccess" })).toEqual({
-      sandbox: "danger-full-access",
-    });
-    expect(
-      sandboxResumeParams({ type: "readOnly", networkAccess: false }),
-    ).toEqual({ sandbox: "read-only" });
-  });
-
-  // NEGATIVE CONTROL for the old behaviour: a record with no recorded policy
-  // must not acquire one. The previous code derived a full-access sandbox from
-  // approvalPolicy "never", which widened any thread that was really restricted.
-  test("an unknown prior sandbox cannot acquire configured full access", () => {
-    expect(sandboxResumeParams(undefined)).toEqual({});
-    expect(sandboxResumeParams(null)).toEqual({});
-    const legacy: PersistedCodexThread = {
-      threadId: "t",
-      updatedAt: 1,
-      cwd: "/p",
-      approvalPolicy: "never",
-    };
-    const params = codexResumeParams(legacy, "never");
-    expect(params.sandbox).toBe("read-only");
-    expect((params as { config?: unknown }).config).toBeUndefined();
-  });
-
-  test("externalSandbox is not reproduced, since the protocol cannot express it", () => {
-    expect(
-      sandboxResumeParams({
-        type: "externalSandbox",
-        networkAccess: "enabled",
-      }),
-    ).toEqual({});
-  });
-
-  test("a recorded policy restores the thread exactly on resume", () => {
-    const saved: PersistedCodexThread = {
-      threadId: "t",
-      updatedAt: 1,
-      cwd: "/p",
-      approvalPolicy: "never",
-      sandboxPolicy: WORKSPACE,
-    };
-    const params = codexResumeParams(saved, "never");
-    expect(params.sandbox).toBe("workspace-write");
-    expect(
-      (params as { config?: Record<string, unknown> }).config?.[
-        "sandbox_workspace_write.writable_roots"
-      ],
-    ).toEqual(["/Users/x/proj", "/tmp/extra"]);
-    expect(
-      (params as { config?: Record<string, unknown> }).config?.[
-        "sandbox_workspace_write.network_access"
-      ],
-    ).toBe(true);
-  });
-
-  test("a recorded policy wins over a stale coarse mode", () => {
-    const saved: PersistedCodexThread = {
-      threadId: "t",
-      updatedAt: 1,
-      approvalPolicy: "never",
-      sandbox: "danger-full-access",
-      sandboxPolicy: { type: "readOnly", networkAccess: false },
-    };
-    expect(codexResumeParams(saved, "never").sandbox).toBe("read-only");
-  });
-
-  test("a legacy record with only a coarse mode still replays that mode", () => {
-    const saved: PersistedCodexThread = {
-      threadId: "t",
-      updatedAt: 1,
-      approvalPolicy: "never",
-      sandbox: "read-only",
-    };
-    const params = codexResumeParams(saved, "never");
-    expect(params.sandbox).toBe("read-only");
-    expect((params as { config?: unknown }).config).toBeUndefined();
-  });
-});
-
-// Daemon integration regression. A policy refresh must not replace the record:
-// the rehydrate loop captures a record and re-checks it by identity to detect
-// that another path replaced the conversation's work, so replacing it here made
-// our own refresh look like a real replacement and aborted a recovery that had
-// just succeeded. A cold restart has empty live maps, the callbacks no-op, and
-// identity survives, which is why only the already-registered path broke.
 describe("a policy refresh leaves the lifecycle record in place", () => {
   const RESOLVED: SandboxPolicy = { type: "dangerFullAccess" };
 

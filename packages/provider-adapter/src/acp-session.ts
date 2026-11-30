@@ -64,7 +64,6 @@ interface Turn {
 }
 
 const requestTimeout = "30 seconds";
-const promptTimeout = "1 hour";
 const maxMessageLength = 1024 * 1024;
 export const openAcp = Effect.fn("acp.open")(function* (
   options: ProviderAdapterOptions,
@@ -356,6 +355,18 @@ export const openAcp = Effect.fn("acp.open")(function* (
           });
           return;
         }
+        const call = permission.success.toolCall;
+        if (options.onAcpPrompt)
+          yield* Effect.sync(() =>
+            options.onAcpPrompt?.({
+              promptId: prompt_id,
+              requestKey: `acp:${checkpoint}:${call?.toolCallId ?? id}`,
+              method: "session/request_permission",
+              params: { kind: call?.kind, rawInput: call?.rawInput },
+              filePaths: [],
+              summary: display.summary ?? "",
+            }),
+          );
         prompts.set(prompt_id, {
           id,
           choices: permission.success.options,
@@ -473,7 +484,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
   const roundTrip = Effect.fn("acp.roundTrip")(function* (
     method: string,
     params: object,
-    timeout: typeof requestTimeout | typeof promptTimeout,
+    timeout: typeof requestTimeout | "1 hour",
   ) {
     const request = yield* transport.request(method, params);
     return yield* Effect.andThen(request.send(), request.awaitResponse).pipe(
@@ -562,26 +573,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
     yield* Effect.forkIn(
       Deferred.await(began).pipe(
         Effect.flatMap((active) =>
-          active
-            ? rpc.awaitResponse.pipe(
-                Effect.timeoutOrElse({
-                  duration: promptTimeout,
-                  orElse: () =>
-                    Effect.sync(() => {
-                      if (turn === active)
-                        durable(emit, {
-                          kind: "error",
-                          body: {
-                            class: "acp-prompt-timeout",
-                            message: "ACP prompt timed out",
-                            retryable: false,
-                          },
-                        });
-                    }),
-                }),
-                Effect.ignore,
-              )
-            : Effect.void,
+          active ? rpc.awaitResponse.pipe(Effect.ignore) : Effect.void,
         ),
       ),
       scope,

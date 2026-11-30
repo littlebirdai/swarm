@@ -1,7 +1,5 @@
-import type { ApprovalLevel } from "@codecast/policy/approval-policy";
 import { MAX_TURN_RESUME_ATTEMPTS } from "./turnClaims.js";
 import {
-  sandboxResumeParams,
   type ApprovalPolicy,
   type SandboxMode,
   type SandboxPolicy,
@@ -15,7 +13,6 @@ export type AppServerThreadEntry = {
   conversationId: string;
   cwd?: string;
   approvalPolicy?: ApprovalPolicy;
-  policyLevel?: ApprovalLevel;
   sandbox?: SandboxMode;
 };
 
@@ -24,7 +21,6 @@ export type PersistedCodexThread = {
   updatedAt: number;
   cwd?: string;
   approvalPolicy?: ApprovalPolicy;
-  policyLevel?: ApprovalLevel;
   sandbox?: SandboxMode;
   sandboxPolicy?: SandboxPolicy | null;
   activeTurnId?: string;
@@ -37,21 +33,18 @@ export function buildPersistedCodexThread(input: {
   updatedAt: number;
   cwd?: string;
   approvalPolicy?: ApprovalPolicy;
-  policyLevel?: ApprovalLevel;
   sandbox?: SandboxMode;
   sandboxPolicy?: SandboxPolicy | null;
   activeTurnId?: string;
   recoveryAttempts?: number;
 }): PersistedCodexThread {
   const { carried, sandboxPolicy } = input;
-  const policyLevel = input.policyLevel ?? carried?.policyLevel ?? "always_ask";
   return {
     ...(carried ?? {}),
     threadId: input.threadId,
     updatedAt: input.updatedAt,
     cwd: input.cwd ?? carried?.cwd,
     approvalPolicy: input.approvalPolicy ?? carried?.approvalPolicy,
-    policyLevel,
     sandbox:
       sandboxPolicy === undefined
         ? (input.sandbox ?? carried?.sandbox)
@@ -69,14 +62,12 @@ export function buildPersistedCodexThread(input: {
 export function normalizePersistedCodexThread(
   record: PersistedCodexThread,
   updatedAt: number,
-  resolvedPolicyLevel?: ApprovalLevel,
 ): PersistedCodexThread {
   return {
     threadId: record.threadId,
     updatedAt,
     cwd: record.cwd,
     approvalPolicy: record.approvalPolicy,
-    policyLevel: record.policyLevel ?? resolvedPolicyLevel ?? "always_ask",
     sandbox: record.sandbox,
     sandboxPolicy: record.sandboxPolicy,
     activeTurnId: record.activeTurnId,
@@ -84,82 +75,10 @@ export function normalizePersistedCodexThread(
   };
 }
 
-export async function queryApprovalPolicyLevel(
-  client: { query(name: any, args: Record<string, unknown>): Promise<unknown> },
-  conversationId: string,
-  actionType = "*",
-  apiToken?: string,
-): Promise<ApprovalLevel> {
-  const result = (await client.query(
-    "approvalPolicy:resolveForConversation" as any,
-    {
-      conversation_id: conversationId,
-      action_type: actionType,
-      api_token: apiToken,
-    },
-  )) as { level?: string } | null;
-  const level = result?.level;
-  return level === "agent_decides" ||
-    level === "always_ask" ||
-    level === "always_allow" ||
-    level === "never"
-    ? level
-    : "always_ask";
-}
-
-export async function resolveCodexPolicyLevel(
-  syncService:
-    | {
-        resolveApprovalPolicy?: (
-          conversationId: string,
-        ) => Promise<ApprovalLevel>;
-        getClient?: () => {
-          query(name: any, args: Record<string, unknown>): Promise<unknown>;
-        };
-        getApiToken?: () => string | undefined;
-      }
-    | null
-    | undefined,
-  conversationId: string | undefined,
-  explicit?: ApprovalLevel,
-): Promise<ApprovalLevel> {
-  if (explicit !== undefined) return explicit;
-  if (!syncService || !conversationId) return "always_ask";
-  try {
-    if (syncService.resolveApprovalPolicy) {
-      return await syncService.resolveApprovalPolicy(conversationId);
-    }
-    if (syncService.getClient) {
-      return await queryApprovalPolicyLevel(
-        syncService.getClient(),
-        conversationId,
-        "*",
-        syncService.getApiToken?.(),
-      );
-    }
-  } catch {
-    return "always_ask";
-  }
-  return "always_ask";
-}
-
-export function clampCodexLaunchPermissions(
-  policyLevel: ApprovalLevel,
-  permissions: { approvalPolicy: ApprovalPolicy; sandbox: SandboxMode },
-): {
-  approvalPolicy: ApprovalPolicy;
-  sandbox: SandboxMode;
-  policyLevel: ApprovalLevel;
-} {
-  if (policyLevel === "never") {
-    return {
-      approvalPolicy: "untrusted",
-      sandbox: "read-only",
-      policyLevel,
-    };
-  }
-  return { ...permissions, policyLevel };
-}
+export const codexApprovalSettings = {
+  approvalPolicy: "untrusted",
+  sandbox: "read-only",
+} as const;
 
 export function persistedCodexTurnStart(input: {
   entry: AppServerThreadEntry;
@@ -176,7 +95,6 @@ export function persistedCodexTurnStart(input: {
     threadId: entry.threadId,
     cwd: entry.cwd,
     approvalPolicy: entry.approvalPolicy,
-    policyLevel: entry.policyLevel,
     sandbox: entry.sandbox,
     sandboxPolicy: input.sandboxPolicy,
     updatedAt: input.updatedAt ?? Date.now(),
@@ -266,40 +184,13 @@ export const CODEX_RECOVERY_PROMPT =
 // The same cap as every other turn resume (turnClaims.ts).
 export const MAX_CODEX_RECOVERY_ATTEMPTS = MAX_TURN_RESUME_ATTEMPTS;
 
-/**
- * Params to bring a saved thread back, reproducing the policy it actually ran
- * under. A recorded `sandboxPolicy` is authoritative and restores writable roots
- * and network access; a legacy record carrying only the coarse `sandbox` mode
- * replays that mode, which is the most the protocol can express for it.
- *
- * A record with NEITHER may be an invalidation from an older version and resumes read-only.
- * A null policy records invalidation and must resume read-only, even when a
- * stale coarse mode or the configured default grants broader access.
- */
 export function codexResumeParams(
   record: PersistedCodexThread,
-  approvalPolicy: ApprovalPolicy,
 ): ThreadResumeParams {
-  if (record.policyLevel === "never") {
-    return {
-      threadId: record.threadId,
-      ...(record.cwd ? { cwd: record.cwd } : {}),
-      approvalPolicy: "untrusted",
-      sandbox: "read-only",
-    };
-  }
-  const fromPolicy = sandboxResumeParams(record.sandboxPolicy);
-  const sandbox =
-    record.sandboxPolicy === null
-      ? "read-only"
-      : (fromPolicy.sandbox ??
-        (record.sandboxPolicy ? "read-only" : (record.sandbox ?? "read-only")));
   return {
     threadId: record.threadId,
     ...(record.cwd ? { cwd: record.cwd } : {}),
-    approvalPolicy,
-    ...(sandbox ? { sandbox } : {}),
-    ...(fromPolicy.config ? { config: fromPolicy.config } : {}),
+    ...codexApprovalSettings,
   };
 }
 

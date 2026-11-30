@@ -27,9 +27,6 @@ export const OpenOptions = Schema.Struct({
   approvalPolicy: optional(
     Schema.Literals(["untrusted", "on-failure", "on-request", "never"]),
   ),
-  policyLevel: optional(
-    Schema.Literals(["agent_decides", "always_ask", "always_allow", "never"]),
-  ),
   config: optional(jsonObject),
   baseInstructions: optional(Schema.String),
   developerInstructions: optional(Schema.String),
@@ -158,7 +155,12 @@ const turnScope = { threadId: id, turnId: id };
 export const Notification = Schema.Union([
   Schema.Struct({
     method: Schema.Literal("thread/started"),
-    params: Schema.Struct({ thread: Schema.Struct({ id }) }),
+    params: Schema.Struct({
+      thread: Schema.Struct({
+        id,
+        source: optional(json),
+      }),
+    }),
   }),
   Schema.Struct({
     method: Schema.Literal("thread/status/changed"),
@@ -180,7 +182,7 @@ export const Notification = Schema.Union([
     params: Schema.Struct({ threadId: id, turn }),
   }),
   Schema.Struct({
-    method: Schema.Literal("item/started"),
+    method: Schema.Literals(["item/started", "item/updated"]),
     params: Schema.Struct({ ...turnScope, item }),
   }),
   Schema.Struct({
@@ -218,12 +220,35 @@ export const Prompt = Schema.Union([
     params: Schema.Struct({
       ...promptScope,
       command: optional(Schema.NullOr(Schema.String)),
+      cwd: optional(Schema.NullOr(Schema.String)),
+      kind: optional(Schema.String),
+      approvalId: optional(Schema.NullOr(Schema.String)),
+      commandActions: optional(Schema.NullOr(Schema.Array(jsonObject))),
+      networkApprovalContext: optional(Schema.NullOr(jsonObject)),
       availableDecisions: optional(Schema.NullOr(Schema.Array(json))),
     }),
   }),
   Schema.Struct({
     method: Schema.Literal("item/fileChange/requestApproval"),
-    params: Schema.Struct(promptScope),
+    params: Schema.Struct({
+      ...promptScope,
+      grantRoot: optional(Schema.NullOr(Schema.String)),
+    }),
+  }),
+  Schema.Struct({
+    method: Schema.Literal("mcpServer/elicitation/request"),
+    params: Schema.Struct({
+      threadId: id,
+      turnId: optional(Schema.NullOr(id)),
+      itemId: optional(id),
+      serverName: id,
+      message: Schema.String,
+      mode: Schema.String,
+      reason: optional(Schema.NullOr(Schema.String)),
+      _meta: optional(Schema.NullOr(jsonObject)),
+      requestedSchema: optional(Schema.NullOr(jsonObject)),
+      url: optional(Schema.String),
+    }),
   }),
   Schema.Struct({
     method: Schema.Literal("item/permissions/requestApproval"),

@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { FunctionArgs } from "convex/server";
+import type { api } from "../../../server/convex/_generated/api";
 import type { ClaimGrant } from "@codecast/edge-client";
 import { createProviderAdapter } from "@codecast/provider-adapter";
 import type { OwnedSession } from "@codecast/provider-contract";
@@ -32,18 +34,19 @@ const previewToken = "ghp_0123456789abcdefghijklmnopqrstuvwxyz";
 const assignmentSecret = "quotedSecret70123456789";
 const jsonSecret = "nestedApiKey90123456789";
 
-test("owned Codex publishes legacy-shaped prompt cards and closes them on provider settlement", async () => {
+test("owned Codex opens approval cards and uses the provider item ID in the transcript", async () => {
   const directory = mkdtempSync(join(tmpdir(), "owned-codex-cards-"));
   const app = fake(directory, "cards");
   const cards = new CodexPilotPromptCards(codexOwner);
   const adapter = createProviderAdapter({
     provider: { agent: "codex", version: "0.153.4" },
     command: [app.executable],
-    retainRaw: (frame) => cards.retain(frame),
+    retainRaw: () => {},
+    onAppServerPrompt: (prompt) =>
+      cards.retainProviderPrompt("codex", prompt, directory),
   });
   const messages: Parameters<SyncService["addMessages"]>[0]["messages"] = [];
-  const permissions: Parameters<SyncService["createPermissionRequest"]>[0][] =
-    [];
+  const permissions: FunctionArgs<typeof api.approvalDecisions.decide>[] = [];
   const closedPermissions: string[] = [];
   const events: CanonicalEvent[] = [];
   const blocked: number[] = [];
@@ -53,10 +56,25 @@ test("owned Codex publishes legacy-shaped prompt cards and closes them on provid
       messages.push(...request.messages);
       return { inserted: request.messages.length, ids: [] };
     },
-    async createPermissionRequest(request) {
-      permissions.push(request);
-      return `row-${request.fenced_prompt_id}`;
-    },
+    getApiToken: () => "fixture-token",
+    getClient: () =>
+      strictStub<ReturnType<SyncService["getClient"]>>("approval decision", {
+        async mutation(_reference, ...[value]) {
+          const request = value as FunctionArgs<
+            typeof api.approvalDecisions.decide
+          >;
+          if (
+            request.aspects.some(({ class: type }) => type === "unclassified")
+          )
+            return { outcome: "deny" } as never;
+          if (request.stage === "pre_check") return { outcome: "ask" } as never;
+          if (request.kind === "permission") permissions.push(request);
+          return {
+            outcome: "ask",
+            card_id: `row-${request.fenced_prompt_id}`,
+          } as never;
+        },
+      }),
     async cancelPermissionRequest(id) {
       closedPermissions.push(id);
       return true;
@@ -145,7 +163,6 @@ test("owned Codex publishes legacy-shaped prompt cards and closes them on provid
     );
     expect(permissions[0]).toMatchObject({
       conversation_id: claim.session,
-      session_id: app.thread,
       fenced_prompt_id: address("approve").prompt_id,
       fenced_prompt_turn_id: turnId,
       tool_name: "item/commandExecution/requestApproval",
@@ -157,7 +174,7 @@ test("owned Codex publishes legacy-shaped prompt cards and closes them on provid
     });
     const questionCall = messages[0]!.toolCalls?.[0];
     expect(questionCall).toEqual({
-      id: address("ask").prompt_id,
+      id: "native-question",
       name: "AskUserQuestion",
       input: {
         fencedTurnId: turnId,
@@ -180,31 +197,44 @@ test("owned Codex publishes legacy-shaped prompt cards and closes them on provid
       answers: {},
     });
     expect(messages).toHaveLength(1);
-    expect(blocked).toHaveLength(2);
+    const visibleOpenings = events
+      .filter(
+        (event) =>
+          event.kind === "prompt.opened" &&
+          [address("ask").prompt_id, address("approve").prompt_id].includes(
+            event.body.prompt_id,
+          ),
+      )
+      .map(({ seq }) => seq);
+    expect(visibleOpenings).toHaveLength(2);
+    expect(blocked).toEqual(expect.arrayContaining(visibleOpenings));
     await session.answer({
       expected: address("ask"),
       by: { kind: "person", id: "owner" },
-      answer: { answers: { question: { answers: ["Short"] } } },
+      answer: { type: "answers", answers: { question: ["Short"] } },
     });
     await session.answer({
       expected: address("approve"),
       by: { kind: "person", id: "owner" },
-      answer: { behavior: "allow" },
+      answer: { type: "allow" },
     });
     await until(
-      () => messages.length === 2 && closedPermissions.length === 1,
+      () => messages.length === 2 && closedPermissions.length === 2,
       "close settled cards",
     );
     expect(messages[1]).toMatchObject({
       role: "human",
       toolResults: [
         {
-          toolUseId: address("ask").prompt_id,
+          toolUseId: "native-question",
           content: "Answered from the app: Short",
         },
       ],
     });
-    expect(closedPermissions).toEqual([`row-${address("approve").prompt_id}`]);
+    expect(closedPermissions).toEqual([
+      `row-${address("ask").prompt_id}`,
+      `row-${address("approve").prompt_id}`,
+    ]);
     expect(
       events
         .filter((event) => event.kind === "prompt.settled")
@@ -221,14 +251,8 @@ test("owned Codex publishes legacy-shaped prompt cards and closes them on provid
   }
 });
 
-test("redacts the permission summary when the raw approval is unavailable", async () => {
-  const previews: string[] = [];
-  const sync = strictStub<SyncService>("publisher", {
-    async createPermissionRequest(request) {
-      previews.push(request.arguments_preview);
-      return "permission-row";
-    },
-  });
+test("a prompt without classified provider data is declined without opening a card", async () => {
+  const answers: unknown[] = [];
   await new CodexPilotPromptCards(codexOwner).publish(
     {
       v: 1,
@@ -239,18 +263,19 @@ test("redacts the permission summary when the raw approval is unavailable", asyn
       source: "provider",
       turn: "turn",
       kind: "prompt.opened",
-      body: {
-        prompt_id: "permission",
-        kind: "permission",
-        summary: `Approve command using ${previewToken}`,
-      },
+      body: { prompt_id: "permission", kind: "permission" },
     },
     claim,
-    strictStub<OwnedSession>("provider", { getCheckpoint: () => "thread" }),
-    sync,
+    strictStub<OwnedSession>("provider", {
+      async answer(request) {
+        answers.push(request.answer);
+        return { status: "applied" };
+      },
+    }),
+    strictStub<SyncService>("publisher"),
     () => {},
   );
-  expect(previews).toEqual(["Approve command using [redacted:github-token]"]);
+  expect(answers).toEqual([{ type: "deny" }]);
 });
 
 test("restart closes stranded cards and restores held prompts with their answers", async () => {
@@ -260,7 +285,9 @@ test("restart closes stranded cards and restores held prompts with their answers
   const adapter = createProviderAdapter({
     provider: { agent: "codex", version: "0.153.4" },
     command: [app.executable],
-    retainRaw: (frame) => cards.retain(frame),
+    retainRaw: () => {},
+    onAppServerPrompt: (prompt) =>
+      cards.retainProviderPrompt("codex", prompt, directory),
   });
   const turn = app.turn(3);
   const address = (id: string) => `1:app-server:string:${id}`;
@@ -384,7 +411,7 @@ test("restart closes stranded cards and restores held prompts with their answers
         prompt_id: address("held-question"),
       },
       by: { kind: "person", id: "owner" },
-      answer: { answers: { [question.id]: { answers: ["Short"] } } },
+      answer: { type: "answers", answers: { [question.id]: ["Short"] } },
     });
     await until(
       () => messages.length === 2,
@@ -439,7 +466,7 @@ test.each(["turn ends", "provider resolves its request"])(
       );
       const promptId = f.promptMessages[0]?.toolCalls?.[0]?.id;
       if (!promptId) throw new Error("Expected the published question ID");
-      expect(promptId).toMatch(/^1:app-server:[a-f0-9-]+:string:open$/);
+      expect(promptId).toBe("ask-item");
       f.appServer.send({
         frames: [
           ending === "turn ends"
@@ -500,8 +527,8 @@ test("a question reissued after recovery with the same RPC id gets a live card",
     const newPrompt = live.toolCalls?.[0]?.id;
     if (!newPrompt) throw new Error("Expected the reissued question ID");
     expect(live.messageUuid).not.toBe(previous.messageUuid);
-    expect(newPrompt).toMatch(/^1:app-server:[a-f0-9-]+:number:0$/);
-    expect(newPrompt).not.toBe(previous.toolCalls?.[0]?.id);
+    expect(newPrompt).toBe("ask-item");
+    expect(previous.toolCalls?.[0]?.id).toBe("ask-item");
     expect(
       f.promptMessages.some(
         ({ messageUuid }) => messageUuid === `${live.messageUuid}-closed`,

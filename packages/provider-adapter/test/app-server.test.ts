@@ -409,7 +409,7 @@ appServerCase(
     expect(
       await session.answer({
         ...answer,
-        answer: { answers: { other: { answers: ["wrong"] } } },
+        answer: { type: "answers", answers: { other: ["wrong"] } },
       }),
     ).toMatchObject({ status: "refused", code: "invalid-answer" });
     const response = {
@@ -418,9 +418,15 @@ appServerCase(
         key: { answers: ["sensitive"] },
       },
     };
-    expect(await session.answer({ ...answer, answer: response })).toEqual(
-      answerOutcome,
-    );
+    expect(
+      await session.answer({
+        ...answer,
+        answer: {
+          type: "answers",
+          answers: { choice: ["A"], key: ["sensitive"] },
+        },
+      }),
+    ).toEqual(answerOutcome);
     await fake.waitObserved((items) =>
       items.some((entry) => entry.action === "answer"),
     );
@@ -429,10 +435,8 @@ appServerCase(
       kind: "prompt.settled",
       body: {
         answer: {
-          answers: {
-            choice: { answers: ["A"] },
-            key: { answers: ["[redacted]"] },
-          },
+          type: "answers",
+          answers: { choice: ["A"], key: ["[redacted]"] },
         },
       },
     });
@@ -561,7 +565,7 @@ appServerCase(
       },
     });
     expect(
-      await session.answer({ ...answer, answer: { behavior: "deny" } }),
+      await session.answer({ ...answer, answer: { type: "deny" } }),
     ).toMatchObject({ status: "stale" });
     expect(fake.observed().map(({ action }) => action)).toEqual(["steer"]);
   },
@@ -613,10 +617,13 @@ it.effect("failed open waits for asynchronous handshake retention", () =>
         status: "in-doubt",
         code: "checkpoint-mismatch",
       });
-      expect(fake.raw.map(({ line }) => JSON.parse(line))).toMatchObject([
-        { result: { userAgent: expect.stringContaining("codex_cli_rs/") } },
-        { result: { thread: { id: "wrong-thread" } } },
-      ]);
+      const frames = fake.raw.map(({ line }) => JSON.parse(line));
+      expect(frames[0]).toMatchObject({
+        result: { userAgent: expect.stringContaining("codex_cli_rs/") },
+      });
+      expect(frames.at(-1)).toMatchObject({
+        result: { thread: { id: "wrong-thread" } },
+      });
     } finally {
       release.resolve();
     }

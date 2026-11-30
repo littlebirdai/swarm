@@ -85,9 +85,7 @@ createInterface({input:process.stdin}).on('line', line => {
     saved = JSON.parse(readFileSync(state, "utf8"));
     expect(saved.activeTurnId).toBe("turn");
     const replacement = await boot();
-    const response = await replacement.threadResume(
-      codexResumeParams(saved, "never"),
-    );
+    const response = await replacement.threadResume(codexResumeParams(saved));
     const complete = once(replacement, "turnCompleted");
     await recoverCodexTurn({
       record: saved,

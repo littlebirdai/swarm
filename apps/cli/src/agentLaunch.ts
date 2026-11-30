@@ -97,8 +97,6 @@ export function definitionLaunchFlags(
   }
 
   if (agent === "claude") {
-    if (resolved.tools?.length)
-      args.push("--allowedTools", resolved.tools.join(","));
     if (disallowed.length) args.push("--disallowedTools", ...disallowed);
   } else if (agent === "pi") {
     if (resolved.tools?.length) args.push("--tools", resolved.tools.join(","));

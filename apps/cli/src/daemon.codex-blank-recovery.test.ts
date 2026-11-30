@@ -1,22 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { ApprovalLevel } from "@codecast/policy/approval-policy";
-import {
-  clampCodexLaunchPermissions,
-  resolveCodexPolicyLevel,
-} from "./codexTurnRecovery";
+import { codexApprovalSettings } from "./codexTurnRecovery";
 import { blankCodexRecoveryParams } from "./launchCommand";
-import { buildBlankLaunchArgs, sessionStartConversationId } from "./daemon";
+import { sessionStartConversationId } from "./daemon";
 import { functionBlock } from "./test-helpers/sourceRegion";
 
 const source = readFileSync(new URL("./daemon.ts", import.meta.url), "utf8");
 const recovery = new Bun.Transpiler({ loader: "ts" }).transformSync(
   functionBlock(source, "recoverBlankCodexForDelivery").text,
 );
-const permissions = {
-  approvalPolicy: "never",
-  sandbox: "danger-full-access",
-} as const;
+const permissions = { ...codexApprovalSettings };
 const blank = {
   conversation: { agent_type: "codex", model: null, message_count: 0 },
   messages: [],
@@ -28,7 +21,6 @@ function fixture(
     threadStart: (...args: any[]) => Promise<any>;
   },
   options?: {
-    resolveApprovalPolicy?: (conversationId: string) => Promise<ApprovalLevel>;
     expectedRegistration?: Record<string, unknown>;
   },
 ) {
@@ -43,9 +35,7 @@ function fixture(
     appServerConversations: bindings,
     persistedAppServerThreads: persisted,
     blankCodexRecoveryParams,
-    clampCodexLaunchPermissions,
-    resolveCodexPolicyLevel,
-    resolveCodexPermissionDefaults: () => permissions,
+    codexApprovalSettings,
     buildCodexStableContext: async () => {
       hooks.context();
       return { text: "Project instructions", data: {} };
@@ -65,7 +55,6 @@ function fixture(
       expect(opts).toMatchObject(
         options?.expectedRegistration ?? {
           ...permissions,
-          policyLevel: "always_ask",
           persist: true,
         },
       );
@@ -77,9 +66,6 @@ function fixture(
       events.push("bind");
     },
     syncServiceRef: {
-      ...(options?.resolveApprovalPolicy
-        ? { resolveApprovalPolicy: options.resolveApprovalPolicy }
-        : {}),
       markSessionActive: async () => {
         events.push("active");
       },
@@ -126,7 +112,6 @@ describe("blank Codex delivery recovery", () => {
     expect(f.bindings.get("conversation")).toBe("native-thread");
     expect(f.persisted.get("conversation")).toMatchObject({
       threadId: "native-thread",
-      policyLevel: "always_ask",
     });
     expect(f.events).toEqual([
       "context",
@@ -141,7 +126,7 @@ describe("blank Codex delivery recovery", () => {
     expect(calls).toHaveLength(1);
   });
 
-  test("clamps blank recovery to untrusted read-only when policy is never", async () => {
+  test("L2 blank recovery uses untrusted read-only", async () => {
     const calls: unknown[] = [];
     const f = fixture(
       {
@@ -152,11 +137,9 @@ describe("blank Codex delivery recovery", () => {
         },
       },
       {
-        resolveApprovalPolicy: async () => "never",
         expectedRegistration: {
           approvalPolicy: "untrusted",
           sandbox: "read-only",
-          policyLevel: "never",
           persist: true,
         },
       },
@@ -174,7 +157,6 @@ describe("blank Codex delivery recovery", () => {
       threadId: "native-thread",
       approvalPolicy: "untrusted",
       sandbox: "read-only",
-      policyLevel: "never",
     });
   });
 
@@ -232,12 +214,6 @@ describe("blank Codex delivery recovery", () => {
         args: '{"conversation_id":"conv"}',
       }),
     ).toBeUndefined();
-  });
-
-  test("blank TUI recovery skips the interactive update menu", () => {
-    expect(buildBlankLaunchArgs("codex", null)).toContain(
-      "check_for_update_on_startup=false",
-    );
   });
 
   test("retains requested model, effort, and configured restrictions", () => {

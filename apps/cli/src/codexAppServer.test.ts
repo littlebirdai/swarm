@@ -11,7 +11,6 @@ import {
   threadItemToMessage,
   threadItemsToMessages,
 } from "./codex-app-server.js";
-import { approvalResultForMethod } from "./codex-user-input.js";
 import { persistedPolicyFor } from "./codexTurnRecovery.js";
 import { pollUntil } from "./test-helpers/pollUntil.js";
 
@@ -752,32 +751,6 @@ describe("Codex app-server login changes", () => {
       else process.env.CODEX_HOME = previousHome;
       fs.rmSync(root, { recursive: true, force: true });
     }
-  });
-});
-
-describe("approvalResultForMethod", () => {
-  test("returns a decision for command execution approvals", () => {
-    expect(
-      approvalResultForMethod("item/commandExecution/requestApproval", true),
-    ).toEqual({
-      decision: "accept",
-    });
-    expect(
-      approvalResultForMethod("item/commandExecution/requestApproval", false),
-    ).toEqual({
-      decision: "decline",
-    });
-  });
-
-  test("echoes requested permissions for permission approvals", () => {
-    expect(
-      approvalResultForMethod("item/permissions/requestApproval", true, {
-        permissions: { workspaceWrite: true, network: false },
-      }),
-    ).toEqual({
-      permissions: { workspaceWrite: true, network: false },
-      scope: "session",
-    });
   });
 });
 

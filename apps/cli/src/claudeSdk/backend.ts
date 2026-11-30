@@ -20,14 +20,9 @@ import {
   readHostState,
   type SdkHostClient,
 } from "./client.js";
+import { imagesFromTags, withFlags } from "./backend-input.js";
 import type { SdkLaunchSpec } from "./options.js";
 import { sdkHostDir, writeFileAtomic } from "./paths.js";
-import {
-  askAnswerFromPoll,
-  AUTO_ALLOW_TOOLS,
-  planAnswerFromPoll,
-  QUESTION_TOOLS,
-} from "./pollAnswer.js";
 import type {
   SdkActivity,
   SdkImage,
@@ -35,7 +30,6 @@ import type {
   SdkPermissionRequest,
   SdkTurnError,
 } from "./protocol.js";
-import { parsePollMessage } from "../pollMessage.js";
 import type { LivenessVerdict } from "@codecast/sessions/liveness";
 
 export interface ClaudeSdkBackendDeps {
@@ -60,6 +54,11 @@ export interface ClaudeSdkBackendDeps {
    * when the wait ends unanswered. `settled` aborts when the prompt ends without
    * the card; `opened` records the card's id on the host.
    */
+  prepareApproval?: (
+    spec: SdkLaunchSpec,
+    attached: boolean,
+  ) => Promise<SdkLaunchSpec>;
+  endApproval?: (spec: SdkLaunchSpec | undefined) => Promise<void>;
   permission: (
     conversationId: string,
     sessionId: string,
@@ -148,59 +147,6 @@ interface Live {
   prompts: Map<string, AbortController>;
   /** Some activity reached the daemon live; until then the host's snapshot is the only record of it. */
   heard: boolean;
-}
-
-/** Image tags the daemon writes into a message for each attachment it downloaded: `[Image /path]`. */
-const IMAGE_TAG = /\[Image (\/[^\]\s]+)\]/g;
-const MEDIA_TYPES: Record<string, string> = {
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".webp": "image/webp",
-};
-
-/**
- * An image the API takes inline: 5 MB once base64-encoded. A bigger one (a phone photo) or a type
- * it does not take (HEIC) rides its tag alone, as on tmux, and Claude's Read tool opens and resizes it.
- */
-const MAX_INLINE_IMAGE_BYTES = 3_500_000;
-
-/** The images a message's tags name, read for the SDK. The text keeps the tags, as the tmux paste does. */
-export function imagesFromTags(
-  text: string,
-  read: (p: string) => Buffer = (p) => fs.readFileSync(p),
-): SdkImage[] {
-  const out: SdkImage[] = [];
-  for (const m of text.matchAll(IMAGE_TAG)) {
-    const mediaType = MEDIA_TYPES[path.extname(m[1]).toLowerCase()];
-    if (!mediaType) continue;
-    try {
-      const bytes = read(m[1]);
-      if (bytes.length <= MAX_INLINE_IMAGE_BYTES)
-        out.push({ mediaType, data: bytes.toString("base64") });
-    } catch {}
-  }
-  return out;
-}
-
-/** `args` with `flag`'s occurrences replaced by `replacement` (a flag and its value); unchanged when it is empty. */
-export function withFlags(
-  args: string[],
-  flag: string,
-  replacement: string[],
-): string[] {
-  if (!replacement.length) return args;
-  const out: string[] = [];
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === flag) {
-      i++;
-      continue;
-    }
-    if (args[i].startsWith(`${flag}=`)) continue;
-    out.push(args[i]);
-  }
-  return [...out, ...replacement];
 }
 
 /** Resolves true once the host's Claude answered initialize, false if the host stops or `ms` pass first. */
@@ -386,6 +332,13 @@ export class ClaudeSdkBackend {
     spec: SdkLaunchSpec,
     account?: string,
   ): Promise<SdkHostClient> {
+    const binding = this.bindings.get(conversationId);
+    const beforeLaunch = spec.agent !== "grok" || spec.resume;
+    if (beforeLaunch && this.deps.prepareApproval && binding) {
+      spec = await this.deps.prepareApproval(spec, false);
+      this.bindings.set(conversationId, { ...binding, spec });
+      this.save();
+    }
     const client = await launchSdkHost(spec, {
       castArgv: this.deps.castArgv(),
       shellPrefix: this.deps.shellPrefix(account, spec.agent ?? "claude"),
@@ -393,6 +346,9 @@ export class ClaudeSdkBackend {
       log: this.deps.log,
       noLaunchd: this.launchOpts.noLaunchd,
       startTimeoutMs: this.launchOpts.startTimeoutMs,
+    }).catch(async (error) => {
+      await this.deps.endApproval?.(spec).catch(() => {});
+      throw error;
     });
     this.adopt(conversationId, client);
     // Up means Claude answered initialize. A Claude that never does (a stuck MCP server, a login
@@ -407,6 +363,17 @@ export class ClaudeSdkBackend {
       throw new Error(
         `${spec.agent === "grok" ? "Grok" : "Claude Code"} did not finish starting in its host`,
       );
+    }
+    const current = this.bindings.get(conversationId);
+    if (!beforeLaunch && current && this.deps.prepareApproval) {
+      spec = await this.deps
+        .prepareApproval(current.spec, false)
+        .catch(async (error) => {
+          await this.stopHost(conversationId);
+          throw error;
+        });
+      this.bindings.set(conversationId, { ...current, spec });
+      this.save();
     }
     // The start's own boundary can be reported before this client connected; the snapshot holds it.
     const live = this.live.get(conversationId);
@@ -450,16 +417,7 @@ export class ClaudeSdkBackend {
     const live: Live = { client, prompts, heard: false };
     this.live.set(conversationId, live);
     const openPrompt = (request: SdkPermissionRequest) => {
-      if (
-        QUESTION_TOOLS.has(request.toolName) ||
-        prompts.has(request.requestId)
-      )
-        return;
-      if (AUTO_ALLOW_TOOLS.has(request.toolName)) {
-        prompts.set(request.requestId, new AbortController());
-        void client.answer(request.requestId, { behavior: "allow" });
-        return;
-      }
+      if (prompts.has(request.requestId)) return;
       const settled = new AbortController();
       prompts.set(request.requestId, settled);
       const opened = (cardId: string) =>
@@ -516,8 +474,12 @@ export class ClaudeSdkBackend {
     client.on("gone", (reason) => {
       for (const c of prompts.values()) c.abort();
       prompts.clear();
-      if (this.live.get(conversationId)?.client === client)
+      if (this.live.get(conversationId)?.client === client) {
         this.live.delete(conversationId);
+        void this.deps
+          .endApproval?.(this.bindings.get(conversationId)?.spec)
+          .catch(() => {});
+      }
       this.deps.log(
         `[claude-sdk] host for ${conversationId.slice(0, 12)} (${current().slice(0, 8)}) gone: ${reason}`,
       );
@@ -545,6 +507,16 @@ export class ClaudeSdkBackend {
       if (!binding) return null;
       const attached = await attachSdkHost(binding.hostId, this.dir);
       if (attached) {
+        if (this.deps.prepareApproval) {
+          const spec = await this.deps
+            .prepareApproval(binding.spec, true)
+            .catch((error) => {
+              attached.close();
+              throw error;
+            });
+          this.bindings.set(conversationId, { ...binding, spec });
+          this.save();
+        }
         this.adopt(conversationId, attached);
         // What happened while no daemon listened (a turn ended, a prompt opened) is in the host's
         // snapshot, not in a frame: report it once, so the session is filed where it stands.
@@ -601,71 +573,19 @@ export class ClaudeSdkBackend {
     });
   }
 
-  /**
-   * Deliver a message. A poll answer goes to the question Claude is blocked on;
-   * prose sent while a question is open answers it in the person's words, as
-   * typing at the terminal does. Anything else is a user turn (priority "next"
-   * while a turn runs). Throws when the host cannot take it, so the daemon retries.
-   */
   /** `uuid` is the id Claude records the user line under (deliveryEchoLedger): the echo settles the send by it. */
   async deliver(
     conversationId: string,
     messageId: string,
     text: string,
     uuid?: string,
-  ): Promise<"sent" | "answered" | "dropped"> {
+  ): Promise<"sent" | "dropped"> {
     const client = await this.ensure(conversationId);
     if (!client) throw new Error(`no Claude SDK session for ${conversationId}`);
-    const question = client.state?.pending.find((p) =>
-      QUESTION_TOOLS.has(p.toolName),
-    );
-    const poll = parsePollMessage(text);
-    if (question) {
-      // Prose instead of an answer closes the question, as typing at the terminal does, and then goes
-      // in as the person's own message, so the transcript holds it and the pending row is acknowledged.
-      const answer = poll
-        ? question.toolName === "AskUserQuestion"
-          ? askAnswerFromPoll(question.input, poll)
-          : planAnswerFromPoll(poll, question.modeBeforePlan)
-        : {
-            behavior: "deny" as const,
-            message:
-              "The user replied in chat instead of answering; their message follows.",
-          };
-      // A pick that names nothing on this question (a stray Enter, the menu's own "type something"
-      // row) dismisses it: left open, Claude would wait on it forever.
-      const typed = (poll?.text ?? "").trim();
-      const final =
-        answer ??
-        (poll
-          ? typed
-            ? {
-                behavior: "deny" as const,
-                message: `The user answered in their own words instead of picking an option: ${typed}`,
-              }
-            : {
-                behavior: "deny" as const,
-                message:
-                  "The user dismissed the question without picking an option.",
-              }
-          : null);
-      if (final) {
-        const r = await client.answer(question.requestId, final);
-        if (r.ok && poll) return "answered";
-        if (!r.ok)
-          this.deps.log(
-            `[claude-sdk] ${question.toolName} answer not taken: ${r.error}`,
-          );
-      }
-    }
-    // A poll answer for a question that is no longer open delivers its prose, never its keys.
-    const body = poll ? (poll.text ?? "").trim() : text;
-    if (!body) {
-      this.deps.log(
-        `[claude-sdk] dropped a stale menu answer for ${conversationId.slice(0, 12)}`,
-      );
-      return "dropped";
-    }
+    if (client.state?.pending.length)
+      throw new Error("Claude is waiting for an approval card answer");
+    const body = text;
+    if (!body) return "dropped";
     // Kept in the binding, so the guard outlives a daemon restart as well as a host death.
     const sentAt = { ...(this.bindings.get(conversationId)?.sentAt ?? {}) };
     const triedAt = sentAt[messageId];
@@ -777,6 +697,9 @@ export class ClaudeSdkBackend {
     }
     l?.client.close();
     this.live.delete(conversationId);
+    await this.deps
+      .endApproval?.(this.bindings.get(conversationId)?.spec)
+      .catch(() => {});
     return asked || !!pid;
   }
 

@@ -419,9 +419,6 @@ export interface DaemonCommandDeps {
   readonly MINT_FLOW_TMUX: "cc-mint-flow";
   readonly mintFlow: MintFlowControl;
   readonly mintUrlPath: () => string;
-  readonly nextSdkPermissionMode: (
-    current: string | null | undefined,
-  ) => string;
   readonly observePaneInput: (target: string, bytes: ArrayLike<number>) => void;
   readonly observeSessionInput: (
     sessionId: string,
@@ -503,7 +500,6 @@ export interface DaemonCommandDeps {
       updatedAt?: number;
       persist?: boolean;
       approvalPolicy?: ApprovalPolicy;
-      policyLevel?: PersistedCodexThread["policyLevel"];
       sandbox?: PersistedCodexThread["sandbox"];
     },
   ) => void;
@@ -610,6 +606,14 @@ export interface DaemonCommandDeps {
     tmuxSession: string,
     conversationId?: string,
   ) => Promise<void>;
+  readonly startGrokDirectSession: (o: {
+    conversationId: string;
+    sessionId: string;
+    cwd: string;
+    args?: string[];
+    resume?: boolean;
+    unattended?: boolean;
+  }) => Promise<string>;
   readonly startClaudeSdkSession: (o: {
     conversationId: string;
     sessionId: string;
@@ -617,6 +621,7 @@ export interface DaemonCommandDeps {
     binary: string;
     binaryArgs: string[];
     definition?: AgentDefinitionSpec;
+    unattended?: boolean;
     portIndex?: number;
     stableEnvVars: Record<string, string>;
     launchToken: string;

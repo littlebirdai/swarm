@@ -14,7 +14,11 @@ import type {
 } from "@codecast/provider-contract";
 import { providerOffer, type ProviderAdapterOptions } from "./options";
 
-export type { ProviderAdapterOptions, RawProviderFrame } from "./options";
+export type {
+  AppServerPromptDetails,
+  ProviderAdapterOptions,
+  RawProviderFrame,
+} from "./options";
 export { claudeSendUuid } from "./claude-sdk-send-uuid";
 export {
   MAX_EXCLUSIVE_PROVIDER_VERSIONS,
@@ -108,3 +112,6 @@ export function createProviderAdapter(
         ) ?? Promise.resolve()),
   };
 }
+
+export { appServerWireAnswer } from "./app-server-prompts";
+export { codexApprovalHook, codexHookListRefusal } from "./app-server-hooks";

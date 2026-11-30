@@ -183,7 +183,6 @@ export class ClaudeSdkSession extends EventEmitter<ClaudeSdkSessionEvents> {
   private _lastError: SdkTurnError | null = null;
   private _activity: SdkActivity | null = null;
   /** The mode the session was in before it entered plan mode: starting a plan returns to it. */
-  private modeBeforePlan: string | null = null;
   /** The boundary activity is due once Claude reports init for this process. */
   private boundaryPending = true;
   /** A /clear inside the running turn: its end is a session boundary, as the SessionStart(clear) hook reports it. */
@@ -322,16 +321,6 @@ export class ClaudeSdkSession extends EventEmitter<ClaudeSdkSessionEvents> {
       suggestions: opts.suggestions,
       agentId: opts.agentID,
       createdAt: Date.now(),
-      ...(toolName === "ExitPlanMode"
-        ? {
-            modeBeforePlan:
-              this.modeBeforePlan ??
-              (this._init?.permissionMode !== "plan"
-                ? this._init?.permissionMode
-                : null) ??
-              null,
-          }
-        : {}),
     };
     const answer = await new Promise<SdkPermissionAnswer>((resolve) => {
       this.prompts.set(requestId, { request, resolve });
@@ -351,11 +340,12 @@ export class ClaudeSdkSession extends EventEmitter<ClaudeSdkSessionEvents> {
       });
       this.settleStatus();
     });
+    if (answer.behavior === "allow" && toolName === "ExitPlanMode")
+      void this.setPermissionMode("default").catch(() => {});
     return answer.behavior === "allow"
       ? {
           behavior: "allow" as const,
           updatedInput: answer.updatedInput ?? input,
-          updatedPermissions: answer.updatedPermissions,
           toolUseID: opts.toolUseID,
         }
       : {
@@ -445,12 +435,10 @@ export class ClaudeSdkSession extends EventEmitter<ClaudeSdkSessionEvents> {
    *  init or status message, so the session records it here: until then every
    *  activity report, and a backend switch reading the mode, would carry the old one. */
   async setPermissionMode(mode: string): Promise<void> {
-    await this.query.setPermissionMode(
-      mode as Parameters<Query["setPermissionMode"]>[0],
-    );
+    if (mode !== "default" && mode !== "plan")
+      throw new Error("Permission mode refused");
+    await this.query.setPermissionMode(mode);
     if (!this._init || this._init.permissionMode === mode) return;
-    if (mode === "plan" && this._init.permissionMode !== "plan")
-      this.modeBeforePlan = this._init.permissionMode;
     this._init = { ...this._init, permissionMode: mode };
     this.emit("init", this._init);
     if (this._activity)
@@ -496,12 +484,6 @@ export class ClaudeSdkSession extends EventEmitter<ClaudeSdkSessionEvents> {
       this.emit("session", sid);
     }
     if (message.type === "system" && message.subtype === "init") {
-      if (
-        message.permissionMode === "plan" &&
-        this._init?.permissionMode &&
-        this._init.permissionMode !== "plan"
-      )
-        this.modeBeforePlan = this._init.permissionMode;
       const info: SdkInitInfo = {
         ...(this._init ?? {
           accountEmail: null,
@@ -568,12 +550,6 @@ export class ClaudeSdkSession extends EventEmitter<ClaudeSdkSessionEvents> {
       return;
     }
     if (message.type === "system" && message.subtype === "status") {
-      if (
-        message.permissionMode === "plan" &&
-        this._init?.permissionMode &&
-        this._init.permissionMode !== "plan"
-      )
-        this.modeBeforePlan = this._init.permissionMode;
       if (
         message.permissionMode &&
         this._init &&

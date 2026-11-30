@@ -1,3 +1,4 @@
+import { parsePromptAnswer } from "@codecast/edge-contract";
 import type { EdgeJson, PromptOpened } from "@codecast/edge-contract";
 import { withoutSecrets } from "@codecast/secrets/secretShapes";
 import type { Permission } from "./acp-schema";
@@ -28,16 +29,12 @@ export function permissionDisplay({
 }: typeof Permission.Type) {
   const offered: NonNullable<PromptOpened["options"]> = [];
   for (const { optionId: id, name, kind } of uniqueChoices(options)) {
-    if (id.length > 128) continue;
+    if (id.length > 128 || (kind !== "allow_once" && kind !== "reject_once"))
+      continue;
     offered.push({
       id,
       label: displayText(name, 128) ?? `Option ${offered.length + 1}`,
-      ...(kind === "allow_once" ||
-      kind === "allow_always" ||
-      kind === "reject_once" ||
-      kind === "reject_always"
-        ? { kind }
-        : {}),
+      kind,
     });
     if (offered.length === 16) break;
   }
@@ -59,29 +56,22 @@ export function permissionChoice(
   options: typeof Permission.Type.options,
   offered: PromptOpened["options"],
 ) {
-  if (answer === null) return null;
-  if (typeof answer !== "object" || Array.isArray(answer)) return undefined;
-  if (Object.hasOwn(answer, "option_id")) {
-    const { option_id } = answer;
-    return Object.keys(answer).length === 1
-      ? offered?.find(({ id }) => id === option_id)?.id
-      : undefined;
+  const decoded = parsePromptAnswer(answer);
+  if (!decoded.ok) return undefined;
+  const selected = decoded.value;
+  const choice = selected.type;
+  if (choice === "cancel") return null;
+  if (choice === "option") {
+    return offered?.find(
+      ({ id, kind }) =>
+        id === selected.option_id &&
+        (kind === "allow_once" || kind === "reject_once"),
+    )?.id;
   }
-  const { behavior, updatedPermissions } = answer;
-  const remembered =
-    Array.isArray(updatedPermissions) && updatedPermissions.length > 0;
-  const kinds =
-    behavior === "allow"
-      ? remembered
-        ? ["allow_always", "allow_once"]
-        : ["allow_once", "allow_always"]
-      : behavior === "deny"
-        ? ["reject_once", "reject_always"]
-        : [];
-  const choices = [...uniqueChoices(options)];
-  for (const kind of kinds) {
-    const option = choices.find((option) => option.kind === kind);
-    if (option) return option.optionId;
-  }
-  return undefined;
+  if (choice !== "allow" && choice !== "deny") return undefined;
+  const kind = choice === "allow" ? "allow_once" : "reject_once";
+  return (
+    [...uniqueChoices(options)].find((option) => option.kind === kind)
+      ?.optionId ?? null
+  );
 }

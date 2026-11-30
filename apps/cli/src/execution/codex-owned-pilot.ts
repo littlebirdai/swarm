@@ -38,6 +38,7 @@ import {
   type RuntimeDriver,
 } from "./driver.js";
 import {
+  CodexPilotApprovalHookRefusal,
   CodexPilotDelivery,
   CodexPilotLeaseLost,
   deliveryFence,
@@ -51,7 +52,6 @@ import {
   closeOwnedPilotSession,
   closePilots,
   createOwnedPilotDriver,
-  openOwnedProvider,
   postOwnedEdgeResponse,
   proveStopOrRelease,
   OwnedPilotLeaseRenewal,
@@ -105,6 +105,8 @@ export class CodexOwnedPilot {
   );
   private deliveryReady = false;
   private adapter?: ProviderAdapterClient;
+  private readonly approval: { hook?: { command: string; close(): void } } = {};
+  private launch?: ReadyBinding["launch"];
   private session?: ProviderOwnedSession;
   private opening?: Promise<ProviderOwnedSession>;
   private provisionalWorktree?: OwnedWorktreeInfo;
@@ -313,17 +315,14 @@ export class CodexOwnedPilot {
     pilot.sourceMove = { moveId, binding };
     await pilot.close();
   }
-
   getProcessId(): number | undefined {
     return this.session?.getProcessId?.();
   }
-
   getProcessIds(): number[] {
     const pid = this.session?.getProcessId?.();
     const children = this.children.processIds();
     return pid === undefined ? children : [pid, ...children];
   }
-
   owns(binding: ReadyBinding): boolean {
     return (
       this.selects(binding.conversationId, binding.epoch) &&
@@ -336,7 +335,6 @@ export class CodexOwnedPilot {
     if (!this.profile) throw new Error("Owned pilot has no runtime profile");
     return this.profile;
   }
-
   useReceiptJournal(
     journal: DeliveryReceiptJournal | undefined,
     steerJournal: SteerJournal | undefined,
@@ -347,7 +345,6 @@ export class CodexOwnedPilot {
         : journal;
     this.delivery.steerJournal = steerJournal;
   }
-
   driver(
     agent: OwnedAgent,
     legacy: RuntimeDriver = ownedOnlyDriver(agent),
@@ -370,38 +367,30 @@ export class CodexOwnedPilot {
     env?: Readonly<Record<string, string | undefined>>,
     account?: OwnedAccount,
   ): Promise<ProviderOwnedSession> {
-    return (this.opening = openOwnedProvider(
-      undefined,
-      {
-        provider: this.runtime.provider,
-        command: this.runtime.command,
-        retainRaw: (frame) => {
-          if (!this.runtime.displaysMessages) return;
-          this.display.retain(frame);
-          this.promptCards.retain(frame);
-        },
-        receiptJournal: this.delivery.receiptJournal,
-        env,
-        account,
-        onProcessSpawn: async (pid) => {
-          if (!this.conversationId || this.epoch === undefined) return;
-          const worktree = await import("./owned-worktree.js");
-          await worktree.recordOwnedWorktreeProcess(
-            this.conversationId,
-            this.epoch,
-            pid,
-          );
-        },
-      },
-      spec,
-      this.controller.signal,
-    ).then((opened) => {
-      this.adapter = opened.adapter;
-      this.session = opened.session;
-      return opened.session;
+    const open = import("./owned-provider.js").then(
+      ({ openOwnedPilotProvider }) =>
+        openOwnedPilotProvider({
+          spec,
+          env,
+          account,
+          runtime: this.runtime,
+          sync: this.options.display.syncService,
+          promptCards: this.promptCards,
+          approval: this.approval,
+          checkpoint: () => this.session?.getCheckpoint(),
+          token: () => this.claim?.fencing_token,
+          retain: (frame) => this.display.retain(frame),
+          receiptJournal: this.delivery.receiptJournal,
+          signal: this.controller.signal,
+        }),
+    );
+    return (this.opening = open.then(({ adapter, session, launch }) => {
+      this.launch = launch;
+      this.adapter = adapter;
+      this.session = session;
+      return session;
     }));
   }
-
   private async start(
     request: RuntimeStartRequest,
   ): Promise<RuntimeStartResult> {
@@ -414,9 +403,10 @@ export class CodexOwnedPilot {
     );
     if (started.session) this.session = started.session;
     this.provisionalWorktree = started.worktree;
+    if (started.result.state === "started" && this.launch)
+      started.result.handle.launch = this.launch;
     return started.result;
   }
-
   private resetUnclaimed(): void {
     if (this.stopping) return;
     this.claiming = undefined;
@@ -601,6 +591,18 @@ export class CodexOwnedPilot {
       );
       return await this.draining;
     } catch (error) {
+      if (error instanceof CodexPilotApprovalHookRefusal) {
+        const { publishForeignHookStop } = await import("./owned-provider.js");
+        await publishForeignHookStop(
+          this.options.display.syncService,
+          binding,
+          error.message,
+          claim.fencing_token,
+        );
+        this.markStopped();
+        await this.close();
+        return false;
+      }
       if (error instanceof CodexPilotLeaseLost) await this.close();
       throw error;
     }
@@ -709,7 +711,6 @@ export class CodexOwnedPilot {
     await closePilots(children);
     this.registry.clearAll();
   }
-
   private async closeOwned(): Promise<void> {
     if (this.sourceMove) await this.draining?.catch(() => {});
     this.controller.abort();
@@ -751,7 +752,11 @@ export class CodexOwnedPilot {
             })
         : undefined,
     });
-    if (disposed) this.adapter = undefined;
+    if (disposed) {
+      this.adapter = undefined;
+      this.approval.hook?.close();
+      this.approval.hook = undefined;
+    }
     if (!stopped) {
       this.session = session;
       this.stopping = true;

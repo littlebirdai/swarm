@@ -56,39 +56,17 @@ const rejectedCode = (fake: ReturnType<typeof fixture>) =>
       .error as { code?: number } | undefined
   )?.code;
 
-async function subAgentApproval(
-  fake: ReturnType<typeof fixture>,
-  registered: boolean,
-) {
-  if (registered) await fake.wrote({ frame: subThreadStarted });
-  await fake.wrote({ frame: approval(subThread, subTurn, "sub-approval") });
-  await fake.waitObserved((items) =>
-    items.some((entry) => entry.action === "rejected"),
-  );
-}
-
-test("before: the owned session launches options.command as given, so the dialect's own command and arguments are not used", async () => {
-  const fake = fixture();
-  expect(fake.spec).toBeDefined();
-  const opened = requireOpened(await fake.client.start(fake.spec));
-  await opened.session.close();
-});
-
-test("before: an approval from a sub-agent thread is rejected even after thread/started names the parent", async () => {
-  await withSession(async (_session, fake) => {
-    await subAgentApproval(fake, true);
-    expect(rejectedCode(fake)).toBe(-32602);
-  });
-});
-
 test("an approval from a thread no thread/started mapped is rejected", async () => {
   await withSession(async (_session, fake) => {
-    await subAgentApproval(fake, false);
+    await fake.wrote({ frame: approval(subThread, subTurn, "sub-approval") });
+    await fake.waitObserved((items) =>
+      items.some((entry) => entry.action === "rejected"),
+    );
     expect(rejectedCode(fake)).toBe(-32602);
   });
 });
 
-test("before: a sub-agent's turn/completed leaves the parent's turn open", async () => {
+test("LX5: a sub-agent's turn/completed leaves the parent's turn open", async () => {
   await withSession(async (session, fake, events) => {
     await fake.wrote({ frame: subThreadStarted });
     await fake.wrote({
@@ -111,14 +89,72 @@ test("before: a sub-agent's turn/completed leaves the parent's turn open", async
   });
 });
 
-test.failing(
-  "after: an approval from a mapped sub-agent thread opens a prompt bound to the parent's turn",
-  async () => {
-    await withSession(async (session, fake) => {
-      await subAgentApproval(fake, true);
-      expect(await session.answer(answerFor("sub-approval"))).toEqual(
-        answerOutcome,
-      );
+test("LX5: an approval from a mapped sub-agent thread opens on the parent turn", async () => {
+  await withSession(async (session, fake, events) => {
+    await fake.wrote({ frame: subThreadStarted });
+    await fake.wrote({ frame: approval(subThread, subTurn, "sub-approval") });
+    expect((await events.next()).value).toMatchObject({
+      kind: "prompt.opened",
+      turn,
+      body: { prompt_id: "1:app-server:string:sub-approval" },
     });
-  },
-);
+    expect(await session.answer(answerFor("sub-approval"))).toEqual(
+      answerOutcome,
+    );
+  });
+});
+
+test("LX5: a sub-agent can register its own child through a tool item", async () => {
+  await withSession(async (_session, fake, events) => {
+    const child = "nested-sub-agent";
+    await fake.wrote({ frame: subThreadStarted });
+    await fake.wrote({
+      frame: {
+        method: "item/started",
+        params: {
+          threadId: subThread,
+          turnId: subTurn,
+          item: {
+            id: "spawn",
+            type: "collabAgentToolCall",
+            tool: "spawnAgent",
+            status: "inProgress",
+            senderThreadId: subThread,
+            receiverThreadIds: [child],
+          },
+        },
+      },
+    });
+    await fake.wrote({
+      frame: approval(child, "child-turn", "child-approval"),
+    });
+    expect((await events.next()).value).toMatchObject({
+      kind: "prompt.opened",
+      turn,
+      body: { prompt_id: "1:app-server:string:child-approval" },
+    });
+  });
+});
+
+test("LX9: a foreign permission hook refuses future turns without closing the transport", async () => {
+  const fake = fixture({ FIXTURE_FOREIGN_HOOK: "1" });
+  const { session } = requireOpened(await fake.client.start(fake.spec));
+  try {
+    const refusal = {
+      status: "refused",
+      code: "foreign-permission-hook",
+      message:
+        "A Codex PermissionRequest hook in /user/hooks.json could approve calls without asking you, so Swarm will not run Codex here.",
+    } as const;
+    expect(await session.steer(steer)).toEqual(refusal);
+    expect(await session.steer({ ...steer, delivery_id: "next" })).toEqual(
+      refusal,
+    );
+    expect(fake.observed().some((entry) => entry.action === "steer")).toBe(
+      false,
+    );
+    expect(session.processGone?.()).toBe(false);
+  } finally {
+    await session.close();
+  }
+});

@@ -1,19 +1,25 @@
+import { parsePromptAnswer } from "@codecast/edge-contract";
 import type { EdgeJson } from "@codecast/edge-contract";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { diagnostic, type DurablePayload } from "./provider-events";
-import { QuestionAnswers, type Prompt } from "./app-server-schema";
+import { QuestionAnswers, Prompt } from "./app-server-schema";
 
 export function describePrompt(
   wire: typeof Prompt.Type,
   key: string,
 ): DurablePayload[] {
   const question = wire.method === "item/tool/requestUserInput";
+  const elicitation =
+    wire.method === "mcpServer/elicitation/request" &&
+    wire.params._meta?.codex_approval_kind !== "mcp_tool_call";
   const { itemId } = wire.params;
   const summary = diagnostic(
     question
       ? wire.params.questions.map(({ question }) => question).join(" ")
-      : (wire.params.reason ??
+      : wire.method === "mcpServer/elicitation/request"
+        ? wire.params.message
+        : (wire.params.reason ??
           (wire.method === "item/commandExecution/requestApproval"
             ? wire.params.command
             : undefined)),
@@ -23,8 +29,8 @@ export function describePrompt(
       kind: "prompt.opened",
       body: {
         prompt_id: key,
-        kind: question ? "question" : "permission",
-        ...(itemId.trim() && itemId.length <= 256
+        kind: question || elicitation ? "question" : "permission",
+        ...(itemId?.trim() && itemId.length <= 256
           ? { tool_call_id: itemId }
           : {}),
         ...(summary ? { summary } : {}),
@@ -45,10 +51,13 @@ export function describePrompt(
             is_secret: entry.isSecret ?? false,
             ...(entry.options
               ? {
-                  options: entry.options.map(({ label, description }) => ({
-                    label: diagnostic(label),
-                    description: diagnostic(description),
-                  })),
+                  options: entry.options.map(
+                    ({ label, description }, index) => ({
+                      id: `${entry.id}#${index}`,
+                      label: diagnostic(label),
+                      description: diagnostic(description),
+                    }),
+                  ),
                 }
               : {}),
           })),
@@ -62,10 +71,77 @@ export const prepareAnswer = Effect.fn("app-server.prepare-answer")(function* (
   wire: typeof Prompt.Type,
   body: EdgeJson,
 ): Effect.fn.Return<{ result: object; publicAnswer: EdgeJson } | undefined> {
+  const decoded = parsePromptAnswer(body);
+  if (!decoded.ok) return;
+  const entry = decoded.value;
+  const { type } = entry;
+  if (wire.method === "mcpServer/elicitation/request") {
+    const isTool = wire.params._meta?.codex_approval_kind === "mcp_tool_call";
+    if (
+      (type === "allow" && isTool) ||
+      (type === "elicitation" && entry.action === "accept")
+    ) {
+      return {
+        result: {
+          action: "accept",
+          content:
+            type === "elicitation" && !isTool ? (entry.content ?? {}) : {},
+          _meta: null,
+        },
+        publicAnswer: body,
+      };
+    }
+    if (
+      type === "deny" ||
+      type === "cancel" ||
+      (type === "elicitation" &&
+        (entry.action === "decline" || entry.action === "cancel"))
+    ) {
+      return {
+        result: {
+          action:
+            type === "cancel" ||
+            (type === "elicitation" && entry.action === "cancel")
+              ? "cancel"
+              : "decline",
+        },
+        publicAnswer: body,
+      };
+    }
+    return;
+  }
   if (wire.method === "item/tool/requestUserInput") {
-    if (body === null) return { result: { answers: {} }, publicAnswer: null };
+    if (type === "deny" || type === "cancel") {
+      return {
+        result: { answers: {} },
+        publicAnswer: body,
+      };
+    }
+    if (type === "option") {
+      for (const question of wire.params.questions) {
+        const option = question.options?.find(
+          (_, index) => `${question.id}#${index}` === entry.option_id,
+        );
+        if (option && !question.isSecret) {
+          return {
+            result: { answers: { [question.id]: { answers: [option.label] } } },
+            publicAnswer: body,
+          };
+        }
+      }
+      return;
+    }
+    if (type !== "answers") return;
+    const payload = {
+      answers: Object.fromEntries(
+        Object.entries(entry.answers).map(([key, value]) => [
+          key,
+          { answers: value },
+        ]),
+      ),
+    };
     const parsed = yield* Effect.result(
-      Schema.decodeUnknownEffect(QuestionAnswers)(body, {
+      Schema.decodeUnknownEffect(QuestionAnswers)(payload, {
         onExcessProperty: "error",
       }),
     );
@@ -78,30 +154,23 @@ export const prepareAnswer = Effect.fn("app-server.prepare-answer")(function* (
     return {
       result: parsed.success,
       publicAnswer: {
+        type: "answers",
         answers: Object.fromEntries(
           entries.map(([id, { answers }]) => [
             id,
-            {
-              answers: questions.get(id)?.isSecret
-                ? answers.map(() => "[redacted]")
-                : [...answers],
-            },
+            questions.get(id)?.isSecret
+              ? answers.map(() => "[redacted]")
+              : [...answers],
           ]),
         ),
       },
     };
   }
-  const behavior =
-    body === null
-      ? "deny"
-      : typeof body === "object" && !Array.isArray(body)
-        ? body.behavior
-        : undefined;
-  if (behavior !== "allow" && behavior !== "deny") return;
+  if (type !== "allow" && type !== "deny" && type !== "cancel") return;
   if (wire.method === "item/permissions/requestApproval")
     return {
       result: {
-        permissions: behavior === "allow" ? wire.params.permissions : {},
+        permissions: type === "allow" ? wire.params.permissions : {},
         scope: "turn",
       },
       publicAnswer: body,
@@ -111,13 +180,26 @@ export const prepareAnswer = Effect.fn("app-server.prepare-answer")(function* (
       ? wire.params.availableDecisions
       : undefined;
   const decision =
-    behavior === "allow"
+    type === "allow"
       ? "accept"
-      : body === null &&
-          offered?.includes("cancel") &&
-          !offered.includes("decline")
+      : type === "cancel" && (!offered || offered.includes("cancel"))
         ? "cancel"
         : "decline";
   if (offered && !offered.includes(decision)) return;
   return { result: { decision }, publicAnswer: body };
 });
+
+export function decodeAppServerPrompt(method: string, params: object) {
+  return Schema.decodeUnknownOption(Prompt)({ method, params });
+}
+
+export async function appServerWireAnswer(
+  method: string,
+  params: object,
+  answer: EdgeJson,
+) {
+  const prompt = decodeAppServerPrompt(method, params);
+  if (prompt._tag === "None") return;
+  const prepared = await Effect.runPromise(prepareAnswer(prompt.value, answer));
+  return prepared?.result;
+}

@@ -238,10 +238,14 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
       if (error) sessionErrors.push(error);
     },
     async updateTitle() {},
+    getApiToken: () => "fixture-bearer",
     getClient() {
       return strictStub<ReturnType<SyncService["getClient"]>>("prompts", {
         async query() {
           return { page: [], isDone: true, continueCursor: "" } as never;
+        },
+        async mutation() {
+          return { outcome: "ask", card_id: "approval-card" } as never;
         },
       });
     },

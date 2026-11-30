@@ -1,13 +1,10 @@
+import { imagesFromTags } from "./backend-input.js";
 // The daemon's side of the SDK backend, with real host processes running the
 // real SDK against the replaying fake claude (testing/fakeClaude.ts).
 
 import { afterEach, describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import {
-  ClaudeSdkBackend,
-  imagesFromTags,
-  type ClaudeSdkBackendDeps,
-} from "./backend.js";
+import { ClaudeSdkBackend, type ClaudeSdkBackendDeps } from "./backend.js";
 import { fakeWorld, until, type FakeWorld } from "./testing/harness.js";
 import type {
   SdkActivity,
@@ -169,7 +166,7 @@ describe("ClaudeSdkBackend", () => {
   );
 
   test(
-    "a poll answer that arrives right after a daemon restart reaches the open question",
+    "M1 typing after reattach keeps the question open",
     async () => {
       const world = fakeWorld(["ask"]);
       worlds.push(world);
@@ -185,18 +182,10 @@ describe("ClaudeSdkBackend", () => {
       backends.splice(backends.indexOf(first.backend), 1);
       // No reattachAll first: the delivery itself attaches.
       const second = makeBackend(world);
-      expect(
-        await second.backend.deliver(
-          "conv1",
-          "m2",
-          JSON.stringify({ __cc_poll: true, keys: ["2"], display: "Blue" }),
-        ),
-      ).toBe("answered");
-      await until(
-        () => second.activity.some((a) => a.turnCompletedAt),
-        240_000,
-        "turn end",
-      );
+      await expect(
+        second.backend.deliver("conv1", "m2", "Blue"),
+      ).rejects.toThrow("Claude is waiting for an approval card answer");
+      expect(second.activity.some((a) => a.turnCompletedAt)).toBe(false);
     },
     T,
   );
@@ -216,35 +205,6 @@ describe("ClaudeSdkBackend", () => {
         spawnSync("/usr/bin/pgrep", ["-f", `_claude-sdk-host ${world.hostDir}`])
           .status,
       ).toBe(1);
-    },
-    T,
-  );
-
-  test(
-    "a pick that names no option dismisses the question instead of leaving Claude waiting",
-    async () => {
-      const world = fakeWorld(["ask"]);
-      worlds.push(world);
-      const b = makeBackend(world);
-      await b.backend.start("conv1", world.spec());
-      await b.backend.deliver("conv1", "m1", "ask me");
-      await until(
-        () => b.activity.some((a) => a.message === "AskUserQuestion"),
-        240_000,
-        "question",
-      );
-      expect(
-        await b.backend.deliver(
-          "conv1",
-          "m2",
-          JSON.stringify({ __cc_poll: true, keys: ["9"] }),
-        ),
-      ).toBe("answered");
-      await until(
-        () => b.activity.some((a) => a.turnCompletedAt),
-        240_000,
-        "turn end",
-      );
     },
     T,
   );
@@ -458,7 +418,7 @@ test("imagesFromTags reads each tagged image, skipping unknown types", () => {
 });
 
 test("a resume's model and effort replace the start's, and an empty answer keeps them", async () => {
-  const { withFlags } = await import("./backend.js");
+  const { withFlags } = await import("./backend-input.js");
   const args = [
     "--permission-mode",
     "default",

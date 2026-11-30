@@ -26,7 +26,6 @@ export async function handleSessionInputCommand(
     | "latestInjectionTsFor"
     | "log"
     | "logConvexFailure"
-    | "nextSdkPermissionMode"
     | "observeSessionInput"
     | "parsePermissionModeFooter"
     | "persistAppServerThreadRegistrations"
@@ -46,7 +45,6 @@ export async function handleSessionInputCommand(
   commandArgs: string | undefined,
 ): Promise<void> {
   const {
-    PERMISSION_MODES,
     appServerConversations,
     buildReverseConversationCache,
     captureTmuxLiveState,
@@ -57,7 +55,6 @@ export async function handleSessionInputCommand(
     latestInjectionTsFor,
     log,
     logConvexFailure,
-    nextSdkPermissionMode,
     observeSessionInput,
     parsePermissionModeFooter,
     persistAppServerThreadRegistrations,
@@ -410,7 +407,6 @@ export async function handleSessionInputCommand(
         break;
       }
       const ALLOWED_KEYS = new Set([
-        "BTab",
         "Escape",
         "Enter",
         "Tab",
@@ -425,6 +421,18 @@ export async function handleSessionInputCommand(
       const invalidKey = keyList.find((k: string) => !ALLOWED_KEYS.has(k));
       if (invalidKey) {
         commandOutcome.error = `Key '${invalidKey}' not in allowlist`;
+        break;
+      }
+      const sync = daemon.syncServiceRef;
+      if (
+        !sync ||
+        (await sync.getClient().query("approvalDecisions:hasOpenCard" as any, {
+          conversation_id: conversationId,
+          api_token: sync.getApiToken(),
+        }))
+      ) {
+        commandOutcome.error =
+          "Raw keys are unavailable while an approval is open";
         break;
       }
       const sessionId = await resolveCommandSessionId(conversationId);
@@ -486,15 +494,13 @@ export async function handleSessionInputCommand(
         commandOutcome.error = "Missing conversation_id";
         break;
       }
-      if (target && !PERMISSION_MODES.has(target)) {
+      if (target !== "default" && target !== "plan") {
         commandOutcome.error = `Unknown permission mode '${target}'`;
         break;
       }
       // A Claude SDK session changes mode through its host: no footer to press.
       if (daemon.claudeSdkBackend?.owns(conversationId)) {
-        const current =
-          daemon.claudeSdkBackend.permissionModeFor(conversationId);
-        const mode = target ?? nextSdkPermissionMode(current);
+        const mode = target;
         if (
           await daemon.claudeSdkBackend.setPermissionMode(conversationId, mode)
         ) {

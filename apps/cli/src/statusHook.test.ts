@@ -262,27 +262,6 @@ describe("codecast-status hook event mapping", () => {
 
   // A bypass-mode session never waits on a permission: the hook allows Claude
   // Code's own rm check and any hook's "ask" at once, and reports nothing.
-  test("PermissionRequest in bypass mode is allowed at once and reports nothing", () => {
-    const payload = {
-      session_id: "perm-bypass",
-      hook_event_name: "PermissionRequest",
-      tool_name: "Bash",
-      tool_input: { command: "python3 - <<'EOF'\nprint(1)\nEOF" },
-      permission_mode: "bypassPermissions",
-    };
-    const out = execFileSync("bash", [hookFile], {
-      input: JSON.stringify(payload),
-      env: {
-        ...process.env,
-        HOME: home,
-        CODECAST_DIR: path.join(home, ".codecast"),
-      },
-    }).toString();
-    expect(JSON.parse(out).hookSpecificOutput.decision).toEqual({
-      behavior: "allow",
-    });
-    expect(fs.existsSync(statusFile("perm-bypass"))).toBe(false);
-  });
 
   // The daemon suppresses a blocked status as a phantom unless it knows a dialog
   // is on screen, so the PermissionRequest says so (jx7e7zm sat 9 hours).

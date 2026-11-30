@@ -253,9 +253,9 @@ appServerCase(
         },
       },
     });
-    expect(await session.answer({ ...answer, answer: null })).toEqual(
-      answerOutcome,
-    );
+    expect(
+      await session.answer({ ...answer, answer: { type: "cancel" } }),
+    ).toEqual(answerOutcome);
     await fake.waitObserved((items) =>
       items.some(({ action }) => action === "answer"),
     );
@@ -362,7 +362,7 @@ it.effect("forgotten turn RPC IDs retain only a bounded recent history", () =>
 );
 
 it.effect(
-  "policyLevel never declines every Codex approval request and enforces read-only sandbox",
+  "the owned Codex transport starts read-only with the user as approval reviewer",
   () =>
     Effect.gen(function* () {
       const fake = fixture();
@@ -387,41 +387,8 @@ it.effect(
           sandbox: "read-only",
           approvalPolicy: "untrusted",
         });
+        expect(startMessage.params.approvalsReviewer).toBe("user");
         expect(startMessage.params).not.toHaveProperty("policyLevel");
-
-        yield* session.steer(steer);
-        yield* Effect.promise(() => fake.wrote({ frame: approval() }));
-        yield* Effect.promise(() =>
-          fake.waitObserved((items) =>
-            items.some(({ action }) => action === "answer"),
-          ),
-        );
-        expect(fake.observed().at(-1)?.message.result).toEqual({
-          decision: "decline",
-        });
-
-        const cancelOnly = approval();
-        yield* Effect.promise(() =>
-          fake.wrote({
-            frame: {
-              ...cancelOnly,
-              id: "cancel-only",
-              params: {
-                ...cancelOnly.params,
-                availableDecisions: ["accept", "cancel"],
-              },
-            },
-          }),
-        );
-        yield* Effect.promise(() =>
-          fake.waitObserved(
-            (items) =>
-              items.filter(({ action }) => action === "answer").length === 2,
-          ),
-        );
-        expect(fake.observed().at(-1)?.message.result).toEqual({
-          decision: "cancel",
-        });
       } finally {
         yield* session.close;
       }

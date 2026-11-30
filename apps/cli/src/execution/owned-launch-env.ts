@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { resolveCodexAccount } from "../codexAccounts.js";
 import { decodeCodexAuth } from "../codexAuthDecode.js";
 import { isProviderAccountKey, type OwnedAccount } from "./provider-env.js";
@@ -24,6 +24,7 @@ import { writeHarnessFile } from "../harness.js";
 import { shellQuote } from "../shellQuote.js";
 import { STABLE_FEED_HOOK_FILE } from "../codecastOwned.js";
 import { OwnedOpenError } from "./codex-pilot-settings.js";
+import { claudeApprovalSettings } from "./approval-launch.js";
 import type { EnsureBindingRequest } from "./types.js";
 
 function parseEnvExports(filePath: string): Record<string, string> {
@@ -126,24 +127,32 @@ export function resolveClaudeStableEnv(
 
 export function ownedClaudeSettings(
   env: ReturnType<typeof resolveClaudeStableEnv>,
+  approvalHookCommand?: string,
 ): string {
   const mode = env[STABLE_ENV_MODE];
-  if (mode !== "team" && mode !== "solo") return "{}";
-  const file = join(codecastHooksDir(), STABLE_FEED_HOOK_FILE);
-  writeHarnessFile(file, STABLE_FEED_HOOK, "stable-context", {
-    mode: 0o755,
-    executable: true,
-  });
-  return JSON.stringify({
-    hooks: {
-      SessionStart: [
-        {
-          matcher: "",
-          hooks: [{ type: "command", command: shellQuote(file), timeout: 30 }],
-        },
-      ],
-    },
-  });
+  let settings: Parameters<typeof claudeApprovalSettings>[0] = {};
+  if (mode === "team" || mode === "solo") {
+    const file = join(codecastHooksDir(), STABLE_FEED_HOOK_FILE);
+    writeHarnessFile(file, STABLE_FEED_HOOK, "stable-context", {
+      mode: 0o755,
+      executable: true,
+    });
+    settings = {
+      hooks: {
+        SessionStart: [
+          {
+            matcher: "",
+            hooks: [
+              { type: "command", command: shellQuote(file), timeout: 30 },
+            ],
+          },
+        ],
+      },
+    };
+  }
+  if (approvalHookCommand)
+    settings = claudeApprovalSettings(settings, approvalHookCommand);
+  return JSON.stringify(settings);
 }
 
 function readSettings(
@@ -162,6 +171,29 @@ function readSettings(
       true,
     );
   }
+}
+
+export function codexConfiguredMcpServers(account: OwnedAccount, cwd: string) {
+  if (account.agent !== "codex") return [];
+  const files = new Set([
+    join(account.home, "config.toml"),
+    "/etc/codex/config.toml",
+  ]);
+  let dir = resolve(cwd);
+  for (;;) {
+    files.add(join(dir, ".codex", "config.toml"));
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  const servers = new Set<string>();
+  for (const file of files) {
+    const settings = readSettings(file, Bun.TOML.parse);
+    for (const name of Object.keys(settings?.mcp_servers ?? {})) {
+      servers.add(name);
+    }
+  }
+  return [...servers].sort();
 }
 
 export function checkOwnedProviderSettings(

@@ -3,11 +3,8 @@
 // the two backends cannot drift on model, effort, permission mode, tool policy
 // or session id. Pure: the host process calls it with its own environment.
 //
-// Claude Code's own behavior is kept whole: no settingSources override (user,
-// project and local settings, CLAUDE.md, hooks, skills and MCP servers all
-// load as in the terminal), the claude_code system prompt preset, the built-in
-// tools, and the user's installed binary rather than the SDK's bundled copy.
-
+import { sdkApprovalHooks } from "./approval-hook.js";
+import { claudeProjectInstructions } from "../execution/approval-launch.js";
 import type { Options, PermissionMode } from "@anthropic-ai/claude-agent-sdk";
 import {
   AGENT_LAUNCH_UNSET_ENV,
@@ -37,6 +34,8 @@ export interface SdkLaunchSpec {
   appendSystemPrompt?: string;
   /** argv prefix for the claude process (the TCC disclaim wrapper), empty for none. */
   spawnPrefix?: string[];
+  toolFence?: string[];
+  unattended?: boolean;
 }
 
 export interface ParsedClaudeArgs {
@@ -197,29 +196,31 @@ export function sdkQueryOptions(
   const parsed = parseClaudeArgs(spec.args);
   const effort = parsed.effort as Options["effort"] | undefined;
   const append =
-    [parsed.appendSystemPrompt, spec.appendSystemPrompt]
+    [
+      claudeProjectInstructions(spec.cwd),
+      parsed.appendSystemPrompt,
+      spec.appendSystemPrompt,
+    ]
       .filter(Boolean)
       .join("\n\n") || undefined;
   const options: Options & { sessionId?: string; resume?: string } = {
     pathToClaudeCodeExecutable: spec.executable,
     cwd: spec.cwd,
     env: sdkSessionEnv(base, spec, { effortSet: !!effort }),
-    systemPrompt: parsed.systemPrompt ?? {
-      type: "preset",
-      preset: "claude_code",
-      ...(append ? { append } : {}),
-    },
+    systemPrompt: parsed.systemPrompt
+      ? [parsed.systemPrompt, append].filter(Boolean).join("\n\n")
+      : {
+          type: "preset",
+          preset: "claude_code",
+          ...(append ? { append } : {}),
+        },
     persistSession: true,
     extraArgs: parsed.extraArgs,
+    settingSources: [],
+    permissionMode: "default",
+    ...sdkApprovalHooks(spec),
     ...(parsed.model ? { model: parsed.model } : {}),
     ...(effort ? { effort } : {}),
-    ...(parsed.permissionMode ? { permissionMode: parsed.permissionMode } : {}),
-    ...(parsed.allowDangerouslySkipPermissions
-      ? { allowDangerouslySkipPermissions: true }
-      : {}),
-    ...(parsed.allowedTools?.length
-      ? { allowedTools: parsed.allowedTools }
-      : {}),
     ...(parsed.disallowedTools?.length
       ? { disallowedTools: parsed.disallowedTools }
       : {}),
