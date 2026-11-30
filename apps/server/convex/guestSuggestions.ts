@@ -63,7 +63,7 @@ export const listPending = query({
       .take(100);
     const now = Date.now();
     return (await withoutEndedPrompts(ctx, rows))
-      .filter((r: any) => liveSuggestion(r, now))
+      .filter((r: any) => r.author_user_id && liveSuggestion(r, now))
       .sort((a: any, b: any) => a.created_at - b.created_at)
       .map((r: any) => ({
         _id: r._id,
@@ -157,7 +157,10 @@ export async function sendGuestSuggestionFor(
   } else {
     // A teammate's words, attributed to them as a direct send would be, and
     // only while they could still send them themselves. An edit says whose.
-    if (!(await canSendProductMessage(ctx, row.author_user_id, conversation))) {
+    if (
+      !row.author_user_id ||
+      !(await canSendProductMessage(ctx, row.author_user_id, conversation))
+    ) {
       await ctx.db.patch(row._id, { status: "closed", decided_at: now });
       return { status: "closed" };
     }
