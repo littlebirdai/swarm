@@ -2,6 +2,7 @@ import { parseCanonicalEvent, type EdgeJson } from "@codecast/edge-contract";
 import type {
   AnswerRequest,
   ControlOutcome,
+  CloseOutcome,
 } from "@codecast/provider-contract";
 import type {
   RunFence,
@@ -62,14 +63,31 @@ export const closeProvider = (
 ) =>
   Effect.sync(() => {
     let initiated = false;
+    let confirmed = false;
+    let pending: Deferred.Deferred<CloseOutcome> | undefined;
     return Effect.uninterruptible(
       Effect.suspend(() => {
-        if (initiated) return Effect.sync(transport.terminate);
+        if (confirmed) return Effect.succeed(closed);
+        if (pending) return Deferred.await(pending);
+        const attempt = Deferred.makeUnsafe<CloseOutcome>();
+        pending = attempt;
+        const release = initiated
+          ? Effect.sync(transport.terminate)
+          : Effect.sync(() => {
+              onClose();
+              transport.fence();
+            }).pipe(
+              Effect.andThen(Effect.exit(Scope.close(scope, Exit.void))),
+              Effect.andThen(Effect.promise(transport.releaseOutcome)),
+            );
         initiated = true;
-        onClose();
-        transport.fence();
-        return Effect.exit(Scope.close(scope, Exit.void)).pipe(
-          Effect.andThen(Effect.promise(transport.releaseOutcome)),
+        return release.pipe(
+          Effect.onExit((result) => {
+            confirmed =
+              Exit.isSuccess(result) && result.value.status === "closed";
+            pending = undefined;
+            return Deferred.done(attempt, result);
+          }),
         );
       }),
     );

@@ -115,29 +115,25 @@ export function spawnProvider(
   dialect: DialectProcess,
 ) {
   let sentKill = false;
+  const killFailure = (error: unknown): CloseOutcome => ({
+    status: "failed",
+    code: "kill-failed",
+    message: String(error),
+  });
   function stopGroup(pid: number): CloseOutcome {
-    if (pid <= 0 || processGone()) return closed;
     try {
+      if (pid <= 0 || processGone()) return closed;
       killOwnedGroup(pid, pidStart!);
       sentKill = true;
+      if (processGone()) return closed;
     } catch (error) {
-      if (
-        !(error instanceof Error && "code" in error && error.code === "ESRCH")
-      ) {
-        return {
-          status: "failed",
-          code: "kill-failed",
-          message: String(error),
-        };
-      }
+      return killFailure(error);
     }
-    return processGone()
-      ? closed
-      : {
-          status: "failed",
-          code: "stop-unconfirmed",
-          message: `Provider process ${pid} has not exited`,
-        };
+    return {
+      status: "failed",
+      code: "stop-unconfirmed",
+      message: `Provider process ${pid} has not exited`,
+    };
   }
 
   const child = Bun.spawn({
@@ -408,8 +404,14 @@ export function spawnProvider(
       .then(() => child.stdin.end())
       .catch(() => {});
     if (outcome.status === "failed" && outcome.code === "stop-unconfirmed") {
-      await Promise.race([child.exited, Bun.sleep(1_000)]);
-      if (processGone()) outcome = closed;
+      try {
+        const deadline = performance.now() + 1_000;
+        while (!processGone() && performance.now() < deadline)
+          await Bun.sleep(10);
+        if (processGone()) outcome = closed;
+      } catch (error) {
+        outcome = killFailure(error);
+      }
     }
     if (outcome.status === "failed") child.unref();
     else

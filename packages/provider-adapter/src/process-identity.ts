@@ -58,9 +58,21 @@ export function groupAlive(pid: number, pidStart: string): boolean {
     if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
   }
   const leader = processIdentity(pid);
-  return (
-    !leader || (leader.start === pidStart && !leader.state.startsWith("Z"))
-  );
+  if (leader && leader.start !== pidStart) return false;
+  if (leader && !leader.state.startsWith("Z")) return true;
+  const members = Bun.spawnSync(["/bin/ps", "-eo", "pgid=,stat="], {
+    env: { LC_ALL: "C" },
+    stderr: "ignore",
+  });
+  if (!members.success)
+    throw new Error(`Cannot read members of process group ${pid}`);
+  return members.stdout
+    .toString("utf8")
+    .split("\n")
+    .some((line) => {
+      const [group, state] = line.trim().split(/\s+/u);
+      return Number(group) === pid && state && !state.startsWith("Z");
+    });
 }
 
 export function killOwnedGroup(pid: number, pidStart: string): void {
