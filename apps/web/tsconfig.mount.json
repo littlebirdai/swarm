@@ -22,6 +22,7 @@
     "components/conversation/__tests__/prompt-baton-authority.mount.test.tsx",
     "components/conversation/__tests__/fenced-permission-acceptance.mount.test.tsx",
     "components/conversation/__tests__/late-join-summary-panel.mount.test.tsx",
+    "components/conversation/__tests__/late-join-jump-race.mount.test.tsx",
     "components/conversation/__tests__/session-overflow-menu.mount.test.tsx",
     "components/conversation/__tests__/conversation-header.mount.test.tsx",
     "components/conversation/__tests__/relay-token-deltas.mount.test.tsx",

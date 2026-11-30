@@ -225,7 +225,6 @@ export function useLateJoinSummaryController({
 
   const handleJumpAnchor = useCallback(
     (messageId: string, timestamp: number) => {
-      sawAwayFromBottomRef.current = true;
       if (loadedMessageIds.has(messageId) || !onJumpToTimestamp) {
         scrollToMessageById(messageId);
       } else {
@@ -238,7 +237,6 @@ export function useLateJoinSummaryController({
   const handleJumpPrompt = useCallback(
     (prompt: NonNullable<LateJoinSummary["open_prompt"]>) => {
       if (prompt.message_id) {
-        sawAwayFromBottomRef.current = true;
         if (
           loadedMessageIds.has(prompt.message_id) ||
           !onJumpToTimestamp ||
