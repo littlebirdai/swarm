@@ -299,7 +299,6 @@ import {
   newProjectStartedBy,
   newProjectHref,
   viewerCommandsSession,
-  computeNewDividerIndex,
   convBucketMap,
   type BucketItem,
   type ForkChild,
@@ -307,6 +306,7 @@ import {
   resolveSimpleView,
   resolveVisualStyle,
 } from "../store/inboxStore";
+import { computeNewDividerIndex } from "../store/slices/messages-slice";
 import {
   DispatchNotWiredError,
   isParkedDispatchError,

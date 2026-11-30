@@ -10,7 +10,8 @@
 // re-lays out when a line, a task or a message changes and never on a heartbeat.
 import { threadStateCardLine } from "@codecast/sessions/threadState";
 import { projectLeadOf } from "@codecast/org/orgLead";
-import type { InboxSession, Message } from "../../store/inboxStore";
+import type { InboxSession } from "../../store/inboxStore";
+import type { Message } from "../../store/slices/messages-slice";
 import type { OrgSessionDetail, RoleOpenDetail } from "./orgCardModel";
 import type { OrgRole } from "./orgTypes";
 import { workProjectsBySession } from "../../store/workProjects";

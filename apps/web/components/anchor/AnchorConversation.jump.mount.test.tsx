@@ -1,6 +1,6 @@
 import { afterAll, expect, mock, test } from "bun:test";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
-import type { Message } from "../../store/inboxStore";
+import type { Message } from "../../store/slices/messages-slice";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { act, type ComponentProps } from "react";
 import { WARM_DEEP_ROWS } from "../../hooks/inbox-warm";

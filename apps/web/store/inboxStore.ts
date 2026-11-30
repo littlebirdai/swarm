@@ -54,15 +54,10 @@ import {
 import { carryNodeSessions } from "../lib/workflowRun";
 import { bootInboxPersistence, hydrateConversation } from "./inbox-hydration";
 import {
-  MESSAGE_CACHE_PAGE_OVERHEAD,
-  adjustMessageCacheBytes,
   dropCachedMessages,
   evictDetailRows,
-  evictInactiveMessages,
   queueMessageCacheTrim,
   holdsUnsentComment,
-  messageRowBytes,
-  omitRedundantInlineImages,
   rekeyCachedMessages,
   messageWarmState,
 } from "./store-eviction";
@@ -72,7 +67,6 @@ import {
   rehold,
   reorderQueueRows,
 } from "../lib/sharedQueue";
-import { parseJointMessage } from "@codecast/messages/jointMessage";
 import {
   isSessionDismissed,
   isSessionKilled,
@@ -130,10 +124,6 @@ import { current, isDraft, original } from "mutative";
 import { soundDismiss, soundKill } from "../lib/sounds";
 import { noteSnapshotSync } from "./idb-collection-diff";
 import {
-  writeConversationMessages,
-  writeConversationUserMessages,
-} from "./idb-cache";
-import {
   DISPATCH_TABLE_MAP,
   REGISTRY_SYNC_OPTS,
   collectionInitialState,
@@ -164,9 +154,6 @@ import {
   type BridgedField,
   type GestureMessage,
 } from "./gestureBridge";
-// Single source of truth for the agent-status contract, shared with the Convex
-// backend and the CLI daemon. See packages/sessions/src/agentStatus.ts.
-import { ECHO_SKEW_MS } from "../lib/pendingBanner";
 import {
   cascadeTakesDownRow,
   isClosedSession,
@@ -615,6 +602,15 @@ import {
   TEAMS_SYNC_OPTS,
   type TeamsSlice,
 } from "./slices/teams-slice";
+import {
+  appendOptimisticMessage,
+  createMessagesSlice,
+  lastTimelineMessage,
+  pendingSendEchoed,
+  settledSendPassed,
+  type Message,
+  type MessagesSlice,
+} from "./slices/messages-slice";
 // Re-exported so chat surfaces import their selectors from the store, like every
 // other view does, instead of reaching into the slice file.
 export {
@@ -1131,87 +1127,6 @@ export type InboxSession = {
   is_anchor?: boolean;
   persistent?: boolean;
   anchor_id?: string | null;
-};
-
-// An image attached to an outbound (optimistic) message. While its upload is in
-// flight it carries a local `preview_url` (blob:) + `uploading: true` so the
-// pending bubble can show a thumbnail + spinner; once uploaded it carries the
-// real `storage_id` and the spinner clears.
-export type OptimisticImage = {
-  media_type: string;
-  storage_id?: string;
-  preview_url?: string;
-  uploading?: boolean;
-};
-
-export type Message = {
-  _id: string;
-  message_uuid?: string;
-  role: string;
-  content?: string;
-  timestamp: number;
-  thinking?: string;
-  tool_calls?: any[];
-  tool_results?: any[];
-  images?: any[];
-  subtype?: string;
-  _isOptimistic?: true;
-  _isQueued?: true;
-  _clientId?: string;
-  _isFailed?: true;
-  // The server holds this send (its transcript row exists, or a control line
-  // was consumed), but this window has not seen the echo yet. A settled row
-  // still renders, in place, until the echo lands in messages[] and
-  // prunePendingEchoes retires it, or this window's transcript passes the
-  // moment the echo would have been written (settledSendPassed); nothing
-  // redrives or counts it as in flight. Server evidence alone never removes a
-  // row: a sent message must never vanish before its echo could be on screen.
-  _isSettled?: true;
-  /** When the server was seen holding the send (settleOptimisticMessage). */
-  _settledAt?: number;
-  _isLocalQueue?: true;
-  _queuePosition?: number;
-  // The exact content the durable send dispatched for this row (mention
-  // expansion appends context the bubble's raw `content` doesn't have). The
-  // server fingerprints command args by client id, so every redrive/resend must
-  // replay these bytes — rebuilding from `content` makes the server refuse the
-  // replay as COMMAND_ID_REUSED and falsely fail an already-delivered message.
-  _dispatchContent?: string;
-  client_id?: string;
-  // The conversation's server-stamped `updated_at` at the instant this optimistic
-  // send was added. The server bumps `updated_at` when it accepts the send, so a
-  // later snapshot whose `updated_at` exceeds this baseline proves the server has
-  // processed our message — the only safe moment to let the absence-based prune
-  // (is_idle && !has_pending) drop the pending pill. Without it a stale pre-send
-  // snapshot prunes a just-sent message and flickers the card out of Working.
-  _sentBaselineTs?: number;
-};
-
-// The complete, non-paginated set of navigable (user + assistant) messages for
-// a conversation, fetched once via getUserMessages and cached so the sticky
-// header and message browser have the full list regardless of which window of
-// messages is currently paginated in.
-export type UserMessage = {
-  images?: Array<{ media_type: string; storage_id?: string; data?: string }>;
-  from_user_id?: string;
-  _id: string;
-  message_uuid?: string;
-  role: "user";
-  content: string;
-  timestamp: number;
-};
-
-export type PaginationState = {
-  lastTimestamp: number | null;
-  oldestTimestamp: number | null;
-  hasMoreAbove: boolean;
-  hasMoreBelow: boolean;
-  isLoadingOlder: boolean;
-  isLoadingNewer: boolean;
-  jumpMode: "start" | "end" | null;
-  loadedStartIndex: number;
-  isSearchingForTarget: boolean;
-  initialized: boolean;
 };
 
 export type ConversationMeta = Record<string, any>;
@@ -3042,47 +2957,6 @@ export function pendingSendConsumed(
 }
 
 export const PENDING_SEND_PRUNE_GRACE_MS = 15_000;
-
-// A send the server holds whose echo never paired with it: a row the daemon
-// settled before its echo synced, or one whose echo came back reworded. The
-// bubble waits for the echo only while the echo can still arrive. A transcript
-// row stamped well after the settle means this window's tail has passed the
-// moment the echo was written, so it holds the echo as a plain row or never
-// will, the rule the server-row bubbles follow (serverPendingBubbleVisible).
-// Without it the bubble stayed at the tail for days (Alex Green's "Update",
-// 2026-10-26). A hosted approval's answer never echoes and keeps its place.
-function settledSendPassed(msg: Message, messages: Message[]): boolean {
-  if (!msg._isSettled || parseDecisionAnswer(msg.content ?? "")) return false;
-  const after = (msg._settledAt ?? msg.timestamp) + ECHO_SKEW_MS;
-  return messages.some(
-    (m) =>
-      !m._isOptimistic && !m._isQueued && !m._isFailed && m.timestamp > after,
-  );
-}
-
-function pendingSendEchoed(msg: Message, localMessages: Message[]): boolean {
-  return localMessages.some((m) => {
-    if (m.role !== "user" || m._isOptimistic || m._isQueued || m._isFailed)
-      return false;
-    // A queued send someone merged into another (mergeQueued) lands as one
-    // part of a joint turn under the other row's client id.
-    if (
-      m.content?.startsWith("<user-message") &&
-      m.timestamp >= msg.timestamp &&
-      parseJointMessage(m.content)?.some(
-        (p) => p.body === (msg.content ?? "").trim(),
-      )
-    )
-      return true;
-    if (msg._clientId) return m.client_id === msg._clientId;
-    if (m._id === msg._id) return true;
-    return isInterruptControlMessage(msg.content)
-      ? isInterruptControlMessage(m.content) &&
-          m.timestamp > (msg._sentBaselineTs ?? msg.timestamp - 120_000)
-      : stripImageRef(m.content || "") === stripImageRef(msg.content || "") &&
-          Math.abs(m.timestamp - msg.timestamp) < 120_000;
-  });
-}
 
 /** A hosted conversation took an approval's answer. Its turn consumes the
  *  answer without writing a transcript row, so the bubble the store painted
@@ -6936,6 +6810,7 @@ export interface InboxStoreState
     PlansProjectsSlice,
     CommentsSlice,
     TeamsSlice,
+    MessagesSlice,
     Omit<
       RegisteredCollectionSlots,
       keyof (ChatSliceState &
@@ -6948,7 +6823,8 @@ export interface InboxStoreState
         DocsSlice &
         PlansProjectsSlice &
         CommentsSlice &
-        TeamsSlice)
+        TeamsSlice &
+        MessagesSlice)
     > {
   sessions: Record<string, InboxSession>;
   pending: Record<string, PendingEntry>;
@@ -7135,15 +7011,7 @@ export interface InboxStoreState
   // falls back to fork_copied, so the whole post-fork branch reads as unread.
   _seenMessageCount: Record<string, number>;
 
-  messages: Record<string, Message[]>;
-  pendingMessages: Record<string, Message[]>;
-  pagination: Record<string, PaginationState>;
   conversations: Record<string, ConversationMeta>;
-  userMessages: Record<string, UserMessage[]>;
-  messageCacheBytes: number;
-  messageCacheBytesByConversation: Record<string, number>;
-  inlineImageConversationIds: Record<string, true>;
-  trimMessageCache: (releasedIds?: readonly string[]) => void;
 
   clientState: ClientState;
   clientStateInitialized: boolean;
@@ -7817,58 +7685,6 @@ export interface InboxStoreState
   touchMru: (id: string) => void;
   markKilling: (id: string) => void;
 
-  // -- Message actions --
-  setMessages: (
-    convId: string,
-    msgs: Message[],
-    meta?: Partial<PaginationState>,
-    source?: "cache",
-  ) => void;
-  mergeMessages: (
-    convId: string,
-    msgs: Message[],
-    direction: "prepend" | "append",
-    meta?: Partial<PaginationState>,
-  ) => void;
-  applyTailMessages: (
-    convId: string,
-    anchorTs: number,
-    msgs: Message[],
-    lastTimestamp: number | null,
-  ) => void;
-  setUserMessages: (
-    convId: string,
-    msgs: UserMessage[],
-    source?: "cache",
-  ) => void;
-  addOptimisticMessage: (
-    convId: string,
-    content: string,
-    images?: Array<OptimisticImage>,
-    clientId?: string,
-  ) => string;
-  markOptimisticAsQueued: (convId: string, content: string) => void;
-  markOptimisticAsFailed: (convId: string, clientId: string) => void;
-  markOptimisticAsRetrying: (convId: string, clientId: string) => void;
-  removeOptimisticMessage: (convId: string, clientId: string) => void;
-  settleOptimisticMessage: (convId: string, clientId: string) => void;
-  // Swap an optimistic message's still-uploading images for their resolved
-  // server records (drops the spinner) once a backgrounded upload completes.
-  resolvePendingUploads: (
-    convId: string,
-    clientId: string,
-    images: Array<OptimisticImage>,
-  ) => void;
-  // Record the exact bytes the durable send dispatched for a pending row (see
-  // Message._dispatchContent) so redrives replay them instead of re-deriving.
-  stampPendingDispatchContent: (
-    convId: string,
-    clientId: string,
-    dispatchContent: string,
-  ) => void;
-  setPagination: (convId: string, update: Partial<PaginationState>) => void;
-  initPagination: (convId: string) => void;
-
   // -- Metadata --
   setCurrentConversation: (ctx: CurrentConversationContext) => void;
   clearCurrentConversation: () => void;
@@ -8349,37 +8165,6 @@ export interface InboxStoreState
   getSession: (id: string) => InboxSession | undefined;
 }
 
-const DEFAULT_PAGINATION: PaginationState = {
-  lastTimestamp: null,
-  oldestTimestamp: null,
-  hasMoreAbove: false,
-  hasMoreBelow: false,
-  isLoadingOlder: false,
-  isLoadingNewer: false,
-  jumpMode: null,
-  loadedStartIndex: 0,
-  isSearchingForTarget: false,
-  initialized: false,
-};
-
-function stripImageRef(s: string): string {
-  return s.replace(/\[Image[:\s][^\]]*\]/gi, "").trim();
-}
-
-// The newest message the view would render: the conversation view puts every
-// unconfirmed pending line after the server tail (mergeUnconfirmedMessages in
-// hooks/use-conversation-messages), so the last thing on screen is the pending
-// tail when there is one, else the server tail.
-function lastTimelineMessage(
-  draft: Draft,
-  convId: string,
-): Message | undefined {
-  const pending = draft.pendingMessages[convId]?.findLast(
-    (m) => !m._isLocalQueue && !m._isFailed,
-  );
-  return pending ?? draft.messages[convId]?.at(-1);
-}
-
 // A queue row in the conversation's pending status row, the one home of
 // queue rows: the line shows the new entry at once, and the server's push of
 // the real row replaces it.
@@ -8410,58 +8195,12 @@ function draftQueuedRow(
   ];
 }
 
-export function appendOptimisticMessage(
-  draft: Draft,
-  convId: string,
-  content: string,
-  images?: OptimisticImage[],
-  clientId?: string,
-): string {
-  // A caller-supplied clientId lets a DIFFERENT window (the compose popup) seed
-  // an optimistic bubble in this window that still dedupes against the server
-  // echo of the send the popup already dispatched — the echo's client_id matches
-  // this _clientId. Idempotent on that id so a re-delivered cross-window
-  // broadcast (or a racing server echo) can't double-insert.
-  const id =
-    clientId ??
-    `optimistic_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  if (
-    clientId &&
-    draft.pendingMessages[convId]?.some((m) => m._clientId === clientId)
-  )
-    return id;
-  const msg: Message = {
-    _id: id,
-    role: "user",
-    content,
-    timestamp: Date.now(),
-    _isOptimistic: true,
-    ...(isInterruptControlMessage(content) ? {} : { _clientId: id }),
-    // Snapshot the conversation's current server updated_at so the absence-prune
-    // can later tell "server has processed my send" from "stale pre-send snapshot."
-    _sentBaselineTs: isInterruptControlMessage(content)
-      ? Math.max(
-          draft.sessions[convId]?.updated_at ?? 0,
-          draft.messages[convId]?.at(-1)?.timestamp ?? 0,
-        )
-      : draft.sessions[convId]?.updated_at,
-    ...(images && images.length > 0 ? { images } : {}),
-  };
-  if (
-    (draft.sessions[convId]?.message_count ?? 0) === 0 &&
-    !draft.pendingMessages[convId]?.length &&
-    !isInterruptControlMessage(content)
-  ) {
-    holdInNew(draft, convId);
-  }
-  if (!draft.pendingMessages[convId]) draft.pendingMessages[convId] = [];
-  draft.pendingMessages[convId].push(msg);
-  return id;
-}
 // The org slice's reply bubble (orgSlice sayInThread) is this same row; the
 // slice cannot import this module (it is spread into the store below), so it
 // takes the writer here.
-bindOptimisticMessageWriter(appendOptimisticMessage);
+bindOptimisticMessageWriter((draft, convId, content, images, clientId) =>
+  appendOptimisticMessage(draft, convId, content, images, clientId, holdInNew),
+);
 
 // How long a just-started session stays in NEW after its first send before it
 // moves to the section its state names. Long enough to add a thought or fix
@@ -8484,82 +8223,6 @@ export function releaseExpiredNewSessionHolds() {
   const live = Object.entries(holds).filter(([, until]) => until > now);
   if (live.length === Object.keys(holds).length) return;
   useInboxStore.setState({ newSessionHolds: Object.fromEntries(live) });
-}
-
-function messageReplayKey(message: Message): string | null {
-  if (message._isOptimistic || message._isQueued || message._isFailed)
-    return null;
-  if (message.message_uuid) return `uuid:${message.message_uuid}`;
-  return `exact:${JSON.stringify([
-    message.role,
-    message.timestamp,
-    message.content || "",
-    message.thinking || "",
-    message.tool_calls || null,
-    message.tool_results || null,
-    message.images || null,
-    message.subtype || "",
-  ])}`;
-}
-
-// Prune pending sends confirmed by an incoming server batch: a server user row
-// matching by client_id, or by content within the 120s echo window, retires the
-// optimistic bubble. Shared by setMessages (page/snapshot applies) and
-// applyTailMessages (live tail applies). Only reassigns when something was
-// actually pruned — the filter is a remove-only pass, so equal length means
-// identical contents, and keeping the old reference avoids churning
-// pendingMessages identity on every streaming tick (defeats SessionCard memo).
-function prunePendingEchoes(draft: any, convId: string, incoming: Message[]) {
-  const pending = draft.pendingMessages[convId] || [];
-  if (pending.length === 0) return;
-  const kept = pending.filter(
-    (m: Message) =>
-      m._isLocalQueue ||
-      !(pendingSendEchoed(m, incoming) || settledSendPassed(m, incoming)),
-  );
-  if (kept.length !== pending.length) {
-    draft.pendingMessages[convId] = kept;
-  }
-}
-
-/** Whether the server's copy of a row differs from the local one in what a
- *  transcript draws from it. */
-function serverRowChanged(local: Message, server: Message): boolean {
-  return (
-    local.content !== server.content ||
-    local.thinking !== server.thinking ||
-    local.subtype !== server.subtype ||
-    JSON.stringify(local.tool_calls ?? null) !==
-      JSON.stringify(server.tool_calls ?? null) ||
-    JSON.stringify(local.tool_results ?? null) !==
-      JSON.stringify(server.tool_results ?? null) ||
-    JSON.stringify(local.images ?? null) !==
-      JSON.stringify(server.images ?? null)
-  );
-}
-
-function dedupeReplayedMessages(messages: Message[]): Message[] {
-  const out: Message[] = [];
-  const seen = new Set<string>();
-  for (const message of messages) {
-    const key = messageReplayKey(message);
-    if (key && seen.has(key)) continue;
-    if (key) seen.add(key);
-    out.push(message);
-  }
-  return out;
-}
-
-// Values read inside a draft are draft proxies: rows a merged array carried
-// over from the store, and the pagination object itself when a merge passes
-// it through. mutative revokes them when the draft ends, so the deferred cache
-// write threw when it serialized them. The throw was swallowed, and streamed
-// rows never reached the disk cache on either platform.
-function plain<T>(value: T): T {
-  return isDraft(value) ? (current(value as object) as T) : value;
-}
-function plainMessages(messages: Message[]): Message[] {
-  return messages.some(isDraft) ? messages.map(plain) : messages;
 }
 
 // Record that the user switched INTO session `id`. The single source of truth
@@ -8667,38 +8330,6 @@ function snapshotInboxViewFromDraft(draft: any): InboxViewSnapshot {
 //     on every entry, incl. window-focus). Anything newer than this arrived
 //     while you were here watching — your own sends, live agent replies — and
 //     must NOT get a "New" line. Without this bound the first live message after
-//     a caught-up entry wrongly anchored the divider.
-// A message you sent yourself (from the terminal, another device, or a send
-// delivered after you left) is never news, and proves you had read everything
-// before it, so the lower bound moves up to your latest own message.
-// timeline is ascending by timestamp, so the first row past that bound is the
-// earliest unseen; we only honor it when it predates `enteredAt`.
-export function computeNewDividerIndex<T extends { timestamp: number }>(
-  timeline: readonly T[],
-  seenUpToAt: number,
-  enteredAt: number,
-  isOwn?: (item: T) => boolean,
-): number {
-  if (!seenUpToAt) return -1;
-  let anchor = seenUpToAt;
-  if (isOwn) {
-    for (
-      let i = timeline.length - 1;
-      i >= 0 && timeline[i].timestamp > anchor;
-      i--
-    ) {
-      if (isOwn(timeline[i])) {
-        anchor = timeline[i].timestamp;
-        break;
-      }
-    }
-  }
-  const idx = timeline.findIndex((it) => it.timestamp > anchor);
-  if (idx === -1) return -1;
-  if (enteredAt && timeline[idx].timestamp > enteredAt) return -1;
-  return idx;
-}
-
 // -- Sync infrastructure --
 
 export type MergePolicy = "replace" | "local_wins" | "set_union" | "deep_merge";
@@ -11443,20 +11074,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
   _seenUpToAt: {},
   _seenMessageCount: {},
 
-  messages: {},
-  pendingMessages: {},
-  pagination: {},
   conversations: {},
-  userMessages: {},
-  messageCacheBytes: 0,
-  messageCacheBytesByConversation: {},
-  inlineImageConversationIds: {},
-  trimMessageCache: sync(function (
-    this: Draft,
-    releasedIds?: readonly string[],
-  ) {
-    evictInactiveMessages(this, undefined, releasedIds);
-  }),
   feedConversations: {},
   feedHasMore: {},
   feedCursors: {},
@@ -15215,357 +14833,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   }),
 
   // =====================
-  // MESSAGE MANAGEMENT
-  // =====================
-
-  setMessages: sync(function (
-    this: Draft,
-    convId: string,
-    msgs: Message[],
-    meta?: Partial<PaginationState>,
-    source?: "cache",
-  ) {
-    msgs = dedupeReplayedMessages(omitRedundantInlineImages(msgs));
-    prunePendingEchoes(this, convId, msgs);
-    // Server data only — pending messages are merged at read time.
-    //
-    // Preserve any local messages with timestamps strictly newer than the
-    // incoming batch's newest. The paginated `listMessages` subscription is
-    // DESC-ordered and its first page covers the newest N items, but its
-    // reactivity can briefly stall while a recovery fetch (see
-    // useConversationMessages) has already merged in even-newer items.
-    // Without this guard, the next paginated tick clobbers them and the
-    // user sees the conversation snap backward.
-    const existing = this.messages[convId] || [];
-    const incomingNewestTs =
-      msgs.length > 0 ? msgs[msgs.length - 1].timestamp : -Infinity;
-    const incomingIds = new Set(msgs.map((m: Message) => m._id));
-    let delta = this.messages[convId] ? 0 : MESSAGE_CACHE_PAGE_OVERHEAD;
-    const newerLocal = existing.filter((m: Message) => {
-      if (m.timestamp > incomingNewestTs && !incomingIds.has(m._id))
-        return true;
-      delta -= messageRowBytes(m);
-      return false;
-    });
-    for (const row of msgs) delta += messageRowBytes(row);
-    const merged = newerLocal.length > 0 ? [...msgs, ...newerLocal] : msgs;
-    this.messages[convId] = merged;
-    adjustMessageCacheBytes(this, convId, delta);
-    const pag = { ...(this.pagination[convId] || DEFAULT_PAGINATION), ...meta };
-    this.pagination[convId] = pag;
-    if (source !== "cache")
-      writeConversationMessages(convId, plainMessages(merged), plain(pag));
-    evictInactiveMessages(this, convId);
-  }),
-
-  // listMessagesTail replaces the local range (anchorTs, lastTimestamp].
-  // This is what delivers in-place streaming patches — mergeMessages is
-  // add-only and silently drops a row whose _id already exists — and in-range
-  // deletes (API-error banner supersession). Rows at or before the anchor stay
-  // untouched; rows strictly newer than the tail's last timestamp are
-  // preserved (a recovery fetch can race ahead of the subscription). An empty
-  // tail result changes nothing: deletes of old rows reconcile through the
-  // message-count watermark refetch, never through an empty window.
-  applyTailMessages: sync(function (
-    this: Draft,
-    convId: string,
-    anchorTs: number,
-    msgs: Message[],
-    lastTimestamp: number | null,
-  ) {
-    const existing = this.messages[convId] || [];
-    if (anchorTs > 0 && existing.length === 0) return;
-    msgs = dedupeReplayedMessages(omitRedundantInlineImages(msgs));
-    if (msgs.length === 0) return;
-    prunePendingEchoes(this, convId, msgs);
-    const tailLast = lastTimestamp ?? msgs[msgs.length - 1].timestamp;
-    const incomingIds = new Set(msgs.map((m: Message) => m._id));
-    let delta = this.messages[convId] ? 0 : MESSAGE_CACHE_PAGE_OVERHEAD;
-    const keep: Message[] = [];
-    const newerLocal: Message[] = [];
-    for (const row of msgs) delta += messageRowBytes(row);
-    for (const row of existing) {
-      if (incomingIds.has(row._id)) delta -= messageRowBytes(row);
-      else if (row.timestamp <= anchorTs) keep.push(row);
-      else if (row.timestamp > tailLast) newerLocal.push(row);
-      else delta -= messageRowBytes(row);
-    }
-    const merged = [...keep, ...msgs, ...newerLocal];
-    // A stale in-flight result from a just-replaced anchor can interleave with
-    // kept rows; the feed assumes ascending order, so sort unconditionally.
-    merged.sort((a: Message, b: Message) => a.timestamp - b.timestamp);
-    this.messages[convId] = merged;
-    adjustMessageCacheBytes(this, convId, delta);
-    const pag = {
-      ...(this.pagination[convId] || DEFAULT_PAGINATION),
-      initialized: true,
-    };
-    this.pagination[convId] = pag;
-    writeConversationMessages(convId, plainMessages(merged), plain(pag));
-    evictInactiveMessages(this, convId);
-  }),
-
-  mergeMessages: sync(function (
-    this: Draft,
-    convId: string,
-    msgs: Message[],
-    direction: "prepend" | "append",
-    meta?: Partial<PaginationState>,
-  ) {
-    msgs = dedupeReplayedMessages(omitRedundantInlineImages(msgs));
-    prunePendingEchoes(this, convId, msgs);
-    // A row the server sends again is the server's newer copy: a row fetched
-    // mid-stream (a hosted turn's first words) is patched in place with its
-    // full text and tool calls, and the delta reads re-fetch the newest local
-    // row to pick that up. Replaced only when it changed, so refs stay stable.
-    const incomingById = new Map(msgs.map((m: Message) => [m._id, m]));
-    let refreshed = false;
-    let delta = this.messages[convId] ? 0 : MESSAGE_CACHE_PAGE_OVERHEAD;
-    const existing = (this.messages[convId] || []).map((m: Message) => {
-      const next = incomingById.get(m._id);
-      if (!next || !serverRowChanged(m, next)) return m;
-      refreshed = true;
-      delta += messageRowBytes(next) - messageRowBytes(m);
-      return next;
-    });
-    const existingIds = new Set(existing.map((m: Message) => m._id));
-    const existingReplayKeys = new Set(
-      existing.map(messageReplayKey).filter((key): key is string => !!key),
-    );
-    const unique = msgs.filter((m: Message) => {
-      if (existingIds.has(m._id)) return false;
-      const key = messageReplayKey(m);
-      return !key || !existingReplayKeys.has(key);
-    });
-    if (unique.length === 0 && !meta && !refreshed) return;
-    for (const row of unique) delta += messageRowBytes(row);
-
-    const merged =
-      direction === "prepend"
-        ? [...unique, ...existing]
-        : [...existing, ...unique];
-    merged.sort((a: Message, b: Message) => a.timestamp - b.timestamp);
-    // Server data only — pending messages are merged at read time
-    this.messages[convId] = merged;
-    adjustMessageCacheBytes(this, convId, delta);
-    const pag = meta
-      ? { ...(this.pagination[convId] || DEFAULT_PAGINATION), ...meta }
-      : this.pagination[convId];
-    if (meta) this.pagination[convId] = pag;
-    writeConversationMessages(convId, plainMessages(merged), plain(pag));
-    evictInactiveMessages(this, convId);
-  }),
-
-  setUserMessages: sync(function (
-    this: Draft,
-    convId: string,
-    msgs: UserMessage[],
-    source?: "cache",
-  ) {
-    msgs = omitRedundantInlineImages(msgs);
-    const prev = this.userMessages[convId];
-    if (
-      prev &&
-      prev.length === msgs.length &&
-      prev.every((message, index) => {
-        const next = msgs[index];
-        return (
-          message._id === next._id &&
-          message.content === next.content &&
-          message.timestamp === next.timestamp &&
-          message.message_uuid === next.message_uuid &&
-          message.from_user_id === next.from_user_id &&
-          JSON.stringify(message.images) === JSON.stringify(next.images)
-        );
-      })
-    )
-      return;
-    let delta = prev ? 0 : MESSAGE_CACHE_PAGE_OVERHEAD;
-    for (const row of msgs) delta += messageRowBytes(row);
-    for (const row of prev ?? []) delta -= messageRowBytes(row);
-    this.userMessages[convId] = msgs;
-    adjustMessageCacheBytes(this, convId, delta);
-    // Persisted beside the message pages so a reopen (or a reload) paints the
-    // message navigator from disk instead of a skeleton while getUserMessages
-    // is in flight; ensureHydrated restores it.
-    if (source !== "cache") writeConversationUserMessages(convId, msgs);
-    evictInactiveMessages(this, convId);
-  }),
-
-  addOptimisticMessage: sync(function (
-    this: Draft,
-    convId: string,
-    content: string,
-    images?: Array<OptimisticImage>,
-    clientId?: string,
-  ) {
-    return appendOptimisticMessage(this, convId, content, images, clientId);
-  }),
-
-  markOptimisticAsQueued: sync(function (
-    this: Draft,
-    convId: string,
-    content: string,
-  ) {
-    const stripped = stripImageRef(content);
-    const promote = (m: Message) => {
-      if (
-        m._isOptimistic &&
-        m.role === "user" &&
-        stripImageRef(m.content || "") === stripped
-      ) {
-        const { _isOptimistic, ...rest } = m;
-        return { ...rest, _isQueued: true as const };
-      }
-      return m;
-    };
-    const pending = this.pendingMessages[convId];
-    if (pending) {
-      this.pendingMessages[convId] = pending.map(promote);
-    }
-  }),
-
-  // The coverage poll marks a refused send failed on every pass, in every
-  // window, for as long as the row stays: a row already failed is left alone,
-  // or each pass was a new pendingMessages and a rewrite of its journal row.
-  markOptimisticAsFailed: sync(function (
-    this: Draft,
-    convId: string,
-    clientId: string,
-  ) {
-    const isRow = (m: Message) =>
-      m._clientId === clientId || m._id === clientId;
-    const pending = this.pendingMessages[convId];
-    if (pending?.some((m) => isRow(m) && !m._isFailed)) {
-      this.pendingMessages[convId] = pending.map((m) =>
-        isRow(m) && !m._isFailed ? { ...m, _isFailed: true as const } : m,
-      );
-    }
-  }),
-
-  // The other way: a failed bubble the person asked to send again reads as on
-  // its way from the same gesture. Nothing else clears the flag (an echo
-  // prunes the row, and a hosted approval's answer has no echo), and the
-  // settle and redrive passes all skip a failed row, so a retry that worked
-  // would read "Failed to send" for good. A retry refused again is marked
-  // failed again by the paths that marked it the first time.
-  markOptimisticAsRetrying: sync(function (
-    this: Draft,
-    convId: string,
-    clientId: string,
-  ) {
-    const pending = this.pendingMessages[convId];
-    if (!pending) return;
-    this.pendingMessages[convId] = pending.map((m: Message): Message => {
-      if (!m._isFailed || (m._clientId !== clientId && m._id !== clientId))
-        return m;
-      const { _isFailed: _failed, ...rest } = m;
-      return { ...rest, _isOptimistic: true as const };
-    });
-  }),
-
-  // The revert half of addOptimisticMessage: drop a bubble whose delivery was
-  // refused before it ever reached the rail (the blocked-revive paint, whose
-  // mutation threw). Marking it failed would keep it forever — the prune
-  // deliberately protects failed sends for a retry — so a gesture that will
-  // never be delivered has to take its optimistic copy back with it.
-  removeOptimisticMessage: sync(function (
-    this: Draft,
-    convId: string,
-    clientId: string,
-  ) {
-    const pending = this.pendingMessages[convId];
-    if (!pending) return;
-    const kept = pending.filter(
-      (m) => m._clientId !== clientId && m._id !== clientId,
-    );
-    if (kept.length === pending.length) return;
-    if (kept.length === 0) delete this.pendingMessages[convId];
-    else this.pendingMessages[convId] = kept;
-  }),
-
-  // The server confirmed this send (its transcript row exists). The bubble is
-  // NOT removed: this window's tail may lag the server by minutes under load
-  // (33 minutes on 2026-09-23), and a removed bubble with no echo on screen
-  // is a message that vanished. The row loses its in-flight look and its
-  // redrive, and stays in place until prunePendingEchoes sees the echo land.
-  settleOptimisticMessage: sync(function (
-    this: Draft,
-    convId: string,
-    clientId: string,
-  ) {
-    const pending = this.pendingMessages[convId];
-    if (!pending) return;
-    this.pendingMessages[convId] = pending.map((m) => {
-      if ((m._clientId !== clientId && m._id !== clientId) || m._isSettled)
-        return m;
-      const { _isOptimistic, _isQueued, ...rest } = m;
-      return { ...rest, _isSettled: true as const, _settledAt: Date.now() };
-    });
-  }),
-
-  // Lands settled uploads on the row by client id, under whichever key holds it
-  // now: the upload task captured the STUB id at send time, and a parked create
-  // may have rekeyed the row to its real id while the upload was in flight. A
-  // miss would leave the row `uploading` forever and every redrive would skip it.
-  resolvePendingUploads: sync(function (
-    this: Draft,
-    convId: string,
-    clientId: string,
-    images: Array<OptimisticImage>,
-  ) {
-    const isRow = (m: Message) =>
-      m._clientId === clientId || m._id === clientId;
-    const keys = this.pendingMessages[convId]?.some(isRow)
-      ? [convId]
-      : Object.keys(this.pendingMessages).filter((key) =>
-          this.pendingMessages[key]?.some(isRow),
-        );
-    for (const key of keys) {
-      this.pendingMessages[key] = this.pendingMessages[key].map((m) =>
-        isRow(m) ? { ...m, images } : m,
-      );
-    }
-  }),
-
-  stampPendingDispatchContent: sync(function (
-    this: Draft,
-    convId: string,
-    clientId: string,
-    dispatchContent: string,
-  ) {
-    const pending = this.pendingMessages[convId];
-    if (!pending) return;
-    this.pendingMessages[convId] = pending.map((m) =>
-      m._clientId === clientId || m._id === clientId
-        ? { ...m, _dispatchContent: dispatchContent }
-        : m,
-    );
-  }),
-
-  setPagination: action(function (
-    this: Draft,
-    convId: string,
-    update: Partial<PaginationState>,
-  ) {
-    this.pagination = {
-      ...this.pagination,
-      [convId]: {
-        ...(this.pagination[convId] || DEFAULT_PAGINATION),
-        ...update,
-      },
-    };
-  }),
-
-  initPagination: action(function (this: Draft, convId: string) {
-    if (this.pagination[convId]) return;
-    this.pagination = {
-      ...this.pagination,
-      [convId]: { ...DEFAULT_PAGINATION },
-    };
-  }),
-
-  // =====================
   // METADATA
   // =====================
 
@@ -15711,7 +14978,15 @@ const inboxStoreConfig = (set: any, get: any) => ({
         (message) => message.content === content && !kept.has(message._id),
       );
       const clientId =
-        existing?._id ?? appendOptimisticMessage(this, id, content);
+        existing?._id ??
+        appendOptimisticMessage(
+          this,
+          id,
+          content,
+          undefined,
+          undefined,
+          holdInNew,
+        );
       const row = this.pendingMessages[id].find(
         (message) => message._id === clientId,
       )!;
@@ -15736,7 +15011,14 @@ const inboxStoreConfig = (set: any, get: any) => ({
       (message) => message._isLocalQueue && message.content === content,
     );
     if (!row) {
-      const clientId = appendOptimisticMessage(this, id, content);
+      const clientId = appendOptimisticMessage(
+        this,
+        id,
+        content,
+        undefined,
+        undefined,
+        holdInNew,
+      );
       row = this.pendingMessages[id].find(
         (message) => message._id === clientId,
       )!;
@@ -16700,6 +15982,8 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ...createCallsSlice(set),
 
   ...createTeamsSlice(get),
+
+  ...createMessagesSlice({ holdInNew }),
 
   // The viewer's codecast-wide default model for one agent client
   // (users.default_models, applied server-side at launch). currentUser is a

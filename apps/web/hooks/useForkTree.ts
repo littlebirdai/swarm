@@ -6,8 +6,8 @@ import {
   isConvexId,
   isSessionEffectivelyIdle,
   type InboxSession,
-  type Message,
 } from "../store/inboxStore";
+import type { Message } from "../store/slices/messages-slice";
 import { isCloudAgentBranch } from "@codecast/agent-clients/cloudAgents";
 
 // The fork family of a conversation, built LOCAL-FIRST: the inbox store already

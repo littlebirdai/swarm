@@ -113,8 +113,8 @@ import {
   isConvexId,
   convHasPendingSend,
   viewerCommandsSession,
-  type OptimisticImage,
 } from "../store/inboxStore";
+import type { OptimisticImage } from "../store/slices/messages-slice";
 import { useChangedState } from "../hooks/useChangedState";
 import { isParkedDispatchError } from "../store/mutativeMiddleware";
 import { windowOrgTree } from "../store/orgSlice";
