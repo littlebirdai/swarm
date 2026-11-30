@@ -76,13 +76,18 @@ counterexamples from the original bounded checks.
   sync (docs/architecture/interest-scope-sync.md). ScopeSync checks the refill
   protocol of one scope while the outbox assigns positions late: the settle
   read gives the exact rows, stale replies are fenced, pushed heads are kept,
-  an unauthenticated reply waits for the auth to return, and every behavior
-  settles. ScopeReplica checks the windows, the disk and the shared outbox:
-  removals persist and reach the follower, a disk delete re-reads the outbox,
-  unsent writes survive reloads and promotion, revocations purge every
-  window, and an open page is marked honestly. ScopeOverlap checks one row in
-  two followed scopes and one unfollowed scope: deletes and prunes go through
-  byIds, and an answer that conflicts with a newer write is read again.
+  an unauthenticated reply waits for the auth to return and is reissued
+  whenever the window is signed in, visible and holds heads, and every
+  behavior settles. ScopeReplica checks the windows, the disk and the shared
+  outbox: removals persist and reach the follower, a Dexie delete re-reads
+  the outbox in its transaction, a SQLite commit re-reads it after its
+  transaction, unsent writes survive reloads and promotion, revocations purge
+  every window, and an open page is marked honestly through its probe, an
+  unauthenticated answer included. ScopeOverlap checks one row in two
+  followed scopes and one unfollowed scope: range reads are in flight, deletes
+  and prunes go through byIds, a range reply that another write made older
+  goes through byIds too, an unauthenticated byIds answer waits, and an
+  answer that conflicts with a newer write is read again.
 - **StaleSteer** models a steer or interrupt that names the turn from which it
   was sent. It checks that the action affects only that turn and that the
   machine check also works by itself.

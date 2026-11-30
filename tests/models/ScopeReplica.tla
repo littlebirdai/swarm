@@ -15,8 +15,16 @@
    persisted revocation before it serves, and otherwise adopts the scope
    from disk without writing. Window w1 can open r1's detail; a removed open
    parent keeps its detail, marked "probing" until a byIds probe answers
-   "deleted" or "moved", until the window closes it. Eviction keeps an open
-   row with no mark.
+   "deleted" or "moved", until the window closes it; an unauthenticated
+   probe answer leaves the mark. Eviction keeps an open row with no mark.
+
+   The outbox is in IndexedDB and the rows are in another store. A Dexie
+   commit reads the outbox inside its own transaction (Commit). A SQLite
+   commit cannot: it reads the outbox first (CommitStart), then writes
+   (CommitWrite); an enqueue that lands in between is caught by the re-read
+   after the transaction, which writes a deleted protected row back with a
+   deferral (SqliteRestores). Either commit reports a protection that only
+   its read saw back into the host's memory, as a deferral.
 
    Each guard CONSTANT, set to FALSE, must give the counterexample named in
    expectations.json. *)
@@ -29,7 +37,9 @@ CONSTANTS PersistPrune,            \* a prune is written to disk with the cursor
           ProbeFence,              \* a probe answer applies only to the removal that sent it
           FollowerPurgesPinned,    \* a replicated revocation drops open details
           PromoteAppliesTombstone, \* a promoted window applies a persisted revocation
-          DiskChecksOutbox,        \* a disk delete re-reads the shared outbox in its transaction
+          DiskChecksOutbox,        \* a Dexie disk delete re-reads the shared outbox in its transaction
+          SqliteRestores,          \* after a two-phase commit, a row that a late enqueue protects is written back
+          ProbeAuth,               \* an unauthenticated probe answer leaves the mark and asks again
           Budget                   \* number of environment events
 
 Rows == {"r1", "r2"}
@@ -39,12 +49,14 @@ Other(w) == IF w = "w1" THEN "w2" ELSE "w1"
 VARIABLES
   home, ver, access, budget, st,
   host, held, dirty, knows, deferred, wcur, disk, diskDef, diskCur, repOps, repCur,
-  openR1, detR1, markR1, probe
+  openR1, detR1, markR1, probe,
+  commitOpen, readProt
 
 server == <<home, ver, access>>
 stores == <<host, held, dirty, knows, deferred, wcur, disk, diskDef, diskCur, repOps, repCur>>
 detail == <<openR1, detR1, markR1, probe>>
-vars == <<server, budget, st, stores, detail>>
+twoPhase == <<commitOpen, readProt>>
+vars == <<server, budget, st, stores, detail, twoPhase>>
 
 NoRows == [r \in Rows |-> FALSE]
 NoOps == [r \in Rows |-> "none"]
@@ -71,6 +83,8 @@ Init ==
   /\ detR1 = FALSE
   /\ markR1 = "none"
   /\ probe = "none"
+  /\ commitOpen = FALSE
+  /\ readProt = NoRows
 
 Spend == budget > 0 /\ budget' = budget - 1
 
@@ -109,14 +123,28 @@ PurgeDetailOn(w) ==
 ProbeServe ==
   /\ probe = "sent"
   /\ probe' = IF home["r1"] = "X" THEN "deleted" ELSE "moved"
-  /\ UNCHANGED <<server, budget, st, stores, openR1, detR1, markR1>>
+  /\ UNCHANGED <<server, budget, st, stores, openR1, detR1, markR1, twoPhase>>
 
-(* The probe answer marks the detail only if the detail still waits for it. *)
+(* The probe can also come back unauthenticated: a token refresh. *)
+UnauthProbe ==
+  /\ Spend
+  /\ probe' = "unauth"
+  /\ UNCHANGED <<server, st, stores, openR1, detR1, markR1, twoPhase>>
+
+(* The probe answer marks the detail only if the detail still waits for it.
+   An unauthenticated answer leaves the mark and asks again (ProbeAuth);
+   without the guard it reads as "deleted". *)
 ProbeReply ==
-  /\ probe \in {"deleted", "moved"}
-  /\ probe' = "none"
-  /\ markR1' = IF ~ProbeFence \/ markR1 = "probing" THEN probe ELSE markR1
-  /\ UNCHANGED <<server, budget, st, stores, openR1, detR1>>
+  /\ probe \in {"deleted", "moved", "unauth"}
+  /\ IF probe = "unauth" /\ ProbeAuth THEN
+       /\ probe' = "sent"
+       /\ UNCHANGED markR1
+     ELSE
+       /\ probe' = "none"
+       /\ markR1' = IF ~ProbeFence \/ markR1 = "probing"
+                     THEN IF probe = "unauth" THEN "deleted" ELSE probe
+                     ELSE markR1
+  /\ UNCHANGED <<server, budget, st, stores, openR1, detR1, twoPhase>>
 
 (* ---------------- Server ---------------- *)
 
@@ -125,31 +153,33 @@ Move(r) ==
   /\ Spend
   /\ home' = [home EXCEPT ![r] = IF @ = "A" THEN "B" ELSE "A"]
   /\ ver' = ver + 1
-  /\ UNCHANGED <<access, st, stores, detail>>
+  /\ UNCHANGED <<access, st, stores, detail, twoPhase>>
 
 Delete(r) ==
   /\ home[r] \in {"A", "B"}
   /\ Spend
   /\ home' = [home EXCEPT ![r] = "X"]
   /\ ver' = ver + 1
-  /\ UNCHANGED <<access, st, stores, detail>>
+  /\ UNCHANGED <<access, st, stores, detail, twoPhase>>
 
 Revoke ==
   /\ access
   /\ Spend
   /\ access' = FALSE
-  /\ UNCHANGED <<home, ver, st, stores, detail>>
+  /\ UNCHANGED <<home, ver, st, stores, detail, twoPhase>>
 
 Restore ==
   /\ ~access
   /\ Spend
   /\ access' = TRUE
-  /\ UNCHANGED <<home, ver, st, stores, detail>>
+  /\ UNCHANGED <<home, ver, st, stores, detail, twoPhase>>
 
 (* ---------------- Host ---------------- *)
 
 (* One exact commit up to `ver`. A row that left A is removed either by a
-   log delete or by a settle prune; both paths are possible. *)
+   log delete or by a settle prune; both paths are possible. The commit
+   reports a protection that only its read saw back into the host's memory:
+   the row stays there too, with a deferral. *)
 Commit ==
   /\ st = "live"
   /\ access
@@ -159,7 +189,7 @@ Commit ==
                       IF InA(r) THEN "up"
                       ELSE IF held[host][r] THEN (IF viaPrune[r] THEN "prune" ELSE "del")
                       ELSE "none"]
-           keep(r) == ProtectDirty /\ Knows(host, r) /\ held[host][r]
+           keep(r) == ProtectDirty /\ (Knows(host, r) \/ DiskProt(r)) /\ held[host][r]
            diskKeep(r) == ProtectDirty /\ DiskProt(r) /\ disk[r]
            newHeld == [r \in Rows |->
                          IF kind[r] = "up" THEN TRUE
@@ -190,7 +220,66 @@ Commit ==
                        ELSE repOps[r]]
        /\ repCur' = ver
        /\ DetailStep(host, newHeld["r1"])
-  /\ UNCHANGED <<server, budget, st, host, dirty, knows>>
+  /\ UNCHANGED <<server, budget, st, host, dirty, knows, twoPhase>>
+
+(* The SQLite commit: the outbox is read in IndexedDB before the
+   transaction (CommitStart). Other windows can write in between. *)
+CommitStart ==
+  /\ st = "live"
+  /\ access
+  /\ wcur[host] < ver
+  /\ ~commitOpen
+  /\ commitOpen' = TRUE
+  /\ readProt' = [r \in Rows |-> Prot(r)]
+  /\ UNCHANGED <<server, budget, st, stores, detail>>
+
+(* ...and the transaction (CommitWrite) trusts what the read saw, what the
+   host knows since, and under SqliteRestores the re-read after it. A row
+   the read saw whose entry retired before the write is not kept. *)
+CommitWrite ==
+  /\ commitOpen
+  /\ st = "live"
+  /\ access
+  /\ wcur[host] < ver
+  /\ commitOpen' = FALSE
+  /\ \E viaPrune \in [Rows -> BOOLEAN] :
+       LET kind == [r \in Rows |->
+                      IF InA(r) THEN "up"
+                      ELSE IF held[host][r] THEN (IF viaPrune[r] THEN "prune" ELSE "del")
+                      ELSE "none"]
+           seen(r) == Knows(host, r) \/ (readProt[r] /\ Prot(r))
+           keep(r) == ProtectDirty /\ held[host][r] /\ (seen(r) \/ (SqliteRestores /\ Prot(r)))
+           diskKeep(r) == ProtectDirty /\ disk[r] /\ (seen(r) \/ (SqliteRestores /\ Prot(r)))
+           newHeld == [r \in Rows |->
+                         IF kind[r] = "up" THEN TRUE
+                         ELSE IF kind[r] = "none" THEN held[host][r]
+                         ELSE keep(r)]
+           newDef == [r \in Rows |->
+                        IF kind[r] = "up" THEN FALSE
+                        ELSE IF kind[r] = "none" THEN deferred[host][r]
+                        ELSE keep(r)]
+           onDisk(r) == kind[r] # "prune" \/ PersistPrune
+           sent(r) == kind[r] # "prune" \/ ReplicateRemoval
+       IN
+       /\ held' = [held EXCEPT ![host] = newHeld]
+       /\ deferred' = [deferred EXCEPT ![host] = newDef]
+       /\ wcur' = [wcur EXCEPT ![host] = ver]
+       /\ disk' = [r \in Rows |->
+                    CASE kind[r] = "up" -> TRUE
+                      [] kind[r] = "none" -> disk[r]
+                      [] OTHER -> IF onDisk(r) THEN diskKeep(r) ELSE disk[r]]
+       /\ diskDef' = [r \in Rows |->
+                       CASE kind[r] = "up" -> FALSE
+                         [] kind[r] = "none" -> diskDef[r]
+                         [] OTHER -> IF onDisk(r) THEN diskKeep(r) ELSE diskDef[r]]
+       /\ diskCur' = ver
+       /\ repOps' = [r \in Rows |->
+                       IF kind[r] = "up" THEN "up"
+                       ELSE IF kind[r] \in {"del", "prune"} /\ sent(r) THEN "rm"
+                       ELSE repOps[r]]
+       /\ repCur' = ver
+       /\ DetailStep(host, newHeld["r1"])
+  /\ UNCHANGED <<server, budget, st, host, dirty, knows, readProt>>
 
 (* The server refuses the scope: purge the host and its disk, plant the
    persisted tombstone (st = "revoked"), and send the purge. *)
@@ -210,7 +299,8 @@ Refuse ==
   /\ PurgeDetailOn(host)
   /\ knows' = [v \in Windows |-> [r \in Rows |->
                   knows[v][r] /\ \E u \in Windows : u # host /\ dirty[u][r]]]
-  /\ UNCHANGED <<server, budget, host>>
+  /\ commitOpen' = FALSE
+  /\ UNCHANGED <<server, budget, host, readProt>>
 
 (* The replication channel is ordered; the model merges operations per row,
    so a purge must reach the follower before the next operation. *)
@@ -220,7 +310,8 @@ Resubscribe ==
   /\ \A r \in Rows : repOps[r] # "rv"
   /\ Spend
   /\ st' = "live"
-  /\ UNCHANGED <<server, stores, detail>>
+  /\ commitOpen' = FALSE
+  /\ UNCHANGED <<server, stores, detail, readProt>>
 
 (* Eviction removes the scope's rows on every window; a dirty row and a row
    whose detail is open stay with a deferred removal and no mark. *)
@@ -240,7 +331,8 @@ Evict ==
   /\ repOps' = [r \in Rows |-> "ev"]
   /\ repCur' = -1
   /\ DetailStep(host, keep("r1"))
-  /\ UNCHANGED <<server, host, dirty, knows>>
+  /\ commitOpen' = FALSE
+  /\ UNCHANGED <<server, host, dirty, knows, readProt>>
 
 (* ---------------- Follower ---------------- *)
 
@@ -272,7 +364,7 @@ FollowerApply ==
   /\ knows' = IF purge THEN [v \in Windows |-> [r \in Rows |->
                                 knows[v][r] /\ \E u \in Windows : u # f /\ dirty[u][r]]]
              ELSE knows
-  /\ UNCHANGED <<server, budget, st, host, disk, diskDef, diskCur, repCur>>
+  /\ UNCHANGED <<server, budget, st, host, disk, diskDef, diskCur, repCur, twoPhase>>
 
 (* ---------------- Windows and roles ---------------- *)
 
@@ -290,14 +382,14 @@ LocalWrite(w, r) ==
   /\ knows' = [knows EXCEPT ![w][r] = TRUE]
   /\ disk' = [disk EXCEPT ![r] = TRUE]
   /\ diskDef' = [diskDef EXCEPT ![r] = IF held[host][r] THEN deferred[host][r] ELSE TRUE]
-  /\ UNCHANGED <<server, st, host, held, deferred, wcur, diskCur, repOps, repCur, detail>>
+  /\ UNCHANGED <<server, st, host, held, deferred, wcur, diskCur, repOps, repCur, detail, twoPhase>>
 
 (* The enqueue broadcast on the outbox channel reaches another window. *)
 EnqueueSeen(w, r) ==
   /\ Prot(r)
   /\ ~knows[w][r]
   /\ knows' = [knows EXCEPT ![w][r] = TRUE]
-  /\ UNCHANGED <<server, budget, st, host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur, detail>>
+  /\ UNCHANGED <<server, budget, st, host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur, detail, twoPhase>>
 
 (* The write settles, accepted or rejected, and its outbox entry retires.
    Every window watches the shared outbox; a removal deferred on any window
@@ -317,7 +409,7 @@ Ack(w, r) ==
        /\ diskDef' = [diskDef EXCEPT ![r] = FALSE]
      ELSE UNCHANGED <<disk, diskDef>>
   /\ DetailStep("w1", held["w1"]["r1"] /\ ~(r = "r1" /\ release("w1")))
-  /\ UNCHANGED <<server, budget, st, host, wcur, diskCur, repOps, repCur>>
+  /\ UNCHANGED <<server, budget, st, host, wcur, diskCur, repOps, repCur, twoPhase>>
 
 Open ==
   /\ held["w1"]["r1"]
@@ -325,7 +417,7 @@ Open ==
   /\ openR1' = TRUE
   /\ detR1' = TRUE
   /\ markR1' = "none"
-  /\ UNCHANGED <<server, budget, st, stores, probe>>
+  /\ UNCHANGED <<server, budget, st, stores, probe, twoPhase>>
 
 (* Closing the detail drops it and its mark, and applies a removal that the
    open detail alone deferred. *)
@@ -341,7 +433,7 @@ Close ==
        /\ disk' = [disk EXCEPT !["r1"] = FALSE]
        /\ diskDef' = [diskDef EXCEPT !["r1"] = FALSE]
      ELSE UNCHANGED <<disk, diskDef>>
-  /\ UNCHANGED <<server, budget, st, host, dirty, knows, wcur, diskCur, repOps, repCur, probe>>
+  /\ UNCHANGED <<server, budget, st, host, dirty, knows, wcur, diskCur, repOps, repCur, probe, twoPhase>>
 
 (* The host loses its lock and the other window is promoted. It writes no
    rows except those it keeps for its own unsent writes, with a deferral. A revoked scope's persisted tombstone purges the promoted window
@@ -384,7 +476,8 @@ Failover ==
   /\ LET keepWrite(r) == st # "revoked" /\ held[f][r] /\ dirty[f][r] /\ ~fromDisk[r] IN
      /\ disk' = [r \in Rows |-> disk[r] \/ keepWrite(r)]
      /\ diskDef' = [r \in Rows |-> diskDef[r] \/ keepWrite(r)]
-  /\ UNCHANGED <<server, st, diskCur>>
+  /\ commitOpen' = FALSE
+  /\ UNCHANGED <<server, st, diskCur, readProt>>
 
 (* The host window reloads its rows from disk; its unsent writes stay in the
    outbox (sent to the server) and keep their pending locks. When its outbox
@@ -409,7 +502,8 @@ Reload ==
                         /\ UNCHANGED probe
      ELSE UNCHANGED detail
   /\ knows' = [knows EXCEPT ![host] = [r \in Rows |-> Prot(r)]]
-  /\ UNCHANGED <<server, st, host, dirty, diskCur>>
+  /\ commitOpen' = FALSE
+  /\ UNCHANGED <<server, st, host, dirty, diskCur, readProt>>
 
 (* A follower window reloads: its rows come from the shared disk (its
    unsent writes stay in the outbox and keep their pending locks, but their
@@ -429,13 +523,16 @@ FollowerReload ==
   /\ IF f = "w1" THEN /\ openR1' = FALSE /\ detR1' = FALSE /\ markR1' = "none"
                      /\ UNCHANGED probe
      ELSE UNCHANGED detail
-  /\ UNCHANGED <<server, st, host, dirty, disk, diskDef, diskCur>>
+  /\ commitOpen' = FALSE
+  /\ UNCHANGED <<server, st, host, dirty, disk, diskDef, diskCur, readProt>>
 
 Next ==
   \/ \E r \in Rows : Move(r) \/ Delete(r)
   \/ Revoke
   \/ Restore
   \/ Commit
+  \/ CommitStart
+  \/ CommitWrite
   \/ Refuse
   \/ Resubscribe
   \/ Evict
@@ -444,6 +541,7 @@ Next ==
   \/ Open
   \/ Close
   \/ ProbeServe
+  \/ UnauthProbe
   \/ ProbeReply
   \/ Failover
   \/ Reload

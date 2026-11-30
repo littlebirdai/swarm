@@ -37,7 +37,8 @@ CONSTANTS FenceAttempts,   \* drop replies of an earlier attempt
           TrackLatestHead, \* keep pushed heads while a read is in flight
           EpochFence,      \* drop replies of the previous account
           BreakerCools,    \* the breaker closes after its cooldown
-          AuthReissue,     \* AUTH_RESTORED reissues a request dropped as unauthenticated
+          AuthReissue,     \* a parked request is reissued when the auth returns
+          LevelAuthReissue, \* it is reissued whenever signed in, visible and with heads a=1, not only on an edge
           MaxFail,         \* consecutive failures that open the breaker
           PendCap,         \* pending slots above this make the settle busy
           Budget           \* number of environment events
@@ -48,12 +49,12 @@ Active == {"refilling", "settling", "backfilling", "live", "breaker"}
 
 VARIABLES
   home, pend, logPos, logUp, head, floor, access, budget,
-  pushed, lh, authWait,
+  pushed, lh, authWait, signedIn, visible, headsOn,
   st, att, acct, anchor, nextPage, seen, sfrom, sacc, fails, net,
   held, cur, badSettle
 
 server == <<home, pend, logPos, logUp, head, floor, access>>
-heads == <<pushed, lh, authWait>>
+heads == <<pushed, lh, authWait, signedIn, visible, headsOn>>
 machine == <<st, att, acct, anchor, nextPage, seen, sfrom, sacc, fails>>
 store == <<held, cur>>
 vars == <<server, budget, heads, machine, net, store, badSettle>>
@@ -75,6 +76,9 @@ Init ==
   /\ pushed = 0
   /\ lh = 0
   /\ authWait = FALSE
+  /\ signedIn = TRUE
+  /\ visible = TRUE
+  /\ headsOn = FALSE
   /\ st = "refilling"
   /\ att = 1
   /\ acct = 0
@@ -91,6 +95,8 @@ Init ==
 
 Spend == budget > 0 /\ budget' = budget - 1
 
+(* A restart, a revocation, an eviction, a host change and a sign-out drop
+   the parked request with the attempt: each clears authWait. *)
 Restart ==
   /\ st' = "refilling"
   /\ att' = att + 1
@@ -100,6 +106,9 @@ Restart ==
   /\ sfrom' = 0
   /\ sacc' = NoOps
   /\ fails' = 0
+  /\ authWait' = FALSE
+
+AuthOK == signedIn /\ visible /\ headsOn
 
 After(c) == IF lh > c THEN "backfilling" ELSE "live"
 
@@ -146,15 +155,29 @@ Restore ==
   /\ access' = TRUE
   /\ UNCHANGED <<home, pend, logPos, logUp, head, floor, heads, machine, net, store, badSettle>>
 
-(* The heads subscription pushes each new head. *)
+(* The reissue on an edge only: the first heads reply after a sign-in, the
+   sign-in itself, or the page becoming visible. *)
+EdgeReissue == authWait /\ AuthReissue /\ ~LevelAuthReissue
+
+(* The heads subscription pushes each new head; its first reply carries
+   a = 1 even when the head did not move. *)
 HeadPush ==
   /\ acct = 0
+  /\ signedIn
   /\ st \in Active
   /\ pushed # head
   /\ pushed' = head
   /\ lh' = IF ~TrackLatestHead /\ st \in {"settling", "backfilling"} THEN lh ELSE head
-  /\ authWait' = IF ~AuthReissue /\ st \in {"live", "breaker"} THEN FALSE ELSE authWait
-  /\ UNCHANGED <<server, budget, machine, net, store, badSettle>>
+  /\ headsOn' = TRUE
+  /\ authWait' = IF ~headsOn /\ EdgeReissue THEN FALSE ELSE authWait
+  /\ UNCHANGED <<server, budget, signedIn, visible, machine, net, store, badSettle>>
+
+HeadsReply ==
+  /\ signedIn
+  /\ ~headsOn
+  /\ headsOn' = TRUE
+  /\ authWait' = IF EdgeReissue THEN FALSE ELSE authWait
+  /\ UNCHANGED <<server, budget, pushed, lh, signedIn, visible, machine, net, store, badSettle>>
 
 (* ---------------- Requests: the server reads now, the reply arrives later ---------------- *)
 
@@ -169,16 +192,23 @@ Reply(k, idx, val, h, act, nh, truth, resync, rev, fail, last) ==
 
 (* The server answers now; the reply arrives later. A spent budget can turn
    the answer into a transient failure or into "unauthenticated" (a token
-   refresh). *)
+   refresh: the window stays signed in). A window without a token gets
+   "unauthenticated" for every request. *)
+Unauth(msg) ==
+  [msg EXCEPT !.unauth = TRUE, !.act = NoOps, !.truth = NoRows,
+         !.val = FALSE, !.rev = FALSE, !.resync = FALSE]
+
 Send(msg, fail) ==
+  \/ /\ ~signedIn
+     /\ net' = net \cup {Unauth(msg)}
+     /\ UNCHANGED <<server, budget, heads, machine, store, badSettle>>
   \/ /\ (fail => Spend)
      /\ (~fail => UNCHANGED budget)
      /\ net' = net \cup {msg}
      /\ UNCHANGED <<server, heads, machine, store, badSettle>>
   \/ /\ ~fail
      /\ Spend
-     /\ net' = net \cup {[msg EXCEPT !.unauth = TRUE, !.act = NoOps, !.truth = NoRows,
-                                     !.val = FALSE, !.rev = FALSE, !.resync = FALSE]}
+     /\ net' = net \cup {Unauth(msg)}
      /\ UNCHANGED <<server, heads, machine, store, badSettle>>
 
 RequestPage ==
@@ -243,6 +273,7 @@ Purge ==
   /\ st' = "revoked"
   /\ held' = NoRows
   /\ cur' = -1
+  /\ authWait' = FALSE
   /\ UNCHANGED <<att, acct, anchor, nextPage, seen, sfrom, sacc, fails>>
 
 Failed ==
@@ -292,25 +323,52 @@ ApplyRange(m) ==
 Receive ==
   \E m \in net :
     /\ net' = net \ {m}
-    /\ authWait' = (authWait \/ (Fresh(m) /\ m.unauth))
-    /\ IF ~Fresh(m) \/ m.unauth THEN UNCHANGED <<machine, store, badSettle>>
+    /\ IF ~Fresh(m) THEN UNCHANGED <<machine, store, badSettle, authWait>>
+       ELSE IF m.unauth THEN
+         /\ authWait' = TRUE
+         /\ UNCHANGED <<machine, store, badSettle>>
        ELSE IF m.rev THEN Purge /\ UNCHANGED badSettle
-       ELSE IF m.fail THEN Failed /\ UNCHANGED badSettle
+       ELSE IF m.fail THEN Failed /\ UNCHANGED <<badSettle, authWait>>
        ELSE IF m.resync /\ (m.k = "range" \/ RestartOnFloor) THEN
          Restart /\ UNCHANGED <<acct, store, badSettle>>
-       ELSE IF m.k = "page" THEN ApplyPage(m) /\ UNCHANGED badSettle
-       ELSE IF m.k = "settle" /\ ~m.last THEN ApplySettlePage(m) /\ UNCHANGED badSettle
-       ELSE IF m.k = "settle" THEN ApplySettleLast(m)
-       ELSE ApplyRange(m)
-  /\ UNCHANGED <<server, budget, pushed, lh>>
+       ELSE IF m.k = "page" THEN ApplyPage(m) /\ UNCHANGED <<badSettle, authWait>>
+       ELSE IF m.k = "settle" /\ ~m.last THEN ApplySettlePage(m) /\ UNCHANGED <<badSettle, authWait>>
+       ELSE IF m.k = "settle" THEN ApplySettleLast(m) /\ UNCHANGED authWait
+       ELSE ApplyRange(m) /\ UNCHANGED authWait
+  /\ UNCHANGED <<server, budget, pushed, lh, signedIn, visible, headsOn>>
 
-(* The auth state returns: the request dropped as unauthenticated is
-   reissued from the same page or cursor. *)
+(* Level-triggered: while a request is parked, the window is signed in, the
+   page is visible and the latest heads said a = 1, the request is reissued
+   from the same page or cursor. The token can refresh and the heads can
+   flip to a = 1 before the unauthenticated reply lands, so no edge may be
+   required. *)
 AuthRestored ==
   /\ authWait
   /\ AuthReissue
+  /\ LevelAuthReissue
+  /\ AuthOK
   /\ authWait' = FALSE
-  /\ UNCHANGED <<server, budget, pushed, lh, machine, net, store, badSettle>>
+  /\ UNCHANGED <<server, budget, pushed, lh, signedIn, visible, headsOn, machine, net, store, badSettle>>
+
+(* The Convex client signs out and in again; signing out spends the budget,
+   so the window ends signed in. The heads subscription restarts with it. *)
+AuthFlip ==
+  /\ acct = 0
+  /\ IF signedIn THEN Spend ELSE UNCHANGED budget
+  /\ signedIn' = ~signedIn
+  /\ headsOn' = FALSE
+  /\ pushed' = 0
+  /\ lh' = 0
+  /\ authWait' = IF ~signedIn /\ EdgeReissue THEN FALSE ELSE authWait
+  /\ UNCHANGED <<server, visible, machine, net, store, badSettle>>
+
+(* The page is hidden (spends the budget) and shown again. *)
+Visibility ==
+  /\ acct = 0
+  /\ IF visible THEN Spend ELSE UNCHANGED budget
+  /\ visible' = ~visible
+  /\ authWait' = IF visible /\ EdgeReissue THEN FALSE ELSE authWait
+  /\ UNCHANGED <<server, pushed, lh, signedIn, headsOn, machine, net, store, badSettle>>
 
 Behind ==
   /\ st = "live"
@@ -329,11 +387,12 @@ HostChange ==
   /\ Spend
   /\ pushed' = 0
   /\ lh' = 0
-  /\ UNCHANGED authWait
+  /\ headsOn' = FALSE
   /\ IF cur = -1 THEN Restart
      ELSE /\ st' = "backfilling" /\ att' = att + 1
+          /\ authWait' = FALSE
           /\ UNCHANGED <<anchor, nextPage, seen, sfrom, sacc, fails>>
-  /\ UNCHANGED <<server, acct, net, store, badSettle>>
+  /\ UNCHANGED <<server, acct, signedIn, visible, net, store, badSettle>>
 
 (* Sign-out clears the store. The next account cannot read A; it starts its
    own attempt numbering and asks for A once. *)
@@ -354,7 +413,9 @@ SignOut ==
   /\ pushed' = 0
   /\ lh' = 0
   /\ authWait' = FALSE
-  /\ UNCHANGED <<server, net, badSettle>>
+  /\ headsOn' = FALSE
+  /\ signedIn' = TRUE
+  /\ UNCHANGED <<server, visible, net, badSettle>>
 
 Evict ==
   /\ acct = 0
@@ -364,7 +425,8 @@ Evict ==
   /\ att' = att + 1
   /\ held' = NoRows
   /\ cur' = -1
-  /\ UNCHANGED <<server, acct, heads, anchor, nextPage, seen, sfrom, sacc, fails, net, badSettle>>
+  /\ authWait' = FALSE
+  /\ UNCHANGED <<server, acct, pushed, lh, signedIn, visible, headsOn, anchor, nextPage, seen, sfrom, sacc, fails, net, badSettle>>
 
 Resubscribe ==
   /\ acct = 0
@@ -386,7 +448,8 @@ Cooldown ==
   /\ sfrom' = 0
   /\ sacc' = NoOps
   /\ fails' = MaxFail - 1
-  /\ UNCHANGED <<server, budget, heads, acct, net, store, badSettle>>
+  /\ authWait' = FALSE
+  /\ UNCHANGED <<server, budget, pushed, lh, signedIn, visible, headsOn, acct, net, store, badSettle>>
 
 Protocol ==
   \/ \E r \in Rows : Drain(r)
@@ -408,6 +471,8 @@ Environment ==
   \/ SignOut
   \/ Evict
   \/ Resubscribe
+  \/ AuthFlip
+  \/ Visibility
 
 Next == Protocol \/ Environment
 
@@ -420,7 +485,10 @@ Fairness ==
   /\ WF_vars(Receive)
   /\ WF_vars(Behind)
   /\ WF_vars(Cooldown)
+  /\ WF_vars(HeadsReply)
   /\ WF_vars(AuthRestored)
+  /\ WF_vars(AuthFlip)
+  /\ WF_vars(Visibility)
 
 Spec == Init /\ [][Next]_vars
 LiveSpec == Spec /\ Fairness

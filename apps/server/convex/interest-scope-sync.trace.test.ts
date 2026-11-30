@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { convexToJson } from "convex/values";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { recomputeWorkspaceForConversation } from "./lib/access";
 import { projectAction } from "./syncLog";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
@@ -57,7 +58,9 @@ async function seed() {
     for (let i = 0; i < 6; i++) tasks.push(await rows.task(owner, home(main)));
     const docs = [];
     for (let i = 0; i < 130; i++) docs.push(await rows.doc(owner, home(main)));
-    for (let i = 0; i < 5; i++) await rows.plan(owner, home(main));
+    const plans = [];
+    for (let i = 0; i < 5; i++) plans.push(await rows.plan(owner, home(main)));
+    const conversation = await rows.conversation(owner);
     const personalTask = await rows.task(owner, {
       workspace: `user:${owner}`,
       home_scope: `user:${owner}`,
@@ -89,6 +92,8 @@ async function seed() {
       early,
       tasks,
       docs,
+      plans,
+      conversation,
       personalTask,
       teammateTask,
       dirDoc,
@@ -588,5 +593,108 @@ describe("interest-scope sync observed traces", () => {
     expect(small).toBe(88);
     expect(await bytes(1234, 0)).toBe(small + 3);
     expect(await bytes(1234567, 1200000)).toBe(small + 12);
+  });
+
+  test("every byIds query answers an empty list when there is no user", async () => {
+    const f = await seed();
+    const signedOut = await f.t.query(api.taskWebList.webGetByIds, {
+      ids: [String(f.tasks[0])],
+    });
+    expect(signedOut).toEqual({ items: [] });
+    expect(
+      await f.t.query(api.docs.webGetByIds, { ids: [String(f.docs[0])] }),
+    ).toEqual({ docs: [] });
+    expect(
+      await f.t.query(api.plans.webGetByIds, { ids: [String(f.plans[0])] }),
+    ).toEqual([]);
+    expect(
+      await f.t.query(api.projects.webGetByIds, { ids: [String(f.main)] }),
+    ).toEqual([]);
+    expect(
+      await f.t.query(api.inboxShelves.getInboxSessionsByIds, {
+        ids: [String(f.conversation)],
+      }),
+    ).toEqual({ sessions: [] });
+    const signedIn = await f.as.query(api.taskWebList.webGetByIds, {
+      ids: [String(f.tasks[0])],
+    });
+    expect(signedIn.items).toHaveLength(1);
+  });
+
+  test("two server paths write the task's comment stamps and home_scope themselves", async () => {
+    const f = await seed();
+    const scope = scopeOf(f);
+    const stamps = (id: Id<"tasks">) =>
+      f.t.run(async (ctx) => {
+        const task = (await ctx.db.get(id))!;
+        return {
+          last_comment_at: task.last_comment_at,
+          updated_at: task.updated_at,
+          home_scope: task.home_scope,
+        };
+      });
+    const before = await stamps(f.tasks[0]);
+    const { comment_id, conversation_id } = await f.t.run(async (ctx) => ({
+      comment_id: await ctx.db.insert("task_comments", {
+        task_id: f.tasks[0],
+        author: "line",
+        comment_type: "note",
+        text: "the agent chose to stay quiet",
+        created_at: 1,
+      }),
+      conversation_id: await ctx.db.insert("conversations", {
+        user_id: f.owner,
+        session_id: "repair-session",
+        agent_type: "claude_code",
+        started_at: 1,
+        updated_at: 1,
+        message_count: 0,
+        is_private: true,
+        status: "active",
+      }),
+    }));
+    await f.t.mutation(internal.taskCommentRepair.restoreSessionAuthor, {
+      comment_id,
+      conversation_id,
+      expected_text: "the agent chose to stay quiet",
+      dry_run: false,
+    });
+    const after = await stamps(f.tasks[0]);
+    expect(after.last_comment_at).not.toBe(before.last_comment_at);
+    expect(after.updated_at).toBe(after.last_comment_at);
+    expect(
+      (await pendingSlots(f, scope)).map((s) => [s.entity_id, s.op]),
+    ).toEqual([[String(f.tasks[0]), "upsert"]]);
+
+    const linked = await f.t.run(async (ctx) => {
+      const conversation = await ctx.db.insert("conversations", {
+        user_id: f.owner,
+        team_id: f.team,
+        session_id: "linked-session",
+        agent_type: "claude_code",
+        started_at: 1,
+        updated_at: 1,
+        message_count: 0,
+        is_private: false,
+        team_visibility: "full",
+        auto_shared: true,
+        status: "active",
+      });
+      await ctx.db.patch(f.tasks[1], {
+        created_from_conversation: conversation,
+        first_linked_conversation: conversation,
+        workspace: `user:${f.owner}`,
+        home_scope: `user:${f.owner}`,
+      });
+      const moved = await recomputeWorkspaceForConversation(
+        ctx as any,
+        (await ctx.db.get(conversation))!,
+      );
+      const task = (await ctx.db.get(f.tasks[1]))!;
+      return { moved, task };
+    });
+    expect(linked.moved).toBe(1);
+    expect(linked.task.workspace).toBe(`team:${f.team}`);
+    expect(linked.task.home_scope).toBe(`project:${f.main}`);
   });
 });
