@@ -72,6 +72,12 @@ counterexamples from the original bounded checks.
 - **PromptAnswer** models the path from an answer on a prompt card to the agent.
   It checks that one eligible person can settle the current prompt and that a
   stale answer cannot reach a later prompt.
+- **ScopeSync** models interest-scope subscription lifecycle across chunked
+  heads, backfill before cursor stamping, paged `ScopeSnapshot` refill with
+  concurrent writes and absent-row pruning, failed-refill stamp protection,
+  auth-gated sweeps, immediate local cache eviction with dirty-row protection,
+  authoritative revocation with detail purge and tombstones, and receipt outbox
+  protection.
 - **StaleSteer** models a steer or interrupt that names the turn from which it
   was sent. It checks that the action affects only that turn and that the
   machine check also works by itself.

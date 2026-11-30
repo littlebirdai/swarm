@@ -734,6 +734,142 @@
       "properties": ["ServerConverges"]
     }
   },
+  "ScopeSync": {
+    "scope-sync": {
+      "violations": [],
+      "distinctStates": 7270,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    },
+    "scope-sync-no-backfill": {
+      "violations": ["NoSkippedGap"],
+      "distinctStates": 31,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    },
+    "scope-sync-no-floor-refill": {
+      "violations": ["NoSkippedGap"],
+      "distinctStates": 193,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    },
+    "scope-sync-no-prune": {
+      "violations": ["NoStaleRowsAfterRefill"],
+      "distinctStates": 2926,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    },
+    "scope-sync-stamp-on-failed-refill": {
+      "violations": ["NoStampOnFailedRefillInv"],
+      "distinctStates": 392,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    },
+    "scope-sync-no-auth-gate": {
+      "violations": ["NoFalseRevocation"],
+      "distinctStates": 32,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    },
+    "scope-sync-no-dirty-guard": {
+      "violations": ["NoLostLocalWrites"],
+      "distinctStates": 422,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    },
+    "scope-sync-no-revocation-purge": {
+      "violations": ["RevokedRowsStayGone"],
+      "distinctStates": 199,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    },
+    "scope-sync-no-retire-guard": {
+      "violations": ["OutboxProtectedWhileDurable"],
+      "distinctStates": 8,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoSkippedGap",
+        "NoStaleRowsAfterRefill",
+        "NoStampOnFailedRefillInv",
+        "NoFalseRevocation",
+        "NoLostLocalWrites",
+        "RevokedRowsStayGone",
+        "OutboxProtectedWhileDurable"
+      ],
+      "properties": []
+    }
+  },
   "WorkerPool": {
     "worker-pool-host-fence-only": {
       "invariants": ["RedactedOnly"],
