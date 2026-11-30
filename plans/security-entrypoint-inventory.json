@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T08:19:05.565Z",
+    "generatedAt": "2026-11-30T08:34:58.385Z",
     "files": 1034,
     "functions": 3252,
     "public": 1890,
@@ -17741,7 +17741,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 143
+      "line": 142
     },
     {
       "id": "conversationLookup.getConversationMention",
@@ -17769,7 +17769,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 395
+      "line": 394
     },
     {
       "id": "conversationLookup.getConversationMeta",
@@ -17800,7 +17800,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 314
+      "line": 313
     },
     {
       "id": "conversationLookup.getConversationsBySessionIds",
@@ -17824,7 +17824,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 422
+      "line": 421
     },
     {
       "id": "conversationLookup.getSessionLinks",
@@ -17853,7 +17853,7 @@
         "apps/server/convex/share-link-expiry.test.ts"
       ],
       "routes": [],
-      "line": 266
+      "line": 265
     },
     {
       "id": "conversationLookup.resolveConversation",
@@ -17882,7 +17882,7 @@
         "apps/web/components/__tests__/conversation.degrade.test.tsx"
       ],
       "routes": [],
-      "line": 253
+      "line": 252
     },
     {
       "id": "conversationLookup.webGet",
