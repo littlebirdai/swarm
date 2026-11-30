@@ -1,33 +1,44 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
+import {
+  LOCAL_ONLY_PROGRAMS,
+  typecheckPrograms,
+} from "../../../scripts/ci/typecheck";
 
 const REPO_ROOT = resolve(import.meta.dir, "../../..");
 const CHECK_CONFIG_PATH = join(REPO_ROOT, ".codecast/check.toml");
 
-const APP_SOURCE_ROOTS = [
-  "apps/cli/src",
-  "apps/web/app",
-  "apps/web/components",
-  "apps/web/hooks",
-  "apps/web/lib",
-  "apps/web/src",
-  "apps/web/store",
-  "apps/web/shortcuts",
-  "apps/web/tips",
-  "apps/web/server",
-  "apps/server/convex",
-  "apps/mobile",
-  "apps/relay/src",
-  "apps/evals/src",
-  "apps/playground/src",
-  "apps/playground/convex",
-  "apps/playground/runtime",
-  "apps/playground/worker",
-];
+const IGNORED_SEGMENTS = new Set([
+  "node_modules",
+  "dist",
+  "_generated",
+  ".expo",
+  ".next",
+  ".turbo",
+]);
 
-function readConfiguredProjects(): Record<string, string> {
+const IGNORED_WEB_TOP_DIRS = new Set([
+  "docs-shots",
+  "e2e",
+  "node_modules",
+  "perf",
+  "plugins",
+  "preview",
+  "public",
+  "scripts",
+  "tours",
+]);
+
+const IGNORED_MOBILE_TOP_DIRS = new Set([
+  ".expo",
+  "node_modules",
+  "scripts",
+  "store-shots",
+]);
+
+function readAllConfiguredProjects(): Record<string, string> {
   const parsed = Bun.TOML.parse(readFileSync(CHECK_CONFIG_PATH, "utf8")) as {
     projects: Record<string, string>;
   };
@@ -62,63 +73,172 @@ function parseProgramFiles(tsconfigRelPath: string): {
   return { errors, files };
 }
 
-function collectSourceFiles(): string[] {
-  const files: string[] = [];
+function hasIgnoredSegment(relPath: string): boolean {
+  return relPath.split("/").some((segment) => IGNORED_SEGMENTS.has(segment));
+}
 
-  for (const dir of APP_SOURCE_ROOTS) {
-    const absDir = join(REPO_ROOT, dir);
-    for (const rel of new Bun.Glob("**/*.{ts,tsx}").scanSync({ cwd: absDir })) {
-      const full = `${dir}/${rel}`;
-      if (
-        full.includes("/node_modules/") ||
-        full.includes("/dist/") ||
-        full.includes("/_generated/") ||
-        full.includes("/.expo/")
-      ) {
-        continue;
-      }
-      if (full.endsWith(".d.ts")) continue;
-      if (!full.startsWith("apps/cli/src/")) {
-        if (/\.test\.tsx?$/.test(full) || full.includes("/__tests__/")) {
-          continue;
+function isTestPath(relPath: string): boolean {
+  return /\.test\.tsx?$/.test(relPath) || relPath.includes("/__tests__/");
+}
+
+function scanTsFiles(
+  baseRel: string,
+  pattern: string,
+  predicate: (relPath: string) => boolean,
+): string[] {
+  const absBase = join(REPO_ROOT, baseRel);
+  if (!existsSync(absBase)) return [];
+  const out: string[] = [];
+  for (const rel of new Bun.Glob(pattern).scanSync({ cwd: absBase })) {
+    const full = `${baseRel}/${rel}`;
+    if (hasIgnoredSegment(full) || full.endsWith(".d.ts")) continue;
+    if (predicate(full)) out.push(full);
+  }
+  return out;
+}
+
+function collectCiRequiredFiles(): string[] {
+  const files = new Set<string>();
+
+  for (const file of scanTsFiles("apps/cli/src", "**/*.{ts,tsx}", () => true)) {
+    files.add(file);
+  }
+  for (const file of scanTsFiles(
+    "tests/codex-driver-parity",
+    "*.ts",
+    () => true,
+  )) {
+    files.add(file);
+  }
+
+  for (const entry of readdirSync(join(REPO_ROOT, "apps/web"), {
+    withFileTypes: true,
+  })) {
+    if (!entry.isDirectory() || IGNORED_WEB_TOP_DIRS.has(entry.name)) continue;
+    for (const file of scanTsFiles(
+      `apps/web/${entry.name}`,
+      "**/*.{ts,tsx}",
+      (full) => {
+        if (/\.native\.tsx?$/.test(full)) return false;
+        if (!isTestPath(full)) return true;
+        if (full.startsWith("apps/web/test-helpers/")) return true;
+        if (
+          /test-helpers\/mountWeb["']/.test(
+            readFileSync(join(REPO_ROOT, full), "utf8"),
+          )
+        ) {
+          return true;
         }
-      }
-      if (full.startsWith("apps/web/") && /\.native\.tsx?$/.test(full)) {
-        continue;
-      }
-      if (
-        full.startsWith("apps/mobile/") &&
-        (full.startsWith("apps/mobile/scripts/") ||
-          full.startsWith("apps/mobile/store-shots/"))
-      ) {
-        continue;
-      }
-      files.push(full);
+        return false;
+      },
+    )) {
+      files.add(file);
     }
   }
 
-  for (const rel of new Bun.Glob("*/src/**/*.{ts,tsx}").scanSync({
-    cwd: join(REPO_ROOT, "packages"),
-  })) {
-    const full = `packages/${rel}`;
-    if (
-      full.includes("/node_modules/") ||
-      full.includes("/dist/") ||
-      full.endsWith(".d.ts") ||
-      /\.test\.tsx?$/.test(full) ||
-      full.includes("/__tests__/")
-    ) {
-      continue;
-    }
-    files.push(full);
+  for (const file of scanTsFiles(
+    "apps/web/store/__tests__/sim",
+    "**/*.ts",
+    () => true,
+  )) {
+    files.add(file);
+  }
+  for (const simRoot of [
+    "apps/web/store/__tests__/inboxSimHarness.ts",
+    "apps/web/store/__tests__/inboxConvergenceSim.test.ts",
+    "apps/web/store/__tests__/inboxMultiWindowSim.test.ts",
+    "apps/web/scripts/sim.ts",
+  ]) {
+    if (existsSync(join(REPO_ROOT, simRoot))) files.add(simRoot);
+  }
+  for (const file of scanTsFiles(
+    "apps/web/scripts",
+    "sync-probe*.ts",
+    () => true,
+  )) {
+    files.add(file);
+  }
+
+  for (const file of scanTsFiles(
+    "apps/server/convex",
+    "**/*.{ts,tsx}",
+    (full) => !isTestPath(full),
+  )) {
+    files.add(file);
+  }
+  for (const file of scanTsFiles(
+    "apps/server/test-helpers",
+    "**/*.{ts,tsx}",
+    () => true,
+  )) {
+    files.add(file);
+  }
+
+  for (const file of scanTsFiles(
+    "apps/relay",
+    "{src,test}/**/*.{ts,tsx}",
+    () => true,
+  )) {
+    files.add(file);
+  }
+  for (const file of scanTsFiles(
+    "apps/evals",
+    "{src,fixtures}/**/*.{ts,tsx}",
+    () => true,
+  )) {
+    files.add(file);
+  }
+  for (const file of scanTsFiles(
+    "apps/playground",
+    "{src,convex,runtime,scripts,worker}/**/*.{ts,tsx}",
+    () => true,
+  )) {
+    files.add(file);
+  }
+  if (existsSync(join(REPO_ROOT, "apps/playground/vite.config.ts"))) {
+    files.add("apps/playground/vite.config.ts");
+  }
+
+  for (const file of scanTsFiles(
+    "packages",
+    "*/{src,test}/**/*.{ts,tsx}",
+    () => true,
+  )) {
+    files.add(file);
   }
 
   return [...files].sort();
 }
 
+function collectMobileRequiredFiles(): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(join(REPO_ROOT, "apps/mobile"), {
+    withFileTypes: true,
+  })) {
+    if (entry.isDirectory()) {
+      if (IGNORED_MOBILE_TOP_DIRS.has(entry.name)) continue;
+      files.push(
+        ...scanTsFiles(
+          `apps/mobile/${entry.name}`,
+          "**/*.{ts,tsx}",
+          (full) => !isTestPath(full),
+        ),
+      );
+    } else if (
+      entry.isFile() &&
+      /\.tsx?$/.test(entry.name) &&
+      !entry.name.endsWith(".d.ts") &&
+      !/\.test\.tsx?$/.test(entry.name)
+    ) {
+      files.push(`apps/mobile/${entry.name}`);
+    }
+  }
+  return files.sort();
+}
+
 describe("typecheck program coverage", () => {
   test("every configured program parses cleanly and includes files", () => {
-    const projects = readConfiguredProjects();
+    const projects = readAllConfiguredProjects();
     for (const [name, relCfg] of Object.entries(projects)) {
       const absCfg = resolve(REPO_ROOT, relCfg);
       expect(existsSync(absCfg), `${name}: ${relCfg} exists`).toBe(true);
@@ -128,15 +248,30 @@ describe("typecheck program coverage", () => {
     }
   });
 
-  test("every source file is covered by at least one configured program", () => {
-    const projects = readConfiguredProjects();
+  test("every non-mobile source and covered test file belongs to a CI typecheck program", async () => {
+    const ciPrograms = await typecheckPrograms();
+    for (const localOnly of LOCAL_ONLY_PROGRAMS) {
+      expect(Object.hasOwn(ciPrograms, localOnly)).toBe(false);
+    }
     const covered = new Set<string>();
-    for (const relCfg of Object.values(projects)) {
+    for (const relCfg of Object.values(ciPrograms)) {
       const { files } = parseProgramFiles(relCfg);
       for (const file of files) covered.add(file);
     }
 
-    const uncovered = collectSourceFiles().filter((file) => !covered.has(file));
+    const uncovered = collectCiRequiredFiles().filter(
+      (file) => !covered.has(file),
+    );
+    expect(uncovered).toEqual([]);
+  });
+
+  test("every mobile source file belongs to the mobile program", () => {
+    const projects = readAllConfiguredProjects();
+    const { files } = parseProgramFiles(projects.mobile);
+    const covered = new Set(files);
+    const uncovered = collectMobileRequiredFiles().filter(
+      (file) => !covered.has(file),
+    );
     expect(uncovered).toEqual([]);
   });
 });

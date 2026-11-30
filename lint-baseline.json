@@ -1255,7 +1255,7 @@
   },
   "apps/cli/src/check.ts": {
     "swarm/no-blocking-child-process-call": 7,
-    "swarm/no-comments": 138
+    "swarm/no-comments": 130
   },
   "apps/cli/src/checkCapacity.ts": {
     "swarm/no-comments": 52

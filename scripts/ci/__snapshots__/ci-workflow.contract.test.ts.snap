@@ -612,11 +612,10 @@ fi
     "env": undefined,
     "matrix": {
       "programs": [
-        "web-app web-store sim",
-        "web-components web-marketing",
-        "web-lib web-mount",
-        "cli cli-tests cli-e2e relay",
-        "convex convex-schema evals playground packages",
+        "web sim",
+        "cli-e2e convex convex-schema",
+        "cli cli-tests evals playground packages",
+        "web-mount relay",
       ],
     },
     "services": undefined,

@@ -5,14 +5,10 @@
 [projects]
 # The CLI's own script widens rootDir here (tsconfig.json sets rootDir to src,
 # and the CLI imports the convex generated api, whose files sit outside it).
-cli = "apps/cli/tsconfig.typecheck.json"
+cli = "apps/cli/tsconfig.src.json"
 cli-tests = "apps/cli/tsconfig.tests.json"
 cli-e2e = "apps/cli/tsconfig.e2e.json"
-web-store = "apps/web/tsconfig.store.json"
-web-lib = "apps/web/tsconfig.lib.json"
-web-marketing = "apps/web/tsconfig.marketing.json"
-web-components = "apps/web/tsconfig.components.json"
-web-app = "apps/web/tsconfig.app.json"
+web = "apps/web/tsconfig.json"
 convex-schema = "apps/server/convex/tsconfig.schema.json"
 convex = "apps/server/convex/tsconfig.json"
 packages = "packages/tsconfig.json"

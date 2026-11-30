@@ -66,6 +66,10 @@ import {
 } from "./checkOutcome.js";
 import { peakOfPids, recordPeak, type Peak } from "./watcherMemory.js";
 import { repoOf, startWhenSlotFrees } from "./checkCapacity.js";
+import {
+  resolveDirectoryProjects,
+  tsconfigRootFiles,
+} from "./check-tsconfig-files.js";
 import { tscFileVersion } from "./tscFileVersion.js";
 export * from "./checkCapacity.js";
 
@@ -157,42 +161,43 @@ export function resolveProjects(
     }
     return [{ name: slugOf(path.dirname(nearest)), tsconfig: nearest }];
   }
-  return names.map((name) => {
+  const seen = new Set<string>();
+  const resolved: CheckProject[] = [];
+  const pushUnique = (items: CheckProject[]) => {
+    for (const item of items) {
+      if (seen.has(item.name)) continue;
+      seen.add(item.name);
+      resolved.push(item);
+    }
+  };
+  for (const name of names) {
     const hit = configured?.find((p) => p.name === name);
-    if (hit) return hit;
-    // A path reads from the caller's directory first, then from the tree root,
-    // the way the config and the docs write paths (`outreach/backend` from inside outreach/backend).
+    if (hit) {
+      pushUnique([hit]);
+      continue;
+    }
     const bases = [path.resolve(cwd, name), path.resolve(root, name)];
     const isFile = /tsconfig[^/]*\.json$/.test(name);
-    // A directory a configured project lives in is that project, whatever its
-    // tsconfig is called (cli's is tsconfig.typecheck.json; the folder's plain
-    // tsconfig.json is a different program with errors of its own).
     if (!isFile) {
-      for (const abs of bases) {
-        const relDir = path.relative(root, abs) || ".";
-        const owners = fs.existsSync(abs)
-          ? (configured ?? []).filter(
-              (p) => path.dirname(path.normalize(p.tsconfig)) === relDir,
-            )
-          : [];
-        if (owners.length === 1) return owners[0];
+      const owners = resolveDirectoryProjects(root, bases, configured);
+      if (owners) {
+        pushUnique(owners);
+        continue;
       }
     }
     const candidates = bases.map((abs) =>
       isFile ? abs : path.join(abs, "tsconfig.json"),
     );
     const file = candidates.find((f) => fs.existsSync(f)) ?? candidates[0];
-    // Inside by path, not by string prefix: a sibling worktree (`repo-wt/`) starts with the tree's own path.
     const rel = path.relative(root, file);
     if (fs.existsSync(file) && !rel.startsWith("..") && !path.isAbsolute(rel)) {
-      // A path to a configured project's tsconfig is that project: its own
-      // name would start a second watcher holding the same program.
-      return (
+      pushUnique([
         configured?.find((p) => path.normalize(p.tsconfig) === rel) ?? {
           name: slugOf(path.dirname(rel)),
           tsconfig: rel,
-        }
-      );
+        },
+      ]);
+      continue;
     }
     const known = configured?.map((p) => p.name).join(", ");
     if (fs.existsSync(file)) {
@@ -203,7 +208,8 @@ export function resolveProjects(
     throw new Error(
       `unknown project '${name}': ${known ? `one of ${known}, or ` : ""}a directory with a tsconfig.json, or a tsconfig path`,
     );
-  });
+  }
+  return resolved;
 }
 
 /**
@@ -296,15 +302,26 @@ export function projectsTouching(
   if (!code.length) return [];
   return projects.filter((p) => {
     const files = programFiles(root, p);
+    const parsed = tsconfigRootFiles(root, p.tsconfig);
     const dir = path.dirname(p.tsconfig);
+    const normalizedConfig = path
+      .normalize(p.tsconfig)
+      .split(path.sep)
+      .join("/");
     const under = (f: string) => dir === "." || f.startsWith(`${dir}/`);
-    return code.some(
-      (f) =>
-        files?.has(f) ||
-        ((!files || !files.has(f)) &&
-          under(f) &&
-          !otherProjectOwns(root, projects, p, f)),
-    );
+    return code.some((f) => {
+      if (files?.has(f)) return true;
+      if (f === normalizedConfig) return true;
+      if (/(^|\/)(tsconfig[^/]*|package)\.json$/.test(f) && under(f)) {
+        return true;
+      }
+      if (parsed) return parsed.has(f);
+      return (
+        (!files || !files.has(f)) &&
+        under(f) &&
+        !otherProjectOwns(root, projects, p, f)
+      );
+    });
   });
 }
 
