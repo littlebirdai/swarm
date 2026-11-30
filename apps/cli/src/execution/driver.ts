@@ -24,6 +24,7 @@ import type {
   ResumeSpec,
   StartSpec,
 } from "@codecast/provider-contract";
+import type { OwnedGateState } from "./owned-agent-version.js";
 import type {
   DriverDeliveryResult,
   EnsureBindingRequest,
@@ -125,6 +126,7 @@ export function assertRuntimeDeliveryFence(
 export type OwnedReopen = {
   readonly checkpoint: string;
   readonly resume: boolean;
+  readonly cwd?: string;
   readonly options: EdgeJson;
 };
 
@@ -138,9 +140,7 @@ export interface OwnedRuntimeProfile {
   readonly provider: { readonly agent: OwnedAgent; readonly version: string };
   readonly isolation: string;
   readonly displaysMessages: boolean;
-  readonly checkVersion:
-    | (() => Promise<{ owned: boolean; message: string }>)
-    | null;
+  readonly checkVersion: (() => Promise<OwnedGateState>) | null;
   command(): readonly [string, ...string[]];
   observe(binding: ReadyBinding, event: CanonicalEvent): Promise<void>;
   receiptJournal?(
@@ -240,6 +240,7 @@ export const OWNED_VERSION_TIMEOUT_MS = 10_000;
 
 export class OwnedProfileSet {
   private readonly ready = new Set<OwnedAgent>();
+  private readonly gates = new Map<OwnedAgent, OwnedGateState>();
   private readonly profiles: OwnedRuntimeProfile[];
   private checking?: Promise<void>;
 
@@ -249,7 +250,19 @@ export class OwnedProfileSet {
     private readonly log: (message: string) => void,
   ) {
     this.profiles = [...immediate];
-    for (const profile of immediate) this.ready.add(profile.agent);
+    for (const agent of OWNED_AGENTS)
+      this.gates.set(agent, { status: "unknown" });
+    for (const profile of immediate) {
+      this.ready.add(profile.agent);
+      this.gates.set(profile.agent, {
+        status: "supported",
+        version: profile.provider.version,
+      });
+    }
+  }
+
+  gateState(agent: OwnedAgent): OwnedGateState {
+    return this.gates.get(agent) ?? { status: "unknown" };
   }
 
   ownedAgents(): OwnedAgent[] {
@@ -287,15 +300,35 @@ export class OwnedProfileSet {
 
   private async admit(profile: OwnedRuntimeProfile): Promise<boolean> {
     if (this.ready.has(profile.agent)) return true;
+    this.gates.set(profile.agent, { status: "probing" });
     try {
-      const check = await profile.checkVersion?.();
-      if (!check) return true;
-      this.log(`[owned-${profile.agent}] ${check.message}`);
-      if (!check.owned) return true;
+      const state = await profile.checkVersion?.();
+      if (!state) {
+        this.gates.set(profile.agent, {
+          status: "supported",
+          version: profile.provider.version,
+        });
+      } else {
+        this.gates.set(profile.agent, state);
+        const { describeOwnedGateState } =
+          await import("./owned-agent-version.js");
+        const label =
+          profile.agent === "claude"
+            ? "Claude Code"
+            : ownedLabel(profile.agent);
+        this.log(
+          `[owned-${profile.agent}] ${describeOwnedGateState(label, profile.provider.version, state)}`,
+        );
+        if (state.status !== "supported") return true;
+      }
     } catch (error) {
-      this.log(
-        `[owned-${profile.agent}] version check failed: ${String(error)}`,
-      );
+      const detail = error instanceof Error ? error.message : String(error);
+      this.gates.set(profile.agent, {
+        status: "failed",
+        reason: "probe-error",
+        detail,
+      });
+      this.log(`[owned-${profile.agent}] version check failed: ${detail}`);
       return false;
     }
     this.profiles.push(profile);

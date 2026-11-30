@@ -4847,22 +4847,6 @@ export const updateAgentPermissionModes = mutation({
   },
 });
 
-/** Settings → Agents "Claude sessions run in" (web through the store, `cast config claude_backend`). */
-export const setClaudeBackend = mutation({
-  args: {
-    backend: v.union(v.literal("sdk"), v.literal("tmux")),
-    api_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const userId = args.api_token
-      ? await getAuthenticatedUserId(ctx, args.api_token)
-      : await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-    await ctx.db.patch(userId, { claude_backend: args.backend });
-    return { claude_backend: args.backend };
-  },
-});
-
 export const getAgentDefaultParams = query({
   args: {},
   handler: async (ctx) => {

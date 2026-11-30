@@ -261,7 +261,6 @@ test("moved inbox placement and thread pin patches go through the status writer"
     "conversationMetadata.ts updateProjectPath conversation._id: dynamic(patch)",
     "conversationMetadata.ts updateSessionId args.conversation_id: dynamic(patch)",
     "conversationNav.ts backfillNavPromptsPage m._id: dynamic(nav)",
-    "conversationStatus.ts setSessionError convId: dynamic(safetyPatch)",
     "conversationStatus.ts updateGitState convId: dynamic(next)",
     "dispatch.ts SIDE_EFFECTS doc._id: dynamic(updates)",
     "dispatch.ts applyPatches existing._id: dynamic(merged)",

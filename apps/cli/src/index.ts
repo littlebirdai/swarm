@@ -7867,7 +7867,6 @@ const CONFIG_SETTABLE_KEYS = [
 ] as const;
 const CONFIG_ALL_KEYS: readonly string[] = [
   ...CONFIG_SETTABLE_KEYS,
-  "claude_backend",
   "subagents.per_session",
   "subagents.per_machine",
   "check.per_machine",
@@ -8209,38 +8208,6 @@ program
         console.error(
           "That leaves typecheck watchers no memory: one runs at a time, whatever its size.",
         );
-      return;
-    }
-
-    // Where new Claude sessions run: the same setting as Settings → Agents, so it is written to the
-    // account too (the heartbeat would otherwise put the account's choice back).
-    if (key === "claude_backend") {
-      const { asClaudeBackend, DEFAULT_CLAUDE_BACKEND } =
-        await import("@codecast/agent-clients/claudeBackend");
-      if (value === undefined) {
-        console.log(
-          `claude_backend: ${config?.claude_backend ?? `(not set: ${DEFAULT_CLAUDE_BACKEND})`}`,
-        );
-        return;
-      }
-      const backend = asClaudeBackend(value);
-      if (!backend) {
-        console.error("claude_backend takes sdk or tmux");
-        process.exit(1);
-      }
-      writeConfig({ ...(config || {}), claude_backend: backend });
-      console.log(`Updated claude_backend: ${backend}`);
-      try {
-        const { ConvexHttpClient } = await import("convex/browser");
-        await (new ConvexHttpClient(config!.convex_url!) as any).mutation(
-          "users:setClaudeBackend",
-          { api_token: config!.auth_token, backend },
-        );
-      } catch {
-        console.log(
-          "Not saved to your account (offline?); the daemon follows the account, so Settings → Agents decides.",
-        );
-      }
       return;
     }
 

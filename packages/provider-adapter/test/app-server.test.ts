@@ -495,25 +495,39 @@ it.effect(
 );
 
 it.effect(
-  "registry and initialization reject unverified versions before thread start",
+  "registry and initialization reject versions below minimum and accept newer versions",
   () =>
     Effect.promise(async () => {
-      const fake = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/0.171.0" });
-      expect(fake.client.provider.capabilities).toEqual([
+      const older = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/0.153.3" });
+      expect(older.client.provider.capabilities).toEqual([
         "own",
         "steer-mid-turn",
         "interrupt",
         "prompts",
         "resume",
       ]);
-      expect(await fake.client.start(fake.spec)).toMatchObject({
+      expect(await older.client.start(older.spec)).toMatchObject({
         status: "refused",
         code: "agent-version",
       });
       expect(
-        fake.raw.some(({ line }) => line.includes("codex_cli_rs/0.171.0")),
+        older.raw.some(({ line }) => line.includes("codex_cli_rs/0.153.3")),
       ).toBe(true);
-      expect(fake.observed()).toEqual([]);
+      expect(older.observed()).toEqual([]);
+
+      const newer = fixture({ FIXTURE_USER_AGENT: "codex_cli_rs/0.172.0" });
+      const opened = await newer.client.start(newer.spec);
+      expect(opened).toMatchObject({ status: "opened" });
+      if (opened.status === "opened") await opened.session.close();
+
+      const missingCap = fixture({
+        FIXTURE_USER_AGENT: "codex_cli_rs/0.172.0",
+        FIXTURE_NO_EXPERIMENTAL_API: "1",
+      });
+      expect(await missingCap.client.start(missingCap.spec)).toMatchObject({
+        status: "refused",
+        code: "missing-capability",
+      });
     }),
 );
 

@@ -1,0 +1,78 @@
+export const MIN_PROVIDER_VERSIONS = {
+  claude: "2.1.319",
+  codex: "0.153.4",
+  grok: "1.0.13",
+} as const;
+
+export type SupportedProviderAgent = keyof typeof MIN_PROVIDER_VERSIONS;
+
+type ParsedSemver = {
+  readonly major: number;
+  readonly minor: number;
+  readonly patch: number;
+  readonly prerelease: readonly string[];
+};
+
+const semverPattern =
+  /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/u;
+const numericIdentifier = /^\d+$/u;
+
+export function parseSemver(version: string): ParsedSemver | undefined {
+  const match = semverPattern.exec(version.trim());
+  if (!match) return undefined;
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3]),
+    prerelease: match[4] ? match[4].split(".") : [],
+  };
+}
+
+function comparePrerelease(
+  left: readonly string[],
+  right: readonly string[],
+): number {
+  if (left.length === 0 && right.length === 0) return 0;
+  if (left.length === 0) return 1;
+  if (right.length === 0) return -1;
+  const limit = Math.min(left.length, right.length);
+  for (let index = 0; index < limit; index += 1) {
+    const a = left[index]!;
+    const b = right[index]!;
+    if (a === b) continue;
+    const aNumeric = numericIdentifier.test(a);
+    const bNumeric = numericIdentifier.test(b);
+    if (aNumeric && bNumeric) return Number(a) - Number(b);
+    if (aNumeric) return -1;
+    if (bNumeric) return 1;
+    return a < b ? -1 : 1;
+  }
+  return left.length - right.length;
+}
+
+export function compareSemver(left: string, right: string): number | undefined {
+  const a = parseSemver(left);
+  const b = parseSemver(right);
+  if (!a || !b) return undefined;
+  if (a.major !== b.major) return a.major - b.major;
+  if (a.minor !== b.minor) return a.minor - b.minor;
+  if (a.patch !== b.patch) return a.patch - b.patch;
+  return comparePrerelease(a.prerelease, b.prerelease);
+}
+
+export function meetsMinVersion(version: string, minVersion: string): boolean {
+  const compared = compareSemver(version, minVersion);
+  return compared !== undefined && compared >= 0;
+}
+
+export function isSupportedProviderVersion(
+  agent: string,
+  version: string,
+): boolean {
+  if (agent === "grok") return version === MIN_PROVIDER_VERSIONS.grok;
+  if (agent === "claude")
+    return meetsMinVersion(version, MIN_PROVIDER_VERSIONS.claude);
+  if (agent === "codex")
+    return meetsMinVersion(version, MIN_PROVIDER_VERSIONS.codex);
+  return false;
+}

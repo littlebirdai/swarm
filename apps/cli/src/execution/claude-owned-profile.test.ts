@@ -97,6 +97,7 @@ test("a Claude session without a transcript reopens as a start with the same ses
   expect(await profile().reopen(binding, request)).toEqual({
     checkpoint: binding.runtimeId,
     resume: false,
+    cwd: "/fixture",
     options: {
       sessionId: binding.runtimeId,
       permissionMode: "default",
@@ -108,6 +109,7 @@ test("a Claude session without a transcript reopens as a start with the same ses
   expect(await profile().reopen(binding, request)).toEqual({
     checkpoint: binding.runtimeId,
     resume: true,
+    cwd: "/fixture",
     options: { permissionMode: "default", model: "opus" },
   });
 });

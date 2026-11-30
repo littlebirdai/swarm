@@ -5536,9 +5536,6 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       modes as any,
     );
   },
-  setClaudeBackend: async (ctx, _userId, [backend]: ["sdk" | "tmux"]) => {
-    return await ctx.runMutation!(api.users.setClaudeBackend, { backend });
-  },
   setAgentDefaultParams: async (
     ctx,
     _userId,

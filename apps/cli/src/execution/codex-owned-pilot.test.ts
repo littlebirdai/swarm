@@ -178,6 +178,8 @@ test("the enabled pilot starts an owned session and resumes its checkpoint with 
       approvalPolicy: "never",
     }),
   })!;
+  await first.checkVersions();
+  await resumed.checkVersions();
   const journal = new InMemoryExecutionOperationJournal();
   function run(boot: string, pilot: typeof first) {
     const request = {

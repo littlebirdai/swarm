@@ -325,7 +325,6 @@ export const NEVER_UNDO_POLICY: UndoPolicy = {
   // Settings
   setAgentDefaultParams: SETTINGS,
   setAgentPermissionModes: SETTINGS,
-  setClaudeBackend: SETTINGS,
   setCapabilityBinding: SETTINGS,
   shareToKit: never(
     "share: it publishes to the team; Remove from kit takes it back",

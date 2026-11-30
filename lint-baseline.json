@@ -3168,7 +3168,7 @@
   },
   "apps/cli/src/index.ts": {
     "swarm/no-blocking-child-process-call": 68,
-    "swarm/no-comments": 1632
+    "swarm/no-comments": 1630
   },
   "apps/cli/src/infraExit.ts": {
     "swarm/no-comments": 1
@@ -12977,7 +12977,7 @@
     "swarm/no-comments": 12
   },
   "apps/server/convex/users.ts": {
-    "swarm/no-comments": 562
+    "swarm/no-comments": 561
   },
   "apps/server/convex/vaultMirror.test.ts": {
     "swarm/no-comments": 10
@@ -14331,7 +14331,7 @@
   },
   "apps/web/app/settings/agents/page.tsx": {
     "swarm/ime-safe-key-handlers": 1,
-    "swarm/no-comments": 10
+    "swarm/no-comments": 9
   },
   "apps/web/app/settings/approvals/page.tsx": {
     "swarm/no-comments": 6

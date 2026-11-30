@@ -61,6 +61,7 @@ export const PILOT_RESUME_BUSY_ERROR =
 
 export type SessionErrorOptions = {
   force?: boolean;
+  failed?: boolean;
   onlyIfEquals?: string;
   throwOnError?: boolean;
 };
@@ -431,6 +432,7 @@ export async function reportPilotFailure(
   log: (message: string) => void,
   binding: ReadyBinding,
   message: string,
+  failed = false,
 ): Promise<void> {
   display.sendAgentStatus(
     display.syncService,
@@ -439,7 +441,10 @@ export async function reportPilotFailure(
     "stopped",
   );
   await display.syncService
-    .setSessionError(binding.conversationId, message, { force: true })
+    .setSessionError(binding.conversationId, message, {
+      force: true,
+      ...(failed ? { failed: true } : {}),
+    })
     .catch((error) => {
       log(`[owned-codex] session error update failed: ${String(error)}`);
     });

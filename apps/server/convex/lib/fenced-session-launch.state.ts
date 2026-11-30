@@ -14,8 +14,23 @@ import type { MutationCtx } from "../_generated/server";
 import { DEVICE_ONLINE_MS } from "../deviceRouting";
 import { enqueueStartSession, ownDevice, resolveOwnerDevice } from "../devices";
 import { initializeFencedExecutionInDb } from "../executionBindings";
+import { enqueuePendingMessage } from "../pendingMessages";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./execution-binding.validators";
 import { bootOwnsAgent, registeredDaemonBoot } from "./execution-daemon.state";
+import { patchConversationLifecycle } from "./sessionStatusWriter";
+
+function unsupportedOwnedLaunchOptions(launch: {
+  stable_mode?: string;
+  stable_exclude?: string[];
+  cc_account?: string;
+}): string[] {
+  const unsupported: string[] = [];
+  if (launch.cc_account) unsupported.push("cc_account");
+  if (launch.stable_mode && launch.stable_mode !== "off")
+    unsupported.push("stable_mode");
+  if (launch.stable_exclude?.length) unsupported.push("stable_exclude");
+  return unsupported;
+}
 
 export async function enrollFreshOwnedRuntime(
   ctx: Pick<MutationCtx, "db">,
@@ -36,17 +51,7 @@ export async function enrollFreshOwnedRuntime(
   },
   now: number,
 ): Promise<boolean> {
-  if (
-    !launch.project_path?.trim() ||
-    launch.cc_account ||
-    launch.isolated ||
-    launch.worktree_name ||
-    launch.stable_mode ||
-    launch.stable_exclude?.length
-  )
-    return false;
-  const person = await ctx.db.get(userId);
-  if (agent === "claude" && person?.claude_backend === "tmux") return false;
+  if (!launch.project_path?.trim()) return false;
   const target = await resolveOwnerDevice(ctx, userId, {
     projectPath: launch.project_path,
     gitRoot: launch.git_root,
@@ -66,8 +71,27 @@ export async function enrollFreshOwnedRuntime(
   const boot = await registeredDaemonBoot(ctx, userId, target);
   if (!bootOwnsAgent(boot, agent)) return false;
 
+  const unsupported = unsupportedOwnedLaunchOptions(launch);
+  if (unsupported.length > 0) {
+    await patchConversationLifecycle(ctx, conversationId, {
+      status: "completed",
+      session_error: `Owned ${agent === "claude" ? "Claude Code" : "Codex"} launch does not support ${unsupported.join(", ")} yet`,
+    });
+    return true;
+  }
+
+  const person = await ctx.db.get(userId);
   const defaultModel = launch.model ?? person?.default_models?.[agent];
   const model = defaultModel && findModelOption(agent, defaultModel)?.cliAlias;
+  const isolation =
+    launch.isolated || launch.worktree_name
+      ? {
+          ...(launch.isolated ? { isolated: true } : {}),
+          ...(launch.worktree_name
+            ? { worktreeName: launch.worktree_name }
+            : {}),
+        }
+      : undefined;
   await initializeFencedExecutionInDb(ctx, userId, {
     conversationId,
     now,
@@ -75,6 +99,7 @@ export async function enrollFreshOwnedRuntime(
       requestedAgent: agent,
       transport: OWNED_RUNTIMES[agent].transport,
       projectPath: launch.project_path,
+      ...(isolation ? { isolation } : {}),
       model: model || undefined,
       effort: launch.effort,
       configurationRevision: 1,
@@ -172,12 +197,11 @@ export async function enrollLocalOwnedLaunch(
   if (
     !isOwnedAgent(start.agentType) ||
     (start.callerUserId && start.callerUserId !== runner) ||
-    start.definition ||
-    start.prompt
+    start.definition
   )
     return false;
 
-  return await enrollFreshOwnedRuntime(
+  const enrolled = await enrollFreshOwnedRuntime(
     ctx,
     runner,
     start.agentType,
@@ -196,6 +220,17 @@ export async function enrollLocalOwnedLaunch(
     },
     Date.now(),
   );
+  if (enrolled && start.prompt?.trim()) {
+    const conversation = await ctx.db.get(start.conversationId);
+    if (conversation?.execution_protocol_state === "fenced") {
+      await enqueuePendingMessage(ctx, conversation, runner, {
+        content: start.prompt,
+        client_id: launchPromptId(conversation, "start"),
+        human: true,
+      });
+    }
+  }
+  return enrolled;
 }
 
 export async function enqueueFreshLocalSession(

@@ -16,6 +16,7 @@ import {
   readyBindingWire,
 } from "./execution-binding.state";
 import type { Id } from "../_generated/dataModel";
+import { patchConversationLifecycle } from "./sessionStatusWriter";
 import {
   requireNonEmpty,
   type RuntimeCapability,
@@ -584,6 +585,12 @@ export async function publishStartOutcomeInDb(
     suspected_runtime_id: args.suspectedRuntimeId,
     updated_at: args.now,
   });
+  if (head.current_epoch === args.epoch) {
+    await patchConversationLifecycle(ctx, args.conversationId, {
+      status: "completed",
+      session_error: args.failureMessage,
+    });
+  }
   return { accepted: true };
 }
 

@@ -2962,6 +2962,7 @@ export class SyncService {
       error,
       only_if_equals: opts.onlyIfEquals,
       ...(opts.force ? { force: true } : {}),
+      ...(opts.failed ? { failed: true } : {}),
       api_token: this.apiToken,
     }).catch((err) => {
       if (opts.throwOnError) throw err;

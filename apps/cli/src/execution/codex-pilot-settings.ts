@@ -16,10 +16,11 @@ import { withWorktreeConfig } from "../worktreeEnv.js";
 import { deliveryFence } from "./codex-pilot-delivery.js";
 import type { CodexPilotDisplayEffect } from "./codex-pilot-display.js";
 import { CodexAppServerRuntimeDriver } from "./drivers/codex-app-server.js";
-import type {
-  OwnedRuntimeProfile,
-  RuntimeDriver,
-  RuntimeDriverRegistry,
+import {
+  OWNED_VERSION_TIMEOUT_MS,
+  type OwnedRuntimeProfile,
+  type RuntimeDriver,
+  type RuntimeDriverRegistry,
 } from "./driver.js";
 import type { EnsureBindingRequest } from "./types.js";
 import type { ClaudeOwnedOptions } from "./claude-owned-profile.js";
@@ -100,17 +101,14 @@ export async function codexPilotSettings(
   instructions: CodexPilotInstructions,
   request: EnsureBindingRequest,
   permissions: Permissions,
+  cwd = request.target.projectPath,
 ): Promise<EdgeJson> {
   const { sandbox, approvalPolicy } = permissions;
   const developerInstructions = (
-    await instructions(
-      request.target.projectPath,
-      {},
-      request.target.conversationId,
-    )
+    await instructions(cwd, {}, request.target.conversationId)
   )?.text;
   return withWorktreeConfig({
-    cwd: request.target.projectPath,
+    cwd,
     ...(request.configuration.model
       ? { model: request.configuration.model }
       : {}),
@@ -126,28 +124,48 @@ export async function codexPilotSettings(
 export function ownedProfiles(options: PilotOptions) {
   const { claude } = options;
   return {
-    immediate: [codexOwnedProfile(options)],
+    immediate: [] as readonly OwnedRuntimeProfile[],
     gated: async (): Promise<readonly OwnedRuntimeProfile[]> => {
-      if (!claude) return [];
-      const { claudeOwnedProfile } = await import("./claude-owned-profile.js");
-      return [claudeOwnedProfile(claude)];
+      const profiles: OwnedRuntimeProfile[] = [codexOwnedProfile(options)];
+      if (claude) {
+        const { claudeOwnedProfile } =
+          await import("./claude-owned-profile.js");
+        profiles.push(claudeOwnedProfile(claude));
+      }
+      return profiles;
     },
   };
 }
 
 export function codexOwnedProfile(
   options: Pick<PilotOptions, "command" | "permissions" | "instructions">,
+  versionTimeoutMs = OWNED_VERSION_TIMEOUT_MS,
 ): OwnedRuntimeProfile {
   return {
     agent: "codex",
     provider: { agent: "codex", version: "0.153.4" },
     isolation: OWNED_RUNTIMES.codex.transport,
     displaysMessages: true,
-    checkVersion: null,
+    async checkVersion() {
+      const { checkOwnedVersion, codexVersionCommand } =
+        await import("./owned-agent-version.js");
+      return checkOwnedVersion(
+        codexVersionCommand(options.command()),
+        "0.153.4",
+        versionTimeoutMs,
+      );
+    },
     beforeSteer: () => {},
     observe: async () => {},
     command: options.command,
     async start(request, open) {
+      const cwd =
+        request.target.isolation?.isolated ||
+        request.target.isolation?.worktreeName
+          ? await (
+              await import("./owned-worktree.js")
+            ).resolveOwnedWorkingDirectory(request)
+          : request.target.projectPath;
       const defaults = options.permissions();
       const permissions = {
         sandbox: request.target.isolation?.sandbox ?? defaults.sandbox,
@@ -157,13 +175,14 @@ export function codexOwnedProfile(
       const session = await open({
         session: request.target.conversationId,
         run: request.target.epoch,
-        cwd: request.target.projectPath,
+        cwd,
         afterSeq: 1,
         fencing_token: request.operationId,
         options: await codexPilotSettings(
           options.instructions,
           request,
           permissions,
+          cwd,
         ),
       });
       const threadId = session.getCheckpoint();
@@ -184,14 +203,23 @@ export function codexOwnedProfile(
       };
     },
     async reopen(binding, request) {
+      const cwd =
+        request.target.isolation?.isolated ||
+        request.target.isolation?.worktreeName
+          ? await (
+              await import("./owned-worktree.js")
+            ).resolveOwnedWorkingDirectory(request)
+          : request.target.projectPath;
       const checkpoint = checkpointOf(binding);
       return {
         checkpoint: checkpoint.threadId,
         resume: true,
+        cwd,
         options: await codexPilotSettings(
           options.instructions,
           request,
           checkpoint,
+          cwd,
         ),
       };
     },

@@ -37,6 +37,7 @@ import type { ProviderFrame } from "./provider-wire";
 import { failedAction, project, providerSession } from "./provider-session";
 import { claudeTurns } from "./claude-sdk-turns";
 import { deliveryClientId, providerReceipts } from "./provider-receipts";
+import { MIN_PROVIDER_VERSIONS, meetsMinVersion } from "./version";
 
 const name = "Claude SDK";
 const noReceipt = inDoubt(
@@ -235,15 +236,28 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
                   "Claude SDK did not confirm interrupt",
                 );
         } else if ("claude_code_version" in valid.success) {
-          if (valid.success.claude_code_version === options.provider.version) {
+          const reported = valid.success.claude_code_version;
+          const missingControl = valid.success.supported_control_requests
+            ? (["interrupt", "can_use_tool"] as const).find(
+                (required) =>
+                  !valid.success.supported_control_requests?.includes(required),
+              )
+            : undefined;
+          if (!meetsMinVersion(reported, MIN_PROVIDER_VERSIONS.claude)) {
+            error = processError(
+              "agent-version",
+              `Claude Code ${reported} is below the minimum supported version ${MIN_PROVIDER_VERSIONS.claude}`,
+            );
+          } else if (missingControl) {
+            error = processError(
+              "missing-capability",
+              `Claude Code ${reported} does not support required control request "${missingControl}"`,
+            );
+          } else {
             ready = true;
             for (const receipt of receipts.replay)
               work.push(durable({ kind: "receipt", body: receipt }, null));
-          } else
-            error = processError(
-              "agent-version",
-              "Claude SDK reported a different version",
-            );
+          }
         }
         acknowledge = transport.settle(id, response.response, error);
       }

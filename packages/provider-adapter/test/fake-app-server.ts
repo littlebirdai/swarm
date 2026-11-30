@@ -11,6 +11,19 @@ import {
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
+if (process.argv.includes("--version")) {
+  if (process.env.FIXTURE_CODEX_VERSION_HANG)
+    await new Promise(() => setInterval(() => {}, 60_000));
+  const userAgent =
+    process.env.FIXTURE_USER_AGENT ?? "codex_cli_rs/0.153.4 (fixture)";
+  const version =
+    process.env.FIXTURE_CODEX_VERSION ??
+    userAgent.match(/\/(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)/u)?.[1] ??
+    "0.153.4";
+  process.stdout.write(`codex-cli ${version}\n`);
+  process.exit(0);
+}
+
 const directory = process.argv[2]!;
 let threadId = "codex-fixture-thread";
 let turnId = "";
@@ -66,6 +79,9 @@ inbox.on("line", (line) => {
         result: {
           userAgent:
             process.env.FIXTURE_USER_AGENT ?? "codex_cli_rs/0.153.4 (fixture)",
+          ...(process.env.FIXTURE_NO_EXPERIMENTAL_API
+            ? { capabilities: { experimentalApi: false } }
+            : {}),
         },
       });
       return;

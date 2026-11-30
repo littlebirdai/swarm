@@ -39,6 +39,7 @@ import {
   ownProviderProcess,
   type RpcId,
 } from "./provider-process";
+import { MIN_PROVIDER_VERSIONS, meetsMinVersion } from "./version";
 
 type ServerPrompt = { id: RpcId; turn: string; wire: typeof Prompt.Type };
 const dialect = {
@@ -488,13 +489,24 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
           ),
         ),
       );
+      const reportedVersion = initialized.userAgent.match(
+        /\/(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)(?:\s|$)/u,
+      )?.[1];
       if (
-        initialized.userAgent.match(/\/(\d+\.\d+\.\d+)(?:\s|$)/u)?.[1] !==
-        options.provider.version
+        !reportedVersion ||
+        !meetsMinVersion(reportedVersion, MIN_PROVIDER_VERSIONS.codex)
       ) {
         return yield* processError(
           "agent-version",
-          "Codex app-server reported a different version",
+          reportedVersion
+            ? `Codex app-server ${reportedVersion} is below the minimum supported version ${MIN_PROVIDER_VERSIONS.codex}`
+            : `Codex app-server did not report a valid version (minimum ${MIN_PROVIDER_VERSIONS.codex})`,
+        );
+      }
+      if (initialized.capabilities?.experimentalApi === false) {
+        return yield* processError(
+          "missing-capability",
+          "Codex app-server does not support experimentalApi",
         );
       }
       yield* transport

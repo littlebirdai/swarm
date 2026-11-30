@@ -233,6 +233,10 @@ export class CodexOwnedPilot {
     return this.profiles.ownedAgents();
   }
 
+  gateState(agent: OwnedAgent) {
+    return this.profiles.gateState(agent);
+  }
+
   checkVersions(): Promise<void> {
     return this.profiles.checkVersions();
   }
@@ -530,7 +534,7 @@ export class CodexOwnedPilot {
           session: claim.session,
           run: claim.run,
           fencing_token: claim.fencing_token,
-          cwd: request.target.projectPath,
+          cwd: reopen.cwd ?? request.target.projectPath,
           afterSeq: Math.max(previous, 1),
           options: reopen.options,
         },
@@ -722,6 +726,17 @@ export class CodexOwnedPilot {
       message,
     );
     await this.close();
+  }
+
+  async failOpen(binding: ReadyBinding, error: unknown): Promise<void> {
+    const message = error instanceof Error ? error.message : String(error);
+    await reportPilotFailure(
+      this.options.display,
+      this.options.log,
+      binding,
+      message,
+      true,
+    );
   }
 
   close(): Promise<void> {

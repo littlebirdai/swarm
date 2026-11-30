@@ -54,6 +54,22 @@ it.effect("initialize retains a wrong version and refuses to open", () =>
     });
     expect(fake.raw.some(({ line }) => line.includes("2.1.318"))).toBe(true);
     expect(fake.observed()).toEqual([]);
+
+    const newer = fixture({ FIXTURE_CLAUDE_VERSION: "2.1.326" });
+    const opened = await newer.client.start(newer.spec);
+    expect(opened).toMatchObject({ status: "opened" });
+    if (opened.status === "opened") await opened.session.close();
+
+    const missingControl = fixture({
+      FIXTURE_CLAUDE_VERSION: "2.1.326",
+      FIXTURE_CLAUDE_SUPPORTED_CONTROLS: "interrupt",
+    });
+    expect(
+      await missingControl.client.start(missingControl.spec),
+    ).toMatchObject({
+      status: "refused",
+      code: "missing-capability",
+    });
   }),
 );
 

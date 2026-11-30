@@ -26,7 +26,13 @@ type Permit = Extract<PermitsNextResponse, { status: "permit" }>;
 
 const conversationId = "claude-conversation";
 
-export type ClaudeVersionFixture = "match" | "mismatch" | "missing" | "hang";
+export type ClaudeVersionFixture =
+  | "match"
+  | "newer"
+  | "mismatch"
+  | "missing"
+  | "hang"
+  | "missing-capability";
 
 export function claudeFixture(version: ClaudeVersionFixture = "match") {
   const directory = mkdtempSync(join(tmpdir(), "owned-claude-"));
@@ -82,7 +88,11 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
   });
   const transport: ExecutionConvexTransport = {
     async executionControlQuery() {
-      return version === "match" ? [item()] : [];
+      return version === "match" ||
+        version === "newer" ||
+        version === "missing-capability"
+        ? [item()]
+        : [];
     },
     subscribeExecutionControlQuery() {
       return () => {};
@@ -242,7 +252,14 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
                 `FAKE_CLAUDE_DIR=${directory}`,
                 ...(version === "hang" ? ["FAKE_CLAUDE_VERSION_HANG=1"] : []),
                 ...(version === "mismatch"
-                  ? ["FAKE_CLAUDE_VERSION=2.1.400"]
+                  ? ["FAKE_CLAUDE_VERSION=2.1.318"]
+                  : []),
+                ...(version === "newer" ? ["FAKE_CLAUDE_VERSION=2.1.326"] : []),
+                ...(version === "missing-capability"
+                  ? [
+                      "FAKE_CLAUDE_VERSION=2.1.326",
+                      "FAKE_CLAUDE_SUPPORTED_CONTROLS=interrupt",
+                    ]
                   : []),
                 process.execPath,
               ],

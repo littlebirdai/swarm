@@ -280,7 +280,11 @@ export class DaemonExecutionRuntime {
   processWorkUpdate(value: unknown): Promise<void> {
     if (this.stopped) return Promise.resolve();
     const work = parseWork(value);
-    const next = this.workChain.then(() => this.processItems(work));
+    const next = this.workChain.then(async () => {
+      await this.ownedPilot?.checkVersions();
+      if (this.stopped) return;
+      await this.processItems(work);
+    });
     this.workChain = next.catch(() => {});
     return next;
   }
@@ -483,6 +487,9 @@ export class DaemonExecutionRuntime {
           return;
         }
         this.stopPilotPoll(conversationId);
+        if (!activated && !(error instanceof CodexPilotLeaseBusy)) {
+          await pilot.failOpen(current.binding, error).catch(() => {});
+        }
         if (!activated && !pilot.closed) {
           pilot.markParkFailure(
             error instanceof CodexPilotLeaseBusy
@@ -731,6 +738,9 @@ export class DaemonExecutionRuntime {
             await this.failPilotLeaseRetry(pilot, binding, error);
           }
           return;
+        }
+        if (!activated && !(error instanceof CodexPilotLeaseBusy)) {
+          await pilot.failOpen(binding, error).catch(() => {});
         }
         if (!activated && !pilot.closed) {
           pilot.markParkFailure(

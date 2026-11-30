@@ -5,13 +5,13 @@ import {
   OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { claudeSendUuid } from "@codecast/provider-adapter";
+import {
+  MIN_PROVIDER_VERSIONS,
+  claudeSendUuid,
+} from "@codecast/provider-adapter";
 import type { DeliveryReceiptJournal } from "@codecast/provider-contract";
 import { parseClaudeArgs } from "../claudeSdk/options.js";
-import {
-  checkOwnedVersion,
-  describeVersionCheck,
-} from "./owned-agent-version.js";
+import { checkOwnedVersion } from "./owned-agent-version.js";
 import {
   readClaudeCheckpoint,
   rotatedCheckpoint,
@@ -55,7 +55,7 @@ export type ClaudeOwnedOptions = {
 
 export const OWNED_CLAUDE_PROVIDER = {
   agent: "claude",
-  version: "2.1.319",
+  version: MIN_PROVIDER_VERSIONS.claude,
 } as const;
 
 function isPermissionMode(mode: unknown): mode is ClaudePermissionMode {
@@ -215,20 +215,12 @@ export function claudeOwnedProfile(
     provider: OWNED_CLAUDE_PROVIDER,
     isolation: OWNED_RUNTIMES.claude.transport,
     displaysMessages: false,
-    async checkVersion() {
-      const check = await checkOwnedVersion(
+    checkVersion() {
+      return checkOwnedVersion(
         [...command(), "--version"],
         OWNED_CLAUDE_PROVIDER.version,
         options.versionTimeoutMs,
       );
-      return {
-        owned: check.status === "match",
-        message: describeVersionCheck(
-          "Claude Code",
-          OWNED_CLAUDE_PROVIDER.version,
-          check,
-        ),
-      };
     },
     command,
     beforeSteer(binding, { deliveryId, text }) {
@@ -316,7 +308,13 @@ export function claudeOwnedProfile(
     const sessionId =
       readClaudeCheckpoint(options.checkpointDir(), conversationId, epoch)
         ?.sessionId ?? handle.sessionId;
-    const cwd = request.target.projectPath;
+    const cwd =
+      request.target.isolation?.isolated ||
+      request.target.isolation?.worktreeName
+        ? await (
+            await import("./owned-worktree.js")
+          ).resolveOwnedWorkingDirectory(request)
+        : request.target.projectPath;
     const checkpoint = { epoch, sessionId, cwd };
     store(conversationId, checkpoint);
     transcripts.delete(conversationId);
@@ -332,6 +330,7 @@ export function claudeOwnedProfile(
     return {
       checkpoint: sessionId,
       resume,
+      cwd,
       options: {
         ...(resume ? {} : { sessionId }),
         permissionMode,

@@ -81,6 +81,7 @@ export const setSessionError = mutation({
     error: v.optional(v.string()),
     only_if_equals: v.optional(v.string()),
     force: v.optional(v.boolean()),
+    failed: v.optional(v.boolean()),
     api_token: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -102,7 +103,9 @@ export const setSessionError = mutation({
       [{ role: "assistant", content: args.error }],
       Date.now(),
     );
-    if (conv.session_error === args.error && !safetyPatch) return;
+    const shouldComplete = args.failed === true && conv.status !== "completed";
+    if (conv.session_error === args.error && !safetyPatch && !shouldComplete)
+      return;
     // A "couldn't start / no local checkout" error is impossible if the session
     // is actually running. Reject stale error writes (device-agnostic, so it holds
     // even for un-upgraded daemons) when a live managed session exists — that's a
@@ -121,8 +124,9 @@ export const setSessionError = mutation({
       )
         return;
     }
-    await ctx.db.patch(convId, {
+    await patchConversationLifecycle(ctx, convId, {
       session_error: args.error,
+      ...(shouldComplete ? { status: "completed" as const } : {}),
       ...safetyPatch,
     });
     if (safetyPatch) await onFreshApiErrorPark(ctx, conv.user_id, "safety");

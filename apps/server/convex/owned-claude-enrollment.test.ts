@@ -14,7 +14,11 @@ import {
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
-import { registerExecutionDaemonBootInDb } from "./lib/execution-daemon.state";
+import {
+  publishStartOutcomeInDb,
+  registerExecutionDaemonBootInDb,
+} from "./lib/execution-daemon.state";
+import { enrollLocalOwnedLaunch } from "./lib/fenced-session-launch.state";
 import { unownedRuntimeError } from "./lib/unowned-boot.state";
 
 const ownedCapabilities = [
@@ -25,7 +29,12 @@ const ownedCapabilities = [
 async function launch(
   agent_type: "claude_code" | "codex",
   owned: OwnedAgent[],
-  claudeBackend?: "sdk" | "tmux",
+  extra?: {
+    isolated?: boolean;
+    worktree_name?: string;
+    stable_mode?: string;
+    stable_exclude?: string[];
+  },
 ) {
   const f = await setupRunLease();
   await f.t.run(async ({ db }) => {
@@ -43,10 +52,6 @@ async function launch(
       owned_agents,
     });
   await register(owned);
-  if (claudeBackend)
-    await asUser(f.t, f.owner).mutation(api.users.setClaudeBackend, {
-      backend: claudeBackend,
-    });
   const conversation = (await asUser(f.t, f.owner).mutation(
     api.dispatch.dispatch,
     {
@@ -57,6 +62,7 @@ async function launch(
           project_path: "/fixture",
           session_id: `${agent_type}-created-session`,
           target_device_id: machine,
+          ...extra,
         },
       ],
     },
@@ -158,36 +164,157 @@ test.each([
   },
 );
 
-test.each([
-  ["claude_code", "unset", true],
-  ["claude_code", "sdk", true],
-  ["claude_code", "tmux", false],
-  ["codex", "tmux", true],
-] as const)(
-  "a %s launch with the Claude setting %s enrolls on the owned runtime: %p",
-  async (agentType, setting, enrolled) => {
-    const f = await launch(
-      agentType,
-      ["codex", "claude"],
-      setting === "unset" ? undefined : setting,
+test("an isolated or named-worktree launch enrolls on the owned runtime with isolation target", async () => {
+  const isolated = await launch("claude_code", ["codex", "claude"], {
+    isolated: true,
+    worktree_name: "wt-feature",
+  });
+  const state = await isolated.inspect();
+  expect(state.conversation?.execution_protocol_state).toBe("fenced");
+  expect(state.commands).toHaveLength(0);
+  expect(state.bindings).toMatchObject([
+    {
+      requested_agent: "claude",
+      transport: "sdk",
+      isolation: { isolated: true, worktree_name: "wt-feature" },
+    },
+  ]);
+});
+
+test("an owned launch with start.prompt enrolls fenced and enqueues the prompt", async () => {
+  const f = await setupRunLease();
+  await f.t.run(async ({ db }) => {
+    await fixtureRows(db, "owned prompt enrollment").device(f.owner, {
+      device_id: machine,
+      last_seen: Date.now(),
+      local_project_roots: ["/fixture"],
+    });
+  });
+  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    api_token: f.bearer,
+    owned_agents: ["claude"],
+  });
+  const convId = await f.t.run(async ({ db }) => {
+    const id = await fixtureRows(db, "owned prompt conv").conversation(
+      f.owner,
+      {
+        agent_type: "claude_code",
+        project_path: "/fixture",
+        status: "active",
+      },
     );
+    const enrolled = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
+      conversationId: id,
+      agentType: "claude",
+      projectPath: "/fixture",
+      targetDeviceId: machine,
+      prompt: "Ship the fix",
+      createdAt: Date.now(),
+    });
+    expect(enrolled).toBe(true);
+    return id;
+  });
+  const pending = await f.t.run(async ({ db }) => ({
+    conversation: await db.get(convId),
+    messages: await db
+      .query("pending_messages")
+      .filter((q) => q.eq(q.field("conversation_id"), convId))
+      .collect(),
+    commands: await db.query("daemon_commands").collect(),
+  }));
+  expect(pending.conversation?.execution_protocol_state).toBe("fenced");
+  expect(pending.commands).toHaveLength(0);
+  expect(pending.messages).toMatchObject([
+    {
+      content: "Ship the fix",
+      delivery_protocol_version: 1,
+    },
+  ]);
+});
+
+test.each([
+  ["stable_mode", { stable_mode: "on" }],
+  ["stable_exclude", { stable_exclude: ["CLAUDE.md"] }],
+] as const)(
+  "an owned launch with unsupported %s fails explicitly instead of falling back to legacy start",
+  async (label, extra) => {
+    const f = await launch("claude_code", ["codex", "claude"], extra);
     const state = await f.inspect();
-    if (enrolled) {
-      expect(state.conversation?.execution_protocol_state).toBe("fenced");
-      expect(state.commands).toHaveLength(0);
-      expect(state.bindings).toMatchObject([
-        { requested_agent: agentType === "codex" ? "codex" : "claude" },
-      ]);
-    } else {
-      expect(state.conversation?.execution_protocol_state).toBeUndefined();
-      expect(state.head).toBeNull();
-      expect(state.bindings).toHaveLength(0);
-      expect(state.commands).toMatchObject([
-        { command: "start_session", target_device_id: machine },
-      ]);
-    }
+    expect(state.commands).toHaveLength(0);
+    expect(state.conversation?.status).toBe("completed");
+    expect(state.conversation?.session_error).toContain(label);
   },
 );
+
+test("an owned launch with cc_account fails explicitly instead of falling back to legacy start", async () => {
+  const f = await setupRunLease();
+  await f.t.run(async ({ db }) => {
+    await fixtureRows(db, "owned cc_account").device(f.owner, {
+      device_id: machine,
+      last_seen: Date.now(),
+      local_project_roots: ["/fixture"],
+    });
+  });
+  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    api_token: f.bearer,
+    owned_agents: ["claude"],
+  });
+  const convId = await f.t.run(async ({ db }) => {
+    const id = await fixtureRows(db, "owned cc_account conv").conversation(
+      f.owner,
+      {
+        agent_type: "claude_code",
+        project_path: "/fixture",
+        status: "active",
+      },
+    );
+    const enrolled = await enrollLocalOwnedLaunch({ db } as any, f.owner, {
+      conversationId: id,
+      agentType: "claude",
+      projectPath: "/fixture",
+      targetDeviceId: machine,
+      ccAccount: "work-account",
+      createdAt: Date.now(),
+    });
+    expect(enrolled).toBe(true);
+    return id;
+  });
+  const row = await f.t.run(async ({ db }) => ({
+    conversation: await db.get(convId),
+    commands: await db.query("daemon_commands").collect(),
+  }));
+  expect(row.commands).toHaveLength(0);
+  expect(row.conversation?.status).toBe("completed");
+  expect(row.conversation?.session_error).toContain("cc_account");
+});
+
+test("a failed owned start sets session_error and completed status on the conversation", async () => {
+  const f = await launch("codex", ["codex"]);
+  expect(await f.claimStart()).toMatchObject({ state: "claimed" });
+  await f.t.run(async ({ db }) => {
+    const result = await publishStartOutcomeInDb({ db } as any, f.owner, {
+      conversationId: f.conversation,
+      epoch: 1,
+      ownerDeviceId: machine,
+      daemonBootId: boot,
+      configurationRevision: 1,
+      operationId: "launch-operation",
+      failureCode: "OWNED_CODEX_START_AMBIGUOUS",
+      failureMessage:
+        "Codex app-server 0.153.3 is below the minimum supported version 0.153.4",
+      outcome: "start-ambiguous",
+      now: Date.now(),
+    });
+    expect(result).toEqual({ accepted: true });
+  });
+  const state = await f.inspect();
+  expect(state.conversation?.status).toBe("completed");
+  expect(state.conversation?.session_error).toContain("0.153.3");
+});
 
 test("an owned Claude binding becomes ready only with its own transport and handle", async () => {
   const f = await launch("claude_code", ["claude"]);

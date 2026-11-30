@@ -179,13 +179,54 @@ for (const version of ["mismatch", "missing", "hang"] as const)
         expect(pilot.ownedAgents()).not.toContain("claude");
         expect(pilot.pilotFor(f.request)).toBeUndefined();
         expect(f.launches()).toEqual([]);
-        expect(f.logs.join("\n")).toContain("keep the legacy start");
+        expect(pilot.gateState("claude").status).toBe(
+          version === "mismatch" ? "unsupported" : "failed",
+        );
       } finally {
         await f.dispose();
       }
     },
     testTimeoutMs,
   );
+
+test(
+  "a newer Claude install (2.1.326) is reported as owned and runs fenced",
+  async () => {
+    const f = claudeFixture("newer");
+    try {
+      const { pilot, runtime } = f.launch("boot");
+      await runtime.start();
+      expect(pilot.ownedAgents()).toContain("claude");
+      expect(pilot.gateState("claude")).toEqual({
+        status: "supported",
+        version: "2.1.326",
+      });
+      await deliver(f, runtime, 1, "hello newer");
+      expect(f.settlements).toContainEqual(
+        expect.objectContaining({ outcome: "applied" }),
+      );
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
+
+test(
+  "a failed owned Claude open sets session_error and stopped status",
+  async () => {
+    const f = claudeFixture("missing-capability");
+    try {
+      const { runtime } = f.launch("boot");
+      await runtime.start();
+      expect(f.sessionErrors.at(-1)).toContain("can_use_tool");
+      expect(f.statuses).toContain("stopped");
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
 
 test(
   "a tool call of an owned Claude session reaches the conversation once, from the Claude transcript",
