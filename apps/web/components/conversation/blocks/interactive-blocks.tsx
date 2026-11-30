@@ -8,7 +8,7 @@ import {
   markSrcDecoded,
 } from "../../../hooks/useStorageImageUrl";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
-import { useFencedConversation } from "../../../hooks/use-fenced-conversation";
+import { useFencedAsk } from "../../../hooks/use-fenced-conversation";
 import { ShortcutTooltip } from "../../KeyboardShortcutsHelp";
 import { LivePulseDot } from "../../SessionActivityLine";
 import { formatPlanFeedback } from "../../../lib/quoteFormat";
@@ -527,8 +527,8 @@ export function AskUserQuestionBlock(props: AskUserQuestionProps) {
   const proposals = useTeamProposalRole();
   const parsedInput = parseAskUserQuestionInput(props.tool.input);
   const conversationId = props.conversationId ?? proposals?.conversationId;
-  const fencedConversation = useFencedConversation(conversationId);
-  if (parsedInput.fencedTurnId || fencedConversation)
+  const fencedAsk = useFencedAsk(conversationId, parsedInput, props.result);
+  if (fencedAsk)
     return (
       <AskUserQuestionInner
         {...props}
@@ -673,8 +673,8 @@ function AskUserQuestionCard({
   const [otherOpen, setOtherOpen] = useState<Record<number, boolean>>({});
   const [otherTexts, setOtherTexts] = useState<Record<number, string>>({});
   const modern = useIsModernStyle();
-  const fencedConversation = useFencedConversation(conversationId);
-  if (modern || parsedInput.fencedTurnId || fencedConversation)
+  const fencedAsk = useFencedAsk(conversationId, parsedInput, result);
+  if (modern || fencedAsk)
     return (
       <ModernAskUserQuestion
         tool={tool}

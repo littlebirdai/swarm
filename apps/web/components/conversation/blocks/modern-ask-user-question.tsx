@@ -17,7 +17,7 @@ import {
 import { ModernAnsweredRow, ModernAskCard } from "../ModernAsk";
 import type { ToolCall, ToolResult } from "../types";
 import { sentByCall } from "../../../lib/modernAskSent";
-import { useFencedConversation } from "../../../hooks/use-fenced-conversation";
+import { useConversationProtocol } from "../../../hooks/use-fenced-conversation";
 import { useFencedPromptAddresses } from "../../../hooks/use-sync-fenced-prompt-addresses";
 import {
   findFencedPromptAddress,
@@ -69,17 +69,19 @@ export function ModernAskUserQuestion({
   const [texts, setTexts] = useState<Record<number, string>>({});
 
   const { fencedTurnId } = parsedInput;
-  const fencedConversation = useFencedConversation(conversationId);
-  const fenced = Boolean(fencedTurnId) || fencedConversation;
-  const { ready, rows } = useFencedPromptAddresses(
-    conversationId,
-    fenced && !result,
-  );
+  const protocol = useConversationProtocol(conversationId);
+  const fencedTransport = Boolean(fencedTurnId) || protocol === "fenced";
+  const { ready, rows } = useFencedPromptAddresses(conversationId, !result);
   const address = fencedTurnId
     ? findFencedPromptAddress(rows, tool.id, fencedTurnId, "question")
-    : fenced
+    : protocol !== "unfenced"
       ? findToolCallPromptAddress(rows, tool.id)
       : undefined;
+  const fenced = fencedTransport || !!address;
+  const steerable =
+    !fenced &&
+    protocol === "unfenced" &&
+    (ready || conversationId === undefined);
   const answerLabel = promptAnswererLabel(address?.answerer);
   const addressQuestions = address?.questions ?? [];
   const inputQuestions = (parsedInput.questions ?? []).map((question, index) =>
@@ -120,9 +122,9 @@ export function ModernAskUserQuestion({
     !(awaitingAddress && ready);
   const interactive =
     open &&
-    (address?.answerer?.can_answer ?? !!onSendMessage) &&
-    !awaitingAddress &&
-    (!address || !!ownsQuestions);
+    (address
+      ? (address.answerer?.can_answer ?? !!onSendMessage) && !!ownsQuestions
+      : steerable && !!onSendMessage);
 
   const send = (
     sels: PollSelections,
@@ -150,11 +152,11 @@ export function ModernAskUserQuestion({
       submitFencedPromptAnswer(useInboxStore.getState(), address, { answers });
       return;
     }
-    if (awaitingAddress || secret) return;
+    if (!steerable || !onSendMessage || secret) return;
     sentByCall.set(tool.id, sels);
     setSelections(sels);
     setSent(true);
-    onSendMessage!(payload);
+    onSendMessage(payload);
   };
 
   if (!open) {

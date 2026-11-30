@@ -335,6 +335,8 @@ export const getConversationWithMeta = query({
       git_ahead: (conversationLight as any).git_ahead ?? null,
       git_behind: (conversationLight as any).git_behind ?? null,
       git_dirty: (conversationLight as any).git_dirty ?? null,
+      execution_protocol_state:
+        (conversationLight as any).execution_protocol_state ?? null,
       peer_transfer: isOwner
         ? ((conversationLight as any).peer_transfer ?? null)
         : null,
