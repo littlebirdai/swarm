@@ -76,14 +76,15 @@ counterexamples from the original bounded checks.
   rollback, and sign-out. It checks that each action reaches the server at most
   once, under its own account, and eventually arrives or is discarded at sign-out.
 - **OwnedSessionLifecycle** models one owned session across startup, ready
-  publication, kill, close, resume, restart, repair and restart replay,
-  Escape, prompts, idle and memory-pressure parks, crashes, daemon exits,
-  device moves, account switches and legacy status writers. It tracks the
-  epoch, the admission epoch, the provider processes the daemon tracks and one
-  orphan process. It checks that no pilot opens while stopped, that two
-  provider processes never run without a warning, that kill and close settle
-  messages differently, that no message is stranded on an old epoch, that no
-  prompt outlives its turn, and that recovery and moves finish
+  publication, kill, close, persistent-anchor kill, resume, restart, repair
+  and restart replay, Escape, prompts, takeovers, idle and memory-pressure
+  parks, crashes, upgrades, boot reconciliation, the stop ladder, device moves,
+  account switches and legacy status writers. It tracks the epoch, the
+  admission epoch, the provider processes the daemon tracks and one orphan
+  process. It checks that no pilot opens while stopped, that two provider
+  processes never run without a warning, that stops settle messages as
+  specified, that no message is stranded on an old epoch, that no prompt or
+  takeover outlives its turn, and that recovery and moves finish
   (`RecoverableToReady`, `MoveCompletes`).
 - **PromptAnswer** models the path from an answer on a prompt card to the agent.
   It checks that one eligible person can settle the current prompt and that a
@@ -176,6 +177,16 @@ checks for the margin and a stale response to a raw renew after reclaim.
 `Renew` requires `~live` in TLC, so the model cannot express renewal during
 live work. The replays do not cover extension of the in-scope deadline or
 suppression of release after an in-scope stale response.
+
+### OwnedSessionLifecycle
+
+Twenty traces cover 39 of 39 model actions, and 22 actions drive code.
+`apps/server/convex/owned-lifecycle-replay.test.ts` replays them on the Convex
+testkit and compares the stop state, the epochs, the binding state, the lease
+and the message after each step. Daemon-only actions have no server call and
+are listed in `modelOnlyActions`. A trace that crosses a defect the build pass
+must fix runs as `test.failing`; `docs/architecture/owned-session-lifecycle.md`
+section 8.3 lists them.
 
 ### Delivery
 

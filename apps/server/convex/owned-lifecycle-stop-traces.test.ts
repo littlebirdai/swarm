@@ -308,6 +308,67 @@ test("T05 observed: a late retryable settle after killing a persistent anchor re
   });
 });
 
+for (const openPrompt of [false, true]) {
+  test(`T05 observed: a close with a delivered message, a live lease and an open turn${openPrompt ? " holding a prompt" : ""} stops the session`, async () => {
+    const f = await setupOwnedSession();
+    const grant = await f.claim(`t05-open-turn-${openPrompt}`);
+    if (grant.status !== "granted") throw new Error("Expected a grant");
+    await f.t.run(async ({ db }) => {
+      await db.patch(f.message, {
+        status: "delivered",
+        delivery_status: "delivered",
+      });
+      await db.patch(f.conversation, {
+        session_id: `sess-t05-open-turn-${openPrompt}`,
+        message_count: 1,
+        has_pending_messages: false,
+      });
+      await db.insert("messages", {
+        conversation_id: f.conversation,
+        role: "user",
+        content: "hello",
+        message_uuid: `msg-t05-open-turn-${openPrompt}`,
+        timestamp: Date.now(),
+      });
+      const projection = await db
+        .query("run_turn_projections")
+        .withIndex("by_conversation_run", (q) =>
+          q.eq("conversation_id", f.conversation).eq("run", 1),
+        )
+        .unique();
+      if (!projection) throw new Error("Expected a turn projection");
+      await db.patch(projection._id, {
+        turn_ids: ["turn-open"],
+        open_turn: {
+          id: "turn-open",
+          prompt_ids: openPrompt ? ["prompt-open"] : [],
+          ...(openPrompt
+            ? {
+                prompt_details: [
+                  { prompt_id: "prompt-open", kind: "permission" as const },
+                ],
+              }
+            : {}),
+        },
+      });
+    });
+    const closedAt = Date.now();
+    await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+      action: "closeSession",
+      args: [f.conversation],
+      patches: {
+        conversations: { [f.conversation]: { inbox_dismissed_at: closedAt } },
+      },
+    });
+    const conv = await f.t.run(({ db }) => db.get(f.conversation));
+    const card = await f.t.run(({ db }) => sessionStartOf(db, f.conversation));
+    expect(conv?.inbox_dismissed_at).toBe(closedAt);
+    expect(conv?.inbox_stashed_at).toBeUndefined();
+    expect(card?.execution_stopped).toBe(true);
+    expect(await listWork(f)).toEqual([]);
+  });
+}
+
 test("T11 observed: kill cancels a pending fenced message and leaves a delivery-started one untouched", async () => {
   const f = await setupOwnedSession();
   await leasedDelivery(f, "t11-claim");

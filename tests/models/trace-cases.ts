@@ -1,6 +1,6 @@
 export type ModelState = Record<
   string,
-  string | number | boolean | Record<string, number>
+  string | number | boolean | number[] | Record<string, number>
 >;
 
 type Case = readonly [
@@ -69,6 +69,128 @@ export const traceCases = {
       "Claim Start HostDies Reopen Supersede HostDies Parked",
     ],
   ],
+  OwnedSessionLifecycle: [
+    [
+      "startup-kill-clean-stop",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart Stop PublishReady Resume ClaimStart PublishReady",
+      { epoch: 2, admission: 2, bstate: "ready", conv: "active" },
+    ],
+    [
+      "kill-cancels-late-settle",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady Resume StartTurn Stop LateSettle FinishStop",
+      { msg: "cancelled", stopBy: "kill", pilot: "none" },
+    ],
+    [
+      "anchor-kill-requeues-late-settle",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady Resume StartTurn Stop LateSettle FinishStop",
+      { msg: "pending", stopBy: "anchor", pilot: "none" },
+    ],
+    [
+      "retryable-start-failure",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart StartFailed ClaimStart PublishReady",
+      { bstate: "ready", epoch: 1 },
+    ],
+    [
+      "ambiguous-start-recovers-with-proof",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart StartAmbiguous ReapOldChild Recover ClaimStart PublishReady",
+      { epoch: 2, bstate: "ready", warned: false },
+    ],
+    [
+      "orphan-needs-forced-repair",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart StartAmbiguous Recover ClaimStart PublishReady OrphanExit",
+      { epoch: 2, bstate: "ready", warned: true, orphan: false },
+    ],
+    [
+      "disposed-binding-recovers",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady Dispose Recover ClaimStart PublishReady",
+      { epoch: 2, bstate: "ready" },
+    ],
+    [
+      "crash-waits-for-boot-reconcile",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady DaemonCrash LeaseExpire BootReconcile FeedWake",
+      { pilot: "running", leaseToken: 2, orphan: false },
+    ],
+    [
+      "graceful-upgrade",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady Upgrade BootReconcile FeedWake",
+      { pilot: "running", leaseToken: 2 },
+    ],
+    [
+      "idle-park-wakes-on-send",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady Resume StartTurn EndTurn Park Resume FeedWake",
+      { pilot: "running", msg: "pending" },
+    ],
+    [
+      "memory-park-then-crash",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady MemoryPark Resume FeedWake Crash",
+      { pilot: "parked", leaseHolder: "none" },
+    ],
+    [
+      "unconfirmed-stop-keeps-lease",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady Stop CloseUnconfirmed ConfirmExit",
+      { pilot: "none", leaseHolder: "none", proof: true },
+    ],
+    [
+      "device-move",
+      "owned-session-lifecycle-trace-epochs",
+      "ClaimStart PublishReady BeginMove SourceStop CompleteMove ClaimStart PublishReady",
+      { epoch: 2, admission: 2, bstate: "ready", moveStage: "none" },
+    ],
+    [
+      "escape-rejects-answer",
+      "owned-session-lifecycle-trace-turns",
+      "ClaimStart PublishReady Resume StartTurn OpenPrompt AnswerPrompt SendEscape DeliverEscape",
+      { prompt: "none", turn: 0, msg: "delivered" },
+    ],
+    [
+      "prompt-answer-applies",
+      "owned-session-lifecycle-trace-turns",
+      "ClaimStart PublishReady Resume StartTurn OpenPrompt AnswerPrompt ApplyAnswer EndTurn",
+      { prompt: "none", turn: 0, msg: "delivered" },
+    ],
+    [
+      "takeover-ends-with-turn",
+      "owned-session-lifecycle-trace-turns",
+      "ClaimStart PublishReady Resume StartTurn StartTakeover AckTakeover EndTurn",
+      { takeover: false, turn: 0 },
+    ],
+    [
+      "kill-ends-takeover",
+      "owned-session-lifecycle-trace-turns",
+      "ClaimStart PublishReady Resume StartTurn StartTakeover Stop",
+      { takeover: false, conv: "stopped", pilot: "stopping" },
+    ],
+    [
+      "restart-replay-reopens-twice",
+      "owned-session-lifecycle-no-restart-dedupe",
+      "ClaimStart PublishReady Resume FeedRestart RestartReplay FeedRestart",
+      { restartsDone: 2, restartReqs: 1 },
+    ],
+    [
+      "account-switch-restarts",
+      "owned-session-lifecycle-no-restart-dedupe",
+      "ClaimStart PublishReady SwitchBegin SwitchEnd FeedRestart",
+      { restartsDone: 1, switching: false, openedDuringSwitch: false },
+    ],
+    [
+      "legacy-writer-respawns",
+      "owned-session-lifecycle-no-legacy-writer-guard",
+      "ClaimStart PublishReady Stop FinishStop LegacyMarkActive FeedWake",
+      { respawned: true },
+    ],
+  ],
 } satisfies Record<string, Case[]>;
 
 export const modelOnlyActions: Record<
@@ -77,4 +199,23 @@ export const modelOnlyActions: Record<
 > = {
   Lease: ["Finished", "OutOfTokens"],
   Delivery: ["Apply", "DaemonRestarts", "Done", "Parked"],
+  OwnedSessionLifecycle: [
+    "AckTakeover",
+    "AnswerPrompt",
+    "ApplyAnswer",
+    "BeginMove",
+    "BootReconcile",
+    "CloseUnconfirmed",
+    "CompleteMove",
+    "DaemonCrash",
+    "FeedRestart",
+    "LeaseExpire",
+    "OpenPrompt",
+    "OrphanExit",
+    "ReapOldChild",
+    "SourceStop",
+    "StartTakeover",
+    "SwitchBegin",
+    "SwitchEnd",
+  ],
 };

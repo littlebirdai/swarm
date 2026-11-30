@@ -603,3 +603,84 @@ test("T21 observed: starting a claimed delivery after a kill is refused because 
     delivery_status: "cancelled-by-supersession",
   });
 });
+
+async function claimedDelivery(f: Fixture, claimId: string) {
+  const grant = await f.claim(claimId);
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+  const delivered = await f.deliver(grant.fencing_token);
+  if (delivered.state !== "claimed") throw new Error("Expected a claim");
+  return {
+    ...delivered.permit,
+    conversationId: f.conversation,
+    conversationSequence: Number(delivered.permit.conversationSequence),
+    fencingToken: grant.fencing_token,
+    now: Date.now(),
+  };
+}
+
+function lifecycle(f: Fixture) {
+  return f.t.run(async ({ db }) => ({
+    conv: await db.get(f.conversation),
+    card: await sessionStartOf(db, f.conversation),
+    message: await db.get(f.message),
+  }));
+}
+
+test("T21 observed: on a killed persistent anchor the claimed attempt survives and starting it clears inbox_killed_at while the session_starts card stays stopped", async () => {
+  const f = await setupOwnedSession();
+  await f.t.run(async ({ db }) => {
+    await db.patch(f.conversation, { persistent: true });
+    await syncSessionStart(db, f.conversation);
+  });
+  const permit = await claimedDelivery(f, "t21-anchor");
+  await kill(f, false);
+  const killed = await lifecycle(f);
+  expect(killed.conv?.inbox_killed_at).toBeGreaterThan(0);
+  expect(killed.card?.execution_stopped).toBe(true);
+  expect(killed.message?.delivery_status).toBe("claimed");
+
+  await f.t.run((ctx) => startDeliveryInDb(ctx, f.owner, permit));
+  const after = await lifecycle(f);
+  expect(after.message?.delivery_status).toBe("delivery-started");
+  expect(after.conv?.inbox_killed_at).toBeUndefined();
+  expect(after.card?.execution_stopped).toBe(true);
+});
+
+test("T21 observed: a close with a claimed attempt is set aside as a stash because the claimed message is still a pending row", async () => {
+  const f = await setupOwnedSession();
+  await f.t.run(async ({ db }) => {
+    await db.patch(f.conversation, {
+      session_id: "sess-t21-close",
+      message_count: 1,
+      has_pending_messages: false,
+    });
+    await db.insert("messages", {
+      conversation_id: f.conversation,
+      role: "user",
+      content: "hello",
+      message_uuid: "msg-t21-close",
+      timestamp: Date.now(),
+    });
+  });
+  const permit = await claimedDelivery(f, "t21-close");
+  await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+    action: "closeSession",
+    args: [f.conversation],
+    patches: {
+      conversations: { [f.conversation]: { inbox_dismissed_at: Date.now() } },
+    },
+  });
+  const closed = await lifecycle(f);
+  expect(closed.message).toMatchObject({
+    status: "pending",
+    delivery_status: "claimed",
+  });
+  expect(closed.conv?.inbox_dismissed_at).toBeUndefined();
+  expect(closed.conv?.inbox_stashed_at).toBeGreaterThan(0);
+  expect(closed.card?.execution_stopped).toBe(false);
+
+  await f.t.run((ctx) => startDeliveryInDb(ctx, f.owner, permit));
+  const after = await lifecycle(f);
+  expect(after.message?.delivery_status).toBe("delivery-started");
+  expect(after.conv?.inbox_stashed_at).toBe(closed.conv?.inbox_stashed_at);
+});

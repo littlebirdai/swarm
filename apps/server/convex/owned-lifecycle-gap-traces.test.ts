@@ -259,19 +259,25 @@ describe("prompt and steer gap traces", () => {
     expect(rows[0]?.finished_at).toBeUndefined();
   });
 
-  test("T26 observed: Escape on an owned session with an open prompt leaves the pending answer unfinished", async () => {
+  test("T26 observed: a turn end appended after an answer clears the open turn but leaves the pending answer unfinished", async () => {
     const { f, id } = await ownedPrompt();
-    await asUser(f.t, f.owner).mutation(
-      api.sessionRestart.sendEscapeToSession,
-      { conversation_id: f.conversation, pressed_at: start },
+    await f.append([
+      {
+        ...f.base,
+        seq: 3,
+        kind: "turn.ended",
+        body: { reason: "interrupted" },
+      },
+    ]);
+    const projection = await f.t.run(({ db }) =>
+      db
+        .query("run_turn_projections")
+        .withIndex("by_conversation_run", (q) =>
+          q.eq("conversation_id", f.conversation).eq("run", 1),
+        )
+        .unique(),
     );
-    const escapes = await f.t.run(async ({ db }) =>
-      (await db.query("daemon_commands").collect()).filter(
-        (cmd) => cmd.command === "escape",
-      ),
-    );
-    expect(escapes).toHaveLength(1);
-    expect(JSON.parse(escapes[0]!.args)).toMatchObject({ turn: "turn" });
+    expect(projection?.open_turn).toBeNull();
     const rows = await f.rows();
     expect(rows).toMatchObject([{ _id: id }]);
     expect(rows[0]?.finished_at).toBeUndefined();
