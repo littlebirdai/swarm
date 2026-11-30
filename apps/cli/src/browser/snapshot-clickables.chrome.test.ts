@@ -6,9 +6,6 @@
  * headless Chrome over the same CDP path `cast browser` uses, so what it
  * asserts is what an agent sees: a styled <div> gets a ref, that ref clicks,
  * and the contenteditable takes typed text.
- *
- * Skipped where Chrome is absent (CI runners), which is why the fake-CDP
- * tests carry the regression weight.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -24,7 +21,7 @@ import { attachToTarget, type PageSession } from "./instance.js";
 import { matchRefs, snapshotPage } from "./snapshot.js";
 import { findChromeBinary } from "../workspace/chrome.js";
 
-const chrome = findChromeBinary();
+const chrome = process.env.CI ? null : findChromeBinary();
 const FIXTURE = path.join(
   import.meta.dir,
   "fixtures",
@@ -48,7 +45,7 @@ describe.skipIf(!chrome)("role-less controls in a real page", () => {
       )
     ).result?.value;
 
-  beforeAll(async () => {
+  beforeAll(async function startChromeAndLoadFixture() {
     const html = fs.readFileSync(FIXTURE, "utf-8");
     server = Bun.serve({
       hostname: "127.0.0.1",
