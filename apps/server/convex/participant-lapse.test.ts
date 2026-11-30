@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { clearClaim } from "./lib/claims";
+import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -69,7 +70,74 @@ async function world() {
         )
         .unique(),
     );
-  return { t, ids, target, as, mine, grant, at, sweep, row };
+  const run = () =>
+    t.run(async ({ db }) => {
+      const owner = ids.owner;
+      const conversation = ids.conversation;
+      await db.insert("conversation_execution_heads", {
+        conversation_id: conversation,
+        owner_user_id: owner,
+        protocol_state: "fenced",
+        protocol_version: 1,
+        current_epoch: 1,
+        admission_epoch: 1,
+        next_conversation_sequence: 1,
+        next_nonterminal_sequence: 1,
+        created_at: START,
+        updated_at: START,
+      });
+      const binding = await db.insert("execution_bindings", {
+        conversation_id: conversation,
+        epoch: 1,
+        owner_user_id: owner,
+        owner_device_id: "lapse-machine",
+        daemon_boot_id: "lapse-boot",
+        requested_agent: "codex",
+        transport: "app-server",
+        project_path: "/fixture",
+        configuration_revision: 1,
+        protocol_version: 1,
+        required_capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+        capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+        operation_id: "operation",
+        handle: "handle",
+        state: "ready",
+        actual_agent: "codex",
+        runtime_id: "runtime",
+        applied_configuration_revision: 1,
+        created_at: START,
+        updated_at: START,
+      });
+      const lease = await db.insert("run_leases", {
+        conversation_id: conversation,
+        owner_user_id: owner,
+        binding_id: binding,
+        claim_id: "lapse-lease",
+        boot: "lapse-boot",
+        fencing_token: "fence",
+        expires_at: START + DAY,
+        retain_until: START + DAY,
+      });
+      return { binding, lease };
+    });
+  const turn = (binding: Id<"execution_bindings">, starter: Id<"users">) =>
+    t.run(({ db }) =>
+      db.insert("run_turn_projections", {
+        conversation_id: ids.conversation,
+        owner_user_id: ids.owner,
+        binding_id: binding,
+        run: 1,
+        status: "active",
+        turn_ids: ["turn-1"],
+        open_turn: {
+          id: "turn-1",
+          prompt_ids: [],
+          starter: { kind: "person", id: String(starter) },
+        },
+        received_at: START,
+      }),
+    );
+  return { t, ids, target, as, mine, grant, at, sweep, row, run, turn };
 }
 
 test("the lapse check runs every minute", () => {
@@ -232,4 +300,80 @@ test("the share link lifetime comes from the server configuration", async () => 
   expect(await w.mine(w.ids.guest)).toBe("view");
   w.at(DAY);
   expect(await w.mine(w.ids.guest)).toBeNull();
+});
+
+test("an open turn the person started keeps their Drive rung until the baton converts", async () => {
+  const w = await world();
+  await w.grant(w.ids.guest, "drive");
+  const { binding } = await w.run();
+  const projection = await w.turn(binding, w.ids.guest);
+  w.at(40 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+  await w.t.run(async ({ db }) => {
+    const row = (await db.get(projection))!;
+    await db.patch(projection, {
+      open_turn: { ...row.open_turn!, baton_converted: true },
+    });
+  });
+  w.at(56 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("view");
+});
+
+test("an answer to a routine prompt counts as Drive activity", async () => {
+  const w = await world();
+  await w.grant(w.ids.guest, "drive");
+  const { lease } = await w.run();
+  w.at(10 * MINUTE);
+  await w.t.run(({ db }) =>
+    db.insert("edge_prompt_answers", {
+      conversation_id: w.ids.conversation,
+      owner_user_id: w.ids.owner,
+      actor_user_id: String(w.ids.guest),
+      device_id: "lapse-machine",
+      boot: "lapse-boot",
+      run: 1,
+      lease_id: lease,
+      turn_id: "turn-1",
+      prompt_id: "prompt-1",
+      answer: { option_id: "yes" },
+    }),
+  );
+  w.at(20 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("drive");
+  w.at(25 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.guest)).toBe("view");
+});
+
+test("a live terminal watch keeps a Type rung, and its end starts the idle time", async () => {
+  const w = await world();
+  await w.grant(w.ids.teammate, "type");
+  await w.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "participant-lapse-watch");
+    const team = (await db.get(w.ids.conversation))!.team_id!;
+    const share = await db.insert("terminal_watch_shares", {
+      conversation_id: w.ids.conversation,
+      team_id: team,
+      owner_id: w.ids.owner,
+      device: await rows.device(w.ids.owner),
+      session: await rows.session(w.ids.owner),
+      session_id: "lapse-session",
+      target: "lapse-pane",
+    });
+    await db.insert("terminal_watch_viewers", {
+      share,
+      user_id: w.ids.teammate,
+      expires_at: START + 30 * MINUTE,
+      revoked: false,
+    });
+  });
+  w.at(29 * MINUTE);
+  await w.sweep();
+  expect(await w.mine(w.ids.teammate)).toBe("type");
+  w.at(45 * MINUTE + 1);
+  await w.sweep();
+  expect(await w.mine(w.ids.teammate)).toBe("drive");
 });
