@@ -44,13 +44,13 @@ The server configuration sets the idle times: `PARTICIPANT_DRIVE_IDLE_MS` and `P
 
 A cron job runs `participantLapse.sweep` each minute. It reads only the Drive and Type rows whose `active_at` is older than the idle time. For each row it reads the activity that the server already records:
 
-- Drive: a held steer lease, or a message that the person sent in the session.
-- Type: a held terminal input lease.
+- Drive: a held steer lease, an open turn that the person started and whose baton is not converted, a message that the person sent in the session (the newest 64 sends since the idle time), or an answer to a routine prompt (the newest 32 answers).
+- Type: a held terminal input lease, or a terminal watch lease that is not revoked.
 - Both: the end of a lease. When a lease ends, the claim writer copies the end time into `active_at` of that person's row (`recordLeaseEnd` in `apps/server/convex/lib/claims.ts`).
 
 If the person was active, the sweep moves `active_at` forward. If not, the sweep removes the rung, so the person has the default rung again (Drive for a teammate, View for a link viewer), and it ends the leases above that rung. Renewals, keystrokes and heartbeats write nothing for this.
 
-A share link is live while its last use is newer than the lifetime. The last use is the later of the time the owner turned the link on (`share_token_at`) and the newest redemption (`share_redemptions.used_at`, written each time a signed-in viewer opens the link). `shareLinkLive` in `apps/server/convex/lib/share-link-life.rules.ts` decides it at read time for the access check and for each lookup by token. A link of a session pinned to the owner's public profile does not expire. After a link expires, the owner gets a new token when they share again.
+A share link is live while its last use is newer than the lifetime. The last use is the later of the time the owner turned the link on (`share_token_at`) and the newest redemption (`share_redemptions.used_at`, written each time a signed-in viewer opens the link). `shareLinkLive` in `apps/server/convex/lib/share-link-life.rules.ts` decides it at read time for the access check and for each lookup by token. A link of a session pinned to the owner's public profile does not expire. When the owner unpins the session, its link starts a new lifetime. Each reader that hands the token out (the session's own read, a shared worker, the session links of the CLI, bookmarks and message links) uses `liveShareToken`, which returns null for an expired link. Thus an expired link shows as off, and sharing again or pinning mints a new token. The phone redeems the link each time a signed-in viewer opens it.
 
 ## Testing with two people
 

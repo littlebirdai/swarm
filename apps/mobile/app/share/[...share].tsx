@@ -17,6 +17,8 @@ import { Mono } from "@/constants/fonts";
 import { parseSharePath } from "@codecast/entities";
 import { setShareTokenScope } from "@codecast/web/lib/shareTokenScope";
 import { useAuth } from "@/lib/auth";
+import { shareRedemption } from "@/lib/share-link-open";
+import { useMutation } from "convex/react";
 
 /**
  * The in-app half of codecast.sh/share links:
@@ -42,6 +44,7 @@ export default function ShareLinkScreen() {
   const params = useLocalSearchParams<{ share: string | string[] }>();
   const router = useRouter();
   const { isAuthenticated } = useAuth();
+  const redeem = useMutation(api.conversationSharing.redeemShareToken);
 
   const segs = Array.isArray(params.share)
     ? params.share
@@ -114,6 +117,13 @@ export default function ShareLinkScreen() {
     if (!isAuthenticated || !target) return;
     if (token && target.conversationId)
       setShareTokenScope(target.conversationId, token);
+    const redeemable = shareRedemption({
+      kind,
+      token,
+      conversationId: target.conversationId,
+      signedIn: isAuthenticated,
+    });
+    if (redeemable) void redeem({ share_token: redeemable }).catch(() => {});
     router.replace(target.path as any);
   }, [isAuthenticated, target?.path]);
 
