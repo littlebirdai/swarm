@@ -1,19 +1,44 @@
 import { useQuery } from "convex/react";
+import { useAuthGate } from "@platform/auth/web";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import { useMountEffect } from "../../../hooks/useMountEffect";
 import { useWatchEffect } from "../../../hooks/useWatchEffect";
+import { useLocalAuth } from "../../../lib/localAuth";
 import { setShareTokenScope } from "../../../lib/shareTokenScope";
 
+function Redirecting() {
+  return (
+    <main className="h-screen flex flex-col bg-sol-bg items-center justify-center">
+      <div className="text-sol-text">Redirecting...</div>
+    </main>
+  );
+}
+
+function SignInFirst() {
+  const router = useRouter();
+  const [returnTo] = useState(
+    () => `${window.location.pathname}${window.location.hash}`,
+  );
+  useMountEffect(() => {
+    router.replace(`/login?return_to=${encodeURIComponent(returnTo)}`);
+  });
+  return <Redirecting />;
+}
+
 export default function SharedConversationClient() {
+  const authGate = useAuthGate(useLocalAuth);
+  if (authGate === "guest") return <SignInFirst />;
+  if (authGate === "loading") return <Redirecting />;
+  return <SignedInShare />;
+}
+
+function SignedInShare() {
   const params = useParams();
   const token = params.token as string;
   const router = useRouter();
 
-  // In-app arrivals only (a profile's pinned session, a deep link the
-  // desktop routed here): a document load of /share/<token> never reaches
-  // this page, because the web server answers it with the same redirect
-  // (server/share.ts). The meta query is the light lookup: the token to its
-  // conversation id, without loading the transcript.
   const conversation = useQuery(
     api.conversationSharing.getSharedConversationMeta,
     {
@@ -62,9 +87,5 @@ export default function SharedConversationClient() {
     );
   }
 
-  return (
-    <main className="h-screen flex flex-col bg-sol-bg items-center justify-center">
-      <div className="text-sol-text">Redirecting...</div>
-    </main>
-  );
+  return <Redirecting />;
 }

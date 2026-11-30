@@ -274,16 +274,20 @@ test("a share link expires after seven days without use", async () => {
   w.at(13 * DAY - 1);
   expect(await w.mine(w.ids.guest)).toBe("view");
   expect(
-    await w.t.query(api.conversationSharing.getSharedConversationMeta, {
-      share_token: LINK,
-    }),
+    await w
+      .as(w.ids.guest)
+      .query(api.conversationSharing.getSharedConversationMeta, {
+        share_token: LINK,
+      }),
   ).toMatchObject({ conversation_id: w.ids.conversation });
   w.at(13 * DAY);
   expect(await w.mine(w.ids.guest)).toBeNull();
   expect(
-    await w.t.query(api.conversationSharing.getSharedConversationMeta, {
-      share_token: LINK,
-    }),
+    await w
+      .as(w.ids.guest)
+      .query(api.conversationSharing.getSharedConversationMeta, {
+        share_token: LINK,
+      }),
   ).toBeNull();
   expect(
     await w.as(w.ids.guest).mutation(api.conversationSharing.redeemShareToken, {

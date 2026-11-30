@@ -186,6 +186,7 @@ export const getSharedConversationMeta = query({
     share_token: v.string(),
   },
   handler: async (ctx, args) => {
+    if (!(await getAuthUserId(ctx))) return null;
     const conversation = await conversationForShareToken(
       ctx.db,
       args.share_token,

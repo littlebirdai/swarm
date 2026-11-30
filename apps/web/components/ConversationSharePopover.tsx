@@ -52,6 +52,7 @@ export function ConversationSharePopover({
       }
       pageUrl={pageUrl}
       forwardLabel="session"
+      anyoneNote="Anyone with the link can view it after they sign in."
       openRefusal={policyRefusal}
       // The repo whose team mapping shared this session, so the popover can say why.
       sharedVia={

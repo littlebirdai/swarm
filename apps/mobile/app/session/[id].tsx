@@ -5806,7 +5806,7 @@ export function SessionScreen({
           }
           appAlert(
             "Open to anyone with the link?",
-            "They can read this session without signing in.",
+            "They can read this session after they sign in.",
             [
               { text: "Cancel", style: "cancel" },
               {
