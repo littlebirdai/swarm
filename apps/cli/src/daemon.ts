@@ -1169,6 +1169,7 @@ import {
   claudePermissionFlagsFor,
   codexPermissionsFromArgs,
   launchBinary,
+  terminalLaunchArgs,
 } from "./launchCommand.js";
 import type { CloudSessionSource } from "@codecast/agent-clients/cloudSessionSync";
 import type { MachineSettingValues } from "@codecast/agent-clients/harnessHooks";
@@ -41555,8 +41556,8 @@ async function main(): Promise<void> {
     claude: {
       binary: () => launchBinary("claude", { warn: log }),
       spawnPrefix: disclaimArgv,
-      permissionSetting: () => activeConfig?.agent_permission_modes?.claude,
-      configuredArgs: () => getConfiguredAgentArgs("claude", activeConfig),
+      launchArgs: () =>
+        sanitizeBinaryArgs(terminalLaunchArgs("claude", activeConfig)),
       projectsDirs: () => claudeProjectsDirs(),
       checkpointDir: () => path.join(CONFIG_DIR, "owned-claude-checkpoints"),
       bindTranscript: bindSessionToConversation,
@@ -41582,14 +41583,9 @@ async function main(): Promise<void> {
       killSessionAndTree: killTmuxSessionAndTree,
     },
     buildTmuxLaunchCommand(target, configuration) {
-      const { binaryArgs } = buildLaunchArgs({
-        agentType: target.requestedAgent,
-        configuredArgs: getConfiguredAgentArgs(target.requestedAgent, config),
-        permFlags: getPermissionFlags(target.requestedAgent, config),
-        defaultFlags: getDefaultParamFlags(target.requestedAgent, config),
-        modelAlias: configuration.model,
-        requestedEffort: configuration.effort,
-        hasCodexPermissionMode: !!config.agent_permission_modes?.codex,
+      const binaryArgs = terminalLaunchArgs(target.requestedAgent, config, {
+        model: configuration.model,
+        effort: configuration.effort,
       });
       const tokens = [
         "env",

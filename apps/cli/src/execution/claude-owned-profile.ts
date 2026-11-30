@@ -8,7 +8,6 @@ import {
 import { claudeSendUuid } from "@codecast/provider-adapter";
 import type { DeliveryReceiptJournal } from "@codecast/provider-contract";
 import { parseClaudeArgs } from "../claudeSdk/options.js";
-import type { AgentPermissionMode } from "../config/types.js";
 import {
   checkOwnedVersion,
   describeVersionCheck,
@@ -37,8 +36,7 @@ export type ClaudePermissionMode = (typeof permissionModes)[number];
 export type ClaudeOwnedOptions = {
   binary: () => string;
   spawnPrefix: () => readonly string[];
-  permissionSetting: () => AgentPermissionMode | undefined;
-  configuredArgs: () => string;
+  launchArgs: () => readonly string[];
   projectsDirs: () => readonly string[];
   checkpointDir: () => string;
   versionTimeoutMs: number;
@@ -65,18 +63,10 @@ function isPermissionMode(mode: unknown): mode is ClaudePermissionMode {
 }
 
 export function ownedClaudePermissionMode(
-  configuredArgs: string,
-  setting: AgentPermissionMode | undefined,
+  launchArgs: readonly string[],
 ): ClaudePermissionMode {
-  const configured = parseClaudeArgs(
-    configuredArgs.split(/\s+/).filter(Boolean),
-  );
-  if (configured.permissionMode)
-    return isPermissionMode(configured.permissionMode)
-      ? configured.permissionMode
-      : "default";
-  if (configured.allowDangerouslySkipPermissions) return "default";
-  return setting === "default" ? "default" : "bypassPermissions";
+  const { permissionMode } = parseClaudeArgs([...launchArgs]);
+  return isPermissionMode(permissionMode) ? permissionMode : "default";
 }
 
 export function ownedClaudeCommand(
@@ -183,10 +173,7 @@ export function claudeOwnedProfile(
     },
     async start(request) {
       const sessionId = randomUUID();
-      const permissionMode = ownedClaudePermissionMode(
-        options.configuredArgs(),
-        options.permissionSetting(),
-      );
+      const permissionMode = ownedClaudePermissionMode(options.launchArgs());
       return {
         result: {
           state: "started",
