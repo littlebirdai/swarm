@@ -20,7 +20,11 @@ const steps = [
     name: "ready",
     status: "idle",
     clientOffset: 1,
-    fact: { kind: "session.started", body: {}, turn: null },
+    fact: {
+      kind: "session.started",
+      body: { machine: "mac", provider: "claude_code" },
+      turn: null,
+    },
   },
   { name: "missing turn start", status: "working", clientOffset: 2 },
   {

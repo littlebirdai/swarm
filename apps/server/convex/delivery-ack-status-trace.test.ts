@@ -326,12 +326,12 @@ for (const path of ["explicit release", "turn settle"] as const) {
     const first = await message({ status: "held", queued: true });
     const standing = await message({ status: "held" });
     const second = await message({ status: "held", queued: true });
-    const { result, writes } = await recordWrites(() =>
+    const { result, writes } = await recordWrites(async () =>
       path === "explicit release"
-        ? viewer.mutation(api.pendingMessages.releaseQueued, {
+        ? await viewer.mutation(api.pendingMessages.releaseQueued, {
             conversation_id: conversation,
           })
-        : viewer.mutation(api.managedSessions.updateAgentStatus, {
+        : await viewer.mutation(api.managedSessions.updateAgentStatus, {
             conversation_id: conversation,
             agent_status: "idle",
             client_ts: now,

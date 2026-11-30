@@ -2,7 +2,11 @@ import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import { sessionMachine } from "@codecast/session-contract";
 import { parseJointMessage } from "@codecast/messages/jointMessage";
 import { api } from "./_generated/api";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  requireFixture,
+  asUser,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows, type NewRow } from "../test-helpers/rows.testkit";
 
 const now = 1_750_000_000_000;
@@ -106,7 +110,7 @@ test("new input releases deferred rows after enqueue and leaves the turn queue h
   expect(writes).toEqual([
     {
       inserted: true,
-      id: newId,
+      id: requireFixture(newId, "the queued message ID"),
       fields: expect.objectContaining({
         status: "pending",
         content: "New turn",

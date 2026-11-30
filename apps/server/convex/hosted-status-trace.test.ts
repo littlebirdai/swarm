@@ -223,9 +223,10 @@ for (const scenario of Object.keys(legacy) as Array<keyof typeof legacy>) {
   test(`${scenario} matches the legacy status trace`, async () => {
     const observed = await observeStatus(scenario);
     const expected = legacy[scenario];
-    expect(observed.trace).toEqual(expected.counts);
-    expect(observed.jobs).toEqual(expected.jobs);
-    expect(observed.state).toEqual({ ...legacyState, ...expected.state });
+    expect(observed.trace).toEqual([...expected.counts]);
+    expect(observed.jobs).toEqual([...expected.jobs]);
+    const state = { ...legacyState, ...expected.state };
+    expect(observed.state).toEqual({ ...state, turns: [...state.turns] });
   });
 }
 
@@ -241,7 +242,7 @@ test("hosted turns and thread pins replay with only the known gaps", async () =>
         at: 1,
         kind: "session.started",
         turn: null,
-        body: {},
+        body: { machine: "mac", provider: "claude_code" },
       },
     },
     {
@@ -288,7 +289,8 @@ test("hosted turns and thread pins replay with only the known gaps", async () =>
   }
   const [, ready, running, , resumed] = states;
   const start = (await observeStatus("start turn")).state;
-  expect(start.turns).toEqual([running.turn.status]);
+  expect(running.turn.status).toBe("running");
+  expect(start.turns).toEqual(["running"]);
 
   const queued = (await observeStatus("queue")).state;
   const stopped = (await observeStatus("budget stop")).state;

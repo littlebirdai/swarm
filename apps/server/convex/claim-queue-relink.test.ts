@@ -6,6 +6,7 @@ import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
+  requireFixture,
   asUser,
   scheduledJobs,
   serverTest,
@@ -147,11 +148,12 @@ test("a small queue relinks atomically with the account claim", async () => {
     Promise.all(ids.map((id) => db.get(id))),
   );
   expect(after).toEqual(
-    before.map((row) =>
-      row?.status === "delivered" || row?.status === "cancelled"
+    before.map((entry) => {
+      const row = requireFixture(entry, "a queued message");
+      return row.status === "delivered" || row.status === "cancelled"
         ? row
-        : { ...row, owner_user_id: f.next },
-    ),
+        : { ...row, owner_user_id: f.next };
+    }),
   );
   expect(await f.poll(f.next)).toMatchObject([{ _id: ids[0] }]);
   expect(await f.poll(f.previous)).toEqual([]);
@@ -495,7 +497,7 @@ test("sendMessageV2 adopts the same queued intent before its owner is relinked",
         )
         .collect(),
     ),
-  ).toEqual([before]);
+  ).toEqual([requireFixture(before, "the original queued message")]);
   await f.t.finishAllScheduledFunctions(() => jest.runAllTimers());
 });
 

@@ -9,7 +9,7 @@ import {
   loadGolden,
   type GoldenCase,
 } from "./__golden__/golden.testkit";
-import { serverTest } from "../test-helpers/database.testkit";
+import { requireFixture, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows, type NewRow } from "../test-helpers/rows.testkit";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -84,7 +84,7 @@ describe("getRecentUserInputs", () => {
         content: `make the create team flow amazing. ${POLISH}`,
         timestamp: 1000,
       },
-      ...Array.from({ length: 40 }, (_, i) => ({
+      ...Array.from({ length: 40 }, (_, i): Turn => ({
         role: "user",
         content: "continue",
         timestamp: 2000 + i,
@@ -94,7 +94,7 @@ describe("getRecentUserInputs", () => {
         content: "now verify it in the browser",
         timestamp: 4000,
       },
-      ...Array.from({ length: 15 }, (_, i) => ({
+      ...Array.from({ length: 15 }, (_, i): Turn => ({
         role: "user",
         content: "carrier",
         timestamp: 4500 + i,
@@ -153,7 +153,7 @@ describe("getRecentUserInputs", () => {
       forked_from: human,
     });
     const forkAt = (await c.t.run(({ db }) => db.get(fork)))!._creationTime;
-    const original = {
+    const original: Turn = {
       role: "user",
       content: "plan and task this out deeply",
       timestamp: forkAt - 1000,
@@ -796,7 +796,9 @@ describe("suggest request seams", () => {
     const upTo = rows.slice(0, 42);
     const past = contextFromRows(upTo, conv);
     expect(past).toEqual(before([...upTo].reverse().slice(0, 60)));
-    expect(past.anchor).toBe(upTo.at(-1)?._id);
+    expect(past.anchor).toBe(
+      requireFixture(upTo.at(-1), "the last included message")._id,
+    );
   });
 
   test("the profile route takes a token and nothing else, and reads only the token's user", async () => {

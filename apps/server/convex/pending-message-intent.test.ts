@@ -2,7 +2,7 @@ import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { filesCopied } from "../test-helpers/move-files.testkit";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { expect, test } from "bun:test";
-import { asUser } from "../test-helpers/database.testkit";
+import { requireFixture, asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { setupRunLease } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
@@ -45,7 +45,7 @@ test.each(["legacy without an owner", "fenced with an unrelated owner"])(
     });
     expect(
       await f.t.run(({ db }) => db.query("pending_messages").collect()),
-    ).toEqual([before]);
+    ).toEqual([requireFixture(before, "the original queued message")]);
   },
 );
 
@@ -149,7 +149,7 @@ test.each(["preparing", "aborting"] as const)(
     expect(await replay(f)).toMatchObject({ status: "acknowledged" });
     expect(
       await f.t.run(({ db }) => db.query("pending_messages").collect()),
-    ).toEqual([before]);
+    ).toEqual([requireFixture(before, "the original queued message")]);
   },
 );
 

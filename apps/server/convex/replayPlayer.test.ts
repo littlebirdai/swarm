@@ -146,7 +146,7 @@ describe("DOM chunks", () => {
       seq: 0,
       sha256: SHA("a"),
       size: REPLAY_LIMITS.chunk_max_bytes + 1,
-      kind: "dom",
+      kind: "dom" as const,
     };
     expect(validateReplaySign(ok)).toEqual(ok);
     expect(validateReplaySign({ ...ok, kind: "events" })).toContain("at most");

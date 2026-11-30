@@ -157,6 +157,8 @@ test("empty conversation cleanup removes the managed session and its heartbeat",
       const conversation = await ctx.db.insert("conversations", {
         user_id: user,
         session_id: "empty",
+        is_private: true,
+        agent_type: "claude_code",
         status: "active",
         message_count: 0,
         started_at: now,

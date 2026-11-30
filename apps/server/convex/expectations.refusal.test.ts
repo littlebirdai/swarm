@@ -1,10 +1,9 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
 import { expect, test } from "bun:test";
-import { convexTest } from "convex-test";
+import { serverTest } from "../test-helpers/database.testkit";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { hashToken } from "./apiTokens";
-import schema from "./schema";
-import { allModules } from "./testModules.testkit";
 
 const apiToken = "expectations-test-token";
 const citation = { kind: "commit", ref: "seed" } as const;
@@ -12,11 +11,7 @@ const text = "Show the caller's name.";
 const lineId = "ex-calls-1";
 
 async function fixture(documentsRead?: number) {
-  const t = convexTest({
-    schema,
-    modules: allModules,
-    transactionLimits: documentsRead === undefined ? false : { documentsRead },
-  });
+  const t = serverTest(documentsRead === undefined ? false : { documentsRead });
   const seed = await t.run(async ({ db }) => {
     const user = await db.insert("users", { name: "Owner" });
     const workspace = `user:${user}`;
@@ -97,8 +92,10 @@ async function fixture(documentsRead?: number) {
     );
   const linkCard = (id: string) =>
     t.run(async ({ db }) => {
-      const conversation = await db.insert("conversations", {
-        user_id: seed.user,
+      const conversation = await fixtureRows(
+        db,
+        `expectation card ${id}`,
+      ).conversation(seed.user, {
         session_id: "calls",
         agent_type: "claude_code",
         status: "active",
