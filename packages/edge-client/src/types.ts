@@ -234,14 +234,14 @@ export type PromptAnswerDispatch = {
     readonly prompt_id: string;
   };
   readonly by: {
-    readonly kind: "person" | "agent" | "system";
+    readonly kind: "person" | "agent";
     readonly id: string;
   };
   readonly answer: EdgeJson;
 };
 
 export interface PromptCommandTarget {
-  inspect(session: string): PromptSessionSnapshot | undefined;
+  inspect(session: string, run?: number): PromptSessionSnapshot | undefined;
   answer(
     session: string,
     request: PromptAnswerDispatch,

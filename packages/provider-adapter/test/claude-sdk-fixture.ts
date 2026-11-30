@@ -129,6 +129,7 @@ export function fixture(env: Record<string, string> = {}) {
     provider,
     command: [process.execPath, executable, directory] as const,
     env,
+    uniquePromptIds: env.FIXTURE_UNIQUE_PROMPT_IDS === "1",
     onStderr() {
       if (env.FIXTURE_STDERR_FAILURE)
         throw new Error("fixture stderr callback");

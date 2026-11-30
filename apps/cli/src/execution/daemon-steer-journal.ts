@@ -7,6 +7,7 @@ import {
   unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
+import type { SteerJournal } from "@codecast/delivery";
 import type { EdgeSteeringHost } from "@codecast/edge-client";
 import {
   parsePermitsNextResponse,
@@ -36,9 +37,19 @@ function removeJournal(filePath: string, directory: string): void {
   } catch {}
 }
 
+export function deliverySteerJournal(directory: string): SteerJournal {
+  return createSteerJournal(directory);
+}
+
 export function daemonSteerJournal(
   directory: string,
 ): EdgeSteeringHost["journal"] {
+  return createSteerJournal(directory);
+}
+
+function createSteerJournal(
+  directory: string,
+): SteerJournal & EdgeSteeringHost["journal"] {
   const file = ({
     session,
     run,

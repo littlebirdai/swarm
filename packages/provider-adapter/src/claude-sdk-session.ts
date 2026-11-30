@@ -162,6 +162,11 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
   );
 
   type Projection = ReturnType<typeof durable>[];
+  const promptNamespace = options.uniquePromptIds
+    ? `${crypto.randomUUID()}:`
+    : "";
+  const promptKey = (id: string) =>
+    `${spec.run}:claude-sdk:${promptNamespace}${id}`;
   const rejectRequest = (request_id: string, error: string) =>
     respond({
       type: "control_response",
@@ -248,7 +253,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
       const id = frame.request_id;
       if (!turns.remember(`request:${id}`)) disposition = "replay";
       else {
-        const key = `${spec.run}:claude-sdk:${id}`;
+        const key = promptKey(id);
         const details = yield* describePrompt(frame, key);
         const turn = turns.active();
         if (!details) {
@@ -264,8 +269,16 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
       }
     } else if (frame.type === "control_cancel_request") {
       turns.remember(`request:${frame.request_id}`);
-      if (!prompts.delete(`${spec.run}:claude-sdk:${frame.request_id}`))
-        disposition = "replay";
+      const key = promptKey(frame.request_id);
+      const cancelled = prompts.get(key);
+      if (!cancelled || !prompts.delete(key)) disposition = "replay";
+      else
+        work.push(
+          durable(
+            { kind: "context", body: { data: { cancelled_prompt_id: key } } },
+            cancelled.turn,
+          ),
+        );
     } else if (!(yield* turns.receive(frame, work))) disposition = "replay";
     return {
       work: raw.retain(line, disposition).pipe(Effect.andThen(project(work))),

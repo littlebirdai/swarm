@@ -60,7 +60,7 @@ function parsePromptAnswerArgs(args: EdgeJson): {
   const kind = by.kind;
   const id = by.id;
   if (
-    (kind !== "person" && kind !== "agent" && kind !== "system") ||
+    (kind !== "person" && kind !== "agent") ||
     typeof id !== "string" ||
     id.length === 0
   ) {
@@ -172,6 +172,7 @@ export class PromptCommandPump extends Context.Service<
         const pendingResults = new Map<string, CommandsResultRequest>();
         const appliedPrompts = new Set<string>();
         let hasOpenPrompts = options.target.hasOpenPrompts?.() ?? false;
+        let wakeRequested = false;
         let wakeDeferred = Deferred.makeUnsafe<void>();
 
         const signalWake = Effect.suspend(() => {
@@ -187,7 +188,7 @@ export class PromptCommandPump extends Context.Service<
             if (cached) return cached;
 
             const base = {
-              v: EDGE_PROTOCOL_VERSION,
+              v: EDGE_PROTOCOL_VERSION as typeof EDGE_PROTOCOL_VERSION,
               machine: options.machine,
               boot: options.boot,
               command_id: command.command_id,
@@ -219,14 +220,14 @@ export class PromptCommandPump extends Context.Service<
             }
 
             const claimBase = {
-              v: EDGE_PROTOCOL_VERSION,
+              v: EDGE_PROTOCOL_VERSION as typeof EDGE_PROTOCOL_VERSION,
               machine: options.machine,
               boot: options.boot,
               command_id: command.command_id,
               claim,
             };
 
-            const snapshot = options.target.inspect(claim.session);
+            const snapshot = options.target.inspect(claim.session, claim.run);
             const observed = {
               kind: "prompt" as const,
               run: snapshot?.run ?? null,
@@ -294,7 +295,10 @@ export class PromptCommandPump extends Context.Service<
                     machine: options.machine,
                     boot: options.boot,
                   });
-                  if (next.status === "empty") break;
+                  if (next.status === "empty") {
+                    pendingResults.clear();
+                    break;
+                  }
 
                   const resultRequest = yield* executeCommand(next);
                   setBoundedMap(pendingResults, next.command_id, resultRequest);
@@ -303,6 +307,9 @@ export class PromptCommandPump extends Context.Service<
                     edge.commandsResult(resultRequest),
                   );
                   if (settled._tag === "Failure") {
+                    if (settled.failure._tag === "EdgeRejected") {
+                      pendingResults.delete(next.command_id);
+                    }
                     return yield* settled.failure;
                   }
                   pendingResults.delete(next.command_id);
@@ -331,6 +338,7 @@ export class PromptCommandPump extends Context.Service<
         );
 
         const wake = Effect.fn("promptCommandPump.wake")(function* () {
+          wakeRequested = true;
           yield* signalWake;
         });
 
@@ -339,27 +347,35 @@ export class PromptCommandPump extends Context.Service<
         )(function* (hasOpen: boolean) {
           const changed = hasOpenPrompts !== hasOpen;
           hasOpenPrompts = hasOpen;
-          if (changed) yield* signalWake;
+          if (hasOpen) wakeRequested = true;
+          if (changed || hasOpen) yield* signalWake;
         });
 
         const shouldPoll = () =>
-          hasOpenPrompts ||
           pendingResults.size > 0 ||
-          (options.target.hasOpenPrompts?.() ?? false);
+          (options.target.hasOpenPrompts
+            ? options.target.hasOpenPrompts()
+            : hasOpenPrompts);
 
         yield* Effect.forkScoped(
           Effect.forever(
             Effect.gen(function* () {
               const current = wakeDeferred;
               const wait = Deferred.await(current);
+              let timedOut = false;
               if (shouldPoll()) {
-                yield* wait.pipe(Effect.timeoutOption(fallbackPollMs));
+                const outcome = yield* wait.pipe(
+                  Effect.timeoutOption(fallbackPollMs),
+                );
+                timedOut = outcome._tag === "None";
               } else {
                 yield* wait;
               }
               if (wakeDeferred === current) {
                 wakeDeferred = Deferred.makeUnsafe<void>();
               }
+              if (!wakeRequested && (!timedOut || !shouldPoll())) return;
+              wakeRequested = false;
               yield* drainOnce().pipe(
                 Effect.catch((error) =>
                   Effect.sync(() => {

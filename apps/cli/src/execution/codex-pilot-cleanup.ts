@@ -37,7 +37,10 @@ import {
   type CodexPilotDisplayEffect,
 } from "./codex-pilot-display.js";
 import type { CodexPilotEvents } from "./codex-pilot-events.js";
-import type { CodexPilotPromptCards } from "./codex-pilot-prompt-cards.js";
+import {
+  isPromptStateEvent,
+  type CodexPilotPromptCards,
+} from "./codex-pilot-prompt-cards.js";
 import { createCodexPilotDeltaPublisher } from "./codex-pilot-token-deltas.js";
 import type { PilotOptions } from "./codex-pilot-settings.js";
 import {
@@ -685,13 +688,7 @@ export async function writeOwnedPilotEvents(deps: {
     );
     await deps.delivery.observe(event, deps.session, deps.signal);
     await deps.profile.observe(deps.binding, event);
-    if (
-      event.kind === "prompt.opened" ||
-      event.kind === "prompt.settled" ||
-      event.kind === "turn.ended" ||
-      event.kind === "session.ended"
-    )
-      deps.onPromptChange?.();
+    if (isPromptStateEvent(event)) deps.onPromptChange?.();
     await deps.promptCards
       .publish(event, deps.claim, deps.session, syncService, () => {
         sendAgentStatus(

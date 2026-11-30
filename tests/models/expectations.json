@@ -268,7 +268,7 @@
   "PromptAnswer": {
     "prompt-answer": {
       "violations": [],
-      "distinctStates": 1050606,
+      "distinctStates": 1367475,
       "invariants": [
         "OneAnswerSettles",
         "AppliedAtMostOnce",
@@ -283,8 +283,8 @@
       "violations": [
         "NeverALaterPrompt",
         "EscalationOnlyByOwner",
-        "AppliedAtMostOnce",
-        "OneAnswerSettles"
+        "OneAnswerSettles",
+        "AppliedAtMostOnce"
       ],
       "stopAfterCounterexamples": true,
       "invariants": [
@@ -299,7 +299,7 @@
     },
     "prompt-answer-no-fallback": {
       "violations": ["SomeoneCanAnswer"],
-      "distinctStates": 1050606,
+      "distinctStates": 1367475,
       "invariants": [
         "OneAnswerSettles",
         "AppliedAtMostOnce",
@@ -364,7 +364,7 @@
     },
     "prompt-answer-small": {
       "violations": [],
-      "distinctStates": 273,
+      "distinctStates": 327,
       "invariants": [
         "OneAnswerSettles",
         "AppliedAtMostOnce",

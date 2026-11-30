@@ -37,17 +37,25 @@ const fakeCodexPath = resolve(
 );
 
 async function waitFor<T>(
-  check: () => T | undefined | false,
+  check: () => T | undefined | false | Promise<T | undefined | false>,
   label: string,
   timeoutMs = 10_000,
 ): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const value = check();
+    const value = await check();
     if (value) return value;
     await new Promise((resolve) => setTimeout(resolve, 15));
   }
   throw new Error(`Timed out waiting for ${label}`);
+}
+
+function lastStartedTurn(events: readonly CanonicalEvent[]): string | null {
+  for (let i = events.length - 1; i >= 0; i -= 1) {
+    const event = events[i];
+    if (event?.kind === "turn.started") return event.turn;
+  }
+  return null;
 }
 
 function readJsonLines(filePath: string): Record<string, unknown>[] {
@@ -210,7 +218,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
       const currentTurn =
         appended.filter((event) => event.kind === "turn.started").length >
         appended.filter((event) => event.kind === "turn.ended").length
-          ? appended.findLast((event) => event.kind === "turn.started")!.turn
+          ? lastStartedTurn(appended)
           : null;
       await session.steer({
         expected: {
@@ -245,7 +253,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
 
       const startedAt = performance.now();
       const commandId = await browser.mutation(api.permissions.answerPrompt, {
-        ...(await address),
+        ...address,
         answer: entry.answer,
       });
 

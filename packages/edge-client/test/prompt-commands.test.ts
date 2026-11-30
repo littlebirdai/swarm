@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import { adjust } from "effect/testing/TestClock";
 import { EdgeClient, PromptCommandPump } from "../src/effect";
@@ -238,8 +239,8 @@ it.effect(
       const { transport, calls } = scriptedTransport(
         reply(makeCommand({ command_id: "cmd-1" })),
         reply(
-          { v: 1, status: "error", code: "unavailable", retryable: false },
-          400,
+          { v: 1, status: "error", code: "unavailable", retryable: true },
+          503,
         ),
         reply(makeCommand({ command_id: "cmd-1" })),
         reply({ v: 1, status: "recorded" }),
@@ -251,11 +252,23 @@ it.effect(
         machine: "machine-1",
         boot: "boot-1",
         target,
-      }).pipe(Layer.provide(EdgeClient.layer({ transport })));
+      }).pipe(
+        Layer.provide(
+          EdgeClient.layer({
+            transport,
+            attemptTimeoutMs: 50,
+            callTimeoutMs: 50,
+          }),
+        ),
+      );
 
       yield* Effect.flatMap(PromptCommandPump, (pump) =>
         Effect.gen(function* () {
-          const first = yield* Effect.result(pump.drainOnce());
+          const fiber = yield* Effect.forkChild(
+            Effect.result(pump.drainOnce()),
+          );
+          yield* adjust("1 second");
+          const first = yield* Fiber.join(fiber);
           expect(first._tag).toBe("Failure");
           expect(answers).toHaveLength(1);
 
@@ -328,6 +341,159 @@ it.effect(
           const afterClose = calls.length;
           yield* adjust("10 seconds");
           expect(calls.length).toBe(afterClose);
+        }),
+      ).pipe(Effect.provide(layer));
+    }),
+);
+
+it.effect(
+  "goes idle when commands.next returns empty after a transient result failure",
+  () =>
+    Effect.gen(function* () {
+      const { target, setSnapshot } = makeTarget({
+        run: 2,
+        fencing_token: "fence-2",
+        openPromptIds: ["prompt-1"],
+      });
+      let step = 0;
+      const calls: string[] = [];
+      const transport = async (operation: string) => {
+        calls.push(operation);
+        step += 1;
+        if (step === 1)
+          return { status: 200, body: makeCommand({ command_id: "cmd-1" }) };
+        if (step === 2) {
+          return {
+            status: 503,
+            body: {
+              v: 1,
+              status: "error",
+              code: "unavailable",
+              retryable: true,
+            },
+          };
+        }
+        return { status: 200, body: { v: 1, status: "empty" } };
+      };
+      const layer = PromptCommandPump.layer({
+        machine: "machine-1",
+        boot: "boot-1",
+        target,
+        fallbackPollMs: 1_000,
+      }).pipe(
+        Layer.provide(
+          EdgeClient.layer({
+            transport,
+            attemptTimeoutMs: 50,
+            callTimeoutMs: 50,
+          }),
+        ),
+      );
+
+      yield* Effect.flatMap(PromptCommandPump, (pump) =>
+        Effect.gen(function* () {
+          const fiber = yield* Effect.forkChild(
+            Effect.result(pump.drainOnce()),
+          );
+          yield* adjust("200 millis");
+          expect((yield* Fiber.join(fiber))._tag).toBe("Failure");
+
+          setSnapshot({
+            run: 2,
+            fencing_token: "fence-2",
+            openPromptIds: [],
+          });
+          expect(yield* pump.drainOnce()).toEqual({ processed: 0 });
+
+          const afterEmpty = calls.length;
+          yield* adjust("10 seconds");
+          expect(calls.length).toBe(afterEmpty);
+        }),
+      ).pipe(Effect.provide(layer));
+    }),
+);
+
+it.effect("goes idle after a permanent 4xx from commands.result", () =>
+  Effect.gen(function* () {
+    const { target, setSnapshot } = makeTarget({
+      run: 2,
+      fencing_token: "fence-2",
+      openPromptIds: ["prompt-1"],
+    });
+    let step = 0;
+    const calls: string[] = [];
+    const transport = async (operation: string) => {
+      calls.push(operation);
+      step += 1;
+      if (step === 1)
+        return { status: 200, body: makeCommand({ command_id: "cmd-4xx" }) };
+      if (step === 2) {
+        return {
+          status: 400,
+          body: { v: 1, status: "error", code: "invalid", retryable: false },
+        };
+      }
+      return { status: 200, body: { v: 1, status: "empty" } };
+    };
+    const layer = PromptCommandPump.layer({
+      machine: "machine-1",
+      boot: "boot-1",
+      target,
+      fallbackPollMs: 1_000,
+    }).pipe(Layer.provide(EdgeClient.layer({ transport })));
+
+    yield* Effect.flatMap(PromptCommandPump, (pump) =>
+      Effect.gen(function* () {
+        const first = yield* Effect.result(pump.drainOnce());
+        expect(first._tag).toBe("Failure");
+
+        setSnapshot({
+          run: 2,
+          fencing_token: "fence-2",
+          openPromptIds: [],
+        });
+        const afterReject = calls.length;
+        yield* adjust("10 seconds");
+        expect(calls.length).toBe(afterReject);
+      }),
+    ).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect(
+  "trusts live target.hasOpenPrompts over a stale notifyPromptState(true) flag",
+  () =>
+    Effect.gen(function* () {
+      const { target, setSnapshot } = makeTarget({
+        run: 2,
+        fencing_token: "fence-2",
+        openPromptIds: ["prompt-1"],
+      });
+      const calls: string[] = [];
+      const transport = async (operation: string) => {
+        calls.push(operation);
+        return { status: 200, body: { v: 1, status: "empty" } };
+      };
+      const layer = PromptCommandPump.layer({
+        machine: "machine-1",
+        boot: "boot-1",
+        target,
+        fallbackPollMs: 1_000,
+      }).pipe(Layer.provide(EdgeClient.layer({ transport })));
+
+      yield* Effect.flatMap(PromptCommandPump, (pump) =>
+        Effect.gen(function* () {
+          yield* pump.notifyPromptState(true);
+          yield* adjust("100 millis");
+          setSnapshot({
+            run: 2,
+            fencing_token: "fence-2",
+            openPromptIds: [],
+          });
+          yield* adjust("1 second");
+          const afterClosedWithoutNotify = calls.length;
+          yield* adjust("10 seconds");
+          expect(calls.length).toBe(afterClosedWithoutNotify);
         }),
       ).pipe(Effect.provide(layer));
     }),

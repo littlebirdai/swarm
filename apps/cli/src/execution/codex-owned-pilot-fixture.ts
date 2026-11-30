@@ -524,6 +524,10 @@ export function fixture(
           const parsed = parseDeliverySettleRequest(body);
           if (!parsed.ok) throw parsed.error;
           expect(parsed.value.fencing_token).toBe(lease);
+          if (permitReadStatus === "takeover_fence" && !queue[0]) {
+            settlements.push(parsed.value);
+            return Response.json({ v: 1, status: "recorded" });
+          }
           expect(parsed.value.attempt_id).toBe(queue[0]?.attempt_id);
           if (refuseSettlement || queue[0]?.state !== "started")
             return Response.json({ v: 1, status: "stale" });

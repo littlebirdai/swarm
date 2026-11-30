@@ -7,6 +7,24 @@ import { redactSecrets } from "../redact.js";
 import type { SyncService } from "../syncService.js";
 import { ownedLabel, type OwnedRuntimeProfile } from "./driver.js";
 
+export function isPromptStateEvent(event: CanonicalEvent): boolean {
+  if (
+    event.kind === "prompt.opened" ||
+    event.kind === "prompt.settled" ||
+    event.kind === "turn.ended" ||
+    event.kind === "session.ended"
+  ) {
+    return true;
+  }
+  return (
+    event.kind === "context" &&
+    event.body.data !== null &&
+    typeof event.body.data === "object" &&
+    !Array.isArray(event.body.data) &&
+    "cancelled_prompt_id" in event.body.data
+  );
+}
+
 type Question = {
   id: string;
   question: string;

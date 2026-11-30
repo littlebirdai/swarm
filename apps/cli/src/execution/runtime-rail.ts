@@ -29,7 +29,10 @@ import {
   CodexPilotLeaseBusy,
   type CodexOwnedPilot,
 } from "./codex-owned-pilot.js";
-import { startOwnedPromptPump } from "./owned-prompt-pump.js";
+import {
+  createLazyOwnedPromptPump,
+  type LazyOwnedPromptPump,
+} from "./codex-pilot-settings.js";
 import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
 import {
   OWNED_CODEX_CHILD_SWEEP_MS,
@@ -95,7 +98,7 @@ export class DaemonExecutionRuntime {
   private workChain: Promise<void> = Promise.resolve();
   private activeChildren: ReadonlySet<string> = new Set();
   private childSweep?: ReturnType<typeof setInterval>;
-  private promptPump?: ReturnType<typeof startOwnedPromptPump>;
+  private promptPump?: LazyOwnedPromptPump;
   private readonly deferredWakes = new Map<
     string,
     {
@@ -138,12 +141,16 @@ export class DaemonExecutionRuntime {
         options.journalDirectory ??
           path.join(defaultConfigDir(), "execution-journal"),
       );
-    this.ownedPilot?.useReceiptJournal(journal.deliveryReceipts);
+    this.ownedPilot?.useReceiptJournal(
+      journal.deliveryReceipts,
+      journal.steerJournal,
+    );
     if (this.ownedPilot)
-      this.promptPump = startOwnedPromptPump({
+      this.promptPump = createLazyOwnedPromptPump({
         pilot: this.ownedPilot,
         machine: this.ownerDeviceId,
         boot: this.daemonBootId,
+        onLog: this.onLog,
       });
     this.coordinator = new ExecutionCoordinator({
       controlPlane: this.controlPlane,
@@ -174,6 +181,7 @@ export class DaemonExecutionRuntime {
 
   async start(): Promise<void> {
     if (this.stopped) return;
+    this.promptPump?.start();
     await this.ownedPilot?.checkVersions();
     if (this.stopped) return;
     // Registration makes THIS boot the device's authorized recovery claimant:
@@ -280,6 +288,7 @@ export class DaemonExecutionRuntime {
   private async processItems(work: ExecutionWorkItem[]): Promise<void> {
     for (const item of work) {
       if (this.stopped) return;
+      if (item.pendingPromptAnswerId) this.promptPump?.wake();
       try {
         await this.processItem(item);
       } catch (error) {
@@ -293,7 +302,6 @@ export class DaemonExecutionRuntime {
           `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
         );
       }
-      if (item.pendingPromptAnswerId) this.promptPump?.wake();
     }
   }
 

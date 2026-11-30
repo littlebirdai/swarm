@@ -1,10 +1,10 @@
 # Public entrypoint inventory
 
-Generated 2026-11-30T10:37:19.203Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-11-30T12:16:42.883Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-11-30T10:37:19.203Z |
+| generatedAt | 2026-11-30T12:16:42.883Z |
 | files | 1035 |
 | functions | 3251 |
 | public | 1889 |
@@ -161,7 +161,7 @@ Generated 2026-11-30T10:37:19.203Z by apps/server/scripts/security-inventory.ts.
 | high | executionBindings.initializeFencedExecution | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | executionBindings.publishReadyBinding | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 6 |
 | high | executionBindings.publishRuntimeDisposition | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
-| high | executionBindings.registerExecutionDaemonBoot | mutation | anonymous |  | no authentication or token check visible in the handler | 14 |
+| high | executionBindings.registerExecutionDaemonBoot | mutation | anonymous |  | no authentication or token check visible in the handler | 15 |
 | high | executionBindings.rejectHeadDelivery | mutation | authenticated | conversations,pending_messages | authenticated caller, takes ids for conversations,pending_messages with no visible resource judge | 3 |
 | high | executionBindings.requestExecutionSuccessor | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | executionBindings.requestExecutionSuccessorIntent | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
@@ -577,7 +577,7 @@ Generated 2026-11-30T10:37:19.203Z by apps/server/scripts/security-inventory.ts.
 | medium | envs.list | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | envs.standings | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | envs.workspaceStandings | query | anonymous |  | no authentication or token check visible in the handler | 0 |
-| medium | executionBindings.listExecutionWork | query | anonymous |  | no authentication or token check visible in the handler | 7 |
+| medium | executionBindings.listExecutionWork | query | anonymous |  | no authentication or token check visible in the handler | 8 |
 | medium | flowLibrary.sessionFlows | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
 | medium | flowVersions.webVersions | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | folderSync.folderExportOutcomes | query | anonymous | daemon_commands | no authentication or token check visible in the handler | 2 |

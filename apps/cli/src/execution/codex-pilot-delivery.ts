@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
 import type { ClaimGrant } from "@codecast/edge-client";
-import type { DeliveryFacade, ReceiptJournal } from "@codecast/delivery";
+import type {
+  DeliveryFacade,
+  ReceiptJournal,
+  SteerJournal,
+} from "@codecast/delivery";
 import type { EdgeBlobResult } from "@codecast/edge-supervisor";
 import {
   BATON_CONVERTED_START_REASON,
@@ -73,6 +77,7 @@ type ActiveContext = {
 
 export class CodexPilotDelivery {
   receiptJournal?: DeliveryReceiptJournal;
+  steerJournal?: SteerJournal;
   private readonly appendedReceipts = new Set<string>();
   private readonly images = new Map<string, string>();
   private activeTurn: string | null = null;
@@ -118,21 +123,39 @@ export class CodexPilotDelivery {
     }
   }
 
+  private async activeHandoverIds(
+    scope: { readonly session: string; readonly run: number },
+    signal: AbortSignal,
+  ): Promise<Set<string>> {
+    const journal = await this.steerJournal?.load(scope, signal);
+    return new Set(
+      (journal?.handovers ?? []).map(({ delivery_id }) => delivery_id),
+    );
+  }
+
   async pruneSettledReceipts(
-    session: string,
+    claim: Pick<ClaimGrant, "session" | "run">,
     checkpoint: string,
     pendingDeliveryId: string | undefined,
     signal: AbortSignal,
-  ): Promise<void> {
+  ): Promise<readonly string[]> {
+    const kept = await this.activeHandoverIds(claim, signal);
+    if (pendingDeliveryId) kept.add(pendingDeliveryId);
     const records = await this.receiptJournal?.read(
-      session,
+      claim.session,
       checkpoint,
       signal,
     );
     for (const { delivery_id } of records ?? []) {
-      if (delivery_id !== pendingDeliveryId)
-        await this.forgetReceipt(session, checkpoint, delivery_id, signal);
+      if (!kept.has(delivery_id))
+        await this.forgetReceipt(
+          claim.session,
+          checkpoint,
+          delivery_id,
+          signal,
+        );
     }
+    return [...kept];
   }
 
   private activeContext(): ActiveContext {
@@ -194,12 +217,17 @@ export class CodexPilotDelivery {
             .catch(() => {});
         }
       } else {
-        await this.forgetReceipt(
-          event.session,
-          session.getCheckpoint(),
-          delivery_id,
+        const handovers = await this.activeHandoverIds(
+          { session: event.session, run: event.run },
           signal,
         );
+        if (!handovers.has(delivery_id))
+          await this.forgetReceipt(
+            event.session,
+            session.getCheckpoint(),
+            delivery_id,
+            signal,
+          );
       }
     }
     if (event.kind === "turn.started") this.activeTurn = event.turn;
@@ -294,6 +322,7 @@ export class CodexPilotDelivery {
       const facade = createDeliveryService({
         log: this.log,
         receiptJournal: receipts,
+        steerJournal: this.steerJournal,
         allowTakeover: true,
         runningTurn: () => this.activeTurn,
         canSendNew: (permit) => {

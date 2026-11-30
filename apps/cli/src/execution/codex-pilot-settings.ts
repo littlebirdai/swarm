@@ -2,7 +2,10 @@ import {
   OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import type { ClaimGrant } from "@codecast/edge-client";
+import type {
+  ClaimGrant,
+  PromptCommandPumpFacade,
+} from "@codecast/edge-client";
 import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
 import type { EdgeJson } from "@codecast/edge-contract";
 import type { AgentStatus } from "@codecast/sessions/agentStatus";
@@ -20,6 +23,7 @@ import type {
 } from "./driver.js";
 import type { EnsureBindingRequest } from "./types.js";
 import type { ClaudeOwnedOptions } from "./claude-owned-profile.js";
+import type { OwnedPromptPilotNode } from "./owned-prompt-pump.js";
 
 const sandboxes = [
   "read-only",
@@ -281,4 +285,56 @@ export function registerCodexExecutionDriver(
     },
   });
   registry.register(pilot?.driver("codex", legacy) ?? legacy);
+}
+
+export interface LazyOwnedPromptPump {
+  start(): void;
+  wake(): void;
+  close(): Promise<void>;
+}
+
+export function createLazyOwnedPromptPump(options: {
+  readonly pilot: OwnedPromptPilotNode;
+  readonly machine: string;
+  readonly boot: string;
+  readonly onLog: (message: string) => void;
+}): LazyOwnedPromptPump {
+  let closed = false;
+  let loaded: PromptCommandPumpFacade | undefined;
+  let pending: Promise<PromptCommandPumpFacade | undefined> | undefined;
+
+  const ensure = (): Promise<PromptCommandPumpFacade | undefined> => {
+    if (closed) return Promise.resolve(undefined);
+    if (loaded) return Promise.resolve(loaded);
+    pending ??= import("./owned-prompt-pump.js")
+      .then(({ startOwnedPromptPump }) => {
+        if (closed) return undefined;
+        loaded = startOwnedPromptPump({
+          pilot: options.pilot,
+          machine: options.machine,
+          boot: options.boot,
+        });
+        return loaded;
+      })
+      .catch((error) => {
+        pending = undefined;
+        options.onLog(`[owned-prompt-pump] failed to load: ${String(error)}`);
+        return undefined;
+      });
+    return pending;
+  };
+
+  return {
+    start: () => {
+      void ensure();
+    },
+    wake: () => {
+      void ensure().then((pump) => pump?.wake());
+    },
+    close: async () => {
+      closed = true;
+      const pump = loaded ?? (await pending);
+      await pump?.close();
+    },
+  };
 }
