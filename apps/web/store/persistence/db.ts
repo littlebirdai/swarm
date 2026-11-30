@@ -250,6 +250,10 @@ export function bindWindowFlush(flush: () => void): () => void {
 // and remembers a failed open, so a test running after another file already
 // touched the singleton (no IndexedDB in the process then) must hand the
 // instance fake-indexeddb and reopen it.
+export function _refreshPersistenceAvailableForTests(): void {
+  PERSISTENCE_AVAILABLE = typeof window !== "undefined" && !DOCS_SHOTS;
+}
+
 export function _reopenForTests(deps: {
   indexedDB: unknown;
   IDBKeyRange: unknown;

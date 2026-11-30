@@ -1,5 +1,11 @@
-import * as dexieStorage from "./persistence/dexie-storage";
-import { forwardCacheStorage } from "./persistence/storage-bindings";
+import { authPrincipal } from "../lib/authPrincipal";
+import { setHydrating as setPersistenceHydrating } from "./persistence/hydration";
+import { outboxAccountId as readOutboxAccountId } from "./persistence/outbox";
+import { persistPendingMessageChanges as persistPendingJournal } from "./persistence/pendingInputJournal";
+import {
+  createLazySqliteStorage,
+  forwardCacheStorage,
+} from "./persistence/storage-bindings";
 import type { CacheStorage } from "./persistence/storage";
 
 // Web persistence entry. Metro resolves ./idbCache.native.ts on mobile.
@@ -38,11 +44,21 @@ export {
 } from "./persistence/outbox";
 export type { CachedConversation } from "./persistence/storage";
 
-export const cacheStorage: CacheStorage = forwardCacheStorage(
-  () => dexieStorage,
+const lazySqliteStorage = createLazySqliteStorage(
+  () => import("./persistence/sqlite/storage"),
+  {
+    outboxAccountId: readOutboxAccountId,
+    persistPendingMessageChanges: persistPendingJournal,
+    setHydrating: setPersistenceHydrating,
+  },
+  authPrincipal,
 );
 
+export const cacheStorage: CacheStorage =
+  forwardCacheStorage(lazySqliteStorage);
+
 export const {
+  deleteInvalidatedDocDetails,
   enqueueDispatch,
   flushPersistence,
   loadCache,

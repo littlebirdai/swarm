@@ -4,9 +4,14 @@ import { HYDRATION_CRITICAL_READ_KEYS } from "../clientSyncRegistry";
 import type { CacheStorage } from "./storage";
 
 const dom = createTestDom("https://codecast.test/inbox");
+const { _refreshPersistenceAvailableForTests } = await import("./db");
+_refreshPersistenceAvailableForTests();
 const { cacheStorage } = await import("../idb-cache");
 const { bootInboxPersistence } = await import("../inbox-hydration");
-afterAll(() => dom.close());
+afterAll(() => {
+  dom.close();
+  _refreshPersistenceAvailableForTests();
+});
 
 test.each(["resolved", "rejected"] as const)(
   "an async paint read from the old account is ignored when it %s",
