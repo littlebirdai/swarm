@@ -1,4 +1,3 @@
-import { originalKill } from "./provider-fixture";
 import { expect } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,6 +24,7 @@ import {
   recorded,
   scope,
   steer,
+  stopFixtureProcess,
 } from "./acp-fixture";
 
 installAcpFixtureHooks();
@@ -56,7 +56,7 @@ it.effect(
           ),
         ).toBe(true);
       } finally {
-        if (!processStopped(descendant)) originalKill(descendant, "SIGKILL");
+        if (!processStopped(descendant)) stopFixtureProcess(descendant);
       }
     }),
 );

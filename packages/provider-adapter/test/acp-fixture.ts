@@ -265,4 +265,13 @@ export function processStopped(pid: number) {
   }
 }
 
+export function stopFixtureProcess(pid: number) {
+  try {
+    originalKill(pid, "SIGKILL");
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "ESRCH"))
+      throw error;
+  }
+}
+
 export const acpCase = ownedCase(fixture);

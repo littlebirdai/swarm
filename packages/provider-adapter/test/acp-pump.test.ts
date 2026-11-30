@@ -1,4 +1,3 @@
-import { originalKill } from "./provider-fixture";
 import { expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +20,7 @@ import {
   installAcpFixtureHooks,
   interrupt,
   processStopped,
+  stopFixtureProcess,
   scope,
   steer,
 } from "./acp-fixture";
@@ -571,7 +571,7 @@ it.effect("leader exit kills descendants once before session close", () =>
       });
       expect(fake.contract.releases()).toBe(1);
     } finally {
-      if (!processStopped(descendant)) originalKill(descendant, "SIGKILL");
+      if (!processStopped(descendant)) stopFixtureProcess(descendant);
       yield* Effect.promise(() => session.close());
     }
   }),
