@@ -24,31 +24,15 @@ console.error(
     }),
 );
 async function closeFixtureWorkers() {
-  const pid = ingestWorkerHost()?.state.pid;
-  closeDaemonWorkers();
-  const alive = () => {
-    if (!pid) return false;
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ESRCH") return false;
-      throw error;
-    }
-  };
-  const end = Date.now() + loadScaledMs(2000);
-  while (alive() && Date.now() < end)
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  const remaining = alive();
+  const host = ingestWorkerHost();
+  const workerPid = host?.state.pid ?? null;
+  await closeDaemonWorkers();
+  const remaining = !!host && (!host.state.closed || host.state.pid !== null);
   console.error(
     "F3_FIXTURE_CLEANUP " +
-      JSON.stringify({ pid: process.pid, workerPid: pid ?? null, remaining }),
+      JSON.stringify({ pid: process.pid, workerPid, remaining }),
   );
-  assert.equal(
-    remaining,
-    false,
-    "owned worker must exit before fixture cleanup",
-  );
+  assert.equal(remaining, false);
 }
 
 assert.ok(home.includes("f3-"));
@@ -97,7 +81,6 @@ mock.module("../../cursorChatParser.js", () => ({
   },
 }));
 fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
-process.env.F3_FIXTURE_TITLE_DENIED = "1";
 if (!enabled) {
   const open = fs.promises.open.bind(fs.promises);
   fs.promises.open = (async (...args: Parameters<typeof open>) => {
@@ -226,28 +209,7 @@ if (process.env.F3_FIXTURE_CORE_VALIDATOR)
 const d = await import(daemonFile);
 const { getPosition, setPosition } = await import("../../positionTracker.js");
 const { readTranscriptIngest } = await import("../ingest-client.js");
-const main = path.resolve(import.meta.dir, "../../main.ts");
-const worker = path.resolve(import.meta.dir, "ingestWorker.ts");
-const options = {
-  invocation: { command: process.execPath, args: [worker] },
-  backoffMs: [0, 0, 0],
-};
-if (enabled)
-  await configureDaemonWorkers(
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "probe"],
-      },
-    },
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "scan"],
-      },
-    },
-    options,
-  );
+if (enabled) await configureDaemonWorkers();
 const rows = new Map<string, any>(),
   sends: any[] = [],
   queued: any[] = [],
@@ -264,6 +226,17 @@ const sync: any = new Proxy(
       return `created-${++created}`;
     },
     offloadImages: async () => {},
+    prepareForSync: async (_id: string, messages: any[]) => messages,
+    addPreparedMessages: async (
+      p: any,
+      opts?: { onBatchAccepted?: (indexes: number[]) => void },
+    ) => {
+      const result = await sync.addMessages(p);
+      opts?.onBatchAccepted?.(
+        p.messages.map((_: unknown, index: number) => index),
+      );
+      return result;
+    },
     addMessages: async (p: any) => {
       if (recreateFailure) throw new Error("Conversation not found");
       if (sendFailure) throw new Error("fixture send failed");
@@ -639,7 +612,7 @@ try {
     sessionId: "metadata",
     offset: 0,
   });
-  assert.ok(metadata.metadata.warnings.some((w) => w === "title: EACCES"));
+  assert.equal(metadata.metadata.warnings.includes("title: EACCES"), !enabled);
   await claude(metadataFile, "metadata");
   assert.ok(
     rows.has("metadata-primary"),
@@ -1075,7 +1048,7 @@ try {
   assert.ok(
     queued.some(
       (q) =>
-        q.type === "addMessages" &&
+        q.type === "addPreparedMessages" &&
         q.params.messages.some((m: any) => m.messageUuid === "retry-data"),
     ),
   );
@@ -1168,27 +1141,6 @@ try {
       lineageSuppressed: true,
     };
   }
-  let adversarialReceipt;
-  if (process.argv[3] === "adversarial") {
-    const { adversarial } = await import("./ingestAdversarial.js");
-    adversarialReceipt = await adversarial({
-      file,
-      claude,
-      claudeLine,
-      codex,
-      rows,
-      sends,
-      getPosition,
-      setPosition,
-      home,
-      parseClaude,
-      parseCodex,
-      reconfigure: () => configureDaemonWorkers(undefined, undefined, options),
-      allowFallback: (v: boolean) => {
-        fallbackAllowed = v;
-      },
-    });
-  }
   assert.equal(enabled ? parentParses : parentParses > 0, enabled ? 0 : true);
   const pid = ingestWorkerHost()?.state.pid ?? null;
   assert.equal(enabled ? typeof pid : pid, enabled ? "number" : null);
@@ -1203,7 +1155,6 @@ try {
       positions: true,
       queued: true,
       fallbackParses,
-      adversarial: adversarialReceipt,
       registration: registrationReceipt,
     }),
   );

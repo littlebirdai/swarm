@@ -36,9 +36,9 @@ describe("RetryQueue recovery", () => {
 
     // One op per conversation; each fails its first attempt and backs off.
     for (const c of ["a", "b", "c", "d"]) {
-      q.add("addMessages", {
+      q.add("addPreparedMessages", {
         conversationId: c,
-        messages: [{ messageUuid: `${c}0` }],
+        messages: [{ message_uuid: `${c}0` }],
       });
     }
 
@@ -86,24 +86,24 @@ describe("RetryQueue recovery", () => {
     const order: string[] = [];
     q.setExecutor(async (op) => {
       if (!backendUp) throw new Error("fetch failed: unable to connect");
-      const msgs = op.params.messages as Array<{ messageUuid: string }>;
-      for (const m of msgs) order.push(m.messageUuid);
+      const msgs = op.params.messages as Array<{ message_uuid: string }>;
+      for (const m of msgs) order.push(m.message_uuid);
       return true;
     });
 
     // Real conversation: enqueues coalesce in order into one chunked op. A second
     // conversation gives us an op to succeed first and trigger the collapse.
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "real",
-      messages: [{ messageUuid: "r1" }, { messageUuid: "r2" }],
+      messages: [{ message_uuid: "r1" }, { message_uuid: "r2" }],
     });
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "real",
-      messages: [{ messageUuid: "r3" }],
+      messages: [{ message_uuid: "r3" }],
     });
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "other",
-      messages: [{ messageUuid: "o0" }],
+      messages: [{ message_uuid: "o0" }],
     });
 
     // Both conversations fail their first attempt, then stamp the long network
@@ -153,9 +153,9 @@ describe("RetryQueue recovery", () => {
       return okShouldSucceed; // "ok" drains only when we arm it, triggering a collapse
     });
 
-    q.add("addMessages", {
+    q.add("addPreparedMessages", {
       conversationId: "bad",
-      messages: [{ messageUuid: "x1" }],
+      messages: [{ message_uuid: "x1" }],
     });
 
     // Drive two failure rounds with an intervening "recovery" collapse between each.
@@ -175,9 +175,9 @@ describe("RetryQueue recovery", () => {
       // "ok" op, let it succeed, which fires collapseBackoffOnRecovery over the
       // still-parked bad op. Under the old code this reset bad.attempts to 0.
       okShouldSucceed = true;
-      q.add("addMessages", {
+      q.add("addPreparedMessages", {
         conversationId: `ok${round}`,
-        messages: [{ messageUuid: `o${round}` }],
+        messages: [{ message_uuid: `o${round}` }],
       });
       q.getPendingOperations()
         .filter((o) => String(o.params.conversationId).startsWith("ok"))
@@ -193,7 +193,7 @@ describe("RetryQueue recovery", () => {
     expect(q.hasPendingConversation("bad")).toBe(false);
     expect(
       logs2.some((l) =>
-        l.startsWith("Max retries reached. DROPPED: addMessages"),
+        l.startsWith("Max retries reached. DROPPED: addPreparedMessages"),
       ),
     ).toBe(true);
     q.stop();

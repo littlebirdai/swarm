@@ -302,7 +302,8 @@ describe("a recreated subagent keeps its parent", () => {
           creates.push(params);
           return "convRecreated";
         },
-        addMessages: async (p: any) => {
+        prepareForSync: async (_id: string, messages: unknown[]) => messages,
+        addPreparedMessages: async (p: any) => {
           if (adds++ === 0) throw new Error("Conversation not found");
           return { ids: p.messages.map((_: unknown, i: number) => String(i)) };
         },

@@ -58,11 +58,14 @@ describe("Daemon retry integration", () => {
         return true;
       }
 
-      if (op.type === "addMessage") {
-        const params = op.params as { conversationId: string; content: string };
+      if (op.type === "addPreparedMessages") {
+        const params = op.params as {
+          conversationId: string;
+          messages: { content: string }[];
+        };
         addedMessages.push({
           conversationId: params.conversationId,
-          content: params.content,
+          content: params.messages[0].content,
         });
         return true;
       }
@@ -123,27 +126,27 @@ describe("Daemon retry integration", () => {
     let callCount = 0;
 
     queue.setExecutor(async (op: RetryOperation): Promise<boolean> => {
-      if (op.type === "addMessage") {
+      if (op.type === "addPreparedMessages") {
         callCount++;
-        const params = op.params as { content: string };
+        const params = op.params as { messages: { content: string }[] };
 
         if (callCount < 3) {
           throw new Error("Network timeout");
         }
 
-        addedMessages.push(params.content);
+        addedMessages.push(params.messages[0].content);
         return true;
       }
       return false;
     });
 
     queue.add(
-      "addMessage",
+      "addPreparedMessages",
       {
         conversationId: "conv-1",
-        role: "human",
-        content: "Test message",
-        timestamp: Date.now(),
+        messages: [
+          { role: "user", content: "Test message", timestamp: Date.now() },
+        ],
       },
       "Initial network error",
     );
@@ -170,7 +173,7 @@ describe("Daemon retry integration", () => {
       throw new Error("Always fail");
     });
 
-    queue.add("addMessage", { content: "test" });
+    queue.add("updateSessionId", { content: "test" });
 
     await new Promise((r) => setTimeout(r, 600));
 

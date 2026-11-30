@@ -58,12 +58,12 @@ function legacyQueueFile(): string {
   return file;
 }
 
-test("observed: legacy raw retry operations survive a load with their text on disk", () => {
+test("legacy raw retry operations are discarded from memory and disk on load", () => {
   const file = legacyQueueFile();
   const queue = new RetryQueue({ persistPath: file, onLog: () => {} });
   try {
-    expect(queue.getQueueSize()).toBe(2);
-    expect(readFileSync(file, "utf-8")).toContain(RAW_SECRET);
+    expect(queue.getQueueSize()).toBe(0);
+    expect(readFileSync(file, "utf-8")).not.toContain(RAW_SECRET);
   } finally {
     queue.stop();
   }

@@ -22,7 +22,7 @@ const frame: WorkerFrame = {
   id: "a_1",
   operation: "read",
   payload: { operation: "ps", args: ["aux"], options: {} },
-  deadline: Date.now() + 5000,
+  budgetMs: 5000,
 };
 test("fragmented and coalesced UTF8 NDJSON frames decode without losing correlation", () => {
   const bytes = Buffer.from(
@@ -58,7 +58,7 @@ test("invalid direction shapes, versions, kinds, payloads and results reject", (
     { kind: "scan" },
     { id: "bad\n" },
     { operation: "exec" },
-    { deadline: NaN },
+    { budgetMs: NaN },
     { extra: true },
     { payload: {} },
   ])
@@ -147,18 +147,18 @@ test("fixed program shapes and bounded options forbid arbitrary exec or write ca
     }),
   ).toBe(true);
 });
-test("entry invocation supports source, built Node/Bun and compiled binary without runtime TS assumptions", () => {
+test("entry invocation supports source, built JavaScript and compiled Bun without runtime TS assumptions", () => {
   expect(workerInvocation("probe", "/bin/bun", "/repo/src/daemon.ts")).toEqual({
     command: "/bin/bun",
     args: ["/repo/src/main.ts", "_worker", "probe"],
   });
-  expect(workerInvocation("scan", "/bin/node", "/repo/dist/main.js")).toEqual({
-    command: "/bin/node",
-    args: ["/repo/dist/main.js", "_worker", "scan"],
+  expect(workerInvocation("probe", "/bin/bun", "/repo/dist/main.js")).toEqual({
+    command: "/bin/bun",
+    args: ["/repo/dist/main.js", "_worker", "probe"],
   });
   expect(
-    workerInvocation("ingest", "/bin/cast", "/$bunfs/root/main.js"),
-  ).toEqual({ command: "/bin/cast", args: ["_worker", "ingest"] });
+    workerInvocation("probe", "/bin/cast", "/$bunfs/root/main.js"),
+  ).toEqual({ command: "/bin/cast", args: ["_worker", "probe"] });
 });
 test("worker environment drops session/update preload markers without altering inherited permissions", () => {
   const env = workerEnv(
@@ -192,41 +192,32 @@ test("invalid UTF8 cannot silently alter a wire identity or result", () => {
   expect(() => new FrameDecoder().push(bytes)).toThrow();
 });
 
-test("worker runtime import closure excludes daemon, CLI boot and auth; Convex stays in its SDK adapter", async () => {
+test("worker entries stay outside the CLI and daemon boot paths", async () => {
   const transpiler = new Bun.Transpiler({ loader: "ts" });
   const fs = await import("node:fs");
   const path = await import("node:path");
-  const queue = [path.join(import.meta.dir, "runtime.ts")],
-    seen = new Set<string>();
+  const queue = [
+    path.join(import.meta.dir, "../daemon-pool.worker.ts"),
+    path.join(import.meta.dir, "probe-runtime.ts"),
+  ];
+  const seen = new Set<string>();
   while (queue.length) {
     const file = queue.pop()!;
     if (seen.has(file)) continue;
     seen.add(file);
     expect(
-      [
-        "daemon.ts",
-        "index.ts",
-        "main.ts",
-        "ccAccounts.ts",
-        "codexAccounts.ts",
-      ].includes(path.basename(file)),
+      ["daemon.ts", "index.ts", "main.ts"].includes(path.basename(file)),
     ).toBe(false);
     for (const { path: spec } of transpiler.scanImports(
       fs.readFileSync(file, "utf8"),
     )) {
-      if (spec.includes("convex")) {
-        expect(path.basename(file)).toBe("messagesSdkCursors.ts");
-        expect(["convex/browser", "convex/values"]).toContain(spec);
-      }
-      if (spec.startsWith(".")) {
-        const resolved = path.resolve(
-          path.dirname(file),
-          spec.replace(/\.js$/, ".ts"),
-        );
-        // Source only: a JSON import (the CLI version) has no imports of its own to follow.
-        if (/\.tsx?$/.test(resolved) && fs.existsSync(resolved))
-          queue.push(resolved);
-      }
+      if (!spec.startsWith(".")) continue;
+      const resolved = path.resolve(
+        path.dirname(file),
+        spec.replace(/\.js$/, ".ts"),
+      );
+      if (/\.tsx?$/.test(resolved) && fs.existsSync(resolved))
+        queue.push(resolved);
     }
   }
   expect(seen.size).toBeGreaterThan(5);
@@ -256,7 +247,7 @@ test("an exported shell function still routes: the env key rule is the kernel's,
       id: "e_1",
       operation: "read",
       payload,
-      deadline: Date.now() + 5000,
+      budgetMs: 5000,
     }),
   ).toContain("BASH_FUNC_R%%");
 });

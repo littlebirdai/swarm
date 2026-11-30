@@ -45,6 +45,7 @@ export type ScanJob =
       excludeCodexAppServer?: boolean;
       observeCwd?: boolean;
       requireComplete?: boolean;
+      rejectSymlinks?: boolean;
     }
   | { name: "inventory"; home: string; projectPath?: string }
   | { name: "roots"; home: string; started: string[] }
@@ -92,8 +93,15 @@ export type ScanRow =
   | { type: "recent"; path: string; agentType: string };
 export type ScanPayload =
   | { action: "open"; job: ScanJob }
-  | { action: "next" | "close"; cursor: string };
-export type ScanPage = { cursor: string; rows: ScanRow[]; done: boolean };
+  | { action: "next" | "close"; cursor: string; seq: number };
+export type ScanPage = {
+  cursor: string;
+  seq: number;
+  incarnation: number;
+  generation: number;
+  rows: ScanRow[];
+  done: boolean;
+};
 const object = (v: unknown): v is Record<string, any> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown): v is string =>
@@ -104,7 +112,7 @@ const text = (v: unknown): v is string =>
 const keys = (v: Record<string, any>, allowed: string[]) =>
   Object.keys(v).every((k) => allowed.includes(k));
 export const validCursor = (v: unknown): v is string =>
-  typeof v === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(v);
+  typeof v === "string" && /^[a-zA-Z0-9_.-]{1,96}$/.test(v);
 export function validScanJob(v: unknown): v is ScanJob {
   if (!object(v)) return false;
   if (v.name === "walk")
@@ -118,6 +126,7 @@ export function validScanJob(v: unknown): v is ScanJob {
         "excludeCodexAppServer",
         "observeCwd",
         "requireComplete",
+        "rejectSymlinks",
       ]) &&
       text(v.root) &&
       object(v.policy) &&
@@ -134,6 +143,8 @@ export function validScanJob(v: unknown): v is ScanJob {
       (v.excludeCodexAppServer === undefined ||
         typeof v.excludeCodexAppServer === "boolean") &&
       (v.observeCwd === undefined || typeof v.observeCwd === "boolean") &&
+      (v.rejectSymlinks === undefined ||
+        typeof v.rejectSymlinks === "boolean") &&
       (v.requireComplete === undefined ||
         typeof v.requireComplete === "boolean")
     );
@@ -195,14 +206,20 @@ export function validScanPayload(v: unknown): v is ScanPayload {
     (v.action === "open"
       ? keys(v, ["action", "job"]) && validScanJob(v.job)
       : ["next", "close"].includes(v.action) &&
-        keys(v, ["action", "cursor"]) &&
+        keys(v, ["action", "cursor", "seq"]) &&
+        Number.isSafeInteger(v.seq) &&
+        v.seq > 0 &&
         validCursor(v.cursor))
   );
 }
 export function validScanPage(v: unknown): v is ScanPage {
   if (
     !object(v) ||
-    !keys(v, ["cursor", "rows", "done"]) ||
+    !keys(v, ["cursor", "rows", "done", "incarnation", "generation", "seq"]) ||
+    !Number.isSafeInteger(v.incarnation) ||
+    !Number.isSafeInteger(v.generation) ||
+    !Number.isSafeInteger(v.seq) ||
+    v.seq < 0 ||
     !validCursor(v.cursor) ||
     typeof v.done !== "boolean" ||
     !Array.isArray(v.rows) ||

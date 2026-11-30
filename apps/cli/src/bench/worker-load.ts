@@ -121,6 +121,7 @@ async function trial(root: string, mode: Mode, profile: Profile) {
   const {
     configureDaemonWorkers,
     closeDaemonWorkers,
+    activeProbeWorker,
     ingestWorkerHost,
     scanWorkerHost,
   } = await import("../workers/bridge.js");
@@ -228,7 +229,13 @@ async function trial(root: string, mode: Mode, profile: Profile) {
   const pendingMessages = {};
   const titles = {};
   const enabled = mode === "on";
-  let hosts: Record<string, WorkerRequestHost | null> = {};
+  let hosts: Record<
+    string,
+    | Pick<WorkerRequestHost, "state">
+    | { state: { pid: number | null; generation: number; pending: number } }
+    | null
+    | undefined
+  > = {};
   const pids = () =>
     Object.fromEntries([
       ["daemon", process.pid],
@@ -324,8 +331,8 @@ async function trial(root: string, mode: Mode, profile: Profile) {
   };
 
   try {
-    if (!enabled) closeDaemonWorkers();
-    const probeHost = !enabled ? null : await configureDaemonWorkers();
+    if (enabled) await configureDaemonWorkers();
+    const probeHost = activeProbeWorker();
     hosts = {
       probe: probeHost,
       scan: scanWorkerHost(),
@@ -408,7 +415,7 @@ async function trial(root: string, mode: Mode, profile: Profile) {
       const pid = host?.state.pid;
       return pid && pid !== process.pid ? [pid] : [];
     });
-    closeDaemonWorkers();
+    await closeDaemonWorkers();
     await pollUntil(
       () =>
         children.every((pid) => {

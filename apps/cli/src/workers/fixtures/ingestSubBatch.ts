@@ -66,10 +66,24 @@ export async function subBatchReview(f: any) {
       return [...existing];
     },
   };
-  const realAdd = service.addMessages.bind(service);
+  const realAdd = service.addPreparedMessages.bind(service);
   const sync: any = new Proxy(
     {
-      addMessages: (...args: Parameters<SyncServiceType["addMessages"]>) => {
+      prepareForSync: service.prepareForSync.bind(service),
+      addMessages: async (params: any, options: any) =>
+        sync.addPreparedMessages(
+          {
+            ...params,
+            messages: await service.prepareForSync(
+              params.conversationId,
+              params.messages,
+            ),
+          },
+          options,
+        ),
+      addPreparedMessages: (
+        ...args: Parameters<SyncServiceType["addPreparedMessages"]>
+      ) => {
         console.error(
           "F3_SERVICE_INVOKE " +
             JSON.stringify({
@@ -209,7 +223,7 @@ export async function subBatchReview(f: any) {
     assert.equal(internal.acceptedPendingOwners.has(id), false);
     assert.equal(pending[id], undefined);
     assert.equal(
-      operations.filter((row) => row.type === "addMessages").length,
+      operations.filter((row) => row.type === "addPreparedMessages").length,
       0,
     );
   }

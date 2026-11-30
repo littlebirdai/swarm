@@ -61,25 +61,10 @@ export function isWindowedIngest(
     (job.client === "cursor" && !job.file.endsWith(".jsonl"))
   );
 }
-export type IngestPayload =
-  | { action: "open"; job: IngestJob }
-  | {
-      action: "next" | "close";
-      cursor: string;
-      generation: string;
-      sequence: number;
-    };
 export type IngestToken =
   | ["o" | "a" | "s" | "e" | "z"]
   | ["t", string]
   | ["v", number | boolean | null];
-export type IngestPage = {
-  cursor: string;
-  generation: string;
-  sequence: number;
-  tokens: IngestToken[];
-  done: boolean;
-};
 export type IngestResult = {
   messages: ParsedMessage[];
   bytesConsumed: number;
@@ -190,47 +175,4 @@ export function validIngestJob(v: unknown): v is IngestJob {
     ) &&
     count(v.identity.size)
   );
-}
-export function validIngestPayload(v: unknown): v is IngestPayload {
-  return (
-    object(v) &&
-    (v.action === "open"
-      ? keys(v, ["action", "job"]) && validIngestJob(v.job)
-      : ["next", "close"].includes(v.action) &&
-        keys(v, ["action", "cursor", "generation", "sequence"]) &&
-        validCursor(v.cursor) &&
-        validCursor(v.generation) &&
-        count(v.sequence))
-  );
-}
-export function validIngestPage(v: unknown): v is IngestPage {
-  if (
-    !object(v) ||
-    !keys(v, ["cursor", "generation", "sequence", "tokens", "done"]) ||
-    !validCursor(v.cursor) ||
-    !validCursor(v.generation) ||
-    !count(v.sequence) ||
-    typeof v.done !== "boolean" ||
-    !Array.isArray(v.tokens) ||
-    v.tokens.length > INGEST_PAGE_TOKENS ||
-    (!v.done && !v.tokens.length)
-  )
-    return false;
-  if (
-    !v.tokens.every(
-      (t: unknown) =>
-        Array.isArray(t) &&
-        ((t.length === 1 && ["o", "a", "s", "e", "z"].includes(t[0])) ||
-          (t.length === 2 &&
-            ((t[0] === "t" &&
-              typeof t[1] === "string" &&
-              t[1].length <= INGEST_STRING_CHUNK) ||
-              (t[0] === "v" &&
-                (t[1] === null ||
-                  typeof t[1] === "boolean" ||
-                  (typeof t[1] === "number" && Number.isFinite(t[1]))))))),
-    )
-  )
-    return false;
-  return Buffer.byteLength(JSON.stringify(v)) <= INGEST_PAGE_BYTES;
 }

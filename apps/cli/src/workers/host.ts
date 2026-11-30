@@ -10,9 +10,8 @@ import {
 } from "./protocol.js";
 import { killWorkerGroup, workerEnv, workerInvocation } from "./invocation.js";
 import { sawSuspend } from "../suspendClock.js";
-import type { WorkerKind } from "./operations.js";
-export class WorkerUnavailable extends Error {}
-export class WorkerOperationError extends Error {}
+import { WorkerUnavailable, WorkerOperationError } from "./worker-errors.js";
+export { WorkerUnavailable, WorkerOperationError };
 type Pending = {
   frame: WorkerFrame;
   resolve: (value: unknown) => void;
@@ -21,6 +20,7 @@ type Pending = {
   abort?: () => void;
   signal?: AbortSignal;
   sent: boolean;
+  deadline: number;
 };
 export type WorkerHostOptions = {
   invocation?: { command: string; args: string[] };
@@ -33,6 +33,7 @@ export type WorkerHostOptions = {
   killChild?: (child: ChildProcess) => void;
   backoffMs?: readonly number[];
   heartbeatTimeoutMs?: number;
+  onFault?: () => void;
   clock?: { wall: () => number; mono: () => number };
 };
 export class WorkerHost {
@@ -40,6 +41,9 @@ export class WorkerHost {
   private pending = new Map<string, Pending>();
   private generation = 0;
   private sequence = 0;
+  private failedGeneration = -1;
+  private exiting = new Set<Promise<void>>();
+  private cancelled = new Set<string>();
   private crashes: number[] = [];
   private retryAt = 0;
   private disabled = false;
@@ -50,7 +54,7 @@ export class WorkerHost {
   private mono = 0;
   private wakeUntil = -1;
   constructor(
-    readonly kind: WorkerKind,
+    readonly kind: "probe",
     private readonly options: WorkerHostOptions = {},
   ) {
     if (process.env.CODECAST_WORKER === "1")
@@ -68,7 +72,7 @@ export class WorkerHost {
     const wall = this.wallNow(),
       mono = this.monoNow();
     if (sawSuspend(wall - this.wall, mono - this.mono)) {
-      this.wakeUntil = mono + 1000;
+      this.wakeUntil = mono + 3_000;
       this.lastHeartbeat = mono;
     }
     this.wall = wall;
@@ -87,14 +91,7 @@ export class WorkerHost {
     };
   }
   request(
-    operation:
-      | "ping"
-      | "read"
-      | "scan"
-      | "ingest"
-      | "prepare"
-      | "messagesSdk"
-      | "payloadCodec",
+    operation: "ping" | "read",
     payload: unknown,
     opts: { timeoutMs?: number; signal?: AbortSignal } = {},
   ): Promise<unknown> {
@@ -117,7 +114,7 @@ export class WorkerHost {
       id: `${this.generation + 1}_${++this.sequence}`,
       operation,
       payload,
-      deadline: clock.wall + timeout,
+      budgetMs: timeout,
     };
     try {
       encodeFrame(frame);
@@ -130,28 +127,30 @@ export class WorkerHost {
         resolve,
         reject,
         sent: false,
+        deadline: clock.mono + timeout,
         timer: setTimeout(() => {
           if (p.sent)
-            this.fail(
-              this.generation,
-              new WorkerUnavailable("worker deadline"),
-            );
-          else
-            this.settle(
-              frame.id!,
-              new WorkerUnavailable("worker queue deadline"),
-            );
+            this.fail(this.generation, new WorkerOperationError("deadline"));
+          else this.settle(frame.id!, new WorkerOperationError("deadline"));
         }, timeout),
         signal: opts.signal,
       };
       if (opts.signal) {
         p.abort = () => {
           if (p.sent) {
-            this.settle(frame.id!, new WorkerOperationError("cancelled"));
-            this.fail(
-              this.generation,
-              new WorkerUnavailable("worker cancelled"),
-              false,
+            this.child?.stdin?.write(
+              encodeFrame({
+                v: 1,
+                kind: "probe",
+                type: "cancel",
+                id: frame.id,
+              }),
+            );
+            this.settle(
+              frame.id!,
+              new WorkerOperationError("cancelled"),
+              undefined,
+              true,
             );
           } else this.settle(frame.id!, new WorkerOperationError("cancelled"));
         };
@@ -177,14 +176,16 @@ export class WorkerHost {
       this.options.spawnChild?.(invocation.command, invocation.args, env) ??
       spawn(invocation.command, invocation.args, {
         env,
-        detached: true,
+        detached: process.platform !== "win32",
         windowsHide: true,
         stdio: ["pipe", "pipe", "pipe"],
       });
     this.child = child;
     const decoder = new FrameDecoder();
-    const failed = () =>
-      this.fail(generation, new WorkerUnavailable("worker exited"));
+    const failed = () => {
+      if (this.child === child)
+        this.fail(generation, new WorkerUnavailable("worker exited"));
+    };
     child.on("error", failed);
     child.on("exit", failed);
     child.on("close", failed);
@@ -202,12 +203,14 @@ export class WorkerHost {
     });
     let diagnostics = 0;
     child.stderr?.on("data", (chunk: Buffer) => {
+      if (this.child !== child) return;
       diagnostics += chunk.length;
       if (diagnostics > 8192)
         this.fail(generation, new WorkerUnavailable("worker diagnostic limit"));
     });
     this.lastHeartbeat = this.monoNow();
     this.heartbeat = setInterval(() => {
+      if (this.child !== child) return;
       const clock = this.sampleClock();
       if (
         !clock.waking &&
@@ -229,11 +232,12 @@ export class WorkerHost {
       this.lastHeartbeat = this.monoNow();
       return;
     }
+    if (frame.id && this.cancelled.delete(frame.id)) return;
     const p = frame.id && this.pending.get(frame.id);
     if (!p || !p.sent || !["result", "error"].includes(frame.type))
       throw new Error("unexpected worker response");
-    if (clock.wall >= p.frame.deadline!) {
-      this.fail(this.generation, new WorkerUnavailable("worker deadline"));
+    if (clock.mono >= p.deadline) {
+      this.fail(this.generation, new WorkerOperationError("deadline"));
       return;
     }
     if (frame.type === "result" && frame.operation !== p.frame.operation)
@@ -251,29 +255,50 @@ export class WorkerHost {
     for (const p of this.pending.values()) {
       if (active >= MAX_INFLIGHT) break;
       if (p.sent) continue;
+      const remaining = Math.ceil(p.deadline - this.monoNow());
+      if (remaining <= 0) {
+        this.settle(p.frame.id!, new WorkerOperationError("deadline"));
+        continue;
+      }
+      p.frame.budgetMs = remaining;
       p.sent = true;
       active++;
       this.child.stdin!.write(encodeFrame(p.frame));
     }
   }
-  private settle(id: string, error: Error | null, result?: unknown) {
+  private settle(
+    id: string,
+    error: Error | null,
+    result?: unknown,
+    cancelled = false,
+  ) {
     const p = this.pending.get(id);
     if (!p) return;
     this.pending.delete(id);
+    if (cancelled) this.cancelled.add(id);
     clearTimeout(p.timer);
     if (p.abort) p.signal?.removeEventListener("abort", p.abort);
     if (error) p.reject(error);
     else p.resolve(result);
   }
   private fail(generation: number, error: Error, crashed = true) {
-    if (generation !== this.generation) return;
+    if (generation !== this.generation || this.failedGeneration === generation)
+      return;
+    this.failedGeneration = generation;
     const clock = this.sampleClock();
     const child = this.child;
     this.child = null;
-    this.generation++;
+    this.cancelled.clear();
     if (this.heartbeat) clearInterval(this.heartbeat);
     this.heartbeat = null;
     if (child) {
+      if (child.pid && child.exitCode === null && child.signalCode === null) {
+        const exiting = new Promise<void>((resolve) =>
+          child.once("exit", () => resolve()),
+        );
+        this.exiting.add(exiting);
+        void exiting.then(() => this.exiting.delete(exiting));
+      }
       if (this.options.killChild) this.options.killChild(child);
       else if (child.pid) killWorkerGroup(child.pid);
       child.stdin?.destroy();
@@ -290,12 +315,17 @@ export class WorkerHost {
         (this.options.backoffMs ?? [1000, 5000, 30000])[
           Math.min(this.crashes.length - 1, 2)
         ];
-      if (this.crashes.length >= 3) this.disabled = true;
+      if (this.crashes.length >= 3) {
+        this.disabled = true;
+        this.options.onFault?.();
+      }
     }
   }
   close() {
-    if (this.closed) return;
-    this.closed = true;
-    this.fail(this.generation, new WorkerUnavailable("worker closed"));
+    if (!this.closed) {
+      this.closed = true;
+      this.fail(this.generation, new WorkerUnavailable("worker closed"));
+    }
+    return Promise.all(this.exiting).then(() => undefined);
   }
 }

@@ -1,16 +1,18 @@
 import path from "node:path";
+import { killWindowsTree } from "../proc.js";
 import { scrubAgentEnv } from "../agentEnv.js";
-import type { WorkerKind } from "./operations.js";
+
+export function isCompiledWorkerEntry(entry: string): boolean {
+  const normalized = entry.replaceAll("\\", "/");
+  return normalized.includes("/$bunfs/") || normalized.includes("~BUN/");
+}
+
 export function workerInvocation(
-  kind: WorkerKind,
+  kind: "probe",
   execPath = process.execPath,
   entry = process.argv[1] ?? "",
 ): { command: string; args: string[] } {
-  if (
-    /\.(?:[cm]?js|ts)$/.test(entry) &&
-    !entry.startsWith("/$bunfs/") &&
-    !entry.includes("~BUN/")
-  ) {
+  if (/\.(?:[cm]?js|ts)$/.test(entry) && !isCompiledWorkerEntry(entry)) {
     if (!/^(?:main|daemon|index)\.(?:[cm]?js|ts)$/.test(path.basename(entry)))
       throw new Error("worker requires a CLI entry or explicit invocation");
     const ext = entry.endsWith(".ts") ? ".ts" : ".js";
@@ -40,6 +42,7 @@ export function workerEnv(
 }
 export function killWorkerGroup(pid: number) {
   if (!Number.isSafeInteger(pid) || pid <= 1 || pid === process.pid) return;
+  if (process.platform === "win32") return killWindowsTree(pid);
   try {
     process.kill(-pid, "SIGKILL");
   } catch {

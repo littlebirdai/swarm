@@ -6,7 +6,6 @@ import {
   runProduction,
   settled,
   resultRow,
-  records,
   releaseProductionHome,
   mutantCopy,
 } from "./fixtures/productionRun.js";
@@ -54,14 +53,12 @@ for (const mutant of ["none", "c1", "c2", "c2-queue", "c3", "c4", "c5"])
               maxBuffer: 4 * 1024 * 1024,
             }),
           );
-          const workerSources = records(home.root, /^worker-source-\d+\.json$/);
           console.log(
             JSON.stringify({
               enabled,
               mutant,
               mutationReceipt: mutation,
               outcome,
-              workerSources,
             }),
           );
           expect(outcome.stderr).toContain("F3_DAEMON_SOURCE ");
@@ -117,7 +114,6 @@ for (const mutant of ["none", "c1", "c2", "c2-queue", "c3", "c4", "c5"])
               expect(invocation.sha256).toBe(mutation.scratchSha256);
             }
           }
-          expect(workerSources.length).toBe(enabled ? 1 : 0);
         } finally {
           await releaseProductionHome(home.root);
         }

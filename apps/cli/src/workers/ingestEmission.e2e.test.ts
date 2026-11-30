@@ -17,7 +17,7 @@ for (const scenario of [
   { mutant: true, client: "gemini" },
   { mutant: true, client: "cursorDb" },
 ])
-  for (const enabled of [false, true])
+  for (const enabled of scenario.mutant ? [false] : [false, true])
     test(
       `emission known receipt clock recovery worker=${enabled} mutant=${scenario.mutant} client=${scenario.client ?? "all"}`,
       async () => {
@@ -44,7 +44,6 @@ for (const scenario of [
               timeoutMs: 30_000,
             }),
           );
-          const workerSources = records(home.root, /^worker-source-\d+\.json$/);
           const invocations = records(home.root, /^invocations-\d+\.jsonl$/, {
             lines: true,
           });
@@ -56,11 +55,9 @@ for (const scenario of [
               productionSha256: mutation?.originalSha256,
               scratchSha256: mutation?.scratchSha256,
               outcome: result,
-              workerSources,
               invocations,
             }),
           );
-          expect(workerSources.length).toBe(enabled ? 1 : 0);
           const copiedSource = result.stderr
             .split("\n")
             .find((line: string) => line.startsWith("F3_DAEMON_SOURCE "));

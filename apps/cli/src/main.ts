@@ -35,7 +35,7 @@ if (
     ? import("./workers/probe-runtime.js").then(({ runProbeWorker }) =>
         runProbeWorker(),
       )
-    : import("./workers/runtime.js").then(({ runWorker }) => runWorker(kind))
+    : Promise.reject(new Error("unknown worker"))
   ).catch(() => {
     process.stderr.write("worker startup failed\n");
     process.exit(64);

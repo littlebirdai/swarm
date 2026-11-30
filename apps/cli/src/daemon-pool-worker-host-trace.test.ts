@@ -1,94 +1,134 @@
 import { afterEach, expect, test } from "bun:test";
+import { pollUntil } from "./test-helpers/pollUntil.js";
 import { SharedWorkerThreadPool } from "./daemon-pool-worker-host.js";
-import { setKnownValuesForTest } from "./known-value-redaction.js";
-import { redactSecrets } from "./redact.js";
 import {
   closeDaemonWorkers,
   configureDaemonWorkers,
+  daemonWorkerHealth,
   daemonWorkersEnabled,
+  refreshWorkerRedaction,
+  resetDaemonWorkersForTest,
   scanWorkerHost,
+  ingestWorkerHost,
 } from "./workers/bridge.js";
-import { WorkerUnavailable } from "./workers/host.js";
+import { encodeWorkerBody } from "./workers/pool-wire.js";
+import { WorkerUnavailable } from "./workers/worker-errors.js";
 
-const KNOWN_SECRET = "trace-known-value-7Qm2Vx9Lr4Kp8Zt1Wn6Yb3Hc";
-
-const pools: SharedWorkerThreadPool[] = [];
-
-async function startPool() {
-  const pool = await SharedWorkerThreadPool.start();
-  pools.push(pool);
-  return pool;
-}
-
-afterEach(() => {
-  setKnownValuesForTest(null);
-  for (const pool of pools.splice(0)) pool.close();
-  closeDaemonWorkers();
+afterEach(async () => {
+  await closeDaemonWorkers();
+  resetDaemonWorkersForTest();
 });
 
-test("observed: a real worker thread answers ping on generation 1", async () => {
-  const pool = await startPool();
-  const host = pool.createKindHost("scan");
-  expect(host.state.generation).toBe(0);
-  expect(await host.request("ping", null, { timeoutMs: 10_000 })).toBe("pong");
-  expect(host.state.generation).toBe(1);
-  expect(host.state.pid).toBe(process.pid);
-});
-
-test("observed: known-value redaction is a no-op inside the worker thread", async () => {
-  setKnownValuesForTest([{ value: KNOWN_SECRET, name: "TRACE_TOKEN" }]);
-  expect(redactSecrets(`token ${KNOWN_SECRET}`)).not.toContain(KNOWN_SECRET);
-  const pool = await startPool();
+test("the real thread acknowledges its startup snapshot before it answers work", async () => {
+  const secret = "synthetic-worker-token-8c6417f70bab";
+  const pool = await SharedWorkerThreadPool.start({
+    incarnation: 10,
+    poolVersion: 1,
+    lastGoodVersion: 1,
+    lastGoodSnapshot: encodeWorkerBody([
+      { value: secret, name: "TRACE_TOKEN" },
+    ]),
+  });
   const host = pool.createKindHost("ingest");
-  const prepared = (await host.request(
-    "prepareBatch",
-    {
+  try {
+    expect(await host.request("ping", null)).toBe("pong");
+    expect(host.state.generation).toBe(1);
+    const result = await host.request("prepareBatch", {
       messages: [
-        { role: "user", content: `token ${KNOWN_SECRET}`, timestamp: 1 },
+        {
+          role: "human",
+          timestamp: 1,
+          content: secret,
+          thinking: secret,
+          toolCalls: [{ id: "one", name: "test", input: { value: secret } }],
+          toolResults: [{ toolUseId: "one", content: secret }],
+        },
       ],
-      origin: "service",
-    },
-    { timeoutMs: 30_000 },
-  )) as { messages: Array<{ content: string }> };
-  expect(prepared.messages[0]?.content).toContain(KNOWN_SECRET);
-});
-
-test("observed: a payload over 16 MiB crosses the thread with no byte cap", async () => {
-  const pool = await startPool();
-  const host = pool.createKindHost("ingest");
-  const content = "a".repeat(17 * 1024 * 1024);
-  const prepared = (await host.request(
-    "prepareBatch",
-    { messages: [{ role: "user", content, timestamp: 1 }], origin: "service" },
-    { timeoutMs: 60_000 },
-  )) as { messages: Array<{ content: string }>; bytes: number[] };
-  expect(prepared.bytes[0]).toBeGreaterThan(100_000);
-  expect(prepared.messages).toHaveLength(1);
-});
-
-test("observed: a DataCloneError on send tears down the worker as a crash", async () => {
-  const pool = await startPool();
-  const host = pool.createKindHost("scan");
-  expect(await host.request("ping", null, { timeoutMs: 10_000 })).toBe("pong");
-  const unclonable = await host
-    .request("ping", { fn: () => 1 }, { timeoutMs: 10_000 })
-    .then(
-      () => null,
-      (error: unknown) => error,
+    });
+    const output = JSON.stringify(result);
+    expect(output).toContain("TRACE_TOKEN");
+    expect(output).not.toContain(secret);
+    await expect(
+      host.request("ping", "a".repeat(17 * 1024 * 1024)),
+    ).rejects.toThrow("payload_too_large");
+    await expect(host.request("ping", { function: () => 1 })).rejects.toThrow(
+      "payload_not_cloneable",
     );
-  expect(unclonable).toBeInstanceOf(WorkerUnavailable);
-  const during = await host.request("ping", null, { timeoutMs: 10_000 }).then(
-    () => null,
-    (error: unknown) => error,
-  );
-  expect(during).toBeInstanceOf(WorkerUnavailable);
+    expect(await host.request("ping", null)).toBe("pong");
+    expect(host.state.generation).toBe(1);
+  } finally {
+    await pool.close();
+  }
 });
 
-test("observed: a close during configureDaemonWorkers is undone when it resumes", async () => {
+test("snapshot failure gates text and a clean refresh restores preparation", async () => {
+  await configureDaemonWorkers();
+  const host = ingestWorkerHost()!;
+  await refreshWorkerRedaction(null);
+  expect(daemonWorkerHealth().pool.code).toBe("redaction_snapshot_failed");
+  await expect(
+    host.request("prepareBatch", { messages: [] }, { timeoutMs: 50 }),
+  ).rejects.toThrow("redaction_not_ready");
+  expect(await host.request("ping", null)).toBe("pong");
+  await refreshWorkerRedaction([]);
+  expect(await host.request("prepareBatch", { messages: [] })).toEqual({
+    messages: [],
+    bytes: [],
+  });
+  expect(daemonWorkerHealth().pool.status).toBe("ok");
+});
+
+test("closing during configure fences late starts and leaves the routing facade installed", async () => {
   const configuring = configureDaemonWorkers();
-  closeDaemonWorkers();
-  expect(daemonWorkersEnabled()).toBe(false);
-  await configuring;
+  const scan = scanWorkerHost();
+  const closing = closeDaemonWorkers();
+  expect(closeDaemonWorkers()).toBe(closing);
+  await expect(configureDaemonWorkers()).rejects.toThrow("closing");
+  await Promise.all([configuring, closing]);
   expect(daemonWorkersEnabled()).toBe(true);
-  expect(scanWorkerHost()).not.toBeNull();
+  expect(scanWorkerHost()).toBe(scan);
+  await expect(scan?.request("ping", null)).rejects.toBeInstanceOf(
+    WorkerUnavailable,
+  );
+  expect(daemonWorkerHealth()).toEqual({
+    pool: { status: "ok", code: "", retryAt: 0 },
+    probe: { status: "ok", code: "", retryAt: 0 },
+  });
+});
+
+test("a superseded start settles and scan routing stays stable across replacement", async () => {
+  const starting = configureDaemonWorkers();
+  const scan = scanWorkerHost();
+  await Promise.all([starting, configureDaemonWorkers()]);
+  expect(scanWorkerHost()).toBe(scan);
+  expect(await scan?.request("ping", null)).toBe("pong");
+});
+
+test("a terminated thread releases its generation and a new thread answers queued work", async () => {
+  const closed: number[] = [];
+  const pool = await SharedWorkerThreadPool.start({
+    config: { backoffMs: [1] },
+    onGenerationEnded: (_incarnation, generation) => closed.push(generation),
+  });
+  const scan = pool.createKindHost("scan");
+  try {
+    expect(await scan.request("ping", null)).toBe("pong");
+    const old = scan.state.generation;
+    const { exitWorkerThreads } = await import("./daemon-pool-worker-host.js");
+    exitWorkerThreads();
+    expect(closed).toEqual([old]);
+    await pollUntil(async () => {
+      try {
+        return (
+          (await scan.request("ping", null, { timeoutMs: 100 })) === "pong" &&
+          scan.state.generation > old
+        );
+      } catch {
+        return false;
+      }
+    }, "replacement thread responds");
+    expect(scan.state.generation).toBeGreaterThan(old);
+  } finally {
+    await pool.close();
+  }
 });

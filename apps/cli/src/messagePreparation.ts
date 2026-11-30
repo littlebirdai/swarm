@@ -1,5 +1,4 @@
 import { redactSecrets } from "./redact.js";
-import { detectImageMediaType } from "./imagePayload.js";
 import { filesForWire, type SyncFile } from "./userFiles.js";
 
 export type PreparationImage = {
@@ -36,86 +35,7 @@ export type PreparationMessage = {
   apiMessageId?: string;
   deliveryIds?: string[];
 };
-export type PreparationOrigin = "transcript" | "service";
 export type PreparedWireMessage = ReturnType<typeof finishPreparationMessage>;
-const LOCAL_IMAGE_LINK_RE =
-  /(!?\[[^\]\n]*\]\()((?:\/|~\/)[^)\s]+?\.(?:png|jpe?g|gif|webp|avif|bmp))(\))/gi;
-
-export function validResolvedPreparationImage(img: PreparationImage): boolean {
-  if (img.storageId) return typeof img.storageId === "string";
-  if (!img.data || img.localPath) return false;
-  const normalized = img.data.replace(/\s/g, "");
-  if (
-    !normalized.length ||
-    normalized.length % 4 === 1 ||
-    !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)
-  )
-    return false;
-  const data = Buffer.from(normalized, "base64");
-  if (
-    data.toString("base64").replace(/=+$/, "") !== normalized.replace(/=+$/, "")
-  )
-    return false;
-  const mediaType = detectImageMediaType(data);
-  return !!mediaType && data.length <= 500_000 && mediaType === img.mediaType;
-}
-
-export function beginMessagePreparation(
-  messages: PreparationMessage[],
-  origin: PreparationOrigin,
-): PreparationMessage[] {
-  return messages.map((msg) =>
-    origin === "service"
-      ? { ...msg }
-      : {
-          messageUuid: msg.uuid,
-          sourceUuid: msg.sourceUuid,
-          role:
-            msg.role === "user"
-              ? "human"
-              : msg.role === "system"
-                ? "system"
-                : "assistant",
-          content: redactSecrets(msg.content),
-          timestamp: msg.timestamp,
-          thinking: msg.thinking,
-          toolCalls: msg.toolCalls,
-          toolResults: msg.toolResults,
-          images: msg.images,
-          files: msg.files,
-          subtype: msg.subtype,
-          model: msg.model,
-          usage: msg.usage,
-          apiMessageId: msg.apiMessageId,
-          deliveryIds: msg.deliveryIds,
-        },
-  );
-}
-
-export function preparationImagePaths(msg: PreparationMessage): string[] {
-  if (msg.role !== "assistant" || !msg.content || !msg.content.includes("]("))
-    return [];
-  const scan = new RegExp(LOCAL_IMAGE_LINK_RE.source, "gi"),
-    paths = new Set<string>();
-  let match: RegExpExecArray | null;
-  while ((match = scan.exec(msg.content)) !== null && paths.size < 8)
-    paths.add(match[2]);
-  return [...paths];
-}
-
-export function replacePreparationImageLinks(
-  msg: PreparationMessage,
-  replacements: ReadonlyMap<string, string>,
-): void {
-  if (!replacements.size) return;
-  msg.content = msg.content.replace(
-    new RegExp(LOCAL_IMAGE_LINK_RE.source, "gi"),
-    (full, open: string, linkPath: string, close: string) => {
-      const url = replacements.get(linkPath);
-      return url ? `${open}${url}${close}` : full;
-    },
-  );
-}
 
 function truncate(value: string, limit: number): string {
   return value.length <= limit

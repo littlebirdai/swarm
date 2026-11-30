@@ -195,6 +195,7 @@ async function walkCodexRollouts(home: string): Promise<Map<string, string[]>> {
     policy: { files: "jsonl" },
     stats: false,
     requireComplete: true,
+    rejectSymlinks: true,
   };
   const apply = (rows: ScanRow[]) => {
     for (const row of rows) {

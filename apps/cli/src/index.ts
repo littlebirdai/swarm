@@ -964,6 +964,8 @@ interface DetectedAgent {
 }
 
 interface DaemonState {
+  workerPoolHealth?: import("@codecast/machines/worker-health").WorkerHealth;
+  probeHealth?: import("@codecast/machines/worker-health").WorkerHealth;
   connected?: boolean;
   lastSyncTime?: number;
   pendingQueueSize?: number;
@@ -7253,7 +7255,7 @@ program
       let logical = 0;
       for (const op of retryOps) {
         if (
-          op?.type === "addMessages" &&
+          op?.type === "addPreparedMessages" &&
           typeof op?.params?.conversationId === "string"
         ) {
           grouped.add(op.params.conversationId);
@@ -7297,6 +7299,24 @@ program
       2,
     );
     console.log("");
+    for (const [label, health] of [
+      ["Worker pool", healthState?.workerPoolHealth],
+      ["Probe", healthState?.probeHealth],
+    ] as const) {
+      row(
+        label,
+        [
+          health?.status ?? "ok",
+          health?.code,
+          health?.retryAt
+            ? `retry at ${new Date(health.retryAt).toLocaleTimeString()}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        2,
+      );
+    }
     const daemonState = healthState;
     const freezeState = healthState?.loopFreeze;
     console.log(`  ${fmt.muted("Event Loop")}`);

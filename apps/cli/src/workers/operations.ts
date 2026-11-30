@@ -2,12 +2,10 @@ import { reportUnroutableProbe } from "../slowSync.js";
 import { validProbePayload, type ProbePayload } from "./probe-validate.js";
 
 export {
-  WORKER_KINDS,
   safeTmuxFormat,
   validTmuxRead,
   validProbePayload,
   validProbeResult,
-  type WorkerKind,
   type ProbeOperation,
   type ProbeOptions,
   type ProbePayload,

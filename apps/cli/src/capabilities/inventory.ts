@@ -55,7 +55,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { timeSyncFs } from "../slowSync.js";
 import { scanWorkerHost } from "../workers/bridge.js";
-import { visitScan, scanCanFallback } from "../workers/scanClient.js";
+import { visitScan } from "../workers/scanClient.js";
 import {
   AGENT_CLIENTS,
   LOCAL_AGENT_CLIENTS,
@@ -1039,30 +1039,26 @@ export async function readInventoryAsync(
   projectPath?: string,
 ): Promise<Inventory> {
   if (scanWorkerHost()) {
-    try {
-      const inventory: Inventory = {
-        items: [],
-        marketplaces: [],
-        unreadable: [],
-      };
-      await visitScan(
-        { name: "inventory", home, ...(projectPath ? { projectPath } : {}) },
-        (rows) => {
-          for (const row of rows) {
-            if (row.type === "item")
-              inventory.items.push(row.value as InventoryItem);
-            else if (row.type === "marketplace")
-              inventory.marketplaces.push(row.value as MarketplaceRef);
-            else if (row.type === "unreadable")
-              inventory.unreadable.push(row.value as UnreadablePath);
-            else throw new Error("invalid inventory observation");
-          }
-        },
-      );
-      return inventory;
-    } catch (error) {
-      if (!scanCanFallback(error)) throw error;
-    }
+    const inventory: Inventory = {
+      items: [],
+      marketplaces: [],
+      unreadable: [],
+    };
+    await visitScan(
+      { name: "inventory", home, ...(projectPath ? { projectPath } : {}) },
+      (rows) => {
+        for (const row of rows) {
+          if (row.type === "item")
+            inventory.items.push(row.value as InventoryItem);
+          else if (row.type === "marketplace")
+            inventory.marketplaces.push(row.value as MarketplaceRef);
+          else if (row.type === "unreadable")
+            inventory.unreadable.push(row.value as UnreadablePath);
+          else throw new Error("invalid inventory observation");
+        }
+      },
+    );
+    return inventory;
   }
   return readInventoryAsyncLocal(home, projectPath);
 }

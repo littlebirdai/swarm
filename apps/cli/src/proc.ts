@@ -12,7 +12,7 @@
 import * as cp from "node:child_process";
 import * as fs from "node:fs";
 import * as nodePath from "node:path";
-import { routeProbe } from "./workers/bridge.js";
+
 import { promisify } from "node:util";
 import {
   SLOW_SYNC_SPAWN_MS,
@@ -159,6 +159,14 @@ function gateSync<T extends (...args: never[]) => unknown>(
 }
 
 export const spawn: typeof cp.spawn = wrap(cp.spawn);
+
+export function killWindowsTree(pid: number): void {
+  cp.spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], {
+    windowsHide: true,
+    timeout: 2_000,
+  });
+}
+
 export const spawnSync: typeof cp.spawnSync = gateSync(
   wrapSync("spawnSync", cp.spawnSync),
   (error) => ({
@@ -182,6 +190,14 @@ export const execFileSync: typeof cp.execFileSync = gateSync(
 );
 /** The promise form of the wrapped execFile, shared so no caller promisifies its own copy. */
 const execFileDirectAsync = promisify(execFile);
+let probeRouter: typeof import("./workers/bridge.js").routeProbe | undefined;
+
+export function installProbeRouter(
+  router: NonNullable<typeof probeRouter>,
+): void {
+  probeRouter = router;
+}
+
 export const execFileAsync: typeof execFileDirectAsync = ((
   file: string,
   args: string[],
@@ -189,13 +205,15 @@ export const execFileAsync: typeof execFileDirectAsync = ((
 ) => {
   const refused = lockedKeychainRefusal(file, args);
   if (refused) return Promise.reject(refused);
-  return routeProbe(file, args, options, (opts) =>
+  const direct = (opts: unknown) =>
     execFileDirectAsync(
       file,
       args,
       opts as cp.ExecFileOptionsWithStringEncoding,
-    ),
-  );
+    );
+  return probeRouter
+    ? probeRouter(file, args, options, direct)
+    : direct(options);
 }) as typeof execFileDirectAsync;
 
 // A keychain read answers in tens of milliseconds on an idle machine. A locked

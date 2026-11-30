@@ -1,247 +1,271 @@
-import type {
-  PreparationMessage,
-  PreparationOrigin,
-} from "./messagePreparation.js";
-import type { IngestJob, IngestPayload } from "./workers/ingestTypes.js";
-import type { MessagesSdkPayload } from "./workers/messagesSdkTypes.js";
-import type { PayloadCodecPayload } from "./workers/payloadCodecTypes.js";
-import type { PreparationPayload } from "./workers/preparationTypes.js";
-import type { ScanPayload, ScanRow } from "./workers/scanTypes.js";
+import { heapStats } from "bun:jsc";
+import {
+  DEFAULT_WORKER_POOL_CONFIG,
+  type WorkerMessage,
+} from "@codecast/edge-supervisor/worker-pool-types";
+import {
+  decodeWorkerBody,
+  encodeWorkerBody,
+  type PoolInboundMessage,
+} from "./workers/pool-wire.js";
+import type { KnownValue } from "./known-value-redaction.js";
+import type { PreparationMessage } from "./messagePreparation.js";
+import { validIngestJob } from "./workers/ingestTypes.js";
+import { validScanPayload } from "./workers/scanTypes.js";
+import type { ScanJob, ScanRow } from "./workers/scanTypes.js";
 
-const MAX_INFLIGHT = 4;
-
-type InboundMessage =
-  | {
-      readonly type: "request";
-      readonly id: string;
-      readonly operation:
-        | "ping"
-        | "scan"
-        | "ingest"
-        | "ingestDirect"
-        | "prepare"
-        | "prepareBatch"
-        | "messagesSdk"
-        | "payloadCodec";
-      readonly payload: unknown;
-    }
-  | { readonly type: "cancel"; readonly id: string };
-
-type OutboundMessage =
-  | { readonly type: "ready" }
-  | { readonly type: "heartbeat" }
-  | { readonly type: "result"; readonly id: string; readonly result: unknown }
-  | { readonly type: "error"; readonly id: string; readonly error: string };
-
-const workerScope = self as unknown as {
-  postMessage(message: OutboundMessage): void;
-  onmessage: ((event: MessageEvent<InboundMessage>) => void) | null;
+type Request = Extract<PoolInboundMessage, { type: "request" }>;
+type ScanRequest =
+  | { action: "open"; job: ScanJob }
+  | { action: "next" | "close"; cursor: string; seq: number };
+type Cursor = {
+  iterator: AsyncGenerator<ScanRow[]>;
+  seq: number;
+  lastJob: string;
 };
+type Job = { abort: AbortController; done: Promise<void> };
 
-let ingestsPromise:
-  | Promise<import("./workers/ingestCursors.js").IngestCursors>
-  | undefined;
-let preparationsPromise:
-  | Promise<import("./workers/preparationCursors.js").PreparationCursors>
-  | undefined;
-let messagesSdkPromise:
-  | Promise<import("./workers/messagesSdkCursors.js").MessagesSdkCursors>
-  | undefined;
-let payloadCodecPromise:
-  | Promise<import("./workers/payloadCodecCursors.js").PayloadCodecCursors>
-  | undefined;
-let scanPagesFnPromise:
-  | Promise<typeof import("./workers/scanJobs.js").scanPages>
-  | undefined;
-let readIngestJobFnPromise:
-  | Promise<typeof import("./workers/ingest-jobs.js").readIngestJob>
-  | undefined;
-let messagePrepModulePromise:
-  | Promise<typeof import("./messagePreparation.js")>
-  | undefined;
+const scope = self as unknown as {
+  onmessage: (event: MessageEvent<PoolInboundMessage>) => void;
+  onmessageerror: () => void;
+  postMessage(message: WorkerMessage): void;
+  close(): void;
+};
+const limits = DEFAULT_WORKER_POOL_CONFIG;
+const scans = new Map<string, Cursor>();
+const running = new Map<string, Job>();
+let version = -1;
+let retainedBytes = 0;
+let refresh = Promise.resolve();
+let idleGc: ReturnType<typeof setTimeout> | undefined;
 
-function getReadIngestJob() {
-  return (readIngestJobFnPromise ??= import("./workers/ingest-jobs.js").then(
-    ({ readIngestJob }) => readIngestJob,
-  ));
+function send(message: WorkerMessage): void {
+  scope.postMessage(message);
 }
 
-function getMessagePreparation() {
-  return (messagePrepModulePromise ??= import("./messagePreparation.js"));
+function fatal(reason: string): void {
+  send({ type: "fatal", reason });
+  scope.close();
 }
 
-function getIngests() {
-  return (ingestsPromise ??= import("./workers/ingestCursors.js").then(
-    ({ IngestCursors }) => new IngestCursors(),
-  ));
-}
-
-function getPreparations() {
-  return (preparationsPromise ??=
-    import("./workers/preparationCursors.js").then(
-      ({ PreparationCursors }) => new PreparationCursors(),
-    ));
-}
-
-function getMessagesSdk() {
-  return (messagesSdkPromise ??= import("./workers/messagesSdkCursors.js").then(
-    ({ MessagesSdkCursors }) => new MessagesSdkCursors(),
-  ));
-}
-
-function getPayloadCodec() {
-  return (payloadCodecPromise ??=
-    import("./workers/payloadCodecCursors.js").then(
-      ({ PayloadCodecCursors }) => new PayloadCodecCursors(),
-    ));
-}
-
-function getScanPages() {
-  return (scanPagesFnPromise ??= import("./workers/scanJobs.js").then(
-    ({ scanPages }) => scanPages,
-  ));
-}
-
-const scans = new Map<
-  string,
-  {
-    iterator: AsyncGenerator<ScanRow[]>;
-    busy: boolean;
-    timer?: ReturnType<typeof setTimeout>;
-  }
->();
-
-let activeRequests = 0;
-let idleGcTimer: ReturnType<typeof setTimeout> | undefined;
-
-function scheduleIdleGc(): void {
-  if (idleGcTimer) clearTimeout(idleGcTimer);
-  idleGcTimer = setTimeout(() => {
-    idleGcTimer = undefined;
-    if (activeRequests === 0 && scans.size === 0) {
-      Bun.gc(true);
-    }
+function collectWhenIdle(): void {
+  if (idleGc) clearTimeout(idleGc);
+  idleGc = setTimeout(() => {
+    if (running.size) return;
+    Bun.gc(true);
+    const stats = heapStats();
+    retainedBytes = stats.heapCapacity + stats.extraMemorySize;
   }, 500);
-  idleGcTimer.unref?.();
+  idleGc.unref();
 }
 
-function send(message: OutboundMessage): void {
-  workerScope.postMessage(message);
+async function closeCursor(id: string): Promise<void> {
+  const cursor = scans.get(id);
+  if (!cursor) return;
+  scans.delete(id);
+  await cursor.iterator.return(undefined);
 }
 
-const heartbeatTimer = setInterval(() => {
-  send({ type: "heartbeat" });
-}, 1000);
-heartbeatTimer.unref?.();
+async function closeJobCursor(jobId: string): Promise<void> {
+  const match = [...scans].find(([, cursor]) => cursor.lastJob === jobId);
+  if (match) await closeCursor(match[0]);
+}
 
-async function handleRequest(
-  id: string,
-  operation: Extract<InboundMessage, { type: "request" }>["operation"],
-  payload: unknown,
-): Promise<unknown> {
-  if (operation === "ping") return "pong";
-  if (operation === "ingestDirect") {
-    const readIngestJob = await getReadIngestJob();
-    return await readIngestJob(payload as IngestJob);
-  }
-  if (operation === "prepareBatch") {
-    const { beginMessagePreparation, finishPreparationMessage } =
-      await getMessagePreparation();
-    const { messages, origin } = payload as {
-      messages: PreparationMessage[];
-      origin: PreparationOrigin;
-    };
-    const begun = beginMessagePreparation(messages, origin);
-    const wireMessages = begun.map(finishPreparationMessage);
-    const bytes = wireMessages.map((msg) =>
-      Buffer.byteLength(JSON.stringify(msg)),
-    );
-    return { messages: wireMessages, bytes };
-  }
-  if (operation === "ingest") {
-    return await (await getIngests()).request(payload as IngestPayload, id);
-  }
-  if (operation === "prepare") {
-    return await (
-      await getPreparations()
-    ).request(payload as PreparationPayload, id);
-  }
-  if (operation === "messagesSdk") {
-    return await (
-      await getMessagesSdk()
-    ).request(payload as MessagesSdkPayload, id);
-  }
-  if (operation === "payloadCodec") {
-    return await (
-      await getPayloadCodec()
-    ).request(payload as PayloadCodecPayload, id);
-  }
-  const scanPayload = payload as ScanPayload;
-  const cursor = scanPayload.action === "open" ? id : scanPayload.cursor;
-  if (scanPayload.action === "open" && scans.size < MAX_INFLIGHT) {
-    const scanPages = await getScanPages();
-    scans.set(cursor, {
-      iterator: scanPages(scanPayload.job),
-      busy: false,
+async function scan(
+  request: Request,
+  payload: ScanRequest,
+  signal: AbortSignal,
+) {
+  const id = payload.action === "open" ? request.id : payload.cursor;
+  if (payload.action === "open") {
+    const { scanPages } = await import("./workers/scanJobs.js");
+    signal.throwIfAborted();
+    if (scans.size >= limits.maxOpenCursors) throw new Error("cursor_limit");
+    scans.set(id, {
+      iterator: scanPages(payload.job),
+      seq: -1,
+      lastJob: request.id,
     });
   }
-  const scan = scans.get(cursor);
-  if (!scan || scan.busy) {
-    throw new Error("busy");
+  const cursor = scans.get(id);
+  const seq = payload.action === "open" ? 0 : payload.seq;
+  const page = {
+    cursor: id,
+    incarnation: request.incarnation,
+    generation: request.generation,
+    seq,
+  };
+  if (payload.action === "close" && !cursor)
+    return { ...page, rows: [], done: true };
+  if (!cursor) throw new Error("cursor_unknown");
+  if (cursor.seq + 1 !== seq) throw new Error("cursor_sequence");
+  cursor.seq = seq;
+  cursor.lastJob = request.id;
+  if (payload.action === "close") {
+    await closeCursor(id);
+    return { ...page, rows: [], done: true };
   }
-  if (scan.timer) clearTimeout(scan.timer);
-  scan.busy = true;
   try {
-    const result =
-      scanPayload.action === "close"
-        ? await scan.iterator.return(undefined)
-        : await scan.iterator.next();
-    if (result.done) {
-      scans.delete(cursor);
-    } else {
-      scan.timer = setTimeout(() => {
-        scans.delete(cursor);
-        void scan.iterator.return(undefined);
-      }, 30_000);
-    }
+    const result = await cursor.iterator.next();
+    signal.throwIfAborted();
+    if (result.done) scans.delete(id);
     return {
-      cursor,
+      ...page,
       rows: result.done ? [] : result.value,
       done: !!result.done,
     };
   } catch (error) {
-    scans.delete(cursor);
+    await closeCursor(id);
     throw error;
-  } finally {
-    scan.busy = false;
   }
 }
 
-workerScope.onmessage = (event: MessageEvent<InboundMessage>) => {
-  const message = event.data;
-  if (!message || message.type !== "request") return;
-  activeRequests++;
-  if (idleGcTimer) {
-    clearTimeout(idleGcTimer);
-    idleGcTimer = undefined;
+async function run(request: Request, payload: unknown, signal: AbortSignal) {
+  switch (request.operation) {
+    case "ping":
+      return "pong";
+    case "scan":
+      if (!validScanPayload(payload)) throw new Error("invalid scan request");
+      return scan(request, payload, signal);
+    case "ingestDirect": {
+      const { readIngestJob } = await import("./workers/ingest-jobs.js");
+      if (!validIngestJob(payload)) throw new Error("invalid ingest request");
+      return readIngestJob(payload, () => signal.throwIfAborted());
+    }
+    case "prepareBatch": {
+      const { finishPreparationMessage } =
+        await import("./messagePreparation.js");
+      const { messages } = payload as { messages: PreparationMessage[] };
+      const wire = messages.map((message) => {
+        signal.throwIfAborted();
+        return finishPreparationMessage(message);
+      });
+      return {
+        messages: wire,
+        bytes: wire.map((message) =>
+          Buffer.byteLength(JSON.stringify(message)),
+        ),
+      };
+    }
   }
-  void handleRequest(message.id, message.operation, message.payload)
-    .then(
-      (result) => {
-        send({ type: "result", id: message.id, result });
-      },
-      (error) => {
-        const code =
-          error instanceof Error && error.message === "busy"
-            ? "busy"
-            : "operation_failed";
-        send({ type: "error", id: message.id, error: code });
-      },
-    )
-    .finally(() => {
-      activeRequests--;
-      if (activeRequests === 0) scheduleIdleGc();
-    });
+}
+
+const workerCodes = new Set([
+  "cursor_limit",
+  "cursor_unknown",
+  "cursor_sequence",
+]);
+async function runRequest(
+  request: Request,
+  payload: unknown,
+  abort: AbortController,
+): Promise<void> {
+  const { id } = request;
+  let failureCode: string | undefined;
+  const deadline = performance.now() + Math.max(1, request.budgetMs - 250);
+  const timer = setTimeout(
+    () => {
+      failureCode = "deadline";
+      abort.abort();
+    },
+    Math.max(1, request.budgetMs - 250),
+  );
+  const fail = (code: string) =>
+    send({ type: "error", id, code, openCursors: scans.size });
+  try {
+    if (request.requiredRedactionVersion > version) {
+      fail("redaction_not_ready");
+      return;
+    }
+    const result = await run(request, payload, abort.signal);
+    abort.signal.throwIfAborted();
+    if (performance.now() >= deadline) {
+      failureCode = "deadline";
+      await closeJobCursor(id);
+      fail(failureCode);
+      return;
+    }
+    let body: SharedArrayBuffer;
+    try {
+      body = encodeWorkerBody(result);
+    } catch {
+      await closeJobCursor(id);
+      fail("result_not_cloneable");
+      return;
+    }
+    if (body.byteLength > limits.maxFrameBytes) {
+      await closeJobCursor(id);
+      fail("result_too_large");
+      return;
+    }
+    send({ type: "result", id, body, openCursors: scans.size });
+  } catch (error) {
+    const code =
+      failureCode ??
+      (abort.signal.aborted
+        ? "cancelled"
+        : error instanceof Error && workerCodes.has(error.message)
+          ? error.message
+          : "operation_failed");
+    fail(code);
+  } finally {
+    clearTimeout(timer);
+    running.delete(id);
+    collectWhenIdle();
+  }
+}
+
+scope.onmessage = ({ data: message }) => {
+  if (message.type === "redaction") {
+    refresh = refresh
+      .then(async () => {
+        const { installWorkerKnownValues } =
+          await import("./known-value-redaction.js");
+        const values = message.body.byteLength
+          ? (decodeWorkerBody(message.body) as KnownValue[])
+          : [];
+        installWorkerKnownValues(values);
+        version = message.version;
+        send({ type: "redactionAck", version });
+      })
+      .catch(() => fatal("worker snapshot failed"));
+    return;
+  }
+  if (message.type === "cancel") {
+    const job = running.get(message.id);
+    job?.abort.abort();
+    void Promise.resolve(job?.done)
+      .then(async () => {
+        await closeJobCursor(message.id);
+        send({ type: "cancelAck", id: message.id, openCursors: scans.size });
+      })
+      .catch(() => fatal("worker cancellation cleanup failed"));
+    return;
+  }
+  let payload: unknown;
+  try {
+    payload = decodeWorkerBody(message.body);
+  } catch {
+    fatal("worker request body could not be decoded");
+    return;
+  }
+  const abort = new AbortController();
+  const done = Promise.resolve().then(() =>
+    runRequest(message, payload, abort),
+  );
+  running.set(message.id, { abort, done });
 };
 
-send({ type: "ready" });
+scope.onmessageerror = () =>
+  fatal("worker request envelope could not be decoded");
+const initial = Bun.argv.at(-1);
+const generation = Number(initial);
+send({
+  type: "ready",
+  generation: Number.isSafeInteger(generation) ? generation : 0,
+});
+setInterval(
+  () => send({ type: "heartbeat", openCursors: scans.size, retainedBytes }),
+  limits.heartbeatIntervalMs,
+).unref();
+collectWhenIdle();

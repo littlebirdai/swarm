@@ -25,7 +25,13 @@ export async function emissionReview(f: any) {
     },
     {
       get: (target, key) =>
-        key in target ? (target as any)[key] : async () => true,
+        key === "prepareForSync"
+          ? async (_conversation: string, messages: unknown[]) => messages
+          : key === "addPreparedMessages"
+            ? target.addMessages
+            : key in target
+              ? (target as any)[key]
+              : async () => true,
     },
   );
   const queue: any = {
@@ -150,7 +156,7 @@ export async function emissionReview(f: any) {
       assert.equal(getPosition(file), 0);
       assert.equal(pending[id].length, 4);
       assert.equal(
-        operations.filter((op) => op.type === "addMessages").length,
+        operations.filter((op) => op.type === "addPreparedMessages").length,
         0,
       );
       const before = sent.length;
@@ -316,7 +322,7 @@ export async function emissionReview(f: any) {
       assert.equal(getPosition(file), 2);
       assert.equal(pending[id].length, 7);
       assert.equal(
-        operations.filter((op) => op.type === "addMessages").length,
+        operations.filter((op) => op.type === "addPreparedMessages").length,
         0,
       );
       cache[id] = "conv-" + id;

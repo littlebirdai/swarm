@@ -23,22 +23,7 @@ const [mode, pane] = process.argv.slice(2);
 const enabled = mode === "true",
   root = process.env.HOME!,
   conv = "orphan-fixture-conversation";
-const main = path.resolve(import.meta.dir, "../../main.ts");
-if (enabled)
-  await configureDaemonWorkers(
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "probe"],
-      },
-    },
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "scan"],
-      },
-    },
-  );
+if (enabled) await configureDaemonWorkers();
 const { io, reapOrphanedAgent: reap } = orphanReaperForTests;
 const originalIo = { ...io };
 const owned: Array<{ pid: number; ids: string[] }> = [];

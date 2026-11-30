@@ -25,22 +25,7 @@ import {
 } from "../../slowSync.js";
 const [enabled, name, id] = process.argv.slice(2);
 const root = process.env.HOME!;
-const main = path.resolve(import.meta.dir, "../../main.ts");
-if (enabled === "true")
-  await configureDaemonWorkers(
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "probe"],
-      },
-    },
-    {
-      invocation: {
-        command: process.execPath,
-        args: [main, "_worker", "scan"],
-      },
-    },
-  );
+if (enabled === "true") await configureDaemonWorkers();
 const write = (file: string, content: string) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
@@ -263,7 +248,7 @@ try {
   restore = () => {};
   refuse(await acquireSessionProcessOwnership(id, controller.signal));
   if (enabled === "true") {
-    scanWorkerHost()!.close();
+    await closeDaemonWorkers();
     refuse(await acquireSessionProcessOwnership(id));
   }
   assert.equal(tmuxRun(["has-session", "-t", "=" + name]).status, 0);

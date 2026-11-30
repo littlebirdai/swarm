@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   configureDaemonWorkers,
   closeDaemonWorkers,
+  resetDaemonWorkersForTest,
   scanWorkerHost,
 } from "./bridge.js";
 import { collectScan, visitScan } from "./scanClient.js";
@@ -38,18 +39,10 @@ const write = (root: string, rel: string, text = "{}\n") => {
   fs.writeFileSync(f, text);
   return f;
 };
-const start = () =>
-  configureDaemonWorkers(
-    {},
-    {
-      invocation: {
-        command: process.execPath,
-        args: [path.resolve(import.meta.dir, "../main.ts"), "_worker", "scan"],
-      },
-    },
-  );
-afterEach(() => {
-  closeDaemonWorkers();
+const start = () => configureDaemonWorkers();
+afterEach(async () => {
+  await closeDaemonWorkers();
+  resetDaemonWorkersForTest();
   for (const d of dirs.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
 });
@@ -105,7 +98,8 @@ test(
       [{ dirs: "vault", files: "vault" }, 8],
     ];
     for (const [policy, maxDepth] of cases) {
-      closeDaemonWorkers();
+      await closeDaemonWorkers();
+      resetDaemonWorkersForTest();
       const opts = { ...scanPredicates(root, policy), policy, maxDepth };
       const local: WalkFile[] = [];
       await walkFiles(root, opts, (f) => local.push(f));
@@ -198,26 +192,6 @@ test("large trees use bounded pages, apply batches with yielding, and parents pr
     clearInterval(timer);
   }
 });
-test("crash after a delivered scan page falls back without duplicate observations", async () => {
-  const root = temp();
-  for (let i = 0; i < 500; i++) write(root, `${i}.jsonl`);
-  await start();
-  let killed = false;
-  const seen: string[] = [];
-  await walkFiles(
-    root,
-    { policy: { files: "jsonl" }, fileFilter: (r) => r.endsWith(".jsonl") },
-    (f) => {
-      seen.push(f.path);
-      if (!killed) {
-        killed = true;
-        process.kill(scanWorkerHost()!.state.pid!, "SIGKILL");
-      }
-    },
-  );
-  expect(seen).toHaveLength(500);
-  expect(new Set(seen).size).toBe(500);
-});
 test("cancellation after a page discards all later pages without fallback", async () => {
   const root = temp();
   for (let i = 0; i < 350; i++) write(root, `${i}.jsonl`);
@@ -290,116 +264,4 @@ test("scan protocol refuses callback code, unknown policies, oversized paths and
     { name: "walk", root: "x".repeat(5000), stats: true, policy: {} },
   ])
     expect(validScanPayload({ action: "open", job })).toBe(false);
-});
-
-test("missing, unreadable and deleted entries preserve local parity and policy-only crash fallback", async () => {
-  const root = temp();
-  write(root, "ok/a.jsonl");
-  write(root, "deny/a.jsonl");
-  fs.chmodSync(path.join(root, "deny"), 0);
-  try {
-    const off: WalkFile[] = [];
-    await walkFiles(root, { policy: { files: "jsonl" } }, (f) => off.push(f));
-    await start();
-    const on: WalkFile[] = [];
-    await walkFiles(root, { policy: { files: "jsonl" } }, (f) => on.push(f));
-    expect(on.map((f) => f.rel)).toEqual(off.map((f) => f.rel));
-    expect(on.map((f) => f.rel)).toEqual(["ok/a.jsonl"]);
-  } finally {
-    fs.chmodSync(path.join(root, "deny"), 0o755);
-  }
-  closeDaemonWorkers();
-  const large = temp();
-  for (let i = 0; i < 500; i++)
-    write(large, `${String(i).padStart(4, "0")}.jsonl`);
-  write(large, "exclude.txt");
-  await start();
-  await collectScan({ name: "walk", root: temp(), policy: {}, stats: false });
-  let killed = false;
-  const seen: string[] = [];
-  // readdir order is the filesystem's (hash order on Linux), so the deleted entry is picked once the first page is
-  // fully delivered (a microtask after its synchronous visit) from the names not yet seen, before the next page is asked for.
-  let deleted = "",
-    killedPid = 0;
-  await walkFiles(large, { policy: { files: "jsonl" } }, (f) => {
-    seen.push(f.rel);
-    if (!killed) {
-      killed = true;
-      queueMicrotask(() => {
-        deleted = [...Array(500).keys()]
-          .map((i) => `${String(i).padStart(4, "0")}.jsonl`)
-          .find((n) => !seen.includes(n))!;
-        fs.unlinkSync(path.join(large, deleted));
-      });
-      killedPid = scanWorkerHost()?.state.pid ?? 0;
-      if (killedPid) process.kill(killedPid, "SIGKILL");
-    }
-  });
-  expect(killedPid, "the worker served the first page").toBeGreaterThan(1);
-  expect(seen).toHaveLength(499);
-  expect(new Set(seen).size).toBe(499);
-  expect(seen).not.toContain(deleted);
-  expect(seen).not.toContain("exclude.txt");
-});
-
-test("old scan replies after runtime replacement are discarded and open cursors are bounded", async () => {
-  const root = temp();
-  for (let i = 0; i < 300; i++) write(root, `${i}.jsonl`);
-  await start();
-  const host = scanWorkerHost()!,
-    request = host.request.bind(host);
-  let release!: () => void, arrived!: () => void;
-  const gate = new Promise<void>((r) => (release = r)),
-    started = new Promise<void>((r) => (arrived = r));
-  host.request = async (...args: Parameters<typeof host.request>) => {
-    const result = await request(...args);
-    arrived();
-    await gate;
-    return result;
-  };
-  let applied = 0;
-  const old = visitScan(
-    { name: "walk", root, policy: {}, stats: false },
-    (rows) => {
-      applied += rows.length;
-    },
-  );
-  const rejected = old.then(
-    () => null,
-    (error) => error,
-  );
-  await started;
-  closeDaemonWorkers();
-  await start();
-  expect(
-    await collectScan({ name: "walk", root, policy: {}, stats: false }),
-  ).toHaveLength(300);
-  release();
-  expect((await rejected)?.message).toContain("stopped");
-  expect(applied).toBe(0);
-  const current = scanWorkerHost()!;
-  const pages: any[] = [];
-  for (let i = 0; i < 4; i++)
-    pages.push(
-      await current.request("scan", {
-        action: "open",
-        job: { name: "walk", root, policy: {}, stats: false },
-      }),
-    );
-  await expect(
-    current.request("scan", {
-      action: "open",
-      job: { name: "walk", root, policy: {}, stats: false },
-    }),
-  ).rejects.toThrow("busy");
-  for (const page of pages)
-    expect(
-      (
-        (await current.request("scan", {
-          action: "close",
-          cursor: page.cursor,
-        })) as any
-      ).done,
-    ).toBe(true);
-  expect(current.state.pending).toBe(0);
 });

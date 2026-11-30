@@ -426,11 +426,16 @@ export function knownValueNames(text: string): string[] {
 }
 
 /** Test seam: install values directly (null clears). */
+export function installWorkerKnownValues(values: KnownValue[]): void {
+  active = buildMatcher(values);
+}
+
 export function setKnownValuesForTest(values: KnownValue[] | null): void {
   active = values ? buildMatcher(values) : null;
 }
 
 export type KnownValueSources = {
+  onSnapshot?: (values: KnownValue[] | null) => void;
   home: string;
   configDir: string;
   env: () => Record<string, string | undefined>;
@@ -667,8 +672,11 @@ export class KnownValueStore {
     this.matcherReady = false;
     let matcher: KnownValueMatcher;
     try {
-      matcher = buildMatcher(this.collect());
+      const values = this.collect();
+      matcher = buildMatcher(values);
+      this.src.onSnapshot?.(values);
     } catch (e) {
+      this.src.onSnapshot?.(null);
       this.src.log?.(
         `[KNOWN-VALUES] rebuild failed: ${(e as Error)?.message ?? e}`,
       );

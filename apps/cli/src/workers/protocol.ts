@@ -1,47 +1,23 @@
-import {
-  validMessagesSdkPayload,
-  validMessagesSdkPage,
-} from "./messagesSdkTypes.js";
-import {
-  validPayloadCodecPayload,
-  validPayloadCodecPage,
-} from "./payloadCodecTypes.js";
-import {
-  WORKER_KINDS,
-  validProbePayload,
-  validProbeResult,
-  type WorkerKind,
-} from "./operations.js";
-import { validScanPayload, validScanPage } from "./scanTypes.js";
-import { validIngestPayload, validIngestPage } from "./ingestTypes.js";
-import {
-  validPreparationPayload,
-  validPreparationPage,
-} from "./preparationTypes.js";
-export const PROTOCOL_VERSION = 1;
+import { validProbePayload, validProbeResult } from "./probe-validate.js";
+
+const PROTOCOL_VERSION = 1;
 export const MAX_FRAME_BYTES = 16 * 1024 * 1024;
 export const MAX_INFLIGHT = 4;
-export const MAX_QUEUE = 32;
 export const MAX_DEADLINE_MS = 60_000;
+
 export type WorkerFrame = {
   v: 1;
-  kind: WorkerKind;
+  kind: "probe";
   type: "request" | "result" | "error" | "heartbeat" | "cancel";
   id?: string;
-  operation?:
-    | "ping"
-    | "read"
-    | "scan"
-    | "ingest"
-    | "prepare"
-    | "messagesSdk"
-    | "payloadCodec";
+  operation?: "ping" | "read";
   payload?: unknown;
-  deadline?: number;
+  budgetMs?: number;
   result?: unknown;
   error?: string;
   pid?: number;
 };
+
 export function validateFrame(value: unknown): asserts value is WorkerFrame {
   const f = value as WorkerFrame;
   if (
@@ -49,11 +25,11 @@ export function validateFrame(value: unknown): asserts value is WorkerFrame {
     typeof f !== "object" ||
     Array.isArray(f) ||
     f.v !== PROTOCOL_VERSION ||
-    !WORKER_KINDS.includes(f.kind)
+    f.kind !== "probe"
   )
     throw new Error("invalid worker envelope");
   const keys = {
-    request: ["id", "operation", "payload", "deadline"],
+    request: ["id", "operation", "payload", "budgetMs"],
     result: ["id", "operation", "result"],
     error: ["id", "error"],
     heartbeat: ["pid"],
@@ -72,54 +48,26 @@ export function validateFrame(value: unknown): asserts value is WorkerFrame {
   if (typeof f.id !== "string" || !/^[a-zA-Z0-9_-]{1,96}$/.test(f.id))
     throw new Error("invalid correlation id");
   if (f.type === "request" || f.type === "result") {
-    if (
-      !(
-        f.kind === "ingest" &&
-        ["messagesSdk", "payloadCodec"].includes(f.operation ?? "")
-      ) &&
-      f.operation !== "ping" &&
-      !(f.operation === "read" && f.kind === "probe") &&
-      !(f.operation === "scan" && f.kind === "scan") &&
-      !(f.operation === "ingest" && f.kind === "ingest") &&
-      !(f.operation === "prepare" && f.kind === "ingest")
-    )
+    if (f.operation !== "ping" && f.operation !== "read")
       throw new Error("invalid worker operation");
   }
   if (f.type === "request") {
-    if (!Number.isSafeInteger(f.deadline) || f.deadline! <= 0)
+    if (
+      !Number.isSafeInteger(f.budgetMs) ||
+      f.budgetMs! <= 0 ||
+      f.budgetMs! > MAX_DEADLINE_MS
+    )
       throw new Error("invalid deadline");
     if (
-      f.operation === "messagesSdk"
-        ? !validMessagesSdkPayload(f.payload)
-        : f.operation === "payloadCodec"
-          ? !validPayloadCodecPayload(f.payload)
-          : f.operation === "prepare"
-            ? !validPreparationPayload(f.payload)
-            : f.operation === "ingest"
-              ? !validIngestPayload(f.payload)
-              : f.operation === "scan"
-                ? !validScanPayload(f.payload)
-                : f.operation === "read"
-                  ? !validProbePayload(f.payload)
-                  : f.payload !== null
+      f.operation === "read"
+        ? !validProbePayload(f.payload)
+        : f.payload !== null
     )
       throw new Error("invalid worker payload");
   }
   if (f.type === "result") {
     if (
-      f.operation === "messagesSdk"
-        ? !validMessagesSdkPage(f.result)
-        : f.operation === "payloadCodec"
-          ? !validPayloadCodecPage(f.result)
-          : f.operation === "prepare"
-            ? !validPreparationPage(f.result)
-            : f.operation === "ingest"
-              ? !validIngestPage(f.result)
-              : f.operation === "scan"
-                ? !validScanPage(f.result)
-                : f.operation === "read"
-                  ? !validProbeResult(f.result)
-                  : f.result !== "pong"
+      f.operation === "read" ? !validProbeResult(f.result) : f.result !== "pong"
     )
       throw new Error("invalid worker result");
   }
@@ -131,6 +79,7 @@ export function validateFrame(value: unknown): asserts value is WorkerFrame {
   )
     throw new Error("invalid worker error");
 }
+
 export function encodeFrame(frame: WorkerFrame): string {
   validateFrame(frame);
   const line = JSON.stringify(frame) + "\n";
@@ -138,19 +87,28 @@ export function encodeFrame(frame: WorkerFrame): string {
     throw new Error("worker frame too large");
   return line;
 }
+
 export class FrameDecoder {
-  private chunks: Buffer[] = [];
+  constructor(private readonly maxBytes = MAX_FRAME_BYTES) {}
+  end() {
+    if (this.size) throw new Error("truncated worker frame");
+  }
+  private chunks: Uint8Array[] = [];
   private size = 0;
-  constructor(private readonly limit = MAX_FRAME_BYTES) {}
-  push(chunk: Buffer): WorkerFrame[] {
+  private decoder = new TextDecoder("utf-8", { fatal: true });
+  push(chunk: Uint8Array): WorkerFrame[] {
     const frames: WorkerFrame[] = [];
     let start = 0;
     for (let i = 0; i < chunk.length; i++) {
       if (chunk[i] !== 10) continue;
       this.append(chunk.subarray(start, i + 1));
-      const line = new TextDecoder("utf-8", { fatal: true }).decode(
-        Buffer.concat(this.chunks, this.size),
-      );
+      const merged = new Uint8Array(this.size);
+      let offset = 0;
+      for (const part of this.chunks) {
+        merged.set(part, offset);
+        offset += part.length;
+      }
+      const line = this.decoder.decode(merged);
       this.chunks = [];
       this.size = 0;
       const frame: unknown = JSON.parse(line);
@@ -161,12 +119,11 @@ export class FrameDecoder {
     if (start < chunk.length) this.append(chunk.subarray(start));
     return frames;
   }
-  private append(chunk: Buffer) {
+  private append(chunk: Uint8Array) {
     this.size += chunk.length;
-    if (this.size > this.limit) throw new Error("worker frame too large");
-    this.chunks.push(Buffer.from(chunk));
-  }
-  end() {
-    if (this.size) throw new Error("truncated worker frame");
+    if (this.size > this.maxBytes) throw new Error("worker frame too large");
+    this.chunks.push(chunk.slice());
   }
 }
+
+export const MAX_QUEUE = 32;

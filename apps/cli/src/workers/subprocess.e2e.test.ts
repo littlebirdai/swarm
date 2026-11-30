@@ -4,7 +4,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { WorkerHost } from "./host.js";
-import { configureDaemonWorkers, closeDaemonWorkers } from "./bridge.js";
+import {
+  configureDaemonWorkers,
+  closeDaemonWorkers,
+  activeProbeWorker,
+  resetDaemonWorkersForTest,
+} from "./bridge.js";
 import { workerEnv, killWorkerGroup } from "./invocation.js";
 import { FrameDecoder, encodeFrame } from "./protocol.js";
 import { execFileAsync } from "../proc.js";
@@ -50,8 +55,9 @@ async function until(fn: () => boolean, timeout = 8000) {
   }
 }
 afterEach(async () => {
-  closeDaemonWorkers();
-  hosts.splice(0).forEach((h) => h.close());
+  await closeDaemonWorkers();
+  resetDaemonWorkersForTest();
+  await Promise.all(hosts.splice(0).map((h) => h.close()));
   pids.splice(0).forEach(killWorkerGroup);
   dirs.splice(0).forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
 });
@@ -74,20 +80,15 @@ const read = (h: WorkerHost, options = {}) =>
   );
 test("actual source entry roundtrip works for all worker kinds without config/CLI boot", async () => {
   const dir = temp();
-  for (const kind of ["probe", "scan", "ingest"] as const) {
-    const h = new WorkerHost(kind, {
-      invocation: invocation(kind),
-      env: { ...process.env, CODECAST_CONFIG_DIR: dir },
-    });
-    hosts.push(h);
-    expect(await h.request("ping", null)).toBe("pong");
-    expect(h.state.pid).toBeGreaterThan(1);
-    h.close();
-  }
+  const probe = host();
+  expect(await probe.request("ping", null)).toBe("pong");
+  expect(probe.state.pid).toBeGreaterThan(1);
+  await probe.close();
   expect(fs.readdirSync(dir)).toEqual([]);
 });
 test("production async wrapper routes probes on, keeps exact process IDs, and switches off with no child", async () => {
-  const h = (await configureDaemonWorkers({ invocation: invocation() }))!;
+  await configureDaemonWorkers({ probe: { invocation: invocation() } });
+  const h = activeProbeWorker()!;
   const result = await execFileAsync(
     "ps",
     ["-p", String(process.pid), "-o", "command="],
@@ -96,7 +97,8 @@ test("production async wrapper routes probes on, keeps exact process IDs, and sw
   expect(result.stdout).toContain("bun");
   expect(h.state.pid).toBeGreaterThan(1);
   const pid = h.state.pid!;
-  closeDaemonWorkers();
+  await closeDaemonWorkers();
+  resetDaemonWorkersForTest();
   await until(() => !alive(pid));
   expect(
     (
@@ -158,7 +160,7 @@ test("parent SIGKILL reaps worker and its entire process group without detached=
       !alive(child.pid!) && !alive(worker) && !alive(job) && !alive(grandchild),
   );
 });
-test("deadline kills slow child descendants; no late result survives", async () => {
+test("probe deadline leaves the probe host able to answer a ping", async () => {
   const dir = temp();
   slowPs(dir);
   const h = host();
@@ -179,16 +181,22 @@ test("deadline kills slow child descendants; no late result survives", async () 
     fs.readFileSync(path.join(dir, "grandchild.pid"), "utf8"),
   );
   expect((await settled)[0].status).toBe("rejected");
-  await until(() => !alive(worker) && !alive(job) && !alive(grandchild));
+  expect(await h.request("ping", null)).toBe("pong");
+  expect(h.state.pid).toBe(worker);
+  await h.close();
+  await until(() => !alive(job) && !alive(grandchild));
   expect(h.state.pending).toBe(0);
 });
-test("killing worker mid-request allows async fallback and replacement after backoff", async () => {
+test("killing worker mid-request refuses the read and allows replacement after backoff", async () => {
   const dir = temp();
   slowPs(dir);
-  const h = (await configureDaemonWorkers({
-    invocation: invocation(),
-    backoffMs: [20, 30, 40],
-  }))!;
+  await configureDaemonWorkers({
+    probe: {
+      invocation: invocation(),
+      backoffMs: [20, 30, 40],
+    },
+  });
+  const h = activeProbeWorker()!;
   const p = execFileAsync("ps", ["aux"], {
     env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
     timeout: 5000,
@@ -200,8 +208,7 @@ test("killing worker mid-request allows async fallback and replacement after bac
   });
   process.kill(h.state.pid!, "SIGKILL");
   expect((await settled)[0]).toMatchObject({
-    status: "fulfilled",
-    value: { stdout: "fallback\n" },
+    status: "rejected",
   });
   await delay(40);
   expect(await h.request("ping", null)).toBe("pong");
@@ -242,9 +249,12 @@ test("read-only tmux listing/capture matches direct async path on an isolated so
     }
     const args = ["-L", socket, "list-sessions", "-F", PANE_LIST_FORMAT];
     const direct = await tmuxRunAsync(args);
-    const h = (await configureDaemonWorkers({
-      invocation: invocation(),
-    }))!;
+    await configureDaemonWorkers({
+      probe: {
+        invocation: invocation(),
+      },
+    });
+    const h = activeProbeWorker()!;
     const routed = await tmuxRunAsync(args);
     expect(routed).toEqual(direct);
     expect(h.state.pid).toBeGreaterThan(1);
@@ -258,10 +268,11 @@ test("read-only tmux listing/capture matches direct async path on an isolated so
     const capture = ["-L", socket, "capture-pane", "-p", "-t", names[0]];
     await delay(100);
     const workerCapture = await tmuxRunAsync(capture);
-    closeDaemonWorkers();
+    await closeDaemonWorkers();
+    resetDaemonWorkersForTest();
     expect(workerCapture).toEqual(await tmuxRunAsync(capture));
     expect(workerCapture.stdout).toContain("probe fixture");
-    await configureDaemonWorkers({ invocation: invocation() });
+    await configureDaemonWorkers({ probe: { invocation: invocation() } });
     const missing = await tmuxRunAsync([
       "-L",
       socket,
@@ -302,7 +313,7 @@ test("raw invalid frames terminate worker predictably and recursive CLI entry is
         args: ["list-sessions", ";", "kill-server"],
         options: {},
       },
-      deadline: Date.now() + 5000,
+      budgetMs: 5000,
     }) + "\n",
   );
   await exited;

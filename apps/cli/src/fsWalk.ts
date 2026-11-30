@@ -80,32 +80,22 @@ export async function walkEntryBatches(
   // daemon. Loading the client on this branch keeps it — and the frame
   // protocol and payload validators behind it — off every other entry's static
   // graph (ct-49758).
-  const { visitScan, scanCanFallback } =
-    await import("./workers/scanClient.js");
-  const seen = new Set<string>();
-  try {
-    await visitScan(
-      {
-        name: "walk",
-        root,
-        policy: opts.policy,
-        ...(Number.isFinite(opts.maxDepth) ? { maxDepth: opts.maxDepth } : {}),
-        stats: false,
-        ...(opts.requireComplete ? { requireComplete: true } : {}),
-      },
-      async (rows) => {
-        const files = rows.filter((r): r is ScanFile => r.type === "file");
-        for (const f of files) seen.add(f.path);
-        await onBatch(files);
-      },
-      opts.signal,
-    );
-  } catch (error) {
-    if (!scanCanFallback(error)) throw error;
-    await walkDirs(root, opts, (files) =>
-      apply(files.filter((f) => !seen.has(f.path))),
-    );
-  }
+  const { visitScan } = await import("./workers/scanClient.js");
+  await visitScan(
+    {
+      name: "walk",
+      root,
+      policy: opts.policy,
+      ...(Number.isFinite(opts.maxDepth) ? { maxDepth: opts.maxDepth } : {}),
+      stats: false,
+      ...(opts.requireComplete ? { requireComplete: true } : {}),
+    },
+    async (rows) => {
+      const files = rows.filter((r): r is ScanFile => r.type === "file");
+      await onBatch(files);
+    },
+    opts.signal,
+  );
 }
 
 function splitDir(
@@ -232,63 +222,38 @@ export async function walkFiles(
   onFile: (file: WalkFile) => void,
 ): Promise<void> {
   if (opts.policy && scanWorkerHost()) {
-    const { visitScan, scanCanFallback } =
-      await import("./workers/scanClient.js");
-    const seen = new Map<string, string>();
-    try {
-      await visitScan(
-        {
-          name: "walk",
-          root,
-          policy: opts.policy,
-          ...(Number.isFinite(opts.maxDepth)
-            ? { maxDepth: opts.maxDepth }
-            : {}),
-          stats: true,
-          ...(opts.requireComplete ? { requireComplete: true } : {}),
-          ...(opts.observeCwd ? { observeCwd: true } : {}),
-          ...(opts.excludeCodexAppServer
-            ? { excludeCodexAppServer: true }
-            : {}),
-        },
-        (rows) => {
-          for (const r of rows) {
-            if (
-              r.type !== "file" ||
-              r.mtimeMs === undefined ||
-              r.size === undefined
-            )
-              throw new Error("invalid file observation");
-            seen.set(r.path, `${r.mtimeMs}:${r.size}`);
-            onFile({
-              path: r.path,
-              rel: r.rel,
-              depth: r.depth,
-              ...(r.cwd !== undefined ? { cwd: r.cwd } : {}),
-              stat: { mtimeMs: r.mtimeMs, size: r.size, isFile: () => true },
-            });
-          }
-        },
-        opts.signal,
-      );
-      return;
-    } catch (error) {
-      if (!scanCanFallback(error)) throw error;
-      const predicates = scanPredicates(root, opts.policy);
-      return walkFiles(
+    const { visitScan } = await import("./workers/scanClient.js");
+    await visitScan(
+      {
+        name: "walk",
         root,
-        {
-          ...opts,
-          dirFilter: opts.dirFilter ?? predicates.dirFilter,
-          fileFilter: opts.fileFilter ?? predicates.fileFilter,
-          policy: undefined,
-        },
-        (f) => {
-          if (seen.get(f.path) !== `${f.stat.mtimeMs}:${f.stat.size}`)
-            onFile(f);
-        },
-      );
-    }
+        policy: opts.policy,
+        ...(Number.isFinite(opts.maxDepth) ? { maxDepth: opts.maxDepth } : {}),
+        stats: true,
+        ...(opts.requireComplete ? { requireComplete: true } : {}),
+        ...(opts.observeCwd ? { observeCwd: true } : {}),
+        ...(opts.excludeCodexAppServer ? { excludeCodexAppServer: true } : {}),
+      },
+      (rows) => {
+        for (const r of rows) {
+          if (
+            r.type !== "file" ||
+            r.mtimeMs === undefined ||
+            r.size === undefined
+          )
+            throw new Error("invalid file observation");
+          onFile({
+            path: r.path,
+            rel: r.rel,
+            depth: r.depth,
+            ...(r.cwd !== undefined ? { cwd: r.cwd } : {}),
+            stat: { mtimeMs: r.mtimeMs, size: r.size, isFile: () => true },
+          });
+        }
+      },
+      opts.signal,
+    );
+    return;
   }
   await walkDirs(root, opts, async (files) => {
     for (let i = 0; i < files.length; i += STAT_BATCH) {

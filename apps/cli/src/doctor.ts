@@ -1,3 +1,9 @@
+import {
+  describeWorkerHealth,
+  readDegradedWorkers,
+  workerHealthFields,
+  type WorkerHealth,
+} from "@codecast/machines/worker-health";
 // `cast doctor` — the product's built-in health check and end-to-end sync
 // self-test. This replaces the manual morning ritual (spawn a real Claude in
 // tmux, open Chrome, screenshot the web UI) with a single command that proves
@@ -89,6 +95,8 @@ export interface DoctorDeps {
     pid: number | null;
   } | null;
   readDaemonState: () => {
+    workerPoolHealth?: WorkerHealth;
+    probeHealth?: WorkerHealth;
     connected?: boolean;
     lastSyncTime?: number;
     lastHeartbeatTick?: number;
@@ -564,6 +572,18 @@ export async function runDoctor(
         ok: !stale,
         detail: `running (pid ${pid}${launchd?.pid === pid ? ", launchd-managed" : ""}), heartbeat ${formatAgo(tick)}${stale ? " — event loop looks wedged, run `cast restart`" : ""}`,
       };
+    },
+  });
+
+  passive.push({
+    name: "daemon workers",
+    run: () => {
+      const detail = describeWorkerHealth(
+        readDegradedWorkers(
+          workerHealthFields(state?.workerPoolHealth, state?.probeHealth),
+        ),
+      );
+      return { ok: !detail, detail: detail ?? "healthy" };
     },
   });
 

@@ -6,7 +6,6 @@ import {
   runProduction,
   settled,
   resultRow,
-  records,
   releaseProductionHome,
   mutantCopy,
 } from "./fixtures/productionRun.js";
@@ -47,7 +46,6 @@ for (const scenario of [
               timeoutMs: 30_000,
             }),
           );
-          const workerSources = records(home.root, /^worker-source-\d+\.json$/);
           console.log(
             JSON.stringify({
               enabled,
@@ -56,7 +54,6 @@ for (const scenario of [
               productionSha256: mutation?.originalSha256,
               scratchSha256: mutation?.scratchSha256,
               outcome,
-              workerSources,
             }),
           );
           expect(outcome.stderr).toContain("F3_DAEMON_SOURCE ");
@@ -98,7 +95,6 @@ for (const scenario of [
               expect(row.workerPid).toBeGreaterThan(0);
             }
           }
-          expect(workerSources.length).toBe(enabled ? 1 : 0);
         } finally {
           await releaseProductionHome(home.root);
         }

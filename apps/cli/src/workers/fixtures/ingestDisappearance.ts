@@ -37,7 +37,16 @@ export async function disappearanceReview(f: any) {
         return { ids: p.messages.map((_: any, i: number) => String(i)) };
       },
     },
-    { get: (t, k) => (k in t ? (t as any)[k] : async () => true) },
+    {
+      get: (target, key) =>
+        key === "prepareForSync"
+          ? async (_conversation: string, messages: unknown[]) => messages
+          : key === "addPreparedMessages"
+            ? target.addMessages
+            : key in target
+              ? (target as any)[key]
+              : async () => true,
+    },
   );
   const queue: any = {
     hasPendingConversation: () => false,

@@ -576,11 +576,6 @@ describe("command groups stay off the boot graph", () => {
 
   test("main.ts, the process entry, reaches only the fast path", () => {
     const graph = buildBootGraph(path.join(SRC, "main.ts"));
-    // Plus syncStdio.ts, installed before anything can write so a large write
-    // into a pipe arrives whole (fe4d8f0da), and proc.ts, which main.ts's
-    // dry-run hand-off spawns through like every caller (the child_process
-    // ratchet), with its two leaves: slowSync.ts and workers/bridge.ts, whose
-    // worker modules stay behind import type and a dynamic import (2026-10-15).
     expect([...graph.nodes.keys()].map(rel).sort()).toEqual([
       "apps/cli/src/fastPath.ts",
       "apps/cli/src/keychainLock.ts",
@@ -588,7 +583,6 @@ describe("command groups stay off the boot graph", () => {
       "apps/cli/src/proc.ts",
       "apps/cli/src/slowSync.ts",
       "apps/cli/src/syncStdio.ts",
-      "apps/cli/src/workers/bridge.ts",
     ]);
   });
 

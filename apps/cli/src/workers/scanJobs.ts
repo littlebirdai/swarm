@@ -52,7 +52,7 @@ export async function* walkScanRows(
     const subdirs: typeof stack = [];
     for (const entry of entries) {
       if (++visited % SCAN_PAGE_ROWS === 0) await scanYield();
-      if (job.requireComplete && entry.isSymbolicLink())
+      if (job.rejectSymlinks && entry.isSymbolicLink())
         throw new Error("incomplete scan symlink");
       const full = path.join(dir, entry.name),
         rel = path.relative(job.root, full);

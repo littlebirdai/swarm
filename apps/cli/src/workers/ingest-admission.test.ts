@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import type { ChildProcess } from "node:child_process";
-import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import { appendFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { PassThrough } from "node:stream";
 import { loadScaledMs } from "../test-helpers/machineLoad.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
-import { closeDaemonWorkers, configureDaemonWorkers } from "./bridge.js";
+import {
+  closeDaemonWorkers,
+  configureDaemonWorkers,
+  ingestWorkerHost,
+  resetDaemonWorkersForTest,
+} from "./bridge.js";
 import { WorkerOperationError, WorkerUnavailable } from "./host.js";
 import {
   IngestCancelled,
@@ -16,22 +18,16 @@ import {
   IngestDeadlineExceeded,
   readTranscriptIngest,
 } from "./ingest-client.js";
-import { IngestCursors } from "./ingestCursors.js";
 import { IngestDeadline } from "./ingestDeadline.js";
-import type { IngestPayload } from "./ingestTypes.js";
-import {
-  encodeFrame,
-  FrameDecoder,
-  MAX_DEADLINE_MS,
-  MAX_INFLIGHT,
-  MAX_QUEUE,
-} from "./protocol.js";
+import type { IngestJob } from "./ingestTypes.js";
+import { MAX_DEADLINE_MS, MAX_INFLIGHT, MAX_QUEUE } from "./protocol.js";
 
 type Input = Parameters<typeof readTranscriptIngest>[0];
 type Read = ReturnType<typeof readTranscriptIngest>;
-type Open = { id: string; payload: Extract<IngestPayload, { action: "open" }> };
+type Open = { id: string; payload: { job: IngestJob } };
 
 let root: string;
+let restoreRequest: (() => void) | undefined;
 const inflight: Read[] = [];
 
 beforeEach(async () => {
@@ -39,7 +35,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  closeDaemonWorkers();
+  restoreRequest?.();
+  await closeDaemonWorkers();
+  resetDaemonWorkersForTest();
   await Promise.allSettled(inflight.splice(0));
   await rm(root, { recursive: true, force: true });
 });
@@ -94,70 +92,51 @@ async function transcript(id: string): Promise<Input> {
 }
 
 async function controlledWorker(hold: (id: string) => boolean = () => false) {
-  const input = new PassThrough();
-  const output = new PassThrough();
-  const child = Object.assign(new EventEmitter(), {
-    pid: 900001,
-    stdin: input,
-    stdout: output,
-    stderr: new PassThrough(),
-  });
-  const cursors = new IngestCursors();
-  const decoder = new FrameDecoder();
+  restoreRequest?.();
+  await configureDaemonWorkers();
+  const host = ingestWorkerHost()!;
+  const request = host.request.bind(host);
   const opens: Open[] = [];
-  const refuse = (id: string) =>
-    output.write(
-      encodeFrame({
-        v: 1,
-        kind: "ingest",
-        type: "error",
-        id,
-        error: "operation_failed",
-      }),
-    );
-  const reply = async (id: string, payload: IngestPayload) => {
-    try {
-      const result = await cursors.request(payload, id);
-      output.write(
-        encodeFrame({
-          v: 1,
-          kind: "ingest",
-          type: "result",
-          id,
-          operation: "ingest",
-          result,
-        }),
-      );
-    } catch {
-      refuse(id);
-    }
-  };
-  input.on("data", (part: Buffer) => {
-    for (const frame of decoder.push(part)) {
-      if (frame.type !== "request" || frame.operation !== "ingest")
-        throw new Error("unexpected ingest frame");
-      const payload = frame.payload as IngestPayload;
-      if (payload.action === "open") {
-        opens.push({ id: frame.id!, payload });
-        if (hold(payload.job.sessionId)) continue;
-      }
-      void reply(frame.id!, payload);
-    }
-  });
-  await configureDaemonWorkers(
-    {},
-    {},
-    {
-      invocation: { command: "controlled-worker", args: [] },
-      spawnChild: () => child as unknown as ChildProcess,
-      killChild: () => {},
+  const pending = new Map<
+    number,
+    { resolve: (value: unknown) => void; reject: (error: Error) => void }
+  >();
+  const fake = spyOn(host, "request").mockImplementation(
+    async (operation, payload, options) => {
+      if (operation !== "ingestDirect")
+        return request(operation, payload, options);
+      const job = payload as IngestJob;
+      const index = opens.length;
+      opens.push({ id: String(index), payload: { job } });
+      if (!hold(job.sessionId)) return request(operation, payload, options);
+      return new Promise((resolve, reject) => {
+        pending.set(index, { resolve, reject });
+        options?.signal?.addEventListener(
+          "abort",
+          () => reject(options.signal?.reason),
+          { once: true },
+        );
+      });
     },
   );
+  restoreRequest = () => fake.mockRestore();
   return {
     opens,
-    release: (index: number) => reply(opens[index].id, opens[index].payload),
-    refuse: (index: number) => refuse(opens[index].id),
-    crash: () => child.emit("exit", 1),
+    release: async (index: number) => {
+      const result = await request("ingestDirect", opens[index].payload.job);
+      pending.get(index)?.resolve(result);
+    },
+    refuse: (index: number) =>
+      pending.get(index)?.reject(new WorkerOperationError("operation_failed")),
+    crash: () => {
+      for (const waiter of pending.values())
+        waiter.reject(new WorkerUnavailable("worker unavailable"));
+    },
+    stop: async () => {
+      await closeDaemonWorkers();
+      for (const waiter of pending.values())
+        waiter.reject(new IngestCancelled("ingest stopped"));
+    },
   };
 }
 
@@ -399,7 +378,7 @@ for (const failure of ["error", "crash", "shutdown"] as const)
       if (failure === "error")
         worker.held.forEach((_, index) => worker.refuse(index));
       else if (failure === "crash") worker.crash();
-      else closeDaemonWorkers();
+      else await worker.stop();
       const expected =
         failure === "error"
           ? WorkerOperationError

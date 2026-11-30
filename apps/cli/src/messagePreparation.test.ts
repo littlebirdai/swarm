@@ -1,15 +1,9 @@
 import { test, expect } from "bun:test";
 import { SyncService } from "./syncService.js";
 import { mapMessageForSync } from "./workers/prepared-sync.js";
-import {
-  beginMessagePreparation,
-  finishPreparationMessage,
-  preparationImagePaths,
-  replacePreparationImageLinks,
-} from "./messagePreparation.js";
 
-test("preparation matches actual daemon and SyncService content, thinking, tool and UTF16 contracts", async () => {
-  const prepare = (msg: any) => mapMessageForSync(msg, true);
+test("sync preparation redacts all text fields and bounds the wire message", async () => {
+  const prepare = (msg: any) => mapMessageForSync(msg, false);
   const token = "ghp_" + "A".repeat(36);
   const contents = [
     "ordinary text",
@@ -54,46 +48,10 @@ test("preparation matches actual daemon and SyncService content, thinking, tool 
     conversationId: "fixture",
     messages: raw.map(prepare),
   });
-  const actual = beginMessagePreparation(raw, "transcript").map(
-    finishPreparationMessage,
-  );
-  expect(JSON.stringify(actual)).toBe(JSON.stringify(sent));
+  expect(sent).toHaveLength(raw.length);
+  const output = JSON.stringify(sent);
+  expect(output).not.toContain(token);
+  expect(output).not.toContain("BEGIN PRIVATE KEY");
+  expect(output).toContain("truncated");
   expect(JSON.stringify(raw)).toBe(original);
-});
-
-test("image rescue preserves full-content first8 and subsequent next8 selection", () => {
-  const links = Array.from(
-    { length: 18 },
-    (_, i) => `![${i}](/tmp/image-${i}.png)`,
-  );
-  const msg = {
-    role: "assistant",
-    content:
-      links[0] + "x".repeat(100_001) + links.slice(1).join(" ") + links[0],
-    timestamp: 1,
-  };
-  const first = preparationImagePaths(msg);
-  expect(first).toEqual(
-    Array.from({ length: 8 }, (_, i) => `/tmp/image-${i}.png`),
-  );
-  replacePreparationImageLinks(
-    msg,
-    new Map(first.map((p, i) => [p, `https://fixture.invalid/${i}`])),
-  );
-  expect(msg.content.match(/https:\/\/fixture.invalid\/0/g)?.length).toBe(2);
-  expect(preparationImagePaths(msg)).toEqual(
-    Array.from({ length: 8 }, (_, i) => `/tmp/image-${i + 8}.png`),
-  );
-  const prefix = finishPreparationMessage(msg).content;
-  replacePreparationImageLinks(
-    msg,
-    new Map(
-      preparationImagePaths(msg).map((p) => [
-        p,
-        "https://fixture.invalid/next",
-      ]),
-    ),
-  );
-  expect(finishPreparationMessage(msg).content).not.toBe(prefix);
-  expect(preparationImagePaths({ ...msg, role: "human" })).toEqual([]);
 });

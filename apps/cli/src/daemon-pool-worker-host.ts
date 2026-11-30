@@ -1,32 +1,30 @@
 import {
   startWorkerPool,
+  DEFAULT_WORKER_POOL_CONFIG,
   WorkerPoolClientError,
-  type PoolJob,
   type WorkerPoolConfig,
   type WorkerPoolFacade,
-  type WorkerThreadCallbacks,
-  type WorkerThreadHandle,
+  type WorkerMessage,
+  type VersionEvent,
 } from "@codecast/edge-supervisor/worker-pool";
-import { sawSuspend } from "./suspendClock.js";
-import { WorkerOperationError, WorkerUnavailable } from "./workers/host.js";
-import type { WorkerKind } from "./workers/operations.js";
-import { MAX_DEADLINE_MS } from "./workers/protocol.js";
+import {
+  WorkerOperationError,
+  WorkerUnavailable,
+} from "./workers/worker-errors.js";
+import type { ScanPayload } from "./workers/scanTypes.js";
+import {
+  decodeWorkerBody,
+  encodeWorkerBody,
+  workerInteger,
+  type PoolOperation,
+  type WorkerPin,
+} from "./workers/pool-wire.js";
 
-type WorkerOutboundMessage =
-  | { readonly type: "ready" }
-  | { readonly type: "heartbeat" }
-  | { readonly type: "result"; readonly id: string; readonly result: unknown }
-  | { readonly type: "error"; readonly id: string; readonly error: string };
-
-export type WorkerPoolHostOptions = {
-  readonly config?: Partial<WorkerPoolConfig>;
-};
-
+export type PoolKind = "scan" | "ingest";
 export interface WorkerRequestHost {
-  readonly kind: WorkerKind;
-  readonly isThreadPool?: boolean;
+  readonly kind: PoolKind;
   readonly state: {
-    readonly kind: WorkerKind;
+    readonly kind: PoolKind;
     readonly pid: number | null;
     readonly generation: number;
     readonly pending: number;
@@ -35,227 +33,239 @@ export interface WorkerRequestHost {
     readonly retryAt: number;
   };
   request(
-    operation:
-      | "ping"
-      | "read"
-      | "scan"
-      | "ingest"
-      | "ingestDirect"
-      | "prepare"
-      | "prepareBatch"
-      | "messagesSdk"
-      | "payloadCodec",
+    operation: PoolOperation,
     payload: unknown,
-    opts?: { timeoutMs?: number; signal?: AbortSignal },
+    opts?: {
+      timeoutMs?: number;
+      signal?: AbortSignal;
+      pin?: WorkerPin;
+    },
   ): Promise<unknown>;
-  close(): void;
 }
 
-function mapPoolError(error: unknown): Error {
-  if (error instanceof WorkerPoolClientError) {
-    if (error.reason === "cancelled" || error.reason === "operation_failed") {
-      return new WorkerOperationError(error.message);
-    }
-    return new WorkerUnavailable(error.message);
-  }
-  if (error instanceof Error && error.name === "AbortError") {
-    return new WorkerOperationError("cancelled");
-  }
-  return error instanceof Error
-    ? new WorkerUnavailable(error.message)
-    : new WorkerUnavailable("worker unavailable");
+const workers = new Set<() => void>();
+
+export function exitWorkerThreads(): void {
+  for (const terminate of workers) terminate();
 }
 
-function pinnedGenerationFor(
-  operation: string,
-  payload: unknown,
-  currentGeneration: number,
-): number | undefined {
-  if (!payload || typeof payload !== "object") return undefined;
-  const action = (payload as { action?: unknown }).action;
-  if (
-    (operation === "scan" ||
-      operation === "ingest" ||
-      operation === "prepare" ||
-      operation === "messagesSdk" ||
-      operation === "payloadCodec") &&
-    typeof action === "string" &&
-    action !== "open"
-  ) {
-    return currentGeneration > 0 ? currentGeneration : undefined;
+function validMessage(message: WorkerMessage, generation: number): boolean {
+  if (!message || typeof message !== "object") return false;
+  switch (message.type) {
+    case "ready":
+      return message.generation === generation;
+    case "redactionAck":
+      return workerInteger(message.version);
+    case "fatal":
+      return typeof message.reason === "string";
+    case "heartbeat":
+      return (
+        workerInteger(message.openCursors) &&
+        workerInteger(message.retainedBytes)
+      );
+    case "result":
+      return (
+        typeof message.id === "string" &&
+        workerInteger(message.openCursors) &&
+        message.body instanceof SharedArrayBuffer
+      );
+    case "error":
+      return (
+        typeof message.id === "string" &&
+        workerInteger(message.openCursors) &&
+        typeof message.code === "string"
+      );
+    case "cancelAck":
+      return (
+        typeof message.id === "string" && workerInteger(message.openCursors)
+      );
   }
-  return undefined;
+  return false;
 }
 
 export class SharedWorkerThreadPool {
-  private closed = false;
-  private currentGeneration = 0;
-  private pendingCount = 0;
-  private wall = Date.now();
-  private mono = performance.now();
-  private wakeUntil = -1;
-
-  private constructor(private readonly facade: WorkerPoolFacade) {}
+  private generation = 0;
+  private running = false;
+  private pending = 0;
+  private closing?: Promise<void>;
+  private constructor(
+    private readonly facade: WorkerPoolFacade,
+    private readonly config: WorkerPoolConfig,
+    private readonly decoded: WeakMap<SharedArrayBuffer, unknown>,
+  ) {}
 
   static async start(
-    options: WorkerPoolHostOptions = {},
+    options: {
+      incarnation?: number;
+      generationAllocator?: { peek(): number; use(generation: number): void };
+      poolVersion?: number;
+      lastGoodVersion?: number;
+      lastGoodSnapshot?: SharedArrayBuffer;
+      onFault?: (reason: string) => void;
+      onGenerationEnded?: (incarnation: number, generation: number) => void;
+      config?: Partial<WorkerPoolConfig>;
+    } = {},
   ): Promise<SharedWorkerThreadPool> {
-    let instance: SharedWorkerThreadPool | undefined;
-    const isWaking = () => {
-      if (!instance) return false;
-      const wall = Date.now();
-      const mono = performance.now();
-      if (sawSuspend(wall - instance.wall, mono - instance.mono)) {
-        instance.wakeUntil = mono + 1000;
-      }
-      instance.wall = wall;
-      instance.mono = mono;
-      return mono <= instance.wakeUntil;
-    };
+    let pool: SharedWorkerThreadPool;
+    const incarnation = options.incarnation ?? 1;
+    const config = { ...DEFAULT_WORKER_POOL_CONFIG, ...options.config };
+    const decoded = new WeakMap<SharedArrayBuffer, unknown>();
     const facade = await startWorkerPool({
-      config: {
-        poolSize: 1,
-        maxInflightPerWorker: 8,
-        maxQueue: 64,
-        ...options.config,
-      },
-      isWaking,
-      spawn: (
-        _slot: number,
-        generation: number,
-        callbacks: WorkerThreadCallbacks,
-      ): WorkerThreadHandle => {
-        if (instance) instance.currentGeneration = generation;
+      ...options,
+      config,
+      spawn: (_slot, generation, callbacks) => {
         const worker = new Worker(
-          new URL("./daemon-pool.worker.js", import.meta.url).href,
-          { smol: true },
-        );
+          new URL("./daemon-pool.worker.js", import.meta.url),
+          {
+            smol: true,
+            argv: [String(generation)],
+          },
+        ) as Worker & { unref?: () => void };
+        pool.generation = generation;
+        pool.running = true;
         worker.unref?.();
-        worker.onmessage = (event: MessageEvent<WorkerOutboundMessage>) => {
-          const message = event.data;
-          if (!message || typeof message !== "object") return;
-          if (message.type === "ready") {
-            callbacks.onReady();
-          } else if (message.type === "heartbeat") {
-            callbacks.onHeartbeat();
-          } else if (message.type === "result") {
-            callbacks.onResult(message.id, message.result);
-          } else if (message.type === "error") {
-            callbacks.onError(message.id, message.error);
+        const terminate = () => {
+          if (!workers.delete(terminate)) return;
+          if (pool.generation === generation) pool.running = false;
+          options.onGenerationEnded?.(incarnation, generation);
+          worker.terminate();
+        };
+        workers.add(terminate);
+        worker.onmessage = ({ data: message }: MessageEvent<WorkerMessage>) => {
+          try {
+            if (!validMessage(message, generation))
+              throw new Error("invalid worker envelope");
+            if (
+              message.type === "result" &&
+              message.body.byteLength <= config.maxFrameBytes
+            )
+              decoded.set(message.body, decodeWorkerBody(message.body));
+            callbacks.onMessage(message);
+          } catch {
+            callbacks.onFault("invalid worker reply", true);
           }
         };
-        worker.addEventListener("error", (event: ErrorEvent) => {
-          callbacks.onCrash(event.message || "worker thread error");
-        });
-        worker.addEventListener("close", () => {
-          callbacks.onCrash("worker thread closed");
-        });
+        worker.addEventListener("messageerror", () =>
+          callbacks.onFault("worker messageerror", true),
+        );
+        worker.addEventListener("error", () =>
+          callbacks.onFault("worker thread error"),
+        );
+        worker.addEventListener("close", () =>
+          callbacks.onFault("worker thread closed"),
+        );
         return {
-          send: (job: PoolJob) => {
+          send: (job, budgetMs) =>
             worker.postMessage({
               type: "request",
               id: job.id,
+              incarnation,
+              generation,
               operation: job.operation,
-              payload: job.payload,
-            });
-          },
-          cancel: (jobId: string) => {
-            worker.postMessage({ type: "cancel", id: jobId });
-          },
-          terminate: () => {
-            worker.terminate();
-          },
+              budgetMs,
+              body: job.body,
+              requiredRedactionVersion: job.requiredRedactionVersion,
+            }),
+          cancel: (id) => worker.postMessage({ type: "cancel", id }),
+          push: (version, body) =>
+            worker.postMessage({ type: "redaction", version, body }),
+          terminate,
         };
       },
     });
-    instance = new SharedWorkerThreadPool(facade);
-    return instance;
+    pool = new SharedWorkerThreadPool(facade, config, decoded);
+    return pool;
   }
 
-  createKindHost(kind: WorkerKind): WorkerRequestHost {
+  createKindHost(kind: PoolKind): WorkerRequestHost {
     const pool = this;
     return {
       kind,
-      isThreadPool: true,
       get state() {
         return {
           kind,
-          pid: pool.closed || pool.currentGeneration === 0 ? null : process.pid,
-          generation: pool.currentGeneration,
-          pending: pool.pendingCount,
+          pid: pool.closing || !pool.running ? null : process.pid,
+          generation: pool.generation,
+          pending: pool.pending,
           disabled: false,
-          closed: pool.closed,
+          closed: Boolean(pool.closing),
           retryAt: 0,
         };
       },
-      request: (operation, payload, opts) =>
-        pool.request(kind, operation, payload, opts),
-      close: () => {
-        pool.close();
-      },
+      request: (operation, payload, options) =>
+        pool.request(kind, operation, payload, options),
     };
   }
 
-  async request(
-    kind: WorkerKind,
-    operation:
-      | "ping"
-      | "read"
-      | "scan"
-      | "ingest"
-      | "ingestDirect"
-      | "prepare"
-      | "prepareBatch"
-      | "messagesSdk"
-      | "payloadCodec",
+  private async request(
+    kind: PoolKind,
+    operation: PoolOperation,
     payload: unknown,
-    opts: { timeoutMs?: number; signal?: AbortSignal } = {},
+    options: {
+      timeoutMs?: number;
+      signal?: AbortSignal;
+      pin?: WorkerPin;
+    } = {},
   ): Promise<unknown> {
-    const timeoutMs = opts.timeoutMs ?? 5_000;
+    if (this.closing) throw new WorkerUnavailable("worker closed");
+    const timeoutMs = options.timeoutMs ?? 5_000;
     if (
       !Number.isInteger(timeoutMs) ||
-      timeoutMs <= 0 ||
-      timeoutMs > MAX_DEADLINE_MS
-    ) {
-      throw new WorkerOperationError("invalid worker deadline");
+      timeoutMs < 1 ||
+      timeoutMs > this.config.maxDeadlineMs
+    )
+      throw new WorkerOperationError("invalid_deadline");
+    if (options.signal?.aborted) throw new WorkerOperationError("cancelled");
+    if (operation === "scan") {
+      const scan = payload as ScanPayload | undefined;
+      if (
+        (scan?.action === "open" && options.pin) ||
+        ((scan?.action === "next" || scan?.action === "close") && !options.pin)
+      )
+        throw new WorkerUnavailable("invalid scan pin");
     }
-    if (opts.signal?.aborted) {
-      throw new WorkerOperationError("cancelled");
-    }
-    if (this.closed) {
-      throw new WorkerUnavailable("worker unavailable");
-    }
-    const pinnedGeneration = pinnedGenerationFor(
-      operation,
-      payload,
-      this.currentGeneration,
-    );
-    this.pendingCount++;
+    let body: SharedArrayBuffer;
     try {
-      const outcome = await this.facade.submit(
+      body = encodeWorkerBody(payload);
+    } catch {
+      throw new WorkerOperationError("payload_not_cloneable");
+    }
+    if (body.byteLength > this.config.maxFrameBytes)
+      throw new WorkerOperationError("payload_too_large");
+    this.pending++;
+    try {
+      const result = await this.facade.submit(
         {
           kind,
           operation,
-          payload,
+          body,
+          bodyBytes: body.byteLength,
           timeoutMs,
-          pinnedGeneration,
-          retryable: false,
-          maxAttempts: 1,
+          pin: options.pin,
+          requiresRedaction:
+            operation === "ingestDirect" || operation === "prepareBatch",
         },
-        opts.signal,
+        options.signal,
       );
-      this.currentGeneration = outcome.generation;
-      return outcome.result;
+      return this.decoded.get(result.body);
     } catch (error) {
-      throw mapPoolError(error);
+      if (options.signal?.aborted) throw new WorkerOperationError("cancelled");
+      if (error instanceof WorkerPoolClientError) {
+        if (["unavailable", "queue_full"].includes(error.reason))
+          throw new WorkerUnavailable(error.reason);
+        throw new WorkerOperationError(error.reason);
+      }
+      throw error;
     } finally {
-      this.pendingCount--;
+      this.pending--;
     }
   }
 
-  close(): void {
-    if (this.closed) return;
-    this.closed = true;
-    void this.facade.close().catch(() => {});
+  pushVersion(event: VersionEvent): void {
+    this.facade.pushVersion(event);
+  }
+
+  close(): Promise<void> {
+    return (this.closing ??= this.facade.close());
   }
 }

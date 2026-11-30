@@ -1,5 +1,3 @@
-export const WORKER_KINDS = ["probe", "scan", "ingest"] as const;
-export type WorkerKind = (typeof WORKER_KINDS)[number];
 export type ProbeOperation =
   | "ps"
   | "tmux"

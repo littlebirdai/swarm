@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   configureDaemonWorkers,
   closeDaemonWorkers,
+  resetDaemonWorkersForTest,
   scanWorkerHost,
 } from "./bridge.js";
 import {
@@ -49,26 +50,13 @@ const write = (home: string, rel: string, text = "{}\n") => {
   return p;
 };
 const start = (enabled: boolean) =>
-  enabled
-    ? configureDaemonWorkers(
-        {},
-        {
-          invocation: {
-            command: process.execPath,
-            args: [
-              path.resolve(import.meta.dir, "../main.ts"),
-              "_worker",
-              "scan",
-            ],
-          },
-        },
-      )
-    : Promise.resolve(closeDaemonWorkers());
-afterEach(() => {
+  enabled ? configureDaemonWorkers() : Promise.resolve();
+afterEach(async () => {
   resetSessionFileIndexForTests();
   resetSkillsScanMemoForTests();
   invalidateLocalProjectRoots();
-  closeDaemonWorkers();
+  await closeDaemonWorkers();
+  resetDaemonWorkersForTest();
   process.env.HOME = originalHome;
   setSlowSyncSink(null);
   setSlowSyncFsThresholdForTests(null);
