@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { convexToJson } from "convex/values";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { projectAction } from "./syncLog";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
@@ -19,14 +20,19 @@ afterEach(() => {
 });
 
 type Fixture = Awaited<ReturnType<typeof seed>>;
+type HomeTable = "tasks" | "docs";
+type Viewer = { userId: string; heldKeys: ReadonlySet<string> };
 
 async function seed() {
   const t = serverTest();
   const ids = await t.run(async (ctx) => {
     const rows = fixtureRows(ctx.db, "interest-scope-sync-trace");
     const owner = await rows.user({ name: "Owner" });
+    const teammate = await rows.user({ name: "Teammate" });
+    const outsider = await rows.user({ name: "Outsider" });
     const team = await rows.team({ name: "Team", features: { chat: true } });
     await rows.membership(owner, team, { role: "admin" });
+    await rows.membership(teammate, team);
     const workspace = `team:${team}`;
     const project = (title: string) =>
       ctx.db.insert("projects", {
@@ -52,6 +58,16 @@ async function seed() {
     const docs = [];
     for (let i = 0; i < 130; i++) docs.push(await rows.doc(owner, home(main)));
     for (let i = 0; i < 5; i++) await rows.plan(owner, home(main));
+    const personalTask = await rows.task(owner, {
+      workspace: `user:${owner}`,
+      home_scope: `user:${owner}`,
+    });
+    const teammateTask = await rows.task(teammate, home(main));
+    const dirDoc = await rows.doc(owner, {
+      team_id: team,
+      workspace,
+      home_scope: `dir:${team}`,
+    });
     const channel = await ctx.db.insert("chat_channels", {
       team_id: team,
       name: "general",
@@ -63,9 +79,29 @@ async function seed() {
     });
     const token = "trace-token";
     await rows.token(owner, token);
-    return { owner, team, main, other, early, tasks, docs, channel, token };
+    return {
+      owner,
+      teammate,
+      outsider,
+      team,
+      main,
+      other,
+      early,
+      tasks,
+      docs,
+      personalTask,
+      teammateTask,
+      dirDoc,
+      channel,
+      token,
+    };
   });
-  return { t, ...ids, as: asUser(t, ids.owner) };
+  return {
+    t,
+    ...ids,
+    as: asUser(t, ids.owner),
+    asTeammate: asUser(t, ids.teammate),
+  };
 }
 
 const scopeOf = (f: Fixture) => `project:${f.main}`;
@@ -79,67 +115,167 @@ async function head(f: Fixture, scope: string) {
   return reply.heads.find((h) => h.scope_key === scope)?.position ?? 0;
 }
 
-async function pendingSlots(f: Fixture, scope: string) {
+async function pendingSlots(f: Fixture, scope?: string) {
   return f.t.run((ctx) =>
-    ctx.db
-      .query("sync_outbox")
-      .withIndex("by_scope_pending", (q) =>
-        q.eq("scope_key", scope).eq("pending", true),
-      )
-      .collect(),
+    scope
+      ? ctx.db
+          .query("sync_outbox")
+          .withIndex("by_scope_pending", (q) =>
+            q.eq("scope_key", scope).eq("pending", true),
+          )
+          .collect()
+      : ctx.db
+          .query("sync_outbox")
+          .withIndex("by_pending", (q) => q.eq("pending", true))
+          .collect(),
   );
 }
 
-async function drainAll(f: Fixture, scope: string) {
+async function drainAll(f: Fixture, scope?: string) {
   for (const slot of await pendingSlots(f, scope))
     await f.t.mutation(internal.syncOutbox.drain, { id: slot._id });
 }
 
-async function page(
+type KeysetCursor = { creationTime: number; skipIds: string[] } | null;
+
+async function keysetPage(
   f: Fixture,
-  table: "tasks" | "docs",
-  cursor: string | null,
-  numItems: number,
+  table: HomeTable,
+  homeScope: string,
+  cursor: KeysetCursor,
+  maxRows: number,
+  maxBytes: number,
 ) {
   return f.t.run(async (ctx) => {
-    const result = await ctx.db
+    const from = cursor?.creationTime ?? 0;
+    const skip = new Set(cursor?.skipIds ?? []);
+    const ids: string[] = [];
+    let bytes = 0;
+    let last: { creationTime: number; skipIds: string[] } | null = null;
+    let done = true;
+    const query = ctx.db
       .query(table)
-      .withIndex("by_project_id", (q) => q.eq("project_id", f.main))
-      .paginate({ numItems, cursor });
-    return {
-      ids: result.page.map((row) => String(row._id)),
-      cursor: result.continueCursor,
-      done: result.isDone,
-    };
+      .withIndex("by_creation_time", (q) => q.gte("_creationTime", from))
+      .filter((q) => q.eq(q.field("home_scope"), homeScope));
+    for await (const row of query) {
+      const id = String(row._id);
+      if (row._creationTime === from && skip.has(id)) continue;
+      if (ids.length >= maxRows || (ids.length > 0 && bytes >= maxBytes)) {
+        done = false;
+        break;
+      }
+      ids.push(id);
+      bytes += JSON.stringify(row).length;
+      last =
+        last && last.creationTime === row._creationTime
+          ? { creationTime: row._creationTime, skipIds: [...last.skipIds, id] }
+          : { creationTime: row._creationTime, skipIds: [id] };
+      if (last.creationTime === from)
+        last.skipIds = [...new Set([...skip, ...last.skipIds])];
+    }
+    return { ids, cursor: done ? null : last, done };
   });
 }
 
-async function settle(f: Fixture, scope: string, anchor: number) {
-  const read = await f.t.run(async (ctx) => {
-    const ops = new Map<string, "upsert" | "delete">();
-    const actions = await ctx.db
-      .query("sync_actions")
-      .withIndex("by_scope_position", (q) =>
-        q.eq("scope_key", scope).gt("position", anchor),
-      )
-      .collect();
-    for (const a of actions)
-      if (a.op === "upsert" || a.op === "delete") ops.set(a.entity_id, a.op);
-    const rangeOnly = new Map(ops);
-    const slots = await ctx.db
-      .query("sync_outbox")
-      .withIndex("by_scope_pending", (q) =>
-        q.eq("scope_key", scope).eq("pending", true),
-      )
-      .collect();
-    for (const s of slots)
-      if (s.op === "upsert" || s.op === "delete") ops.set(s.entity_id, s.op);
-    return { ops: [...ops], rangeOnly: [...rangeOnly] };
-  });
-  return { ops: new Map(read.ops), rangeOnly: new Map(read.rangeOnly) };
+async function readScope(
+  f: Fixture,
+  table: HomeTable,
+  homeScope: string,
+  maxRows: number,
+  maxBytes: number,
+  between?: (page: number) => Promise<void>,
+) {
+  const seen: string[] = [];
+  let cursor: KeysetCursor = null;
+  let pages = 0;
+  for (let done = false; !done; pages++) {
+    const next = await keysetPage(
+      f,
+      table,
+      homeScope,
+      cursor,
+      maxRows,
+      maxBytes,
+    );
+    seen.push(...next.ids);
+    cursor = next.cursor;
+    done = next.done;
+    if (between) await between(pages);
+  }
+  return { seen, pages };
 }
 
-function compose(seen: Set<string>, ops: Map<string, string>) {
+type Op = "upsert" | "delete";
+
+async function settle(
+  f: Fixture,
+  scope: string,
+  anchor: number,
+  viewer: Viewer,
+  pageSize = 2,
+) {
+  const ops = new Map<string, Op>();
+  const rangeOnly = new Map<string, Op>();
+  let from = anchor;
+  let pages = 0;
+  for (;;) {
+    pages++;
+    const page = await f.t.run(async (ctx) => {
+      const rows = await ctx.db
+        .query("sync_actions")
+        .withIndex("by_scope_position", (q) =>
+          q.eq("scope_key", scope).gt("position", from),
+        )
+        .take(pageSize + 1);
+      const actions = rows
+        .slice(0, pageSize)
+        .filter((row) => row.op === "upsert" || row.op === "delete")
+        .map((row) => {
+          const projected = projectAction(row, viewer, false);
+          return [projected.entity_id, projected.op, row.position] as const;
+        });
+      const last = rows.length <= pageSize;
+      const slots = last
+        ? await ctx.db
+            .query("sync_outbox")
+            .withIndex("by_scope_pending", (q) =>
+              q.eq("scope_key", scope).eq("pending", true),
+            )
+            .collect()
+        : [];
+      const pending = slots
+        .filter((slot) => slot.op === "upsert" || slot.op === "delete")
+        .map((slot) => {
+          const projected = projectAction(
+            {
+              entity_type: slot.entity_type,
+              entity_id: slot.entity_id,
+              position: 0,
+              op: slot.op,
+              access_owner: slot.access?.access_owner,
+              access_key: slot.access?.access_key,
+              access_grants: slot.access?.access_grants,
+            },
+            viewer,
+            false,
+          );
+          return [projected.entity_id, projected.op] as const;
+        });
+      return { actions, pending, last };
+    });
+    for (const [id, op, position] of page.actions) {
+      ops.set(id, op as Op);
+      rangeOnly.set(id, op as Op);
+      from = position;
+    }
+    if (page.last) {
+      for (const [id, op] of page.pending) ops.set(id, op as Op);
+      return { ops, rangeOnly, pages };
+    }
+  }
+}
+
+function compose(seen: Iterable<string>, ops: Map<string, string>) {
   const result = new Set(seen);
   for (const [id, op] of ops) {
     if (op === "upsert") result.add(id);
@@ -148,18 +284,39 @@ function compose(seen: Set<string>, ops: Map<string, string>) {
   return result;
 }
 
-async function truth(f: Fixture, table: "tasks" | "docs") {
+async function truth(f: Fixture, table: HomeTable, homeScope: string) {
   const ids = await f.t.run(async (ctx) => {
     const rows = await ctx.db
       .query(table)
-      .withIndex("by_project_id", (q) => q.eq("project_id", f.main))
+      .filter((q) => q.eq(q.field("home_scope"), homeScope))
       .collect();
     return rows.map((row) => String(row._id));
   });
   return new Set(ids);
 }
 
-const sorted = (s: Set<string>) => [...s].sort();
+async function logUpserts(f: Fixture, scope: string) {
+  const ids = await f.t.run(async (ctx) => {
+    const rows = await ctx.db
+      .query("sync_actions")
+      .withIndex("by_scope_position", (q) => q.eq("scope_key", scope))
+      .collect();
+    return rows
+      .filter((row) => row.op === "upsert")
+      .map((row) => row.entity_id);
+  });
+  return new Set(ids);
+}
+
+const sorted = (s: Iterable<string>) => [...s].sort();
+const ownerViewer = (f: Fixture): Viewer => ({
+  userId: String(f.owner),
+  heldKeys: new Set([`user:${f.owner}`, `team:${f.team}`]),
+});
+const outsiderViewer = (f: Fixture): Viewer => ({
+  userId: String(f.outsider),
+  heldKeys: new Set([`user:${f.outsider}`]),
+});
 
 describe("interest-scope sync observed traces", () => {
   test("a save opens an outbox slot at position 0; the head moves only when the drain runs", async () => {
@@ -180,44 +337,39 @@ describe("interest-scope sync observed traces", () => {
     expect(await pendingSlots(f, scope)).toEqual([]);
   });
 
-  test("a task moved between pages is missed or kept by the pages; the settle read with pending slots is exact before the drain", async () => {
+  test("a task moved between keyset pages is missed or kept by the pages; the paged settle with pending slots is exact before the drain", async () => {
     const f = await seed();
     const scope = scopeOf(f);
     const anchor = await head(f, scope);
-    const first = await page(f, "tasks", null, 3);
-    expect(first.ids).toEqual(f.tasks.slice(0, 3).map(String));
-
-    await f.as.mutation(api.taskWebUpdate.webUpdate, {
-      short_id: await shortId(f, f.tasks[0]),
-      project_id: String(f.other),
-    });
-    await f.as.mutation(api.taskWebUpdate.webUpdate, {
-      short_id: await shortId(f, f.early),
-      project_id: String(f.main),
-    });
-
-    const seen = new Set(first.ids);
-    let cursor: string | null = first.cursor;
-    for (let done = first.done; !done;) {
-      const next = await page(f, "tasks", cursor, 3);
-      next.ids.forEach((id) => seen.add(id));
-      cursor = next.cursor;
-      done = next.done;
-    }
-    const expected = await truth(f, "tasks");
-    expect(seen.has(String(f.tasks[0]))).toBe(true);
-    expect(seen.has(String(f.early))).toBe(false);
+    const { seen } = await readScope(f, "tasks", scope, 3, 1 << 20, (page) =>
+      page === 0
+        ? (async () => {
+            await f.as.mutation(api.taskWebUpdate.webUpdate, {
+              short_id: await shortId(f, f.tasks[0]),
+              project_id: String(f.other),
+            });
+            await f.as.mutation(api.taskWebUpdate.webUpdate, {
+              short_id: await shortId(f, f.early),
+              project_id: String(f.main),
+            });
+          })()
+        : Promise.resolve(),
+    );
+    const expected = await truth(f, "tasks", scope);
+    expect(seen).toContain(String(f.tasks[0]));
+    expect(seen).not.toContain(String(f.early));
     expect(sorted(seen)).not.toEqual(sorted(expected));
 
-    const beforeDrain = await settle(f, scope, anchor);
+    const beforeDrain = await settle(f, scope, anchor, ownerViewer(f));
     expect(await head(f, scope)).toBe(anchor);
     expect(sorted(compose(seen, beforeDrain.rangeOnly))).not.toEqual(
       sorted(expected),
     );
     expect(sorted(compose(seen, beforeDrain.ops))).toEqual(sorted(expected));
 
-    await drainAll(f, scope);
-    const afterDrain = await settle(f, scope, anchor);
+    await drainAll(f);
+    const afterDrain = await settle(f, scope, anchor, ownerViewer(f), 1);
+    expect(afterDrain.pages).toBeGreaterThan(1);
     expect(sorted(compose(seen, afterDrain.rangeOnly))).toEqual(
       sorted(expected),
     );
@@ -227,29 +379,134 @@ describe("interest-scope sync observed traces", () => {
     const f = await seed();
     const scope = scopeOf(f);
     const anchor = await head(f, scope);
-    const seen = new Set<string>();
-    let cursor: string | null = null;
-    let pages = 0;
-    for (let done = false; !done; pages++) {
-      const next = await page(f, "docs", cursor, 12);
-      next.ids.forEach((id) => seen.add(id));
-      cursor = next.cursor;
-      done = next.done;
-      if (pages === 0)
-        await f.as.mutation(api.docs.remove, {
-          api_token: f.token,
-          id: f.docs[0],
-        });
-    }
+    const { seen, pages } = await readScope(
+      f,
+      "docs",
+      scope,
+      12,
+      1 << 20,
+      async (page) => {
+        if (page === 0)
+          await f.as.mutation(api.docs.remove, {
+            api_token: f.token,
+            id: f.docs[0],
+          });
+      },
+    );
     expect(pages).toBe(11);
-    expect(seen.size).toBe(130);
-    expect(seen.has(String(f.docs[0]))).toBe(true);
+    expect(seen).toHaveLength(130);
+    expect(seen).toContain(String(f.docs[0]));
 
-    const expected = await truth(f, "docs");
+    const expected = await truth(f, "docs", scope);
     expect(expected.size).toBe(129);
-    const read = await settle(f, scope, anchor);
+    const read = await settle(f, scope, anchor, ownerViewer(f));
     expect(read.rangeOnly.size).toBe(0);
     expect(sorted(compose(seen, read.ops))).toEqual(sorted(expected));
+  });
+
+  test("keyset pages that close at a byte cap resume without skipping or repeating a row", async () => {
+    const f = await seed();
+    const scope = scopeOf(f);
+    const { seen, pages } = await readScope(f, "docs", scope, 12, 2000);
+    expect(pages).toBeGreaterThan(11);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(sorted(seen)).toEqual(sorted(await truth(f, "docs", scope)));
+  });
+
+  test("the settle read projects actions and pending slots for the caller", async () => {
+    const f = await seed();
+    const scope = scopeOf(f);
+    const anchor = await head(f, scope);
+    await f.as.mutation(api.taskWebUpdate.webUpdate, {
+      short_id: await shortId(f, f.tasks[1]),
+      title: "Renamed",
+    });
+    await f.as.mutation(api.taskWebUpdate.webUpdate, {
+      short_id: await shortId(f, f.tasks[2]),
+      title: "Renamed",
+    });
+    await drainAll(f, scope);
+    await f.as.mutation(api.taskWebUpdate.webUpdate, {
+      short_id: await shortId(f, f.tasks[3]),
+      title: "Renamed",
+    });
+    const owner = await settle(f, scope, anchor, ownerViewer(f), 1);
+    const outsider = await settle(f, scope, anchor, outsiderViewer(f), 1);
+    const changed = [f.tasks[1], f.tasks[2], f.tasks[3]].map(String);
+    expect(sorted(owner.ops.keys())).toEqual(sorted(changed));
+    expect([...owner.ops.values()].every((op) => op === "upsert")).toBe(true);
+    expect(sorted(outsider.ops.keys())).toEqual(sorted(changed));
+    expect([...outsider.ops.values()].every((op) => op === "delete")).toBe(
+      true,
+    );
+  });
+
+  test("the user scope log holds owned rows in every workspace and tasks assigned by others", async () => {
+    const f = await seed();
+    const userScope = `user:${f.owner}`;
+    await f.as.mutation(api.taskWebUpdate.webUpdate, {
+      short_id: await shortId(f, f.tasks[0]),
+      title: "Team task",
+    });
+    await f.as.mutation(api.taskWebUpdate.webUpdate, {
+      short_id: await shortId(f, f.personalTask),
+      title: "Personal task",
+    });
+    await f.as.mutation(api.docs.webUpdate, {
+      id: f.dirDoc,
+      title: "Team doc",
+    });
+    await f.asTeammate.mutation(api.taskWebUpdate.webUpdate, {
+      short_id: await shortId(f, f.teammateTask),
+      assignee: String(f.owner),
+    });
+    await drainAll(f);
+
+    const written = [f.tasks[0], f.personalTask, f.dirDoc, f.teammateTask].map(
+      String,
+    );
+    expect(sorted(await logUpserts(f, userScope))).toEqual(sorted(written));
+
+    const snapshot = await f.t.run(async (ctx) => {
+      const owned = [
+        ...(await ctx.db
+          .query("tasks")
+          .withIndex("by_user_id", (q) => q.eq("user_id", f.owner))
+          .collect()),
+        ...(await ctx.db
+          .query("docs")
+          .withIndex("by_user_id", (q) => q.eq("user_id", f.owner))
+          .collect()),
+      ].map((row) => String(row._id));
+      const assigned = (
+        await ctx.db
+          .query("tasks")
+          .withIndex("by_assignee_status", (q) =>
+            q.eq("assignee", String(f.owner)),
+          )
+          .collect()
+      ).map((row) => String(row._id));
+      return { owned, assigned };
+    });
+    expect(snapshot.owned).not.toContain(String(f.teammateTask));
+    expect(snapshot.assigned).toEqual([String(f.teammateTask)]);
+    const covered = new Set([...snapshot.owned, ...snapshot.assigned]);
+    expect(written.every((id) => covered.has(id))).toBe(true);
+  });
+
+  test("a team row without a project fans to its dir scope, and projects carry no home scope", async () => {
+    const f = await seed();
+    const dirScope = `dir:${f.team}`;
+    await f.as.mutation(api.docs.webUpdate, {
+      id: f.dirDoc,
+      title: "Team doc",
+    });
+    await drainAll(f);
+    expect(sorted(await logUpserts(f, dirScope))).toEqual([String(f.dirDoc)]);
+    const { seen } = await readScope(f, "docs", dirScope, 12, 1 << 20);
+    expect(seen).toEqual([String(f.dirDoc)]);
+    const projects = await f.t.run((ctx) => ctx.db.query("projects").collect());
+    expect(projects.every((p) => !("home_scope" in p))).toBe(true);
   });
 
   test("chat messages never reach the change log, so channel scopes have no positions", async () => {

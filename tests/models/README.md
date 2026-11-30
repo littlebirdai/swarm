@@ -72,12 +72,16 @@ counterexamples from the original bounded checks.
 - **PromptAnswer** models the path from an answer on a prompt card to the agent.
   It checks that one eligible person can settle the current prompt and that a
   stale answer cannot reach a later prompt.
-- **ScopeSync** models the refill of one interest scope from a paged
-  snapshot while the outbox assigns positions late. It checks that a settle
-  read with the pending slots gives the exact rows, that removals persist and
-  reach followers with their protections, that stale replies, reloads,
-  sign-out and failover cannot corrupt the store, and that every behavior
-  settles. See docs/architecture/interest-scope-sync.md.
+- **ScopeSync**, **ScopeReplica** and **ScopeOverlap** model interest-scope
+  sync (docs/architecture/interest-scope-sync.md). ScopeSync checks the refill
+  protocol of one scope while the outbox assigns positions late: the settle
+  read gives the exact rows, stale replies are fenced, pushed heads are kept,
+  and every behavior settles. ScopeReplica checks the windows, the disk and
+  the protections: removals persist and reach the follower, unsent writes
+  survive, revocations purge every window, and an open detail is marked
+  honestly. ScopeOverlap checks one row in two followed scopes: a delete or a
+  prune goes through byIds, so no deleted row survives and no moved row is
+  lost.
 - **StaleSteer** models a steer or interrupt that names the turn from which it
   was sent. It checks that the action affects only that turn and that the
   machine check also works by itself.

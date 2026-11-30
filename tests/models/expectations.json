@@ -737,179 +737,208 @@
   "ScopeSync": {
     "scope-sync": {
       "violations": [],
-      "distinctStates": 838188,
+      "distinctStates": 173014,
       "invariants": [
         "RefillExact",
         "LiveExact",
-        "FollowerSynced",
-        "NoLostLocalWrites",
         "NoCrossAccount",
-        "DetailHonest",
         "RevokedGone"
       ],
       "properties": []
     },
     "scope-sync-liveness": {
       "violations": [],
-      "distinctStates": 43456,
-      "invariants": [],
-      "properties": ["Converges"]
-    },
-    "scope-sync-no-breaker-cooldown": {
-      "violations": ["Converges"],
-      "distinctStates": 1507,
-      "stopAfterCounterexamples": true,
+      "distinctStates": 12508,
       "invariants": [],
       "properties": ["Converges"]
     },
     "scope-sync-no-attempt-fence": {
       "violations": ["RefillExact"],
-      "distinctStates": 205751,
+      "distinctStates": 77109,
       "stopAfterCounterexamples": true,
       "invariants": [
         "RefillExact",
         "LiveExact",
-        "FollowerSynced",
-        "NoLostLocalWrites",
         "NoCrossAccount",
-        "DetailHonest",
         "RevokedGone"
       ],
       "properties": []
     },
-    "scope-sync-no-pending-in-settle": {
-      "violations": ["RefillExact"],
-      "distinctStates": 13199,
+    "scope-sync-no-breaker-cooldown": {
+      "violations": ["Converges"],
+      "distinctStates": 572,
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["Converges"]
+    },
+    "scope-sync-no-epoch-fence": {
+      "violations": ["NoCrossAccount"],
+      "distinctStates": 177,
       "stopAfterCounterexamples": true,
       "invariants": [
         "RefillExact",
         "LiveExact",
-        "FollowerSynced",
-        "NoLostLocalWrites",
         "NoCrossAccount",
-        "DetailHonest",
         "RevokedGone"
       ],
       "properties": []
     },
     "scope-sync-no-floor-restart": {
       "violations": ["RefillExact"],
-      "distinctStates": 57189,
+      "distinctStates": 32249,
       "stopAfterCounterexamples": true,
       "invariants": [
         "RefillExact",
         "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone"
+      ],
+      "properties": []
+    },
+    "scope-sync-no-latest-head": {
+      "violations": ["Converges"],
+      "distinctStates": 804,
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["Converges"]
+    },
+    "scope-sync-no-pending-in-settle": {
+      "violations": ["RefillExact"],
+      "distinctStates": 11149,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "RefillExact",
+        "LiveExact",
+        "NoCrossAccount",
+        "RevokedGone"
+      ],
+      "properties": []
+    }
+  },
+  "ScopeReplica": {
+    "scope-replica": {
+      "violations": [],
+      "distinctStates": 64057,
+      "invariants": [
+        "LiveExact",
         "FollowerSynced",
         "NoLostLocalWrites",
-        "NoCrossAccount",
         "DetailHonest",
         "RevokedGone"
       ],
       "properties": []
     },
-    "scope-sync-no-persist-prune": {
-      "violations": ["LiveExact"],
-      "distinctStates": 312103,
-      "stopAfterCounterexamples": true,
-      "invariants": [
-        "RefillExact",
-        "LiveExact",
-        "FollowerSynced",
-        "NoLostLocalWrites",
-        "NoCrossAccount",
-        "DetailHonest",
-        "RevokedGone"
-      ],
-      "properties": []
-    },
-    "scope-sync-no-replicate-removal": {
-      "violations": ["FollowerSynced"],
-      "distinctStates": 312177,
-      "stopAfterCounterexamples": true,
-      "invariants": [
-        "RefillExact",
-        "LiveExact",
-        "FollowerSynced",
-        "NoLostLocalWrites",
-        "NoCrossAccount",
-        "DetailHonest",
-        "RevokedGone"
-      ],
-      "properties": []
-    },
-    "scope-sync-no-follower-protect": {
-      "violations": ["NoLostLocalWrites"],
-      "distinctStates": 2554,
-      "stopAfterCounterexamples": true,
-      "invariants": [
-        "RefillExact",
-        "LiveExact",
-        "FollowerSynced",
-        "NoLostLocalWrites",
-        "NoCrossAccount",
-        "DetailHonest",
-        "RevokedGone"
-      ],
-      "properties": []
-    },
-    "scope-sync-no-dirty-protect": {
-      "violations": ["NoLostLocalWrites"],
-      "distinctStates": 28706,
-      "stopAfterCounterexamples": true,
-      "invariants": [
-        "RefillExact",
-        "LiveExact",
-        "FollowerSynced",
-        "NoLostLocalWrites",
-        "NoCrossAccount",
-        "DetailHonest",
-        "RevokedGone"
-      ],
-      "properties": []
-    },
-    "scope-sync-no-open-detail": {
+    "scope-replica-no-detail-probe": {
       "violations": ["DetailHonest"],
-      "distinctStates": 2571,
+      "distinctStates": 854,
       "stopAfterCounterexamples": true,
       "invariants": [
-        "RefillExact",
         "LiveExact",
         "FollowerSynced",
         "NoLostLocalWrites",
-        "NoCrossAccount",
         "DetailHonest",
         "RevokedGone"
       ],
       "properties": []
     },
-    "scope-sync-no-epoch-fence": {
-      "violations": ["NoCrossAccount"],
-      "distinctStates": 155,
+    "scope-replica-no-dirty-protect": {
+      "violations": ["NoLostLocalWrites"],
+      "distinctStates": 845,
       "stopAfterCounterexamples": true,
       "invariants": [
-        "RefillExact",
         "LiveExact",
         "FollowerSynced",
         "NoLostLocalWrites",
-        "NoCrossAccount",
         "DetailHonest",
         "RevokedGone"
       ],
       "properties": []
     },
-    "scope-sync-no-pinned-purge": {
+    "scope-replica-no-follower-pinned-purge": {
       "violations": ["RevokedGone"],
-      "distinctStates": 7672,
+      "distinctStates": 8088,
       "stopAfterCounterexamples": true,
       "invariants": [
-        "RefillExact",
         "LiveExact",
         "FollowerSynced",
         "NoLostLocalWrites",
-        "NoCrossAccount",
         "DetailHonest",
         "RevokedGone"
       ],
+      "properties": []
+    },
+    "scope-replica-no-follower-protect": {
+      "violations": ["NoLostLocalWrites"],
+      "distinctStates": 1055,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone"
+      ],
+      "properties": []
+    },
+    "scope-replica-no-persist-prune": {
+      "violations": ["LiveExact"],
+      "distinctStates": 862,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone"
+      ],
+      "properties": []
+    },
+    "scope-replica-no-promote-tombstone": {
+      "violations": ["RevokedGone"],
+      "distinctStates": 8032,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone"
+      ],
+      "properties": []
+    },
+    "scope-replica-no-replicate-removal": {
+      "violations": ["FollowerSynced"],
+      "distinctStates": 860,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "LiveExact",
+        "FollowerSynced",
+        "NoLostLocalWrites",
+        "DetailHonest",
+        "RevokedGone"
+      ],
+      "properties": []
+    }
+  },
+  "ScopeOverlap": {
+    "scope-overlap": {
+      "violations": [],
+      "distinctStates": 4892,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-delete-byids": {
+      "violations": ["OverlapExact"],
+      "distinctStates": 81,
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
+      "properties": []
+    },
+    "scope-overlap-no-prune-byids": {
+      "violations": ["OverlapExact"],
+      "distinctStates": 4648,
+      "stopAfterCounterexamples": true,
+      "invariants": ["OverlapExact"],
       "properties": []
     }
   },

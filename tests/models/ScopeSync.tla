@@ -1,68 +1,66 @@
 ---- MODULE ScopeSync ----
-(* Interest-scope sync: refill of one scope from a paged snapshot, with the
-   server positions assigned asynchronously by the sync outbox drain.
+(* Interest-scope sync, part 1: the refill protocol of one followed scope
+   while the outbox assigns log positions late. ScopeReplica.tla covers the
+   windows, the disk and the protections, and takes the exact settle commit
+   proved here (RefillExact) as one atomic step. ScopeOverlap.tla covers two
+   followed scopes that share a row.
 
-   Server: two rows r1, r2 that move between scope A (the scope this client
-   follows) and scope B, or are deleted (X). A write that changes a row's
-   membership in A opens a pending outbox slot for A; the drain assigns the
-   next position later and moves the row's coalesced action to it. Retention
-   can raise the floor to the head and drop the actions below it.
+   Server: rows r1, r2 move between scope A (followed) and scope B, or are
+   deleted (X). A write that changes a row's membership in A opens a pending
+   outbox slot for A; the drain later moves the row's one coalesced action to
+   the next position. Retention raises the floor to the head and drops the
+   actions below it. Access to A can be revoked and restored.
 
-   Client: one scope machine (owned by the sync host) and two windows w1, w2.
-   The host requests page 0 (row r1, anchor = head), page 1 (row r2), and
-   then the settle read: the range of actions above the anchor plus every
-   pending outbox slot of the scope, read in one transaction. Replies are in
-   flight and can arrive late, after a restart, after a failover or after a
-   sign-out. A settle commit prunes held rows that the composed membership
-   does not hold, persists the result with the cursor in one disk write, and
-   replicates it to the follower. The follower applies replicated removals
-   with its own protections. Local unsent writes (dirty rows) are protected.
-   Window w1 can open r1's detail; a removed open parent keeps its detail
-   marked "deleted" until the window closes it.
+   Heads: the server pushes the head when it changes. The client keeps the
+   latest pushed head (lh) in every state.
 
-   Environment events (moves, deletes, retention, revocation, failover,
-   reload, sign-out, eviction, resubscription, transient failures, local
-   writes) share one budget, so every behavior becomes quiet and the
-   liveness property can be checked with fairness on the protocol steps.
+   Client machine (the sync host):
+     refilling   page 0 (r1, anchor = head), page 1 (r2)
+     settling    settle pages: the lowest action above the settle cursor
+                 while two or more remain; the last page returns the rest,
+                 every pending slot (busy when more than PendCap), the head,
+                 and resync when the floor passed the anchor
+     backfilling one range read above the cursor
+     live, breaker, evicted, revoked
+   Replies travel in `net` and can arrive after a restart, a host change
+   (failover or reload), or a sign-out; the attempt and the account epoch
+   fence them.
 
-   Each CONSTANT is one guard. A configuration that sets one guard to FALSE
-   must produce the counterexample named in expectations.json. *)
+   Environment events share one budget, so every behavior becomes quiet.
+   Each guard CONSTANT, set to FALSE, must give the counterexample named in
+   expectations.json. *)
 EXTENDS Integers, FiniteSets
 
-CONSTANTS FenceAttempts,    \* accept a reply only for the current attempt
-          IncludePending,   \* the settle read includes pending outbox slots
-          RestartOnFloor,   \* a floor above the anchor restarts the refill
-          PersistPrune,     \* a prune is written to disk with the cursor
-          ReplicateRemoval, \* a prune is replicated to followers
-          FollowerProtects, \* a follower skips removal of its dirty rows
-          ProtectDirty,     \* the host skips removal of its dirty rows
-          KeepOpenDetail,   \* a removed open parent keeps a marked detail
-          EpochFence,       \* accept a reply only for the current account
-          PurgePinned,      \* revocation purges open details too
-          BreakerCools,     \* the circuit breaker closes after a cooldown
-          MaxFail,          \* consecutive failures that open the breaker
-          Budget            \* number of environment events
+CONSTANTS FenceAttempts,   \* drop replies of an earlier attempt
+          IncludePending,  \* the last settle page includes pending slots
+          RestartOnFloor,  \* a floor above the anchor restarts the refill
+          TrackLatestHead, \* keep pushed heads while a read is in flight
+          EpochFence,      \* drop replies of the previous account
+          BreakerCools,    \* the breaker closes after its cooldown
+          MaxFail,         \* consecutive failures that open the breaker
+          PendCap,         \* pending slots above this make the settle busy
+          Budget           \* number of environment events
 
 Rows == {"r1", "r2"}
-Windows == {"w1", "w2"}
 Order == <<"r1", "r2">>
-Other(w) == IF w = "w1" THEN "w2" ELSE "w1"
+Active == {"refilling", "settling", "backfilling", "live", "breaker"}
 
 VARIABLES
   home, pend, logPos, logUp, head, floor, access, budget,
-  st, att, acct, anchor, nextPage, seen, fails, net,
-  host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur,
-  openR1, detR1, markR1, badSettle
+  pushed, lh,
+  st, att, acct, anchor, nextPage, seen, sfrom, sacc, fails, net,
+  held, cur, badSettle
 
 server == <<home, pend, logPos, logUp, head, floor, access>>
-machine == <<st, att, acct, anchor, nextPage, seen, fails>>
-stores == <<host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur>>
-detail == <<openR1, detR1, markR1>>
-vars == <<server, budget, machine, net, stores, detail, badSettle>>
+heads == <<pushed, lh>>
+machine == <<st, att, acct, anchor, nextPage, seen, sfrom, sacc, fails>>
+store == <<held, cur>>
+vars == <<server, budget, heads, machine, net, store, badSettle>>
 
 NoRows == [r \in Rows |-> FALSE]
 NoOps == [r \in Rows |-> "none"]
 InA(r) == home[r] = "A"
+Refused == ~access \/ acct = 1
 
 Init ==
   /\ home = [r \in Rows |-> "A"]
@@ -73,56 +71,23 @@ Init ==
   /\ floor = 1
   /\ access = TRUE
   /\ budget = Budget
+  /\ pushed = 0
+  /\ lh = 0
   /\ st = "refilling"
   /\ att = 1
   /\ acct = 0
   /\ anchor = 0
   /\ nextPage = 0
   /\ seen = NoRows
+  /\ sfrom = 0
+  /\ sacc = NoOps
   /\ fails = 0
   /\ net = {}
-  /\ host = "w1"
-  /\ held = [w \in Windows |-> NoRows]
-  /\ dirty = [w \in Windows |-> NoRows]
-  /\ deferred = [w \in Windows |-> NoRows]
-  /\ wcur = [w \in Windows |-> -1]
-  /\ disk = NoRows
-  /\ diskDef = NoRows
-  /\ diskCur = -1
-  /\ repOps = NoOps
-  /\ repCur = -1
-  /\ openR1 = FALSE
-  /\ detR1 = FALSE
-  /\ markR1 = "none"
+  /\ held = NoRows
+  /\ cur = -1
   /\ badSettle = FALSE
 
 Spend == budget > 0 /\ budget' = budget - 1
-
-(* Detail of r1 on w1 when window w changes whether it holds r1. *)
-DetailStep(w, has) ==
-  IF w = "w1" /\ held["w1"]["r1"] /\ ~has THEN
-    IF openR1 THEN
-      /\ markR1' = IF KeepOpenDetail THEN "deleted" ELSE markR1
-      /\ UNCHANGED <<openR1, detR1>>
-    ELSE
-      /\ detR1' = FALSE
-      /\ UNCHANGED <<openR1, markR1>>
-  ELSE IF w = "w1" /\ ~held["w1"]["r1"] /\ has THEN
-    /\ markR1' = "none"
-    /\ UNCHANGED <<openR1, detR1>>
-  ELSE UNCHANGED detail
-
-(* The host sends its committed change to the follower. `want` is the
-   authoritative decision per row, not what the host kept: a row the host
-   keeps for its own unsent write is still removed on the follower, which
-   applies its own protections. Later operations on a row replace earlier
-   ones; the follower applies them in one step. *)
-Replicate(want, removedOk, cur) ==
-  /\ repOps' = [r \in Rows |->
-       IF want[r] = "up" THEN "up"
-       ELSE IF want[r] = "rm" /\ removedOk[r] THEN "rm"
-       ELSE repOps[r]]
-  /\ repCur' = cur
 
 Restart ==
   /\ st' = "refilling"
@@ -130,11 +95,11 @@ Restart ==
   /\ anchor' = 0
   /\ nextPage' = 0
   /\ seen' = NoRows
+  /\ sfrom' = 0
+  /\ sacc' = NoOps
   /\ fails' = 0
 
-FullSnapshotTo(w) ==
-  /\ repOps' = [r \in Rows |-> IF held[w][r] /\ ~deferred[w][r] THEN "up" ELSE "rm"]
-  /\ repCur' = wcur[w]
+After(c) == IF lh > c THEN "backfilling" ELSE "live"
 
 (* ---------------- Server and environment ---------------- *)
 
@@ -143,14 +108,14 @@ Move(r) ==
   /\ Spend
   /\ home' = [home EXCEPT ![r] = IF @ = "A" THEN "B" ELSE "A"]
   /\ pend' = [pend EXCEPT ![r] = TRUE]
-  /\ UNCHANGED <<logPos, logUp, head, floor, access, machine, net, stores, detail, badSettle>>
+  /\ UNCHANGED <<logPos, logUp, head, floor, access, heads, machine, net, store, badSettle>>
 
 Delete(r) ==
   /\ home[r] \in {"A", "B"}
   /\ Spend
   /\ home' = [home EXCEPT ![r] = "X"]
   /\ pend' = [pend EXCEPT ![r] = @ \/ home[r] = "A"]
-  /\ UNCHANGED <<logPos, logUp, head, floor, access, machine, net, stores, detail, badSettle>>
+  /\ UNCHANGED <<logPos, logUp, head, floor, access, heads, machine, net, store, badSettle>>
 
 Drain(r) ==
   /\ pend[r]
@@ -158,292 +123,198 @@ Drain(r) ==
   /\ logPos' = [logPos EXCEPT ![r] = head + 1]
   /\ logUp' = [logUp EXCEPT ![r] = InA(r)]
   /\ pend' = [pend EXCEPT ![r] = FALSE]
-  /\ UNCHANGED <<home, floor, access, budget, machine, net, stores, detail, badSettle>>
+  /\ UNCHANGED <<home, floor, access, budget, heads, machine, net, store, badSettle>>
 
 Retention ==
   /\ floor < head
   /\ Spend
   /\ floor' = head
   /\ logPos' = [r \in Rows |-> 0]
-  /\ UNCHANGED <<home, pend, logUp, head, access, machine, net, stores, detail, badSettle>>
+  /\ UNCHANGED <<home, pend, logUp, head, access, heads, machine, net, store, badSettle>>
 
 Revoke ==
   /\ access
   /\ Spend
   /\ access' = FALSE
-  /\ UNCHANGED <<home, pend, logPos, logUp, head, floor, machine, net, stores, detail, badSettle>>
+  /\ UNCHANGED <<home, pend, logPos, logUp, head, floor, heads, machine, net, store, badSettle>>
+
+Restore ==
+  /\ ~access
+  /\ Spend
+  /\ access' = TRUE
+  /\ UNCHANGED <<home, pend, logPos, logUp, head, floor, heads, machine, net, store, badSettle>>
+
+(* The heads subscription pushes each new head. *)
+HeadPush ==
+  /\ acct = 0
+  /\ st \in Active
+  /\ pushed # head
+  /\ pushed' = head
+  /\ lh' = IF ~TrackLatestHead /\ st \in {"settling", "backfilling"} THEN lh ELSE head
+  /\ UNCHANGED <<server, budget, machine, net, store, badSettle>>
 
 (* ---------------- Requests: the server reads now, the reply arrives later ---------------- *)
 
-Mine(m) == m.att = att /\ m.acct = acct /\ m.win = host
+Mine(m) == m.att = att /\ m.acct = acct
 Outstanding == \E m \in net : Mine(m)
-Refused == ~access \/ acct = 1
+CanSend == ~Outstanding /\ Cardinality(net) < 2
 
-Reply(k, idx, val, h, act, nh, truth, resync, rev, fail) ==
-  [k |-> k, att |-> att, acct |-> acct, win |-> host, idx |-> idx, val |-> val,
+Reply(k, idx, val, h, act, nh, truth, resync, rev, fail, last) ==
+  [k |-> k, att |-> att, acct |-> acct, idx |-> idx, val |-> val,
    h |-> h, act |-> act, nh |-> nh, truth |-> truth, resync |-> resync,
-   rev |-> rev, fail |-> fail]
+   rev |-> rev, fail |-> fail, last |-> last]
+
+Send(msg, fail) ==
+  /\ (fail => Spend)
+  /\ (~fail => UNCHANGED budget)
+  /\ net' = net \cup {msg}
+  /\ UNCHANGED <<server, heads, machine, store, badSettle>>
 
 RequestPage ==
   /\ st = "refilling"
   /\ nextPage < 2
-  /\ ~Outstanding
-  /\ Cardinality(net) < 2
+  /\ CanSend
   /\ \E fail \in BOOLEAN :
-       /\ (fail => Spend)
-       /\ (~fail => UNCHANGED budget)
-       /\ net' = net \cup {Reply("page", nextPage,
-             InA(Order[nextPage + 1]) /\ ~Refused,
-             IF nextPage = 0 THEN head ELSE 0,
-             NoOps, 0, NoRows, FALSE, Refused, fail /\ ~Refused)}
-  /\ UNCHANGED <<server, machine, stores, detail, badSettle>>
+       Send(Reply("page", nextPage, InA(Order[nextPage + 1]) /\ ~Refused,
+                  IF nextPage = 0 THEN head ELSE 0, NoOps, 0, NoRows,
+                  FALSE, Refused, fail /\ ~Refused, FALSE), fail)
 
-SettleAct ==
-  [r \in Rows |->
-     IF IncludePending /\ pend[r] THEN (IF InA(r) THEN "up" ELSE "del")
-     ELSE IF logPos[r] > anchor THEN (IF logUp[r] THEN "up" ELSE "del")
-     ELSE "none"]
+Op(r) == IF logUp[r] THEN "up" ELSE "del"
+Above(from) == {r \in Rows : logPos[r] > from}
+Lowest(from) == CHOOSE r \in Above(from) : \A x \in Above(from) : logPos[r] <= logPos[x]
+Pending == {r \in Rows : pend[r]}
 
+Busy == IncludePending /\ Cardinality(Pending) > PendCap /\ Cardinality(Above(sfrom)) < 2 /\ floor <= anchor
+
+(* A busy settle is a failure the client retries after backoff; each busy
+   reply spends the budget, and with none left the client waits for the
+   drain. *)
 RequestSettle ==
-  /\ st = "refilling"
-  /\ nextPage = 2
-  /\ ~Outstanding
-  /\ Cardinality(net) < 2
+  /\ st = "settling"
+  /\ CanSend
+  /\ (Busy => budget > 0)
   /\ \E fail \in BOOLEAN :
-       /\ (fail => Spend)
-       /\ (~fail => UNCHANGED budget)
-       /\ net' = net \cup {Reply("settle", 2, FALSE, anchor,
-             IF Refused THEN NoOps ELSE SettleAct,
-             IF Refused THEN 0 ELSE head,
-             IF Refused THEN NoRows ELSE [r \in Rows |-> InA(r)],
-             floor > anchor /\ ~Refused, Refused, fail /\ ~Refused)}
-  /\ UNCHANGED <<server, machine, stores, detail, badSettle>>
+       LET resync == floor > anchor
+           more == Cardinality(Above(sfrom)) >= 2
+           busy == Busy
+           act == IF more THEN [r \in Rows |-> IF r = Lowest(sfrom) THEN Op(r) ELSE "none"]
+                  ELSE [r \in Rows |->
+                          IF IncludePending /\ pend[r] THEN (IF InA(r) THEN "up" ELSE "del")
+                          ELSE IF logPos[r] > sfrom THEN Op(r) ELSE "none"]
+       IN
+       Send(Reply("settle", 0, FALSE, IF more THEN logPos[Lowest(sfrom)] ELSE 0,
+                  IF Refused \/ resync THEN NoOps ELSE act,
+                  IF Refused \/ more THEN 0 ELSE head,
+                  IF Refused \/ more THEN NoRows ELSE [r \in Rows |-> InA(r)],
+                  resync /\ ~Refused, Refused,
+                  (fail \/ busy) /\ ~Refused,
+                  ~more), fail \/ (busy /\ ~Refused))
+
+RequestRange ==
+  /\ st = "backfilling"
+  /\ CanSend
+  /\ Send(Reply("range", 0, FALSE, cur,
+                IF Refused THEN NoOps
+                ELSE [r \in Rows |-> IF logPos[r] > cur THEN Op(r) ELSE "none"],
+                head, NoRows, floor > cur /\ ~Refused, Refused, FALSE, TRUE),
+          FALSE)
 
 (* ---------------- Client: receive a reply ---------------- *)
 
 Fresh(m) ==
   /\ (FenceAttempts => m.att = att)
   /\ (EpochFence => m.acct = acct)
-  /\ m.win = host
-  /\ st = "refilling"
-  /\ IF m.k = "page" THEN m.idx = nextPage ELSE nextPage = 2
+  /\ CASE m.k = "page" -> st = "refilling" /\ m.idx = nextPage
+       [] m.k = "settle" -> st = "settling"
+       [] OTHER -> st = "backfilling" /\ m.h = cur
 
 Purge ==
   /\ st' = "revoked"
-  /\ held' = [w \in Windows |-> NoRows]
-  /\ dirty' = [w \in Windows |-> NoRows]
-  /\ deferred' = [w \in Windows |-> NoRows]
-  /\ wcur' = [w \in Windows |-> -1]
-  /\ disk' = NoRows
-  /\ diskDef' = NoRows
-  /\ diskCur' = -1
-  /\ repOps' = NoOps
-  /\ repCur' = -1
-  /\ IF PurgePinned THEN
-       /\ openR1' = FALSE /\ detR1' = FALSE /\ markR1' = "none"
-     ELSE
-       /\ detR1' = (detR1 /\ openR1)
-       /\ markR1' = IF detR1 /\ openR1 THEN "deleted" ELSE "none"
-       /\ UNCHANGED openR1
-  /\ UNCHANGED <<host, att, acct, anchor, nextPage, seen, fails>>
+  /\ held' = NoRows
+  /\ cur' = -1
+  /\ UNCHANGED <<att, acct, anchor, nextPage, seen, sfrom, sacc, fails>>
 
 Failed ==
   /\ fails' = fails + 1
   /\ st' = IF fails + 1 >= MaxFail THEN "breaker" ELSE st
-  /\ UNCHANGED <<att, acct, anchor, nextPage, seen, stores, detail>>
+  /\ UNCHANGED <<att, acct, anchor, nextPage, seen, sfrom, sacc, store>>
 
-ApplyPage(m, w) ==
-  LET r == Order[m.idx + 1]
-      newHeld == [held[w] EXCEPT ![r] = @ \/ m.val]
-  IN
+ApplyPage(m) ==
+  LET r == Order[m.idx + 1] IN
   /\ anchor' = IF m.idx = 0 THEN m.h ELSE anchor
   /\ seen' = [seen EXCEPT ![r] = m.val]
   /\ nextPage' = nextPage + 1
+  /\ sfrom' = IF m.idx = 0 THEN m.h ELSE sfrom
+  /\ st' = IF m.idx = 1 THEN "settling" ELSE st
   /\ fails' = 0
-  /\ held' = [held EXCEPT ![w] = newHeld]
-  /\ deferred' = [deferred EXCEPT ![w][r] = @ /\ ~m.val]
-  /\ IF w = host THEN
-       /\ disk' = [disk EXCEPT ![r] = @ \/ m.val]
-       /\ diskDef' = deferred'[w]
-       /\ Replicate([x \in Rows |-> IF x = r /\ m.val THEN "up" ELSE "none"],
-                     NoRows, repCur)
-     ELSE UNCHANGED <<disk, diskDef, repOps, repCur>>
-  /\ DetailStep(w, newHeld["r1"])
-  /\ UNCHANGED <<st, att, acct, host, dirty, wcur, diskCur>>
+  /\ held' = [held EXCEPT ![r] = @ \/ m.val]
+  /\ UNCHANGED <<att, acct, sacc, cur>>
 
-ApplySettle(m, w) ==
+ApplySettlePage(m) ==
+  /\ sacc' = [r \in Rows |-> IF m.act[r] = "none" THEN sacc[r] ELSE m.act[r]]
+  /\ sfrom' = m.h
+  /\ fails' = 0
+  /\ UNCHANGED <<st, att, acct, anchor, nextPage, seen, store>>
+
+ApplySettleLast(m) ==
   LET final == [r \in Rows |->
-                  IF m.act[r] = "up" THEN TRUE
-                  ELSE IF m.act[r] = "del" THEN FALSE
+                  IF m.act[r] # "none" THEN m.act[r] = "up"
+                  ELSE IF sacc[r] # "none" THEN sacc[r] = "up"
                   ELSE seen[r]]
-      keep(r) == ProtectDirty /\ dirty[w][r] /\ held[w][r]
-      newHeld == [r \in Rows |-> final[r] \/ keep(r)]
-      byDelete == [r \in Rows |-> m.act[r] = "del"]
-      removedOk == [r \in Rows |-> byDelete[r] \/ ReplicateRemoval]
   IN
   /\ badSettle' = (badSettle \/ \E r \in Rows : final[r] # m.truth[r])
-  /\ held' = [held EXCEPT ![w] = newHeld]
-  /\ deferred' = [deferred EXCEPT ![w] = [r \in Rows |-> ~final[r] /\ keep(r)]]
-  /\ wcur' = [wcur EXCEPT ![w] = m.nh]
-  /\ st' = "live"
-  /\ IF w = host THEN
-       /\ disk' = [r \in Rows |->
-                    IF newHeld[r] THEN TRUE
-                    ELSE IF byDelete[r] \/ PersistPrune THEN FALSE
-                    ELSE disk[r]]
-       /\ diskDef' = deferred'[w]
-       /\ diskCur' = m.nh
-       /\ Replicate([r \in Rows |-> IF final[r] THEN "up"
-                       ELSE IF ~final[r] /\ held[w][r] THEN "rm" ELSE "none"],
-                     removedOk, m.nh)
-     ELSE UNCHANGED <<disk, diskDef, diskCur, repOps, repCur>>
-  /\ DetailStep(w, newHeld["r1"])
-  /\ UNCHANGED <<att, acct, anchor, nextPage, seen, fails, host, dirty>>
+  /\ st' = After(m.nh)
+  /\ fails' = 0
+  /\ held' = final
+  /\ cur' = m.nh
+  /\ UNCHANGED <<att, acct, anchor, nextPage, seen, sfrom, sacc>>
+
+ApplyRange(m) ==
+  /\ st' = After(m.nh)
+  /\ held' = [r \in Rows |->
+                CASE m.act[r] = "up" -> TRUE
+                  [] m.act[r] = "del" -> FALSE
+                  [] OTHER -> held[r]]
+  /\ cur' = m.nh
+  /\ UNCHANGED <<att, acct, anchor, nextPage, seen, sfrom, sacc, fails, badSettle>>
 
 Receive ==
   \E m \in net :
     /\ net' = net \ {m}
-    /\ IF ~Fresh(m) THEN UNCHANGED <<machine, stores, detail, badSettle>>
-       ELSE LET w == host IN
-       IF m.rev THEN Purge /\ UNCHANGED badSettle
+    /\ IF ~Fresh(m) THEN UNCHANGED <<machine, store, badSettle>>
+       ELSE IF m.rev THEN Purge /\ UNCHANGED badSettle
        ELSE IF m.fail THEN Failed /\ UNCHANGED badSettle
-       ELSE IF m.k = "page" THEN ApplyPage(m, w) /\ UNCHANGED badSettle
-       ELSE IF m.resync /\ RestartOnFloor THEN
-         Restart /\ UNCHANGED <<acct, stores, detail, badSettle>>
-       ELSE ApplySettle(m, w)
-  /\ UNCHANGED <<server, budget>>
+       ELSE IF m.resync /\ (m.k = "range" \/ RestartOnFloor) THEN
+         Restart /\ UNCHANGED <<acct, store, badSettle>>
+       ELSE IF m.k = "page" THEN ApplyPage(m) /\ UNCHANGED badSettle
+       ELSE IF m.k = "settle" /\ ~m.last THEN ApplySettlePage(m) /\ UNCHANGED badSettle
+       ELSE IF m.k = "settle" THEN ApplySettleLast(m)
+       ELSE ApplyRange(m)
+  /\ UNCHANGED <<server, budget, heads>>
 
-(* ---------------- Client: live catch-up from the cursor ---------------- *)
-
-CatchUp ==
+Behind ==
   /\ st = "live"
-  /\ wcur[host] < head
-  /\ IF Refused THEN Purge /\ UNCHANGED <<server, budget, net, badSettle>>
-     ELSE IF floor > wcur[host] THEN
-       Restart /\ UNCHANGED <<server, budget, acct, net, stores, detail, badSettle>>
-     ELSE
-       LET act(r) == IF logPos[r] > wcur[host]
-                       THEN (IF logUp[r] THEN "up" ELSE "del") ELSE "none"
-           keep(r) == ProtectDirty /\ dirty[host][r] /\ held[host][r]
-           newHeld == [r \in Rows |->
-                         IF act(r) = "up" THEN TRUE
-                         ELSE IF act(r) = "del" THEN keep(r)
-                         ELSE held[host][r]]
-       IN
-       /\ held' = [held EXCEPT ![host] = newHeld]
-       /\ deferred' = [deferred EXCEPT ![host] = [r \in Rows |->
-                         IF act(r) = "up" THEN FALSE
-                         ELSE IF act(r) = "del" THEN keep(r)
-                         ELSE deferred[host][r]]]
-       /\ wcur' = [wcur EXCEPT ![host] = head]
-       /\ disk' = [r \in Rows |-> IF act(r) = "none" THEN disk[r] ELSE newHeld[r]]
-       /\ diskDef' = deferred'[host]
-       /\ diskCur' = head
-       /\ Replicate([r \in Rows |-> IF act(r) = "up" THEN "up"
-                       ELSE IF act(r) = "del" THEN "rm" ELSE "none"],
-                     [r \in Rows |-> TRUE], head)
-       /\ DetailStep(host, newHeld["r1"])
-       /\ UNCHANGED <<server, budget, machine, net, host, dirty, badSettle>>
+  /\ lh > cur
+  /\ st' = "backfilling"
+  /\ UNCHANGED <<server, budget, heads, att, acct, anchor, nextPage, seen, sfrom, sacc, fails, net, store, badSettle>>
 
-(* ---------------- Follower ---------------- *)
+(* ---------------- Host changes, accounts and subscriptions ---------------- *)
 
-FollowerApply ==
-  LET f == Other(host)
-      newHeld == [r \in Rows |->
-                    IF repOps[r] = "up" THEN TRUE
-                    ELSE IF repOps[r] = "rm" THEN
-                      FollowerProtects /\ dirty[f][r] /\ held[f][r]
-                    ELSE held[f][r]]
-  IN
-  /\ repOps # NoOps \/ wcur[f] # repCur
-  /\ held' = [held EXCEPT ![f] = newHeld]
-  /\ deferred' = [deferred EXCEPT ![f] = [r \in Rows |->
-                    IF repOps[r] = "up" THEN FALSE
-                    ELSE IF repOps[r] = "rm" THEN newHeld[r]
-                    ELSE deferred[f][r]]]
-  /\ wcur' = [wcur EXCEPT ![f] = repCur]
-  /\ repOps' = NoOps
-  /\ DetailStep(f, newHeld["r1"])
-  /\ UNCHANGED <<server, budget, machine, net, host, dirty, disk, diskDef, diskCur, repCur, badSettle>>
-
-(* ---------------- Windows, accounts and roles ---------------- *)
-
-LocalWrite(w, r) ==
+(* A failover or a reload: the new host has a fresh heads subscription and a
+   new attempt, and starts from its cursor, or refills without one. *)
+HostChange ==
   /\ acct = 0
-  /\ st # "revoked"
-  /\ held[w][r]
-  /\ ~dirty[w][r]
+  /\ st \in Active
   /\ Spend
-  /\ dirty' = [dirty EXCEPT ![w][r] = TRUE]
-  /\ UNCHANGED <<server, machine, net, host, held, deferred, wcur, disk, diskDef, diskCur, repOps, repCur, detail, badSettle>>
+  /\ pushed' = 0
+  /\ lh' = 0
+  /\ IF cur = -1 \/ floor > cur THEN Restart
+     ELSE /\ st' = "backfilling" /\ att' = att + 1
+          /\ UNCHANGED <<anchor, nextPage, seen, sfrom, sacc, fails>>
+  /\ UNCHANGED <<server, acct, net, store, badSettle>>
 
-(* The write settles and its protection clears. A removal deferred for it
-   now applies; a later upsert already cancelled the deferral. *)
-Ack(w, r) ==
-  LET newHeld == [held[w] EXCEPT ![r] = @ /\ ~deferred[w][r]] IN
-  /\ dirty[w][r]
-  /\ dirty' = [dirty EXCEPT ![w][r] = FALSE]
-  /\ held' = [held EXCEPT ![w] = newHeld]
-  /\ deferred' = [deferred EXCEPT ![w][r] = FALSE]
-  /\ IF w = host THEN
-       /\ disk' = [disk EXCEPT ![r] = newHeld[r]]
-       /\ diskDef' = deferred'[w]
-     ELSE UNCHANGED <<disk, diskDef>>
-  /\ DetailStep(w, newHeld["r1"])
-  /\ UNCHANGED <<server, budget, machine, net, host, wcur, diskCur, repOps, repCur, badSettle>>
-
-Open ==
-  /\ held["w1"]["r1"]
-  /\ ~openR1
-  /\ openR1' = TRUE
-  /\ detR1' = TRUE
-  /\ markR1' = "none"
-  /\ UNCHANGED <<server, budget, machine, net, stores, badSettle>>
-
-Close ==
-  /\ openR1
-  /\ openR1' = FALSE
-  /\ detR1' = FALSE
-  /\ markR1' = "none"
-  /\ UNCHANGED <<server, budget, machine, net, stores, badSettle>>
-
-(* The host loses its lock; the other window is promoted. The promoted window
-   continues from its replicated cursor, or refills when it has none or the
-   floor passed it. The demoted window resyncs from the new host. *)
-Failover ==
-  LET f == Other(host) IN
-  /\ acct = 0
-  /\ Spend
-  /\ host' = f
-  /\ FullSnapshotTo(f)
-  /\ IF st \in {"refilling", "live", "breaker"} THEN
-       IF wcur[f] = -1 \/ floor > wcur[f] THEN Restart
-       ELSE /\ st' = "live" /\ att' = att + 1
-            /\ UNCHANGED <<anchor, nextPage, seen, fails>>
-     ELSE UNCHANGED <<st, att, anchor, nextPage, seen, fails>>
-  /\ UNCHANGED <<server, acct, net, held, dirty, deferred, wcur, disk, diskDef, diskCur, detail, badSettle>>
-
-(* The host window reloads: memory comes back from disk, the in-flight
-   attempt is abandoned, and the follower resyncs from the reloaded host. *)
-Reload ==
-  /\ acct = 0
-  /\ Spend
-  /\ held' = [held EXCEPT ![host] = disk]
-  /\ deferred' = [deferred EXCEPT ![host] = diskDef]
-  /\ wcur' = [wcur EXCEPT ![host] = diskCur]
-  /\ repOps' = [r \in Rows |-> IF disk[r] /\ ~diskDef[r] THEN "up" ELSE "rm"]
-  /\ repCur' = diskCur
-  /\ IF host = "w1" THEN /\ openR1' = FALSE /\ detR1' = FALSE /\ markR1' = "none"
-     ELSE UNCHANGED detail
-  /\ IF st \in {"refilling", "live", "breaker"} THEN
-       IF diskCur = -1 \/ floor > diskCur THEN Restart
-       ELSE /\ st' = "live" /\ att' = att + 1
-            /\ UNCHANGED <<anchor, nextPage, seen, fails>>
-     ELSE UNCHANGED <<st, att, anchor, nextPage, seen, fails>>
-  /\ UNCHANGED <<server, acct, net, host, dirty, disk, diskDef, diskCur, badSettle>>
-
-(* Sign-out clears every window and the disk. The next account (who cannot
-   read A) starts its own attempt numbering and asks for A once. *)
+(* Sign-out clears the store. The next account cannot read A; it starts its
+   own attempt numbering and asks for A once. *)
 SignOut ==
   /\ acct = 0
   /\ Spend
@@ -453,68 +324,63 @@ SignOut ==
   /\ anchor' = 0
   /\ nextPage' = 0
   /\ seen' = NoRows
+  /\ sfrom' = 0
+  /\ sacc' = NoOps
   /\ fails' = 0
-  /\ held' = [w \in Windows |-> NoRows]
-  /\ dirty' = [w \in Windows |-> NoRows]
-  /\ deferred' = [w \in Windows |-> NoRows]
-  /\ wcur' = [w \in Windows |-> -1]
-  /\ disk' = NoRows
-  /\ diskDef' = NoRows
-  /\ diskCur' = -1
-  /\ repOps' = NoOps
-  /\ repCur' = -1
-  /\ openR1' = FALSE /\ detR1' = FALSE /\ markR1' = "none"
-  /\ UNCHANGED <<server, net, host, badSettle>>
+  /\ held' = NoRows
+  /\ cur' = -1
+  /\ pushed' = 0
+  /\ lh' = 0
+  /\ UNCHANGED <<server, net, badSettle>>
 
 Evict ==
-  LET newHeld == [r \in Rows |-> dirty[host][r] /\ held[host][r]] IN
   /\ acct = 0
-  /\ st \in {"refilling", "live", "breaker"}
-  /\ ~openR1
+  /\ st \in Active
   /\ Spend
   /\ st' = "evicted"
   /\ att' = att + 1
-  /\ held' = [held EXCEPT ![host] = newHeld]
-  /\ wcur' = [w \in Windows |-> -1]
-  /\ disk' = newHeld
-  /\ diskCur' = -1
-  /\ Replicate([r \in Rows |-> IF held[host][r] /\ ~newHeld[r] THEN "rm" ELSE "none"],
-                [r \in Rows |-> TRUE], -1)
-  /\ DetailStep(host, newHeld["r1"])
-  /\ UNCHANGED <<server, acct, anchor, nextPage, seen, fails, net, host, dirty, deferred, diskDef, badSettle>>
+  /\ held' = NoRows
+  /\ cur' = -1
+  /\ UNCHANGED <<server, acct, heads, anchor, nextPage, seen, sfrom, sacc, fails, net, badSettle>>
 
 Resubscribe ==
-  /\ st = "evicted"
+  /\ acct = 0
+  /\ st = "evicted" \/ (st = "revoked" /\ access)
   /\ Spend
   /\ Restart
-  /\ UNCHANGED <<server, acct, net, stores, detail, badSettle>>
+  /\ UNCHANGED <<server, acct, heads, net, store, badSettle>>
 
+(* The breaker closes after its cooldown into a fresh attempt, half open:
+   one more failure opens it again. *)
 Cooldown ==
   /\ st = "breaker"
   /\ BreakerCools
   /\ st' = "refilling"
-  /\ fails' = 0
-  /\ UNCHANGED <<server, budget, att, acct, anchor, nextPage, seen, net, stores, detail, badSettle>>
+  /\ att' = att + 1
+  /\ anchor' = 0
+  /\ nextPage' = 0
+  /\ seen' = NoRows
+  /\ sfrom' = 0
+  /\ sacc' = NoOps
+  /\ fails' = MaxFail - 1
+  /\ UNCHANGED <<server, budget, heads, acct, net, store, badSettle>>
 
 Protocol ==
   \/ \E r \in Rows : Drain(r)
+  \/ HeadPush
   \/ RequestPage
   \/ RequestSettle
+  \/ RequestRange
   \/ Receive
-  \/ CatchUp
-  \/ FollowerApply
-  \/ \E w \in Windows, r \in Rows : Ack(w, r)
+  \/ Behind
   \/ Cooldown
 
 Environment ==
   \/ \E r \in Rows : Move(r) \/ Delete(r)
   \/ Retention
   \/ Revoke
-  \/ \E w \in Windows, r \in Rows : LocalWrite(w, r)
-  \/ Open
-  \/ Close
-  \/ Failover
-  \/ Reload
+  \/ Restore
+  \/ HostChange
   \/ SignOut
   \/ Evict
   \/ Resubscribe
@@ -523,58 +389,36 @@ Next == Protocol \/ Environment
 
 Fairness ==
   /\ \A r \in Rows : WF_vars(Drain(r))
+  /\ WF_vars(HeadPush)
   /\ WF_vars(RequestPage)
   /\ WF_vars(RequestSettle)
+  /\ WF_vars(RequestRange)
   /\ WF_vars(Receive)
-  /\ WF_vars(CatchUp)
-  /\ WF_vars(FollowerApply)
-  /\ \A w \in Windows, r \in Rows : WF_vars(Ack(w, r))
+  /\ WF_vars(Behind)
   /\ WF_vars(Cooldown)
-  /\ WF_vars(Close)
 
 Spec == Init /\ [][Next]_vars
 LiveSpec == Spec /\ Fairness
 
 (* ---------------- Rules ---------------- *)
 
-F == Other(host)
-Quiet == st = "live" /\ wcur[host] = head /\ \A r \in Rows : ~pend[r]
+Quiet == st = "live" /\ cur = head /\ \A r \in Rows : ~pend[r]
 
-(* A settle commit holds exactly the rows the server held in A when the
-   settle read ran. *)
+(* A settle commit holds exactly the rows the server held in A at the last
+   settle read. *)
 RefillExact == ~badSettle
 
 (* A caught-up live scope with no pending slots holds exactly the server's
-   rows, except rows with an unsent local write. *)
-LiveExact ==
-  Quiet => \A r \in Rows : ~dirty[host][r] => (held[host][r] <=> InA(r))
+   rows of A. *)
+LiveExact == Quiet => \A r \in Rows : held[r] <=> InA(r)
 
-(* After replication settles, the follower holds what the host holds. *)
-FollowerSynced ==
-  (Quiet /\ repOps = NoOps) =>
-    \A r \in Rows : (~dirty[F][r] /\ ~dirty[host][r]) => (held[F][r] <=> held[host][r])
+NoCrossAccount == acct = 1 => \A r \in Rows : ~held[r]
 
-NoLostLocalWrites == \A w \in Windows, r \in Rows : dirty[w][r] => held[w][r]
-
-NoCrossAccount ==
-  acct = 1 => (\A w \in Windows, r \in Rows : ~held[w][r]) /\ (\A r \in Rows : ~disk[r])
-
-DetailHonest ==
-  /\ (detR1 /\ ~held["w1"]["r1"]) => (openR1 /\ markR1 = "deleted")
-  /\ markR1 = "deleted" => (detR1 /\ openR1 /\ ~held["w1"]["r1"])
-
-RevokedGone ==
-  st = "revoked" =>
-    /\ \A w \in Windows, r \in Rows : ~held[w][r]
-    /\ \A r \in Rows : ~disk[r]
-    /\ ~detR1
+RevokedGone == st = "revoked" => \A r \in Rows : ~held[r]
 
 Settled ==
   \/ st \in {"evicted", "revoked"}
-  \/ /\ Quiet
-     /\ repOps = NoOps
-     /\ wcur[F] = repCur
-     /\ \A w \in Windows, r \in Rows : ~dirty[w][r] /\ (held[w][r] <=> InA(r))
+  \/ (Quiet /\ \A r \in Rows : held[r] <=> InA(r))
 
 Converges == <>[]Settled
 ====
