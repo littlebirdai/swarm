@@ -213,15 +213,18 @@ test("a receipt under the session a /clear opened moves the stored checkpoint be
   const inner = new InMemoryExecutionOperationJournal().deliveryReceipts;
   const rotated = crypto.randomUUID();
   const storedAtWrite: (string | undefined)[] = [];
-  const journal = owned.receiptJournal!({
-    ...inner,
-    async record(session, checkpoint, receipt, writeSignal) {
-      storedAtWrite.push(
-        readClaudeCheckpoint(checkpoints(), "conversation", 1)?.sessionId,
-      );
-      await inner.record(session, checkpoint, receipt, writeSignal);
+  const journal = owned.receiptJournal!(
+    {
+      ...inner,
+      async record(session, checkpoint, receipt, writeSignal) {
+        storedAtWrite.push(
+          readClaudeCheckpoint(checkpoints(), "conversation", 1)?.sessionId,
+        );
+        await inner.record(session, checkpoint, receipt, writeSignal);
+      },
     },
-  });
+    1,
+  );
   await journal.record(
     "conversation",
     rotated,
@@ -238,12 +241,15 @@ test("a receipt under the session a /clear opened moves the stored checkpoint be
 test("a receipt the journal refuses leaves the stored checkpoint where it was", async () => {
   const owned = profile();
   const { checkpoint } = await owned.reopen(await readyBinding(), request);
-  const journal = owned.receiptJournal!({
-    ...new InMemoryExecutionOperationJournal().deliveryReceipts,
-    async record() {
-      throw new Error("disk full");
+  const journal = owned.receiptJournal!(
+    {
+      ...new InMemoryExecutionOperationJournal().deliveryReceipts,
+      async record() {
+        throw new Error("disk full");
+      },
     },
-  });
+    1,
+  );
   await expect(
     journal.record(
       "conversation",
@@ -269,4 +275,142 @@ test("a /clear after the stored checkpoint is gone records the new session and b
     readClaudeCheckpoint(checkpoints(), "conversation", 1)?.sessionId,
   ).toBe(rotated);
   expect(bound.at(-1)).toBe(`conversation:${rotated}:/fixture`);
+});
+
+const receipt = (deliveryId: string) => ({
+  delivery_id: deliveryId,
+  provider_item_id: "item",
+  turn: "turn",
+});
+
+test("a failed receipt does not restore the old session over a receipt that committed under the new one", async () => {
+  const owned = profile();
+  await owned.reopen(await readyBinding(), request);
+  const inner = new InMemoryExecutionOperationJournal().deliveryReceipts;
+  const gate = Promise.withResolvers<void>();
+  const journal = owned.receiptJournal!(
+    {
+      ...inner,
+      async record(session, checkpoint, written, writeSignal) {
+        if (written.delivery_id === "delivery-1") {
+          await gate.promise;
+          throw new Error("disk full");
+        }
+        await inner.record(session, checkpoint, written, writeSignal);
+      },
+    },
+    1,
+  );
+  const rotated = crypto.randomUUID();
+  const first = journal.record(
+    "conversation",
+    rotated,
+    receipt("delivery-1"),
+    signal,
+  );
+  const second = journal.record(
+    "conversation",
+    rotated,
+    receipt("delivery-2"),
+    signal,
+  );
+  gate.resolve();
+  await expect(first).rejects.toThrow("disk full");
+  await second;
+  expect(
+    readClaudeCheckpoint(checkpoints(), "conversation", 1)?.sessionId,
+  ).toBe(rotated);
+  expect(
+    await journal.find("conversation", rotated, "delivery-2", signal),
+  ).toMatchObject({ delivery_id: "delivery-2" });
+});
+
+test("a late receipt from an older epoch neither moves the new epoch's checkpoint nor reaches the journal", async () => {
+  const owned = profile();
+  const binding = await readyBinding();
+  await owned.reopen(binding, request);
+  const recorded: string[] = [];
+  const inner = new InMemoryExecutionOperationJournal().deliveryReceipts;
+  const late = owned.receiptJournal!(
+    {
+      ...inner,
+      async record(session, checkpoint, written, writeSignal) {
+        recorded.push(written.delivery_id);
+        await inner.record(session, checkpoint, written, writeSignal);
+      },
+    },
+    1,
+  );
+  const next = { ...binding, epoch: 2 };
+  const { checkpoint } = await owned.reopen(next, {
+    ...request,
+    target: { ...request.target, epoch: 2 },
+  });
+  await expect(
+    late.record(
+      "conversation",
+      crypto.randomUUID(),
+      receipt("delivery-1"),
+      signal,
+    ),
+  ).rejects.toThrow();
+  expect(recorded).toEqual([]);
+  expect(
+    readClaudeCheckpoint(checkpoints(), "conversation", 2)?.sessionId,
+  ).toBe(checkpoint);
+});
+
+test("a receipt with an invalid session id or for a conversation that is not open is refused before the journal", async () => {
+  const owned = profile();
+  await owned.reopen(await readyBinding(), request);
+  const recorded: string[] = [];
+  const journal = owned.receiptJournal!(
+    {
+      ...new InMemoryExecutionOperationJournal().deliveryReceipts,
+      async record(_session, _checkpoint, written) {
+        recorded.push(written.delivery_id);
+      },
+    },
+    1,
+  );
+  await expect(
+    journal.record("conversation", "not-a-session", receipt("a"), signal),
+  ).rejects.toThrow();
+  await expect(
+    journal.record("closed", crypto.randomUUID(), receipt("b"), signal),
+  ).rejects.toThrow();
+  expect(recorded).toEqual([]);
+});
+
+test("closing a conversation at its epoch releases it, and a close for another epoch keeps it", async () => {
+  const owned = profile();
+  const binding = await readyBinding();
+  await owned.reopen(binding, request);
+  const recorded: string[] = [];
+  const journal = owned.receiptJournal!(
+    {
+      ...new InMemoryExecutionOperationJournal().deliveryReceipts,
+      async record(_session, _checkpoint, written) {
+        recorded.push(written.delivery_id);
+      },
+    },
+    1,
+  );
+  owned.close!("conversation", 2);
+  await journal.record(
+    "conversation",
+    binding.runtimeId,
+    receipt("kept"),
+    signal,
+  );
+  owned.close!("conversation", 1);
+  await expect(
+    journal.record(
+      "conversation",
+      binding.runtimeId,
+      receipt("released"),
+      signal,
+    ),
+  ).rejects.toThrow();
+  expect(recorded).toEqual(["kept"]);
 });

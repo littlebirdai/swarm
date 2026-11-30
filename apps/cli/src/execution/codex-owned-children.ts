@@ -68,6 +68,7 @@ export class CodexOwnedChildren {
         profile,
         (closed) => {
           this.children.delete(key);
+          profile.close?.(conversationId, epoch);
           const { parkFailure, resumeGeneration, deliverySequence } =
             closed.parkState;
           if (parkFailure) {

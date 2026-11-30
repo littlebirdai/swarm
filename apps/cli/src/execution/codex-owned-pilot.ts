@@ -330,7 +330,7 @@ export class CodexOwnedPilot {
   useReceiptJournal(journal: DeliveryReceiptJournal | undefined): void {
     this.delivery.receiptJournal =
       journal && this.profile?.receiptJournal
-        ? this.profile.receiptJournal(journal)
+        ? this.profile.receiptJournal(journal, this.epoch)
         : journal;
   }
 

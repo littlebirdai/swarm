@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { fixture, item, pending } from "./codex-owned-pilot-fixture.js";
+import { strictStub } from "../test-helpers/strictStub.js";
+import { CodexOwnedChildren } from "./codex-owned-children.js";
+import { ParkedPilotRegistry } from "./codex-pilot-cleanup.js";
+import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
+import type { OwnedRuntimeProfile } from "./driver.js";
 
 async function started() {
   const f = fixture("receipt");
@@ -107,4 +112,34 @@ test("a newer feed that starts a child while an older feed processes keeps the c
   } finally {
     await f.dispose();
   }
+});
+
+test("a closed owned child releases its conversation from the runtime profile at its epoch", () => {
+  const released: string[] = [];
+  const profile = strictStub<OwnedRuntimeProfile>("owned profile", {
+    agent: "claude",
+    close: (conversationId, epoch) =>
+      released.push(`${conversationId}:${epoch}`),
+  });
+  const closers: Array<(pilot: CodexOwnedPilot) => void> = [];
+  const children = new CodexOwnedChildren(
+    new ParkedPilotRegistry(),
+    () => {},
+    () => false,
+    (conversationId, _epoch, _profile, onClose) => {
+      closers.push(onClose);
+      return strictStub<CodexOwnedPilot>("owned child", { conversationId });
+    },
+  );
+  children.acquire("conversation", 3, profile);
+  const closed = strictStub<CodexOwnedPilot>("closed child", {
+    parkState: {
+      parkFailure: undefined,
+      resumeGeneration: 0,
+      deliverySequence: 0,
+    },
+  });
+  closers[0]?.(closed);
+  expect(released).toEqual(["conversation:3"]);
+  expect(children.get("conversation", 3)).toBeUndefined();
 });
