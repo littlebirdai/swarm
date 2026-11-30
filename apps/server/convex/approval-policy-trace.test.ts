@@ -6,6 +6,7 @@ import {
   test,
 } from "bun:test";
 import { shellRequest } from "@codecast/policy/permissionRules";
+import { internal } from "./_generated/api";
 import { setupPolicyFixture } from "../test-helpers/approval-policy.testkit";
 import {
   edgePromptFixture,
@@ -15,6 +16,7 @@ import {
   boot,
   leaseMs,
   machine,
+  setupRunLease,
   start,
 } from "../test-helpers/run-lease.testkit";
 
@@ -396,12 +398,16 @@ describe("before: answering a fenced card after its lease lapsed", () => {
       } as never),
     );
     setSystemTime(new Date(start + leaseMs + 1));
-    await expect(f.answer({ behavior: "allow" })).rejects.toThrow();
-    return { f, card };
+    const outcome = await f.answer({ behavior: "allow" }).then(
+      () => "accepted" as const,
+      () => "refused" as const,
+    );
+    return { f, card, outcome };
   };
 
-  test("the answer is refused and the card stays pending", async () => {
-    const { f, card } = await lapsedCard();
+  test("the answer is refused with a thrown error and the card stays pending", async () => {
+    const { f, card, outcome } = await lapsedCard();
+    expect(outcome).toBe("refused");
     expect(await f.t.run(async ({ db }) => (await db.get(card))?.status)).toBe(
       "pending",
     );
@@ -417,6 +423,64 @@ describe("before: answering a fenced card after its lease lapsed", () => {
       ).toBe("session_ended");
     },
   );
+});
+
+describe("before: a fenced run across a lease re-claim", () => {
+  test("a second lease on the same ready binding keeps the epoch and the binding, so nothing activates again", async () => {
+    const f = await setupRunLease();
+    expect((await f.claim("first-claim")).status).toBe("granted");
+    setSystemTime(new Date(start + leaseMs + 1));
+    expect((await f.claim("second-claim")).status).toBe("granted");
+    const state = await f.t.run(async ({ db }) => ({
+      epoch: (await db.get(f.head))?.current_epoch,
+      bindings: (await db.query("execution_bindings").collect()).map(
+        (binding) => [binding.epoch, binding.state],
+      ),
+    }));
+    expect(state).toEqual({ epoch: 1, bindings: [[1, "ready"]] });
+  });
+});
+
+describe("before: a fenced card whose lease died while the device still beats", () => {
+  const deadLeaseCard = async () => {
+    const f = await edgePromptFixture("permission");
+    const card = await f.t.run(({ db }) =>
+      db.insert("pending_permissions", {
+        conversation_id: f.conversation,
+        session_id: "fenced-session",
+        fenced_prompt_id: f.target.prompt_id,
+        fenced_prompt_turn_id: f.target.turn_id,
+        tool_name: "Bash",
+        arguments_preview: "rm -rf ./x",
+        status: "pending",
+        created_at: start,
+        owner_user_id: f.owner,
+      } as never),
+    );
+    const later = start + 10 * 60_000;
+    setSystemTime(new Date(later));
+    await f.t.run(async ({ db }) => {
+      await db.patch(f.owner, { last_heartbeat: later } as never);
+      for (const device of await db.query("devices").collect())
+        await db.patch(device._id, { last_seen: later });
+    });
+    await f.t.mutation(internal.permissions.expireOfflinePermissions, {});
+    return { f, card };
+  };
+
+  test("the offline sweep leaves it pending", async () => {
+    const { f, card } = await deadLeaseCard();
+    expect(await f.t.run(async ({ db }) => (await db.get(card))?.status)).toBe(
+      "pending",
+    );
+  });
+
+  test.failing("after: the sweep settles it session_ended", async () => {
+    const { f, card } = await deadLeaseCard();
+    expect(await f.t.run(async ({ db }) => (await db.get(card))?.status)).toBe(
+      "session_ended",
+    );
+  });
 });
 
 describe("before: an index range over an optional field", () => {
