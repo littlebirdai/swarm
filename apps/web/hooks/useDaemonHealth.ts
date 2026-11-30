@@ -487,9 +487,10 @@ export function useDaemonHealth(
 ): DeviceDaemonHealth {
   const rosterSig = useInboxStore((s) => {
     const row = deviceId
-      ? (s.machineRoster as (typeof s.machineRoster[number] & DaemonDeviceRow)[]).find(
-          (d) => d.device_id === deviceId,
-        )
+      ? (
+          s.machineRoster as ((typeof s.machineRoster)[number] &
+            DaemonDeviceRow)[]
+        ).find((d) => d.device_id === deviceId)
       : undefined;
     return row
       ? ROSTER_SIG_FIELDS.map((f) =>

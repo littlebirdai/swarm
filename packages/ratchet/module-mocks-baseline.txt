@@ -5,7 +5,6 @@ apps/cli/src/daemonPid.cli.test.ts 4
 apps/cli/src/mockModule.guard.test.ts 4
 apps/cli/src/workers/fixtures/cursorWorkspace.ts 1
 apps/cli/src/workers/fixtures/ingestCoreValidationControl.ts 1
-apps/cli/src/workers/fixtures/ingestMetadataControl.ts 2
 apps/cli/src/workers/fixtures/ingestProduction.ts 2
 apps/cli/src/workers/fixtures/ingestTaskKeyControl.ts 1
 apps/mobile/components/identity/identity.test.tsx 2

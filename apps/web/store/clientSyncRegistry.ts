@@ -1817,15 +1817,7 @@ export const CLIENT_SYNC_REGISTRY = {
     sync: { isDelta: true },
     feeds: ["userSends.fullText"],
   },
-  // The viewer's device roster (listDevices), keyed by device_id. Persisted so
-  // /capabilities, device chips and the terminal picker paint at boot. The
-  // path-seeding gate (pathOnMyMachines) reads it only once a LIVE push has
-  // landed (machineRosterLive) — a stale roster must not veto a freshly cloned
-  // path — so persistence helps display and never the gate.
   machineRoster: {
-    // Every daemon beat moves its sync telemetry, and the server orders the
-    // roster by last_seen, so the list also reorders; those reach disk on the
-    // liveness flush.
     persistence: {
       kind: "meta",
       key: "machineRoster",

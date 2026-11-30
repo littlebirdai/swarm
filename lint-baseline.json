@@ -373,7 +373,7 @@
     "swarm/no-comments": 19
   },
   "apps/cli/src/bench/bootGraph.guard.test.ts": {
-    "swarm/no-comments": 691
+    "swarm/no-comments": 686
   },
   "apps/cli/src/bench/bootGraph.ts": {
     "swarm/no-comments": 42
@@ -2519,7 +2519,7 @@
   },
   "apps/cli/src/daemon.ts": {
     "swarm/no-blocking-child-process-call": 2,
-    "swarm/no-comments": 6249
+    "swarm/no-comments": 6215
   },
   "apps/cli/src/daemon.turn-claims-wiring.test.ts": {
     "swarm/no-comments": 23
@@ -3581,7 +3581,7 @@
     "swarm/no-comments": 11
   },
   "apps/cli/src/messagePreparationValidation.ts": {
-    "swarm/no-comments": 4
+    "swarm/no-comments": 1
   },
   "apps/cli/src/messaging.e2e.test.ts": {
     "swarm/no-comments": 145
@@ -4663,7 +4663,7 @@
     "swarm/no-comments": 49
   },
   "apps/cli/src/syncService.ts": {
-    "swarm/no-comments": 294
+    "swarm/no-comments": 289
   },
   "apps/cli/src/syncService.updateSessionId.test.ts": {
     "swarm/no-comments": 3
@@ -5172,9 +5172,6 @@
   "apps/cli/src/workerEntries.test.ts": {
     "swarm/no-comments": 9
   },
-  "apps/cli/src/workers/bridge.ts": {
-    "swarm/no-comments": 2
-  },
   "apps/cli/src/workers/codexSubagentRollout.test.ts": {
     "swarm/no-comments": 4
   },
@@ -5185,10 +5182,6 @@
     "swarm/no-comments": 6
   },
   "apps/cli/src/workers/fixtures/ingestCoreScheduled.ts": {
-    "swarm/no-comments": 1
-  },
-  "apps/cli/src/workers/fixtures/ingestMetadataControl.ts": {
-    "swarm/no-blocking-child-process-call": 1,
     "swarm/no-comments": 1
   },
   "apps/cli/src/workers/fixtures/ingestScheduled.ts": {
@@ -5207,7 +5200,7 @@
     "swarm/no-comments": 25
   },
   "apps/cli/src/workers/ingest-jobs.ts": {
-    "swarm/no-comments": 13
+    "swarm/no-comments": 12
   },
   "apps/cli/src/workers/ingest.e2e.test.ts": {
     "swarm/no-comments": 2
@@ -5245,20 +5238,11 @@
   "apps/cli/src/workers/ingestValidation.ts": {
     "swarm/no-comments": 4
   },
-  "apps/cli/src/workers/messagesSdkResponse.ts": {
-    "swarm/no-comments": 2
-  },
-  "apps/cli/src/workers/operations.ts": {
-    "swarm/no-comments": 9
-  },
-  "apps/cli/src/workers/preparation.validation.test.ts": {
-    "swarm/no-comments": 3
-  },
   "apps/cli/src/workers/protocol.test.ts": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 8
   },
   "apps/cli/src/workers/scan.test.ts": {
-    "swarm/no-comments": 4
+    "swarm/no-comments": 2
   },
   "apps/cli/src/workers/scanJobs.ts": {
     "swarm/no-comments": 1
@@ -9326,7 +9310,7 @@
     "swarm/no-comments": 9
   },
   "apps/server/convex/devices.ts": {
-    "swarm/no-comments": 319
+    "swarm/no-comments": 318
   },
   "apps/server/convex/dispatch.close.test.ts": {
     "swarm/no-comments": 25
@@ -28173,7 +28157,7 @@
     "swarm/no-comments": 10
   },
   "apps/web/store/clientSyncRegistry.ts": {
-    "swarm/no-comments": 870
+    "swarm/no-comments": 862
   },
   "apps/web/store/composeSlice.ts": {
     "swarm/no-comments": 28

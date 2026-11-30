@@ -455,13 +455,6 @@ export async function enqueueLegacyStartSession(
   });
 }
 
-/**
- * Upsert this machine's device row. Per-device fields (local_project_roots)
- * live here so multiple machines don't clobber each other on the shared user
- * doc. The daemon's real beat is users.daemonHeartbeat (which upserts the row
- * itself and runs the cloud catch-up on an offline→online transition); this
- * mutation is the standalone upsert and carries no side effects.
- */
 export const registerDevice = mutation({
   args: {
     api_token: v.optional(v.string()),

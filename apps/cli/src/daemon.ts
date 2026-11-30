@@ -37982,7 +37982,7 @@ async function main(): Promise<void> {
   };
   daemonShutdown = shutdown;
   await workersReady;
-  if (bootStop.stopped("worker startup")) return;
+  if (bootStop.stopped()) return;
   if (
     !(await ensureSessionProcessOrExit(
       sessionProcessLifecycle,

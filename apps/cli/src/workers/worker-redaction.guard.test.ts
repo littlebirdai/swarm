@@ -42,7 +42,9 @@ test("only snapshot-gated worker operations can reach the redactor", async () =>
     const reachesRedactor = imports
       .filter((specifier) => specifier.startsWith("."))
       .some((specifier) => {
-        const file = fileURLToPath(new URL(specifier.replace(/\.js$/, ".ts"), worker));
+        const file = fileURLToPath(
+          new URL(specifier.replace(/\.js$/, ".ts"), worker),
+        );
         return buildBootGraph(file, undefined, { calls: true }).nodes.has(
           redactor,
         );
