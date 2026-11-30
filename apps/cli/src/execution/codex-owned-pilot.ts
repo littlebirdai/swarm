@@ -6,8 +6,6 @@ import type { ClaimGrant } from "@codecast/edge-client";
 import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
 import {
   EDGE_PROTOCOL_VERSION as v,
-  parseMoveSourceStoppedResponse,
-  parseReleaseResponse,
   parseRenewResponse,
   type CanonicalEvent,
   type EdgeParseResult,
@@ -52,6 +50,7 @@ import {
   createOwnedPilotDriver,
   openOwnedProvider,
   postOwnedEdgeResponse,
+  proveStopOrRelease,
   reportPilotFailure,
   startOwnedPilotSession,
   writeOwnedPilotEvents,
@@ -727,43 +726,6 @@ export class CodexOwnedPilot {
     this.registry.clearAll();
   }
 
-  private async proveStopOrRelease(claim: ClaimGrant): Promise<unknown> {
-    const move = this.sourceMove;
-    const release = () =>
-      this.edge(
-        "release",
-        { v, ...deliveryFence(claim) },
-        parseReleaseResponse,
-        AbortSignal.timeout(10_000),
-      );
-    if (!move) return release();
-    const request = {
-      v,
-      ...deliveryFence(claim),
-      move_id: move.moveId,
-      boot: move.binding.daemonBootId,
-      runtime: move.binding.runtimeId,
-    };
-    for (let delay = 500; ; delay = Math.min(delay * 2, 5_000)) {
-      try {
-        const proof = await this.edge(
-          "move.source-stopped",
-          request,
-          parseMoveSourceStoppedResponse,
-          AbortSignal.timeout(10_000),
-        );
-        if (proof.status === "stale") return release();
-        if (this.conversationId)
-          this.registry.markMoved(this.conversationId, this.epoch);
-        return proof;
-      } catch (error) {
-        this.options.log(`[owned-codex] stop proof failed: ${String(error)}`);
-        if (performance.now() + delay >= this.leaseDeadline) return undefined;
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      }
-    }
-  }
-
   private async closeOwned(): Promise<void> {
     if (this.sourceMove) await this.draining?.catch(() => {});
     this.controller.abort();
@@ -785,7 +747,20 @@ export class CodexOwnedPilot {
       promptCards: this.promptCards,
       syncService: this.options.display.syncService,
       delivery: this.delivery,
-      releaseLease: claim ? () => this.proveStopOrRelease(claim) : undefined,
+      releaseLease: claim
+        ? () =>
+            proveStopOrRelease({
+              claim,
+              move: this.sourceMove,
+              edge: (op, req, parse, signal) =>
+                this.edge(op, req, parse, signal),
+              markMoved: () =>
+                this.conversationId &&
+                this.registry.markMoved(this.conversationId, this.epoch),
+              leaseDeadline: () => this.leaseDeadline,
+              log: this.options.log,
+            })
+        : undefined,
     });
     if (disposed) this.adapter = undefined;
     if (!stopped) {

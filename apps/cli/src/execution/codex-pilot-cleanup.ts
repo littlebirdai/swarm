@@ -8,6 +8,8 @@ import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors"
 import type { ClaimGrant } from "@codecast/edge-client";
 import {
   EDGE_PROTOCOL_VERSION as v,
+  parseMoveSourceStoppedResponse,
+  parseReleaseResponse,
   STEER_BATON_CAPABILITY,
   parseClaimResponse,
   type EdgeParseResult,
@@ -25,7 +27,10 @@ import type {
 import { STABLE_ENV_MODE } from "@codecast/snippets/stableContext";
 import { agentSpawnPath } from "../agentSpawnPath.js";
 import { TerminalEventRejected } from "../terminal/terminal-lifecycle.js";
-import type { CodexPilotDelivery } from "./codex-pilot-delivery.js";
+import {
+  deliveryFence,
+  type CodexPilotDelivery,
+} from "./codex-pilot-delivery.js";
 import type {
   CodexPilotDisplay,
   CodexPilotDisplayEffect,
@@ -740,5 +745,55 @@ export async function startOwnedPilotSession(
         ),
       },
     };
+  }
+}
+
+type ReleaseEdge = <T>(
+  operation: string,
+  request: object,
+  parse: (input: unknown) => EdgeParseResult<T>,
+  signal: AbortSignal,
+) => Promise<T>;
+
+export async function proveStopOrRelease(deps: {
+  claim: ClaimGrant;
+  move: { moveId: string; binding: ReadyBinding } | undefined;
+  edge: ReleaseEdge;
+  markMoved: () => void;
+  leaseDeadline: () => number;
+  log: (message: string) => void;
+}): Promise<unknown> {
+  const { claim, move, edge } = deps;
+  const release = () =>
+    edge(
+      "release",
+      { v, ...deliveryFence(claim) },
+      parseReleaseResponse,
+      AbortSignal.timeout(10_000),
+    );
+  if (!move) return release();
+  const request = {
+    v,
+    ...deliveryFence(claim),
+    move_id: move.moveId,
+    boot: move.binding.daemonBootId,
+    runtime: move.binding.runtimeId,
+  };
+  for (let delay = 500; ; delay = Math.min(delay * 2, 5_000)) {
+    try {
+      const proof = await edge(
+        "move.source-stopped",
+        request,
+        parseMoveSourceStoppedResponse,
+        AbortSignal.timeout(10_000),
+      );
+      if (proof.status === "stale") return release();
+      deps.markMoved();
+      return proof;
+    } catch (error) {
+      deps.log(`[owned-codex] stop proof failed: ${String(error)}`);
+      if (performance.now() + delay >= deps.leaseDeadline()) return undefined;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
   }
 }
