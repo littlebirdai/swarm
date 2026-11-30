@@ -308,6 +308,45 @@ export const BusMessageSchemas = {
     kind: Schema.Literal("session.process.forget"),
     session_id: nonEmpty,
   }),
+  "session.process.teardown": Schema.Struct({
+    kind: Schema.Literal("session.process.teardown"),
+    request_id: nonEmpty,
+    conversation_id: nonEmpty,
+    session_id_hint: Schema.optionalKey(Schema.String),
+    retire_workspace: Schema.optionalKey(Schema.Boolean),
+    keep_turn_claims: Schema.optionalKey(Schema.Boolean),
+    agent_switch: Schema.optionalKey(Schema.Boolean),
+  }),
+  "session.process.teardown.result": Schema.Struct({
+    kind: Schema.Literal("session.process.teardown.result"),
+    request_id: nonEmpty,
+    result: Schema.optionalKey(Schema.String),
+    error: Schema.optionalKey(Schema.String),
+  }),
+  "session.process.stop_local": Schema.Struct({
+    kind: Schema.Literal("session.process.stop_local"),
+    request_id: nonEmpty,
+    conversation_id: nonEmpty,
+    session_id: Schema.optionalKey(Schema.String),
+  }),
+  "session.process.stop_local.result": Schema.Struct({
+    kind: Schema.Literal("session.process.stop_local.result"),
+    request_id: nonEmpty,
+    error: Schema.optionalKey(Schema.String),
+  }),
+  "session.process.kill_panes": Schema.Struct({
+    kind: Schema.Literal("session.process.kill_panes"),
+    request_id: nonEmpty,
+    conversation_id: nonEmpty,
+    session_id_hint: Schema.optionalKey(Schema.String),
+    context: nonEmpty,
+  }),
+  "session.process.kill_panes.result": Schema.Struct({
+    kind: Schema.Literal("session.process.kill_panes.result"),
+    request_id: nonEmpty,
+    killed: nonNegativeInt,
+    error: Schema.optionalKey(Schema.String),
+  }),
 } as const;
 
 export class BusValidationError extends TaggedError("BusValidationError")<{

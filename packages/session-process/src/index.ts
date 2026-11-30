@@ -4,6 +4,7 @@ import { SessionProcess } from "./effect";
 import { sessionProcessServiceLayer } from "./service-layer";
 import type {
   HookClaimEntry,
+  ProcessOwnershipState,
   SessionProcessFacade,
   SessionProcessOptions,
 } from "./types";
@@ -20,18 +21,28 @@ export {
 export type {
   CachedSessionProcess,
   CodexProcessCandidate,
+  CodexSessionMetadataSummary,
   HookClaimEntry,
   HookClaimFileEntry,
+  KillConversationBackendsResult,
   ManagedSessionCatalogRow,
   ProcessIdentityDeps,
   ProcessIdentityResult,
   ProcessIdentityVerdict,
+  ProcessOwnershipState,
+  SessionFileEntry,
+  SessionOwnershipHost,
   SessionProcessFacade,
   SessionProcessHost,
   SessionProcessInfo,
   SessionProcessLogLevel,
   SessionProcessOptions,
+  SessionTeardownHost,
+  SessionTeardownLiveResult,
+  SessionTeardownPlan,
 } from "./types";
+
+export { derivedPaneNamesFromAgentIds } from "./teardown";
 
 export async function createSessionProcessService(
   options: SessionProcessOptions = {},
@@ -49,34 +60,36 @@ export async function createSessionProcessService(
   const assertActive = (): void => {
     if (disposed) throw new Error("SessionProcess service disposed");
   };
-  const runCall = async <A>(
-    fn: () => Promise<A>,
+  const runEffect = async <A, E>(
+    effect: Effect.Effect<A, E>,
     callerSignal?: AbortSignal,
   ) => {
     assertActive();
-    return facade.run(
+    return facade.run(effect, callerSignal);
+  };
+  const runCall = <A>(fn: () => Promise<A>, callerSignal?: AbortSignal) =>
+    runEffect(
       Effect.tryPromise({
         try: fn,
         catch: (error) => error,
       }),
       callerSignal,
     );
-  };
 
   return {
     registerOpportunistic: (sessionId, agentType, callerSignal) =>
-      facade.run(
+      runEffect(
         service.registerOpportunistic(sessionId, agentType),
         callerSignal,
       ),
     reconcileLiveness: (platform, callerSignal) =>
-      facade.run(service.reconcileLiveness(platform), callerSignal),
+      runEffect(service.reconcileLiveness(platform), callerSignal),
     validateCache: (callerSignal) =>
-      facade.run(service.validateCache(), callerSignal),
+      runEffect(service.validateCache(), callerSignal),
     reapOrphanedTmuxClients: (callerSignal) =>
-      facade.run(service.reapOrphanedTmuxClients(), callerSignal),
+      runEffect(service.reapOrphanedTmuxClients(), callerSignal),
     forgetSession: (sessionId, callerSignal) =>
-      facade.run(service.forgetSession(sessionId), callerSignal),
+      runEffect(service.forgetSession(sessionId), callerSignal),
     findSessionProcess: (sessionId, agentType, callerSignal) =>
       runCall(
         () => service.findSessionProcess(sessionId, agentType),
@@ -172,6 +185,84 @@ export async function createSessionProcessService(
       assertActive();
       service.clearCachedSessionSync(sessionId);
     },
+    sessionProcessOwnership: (sessionId, opts) => {
+      assertActive();
+      return service.sessionProcessOwnership(sessionId, opts);
+    },
+    acquireSessionProcessOwnership: (sessionId, callerSignal) =>
+      runCall(
+        () => service.acquireSessionProcessOwnership(sessionId, callerSignal),
+        callerSignal,
+      ).catch((): ProcessOwnershipState => "unknown"),
+    classifySharedPidSessions: (sessionIds, callerSignal) =>
+      runCall(
+        () => service.classifySharedPidSessions(sessionIds, callerSignal),
+        callerSignal,
+      ),
+    hasCodexOwnershipRollout: (sessionId, callerSignal) =>
+      runCall(
+        () => service.hasCodexOwnershipRollout(sessionId, callerSignal),
+        callerSignal,
+      ),
+    clearOwnershipCacheSync: () => {
+      assertActive();
+      service.clearOwnershipCacheSync();
+    },
+    derivedPaneNamesForConversation: (conversationId) => {
+      assertActive();
+      return service.derivedPaneNamesForConversation(conversationId);
+    },
+    killLocalPanesForConversation: (
+      conversationId,
+      sessionIdHint,
+      context,
+      callerSignal,
+    ) =>
+      runEffect(
+        service.killLocalPanesForConversation(
+          conversationId,
+          sessionIdHint,
+          context,
+        ),
+        callerSignal,
+      ),
+    paneFollowsFleet: (conversationId) => {
+      assertActive();
+      return service.paneFollowsFleet(conversationId);
+    },
+    killConversationBackends: (
+      conversationId,
+      sessionIdHint,
+      retireWorkspace,
+      opts,
+      callerSignal,
+    ) =>
+      runEffect(
+        service.killConversationBackends(
+          conversationId,
+          sessionIdHint,
+          retireWorkspace,
+          opts,
+        ),
+        callerSignal,
+      ),
+    killConversationBackendsForAgentSwitch: (
+      conversationId,
+      sessionIdHint,
+      callerSignal,
+    ) =>
+      runEffect(
+        service.killConversationBackendsForAgentSwitch(
+          conversationId,
+          sessionIdHint,
+        ),
+        callerSignal,
+      ),
+    stopLocalSessionBackends: (conversationId, sessionId, callerSignal) =>
+      runEffect(
+        service.stopLocalSessionBackends(conversationId, sessionId),
+        callerSignal,
+      ),
     dispose: () => {
       disposed = true;
       return facade.dispose();

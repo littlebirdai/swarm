@@ -13,6 +13,7 @@ import {
   refreshSessionFileIndex,
   resetSessionFileIndexForTests,
   refreshRecentSessionFileForTests,
+  ensureSessionProcessForTests,
   sessionProcessOwnership,
   findStaleSessionFiles,
   findStaleCodexSessionFiles,
@@ -206,6 +207,7 @@ test("unknown rollout ownership fails closed while worker scan is pending despit
   process.env.HOME = home;
   await start(true);
   resetSessionFileIndexForTests();
+  await ensureSessionProcessForTests();
   const id = "88888888-8888-4888-8888-888888888888";
   write(home, `.claude/projects/p/${id}.jsonl`);
   write(
@@ -268,6 +270,7 @@ test("unreadable fresh rollout evidence cannot become owned and root outage reta
   process.env.HOME = home;
   await start(true);
   resetSessionFileIndexForTests();
+  await ensureSessionProcessForTests();
   const root = path.join(home, ".codex/sessions");
   fs.mkdirSync(root, { recursive: true });
   fs.mkdirSync(path.join(home, "src", "good"), { recursive: true });
@@ -385,6 +388,7 @@ test("hibernation retains the E1 refusal for old indexed Codex rollouts before a
   fs.utimesSync(path.dirname(file), 1000, 1000);
   await start(true);
   resetSessionFileIndexForTests();
+  await ensureSessionProcessForTests();
   await ensureSessionFileIndex();
   expect(
     await inspectHibernationTarget(id, "f2-no-such-owned-fixture", "fixture"),

@@ -188,6 +188,133 @@ export type SessionProcessHost = {
   killProcess?: (pid: number, signal?: NodeJS.Signals) => void;
   processCache?: Map<string, CachedSessionProcess>;
   deadClaims?: Map<string, unknown>;
+  ownership?: SessionOwnershipHost;
+  teardown?: SessionTeardownHost;
+};
+
+export type ProcessOwnershipState = "owned" | "borrowed" | "unknown";
+
+export type SessionTeardownPlan = {
+  reapPidTree: boolean;
+  killCachedResumeTmux: boolean;
+};
+
+export type CodexSessionMetadataSummary = {
+  id?: string;
+  parentThreadId?: string;
+  originator?: string;
+  source?: unknown;
+};
+
+export type SessionFileEntry = {
+  path: string;
+  agentType: string;
+  learn?: () => void;
+};
+
+export type SessionOwnershipHost = {
+  isSessionFileIndexReady: () => boolean;
+  sessionFileIndexHome: () => string;
+  sessionFileIndexGeneration: () => number;
+  getCodexRolloutPath: (sessionId: string) => string | undefined;
+  hasCodexRolloutPath: (sessionId: string) => boolean;
+  getSessionFileEntry: (sessionId: string) => SessionFileEntry | undefined;
+  ensureSessionFileIndex: () => Promise<void>;
+  findSessionFile: (sessionId: string) => SessionFileEntry | null;
+  freshSessionObservation: (
+    sessionId: string,
+    codexOnly: boolean,
+  ) => Promise<SessionFileEntry | null>;
+  readCodexSessionMetaHead: (filePath: string) => string;
+  readCodexSessionMetaHeadAsync: (filePath: string) => Promise<string>;
+  extractCodexSessionMetadata: (
+    head: string,
+  ) => CodexSessionMetadataSummary | undefined;
+  classifyProcessOwnership: (
+    meta: CodexSessionMetadataSummary | undefined,
+  ) => ProcessOwnershipState;
+  walkCodexRollouts: (home: string) => Promise<Map<string, string[]>>;
+  createScanCancelledError: (message: string) => Error;
+  runBounded: <T>(
+    items: T[],
+    concurrency: number,
+    fn: (item: T) => Promise<void>,
+    label?: string,
+  ) => Promise<void>;
+};
+
+export type SessionTeardownLiveResult = {
+  killedAppServer: boolean;
+  appServerThreadId?: string;
+  killedTmux: boolean;
+  killedSdk?: string;
+};
+
+export type KillConversationBackendsResult = {
+  result?: string;
+  error?: string;
+};
+
+export type SessionTeardownHost = {
+  localAgentClientIds: readonly string[];
+  validateTmuxTarget: (target: string) => boolean;
+  getTmuxSessionOption: (
+    sessionName: string,
+    option: string,
+  ) => Promise<string | null>;
+  killTmuxSessionAndTree: (sessionName: string) => Promise<void>;
+  reapPidTree: (pid: number) => Promise<number>;
+  isPidAlive: (pid: number) => boolean;
+  detectSessionAgentType: (sessionId: string) => string;
+  buildReverseConversationCache: (
+    cache: Record<string, string>,
+  ) => Record<string, string>;
+  startedSessionTmuxFor: (
+    conversationId: string,
+  ) => { tmuxSession: string; projectPath?: string } | undefined;
+  persistedAppServerCwdFor: (conversationId: string) => string | undefined;
+  claudeSdkCwdFor: (conversationId: string) => string | undefined;
+  forgetClaudeSdkSession: (conversationId: string) => Promise<void>;
+  teardownConversationBackendsLive: (
+    conversationId: string,
+    opts: {
+      interruptActiveTurn: boolean;
+      keepSdkBinding?: boolean;
+      keepCodexResume?: boolean;
+      keepTurnClaims?: boolean;
+    },
+  ) => Promise<SessionTeardownLiveResult>;
+  forgetProcessExecutionConversation: (conversationId: string) => void;
+  markSessionCompletedAndStopStatus: (
+    conversationId: string,
+    threadId: string,
+  ) => void;
+  sendStoppedAgentStatus: (conversationId: string, sessionId: string) => void;
+  tmuxPaneCwd: (target: string) => Promise<string | undefined>;
+  reapOrphanEngines: (sessionId: string) => Promise<void>;
+  clearSessionTrackingForKill: (sessionId: string | null | undefined) => void;
+  clearSessionRuntimeTracking: (sessionId: string) => void;
+  clearConversationDeliveryAndResumeState: (
+    conversationId: string,
+    sessionId: string | undefined,
+    context: string,
+  ) => Promise<void>;
+  releaseSessionMadeWorktrees: (
+    sessionId: string,
+    cwd: string,
+  ) => Promise<unknown>;
+  releaseSessionWorktree: (
+    cwd: string,
+    conversationId: string,
+  ) => Promise<{ action: string; reason?: string }>;
+  resumeSessionCache: Map<string, string>;
+  paneFollowsFleetAccount: (paneNames: Set<string>) => {
+    matched: boolean;
+    followsFleet: boolean;
+  };
+  planSessionTeardown: (
+    ownership: ProcessOwnershipState,
+  ) => SessionTeardownPlan;
 };
 
 export type SessionProcessOptions = {
@@ -274,5 +401,47 @@ export type SessionProcessFacade = {
   runReapOrphanedTmuxClientsNow(signal?: AbortSignal): Promise<void>;
   runRegisterOpportunisticNow(sessionId: string, agentType: string): void;
   clearCachedSessionSync(sessionId: string): void;
+  sessionProcessOwnership(
+    sessionId: string,
+    opts?: { staleOk?: boolean },
+  ): ProcessOwnershipState;
+  acquireSessionProcessOwnership(
+    sessionId: string,
+    signal?: AbortSignal,
+  ): Promise<ProcessOwnershipState>;
+  classifySharedPidSessions(
+    sessionIds: string[],
+    signal?: AbortSignal,
+  ): Promise<Set<string>>;
+  hasCodexOwnershipRollout(
+    sessionId: string,
+    signal?: AbortSignal,
+  ): Promise<boolean>;
+  clearOwnershipCacheSync(): void;
+  derivedPaneNamesForConversation(conversationId: string): string[];
+  killLocalPanesForConversation(
+    conversationId: string,
+    sessionIdHint: string | undefined,
+    context: string,
+    signal?: AbortSignal,
+  ): Promise<number>;
+  paneFollowsFleet(conversationId: string): boolean | null;
+  killConversationBackends(
+    conversationId: string,
+    sessionIdHint?: string,
+    retireWorkspace?: boolean,
+    opts?: { keepTurnClaims?: boolean },
+    signal?: AbortSignal,
+  ): Promise<KillConversationBackendsResult>;
+  killConversationBackendsForAgentSwitch(
+    conversationId: string,
+    sessionIdHint?: string,
+    signal?: AbortSignal,
+  ): Promise<KillConversationBackendsResult>;
+  stopLocalSessionBackends(
+    conversationId: string,
+    sessionId: string | undefined,
+    signal?: AbortSignal,
+  ): Promise<void>;
   dispose(): Promise<void>;
 };

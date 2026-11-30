@@ -164,5 +164,17 @@ describe("session process lifecycle", () => {
       daemonSource.indexOf("pollDaemonCommands()", mainAt),
     ).toBeGreaterThan(bootCallAt);
     expect(daemonSource).toContain("if (!syncServiceRef) return;");
+
+    const refreshAt = daemonSource.indexOf(
+      "export function refreshSessionFileIndex()",
+    );
+    const refreshEnd = daemonSource.indexOf(
+      "export function primeSessionFileIndexAtBoot()",
+      refreshAt,
+    );
+    expect(refreshAt).toBeGreaterThan(-1);
+    expect(daemonSource.slice(refreshAt, refreshEnd)).not.toContain(
+      "ensureSessionProcess",
+    );
   });
 });

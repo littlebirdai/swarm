@@ -62,6 +62,8 @@ const TRANSCRIPT_INGEST_HANDOFF =
   "../../../packages/transcript-ingest/src/handoff.ts";
 const SESSION_PROCESS_LIVENESS =
   "../../../packages/session-process/src/liveness.ts";
+const SESSION_PROCESS_OWNERSHIP =
+  "../../../packages/session-process/src/ownership.ts";
 const MAIN = "async function main(";
 const ROWS: Row[] = [
   {
@@ -186,14 +188,14 @@ const ROWS: Row[] = [
     mustContain: "primeOpenTaskScan",
   },
   {
-    file: D,
+    file: SESSION_PROCESS_OWNERSHIP,
     name: "classifySharedPidSessions",
     kind: "function",
     minLines: 15,
     mustContain: "observeCodexOwnership",
   },
   {
-    file: D,
+    file: SESSION_PROCESS_OWNERSHIP,
     name: "sessionBorrowsProcess",
     kind: "function",
     minLines: 5,

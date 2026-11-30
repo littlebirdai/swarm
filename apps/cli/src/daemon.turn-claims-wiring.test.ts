@@ -303,7 +303,12 @@ test("the status sink, teardown, the CC-FLEET restart and the warm pool keep the
   expect(teardown).toContain(
     "if (!opts.keepTurnClaims) turnClaims().releaseConversation(conversationId);",
   );
-  expect(source).toMatch(/\[CC-FLEET\][\s\S]{0,400}keepTurnClaims: true/);
+  expect(source).toMatch(
+    /\[CC-FLEET\][\s\S]{0,400}restartFleetParkedConversation\(/,
+  );
+  expect(
+    functionBlock(source, "restartFleetParkedConversation").text,
+  ).toContain("keepTurnClaims: true");
   expect(functionBlock(source, "prewarmRecentlyActiveSessions").text).toContain(
     "if (turnClaims().get(sessionId)) continue;",
   );

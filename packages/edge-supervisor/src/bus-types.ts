@@ -247,6 +247,45 @@ export type BusMessage =
   | {
       readonly kind: "session.process.forget";
       readonly session_id: string;
+    }
+  | {
+      readonly kind: "session.process.teardown";
+      readonly request_id: string;
+      readonly conversation_id: string;
+      readonly session_id_hint?: string;
+      readonly retire_workspace?: boolean;
+      readonly keep_turn_claims?: boolean;
+      readonly agent_switch?: boolean;
+    }
+  | {
+      readonly kind: "session.process.teardown.result";
+      readonly request_id: string;
+      readonly result?: string;
+      readonly error?: string;
+    }
+  | {
+      readonly kind: "session.process.stop_local";
+      readonly request_id: string;
+      readonly conversation_id: string;
+      readonly session_id?: string;
+    }
+  | {
+      readonly kind: "session.process.stop_local.result";
+      readonly request_id: string;
+      readonly error?: string;
+    }
+  | {
+      readonly kind: "session.process.kill_panes";
+      readonly request_id: string;
+      readonly conversation_id: string;
+      readonly session_id_hint?: string;
+      readonly context: string;
+    }
+  | {
+      readonly kind: "session.process.kill_panes.result";
+      readonly request_id: string;
+      readonly killed: number;
+      readonly error?: string;
     };
 
 export type BusMessageKind = BusMessage["kind"];

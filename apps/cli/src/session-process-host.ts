@@ -1,25 +1,36 @@
+import path from "node:path";
 import type {
   CachedSessionProcess,
   ManagedSessionCatalogRow,
+  SessionFileEntry,
   SessionProcessHost,
   SessionProcessLogLevel,
+  SessionTeardownLiveResult,
 } from "@codecast/session-process";
 import {
   LOCAL_AGENT_CLIENTS,
   type AgentClientId,
 } from "@codecast/agent-clients/agentClients";
-import { extractCodexCwd } from "./codexSessionMeta.js";
+import {
+  extractCodexCwd,
+  extractCodexSessionMetadata,
+  TRAILING_UUID_JSONL_RE,
+} from "./codexSessionMeta.js";
+import type { SessionFileInfo } from "./daemon-commands/dependencies.js";
 import { extractCwd } from "./parser.js";
 import { ProcessCwdCache } from "./processCwdCache.js";
 import { terminalProgramOf, terminalProgramOnTty } from "./processEnv.js";
+import { ScanCancelled, yieldScanBatch } from "./scanBatch.js";
 import {
   argvSessionId,
   choosePreferredCodexCandidate,
+  classifyProcessOwnership,
   hasCodexSessionFileOpen,
   isHookRegistration,
   isRecognizedAgentComm,
   isResumeInvocation,
   judgeProcessIdentity,
+  planSessionTeardown,
   processDeclaredSessionId,
   processStartSecFromEtime,
   registeredTerminalFor,
@@ -28,6 +39,9 @@ import {
   shortId,
 } from "./sessionProcessMatcher.js";
 import { classifyTmuxLiveness } from "./tmuxLiveness.js";
+import { daemonWorkersEnabled } from "./workers/bridge.js";
+import { visitScan } from "./workers/scanClient.js";
+import type { ScanJob, ScanRow } from "./workers/scanTypes.js";
 
 export type SessionProcessHostBindings = {
   configDir: string;
@@ -80,6 +94,86 @@ export type SessionProcessHostBindings = {
   cwdMatchCandidates: SessionProcessHost["cwdMatchCandidates"];
   processCache: Map<string, CachedSessionProcess>;
   deadClaims: Map<string, unknown>;
+  ownership: {
+    isSessionFileIndexReady: () => boolean;
+    sessionFileIndexHome: () => string;
+    sessionFileIndexGeneration: () => number;
+    getCodexRolloutPath: (sessionId: string) => string | undefined;
+    hasCodexRolloutPath: (sessionId: string) => boolean;
+    getSessionFileInfo: (sessionId: string) => SessionFileInfo | undefined;
+    ensureSessionFileIndex: () => Promise<void>;
+    findSessionFile: (sessionId: string) => SessionFileInfo | null;
+    freshSessionObservation: (
+      sessionId: string,
+      codexOnly: boolean,
+    ) => Promise<SessionFileInfo | null>;
+    learnSessionFile: (sessionId: string, file: SessionFileInfo) => void;
+    readCodexSessionMetaHead: (filePath: string) => string;
+    readCodexSessionMetaHeadAsync: (filePath: string) => Promise<string>;
+    runBounded: <T>(
+      items: T[],
+      concurrency: number,
+      fn: (item: T) => Promise<void>,
+      label?: string,
+    ) => Promise<void>;
+  };
+  teardown: {
+    validateTmuxTarget: (target: string) => boolean;
+    getTmuxSessionOption: (
+      sessionName: string,
+      option: string,
+    ) => Promise<string | null>;
+    killTmuxSessionAndTree: (sessionName: string) => Promise<void>;
+    reapPidTree: (pid: number) => Promise<number>;
+    isPidAlive: (pid: number) => boolean;
+    detectSessionAgentType: (sessionId: string) => string;
+    buildReverseConversationCache: (
+      cache: Record<string, string>,
+    ) => Record<string, string>;
+    startedSessionTmuxFor: (
+      conversationId: string,
+    ) => { tmuxSession: string; projectPath?: string } | undefined;
+    persistedAppServerCwdFor: (conversationId: string) => string | undefined;
+    claudeSdkCwdFor: (conversationId: string) => string | undefined;
+    forgetClaudeSdkSession: (conversationId: string) => Promise<void>;
+    teardownConversationBackendsLive: (
+      conversationId: string,
+      opts: {
+        interruptActiveTurn: boolean;
+        keepSdkBinding?: boolean;
+        keepCodexResume?: boolean;
+        keepTurnClaims?: boolean;
+      },
+    ) => Promise<SessionTeardownLiveResult>;
+    forgetProcessExecutionConversation: (conversationId: string) => void;
+    markSessionCompletedAndStopStatus: (
+      conversationId: string,
+      threadId: string,
+    ) => void;
+    sendStoppedAgentStatus: (conversationId: string, sessionId: string) => void;
+    tmuxPaneCwd: (target: string) => Promise<string | undefined>;
+    reapOrphanEngines: (sessionId: string) => Promise<void>;
+    clearSessionTrackingForKill: (sessionId: string | null | undefined) => void;
+    clearSessionRuntimeTracking: (sessionId: string) => void;
+    clearConversationDeliveryAndResumeState: (
+      conversationId: string,
+      sessionId: string | undefined,
+      context: string,
+    ) => Promise<void>;
+    releaseSessionMadeWorktrees: (
+      sessionId: string,
+      cwd: string,
+    ) => Promise<unknown>;
+    releaseSessionWorktree: (
+      cwd: string,
+      conversationId: string,
+    ) => Promise<{ action: string; reason?: string }>;
+    resumeSessionCache: Map<string, string>;
+    paneFollowsFleetAccount: (paneNames: Set<string>) => {
+      matched: boolean;
+      followsFleet: boolean;
+    };
+  };
 };
 
 const localClientBinaries = new Map<string, string>(
@@ -88,6 +182,36 @@ const localClientBinaries = new Map<string, string>(
     descriptor.binary,
   ]),
 );
+
+const localAgentClientIds = Object.keys(LOCAL_AGENT_CLIENTS);
+
+async function walkCodexRollouts(home: string): Promise<Map<string, string[]>> {
+  const files = new Map<string, string[]>();
+  const job: ScanJob = {
+    name: "walk",
+    root: path.join(home, ".codex", "sessions"),
+    policy: { files: "jsonl" },
+    stats: false,
+    requireComplete: true,
+  };
+  const apply = (rows: ScanRow[]) => {
+    for (const row of rows) {
+      if (row.type === "file") {
+        const id = row.name.match(TRAILING_UUID_JSONL_RE)?.[1];
+        if (id) files.set(id, [...(files.get(id) ?? []), row.path]);
+      }
+    }
+  };
+  if (daemonWorkersEnabled()) await visitScan(job, apply);
+  else {
+    const { scanPages } = await import("./workers/scanJobs.js");
+    for await (const rows of scanPages(job)) {
+      apply(rows);
+      await yieldScanBatch();
+    }
+  }
+  return files;
+}
 
 export function buildSessionProcessHost(
   bindings: SessionProcessHostBindings,
@@ -170,5 +294,86 @@ export function buildSessionProcessHost(
     killProcess: (pid, signal) => process.kill(pid, signal),
     processCache: bindings.processCache,
     deadClaims: bindings.deadClaims,
+    ownership: {
+      isSessionFileIndexReady: bindings.ownership.isSessionFileIndexReady,
+      sessionFileIndexHome: bindings.ownership.sessionFileIndexHome,
+      sessionFileIndexGeneration: bindings.ownership.sessionFileIndexGeneration,
+      getCodexRolloutPath: bindings.ownership.getCodexRolloutPath,
+      hasCodexRolloutPath: bindings.ownership.hasCodexRolloutPath,
+      getSessionFileEntry: (sessionId): SessionFileEntry | undefined => {
+        const entry = bindings.ownership.getSessionFileInfo(sessionId);
+        return entry
+          ? {
+              path: entry.path,
+              agentType: entry.agentType,
+              learn: () =>
+                bindings.ownership.learnSessionFile(sessionId, entry),
+            }
+          : undefined;
+      },
+      ensureSessionFileIndex: bindings.ownership.ensureSessionFileIndex,
+      findSessionFile: bindings.ownership.findSessionFile,
+      freshSessionObservation: async (
+        sessionId,
+        codexOnly,
+      ): Promise<SessionFileEntry | null> => {
+        const entry = await bindings.ownership.freshSessionObservation(
+          sessionId,
+          codexOnly,
+        );
+        return entry
+          ? {
+              path: entry.path,
+              agentType: entry.agentType,
+              learn: () =>
+                bindings.ownership.learnSessionFile(sessionId, entry),
+            }
+          : null;
+      },
+      readCodexSessionMetaHead: bindings.ownership.readCodexSessionMetaHead,
+      readCodexSessionMetaHeadAsync:
+        bindings.ownership.readCodexSessionMetaHeadAsync,
+      extractCodexSessionMetadata,
+      classifyProcessOwnership,
+      walkCodexRollouts,
+      createScanCancelledError: (message) => new ScanCancelled(message),
+      runBounded: bindings.ownership.runBounded,
+    },
+    teardown: {
+      localAgentClientIds,
+      validateTmuxTarget: bindings.teardown.validateTmuxTarget,
+      getTmuxSessionOption: bindings.teardown.getTmuxSessionOption,
+      killTmuxSessionAndTree: bindings.teardown.killTmuxSessionAndTree,
+      reapPidTree: bindings.teardown.reapPidTree,
+      isPidAlive: bindings.teardown.isPidAlive,
+      detectSessionAgentType: bindings.teardown.detectSessionAgentType,
+      buildReverseConversationCache:
+        bindings.teardown.buildReverseConversationCache,
+      startedSessionTmuxFor: bindings.teardown.startedSessionTmuxFor,
+      persistedAppServerCwdFor: bindings.teardown.persistedAppServerCwdFor,
+      claudeSdkCwdFor: bindings.teardown.claudeSdkCwdFor,
+      forgetClaudeSdkSession: bindings.teardown.forgetClaudeSdkSession,
+      teardownConversationBackendsLive:
+        bindings.teardown.teardownConversationBackendsLive,
+      forgetProcessExecutionConversation:
+        bindings.teardown.forgetProcessExecutionConversation,
+      markSessionCompletedAndStopStatus:
+        bindings.teardown.markSessionCompletedAndStopStatus,
+      sendStoppedAgentStatus: bindings.teardown.sendStoppedAgentStatus,
+      tmuxPaneCwd: bindings.teardown.tmuxPaneCwd,
+      reapOrphanEngines: bindings.teardown.reapOrphanEngines,
+      clearSessionTrackingForKill:
+        bindings.teardown.clearSessionTrackingForKill,
+      clearSessionRuntimeTracking:
+        bindings.teardown.clearSessionRuntimeTracking,
+      clearConversationDeliveryAndResumeState:
+        bindings.teardown.clearConversationDeliveryAndResumeState,
+      releaseSessionMadeWorktrees:
+        bindings.teardown.releaseSessionMadeWorktrees,
+      releaseSessionWorktree: bindings.teardown.releaseSessionWorktree,
+      resumeSessionCache: bindings.teardown.resumeSessionCache,
+      paneFollowsFleetAccount: bindings.teardown.paneFollowsFleetAccount,
+      planSessionTeardown,
+    },
   };
 }

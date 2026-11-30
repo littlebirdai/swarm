@@ -2,13 +2,14 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { LOCAL_AGENT_CLIENTS } from "@codecast/agent-clients/agentClients";
+import { derivedPaneNamesFromAgentIds } from "@codecast/session-process";
 import {
   agentStatusOnDisk,
   askUserQuestionStillPending,
   clearSessionTrackingForKill,
   conversationForbidsResurrection,
   danglingUserTurnIsReapable,
-  derivedPaneNamesForConversation,
   isConversationRetired,
   killLocalPanesForConversation,
   parseReapCandidateRow,
@@ -690,7 +691,8 @@ describe("tmuxSessionIsSinglePane", () => {
 });
 
 describe("derivedPaneNamesForConversation", () => {
-  const names = derivedPaneNamesForConversation(
+  const names = derivedPaneNamesFromAgentIds(
+    Object.keys(LOCAL_AGENT_CLIENTS),
     "jx78rf6911tyzst2n8ks6f68a98bqm7z",
   );
 
