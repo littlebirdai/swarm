@@ -305,6 +305,7 @@ test("collaboration requests follow the runner without subscribing to the transc
       name: "A teammate",
       rung: null,
       requested_rung: "drive",
+      requested_at: 3,
       updated_at: 3,
     },
   ];

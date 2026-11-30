@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { mountWeb } from "../../test-helpers/mountWeb";
+import { pending } from "../../test-helpers/testConvex";
+import { useInboxStore } from "../../store/inboxStore";
 import { act } from "react";
 import { armJointSend, setJointCandidates } from "../../lib/joint-send";
 import {
@@ -47,7 +49,10 @@ test("solo to shared to solo keeps the editor, its text and focus", async () => 
   await act(() => input.focus());
   await ui.type("Draft on both sides");
   await ui.rerender(owner(conversationId, fake.control(conversationId)));
-  expect(ui.container.textContent).toContain("Driving · You");
+  expect(ui.container.textContent).not.toContain("Driving");
+  expect(
+    ui.container.querySelector('[aria-label="Session control"]'),
+  ).toBeTruthy();
   expect(ui.box()).toBe(input);
   await ui.rerender(
     owner(conversationId, { enabled: true, conversationId, shared: null }),
@@ -491,3 +496,59 @@ test.each([
     );
   },
 );
+
+test("a refused request to send puts the request button back", async () => {
+  const conversationId = "jx7abcdefghijklmnopqrstuvwxyz014";
+  const ui = await mountComposer(
+    collaborator(conversationId, { enabled: false }),
+    {
+      dispatch: true,
+      expectedConsoleErrors: [/Access change refused/],
+      setup(backend) {
+        backend.set(api.participants.mine, {
+          rung: "view",
+          requested_rung: null,
+          access: "shared",
+          set_by_owner: false,
+          can_request_drive: true,
+        });
+        backend.set(api.devices.getConversationMachine, null);
+        backend.mutation(api.dispatch.dispatch, { status: "forbidden" });
+      },
+    },
+  );
+  const request = () =>
+    [...ui.container.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Request to send",
+    );
+  await act(async () => request()!.click());
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
+  expect(
+    useInboxStore.getState().participantAccess[conversationId]?.requested_rung,
+  ).toBeNull();
+  expect(request()).toBeTruthy();
+});
+
+test("a request before the access row loads plants no stub that a snapshot could reset", async () => {
+  const conversationId = "jx7abcdefghijklmnopqrstuvwxyz015";
+  await mountComposer(collaborator(conversationId, { enabled: false }), {
+    dispatch: true,
+    setup(backend) {
+      backend.set(api.participants.mine, pending);
+      backend.set(api.devices.getConversationMachine, null);
+      backend.mutation(api.dispatch.dispatch, { status: "requested" });
+    },
+  });
+  await act(async () => {
+    await useInboxStore.getState().changeParticipant({
+      kind: "request",
+      conversationId,
+      rung: "drive",
+    });
+  });
+  expect(conversationId in useInboxStore.getState().participantAccess).toBe(
+    false,
+  );
+});

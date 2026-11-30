@@ -38,7 +38,15 @@ type GrantedRung = "view" | "suggest" | "drive" | "type";
 export type ParticipantCommand =
   | { kind: "request"; conversationId: string; rung: GrantedRung }
   | {
-      kind: "grant" | "lower";
+      kind: "grant";
+      conversationId: string;
+      participantId: string;
+      userId: string;
+      rung: GrantedRung;
+      requestedAt: number | null;
+    }
+  | {
+      kind: "lower";
       conversationId: string;
       participantId: string;
       userId: string;
@@ -49,6 +57,7 @@ export type ParticipantCommand =
       conversationId: string;
       participantId: string;
       userId: string;
+      requestedAt: number;
     };
 export type ParticipantAccess = FunctionReturnType<
   typeof api.participants.mine
@@ -146,14 +155,7 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
       if (command.kind === "request") {
         const id = command.conversationId;
         const prior = this.participantAccess[id];
-        this.participantAccess[id] = {
-          rung: prior?.rung ?? null,
-          access: prior?.access ?? null,
-          set_by_owner: prior?.set_by_owner ?? false,
-          can_request_drive: prior?.can_request_drive ?? true,
-          _id: id,
-          requested_rung: command.rung,
-        } as ParticipantAccess;
+        if (prior) prior.requested_rung = command.rung;
       } else {
         const row = this.participantRequests[command.participantId];
         if (!row) return;
@@ -210,23 +212,6 @@ export function createSteerComposerSlice(get: () => Store): SteerComposerSlice {
         const row = this.fencedSteerClaims[id];
         if (retire(`fencedSteerClaims:${id}:takeover_pending`) && row)
           row.takeover_pending = false;
-      } else if (action === "changeParticipant") {
-        const [command] = args as [ParticipantCommand];
-        if (!("status" in result)) return;
-        const settled =
-          command.kind === "request"
-            ? result.status !== "requested"
-            : result.status === "forbidden";
-        if (!settled) return;
-        if (command.kind === "request") {
-          const id = command.conversationId;
-          retire(`participantAccess:${id}:requested_rung`);
-          retire(`participantAccess:${id}`);
-        } else {
-          const id = command.participantId;
-          retire(`participantRequests:${id}:rung`);
-          retire(`participantRequests:${id}:requested_rung`);
-        }
       }
     }),
   } as unknown as SteerComposerSlice;

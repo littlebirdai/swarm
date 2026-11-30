@@ -120,20 +120,29 @@ function supportsTakeover(run: SteerContext) {
   );
 }
 
-export async function steerQueue(ctx: Db, { head, binding }: SteerContext) {
-  const limit = 20;
+const QUEUE_SHOWN = 20;
+const QUEUE_SCANNED = 50;
+
+export async function steerQueue(
+  ctx: Db,
+  { head, binding }: SteerContext,
+  viewer: Id<"users">,
+) {
   const queues = await Promise.all([
-    pendingByIntent(ctx, head, binding.epoch, "queue", limit + 1),
-    pendingByIntent(ctx, head, binding.epoch, undefined, limit + 1),
+    pendingByIntent(ctx, head, binding.epoch, "queue", QUEUE_SCANNED),
+    pendingByIntent(ctx, head, binding.epoch, undefined, QUEUE_SCANNED),
   ]);
   const rows = queues
     .flat()
     .sort((a, b) => a.conversation_sequence! - b.conversation_sequence!);
   return {
     items: rows
-      .slice(0, limit)
+      .slice(0, QUEUE_SHOWN)
       .map(({ _id, from_user_id }) => ({ id: _id, sender: from_user_id })),
-    more: rows.length > limit,
+    more: rows.length > QUEUE_SHOWN,
+    others_waiting:
+      rows.some((row) => row.from_user_id !== viewer) ||
+      queues.some((queue) => queue.length === QUEUE_SCANNED),
   };
 }
 

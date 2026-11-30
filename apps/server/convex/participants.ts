@@ -11,7 +11,6 @@ import { sessionRunnerOf } from "./lib/sessionStarts";
 import { isSessionOwner } from "./sessionOwners";
 import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import {
-  participantRow,
   participantStanding,
   sessionOwnerOf,
   type ParticipantStanding,
@@ -169,7 +168,7 @@ export const requests = query({
       .take(PARTICIPANT_LIST_LIMIT);
     const people = await Promise.all(
       rows.map(async (row) => {
-        if (!row.user_id || (!row.rung && !row.requested_rung)) return null;
+        if (!row.user_id) return null;
         const person = await ctx.db.get(row.user_id);
         return {
           participant_id: row._id,
@@ -178,6 +177,7 @@ export const requests = query({
           image: person?.image || person?.github_avatar_url,
           rung: row.rung ?? null,
           requested_rung: row.requested_rung ?? null,
+          requested_at: row.requested_at ?? null,
           updated_at: row.updated_at,
         };
       }),
@@ -211,7 +211,14 @@ export const request = mutation({
       return { status: "held", rung: standing.rung } as const;
     if (standing.row?.requested_rung === args.rung)
       return { status: "requested", rung: standing.rung } as const;
-    await writeRungRequest(ctx, conversation._id, user, args.rung, Date.now());
+    const requestedAt = Date.now();
+    const participantId = await writeRungRequest(
+      ctx,
+      conversation._id,
+      user,
+      args.rung,
+      requestedAt,
+    );
     const person = await ctx.db.get(user);
     const name =
       person?.name?.trim() || person?.github_username || "A teammate";
@@ -223,6 +230,8 @@ export const request = mutation({
         entity_id: conversation._id.toString(),
         message: `${name} asks to ${args.rung} in this session`,
         conversation_id: conversation._id,
+        participant_id: participantId,
+        participant_requested_at: requestedAt,
         direct_recipient_id: sessionOwnerOf(conversation),
       });
     } catch {}
@@ -235,6 +244,7 @@ export const grant = mutation({
     conversation_id: v.id("conversations"),
     user_id: v.id("users"),
     rung: participantRungValidator,
+    requested_at: v.union(v.number(), v.null()),
   },
   handler: async (ctx, args) => {
     const owner = await ownerContext(ctx, args.conversation_id, args.user_id);
@@ -244,6 +254,19 @@ export const grant = mutation({
     )
       return forbidden;
     if (rungRank(args.rung) < rungRank(owner.theirs.rung)) return forbidden;
+    const prior = owner.theirs.row;
+    if (
+      args.requested_at !== null &&
+      (prior?.requested_at !== args.requested_at ||
+        prior.requested_rung !== args.rung)
+    )
+      return { status: "stale", rung: owner.theirs.rung } as const;
+    if (
+      args.rung !== "type" &&
+      owner.theirs.rung === args.rung &&
+      prior?.requested_rung === undefined
+    )
+      return { status: "granted", rung: args.rung } as const;
     const pins =
       args.rung === "type"
         ? await typePins(ctx, owner.conversation, args.user_id, owner.caller)
@@ -263,16 +286,18 @@ export const grant = mutation({
 });
 
 export const refuse = mutation({
-  args: { conversation_id: v.id("conversations"), user_id: v.id("users") },
+  args: {
+    conversation_id: v.id("conversations"),
+    user_id: v.id("users"),
+    requested_at: v.number(),
+  },
   handler: async (ctx, args) => {
     const owner = await ownerContext(ctx, args.conversation_id, args.user_id);
     if (!owner) return forbidden;
-    const row = await participantRow(
-      ctx.db,
-      args.conversation_id,
-      args.user_id,
-    );
-    if (row) await clearRungRequest(ctx, row, Date.now());
+    const row = owner.theirs.row;
+    if (!row || row.requested_at !== args.requested_at)
+      return { status: "stale", rung: owner.theirs.rung } as const;
+    await clearRungRequest(ctx, row, Date.now());
     return { status: "refused", rung: owner.theirs.rung } as const;
   },
 });

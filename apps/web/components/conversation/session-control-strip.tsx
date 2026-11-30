@@ -33,9 +33,9 @@ export function SessionControlStrip({
       className="pb-1 text-meta text-sol-text-muted"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span role="status">
-          {control.driver ? `Driving · ${control.driver}` : "No driver"}
-        </span>
+        {control.driver && (
+          <span role="status">{`Driving · ${control.driver}`}</span>
+        )}
         {control.takeoverStatus && (
           <span role="status">{control.takeoverStatus}</span>
         )}

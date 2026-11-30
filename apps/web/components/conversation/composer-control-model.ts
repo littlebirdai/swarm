@@ -21,6 +21,7 @@ export type ComposerControlFacts = {
   turn: string | null;
   takeoverPending: boolean;
   driveRequested: boolean;
+  othersWaiting?: boolean;
   sendState: SendState | null;
   expected?: TurnExpectation;
   canSteer?: boolean;
@@ -112,8 +113,10 @@ export function composerControlModel(facts: ComposerControlFacts) {
   const retryWithQueue =
     facts.sendState?.kind === "stale" || facts.sendState?.kind === "refused";
   const takingOver = facts.takeoverPending && owner;
+  const contended =
+    otherDrives || facts.takeoverPending || (mine && !!facts.othersWaiting);
   return {
-    driver: mine ? "You" : (facts.driver?.name ?? null),
+    driver: !contended ? null : mine ? "You" : (facts.driver?.name ?? null),
     send: !canQueue
       ? facts.role === "suggester"
         ? "suggest"

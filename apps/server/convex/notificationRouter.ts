@@ -144,6 +144,8 @@ const EMIT_ARGS = {
   // rather than on the app.
   chat_message_id: v.optional(v.id("chat_messages")),
   chat_thread_root_id: v.optional(v.id("chat_messages")),
+  participant_id: v.optional(v.id("session_participants")),
+  participant_requested_at: v.optional(v.number()),
   direct_recipient_id: v.optional(v.id("users")),
   // The caller already decided who this is news for (a task comment reaches
   // the same people its Threads row moves for). Skips the subscription scan.
@@ -261,6 +263,8 @@ export async function emitNotification(
       conversation_id: args.conversation_id,
       comment_id: args.comment_id,
       chat_message_id: args.chat_message_id,
+      participant_id: args.participant_id,
+      participant_requested_at: args.participant_requested_at,
       message: args.message,
       read: false,
       created_at: now,

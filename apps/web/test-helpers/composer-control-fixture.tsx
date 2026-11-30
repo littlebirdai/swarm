@@ -114,6 +114,7 @@ export function createComposerMount(mount: typeof mountWeb) {
     options: Parameters<typeof mountWeb>[1] = {},
   ) {
     const ui = await mount(node, {
+      ...options,
       authenticated: true,
       dispatch: true,
       clock: options.clock ?? true,

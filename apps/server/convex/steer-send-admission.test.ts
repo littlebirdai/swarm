@@ -410,6 +410,7 @@ test("a link viewer at View or Suggest cannot claim the baton or drive a turn", 
       conversation_id: f.conversation,
       user_id: viewer,
       rung: "suggest",
+      requested_at: null,
     }),
   ).toMatchObject({ rung: "suggest" });
   expect(await f.send("viewer-suggest", { sender: viewer })).toMatchObject(

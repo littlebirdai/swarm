@@ -56,7 +56,7 @@ import type { JointCandidate } from "../lib/joint-send";
 import { TypingIndicator } from "./chat/TypingIndicator";
 import { rosterIdentity } from "../hooks/useTeamRoster";
 import type { ChatMember } from "../lib/chatViews";
-import { AvatarImg } from "../lib/avatarCache";
+import { CollabAvatar } from "./collab-avatar";
 import type { ConversationData } from "./conversation/types";
 import type { ReactNode } from "react";
 import {
@@ -578,7 +578,7 @@ export const CollabComposer = memo(function CollabComposer({
         conversationId: convKey,
         rung: "drive",
       })
-      .catch((error) => toast.error(serverErrorText(error)));
+      .catch(() => {});
   }
 
   async function handleSend(together = false, queue = false) {
@@ -1070,51 +1070,37 @@ export const CollabComposer = memo(function CollabComposer({
   );
 });
 
-// ── Owner's approve/deny banner ──────────────────────────────────────────────
-// Rendered above the owner's own composer. Subscribes to the pending/granted
-// collaborators for this session; one tap approves or denies. Approving lights up
-// the requester's Send button live (they subscribe via participants.mine).
+// ── Owner's banner ───────────────────────────────────────────────────────────
+// Rendered above the owner's own composer: the suggestions people made, and the
+// people who can send, each with Revoke. Requests are answered on their Needs
+// you notification (components/notifications/participant-request-actions.tsx).
 export const CollabRequestBanner = memo(function CollabRequestBanner({
   conversationId,
 }: {
   conversationId: string;
 }) {
   const requests = useParticipantRequests(conversationId);
-  const pending = requests.filter((r) => r.requested_rung);
   const granted = requests.filter(
     (r) => !r.requested_rung && (r.rung === "drive" || r.rung === "type"),
   );
-  const decide = (
-    r: (typeof requests)[number],
-    kind: "grant" | "refuse" | "lower",
-  ) =>
+  const revoke = (r: (typeof requests)[number]) =>
     void useInboxStore
       .getState()
-      .changeParticipant(
-        kind === "refuse"
-          ? {
-              kind,
-              conversationId,
-              participantId: r._id,
-              userId: String(r.user_id),
-            }
-          : {
-              kind,
-              conversationId,
-              participantId: r._id,
-              userId: String(r.user_id),
-              rung: kind === "grant" ? (r.requested_rung ?? "drive") : "view",
-            },
-      )
-      .catch((error) => toast.error(serverErrorText(error)));
+      .changeParticipant({
+        kind: "lower",
+        conversationId,
+        participantId: r._id,
+        userId: String(r.user_id),
+        rung: "view",
+      })
+      .catch(() => {});
   const meId = useInboxStore((s) =>
     s.currentUser?._id ? String(s.currentUser._id) : null,
   );
   const suggestions = useGuestSuggestions(conversationId, true, meId).filter(
     (r) => !r.kind && String(r.author_user_id) !== meId,
   );
-  if (pending.length === 0 && granted.length === 0 && suggestions.length === 0)
-    return null;
+  if (granted.length === 0 && suggestions.length === 0) return null;
 
   return (
     <div className="bg-sol-bg pt-1.5">
@@ -1122,42 +1108,18 @@ export const CollabRequestBanner = memo(function CollabRequestBanner({
         {suggestions.map((r) => (
           <GuestSuggestionCard key={r._id} suggestion={r} />
         ))}
-        {pending.map((r) => (
-          <div
-            key={r._id}
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-sol-cyan/30 bg-sol-cyan/10 shadow-lg"
-          >
-            <Avatar name={r.name} image={r.image} />
-            <span className="text-xs text-sol-text flex-1 min-w-0 truncate">
-              <b className="text-sol-cyan">{r.name}</b> wants to send messages
-              and run commands here
-            </span>
-            <button
-              onClick={() => decide(r, "grant")}
-              className="shrink-0 h-7 px-3 rounded-full text-xs font-medium border border-sol-green/50 bg-sol-green/20 text-sol-green hover:bg-sol-green/30 disabled:opacity-50 transition-colors"
-            >
-              Allow
-            </button>
-            <button
-              onClick={() => decide(r, "refuse")}
-              className="shrink-0 h-7 px-3 rounded-full text-xs font-medium border border-sol-border text-sol-text-muted hover:bg-sol-bg-alt disabled:opacity-50 transition-colors"
-            >
-              Deny
-            </button>
-          </div>
-        ))}
         {granted.map((r) => (
           <div
             key={r._id}
             className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-sol-border/40 bg-sol-bg-alt/50"
           >
-            <Avatar name={r.name} image={r.image} />
+            <CollabAvatar name={r.name} image={r.image} />
             <span className="text-meta text-sol-text-muted flex-1 min-w-0 truncate">
               <b className="text-sol-text">{r.name}</b> can send into this
               session
             </span>
             <button
-              onClick={() => decide(r, "lower")}
+              onClick={() => revoke(r)}
               className="shrink-0 h-6 px-2.5 rounded-full text-meta font-medium border border-sol-border text-sol-text-dim hover:text-sol-red hover:border-sol-red/40 disabled:opacity-50 transition-colors"
             >
               Revoke
@@ -1215,7 +1177,7 @@ function GuestSuggestionCard({
       data-guest-suggestion
       className="flex items-start gap-2.5 px-3 py-2 rounded-xl border border-sol-violet/30 bg-sol-violet/10 shadow-lg"
     >
-      <Avatar name={suggestion.guest_name} image={authorImage} />
+      <CollabAvatar name={suggestion.guest_name} image={authorImage} />
       <div className="flex-1 min-w-0">
         <div className="text-meta text-sol-text-muted">
           <b className="text-sol-violet">{suggestion.guest_name}</b>{" "}
@@ -1273,21 +1235,5 @@ function GuestSuggestionCard({
         </button>
       </div>
     </div>
-  );
-}
-
-function Avatar({ name, image }: { name?: string; image?: string }) {
-  const initial = (name || "?").trim().charAt(0).toUpperCase();
-  return (
-    <AvatarImg
-      src={image}
-      alt={name || ""}
-      className="w-6 h-6 rounded-full shrink-0 object-cover"
-      fallback={
-        <div className="w-6 h-6 rounded-full shrink-0 grid place-items-center bg-sol-cyan/20 text-sol-cyan text-meta font-semibold">
-          {initial}
-        </div>
-      }
-    />
   );
 }

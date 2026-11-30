@@ -32,10 +32,18 @@ export async function terminalTypingFixture(
     });
   const grant = async (user_id = ids.viewer, enabled = true) =>
     (
-      await owner.mutation(
-        enabled ? api.participants.grant : api.participants.lower,
-        { ...args, user_id, rung: enabled ? "type" : "drive" },
-      )
+      await (enabled
+        ? owner.mutation(api.participants.grant, {
+            ...args,
+            user_id,
+            rung: "type",
+            requested_at: null,
+          })
+        : owner.mutation(api.participants.lower, {
+            ...args,
+            user_id,
+            rung: "drive",
+          }))
     ).status !== "forbidden";
   const focus = (
     account = viewer,

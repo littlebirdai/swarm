@@ -102,9 +102,11 @@ export function NotificationBell() {
   useEventListener(
     "mousedown",
     useCallback((event: MouseEvent) => {
+      const target = event.target as Element | null;
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
+        !dropdownRef.current.contains(target) &&
+        !target?.closest?.('[role="dialog"]')
       ) {
         setIsOpen(false);
       }
