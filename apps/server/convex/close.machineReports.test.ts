@@ -337,7 +337,7 @@ describe("other machine readers", () => {
     expect(fallback.closed).toBe(true);
     const lifecycle = (await s.t.query(
       api.conversationStatus.getConversationLifecycle,
-      { api_token: TOKEN, conversation_id: String(s.ids.lead) },
+      { api_token: TOKEN, conversation_id: s.ids.lead },
     )) as any;
     expect(lifecycle.inbox_closed_at).toBe(lifecycle.inbox_dismissed_at);
     expect(lifecycle.closed).toBe(true);

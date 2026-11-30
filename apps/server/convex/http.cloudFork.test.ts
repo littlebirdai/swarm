@@ -1,4 +1,5 @@
 import { insertDevice } from "../test-helpers/device.testkit";
+import { requireFixture } from "../test-helpers/database.testkit";
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
@@ -93,7 +94,9 @@ test("the CLI fork route places the fork and queues its resume on the cloud host
   });
   const command = commands.find((row) => row.command === "resume_session");
   expect(command?.target_device_id).toBe(deviceId);
-  expect(JSON.parse(command!.args)).toMatchObject({
+  expect(
+    JSON.parse(requireFixture(command?.args, "the fork command arguments")),
+  ).toMatchObject({
     conversation_id: body.conversation_id,
     project_path: worktree.path,
   });

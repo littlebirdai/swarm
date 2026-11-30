@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, mock, setSystemTime, test } from "bun:test";
 import { api } from "./_generated/api";
 import * as notificationRouter from "./notificationRouter";
@@ -55,7 +56,7 @@ describe("who added a name", () => {
     });
     expect(found.find((f) => f.name === "index:voiceprints.by_user")).toEqual({
       name: "index:voiceprints.by_user",
-      deploy: two.deploy,
+      deploy: requireFixture(two.deploy, "the second deploy"),
       dev_push: false,
       by: "Ana",
       machine: "ana-mac",
@@ -421,7 +422,7 @@ describe("telling people their dropped work", () => {
       [String(ids.ben), String(ids.ana), "/deploys"],
       [String(ids.ben), String(ids.ana), `/deploys?deploy=${anas.deploy}`],
     ]);
-    expect(rows[0].entity_id).toBe(bens.deploy);
+    expect(rows[0].entity_id).toBe(requireFixture(bens.deploy, "Ben’s deploy"));
   });
 
   test("telling people runs after the push is recorded, in a write of its own", async () => {
@@ -473,7 +474,9 @@ describe("telling people their dropped work", () => {
       expect(anas.deploy).toBeTruthy();
       await pause();
       await save("cy", { sha: SHA3, drops: ["table:bens"] });
-      expect((await deploys()).map((d) => d.short_id)).toEqual([anas.deploy]);
+      expect((await deploys()).map((d) => d.short_id)).toEqual([
+        requireFixture(anas.deploy, "Ana’s deploy"),
+      ]);
       expect(await devPushes()).toHaveLength(2);
       expect(await notes()).toHaveLength(0);
       const jobs = await t.run(async (ctx) =>

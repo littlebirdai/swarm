@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import {
   isTransientRateLimit429,
   throttleBannerContent,
@@ -852,7 +853,10 @@ describe("isApiErrorBanner", () => {
       ),
     ).toBe(true);
     expect(CONTINUE_BANNER_KINDS).toContain(
-      classifyApiErrorBanner("API Error: 500 Internal server error"),
+      requireFixture(
+        classifyApiErrorBanner("API Error: 500 Internal server error"),
+        "the server-error banner class",
+      ),
     );
   });
 

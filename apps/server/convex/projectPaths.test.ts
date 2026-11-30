@@ -119,10 +119,14 @@ describe("conversationProjectRoot", () => {
   });
 
   test("knownCheckoutRoots reads git_roots only", () => {
+    const pathOnly = {
+      git_root: undefined,
+      project_path: "/Users/a/src/cwd-only",
+    };
     const roots = knownCheckoutRoots([
       { git_root: "/Users/a/src/app/.codecast/worktrees/wt1" },
       { git_root: "/Users/a" },
-      { project_path: "/Users/a/src/cwd-only" },
+      pathOnly,
     ]);
     expect([...roots]).toEqual(["/Users/a/src/app"]);
   });

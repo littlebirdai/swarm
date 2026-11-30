@@ -289,7 +289,7 @@ describe("getConversationWithMeta", () => {
       api.conversationReads.getConversationWithMeta,
       { conversation_id: conv },
     );
-    expect(mate?.access_level).toBe("team");
+    expect(mate).toMatchObject({ access_level: "team" });
     expect(mate).toHaveProperty("peer_transfer", null);
     const mine = await as(owner).query(
       api.conversationReads.getConversationWithMeta,

@@ -1296,7 +1296,14 @@ describe("story articles", () => {
 
   test("images and instruction edits come only from sessions seen in full, numbered, with URLs kept out of the prompt", () => {
     const media = (url: string, at: number) => ({
-      images: [{ url, timestamp: at, context: `shot at ${at}` }],
+      images: [
+        {
+          url,
+          timestamp: at,
+          context: `shot at ${at}`,
+          origin: "captured during the work" as const,
+        },
+      ],
       edits: [
         {
           path: "prompts/story.md",

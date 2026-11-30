@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { makeFunctionReference } from "convex/server";
 import {
+  requireFixture,
   asUser,
   scheduledJobs,
   serverTest,
@@ -442,10 +443,17 @@ test.each(["busy", "idle"] as const)(
       if (cadence === "busy") {
         const early = await seed("mirror-jitter-early");
         await fire(1, -10);
-        expect(await mirrored()).toEqual([warm, early]);
+        expect(await mirrored()).toEqual([
+          requireFixture(warm, "the warm message"),
+          early,
+        ]);
         const late = await seed("mirror-jitter-late");
         await fire(2, 10);
-        expect(await mirrored()).toEqual([warm, early, late]);
+        expect(await mirrored()).toEqual([
+          requireFixture(warm, "the warm message"),
+          early,
+          late,
+        ]);
       } else {
         expect(await fire(1, 10)).toBe(1);
         expect(await fire(2, -10)).toBeGreaterThan(1);

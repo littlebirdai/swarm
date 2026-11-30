@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { autoSwitchCheck } from "./accountSwitch";
 import { makeFakeDb } from "./testDb";
@@ -113,7 +114,10 @@ describe("ask-first recovery", () => {
   test("a re-check rewrites the percent when the recommended account's meter moves", async () => {
     const f = fixture();
     await f.run();
-    f.device.cc_accounts.profiles[1].usage.weekly.percent = 70;
+    requireFixture(
+      f.device.cc_accounts.profiles[1].usage?.weekly,
+      "the weekly account meter",
+    ).percent = 70;
     await f.run();
     expect(
       Math.round(f.device.cc_auto_switch_state.last_decision.target_percent),

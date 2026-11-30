@@ -1,9 +1,6 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
-import {
-  performNeedsInputCheck,
-  performIdleDigestFlush,
-  IDLE_DIGEST_WINDOW_MS,
-} from "./notifications";
+import { performNeedsInputCheck } from "./notifications";
 import {
   applyPause,
   applyResume,
@@ -420,13 +417,14 @@ describe("the route up", () => {
         )
       ).id,
     );
-    old.status = "completed";
+    const oldId = requireFixture(old, "the earlier role trigger")._id;
+    await ctx.db.patch(oldId, { status: "completed" });
     const armed = await ensureRoleNeedsInputTrigger(
       ctx as any,
       tables.org_roles[1] as any,
       tables.conversations[2] as any,
     );
-    expect([armed.created, armed.id === old._id]).toEqual([true, false]);
+    expect([armed.created, armed.id === oldId]).toEqual([true, false]);
     const res = await performNeedsInputCheck(ctx as any, {
       conversation_id: "conv1",
     });
@@ -435,7 +433,7 @@ describe("the route up", () => {
       armed.id,
     ]);
     // The role's own, cancelled by the person, stays cancelled.
-    (await ctx.db.get(armed.id)).status = "completed";
+    await ctx.db.patch(armed.id, { status: "completed" });
     expect(
       await ensureRoleNeedsInputTrigger(
         ctx as any,

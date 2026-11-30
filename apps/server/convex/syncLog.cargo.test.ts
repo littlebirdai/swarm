@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeChangeTrackedDb } from "./changeLog";
 import {
@@ -262,7 +263,9 @@ describe("review: stamps, tombstones, moves", () => {
       );
       expect(page.actions.length).toBeLessThan(n);
       expect(page.hasMore).toBe(true);
-      expect(page.nextFrom).toBe(page.actions.at(-1)?.position);
+      expect(page.nextFrom).toBe(
+        requireFixture(page.actions.at(-1), "the last sync action").position,
+      );
       expect(
         page.actions.reduce((total, action) => total + cargoBytes(action), 0),
       ).toBeLessThan(RANGE_PAGE_MAX_BYTES);

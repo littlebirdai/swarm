@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 // The ground step before admission (the-line-end-to-end.md LE5, LE6) and the
 // admission rules it feeds (line-profile.md LP1, LP6), under convex-test with
 // the model call stubbed at fetch: a signal filed under a project is grounded
@@ -27,6 +28,7 @@ import {
   LINE_RUNS_PER_RUNNER,
   lineCandidates,
   lineLoadFor,
+  loadWorking,
   runnerLoad,
 } from "./orgLine";
 import { setBudgetCap } from "./lib/teamBudget";
@@ -639,11 +641,13 @@ describe("lineGround.sweep (LE5)", () => {
       project: "pr-2",
     });
     await t.run(async (ctx) => {
-      await ctx.db.patch(a.task_id, {
+      await ctx.db.patch(requireFixture(a.task_id, "the first problem ID"), {
         readiness: "ready",
         goal_ref: "pr-1",
       } as any);
-      await ctx.db.patch(b.task_id, { status: "in_progress" } as any);
+      await ctx.db.patch(requireFixture(b.task_id, "the second problem ID"), {
+        status: "in_progress",
+      } as any);
     });
     const before = stub.state.calls.length;
     expect(await sweep()).toMatchObject({
@@ -853,7 +857,7 @@ describe("admission after grounding (LP1, LP6)", () => {
     );
     expect(viaRole).toMatchObject({ working: 2, cap: LINE_RUNS_PER_RUNNER });
     // caps.cards, 2 on the checkout lead, no longer limits anything.
-    expect(admissionWait(hopRole, viaRole.working, Date.now())).toBeNull();
+    expect(admissionWait(hopRole, loadWorking(viaRole), Date.now())).toBeNull();
     expect(admissionWait(hopRole, LINE_RUNS_PER_RUNNER, Date.now())).toBe(
       "runs",
     );

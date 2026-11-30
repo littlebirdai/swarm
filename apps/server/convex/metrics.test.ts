@@ -1260,7 +1260,11 @@ describe("volume watches", () => {
       points: [{ value: 75 }],
     });
     const past = await h(readHistory)(
-      { runQuery: route, runMutation: route, scheduler: w.scheduler },
+      {
+        runQuery: route,
+        runMutation: route,
+        scheduler: w.internalCtx.scheduler,
+      },
       { watch_id: made._id },
     );
     expect(past.added).toBeGreaterThan(0);

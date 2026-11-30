@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, spyOn, test } from "bun:test";
 import { makeChangeTrackedDb } from "./changeLog";
 import {
@@ -55,7 +56,7 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
         workspace: undefined,
       });
       const row = await db.get(id);
-      expect(row.workspace).toBe(`user:${users.one}`);
+      expect(row?.workspace).toBe(`user:${users.one}`);
       const cid = await rowsFor(tdb).conversation(users.one, {
         title: "c",
       });
@@ -168,6 +169,7 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
       const planRow = (await actions(userScopeKey(users.one))).find(
         (r) => r.entity_id === String(bare),
       );
+      if (!planRow) throw new Error("Expected a synced plan");
       expect(planRow.patch.status).toBe("done");
       expect("project_id" in planRow.patch).toBe(false);
     });
@@ -287,18 +289,22 @@ describe("churn exemption (design D1)", () => {
       await tracked.patch(id, { agent_status_probe: probe });
       expect(await head(scope)).toBeNull();
       expect(await actions(scope)).toEqual([]);
-      expect((await db.get(id)).agent_status_probe).toEqual(probe);
+      expect((await db.get(id))?.agent_status_probe).toEqual(probe);
       await tracked.patch(id, {
         agent_status_probe: { ...probe, at: 200 },
         title: "After",
       });
-      expect((await head(scope)).position).toBe(1);
+      expect((await head(scope))?.position).toBe(1);
       expect((await actions(scope))[0].patch).toMatchObject({ title: "After" });
       expect((await actions(scope))[0].patch).not.toHaveProperty(
         "agent_status_probe",
       );
       expect(
-        buildCargo("conversations", await db.get(id), { full: true }).patch,
+        buildCargo(
+          "conversations",
+          requireFixture(await db.get(id), "the conversation"),
+          { full: true },
+        ).patch,
       ).not.toHaveProperty("agent_status_probe");
     });
   });
@@ -324,7 +330,7 @@ describe("churn exemption (design D1)", () => {
           100,
         );
         await tracked.patch(lastId, patch);
-        expect((await db.get(lastId)).usage_totals).toMatchObject({
+        expect((await db.get(lastId))?.usage_totals).toMatchObject({
           input: 10,
           output: 5,
           cache_read: 0,
@@ -352,7 +358,7 @@ describe("churn exemption (design D1)", () => {
       expect((await actions(scope))[0].patch).toEqual({
         title: "Updated title",
       });
-      expect((await db.get(lastId)).usage_totals).toMatchObject({
+      expect((await db.get(lastId))?.usage_totals).toMatchObject({
         input: 12,
         output: 8,
         updated_at: 200,
