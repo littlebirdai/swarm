@@ -5,11 +5,10 @@ import {
   OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
-import { claudeProjectsDirs } from "../claudeConfigDirs.js";
 import type { AgentPermissionMode } from "../config/types.js";
 import {
   checkOwnedVersion,
-  type VersionCommand,
+  describeVersionCheck,
 } from "./owned-agent-version.js";
 import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
 
@@ -27,11 +26,11 @@ const sessionIdPattern =
 export type ClaudePermissionMode = (typeof permissionModes)[number];
 
 export type ClaudeOwnedOptions = {
-  command: () => readonly [string, ...string[]];
-  versionCommand: () => VersionCommand;
+  binary: () => string;
+  spawnPrefix: () => readonly string[];
+  permissionSetting: () => AgentPermissionMode | undefined;
+  projectsDirs: () => readonly string[];
   versionTimeoutMs: number;
-  permissionMode: () => ClaudePermissionMode;
-  hasTranscript: (sessionId: string) => boolean;
   bindTranscript: (
     conversationId: string,
     sessionId: string,
@@ -60,7 +59,7 @@ export function ownedClaudeCommand(
 
 export function claudeSessionHasTranscript(
   sessionId: string,
-  projectsDirs: readonly string[] = claudeProjectsDirs(),
+  projectsDirs: readonly string[],
 ): boolean {
   return projectsDirs.some((root) => {
     let projects: string[];
@@ -95,21 +94,34 @@ export function claudeCheckpointOf(binding: ReadyBinding): {
 export function claudeOwnedProfile(
   options: ClaudeOwnedOptions,
 ): OwnedRuntimeProfile {
+  const command = () =>
+    ownedClaudeCommand(options.spawnPrefix(), options.binary());
   return {
     agent: "claude",
     provider: OWNED_CLAUDE_PROVIDER,
     isolation: OWNED_RUNTIMES.claude.transport,
     displaysMessages: false,
-    checkVersion: () =>
-      checkOwnedVersion(
-        options.versionCommand(),
+    async checkVersion() {
+      const check = await checkOwnedVersion(
+        [...command(), "--version"],
         OWNED_CLAUDE_PROVIDER.version,
         options.versionTimeoutMs,
-      ),
-    command: options.command,
+      );
+      return {
+        owned: check.status === "match",
+        message: describeVersionCheck(
+          "Claude Code",
+          OWNED_CLAUDE_PROVIDER.version,
+          check,
+        ),
+      };
+    },
+    command,
     async start(request) {
       const sessionId = randomUUID();
-      const permissionMode = options.permissionMode();
+      const permissionMode = ownedClaudePermissionMode(
+        options.permissionSetting(),
+      );
       return {
         result: {
           state: "started",
@@ -132,7 +144,10 @@ export function claudeOwnedProfile(
         sessionId,
         request.target.projectPath,
       );
-      const resume = options.hasTranscript(sessionId);
+      const resume = claudeSessionHasTranscript(
+        sessionId,
+        options.projectsDirs(),
+      );
       const { model } = request.configuration;
       return {
         checkpoint: sessionId,

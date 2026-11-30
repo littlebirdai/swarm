@@ -15,10 +15,7 @@ import type { CodexPilotDisplayEffect } from "./codex-pilot-display.js";
 import { CodexAppServerRuntimeDriver } from "./drivers/codex-app-server.js";
 import type { RuntimeDriver, RuntimeDriverRegistry } from "./driver.js";
 import type { EnsureBindingRequest } from "./types.js";
-import {
-  claudeOwnedProfile,
-  type ClaudeOwnedOptions,
-} from "./claude-owned-profile.js";
+import type { ClaudeOwnedOptions } from "./claude-owned-profile.js";
 import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
 
 const sandboxes = [
@@ -119,11 +116,16 @@ export async function codexPilotSettings(
   });
 }
 
-export function ownedProfiles(options: PilotOptions): OwnedRuntimeProfile[] {
-  return [
-    codexOwnedProfile(options),
-    ...(options.claude ? [claudeOwnedProfile(options.claude)] : []),
-  ];
+export function ownedProfiles(options: PilotOptions) {
+  const { claude } = options;
+  return {
+    immediate: [codexOwnedProfile(options)],
+    gated: async (): Promise<readonly OwnedRuntimeProfile[]> => {
+      if (!claude) return [];
+      const { claudeOwnedProfile } = await import("./claude-owned-profile.js");
+      return [claudeOwnedProfile(claude)];
+    },
+  };
 }
 
 export function codexOwnedProfile(

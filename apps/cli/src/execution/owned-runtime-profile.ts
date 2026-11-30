@@ -1,5 +1,6 @@
 import {
   FENCED_RUNTIME_CAPABILITIES,
+  OWNED_AGENTS,
   OWNED_RUNTIMES,
   ownedRuntimeHandle,
   type OwnedAgent,
@@ -9,7 +10,6 @@ import { STEER_BATON_CAPABILITY, type EdgeJson } from "@codecast/edge-contract";
 import type { ProviderOwnedSession } from "@codecast/provider-adapter";
 import type { ResumeSpec, StartSpec } from "@codecast/provider-contract";
 import type { RuntimeDriver } from "./driver.js";
-import type { OwnedVersionCheck } from "./owned-agent-version.js";
 import type {
   EnsureBindingRequest,
   RuntimeStartRequest,
@@ -32,7 +32,9 @@ export interface OwnedRuntimeProfile {
   readonly provider: { readonly agent: OwnedAgent; readonly version: string };
   readonly isolation: string;
   readonly displaysMessages: boolean;
-  readonly checkVersion: (() => Promise<OwnedVersionCheck>) | null;
+  readonly checkVersion:
+    | (() => Promise<{ owned: boolean; message: string }>)
+    | null;
   command(): readonly [string, ...string[]];
   start(
     request: RuntimeStartRequest,
@@ -116,4 +118,47 @@ export function ownedOnlyDriver(agent: OwnedAgent): RuntimeDriver {
     stop: async () => {},
     quarantine: async () => {},
   };
+}
+
+export const OWNED_VERSION_TIMEOUT_MS = 10_000;
+
+export class OwnedProfileSet {
+  private readonly ready = new Set<OwnedAgent>();
+  private readonly profiles: OwnedRuntimeProfile[];
+  private checking?: Promise<void>;
+
+  constructor(
+    immediate: readonly OwnedRuntimeProfile[],
+    private readonly gated: () => Promise<readonly OwnedRuntimeProfile[]>,
+    private readonly log: (message: string) => void,
+  ) {
+    this.profiles = [...immediate];
+    for (const profile of immediate) this.ready.add(profile.agent);
+  }
+
+  ownedAgents(): OwnedAgent[] {
+    return OWNED_AGENTS.filter((agent) => this.ready.has(agent));
+  }
+
+  select(request: EnsureBindingRequest): OwnedRuntimeProfile | undefined {
+    return this.profiles.find(
+      (profile) =>
+        this.ready.has(profile.agent) && profileHandles(profile, request),
+    );
+  }
+
+  checkVersions(): Promise<void> {
+    return (this.checking ??= this.gated().then((gated) =>
+      Promise.all(
+        gated.map(async (profile) => {
+          const check = await profile.checkVersion?.();
+          if (!check) return;
+          this.log(`[owned-${profile.agent}] ${check.message}`);
+          if (!check.owned) return;
+          this.profiles.push(profile);
+          this.ready.add(profile.agent);
+        }),
+      ).then(() => {}),
+    ));
+  }
 }

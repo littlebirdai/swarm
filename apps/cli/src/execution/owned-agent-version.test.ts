@@ -9,7 +9,7 @@ const claude = (...env: string[]) =>
   ["/usr/bin/env", ...env, process.execPath, fake, "--version"] as const;
 
 test("an installed version that equals the pin matches", async () => {
-  expect(await checkOwnedVersion(claude(), "2.1.319")).toEqual({
+  expect(await checkOwnedVersion(claude(), "2.1.319", 5_000)).toEqual({
     status: "match",
     version: "2.1.319",
   });
@@ -17,7 +17,11 @@ test("an installed version that equals the pin matches", async () => {
 
 test("another installed version is a mismatch", async () => {
   expect(
-    await checkOwnedVersion(claude("FAKE_CLAUDE_VERSION=2.1.400"), "2.1.319"),
+    await checkOwnedVersion(
+      claude("FAKE_CLAUDE_VERSION=2.1.400"),
+      "2.1.319",
+      5_000,
+    ),
   ).toEqual({ status: "mismatch", version: "2.1.400" });
 });
 
@@ -28,6 +32,7 @@ test("a missing binary reports missing", async () => {
       await checkOwnedVersion(
         [join(directory, "claude"), "--version"],
         "2.1.319",
+        5_000,
       ),
     ).toEqual({ status: "missing" });
   } finally {

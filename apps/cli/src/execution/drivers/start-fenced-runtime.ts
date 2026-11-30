@@ -14,11 +14,8 @@ import {
   type PilotOptions,
 } from "../codex-pilot-settings.js";
 import type { ExecutionConvexTransport } from "../convexControlPlane.js";
-import { OWNED_VERSION_TIMEOUT_MS } from "../owned-agent-version.js";
-import {
-  claudeSessionHasTranscript,
-  type ClaudeOwnedOptions,
-} from "../claude-owned-profile.js";
+import type { ClaudeOwnedOptions } from "../claude-owned-profile.js";
+import { OWNED_VERSION_TIMEOUT_MS } from "../owned-runtime-profile.js";
 import { RuntimeDriverRegistry } from "../driver.js";
 import {
   FENCED_TMUX_TAG_NAMES,
@@ -39,10 +36,7 @@ export type FencedRuntimeHost = {
   codexCommand: PilotOptions["command"];
   codexPermissions: PilotOptions["permissions"];
   codexInstructions: PilotOptions["instructions"];
-  claudeCommand: ClaudeOwnedOptions["command"];
-  claudeVersionCommand: ClaudeOwnedOptions["versionCommand"];
-  claudeBindTranscript: ClaudeOwnedOptions["bindTranscript"];
-  claudePermissionMode: ClaudeOwnedOptions["permissionMode"];
+  claude: Omit<ClaudeOwnedOptions, "versionTimeoutMs">;
   display: PilotOptions["display"];
   tmux: {
     sizeArgs: readonly string[];
@@ -83,14 +77,7 @@ export async function startFencedExecutionRuntime(
     command: host.codexCommand,
     permissions: host.codexPermissions,
     instructions: host.codexInstructions,
-    claude: {
-      command: host.claudeCommand,
-      versionCommand: host.claudeVersionCommand,
-      versionTimeoutMs: OWNED_VERSION_TIMEOUT_MS,
-      bindTranscript: host.claudeBindTranscript,
-      permissionMode: host.claudePermissionMode,
-      hasTranscript: claudeSessionHasTranscript,
-    },
+    claude: { ...host.claude, versionTimeoutMs: OWNED_VERSION_TIMEOUT_MS },
     display: host.display,
     log: host.log,
   });

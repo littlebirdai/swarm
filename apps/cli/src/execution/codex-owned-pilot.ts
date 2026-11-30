@@ -28,6 +28,7 @@ import {
   type PilotOptions,
 } from "./codex-pilot-settings.js";
 import {
+  OwnedProfileSet,
   ownedOnlyDriver,
   profileOwns,
   reopenSpec,
@@ -57,7 +58,6 @@ import {
   type ParkRecord,
 } from "./codex-pilot-cleanup.js";
 import { CodexOwnedChildren } from "./codex-owned-children.js";
-import { OwnedProfileSet } from "./owned-profile-set.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 import type { RuntimeDriver } from "./driver.js";
 import type {
@@ -133,8 +133,12 @@ export class CodexOwnedPilot {
     private readonly isCurrent: () => boolean = () => true,
     private readonly profile?: OwnedRuntimeProfile,
   ) {
+    const owned = profile
+      ? { immediate: [], gated: async () => [] }
+      : ownedProfiles(options);
     this.profiles = new OwnedProfileSet(
-      profile ? [] : ownedProfiles(options),
+      owned.immediate,
+      owned.gated,
       options.log,
     );
     this.errorClearer = new PilotErrorClearer(this.options.display, (message) =>

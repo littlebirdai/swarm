@@ -1,4 +1,7 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   FENCED_RUNTIME_CAPABILITIES,
   type ReadyBinding,
@@ -33,22 +36,29 @@ const request: RuntimeStartRequest = {
 };
 
 const bound: string[] = [];
+const projects = mkdtempSync(join(tmpdir(), "owned-claude-projects-"));
+afterAll(() => rmSync(projects, { recursive: true, force: true }));
 
-function profile(transcripts: Set<string>) {
+function writeTranscript(sessionId: string) {
+  mkdirSync(join(projects, "project"), { recursive: true });
+  writeFileSync(join(projects, "project", `${sessionId}.jsonl`), "");
+}
+
+function profile() {
   return claudeOwnedProfile({
-    command: () => ["claude"],
-    versionCommand: () => ["claude", "--version"],
+    binary: () => "claude",
+    spawnPrefix: () => [],
+    permissionSetting: () => "default",
+    projectsDirs: () => [projects],
     versionTimeoutMs: 1_000,
-    permissionMode: () => "default",
-    hasTranscript: (id) => transcripts.has(id),
     bindTranscript: async (conversationId, sessionId, cwd) => {
       bound.push(`${conversationId}:${sessionId}:${cwd}`);
     },
   });
 }
 
-async function readyBinding(transcripts: Set<string>): Promise<ReadyBinding> {
-  const started = await profile(transcripts).start(request, () => {
+async function readyBinding(): Promise<ReadyBinding> {
+  const started = await profile().start(request, () => {
     throw new Error("a Claude start opens no process");
   });
   if (started.result.state !== "started") throw new Error("not started");
@@ -71,9 +81,8 @@ async function readyBinding(transcripts: Set<string>): Promise<ReadyBinding> {
 }
 
 test("a Claude session without a transcript reopens as a start with the same session id", async () => {
-  const transcripts = new Set<string>();
-  const binding = await readyBinding(transcripts);
-  expect(await profile(transcripts).reopen(binding, request)).toEqual({
+  const binding = await readyBinding();
+  expect(await profile().reopen(binding, request)).toEqual({
     checkpoint: binding.runtimeId,
     resume: false,
     options: {
@@ -83,8 +92,8 @@ test("a Claude session without a transcript reopens as a start with the same ses
     },
   });
   expect(bound.at(-1)).toBe(`conversation:${binding.runtimeId}:/fixture`);
-  transcripts.add(binding.runtimeId);
-  expect(await profile(transcripts).reopen(binding, request)).toEqual({
+  writeTranscript(binding.runtimeId);
+  expect(await profile().reopen(binding, request)).toEqual({
     checkpoint: binding.runtimeId,
     resume: true,
     options: { permissionMode: "default", model: "opus" },
@@ -92,7 +101,7 @@ test("a Claude session without a transcript reopens as a start with the same ses
 });
 
 test("a Claude checkpoint must name the binding's session and a known mode", async () => {
-  const binding = await readyBinding(new Set());
+  const binding = await readyBinding();
   expect(claudeCheckpointOf(binding).sessionId).toBe(binding.runtimeId);
   for (const handle of [
     binding.handle.replace(binding.runtimeId, crypto.randomUUID()),

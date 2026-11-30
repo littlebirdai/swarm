@@ -1200,10 +1200,6 @@ import {
   forgetProcessExecutionConversation,
 } from "./execution/index.js";
 import { startFencedExecutionRuntime } from "./execution/drivers/start-fenced-runtime.js";
-import {
-  ownedClaudeCommand,
-  ownedClaudePermissionMode,
-} from "./execution/claude-owned-profile.js";
 import { providerKeySourcePrefix } from "./providerKeyLaunch.js";
 import {
   providerKeyStorePath,
@@ -41553,15 +41549,13 @@ async function main(): Promise<void> {
     codexCommand: () => [launchBinary("codex"), "app-server"],
     codexPermissions: () => resolveCodexPermissionDefaults(activeConfig),
     codexInstructions: buildCodexStableContext.bind(null, activeConfig),
-    claudeCommand: () =>
-      ownedClaudeCommand(disclaimArgv(), launchBinary("claude", { warn: log })),
-    claudeVersionCommand: () => [
-      launchBinary("claude", { warn: log }),
-      "--version",
-    ],
-    claudeBindTranscript: bindSessionToConversation,
-    claudePermissionMode: () =>
-      ownedClaudePermissionMode(activeConfig?.agent_permission_modes?.claude),
+    claude: {
+      binary: () => launchBinary("claude", { warn: log }),
+      spawnPrefix: disclaimArgv,
+      permissionSetting: () => activeConfig?.agent_permission_modes?.claude,
+      projectsDirs: () => claudeProjectsDirs(),
+      bindTranscript: bindSessionToConversation,
+    },
     display: {
       syncService,
       retryQueue,

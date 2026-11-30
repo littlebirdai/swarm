@@ -15,7 +15,6 @@ import {
 import type { RetryQueue } from "../retryQueue.js";
 import type { SyncService } from "../syncService.js";
 import { strictStub } from "../test-helpers/strictStub.js";
-import { claudeSessionHasTranscript } from "./claude-owned-profile.js";
 import { createCodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import { FileExecutionOperationJournal } from "./local-journal.js";
@@ -226,32 +225,26 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
       }),
       instructions: async () => undefined,
       claude: {
-        command: () => [
-          "/usr/bin/env",
-          `FAKE_CLAUDE_DIR=${directory}`,
-          process.execPath,
-          fake,
-        ],
-        versionCommand: () =>
+        binary: () =>
+          version === "missing" ? join(directory, "no-such-claude") : fake,
+        spawnPrefix: () =>
           version === "missing"
-            ? [join(directory, "no-such-claude"), "--version"]
+            ? []
             : [
                 "/usr/bin/env",
+                `FAKE_CLAUDE_DIR=${directory}`,
                 ...(version === "hang" ? ["FAKE_CLAUDE_VERSION_HANG=1"] : []),
                 ...(version === "mismatch"
                   ? ["FAKE_CLAUDE_VERSION=2.1.400"]
                   : []),
                 process.execPath,
-                fake,
-                "--version",
               ],
+        permissionSetting: () => "bypass",
+        projectsDirs: () => [join(directory, "projects")],
         versionTimeoutMs: 1_000,
         bindTranscript: async (conversationId, sessionId, cwd) => {
           bound.push({ conversationId, sessionId, cwd });
         },
-        permissionMode: () => "bypassPermissions",
-        hasTranscript: (sessionId) =>
-          claudeSessionHasTranscript(sessionId, [join(directory, "projects")]),
       },
       display: {
         syncService,

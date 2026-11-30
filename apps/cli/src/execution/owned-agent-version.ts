@@ -1,7 +1,5 @@
 import { execFileAsync } from "../proc.js";
 
-export const OWNED_VERSION_TIMEOUT_MS = 10_000;
-
 export type OwnedVersionCheck =
   | { status: "match"; version: string }
   | { status: "mismatch"; version: string }
@@ -46,7 +44,7 @@ function classify(error: unknown): OwnedVersionCheck {
 export async function checkOwnedVersion(
   argv: VersionCommand,
   expected: string,
-  timeoutMs = OWNED_VERSION_TIMEOUT_MS,
+  timeoutMs: number,
   run: VersionRun = runVersion,
 ): Promise<OwnedVersionCheck> {
   let timer: ReturnType<typeof setTimeout> | undefined;
