@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import expectations from "./expectations.json";
+import { assignModelShards } from "./model-shards";
+
+test("assigns each registered config once, regardless of input order", () => {
+  const configs = Object.values(expectations).flatMap((model) =>
+    Object.entries(model).map(([name, expected]) => ({ name, expected })),
+  );
+  const shards = assignModelShards(configs, 4);
+
+  expect(
+    shards
+      .flat()
+      .map(({ name }) => name)
+      .sort(),
+  ).toEqual(configs.map(({ name }) => name).sort());
+  expect(assignModelShards(configs.toReversed(), 4)).toEqual(shards);
+});
+
+test("balances large searches and small configs that start TLC more than once", () => {
+  const configs = [
+    {
+      name: "large",
+      expected: { distinctStates: 180_000, violations: [] },
+      cost: 4,
+    },
+    {
+      name: "repeats",
+      expected: { violations: ["Safety", "Ordering"] },
+      cost: 3,
+    },
+    { name: "small-a", expected: { violations: [] }, cost: 1 },
+    { name: "small-b", expected: { violations: [] }, cost: 1 },
+    { name: "small-c", expected: { violations: [] }, cost: 1 },
+  ];
+  const shards = assignModelShards(configs, 2);
+
+  expect(
+    shards.map((shard) => shard.reduce((sum, config) => sum + config.cost, 0)),
+  ).toEqual([5, 5]);
+});

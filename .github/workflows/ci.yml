@@ -634,13 +634,17 @@ jobs:
         run: xvfb-run -a bun run test
 
   test-models:
-    name: protocol models
+    name: protocol models (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [code_paths]
     if: needs.code_paths.outputs.run_test_models == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
@@ -648,12 +652,13 @@ jobs:
         with:
           deps: none
 
-      - name: Unit tests (TLC output)
+      - name: Unit tests (model runner)
+        if: matrix.shard == 1
         working-directory: tests/models
         run: bun test
 
       - name: Check protocol models
-        run: JAVA_HOME="$JAVA_HOME_17_X64" bun tests/models/run-models.ts
+        run: JAVA_HOME="$JAVA_HOME_17_X64" bun tests/models/run-models.ts --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
   # `cast computer` needs a Mac, a Swift toolchain and a real signed bundle, so
   # none of it can run on the ubuntu lanes above. ADVISORY on purpose: it is
