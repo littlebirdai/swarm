@@ -75,6 +75,12 @@ counterexamples from the original bounded checks.
 - **OutboxMove** models unsent work across a storage migration, a crash, a
   rollback, and sign-out. It checks that each action reaches the server at most
   once, under its own account, and eventually arrives or is discarded at sign-out.
+- **OwnedSessionLifecycle** models an owned (fenced) session across startup,
+  active turns, turn- and fence-scoped Escape interrupts, parking, process crash
+  or lease loss, kill/close, pre-kill late settles, daemon restart (D27), and
+  explicit resume/restart/repair. It checks stop finality, turn/fence interrupt
+  isolation, lease/pilot parity, clean startup-kill recovery, pre-kill settle
+  cancellation, and `RecoverableToReady` liveness.
 - **PromptAnswer** models the path from an answer on a prompt card to the agent.
   It checks that one eligible person can settle the current prompt and that a
   stale answer cannot reach a later prompt.

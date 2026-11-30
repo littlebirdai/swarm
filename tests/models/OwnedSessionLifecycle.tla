@@ -1,9 +1,8 @@
 ---- MODULE OwnedSessionLifecycle ----
-(* An owned (fenced) session across start, active turns, turn- and fence-scoped
-   Escape interrupts, parking, kill, daemon restarts (D27), and explicit resume.
-   Provider reopen resets the local turn counter, so a fresh lease fencing token
-   is required to stop a pre-restart Escape from hitting a new turn with the
-   same local turn number. *)
+(* Complete state x event model of an owned (fenced) session matching
+   docs/architecture/owned-session-lifecycle.md. Covers binding epochs,
+   conversation stop state, pilot, run lease, pre-kill late settles,
+   turn/fence-scoped Escape interrupts, startup kills, and recovery liveness. *)
 EXTENDS Naturals
 
 CONSTANTS
@@ -11,15 +10,17 @@ CONSTANTS
   CleanStopDuringStart,
   InterruptChecksTurn,
   InterruptChecksFence,
+  CancelPreKillSettle,
+  RecoverAmbiguousOnRestart,
   MaxTurn,
   MaxGen,
   MaxToken
 
 VARIABLES
   convStatus,            \* server: "active" | "stopped"
-  bindingState,          \* server: "requested" | "starting" | "ready" | "stuck"
+  bindingState,          \* server: "requested" | "starting" | "ready" | "start-ambiguous" | "quarantined"
   resumeGen,             \* server: 0..MaxGen
-  restartGen,            \* server: 0..MaxGen (explicit restart only)
+  restartGen,            \* server: 0..MaxGen (explicit restart / repair only)
   leaseToken,            \* server: monotonic lease fencing token (0..MaxToken)
   leaseHeld,             \* server: TRUE while daemon holds the run lease
   staleStartClaim,       \* daemon: TRUE when a start claim from an earlier feed poll is in flight
@@ -27,16 +28,20 @@ VARIABLES
   parkedGen,             \* daemon: resumeGen at park time
   pilotRestartGen,       \* daemon: restartGen when pilot opened
   turn,                  \* daemon: 0 = idle, 1..MaxTurn = active local turn
-  localTurnCounter,      \* resets on Park, FeedRestart, and DaemonRestart
+  localTurnCounter,      \* resets on Park, FeedRestart, Crash/LeaseLoss, and DaemonRestart
   pendingInterruptTurn,  \* 0 = none, 1..MaxTurn = Escape naming that local turn
   pendingInterruptToken, \* 0 = none, 1..MaxToken = Escape fencing token
+  preKillMsgInFlight,    \* TRUE when a delivery started before a kill is still unsettled
+  preKillMsgRequeued,    \* TRUE if a late settle after kill requeued a pre-kill message
+  startupKillStuck,      \* TRUE if a kill during startup wedged the binding
   respawnedWhileStopped, \* TRUE if daemon launched while convStatus = "stopped"
   wrongTurnInterrupted   \* TRUE if an interrupt hit a different turn or lease
 
 vars == <<
   convStatus, bindingState, resumeGen, restartGen, leaseToken, leaseHeld,
   staleStartClaim, pilot, parkedGen, pilotRestartGen, turn, localTurnCounter,
-  pendingInterruptTurn, pendingInterruptToken, respawnedWhileStopped,
+  pendingInterruptTurn, pendingInterruptToken, preKillMsgInFlight,
+  preKillMsgRequeued, startupKillStuck, respawnedWhileStopped,
   wrongTurnInterrupted
 >>
 
@@ -55,6 +60,9 @@ Init ==
   /\ localTurnCounter = 0
   /\ pendingInterruptTurn = 0
   /\ pendingInterruptToken = 0
+  /\ preKillMsgInFlight = FALSE
+  /\ preKillMsgRequeued = FALSE
+  /\ startupKillStuck = FALSE
   /\ respawnedWhileStopped = FALSE
   /\ wrongTurnInterrupted = FALSE
 
@@ -71,8 +79,9 @@ ReadFeedForStart ==
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, leaseToken, leaseHeld,
        pilot, parkedGen, pilotRestartGen, turn, localTurnCounter,
-       pendingInterruptTurn, pendingInterruptToken,
-       respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptTurn, pendingInterruptToken, preKillMsgInFlight,
+       preKillMsgRequeued, startupKillStuck, respawnedWhileStopped,
+       wrongTurnInterrupted
      >>
 
 \* In-flight start claim reaches claimExecutionStartInDb (requested -> starting).
@@ -85,8 +94,9 @@ ClaimStart ==
   /\ UNCHANGED <<
        convStatus, resumeGen, restartGen, leaseToken, leaseHeld, pilot,
        parkedGen, pilotRestartGen, turn, localTurnCounter,
-       pendingInterruptTurn, pendingInterruptToken,
-       respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptTurn, pendingInterruptToken, preKillMsgInFlight,
+       preKillMsgRequeued, startupKillStuck, respawnedWhileStopped,
+       wrongTurnInterrupted
      >>
 
 \* Daemon finishes starting provider and calls publishReadyBindingInDb.
@@ -99,12 +109,27 @@ PublishReady ==
             /\ leaseToken' = leaseToken + 1
             /\ pilotRestartGen' = restartGen
             /\ respawnedWhileStopped' = (respawnedWhileStopped \/ convStatus = "stopped")
-       ELSE /\ bindingState' = IF CleanStopDuringStart THEN "requested" ELSE "stuck"
+            /\ UNCHANGED startupKillStuck
+       ELSE /\ bindingState' = IF CleanStopDuringStart THEN "requested" ELSE "quarantined"
+            /\ startupKillStuck' = (startupKillStuck \/ ~CleanStopDuringStart)
             /\ UNCHANGED <<pilot, leaseHeld, leaseToken, pilotRestartGen, respawnedWhileStopped>>
   /\ UNCHANGED <<
        convStatus, resumeGen, restartGen, staleStartClaim, parkedGen, turn,
        localTurnCounter, pendingInterruptTurn, pendingInterruptToken,
-       wrongTurnInterrupted
+       preKillMsgInFlight, preKillMsgRequeued, wrongTurnInterrupted
+     >>
+
+\* Start fails ambiguously before ready publication (publishStartOutcomeInDb).
+PublishStartAmbiguous ==
+  /\ bindingState = "starting"
+  /\ convStatus = "active"
+  /\ bindingState' = "start-ambiguous"
+  /\ UNCHANGED <<
+       convStatus, resumeGen, restartGen, leaseToken, leaseHeld,
+       staleStartClaim, pilot, parkedGen, pilotRestartGen, turn,
+       localTurnCounter, pendingInterruptTurn, pendingInterruptToken,
+       preKillMsgInFlight, preKillMsgRequeued, startupKillStuck,
+       respawnedWhileStopped, wrongTurnInterrupted
      >>
 
 \* Work feed wakes a ready binding's daemon pilot with a new lease fencing token.
@@ -123,10 +148,11 @@ FeedWake ==
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, parkedGen, turn,
        localTurnCounter, pendingInterruptTurn, pendingInterruptToken,
+       preKillMsgInFlight, preKillMsgRequeued, startupKillStuck,
        wrongTurnInterrupted
      >>
 
-\* Explicit restart gracefully drains and reopens a live running pilot.
+\* Explicit restart / repair gracefully drains and reopens a live running pilot.
 FeedRestart ==
   /\ FeedOffered
   /\ bindingState = "ready"
@@ -137,36 +163,53 @@ FeedRestart ==
   /\ pilotRestartGen' = restartGen
   /\ turn' = 0
   /\ localTurnCounter' = 0
+  /\ preKillMsgInFlight' = FALSE
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, leaseHeld,
        staleStartClaim, pilot, parkedGen, pendingInterruptTurn,
-       pendingInterruptToken, respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptToken, preKillMsgRequeued, startupKillStuck,
+       respawnedWhileStopped, wrongTurnInterrupted
      >>
 
-\* Running pilot starts a new local turn.
+\* Running pilot starts a new local turn from a human send / delivery permit.
 StartTurn ==
   /\ pilot = "running"
   /\ turn = 0
   /\ localTurnCounter < MaxTurn
   /\ turn' = localTurnCounter + 1
   /\ localTurnCounter' = localTurnCounter + 1
+  /\ preKillMsgInFlight' = TRUE
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, leaseToken, leaseHeld,
        staleStartClaim, pilot, parkedGen, pilotRestartGen,
-       pendingInterruptTurn, pendingInterruptToken,
-       respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptTurn, pendingInterruptToken, preKillMsgRequeued,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
      >>
 
-\* Active turn finishes normally.
+\* Active turn finishes normally and delivery settles.
 EndTurn ==
   /\ pilot = "running"
   /\ turn > 0
   /\ turn' = 0
+  /\ preKillMsgInFlight' = FALSE
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, leaseToken, leaseHeld,
        staleStartClaim, pilot, parkedGen, pilotRestartGen, localTurnCounter,
-       pendingInterruptTurn, pendingInterruptToken,
-       respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptTurn, pendingInterruptToken, preKillMsgRequeued,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
+     >>
+
+\* Late retryable or proven-no-effect settle arrives after Kill while releasing.
+LateSettleAfterKill ==
+  /\ convStatus = "stopped"
+  /\ preKillMsgInFlight
+  /\ preKillMsgInFlight' = FALSE
+  /\ preKillMsgRequeued' = (preKillMsgRequeued \/ ~CancelPreKillSettle)
+  /\ UNCHANGED <<
+       convStatus, bindingState, resumeGen, restartGen, leaseToken, leaseHeld,
+       staleStartClaim, pilot, parkedGen, pilotRestartGen, turn,
+       localTurnCounter, pendingInterruptTurn, pendingInterruptToken,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
      >>
 
 \* User presses Escape during an active turn; server stamps turn and lease token.
@@ -178,7 +221,8 @@ SendEscape ==
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, leaseToken, leaseHeld,
        staleStartClaim, pilot, parkedGen, pilotRestartGen, turn,
-       localTurnCounter, respawnedWhileStopped, wrongTurnInterrupted
+       localTurnCounter, preKillMsgInFlight, preKillMsgRequeued,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
      >>
 
 \* Daemon delivers Escape to the owned pilot.
@@ -191,12 +235,13 @@ DeliverEscape ==
          sameActualTurn == (turn = pendingInterruptTurn) /\ (leaseToken = pendingInterruptToken)
      IN IF pilot = "running" /\ turn > 0 /\ turnMatches /\ fenceMatches
           THEN /\ turn' = 0
+               /\ preKillMsgInFlight' = FALSE
                /\ wrongTurnInterrupted' = (wrongTurnInterrupted \/ ~sameActualTurn)
-          ELSE UNCHANGED <<turn, wrongTurnInterrupted>>
+          ELSE UNCHANGED <<turn, preKillMsgInFlight, wrongTurnInterrupted>>
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, leaseToken, leaseHeld,
        staleStartClaim, pilot, parkedGen, pilotRestartGen, localTurnCounter,
-       respawnedWhileStopped
+       preKillMsgRequeued, startupKillStuck, respawnedWhileStopped
      >>
 
 \* Idle pilot parks cleanly; provider process closes and releases lease.
@@ -210,10 +255,27 @@ Park ==
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, leaseToken,
        staleStartClaim, pilotRestartGen, turn, pendingInterruptTurn,
-       pendingInterruptToken, respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptToken, preKillMsgInFlight, preKillMsgRequeued,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
      >>
 
-\* Server kills the session; daemon begins closing any live pilot.
+\* Provider process crash or lease loss closes pilot and releases lease.
+ProcessCrashOrLeaseLoss ==
+  /\ pilot = "running"
+  /\ pilot' = "parked"
+  /\ leaseHeld' = FALSE
+  /\ parkedGen' = resumeGen
+  /\ turn' = 0
+  /\ localTurnCounter' = 0
+  /\ preKillMsgInFlight' = FALSE
+  /\ UNCHANGED <<
+       convStatus, bindingState, resumeGen, restartGen, leaseToken,
+       staleStartClaim, pilotRestartGen, pendingInterruptTurn,
+       pendingInterruptToken, preKillMsgRequeued, startupKillStuck,
+       respawnedWhileStopped, wrongTurnInterrupted
+     >>
+
+\* Server kills or closes the session; daemon begins closing any live pilot.
 Kill ==
   /\ convStatus = "active"
   /\ convStatus' = "stopped"
@@ -223,7 +285,8 @@ Kill ==
   /\ UNCHANGED <<
        bindingState, resumeGen, restartGen, leaseToken, leaseHeld,
        staleStartClaim, parkedGen, pilotRestartGen, pendingInterruptTurn,
-       pendingInterruptToken, respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptToken, preKillMsgInFlight, preKillMsgRequeued,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
      >>
 
 \* Daemon finishes closing a stopping pilot and releases its lease even while stopped.
@@ -234,8 +297,9 @@ FinishStop ==
   /\ UNCHANGED <<
        convStatus, bindingState, resumeGen, restartGen, leaseToken,
        staleStartClaim, parkedGen, pilotRestartGen, turn, localTurnCounter,
-       pendingInterruptTurn, pendingInterruptToken,
-       respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptTurn, pendingInterruptToken, preKillMsgInFlight,
+       preKillMsgRequeued, startupKillStuck, respawnedWhileStopped,
+       wrongTurnInterrupted
      >>
 
 \* Decision D27: daemon restart ends every owned run, releases lease, and resets local turn counter.
@@ -248,35 +312,41 @@ DaemonRestart ==
   /\ parkedGen' = 0
   /\ turn' = 0
   /\ localTurnCounter' = 0
+  /\ preKillMsgInFlight' = FALSE
   /\ UNCHANGED <<
        convStatus, resumeGen, restartGen, leaseToken, pilotRestartGen,
-       pendingInterruptTurn, pendingInterruptToken,
-       respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptTurn, pendingInterruptToken, preKillMsgRequeued,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
      >>
 
-\* Gentle resume revives a stopped session or wakes a parked one; on a running pilot it leaves pilot and turn untouched.
+\* Gentle resume (or human send revival): revives stopped/ambiguous/quarantined; leaves running pilot undisturbed.
 GentleResume ==
   /\ resumeGen < MaxGen
+  /\ (bindingState \in {"start-ambiguous", "quarantined"} => RecoverAmbiguousOnRestart)
   /\ convStatus' = "active"
+  /\ bindingState' = IF bindingState \in {"start-ambiguous", "quarantined"} THEN "requested" ELSE bindingState
   /\ resumeGen' = resumeGen + 1
   /\ UNCHANGED <<
-       bindingState, restartGen, leaseToken, leaseHeld, staleStartClaim, pilot,
-       parkedGen, pilotRestartGen, turn, localTurnCounter,
-       pendingInterruptTurn, pendingInterruptToken,
-       respawnedWhileStopped, wrongTurnInterrupted
+       restartGen, leaseToken, leaseHeld, staleStartClaim, pilot, parkedGen,
+       pilotRestartGen, turn, localTurnCounter, pendingInterruptTurn,
+       pendingInterruptToken, preKillMsgInFlight, preKillMsgRequeued,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
      >>
 
-\* Explicit restart revives or restarts the session by bumping both resumeGen and restartGen.
+\* Explicit restart / repair: revives or restarts the session and mints a fresh epoch if ambiguous/quarantined.
 ExplicitRestart ==
   /\ resumeGen < MaxGen
   /\ restartGen < MaxGen
+  /\ (bindingState \in {"start-ambiguous", "quarantined"} => RecoverAmbiguousOnRestart)
   /\ convStatus' = "active"
+  /\ bindingState' = IF bindingState \in {"start-ambiguous", "quarantined"} THEN "requested" ELSE bindingState
   /\ resumeGen' = resumeGen + 1
   /\ restartGen' = restartGen + 1
   /\ UNCHANGED <<
-       bindingState, leaseToken, leaseHeld, staleStartClaim, pilot, parkedGen,
+       leaseToken, leaseHeld, staleStartClaim, pilot, parkedGen,
        pilotRestartGen, turn, localTurnCounter, pendingInterruptTurn,
-       pendingInterruptToken, respawnedWhileStopped, wrongTurnInterrupted
+       pendingInterruptToken, preKillMsgInFlight, preKillMsgRequeued,
+       startupKillStuck, respawnedWhileStopped, wrongTurnInterrupted
      >>
 
 AtBound ==
@@ -284,22 +354,26 @@ AtBound ==
   /\ ~staleStartClaim
   /\ bindingState # "starting"
   /\ pilot # "stopping"
+  /\ ~preKillMsgInFlight
   /\ \/ (convStatus = "stopped" /\ pilot = "none" /\ resumeGen = MaxGen)
      \/ (leaseToken = MaxToken /\ pilot \in {"none", "parked"} /\ (convStatus = "active" => resumeGen = MaxGen))
-     \/ (bindingState = "stuck" /\ resumeGen = MaxGen)
+     \/ (bindingState \in {"start-ambiguous", "quarantined"} /\ ~RecoverAmbiguousOnRestart)
   /\ UNCHANGED vars
 
 Next ==
   \/ ReadFeedForStart
   \/ ClaimStart
   \/ PublishReady
+  \/ PublishStartAmbiguous
   \/ FeedWake
   \/ FeedRestart
   \/ StartTurn
   \/ EndTurn
+  \/ LateSettleAfterKill
   \/ SendEscape
   \/ DeliverEscape
   \/ Park
+  \/ ProcessCrashOrLeaseLoss
   \/ Kill
   \/ FinishStop
   \/ DaemonRestart
@@ -309,9 +383,34 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
+FairSpec ==
+  /\ Spec
+  /\ WF_vars(FinishStop)
+  /\ WF_vars(ReadFeedForStart)
+  /\ WF_vars(ClaimStart)
+  /\ WF_vars(PublishReady)
+  /\ WF_vars(FeedWake)
+  /\ WF_vars(GentleResume)
+  /\ WF_vars(ExplicitRestart)
+
 NoRespawnWhileStopped == ~respawnedWhileStopped
 InterruptOnlyNamedTurn == ~wrongTurnInterrupted
 StoppedHasNoActiveTurn == convStatus = "stopped" => turn = 0
 LeaseHeldMatchesPilot == leaseHeld <=> pilot \in {"running", "stopping"}
-RecoverableAfterStartupKill == bindingState # "stuck"
+RecoverableAfterStartupKill == ~startupKillStuck
+NoPreKillMessageRequeued == ~preKillMsgRequeued
+
+NoMoreFaults ==
+  ~Kill /\ ~PublishStartAmbiguous /\ ~ProcessCrashOrLeaseLoss /\ ~DaemonRestart /\ ~Park
+
+\* From any stopped, start-ambiguous, or quarantined state (with budget and no further faults),
+\* explicit resume/restart reaches ready with an active session.
+RecoverableToReady ==
+  (
+    <>[][NoMoreFaults]_vars
+    /\ [](leaseToken < MaxToken \/ bindingState = "ready")
+    /\ []((convStatus = "stopped" \/ bindingState \in {"start-ambiguous", "quarantined"}) => resumeGen < MaxGen)
+  ) =>
+    ((convStatus = "stopped" \/ bindingState \in {"start-ambiguous", "quarantined"})
+      ~> (bindingState = "ready" /\ convStatus = "active"))
 ====

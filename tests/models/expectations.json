@@ -770,65 +770,98 @@
   "OwnedSessionLifecycle": {
     "owned-session-lifecycle": {
       "violations": [],
-      "distinctStates": 1047,
+      "distinctStates": 1454,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
         "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill"
+        "RecoverableAfterStartupKill",
+        "NoPreKillMessageRequeued"
       ],
-      "properties": []
+      "properties": ["RecoverableToReady"]
     },
-    "owned-session-lifecycle-no-clean-start-stop": {
-      "violations": ["RecoverableAfterStartupKill"],
-      "distinctStates": 33,
+    "owned-session-lifecycle-no-ambiguous-recovery": {
+      "violations": ["RecoverableToReady"],
+      "distinctStates": 1454,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
         "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill"
+        "RecoverableAfterStartupKill",
+        "NoPreKillMessageRequeued"
+      ],
+      "properties": ["RecoverableToReady"]
+    },
+    "owned-session-lifecycle-no-clean-start-stop": {
+      "violations": ["RecoverableAfterStartupKill"],
+      "distinctStates": 35,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoRespawnWhileStopped",
+        "InterruptOnlyNamedTurn",
+        "StoppedHasNoActiveTurn",
+        "LeaseHeldMatchesPilot",
+        "RecoverableAfterStartupKill",
+        "NoPreKillMessageRequeued"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-fence-guard": {
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 391,
+      "distinctStates": 498,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
         "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill"
+        "RecoverableAfterStartupKill",
+        "NoPreKillMessageRequeued"
+      ],
+      "properties": []
+    },
+    "owned-session-lifecycle-no-kill-settle-guard": {
+      "violations": ["NoPreKillMessageRequeued"],
+      "distinctStates": 91,
+      "stopAfterCounterexamples": true,
+      "invariants": [
+        "NoRespawnWhileStopped",
+        "InterruptOnlyNamedTurn",
+        "StoppedHasNoActiveTurn",
+        "LeaseHeldMatchesPilot",
+        "RecoverableAfterStartupKill",
+        "NoPreKillMessageRequeued"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-stop-guard": {
       "violations": ["NoRespawnWhileStopped"],
-      "distinctStates": 33,
+      "distinctStates": 35,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
         "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill"
+        "RecoverableAfterStartupKill",
+        "NoPreKillMessageRequeued"
       ],
       "properties": []
     },
     "owned-session-lifecycle-no-turn-guard": {
       "violations": ["InterruptOnlyNamedTurn"],
-      "distinctStates": 245,
+      "distinctStates": 290,
       "stopAfterCounterexamples": true,
       "invariants": [
         "NoRespawnWhileStopped",
         "InterruptOnlyNamedTurn",
         "StoppedHasNoActiveTurn",
         "LeaseHeldMatchesPilot",
-        "RecoverableAfterStartupKill"
+        "RecoverableAfterStartupKill",
+        "NoPreKillMessageRequeued"
       ],
       "properties": []
     }
