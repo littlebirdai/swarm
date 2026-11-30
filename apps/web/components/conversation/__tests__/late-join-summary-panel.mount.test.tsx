@@ -12,6 +12,15 @@ const conversationId = "j".repeat(32) as Id<"conversations">;
 const otherConversationId = "k".repeat(32) as Id<"conversations">;
 const userId = "u".repeat(32) as Id<"users">;
 const anchorMsgId = "m".repeat(32) as Id<"messages">;
+
+const savedAnchor = (id: Id<"conversations">) => ({
+  _id: id,
+  user_id: userId,
+  message_id: anchorMsgId,
+  offset: 0.2,
+  changed_at: 1_500,
+  timestamp: 1_000,
+});
 const latestMsgId = "n".repeat(32) as Id<"messages">;
 const questionMsgId = "q".repeat(32) as Id<"messages">;
 const decisionId = "d".repeat(32) as Id<"session_decisions">;
@@ -117,6 +126,16 @@ async function mountConversation({
       dispatch: true,
       setup(backend, store) {
         store.syncTable("currentUser", { _id: userId });
+        store.syncRecord(
+          "sessionReadAnchors",
+          conversationId,
+          savedAnchor(conversationId),
+        );
+        store.syncRecord(
+          "sessionReadAnchors",
+          otherConversationId,
+          savedAnchor(otherConversationId),
+        );
         for (const query of [
           api.transcripts.webCallsForConversation,
           api.devices.listDevices,
@@ -486,6 +505,16 @@ test("jumps locally to a loaded message folded in condensed density without remo
       dispatch: true,
       setup(backend, store) {
         store.syncTable("currentUser", { _id: userId });
+        store.syncRecord(
+          "sessionReadAnchors",
+          conversationId,
+          savedAnchor(conversationId),
+        );
+        store.syncRecord(
+          "sessionReadAnchors",
+          otherConversationId,
+          savedAnchor(otherConversationId),
+        );
         for (const query of [
           api.transcripts.webCallsForConversation,
           api.devices.listDevices,

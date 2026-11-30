@@ -526,13 +526,12 @@ export const get = query({
   handler: async (ctx, { conversation_id }) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
+    const anchorRow = await readAnchorRow(ctx, userId, conversation_id);
+    if (!anchorRow?.anchor) return null;
     const conversation = await ctx.db.get(conversation_id);
     if (!conversation) return null;
     const access = await checkConversationAccess(ctx, userId, conversation);
     if (access === "denied") return null;
-
-    const anchorRow = await readAnchorRow(ctx, userId, conversation_id);
-    if (!anchorRow?.anchor) return null;
     const anchorMessage = await readAnchorMessage(
       ctx,
       conversation_id,

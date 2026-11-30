@@ -6436,6 +6436,7 @@ const ConversationViewInner = function ConversationView(
     scrollToMessageById,
     onJumpToTimestamp,
     hasMoreBelow,
+    latestMessageAt: messages.at(-1)?.timestamp,
     onJumpToEnd,
     setJumpPending,
     setUserScrolled,

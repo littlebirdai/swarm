@@ -1,6 +1,7 @@
 import { useDurableSignOut } from "@platform/auth/web";
 import { AUTH_STORAGE_KEYS } from "@/lib/localAuth";
 import { purgeDurableAuthValues } from "@/lib/durableAuthStorage";
+import { clearLateJoinBottoms } from "@/lib/late-join-bottoms";
 import { purgeLocalCache } from "@/store/idb-cache";
 import { clearProtectedInboxMemory } from "@/store/inboxStore";
 
@@ -20,7 +21,10 @@ export function useCodecastSignOut(): () => Promise<void> {
   return useDurableSignOut({
     keys: AUTH_STORAGE_KEYS,
     purge: purgeDurableAuthValues,
-    beforeSignOut: clearProtectedInboxMemory,
+    beforeSignOut: () => {
+      clearProtectedInboxMemory();
+      clearLateJoinBottoms();
+    },
     afterSignOut: purgeLocalCache,
   });
 }

@@ -3,6 +3,13 @@ import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { useConvex } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  forgetLateJoinBottom,
+  lateJoinBottomSeenAt,
+  rememberLateJoinBottom,
+} from "../lib/late-join-bottoms";
+import { useInboxStore } from "../store/inboxStore";
+import type { SavedReadingAnchor } from "./use-saved-reading-anchor";
 import { useServerAuthenticated } from "./useServerAuthSettled";
 import { useWatchEffect } from "./useWatchEffect";
 
@@ -24,13 +31,55 @@ export function hasLateJoinUpdates(
 
 const MAX_RETRIES = 1;
 
+type LateJoinVisit = { key: string | null };
+type VisitProgress = {
+  visit: LateJoinVisit | null;
+  startedAt: number;
+  decided: boolean;
+  sawAwayFromBottom: boolean;
+};
+
+function progressFor(
+  ref: RefObject<VisitProgress>,
+  visit: LateJoinVisit,
+): VisitProgress {
+  if (ref.current.visit !== visit)
+    ref.current = {
+      visit,
+      startedAt: Date.now(),
+      decided: false,
+      sawAwayFromBottom: false,
+    };
+  return ref.current;
+}
+
+export function lateJoinSummaryCanHaveContent({
+  anchor,
+  visitStartedAt,
+  latestMessageAt,
+  hasMoreBelow,
+  bottomSeenAt,
+}: {
+  anchor: Pick<SavedReadingAnchor, "timestamp" | "changed_at"> | undefined;
+  visitStartedAt: number;
+  latestMessageAt: number | undefined;
+  hasMoreBelow: boolean;
+  bottomSeenAt: number | undefined;
+}): boolean {
+  if (!anchor || anchor.changed_at > visitStartedAt) return false;
+  if (hasMoreBelow) return true;
+  if (latestMessageAt === undefined || latestMessageAt <= anchor.timestamp)
+    return false;
+  return bottomSeenAt === undefined || latestMessageAt > bottomSeenAt;
+}
+
 export function useLateJoinSummary(
   conversationId: Id<"conversations"> | null,
   enabled: boolean,
 ): LateJoinSummary | null | undefined {
   const convex = useConvex();
   const serverAuthenticated = useServerAuthenticated();
-  const active = serverAuthenticated && enabled;
+  const fetching = serverAuthenticated && enabled;
   const [result, setResult] = useState<{
     conversationId: string;
     summary: LateJoinSummary | null;
@@ -54,7 +103,6 @@ export function useLateJoinSummary(
       settledForRef.current = null;
       inFlightRef.current = null;
       retryCountRef.current = { conversationId: "", count: 0 };
-      setResult(null);
       return;
     }
     if (currentTargetRef.current !== target) {
@@ -62,12 +110,11 @@ export function useLateJoinSummary(
       settledForRef.current = null;
       inFlightRef.current = null;
       retryCountRef.current = { conversationId: target, count: 0 };
-      setResult(null);
     }
   }, [conversationId]);
 
   useWatchEffect(() => {
-    if (!active || !conversationId) return;
+    if (!fetching || !conversationId) return;
     const target = String(conversationId);
     if (settledForRef.current === target) return;
 
@@ -124,9 +171,9 @@ export function useLateJoinSummary(
     return () => {
       ac.abort();
     };
-  }, [active, conversationId, convex, retryTick]);
+  }, [fetching, conversationId, convex, retryTick]);
 
-  if (!active || !conversationId) return undefined;
+  if (!enabled || !conversationId) return undefined;
   if (!result || result.conversationId !== String(conversationId)) {
     return undefined;
   }
@@ -143,6 +190,7 @@ export function useLateJoinSummaryController({
   scrollToMessageById,
   onJumpToTimestamp,
   hasMoreBelow,
+  latestMessageAt,
   onJumpToEnd,
   setJumpPending,
   setUserScrolled,
@@ -161,6 +209,7 @@ export function useLateJoinSummaryController({
   scrollToMessageById: (id: string) => void;
   onJumpToTimestamp?: (ts: number) => void;
   hasMoreBelow?: boolean;
+  latestMessageAt?: number;
   onJumpToEnd?: () => void;
   setJumpPending: (v: "start" | "end" | null) => void;
   setUserScrolled: (v: boolean) => void;
@@ -170,12 +219,43 @@ export function useLateJoinSummaryController({
   scrollToEdgeRef: RefObject<(edge: "top" | "bottom") => void>;
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
-  const [reachedBottom, setReachedBottom] = useState(false);
-  const sawAwayFromBottomRef = useRef(false);
+  const visit = useMemo<LateJoinVisit>(() => ({ key: visitKey }), [visitKey]);
+  const progressRef = useRef<VisitProgress>({
+    visit: null,
+    startedAt: 0,
+    decided: false,
+    sawAwayFromBottom: false,
+  });
+  const [bottomVisit, setBottomVisit] = useState<LateJoinVisit | null>(null);
+  const [fetchVisit, setFetchVisit] = useState<LateJoinVisit | null>(null);
+  const reachedBottom = bottomVisit === visit;
+  const latestMessageAtRef = useRef(latestMessageAt);
+  const savedAnchor = useInboxStore((s) =>
+    conversationId ? s.sessionReadAnchors[conversationId] : undefined,
+  );
+
+  useWatchEffect(() => {
+    latestMessageAtRef.current = latestMessageAt;
+    const progress = progressFor(progressRef, visit);
+    if (progress.decided || !visit.key || !conversationId || !savedAnchor)
+      return;
+    if (latestMessageAt === undefined && !hasMoreBelow) return;
+    progress.decided = true;
+    if (
+      lateJoinSummaryCanHaveContent({
+        anchor: savedAnchor,
+        visitStartedAt: progress.startedAt,
+        latestMessageAt,
+        hasMoreBelow: !!hasMoreBelow,
+        bottomSeenAt: lateJoinBottomSeenAt(String(conversationId)),
+      })
+    )
+      setFetchVisit(visit);
+  }, [visit, conversationId, savedAnchor, latestMessageAt, hasMoreBelow]);
 
   const summaryRaw = useLateJoinSummary(
     conversationId,
-    !guest && !newSessionPage && !reachedBottom,
+    !guest && !newSessionPage && !reachedBottom && fetchVisit === visit,
   );
 
   const summary = useMemo(() => {
@@ -190,14 +270,9 @@ export function useLateJoinSummaryController({
     return summaryRaw;
   }, [summaryRaw, pendingPermissions]);
 
-  useWatchEffect(() => {
-    setReachedBottom(false);
-    sawAwayFromBottomRef.current = false;
-  }, [visitKey]);
-
   const markReachedBottom = useCallback(() => {
-    setReachedBottom(true);
-  }, []);
+    setBottomVisit(visit);
+  }, [visit]);
 
   const noteScrollPosition = useCallback(
     (
@@ -206,16 +281,20 @@ export function useLateJoinSummaryController({
       noPendingJump: boolean,
       readerMovingDown: boolean,
     ) => {
+      const progress = progressFor(progressRef, visit);
       if (!isAtBottom || moreBelow) {
-        sawAwayFromBottomRef.current = true;
-      } else if (
-        noPendingJump &&
-        (sawAwayFromBottomRef.current || readerMovingDown)
-      ) {
-        setReachedBottom(true);
+        progress.sawAwayFromBottom = true;
+        if (conversationId) forgetLateJoinBottom(String(conversationId));
+        return;
+      }
+      const latest = latestMessageAtRef.current;
+      if (conversationId && latest !== undefined)
+        rememberLateJoinBottom(String(conversationId), latest);
+      if (noPendingJump && (progress.sawAwayFromBottom || readerMovingDown)) {
+        setBottomVisit(visit);
       }
     },
-    [],
+    [visit, conversationId],
   );
 
   const handleJumpAnchor = useCallback(
@@ -243,7 +322,7 @@ export function useLateJoinSummaryController({
         }
         return;
       }
-      setReachedBottom(true);
+      setBottomVisit(visit);
       if (hasMoreBelow && onJumpToEnd) {
         jumpDirectionRef.current = "end";
         setJumpPending("end");
@@ -261,6 +340,7 @@ export function useLateJoinSummaryController({
       }
     },
     [
+      visit,
       loadedMessageIds,
       scrollToMessageById,
       onJumpToTimestamp,

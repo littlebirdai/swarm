@@ -136,6 +136,7 @@ export async function mountWeb(node: ReactNode, options: Options = {}) {
       await import("../store/inboxStore");
     const { _resetRememberedResults } =
       await import("../hooks/useQueryNoThrow");
+    const { clearLateJoinBottoms } = await import("../lib/late-join-bottoms");
     const { closeCallStage, takeCallThreadRequest } =
       await import("../lib/calls/callStage");
     const { closeReveal } = await import("../lib/revealHost");
@@ -168,6 +169,7 @@ export async function mountWeb(node: ReactNode, options: Options = {}) {
       askSessionView("reset");
       settleSessionViewAsk("reset");
       clearProtectedInboxMemory();
+      clearLateJoinBottoms();
       _resetRememberedResults();
       const current = useInboxStore.getState() as StoreState & {
         _setOutbox?: (e: null, r: null, l: null) => void;
