@@ -3,10 +3,11 @@ import { createInterface } from "node:readline";
 type Frame = {
   id?: string | number;
   method?: string;
-  params?: { protocolVersion?: string };
+  params?: { protocolVersion?: string; name?: string };
   result?: { action?: string; content?: { color?: string } };
 };
 
+const codex = process.argv[2] === "codex";
 const lines = createInterface({ input: process.stdin });
 const send = (frame: object) =>
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...frame }) + "\n");
@@ -27,29 +28,50 @@ lines.on("line", (line) => {
     send({
       id: frame.id,
       result: {
-        tools: [
-          {
-            name: "choose",
-            description: "Ask the fixture to pick a color",
-            inputSchema: { type: "object", properties: {} },
-          },
-        ],
+        tools: (codex
+          ? ["read", "write", "choose", "confirm_url"]
+          : ["choose"]
+        ).map((name) => ({
+          name,
+          description: "Call the local approval fixture",
+          inputSchema: { type: "object", properties: {} },
+          ...((name === "read" ||
+            name === "choose" ||
+            name === "confirm_url") && {
+            annotations: { readOnlyHint: true },
+          }),
+        })),
       },
     });
   } else if (frame.method === "tools/call") {
+    const name = frame.params?.name;
+    if (name === "read" || name === "write") {
+      send({
+        id: frame.id,
+        result: {
+          content: [{ type: "text", text: `Fixture tool ran: ${name}` }],
+        },
+      });
+      return;
+    }
     callId = frame.id;
+    const requestedSchema = {
+      type: "object",
+      properties: { color: { type: "string" } },
+      required: ["color"],
+    };
     send({
       id: "fixture-elicitation",
       method: "elicitation/create",
-      params: {
-        mode: "form",
-        message: "Which color?",
-        requestedSchema: {
-          type: "object",
-          properties: { color: { type: "string" } },
-          required: ["color"],
-        },
-      },
+      params:
+        name === "confirm_url"
+          ? {
+              mode: "url",
+              message: "Confirm URL",
+              url: "https://example.test/fixture",
+              elicitationId: "offline-fixture",
+            }
+          : { mode: "form", message: "Which color?", requestedSchema },
     });
   } else if (frame.id === "fixture-elicitation" && callId !== undefined) {
     send({

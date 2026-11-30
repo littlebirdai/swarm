@@ -18,43 +18,9 @@ import {
 } from "@codecast/provider-adapter";
 import { shellArg } from "../shellQuote";
 
-const codex = Bun.which("codex");
+import { nativeCodexStream } from "../test-helpers/native-codex-stream";
 
-function modelStream(sequence: number, item: Record<string, unknown>) {
-  const responseId = `response-fixture-${sequence}`;
-  const events = [
-    {
-      type: "response.created",
-      response: { id: responseId, status: "in_progress", output: [] },
-    },
-    {
-      type: "response.output_item.added",
-      output_index: 0,
-      item:
-        item.type === "function_call"
-          ? { ...item, status: "in_progress", arguments: "" }
-          : { ...item, status: "in_progress", content: [] },
-    },
-    { type: "response.output_item.done", output_index: 0, item },
-    {
-      type: "response.completed",
-      response: {
-        id: responseId,
-        status: "completed",
-        output: [item],
-        usage: { input_tokens: 10, output_tokens: 10, total_tokens: 20 },
-      },
-    },
-  ];
-  return new Response(
-    events
-      .map(
-        (event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`,
-      )
-      .join(""),
-    { headers: { "content-type": "text/event-stream" } },
-  );
-}
+const codex = Bun.which("codex");
 
 type RpcFrame = {
   id?: number | string;
@@ -109,7 +75,7 @@ for (const foreign of [false, true])
           if (pendingTool) {
             pendingTool = false;
             toolNames.push(payload.tools?.map(({ name }) => name) ?? []);
-            return modelStream(sequence, {
+            return nativeCodexStream(sequence, {
               type: "function_call",
               id: `command-fixture-${sequence}`,
               call_id: `call-fixture-${sequence}`,
@@ -118,7 +84,7 @@ for (const foreign of [false, true])
               status: "completed",
             });
           }
-          return modelStream(sequence, {
+          return nativeCodexStream(sequence, {
             type: "message",
             id: `answer-fixture-${sequence}`,
             role: "assistant",
