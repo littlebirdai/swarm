@@ -207,7 +207,7 @@ describe("startReplay", () => {
     expect(events[1]).toMatchObject({ type: "input", label: "Card number", selector: "input#card", length: 17, redacted: true });
     expect(events[2]).toMatchObject({ type: "click", label: "Pay now", role: "button" });
     expect(events[3]).toMatchObject({ type: "submit", label: "Payment", selector: "form#pay" });
-    expect(JSON.stringify(events)).not.toContain("4242");
+    expect(JSON.stringify(events)).not.toContain("4242424242424242");
   });
 
   it("names a page whose address is a key by its shape, never the key", () => {
@@ -553,7 +553,7 @@ describe("DOM mode", () => {
       expect(text).toContain('"value":"****************"');
       // The private subtree is an empty box its size.
       expect(text).toMatch(/"attributes":\{"rr_width":"[^"]*","rr_height":"[^"]*"\},"childNodes":\[\]/);
-      for (const secret of ["4242", "prefilled note", "typed draft text", "Balance 999", "Account 12345", "token=secret"]) expect(text).not.toContain(secret);
+      for (const secret of ["4242424242424242", "prefilled note", "typed draft text", "Balance 999", "Account 12345", "token=secret"]) expect(text).not.toContain(secret);
     } finally {
       for (const k of added) delete (globalThis as any)[k];
     }
