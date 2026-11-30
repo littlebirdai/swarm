@@ -147,3 +147,29 @@ test("every conversation read hands out only a live token, and a summary reader 
   expect((await read(w.ids.owner))?.share_token).toBeUndefined();
   void team;
 });
+
+test("the public directory lists a published session only while its link is live", async () => {
+  const w = await world();
+  const publish = (conversation_id: Id<"conversations">, title: string) =>
+    w.as(w.ids.owner).mutation(api.conversationSharing.publishToDirectory, {
+      conversation_id,
+      title,
+    });
+  await w.t.run(({ db }) =>
+    db.patch(w.ids.worker, { profile_pinned_at: START }),
+  );
+  await publish(w.ids.worker, "Pinned");
+  w.at(1);
+  await publish(w.ids.conversation, "Published");
+  const listed = () =>
+    w.as(w.ids.viewer).query(api.conversationSharing.listPublicConversations, {
+      limit: 1,
+    });
+  expect(await listed()).toMatchObject([
+    { title: "Published", share_token: LINK },
+  ]);
+  w.at(8 * DAY);
+  expect(await listed()).toMatchObject([
+    { title: "Pinned", share_token: WORKER_LINK },
+  ]);
+});

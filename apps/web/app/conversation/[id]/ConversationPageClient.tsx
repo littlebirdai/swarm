@@ -1,4 +1,4 @@
-import { useMutation } from "convex/react";
+import { useConvexAuth, useMutation } from "convex/react";
 import { useAuthGate } from "@platform/auth/web";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -119,6 +119,7 @@ export default function ConversationPage() {
   const searchParams = useSearchParams();
   const authGate = useAuthGate(useLocalAuth);
   const treatAsAuthed = authGate === "children";
+  const { isAuthenticated } = useConvexAuth();
   const id = params.id as string;
   const highlightQuery = searchParams.get("highlight") || undefined;
   const prefill = searchParams.get(PREFILL_PARAM) || undefined;
@@ -140,7 +141,9 @@ export default function ConversationPage() {
     retry: retryResolve,
   } = useQueryNoThrow(
     api.conversationLookup.resolveConversation,
-    id ? { id, ...(shareToken ? { share_token: shareToken } : {}) } : "skip",
+    id && isAuthenticated
+      ? { id, ...(shareToken ? { share_token: shareToken } : {}) }
+      : "skip",
   );
   const effective = resolved;
 
@@ -162,6 +165,7 @@ export default function ConversationPage() {
   });
 
   if (!id) return <UnavailableView />;
+  if (authGate === "guest") return <RedirectToLogin id={id} />;
   // A local stub (a new session not yet created on the server) is only this
   // store's to answer: the server resolves it to not_found, so its cached row
   // wins whatever the server said.
@@ -181,8 +185,7 @@ export default function ConversationPage() {
     if (resolveError) return <UnavailableView onRetry={retryResolve} />;
     return <ConversationLoadingSkeleton id={id} />;
   }
-  if (authGate === "loading") return <ConversationLoadingSkeleton id={id} />;
-  if (!treatAsAuthed) return <RedirectToLogin id={id} />;
+  if (!treatAsAuthed) return <ConversationLoadingSkeleton id={id} />;
   if (effective.access_level === "denied") return <UnavailableView />;
   if (effective.access_level === "not_found" || !effective.conversation_id)
     return <UnavailableView />;

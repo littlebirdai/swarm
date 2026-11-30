@@ -318,13 +318,13 @@ describe("jumpRowForMessage", () => {
   });
 });
 
-describe("unsigned share-link wiring", () => {
+describe("open-at-top wiring", () => {
   const view = readFileSync(
     join(import.meta.dir, "conversation-view.tsx"),
     "utf8",
   );
 
-  test("ConversationView asks initialScrollEdge and holds guests at the top", () => {
+  test("ConversationView asks initialScrollEdge and holds an open-at-top view at the top", () => {
     expect(view).toContain("initialScrollEdge");
     expect(view).toContain("guestStayAtTop");
     expect(view).toContain(

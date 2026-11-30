@@ -368,11 +368,19 @@ export const listPublicConversations = query({
       publicConversations.sort((a, b) => b.created_at - a.created_at);
     }
 
-    const results = await Promise.all(
-      publicConversations.slice(0, limit).map(async (pc) => {
-        const user = await ctx.db.get(pc.user_id);
-        const conversation = await ctx.db.get(pc.conversation_id);
+    const listed = [];
+    for (const pc of publicConversations) {
+      if (listed.length >= limit) break;
+      const conversation = await ctx.db.get(pc.conversation_id);
+      const share_token = conversation
+        ? await liveShareToken(ctx.db, conversation)
+        : null;
+      if (share_token) listed.push({ pc, share_token });
+    }
 
+    const results = await Promise.all(
+      listed.map(async ({ pc, share_token }) => {
+        const user = await ctx.db.get(pc.user_id);
         return {
           _id: pc._id,
           title: pc.title,
@@ -385,7 +393,7 @@ export const listPublicConversations = query({
           view_count: pc.view_count,
           author_name: user?.name || user?.email?.split("@")[0] || "Unknown",
           author_avatar: user?.image || user?.github_avatar_url,
-          share_token: conversation?.share_token || null,
+          share_token,
         };
       }),
     );

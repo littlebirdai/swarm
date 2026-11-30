@@ -1,11 +1,8 @@
 import type { Context, Next } from "hono";
 import { readFile } from "fs/promises";
 import { join } from "path";
-import { api } from "../../../apps/server/convex/_generated/api.js";
-import type { Id } from "../../../apps/server/convex/_generated/dataModel";
 import { parseSharePath } from "@codecast/entities";
 import {
-  convex,
   fetchGuestLink,
   fetchShared,
   guestMeetMeta,
@@ -178,61 +175,20 @@ function esc(s: string): string {
     .replace(/>/g, "&gt;");
 }
 
-const CONVEX_ID_REGEX = /^[a-z0-9]{32}$/;
-
-async function getConversationMeta(id: string, shareToken?: string) {
-  if (!CONVEX_ID_REGEX.test(id)) return null;
-  try {
-    // A bare conversation id unfurls nothing for link-shared sessions — the
-    // server requires the token to be PRESENTED (?share=, carried over from
-    // the /share redirect). /share/<token> URLs unfurl via getShareMeta.
-    const meta = await convex.query(
-      api.conversationLookup.getConversationMeta,
-      {
-        conversation_id: id as Id<"conversations">,
-        ...(shareToken ? { share_token: shareToken } : {}),
-      },
-    );
-    if (!meta) return null;
-    const title = meta.title || "Coding Session";
-    const description =
-      meta.description ||
-      (meta.author
-        ? `${meta.message_count} messages by ${meta.author}`
-        : `${meta.message_count} messages`);
-    // Keep the presented token in og:url/canonical: unfurl cards link there,
-    // and the tokenless URL would deny the very guest the link was minted for.
-    const url = shareToken
-      ? `${BASE_URL}/conversation/${id}?share=${encodeURIComponent(shareToken)}`
-      : `${BASE_URL}/conversation/${id}`;
-    return { title: `Codecast: ${title}`, description, url, type: "article" };
-  } catch {
-    return null;
-  }
-}
-
 // /a/<slug> (published artifacts) is absent on purpose: that page is
 // server-rendered by artifactPage.ts and carries its own og tags.
-// Every /share/* kind (conversation, message, doc, plan) goes through
+// Every /share/<kind>/<token> link goes through
 // parseSharePath + fetchShared, so a new share kind unfurls the moment it is
 // registered in shareData — this table only holds non-share routes.
 const ROUTES: Array<{
   pattern: RegExp;
-  handler: (
-    match: RegExpMatchArray,
-    search: URLSearchParams,
-  ) => Promise<{
+  handler: (match: RegExpMatchArray) => Promise<{
     title: string;
     description: string;
     url: string;
     type?: string;
   } | null>;
 }> = [
-  {
-    pattern: /^\/conversation\/([a-z0-9]{32})$/,
-    handler: (m, search) =>
-      getConversationMeta(m[1], search.get("share") ?? undefined),
-  },
   // A guest's meeting link: the card says which meeting, who invited them,
   // and whether it is recorded or transcribed (shareData.guestMeetMeta).
   {
@@ -263,16 +219,19 @@ export async function botMetaMiddleware(c: Context, next: Next) {
   if (social) {
     const share = parseSharePath(path);
     if (share) {
-      const result = await fetchShared(share.kind, share.token);
-      const meta = result
-        ? shareMeta(share.kind, share.token, result.value, BASE_URL)
-        : null;
-      if (meta) return c.html(ogHtml(meta));
+      const { kind, token } = share;
+      if (kind !== "conversation") {
+        const result = await fetchShared(kind, token);
+        const meta = result
+          ? shareMeta(kind, token, result.value, BASE_URL)
+          : null;
+        if (meta) return c.html(ogHtml(meta));
+      }
     } else {
       for (const route of ROUTES) {
         const match = path.match(route.pattern);
         if (match) {
-          const meta = await route.handler(match, reqUrl.searchParams);
+          const meta = await route.handler(match);
           if (meta) return c.html(ogHtml(meta));
           break;
         }

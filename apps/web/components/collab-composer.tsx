@@ -1182,7 +1182,7 @@ function GuestSuggestionCard({
         <div className="text-meta text-sol-text-muted">
           <b className="text-sol-violet">{suggestion.guest_name}</b>{" "}
           <span className="text-sol-text-dim">
-            {suggestion.author_user_id ? "suggests" : "guest"}
+            suggests
             {age ? ` · ${age} ago` : ""}
           </span>
         </div>
