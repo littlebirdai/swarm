@@ -64,26 +64,6 @@ export function isCodexTrustDialog(text: string): boolean {
   );
 }
 
-// Claude Code's one-time warning when it starts with
-// --dangerously-skip-permissions on a machine that never accepted it:
-//
-//   WARNING: Claude Code running in Bypass Permissions mode
-//   ❯ No, exit
-//     Yes, I accept
-//   Enter to confirm · Esc to cancel
-//
-// It is the trust dialog's shape: "No, exit" is the default highlight and
-// Escape is also "No, exit". Read as the Rewind modal its footer resembles, the
-// Escape we sent quit every session a fresh machine launched (ct-55193). The
-// launch already chose bypass mode, so accepting is what it asked for, and it is
-// answered the trust dialog's way: select "Yes, I accept", then confirm.
-export function isClaudeBypassWarning(text: string): boolean {
-  return (
-    /running in Bypass Permissions mode/i.test(text) &&
-    /^[^\S\n]*[❯›>]?[^\S\n]*(?:\d+[.)][^\S\n]*)?Yes,\s*I accept\b/im.test(text)
-  );
-}
-
 // Claude Code's idle-resume dialog ("This conversation has been inactive for
 // … Resume / Start a new conversation"). CLAUDE_CODE_RESUME_* does not silence it.
 export function isClaudeIdleResumeDialog(text: string): boolean {
@@ -466,7 +446,6 @@ export function classifyTmuxLiveState(region: string): TmuxLiveState {
   // "Press enter to continue" footer — and the corrective sent Escape, which is
   // this dialog's "No, quit" (ct-49609).
   if (isCodexTrustDialog(region)) return "trust";
-  if (isClaudeBypassWarning(region)) return "trust";
   // Claude Code's armed automatic continue at a usage limit also ends in "esc
   // to cancel", under a live composer. Escape there cancels the continue, and
   // the next one opens the real Rewind dialog (2026-09-30: three Escapes left a

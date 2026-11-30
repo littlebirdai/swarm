@@ -21,17 +21,6 @@ import type { CloudSessionSyncField } from "@codecast/agent-clients/cloudSession
 import type { HeartbeatTeamPolicy } from "@codecast/policy/managedPolicy";
 import { policyRefusal } from "./managedPolicy.js";
 
-/** How aggressively a client skips approval prompts. Codex is the only client
- *  with a distinct `full_auto`; the others use `default`/`bypass`, but the union
- *  is shared so the map can be keyed openly by client id. */
-export type AgentPermissionMode = "default" | "full_auto" | "bypass";
-
-/** Per-client permission mode overrides, keyed by client id so an Nth client is a
- *  map entry rather than a new named field. */
-export type AgentPermissionModes = Partial<
-  Record<AgentClientId, AgentPermissionMode>
->;
-
 /** Per-client extra default CLI params (flag name → value), keyed by client id. */
 export type AgentDefaultParams = Partial<
   Record<AgentClientId, Record<string, string>>
@@ -117,7 +106,6 @@ export interface Config extends CloudSessionSyncSettings {
   claude_args?: string;
   /** @deprecated pre-map field; read via `getAgentArgs(config, "codex")`. */
   codex_args?: string;
-  agent_permission_modes?: AgentPermissionModes;
   agent_default_params?: AgentDefaultParams;
 
   // Managed provider API keys (pl-207) live in their OWN 0600 file

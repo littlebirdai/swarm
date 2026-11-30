@@ -8,12 +8,16 @@ import * as Schema from "effect/Schema";
 import { Questions, type Prompt } from "./claude-sdk-schema";
 import { diagnostic, type DurablePayload } from "./provider-events";
 
-export function approvalPrompt(wire: typeof Prompt.Type, promptId: string) {
+export function approvalPrompt(
+  wire: typeof Prompt.Type,
+  promptId: string,
+  sessionId: string,
+) {
   const { request } = wire;
   if (request.subtype === "elicitation") {
     return {
       promptId,
-      requestKey: wire.request_id,
+      requestKey: `claude-elicitation:${sessionId}:${wire.request_id}`,
       method: "elicitation",
       params: {
         mode: request.mode,

@@ -1063,7 +1063,6 @@ import {
   classifyTmuxLiveState,
   claudeTurnRunningOnPane,
   glyphlessPromptPattern,
-  isClaudeBypassWarning,
   isClaudeIdleResumeDialog,
   isClaudeRewindDialog,
   isIdleResumeOptionRow,
@@ -1147,6 +1146,7 @@ import {
   assertApprovalLaunchFlags,
   launchBinary,
   terminalLaunchArgs,
+  approvalToolFence,
 } from "./launchCommand.js";
 import type { CloudSessionSource } from "@codecast/agent-clients/cloudSessionSync";
 import type { MachineSettingValues } from "@codecast/agent-clients/harnessHooks";
@@ -8617,21 +8617,6 @@ async function sendHeartbeat(): Promise<void> {
       }
     }
 
-    if (data.agent_permission_modes !== undefined) {
-      const currentConfig = readConfig();
-      const serverModes = data.agent_permission_modes;
-      const localModes = currentConfig?.agent_permission_modes;
-      if (JSON.stringify(serverModes) !== JSON.stringify(localModes)) {
-        log(
-          `Agent permission modes updated from server: ${JSON.stringify(serverModes)}`,
-        );
-        patchConfig({ agent_permission_modes: serverModes });
-        if (activeConfig) {
-          activeConfig.agent_permission_modes = serverModes;
-        }
-      }
-    }
-
     if (data.agent_default_params !== undefined) {
       const currentConfig = readConfig();
       const serverParams = data.agent_default_params;
@@ -8823,7 +8808,7 @@ async function startClaudeSdkSession(o: {
         ),
       ),
     cwd: o.cwd,
-    toolFence: o.definition?.tools?.map((tool) => tool.toLowerCase()),
+    toolFence: approvalToolFence(o.definition?.tools),
     unattended: o.unattended,
     executable: o.binary,
     args: [...o.binaryArgs, ...(definition?.args ?? [])],
@@ -9029,7 +9014,6 @@ async function switchConversationBackend(
           permFlags: claudePermissionFlagsFor(permissionMode, config),
           defaultFlags: getDefaultParamFlags("claude", config),
           assignedClaudeSessionId: sessionId,
-          hasCodexPermissionMode: false,
         });
         const pin = await syncServiceRef
           ?.pinForResume(conversationId)
@@ -19258,7 +19242,7 @@ export type TrustPromptStep =
 // builds ("❯ 1. Yes, I trust this folder").
 const TRUST_AFFIRMATIVE_ROW = /^\s*[❯›>]?\s*(?:\d+[.)]\s*)?Yes\b/i;
 const isTrustAffirmativeRow = (line: string) =>
-  TRUST_AFFIRMATIVE_ROW.test(line);
+  TRUST_AFFIRMATIVE_ROW.test(line) && !/Yes,\s*I accept\b/i.test(line);
 
 export function planTrustPromptStep(lines: string[]): TrustPromptStep {
   return planHighlightStep(lines, isTrustAffirmativeRow);
@@ -19347,7 +19331,7 @@ export async function acceptTrustPrompt(target: string): Promise<boolean> {
   const accepted = await selectHighlightedOption(
     target,
     isTrustAffirmativeRow,
-    "the trust or bypass-permissions dialog",
+    "the folder-trust dialog",
   );
   // The agent boots behind this dialog; give it a moment before the caller re-reads.
   if (accepted) await new Promise((r) => setTimeout(r, 1500));
@@ -28114,8 +28098,7 @@ export function classifyStartedPane(
   if (
     TRUST_PROMPT_RE.test(paneContent) ||
     isCodexTrustDialog(extractTmuxLiveRegion(paneContent)) ||
-    isGrokTrustDialog(paneContent) ||
-    isClaudeBypassWarning(paneContent)
+    isGrokTrustDialog(paneContent)
   )
     return "trust";
 

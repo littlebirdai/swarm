@@ -77,7 +77,7 @@ function within(path: string, root: string) {
 }
 
 function shielded(path: string) {
-  return path.split(sep).some((part) => protectedPaths.has(part));
+  return path.split(sep).some((part) => protectedPaths.has(part.toLowerCase()));
 }
 
 export function classifyFiles(
@@ -201,6 +201,26 @@ export function classifyClaudeTool(
     return at > 0 && at < tail.length - 2
       ? mcpAspect(tail.slice(0, at), tail.slice(at + 2), input)
       : unknownApproval();
+  }
+  if (
+    tool === "Unclassified" ||
+    (tool === "Bash" && typeof input.command !== "string")
+  )
+    return unknownApproval();
+  if (tool === "Glob" && typeof input.pattern === "string") {
+    const base = typeof input.path === "string" ? input.path : workspace.cwd;
+    const prefix = input.pattern.split(/[?*{\[]/, 1)[0]!;
+    const concrete = prefix.endsWith(sep)
+      ? prefix
+      : prefix === input.pattern
+        ? prefix
+        : dirname(prefix);
+    const location = classifyFiles(
+      "read",
+      [resolve(workspace.cwd, base, concrete)],
+      workspace,
+    );
+    if (location.class === "protected") return location;
   }
   if (tool === "WebSearch") return direct("websearch", input.query);
   if (tool === "Task" || tool === "Agent")

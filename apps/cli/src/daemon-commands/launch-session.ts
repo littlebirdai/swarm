@@ -1,3 +1,4 @@
+import { approvalToolFence } from "../launchCommand.js";
 import { chooseClaudeBackend, sdkBackendRefusal } from "../claudeSdk/select.js";
 import { type AgentClientId } from "@codecast/agent-clients/agentClients";
 import { type StableLaunchPrefs } from "@codecast/snippets/stableContext";
@@ -323,7 +324,7 @@ export async function launchSession(
         ? parsed.parent_conversation_id
         : undefined,
     unattended: parsed.unattended === true,
-    toolFence: requestedDefinition?.tools?.map((tool) => tool.toLowerCase()),
+    toolFence: approvalToolFence(requestedDefinition?.tools),
   });
   conversationId = approval.conversationId;
   const approvedArgs = approval.approvalFlags

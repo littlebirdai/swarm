@@ -4,9 +4,8 @@
 // place the daemon reads a client's configured base args.
 //
 // buildLaunchArgs is pure: it takes the already-resolved flag strings (permission
-// flags, default-param flags, model alias, effort) and returns the raw arg list
-// plus whether the daemon should fire the one-time "codex is running in full-access
-// mode" notification. getPermissionFlags / getDefaultParamFlags live here so the
+// flags, default-param flags, model alias, effort) and returns the raw arg list.
+// getPermissionFlags / getDefaultParamFlags live here so the
 // TUI launch path and `cast exec` (print mode) share one mapping.
 import {
   AGENT_CLIENTS,
@@ -290,15 +289,30 @@ export interface LaunchArgsInput {
   requestedEffort?: string;
   /** The pre-assigned claude session id (claude only), if any. */
   assignedClaudeSessionId?: string | null;
-  /** config.agent_permission_modes?.codex is set — suppresses the bypass notice. */
-  hasCodexPermissionMode?: boolean;
 }
 
 export interface LaunchArgsResult {
   binaryArgs: string[];
-  /** True when codex is defaulting to full-access with no explicit config — the
-   *  daemon fires the one-time notification. */
-  notifyCodexBypass: boolean;
+}
+
+const toolActionKeys: Partial<Record<string, string>> = {
+  write: "edit",
+  edit: "edit",
+  multiedit: "edit",
+  notebookedit: "edit",
+  read: "read",
+  grep: "read",
+  glob: "read",
+  ls: "read",
+  task: "agent",
+  agent: "agent",
+};
+
+export function approvalToolFence(tools: readonly string[] | undefined) {
+  return tools?.map((tool) => {
+    const name = tool.toLowerCase();
+    return Object.hasOwn(toolActionKeys, name) ? toolActionKeys[name]! : name;
+  });
 }
 
 /**
@@ -330,7 +344,7 @@ export function buildLaunchArgs(input: LaunchArgsInput): LaunchArgsResult {
   args.push(...params);
   appendModelEffortFlags(args, input);
   args.push(...promptArgs);
-  return { binaryArgs: args, notifyCodexBypass: false };
+  return { binaryArgs: args };
 }
 
 export function terminalLaunchArgs(
@@ -345,7 +359,6 @@ export function terminalLaunchArgs(
     defaultFlags: getDefaultParamFlags(agentType, config),
     modelAlias: session.model,
     requestedEffort: session.effort,
-    hasCodexPermissionMode: !!config?.agent_permission_modes?.codex,
   }).binaryArgs;
 }
 

@@ -52,16 +52,6 @@ function bashrcPathScript(): string {
 fi`;
 }
 
-/**
- * Claude's first-run screens, answered ahead of time so a headless session
- * never stops on one: onboarding and theme, the folder trust prompt (trust is
- * inherited by every folder under a trusted one, so trusting HOME covers each
- * worktree), and the bypass-permissions consent. The consent is
- * `skipDangerousModePermissionPrompt` in settings.json: on 2.1.301 the
- * ~/.claude.json `bypassPermissionsModeAccepted` flag alone still shows the
- * dialog, the settings key alone does not, and neither needs a login yet.
- * Merges, so a re-run keeps everything else the user has set.
- */
 export function claudeFirstRunScript(): string {
   return `python3 - "$HOME" <<'PY'
 import json, os, sys
@@ -80,12 +70,8 @@ def merge(path, apply):
 def state(d):
     d["hasCompletedOnboarding"] = True
     d.setdefault("theme", "dark")
-    d["bypassPermissionsModeAccepted"] = True
     d.setdefault("projects", {}).setdefault(home, {}).update({"hasTrustDialogAccepted": True, "hasCompletedProjectOnboarding": True})
-def settings(d):
-    d["skipDangerousModePermissionPrompt"] = True
 merge(os.path.join(home, ".claude.json"), state)
-merge(os.path.join(home, ".claude", "settings.json"), settings)
 print("claude-first-run=ok")
 PY`;
 }

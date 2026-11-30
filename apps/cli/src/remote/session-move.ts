@@ -2095,7 +2095,6 @@ except Exception:
     d = {}
 d.setdefault("hasCompletedOnboarding", True)
 d.setdefault("theme", "dark")
-d.setdefault("bypassPermissionsModeAccepted", True)
 d.setdefault("projects", {})
 d["projects"][sys.argv[1]] = {"hasTrustDialogAccepted": True, "hasCompletedProjectOnboarding": True, "allowedTools": [], "projectOnboardingSeenCount": 1}
 json.dump(d, open(p, "w"), indent=1)
@@ -2220,24 +2219,14 @@ export async function performMoveToRemote(
   return move;
 }
 
-/**
- * Run a one-shot prompt against the session on the remote (print mode).
- * Defaults to `acceptEdits` so a moved session can actually make code changes
- * autonomously — print mode without a permission flag silently blocks all
- * write/Bash tools (discovered in live validation).
- */
 export function remotePrompt(
   host: RemoteHost,
   remoteCwd: string,
   sessionId: string,
   prompt: string,
-  opts: {
-    permissionMode?: "acceptEdits" | "bypassPermissions" | "default";
-  } = {},
 ): string {
-  const mode = opts.permissionMode ?? "acceptEdits";
   return ssh(
     host,
-    `export PATH="$HOME/.local/bin:$PATH"; cd ${shq(remoteCwd)} && claude -p --resume ${sessionId} --permission-mode ${mode} ${shq(prompt)} --output-format json </dev/null`,
+    `export PATH="$HOME/.local/bin:$PATH"; cd ${shq(remoteCwd)} && claude -p --resume ${shq(sessionId)} --permission-mode default --setting-sources '' ${shq(prompt)} --output-format json </dev/null`,
   );
 }

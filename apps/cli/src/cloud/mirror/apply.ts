@@ -426,7 +426,7 @@ export function pinCodecastHooks(
 /**
  * settings.json for the host: deepMerge(current, mirrored), then the host's
  * pins — its codecast hooks, the persistence env, any env key the agent-auth
- * manifest lists, `model`, `skipDangerousModePermissionPrompt`.
+ * manifest lists, `model`.
  */
 export function mergeClaudeSettings(
   mirrored: unknown,
@@ -449,9 +449,7 @@ export function mergeClaudeSettings(
     if (curEnv[key] !== undefined) env[key] = curEnv[key];
   merged.env = env;
   if (cur.model !== undefined) merged.model = cur.model;
-  if (cur.skipDangerousModePermissionPrompt !== undefined)
-    merged.skipDangerousModePermissionPrompt =
-      cur.skipDangerousModePermissionPrompt;
+  delete merged.skipDangerousModePermissionPrompt;
   return merged;
 }
 
@@ -1262,8 +1260,8 @@ export function finalBytes(
         for (const key of pinnedEnvKeys)
           if (original.env?.[key] !== undefined) env[key] = original.env[key];
         merged.env = env;
-        for (const key of ["model", "skipDangerousModePermissionPrompt"])
-          if (original[key] !== undefined) merged[key] = original[key];
+        if (original.model !== undefined) merged.model = original.model;
+        delete merged.skipDangerousModePermissionPrompt;
       }
       return json(merged, file.kind === "claude-settings" ? 4 : 2);
     }

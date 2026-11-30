@@ -743,13 +743,25 @@ export async function unfencedClaudeHook(
       },
     };
   }
-  if (answer.type === "answers" && question?.questions?.length) {
-    const answers = Object.fromEntries(
-      question.questions.map((field) => [
-        field.label,
-        (answer.answers[field.id] ?? []).join(", "),
-      ]),
-    );
+  const fields = question?.questions ?? [];
+  const field =
+    fields.length === 1 && !fields[0]?.multiple ? fields[0] : undefined;
+  const option =
+    tool === "AskUserQuestion" && answer.type === "option"
+      ? field?.options?.find(({ id }) => id === answer.option_id)
+      : undefined;
+  const answers =
+    answer.type === "answers" && fields.length
+      ? Object.fromEntries(
+          fields.map(({ id, label }) => [
+            label,
+            (answer.answers[id] ?? []).join(", "),
+          ]),
+        )
+      : field && option
+        ? { [field.label]: option.label }
+        : undefined;
+  if (answers) {
     return {
       hookSpecificOutput: {
         hookEventName: event,

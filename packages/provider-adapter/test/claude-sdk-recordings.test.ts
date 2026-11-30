@@ -58,9 +58,11 @@ for (const mode of ["form", "openai/form", "openaiForm", "url"] as const) {
               : { requested_schema: { type: "object" } }),
           },
         });
-        expect(approvalPrompt(wire, "prompt-1")).toMatchObject({
+        expect(
+          approvalPrompt(wire, "prompt-1", "provider-session"),
+        ).toMatchObject({
           method: "elicitation",
-          requestKey: "elicitation-1",
+          requestKey: "claude-elicitation:provider-session:elicitation-1",
           params: { mode },
         });
         const details = yield* describePrompt(wire, "prompt-1");

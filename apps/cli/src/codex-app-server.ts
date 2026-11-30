@@ -431,7 +431,6 @@ const APPROVAL_METHODS = new Set([
   "item/permissions/requestApproval",
   "item/tool/requestUserInput",
   "mcpServer/elicitation/request",
-  "item/tool/call",
 ]);
 
 const SILENT_NOTIFICATIONS = new Set([
@@ -1284,6 +1283,14 @@ export class CodexAppServer extends EventEmitter {
     const id = msg.id as number | string;
     const params = (msg.params || {}) as Record<string, unknown>;
 
+    if (method === "item/tool/call") {
+      this.writeMessage({
+        jsonrpc: "2.0",
+        id,
+        result: { success: false, contentItems: [] },
+      });
+      return;
+    }
     if (APPROVAL_METHODS.has(method)) {
       const providerThread =
         typeof params.threadId === "string" ? params.threadId : "";

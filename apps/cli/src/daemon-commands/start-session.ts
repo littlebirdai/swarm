@@ -593,7 +593,6 @@ export async function handleStartSessionCommand(
         modelAlias: requestedModelOpt?.cliAlias,
         requestedEffort,
         assignedClaudeSessionId,
-        hasCodexPermissionMode: !!config.agent_permission_modes?.codex,
       });
       let binaryArgs = sanitizeBinaryArgs(rawLaunchArgs);
       // Export the per-session stable-context choice (and the conversation id,

@@ -77,6 +77,8 @@ writeFileSync(
   JSON.stringify({
     entrypoint: process.env.CLAUDE_CODE_ENTRYPOINT,
     persistence: process.env.CLAUDE_CODE_FORCE_SESSION_PERSISTENCE,
+    settingsSources:
+      process.argv[process.argv.indexOf("--setting-sources") + 1],
     nested: process.env.CLAUDECODE,
     child: process.env.CLAUDE_CODE_CHILD_SESSION,
     parent: process.env.CLAUDE_CODE_SESSION_ID,

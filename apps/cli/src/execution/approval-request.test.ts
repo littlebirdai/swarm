@@ -32,6 +32,13 @@ const cases = [
   ["R13", "TodoWrite", {}, "todowrite", "inert"],
   ["R14", "ExitPlanMode", {}, "plan", "question"],
   ["R15", "AskUserQuestion", {}, "question", "question"],
+  ["R7", "Glob", { pattern: "../outside/*" }, "read", "protected"],
+  ["R7", "Glob", { pattern: join(outside, "*") }, "read", "protected"],
+  ["R7", "Glob", { pattern: "escape/*.txt" }, "read", "protected"],
+  ["R8", "Write", { file_path: ".MCP.JSON" }, "edit", "protected"],
+  ["R8", "Edit", { file_path: ".Envrc" }, "edit", "protected"],
+  ["R19", "Unclassified", {}, "*", "unclassified"],
+  ["R19", "Bash", { command: 17 }, "*", "unclassified"],
   ["R20", "PluginTool", {}, "plugintool", "opaque"],
 ] as const;
 

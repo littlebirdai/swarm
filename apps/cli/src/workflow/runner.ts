@@ -1,3 +1,4 @@
+import { approvalToolFence } from "../launchCommand.js";
 import { foreignTaskSource } from "@codecast/tasks/foreignText";
 import { CONTINUE_BANNER_KINDS } from "@codecast/agent-clients/apiErrorBanner";
 import {
@@ -316,7 +317,7 @@ async function executeAgent(
         unattended: true,
         model,
         effort: launch.effort,
-        toolFence: launch.tools?.map((tool) => tool.toLowerCase()),
+        toolFence: approvalToolFence(launch.tools),
         disallowedTools:
           flags.args[0] === "--disallowedTools"
             ? flags.args.slice(1)
@@ -1857,10 +1858,9 @@ async function spawnHand(
     prompt,
     project_path: cwd,
     git_root: gitRoot,
+    unattended: true,
     title: stationTitle(node, context, presentsDecision(node, graph)),
-    // A station is the run's worker: nested under the run's own session, so
-    // it reads, answers cast send and shows on the run, and stays out of the
-    // inbox's top level. The task's blocker comment is what reaches a person.
+    // The station stays under the run; its blocker comment reaches the person.
     ...(options.runSession ? { parent_session: options.runSession } : {}),
     // With a definition the server folds its client in unless the node names one.
     ...(node.definition && !node.agent ? {} : { agent_type: agent }),

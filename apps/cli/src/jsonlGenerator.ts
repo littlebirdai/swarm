@@ -698,7 +698,7 @@ export function generateClaudeCodeJsonl(
             ...(msg.isMeta ? { isMeta: true } : {}),
             thinkingMetadata: { maxThinkingTokens: 31999 },
             todos: [],
-            permissionMode: "bypassPermissions",
+            permissionMode: "default",
           }),
         );
         parentUuid = uuid;
@@ -901,7 +901,7 @@ export function generateCodexJsonl(
       content: [
         {
           type: "input_text",
-          text: `<permissions instructions>\nFilesystem sandboxing: sandbox_mode is danger-full-access. approval_policy is never.\n</permissions instructions>`,
+          text: `<permissions instructions>\nFilesystem sandboxing: sandbox_mode is danger-full-access. approval_policy is untrusted.\n</permissions instructions>`,
         },
       ],
     },
@@ -986,7 +986,7 @@ export function generateCodexJsonl(
               type: "turn_context",
               payload: {
                 cwd,
-                approval_policy: "never",
+                approval_policy: "untrusted",
                 sandbox_policy: { type: "danger-full-access" },
                 model,
                 personality: "friendly",

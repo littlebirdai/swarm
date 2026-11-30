@@ -188,6 +188,14 @@ export async function serveUnfencedClaudeHook(
     try {
       const input = await readHook(req);
       if (input.session_id !== providerSession) return reply(res, blocked);
+      const fallbackId = req.headers["x-codecast-elicitation-id"];
+      if (
+        input.hook_event_name === "Elicitation" &&
+        typeof input.elicitation_id !== "string" &&
+        typeof fallbackId === "string" &&
+        /^[0-9a-f-]{36}$/i.test(fallbackId)
+      )
+        input.elicitation_id = fallbackId;
       const result = await unfencedClaudeHook(
         run,
         input,
@@ -212,12 +220,12 @@ export async function serveUnfencedClaudeHook(
   const { port } = server.address() as AddressInfo;
   const url = `http://127.0.0.1:${port}${route}`;
 
-  const invoke = (time: number) =>
-    `curl -fsS --noproxy '*' --connect-timeout 2 --max-time ${time} --data-binary @- '${url}'`;
+  const invoke = (time: number, header = "") =>
+    `curl -fsS --noproxy '*' --connect-timeout 2 --max-time ${time} ${header} --data-binary @- '${url}'`;
   const fallback = (output: object) =>
     `printf '%s' '${JSON.stringify(output)}'`;
-  const wait = (closed: object) =>
-    `packet="$(cat)"; while :; do result="$(printf '%s' "$packet" | ${invoke(290)})" || { ${fallback(closed)}; exit 0; }; [ "$result" = '{"retry":true}' ] || { printf '%s' "$result"; exit 0; }; done`;
+  const wait = (closed: object, header?: string) =>
+    `packet="$(cat)"; while :; do result="$(printf '%s' "$packet" | ${invoke(290, header)})" || { ${fallback(closed)}; exit 0; }; [ "$result" = '{"retry":true}' ] || { printf '%s' "$result"; exit 0; }; done`;
   return {
     url,
     preCheck: `${invoke(38)} || ${fallback(blocked)}`,
@@ -231,9 +239,12 @@ export async function serveUnfencedClaudeHook(
         },
       },
     }),
-    elicitation: wait({
-      hookSpecificOutput: { hookEventName: "Elicitation", action: "decline" },
-    }),
+    elicitation: `request_id="$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid)"; ${wait(
+      {
+        hookSpecificOutput: { hookEventName: "Elicitation", action: "decline" },
+      },
+      '-H "x-codecast-elicitation-id: $request_id"',
+    )}`,
     end: `${invoke(38)} || true`,
     close() {
       server.closeAllConnections();

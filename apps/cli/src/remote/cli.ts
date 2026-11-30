@@ -371,17 +371,8 @@ export function registerRemoteCommand(program: Command): void {
     .command("run <sessionId> <prompt>")
     .description("Drive the moved session on the remote (one-shot, print mode)")
     .option("--host <id>", "Target a specific host id")
-    .option(
-      "--mode <mode>",
-      "permission mode: acceptEdits|bypassPermissions|default",
-      "acceptEdits",
-    )
     .action(
-      async (
-        sessionId: string,
-        prompt: string,
-        opts: { host?: string; mode?: string },
-      ) => {
+      async (sessionId: string, prompt: string, opts: { host?: string }) => {
         const { host } = await resolveTransferHost(opts.host);
         const moves = readMoves();
         const move = moves[sessionId];
@@ -389,11 +380,7 @@ export function registerRemoteCommand(program: Command): void {
           console.error(`No recorded push for ${sessionId}.`);
           process.exit(1);
         }
-        const out = remotePrompt(host, move.remoteCwd, sessionId, prompt, {
-          permissionMode:
-            (opts.mode as "acceptEdits" | "bypassPermissions" | "default") ??
-            "acceptEdits",
-        });
+        const out = remotePrompt(host, move.remoteCwd, sessionId, prompt);
         console.log(parseJson(out).result ?? out);
       },
     );

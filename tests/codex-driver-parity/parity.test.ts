@@ -99,6 +99,34 @@ async function replay(directory: string, path: "legacy" | "adapter") {
       { type: "answers", answers: { question: ["Short"] } },
     );
     await phase("prompts");
+    server.send({
+      frames: [
+        {
+          id: "dynamic-tool",
+          method: "item/tool/call",
+          params: {
+            threadId,
+            turnId,
+            itemId: "tool",
+            tool: "unknown",
+            arguments: {},
+          },
+        },
+      ],
+    });
+    await until(
+      () =>
+        server
+          .wire()
+          .some(({ id, result }) => id === "dynamic-tool" && !!result),
+      "the unsupported dynamic tool is refused",
+    );
+    expect(
+      server.wire().find(({ id }) => id === "dynamic-tool")?.result,
+    ).toEqual({
+      success: false,
+      contentItems: [],
+    });
 
     const names = Array.from({ length: 36 }, (_, index) => `burst-${index}`);
     const unpause = peer.pause();

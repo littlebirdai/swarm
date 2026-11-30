@@ -652,10 +652,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
       "Working directory (default: current directory)",
     )
     .option("--output-format <fmt>", "text (default), json, or stream-json")
-    .option(
-      "--permission-mode <mode>",
-      "bypass (default), default, acceptEdits, full_auto, or a native mode",
-    )
+    .option("--permission-mode <mode>", "Managed approval mode (default)")
     .option("-r, --resume <id>", "Resume a previous session by id")
     .option(
       "-c, --continue",
@@ -674,10 +671,7 @@ export function registerExecCommand(program: Command, deps: GroupDeps): void {
       "--json-schema <schema>",
       "Constrain the final answer to a JSON schema (claude, grok)",
     )
-    .option(
-      "--bare",
-      "Minimal start: skip hooks/plugins/CLAUDE.md discovery (claude; opencode --pure)",
-    )
+    .option("--bare", "Minimal start (opencode only)")
     .option(
       "--isolated",
       "Start in a git worktree (grok, cursor, gemini native --worktree)",

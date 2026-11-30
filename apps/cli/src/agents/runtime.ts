@@ -351,16 +351,19 @@ export class ClaudeCodeRuntime implements AgentRuntime {
     const log = logPath(opts.sessionName);
     const logFd = openSync(log, "w");
 
+    const { cmd, prefixArgs } = resolveCastInvocation();
     const child = spawn(
-      "claude",
+      cmd,
       [
-        "-p",
-        opts.prompt,
+        ...prefixArgs,
+        "exec",
+        "--agent",
+        "claude",
         "--model",
         opts.model,
-        ...effortArgs("claude", opts.effort),
-        "--permission-mode",
-        "bypassPermissions",
+        ...(opts.effort ? ["--effort", opts.effort] : []),
+        "--",
+        opts.prompt,
       ],
       {
         cwd: opts.workingDir,
@@ -424,14 +427,19 @@ export class CodexRuntime implements AgentRuntime {
     const log = logPath(opts.sessionName);
     const logFd = openSync(log, "w");
 
+    const { cmd, prefixArgs } = resolveCastInvocation();
     const child = spawn(
-      "codex",
+      cmd,
       [
+        ...prefixArgs,
         "exec",
-        opts.prompt,
-        "-m",
+        "--agent",
+        "codex",
+        "--model",
         opts.model,
-        ...effortArgs("codex", opts.effort),
+        ...(opts.effort ? ["--effort", opts.effort] : []),
+        "--",
+        opts.prompt,
       ],
       {
         cwd: opts.workingDir,

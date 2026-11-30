@@ -41,6 +41,7 @@ it.effect(
       expect(fake.sessionEnv()).toEqual({
         entrypoint: "sdk-ts",
         persistence: "1",
+        settingsSources: "",
       });
     }),
 );

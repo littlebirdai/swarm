@@ -1,3 +1,4 @@
+import { approvalToolFence } from "../launchCommand.js";
 import type { AgentClientId } from "@codecast/agent-clients/agentClients";
 import type { resolveAgentLaunch } from "@codecast/agents/agentDefinitions";
 import type { definitionLaunchFlags } from "../agentLaunch";
@@ -34,7 +35,7 @@ export function approvedPrintLaunch(
     model,
     effort,
     appendSystemPrompt: appendParts.join("\n\n") || undefined,
-    toolFence: resolved.tools?.map((tool) => tool.toLowerCase()),
+    toolFence: approvalToolFence(resolved.tools),
   };
   if (agent === "codex" || agent === "grok") {
     if (flags.continueLast && !flags.resumeId)

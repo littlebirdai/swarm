@@ -124,9 +124,11 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         "--permission-prompt-tool=stdio",
         `--${resume ? "resume" : "session-id"}=${checkpoint}`,
         "--permission-mode=default",
+        "--setting-sources",
+        "",
         ...(settings.settings === undefined
           ? []
-          : ["--setting-sources", "", "--settings", settings.settings]),
+          : ["--settings", settings.settings]),
         ...(settings.model ? [`--model=${settings.model}`] : []),
         ...(settings.systemPrompt
           ? [`--system-prompt=${settings.systemPrompt}`]
@@ -297,7 +299,9 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
           if (options.onClaudePrompt)
             work.push(
               Effect.sync(() =>
-                options.onClaudePrompt?.(approvalPrompt(frame, key)),
+                options.onClaudePrompt?.(
+                  approvalPrompt(frame, key, turns.checkpoint()),
+                ),
               ),
             );
           for (const event of details.events) work.push(durable(event, turn));

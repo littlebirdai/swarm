@@ -33,8 +33,8 @@ import {
   type CastRelease,
   type HostCastSource,
 } from "../hosts/installRelease.js";
-import type { RemoteHost } from "../remote/session-move.js";
 import {
+  type RemoteHost,
   copyCredentialToRemote,
   ensureRemoteClaudeReady,
   shq,
@@ -1111,41 +1111,11 @@ export async function provisionHostCast(
     ? summarizeHostTools(homeReport.tools)
     : "not checked";
 
-  // Accept claude's bypass-permissions dialog ONCE, so a moved session's
-  // resume never parks on it. The acceptance is not a config flag any more
-  // (verified on 2.1.246: the documented ~/.claude.json flag was set and the
-  // dialog appeared anyway; after one interactive accept it never returns) —
-  // so the only reliable pre-acceptance IS an interactive one, scripted:
-  // launch claude in tmux, wait for the dialog, choose "Yes, I accept", quit.
-  if (cred.pushed) {
-    onProgress("pre-accepting claude's bypass-permissions dialog…");
+  if (cred.pushed)
     ensureRemoteClaudeReady(
       host,
       `${host.homeDir ?? `/home/${host.user}`}/work`,
     );
-    const accept = remoteExec(
-      host,
-      `mkdir -p ~/work && tmux kill-session -t cast-accept 2>/dev/null; tmux new -d -s cast-accept &&
-       tmux send-keys -t cast-accept 'cd ~/work && env -u CLAUDECODE claude --permission-mode bypassPermissions' Enter
-       outcome=timeout
-       for i in $(seq 1 30); do
-         pane=$(tmux capture-pane -p -t cast-accept 2>/dev/null)
-         if echo "$pane" | grep -q "bypass permissions on"; then outcome=ready; break; fi
-         if echo "$pane" | grep -q "Yes, I accept"; then
-           sleep 1; tmux send-keys -t cast-accept Down; sleep 1; tmux send-keys -t cast-accept Enter
-         fi
-         sleep 2
-       done
-       tmux kill-session -t cast-accept 2>/dev/null
-       echo "accept=$outcome"`,
-      120_000,
-    );
-    if (!accept.includes("accept=ready")) {
-      onProgress(
-        "  (could not confirm the acceptance — the first moved session may need one manual Enter)",
-      );
-    }
-  }
   return { agents, mirror, git, tools };
 }
 

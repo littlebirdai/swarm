@@ -14,6 +14,7 @@ import {
   assertApprovalLaunchFlags,
   formatPrintCommand,
   resolvePrintModelAlias,
+  approvalToolFence,
 } from "./launchCommand.js";
 import {
   SAFE_MODE_DENY_RULES,
@@ -266,7 +267,7 @@ export function buildRunLaunch(
     unattended: true,
     model: model ?? defaultModel,
     effort: launch.effort ?? defaultEffort,
-    toolFence: launch.tools?.map((tool) => tool.toLowerCase()),
+    toolFence: approvalToolFence(launch.tools),
     appendSystemPrompt: appendSystemPrompt || undefined,
   };
   if (agent === "codex") return { agent, input: common };

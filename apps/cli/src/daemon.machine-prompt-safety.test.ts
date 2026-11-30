@@ -688,7 +688,6 @@ function fixture(transport = "tmux", cached = true) {
       "isAgentLoginScreen",
       "signedOutError",
       "composerReadHeight",
-      "isClaudeBypassWarning",
       "classifyTmuxLiveState",
       "claudeTurnRunningOnPane",
       "livenessFromTmuxState",
