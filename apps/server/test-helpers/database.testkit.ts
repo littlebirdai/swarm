@@ -24,6 +24,29 @@ export function requireFixture<Value>(
   return value;
 }
 
+export function requireResultWith<
+  Result extends object,
+  Key extends PropertyKey,
+>(result: Result, key: Key): Extract<Result, Record<Key, unknown>> {
+  function hasField(
+    value: Result,
+  ): value is Extract<Result, Record<Key, unknown>> {
+    return key in value;
+  }
+  if (!hasField(result))
+    throw new Error(`Expected a result with ${String(key)}`);
+  return result;
+}
+
+export function requireFixtureId<Table extends TableNames>(
+  db: DatabaseReader,
+  table: Table,
+  value: unknown,
+): Id<Table> {
+  if (typeof value !== "string") throw new Error(`Expected a ${table} ID`);
+  return requireFixture(db.normalizeId(table, value), `a ${table} ID`);
+}
+
 export function claimFixtureSeed(seed: string) {
   const seeds = fixtureSeeds.getStore();
   if (!seeds) throw new Error("Create fixtures inside serverTest.run");

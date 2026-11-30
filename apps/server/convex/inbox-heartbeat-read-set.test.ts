@@ -1,3 +1,4 @@
+import type { InboxOverlayRow } from "./lib/inboxLivenessPlacement";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import {
   rowHeartbeatAliveAt,
@@ -12,6 +13,7 @@ import { conversationSessionsBeatingSince } from "./lib/sessionHeartbeat";
 import { recordDocuments } from "../test-helpers/document-reads.testkit";
 import { api, internal } from "./_generated/api";
 import {
+  requireResultWith,
   asUser,
   scheduledJobs,
   serverTest,
@@ -201,7 +203,9 @@ test("renewals leave the inbox read sets untouched and expire after the last bea
   const latest = async () => {
     const result = await viewer.query(api.inboxLiveness.sessionsLiveness, {});
     if (!("liveness" in result)) throw new Error("Expected whole liveness");
-    const row = result.liveness[working.conversation];
+    const liveness: Record<string, InboxOverlayRow | undefined> =
+      result.liveness;
+    const row = liveness[working.conversation];
     if (!row) throw new Error("Missing inbox liveness row");
     return row;
   };
@@ -327,7 +331,7 @@ test("a cold watch keeps pinned hibernated and done sessions past its recent loo
     limit: 100,
   });
   for (const { conversation_id, state } of pins)
-    expect(result.sessions).toContainEqual(
+    expect(requireResultWith(result, "sessions").sessions).toContainEqual(
       expect.objectContaining({
         id: conversation_id,
         agent_status: state,
@@ -382,10 +386,18 @@ test.each([false, true])(
       api_token: token,
       watch: true,
     });
-    expect(result.sessions?.find(({ id }) => id === parent)).toMatchObject({
+    expect(
+      requireResultWith(result, "sessions").sessions?.find(
+        ({ id }) => id === parent,
+      ),
+    ).toMatchObject({
       bucket: "questions",
     });
-    expect(result.sessions?.some(({ id }) => id === child)).toBe(false);
+    expect(
+      requireResultWith(result, "sessions").sessions?.some(
+        ({ id }) => id === child,
+      ),
+    ).toBe(false);
   },
 );
 
@@ -414,7 +426,7 @@ test("a pinned killed row keeps its plan and task references in an explicit CLI 
     include_killed: true,
     session_ids: [conversation],
   });
-  expect(result.sessions).toEqual([
+  expect(requireResultWith(result, "sessions").sessions).toEqual([
     expect.objectContaining({
       id: conversation,
       is_killed: true,
@@ -497,7 +509,7 @@ test("user-wide CLI watch reads the inbox window and the filing of its result pa
       viewer.query(api.cliInbox.inboxForCLI, { api_token: token, watch }),
     );
   const before = await read(true);
-  expect(before.result.sessions).toContainEqual(
+  expect(requireResultWith(before.result, "sessions").sessions).toContainEqual(
     expect.objectContaining({
       id: working.conversation,
       label: "Current",
@@ -545,10 +557,12 @@ test("user-wide CLI watch reads the inbox window and the filing of its result pa
   });
   const after = await read(true);
   const legacy = await read(false);
-  expect(after.result.sessions).toEqual(legacy.result.sessions);
-  expect(after.result.counts).toEqual(legacy.result.counts);
-  expect(after.result.labels).toEqual([]);
-  expect(legacy.result.labels).toEqual([{ name: "Current", count: 2201 }]);
+  const watchPage = requireResultWith(after.result, "sessions");
+  const legacyPage = requireResultWith(legacy.result, "sessions");
+  expect(watchPage.sessions).toEqual(legacyPage.sessions);
+  expect(watchPage.counts).toEqual(legacyPage.counts);
+  expect(watchPage.labels).toEqual([]);
+  expect(legacyPage.labels).toEqual([{ name: "Current", count: 2201 }]);
   expect(after.reads.size).toBe(before.reads.size);
   expect(archived.some((id) => after.reads.has(id))).toBe(false);
   expect(archived.every((id) => legacy.reads.has(id))).toBe(true);
@@ -605,8 +619,10 @@ test("a CLI watch stays scoped when the owner lookup window overflows", async ()
     );
   const scoped = await read(true);
   const ordinary = await read(false);
-  expect(scoped.result.sessions).toEqual(ordinary.result.sessions);
-  expect(scoped.result.sessions).toEqual([
+  expect(requireResultWith(scoped.result, "sessions").sessions).toEqual(
+    requireResultWith(ordinary.result, "sessions").sessions,
+  );
+  expect(requireResultWith(scoped.result, "sessions").sessions).toEqual([
     expect.objectContaining({
       id: working.conversation,
       owned_by_me: true,
@@ -619,11 +635,13 @@ test("a CLI watch stays scoped when the owner lookup window overflows", async ()
   expect(ordinary.reads.size).toBeGreaterThan(2000);
 
   const named = await read(true, [working.conversation]);
-  expect(named.result.sessions).toEqual(scoped.result.sessions);
+  expect(requireResultWith(named.result, "sessions").sessions).toEqual(
+    requireResultWith(scoped.result, "sessions").sessions,
+  );
   expect(named.reads.size).toBeLessThan(20);
 
   const missing = await read(true, ["missing-id"]);
-  expect(missing.result.sessions).toEqual([]);
+  expect(requireResultWith(missing.result, "sessions").sessions).toEqual([]);
   expect(missing.reads.size).toBeLessThan(10);
 });
 
@@ -651,15 +669,15 @@ test("the CLI watch uses the daemon's own beat for daemon-wide liveness", async 
     );
   const legacy = await read(false);
   const watched = await read(true);
-  expect(legacy.result.sessions).toMatchObject([
+  expect(requireResultWith(legacy.result, "sessions").sessions).toMatchObject([
     { id: conversation, is_live: true },
   ]);
-  expect(watched.result.sessions).toMatchObject([
+  expect(requireResultWith(watched.result, "sessions").sessions).toMatchObject([
     { id: conversation, is_live: false },
   ]);
   expect(watched.reads.has(unrelated)).toBe(false);
   await t.run(({ db }) => db.patch(user, { daemon_last_seen: now }));
-  expect((await read(true)).result.sessions).toMatchObject([
-    { id: conversation, is_live: true },
-  ]);
+  expect(
+    requireResultWith((await read(true)).result, "sessions").sessions,
+  ).toMatchObject([{ id: conversation, is_live: true }]);
 });

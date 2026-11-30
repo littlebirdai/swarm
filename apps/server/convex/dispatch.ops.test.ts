@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../test-helpers/database.testkit";
 // The Ops page's writes (external-data.md X10, web store/opsSlice.ts) ride
 // dispatch side effects into the public ingest and app functions. These pin
 // what each one lands, that the ingest key leaves the backend only in the
@@ -60,7 +61,9 @@ describe("ops dispatch side effects", () => {
     ]);
     expect(out.name).toBe("web");
     expect(out.ingest_key).toMatch(/^cc_ing_/);
-    const row = await t.run((ctx) => ctx.db.get(out.source_id));
+    const row = await t.run((ctx) =>
+      ctx.db.get(requireFixtureId(ctx.db, "event_sources", out.source_id)),
+    );
     expect(row!.workspace).toBe(`team:${team}`);
     expect(row!.ingest_key_hash).toBe(await sha256Hex(out.ingest_key));
 
@@ -83,7 +86,9 @@ describe("ops dispatch side effects", () => {
       },
     ]);
     expect(out.ingest_key).toBeNull();
-    const row = await t.run((ctx) => ctx.db.get(out.source_id));
+    const row = await t.run((ctx) =>
+      ctx.db.get(requireFixtureId(ctx.db, "event_sources", out.source_id)),
+    );
     expect(row!.provider).toBe("sentry");
     expect(row!.config).toEqual({ projects: ["web"] });
     expect(row!.ingest_key_hash).toBeUndefined();
@@ -113,12 +118,16 @@ describe("ops dispatch side effects", () => {
       source_id,
       String(project),
     ]);
-    expect((await t.run((ctx) => ctx.db.get(source_id)))!.project_id).toBe(
-      project,
-    );
+    expect(
+      (await t.run((ctx) =>
+        ctx.db.get(requireFixtureId(ctx.db, "event_sources", source_id)),
+      ))!.project_id,
+    ).toBe(project);
     await dispatch(String(ana), "setOpsSourceProject", [source_id, null]);
     expect(
-      (await t.run((ctx) => ctx.db.get(source_id)))!.project_id,
+      (await t.run((ctx) =>
+        ctx.db.get(requireFixtureId(ctx.db, "event_sources", source_id)),
+      ))!.project_id,
     ).toBeUndefined();
   });
 
@@ -133,9 +142,11 @@ describe("ops dispatch side effects", () => {
       },
     ]);
     await dispatch(String(ana), "setOpsSourceStatus", [source_id, "paused"]);
-    expect((await t.run((ctx) => ctx.db.get(source_id)))!.status).toBe(
-      "paused",
-    );
+    expect(
+      (await t.run((ctx) =>
+        ctx.db.get(requireFixtureId(ctx.db, "event_sources", source_id)),
+      ))!.status,
+    ).toBe("paused");
 
     const now = Date.now();
     const group = await t.run((ctx) =>
@@ -161,7 +172,11 @@ describe("ops dispatch side effects", () => {
     expect(g!.resolved_at).toBeGreaterThan(0);
 
     await dispatch(String(ana), "removeOpsSource", [source_id]);
-    expect(await t.run((ctx) => ctx.db.get(source_id))).toBeNull();
+    expect(
+      await t.run((ctx) =>
+        ctx.db.get(requireFixtureId(ctx.db, "event_sources", source_id)),
+      ),
+    ).toBeNull();
   });
 
   test("ignoring a group mirrored from Sentry also asks Sentry, as the person, so the next poll does not undo it", async () => {

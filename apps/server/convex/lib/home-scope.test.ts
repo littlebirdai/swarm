@@ -4,7 +4,11 @@ import type { Id } from "../_generated/dataModel";
 import { makeChangeTrackedDb } from "../changeLog";
 import { patchConversationVisibility } from "../lib/conversationVisibility";
 import { scopesForChange } from "../syncLog";
-import { asUser, serverTest } from "../../test-helpers/database.testkit";
+import {
+  asUser,
+  requireFixtureId,
+  serverTest,
+} from "../../test-helpers/database.testkit";
 import { fixtureRows } from "../../test-helpers/rows.testkit";
 import {
   computeHomeScope as reexportedComputeHomeScope,
@@ -304,9 +308,15 @@ describe("write-time home_scope and dual-write behind SWARM_INTEREST_SCOPES", ()
     await t.finishAllScheduledFunctions(() => jest.runAllTimers());
 
     await t.run(async (ctx) => {
-      const task = await ctx.db.get(createdTask.id);
-      const plan = await ctx.db.get(createdPlan.id);
-      const doc = await ctx.db.get(createdDoc.id);
+      const task = await ctx.db.get(
+        requireFixtureId(ctx.db, "tasks", createdTask.id),
+      );
+      const plan = await ctx.db.get(
+        requireFixtureId(ctx.db, "plans", createdPlan.id),
+      );
+      const doc = await ctx.db.get(
+        requireFixtureId(ctx.db, "docs", createdDoc.id),
+      );
       const msg = await ctx.db.get(messageResult.message_id);
       const voiceMsg = await ctx.db.get(voiceResult.message_id);
       expect(task?.home_scope).toBeUndefined();
@@ -437,10 +447,18 @@ describe("write-time home_scope and dual-write behind SWARM_INTEREST_SCOPES", ()
     await t.finishAllScheduledFunctions(() => jest.runAllTimers());
 
     await t.run(async (ctx) => {
-      const task = await ctx.db.get(teamTask.id);
-      const pTask = await ctx.db.get(personalTask.id);
-      const plan = await ctx.db.get(teamPlan.id);
-      const doc = await ctx.db.get(teamDoc.id);
+      const task = await ctx.db.get(
+        requireFixtureId(ctx.db, "tasks", teamTask.id),
+      );
+      const pTask = await ctx.db.get(
+        requireFixtureId(ctx.db, "tasks", personalTask.id),
+      );
+      const plan = await ctx.db.get(
+        requireFixtureId(ctx.db, "plans", teamPlan.id),
+      );
+      const doc = await ctx.db.get(
+        requireFixtureId(ctx.db, "docs", teamDoc.id),
+      );
       const patchedDoc = await ctx.db.get(setup.preFlagDoc);
       const msg = await ctx.db.get(messageResult.message_id);
       const replyMsg = await ctx.db.get(replyResult.message_id);
@@ -510,14 +528,18 @@ describe("write-time home_scope and dual-write behind SWARM_INTEREST_SCOPES", ()
       expect(recomputedTask?.home_scope).toBe(`dir:${setup.team}`);
 
       const trackedDb = makeChangeTrackedDb(ctx.db);
-      const replaceSource = await ctx.db.get(teamTask.id);
+      const replaceSource = await ctx.db.get(
+        requireFixtureId(ctx.db, "tasks", teamTask.id),
+      );
       const { _id, _creationTime, ...rest } = replaceSource!;
       await trackedDb.replace(teamTask.id, {
         ...rest,
         project_id: setup.p1,
         home_scope: `project:${setup.p2}`,
       });
-      const replacedTask = await ctx.db.get(teamTask.id);
+      const replacedTask = await ctx.db.get(
+        requireFixtureId(ctx.db, "tasks", teamTask.id),
+      );
       expect(replacedTask?.home_scope).toBe(`project:${setup.p1}`);
       const actionsAfterReplace = await ctx.db.query("sync_actions").collect();
       expect(

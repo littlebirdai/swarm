@@ -1,10 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { FunctionReturnType } from "convex/server";
+import type { InboxOverlayRow } from "./lib/inboxLivenessPlacement";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { LIVE_INBOX_LEASE_END } from "@codecast/inbox/inboxProjection";
 import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
 import { api } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  requireResultWith,
+  asUser,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
 const now = 1_750_000_020_000;
@@ -134,6 +140,12 @@ async function fixture() {
   return { ...ids, t, viewer: asUser(t, ids.user) };
 }
 
+function watchLiveness(
+  result: FunctionReturnType<typeof api.inboxLiveness.sessionsLiveness>,
+): Record<string, InboxOverlayRow | undefined> {
+  return requireResultWith(result, "liveness").liveness;
+}
+
 test("indexed personal liveness reads the same documents as unrelated history grows", async () => {
   const { t, viewer, pin, liveIds, old } = await fixture();
   const read = () =>
@@ -158,9 +170,9 @@ test("indexed personal liveness reads the same documents as unrelated history gr
   expect(bounded.dbCalls).toBe(small.dbCalls);
   expect(bounded.dbCalls).toBeLessThanOrEqual(121);
   expect(bounded.bytes).toBe(small.bytes);
-  expect(bounded.result.liveness[pin]?.agent_status).toBe("done");
-  expect(bounded.result.liveness[liveIds[0]]?.is_connected).toBe(true);
-  expect(bounded.result.liveness[liveIds[1]]?.liveness_lease_end).toBe(
+  expect(watchLiveness(bounded.result)[pin]?.agent_status).toBe("done");
+  expect(watchLiveness(bounded.result)[liveIds[0]]?.is_connected).toBe(true);
+  expect(watchLiveness(bounded.result)[liveIds[1]]?.liveness_lease_end).toBe(
     LIVE_INBOX_LEASE_END,
   );
 });
@@ -202,7 +214,9 @@ test("indexed liveness keeps the latest daemon fallback separate from hosted tur
   });
   const viewer = asUser(t, user);
   const indexed = await viewer.query(api.inboxLiveness.sessionsLiveness, {});
-  expect(indexed.liveness[shell]?.daemon_alive_until).toBe(now + 3 * 60_000);
+  expect(watchLiveness(indexed)[shell]?.daemon_alive_until).toBe(
+    now + 3 * 60_000,
+  );
 });
 
 test("indexed liveness retains live children beyond the inbox child window", async () => {
@@ -237,9 +251,8 @@ test("indexed liveness retains live children beyond the inbox child window", asy
     }
     return { user, childIds };
   });
-  const { liveness } = await asUser(t, user).query(
-    api.inboxLiveness.sessionsLiveness,
-    {},
+  const liveness = watchLiveness(
+    await asUser(t, user).query(api.inboxLiveness.sessionsLiveness, {}),
   );
   expect(
     childIds.filter((id) => liveness[id]?.agent_status === "working"),
@@ -295,12 +308,12 @@ for (const kind of ["workflow", "pinned", "stashed decision"] as const) {
     const viewer = asUser(t, user);
     const read = () => viewer.query(api.inboxLiveness.sessionsLiveness, {});
     const result = await read();
-    expect(result.liveness[parent]).toMatchObject({
+    expect(watchLiveness(result)[parent]).toMatchObject({
       child_asking: true,
       child_live: true,
       bucket: "questions",
     });
-    expect(result.liveness[child]?.agent_status).toBe(
+    expect(watchLiveness(result)[child]?.agent_status).toBe(
       kind === "stashed decision" ? "working" : "permission_blocked",
     );
   });
@@ -340,7 +353,7 @@ for (const newerIsLive of [false, true]) {
     });
     const viewer = asUser(t, user);
     const result = await viewer.query(api.inboxLiveness.sessionsLiveness, {});
-    expect(result.liveness[conversation]).toMatchObject({
+    expect(watchLiveness(result)[conversation]).toMatchObject({
       agent_status: "done",
       tmux_session: "pane-1",
       last_heartbeat: now - (newerIsLive ? 1_000 : 500_000),
@@ -384,6 +397,6 @@ test("indexed liveness retains child facts found by the foreign parent scan", as
   });
   const viewer = asUser(t, user);
   const result = await viewer.query(api.inboxLiveness.sessionsLiveness, {});
-  expect(result.liveness[parent]?.child_live).toBe(true);
-  expect(result.liveness[child]?.agent_status).toBe("working");
+  expect(watchLiveness(result)[parent]?.child_live).toBe(true);
+  expect(watchLiveness(result)[child]?.agent_status).toBe("working");
 });

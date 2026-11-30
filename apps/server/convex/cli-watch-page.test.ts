@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  requireResultWith,
+  asUser,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { api } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
 import {
   _resetChildAuqProbeCacheForTests,
   buildAskingParents,
@@ -130,7 +133,11 @@ test("a pinned parent's question is found ahead of the cold transcript budget", 
     api_token: "fixture",
     watch: true,
   });
-  expect(result.sessions?.find(({ id }) => id === pinned)).toMatchObject({
+  expect(
+    requireResultWith(result, "sessions").sessions?.find(
+      ({ id }) => id === pinned,
+    ),
+  ).toMatchObject({
     bucket: "questions",
   });
 });
@@ -170,7 +177,11 @@ test("unmanaged children cannot displace a cold top-level session", async () => 
     api_token: "fixture",
     watch: true,
   });
-  expect(result.sessions?.find(({ id }) => id === target)).toMatchObject({
+  expect(
+    requireResultWith(result, "sessions").sessions?.find(
+      ({ id }) => id === target,
+    ),
+  ).toMatchObject({
     agent_status: "hibernated",
   });
 });
@@ -217,19 +228,21 @@ test("a partial watch page prefers waiting and working to idle pins and excludes
       limit,
     });
   const partial = await read(2);
-  expect(partial.sessions?.map(({ id }) => id)).toEqual([waiting, working]);
-  expect(partial.watch_truncation).toEqual({
+  expect(
+    requireResultWith(partial, "sessions").sessions?.map(({ id }) => id),
+  ).toEqual([waiting, working]);
+  expect(requireResultWith(partial, "sessions").watch_truncation).toEqual({
     shown: 2,
     matching: 3,
     windows: [],
   });
   const complete = await read(10);
-  expect(complete.sessions?.map(({ id }) => id)).toEqual([
-    waiting,
-    working,
-    idle,
-  ]);
-  expect(complete.watch_truncation).toBeUndefined();
+  expect(
+    requireResultWith(complete, "sessions").sessions?.map(({ id }) => id),
+  ).toEqual([waiting, working, idle]);
+  expect(
+    requireResultWith(complete, "sessions").watch_truncation,
+  ).toBeUndefined();
 });
 
 test("the displayed watch page breaks equal times by id", async () => {
@@ -250,7 +263,9 @@ test("the displayed watch page breaks equal times by id", async () => {
     watch: true,
     limit: 1,
   });
-  expect(result.sessions?.map(({ id }) => id)).toEqual([ids.sort()[0]]);
+  expect(
+    requireResultWith(result, "sessions").sessions?.map(({ id }) => id),
+  ).toEqual([ids.sort()[0]]);
 });
 
 test("cold watch lookups break equal times by id at the cap", async () => {
@@ -285,18 +300,29 @@ test("cold watch lookups break equal times by id at the cap", async () => {
   expect(included).toEqual([ids[0]]);
 });
 
-test("watch candidates that tie on every field keep one order by id", () => {
-  const row = (id: string) => ({
-    _id: id as Id<"conversations">,
-    updated_at: 5,
-    inbox_pinned_at: undefined,
-    has_pending_messages: false,
+test("watch candidates that tie on every field keep one order by id", async () => {
+  const t = serverTest();
+  const rows = await t.run(async ({ db }) => {
+    const fixtures = fixtureRows(db, "equal watch candidates");
+    const user = await fixtures.user();
+    const ids = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        fixtures.conversation(user, { updated_at: 5 }),
+      ),
+    );
+    return Promise.all(
+      ids.map(async (id) => {
+        const row = await db.get(id);
+        if (!row) throw new Error("Expected a watch candidate");
+        return row;
+      }),
+    );
   });
-  const ids = ["c", "a", "d", "b"];
-  const forward = orderCliWatchCandidates(ids.map(row)).map((r) => r._id);
-  const backward = orderCliWatchCandidates([...ids].reverse().map(row)).map(
-    (r) => r._id,
+  const sorted = rows.map((row) => row._id).sort();
+  const forward = orderCliWatchCandidates(rows).map((row) => row._id);
+  const backward = orderCliWatchCandidates([...rows].reverse()).map(
+    (row) => row._id,
   );
-  expect(forward).toEqual(["a", "b", "c", "d"]);
+  expect(forward).toEqual(sorted);
   expect(backward).toEqual(forward);
 });
