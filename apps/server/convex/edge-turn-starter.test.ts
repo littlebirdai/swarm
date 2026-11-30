@@ -218,6 +218,7 @@ test("a started human delivery supplies the durable starter and exact accepted t
     starter,
     start_event_seq: 4,
     baton_converted: true,
+    starter_claim_token: 1,
   });
   await f.append(f.ended(7, "follow-up"));
   expect((await f.projection())?.open_turn).toBeNull();

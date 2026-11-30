@@ -83,6 +83,7 @@ const permitsNextResponse = response(
     stale: responseObject({ v: readV1, status: oneOf("stale") }),
   }),
 );
+export const BATON_CONVERTED_START_REASON = "baton-converted";
 const deliveryStartRequest = object({ v: readV1, ...requestDelivery });
 const startedAttempt = responseObject({
   v: readV1,

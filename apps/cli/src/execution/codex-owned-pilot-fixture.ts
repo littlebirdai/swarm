@@ -11,6 +11,7 @@ import { fake } from "../../../../tests/codex-driver-parity/peers.js";
 import type { RetryQueue } from "../retryQueue.js";
 import type { SyncService } from "../syncService.js";
 import { strictStub } from "../test-helpers/strictStub.js";
+import { makeBatonConversion } from "./codex-owned-pilot-baton-conversion.js";
 import { createCodexOwnedPilot } from "./codex-owned-pilot.js";
 import {
   bindingFor,
@@ -401,6 +402,7 @@ export function fixture(
   const permitSessions: string[] = [];
   const settlements: DeliverySettleRequest[] = [];
   let refuseSettlement = false;
+  const batonConversion = makeBatonConversion();
   let permitReadStatus: "stale" | "takeover_fence" | undefined;
   let permitRead: { started(): void; resume: Promise<void> } | undefined;
   let lease = "edge-lease";
@@ -519,6 +521,8 @@ export function fixture(
           const head = queue[0]!;
           expect(parsed.value.fencing_token).toBe(lease);
           expect(parsed.value.attempt_id).toBe(head.attempt_id);
+          const converted = batonConversion.startReply(queue);
+          if (converted) return converted;
           const status = head.state === "new" ? "started" : "already_started";
           head.state = "started";
           return Response.json({ ...head, fencing_token: lease, status });
@@ -728,6 +732,7 @@ export function fixture(
     failNextActivation() {
       failActivation = true;
     },
+    convertBatonOnNextStart: batonConversion.arm,
     rejectSettlements(value: boolean) {
       refuseSettlement = value;
     },

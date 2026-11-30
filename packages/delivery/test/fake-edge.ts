@@ -1,11 +1,12 @@
-import type {
-  DeliveryResolutionRequest,
-  DeliverySettleRequest,
-  DeliveryStartRequest,
-  PermitsNextRequest,
-  PermitsNextResponse,
-  TakeoverAckRequest,
-  TakeoverFence,
+import {
+  BATON_CONVERTED_START_REASON,
+  type DeliveryResolutionRequest,
+  type DeliverySettleRequest,
+  type DeliveryStartRequest,
+  type PermitsNextRequest,
+  type PermitsNextResponse,
+  type TakeoverAckRequest,
+  type TakeoverFence,
 } from "@codecast/edge-contract";
 import {
   SupervisorBus,
@@ -126,6 +127,7 @@ export function makeFakeServer(permits: readonly DeliveryPermit[] = []) {
     { fence: TakeoverFence; state: "pending" | "recorded" }
   >();
   const acks: TakeoverAckRequest[] = [];
+  const convertedBatons = new Map<string, number>();
   let retries = 0;
 
   const enqueue = (permit: DeliveryPermit) => {
@@ -188,6 +190,23 @@ export function makeFakeServer(permits: readonly DeliveryPermit[] = []) {
   const start = (request: DeliveryStartRequest) => {
     starts.push(request);
     const head = headFor(request);
+    const converted = convertedBatons.get(request.session);
+    if (head?.state === "claimed" && converted !== undefined) {
+      convertedBatons.delete(request.session);
+      head.permit = {
+        ...head.permit,
+        attempt_id: `${head.permit.attempt_id}-converted`,
+        baton_token: converted,
+      } as DeliveryPermit;
+      return {
+        ok: true as const,
+        response: {
+          v: 1 as const,
+          status: "rejected" as const,
+          reason: BATON_CONVERTED_START_REASON,
+        },
+      };
+    }
     if (!head || head.state === "ambiguous") {
       return {
         ok: true as const,
@@ -310,9 +329,14 @@ export function makeFakeServer(permits: readonly DeliveryPermit[] = []) {
     lagging.add(session);
   };
 
+  const convertBaton = (token: number, session = run.session) => {
+    convertedBatons.set(session, token);
+  };
+
   return {
     enqueue,
     startedElsewhere,
+    convertBaton,
     permitsNext,
     start,
     settle,

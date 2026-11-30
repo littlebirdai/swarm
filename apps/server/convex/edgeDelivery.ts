@@ -1,4 +1,5 @@
 import {
+  BATON_CONVERTED_START_REASON,
   EDGE_ERROR_CODES,
   EDGE_PROTOCOL_VERSION as v1,
   type TakeoverAckResponse,
@@ -35,6 +36,7 @@ import {
 } from "./lib/edge/steer-takeover.state";
 import { ownedRun, runForDeliverySettlement } from "./lib/edge/runLease";
 import { finalDeliveryReceipt } from "./lib/edge/final-delivery.receipt";
+import { BATON_CONVERTED_FAILURE } from "./lib/starter-baton-claim.state";
 import {
   assertMoveSettlementStarted,
   assertMoveSettlementWindow,
@@ -334,6 +336,11 @@ export const start = internalMutation({
       const delivery = await deliveryContext(ctx, args);
       if (!delivery) return rejected;
       const { owner, fence, attempt, fields, message } = delivery;
+      if (
+        attempt.state === "failed-before-effect" &&
+        attempt.failure_code === BATON_CONVERTED_FAILURE
+      )
+        return { ...rejected, reason: BATON_CONVERTED_START_REASON };
       if (
         message.delivery_status === "rejected" &&
         attempt.failure_code === rejectedCode &&

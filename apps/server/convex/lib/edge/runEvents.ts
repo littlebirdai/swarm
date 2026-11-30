@@ -402,12 +402,18 @@ export async function appendRunEvents(
         before.open_turn?.start_event_seq !== undefined
       ) {
         projection_version = TURN_STARTER_PROJECTION_VERSION;
-        const { starter, start_event_seq, baton_converted } = before.open_turn;
+        const {
+          starter,
+          start_event_seq,
+          baton_converted,
+          starter_claim_token,
+        } = before.open_turn;
         open_turn = {
           ...open_turn,
           ...(starter && { starter }),
           start_event_seq,
           ...(baton_converted !== undefined && { baton_converted }),
+          ...(starter_claim_token !== undefined && { starter_claim_token }),
         };
       }
     }
