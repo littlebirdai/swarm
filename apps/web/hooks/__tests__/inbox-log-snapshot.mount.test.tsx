@@ -35,7 +35,7 @@ test("the host reads one positioned snapshot and retries only on recovery", asyn
         clock: true,
         setup(backend, state) {
           useInboxStore.setState({ syncRole: "host" });
-          backend.set(api.syncLog.getHeads, { heads: [] });
+          backend.set(api.syncLog.getHeads, { heads: [], a: 1 });
           state.syncTable("currentUser", { _id: "viewer" });
           state.syncTable("sessions", [{ ...row, title: "Current" }]);
           state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
@@ -87,7 +87,7 @@ test("the flag-off host still subscribes and an opted-in follower opens no inbox
       clock: true,
       setup(backend) {
         useInboxStore.setState({ syncRole: "host" });
-        backend.set(api.syncLog.getHeads, { heads: [] });
+        backend.set(api.syncLog.getHeads, { heads: [], a: 1 });
         backend.set(list, { sessions: [], hidden_count: 0, truncated: [] });
       },
     },
@@ -116,6 +116,7 @@ const byIds = api.inboxShelves.getInboxSessionsByIds;
 
 const headAt = (position: number) => ({
   heads: [{ scope_key: scope, position, floor: 0 }],
+  a: 1 as const,
 });
 
 const snapshotAt = (position: number, sessions: unknown[]) => ({
@@ -303,6 +304,7 @@ test("a replay gap starts a new snapshot before the old request finishes", async
       state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
       backend.set(api.syncLog.getHeads, {
         heads: [{ scope_key: scope, position: 4, floor: 0 }],
+        a: 1,
       });
       backend.set(list, ({ _probe }) => {
         firstProbe ??= _probe;
@@ -322,6 +324,7 @@ test("a replay gap starts a new snapshot before the old request finishes", async
   await act(async () =>
     backend.set(api.syncLog.getHeads, {
       heads: [{ scope_key: scope, position: 8, floor: 7 }],
+      a: 1,
     }),
   );
   await clock!.advance(1500);
@@ -468,6 +471,7 @@ test("changing accounts cancels the old replay and discards its late reply", asy
   await act(async () => {
     ui.backend.set(heads, {
       heads: [{ scope_key: newScope, position: 4, floor: 0 }],
+      a: 1,
     });
     ui.backend.set(list, {
       ...snapshotAt(4, [next]),

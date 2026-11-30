@@ -1,11 +1,6 @@
 import type { Id } from "../_generated/dataModel";
 import type { ChangeScope } from "../changeLog";
-import {
-  accessStampFor,
-  authorizedFor,
-  heldKeysFor,
-  interestScopesEnabled,
-} from "./accessKeys";
+import { accessStampFor, authorizedFor, heldKeysFor } from "./accessKeys";
 import { teamHasFeature } from "./teamFeatureGuard";
 
 export const MAX_HEADS_SCOPES = 64;
@@ -16,7 +11,6 @@ export function addHomeScope(
   ownerScopeKey: string,
 ): void {
   if (
-    !interestScopesEnabled() ||
     typeof scope.home_scope !== "string" ||
     !scope.home_scope ||
     scopes.includes(scope.home_scope)
@@ -38,7 +32,6 @@ export async function canReadSyncScope(
 ): Promise<boolean> {
   if (!userId || !scopeKey) return false;
   if (heldKeys.has(scopeKey)) return true;
-  if (!interestScopesEnabled()) return false;
   const uid = String(userId);
   if (scopeKey.startsWith("dir:")) {
     const dirTeamId = ctx.db.normalizeId("teams", scopeKey.slice(4));
@@ -102,7 +95,7 @@ export async function resolveHeadsScopes(
     throw new Error(`Too many sync scopes requested (max ${MAX_HEADS_SCOPES})`);
   }
   const heldKeys = await heldKeysFor(ctx, userId);
-  if (!requestedScopes || !interestScopesEnabled()) {
+  if (!requestedScopes) {
     return { heldKeys, scopes: heldKeys };
   }
   const allowed: string[] = [];
