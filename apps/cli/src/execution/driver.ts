@@ -147,7 +147,7 @@ export interface OwnedRuntimeProfile {
     journal: DeliveryReceiptJournal,
     epoch: number,
   ): DeliveryReceiptJournal;
-  close?(conversationId: string, epoch: number): void;
+  close?(conversationId: string, epoch: number): Promise<void>;
   beforeSteer(
     binding: ReadyBinding,
     delivery: { readonly deliveryId: string; readonly text: string },

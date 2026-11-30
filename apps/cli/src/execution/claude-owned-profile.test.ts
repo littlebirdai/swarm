@@ -414,3 +414,117 @@ test("closing a conversation at its epoch releases it, and a close for another e
   ).rejects.toThrow();
   expect(recorded).toEqual(["kept"]);
 });
+
+test("a close during a receipt that then fails still rolls the stored checkpoint back", async () => {
+  const owned = profile();
+  const { checkpoint } = await owned.reopen(await readyBinding(), request);
+  const gate = Promise.withResolvers<void>();
+  const entered = Promise.withResolvers<void>();
+  const journal = owned.receiptJournal!(
+    {
+      ...new InMemoryExecutionOperationJournal().deliveryReceipts,
+      async record() {
+        entered.resolve();
+        await gate.promise;
+        throw new Error("disk full");
+      },
+    },
+    1,
+  );
+  const pending = journal.record(
+    "conversation",
+    crypto.randomUUID(),
+    receipt("delivery-1"),
+    signal,
+  );
+  await entered.promise;
+  const closed = owned.close!("conversation", 1);
+  gate.resolve();
+  await expect(pending).rejects.toThrow("disk full");
+  await closed;
+  expect(
+    readClaudeCheckpoint(checkpoints(), "conversation", 1)?.sessionId,
+  ).toBe(checkpoint);
+});
+
+test("a close issued while a reopen is queued leaves the conversation closed", async () => {
+  const owned = profile();
+  const binding = await readyBinding();
+  await owned.reopen(binding, request);
+  const gate = Promise.withResolvers<void>();
+  const recorded: string[] = [];
+  const first = owned.receiptJournal!(
+    {
+      ...new InMemoryExecutionOperationJournal().deliveryReceipts,
+      async record() {
+        await gate.promise;
+      },
+    },
+    1,
+  );
+  const busy = first.record(
+    "conversation",
+    binding.runtimeId,
+    receipt("busy"),
+    signal,
+  );
+  const next = { ...binding, epoch: 2 };
+  const reopened = owned
+    .reopen(next, { ...request, target: { ...request.target, epoch: 2 } })
+    .catch((error: unknown) => error);
+  const closed = owned.close!("conversation", 2);
+  gate.resolve();
+  await busy;
+  await reopened;
+  await closed;
+  const later = owned.receiptJournal!(
+    {
+      ...new InMemoryExecutionOperationJournal().deliveryReceipts,
+      async record(_session, _checkpoint, written) {
+        recorded.push(written.delivery_id);
+      },
+    },
+    2,
+  );
+  await expect(
+    later.record("conversation", binding.runtimeId, receipt("late"), signal),
+  ).rejects.toThrow();
+  expect(recorded).toEqual([]);
+});
+
+test("a reopen from an epoch older than the open or a closed one is refused and keeps the newer checkpoint", async () => {
+  const owned = profile();
+  const binding = await readyBinding();
+  const next = { ...binding, epoch: 2 };
+  const nextRequest = { ...request, target: { ...request.target, epoch: 2 } };
+  const { checkpoint } = await owned.reopen(next, nextRequest);
+  await expect(owned.reopen(binding, request)).rejects.toThrow();
+  expect(
+    readClaudeCheckpoint(checkpoints(), "conversation", 2)?.sessionId,
+  ).toBe(checkpoint);
+  await owned.close!("conversation", 2);
+  await expect(owned.reopen(binding, request)).rejects.toThrow();
+  expect(
+    readClaudeCheckpoint(checkpoints(), "conversation", 2)?.sessionId,
+  ).toBe(checkpoint);
+});
+
+test("a parked conversation reopens at its own epoch after the close", async () => {
+  const owned = profile();
+  const binding = await readyBinding();
+  const { checkpoint } = await owned.reopen(binding, request);
+  await owned.close!("conversation", 1);
+  expect((await owned.reopen(binding, request)).checkpoint).toBe(checkpoint);
+  const recorded: string[] = [];
+  const journal = owned.receiptJournal!(
+    {
+      ...new InMemoryExecutionOperationJournal().deliveryReceipts,
+      async record(_session, _checkpoint, written) {
+        recorded.push(written.delivery_id);
+      },
+    },
+    1,
+  );
+  await journal.record("conversation", checkpoint, receipt("woken"), signal);
+  expect(recorded).toEqual(["woken"]);
+});

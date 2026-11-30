@@ -118,8 +118,9 @@ test("a closed owned child releases its conversation from the runtime profile at
   const released: string[] = [];
   const profile = strictStub<OwnedRuntimeProfile>("owned profile", {
     agent: "claude",
-    close: (conversationId, epoch) =>
-      released.push(`${conversationId}:${epoch}`),
+    close: async (conversationId, epoch) => {
+      released.push(`${conversationId}:${epoch}`);
+    },
   });
   const closers: Array<(pilot: CodexOwnedPilot) => void> = [];
   const children = new CodexOwnedChildren(

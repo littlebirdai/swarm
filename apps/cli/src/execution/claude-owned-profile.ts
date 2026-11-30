@@ -120,6 +120,9 @@ export function claudeOwnedProfile(
   const transcripts = new Map<string, string>();
   const committed = new Map<string, Set<string>>();
   const queues = new Map<string, Promise<void>>();
+  const closedEpochs = new Map<string, number>();
+  const isOpen = (conversationId: string, epoch: number) =>
+    open.get(conversationId)?.epoch === epoch;
   const serialize = <T>(
     conversationId: string,
     task: () => Promise<T>,
@@ -159,23 +162,43 @@ export function claudeOwnedProfile(
   ) => {
     if (!sessionIdPattern.test(checkpoint))
       throw new Error("Owned Claude receipt names an invalid session id");
-    if (open.get(session)?.epoch !== epoch)
+    if (!isOpen(session, epoch))
       throw new Error("Owned Claude receipt is not for the open epoch");
     const previous = follow(session, checkpoint);
     try {
       await journal.record(session, checkpoint, receipt, signal);
     } catch (error) {
-      if (
-        previous &&
-        open.get(session)?.sessionId === checkpoint &&
-        !committed.get(session)?.has(checkpoint)
-      )
-        store(session, previous);
+      if (previous) rollBack(session, previous, checkpoint);
       throw error;
     }
+    if (!isOpen(session, epoch)) return;
     const sessions = committed.get(session) ?? new Set<string>();
     sessions.add(checkpoint);
     committed.set(session, sessions);
+  };
+  const rollBack = (
+    conversationId: string,
+    previous: ClaudeCheckpoint,
+    rotated: string,
+  ) => {
+    if (committed.get(conversationId)?.has(rotated)) return;
+    if (isOpen(conversationId, previous.epoch)) {
+      if (open.get(conversationId)?.sessionId === rotated)
+        store(conversationId, previous);
+      return;
+    }
+    const stored = readClaudeCheckpoint(
+      options.checkpointDir(),
+      conversationId,
+      previous.epoch,
+    );
+    if (stored?.sessionId === rotated)
+      writeClaudeCheckpoint(
+        options.checkpointDir(),
+        conversationId,
+        previous,
+        open.keys(),
+      );
   };
   const bind = async (conversationId: string, checkpoint: ClaudeCheckpoint) => {
     if (transcripts.get(conversationId) === checkpoint.sessionId) return;
@@ -184,7 +207,8 @@ export function claudeOwnedProfile(
       checkpoint.sessionId,
       checkpoint.cwd,
     );
-    transcripts.set(conversationId, checkpoint.sessionId);
+    if (open.get(conversationId)?.sessionId === checkpoint.sessionId)
+      transcripts.set(conversationId, checkpoint.sessionId);
   };
   return {
     agent: "claude",
@@ -250,12 +274,17 @@ export function claudeOwnedProfile(
           ),
       };
     },
-    close(conversationId, epoch) {
-      if (open.get(conversationId)?.epoch !== epoch) return;
-      open.delete(conversationId);
-      transcripts.delete(conversationId);
-      committed.delete(conversationId);
-    },
+    close: (conversationId, epoch) =>
+      serialize(conversationId, async () => {
+        closedEpochs.set(
+          conversationId,
+          Math.max(closedEpochs.get(conversationId) ?? epoch, epoch),
+        );
+        if (!isOpen(conversationId, epoch)) return;
+        open.delete(conversationId);
+        transcripts.delete(conversationId);
+        committed.delete(conversationId);
+      }),
     observe(binding, event) {
       const next =
         event.kind === "context"
@@ -265,7 +294,7 @@ export function claudeOwnedProfile(
       if (!next) return Promise.resolve();
       return serialize(conversationId, async () => {
         const current = open.get(conversationId);
-        if (current?.epoch !== epoch) return;
+        if (!current || current.epoch !== epoch) return;
         follow(conversationId, next);
         await bind(conversationId, { ...current, sessionId: next });
       });
@@ -279,6 +308,11 @@ export function claudeOwnedProfile(
   ) {
     const { conversationId, epoch } = binding;
     const { permissionMode, ...handle } = claudeCheckpointOf(binding);
+    if (
+      epoch < (open.get(conversationId)?.epoch ?? epoch) ||
+      epoch < (closedEpochs.get(conversationId) ?? epoch)
+    )
+      throw new Error("Owned Claude reopen is for a stale epoch");
     const sessionId =
       readClaudeCheckpoint(options.checkpointDir(), conversationId, epoch)
         ?.sessionId ?? handle.sessionId;
@@ -288,6 +322,8 @@ export function claudeOwnedProfile(
     transcripts.delete(conversationId);
     committed.delete(conversationId);
     await bind(conversationId, checkpoint);
+    if (!isOpen(conversationId, epoch))
+      throw new Error("Owned Claude conversation closed during reopen");
     const resume = claudeSessionHasTranscript(
       sessionId,
       options.projectsDirs(),
