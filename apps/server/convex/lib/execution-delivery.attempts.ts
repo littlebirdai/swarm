@@ -37,6 +37,7 @@ import {
   type FinalDeliveryReceipt,
   finalDeliveryReceipt,
 } from "./edge/final-delivery.receipt";
+import { settleBeforeEffectOrCancel } from "./execution-delivery-kill.state";
 
 export async function assertReadyFence(
   ctx: DbCtx,
@@ -506,31 +507,22 @@ export async function releaseClaimBeforeEffectInDb(
       "only a claim that never crossed delivery-started can be safely released",
     );
   }
-  if (
-    (message.kill_generation ?? 0) < (conversation.pending_kill_generation ?? 0)
-  ) {
-    await finishTerminalDelivery(ctx, head, message, attempt, {
-      attemptState: "failed-before-effect",
-      messageState: "rejected",
-      resolutionEvidence: fence.evidence,
-      rejection: {
-        code: deliveryRejectionCodes.finalFailure,
-        reason: "session killed before delivery took effect",
-      },
-      now: fence.now,
-    });
+  const result = await settleBeforeEffectOrCancel(
+    ctx,
+    { conversation, head, message, attempt },
+    {
+      failure_code: "CLAIM_RELEASED_BEFORE_EFFECT",
+      failure_message: fence.reason,
+      resolution_evidence: fence.evidence,
+      completed_at: fence.now,
+    },
+  );
+  if (result === "cancelled")
     return {
       retryable: false,
       deliveryId: message.delivery_id,
       outcome: "failed",
     };
-  }
-  await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
-    failure_code: "CLAIM_RELEASED_BEFORE_EFFECT",
-    failure_message: fence.reason,
-    resolution_evidence: fence.evidence,
-    completed_at: fence.now,
-  });
   return { retryable: true, deliveryId: message.delivery_id };
 }
 
@@ -679,31 +671,21 @@ export async function failDeliveryBeforeEffectInDb(
   ) {
     fail("DELIVERY_ATTEMPT_STATE_MISMATCH", "delivery was not durably started");
   }
-  if (
-    (message.kill_generation ?? 0) < (conversation.pending_kill_generation ?? 0)
-  ) {
-    await finishTerminalDelivery(ctx, head, message, attempt, {
-      attemptState: "failed-before-effect",
-      messageState: "rejected",
-      rejection: {
-        code: deliveryRejectionCodes.finalFailure,
-        reason: "session killed before delivery took effect",
-      },
-      now: fence.now,
-    });
+  const result = await settleBeforeEffectOrCancel(
+    ctx,
+    { conversation, head, message, attempt },
+    {
+      failure_code: fence.failureCode,
+      failure_message: fence.failureMessage,
+      completed_at: fence.now,
+    },
+  );
+  if (result === "cancelled")
     return {
       retryable: false,
       deliveryId: message.delivery_id,
       outcome: "failed",
     };
-  }
-  await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
-    failure_code: fence.failureCode,
-    failure_message: fence.failureMessage,
-    completed_at: fence.now,
-  });
-  // Deliberately do not advance next_nonterminal_sequence: the same deliveryId
-  // and sequence are retryable only because the driver proved no effect.
   return { retryable: true, deliveryId: message.delivery_id };
 }
 
@@ -793,27 +775,15 @@ export async function resolveAmbiguousDeliveryInDb(
         "DELIVERY_ATTEMPT_STATE_MISMATCH",
         "An ambiguous steer requires an explicit resend",
       );
-    if (
-      (message.kill_generation ?? 0) <
-      (conversation.pending_kill_generation ?? 0)
-    ) {
-      await finishTerminalDelivery(ctx, head, message, attempt, {
-        attemptState: "failed-before-effect",
-        messageState: "rejected",
-        resolutionEvidence: fence.resolutionEvidence,
-        rejection: {
-          code: deliveryRejectionCodes.finalFailure,
-          reason: "session killed before delivery took effect",
-        },
-        now: fence.now,
-      });
-      return { state: "rejected" };
-    }
-    await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
-      resolution_evidence: fence.resolutionEvidence,
-      completed_at: fence.now,
-    });
-    return { state: "pending" };
+    const result = await settleBeforeEffectOrCancel(
+      ctx,
+      { conversation, head, message, attempt },
+      {
+        resolution_evidence: fence.resolutionEvidence,
+        completed_at: fence.now,
+      },
+    );
+    return { state: result === "cancelled" ? "rejected" : "pending" };
   }
   const state = fence.resolution;
   await finishTerminalDelivery(ctx, head, message, attempt, {

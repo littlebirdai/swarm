@@ -10024,7 +10024,7 @@
     "swarm/no-comments": 15
   },
   "apps/server/convex/lib/execution-delivery.attempts.ts": {
-    "swarm/no-comments": 10
+    "swarm/no-comments": 8
   },
   "apps/server/convex/lib/expectationsApply.ts": {
     "swarm/no-comments": 11
