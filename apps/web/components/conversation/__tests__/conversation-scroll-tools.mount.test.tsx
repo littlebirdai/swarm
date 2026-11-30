@@ -332,6 +332,9 @@ test("ConversationShareBar toggles full conversation switch, creates share link,
     await act(async () => {
       copyBtn!.click();
     });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
 
     const shareMutations = ui.backend.mutations.filter(
       (m) => m.name === getFunctionName(api.messages.generateMessageShareLink),
