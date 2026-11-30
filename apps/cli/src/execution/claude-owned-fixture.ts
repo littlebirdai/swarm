@@ -1,5 +1,12 @@
 import { spyOn } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -36,7 +43,12 @@ export type ClaudeVersionFixture =
 
 export function claudeFixture(version: ClaudeVersionFixture = "match") {
   const directory = mkdtempSync(join(tmpdir(), "owned-claude-"));
-  const fake = resolve(import.meta.dir, "../test-helpers/fake-owned-claude.ts");
+  let fake = join(directory, "claude.ts");
+  copyFileSync(
+    resolve(import.meta.dir, "../test-helpers/fake-owned-claude.ts"),
+    fake,
+  );
+  chmodSync(fake, 0o700);
   const logs: string[] = [];
   const statuses: string[] = [];
   const registrations: Record<string, unknown>[] = [];
@@ -92,7 +104,10 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
         version === "match" ||
         version === "newer" ||
         version === "init-too-old";
-      return { work: runnable ? [item()] : [], pendingWorktreeRetirements: [] };
+      return {
+        work: ready || runnable ? [item()] : [],
+        pendingWorktreeRetirements: [],
+      };
     },
     subscribeExecutionControlQuery() {
       return () => {};
@@ -357,6 +372,13 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
     launch,
     item,
     binding: () => ready,
+    downgrade() {
+      const replacement = join(directory, "replacement-claude.ts");
+      copyFileSync(fake, replacement);
+      chmodSync(replacement, 0o700);
+      fake = replacement;
+      version = "mismatch";
+    },
     restartBoot(bootId: string) {
       boot = bootId;
       lease = `lease-${bootId}`;

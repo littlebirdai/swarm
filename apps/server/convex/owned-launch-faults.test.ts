@@ -17,7 +17,7 @@ import {
   machine,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 
 async function device() {
@@ -156,6 +156,41 @@ test("a device acknowledges reconciliation only for its current boot", async () 
   expect(await f.bootRow()).toMatchObject({
     reconciled_at: expect.any(Number),
   });
+});
+
+test("Codex launch pins reach the owned work feed and unpinned launches stay unpinned", async () => {
+  const f = await device();
+  await f.register(boot, ["codex"]);
+  const launch = (codexAccount?: string) =>
+    asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+      action: "createSession",
+      args: [
+        {
+          agent_type: "codex",
+          project_path: "/fixture",
+          target_device_id: machine,
+          ...(codexAccount ? { codex_account: codexAccount } : {}),
+        },
+      ],
+    });
+  const pinned = await launch("pinned-codex");
+  const unpinned = await launch();
+  const { work } = await f.t.query(api.executionBindings.listExecutionWork, {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    protocol_version: 1,
+    capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+    api_token: f.bearer,
+  });
+  const target = (id: unknown) =>
+    work.find(({ conversationId }) => conversationId === id)?.bindings[0]
+      ?.request.target;
+  expect(target(pinned)).toMatchObject({
+    requestedAgent: "codex",
+    isolation: { codexAccount: "pinned-codex" },
+  });
+  expect(target(unpinned)).toMatchObject({ requestedAgent: "codex" });
+  expect(target(unpinned)?.isolation?.codexAccount).toBeUndefined();
 });
 
 test("kill queues one named retirement and the current device confirms it independently of the binding", async () => {
@@ -355,6 +390,79 @@ test("reconfigure switches the fenced successor agent without inheriting its mod
   });
   expect(head?.successor_intent).not.toHaveProperty("model");
   expect(head?.successor_intent).not.toHaveProperty("effort");
+});
+
+test("a fenced context overflow queues recovery for an owned successor", async () => {
+  const f = await device();
+  await f.register(boot, ["codex"]);
+  const parkedAt = Date.now();
+  await f.t.run(({ db }) =>
+    db.patch(f.conversation, {
+      status: "active",
+      project_path: "/fixture",
+      pending_api_error: true,
+      pending_api_error_kind: "context",
+      pending_api_error_at: parkedAt,
+    }),
+  );
+  const input = await f.t.query(internal.handoff.recoveryInput, {
+    conversation_id: f.conversation,
+  });
+  expect(input).toMatchObject({ parked_at: parkedAt });
+  const prompt = "Continue the work from this context brief.";
+  expect(
+    await f.t.mutation(internal.handoff.applyContextRecovery, {
+      conversation_id: f.conversation,
+      parked_at: parkedAt,
+      mode: input!.mode,
+      prompt,
+    }),
+  ).toEqual({ recovered: true, mode: input!.mode });
+  const intent = await f.t.run(async ({ db }) => {
+    expect(await db.get(f.conversation)).toMatchObject({
+      pending_api_error: false,
+    });
+    const head = await db.get(f.head);
+    expect(head).toMatchObject({
+      current_epoch: 1,
+      successor_intent: {
+        requested_agent: "codex",
+        status: "pending",
+        recovery_prompt: prompt,
+      },
+    });
+    expect(await db.query("daemon_commands").collect()).toEqual([]);
+    return head!.successor_intent!;
+  });
+  const consume = () =>
+    f.t.mutation(api.executionBindings.requestExecutionSuccessor, {
+      conversation_id: f.conversation,
+      intent_id: intent.intent_id,
+      expected_current_epoch: intent.expected_current_epoch,
+      policy: intent.policy,
+      api_token: f.bearer,
+      target: {
+        requested_agent: intent.requested_agent,
+        transport: intent.transport,
+        project_path: intent.project_path,
+        isolation: intent.isolation,
+        configuration_revision: intent.configuration_revision,
+        model: intent.model,
+        effort: intent.effort,
+        owner_device_id: machine,
+        daemon_boot_id: boot,
+        protocol_version: intent.protocol_version,
+        required_capabilities: intent.required_capabilities,
+      },
+    });
+  expect(await consume()).toMatchObject({ epoch: 2, created: true });
+  expect(await consume()).toMatchObject({ epoch: 2, created: false });
+  await f.t.run(async ({ db }) => {
+    const messages = await db.query("pending_messages").collect();
+    expect(messages.filter(({ content }) => content === prompt)).toEqual([
+      expect.objectContaining({ execution_epoch: 2 }),
+    ]);
+  });
 });
 
 test("a launch on a probing boot reports the agent check without enqueuing a command", async () => {

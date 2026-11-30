@@ -327,7 +327,7 @@ export async function enrollLocalOwnedLaunch(
 export async function launchFencedSuccessor(
   ctx: Pick<MutationCtx, "db">,
   runner: Id<"users">,
-  start: FreshLaunch,
+  start: FreshLaunch & { recoveryPrompt?: string },
   conversation?: Doc<"conversations"> | null,
 ): Promise<OwnedEnrollmentOutcome | undefined> {
   if (conversation === undefined)
@@ -391,6 +391,9 @@ export async function launchFencedSuccessor(
       expected_current_epoch: head.current_epoch,
       kind: "restart",
       policy: "drain-current",
+      ...(start.recoveryPrompt === undefined
+        ? {}
+        : { recovery_prompt: start.recoveryPrompt }),
       requested_agent: start.agentType,
       transport: OWNED_RUNTIMES[start.agentType].transport,
       project_path: start.projectPath || start.gitRoot || current.project_path,

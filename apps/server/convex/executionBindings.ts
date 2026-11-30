@@ -27,7 +27,10 @@ import {
 import { isStashHidden } from "@codecast/inbox/inboxProjection";
 import type { Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
-import { insertRiskResendPendingMessage } from "./pendingMessageWrites";
+import {
+  insertEnqueuedPendingMessage,
+  insertRiskResendPendingMessage,
+} from "./pendingMessageWrites";
 import {
   capabilityValidator,
   permitValidator,
@@ -927,6 +930,7 @@ export async function requestExecutionSuccessorInDb(
       args.policy === "cancel-unstarted" ? admissionBoundary - 1 : undefined,
     successor_intent: {
       ...intent,
+      recovery_prompt: undefined,
       status: "consumed" as const,
       successor_epoch: epoch,
       consumed_daemon_boot_id: args.target.daemonBootId,
@@ -941,6 +945,28 @@ export async function requestExecutionSuccessorInDb(
     updated_at: args.now,
   };
   await ctx.db.patch(head._id, headPatch);
+  if (intent.recovery_prompt !== undefined) {
+    const clientId = `context-recovery:${intent.intent_id}`;
+    const delivery = await allocateFencedDeliveryMetadata(
+      ctx,
+      conversation,
+      clientId,
+    );
+    if (!delivery)
+      fail("EXECUTION_NOT_FENCED", "recovery lost fenced execution authority");
+    await insertEnqueuedPendingMessage(ctx, {
+      conversationId: conversation._id,
+      fromUserId: userId,
+      ownerUserId: conversation.user_id,
+      content: intent.recovery_prompt,
+      clientId,
+      createdAt: args.now,
+      delivery,
+    });
+    await patchConversationLifecycle(ctx, conversation._id, {
+      has_pending_messages: true,
+    });
+  }
   if (args.policy === "cancel-unstarted") {
     await advanceNonterminalHead(ctx, { ...head, ...headPatch }, args.now);
   }

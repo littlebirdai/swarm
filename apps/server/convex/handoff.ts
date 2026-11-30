@@ -613,8 +613,8 @@ export function contextRecoveryBlocker(conv: any, now: number): string | null {
   if (conv.status === "completed") return "session is finished";
   if (!RECOVERABLE_AGENTS.has(conv.agent_type ?? "claude_code"))
     return `codecast cannot restart a ${conv.agent_type} session`;
-  if (conv.execution_protocol_state)
-    return "runtime is owned by the execution coordinator";
+  if (conv.execution_protocol_state === "legacy-quiescing")
+    return "the previous runtime is still stopping";
   if (!(conv.project_path || conv.git_root))
     return "no project folder to start in";
   if (
@@ -823,6 +823,7 @@ export const applyContextRecovery = internalMutation({
         projectPath: conv.project_path || conv.git_root,
         model: launchModelKeyOf(conv.agent_type, conv.model),
         effort: conv.effort,
+        recoveryPrompt: args.prompt,
       })) !== "enrolled"
     )
       return { recovered: false };
@@ -834,11 +835,11 @@ export const applyContextRecovery = internalMutation({
       pending_api_error_at: undefined,
       updated_at: now,
     });
+    if (conv.execution_protocol_state) return { recovered: true, mode };
     await enqueuePendingMessage(ctx, conv, conv.user_id, {
       content: args.prompt,
       client_id: `context-recovery:${conv._id}:${args.parked_at ?? now}`,
     });
-    if (conv.execution_protocol_state) return { recovered: true, mode };
     if (mode === "rebuild") {
       await enqueueKillAndResume(ctx, conv.user_id, conv, {
         forceReconstitute: true,

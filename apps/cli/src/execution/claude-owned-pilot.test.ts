@@ -133,6 +133,29 @@ test(
 );
 
 test(
+  "an installed downgrade leaves the current owned Claude child delivering messages",
+  async () => {
+    const f = claudeFixture();
+    try {
+      const { pilot, runtime } = f.launch("boot");
+      await runtime.start();
+      await deliver(f, runtime, 1, "before downgrade");
+      const launches = f.launches();
+      f.downgrade();
+      await pilot.checkVersions();
+      expect(pilot.gateState("claude").status).toBe("unsupported");
+
+      await deliver(f, runtime, 2, "after downgrade");
+      expect(f.launches()).toEqual(launches);
+      expect(f.released).toEqual([]);
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
+
+test(
   "a daemon restart ends the owned Claude run and the next boot resumes it from its checkpoint",
   async () => {
     const f = claudeFixture();

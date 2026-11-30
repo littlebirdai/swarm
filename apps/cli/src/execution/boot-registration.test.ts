@@ -1,13 +1,20 @@
 import { expect, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { strictStub } from "../test-helpers/strictStub.js";
-import { OwnedBootRegistration } from "./boot-registration.js";
+import {
+  OwnedBootRegistration,
+  type OwnedBootRegistrationOptions,
+} from "./boot-registration.js";
 import type { ConvexExecutionControlPlane } from "./convexControlPlane.js";
+import { OwnedProfileSet } from "./driver.js";
 import { InMemoryExecutionOperationJournal } from "./local-journal.js";
 
 function fixture(
   registerBoot: ConvexExecutionControlPlane["registerBoot"],
   onStale = () => {},
+  options: Partial<
+    Pick<OwnedBootRegistrationOptions, "profiles" | "onAccept">
+  > = {},
 ) {
   return new OwnedBootRegistration({
     controlPlane: strictStub<ConvexExecutionControlPlane>("control plane", {
@@ -21,6 +28,7 @@ function fixture(
     onAccept: () => {},
     onStale,
     journal: new InMemoryExecutionOperationJournal(),
+    ...options,
   });
 }
 
@@ -38,6 +46,43 @@ test("registration retries a failed report with the same boot and a fresh sequen
       [17, 1],
       [17, 2],
     ]);
+  } finally {
+    registration.stop();
+  }
+});
+
+test("a late reply cannot accept a superseded registration snapshot", async () => {
+  const initial = Promise.withResolvers<"accepted">();
+  const accepted: number[] = [];
+  const sent: number[] = [];
+  const profiles = new OwnedProfileSet(
+    [],
+    async () => {
+      throw new Error("driver temporarily unavailable");
+    },
+    () => {},
+  );
+  const registration = fixture(
+    async ({ seq }) => {
+      sent.push(seq);
+      return seq === 1 ? initial.promise : "accepted";
+    },
+    undefined,
+    {
+      profiles,
+      onAccept: () => accepted.push(sent.at(-1) ?? 0),
+    },
+  );
+  try {
+    registration.startWorkFeed();
+    await registration.allocate();
+    await registration.probe();
+    await until(() => accepted.includes(2), "the newer snapshot is accepted");
+    initial.resolve("accepted");
+    await initial.promise;
+    await Bun.sleep(0);
+    expect(sent).toEqual([1, 2]);
+    expect(accepted).toEqual([0, 2]);
   } finally {
     registration.stop();
   }

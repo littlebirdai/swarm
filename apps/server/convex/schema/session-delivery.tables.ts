@@ -325,6 +325,7 @@ export const sessionDeliveryTables = {
         ),
         requested_model_option: v.optional(v.string()),
         requested_effort_option: v.optional(v.string()),
+        recovery_prompt: v.optional(v.string()),
         requested_agent: v.union(
           v.literal("claude"),
           v.literal("codex"),
