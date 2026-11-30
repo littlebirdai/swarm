@@ -684,3 +684,36 @@ test("T21 observed: a close with a claimed attempt is set aside as a stash becau
   expect(after.message?.delivery_status).toBe("delivery-started");
   expect(after.conv?.inbox_stashed_at).toBe(closed.conv?.inbox_stashed_at);
 });
+
+test("T20 observed: disposing a requested binding with no operation as proven-no-effect stops it while the card still runs", async () => {
+  const f = await setupOwnedSession();
+  await f.t.run(({ db }) =>
+    db.patch(f.binding, {
+      state: "requested",
+      actual_agent: undefined,
+      runtime_id: undefined,
+      handle: undefined,
+      operation_id: undefined,
+      applied_configuration_revision: undefined,
+    }),
+  );
+  await f.t.mutation(api.executionBindings.disposePreReadyBinding, {
+    conversation_id: f.conversation,
+    epoch: 1,
+    expected_state: "requested",
+    configuration_revision: 1,
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    inspection: "proven-no-effect",
+    evidence: "no start was ever claimed",
+    api_token: f.bearer,
+  });
+  const state = await lifecycle(f);
+  const binding = await f.t.run(({ db }) => db.get(f.binding));
+  expect(binding?.state).toBe("stopped");
+  expect(state.card?.execution_stopped).toBe(false);
+  expect(await claimStart(f, 1, "t20-requested-retry")).toMatchObject({
+    state: "busy",
+    failure: { code: "START_NOT_RETRYABLE" },
+  });
+});

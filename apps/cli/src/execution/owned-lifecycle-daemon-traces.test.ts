@@ -392,13 +392,14 @@ test("T41 observed: a prompt answer for a pilot that stops between inspection an
 });
 
 test(
-  "T42 observed: killing an owned conversation cancels its open permission card",
+  "T42 observed: a work feed without the conversation closes the owned child and cancels its open permission card, and the conversation keeps a ParkRecord",
   async () => {
     const f = fixture();
     const turnId = f.appServer.turn(3);
     const threadId = f.appServer.thread;
     try {
-      await f.runtime.processWorkUpdate([item(f.pilotRequest)]);
+      f.initial([item(f.pilotRequest)]);
+      await f.runtime.start();
       await until(
         () => f.events.some(({ kind }) => kind === "turn.started"),
         "the owned turn starts",
@@ -423,13 +424,24 @@ test(
       );
       const [rowId] = [...f.promptPermissions.keys()];
 
-      f.runtime.forgetConversation("pilot");
+      await f.runtime.processWorkUpdate([]);
+      expect(f.pilot.children.get("pilot", 1)?.closed).toBe(false);
+      expect(f.cancelledPermissions).toEqual([]);
+
+      f.workSubscription().onUpdate([]);
       await until(
         () => f.cancelledPermissions.includes(rowId!),
-        "kill cancels the permission card",
+        "the reconcile cancels the permission card",
+      );
+      await until(
+        () => f.pilot.children.get("pilot", 1) === undefined,
+        "the reconcile removes the child",
       );
       expect(f.promptPermissions.size).toBe(0);
-      expect(f.pilot.children.get("pilot", 1)).toBeUndefined();
+      expect(f.pilot.parkedRecord("pilot", 1)).toMatchObject({
+        conversationId: "pilot",
+        epoch: 1,
+      });
     } finally {
       await f.dispose();
     }

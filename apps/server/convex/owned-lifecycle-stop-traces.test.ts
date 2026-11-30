@@ -585,4 +585,63 @@ test("T19 observed: a safety-blocked owned session leaves work and claimNextDeli
     }),
   );
   expect(claimed).toEqual({ state: "busy", reason: "safety" });
+  await expect(
+    f.t.mutation(internal.edgeDelivery.next, {
+      v: 1,
+      bearer: f.bearer,
+      session: f.conversation,
+      run: grant.run,
+      fencing_token: grant.fencing_token,
+    }),
+  ).rejects.toThrow("edge-delivery-unavailable");
+});
+
+test("T14 observed: deleting a session while its binding is starting makes the later publishReadyBinding throw CONVERSATION_NOT_FOUND and leaves the binding starting", async () => {
+  const f = await setupOwnedSession();
+  await f.t.run(({ db }) =>
+    db.patch(f.binding, {
+      state: "requested",
+      actual_agent: undefined,
+      runtime_id: undefined,
+      handle: undefined,
+      operation_id: undefined,
+      applied_configuration_revision: undefined,
+    }),
+  );
+  const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+  const daemon = {
+    conversation_id: f.conversation,
+    epoch: 1,
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    protocol_version: 1,
+    api_token: f.bearer,
+  };
+  expect(
+    await f.t.mutation(api.executionBindings.claimExecutionStart, {
+      ...daemon,
+      configuration_revision: 1,
+      required_capabilities: caps,
+      proposed_operation_id: "t14-starting",
+    }),
+  ).toMatchObject({ state: "claimed" });
+  await asUser(f.t, f.owner).mutation(api.sessionDelete.deleteSession, {
+    conversation_id: f.conversation,
+  });
+  await expect(
+    f.t.mutation(api.executionBindings.publishReadyBinding, {
+      ...daemon,
+      requested_agent: "codex",
+      actual_agent: "codex",
+      transport: "app-server",
+      handle: ownedHandle,
+      runtime_id: "thr_deleted_while_starting",
+      operation_id: "t14-starting",
+      applied_configuration_revision: 1,
+      capabilities: caps,
+    }),
+  ).rejects.toThrow("CONVERSATION_NOT_FOUND");
+  expect((await f.t.run(({ db }) => db.get(f.binding)))?.state).toBe(
+    "starting",
+  );
 });

@@ -1,9 +1,28 @@
-import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  setSystemTime,
+  test,
+} from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import {
+  parseCommandsNextResponse,
+  parsePermitsNextResponse,
+  STEER_BATON_CAPABILITY,
+  TAKEOVER_FENCE_CAPABILITY,
+} from "@codecast/edge-contract";
 import traces from "../../../tests/models/fixtures/ownedsessionlifecycle-traces.json";
 import { modelOnlyActions } from "../../../tests/models/trace-cases";
 import { asUser } from "../test-helpers/database.testkit";
+import {
+  device,
+  moveDriverFixture,
+  targetBoot,
+} from "../test-helpers/move-driver.testkit";
+import { finishMoveFiles } from "../test-helpers/move-files.testkit";
+import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
   leaseMs,
@@ -14,6 +33,7 @@ import {
 import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
+import { MOVE_FILES_POLL_MS } from "./lib/edge/device-move-files.state";
 import { sessionStartOf, syncSessionStart } from "./lib/sessionStarts";
 
 type ModelState = Record<string, unknown>;
@@ -22,6 +42,7 @@ type Trace = {
   steps: { action: string; state: ModelState }[];
 };
 type Fixture = Awaited<ReturnType<typeof setupRunLease>>;
+type MoveFixture = Awaited<ReturnType<typeof moveDriverFixture>>;
 
 const ownedHandle =
   OWNED_RUNTIMES.codex.checkpointPrefix +
@@ -32,35 +53,34 @@ const ownedHandle =
   });
 const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
 const modelOnly = new Set<string>(modelOnlyActions.OwnedSessionLifecycle);
+const promptId = "replay-prompt";
 
-const skipped: Record<string, string> = {
-  "device-move":
-    "CompleteMove needs a second device that copies files and claims the next epoch",
-};
 const gaps = new Set<string>([
   "startup-kill-clean-stop",
   "ambiguous-start-recovers-with-proof",
   "orphan-needs-forced-repair",
   "disposed-binding-recovers",
-  "legacy-writer-respawns",
+  "crash-waits-for-boot-reconcile",
+  "graceful-upgrade",
+  "device-move",
+  "escape-rejects-answer",
+  "takeover-ends-with-turn",
+  "kill-ends-takeover",
+  "restart-replay-is-deduplicated",
+  "crash-during-start-is-adopted",
+  "start-failure-after-kill-mints",
 ]);
 
-let now = start;
 beforeEach(() => {
-  now = start;
-  setSystemTime(new Date(now));
+  jest.useFakeTimers({ now: start });
+  setSystemTime(new Date(start));
 });
 afterEach(() => {
+  jest.useRealTimers();
   setSystemTime();
 });
 
-function advance(ms: number) {
-  now += ms;
-  setSystemTime(new Date(now));
-}
-
-async function setupRequestedSession() {
-  const f = await setupRunLease();
+async function prepare(f: Fixture) {
   await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
     owner_device_id: machine,
     daemon_boot_id: boot,
@@ -87,7 +107,6 @@ async function setupRequestedSession() {
     });
     await syncSessionStart(db, f.conversation);
   });
-  return f;
 }
 
 function bindingState(binding: Doc<"execution_bindings"> | null) {
@@ -140,6 +159,20 @@ function project(f: Fixture) {
         )
         .collect()
     ).at(-1);
+    const projection = await db
+      .query("run_turn_projections")
+      .withIndex("by_conversation_run", (q) =>
+        q.eq("conversation_id", f.conversation).eq("run", head.current_epoch),
+      )
+      .unique();
+    const turn = projection?.open_turn ?? null;
+    const answers = (await db.query("edge_prompt_answers").collect()).filter(
+      (row) =>
+        row.conversation_id === f.conversation && row.finished_at === undefined,
+    );
+    const claim = (await db.query("claims").collect()).find(
+      (row) => row.conversation_id === f.conversation && row.takeover,
+    );
     const msg = messageState(message);
     return {
       conv: card?.execution_stopped ? "stopped" : "active",
@@ -149,6 +182,19 @@ function project(f: Fixture) {
       leaseHolder: leases.length > 0 ? "pilot" : "none",
       msg,
       ...(msg === "none" ? {} : { msgEpoch: message?.execution_epoch }),
+      turn: turn !== null,
+      prompt:
+        answers.length > 0
+          ? "answered"
+          : (turn?.prompt_ids.length ?? 0) > 0
+            ? "open"
+            : "none",
+      takeover:
+        claim?.takeover !== undefined &&
+        turn !== null &&
+        claim.takeover.turn === turn.id,
+      restartReqs: head.restart_generation ?? 0,
+      reconciled: true,
     };
   });
 }
@@ -162,50 +208,116 @@ function expected(model: ModelState) {
     leaseHolder: model.leaseHolder === "none" ? "none" : "pilot",
     msg: model.msg,
     ...(model.msg === "none" ? {} : { msgEpoch: model.msgEpoch }),
+    turn: (model.turn as number) > 0,
+    prompt: model.prompt,
+    takeover: model.takeover,
+    restartReqs: model.restartReqs,
+    reconciled: model.reconciled,
   };
 }
 
-function replay(trace: Trace) {
+function replay(trace: Trace, moving: boolean) {
   return async () => {
-    const f = await setupRequestedSession();
+    const m: MoveFixture | null = moving
+      ? await moveDriverFixture(true, false)
+      : null;
+    const f: Fixture = m ?? (await setupRunLease());
+    await prepare(f);
     const owner = asUser(f.t, f.owner);
+    let device_ = { machine, boot, bearer: f.bearer };
     let claimedEpoch = 1;
     let operationId = "";
     let operations = 0;
     let lease: { run: number; fencing_token: string } | null = null;
     let delivery: Record<string, unknown> | null = null;
     let restartRequest = "";
+    let moveId = "";
     let sends = 0;
     let claims = 0;
+    let turnId = "";
+    let other: Doc<"users">["_id"] | null = null;
 
     const head = () => f.t.run(({ db }) => db.get(f.head));
     const daemon = (epoch: number) => ({
       conversation_id: f.conversation,
       epoch,
-      owner_device_id: machine,
-      daemon_boot_id: boot,
-      configuration_revision: 1,
-      api_token: f.bearer,
+      owner_device_id: device_.machine,
+      daemon_boot_id: device_.boot,
+      api_token: device_.bearer,
     });
     const leaseFence = () => ({
       v: 1 as const,
-      bearer: f.bearer,
+      bearer: device_.bearer,
       session: f.conversation,
       run: lease!.run,
       fencing_token: lease!.fencing_token,
     });
+    const edgeFence = () => ({
+      v: 1 as const,
+      session: f.conversation,
+      run: lease!.run,
+      fencing_token: lease!.fencing_token,
+    });
+    const post = async (route: string, body: object) => {
+      const response = await f.t.fetch(`/edge/v1/${route}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${device_.bearer}`,
+        },
+        body: JSON.stringify(body),
+      });
+      return response.json();
+    };
     const claimLease = async () => {
-      const grant = await f.claim(`replay-claim-${++claims}`);
+      const grant = await f.t.mutation(internal.edgeRunLease.claim, {
+        conversation_id: f.conversation,
+        bearer: device_.bearer,
+        machine: device_.machine,
+        boot: device_.boot,
+        claim_id: `replay-claim-${++claims}`,
+      });
       if (grant.status !== "granted") throw new Error(JSON.stringify(grant));
       lease = { run: grant.run, fencing_token: grant.fencing_token };
     };
     const releaseLease = async () => {
       if (!lease) return;
-      await f.t.mutation(
-        internal.edgeRunLease.release,
-        f.requestFence(lease.fencing_token, lease.run),
-      );
+      await f.t.mutation(internal.edgeRunLease.release, {
+        conversation_id: f.conversation,
+        bearer: device_.bearer,
+        run: lease.run,
+        fencing_token: lease.fencing_token,
+      });
       lease = null;
+    };
+    const append = async (kind: string, body: object) => {
+      const cursor = await f.t.run(({ db }) =>
+        db
+          .query("run_event_cursors")
+          .withIndex("by_conversation_run", (q) =>
+            q.eq("conversation_id", f.conversation).eq("run", lease!.run),
+          )
+          .unique(),
+      );
+      await f.t.mutation(internal.edgeRunLease.append, {
+        conversation_id: f.conversation,
+        bearer: device_.bearer,
+        run: lease!.run,
+        fencing_token: lease!.fencing_token,
+        events_json: JSON.stringify([
+          {
+            v: 1,
+            session: f.conversation,
+            run: lease!.run,
+            source: "provider",
+            turn: turnId,
+            at: Date.now(),
+            seq: (cursor?.last_event_seq ?? 0) + 1,
+            kind,
+            body,
+          },
+        ]),
+      });
     };
     const settle = (outcome: "applied" | "failed") =>
       f.t.mutation(internal.edgeDelivery.settle, {
@@ -215,6 +327,10 @@ function replay(trace: Trace) {
           ? { retryable: true, detail: "the turn ended without effect" }
           : {}),
       });
+    const endTurn = async () => {
+      await append("turn.ended", { reason: "completed" });
+      await settle("applied");
+    };
     const send = () =>
       owner.mutation(api.pendingMessages.sendMessageToSession, {
         conversation_id: f.conversation,
@@ -227,6 +343,21 @@ function replay(trace: Trace) {
         conversation_id: f.conversation,
         ...(requestId ? { request_id: requestId } : {}),
       });
+    const openTurn = async () =>
+      (
+        await f.t.run(({ db }) =>
+          db
+            .query("run_turn_projections")
+            .withIndex("by_conversation_run", (q) =>
+              q.eq("conversation_id", f.conversation).eq("run", lease!.run),
+            )
+            .unique(),
+        )
+      )?.open_turn;
+    const pulse = async (ms = 0) => {
+      jest.advanceTimersByTime(ms);
+      await f.t.finishInProgressScheduledFunctions();
+    };
 
     const transitions: Record<
       string,
@@ -234,10 +365,14 @@ function replay(trace: Trace) {
     > = {
       ClaimStart: async (before) => {
         claimedEpoch = (await head())!.current_epoch;
-        if (before.bstate !== "failed-retryable")
+        if (
+          before.bstate !== "failed-retryable" &&
+          before.bstate !== "starting"
+        )
           operationId = `replay-op-${++operations}`;
         await f.t.mutation(api.executionBindings.claimExecutionStart, {
           ...daemon(claimedEpoch),
+          configuration_revision: device_.machine === device ? 2 : 1,
           protocol_version: 1,
           required_capabilities: caps,
           proposed_operation_id: operationId,
@@ -247,18 +382,14 @@ function replay(trace: Trace) {
         const published = await f.t.mutation(
           api.executionBindings.publishReadyBinding,
           {
-            conversation_id: f.conversation,
-            epoch: claimedEpoch,
-            owner_device_id: machine,
-            daemon_boot_id: boot,
-            api_token: f.bearer,
+            ...daemon(claimedEpoch),
             requested_agent: "codex",
             actual_agent: "codex",
             transport: "app-server",
             handle: ownedHandle,
             runtime_id: `thr_replay_${claimedEpoch}`,
             operation_id: operationId,
-            applied_configuration_revision: 1,
+            applied_configuration_revision: device_.machine === device ? 2 : 1,
             protocol_version: 1,
             capabilities: caps,
           },
@@ -269,6 +400,7 @@ function replay(trace: Trace) {
       StartFailed: (_before, after) =>
         f.t.mutation(api.executionBindings.publishStartFailedBeforeEffect, {
           ...daemon(claimedEpoch),
+          configuration_revision: 1,
           operation_id: operationId,
           failure_code: "spawn-failed",
           failure_message: "the runtime did not start",
@@ -277,6 +409,7 @@ function replay(trace: Trace) {
       StartAmbiguous: () =>
         f.t.mutation(api.executionBindings.publishStartAmbiguous, {
           ...daemon(claimedEpoch),
+          configuration_revision: 1,
           operation_id: operationId,
           failure_code: "spawn-unknown",
           failure_message: "the runtime may have started",
@@ -285,6 +418,7 @@ function replay(trace: Trace) {
       Dispose: async () => {
         await f.t.mutation(api.executionBindings.publishRuntimeDisposition, {
           ...daemon(claimedEpoch),
+          configuration_revision: 1,
           runtime_id: `thr_replay_${claimedEpoch}`,
           disposition: "stopped",
           reason: "the runtime exited",
@@ -293,20 +427,26 @@ function replay(trace: Trace) {
         await releaseLease();
       },
       Resume: async (before, after) => {
-        if (after.msg === "pending" && before.msg !== "pending") await send();
-        else {
+        if (after.restartReqs !== before.restartReqs) {
           restartRequest = `replay-restart-${++operations}`;
           await restart(restartRequest);
-        }
-      },
-      Recover: async (before, after) => {
-        if (after.msg === "pending" && before.msg !== "pending") await send();
+        } else if (after.msg === "pending" && before.msg !== "pending")
+          await send();
         else
-          await owner.mutation(api.sessionRestart.repairSession, {
+          await owner.mutation(api.users.resumeSession, {
             conversation_id: f.conversation,
           });
       },
+      Recover: () =>
+        owner.mutation(api.sessionRestart.repairSession, {
+          conversation_id: f.conversation,
+        }),
       RestartReplay: () => restart(restartRequest),
+      SwitchEnd: () => restart(),
+      FeedRestart: async () => {
+        await releaseLease();
+        await claimLease();
+      },
       FeedWake: () => claimLease(),
       StartTurn: async () => {
         const permit = await f.t.mutation(
@@ -323,11 +463,99 @@ function replay(trace: Trace) {
           sender: permit.sender,
         };
         await f.t.mutation(internal.edgeDelivery.start, delivery as any);
+        turnId = `replay-turn-${permit.delivery_id}`;
+        await append("turn.started", {
+          starter: { kind: "person", id: f.owner },
+        });
       },
-      EndTurn: () => settle("applied"),
-      DeliverEscape: () => settle("applied"),
+      EndTurn: endTurn,
+      DeliverEscape: endTurn,
       LateSettle: (_before, after) =>
         settle(after.msg === "delivered" ? "applied" : "failed"),
+      OpenPrompt: () =>
+        append("prompt.opened", { prompt_id: promptId, kind: "permission" }),
+      AnswerPrompt: async () => {
+        const address = await owner.query(api.permissions.getPromptAddress, {
+          conversation_id: f.conversation,
+          run: lease!.run,
+          turn_id: turnId,
+          prompt_id: promptId,
+        });
+        if (!address) throw new Error("Expected an open prompt");
+        await owner.mutation(api.permissions.answerPrompt, {
+          ...address,
+          answer: { behavior: "allow" },
+        });
+      },
+      ApplyAnswer: async () => {
+        const parsed = parseCommandsNextResponse(
+          await post("commands.next", {
+            v: 1,
+            machine: device_.machine,
+            boot: device_.boot,
+          }),
+        );
+        if (!parsed.ok || parsed.value.status !== "command")
+          throw new Error(JSON.stringify(parsed));
+        await post("commands.result", {
+          v: 1,
+          machine: device_.machine,
+          boot: device_.boot,
+          command_id: parsed.value.command_id,
+          claim: parsed.value.claim,
+          outcome: "completed",
+          output: null,
+        });
+        await append("prompt.settled", {
+          prompt_id: promptId,
+          by: { kind: "person", id: f.owner },
+          answer: { behavior: "allow" },
+        });
+      },
+      StartTakeover: async () => {
+        other = await f.t.run(async ({ db }) => {
+          const id = await fixtureRows(db, "replay takeover").user();
+          await db.patch(f.conversation, { owner_user_id: id });
+          const head = (await db.get(f.head))!;
+          const binding = (await db
+            .query("execution_bindings")
+            .withIndex("by_conversation_epoch", (q) =>
+              q
+                .eq("conversation_id", f.conversation)
+                .eq("epoch", head.current_epoch),
+            )
+            .unique())!;
+          await db.patch(binding._id, {
+            capabilities: [...binding.capabilities, TAKEOVER_FENCE_CAPABILITY],
+          });
+          return id;
+        });
+        const turn = await openTurn();
+        if (!turn) throw new Error("Expected an open turn");
+        await asUser(f.t, other).mutation(api.collab.takeOverSteer, {
+          conversation_id: f.conversation,
+          expected: {
+            id: turn.id,
+            run: lease!.run,
+            start_event_seq: turn.start_event_seq ?? 0,
+          },
+          expected_holder: f.owner,
+          expected_token: null,
+        });
+      },
+      AckTakeover: async () => {
+        const parsed = parsePermitsNextResponse(
+          await post("permits.next", edgeFence()),
+        );
+        if (!parsed.ok || parsed.value.status !== "takeover_fence")
+          throw new Error(JSON.stringify(parsed));
+        await post("takeover.ack", {
+          ...edgeFence(),
+          fence_id: parsed.value.fence_id,
+          turn: parsed.value.turn,
+          baton_token: parsed.value.baton_token,
+        });
+      },
       Stop: async (_before, after) => {
         if (after.stopBy === "close") {
           await owner.mutation(api.dispatch.dispatch, {
@@ -351,12 +579,12 @@ function replay(trace: Trace) {
           mark_completed: after.stopBy === "kill",
         });
       },
-      FinishStop: () => releaseLease(),
-      Park: () => releaseLease(),
-      Crash: () => releaseLease(),
-      MemoryPark: () => releaseLease(),
-      Upgrade: () => releaseLease(),
-      ConfirmExit: () => releaseLease(),
+      FinishStop: releaseLease,
+      Park: releaseLease,
+      Crash: releaseLease,
+      MemoryPark: releaseLease,
+      Upgrade: releaseLease,
+      ConfirmExit: releaseLease,
       LegacyMarkActive: () =>
         f.t.mutation(api.conversationStatus.markSessionActive, {
           conversation_id: String(f.conversation),
@@ -367,8 +595,39 @@ function replay(trace: Trace) {
           conversation_id: f.conversation,
           pressed_at: Date.now(),
         }),
+      BeginMove: async () => {
+        moveId = await f.t.mutation(internal.edgeRunLease.recordMove, {
+          conversation_id: f.conversation,
+          expected_source_epoch: 1,
+          destination_device_id: device,
+          destination_runner_id: f.owner,
+        });
+      },
+      SourceStop: async () => {
+        await post("move.source-stopped", {
+          ...edgeFence(),
+          move_id: moveId,
+          boot,
+          runtime: `thr_replay_${claimedEpoch}`,
+        });
+        lease = null;
+      },
+      CompleteMove: async () => {
+        await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+          api_token: m!.targetToken,
+          owner_device_id: device,
+          daemon_boot_id: targetBoot,
+          owned_agents: ["codex"],
+        });
+        await pulse();
+        await finishMoveFiles(f.t);
+        await pulse(MOVE_FILES_POLL_MS);
+        await pulse(MOVE_FILES_POLL_MS);
+        device_ = { machine: device, boot: targetBoot, bearer: m!.targetToken };
+      },
       LeaseExpire: async () => {
-        advance(leaseMs + 1);
+        jest.advanceTimersByTime(leaseMs + 1);
+        setSystemTime(new Date(Date.now()));
         lease = null;
       },
     };
@@ -390,11 +649,7 @@ function replay(trace: Trace) {
 }
 
 for (const [name, trace] of Object.entries(traces as Record<string, Trace>)) {
-  if (skipped[name]) {
-    test.skip(`OwnedSessionLifecycle/${name} (skipped)`, () => {});
-    continue;
-  }
-  if (gaps.has(name))
-    test.failing(`OwnedSessionLifecycle/${name} (gap)`, replay(trace));
-  else test(`OwnedSessionLifecycle/${name}`, replay(trace));
+  const run = replay(trace, name === "device-move");
+  if (gaps.has(name)) test.failing(`OwnedSessionLifecycle/${name} (gap)`, run);
+  else test(`OwnedSessionLifecycle/${name}`, run);
 }

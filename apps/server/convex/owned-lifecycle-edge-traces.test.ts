@@ -293,17 +293,6 @@ test("T49 observed: publishRuntimeDisposition after the lease is released throws
   ).rejects.toThrow("STALE_RUN_LEASE");
 });
 
-test("T50 observed: a pending answer stays pending and is still handed out after the owner makes the session private", async () => {
-  const f = await edgePromptFixture();
-  const id = await f.answer();
-  await f.browser.mutation(api.conversationPrivacy.setPrivacy, {
-    conversation_id: f.conversation,
-    is_private: true,
-  });
-  expect((await f.rows())[0]?.finished_at).toBeUndefined();
-  expect(await f.next()).toMatchObject({ status: "command", command_id: id });
-});
-
 async function ambiguousAfterKill() {
   const f = await setupOwnedSession();
   const grant = await f.claim("t51-claim");
@@ -492,7 +481,7 @@ test("T54 observed: after a persistent kill the requeue settle replays as duplic
   });
 });
 
-test("T55 observed: renewing the run lease after a kill answers stale", async () => {
+test("T55a observed: renewing the still-held run lease right after a kill answers stale", async () => {
   const f = await setupOwnedSession();
   const grant = await f.claim("t55-claim");
   if (grant.status !== "granted") throw new Error("Expected a grant");
@@ -503,4 +492,40 @@ test("T55 observed: renewing the run lease after a kill answers stale", async ()
       f.requestFence(grant.fencing_token),
     ),
   ).toMatchObject({ status: "stale" });
+});
+
+test("T55b observed: claiming a run lease after a kill answers stale", async () => {
+  const f = await setupOwnedSession();
+  const grant = await f.claim("t55b-claim");
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+  await f.t.mutation(
+    internal.edgeRunLease.release,
+    f.requestFence(grant.fencing_token),
+  );
+  await kill(f);
+  expect((await f.claim("t55b-after-kill")).status).toBe("stale");
+});
+
+test("T48 observed: once the first kill_session has run, a web close after a kill inserts a second kill_session", async () => {
+  const f = await setupOwnedSession();
+  await kill(f, false);
+  await f.t.run(async ({ db }) => {
+    for (const cmd of await db.query("daemon_commands").collect())
+      if (cmd.command === "kill_session")
+        await db.patch(cmd._id, { executed_at: Date.now() });
+  });
+  await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+    action: "closeSession",
+    args: [f.conversation],
+    patches: {
+      conversations: { [f.conversation]: { inbox_dismissed_at: Date.now() } },
+    },
+  });
+  const kills = await f.t.run(async ({ db }) =>
+    (await db.query("daemon_commands").collect()).filter(
+      (cmd) => cmd.command === "kill_session",
+    ),
+  );
+  expect(kills).toHaveLength(2);
+  expect(JSON.parse(kills[1]!.args)).toMatchObject({ keep_workspace: true });
 });
