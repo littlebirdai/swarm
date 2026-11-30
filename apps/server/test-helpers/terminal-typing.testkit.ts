@@ -9,7 +9,7 @@ export async function terminalTypingFixture(
   limits?: Parameters<typeof terminalWatchFixture>[0],
 ) {
   const world = await terminalWatchFixture(limits);
-  const { t, owner, viewer, args, ids, start, token } = world;
+  const { t, owner, viewer, args, ids, start, token, grantType } = world;
   const { lease } = await start();
   const pane = { ...args, pane_instance: 1 };
   const machine = {
@@ -19,7 +19,14 @@ export async function terminalTypingFixture(
     agent_started_at: 100,
   };
   const second = asUser(t, ids.secondViewer);
-  await second.mutation(api.terminalWatch.watch, { ...lease, renew: false });
+  const watchAgain = async (account = second) =>
+    expect(
+      await account.mutation(api.terminalWatch.watch, {
+        ...lease,
+        renew: false,
+      }),
+    ).toBe(true);
+
   const report = (
     pane_instance: number,
     observation: "started" | "ended" = "started",
@@ -102,5 +109,6 @@ export async function terminalTypingFixture(
     poll,
     send,
     grantAndFocus,
+    watchAgain,
   };
 }

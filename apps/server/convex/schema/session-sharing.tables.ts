@@ -214,15 +214,6 @@ export const sessionFrameTables = {
     .index("by_team", ["team_id"])
     .index("by_bind_expiry", ["bind_expires_at"]),
 
-  terminal_watch_blocks: defineTable({
-    conversation_id: v.id("conversations"),
-    team_id: v.id("teams"),
-    user_id: v.id("users"),
-  })
-    .index("by_conversation_user", ["conversation_id", "user_id"])
-    .index("by_user_team", ["user_id", "team_id"])
-    .index("by_team", ["team_id"]),
-
   terminal_watch_screens: defineTable({
     share: v.id("terminal_watch_shares"),
     stream_id: v.string(),

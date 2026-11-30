@@ -10882,6 +10882,9 @@
   "apps/server/convex/lib/teamRepositories.ts": {
     "swarm/no-comments": 4
   },
+  "apps/server/convex/lib/teamRetire.ts": {
+    "swarm/no-comments": 18
+  },
   "apps/server/convex/lib/teamSeats.ts": {
     "swarm/no-comments": 60
   },
@@ -11897,7 +11900,7 @@
     "swarm/no-comments": 10
   },
   "apps/server/convex/regulatedDeletion.test.ts": {
-    "swarm/no-comments": 22
+    "swarm/no-comments": 16
   },
   "apps/server/convex/regulatedDeletion.ts": {
     "swarm/no-comments": 31
@@ -12821,7 +12824,7 @@
     "swarm/no-comments": 15
   },
   "apps/server/convex/teams.ts": {
-    "swarm/no-comments": 175
+    "swarm/no-comments": 157
   },
   "apps/server/convex/teams.viewing.test.ts": {
     "swarm/no-comments": 12

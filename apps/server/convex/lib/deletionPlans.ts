@@ -21,7 +21,7 @@ import {
   deleteCallFrameShares,
 } from "./callRecordingRuns";
 import { purgeThread } from "../threadReads";
-import { terminalWatchRows, terminalWatchBlocks } from "./terminalWatchRows";
+import { terminalWatchRows } from "./terminalWatchRows";
 import { killConversation } from "./sessionRestartHelpers";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -132,7 +132,6 @@ function plans() {
       }),
     ),
     terminalWatchRows,
-    terminalWatchBlocks,
     // Beyond the ordinary session purge: the content a regulated delete
     // must also reach.
     under("tree_snapshots", "by_conversation_taken", "conversation_id", HEAVY),
@@ -319,6 +318,9 @@ function plans() {
   ];
 
   const teamSteps: PurgeNode[] = [
+    byTeam("terminal_watch_shares", "by_team", {
+      children: terminalWatchRows.children,
+    }),
     byTeam("conversations", "by_team_id", { ...conversation, page: 10 }),
     byTeam("transcripts", "by_team_started", { ...call, page: 10 }),
     byTeam("tasks", "by_team_id", { children: taskRows }),
@@ -348,9 +350,6 @@ function plans() {
       ],
     }),
     byWorkspace("workflow_runs", "by_workspace_updated"),
-    byTeam("terminal_watch_shares", "by_team", {
-      children: terminalWatchRows.children,
-    }),
     byTeam("decisions", "by_team_id"),
     byWorkspace("decisions", "by_workspace"),
     byTeam("patterns", "by_team_id"),

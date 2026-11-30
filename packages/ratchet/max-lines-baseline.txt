@@ -423,7 +423,7 @@ apps/server/convex/taskWaits.ts 1400
 apps/server/convex/teamBilling.test.ts 950
 apps/server/convex/teamKit.ts 950
 apps/server/convex/teamSuggestions.test.ts 1350
-apps/server/convex/teams.ts 1900
+apps/server/convex/teams.ts 1850
 apps/server/convex/threads.test.ts 1400
 apps/server/convex/threads.ts 850
 apps/server/convex/titleGeneration.test.ts 850

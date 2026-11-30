@@ -9,18 +9,27 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { getUserOrToken, requireUser } from "./lib/auth";
 import { runnerDeviceOf } from "./lib/runnerDevice";
-import { canTeamMemberAccess, isTeamMember, teamReadLevel } from "./privacy";
+import { isTeamMember, teamReadLevel } from "./privacy";
+import { typeStanding } from "./lib/terminal-type-grant.rules";
 import { resolveReachableRunnerDevice } from "./devices";
 import { terminalPublisher } from "./lib/terminalPublisher";
 import {
   deleteTerminalShare,
   deleteTerminalViewer,
   deleteTerminalWatchScreen,
+  deleteSomeTerminalRows,
+  purgeTerminalShare,
+  teamDeletionRunning,
+  terminalShareHeldForDeletion,
   terminalWatchScreen,
   terminalWatchViewers,
 } from "./lib/terminalWatchRows";
 
 const MAX_VIEWERS = 24;
+const PRUNE_SHARES = 50;
+const PRUNE_VIEWERS = 100;
+const PRUNE_SCREENS = 500;
+const PRUNE_SCAN_FACTOR = 4;
 const LEASE_MS = 50_000;
 const RENEW_MS = 19_000;
 const STREAM_STALE_MS = 12_000;
@@ -42,19 +51,8 @@ function shareFor(ctx: ReadCtx, conversationId: Id<"conversations">) {
     .unique();
 }
 
-function viewerBlocks(
-  ctx: ReadCtx,
-  conversation: Id<"conversations">,
-  user: Id<"users">,
-) {
-  return ctx.db
-    .query("terminal_watch_blocks")
-    .withIndex("by_conversation_user", (q) =>
-      q.eq("conversation_id", conversation).eq("user_id", user),
-    );
-}
-
 async function currentPane(ctx: ReadCtx, conversation: Doc<"conversations">) {
+  if (conversation.inbox_killed_at) return null;
   const device = (await runnerDeviceOf(
     ctx,
     conversation,
@@ -93,7 +91,8 @@ async function currentShare(
     conversation.team_id !== share.team_id ||
     conversation.session_id !== share.session_id ||
     conversation.team_visibility === "private" ||
-    !(await isTeamMember(ctx, share.owner_id, share.team_id))
+    !(await isTeamMember(ctx, share.owner_id, share.team_id)) ||
+    (await teamReadLevel(ctx, conversation)) !== "content"
   )
     return false;
   const pane = await currentPane(ctx, conversation);
@@ -111,11 +110,92 @@ async function canWatch(
   conversation: Doc<"conversations">,
 ) {
   return (
-    viewer !== conversation.user_id &&
-    conversation.team_visibility !== "private" &&
-    (await canTeamMemberAccess(ctx, viewer, conversation)) &&
+    !!(await typeStanding(ctx, viewer, conversation)) &&
     !(await resolveReachableRunnerDevice(ctx, viewer, conversation))
   );
+}
+
+function isBound(share: Share) {
+  return !!share.bound_at && !!share.pane_instance;
+}
+
+function isBinding(share: Share, now: number) {
+  return !share.bound_at && (share.bind_expires_at ?? 0) > now;
+}
+
+async function bindablePane(ctx: ReadCtx, conversation: Doc<"conversations">) {
+  const pane = await currentPane(ctx, conversation);
+  return pane &&
+    conversation.team_id &&
+    conversation.team_visibility !== "private" &&
+    (await isTeamMember(ctx, conversation.user_id, conversation.team_id)) &&
+    (await teamReadLevel(ctx, conversation)) === "content"
+    ? pane
+    : null;
+}
+
+async function liveShare(ctx: ReadCtx, conversation: Doc<"conversations">) {
+  const share = await shareFor(ctx, conversation._id);
+  const now = Date.now();
+  return share &&
+    (isBound(share) || isBinding(share, now)) &&
+    (await currentShare(ctx, conversation, share))
+    ? share
+    : null;
+}
+
+async function hasAllowedViewer(
+  ctx: ReadCtx,
+  share: Share,
+  conversation: Doc<"conversations">,
+  now: number,
+) {
+  const viewers = await terminalWatchViewers(ctx.db, share._id).collect();
+  for (const viewer of viewers)
+    if (
+      !viewer.revoked &&
+      viewer.expires_at > now &&
+      (await canWatch(ctx, viewer.user_id, conversation))
+    )
+      return true;
+  return false;
+}
+
+async function requestStream(ctx: MutationCtx, share: Share, now: number) {
+  const screen = await terminalWatchScreen(ctx.db, share._id);
+  const requestedAt = screen?.requested_at ?? share.last_stream_requested_at;
+  if (
+    (screen && now - (screen.seen_at ?? 0) <= STREAM_STALE_MS) ||
+    (requestedAt !== undefined && now - requestedAt < DISPATCH_MS)
+  )
+    return true;
+  const device = await ctx.db.get(share.device);
+  if (!device) return false;
+  const stream_id = crypto.randomUUID();
+  await ctx.db.insert("daemon_commands", {
+    user_id: share.owner_id,
+    target_device_id: device.device_id,
+    command: "stream_pane",
+    args: JSON.stringify({
+      team_watch: {
+        target: share.target,
+        share: share._id,
+        stream_id,
+        pane_instance: share.pane_instance,
+        conversation_id: share.conversation_id,
+        owner_id: share.owner_id,
+      },
+    }),
+    created_at: now,
+  });
+  if (screen) await ctx.db.delete(screen._id);
+  await ctx.db.insert("terminal_watch_screens", {
+    share: share._id,
+    stream_id,
+    requested_at: now,
+    expires_at: now + DISPATCH_MS,
+  });
+  return true;
 }
 
 async function viewerLease(
@@ -128,17 +208,16 @@ async function viewerLease(
 ) {
   const share = await ctx.db.get(args.share);
   if (
-    !share?.bound_at ||
-    !share.pane_instance ||
-    share.conversation_id !== args.conversation_id
+    !share ||
+    share.conversation_id !== args.conversation_id ||
+    !(isBound(share) || isBinding(share, Date.now()))
   )
     return null;
   const conversation = await ctx.db.get(share.conversation_id);
   if (
     !conversation ||
     !(await canWatch(ctx, viewer, conversation)) ||
-    !(await currentShare(ctx, conversation, share)) ||
-    (await viewerBlocks(ctx, conversation._id, viewer).first())
+    !(await currentShare(ctx, conversation, share))
   )
     return null;
   const presence = await ctx.db
@@ -157,92 +236,54 @@ export const status = query({
     if (!user) return null;
     const conversation = await ctx.db.get(args.conversation_id);
     if (!conversation?.team_id) return null;
-    const share = await shareFor(ctx, conversation._id);
-    if (user === conversation.user_id) {
-      const pane = await currentPane(ctx, conversation);
-      if (!pane && !share) return null;
-      const available =
-        !!pane &&
-        conversation.team_visibility !== "private" &&
-        (await isTeamMember(ctx, user, conversation.team_id)) &&
-        (await teamReadLevel(ctx, conversation)) === "content";
-      const current =
-        available && share && (await currentShare(ctx, conversation, share))
-          ? share
-          : null;
-      const binding =
-        !!current &&
-        !current.bound_at &&
-        (current.bind_expires_at ?? 0) > Date.now();
-      return {
-        role: "owner" as const,
-        enabled: !!(current?.bound_at && current.pane_instance) || binding,
-        ...(binding ? { binding: true } : {}),
-        available,
-      };
-    }
+    if (user === conversation.user_id)
+      return (await liveShare(ctx, conversation))
+        ? { role: "owner" as const }
+        : null;
     if (
-      !share?.bound_at ||
-      !share.pane_instance ||
       !(await canWatch(ctx, user, conversation)) ||
-      !(await currentShare(ctx, conversation, share))
+      !(await bindablePane(ctx, conversation))
     )
       return null;
-    return (await viewerBlocks(ctx, conversation._id, user).first())
-      ? null
-      : { role: "viewer" as const, share: share._id };
+    const share = await liveShare(ctx, conversation);
+    return { role: "viewer" as const, share: share?._id ?? null };
   },
 });
 
-export const setSharing = mutation({
-  args: { ...conversationArg, enabled: v.boolean() },
+export const open = mutation({
+  args: conversationArg,
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const conversation = await ctx.db.get(args.conversation_id);
-    if (!conversation || conversation.user_id !== user) return false;
+    if (!conversation?.team_id || !(await canWatch(ctx, user, conversation)))
+      return null;
+    const pane = await bindablePane(ctx, conversation);
+    if (!pane) return null;
+    const current = await liveShare(ctx, conversation);
+    if (current) return current._id;
     const existing = await shareFor(ctx, conversation._id);
-    if (!args.enabled) {
-      if (existing) await deleteTerminalShare(ctx.db, existing);
-      return true;
-    }
-
-    const pane = await currentPane(ctx, conversation);
-    if (
-      !pane ||
-      !conversation.team_id ||
-      conversation.team_visibility === "private" ||
-      !(await isTeamMember(ctx, user, conversation.team_id)) ||
-      (await teamReadLevel(ctx, conversation)) !== "content"
-    )
-      return false;
-    if (
-      existing &&
-      ((existing.bound_at && existing.pane_instance) ||
-        (existing.bind_expires_at ?? 0) > Date.now()) &&
-      (await currentShare(ctx, conversation, existing))
-    )
-      return true;
     if (existing) await deleteTerminalShare(ctx.db, existing);
+    const now = Date.now();
     const share = await ctx.db.insert("terminal_watch_shares", {
       conversation_id: conversation._id,
       team_id: conversation.team_id,
-      owner_id: user,
+      owner_id: conversation.user_id,
       device: pane.device._id,
       session: pane.session._id,
       session_id: conversation.session_id,
       target: pane.target,
-      bind_expires_at: Date.now() + DISPATCH_MS,
+      bind_expires_at: now + DISPATCH_MS,
     });
     await ctx.db.insert("daemon_commands", {
-      user_id: user,
+      user_id: conversation.user_id,
       target_device_id: pane.device.device_id,
       command: "stream_pane",
       args: JSON.stringify({
         team_watch: { target: pane.target, share, bind: true },
       }),
-      created_at: Date.now(),
+      created_at: now,
     });
-    return true;
+    return share;
   },
 });
 
@@ -259,10 +300,24 @@ export const watchers = query({
       (await terminalWatchViewers(ctx.db, share._id).collect())
         .filter((viewer) => !viewer.revoked && viewer.expires_at > now)
         .map(async (viewer) => {
-          if (!(await canWatch(ctx, viewer.user_id, conversation))) return null;
+          if (
+            await resolveReachableRunnerDevice(
+              ctx,
+              viewer.user_id,
+              conversation,
+            )
+          )
+            return null;
+          const standing = await typeStanding(
+            ctx,
+            viewer.user_id,
+            conversation,
+          );
+          if (!standing?.row) return null;
           const account = await ctx.db.get(viewer.user_id);
           return {
             user_id: viewer.user_id,
+            participant_id: standing.row._id,
             name: account?.name ?? "Teammate",
             expires_at: viewer.expires_at,
             remaining_ms: viewer.expires_at - now,
@@ -270,77 +325,6 @@ export const watchers = query({
         }),
     );
     return watchers.filter((watcher) => watcher !== null);
-  },
-});
-
-export const stopViewer = mutation({
-  args: { ...conversationArg, viewer: v.id("users") },
-  handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    const conversation = await ctx.db.get(args.conversation_id);
-    if (!conversation || conversation.user_id !== user) return false;
-    const share = await shareFor(ctx, conversation._id);
-    if (!share) return false;
-    const viewer = await ctx.db
-      .query("terminal_watch_viewers")
-      .withIndex("by_share_user", (q) =>
-        q.eq("share", share._id).eq("user_id", args.viewer),
-      )
-      .unique();
-    if (!viewer) return false;
-    if (!(await viewerBlocks(ctx, conversation._id, args.viewer).first())) {
-      await ctx.db.insert("terminal_watch_blocks", {
-        conversation_id: conversation._id,
-        team_id: share.team_id,
-        user_id: args.viewer,
-      });
-    }
-    await deleteTerminalViewer(ctx.db, viewer);
-    return true;
-  },
-});
-
-export const blockedViewers = query({
-  args: conversationArg,
-  handler: async (ctx, args) => {
-    const user = await getUserOrToken(ctx);
-    const conversation = await ctx.db.get(args.conversation_id);
-    if (
-      !user ||
-      !conversation?.team_id ||
-      conversation.user_id !== user ||
-      !(await isTeamMember(ctx, user, conversation.team_id))
-    )
-      return [];
-    const blocks = await ctx.db
-      .query("terminal_watch_blocks")
-      .withIndex("by_conversation_user", (q) =>
-        q.eq("conversation_id", conversation._id),
-      )
-      .collect();
-    const users = new Set(blocks.map((block) => block.user_id));
-    return await Promise.all(
-      [...users].map(async (user_id) => ({
-        user_id,
-        name: (await ctx.db.get(user_id))?.name ?? "Teammate",
-      })),
-    );
-  },
-});
-
-export const unblockViewer = mutation({
-  args: { ...conversationArg, viewer: v.id("users") },
-  handler: async (ctx, args) => {
-    const user = await requireUser(ctx);
-    const conversation = await ctx.db.get(args.conversation_id);
-    if (!conversation || conversation.user_id !== user) return false;
-    for (const block of await viewerBlocks(
-      ctx,
-      conversation._id,
-      args.viewer,
-    ).collect())
-      await ctx.db.delete(block._id);
-    return true;
   },
 });
 
@@ -394,40 +378,7 @@ export const watch = mutation({
       await ctx.db.patch(presence._id, { expires_at: now + LEASE_MS });
     }
 
-    const screen = await terminalWatchScreen(ctx.db, share._id);
-    const requestedAt = screen?.requested_at ?? share.last_stream_requested_at;
-    if (
-      (!screen || now - (screen.seen_at ?? 0) > STREAM_STALE_MS) &&
-      (requestedAt === undefined || now - requestedAt >= DISPATCH_MS)
-    ) {
-      const device = await ctx.db.get(share.device);
-      if (!device) return false;
-      const stream_id = crypto.randomUUID();
-      await ctx.db.insert("daemon_commands", {
-        user_id: share.owner_id,
-        target_device_id: device.device_id,
-        command: "stream_pane",
-        args: JSON.stringify({
-          team_watch: {
-            target: share.target,
-            share: share._id,
-            stream_id,
-            pane_instance: share.pane_instance,
-            conversation_id: share.conversation_id,
-            owner_id: share.owner_id,
-          },
-        }),
-        created_at: now,
-      });
-      if (screen) await ctx.db.delete(screen._id);
-      await ctx.db.insert("terminal_watch_screens", {
-        share: share._id,
-        stream_id,
-        requested_at: now,
-        expires_at: now + DISPATCH_MS,
-      });
-    }
-    return true;
+    return isBound(share) ? requestStream(ctx, share, now) : true;
   },
 });
 
@@ -446,6 +397,7 @@ export const screen = query({
     const screen = await terminalWatchScreen(ctx.db, lease.share._id);
     const seenAt = screen?.seen_at ?? null;
     return {
+      connecting: !isBound(lease.share),
       text:
         seenAt !== null && seenAt + STREAM_STALE_MS > Date.now()
           ? (screen?.frame ?? null)
@@ -497,11 +449,18 @@ export const cliBind = mutation({
       await deleteTerminalShare(ctx.db, share);
       return false;
     }
+    const now = Date.now();
     await ctx.db.patch(share._id, {
       pane_instance: args.pane_instance,
-      bound_at: Date.now(),
+      bound_at: now,
       bind_expires_at: undefined,
     });
+    if (await hasAllowedViewer(ctx, share, conversation, now))
+      await requestStream(
+        ctx,
+        { ...share, pane_instance: args.pane_instance, bound_at: now },
+        now,
+      );
     return true;
   },
 });
@@ -533,19 +492,7 @@ export const cliPush = mutation({
       return { stop: true };
     }
     const now = Date.now();
-    const viewers = await terminalWatchViewers(ctx.db, share._id).collect();
-    let watched = false;
-    for (const viewer of viewers) {
-      if (
-        !viewer.revoked &&
-        viewer.expires_at > now &&
-        (await canWatch(ctx, viewer.user_id, conversation))
-      ) {
-        watched = true;
-        break;
-      }
-    }
-    if (!watched) {
+    if (!(await hasAllowedViewer(ctx, share, conversation, now))) {
       await deleteTerminalWatchScreen(ctx.db, screen, share);
       return { stop: true };
     }
@@ -564,32 +511,45 @@ export const cliPush = mutation({
 export const pruneExpired = internalMutation({
   args: {},
   handler: async (ctx) => {
+    const now = Date.now();
     const expiredShares = await ctx.db
       .query("terminal_watch_shares")
       .withIndex("by_bind_expiry", (q) =>
-        q.gt("bind_expires_at", 0).lte("bind_expires_at", Date.now()),
+        q.gt("bind_expires_at", 0).lte("bind_expires_at", now),
       )
-      .take(50);
-    for (const share of expiredShares) await deleteTerminalShare(ctx.db, share);
-    const rows: Viewer[] = await ctx.db
-      .query("terminal_watch_viewers")
-      .withIndex("by_expiry", (q) =>
-        q.eq("revoked", false).lte("expires_at", Date.now()),
-      )
-      .take(100);
-    const revoked = await ctx.db
-      .query("terminal_watch_viewers")
-      .withIndex("by_expiry", (q) =>
-        q.eq("revoked", true).lte("expires_at", Date.now()),
-      )
-      .take(100);
-    for (const row of [...rows, ...revoked])
-      await deleteTerminalViewer(ctx.db, row);
+      .take(PRUNE_SHARES * PRUNE_SCAN_FACTOR);
+    await deleteSomeTerminalRows(
+      expiredShares,
+      (share) => deleteTerminalShare(ctx.db, share),
+      PRUNE_SHARES,
+    );
+    for (const revoked of [false, true]) {
+      const rows: Viewer[] = await ctx.db
+        .query("terminal_watch_viewers")
+        .withIndex("by_expiry", (q) =>
+          q.eq("revoked", revoked).lte("expires_at", now),
+        )
+        .take(PRUNE_VIEWERS * PRUNE_SCAN_FACTOR);
+      await deleteSomeTerminalRows(
+        rows,
+        (row) => deleteTerminalViewer(ctx.db, row),
+        PRUNE_VIEWERS,
+      );
+    }
     const screens = await ctx.db
       .query("terminal_watch_screens")
-      .withIndex("by_expiry", (q) => q.lte("expires_at", Date.now()))
-      .take(500);
-    for (const screen of screens) await ctx.db.delete(screen._id);
+      .withIndex("by_expiry", (q) => q.lte("expires_at", now))
+      .take(PRUNE_SCREENS);
+    await deleteSomeTerminalRows(
+      screens,
+      async (screen) => {
+        if (await terminalShareHeldForDeletion(ctx.db, screen.share))
+          return false;
+        await ctx.db.delete(screen._id);
+        return true;
+      },
+      PRUNE_SCREENS,
+    );
   },
 });
 
@@ -598,27 +558,13 @@ export const purgeTeamRows = internalMutation({
   handler: async (ctx, args) => {
     const team = await ctx.db.get(args.team_id);
     if (team && !team.deleted_at) return;
+    if (await teamDeletionRunning(ctx.db, args.team_id)) return;
     const shares = await ctx.db
       .query("terminal_watch_shares")
       .withIndex("by_team", (q) => q.eq("team_id", args.team_id))
       .take(20);
-    for (const share of shares) await deleteTerminalShare(ctx.db, share);
-    const blocks = await ctx.db
-      .query("terminal_watch_blocks")
-      .withIndex("by_team", (q) => q.eq("team_id", args.team_id))
-      .take(100);
-    for (const block of blocks) {
-      const conversation = await ctx.db.get(block.conversation_id);
-      const nextTeam =
-        conversation?.team_id !== args.team_id
-          ? conversation?.team_id
-          : undefined;
-      const movedTo = nextTeam && (await ctx.db.get(nextTeam));
-      if (movedTo && !movedTo.deleted_at)
-        await ctx.db.patch(block._id, { team_id: movedTo._id });
-      else await ctx.db.delete(block._id);
-    }
-    if (shares.length === 20 || blocks.length === 100)
+    for (const share of shares) await purgeTerminalShare(ctx.db, share);
+    if (shares.length === 20)
       await ctx.scheduler.runAfter(
         0,
         internal.terminalWatch.purgeTeamRows,

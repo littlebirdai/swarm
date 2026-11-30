@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@codecast/convex/convex/_generated/api";
@@ -8,7 +8,9 @@ import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { useNowWhen } from "../../hooks/useCoarseNow";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
 import { useWatchEffect } from "../../hooks/useWatchEffect";
-import { ConsequentialSwitch } from "../consequential/ConsequentialSwitch";
+import { useParticipantRequests } from "../../hooks/use-participants";
+import { useShallow } from "zustand/react/shallow";
+import { useInboxStore } from "../../store/inboxStore";
 
 const RENEW_MS = 20_000;
 const actionClass =
@@ -32,24 +34,10 @@ export function TeamTerminal({
     api.terminalWatch.status,
     args,
   );
-  if (status?.role === "owner" && (status.available || status.enabled)) {
-    return (
-      <TeamTerminalOwner
-        conversationId={conversationId}
-        enabled={status.enabled}
-        binding={status.binding === true}
-      />
-    );
-  }
-  if (status?.role === "viewer") {
-    return (
-      <TeamTerminalViewer
-        key={status.share}
-        conversationId={conversationId}
-        share={status.share}
-      />
-    );
-  }
+  if (status?.role === "owner")
+    return <TeamTerminalOwner conversationId={conversationId} />;
+  if (status?.role === "viewer")
+    return <TeamTerminalViewer conversationId={conversationId} />;
   return (
     <div role="status" className="px-3 py-1 text-meta text-sol-text-muted">
       {status === undefined && !error
@@ -61,31 +49,33 @@ export function TeamTerminal({
 
 function TeamTerminalOwner({
   conversationId,
-  enabled,
-  binding,
 }: {
   conversationId: Id<"conversations">;
-  enabled: boolean;
-  binding: boolean;
 }) {
-  const args = { conversation_id: conversationId };
-  const setSharing = useMutation(api.terminalWatch.setSharing);
-  const stopViewer = useMutation(api.terminalWatch.stopViewer);
-  const unblock = useMutation(api.terminalWatch.unblockViewer);
-  const { data: blocked } = useQueryNoThrow(
-    api.terminalWatch.blockedViewers,
-    args,
+  const { data: watchers } = useQueryNoThrow(api.terminalWatch.watchers, {
+    conversation_id: conversationId,
+  });
+  useParticipantRequests(conversationId);
+  const lowering = useInboxStore(
+    useShallow((state) =>
+      (watchers ?? [])
+        .filter((watcher) => {
+          const entry =
+            state.pending[`participantRequests:${watcher.participant_id}:rung`];
+          return entry?.type === "field" && entry.value !== "type";
+        })
+        .map((watcher) => watcher.participant_id),
+    ),
   );
-  const { data: watchers } = useQueryNoThrow(
-    api.terminalWatch.watchers,
-    enabled ? args : "skip",
-  );
+  const lowered = new Set<string>(lowering);
   const receivedAt = useReceiptTime(watchers);
   const liveWatchers = (now: number) =>
     receivedAt === undefined
       ? []
       : (watchers?.filter(
-          (watcher) => receivedAt + watcher.remaining_ms > now,
+          (watcher) =>
+            receivedAt + watcher.remaining_ms > now &&
+            !lowered.has(watcher.participant_id),
         ) ?? []);
   const now = useNowWhen(
     (time) =>
@@ -94,104 +84,38 @@ function TeamTerminalOwner({
         .join(","),
     1_000,
   );
-
-  const setEnabled = async (on: boolean) => {
-    try {
-      if (await setSharing({ ...args, enabled: on })) return;
-    } catch {}
-    toast.error("Could not change terminal sharing");
-  };
+  const shown = liveWatchers(now);
+  const stop = (watcher: (typeof shown)[number]) =>
+    void useInboxStore
+      .getState()
+      .changeParticipant({
+        kind: "lower",
+        conversationId,
+        participantId: watcher.participant_id,
+        userId: watcher.user_id,
+        rung: "drive",
+      })
+      .catch(() => toast.error("Could not stop viewer"));
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-sol-border/30 px-3 py-1 text-meta text-sol-text-muted">
-      <ConsequentialSwitch
-        on={enabled}
-        ledger={{
-          name: "Terminal sharing",
-          subject: "This session",
-          figures: [],
-          rows: [
-            { k: "Viewers", v: "Teammates who can read this session" },
-            { k: "Access", v: "Read-only" },
-            { k: "Visible to viewers", v: "Your terminal screen" },
-            {
-              k: "Secrets",
-              v: "Automatic hiding can miss secrets",
-              tone: "warn",
-            },
-          ],
-          stop: "Stop sharing",
-          confirm: "Share terminal",
-        }}
-        onTurnOn={() => void setEnabled(true)}
-        onTurnOff={() => void setEnabled(false)}
-        trigger={({ on, press, reviewing }) => (
-          <button
-            type="button"
-            className={actionClass}
-            onClick={press}
-            aria-haspopup={on ? undefined : "dialog"}
-            aria-expanded={on ? undefined : reviewing}
-          >
-            {on ? "Stop sharing terminal" : "Share terminal…"}
-          </button>
-        )}
-      />
-      {binding && <span role="status">Checking terminal…</span>}
-      {enabled && (
-        <ul aria-label="Terminal viewers" className="flex flex-wrap gap-2">
-          {liveWatchers(now).map((watcher) => (
-            <li
-              key={watcher.user_id}
-              className="inline-flex items-center gap-1"
+      <span>Terminal viewers</span>
+      <ul aria-label="Terminal viewers" className="flex flex-wrap gap-2">
+        {shown.length === 0 && <li>None</li>}
+        {shown.map((watcher) => (
+          <li key={watcher.user_id} className="inline-flex items-center gap-1">
+            <span>{watcher.name}</span>
+            <button
+              type="button"
+              className={actionClass}
+              aria-label={`Stop ${watcher.name} watching`}
+              onClick={() => stop(watcher)}
             >
-              <span>{watcher.name}</span>
-              <button
-                type="button"
-                className={actionClass}
-                aria-label={`Stop ${watcher.name} watching`}
-                onClick={() => {
-                  void stopViewer({ ...args, viewer: watcher.user_id }).then(
-                    (ok) => {
-                      if (!ok) toast.error("Could not stop viewer");
-                    },
-                    () => toast.error("Could not stop viewer"),
-                  );
-                }}
-              >
-                Stop
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!!blocked?.length && (
-        <ul
-          aria-label="Blocked terminal viewers"
-          className="flex flex-wrap gap-2"
-        >
-          {blocked.map((viewer) => (
-            <li key={viewer.user_id} className="inline-flex items-center gap-1">
-              <span>{viewer.name}</span>
-              <button
-                type="button"
-                className={actionClass}
-                aria-label={`Unblock ${viewer.name}`}
-                onClick={() => {
-                  void unblock({ ...args, viewer: viewer.user_id }).then(
-                    (ok) => {
-                      if (!ok) toast.error("Could not unblock viewer");
-                    },
-                    () => toast.error("Could not unblock viewer"),
-                  );
-                }}
-              >
-                Unblock
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+              Stop
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -201,18 +125,36 @@ type ViewerProps = {
   share: Id<"terminal_watch_shares">;
 };
 
-function TeamTerminalViewer({ conversationId, share }: ViewerProps) {
-  const [watching, setWatching] = useState(false);
+function TeamTerminalViewer({
+  conversationId,
+}: {
+  conversationId: Id<"conversations">;
+}) {
+  const [watching, setWatching] = useState<Id<"terminal_watch_shares"> | null>(
+    null,
+  );
   const [joining, setJoining] = useState(false);
+  const open = useMutation(api.terminalWatch.open);
   const watch = useMutation(api.terminalWatch.watch);
   const leave = useMutation(api.terminalWatch.leave);
-  const args = { conversation_id: conversationId, share };
+  const args = { conversation_id: conversationId };
   useWatchEffect(() => {
     if (!watching) return;
     return () => {
-      void leave({ conversation_id: conversationId, share }).catch(() => {});
+      void leave({ conversation_id: conversationId, share: watching }).catch(
+        () => {},
+      );
     };
-  }, [watching, leave, conversationId, share]);
+  }, [watching, leave, conversationId]);
+  const stop = useCallback((on: boolean) => {
+    if (!on) setWatching(null);
+  }, []);
+  const join = async () => {
+    const target = await open(args);
+    if (!target || !(await watch({ ...args, share: target, renew: false })))
+      return null;
+    return target;
+  };
 
   return (
     <div className="border-b border-sol-border/30 text-meta text-sol-text-muted">
@@ -224,15 +166,15 @@ function TeamTerminalViewer({ conversationId, share }: ViewerProps) {
           disabled={joining}
           onClick={() => {
             if (watching) {
-              setWatching(false);
+              setWatching(null);
               return;
             }
             setJoining(true);
-            void watch({ ...args, renew: false })
+            void join()
               .then(
-                (ok) => {
-                  setWatching(ok);
-                  if (!ok) toast.error("Terminal watching is unavailable");
+                (target) => {
+                  setWatching(target);
+                  if (!target) toast.error("Terminal watching is unavailable");
                 },
                 () => toast.error("Could not open terminal"),
               )
@@ -245,8 +187,8 @@ function TeamTerminalViewer({ conversationId, share }: ViewerProps) {
       {watching && (
         <TeamTerminalScreen
           conversationId={conversationId}
-          share={share}
-          stop={setWatching}
+          share={watching}
+          stop={stop}
         />
       )}
     </div>
@@ -266,7 +208,8 @@ function TeamTerminalScreen({
   const receivedAt = useReceiptTime(screen);
   const status = (time: number) => {
     if (error || screen === null) return "ended";
-    if (screen === undefined || receivedAt === undefined) return "connecting";
+    if (screen === undefined || receivedAt === undefined || screen.connecting)
+      return "connecting";
     if (receivedAt + screen.expires_in_ms <= time) return "ended";
     return screen.text === null || receivedAt + screen.stale_in_ms <= time
       ? "paused"

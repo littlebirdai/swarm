@@ -10,12 +10,13 @@ import {
 } from "./lib/conversationRows";
 import { isRegulatedTeam } from "./lib/accessLog";
 import {
-  terminalWatchRows,
-  terminalWatchBlocks,
+  purgeTerminalWatch,
+  teamDeletionRunning,
 } from "./lib/terminalWatchRows";
-import { purgeChildren, type PurgeCounts } from "./lib/purgeTree";
+import type { PurgeCounts } from "./lib/purgeTree";
 import { mayDeleteRegulated, startDeletion } from "./regulatedDeletion";
 import { releaseSessionTaskClaim } from "./lib/taskClaims";
+import { nestedGroupOf } from "./lib/closeAside";
 
 // Deleting a session removes it for everyone: the agent is torn down like a
 // kill, the conversation row goes at once (the change-tracked db emits the
@@ -46,15 +47,12 @@ export const purgeConversationRows = internalMutation({
     let deleted = PURGE_BUDGET - budget;
     if (budget > 0) {
       const counts: PurgeCounts = {};
-      const outcome = await purgeChildren(
-        ctx,
-        [terminalWatchRows, terminalWatchBlocks],
-        { _id: args.conversation_id },
-        { left: budget },
+      await purgeTerminalWatch(
+        ctx.db,
+        args.conversation_id as Id<"conversations">,
         counts,
       );
       deleted += Object.values(counts).reduce((sum, count) => sum + count, 0);
-      if (outcome !== "done") budget = 0;
     }
     if (budget <= 0) {
       await ctx.scheduler.runAfter(
@@ -66,6 +64,38 @@ export const purgeConversationRows = internalMutation({
     return { deleted, done: budget > 0 };
   },
 });
+
+async function removedChildren(
+  ctx: any,
+  row: { _id: Id<"conversations"> },
+  ownerId: Id<"users">,
+) {
+  const children = await ctx.db
+    .query("conversations")
+    .withIndex("by_parent_conversation_id", (q: any) =>
+      q.eq("parent_conversation_id", row._id),
+    )
+    .collect();
+  return children.filter(
+    (child: any) =>
+      child.user_id === ownerId &&
+      (child.is_subagent || child.parent_message_uuid),
+  );
+}
+
+async function conversationsTheDeleteEnds(
+  ctx: any,
+  conv: { _id: Id<"conversations"> },
+  ownerId: Id<"users">,
+) {
+  const found = [conv];
+  for (let i = 0; i < found.length; i++)
+    found.push(...(await removedChildren(ctx, found[i], ownerId)));
+  const ids = new Set(found.map((row) => String(row._id)));
+  for (const child of await nestedGroupOf(ctx, conv))
+    ids.add(String(child._id));
+  return [...ids] as Id<"conversations">[];
+}
 
 /** Delete one session and its nested subagent transcripts. Only the account
  *  that runs it may delete it; a seated role session refuses. In a team whose
@@ -86,10 +116,16 @@ export async function deleteSessionAsOwner(
     ? await mayDeleteRegulated(ctx, userId, conv.user_id, regulatedTeam)
     : conv.user_id === userId;
   if (!allowed) throw new Error("Only the session's owner can delete it");
+  if (conv.team_id && (await teamDeletionRunning(ctx.db, conv.team_id)))
+    throw new Error("This session's team is being deleted");
   if (conv.persistent)
     throw new Error("A role's standing session cannot be deleted");
   const ownerId: Id<"users"> = conv.user_id;
 
+  const counts: PurgeCounts = {};
+  if (regulatedTeam)
+    for (const id of await conversationsTheDeleteEnds(ctx, conv, ownerId))
+      await purgeTerminalWatch(ctx.db, id, counts);
   await killConversation(
     ctx,
     ownerId,
@@ -103,19 +139,7 @@ export async function deleteSessionAsOwner(
   const purged: string[] = [];
   while (queue.length) {
     const row = queue.shift();
-    const children = await ctx.db
-      .query("conversations")
-      .withIndex("by_parent_conversation_id", (q: any) =>
-        q.eq("parent_conversation_id", row._id),
-      )
-      .collect();
-    for (const child of children) {
-      if (
-        child.user_id === ownerId &&
-        (child.is_subagent || child.parent_message_uuid)
-      )
-        queue.push(child);
-    }
+    queue.push(...(await removedChildren(ctx, row, ownerId)));
     if (row.session_id) {
       await ctx.db.insert("deleted_sessions", {
         user_id: ownerId,
@@ -142,6 +166,7 @@ export async function deleteSessionAsOwner(
       targetLabel: conv.title ?? undefined,
       shortId: conv.short_id,
       roots: purged.map((id) => ({ plan: "conversation" as const, id })),
+      counts,
     });
   } else {
     for (const id of purged)

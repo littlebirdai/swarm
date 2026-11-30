@@ -3368,7 +3368,7 @@ describe("a deleted team", () => {
     const { t, team, ana, recording_id, transcript_id, comp } = await filmed();
     world.activate("EG_1", comp.r2_key, Date.now() - 5_000);
     await look(t, recording_id);
-    const { retireTeam } = await import("./teams");
+    const { retireTeam } = await import("./lib/teamRetire");
     await t.run(
       async (ctx: any) => await retireTeam(ctx, await ctx.db.get(team), ana),
     );
@@ -3457,7 +3457,7 @@ describe("a deleted team", () => {
         share_token: "4c7c324f-3077-486a-a63c-65f188d18a0c",
       });
     expect(await shared()).not.toBeNull();
-    const { retireTeam } = await import("./teams");
+    const { retireTeam } = await import("./lib/teamRetire");
     await t.run(
       async (ctx: any) => await retireTeam(ctx, await ctx.db.get(team), ana),
     );

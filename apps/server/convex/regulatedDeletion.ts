@@ -37,7 +37,7 @@ import {
   teamDeletionSteps,
 } from "./lib/deletionPlans";
 import { isRecordingActive } from "@codecast/calls/callRecordings";
-import { retireTeam } from "./teams";
+import { retireTeam } from "./lib/teamRetire";
 
 type Kind = Doc<"data_deletions">["kind"];
 type Root = Doc<"data_deletions">["roots"][number];
@@ -96,6 +96,7 @@ export async function startDeletion(
     targetLabel?: string;
     shortId?: string;
     roots: Root[];
+    counts?: PurgeCounts;
   },
 ): Promise<Id<"data_deletions">> {
   const now = Date.now();
@@ -117,7 +118,7 @@ export async function startDeletion(
     ...(d.targetLabel ? { target_label: d.targetLabel.slice(0, 200) } : {}),
     status: "running",
     roots: d.roots,
-    counts: {},
+    counts: d.counts ?? {},
     passes: 0,
     gen: 0,
     requested_at: now,
@@ -348,7 +349,7 @@ export const destroyTeam = mutation({
       targetLabel: team.name,
       roots: [{ plan: "team", id: String(team._id) }],
     });
-    await retireTeam(ctx, team, userId);
+    await retireTeam(ctx, team, userId, { keepTerminalRows: true });
     const me = await ctx.db.get(userId);
     return {
       deleted: true as const,

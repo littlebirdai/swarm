@@ -1,6 +1,7 @@
 import type { Id } from "../_generated/dataModel";
 import type { DatabaseWriter } from "../_generated/server";
 import { closeTerminalPane } from "./claims";
+import { deleteTerminalShare } from "./terminalWatchRows";
 
 const TYPE_RUNGS_PER_SESSION = 64;
 
@@ -9,6 +10,13 @@ export async function endSessionTyping(
   conversationId: Id<"conversations">,
 ) {
   await closeTerminalPane(db, conversationId);
+  const share = await db
+    .query("terminal_watch_shares")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", conversationId),
+    )
+    .unique();
+  if (share) await deleteTerminalShare(db, share);
   const rows = await db
     .query("session_participants")
     .withIndex("by_conversation_rung", (q) =>

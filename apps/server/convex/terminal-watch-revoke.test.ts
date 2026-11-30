@@ -7,13 +7,12 @@ import { api } from "./_generated/api";
 
 const watch = api.terminalWatch;
 
-test("stopping a share hides the screen and a re-share refuses the revoked pane", async () => {
-  const { args, owner, viewer, t, start, enable, token } =
-    await terminalWatchFixture();
-  const { lease } = await start();
+test("a replaced pane hides the screen and the old binding cannot bind again", async () => {
+  const { viewer, t, start, enable, token } = await terminalWatchFixture();
+  const { lease, push } = await start();
   expect(
-    await owner.mutation(watch.setSharing, { ...args, enabled: false }),
-  ).toBe(true);
+    await t.mutation(watch.cliPush, { ...push, pane_instance: "replaced" }),
+  ).toEqual({ stop: true });
   expect(await viewer.query(watch.screen, lease)).toBeNull();
   expect(await viewer.mutation(watch.watch, { ...lease, renew: true })).toBe(
     false,

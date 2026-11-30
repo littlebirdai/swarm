@@ -32,6 +32,16 @@ export function grantLedger(request: {
     rows: [
       { k: "Person", v: request.name },
       { k: "Can", v: RUNG_POWER[asked], tone: "warn" },
+      ...(asked === "type"
+        ? [
+            { k: "Sees", v: "Your terminal screen" },
+            {
+              k: "Secrets",
+              v: "Automatic hiding can miss secrets",
+              tone: "warn" as const,
+            },
+          ]
+        : []),
     ],
     stop: "Lower the rung",
     confirm: `Grant ${RUNG_NAME[asked]}`,
