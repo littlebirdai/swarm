@@ -10855,6 +10855,9 @@
   "apps/server/convex/lib/taskWrite.ts": {
     "swarm/no-comments": 15
   },
+  "apps/server/convex/lib/team-retire.ts": {
+    "swarm/no-comments": 18
+  },
   "apps/server/convex/lib/teamBudget.ts": {
     "swarm/no-comments": 20
   },
@@ -12821,7 +12824,7 @@
     "swarm/no-comments": 15
   },
   "apps/server/convex/teams.ts": {
-    "swarm/no-comments": 175
+    "swarm/no-comments": 157
   },
   "apps/server/convex/teams.viewing.test.ts": {
     "swarm/no-comments": 12
