@@ -8,11 +8,11 @@ import {
   markSrcDecoded,
 } from "../../../hooks/useStorageImageUrl";
 import { useCoarseNow } from "../../../hooks/useCoarseNow";
+import { useFencedAsk } from "../../../hooks/use-fenced-conversation";
 import {
-  useConversationProtocol,
-  useFencedAsk,
-} from "../../../hooks/use-fenced-conversation";
-import { useToolAskRoute } from "../../../hooks/use-ask-answer-route";
+  usePlanApprovalRoute,
+  useToolAskRoute,
+} from "../../../hooks/use-ask-answer-route";
 import { ShortcutTooltip } from "../../KeyboardShortcutsHelp";
 import { LivePulseDot } from "../../SessionActivityLine";
 import { formatPlanFeedback } from "../../../lib/quoteFormat";
@@ -312,9 +312,13 @@ export function PlanModeBlock({
   const isEnter =
     tool.name === "EnterPlanMode" || tool.name === "enter_plan_mode";
   const isExit = tool.name === "ExitPlanMode" || tool.name === "exit_plan_mode";
-  const protocol = useConversationProtocol(conversationId);
+  const planRoute = usePlanApprovalRoute(
+    conversationId,
+    tool.id,
+    isExit && !result,
+  );
   const isWaitingForApproval =
-    isExit && !result && !!onSendMessage && protocol === "unfenced";
+    isExit && !result && !!onSendMessage && planRoute === "steer";
   const [sent, setSent] = useState(false);
   const modern = useIsModernStyle();
 
@@ -340,10 +344,11 @@ export function PlanModeBlock({
         ).length
       : 0,
   );
-  if (isExit && protocol === "fenced")
+  if (isExit && planRoute === "fenced")
     return <FencedPlanApproval {...{ tool, result, plan, conversationId }} />;
 
   const requestChanges = () => {
+    if (!isWaitingForApproval) return;
     const batch = reviewKey ? takeReviewBatch(conversationId!, reviewKey) : "";
     setSent(true);
     onSendMessage!(
@@ -356,6 +361,7 @@ export function PlanModeBlock({
     );
   };
   const start = (keep: boolean) => {
+    if (!isWaitingForApproval) return;
     setSent(true);
     onSendMessage!(
       JSON.stringify({

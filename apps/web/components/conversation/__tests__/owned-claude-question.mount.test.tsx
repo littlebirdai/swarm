@@ -651,3 +651,42 @@ test("a plan waiting before the conversation metadata loads offers no answer", a
     await web.close();
   }
 });
+
+test.each([
+  ["the prompt feed is pending", undefined],
+  ["the feed holds its permission prompt", "address"],
+] as const)(
+  "a plan in a conversation that reads as unfenced never steers while %s",
+  async (_label, feed) => {
+    const old: string[] = [];
+    const web = await mountWeb(
+      <PlanModeBlock
+        tool={planTool}
+        conversationId={conversationId}
+        onSendMessage={(payload) => old.push(payload)}
+      />,
+      {
+        authenticated: true,
+        dispatch: true,
+        setup(backend, store) {
+          store.syncTable("conversations", [
+            {
+              _id: conversationId,
+              access_level: "owner",
+              execution_protocol_state: null,
+            },
+          ]);
+          backend.set(query, feed ? promptFeed([planAddress()]) : pending);
+          backend.mutation(api.dispatch.dispatch, null);
+        },
+      },
+    );
+    try {
+      for (const steer of steerLabels)
+        expect(hasButton(web.container, steer)).toBe(false);
+      expect(old).toEqual([]);
+    } finally {
+      await web.close();
+    }
+  },
+);
