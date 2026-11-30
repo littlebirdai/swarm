@@ -81,6 +81,11 @@ counterexamples from the original bounded checks.
 - **TerminalControl** models a typing lease across pane replacement, token
   revocation, and out-of-order control messages. It checks that the current
   typist's keys reach the correct pane, including when keys travel by relay.
+- **WorkerPool** models the daemon worker pool, its supervisor and recreation.
+  It checks that each job settles once, that cancelled work keeps its capacity
+  until the worker confirms, that no result leaves a worker without the current
+  redaction snapshot, that stale or waking signals never blame a healthy worker,
+  and that jobs, drain, cancel and recovery always finish.
 - **TurnBaton** models two senders and one owner who can take the turn. It checks
   that only the holder can send into a turn and that only one steer is in flight.
 

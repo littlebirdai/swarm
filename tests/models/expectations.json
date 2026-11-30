@@ -733,5 +733,149 @@
       "invariants": [],
       "properties": ["ServerConverges"]
     }
+  },
+  "WorkerPool": {
+    "worker-pool-fail-closed": {
+      "invariants": ["RedactedOnly"],
+      "properties": [],
+      "violations": [],
+      "distinctStates": 1730
+    },
+    "worker-pool-live": {
+      "invariants": [],
+      "properties": [
+        "EveryJobSettles",
+        "CancelResolves",
+        "DrainStops",
+        "NoSlotStuck",
+        "Recovers"
+      ],
+      "violations": [],
+      "distinctStates": 12823
+    },
+    "worker-pool-no-cancel-hold": {
+      "invariants": ["InflightAtMostLimit"],
+      "properties": [],
+      "violations": ["InflightAtMostLimit"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 517
+    },
+    "worker-pool-no-confirm-timeout": {
+      "invariants": [],
+      "properties": ["CancelResolves"],
+      "violations": ["CancelResolves"],
+      "distinctStates": 12823
+    },
+    "worker-pool-no-deadline": {
+      "invariants": [],
+      "properties": ["EveryJobSettles"],
+      "violations": ["EveryJobSettles"],
+      "distinctStates": 12823
+    },
+    "worker-pool-no-drain-release": {
+      "invariants": [],
+      "properties": ["DrainStops"],
+      "violations": ["DrainStops"],
+      "distinctStates": 13912
+    },
+    "worker-pool-no-generation-fence": {
+      "invariants": ["HealthyNeverBlamed"],
+      "properties": [],
+      "violations": ["HealthyNeverBlamed"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 434
+    },
+    "worker-pool-no-incarnation-fence": {
+      "invariants": ["HealthyNeverBlamed"],
+      "properties": [],
+      "violations": ["HealthyNeverBlamed"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 192
+    },
+    "worker-pool-no-snapshot-push": {
+      "invariants": ["RedactedOnly"],
+      "properties": [],
+      "violations": ["RedactedOnly"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 130
+    },
+    "worker-pool-no-spawn-fence": {
+      "invariants": ["NoLeakedWorker"],
+      "properties": [],
+      "violations": ["NoLeakedWorker"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 183
+    },
+    "worker-pool-no-timer-rearm": {
+      "invariants": [],
+      "properties": ["NoSlotStuck"],
+      "violations": ["NoSlotStuck"],
+      "distinctStates": 6089
+    },
+    "worker-pool-no-wake-refresh": {
+      "invariants": ["HealthyNeverBlamed"],
+      "properties": [],
+      "violations": ["HealthyNeverBlamed"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 69
+    },
+    "worker-pool-recreate-live": {
+      "invariants": [],
+      "properties": ["EveryJobSettles", "Recovers", "NoSlotStuck"],
+      "violations": [],
+      "distinctStates": 2638
+    },
+    "worker-pool-recreate": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed"
+      ],
+      "properties": [],
+      "violations": [],
+      "distinctStates": 2638
+    },
+    "worker-pool-redaction": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed"
+      ],
+      "properties": [],
+      "violations": [],
+      "distinctStates": 6674
+    },
+    "worker-pool-wake": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed"
+      ],
+      "properties": [],
+      "violations": [],
+      "distinctStates": 3887
+    },
+    "worker-pool": {
+      "invariants": [
+        "SettledOnce",
+        "SettlementMatchesState",
+        "InflightAtMostLimit",
+        "NoLeakedWorker",
+        "RedactedOnly",
+        "HealthyNeverBlamed"
+      ],
+      "properties": [],
+      "violations": [],
+      "distinctStates": 12823
+    }
   }
 }
