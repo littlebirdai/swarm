@@ -759,9 +759,7 @@ const ConversationViewInner = function ConversationView(
   const scrollbarHeldRef = useRef(false);
   const scrollProgressRef = useRef<HTMLDivElement>(null);
   // Not state: it moves on every scroll frame, and only the message rail reads it.
-  const [navScrollProgress] = useState(() =>
-    createScrollProgressSignal(1),
-  );
+  const [navScrollProgress] = useState(() => createScrollProgressSignal(1));
   const hasScrolledToTarget = useRef(false);
   const [jumpPending, _setJumpPending] = useState<"start" | "end" | null>(null);
   // Synchronous mirror of jumpPending so scroll handlers / effects can read it
@@ -1386,8 +1384,7 @@ const ConversationViewInner = function ConversationView(
 
   // Sharing messages by link is the owner's to do (the server refuses anyone
   // else), so the control exists only for them.
-  const startShareSelection =
-    isOwner ? handleStartShareSelection : undefined;
+  const startShareSelection = isOwner ? handleStartShareSelection : undefined;
 
   const handleToggleMessageSelection = useCallback((messageId: string) => {
     setSelectedMessageIds((prev) => {
@@ -7423,8 +7420,7 @@ const ConversationViewInner = function ConversationView(
                                         : undefined
                                     }
                                     onSideQuestion={
-                                      !newSessionPage &&
-                                      !onSendOverride
+                                      !newSessionPage && !onSendOverride
                                         ? handleSideQuestion
                                         : undefined
                                     }

@@ -74,7 +74,7 @@ test("a stored token waits for the server to confirm it before the share link is
       localStorage.setItem(AUTH_JWT_STORAGE_KEY, "stored.jwt.token");
       backend.set(api.conversationLookup.resolveConversation, (args) => {
         asked.push(args);
-        return { access_level: "denied", conversation_id: null };
+        return { access_level: "denied" as const, conversation_id: null };
       });
     },
   });

@@ -62,14 +62,13 @@ export const webGet = query({
 
     if (!conv) return null;
     const isOwner = conv.user_id.toString() === userId.toString();
-    const access: AccessLevel =
-      (await canOwnerOrTeamAccess(ctx, userId, conv))
-        ? isOwner
-          ? "owner"
-          : "team"
-        : (await sharedChild(conv))
-          ? "shared"
-          : "denied";
+    const access: AccessLevel = (await canOwnerOrTeamAccess(ctx, userId, conv))
+      ? isOwner
+        ? "owner"
+        : "team"
+      : (await sharedChild(conv))
+        ? "shared"
+        : "denied";
     if (access === "denied") return null;
 
     // Author identity, only for teammates' sessions (own sessions skip the read).
