@@ -35,6 +35,7 @@ import { performSetThreadState } from "./sessionThreadState";
 import { briefingFor } from "./anchors";
 import { enqueuePendingMessage } from "./pendingMessages";
 import { enqueueStartSession } from "./devices";
+import { launchFencedSuccessor } from "./lib/fenced-session-launch.state";
 import { isBannerTurn } from "./inboxFilters";
 import { callModel, CHEAP_MODEL, type SurfaceRequest } from "./lib/anthropic";
 import type { VendorGate } from "./lib/vendorGuard";
@@ -814,6 +815,17 @@ export const applyContextRecovery = internalMutation({
       );
       return { recovered: false };
     }
+    if (
+      conv.execution_protocol_state &&
+      (await launchFencedSuccessor(ctx, conv.user_id, {
+        conversationId: conv._id,
+        agentType: fromConvexAgentType(conv.agent_type),
+        projectPath: conv.project_path || conv.git_root,
+        model: launchModelKeyOf(conv.agent_type, conv.model),
+        effort: conv.effort,
+      })) !== "enrolled"
+    )
+      return { recovered: false };
     await ctx.db.patch(conv._id, {
       context_recovered_at: now,
       context_recovery_mode: mode,
@@ -826,6 +838,7 @@ export const applyContextRecovery = internalMutation({
       content: args.prompt,
       client_id: `context-recovery:${conv._id}:${args.parked_at ?? now}`,
     });
+    if (conv.execution_protocol_state) return { recovered: true, mode };
     if (mode === "rebuild") {
       await enqueueKillAndResume(ctx, conv.user_id, conv, {
         forceReconstitute: true,

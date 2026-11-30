@@ -1,3 +1,7 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+} from "../test-helpers/execution-boot.testkit";
 import { expect, jest, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import {
@@ -31,7 +35,7 @@ function listWork(
   { t, bearer }: Awaited<ReturnType<typeof setupRunLease>>,
   ownsNewCodex = false,
 ) {
-  return t.query(api.executionBindings.listExecutionWork, {
+  return fixtureExecutionWork(t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     protocol_version: 1,
@@ -42,7 +46,7 @@ function listWork(
 }
 
 async function acceptOwnedCodex(f: Awaited<ReturnType<typeof setupRunLease>>) {
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -120,14 +124,14 @@ test("a composer send changes the owned Codex work result and becomes an edge pe
   const before = await listWork(f, true);
   const legacyWork = await listWork(f);
   expect(before[0]?.nextDeliverySequence).toBe(2);
-  expect(legacyWork[0]).not.toHaveProperty("nextDeliverySequence");
+  expect(legacyWork[0]?.nextDeliverySequence).toBe(2);
 
   await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
     action: "sendMessage",
     args: [f.conversation, "from the composer", [], "live-codex-message"],
   });
   expect((await listWork(f, true))[0]?.nextDeliverySequence).toBe(3);
-  expect(await listWork(f)).toEqual(legacyWork);
+  expect((await listWork(f))[0]?.nextDeliverySequence).toBe(3);
   expect(await call("permits.next", fence)).toMatchObject({
     status: "permit",
     state: "new",

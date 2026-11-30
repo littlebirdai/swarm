@@ -1,3 +1,4 @@
+import type { OwnedAccount } from "./provider-env.js";
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +12,7 @@ import {
 } from "@codecast/provider-adapter";
 import type { DeliveryReceiptJournal } from "@codecast/provider-contract";
 import { parseClaudeArgs } from "../claudeSdk/options.js";
-import { checkOwnedVersion } from "./owned-agent-version.js";
+import { checkOwnedVersion, versionStamp } from "./owned-agent-version.js";
 import {
   readClaudeCheckpoint,
   rotatedCheckpoint,
@@ -40,6 +41,9 @@ export type ClaudeOwnedOptions = {
   projectsDirs: () => readonly string[];
   checkpointDir: () => string;
   versionTimeoutMs: number;
+  account?: (
+    request: Parameters<OwnedRuntimeProfile["reopen"]>[1],
+  ) => OwnedAccount;
   expectEcho: (delivery: {
     messageId: string;
     conversationId: string;
@@ -216,11 +220,14 @@ export function claudeOwnedProfile(
     provider: OWNED_CLAUDE_PROVIDER,
     isolation: OWNED_RUNTIMES.claude.transport,
     displaysMessages: false,
-    checkVersion() {
+    versionStamp: () => versionStamp(options.binary()),
+    checkVersion(signal) {
       return checkOwnedVersion(
         [...command(), "--version"],
         "claude",
         options.versionTimeoutMs,
+        undefined,
+        signal,
       );
     },
     command,
@@ -328,8 +335,13 @@ export function claudeOwnedProfile(
       sessionId,
       options.projectsDirs(),
     );
-    const { resolveOwnedClaudeEnv } = await import("./owned-launch-env.js");
-    const env = resolveOwnedClaudeEnv(request);
+    const {
+      resolveOwnedClaudeAccount,
+      resolveClaudeStableEnv,
+      ownedClaudeSettings,
+    } = await import("./owned-launch-env.js");
+    const account = (options.account ?? resolveOwnedClaudeAccount)(request);
+    const env = resolveClaudeStableEnv(request);
     const { model } = request.configuration;
     return {
       checkpoint: sessionId,
@@ -337,9 +349,11 @@ export function claudeOwnedProfile(
       cwd,
       ...(worktree ? { worktree } : {}),
       env,
+      account,
       options: {
         ...(resume ? {} : { sessionId }),
         permissionMode,
+        settings: ownedClaudeSettings(env),
         ...(model ? { model } : {}),
       },
     };

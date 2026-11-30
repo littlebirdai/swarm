@@ -1,3 +1,7 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+} from "../../apps/server/test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import {
   existsSync,
@@ -93,7 +97,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
   const lease = await f.claim("claude-prompt-lease");
   if (lease.status !== "granted") throw new Error("Expected run lease");
 
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     owned_agents: ["claude"],
@@ -257,7 +261,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
         answer: entry.answer,
       });
 
-      const work = await f.t.query(api.executionBindings.listExecutionWork, {
+      const work = await fixtureExecutionWork(f.t, {
         owner_device_id: machine,
         daemon_boot_id: boot,
         protocol_version: FENCED_EXECUTION_PROTOCOL_VERSION,
@@ -321,7 +325,7 @@ test("real permissions:answerPrompt round trips permission and AskUserQuestion i
   const lease = await f.claim("codex-prompt-lease");
   if (lease.status !== "granted") throw new Error("Expected run lease");
 
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     owned_agents: ["codex"],
@@ -496,7 +500,7 @@ test("real permissions:answerPrompt round trips permission and AskUserQuestion i
         answer: entry.answer,
       });
 
-      const work = await f.t.query(api.executionBindings.listExecutionWork, {
+      const work = await fixtureExecutionWork(f.t, {
         owner_device_id: machine,
         daemon_boot_id: boot,
         protocol_version: FENCED_EXECUTION_PROTOCOL_VERSION,

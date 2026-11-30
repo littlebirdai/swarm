@@ -88,19 +88,20 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
   });
   const transport: ExecutionConvexTransport = {
     async executionControlQuery() {
-      return version === "match" ||
+      const runnable =
+        version === "match" ||
         version === "newer" ||
-        version === "init-too-old"
-        ? [item()]
-        : [];
+        version === "init-too-old";
+      return { work: runnable ? [item()] : [], pendingWorktreeRetirements: [] };
     },
     subscribeExecutionControlQuery() {
       return () => {};
     },
     async executionControlMutation(name, args) {
+      if (name === "startExecutionDaemonBoot") return { boot_number: 1 };
       if (name === "registerExecutionDaemonBoot") {
         registrations.push(structuredClone(args));
-        return { registered: true };
+        return { status: "accepted" };
       }
       if (name === "claimExecutionStart") {
         if (ready) return { state: "ready", binding: ready };
@@ -242,6 +243,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
       }),
       instructions: async () => undefined,
       claude: {
+        account: () => ({ agent: "claude", env: {} }),
         binary: () =>
           version === "missing" ? join(directory, "no-such-claude") : fake,
         spawnPrefix: () =>

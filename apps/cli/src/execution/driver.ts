@@ -1,6 +1,8 @@
+import type { OwnedAccount } from "./provider-env.js";
 import type { AgentClientId } from "@codecast/agent-clients/agentClients";
 import type {
   OwnedAgent,
+  OwnedAgentStatus,
   ReadyBinding,
   RuntimeCapability,
   RuntimeTransport,
@@ -135,6 +137,7 @@ export type OwnedReopen = {
   readonly cwd?: string;
   readonly worktree?: OwnedWorktreeInfo;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly account?: OwnedAccount;
   readonly options: EdgeJson;
 };
 
@@ -150,7 +153,10 @@ export interface OwnedRuntimeProfile {
   readonly provider: { readonly agent: OwnedAgent; readonly version: string };
   readonly isolation: string;
   readonly displaysMessages: boolean;
-  readonly checkVersion: (() => Promise<OwnedGateState>) | null;
+  readonly checkVersion:
+    | ((signal: AbortSignal) => Promise<OwnedGateState>)
+    | null;
+  readonly versionStamp?: () => string;
   command(): readonly [string, ...string[]];
   observe(binding: ReadyBinding, event: CanonicalEvent): Promise<void>;
   receiptJournal?(
@@ -164,11 +170,15 @@ export interface OwnedRuntimeProfile {
   ): void;
   start(
     request: RuntimeStartRequest,
-    open: (spec: StartSpec) => Promise<ProviderOwnedSession>,
+    open: (
+      spec: StartSpec,
+      account?: OwnedAccount,
+    ) => Promise<ProviderOwnedSession>,
   ): Promise<OwnedStart>;
   reopen(
     binding: ReadyBinding,
     request: EnsureBindingRequest,
+    provisionalWorktree?: OwnedWorktreeInfo,
   ): Promise<OwnedReopen>;
 }
 
@@ -248,173 +258,247 @@ export function ownedOnlyDriver(agent: OwnedAgent): RuntimeDriver {
 
 export const OWNED_VERSION_TIMEOUT_MS = 10_000;
 
+type AgentGate = {
+  state: OwnedGateState;
+  stamp?: string;
+  profile?: OwnedRuntimeProfile;
+  message?: string;
+  checking?: Promise<void>;
+  abort?: AbortController;
+  timer?: ReturnType<typeof setTimeout>;
+  settledAt: number;
+  retryAfter: number;
+  delay: number;
+};
+
 export class OwnedProfileSet {
-  private readonly ready = new Set<OwnedAgent>();
-  private readonly gates = new Map<OwnedAgent, OwnedGateState>();
-  private readonly unsupportedMessages = new Map<OwnedAgent, string>();
-  private readonly profiles: OwnedRuntimeProfile[];
-  private checking?: Promise<void>;
-  private complete = false;
-  private retryAfter = 0;
-  private retryDelayMs = 5_000;
+  private readonly gates = new Map<OwnedAgent, AgentGate>();
+  private loading?: Promise<void>;
+  private loadTimer?: ReturnType<typeof setTimeout>;
+  private stopped = false;
+  onChange: () => void = () => {};
 
   constructor(
     immediate: readonly OwnedRuntimeProfile[],
     private readonly gated: () => Promise<readonly OwnedRuntimeProfile[]>,
     private readonly log: (message: string) => void,
   ) {
-    this.profiles = [...immediate];
-    for (const agent of OWNED_AGENTS)
-      this.gates.set(agent, { status: "unknown" });
-    for (const profile of immediate) {
-      this.ready.add(profile.agent);
-      this.gates.set(profile.agent, {
-        status: "supported",
-        version: profile.provider.version,
+    for (const agent of OWNED_AGENTS) {
+      const profile = immediate.find((candidate) => candidate.agent === agent);
+      this.gates.set(agent, {
+        profile,
+        settledAt: 0,
+        retryAfter: 0,
+        delay: 5_000,
+        state: profile
+          ? { status: "supported", version: profile.provider.version }
+          : { status: "unknown" },
       });
     }
   }
 
   gateState(agent: OwnedAgent): OwnedGateState {
-    return this.gates.get(agent) ?? { status: "unknown" };
+    return this.gates.get(agent)!.state;
   }
 
   ownedAgents(): OwnedAgent[] {
-    return OWNED_AGENTS.filter((agent) => this.ready.has(agent));
+    return OWNED_AGENTS.filter(
+      (agent) => this.gateState(agent).status === "supported",
+    );
   }
 
-  unsupportedAgents(): Array<{ agent: OwnedAgent; message: string }> {
-    const out: Array<{ agent: OwnedAgent; message: string }> = [];
-    for (const agent of OWNED_AGENTS) {
-      const message = this.unsupportedMessages.get(agent);
-      if (message && this.gateState(agent).status === "unsupported") {
-        out.push({ agent, message });
-      }
-    }
-    return out;
+  agentStatuses(): OwnedAgentStatus[] {
+    return OWNED_AGENTS.map((agent) => {
+      const { state } = this.gates.get(agent)!;
+      const status =
+        state.status === "supported"
+          ? "owned"
+          : state.status === "unknown"
+            ? "probing"
+            : state.status;
+      const message =
+        status === "failed" || status === "unsupported"
+          ? this.gates.get(agent)!.message
+          : undefined;
+      return { agent, status, ...(message ? { message } : {}) };
+    });
   }
 
   select(request: EnsureBindingRequest): OwnedRuntimeProfile | undefined {
-    return this.profiles.find(
-      (profile) =>
-        this.ready.has(profile.agent) && profileHandles(profile, request),
+    if (this.stopped) return;
+    const gate = [...this.gates.values()].find(
+      ({ profile }) => profile && profileHandles(profile, request),
     );
-  }
-
-  checkVersions(now: number = Date.now()): Promise<void> {
-    if (this.complete) return Promise.resolve();
-    if (this.checking) return this.checking;
-    if (now < this.retryAfter) return Promise.resolve();
-    const run = this.loadGated()
-      .then((done) => {
-        if (done) {
-          this.complete = true;
-          this.retryAfter = 0;
-          this.retryDelayMs = 5_000;
-        } else {
-          this.retryAfter = now + this.retryDelayMs;
-          this.retryDelayMs = Math.min(this.retryDelayMs * 2, 60_000);
-        }
-      })
-      .catch(() => {
-        this.retryAfter = now + this.retryDelayMs;
-        this.retryDelayMs = Math.min(this.retryDelayMs * 2, 60_000);
-      })
-      .finally(() => {
-        if (this.checking === run) this.checking = undefined;
-      });
-    this.checking = run;
-    return run;
-  }
-
-  private async setGate(
-    agent: OwnedAgent,
-    next: OwnedGateState,
-  ): Promise<void> {
-    const { transitionGate } = await import("./owned-agent-version.js");
-    this.gates.set(agent, transitionGate(this.gateState(agent), next));
-  }
-
-  private async loadGated(): Promise<boolean> {
-    let gated: readonly OwnedRuntimeProfile[];
-    try {
-      gated = await this.gated();
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      for (const agent of OWNED_AGENTS) {
-        const current = this.gateState(agent);
-        if (current.status === "unknown" || current.status === "failed") {
-          await this.setGate(agent, {
-            status: "failed",
-            reason: "probe-error",
-            detail,
-          });
-        }
-      }
-      this.log(`[owned-runtime] could not load the owned profiles: ${detail}`);
-      return false;
-    }
-    const checked = await Promise.all(
-      gated.map((profile) => this.admit(profile)),
-    );
-    return checked.every(Boolean);
-  }
-
-  private async admit(profile: OwnedRuntimeProfile): Promise<boolean> {
-    const current = this.gateState(profile.agent);
+    if (!gate?.profile || gate.state.status !== "supported") return;
     if (
-      this.ready.has(profile.agent) ||
-      current.status === "supported" ||
-      current.status === "unsupported"
+      gate.profile.checkVersion &&
+      gate.profile.versionStamp &&
+      gate.profile.versionStamp() !== gate.stamp
+    ) {
+      void this.checkVersions().catch((error) => this.log(String(error)));
+      return;
+    }
+    const { profile, stamp } = gate;
+    return {
+      ...profile,
+      provider: { agent: profile.agent, version: gate.state.version },
+      command: () => {
+        if (
+          profile.checkVersion &&
+          profile.versionStamp &&
+          profile.versionStamp() !== stamp
+        ) {
+          void this.checkVersions().catch((error) => this.log(String(error)));
+          throw new Error(
+            `Owned launch failed: the installed ${ownedLabel(profile.agent)} version changed`,
+          );
+        }
+        return profile.command();
+      },
+    };
+  }
+
+  async checkVersions(): Promise<void> {
+    if (this.stopped) return;
+    const missing = [...this.gates.values()].filter(
+      (gate) => !gate.profile && performance.now() >= gate.retryAfter,
+    );
+    if (missing.length) {
+      this.loading ??= this.gated()
+        .then((profiles) => {
+          for (const profile of profiles) {
+            const gate = this.gates.get(profile.agent)!;
+            gate.profile ??= profile;
+          }
+          for (const gate of missing)
+            if (!gate.profile) gate.retryAfter = Infinity;
+        })
+        .catch(async (error) => {
+          const { transitionGate } = await import("./owned-agent-version.js");
+          if (this.stopped) return;
+          for (const gate of missing) {
+            const detail =
+              error instanceof Error ? error.message : String(error);
+            gate.state = transitionGate(gate.state, {
+              status: "failed",
+              reason: "probe-error",
+              detail,
+            });
+            this.log(
+              `[owned-runtime] could not load the owned profiles: ${detail}`,
+            );
+            this.backoff(gate);
+          }
+          this.onChange();
+          this.loadTimer = setTimeout(
+            () => void this.checkVersions(),
+            Math.min(...missing.map(({ retryAfter }) => retryAfter)) -
+              performance.now(),
+          );
+          this.loadTimer.unref();
+        })
+        .finally(() => {
+          this.loading = undefined;
+        });
+      await this.loading;
+    }
+    await Promise.all(
+      [...this.gates.values()].map((gate) => this.checkAgent(gate)),
+    );
+  }
+
+  stop(): void {
+    this.stopped = true;
+    clearTimeout(this.loadTimer);
+    for (const gate of this.gates.values()) {
+      gate.abort?.abort();
+      clearTimeout(gate.timer);
+    }
+  }
+
+  private backoff(gate: AgentGate): void {
+    gate.settledAt = performance.now();
+    gate.retryAfter = gate.settledAt + gate.delay;
+    gate.delay = Math.min(60_000, gate.delay * 2);
+  }
+
+  private async checkAgent(gate: AgentGate): Promise<void> {
+    const profile = gate.profile;
+    if (this.stopped || !profile || gate.checking) return gate.checking;
+    const stamp = profile.checkVersion ? profile.versionStamp?.() : undefined;
+    const changed = gate.state.status !== "unknown" && stamp !== gate.stamp;
+    if (
+      !changed &&
+      (gate.state.status === "supported" ||
+        gate.state.status === "unsupported" ||
+        performance.now() < gate.retryAfter)
     )
-      return true;
-    await this.setGate(profile.agent, { status: "probing" });
-    try {
-      const state = await profile.checkVersion?.();
-      if (!state) {
-        await this.setGate(profile.agent, {
+      return;
+    if (changed) {
+      gate.delay = 5_000;
+      gate.retryAfter = 0;
+      clearTimeout(gate.timer);
+    }
+    gate.checking = (async () => {
+      const { transitionGate, describeOwnedGateState } =
+        await import("./owned-agent-version.js");
+      if (this.stopped) return;
+      if (changed)
+        gate.state = transitionGate(gate.state, { status: "unknown" });
+      gate.state = transitionGate(gate.state, { status: "probing" });
+      gate.stamp = stamp;
+      gate.abort = new AbortController();
+      gate.abort.signal.addEventListener(
+        "abort",
+        () => {
+          gate.state = transitionGate(gate.state, { status: "unknown" });
+        },
+        { once: true },
+      );
+      this.onChange();
+      let next: OwnedGateState;
+      try {
+        next = (await profile.checkVersion?.(gate.abort.signal)) ?? {
           status: "supported",
           version: profile.provider.version,
-        });
-      } else {
-        await this.setGate(profile.agent, state);
-        const { describeOwnedGateState } =
-          await import("./owned-agent-version.js");
-        const label =
-          profile.agent === "claude"
-            ? "Claude Code"
-            : ownedLabel(profile.agent);
-        const message = describeOwnedGateState(
-          label,
-          profile.provider.version,
-          state,
-        );
-        if (state.status === "unsupported") {
-          this.unsupportedMessages.set(profile.agent, message);
-        }
-        this.log(`[owned-${profile.agent}] ${message}`);
-        if (state.status === "failed") return false;
-        if (state.status !== "supported") return true;
-      }
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      const after = this.gateState(profile.agent);
-      if (
-        after.status === "unknown" ||
-        after.status === "probing" ||
-        after.status === "failed"
-      ) {
-        await this.setGate(profile.agent, {
+        };
+      } catch (error) {
+        next = {
           status: "failed",
           reason: "probe-error",
-          detail,
-        });
+          detail: String(error),
+        };
       }
-      this.log(`[owned-${profile.agent}] version check failed: ${detail}`);
-      return false;
-    }
-    this.profiles.push(profile);
-    this.ready.add(profile.agent);
-    return true;
+      if (this.stopped) return;
+      if (profile.checkVersion && profile.versionStamp?.() !== stamp) {
+        gate.state = transitionGate(gate.state, { status: "unknown" });
+        gate.timer = setTimeout(() => void this.checkAgent(gate), 0);
+      } else {
+        gate.state = transitionGate(gate.state, next);
+        gate.settledAt = performance.now();
+        if (next.status === "failed") {
+          this.backoff(gate);
+          gate.timer = setTimeout(
+            () => void this.checkAgent(gate),
+            gate.retryAfter - performance.now(),
+          );
+        } else {
+          gate.delay = 5_000;
+          gate.retryAfter = 0;
+        }
+        gate.message = describeOwnedGateState(
+          ownedLabel(profile.agent),
+          profile.provider.version,
+          next,
+        );
+        this.log(`[owned-${profile.agent}] ${gate.message}`);
+      }
+      gate.timer?.unref();
+      this.onChange();
+    })().finally(() => {
+      gate.checking = undefined;
+      gate.abort = undefined;
+    });
+    return gate.checking;
   }
 }

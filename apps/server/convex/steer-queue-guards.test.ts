@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { asUser } from "../test-helpers/database.testkit";
 import { boot, machine, start } from "../test-helpers/run-lease.testkit";
@@ -179,10 +180,7 @@ async function replaceDaemon(f: Fixture) {
     daemon_boot_id: "replacement",
     api_token: f.bearer,
   };
-  await f.t.mutation(
-    api.executionBindings.registerExecutionDaemonBoot,
-    replacement,
-  );
+  await registerFixtureBoot(f.t, replacement);
   return f.t.mutation(api.executionBindings.claimExecutionStart, {
     ...replacement,
     conversation_id: f.conversation,

@@ -199,6 +199,7 @@ import type * as docSync from "../docSync.js";
 import type * as docs from "../docs.js";
 import type * as dormancy from "../dormancy.js";
 import type * as edgeDelivery from "../edgeDelivery.js";
+import type * as edge_owned_launch from "../edge-owned-launch.js";
 import type * as edgeLink from "../edgeLink.js";
 import type * as edgeRunLease from "../edgeRunLease.js";
 import type * as emails_digest from "../emails/digest.js";
@@ -1123,6 +1124,7 @@ declare const fullApi: ApiFromModules<{
   docs: typeof docs;
   dormancy: typeof dormancy;
   edgeDelivery: typeof edgeDelivery;
+  "edge-owned-launch": typeof edge_owned_launch;
   edgeLink: typeof edgeLink;
   edgeRunLease: typeof edgeRunLease;
   "emails/digest": typeof emails_digest;

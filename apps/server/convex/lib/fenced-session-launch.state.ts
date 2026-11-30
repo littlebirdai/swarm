@@ -12,22 +12,74 @@ import {
 } from "@codecast/agent-clients/executionBinding";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { activeTokenProfile } from "../ccAccountsShared";
 import { DEVICE_ONLINE_MS } from "../deviceRouting";
-import { enqueueStartSession, ownDevice, resolveOwnerDevice } from "../devices";
+import {
+  enqueueLegacyStartSession,
+  ownDevice,
+  resolveOwnerDevice,
+} from "../devices";
 import { initializeFencedExecutionInDb } from "../executionBindings";
 import { enqueuePendingMessage } from "../pendingMessages";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./execution-binding.validators";
-import {
-  bootOwnsAgent,
-  bootUnsupportedAgentMessage,
-  registeredDaemonBoot,
-} from "./execution-daemon.state";
+import { registeredDaemonBoot } from "./execution-daemon.state";
+import { executionBinding, executionHead } from "./execution-binding.state";
+import { storedIsolation } from "./execution-binding.validators";
 import { patchConversationLifecycle } from "./sessionStatusWriter";
 
 export type OwnedEnrollmentOutcome = "enrolled" | "skipped" | "failed";
 
 export const OWNED_LAUNCH_FAILURE_PREFIX = "Owned launch failed: ";
+
+type Boot = Awaited<ReturnType<typeof registeredDaemonBoot>>;
+type LaunchDevice = NonNullable<Awaited<ReturnType<typeof ownDevice>>>;
+type LaunchTarget =
+  | { kind: "legacy" }
+  | { kind: "fail"; message: string }
+  | { kind: "owned"; daemonBootId: string };
+
+export function launchTarget(
+  device: LaunchDevice | null,
+  agent: string,
+  row: Boot,
+  now: number,
+): LaunchTarget {
+  if (!device)
+    return {
+      kind: "fail",
+      message: "No machine is available for this session",
+    };
+  if (
+    !isOwnedAgent(agent) ||
+    device.is_remote ||
+    isReservedDevice(device) ||
+    deviceWakesOnUse(device)
+  )
+    return { kind: "legacy" };
+  const machine = device.label ?? device.hostname ?? device.device_id;
+  if (now - device.last_seen >= DEVICE_ONLINE_MS)
+    return { kind: "fail", message: `${machine} is offline` };
+  const entry = row?.agent_statuses.find(
+    ({ agent: name }: { agent: string }) => agent === name,
+  );
+  if (!entry)
+    return {
+      kind: "fail",
+      message: `The daemon on ${machine} has not reported its agents yet`,
+    };
+  if (entry.status === "probing")
+    return {
+      kind: "fail",
+      message: `Checking the ${agent} version on ${machine}`,
+    };
+  if (entry.status !== "owned") {
+    const detail = entry.message ?? `${agent} is ${entry.status}`;
+    return {
+      kind: "fail",
+      message: `${OWNED_LAUNCH_FAILURE_PREFIX}${detail}${entry.status === "failed" ? ". The daemon retries the check." : ""}`,
+    };
+  }
+  return { kind: "owned", daemonBootId: row.daemon_boot_id };
+}
 
 export async function enrollFreshOwnedRuntime(
   ctx: Pick<MutationCtx, "db">,
@@ -45,6 +97,7 @@ export async function enrollFreshOwnedRuntime(
     model?: string;
     effort?: string;
     cc_account?: string;
+    codex_account?: string;
   },
   now: number,
 ): Promise<OwnedEnrollmentOutcome> {
@@ -54,28 +107,20 @@ export async function enrollFreshOwnedRuntime(
     gitRoot: launch.git_root,
     targetDeviceId: launch.target_device_id,
   });
-  if (!target) return "skipped";
-  const device = await ownDevice(ctx, userId, target);
-  if (
-    !device ||
-    device.is_remote ||
-    isReservedDevice(device) ||
-    deviceWakesOnUse(device) ||
-    now - device.last_seen >= DEVICE_ONLINE_MS
-  )
-    return "skipped";
-
-  const boot = await registeredDaemonBoot(ctx, userId, target);
-  const unsupportedMessage = bootUnsupportedAgentMessage(boot, agent);
-  if (unsupportedMessage) {
-    const conv = await ctx.db.get(conversationId);
+  const device = target ? await ownDevice(ctx, userId, target) : null;
+  const boot = target ? await registeredDaemonBoot(ctx, userId, target) : null;
+  const decision = launchTarget(device, agent, boot, now);
+  if (decision.kind === "legacy") return "skipped";
+  if (decision.kind === "fail" || !target) {
     await patchConversationLifecycle(ctx, conversationId, {
-      session_error: `${OWNED_LAUNCH_FAILURE_PREFIX}${unsupportedMessage}`,
-      ...(conv && !conv.persistent ? { status: "completed" as const } : {}),
+      session_error:
+        decision.kind === "fail"
+          ? decision.message
+          : "No machine is available for this session",
+      status: "completed",
     });
     return "failed";
   }
-  if (!bootOwnsAgent(boot, agent)) return "skipped";
 
   if (
     launch.worktree_name !== undefined &&
@@ -89,22 +134,8 @@ export async function enrollFreshOwnedRuntime(
     return "failed";
   }
 
-  let ccAccount = launch.cc_account;
-  if (!ccAccount && agent === "claude") {
-    ccAccount = activeTokenProfile(device.cc_accounts, now);
-    const conv = ccAccount ? await ctx.db.get(conversationId) : null;
-    if (
-      ccAccount &&
-      conv &&
-      !conv.cc_account &&
-      (conv.cc_account !== ccAccount || conv.cc_account_auto !== true)
-    ) {
-      await ctx.db.patch(conversationId, {
-        cc_account: ccAccount,
-        cc_account_auto: true,
-      });
-    }
-  }
+  const ccAccount = launch.cc_account;
+  const codexAccount = launch.codex_account;
 
   const person = await ctx.db.get(userId);
   const defaultModel = launch.model ?? person?.default_models?.[agent];
@@ -113,6 +144,7 @@ export async function enrollFreshOwnedRuntime(
     launch.isolated ||
     launch.worktree_name ||
     ccAccount ||
+    codexAccount ||
     launch.stable_mode ||
     launch.stable_exclude?.length
       ? {
@@ -121,6 +153,7 @@ export async function enrollFreshOwnedRuntime(
             ? { worktreeName: launch.worktree_name }
             : {}),
           ...(ccAccount ? { ccAccount } : {}),
+          ...(codexAccount ? { codexAccount } : {}),
           ...(launch.stable_mode ? { stableMode: launch.stable_mode } : {}),
           ...(launch.stable_exclude?.length
             ? { stableExclude: launch.stable_exclude }
@@ -139,7 +172,7 @@ export async function enrollFreshOwnedRuntime(
       effort: launch.effort,
       configurationRevision: 1,
       ownerDeviceId: target,
-      daemonBootId: boot.daemon_boot_id,
+      daemonBootId: decision.daemonBootId,
       requiredCapabilities: [
         ...EXECUTION_PROTOCOL_CAPABILITIES,
         STEER_BATON_CAPABILITY,
@@ -156,13 +189,13 @@ export async function launchDispatchedSession(
     userId: Id<"users">;
     runnerUserId: Id<"users">;
     conversationId: Id<"conversations">;
-    daemonType: Parameters<typeof enqueueStartSession>[2]["agentType"];
+    daemonType: Parameters<typeof enqueueLegacyStartSession>[2]["agentType"];
     projectPath?: string;
     gitRoot?: string;
     createdAt: number;
     model?: string;
     effort?: string;
-    definition?: Parameters<typeof enqueueStartSession>[2]["definition"];
+    definition?: Parameters<typeof enqueueLegacyStartSession>[2]["definition"];
     handThread: boolean;
     opts: {
       isolated?: boolean;
@@ -170,6 +203,8 @@ export async function launchDispatchedSession(
       target_device_id?: string;
       stable_mode?: string;
       stable_exclude?: string[];
+      cc_account?: string;
+      codex_account?: string;
     };
   },
 ): Promise<OwnedEnrollmentOutcome> {
@@ -203,7 +238,7 @@ export async function launchDispatchedSession(
     );
     if (outcome !== "skipped") return outcome;
   }
-  await enqueueStartSession(ctx, runnerUserId, {
+  await enqueueLegacyStartSession(ctx, runnerUserId, {
     conversationId,
     agentType: daemonType,
     projectPath,
@@ -215,6 +250,8 @@ export async function launchDispatchedSession(
     ...(opts.target_device_id ? { targetDeviceId: opts.target_device_id } : {}),
     ...(model ? { model } : {}),
     ...(effort ? { effort } : {}),
+    ccAccount: opts.cc_account,
+    codexAccount: opts.codex_account,
     ...(opts.stable_mode ? { stableMode: opts.stable_mode } : {}),
     ...(opts.stable_exclude?.length
       ? { stableExclude: opts.stable_exclude }
@@ -224,7 +261,7 @@ export async function launchDispatchedSession(
   return "skipped";
 }
 
-type FreshLaunch = Parameters<typeof enqueueStartSession>[2];
+type FreshLaunch = Parameters<typeof enqueueLegacyStartSession>[2];
 
 export async function enrollLocalOwnedLaunch(
   ctx: Pick<MutationCtx, "db">,
@@ -255,6 +292,7 @@ export async function enrollLocalOwnedLaunch(
       model: start.model,
       effort: start.effort,
       cc_account: start.ccAccount,
+      codex_account: start.codexAccount,
     },
     Date.now(),
   );
@@ -271,15 +309,99 @@ export async function enrollLocalOwnedLaunch(
   return outcome;
 }
 
+export async function launchFencedSuccessor(
+  ctx: Pick<MutationCtx, "db">,
+  runner: Id<"users">,
+  start: FreshLaunch,
+): Promise<OwnedEnrollmentOutcome | undefined> {
+  const conversation = await ctx.db.get(start.conversationId);
+  if (!conversation?.execution_protocol_state) return;
+  const now = start.createdAt ?? Date.now();
+  const head = await executionHead(ctx, start.conversationId, "work");
+  const current =
+    head &&
+    (await executionBinding(ctx, start.conversationId, head.current_epoch));
+  const target =
+    start.targetDeviceId ??
+    current?.owner_device_id ??
+    conversation.owner_device_id;
+  const device = target ? await ownDevice(ctx, runner, target) : null;
+  const boot = target ? await registeredDaemonBoot(ctx, runner, target) : null;
+  const decision = launchTarget(device, start.agentType, boot, now);
+  if (
+    decision.kind !== "owned" ||
+    !target ||
+    !isOwnedAgent(start.agentType) ||
+    !head ||
+    !current ||
+    head.protocol_state !== "fenced" ||
+    target !== current.owner_device_id
+  ) {
+    const machine =
+      device?.label ?? device?.hostname ?? target ?? "the requested machine";
+    await ctx.db.patch(start.conversationId, {
+      session_error:
+        decision.kind === "fail"
+          ? decision.message
+          : `This session runs on the owned runtime and cannot move to ${start.agentType} on ${machine}`,
+    });
+    return "failed";
+  }
+  if (
+    head.pending_epoch !== undefined ||
+    (head.successor_intent && head.successor_intent.status !== "activated")
+  ) {
+    await ctx.db.patch(start.conversationId, {
+      session_error: "A previous run change is still in progress",
+    });
+    return "failed";
+  }
+  const isolation = {
+    isolated: start.isolated ?? current.isolation?.isolated,
+    worktreeName: start.worktreeName ?? current.isolation?.worktree_name,
+    stableMode: start.stableMode ?? current.isolation?.stable_mode,
+    stableExclude: start.stableExclude ?? current.isolation?.stable_exclude,
+    ccAccount: start.ccAccount ?? current.isolation?.cc_account,
+    codexAccount: start.codexAccount ?? current.isolation?.codex_account,
+  };
+  await ctx.db.patch(head._id, {
+    successor_intent: {
+      intent_id: `launch:${start.conversationId}:${current.configuration_revision + 1}`,
+      requested_by_user_id: start.callerUserId ?? runner,
+      expected_current_epoch: head.current_epoch,
+      kind: "restart",
+      policy: "drain-current",
+      requested_agent: start.agentType,
+      transport: OWNED_RUNTIMES[start.agentType].transport,
+      project_path: start.projectPath || start.gitRoot || current.project_path,
+      isolation: storedIsolation(isolation),
+      configuration_revision: current.configuration_revision + 1,
+      model: start.model
+        ? findModelOption(start.agentType, start.model)?.cliAlias
+        : current.model,
+      effort: start.effort ?? current.effort,
+      owner_device_id: target,
+      protocol_version: head.protocol_version,
+      required_capabilities: current.required_capabilities,
+      status: "pending",
+      created_at: now,
+    },
+    updated_at: now,
+  });
+  return "enrolled";
+}
+
 export async function enqueueFreshLocalSession(
   ctx: Pick<MutationCtx, "db">,
   runner: Id<"users">,
   start: FreshLaunch,
   opts?: { human?: boolean },
 ): Promise<OwnedEnrollmentOutcome> {
-  const outcome = await enrollLocalOwnedLaunch(ctx, runner, start, opts);
+  const outcome =
+    (await launchFencedSuccessor(ctx, runner, start)) ??
+    (await enrollLocalOwnedLaunch(ctx, runner, start, opts));
   if (outcome !== "skipped") return outcome;
-  await enqueueStartSession(ctx, runner, start);
+  await enqueueLegacyStartSession(ctx, runner, start);
   return "skipped";
 }
 

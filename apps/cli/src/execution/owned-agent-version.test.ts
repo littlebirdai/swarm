@@ -214,7 +214,7 @@ test("a probe that never settles still times out", async () => {
   ).toEqual({ status: "failed", reason: "timeout" });
 });
 
-test("output without a version is unreadable", async () => {
+test("output without a version is unsupported", async () => {
   expect(
     await checkOwnedVersion(
       ["claude", "--version"],
@@ -223,9 +223,10 @@ test("output without a version is unreadable", async () => {
       async () => "Claude Code",
     ),
   ).toEqual({
-    status: "failed",
-    reason: "unreadable",
-    detail: "no version in the output",
+    status: "unsupported",
+    reason: "unparseable",
+    version: "",
+    minVersion: "2.1.319",
   });
 });
 

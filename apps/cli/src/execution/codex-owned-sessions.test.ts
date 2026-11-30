@@ -19,9 +19,11 @@ test("a registered boot owns two Codex sessions and leaves an unmarked session o
       expect.stringMatching(/^\[owned-codex\] Codex .* runs owned sessions/u),
     ]);
 
-    expect(f.bootRegistrations).toEqual([
-      expect.objectContaining({ owned_agents: ["codex"] }),
-    ]);
+    expect(f.bootRegistrations[0]).toMatchObject({ registration_seq: 1 });
+    expect(f.bootRegistrations.at(-1)?.agent_statuses).toContainEqual({
+      agent: "codex",
+      status: "owned",
+    });
     expect(f.workSubscription().args.owned_agents).toEqual(["codex"]);
     expect(f.permitSessions).toContain("pilot");
     expect(f.permitSessions).toContain("new");
@@ -216,6 +218,16 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
       new Error("dispose rejected"),
     );
     const images = spyOn(delivery, "clearImages");
+    const terminate = spyOn(session, "terminate").mockReturnValue({
+      status: "failed",
+      code: "stuck",
+      message: "still alive",
+    });
+    const confirm = spyOn(session, "processGone").mockReturnValue(false);
+    let elapsed = performance.now();
+    const clock = spyOn(performance, "now").mockImplementation(
+      () => (elapsed += 30_001),
+    );
     try {
       let failure: unknown;
       try {
@@ -223,11 +235,13 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
       } catch (error) {
         failure = error;
       }
+      clock.mockRestore();
       expect(failure).toBeInstanceOf(Error);
       expect((failure as Error).message).toContain(
         "cleanup could not be confirmed",
       );
-      expect(attemptedDisposal).toHaveBeenCalledTimes(1);
+      expect(attemptedDisposal).not.toHaveBeenCalled();
+      expect(terminate).toHaveBeenCalledTimes(3);
       expect(images).toHaveBeenCalledTimes(1);
       expect(f.pilot.pilotFor(f.newRequest)).toBe(child);
       expect(f.releasedSessions).toEqual([]);
@@ -239,6 +253,8 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
       );
       expect(f.releasedSessions).toEqual([]);
 
+      confirm.mockRestore();
+      terminate.mockRestore();
       await dispose();
       expect(session.processGone?.()).toBe(true);
       await f.runtime.processWorkUpdate([resumed]);
@@ -248,6 +264,9 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
         f.actions.filter((action) => action === "edge:claim"),
       ).toHaveLength(claims.length + 1);
     } finally {
+      clock.mockRestore();
+      confirm.mockRestore();
+      terminate.mockRestore();
       close.mockRestore();
       attemptedDisposal.mockRestore();
       images.mockRestore();

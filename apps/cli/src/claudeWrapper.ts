@@ -450,8 +450,7 @@ export async function runClaudeWrapper(args: string[]): Promise<void> {
 
       return; // Early return - tmux handles everything
     } catch (err) {
-      log(`Failed to create tmux session: ${err}`);
-      // Fall through to direct spawn
+      throw new Error(`Failed to create tmux session: ${err}`, { cause: err });
     }
   }
 

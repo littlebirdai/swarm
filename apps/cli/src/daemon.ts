@@ -10311,39 +10311,24 @@ async function createWorktree(
   repoRoot: string,
   name: string,
 ): Promise<WorktreeResult | { error: string }> {
-  const manifestPath = path.join(repoRoot, ".codecast/workspace.toml");
-  let newPathError: string | undefined;
-  if (fs.existsSync(manifestPath)) {
-    try {
-      // This repo creates worktrees, so it earns a warm pool. Registering here
-      // (not from a repo scan) is how the daemon learns which repos are worth
-      // pre-building for; acquireWorkspace below claims a warm slot when one is
-      // ready and records this create so the pool re-arms for a burst.
+  try {
+    return await (
+      await import("./execution/owned-worktree.js")
+    ).withCliWorktreeClaim(repoRoot, name, async (worktreeHolder) => {
+      if (!fs.existsSync(path.join(repoRoot, ".codecast/workspace.toml")))
+        return createWorktreeLegacy(repoRoot, name, log);
       void registerWorktreePool(repoRoot).catch(() => {});
       const ws = await import("./workspace/index.js");
-      const result = await ws.acquireWorkspace(repoRoot, name);
-      log(
-        `[WORKTREE] new-path: ${name} state=${result.workspace.state} detected=${result.workspace.manifest.detected ?? "none"}`,
-      );
-      if (result.workspace.state === "ready") {
-        return ws.toWorktreeResult(result.workspace);
-      }
-      // Broken contract — log details and fall through to legacy as safety net.
-      const failures = result.workspace.contract?.checks
-        .filter((c) => !c.ok)
-        .map((c) => `${c.name}${c.reason ? `: ${c.reason}` : ""}`)
-        .join("; ");
-      log(
-        `[WORKTREE] new-path ${name} broken, falling back. failures: ${failures}`,
-      );
-    } catch (err) {
-      newPathError = (err as Error).message;
-      log(`[WORKTREE] new-path ${name} threw, falling back: ${newPathError}`);
-    }
+      const { workspace } = await ws.acquireWorkspace(repoRoot, name, {
+        worktreeHolder,
+      });
+      if (workspace.state !== "ready")
+        return { error: `Workspace ${name} is ${workspace.state}` };
+      return ws.toWorktreeResult(workspace);
+    });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
   }
-  const legacy = createWorktreeLegacy(repoRoot, name, log);
-  // The workspace's own error says why far better than the legacy retry's.
-  return "error" in legacy && newPathError ? { error: newPathError } : legacy;
 }
 
 function decodeProjectDirName(dirName: string): string {

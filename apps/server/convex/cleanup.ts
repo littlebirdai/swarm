@@ -1,3 +1,4 @@
+import { requestOwnedRunStop } from "./lib/execution-binding.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { refuseSeatKill } from "./lib/seatKill";
@@ -207,9 +208,10 @@ export async function enqueueKillSessionCommand(
   conv: { _id: any; user_id: any; session_id?: string },
   now: number = Date.now(),
   cause?: string,
-  // A close keeps the worktree: the session wakes into its own folder.
   opts?: { keepWorkspace?: boolean },
 ): Promise<boolean> {
+  if (await requestOwnedRunStop(ctx, conv._id, !opts?.keepWorkspace))
+    return true;
   const pending = await ctx.db
     .query("daemon_commands")
     .withIndex("by_user_pending", (q: any) =>
@@ -423,11 +425,6 @@ export async function applyHideTransition(
     );
     await subagentEnded(ctx, doc, "killed");
   } else if (action === "kill") {
-    // false = an unexecuted kill_session for this conversation is ALREADY on the
-    // daemon's queue (enqueueKillSessionCommand's 1h dedupe). The desired state
-    // holds either way, so callers report which it was instead of piling on a
-    // duplicate command. A kill the daemon already executed leaves no pending
-    // row, so the re-kill that matters — the resurrection case — always inserts.
     teardownEnqueued = await enqueueKillSessionCommand(
       ctx,
       doc,
@@ -792,7 +789,10 @@ export async function deleteConversationBySessionIdCore(
   // Drop the conversation only once its messages are drained, so a caller
   // can loop until done without orphaning rows past the per-call batch.
   const done = msgs.length < 500;
-  if (done) await ctx.db.delete(conv._id);
+  if (done) {
+    await requestOwnedRunStop(ctx, conv._id, true);
+    await ctx.db.delete(conv._id);
+  }
   return { found: true, deleted: msgs.length, done };
 }
 

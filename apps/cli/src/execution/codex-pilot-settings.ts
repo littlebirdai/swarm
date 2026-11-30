@@ -1,3 +1,16 @@
+import type {
+  ProviderAdapterClient,
+  ProviderOwnedSession,
+} from "@codecast/provider-adapter";
+import type { StartSpec, ResumeSpec } from "@codecast/provider-contract";
+import type { OwnedWorktreeInfo } from "./driver.js";
+import {
+  CodexPilotLeaseLost,
+  type CodexPilotDelivery,
+} from "./codex-pilot-delivery.js";
+import type { OwnedAccount } from "./provider-env.js";
+import { realpathSync, statSync } from "node:fs";
+import { agentSpawnPath } from "../agentSpawnPath.js";
 import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
 import {
   OWNED_RUNTIMES,
@@ -24,6 +37,7 @@ import type { CodexPilotDisplayEffect } from "./codex-pilot-display.js";
 import { CodexAppServerRuntimeDriver } from "./drivers/codex-app-server.js";
 import {
   OWNED_VERSION_TIMEOUT_MS,
+  reopenSpec,
   type OwnedRuntimeProfile,
   type RuntimeDriver,
   type RuntimeDriverRegistry,
@@ -68,6 +82,7 @@ export type PilotOptions = {
   siteUrl: string;
   bearer: string | undefined;
   command: () => readonly [string, ...string[]];
+  codexAccount?: (request: EnsureBindingRequest) => OwnedAccount;
   permissions: () => Permissions;
   instructions: CodexPilotInstructions;
   claude?: ClaudeOwnedOptions;
@@ -161,7 +176,7 @@ export function ownedProfiles(options: PilotOptions) {
 
 export function codexOwnedProfile(
   options: Pick<PilotOptions, "command" | "permissions" | "instructions"> &
-    Partial<Pick<PilotOptions, "log">>,
+    Partial<Pick<PilotOptions, "log" | "codexAccount">>,
   versionTimeoutMs = OWNED_VERSION_TIMEOUT_MS,
   minVersion = "0.153.4",
 ): OwnedRuntimeProfile {
@@ -170,13 +185,27 @@ export function codexOwnedProfile(
     provider: { agent: "codex", version: minVersion },
     isolation: OWNED_RUNTIMES.codex.transport,
     displaysMessages: true,
-    async checkVersion() {
+    versionStamp: () => {
+      const file = Bun.which(options.command()[0], { PATH: agentSpawnPath() });
+      if (!file) return "missing";
+      try {
+        const binary = realpathSync(file);
+        const { mtimeMs, ino } = statSync(binary);
+        return `${binary}:${mtimeMs}:${ino}`;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        return "missing";
+      }
+    },
+    async checkVersion(signal) {
       const { checkOwnedVersion, codexVersionCommand } =
         await import("./owned-agent-version.js");
       return checkOwnedVersion(
         codexVersionCommand(options.command()),
         "codex",
         versionTimeoutMs,
+        undefined,
+        signal,
       );
     },
     beforeSteer: () => {},
@@ -197,19 +226,24 @@ export function codexOwnedProfile(
         approvalPolicy:
           request.target.isolation?.approvalPolicy ?? defaults.approvalPolicy,
       };
-      const session = await open({
-        session: request.target.conversationId,
-        run: request.target.epoch,
-        cwd,
-        afterSeq: 1,
-        fencing_token: request.operationId,
-        options: await codexPilotSettings(
-          options.instructions,
-          request,
-          permissions,
+      const { resolveOwnedCodexAccount } =
+        await import("./owned-launch-env.js");
+      const session = await open(
+        {
+          session: request.target.conversationId,
+          run: request.target.epoch,
           cwd,
-        ),
-      });
+          afterSeq: 1,
+          fencing_token: request.operationId,
+          options: await codexPilotSettings(
+            options.instructions,
+            request,
+            permissions,
+            cwd,
+          ),
+        },
+        (options.codexAccount ?? resolveOwnedCodexAccount)(request),
+      );
       const threadId = session.getCheckpoint();
       return {
         session,
@@ -229,19 +263,23 @@ export function codexOwnedProfile(
         },
       };
     },
-    async reopen(binding, request) {
-      const resolved =
-        request.target.isolation?.isolated ||
-        request.target.isolation?.worktreeName
+    async reopen(binding, request, provisionalWorktree) {
+      const resolved = provisionalWorktree
+        ? { cwd: provisionalWorktree.path, worktree: provisionalWorktree }
+        : request.target.isolation?.isolated ||
+            request.target.isolation?.worktreeName
           ? await (
               await import("./owned-worktree.js")
             ).resolveOwnedWorktree(request, options.log)
           : { cwd: request.target.projectPath };
       const { cwd, worktree } = resolved;
       const checkpoint = checkpointOf(binding);
+      const { resolveOwnedCodexAccount } =
+        await import("./owned-launch-env.js");
       return {
         checkpoint: checkpoint.threadId,
         resume: true,
+        account: (options.codexAccount ?? resolveOwnedCodexAccount)(request),
         cwd,
         ...(worktree ? { worktree } : {}),
         options: await codexPilotSettings(
@@ -505,34 +543,19 @@ export class PilotErrorClearer {
   }
 }
 
-const ownedConversationCwds = new Map<string, string>();
+let getOwnedWorktreeCwd: (conversationId: string) => string | undefined = () =>
+  undefined;
 
-export function recordOwnedConversationCwd(
-  conversationId: string,
-  cwd: string,
+export function setOwnedWorktreeCwdReader(
+  reader: typeof getOwnedWorktreeCwd,
 ): void {
-  ownedConversationCwds.set(conversationId, cwd);
-}
-
-export async function releaseOwnedConversationOccupancy(
-  conversationId: string,
-): Promise<void> {
-  await import("./owned-worktree.js")
-    .then(({ releaseOwnedWorktreeOccupancy }) =>
-      releaseOwnedWorktreeOccupancy(conversationId),
-    )
-    .catch(() => {});
-}
-
-export function forgetOwnedConversationCwd(conversationId: string): void {
-  ownedConversationCwds.delete(conversationId);
-  void releaseOwnedConversationOccupancy(conversationId);
+  getOwnedWorktreeCwd = reader;
 }
 
 export function ownedExecutionCwdFor(
   conversationId: string,
 ): string | undefined {
-  return ownedConversationCwds.get(conversationId);
+  return getOwnedWorktreeCwd(conversationId);
 }
 
 export class OwnedOpenError extends Error {
@@ -670,3 +693,85 @@ export function assertLegacyDeliveryEnvelope(
     throw new Error("FENCED_MESSAGE_ON_LEGACY_DELIVERY_RAIL");
   }
 }
+
+export async function resumeOwnedProvider(input: {
+  runtime: OwnedRuntimeProfile;
+  binding: ReadyBinding;
+  request: EnsureBindingRequest;
+  claim: ClaimGrant;
+  previous: number;
+  provisionalWorktree?: OwnedWorktreeInfo;
+  provisionalSession?: ProviderOwnedSession;
+  adapter?: ProviderAdapterClient;
+  display: PilotOptions["display"];
+  log: PilotOptions["log"];
+  delivery: CodexPilotDelivery;
+  signal: AbortSignal;
+  open: (
+    spec: StartSpec | ResumeSpec,
+    env: OwnedReopenEnv,
+    account?: OwnedAccount,
+  ) => Promise<ProviderOwnedSession>;
+}): Promise<ProviderOwnedSession | undefined> {
+  const { runtime, binding, request, claim, previous, delivery, signal } =
+    input;
+  const reopen = await runtime.reopen(
+    binding,
+    request,
+    input.provisionalWorktree,
+  );
+  if (reopen.worktree) {
+    await syncOwnedWorktreeLocation(
+      input.display,
+      input.log,
+      binding.conversationId,
+      reopen.checkpoint,
+      reopen.worktree,
+    );
+  }
+  let pending;
+  try {
+    pending = await delivery.nextPermit(claim, signal);
+  } catch (error) {
+    if (signal.aborted || error instanceof CodexPilotLeaseLost) throw error;
+    input.log(
+      `[owned-codex] could not read the delivery head: ${String(error)}`,
+    );
+    return;
+  }
+  if (!delivery.receiptJournal || !delivery.steerJournal)
+    throw new Error(
+      "Owned Codex requires durable delivery receipt and steer journals",
+    );
+  if (input.provisionalSession) {
+    if (previous !== 0)
+      throw new Error("Fresh owned Codex binding already has events");
+    if ((await input.provisionalSession.close()).status !== "closed")
+      throw new Error("Could not close the provisional owned Codex session");
+    await input.adapter?.dispose();
+  }
+  const inDoubtDeliveryIds = await delivery.pruneSettledReceipts(
+    claim,
+    reopen.checkpoint,
+    pending?.delivery_id,
+    signal,
+  );
+  return input.open(
+    reopenSpec(
+      reopen,
+      {
+        session: claim.session,
+        run: claim.run,
+        fencing_token: claim.fencing_token,
+        cwd: reopen.cwd ?? request.target.projectPath,
+        afterSeq: Math.max(previous, 1),
+        options: reopen.options,
+      },
+      inDoubtDeliveryIds,
+    ),
+    reopen.env,
+    reopen.account,
+  );
+}
+
+type OwnedReopenEnv = Awaited<ReturnType<OwnedRuntimeProfile["reopen"]>>["env"];

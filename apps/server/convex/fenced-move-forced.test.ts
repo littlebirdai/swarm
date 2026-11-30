@@ -1,3 +1,7 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+} from "../test-helpers/execution-boot.testkit";
 import { filesCopied } from "../test-helpers/move-files.testkit";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { presentToken } from "@platform/auth/tokenFormat";
@@ -49,7 +53,7 @@ async function fixture(crossAccount = false) {
     return runner;
   });
   const bearer = presentToken(secret, device);
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     api_token: bearer,
     owner_device_id: device,
     daemon_boot_id: destinationBoot,
@@ -321,7 +325,7 @@ test("a forced move refuses the old device after it reconnects on the same accou
   await move.retarget();
   await move.activate();
   const newBoot = "reconnected-source";
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     api_token: revokedDevice,
     owner_device_id: machine,
     daemon_boot_id: newBoot,
@@ -354,13 +358,13 @@ test("a forced move refuses the old device after it reconnects on the same accou
     capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
   };
   expect(
-    await f.t.query(api.executionBindings.listExecutionWork, {
+    await fixtureExecutionWork(f.t, {
       ...work,
       api_token: f.bearer,
     }),
   ).toEqual([expect.objectContaining({ conversationId: f.conversation })]);
   await expect(
-    f.t.query(api.executionBindings.listExecutionWork, {
+    fixtureExecutionWork(f.t, {
       ...work,
       api_token: revokedDevice,
     }),

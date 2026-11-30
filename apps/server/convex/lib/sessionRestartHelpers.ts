@@ -1,3 +1,4 @@
+import { requestOwnedRunStop } from "./execution-binding.state";
 import { heartbeatsFor } from "./sessionHeartbeat";
 import { refuseSeatKill } from "./seatKill";
 import { noteWriteCause } from "../lifecycleEvents";
@@ -423,18 +424,25 @@ export async function killConversation(
   // session_id the client passes along. Address the command to the RUNNER's
   // daemon (conv.user_id) — an owner's kill must reach the machine actually
   // running the session; ghost rows fall back to the caller.
-  await ctx.db.insert("daemon_commands", {
-    user_id: conv?.user_id ?? userId,
-    command: "kill_session",
-    args: JSON.stringify({
-      conversation_id: args.conversation_id,
-      session_id: args.session_id ?? conv?.session_id,
-      cause: opts?.cause ?? "killSession",
-      // The worktree is someone else's to release (a run's, shared by its stations).
-      ...(opts?.keepWorkspace ? { keep_workspace: true } : {}),
-    }),
-    created_at: Date.now(),
-  });
+  if (
+    !(await requestOwnedRunStop(
+      ctx,
+      args.conversation_id,
+      !opts?.keepWorkspace,
+    ))
+  )
+    await ctx.db.insert("daemon_commands", {
+      user_id: conv?.user_id ?? userId,
+      command: "kill_session",
+      args: JSON.stringify({
+        conversation_id: args.conversation_id,
+        session_id: args.session_id ?? conv?.session_id,
+        cause: opts?.cause ?? "killSession",
+        // The worktree is someone else's to release (a run's, shared by its stations).
+        ...(opts?.keepWorkspace ? { keep_workspace: true } : {}),
+      }),
+      created_at: Date.now(),
+    });
 
   let canceledSchedules = 0;
   let canceledMessages = 0;

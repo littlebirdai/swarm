@@ -363,6 +363,7 @@ export const sessionDeliveryTables = {
             isolated: v.optional(v.boolean()),
             worktree_name: v.optional(v.string()),
             cc_account: v.optional(v.string()),
+            codex_account: v.optional(v.string()),
             stable_mode: v.optional(v.string()),
             stable_exclude: v.optional(v.array(v.string())),
           }),
@@ -433,6 +434,28 @@ export const sessionDeliveryTables = {
   // boot: a claim from any other boot id (a dead boot's late-arriving request,
   // or a boot that never registered) stays rejected, so a restart can adopt
   // stranded bindings without a stale claimant ever stealing one back.
+  pending_worktree_retirements: defineTable({
+    owner_user_id: v.id("users"),
+    owner_device_id: v.string(),
+    conversation_id: v.id("conversations"),
+    worktree_path: v.string(),
+    project_path: v.string(),
+    worktree_name: v.string(),
+    epoch: v.number(),
+  }).index("by_owner_device_key", [
+    "owner_user_id",
+    "owner_device_id",
+    "conversation_id",
+    "worktree_path",
+  ]),
+
+  execution_daemon_boot_allocations: defineTable({
+    user_id: v.id("users"),
+    owner_device_id: v.string(),
+    daemon_boot_id: v.string(),
+    boot_number: v.number(),
+  }).index("by_boot", ["user_id", "owner_device_id", "daemon_boot_id"]),
+
   execution_daemon_boots: defineTable({
     user_id: v.id("users"),
     owner_device_id: v.string(),
@@ -446,16 +469,20 @@ export const sessionDeliveryTables = {
       }),
     ),
     registered_at: v.number(),
-    owned_agents: v.optional(
-      v.array(v.union(v.literal("codex"), v.literal("claude"))),
-    ),
-    unsupported_agents: v.optional(
-      v.array(
-        v.object({
-          agent: v.union(v.literal("codex"), v.literal("claude")),
-          message: v.string(),
-        }),
-      ),
+    boot_number: v.number(),
+    registration_seq: v.number(),
+    reconciled_at: v.optional(v.number()),
+    agent_statuses: v.array(
+      v.object({
+        agent: v.union(v.literal("codex"), v.literal("claude")),
+        status: v.union(
+          v.literal("probing"),
+          v.literal("owned"),
+          v.literal("unsupported"),
+          v.literal("failed"),
+        ),
+        message: v.optional(v.string()),
+      }),
     ),
   }).index("by_user_device", ["user_id", "owner_device_id"]),
 
@@ -469,6 +496,7 @@ export const sessionDeliveryTables = {
     daemon_boot_id: v.string(),
     move_id: v.optional(v.string()),
     requires_run_lease: v.optional(v.boolean()),
+    owned_stop_requested: v.optional(v.boolean()),
     claim_id: v.optional(v.string()),
     requested_agent: v.union(
       v.literal("claude"),
@@ -508,6 +536,7 @@ export const sessionDeliveryTables = {
         isolated: v.optional(v.boolean()),
         worktree_name: v.optional(v.string()),
         cc_account: v.optional(v.string()),
+        codex_account: v.optional(v.string()),
         stable_mode: v.optional(v.string()),
         stable_exclude: v.optional(v.array(v.string())),
       }),

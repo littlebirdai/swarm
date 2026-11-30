@@ -1,3 +1,4 @@
+import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { executionWorkFor } from "./lib/execution-work.feed";
 /**
  * Convex authority for fenced runtime selection and ordered delivery.
@@ -18,7 +19,11 @@ import {
 } from "./lib/execution-steer-admission.rules";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { AGENT_MODEL_CONFIG } from "@codecast/agent-clients/agentClients";
+import {
+  AGENT_MODEL_CONFIG,
+  toConvexAgentType,
+  type AgentClientId,
+} from "@codecast/agent-clients/agentClients";
 import { isStashHidden } from "@codecast/inbox/inboxProjection";
 import type { Id } from "./_generated/dataModel";
 import { verifyApiToken } from "./apiTokens";
@@ -38,7 +43,7 @@ import {
   requireNoDeviceMove,
   requireDeviceNotForceFenced,
 } from "./lib/edge/device-move.state";
-import { assertActiveRunLease } from "./lib/edge/runLease";
+import { assertActiveRunLease, loadRunLeaseClaim } from "./lib/edge/runLease";
 import {
   EXECUTION_PROTOCOL_VERSION,
   EXECUTION_PROTOCOL_CAPABILITIES,
@@ -873,7 +878,14 @@ export async function requestExecutionSuccessorInDb(
   await assertActiveRunLease(ctx, current, args.fencingToken, args.now);
   const epoch = args.expectedCurrentEpoch + 1;
   const admissionBoundary = head.next_conversation_sequence;
-  await insertRequestedBinding(ctx, conversation, epoch, args.target, args.now);
+  await insertRequestedBinding(
+    ctx,
+    conversation,
+    epoch,
+    args.target,
+    args.now,
+    intent.requested_agent,
+  );
   let releasedClaim = false;
   if (
     args.policy === "cancel-unstarted" &&
@@ -1151,6 +1163,14 @@ export async function publishRuntimeDispositionInDb(
   )
     return { accepted: false };
   await assertActiveRunLease(ctx, binding, args.fencingToken, args.now);
+  if (binding.claim_id && args.fencingToken) {
+    const lease = await loadRunLeaseClaim(
+      ctx,
+      args.conversationId,
+      binding.claim_id,
+    );
+    if (lease) await ctx.db.patch(lease._id, { released_at: args.now });
+  }
   await ctx.db.patch(binding._id, {
     state: args.disposition,
     stopped_reason: args.reason,
@@ -1504,14 +1524,17 @@ export async function activateExecutionSuccessorInDb(
     updated_at: args.now,
   });
   await advanceNonterminalHead(ctx, head, args.now);
-  await ctx.db.patch(args.conversationId, {
+  await patchConversationLifecycle(ctx, args.conversationId, {
     owner_device_id: args.successorOwnerDeviceId,
+    agent_type: toConvexAgentType(successor.requested_agent as AgentClientId),
+    project_path: successor.project_path,
+    git_root: successor.project_path,
   });
   await clearPendingFlagIfQuiet(ctx, args.conversationId);
   return { activated: true, epoch: args.successorEpoch, cancelledMessages };
 }
 
-async function authenticateExecutionDaemonScope(
+export async function authenticateExecutionDaemonScope(
   ctx: DbCtx,
   apiToken: string | undefined,
   scope?:
@@ -1683,6 +1706,7 @@ export const requestExecutionSuccessor = mutation({
     policy: v.union(v.literal("drain-current"), v.literal("cancel-unstarted")),
     target: targetValidator,
     api_token: v.string(),
+    fencing_token: v.optional(v.string()),
   },
   handler: async (ctx, args) =>
     await requestExecutionSuccessorInDb(
@@ -1694,43 +1718,16 @@ export const requestExecutionSuccessor = mutation({
         expectedCurrentEpoch: args.expected_current_epoch,
         policy: args.policy,
         target: targetFromWire(args.target),
+        fencingToken: args.fencing_token,
         now: Date.now(),
       },
     ),
 });
 
-export const registerExecutionDaemonBoot = mutation({
-  args: {
-    owned_agents: v.optional(v.array(ownedAgentValidator)),
-    unsupported_agents: v.optional(
-      v.array(
-        v.object({
-          agent: ownedAgentValidator,
-          message: v.string(),
-        }),
-      ),
-    ),
-    owner_device_id: v.string(),
-    daemon_boot_id: v.string(),
-    api_token: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const { userId, deviceId } = await authenticateExecutionDaemonScope(
-      ctx,
-      args.api_token,
-      args.owner_device_id,
-    );
-    return await registerExecutionDaemonBootInDb(ctx, userId, {
-      ownerDeviceId: args.owner_device_id,
-      daemonBootId: args.daemon_boot_id,
-      ownedAgents:
-        deviceId === args.owner_device_id ? args.owned_agents : undefined,
-      unsupportedAgents:
-        deviceId === args.owner_device_id ? args.unsupported_agents : undefined,
-      now: Date.now(),
-    });
-  },
-});
+export {
+  startExecutionDaemonBoot,
+  registerExecutionDaemonBoot,
+} from "./lib/execution-boot.functions";
 
 export const claimExecutionStart = mutation({
   args: {

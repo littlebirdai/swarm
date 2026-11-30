@@ -1,12 +1,28 @@
 import * as fs from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { resolveCodexAccount } from "../codexAccounts.js";
+import { decodeCodexAuth } from "../codexAuthDecode.js";
+import { isProviderAccountKey, type OwnedAccount } from "./provider-env.js";
 import {
   STABLE_ENV_CONVERSATION_ID,
   STABLE_ENV_EXCLUDE,
   STABLE_ENV_MODE,
   type StableLaunchPrefs,
 } from "@codecast/snippets/stableContext";
-import { launchAccountEnv, type LaunchAccountEnvSpec } from "../ccAccounts.js";
-import { ensureStableHookForLaunch } from "../stableContextHooks.js";
+import {
+  accountLaunchInfo,
+  activeProfileName,
+  credentialHealth,
+  launchAccountEnv,
+  readActiveCredential,
+  readProfileIndex,
+  type LaunchAccountEnvSpec,
+} from "../ccAccounts.js";
+import { codecastHooksDir, STABLE_FEED_HOOK } from "../stableContextHooks.js";
+import { writeHarnessFile } from "../harness.js";
+import { shellQuote } from "../shellQuote.js";
+import { STABLE_FEED_HOOK_FILE } from "../codecastOwned.js";
 import { OwnedOpenError } from "./codex-pilot-settings.js";
 import type { EnsureBindingRequest } from "./types.js";
 
@@ -35,6 +51,21 @@ function parseEnvExports(filePath: string): Record<string, string> {
     }
     result[key] = value;
   }
+  if (!Object.keys(result).length)
+    throw new OwnedOpenError(
+      `Claude account credential file ${filePath} contains no exports`,
+      true,
+    );
+  for (const key of [
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "CLAUDE_SECURESTORAGE_CONFIG_DIR",
+  ]) {
+    if (key in result && !result[key])
+      throw new OwnedOpenError(
+        `Claude account credential file ${filePath} has an empty ${key}`,
+        true,
+      );
+  }
   return result;
 }
 
@@ -51,14 +82,12 @@ export function resolveClaudeAccountEnv(
     );
   }
   const env: Record<string, string | undefined> = {};
-  for (const name of spec.unset) {
-    env[name] = undefined;
-  }
   for (const file of spec.files) {
     Object.assign(env, parseEnvExports(file));
   }
   for (const [key, value] of Object.entries(spec.env)) {
-    env[key] = value;
+    if (value) env[key] = value;
+    else delete env[key];
   }
   return env;
 }
@@ -83,7 +112,6 @@ export function resolveClaudeStableEnv(
   if (!prefs.stable_mode && !prefs.stable_exclude?.length) {
     return { [STABLE_ENV_MODE]: "off" };
   }
-  ensureStableHookForLaunch("claude", undefined, prefs);
   const conversationId = request.target.conversationId;
   return {
     ...(prefs.stable_mode ? { [STABLE_ENV_MODE]: prefs.stable_mode } : {}),
@@ -96,11 +124,147 @@ export function resolveClaudeStableEnv(
   };
 }
 
-export function resolveOwnedClaudeEnv(
-  request: Pick<EnsureBindingRequest, "target">,
-): Record<string, string | undefined> {
-  return {
-    ...resolveClaudeAccountEnv(request.target.isolation?.ccAccount),
-    ...resolveClaudeStableEnv(request),
+export function ownedClaudeSettings(
+  env: ReturnType<typeof resolveClaudeStableEnv>,
+): string {
+  const mode = env[STABLE_ENV_MODE];
+  if (mode !== "team" && mode !== "solo") return "{}";
+  const file = join(codecastHooksDir(), STABLE_FEED_HOOK_FILE);
+  writeHarnessFile(file, STABLE_FEED_HOOK, "stable-context", {
+    mode: 0o755,
+    executable: true,
+  });
+  return JSON.stringify({
+    hooks: {
+      SessionStart: [
+        {
+          matcher: "",
+          hooks: [{ type: "command", command: shellQuote(file), timeout: 30 }],
+        },
+      ],
+    },
+  });
+}
+
+function readSettings(
+  file: string,
+  parse: (source: string) => unknown,
+): Record<string, unknown> | undefined {
+  try {
+    const result = parse(fs.readFileSync(file, "utf8"));
+    if (typeof result !== "object" || result === null || Array.isArray(result))
+      throw new Error("Expected a settings object");
+    return result as Record<string, unknown>;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    throw new OwnedOpenError(
+      `${file} cannot be read: ${error instanceof SyntaxError ? "invalid settings syntax" : String(error)}`,
+      true,
+    );
+  }
+}
+
+export function checkOwnedProviderSettings(
+  account: OwnedAccount,
+  project: string,
+): void {
+  const reject = (file: string, key: string): never => {
+    throw new OwnedOpenError(
+      `${file} sets ${key}, which selects another account or backend`,
+      true,
+    );
   };
+  if (account.agent === "claude") {
+    const files = [
+      process.platform === "darwin"
+        ? "/Library/Application Support/ClaudeCode/managed-settings.json"
+        : "/etc/claude-code/managed-settings.json",
+      ...[homedir(), project].flatMap((root) =>
+        ["settings.json", "settings.local.json"].map((name) =>
+          join(root, ".claude", name),
+        ),
+      ),
+    ];
+    for (const file of files) {
+      const settings = readSettings(file, JSON.parse);
+      if (!settings) continue;
+      for (const key of [
+        "apiKeyHelper",
+        "awsCredentialExport",
+        "awsAuthRefresh",
+        "forceLoginMethod",
+        "forceLoginOrgUUID",
+      ]) {
+        if (key in settings) reject(file, key);
+      }
+      for (const key of Object.keys(settings.env ?? {})) {
+        if (isProviderAccountKey(key)) reject(file, `env.${key}`);
+      }
+    }
+  } else {
+    for (const file of [
+      join(account.home, "config.toml"),
+      join(project, ".codex", "config.toml"),
+    ]) {
+      const settings = readSettings(file, Bun.TOML.parse);
+      if (!settings) continue;
+      if ("model_provider" in settings && settings.model_provider !== "openai")
+        reject(file, "model_provider");
+      for (const [name, provider] of Object.entries(
+        settings.model_providers ?? {},
+      )) {
+        for (const key of ["base_url", "env_key"]) {
+          if (provider && typeof provider === "object" && key in provider)
+            reject(file, `model_providers.${name}.${key}`);
+        }
+      }
+    }
+  }
+}
+
+export function resolveOwnedClaudeAccount(
+  request: Pick<EnsureBindingRequest, "target">,
+): OwnedAccount {
+  const name = request.target.isolation?.ccAccount ?? activeProfileName();
+  const signIn = () =>
+    new OwnedOpenError(
+      `Claude account ${name ?? "active login"} needs a new sign-in`,
+      true,
+    );
+  if (name && readProfileIndex().profiles[name]?.login_expired_at)
+    throw signIn();
+  const spec = launchAccountEnv(name);
+  const info = name && accountLaunchInfo(name);
+  if (info && spec.files.includes(info.file) && info.expires_at <= Date.now())
+    throw signIn();
+  if (!spec.files.length && !spec.unresolvedPin) {
+    const raw = readActiveCredential();
+    if (!raw || !credentialHealth(raw).usable) throw signIn();
+    const token = JSON.parse(raw).claudeAiOauth?.refreshToken;
+    if (typeof token !== "string" || !token) throw signIn();
+  }
+  return { agent: "claude", env: resolveClaudeAccountEnv(name, () => spec) };
+}
+
+export function resolveOwnedCodexAccount(
+  request: Pick<EnsureBindingRequest, "target">,
+): OwnedAccount {
+  const name = request.target.isolation?.codexAccount;
+  const signIn = () =>
+    new OwnedOpenError(
+      `Codex account ${name ?? "active login"} needs a new sign-in`,
+      true,
+    );
+  try {
+    const { home } = resolveCodexAccount(name, {
+      activeHome: join(homedir(), ".codex"),
+    });
+    const auth = decodeCodexAuth(
+      fs.readFileSync(join(home, "auth.json"), "utf8"),
+    );
+    if (!auth.usable && !auth.api_key) throw signIn();
+    return { agent: "codex", home };
+  } catch {
+    throw signIn();
+  }
 }

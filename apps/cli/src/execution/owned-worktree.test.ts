@@ -122,8 +122,10 @@ test("resolveOwnedWorktree enforces occupancy across sessions and releases on cl
     expect(first.worktree?.name).toBe("feature-owned");
     expect(existsSync(join(first.cwd, "README.md"))).toBe(true);
 
-    const sameSession = await resolveOwnedWorktree(requestA);
-    expect(sameSession.cwd).toBe(first.cwd);
+    await expect(resolveOwnedWorktree(requestA)).rejects.toThrow("older than");
+    await expect(
+      resolveOwnedWorktree({ target: { ...requestA.target, epoch: 2 } }),
+    ).rejects.toThrow("previous run still stopping");
 
     await expect(
       resolveOwnedWorktree({
@@ -134,7 +136,7 @@ test("resolveOwnedWorktree enforces occupancy across sessions and releases on cl
       }),
     ).rejects.toThrow("already in use");
 
-    releaseOwnedWorktreeOccupancy("conv-worktree-a");
+    await releaseOwnedWorktreeOccupancy("conv-worktree-a", 1);
     const afterRelease = await resolveOwnedWorktree({
       target: {
         ...requestA.target,
@@ -142,7 +144,7 @@ test("resolveOwnedWorktree enforces occupancy across sessions and releases on cl
       },
     });
     expect(afterRelease.cwd).toBe(first.cwd);
-    releaseOwnedWorktreeOccupancy("conv-worktree-b");
+    await releaseOwnedWorktreeOccupancy("conv-worktree-b", 1);
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }

@@ -17,6 +17,8 @@ import {
   isTerminalOwnedFailure,
 } from "./codex-pilot-settings.js";
 import {
+  checkOwnedProviderSettings,
+  ownedClaudeSettings,
   resolveClaudeAccountEnv,
   resolveClaudeStableEnv,
   stablePrefsFromTarget,
@@ -56,7 +58,7 @@ describe("owned launch env and error classification", () => {
     expect(env.CODECAST_CC_ACCOUNT).toBe("union");
     for (const key of STORE_OUTRANKING_ENV) {
       if (key !== "CLAUDE_CODE_OAUTH_TOKEN") {
-        expect(key in env).toBe(true);
+        expect(key in env).toBe(false);
         expect(env[key]).toBeUndefined();
       }
     }
@@ -64,6 +66,50 @@ describe("owned launch env and error classification", () => {
     expect(() => resolveClaudeAccountEnv("missing-profile")).toThrow(
       OwnedOpenError,
     );
+  });
+
+  test("the per-launch Claude settings hook reads stable context with no user settings", () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "owned-claude-settings-"));
+    process.env.CODECAST_CONFIG_DIR = tempDir;
+    const rendered = path.join(tempDir, "stable-cache", "rendered-conv123.txt");
+    fs.mkdirSync(path.dirname(rendered));
+    fs.writeFileSync(rendered, "A local stable block");
+    const env = {
+      HOME: tempDir,
+      CODECAST_DIR: tempDir,
+      CODECAST_STABLE_MODE: "solo",
+      CODECAST_CONVERSATION_ID: "conv123",
+    };
+    const bundle = JSON.parse(ownedClaudeSettings(env));
+    const hook = bundle.hooks.SessionStart[0].hooks[0];
+    const result = Bun.spawnSync(["/bin/bash", "-c", hook.command], { env });
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout.toString()).toContain("A local stable block");
+    expect(fs.readFileSync(rendered, "utf8")).toBe("");
+  });
+
+  test("settings that select another provider fail by file and key", () => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "owned-codex-settings-"));
+    const file = path.join(tempDir, "config.toml");
+    fs.writeFileSync(file, '[model_providers.alt]\nenv_key = "OTHER_KEY"');
+    expect(() =>
+      checkOwnedProviderSettings({ agent: "codex", home: tempDir! }, tempDir!),
+    ).toThrow(`${file} sets model_providers.alt.env_key`);
+  });
+
+  test("run routing comes from per-launch values", async () => {
+    const { ownedProviderEnv, scrubProviderEnv } =
+      await import("./provider-env.js");
+    expect(
+      scrubProviderEnv({ CODECAST_RUN_ID: "old", HTTPS_PROXY: "proxy" }),
+    ).toEqual({ HTTPS_PROXY: "proxy" });
+    expect(
+      ownedProviderEnv("claude", undefined, { CODECAST_RUN_ID: "2" })
+        .CODECAST_RUN_ID,
+    ).toBe("2");
+    expect(() =>
+      ownedProviderEnv("codex", undefined, { CODEX_HOME: "other" }),
+    ).toThrow("CODEX_HOME");
   });
 
   test("stablePrefsFromTarget extracts valid stable mode and exclusions", () => {

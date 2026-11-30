@@ -20,10 +20,7 @@ import {
   type ExecutionOperationJournal,
 } from "./local-journal.js";
 import type { EnsureBindingRequest } from "./types.js";
-import {
-  materializeFileTags,
-  type AttachedFileRef,
-} from "@codecast/daemon/fileAttachment";
+import { type AttachedFileRef } from "@codecast/daemon/fileAttachment";
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import {
   CodexPilotLeaseBusy,
@@ -39,14 +36,22 @@ import {
   activeChildKeys,
 } from "./codex-owned-children.js";
 import {
-  drainFencedDeliveries,
+  drainFencedRuntimeWork,
   handOffToSuccessor,
-  type BindingWork,
+  prepareOwnedHandoff,
+  prepareFencedText,
+  processExecutionItems,
+  readyWorkBindings,
+  retireOwnedWorktrees,
+  type OwnedLaunchEdge,
+  stopRequestedOwnedRuns,
 } from "./fenced-handoff.js";
 import { defaultConfigDir } from "../config/configDir.js";
-import { parseWork, type ExecutionWorkItem } from "./work-feed-parser.js";
-
-export { assertLegacyDeliveryEnvelope } from "./codex-pilot-settings.js";
+import {
+  parseExecutionFeed,
+  parseWork,
+  type ExecutionWorkItem,
+} from "./work-feed-parser.js";
 
 export interface DaemonExecutionRuntimeOptions {
   transport: ExecutionConvexTransport;
@@ -57,9 +62,12 @@ export interface DaemonExecutionRuntimeOptions {
   journalDirectory?: string;
   daemonBootId?: string;
   resolveImage?: (storageId: string) => Promise<string | null>;
-  /** Saves a file attached in the web composer and returns its local path. */
   resolveFile?: (ref: AttachedFileRef) => Promise<string | null>;
   onLog?: (message: string) => void;
+  projectRoots?: () => Promise<readonly string[]>;
+  processLockDirectory?: string;
+  ownedEdge?: OwnedLaunchEdge;
+  reportStuck?: import("./boot-registration.js").OwnedBootRegistrationOptions["reportStuck"];
 }
 
 const maxPilotLeaseRetries = 8;
@@ -77,6 +85,12 @@ export class DaemonExecutionRuntime {
   private readonly onLog: (message: string) => void;
   private unsubscribe?: () => void;
   private stopped = false;
+  private bootRegistration?: import("./boot-registration.js").OwnedBootRegistration;
+  private readonly bootOptions: Pick<
+    DaemonExecutionRuntimeOptions,
+    "projectRoots" | "processLockDirectory" | "ownedEdge" | "reportStuck"
+  >;
+  private readonly journal: ExecutionOperationJournal;
   private workChain: Promise<void> = Promise.resolve();
   private activeChildren: ReadonlySet<string> = new Set();
   private childSweep?: ReturnType<typeof setInterval>;
@@ -117,12 +131,18 @@ export class DaemonExecutionRuntime {
       options.drivers instanceof RuntimeDriverRegistry
         ? options.drivers
         : new RuntimeDriverRegistry(options.drivers);
-    const journal =
+    this.bootOptions = {
+      projectRoots: options.projectRoots,
+      processLockDirectory: options.processLockDirectory,
+      ownedEdge: options.ownedEdge,
+      reportStuck: options.reportStuck,
+    };
+    const journal = (this.journal =
       options.journal ??
       new FileExecutionOperationJournal(
         options.journalDirectory ??
           path.join(defaultConfigDir(), "execution-journal"),
-      );
+      ));
     this.ownedPilot?.useReceiptJournal(
       journal.deliveryReceipts,
       journal.steerJournal,
@@ -161,45 +181,75 @@ export class DaemonExecutionRuntime {
     };
   }
 
-  async start(): Promise<void> {
+  private refreshWorkFeed(): void {
     if (this.stopped) return;
-    this.promptPump?.start();
-    await this.ownedPilot?.checkVersions();
-    if (this.stopped) return;
-    await this.controlPlane.registerBoot({
-      ownerDeviceId: this.ownerDeviceId,
-      daemonBootId: this.daemonBootId,
-      ownedAgents: this.ownedAgents(),
-      unsupportedAgents: this.ownedPilot?.profiles.unsupportedAgents(),
-    });
-    if (this.stopped) return;
-    // Startup recovery is an actual read/process pass before reactive updates;
-    // a WebSocket subscription alone can otherwise wait forever on unchanged
-    // durable work left by the prior process.
-    await this.applyWorkFeed(
-      await this.controlPlane.listExecutionWork(this.handshake()),
-    );
-    if (this.stopped) return;
-    this.childSweep = setInterval(() => {
-      void this.sweepChildren().catch((error) =>
-        this.onLog(`[owned-codex] child sweep failed: ${String(error)}`),
-      );
-    }, OWNED_CODEX_CHILD_SWEEP_MS);
-    this.childSweep.unref?.();
+    this.unsubscribe?.();
+    const handshake = this.handshake();
     this.unsubscribe = this.controlPlane.subscribeExecutionWork(
-      this.handshake(),
+      handshake,
       (value) => {
-        void this.applyWorkFeed(value).catch((error) => {
-          this.onLog(
-            `[fenced-execution] work update failed: ${error instanceof Error ? error.message : String(error)}`,
-          );
-        });
+        void this.applyWorkFeed(value).catch((error) =>
+          this.onLog(`[fenced-execution] work update failed: ${String(error)}`),
+        );
       },
     );
   }
 
+  async start(): Promise<void> {
+    if (this.stopped || this.bootRegistration) return;
+    const { OwnedBootRegistration } = await import("./boot-registration.js");
+    if (this.stopped || this.bootRegistration) return;
+    const boot = new OwnedBootRegistration({
+      controlPlane: this.controlPlane,
+      ownerDeviceId: this.ownerDeviceId,
+      daemonBootId: this.daemonBootId,
+      profiles: this.ownedPilot?.profiles,
+      ownedAgents: () => this.ownedAgents(),
+      onLog: this.onLog,
+      onAccept: () => this.refreshWorkFeed(),
+      onStale: () => {
+        void this.stop();
+      },
+      ...this.bootOptions,
+      journal: this.journal,
+    });
+    this.bootRegistration = boot;
+    try {
+      await boot.allocate();
+    } catch (error) {
+      this.bootRegistration = undefined;
+      throw error;
+    }
+    if (this.stopped) return;
+    try {
+      this.promptPump?.start();
+      await boot.probe();
+      if (this.stopped) return;
+      await this.applyWorkFeed(
+        await this.controlPlane.listExecutionWork(this.handshake()),
+      );
+      boot.startWorkFeed();
+      if (this.stopped) return;
+      this.childSweep = setInterval(() => {
+        this.workChain = this.workChain
+          .then(() =>
+            this.stopped
+              ? undefined
+              : this.ownedPilot?.children.retain(this.activeChildren),
+          )
+          .catch((error) =>
+            this.onLog(`[owned-codex] child sweep failed: ${String(error)}`),
+          );
+      }, OWNED_CODEX_CHILD_SWEEP_MS).unref();
+    } catch (error) {
+      boot.startWorkFeed();
+      this.onLog(`[fenced-execution] startup work failed: ${String(error)}`);
+    }
+  }
+
   async stop(): Promise<void> {
     this.stopped = true;
+    this.bootRegistration?.stop();
     this.ownedPilot?.markStopped();
     this.unsubscribe?.();
     this.unsubscribe = undefined;
@@ -214,14 +264,26 @@ export class DaemonExecutionRuntime {
 
   async forgetConversation(conversationId: string): Promise<void> {
     this.stopPilotPoll(conversationId);
-    this.ownedPilot?.forgetConversation(conversationId);
+    this.cancelDeferredWake(conversationId);
     await this.ownedPilot?.children.closeConversation(conversationId);
+    this.ownedPilot?.forgetConversation(conversationId);
   }
 
   private async applyWorkFeed(value: unknown): Promise<void> {
     if (this.stopped) return;
-    const work = parseWork(value);
+    const { work, pendingWorktreeRetirements } = parseExecutionFeed(value);
+    void this.ownedPilot
+      ?.checkVersions()
+      .catch((error) => this.onLog(String(error)));
     const next = this.workChain.then(async () => {
+      await retireOwnedWorktrees({
+        retirements: pendingWorktreeRetirements,
+        pilot: this.ownedPilot,
+        edge: this.bootOptions.ownedEdge,
+        machine: this.ownerDeviceId,
+        boot: this.daemonBootId,
+        log: this.onLog,
+      });
       await this.processItems(work);
       if (this.stopped) return;
       await this.reconcileWork(work);
@@ -238,16 +300,6 @@ export class DaemonExecutionRuntime {
     for (const id of [...this.deferredWakes.keys()])
       if (!present.has(id)) this.cancelDeferredWake(id);
     await this.ownedPilot?.children.retain(this.activeChildren);
-  }
-
-  private sweepChildren(): Promise<void> {
-    const pilot = this.ownedPilot;
-    if (this.stopped || !pilot) return Promise.resolve();
-    const next = this.workChain.then(() =>
-      this.stopped ? undefined : pilot.children.retain(this.activeChildren),
-    );
-    this.workChain = next.catch(() => {});
-    return next;
   }
 
   private clearAllTimers(): void {
@@ -269,19 +321,14 @@ export class DaemonExecutionRuntime {
     return next;
   }
 
-  private async processItems(work: ExecutionWorkItem[]): Promise<void> {
-    for (const item of work) {
-      if (this.stopped) return;
-      if (item.pendingPromptAnswerId) this.promptPump?.wake();
-      try {
-        await this.processItem(item);
-      } catch (error) {
-        const isPilotWork = item.bindings.some(
-          ({ binding, request }) =>
-            request.requiredCapabilities.includes(STEER_BATON_CAPABILITY) ||
-            (binding && isOwnedBinding(binding)),
-        );
-        if (!isPilotWork) throw error;
+  private processItems(work: ExecutionWorkItem[]): Promise<void> {
+    return processExecutionItems(
+      work,
+      (item) => {
+        if (item.pendingPromptAnswerId) this.promptPump?.wake();
+        return this.processItem(item);
+      },
+      async (item, error) => {
         this.onLog(
           `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
         );
@@ -294,9 +341,22 @@ export class DaemonExecutionRuntime {
           await this.ownedPilot
             ?.reportStartError(item.conversationId, item.currentEpoch, error)
             .catch(() => {});
-      }
-    }
+      },
+      () => this.stopped,
+    );
   }
+
+  private readonly drainLegacy = (
+    binding: ReadyBinding,
+    request: EnsureBindingRequest,
+  ) =>
+    drainFencedRuntimeWork(
+      this,
+      binding,
+      request,
+      this.resolveFile,
+      this.resolveImage,
+    );
 
   private async processItem(item: ExecutionWorkItem): Promise<void> {
     if (this.stopped) return;
@@ -316,62 +376,43 @@ export class DaemonExecutionRuntime {
     if (deferred && deferred.item.currentEpoch < item.currentEpoch) {
       this.cancelDeferredWake(item.conversationId);
     }
-    let successorFromIntent: ReadyBinding | undefined;
-    if (item.pendingIntent) {
-      const intent = item.pendingIntent;
-      if (intent.request.daemonBootId !== this.daemonBootId) {
-        throw new Error("FENCED_INTENT_BOOT_HANDSHAKE_MISMATCH");
-      }
-      await this.controlPlane.requestSuccessor({
-        conversationId: item.conversationId,
-        intentId: intent.intentId,
-        expectedCurrentEpoch: intent.expectedCurrentEpoch,
-        policy: intent.policy,
-        request: intent.request,
-      });
-      if (this.stopped) return;
-      successorFromIntent = await this.coordinator.ensureBinding(
-        intent.request,
-      );
-      if (this.stopped) return;
+    const stopRequests = item.bindings.filter(
+      ({ stopRequested }) => stopRequested,
+    );
+    if (stopRequests.length) {
+      this.stopPilotPoll(item.conversationId);
+      this.cancelDeferredWake(item.conversationId);
+      await stopRequestedOwnedRuns(this.ownedPilot, item);
+      return;
     }
+    const handoff = await prepareOwnedHandoff({
+      item,
+      bootId: this.daemonBootId,
+      controlPlane: this.controlPlane,
+      coordinator: this.coordinator,
+      pilot: this.ownedPilot,
+      prepareText: (text) => prepareFencedText(text, this.resolveFile),
+      stopPolling: () => this.stopPilotPoll(item.conversationId),
+    });
+    if (handoff?.kind === "wait") {
+      this.scheduleDeferredWake(item, Date.now() + 1_000);
+      return;
+    }
+    const stoppedPredecessor = handoff?.binding;
+    const successorFromIntent = item.pendingIntent
+      ? await this.coordinator.ensureBinding(item.pendingIntent.request)
+      : undefined;
+    if (this.stopped) return;
 
-    const ready = new Map<number, BindingWork>();
-    for (const work of item.bindings) {
-      if (this.stopped) return;
-      if (
-        (work.state === "stopped" || work.state === "quarantined") &&
-        work.binding
-      ) {
-        // A disposition is durable evidence, not live effect authority. Keep it
-        // even across a daemon-boot boundary so recovery can finish the atomic
-        // successor activation that may have been interrupted after stop.
-        ready.set(work.binding.epoch, {
-          binding: work.binding,
-          request: work.request,
-          state: work.state,
-        });
-        continue;
-      }
-      if (["stopped", "quarantined", "start-ambiguous"].includes(work.state))
-        continue;
-      // A boot mismatch is a binding stranded by a terminated daemon boot on
-      // this same device (the daemon is a per-device singleton). Present OUR
-      // boot id: the server transfers the binding and returns the recovery
-      // proof the coordinator's journal-driven adopt/quarantine path requires.
-      // Skipping instead would orphan the conversation until epoch turnover.
-      const request = work.daemonBootMatch
-        ? work.request
-        : { ...work.request, daemonBootId: this.daemonBootId };
-      if (!work.daemonBootMatch) {
-        this.onLog(
-          `[fenced-execution] recovering ${item.conversationId} epoch ${work.request.target.epoch} from terminated daemon boot`,
-        );
-      }
-      const binding = await this.coordinator.ensureBinding(request);
-      if (this.stopped) return;
-      ready.set(binding.epoch, { binding, request, state: "ready" });
-    }
+    const ready = await readyWorkBindings({
+      item,
+      coordinator: this.coordinator,
+      bootId: this.daemonBootId,
+      stoppedPredecessor,
+      stopped: () => this.stopped,
+      log: this.onLog,
+    });
+    if (this.stopped) return;
     if (successorFromIntent && item.pendingIntent) {
       ready.set(successorFromIntent.epoch, {
         binding: successorFromIntent,
@@ -455,7 +496,7 @@ export class DaemonExecutionRuntime {
         idle = await pilot.drain(
           current.binding,
           this.coordinator,
-          (text) => this.prepareText(text),
+          (text) => prepareFencedText(text, this.resolveFile),
           sendNew,
         );
       } catch (error) {
@@ -507,7 +548,7 @@ export class DaemonExecutionRuntime {
           {
             controlPlane: this.controlPlane,
             drivers: this.drivers,
-            drain: (binding, request) => this.drain(binding, request),
+            drain: this.drainLegacy,
           },
           current,
           successor.binding,
@@ -533,13 +574,13 @@ export class DaemonExecutionRuntime {
         this.cancelDeferredWake(item.conversationId);
       }
       if (successor.state === "ready" && !isOwnedBinding(successor.binding)) {
-        await this.drain(successor.binding, successor.request);
+        await this.drainLegacy(successor.binding, successor.request);
       }
       return;
     }
     if (current?.state !== "ready") return;
     if (currentOwned) return;
-    await this.drain(current.binding, current.request);
+    await this.drainLegacy(current.binding, current.request);
   }
 
   private cancelDeferredWake(conversationId: string): void {
@@ -684,7 +725,7 @@ export class DaemonExecutionRuntime {
         const idle = await pilot.drain(
           binding,
           this.coordinator,
-          (text) => this.prepareText(text),
+          (text) => prepareFencedText(text, this.resolveFile),
           poll.sendNew,
         );
         if (!idle || this.stopped) return;
@@ -756,42 +797,4 @@ export class DaemonExecutionRuntime {
     }, delay);
     poll.timer.unref();
   }
-
-  private async prepareText(text: string): Promise<string> {
-    return this.resolveFile
-      ? materializeFileTags(text, this.resolveFile)
-      : text;
-  }
-
-  private drain(
-    binding: ReadyBinding,
-    request: EnsureBindingRequest,
-  ): Promise<void> {
-    return drainFencedDeliveries(
-      {
-        controlPlane: this.controlPlane,
-        coordinator: this.coordinator,
-        prepareText: (text) => this.prepareText(text),
-        resolveImage: this.resolveImage,
-      },
-      binding,
-      request,
-    );
-  }
-}
-
-let processRuntime: DaemonExecutionRuntime | null = null;
-
-/** Exactly one coordinator, driver registry, journal and daemon boot per process. */
-export function getProcessExecutionRuntime(
-  options: DaemonExecutionRuntimeOptions,
-): DaemonExecutionRuntime {
-  processRuntime ??= new DaemonExecutionRuntime(options);
-  return processRuntime;
-}
-
-export async function forgetProcessExecutionConversation(
-  conversationId: string,
-): Promise<void> {
-  await processRuntime?.forgetConversation(conversationId);
 }

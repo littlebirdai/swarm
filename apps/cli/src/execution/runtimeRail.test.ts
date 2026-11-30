@@ -12,7 +12,7 @@ import {
   DaemonExecutionRuntime,
   assertLegacyDeliveryEnvelope,
   getProcessExecutionRuntime,
-} from "./runtime-rail.js";
+} from "./index.js";
 
 function binding(epoch = 1, daemonBootId = "boot-1"): ReadyBinding {
   return {
@@ -103,11 +103,12 @@ function recoveringTransport(
   return {
     async executionControlQuery(name, args) {
       calls.push(`query:${name}:${String(args.daemon_boot_id)}`);
-      return initialWork;
+      return { work: initialWork, pendingWorktreeRetirements: [] };
     },
     async executionControlMutation(name) {
       calls.push(`mutation:${name}`);
-      if (name === "registerExecutionDaemonBoot") return { registered: true };
+      if (name === "startExecutionDaemonBoot") return { boot_number: 1 };
+      if (name === "registerExecutionDaemonBoot") return { status: "accepted" };
       if (name === "claimExecutionStart")
         return { state: "ready", binding: binding() };
       if (name === "claimNextDelivery") {
@@ -186,6 +187,7 @@ describe("fenced daemon runtime rail", () => {
     await runtime.start();
     expect(events).toEqual(["deliver"]);
     expect(calls).toEqual([
+      "mutation:startExecutionDaemonBoot",
       "mutation:registerExecutionDaemonBoot",
       "query:listExecutionWork:boot-1",
       "mutation:claimExecutionStart",
@@ -210,9 +212,12 @@ describe("fenced daemon runtime rail", () => {
     const claims: Array<Record<string, unknown>> = [];
     const transport: ExecutionConvexTransport = {
       async executionControlQuery() {
-        return [];
+        return { work: [], pendingWorktreeRetirements: [] };
       },
       async executionControlMutation(name, args) {
+        if (name === "startExecutionDaemonBoot") return { boot_number: 1 };
+        if (name === "registerExecutionDaemonBoot")
+          return { status: "accepted" };
         if (name === "claimExecutionStart") {
           claims.push(args);
           return {
@@ -253,7 +258,7 @@ describe("fenced daemon runtime rail", () => {
     const successor = binding(2);
     const transport: ExecutionConvexTransport = {
       async executionControlQuery() {
-        return [];
+        return { work: [], pendingWorktreeRetirements: [] };
       },
       async executionControlMutation(name) {
         calls.push(name);

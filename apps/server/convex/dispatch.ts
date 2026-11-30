@@ -1,4 +1,7 @@
-import { launchDispatchedSession } from "./lib/fenced-session-launch.state";
+import {
+  launchDispatchedSession,
+  launchFencedSuccessor,
+} from "./lib/fenced-session-launch.state";
 import {
   dispatchParticipant,
   dispatchSteerComposer,
@@ -1849,6 +1852,14 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
   switchProject: async (ctx, userId, [convId, path]: [string, string]) => {
     const conv = await ctx.db.get(convId as Id<"conversations">);
     if (!conv || conv.user_id !== userId) throw new Error("Not authorized");
+    if (conv.execution_protocol_state) {
+      await launchFencedSuccessor(ctx, userId, {
+        conversationId: conv._id,
+        agentType: fromConvexAgentType(conv.agent_type),
+        projectPath: path,
+      });
+      return;
+    }
     await ctx.db.patch(convId as Id<"conversations">, {
       project_path: path,
       git_root: path,
@@ -1887,6 +1898,8 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
         effort?: string;
         isolated?: boolean;
         worktree_name?: string;
+        cc_account?: string;
+        codex_account?: string;
         stable_mode?: string;
         stable_exclude?: string[];
         target_device_id?: string;
@@ -6071,7 +6084,8 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       if (command !== "reconfigureSession")
         return await ctx.runMutation(fn, args);
       const result = await reconfigureSessionCore(ctx as MutationCtx, args);
-      if (result?.reconfigured === false) throw new ConvexError(result.reason);
+      if (result?.reconfigured === false && result.reason)
+        throw new ConvexError(result.reason);
       return result ?? null;
     } catch (e: any) {
       if (e instanceof ConvexError) throw e;

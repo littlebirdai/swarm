@@ -439,11 +439,14 @@ async function teardownSlotArtifacts(
   if (!slot.workspaceName) return;
   const state = readState(repoRoot, slot.workspaceName);
   if (!state) return;
+  const { worktreeHeld } = await import("../../execution/owned-worktree.js");
+  if (worktreeHeld(state.path)) return;
   try {
     await execFileAsync("git", ["worktree", "remove", "--force", state.path], {
       cwd: repoRoot,
     });
   } catch {
+    if (worktreeHeld(state.path)) return;
     await fs.promises.rm(state.path, { recursive: true, force: true });
   }
   // Why the branch goes too: slot ids repeat (pool-0 is warmed again and

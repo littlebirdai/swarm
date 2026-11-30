@@ -42,6 +42,7 @@ Claim(c, e) ==
   /\ \/ lockConv \in {"none", c} /\ (PinRetiring => disk # "retiring")
      \/ ~PinRetiring /\ disk = "retiring"
   /\ \A x \in E : used[c][x] => x < e
+  /\ EpochSet => ((lockConv = c => lockEpochs = {}) /\ ~\E x \in E : alive[c][x])
   /\ lockConv' = c
   /\ lockEpochs' = IF EpochSet
                    THEN (IF lockConv = c THEN lockEpochs ELSE {}) \cup {e}
@@ -198,6 +199,9 @@ TypeOK ==
 
 NoDualConversation ==
   \A c1, c2 \in C : ((\E e \in E : alive[c1][e]) /\ (\E e \in E : alive[c2][e])) => c1 = c2
+
+OneLiveRun ==
+  \A c \in C : Cardinality({e \in E : alive[c][e]}) <= 1
 
 LockCoversLive ==
   \A c \in C, e \in E : alive[c][e] => lockConv = c

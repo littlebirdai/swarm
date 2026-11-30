@@ -1,3 +1,4 @@
+import { launchFencedSuccessor } from "./lib/fenced-session-launch.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import {
   mutation,
@@ -131,6 +132,21 @@ const reconfigureSessionDefinition = {
         !(await isSessionOwner(ctx, conv._id, userId)))
     )
       throw new Error("Not found");
+    if (conv.execution_protocol_state) {
+      const outcome = await launchFencedSuccessor(ctx, conv.user_id, {
+        conversationId: conv._id,
+        agentType: fromConvexAgentType(conv.agent_type),
+        projectPath: args.project_path,
+        targetDeviceId: args.cloud_device_id ?? args.target_device_id,
+        isolated: args.isolated,
+        model: args.model,
+        effort: args.effort,
+        stableMode: args.stable_mode,
+        stableExclude: args.stable_exclude,
+        callerUserId: userId,
+      });
+      return { reconfigured: outcome === "enrolled" };
+    }
     const targetChanged =
       args.target_device_id !== undefined &&
       args.target_device_id !== conv.owner_device_id;
@@ -470,6 +486,23 @@ export const switchSessionAgent = mutation({
       );
     }
 
+    if (conv.execution_protocol_state) {
+      const outcome = await launchFencedSuccessor(ctx, conv.user_id, {
+        conversationId: conv._id,
+        agentType: fromConvexAgentType(nextAgent),
+        projectPath: conv.project_path || conv.git_root,
+        model: args.model,
+        effort: args.effort,
+        callerUserId: userId,
+      });
+      return {
+        ...sessionCommandResult(conv),
+        switched: outcome === "enrolled",
+        blank,
+        reconstituted: false,
+      };
+    }
+
     const patch: Record<string, any> = { updated_at: Date.now() };
     if (agentChanged) {
       patch.agent_type = args.agent_type;
@@ -621,6 +654,15 @@ export const switchSessionProject = mutation({
       args.conversation_id,
     );
 
+    if (conv.execution_protocol_state) {
+      await launchFencedSuccessor(ctx, conv.user_id, {
+        conversationId: conv._id,
+        agentType: fromConvexAgentType(conv.agent_type),
+        projectPath: args.project_path,
+        callerUserId: userId,
+      });
+      return;
+    }
     const now = Date.now();
 
     await ctx.db.insert("daemon_commands", {

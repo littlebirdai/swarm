@@ -1654,16 +1654,16 @@ export async function probeSecureStorageSupport(
   const probeDir = fs.mkdtempSync(path.join(os.tmpdir(), "cc-store-probe-"));
   let verdict: SecureStorageVerdict = "unknown";
   try {
+    const { scrubProviderEnv } = await import("./execution/provider-env.js");
     const env = {
-      ...(opts.env ?? process.env),
+      ...scrubProviderEnv(process.env),
+      ...opts.env,
       CLAUDE_SECURESTORAGE_CONFIG_DIR: probeDir,
     };
     const exec =
       opts.execImpl ??
       (async (bin: string, args: string[], e: NodeJS.ProcessEnv) => {
         const { execFile } = await import("./proc.js");
-        // `auth status` exits non-zero when nobody is signed in — which is the
-        // answer we are hoping for — so the output is the verdict, not the code.
         return new Promise<string>((resolve, reject) => {
           execFile(
             bin,

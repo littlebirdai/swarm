@@ -1,4 +1,3 @@
-import { enqueueStartSession } from "./devices";
 import {
   insertConversationWithStatus,
   patchConversationLifecycle,
@@ -564,10 +563,7 @@ export async function provisionStandingAgent(
       short_id: conversationId.toString().slice(0, 7),
     });
 
-    const start = args.transfersPendingTurns
-      ? enqueueStartSession
-      : enqueueFreshLocalSession;
-    await start(ctx, hostUserId, {
+    await enqueueFreshLocalSession(ctx, hostUserId, {
       conversationId,
       agentType: fromConvexAgentType(agentType),
       projectPath: args.project_path,
@@ -616,20 +612,25 @@ export async function provisionStandingAgent(
 
   if (args.bootstrap !== false) {
     const conversation = await ctx.db.get(conversationId);
-    await enqueuePendingMessage(ctx, conversation, hostUserId, {
-      client_id: `anchor-bootstrap:${args.role?._id ?? anchorId}:${conversationId}`,
-      content: bootstrapMessage({
-        name,
-        scopeType: args.scope_type,
-        scopeLabel,
-        ownerName,
-        teamName,
-        persona: args.persona,
-        role: args.role?.bootstrap,
-        sharedWithTeam: await sharedTeamOf(ctx, args.scope_type, conversation),
-        cleanChat: true,
-      }),
-    });
+    if (conversation?.status !== "completed")
+      await enqueuePendingMessage(ctx, conversation, hostUserId, {
+        client_id: `anchor-bootstrap:${args.role?._id ?? anchorId}:${conversationId}`,
+        content: bootstrapMessage({
+          name,
+          scopeType: args.scope_type,
+          scopeLabel,
+          ownerName,
+          teamName,
+          persona: args.persona,
+          role: args.role?.bootstrap,
+          sharedWithTeam: await sharedTeamOf(
+            ctx,
+            args.scope_type,
+            conversation,
+          ),
+          cleanChat: true,
+        }),
+      });
   }
 
   return {

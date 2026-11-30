@@ -58,6 +58,11 @@ export async function restoreRunWorktree(
     )
   )
     return "present";
+  const { worktreeHolder } = await import("../execution/owned-worktree.js");
+  const holder = worktreeHolder(
+    path.join(repoRoot, ".codecast", "worktrees", name),
+  );
+  if (holder) throw new Error(`Worktree ${name} is held by ${holder}`);
   const has = (ref: string) => {
     try {
       git("show-ref", "--verify", "--quiet", ref);

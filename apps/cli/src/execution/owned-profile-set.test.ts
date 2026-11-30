@@ -1,11 +1,22 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { OwnedProfileSet, type OwnedRuntimeProfile } from "./driver.js";
+
+let clock: ReturnType<typeof spyOn<typeof performance, "now">> | undefined;
+afterEach(() => {
+  clock?.mockRestore();
+  clock = undefined;
+});
+function at(time: number): void {
+  clock ??= spyOn(performance, "now");
+  clock.mockReturnValue(time);
+}
 
 const codex = strictStub<OwnedRuntimeProfile>("codex profile", {
   agent: "codex",
   provider: { agent: "codex", version: "0.153.4" },
   checkVersion: null,
+  versionStamp: undefined,
 });
 
 function claude(check: OwnedRuntimeProfile["checkVersion"]) {
@@ -13,6 +24,7 @@ function claude(check: OwnedRuntimeProfile["checkVersion"]) {
     agent: "claude",
     provider: { agent: "claude", version: "2.1.319" },
     checkVersion: check,
+    versionStamp: undefined,
   });
 }
 
@@ -31,7 +43,8 @@ test("a failed gated() load transitions unready agents to failed and retries on 
     (message) => logs.push(message),
   );
   expect(set.gateState("claude")).toEqual({ status: "unknown" });
-  await set.checkVersions(1_000);
+  at(1_000);
+  await set.checkVersions();
   expect(set.ownedAgents()).toEqual(["codex"]);
   expect(set.gateState("claude")).toEqual({
     status: "failed",
@@ -39,7 +52,8 @@ test("a failed gated() load transitions unready agents to failed and retries on 
     detail: "import failed",
   });
   expect(logs.join("\n")).toContain("import failed");
-  await set.checkVersions(6_000);
+  at(6_000);
+  await set.checkVersions();
   expect(loads).toBe(2);
   expect(set.ownedAgents()).toEqual(["codex", "claude"]);
   expect(set.gateState("claude")).toEqual({
@@ -57,6 +71,7 @@ test("a failed probe retries on a later check while an unsupported probe is not 
       strictStub<OwnedRuntimeProfile>("codex profile", {
         agent: "codex",
         provider: { agent: "codex", version: "0.153.4" },
+        versionStamp: undefined,
         checkVersion: async () => {
           codexAttempts += 1;
           return {
@@ -76,7 +91,8 @@ test("a failed probe retries on a later check while an unsupported probe is not 
     ],
     () => {},
   );
-  await set.checkVersions(1_000);
+  at(1_000);
+  await set.checkVersions();
   expect(set.gateState("codex").status).toBe("unsupported");
   expect(set.gateState("claude")).toEqual({
     status: "failed",
@@ -84,10 +100,12 @@ test("a failed probe retries on a later check while an unsupported probe is not 
   });
   expect(set.ownedAgents()).toEqual([]);
 
-  await set.checkVersions(2_000);
+  at(2_000);
+  await set.checkVersions();
   expect(claudeAttempts).toBe(1);
 
-  await set.checkVersions(6_000);
+  at(6_000);
+  await set.checkVersions();
   expect(codexAttempts).toBe(1);
   expect(claudeAttempts).toBe(2);
   expect(set.ownedAgents()).toEqual(["claude"]);
@@ -97,8 +115,7 @@ test("a failed probe retries on a later check while an unsupported probe is not 
   });
 });
 
-test("admit catch keeps terminal gate state and clears checking in finally when log throws", async () => {
-  let shouldThrow = true;
+test("the gate clears a completed unsupported probe", async () => {
   const set = new OwnedProfileSet(
     [],
     async () => [
@@ -109,17 +126,16 @@ test("admit catch keeps terminal gate state and clears checking in finally when 
         minVersion: "2.1.319",
       })),
     ],
-    () => {
-      if (shouldThrow) {
-        shouldThrow = false;
-        throw new Error("log sink failed");
-      }
-    },
+    () => {},
   );
-  await set.checkVersions(1_000);
+  at(1_000);
+  await set.checkVersions();
   expect(set.gateState("claude").status).toBe("unsupported");
-  expect(set.unsupportedAgents()).toHaveLength(1);
-  await set.checkVersions(10_000);
+  expect(
+    set.agentStatuses().filter(({ status }) => status === "unsupported"),
+  ).toHaveLength(1);
+  at(10_000);
+  await set.checkVersions();
   expect(set.gateState("claude").status).toBe("unsupported");
 });
 
@@ -156,4 +172,36 @@ test("gateState transitions through unknown, probing, and unsupported", async ()
     minVersion: "2.1.319",
   });
   expect(set.ownedAgents()).toEqual([]);
+});
+
+test("replacing the installed executable rechecks supported and unsupported versions", async () => {
+  let stamp = "good-install";
+  const set = new OwnedProfileSet(
+    [],
+    async () => [
+      strictStub<OwnedRuntimeProfile>("claude profile", {
+        agent: "claude",
+        provider: { agent: "claude", version: "2.1.319" },
+        versionStamp: () => stamp,
+        checkVersion: async () =>
+          stamp === "downgrade"
+            ? {
+                status: "unsupported",
+                reason: "version-too-old",
+                minVersion: "2.1.319",
+                version: "2.1.318",
+              }
+            : { status: "supported", version: "2.1.326" },
+      }),
+    ],
+    () => {},
+  );
+  await set.checkVersions();
+  expect(set.ownedAgents()).toEqual(["claude"]);
+  stamp = "downgrade";
+  await set.checkVersions();
+  expect(set.ownedAgents()).toEqual([]);
+  stamp = "upgrade";
+  await set.checkVersions();
+  expect(set.ownedAgents()).toEqual(["claude"]);
 });

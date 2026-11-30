@@ -174,16 +174,6 @@ const runProcess: Runner = (bin, args, { timeoutMs, cwd, env }) =>
     });
   });
 
-/** The launching session's markers stay out of the probe's env, so its hooks do not report into this session. */
-const DROP_ENV = [
-  "CLAUDECODE",
-  "CLAUDE_CODE_ENTRYPOINT",
-  "CODECAST_LAUNCH_TOKEN",
-  "CODECAST_SESSION_ID",
-  "TMUX",
-  "TMUX_PANE",
-];
-
 export async function preflightAgents(
   opts: {
     agents?: Array<AgentPreflight["agent"]>;
@@ -205,12 +195,12 @@ export async function preflightAgents(
     (s) => !opts.agents || opts.agents.includes(s.agent),
   );
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "cast-preflight-"));
+  const { scrubProviderEnv } = await import("./execution/provider-env.js");
   const env: NodeJS.ProcessEnv = {
-    ...process.env,
+    ...scrubProviderEnv(process.env),
     PATH: searchPath,
     ...callEnv(false),
   };
-  for (const k of DROP_ENV) delete env[k];
   try {
     return await Promise.all(
       specs.map(async (spec): Promise<AgentPreflight> => {

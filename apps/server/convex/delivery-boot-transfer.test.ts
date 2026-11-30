@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import {
   boot,
@@ -100,15 +101,12 @@ for (const state of ["claimed", "delivery-started", "ambiguous"] as const) {
           });
         }
         await expect(
-          t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+          registerFixtureBoot(t, {
             ...device,
             api_token: wrongDevice,
           }),
         ).rejects.toThrow("DAEMON_DEVICE_MISMATCH");
-        await t.mutation(
-          api.executionBindings.registerExecutionDaemonBoot,
-          device,
-        );
+        await registerFixtureBoot(t, device);
         await expect(
           adopt(replacementBoot, machine, wrongDevice),
         ).rejects.toThrow("DAEMON_DEVICE_MISMATCH");
@@ -357,7 +355,7 @@ test("adopting a pending binding leaves the current delivery slot intact", async
     daemon_boot_id: "replacement",
     api_token: bearer,
   };
-  await t.mutation(api.executionBindings.registerExecutionDaemonBoot, device);
+  await registerFixtureBoot(t, device);
   expect(
     await t.mutation(api.executionBindings.claimExecutionStart, {
       ...device,
@@ -398,7 +396,7 @@ test.each([
       daemon_boot_id: "replacement",
       api_token: bearer,
     };
-    await t.mutation(api.executionBindings.registerExecutionDaemonBoot, device);
+    await registerFixtureBoot(t, device);
     await t.run(({ db }) =>
       db.patch(conversation, { owner_device_id: ownerDevice }),
     );

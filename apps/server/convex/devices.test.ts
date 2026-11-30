@@ -1,3 +1,4 @@
+import { enqueueLegacyStartSession } from "./devices";
 import { describe, expect, test } from "bun:test";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import { enqueueStartSession, planConversationOwnershipClaim } from "./devices";
@@ -119,7 +120,7 @@ describe("enqueueStartSession execution-protocol gate", () => {
         daemon_commands: [],
       });
       await expect(
-        enqueueStartSession({ db } as any, USER, {
+        enqueueLegacyStartSession({ db } as any, USER, {
           conversationId: CONVERSATION,
           agentType: "claude",
         }),
@@ -134,7 +135,7 @@ describe("enqueueStartSession execution-protocol gate", () => {
       devices: [],
       daemon_commands: [],
     });
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
     });
@@ -170,7 +171,7 @@ describe("enqueueStartSession codecast default model", () => {
 
   test("no explicit model → user default rides the command and stamps the badge", async () => {
     const db = seed({ default_models: { claude: "fable" } });
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
     });
@@ -180,7 +181,7 @@ describe("enqueueStartSession codecast default model", () => {
 
   test("explicit per-session model wins over the default", async () => {
     const db = seed({ default_models: { claude: "fable" } });
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
       model: "sonnet",
@@ -193,7 +194,7 @@ describe("enqueueStartSession codecast default model", () => {
       { default_models: { claude: "fable" } },
       { model: "claude-sonnet" },
     );
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
     });
@@ -203,7 +204,7 @@ describe("enqueueStartSession codecast default model", () => {
 
   test("no default → no model on the command (agent's own default decides)", async () => {
     const db = seed({});
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
     });
@@ -213,7 +214,7 @@ describe("enqueueStartSession codecast default model", () => {
 
   test("unlaunchable default (menu key) is ignored", async () => {
     const db = seed({ default_models: { claude: "menu:Sonnet (1M context)" } });
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
     });
@@ -222,7 +223,7 @@ describe("enqueueStartSession codecast default model", () => {
 
   test("default is per client: codex default doesn't leak onto a claude launch", async () => {
     const db = seed({ default_models: { codex: "gpt-5.5" } });
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
     });
@@ -269,7 +270,7 @@ describe("enqueueStartSession Claude account token", () => {
       },
     ]);
 
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
     });
@@ -283,7 +284,7 @@ describe("enqueueStartSession Claude account token", () => {
   test("falls back to the keychain when the active account has no live token", async () => {
     const db = seed([{ name: "account-a", email: "a@x.com" }]);
 
-    await enqueueStartSession({ db } as any, USER, {
+    await enqueueLegacyStartSession({ db } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
     });
@@ -429,7 +430,7 @@ describe("enqueueStartSession cloud placement chokepoint", () => {
       }),
     );
     expect(
-      await enqueueStartSession({ db: d } as any, USER, {
+      await enqueueLegacyStartSession({ db: d } as any, USER, {
         conversationId: CONVERSATION,
         agentType: "claude",
         model: "opus",
@@ -441,7 +442,7 @@ describe("enqueueStartSession cloud placement chokepoint", () => {
 
   test("caller=runner + own cloud host + a laptop folder → parked with a cloud_spawn, no start", async () => {
     const d = db(row());
-    const id = await enqueueStartSession({ db: d } as any, USER, {
+    const id = await enqueueLegacyStartSession({ db: d } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
       targetDeviceId: `host-${USER}`,
@@ -464,7 +465,7 @@ describe("enqueueStartSession cloud placement chokepoint", () => {
         worktree_path: "/home/ubuntu/work/app/.codecast/worktrees/x",
       }),
     );
-    await enqueueStartSession({ db: d } as any, USER, {
+    await enqueueLegacyStartSession({ db: d } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
       targetDeviceId: `host-${USER}`,
@@ -476,7 +477,7 @@ describe("enqueueStartSession cloud placement chokepoint", () => {
 
   test("no callerUserId (a relaunch path) keeps the plain start", async () => {
     const d = db(row());
-    await enqueueStartSession({ db: d } as any, USER, {
+    await enqueueLegacyStartSession({ db: d } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
       targetDeviceId: `host-${USER}`,
@@ -510,7 +511,7 @@ describe("enqueueStartSession cloud placement chokepoint", () => {
       daemon_commands: [],
     });
     expect(
-      await enqueueStartSession({ db: d } as any, USER, {
+      await enqueueLegacyStartSession({ db: d } as any, USER, {
         conversationId: CONVERSATION,
         agentType: "claude",
         targetDeviceId: `host-${USER}`,
@@ -528,7 +529,7 @@ describe("enqueueStartSession cloud placement chokepoint", () => {
       devices: [host(), laptop()],
       daemon_commands: [],
     });
-    await enqueueStartSession({ db: free } as any, USER, {
+    await enqueueLegacyStartSession({ db: free } as any, USER, {
       conversationId: CONVERSATION,
       agentType: "claude",
       targetDeviceId: `host-${USER}`,
@@ -543,7 +544,7 @@ describe("enqueueStartSession cloud placement chokepoint", () => {
       [host(BOT), laptop(BOT)],
       [{ _id: BOT, is_bot: true }],
     );
-    await enqueueStartSession({ db: d } as any, BOT, {
+    await enqueueLegacyStartSession({ db: d } as any, BOT, {
       conversationId: CONVERSATION,
       agentType: "claude",
       targetDeviceId: `host-${BOT}`,

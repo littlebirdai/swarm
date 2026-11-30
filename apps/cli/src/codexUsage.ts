@@ -21,7 +21,6 @@ import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import { spawn } from "./proc.js";
-import { agentSpawnPath } from "./agentSpawnPath.js";
 import { defaultConfigDir } from "./config/configDir.js";
 
 export interface CodexUsageWindow {
@@ -290,9 +289,10 @@ export function parseRateLimitsReadResult(
 /** One JSON-RPC round trip against a short-lived `codex app-server`:
  * initialize → account/rateLimits/read → kill. Resolves null on any failure
  * (missing binary, logged out, timeout) — callers fall back to rollout logs. */
-export function fetchRateLimitsViaAppServer(
+export async function fetchRateLimitsViaAppServer(
   opts: { codexBinary?: string; timeoutMs?: number; codexHome?: string } = {},
 ): Promise<any | null> {
+  const { ownedProviderEnv } = await import("./execution/provider-env.js");
   const binary = opts.codexBinary ?? "codex";
   const timeoutMs = opts.timeoutMs ?? 20_000;
   return new Promise((resolve) => {
@@ -300,18 +300,10 @@ export function fetchRateLimitsViaAppServer(
     try {
       child = spawn(binary, ["app-server"], {
         stdio: ["pipe", "pipe", "ignore"],
-        env: {
-          ...process.env,
-          // Point the probe at a saved profile's auth snapshot instead of the
-          // machine's active login (multi-account metering). Verified: the
-          // app-server honors CODEX_HOME, and its initialize response echoes
-          // the home it used. Probe the ACTIVE login without this override —
-          // a probe can refresh tokens, and refreshing from a copy can rotate
-          // the refresh token out from under the real login. For dormant
-          // snapshots, copy a rewritten auth.json back to the profile store.
-          ...(opts.codexHome ? { CODEX_HOME: opts.codexHome } : {}),
-          PATH: agentSpawnPath(),
-        },
+        env: ownedProviderEnv("codex", {
+          agent: "codex",
+          home: opts.codexHome ?? codexHome(),
+        }),
       });
     } catch {
       return resolve(null);

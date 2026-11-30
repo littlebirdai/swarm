@@ -121,6 +121,7 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
       }
     }
     const ccAccount = optionalString(raw.ccAccount, "cc account");
+    const codexAccount = optionalString(raw.codexAccount, "codex account");
     const stableMode = optionalString(raw.stableMode, "stable mode");
     let stableExclude: string[] | undefined;
     if (raw.stableExclude !== undefined) {
@@ -137,6 +138,7 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
       ...(raw.isolated === undefined ? {} : { isolated: raw.isolated }),
       ...(worktreeName === undefined ? {} : { worktreeName }),
       ...(ccAccount === undefined ? {} : { ccAccount }),
+      ...(codexAccount === undefined ? {} : { codexAccount }),
       ...(stableMode === undefined ? {} : { stableMode }),
       ...(stableExclude === undefined ? {} : { stableExclude }),
     };
@@ -172,6 +174,7 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
 export interface BindingWork {
   state: string;
   daemonBootMatch: boolean;
+  stopRequested?: boolean;
   request: EnsureBindingRequest;
   binding?: ReadyBinding;
 }
@@ -213,6 +216,7 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
       return {
         state,
         daemonBootMatch: binding.daemonBootMatch,
+        stopRequested: binding.stopRequested === true,
         request: parseEnsureRequest(binding.request),
         ...(binding.binding === undefined
           ? {}
@@ -290,4 +294,35 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
       ...(moveSource ? { moveSource } : {}),
     };
   });
+}
+
+export interface WorktreeRetirement {
+  id: string;
+  conversationId: string;
+  projectPath: string;
+  worktreePath: string;
+  worktreeName: string;
+  epoch: number;
+}
+
+export function parseExecutionFeed(value: unknown) {
+  const feed = object(value, "execution feed");
+  if (!Array.isArray(feed.pendingWorktreeRetirements))
+    throw new TypeError("Invalid worktree retirement list");
+  return {
+    work: parseWork(feed.work),
+    pendingWorktreeRetirements: feed.pendingWorktreeRetirements.map(
+      (raw): WorktreeRetirement => {
+        const row = object(raw, "worktree retirement");
+        return {
+          id: string(row.id, "worktree retirement id"),
+          conversationId: string(row.conversationId, "conversation id"),
+          projectPath: string(row.projectPath, "project path"),
+          worktreePath: string(row.worktreePath, "worktree path"),
+          worktreeName: string(row.worktreeName, "worktree name"),
+          epoch: integer(row.epoch, "retired epoch"),
+        };
+      },
+    ),
+  };
 }

@@ -1,3 +1,7 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+} from "./execution-boot.testkit";
 import { expect, jest } from "bun:test";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { asUser } from "./database.testkit";
@@ -37,7 +41,7 @@ export async function moveDriverFixture(register = true, crossAccount = true) {
   });
   const bearer = presentToken("move-driver-token", device);
   const registerTarget = (daemonBoot = targetBoot) =>
-    f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    registerFixtureBoot(f.t, {
       api_token: bearer,
       owner_device_id: device,
       daemon_boot_id: daemonBoot,
@@ -108,7 +112,7 @@ export async function moveDriverFixture(register = true, crossAccount = true) {
       api_token: token,
       protocol_version: 1,
     };
-    const work = await f.t.query(api.executionBindings.listExecutionWork, {
+    const work = await fixtureExecutionWork(f.t, {
       ...auth,
       capabilities,
     });

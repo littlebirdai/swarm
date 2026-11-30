@@ -1,9 +1,5 @@
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import {
-  normalizedOwnedAgents,
-  ownedRuntimeHandle,
-  type OwnedAgent,
-} from "@codecast/agent-clients/executionBinding";
+import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import {
   authorizeMoveBinding,
   type MoveBindingCredential,
@@ -36,38 +32,14 @@ import {
 } from "./delivery-slot.state";
 import { clearEventTurn } from "./edge/runEvents";
 import { canRecoverQueueAfterSteer } from "./execution-queue.reads";
-import { flagUnownedBootSessions } from "./unowned-boot.state";
-
-export async function registeredDaemonBoot(
-  ctx: DbCtx,
-  userId: Id<"users">,
-  ownerDeviceId: string,
-): Promise<any | null> {
-  return await (ctx.db as any)
-    .query("execution_daemon_boots")
-    .withIndex("by_user_device", (q: any) =>
-      q.eq("user_id", userId).eq("owner_device_id", ownerDeviceId),
-    )
-    .first();
-}
-
-export function bootOwnsAgent(
-  boot: { owned_agents?: readonly string[] } | null | undefined,
-  agent: string,
-): boolean {
-  return boot?.owned_agents?.includes(agent) === true;
-}
-
-export function bootUnsupportedAgentMessage(
-  boot:
-    | { unsupported_agents?: ReadonlyArray<{ agent: string; message: string }> }
-    | null
-    | undefined,
-  agent: string,
-): string | undefined {
-  return boot?.unsupported_agents?.find((entry) => entry.agent === agent)
-    ?.message;
-}
+import { bootOwnsAgent, registeredDaemonBoot } from "./execution-boot.state";
+export {
+  bootOwnsAgent,
+  ownedAgentsOf,
+  registeredDaemonBoot,
+  registerExecutionDaemonBootInDb,
+  startExecutionDaemonBootInDb,
+} from "./execution-boot.state";
 
 export async function requireOwnedRuntimeBoot(
   ctx: DbCtx,
@@ -85,71 +57,6 @@ export async function requireOwnedRuntimeBoot(
       `the daemon boot did not offer owned ${target.requestedAgent} sessions`,
     );
   }
-}
-
-/**
- * Record the device's current fenced-execution daemon boot. The daemon is a
- * per-device singleton, so the registered boot is the only boot allowed to
- * adopt bindings stranded by its predecessors; every other boot id (including
- * a dead boot's late-arriving claim) stays fenced out.
- */
-export async function registerExecutionDaemonBootInDb(
-  ctx: DbCtx,
-  userId: Id<"users">,
-  args: {
-    ownerDeviceId: string;
-    daemonBootId: string;
-    ownedAgents?: readonly OwnedAgent[];
-    unsupportedAgents?: ReadonlyArray<{ agent: OwnedAgent; message: string }>;
-    now: number;
-  },
-): Promise<{ registered: true }> {
-  requireNonEmpty(args.ownerDeviceId, "ownerDeviceId");
-  requireNonEmpty(args.daemonBootId, "daemonBootId");
-  const existing = await registeredDaemonBoot(ctx, userId, args.ownerDeviceId);
-  const owned = normalizedOwnedAgents(args.ownedAgents);
-  const unsupported = (args.unsupportedAgents ?? [])
-    .filter((entry) => !owned.includes(entry.agent))
-    .map((entry) => ({ agent: entry.agent, message: entry.message.trim() }))
-    .filter((entry) => entry.message.length > 0);
-  const unsupportedKey = unsupported
-    .map((entry) => `${entry.agent}:${entry.message}`)
-    .join("\0");
-  const existingUnsupportedKey = (
-    (existing?.unsupported_agents ?? []) as ReadonlyArray<{
-      agent: string;
-      message: string;
-    }>
-  )
-    .map((entry) => `${entry.agent}:${entry.message}`)
-    .join("\0");
-  if (
-    existing?.daemon_boot_id === args.daemonBootId &&
-    (existing.owned_agents ?? []).join() === owned.join() &&
-    existingUnsupportedKey === unsupportedKey
-  )
-    return { registered: true };
-  await flagUnownedBootSessions(ctx, userId, args.ownerDeviceId, owned);
-  const ownedAgents = owned.length ? owned : undefined;
-  const unsupportedAgents = unsupported.length ? unsupported : undefined;
-  if (existing) {
-    await ctx.db.patch(existing._id, {
-      daemon_boot_id: args.daemonBootId,
-      registered_at: args.now,
-      owned_agents: ownedAgents,
-      unsupported_agents: unsupportedAgents,
-    });
-    return { registered: true };
-  }
-  await ctx.db.insert("execution_daemon_boots" as any, {
-    user_id: userId,
-    owner_device_id: args.ownerDeviceId,
-    daemon_boot_id: args.daemonBootId,
-    registered_at: args.now,
-    owned_agents: ownedAgents,
-    unsupported_agents: unsupportedAgents,
-  });
-  return { registered: true };
 }
 
 export async function claimExecutionStartInDb(
@@ -266,7 +173,11 @@ export async function claimExecutionStartInDb(
     );
     if (
       registration?.daemon_boot_id !== args.daemonBootId ||
+      (bootTransfer &&
+        needsOwnedRuntime &&
+        registration.reconciled_at === undefined) ||
       (needsOwnedRuntime &&
+        (binding.state !== "ready" || bootTransfer) &&
         !bootOwnsAgent(registration, binding.requested_agent))
     ) {
       return {

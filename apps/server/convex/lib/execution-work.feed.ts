@@ -1,9 +1,6 @@
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import {
-  normalizedOwnedAgents,
-  type OwnedAgent,
-} from "@codecast/agent-clients/executionBinding";
-import { registeredDaemonBoot } from "./execution-daemon.state";
+import { type OwnedAgent } from "@codecast/agent-clients/executionBinding";
+import { ownedAgentsOf, registeredDaemonBoot } from "./execution-daemon.state";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { isConversationSafetyBlocked } from "../conversationSafety";
@@ -69,29 +66,23 @@ export async function executionWorkFor(
   const baseCapabilities = args.capabilities.filter(
     (capability) => capability !== STEER_BATON_CAPABILITY,
   );
-  const boot =
-    boundToDevice && args.owned_agents?.length
-      ? await registeredDaemonBoot(ctx, userId, device)
-      : null;
-  const ownedAgents: readonly string[] =
-    boot?.daemon_boot_id === args.daemon_boot_id
-      ? normalizedOwnedAgents(args.owned_agents).filter((agent) =>
-          boot.owned_agents?.includes(agent),
+  const boot = boundToDevice
+    ? await registeredDaemonBoot(ctx, userId, device)
+    : null;
+  const currentBoot = boot?.daemon_boot_id === args.daemon_boot_id;
+  const ownedAgents: readonly string[] = currentBoot ? ownedAgentsOf(boot) : [];
+  const pendingPromptAnswers = currentBoot
+    ? await ctx.db
+        .query("edge_prompt_answers")
+        .withIndex("by_device_boot_pending", (q) =>
+          q
+            .eq("owner_user_id", userId)
+            .eq("device_id", device)
+            .eq("boot", args.daemon_boot_id)
+            .eq("finished_at", undefined),
         )
-      : [];
-  const pendingPromptAnswers =
-    boundToDevice && ownedAgents.length > 0
-      ? await ctx.db
-          .query("edge_prompt_answers")
-          .withIndex("by_device_boot_pending", (q) =>
-            q
-              .eq("owner_user_id", userId)
-              .eq("device_id", device)
-              .eq("boot", args.daemon_boot_id)
-              .eq("finished_at", undefined),
-          )
-          .take(32)
-      : [];
+        .take(32)
+    : [];
   const pendingPromptAnswerByConversation = new Map<string, string>();
   for (const row of pendingPromptAnswers) {
     const id = String(row.conversation_id);
@@ -171,6 +162,12 @@ export async function executionWorkFor(
         continue;
       if (
         binding.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
+        !(
+          currentBoot &&
+          binding.state === "ready" &&
+          binding.daemon_boot_id === args.daemon_boot_id
+        ) &&
+        !binding.owned_stop_requested &&
         !ownedAgents.includes(binding.requested_agent)
       )
         continue;
@@ -194,6 +191,7 @@ export async function executionWorkFor(
       bindings.push({
         state: binding.state,
         daemonBootMatch: binding.daemon_boot_id === args.daemon_boot_id,
+        stopRequested: binding.owned_stop_requested === true,
         request: executionRequestWire(binding),
         ...(hasRuntimeEvidence && !binding.pre_ready_disposition
           ? { binding: bindingEvidenceWire(binding) }
@@ -235,7 +233,12 @@ export async function executionWorkFor(
     const moveSource =
       move || !boundToDevice ? undefined : sourceMoveFor(head, bindings);
     if (bindings.length > 0 || pendingIntent) {
-      const watchesInbox = watchesOwnedInbox(head, bindings, ownedAgents);
+      const watchesInbox = watchesOwnedInbox(
+        head,
+        bindings,
+        ownedAgents,
+        currentBoot ? args.daemon_boot_id : undefined,
+      );
       const turn =
         watchesInbox && head.current_epoch !== undefined
           ? await ctx.db
@@ -272,5 +275,23 @@ export async function executionWorkFor(
       });
     }
   }
-  return work;
+  const retirements = currentBoot
+    ? await ctx.db
+        .query("pending_worktree_retirements")
+        .withIndex("by_owner_device_key", (q) =>
+          q.eq("owner_user_id", userId).eq("owner_device_id", device),
+        )
+        .take(32)
+    : [];
+  return {
+    work,
+    pendingWorktreeRetirements: retirements.map((row) => ({
+      id: String(row._id),
+      conversationId: String(row.conversation_id),
+      epoch: row.epoch,
+      projectPath: row.project_path,
+      worktreePath: row.worktree_path,
+      worktreeName: row.worktree_name,
+    })),
+  };
 }

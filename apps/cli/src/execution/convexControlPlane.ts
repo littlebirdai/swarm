@@ -2,6 +2,7 @@ import {
   parseReadyBinding,
   parseStartedDeliveryPermit,
   type OwnedAgent,
+  type OwnedAgentStatus,
   type ReadyBinding,
   type StartedDeliveryPermit,
   type StructuredFailure,
@@ -107,6 +108,7 @@ function targetWire(request: EnsureBindingRequest): Record<string, unknown> {
           isolated: request.target.isolation.isolated,
           worktree_name: request.target.isolation.worktreeName,
           cc_account: request.target.isolation.ccAccount,
+          codex_account: request.target.isolation.codexAccount,
           stable_mode: request.target.isolation.stableMode,
           stable_exclude: request.target.isolation.stableExclude,
         }
@@ -256,25 +258,40 @@ function parseClaimedPermit(value: unknown): ClaimedDeliveryPermit {
 export class ConvexExecutionControlPlane implements ExecutionControlPlane {
   constructor(private readonly transport: ExecutionConvexTransport) {}
 
+  async startBoot(
+    ownerDeviceId: string,
+    daemonBootId: string,
+  ): Promise<number> {
+    const value = await this.transport.executionControlMutation(
+      "startExecutionDaemonBoot",
+      {
+        owner_device_id: ownerDeviceId,
+        daemon_boot_id: daemonBootId,
+      },
+    );
+    return positive(record(value, "boot start").boot_number, "boot number");
+  }
+
   async registerBoot(input: {
     ownerDeviceId: string;
     daemonBootId: string;
-    ownedAgents: readonly OwnedAgent[];
-    unsupportedAgents?: ReadonlyArray<{ agent: OwnedAgent; message: string }>;
-  }): Promise<void> {
-    await this.transport.executionControlMutation(
+    bootNumber: number;
+    seq: number;
+    agentStatuses: readonly OwnedAgentStatus[];
+  }): Promise<"accepted" | "superseded"> {
+    const result = await this.transport.executionControlMutation(
       "registerExecutionDaemonBoot",
       {
         owner_device_id: input.ownerDeviceId,
         daemon_boot_id: input.daemonBootId,
-        ...(input.ownedAgents.length && {
-          owned_agents: [...input.ownedAgents],
-        }),
-        ...(input.unsupportedAgents?.length && {
-          unsupported_agents: [...input.unsupportedAgents],
-        }),
+        boot_number: input.bootNumber,
+        registration_seq: input.seq,
+        agent_statuses: [...input.agentStatuses],
       },
     );
+    const { status } = record(result, "boot registration");
+    if (status === "accepted" || status === "superseded") return status;
+    throw new Error("Invalid boot registration reply");
   }
 
   async claimStart(request: ClaimStartRequest): Promise<StartClaimResult> {
@@ -390,6 +407,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     expectedCurrentEpoch: number;
     policy: "drain-current" | "cancel-unstarted";
     request: EnsureBindingRequest;
+    fencingToken?: string;
   }): Promise<{ created: boolean; epoch: number; admissionBoundary: number }> {
     const result = record(
       await this.transport.executionControlMutation(
@@ -400,6 +418,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
           expected_current_epoch: input.expectedCurrentEpoch,
           policy: input.policy,
           target: targetWire(input.request),
+          fencing_token: input.fencingToken,
         },
       ),
       "successor proposal",
@@ -496,6 +515,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     binding: ReadyBinding,
     disposition: "stopped" | "quarantined",
     reason: string,
+    fencingToken?: string,
   ): Promise<{ accepted: boolean }> {
     const result = record(
       await this.transport.executionControlMutation(
@@ -509,6 +529,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
           runtime_id: binding.runtimeId,
           disposition,
           reason,
+          fencing_token: fencingToken,
         },
       ),
       "runtime disposition",

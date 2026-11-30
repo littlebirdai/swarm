@@ -1,3 +1,8 @@
+import {
+  fixtureExecutionWork,
+  registerFixtureBoot,
+  registerFixtureBootInDb,
+} from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import {
   OWNED_RUNTIMES,
@@ -14,10 +19,7 @@ import {
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
-import {
-  publishStartOutcomeInDb,
-  registerExecutionDaemonBootInDb,
-} from "./lib/execution-daemon.state";
+import { publishStartOutcomeInDb } from "./lib/execution-daemon.state";
 import { enqueuePendingMessage } from "./pendingMessages";
 import { enrollLocalOwnedLaunch } from "./lib/fenced-session-launch.state";
 import { unownedRuntimeError } from "./lib/unowned-boot.state";
@@ -46,7 +48,7 @@ async function launch(
     });
   });
   const register = (owned_agents: OwnedAgent[]) =>
-    f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    registerFixtureBoot(f.t, {
       owner_device_id: machine,
       daemon_boot_id: boot,
       api_token: f.bearer,
@@ -111,7 +113,7 @@ async function launch(
       capabilities: ownedCapabilities,
     });
   const listWork = (owned_agents?: OwnedAgent[]) =>
-    f.t.query(api.executionBindings.listExecutionWork, {
+    fixtureExecutionWork(f.t, {
       owner_device_id: machine,
       daemon_boot_id: boot,
       protocol_version: 1,
@@ -153,15 +155,14 @@ test.each([
   ["claude_code", ["codex"]],
   ["codex", ["claude"]],
 ] as const)(
-  "a %s launch keeps the legacy start when the boot owns only %j",
+  "a %s launch fails visibly when the boot owns only %j",
   async (agentType, owned) => {
     const f = await launch(agentType, [...owned]);
     const state = await f.inspect();
     expect(state.conversation?.execution_protocol_state).toBeUndefined();
     expect(state.head).toBeNull();
-    expect(state.commands).toMatchObject([
-      { command: "start_session", target_device_id: machine },
-    ]);
+    expect(state.commands).toHaveLength(0);
+    expect(state.conversation?.session_error).toContain("Owned launch failed");
   },
 );
 
@@ -191,7 +192,7 @@ test("an owned launch with start.prompt enrolls fenced and enqueues the prompt",
       local_project_roots: ["/fixture"],
     });
   });
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -244,7 +245,7 @@ test("an owned launch carries stable_mode, stable_exclude, and cc_account on the
       local_project_roots: ["/fixture"],
     });
   });
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -302,7 +303,7 @@ test("an owned launch with an invalid worktree_name returns failed and enqueuePe
       local_project_roots: ["/fixture"],
     });
   });
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,
@@ -448,23 +449,17 @@ test("a boot that stops owning Claude cannot claim the owned Claude start", asyn
   expect(await f.claimStart()).toMatchObject({ state: "claimed" });
 });
 
-test("the work feed gives the owned Claude inbox only to a handshake that owns Claude", async () => {
+test("the current boot keeps its ready Claude work after a downgrade", async () => {
   const f = await launch("claude_code", ["claude"]);
   await f.claimStart();
   await f.publishReady(claudeHandle);
-  const item = expect.objectContaining({ conversationId: f.conversation });
-  expect(await f.listWork()).not.toContainEqual(item);
-  expect(await f.listWork(["codex"])).not.toContainEqual(item);
-  expect(await f.listWork(["claude"])).toContainEqual(
+  await f.register(["codex"]);
+  expect(await f.listWork(["codex"])).toContainEqual(
     expect.objectContaining({
       conversationId: f.conversation,
       nextDeliverySequence: expect.any(Number),
     }),
   );
-  await f.register(["codex", "claude"]);
-  expect(await f.listWork(["codex"])).not.toContainEqual(item);
-  await f.register(["codex"]);
-  expect(await f.listWork(["claude"])).not.toContainEqual(item);
 });
 
 test.each([
@@ -475,7 +470,7 @@ test.each([
   "steer on %s over %s is refused unless the pair is an owned runtime",
   async (agent, transport, refusal) => {
     const f = await setupRunLease();
-    await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    await registerFixtureBoot(f.t, {
       owner_device_id: machine,
       daemon_boot_id: boot,
       api_token: f.bearer,
@@ -509,19 +504,6 @@ test.each([
   },
 );
 
-test("a boot that stops owning Claude flags its owned Claude session until it owns Claude again", async () => {
-  const f = await launch("claude_code", ["claude"]);
-  await f.claimStart();
-  await f.publishReady(claudeHandle);
-  await f.register(["codex"]);
-  expect((await f.inspect()).conversation?.session_error).toBe(
-    unownedRuntimeError("claude"),
-  );
-  expect(unownedRuntimeError("claude")).toContain("Claude Code");
-  await f.register(["codex", "claude"]);
-  expect((await f.inspect()).conversation?.session_error).toBeUndefined();
-});
-
 test("an unrelated session error survives a boot registration", async () => {
   const f = await launch("claude_code", ["claude"]);
   await f.claimStart();
@@ -552,30 +534,6 @@ test.each([
   },
 );
 
-test.each([
-  ["completed", { status: "completed" as const }],
-  ["killed", { inbox_killed_at: 1 }],
-])(
-  "a flagged owned Claude session that is then %s loses the error when the daemon registers its next boot",
-  async (_state, retired) => {
-    const f = await launch("claude_code", ["claude"]);
-    await f.claimStart();
-    await f.publishReady(claudeHandle);
-    await f.register(["codex"]);
-    expect((await f.inspect()).conversation?.session_error).toBe(
-      unownedRuntimeError("claude"),
-    );
-    await f.t.run(({ db }) => db.patch(f.conversation, retired));
-    await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
-      owner_device_id: machine,
-      daemon_boot_id: `${boot}-next`,
-      api_token: f.bearer,
-      owned_agents: ["codex"],
-    });
-    expect((await f.inspect()).conversation?.session_error).toBeUndefined();
-  },
-);
-
 test("a boot registration that changes nothing reads no session", async () => {
   const f = await launch("claude_code", ["claude"]);
   await f.claimStart();
@@ -583,7 +541,7 @@ test("a boot registration that changes nothing reads no session", async () => {
   const register = (ownedAgents: OwnedAgent[]) =>
     f.t.run(async (ctx) => {
       const counted = countDatabaseReads(ctx.db);
-      await registerExecutionDaemonBootInDb(
+      await registerFixtureBootInDb(
         { ...ctx, db: counted.db } as never,
         f.owner,
         { ownerDeviceId: machine, daemonBootId: boot, ownedAgents, now: 1 },
@@ -594,9 +552,7 @@ test("a boot registration that changes nothing reads no session", async () => {
     "conversation_execution_heads",
   );
   expect(await register(["codex"])).toContain("conversation_execution_heads");
-  expect((await f.inspect()).conversation?.session_error).toBe(
-    unownedRuntimeError("claude"),
-  );
+  expect((await f.inspect()).conversation?.session_error).toBeUndefined();
 });
 
 test("a boot with unsupported_agents fails new launches visibly without falling back to tmux", async () => {
@@ -608,7 +564,7 @@ test("a boot with unsupported_agents fails new launches visibly without falling 
       local_project_roots: ["/fixture"],
     });
   });
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     owner_device_id: machine,
     daemon_boot_id: boot,
     api_token: f.bearer,

@@ -477,7 +477,7 @@ test("renewal writes only the side row that the work subscription never reads", 
   const before = await t.run((ctx) =>
     readWork(trace(ctx, subscription), workArgs),
   );
-  expect(before).toMatchObject([{ bindings: [{ state: "ready" }] }]);
+  expect(before).toMatchObject({ work: [{ bindings: [{ state: "ready" }] }] });
   expect(JSON.stringify(before)).not.toContain(granted.fencing_token);
   expect(JSON.stringify(before)).not.toContain("claim_id");
   expect(
@@ -491,6 +491,7 @@ test("renewal writes only the side row that the work subscription never reads", 
     "conversation_execution_heads",
     "conversation_execution_heads",
     "execution_bindings",
+    "execution_daemon_boots",
     "session_starts",
   ]);
   expect(subscription).not.toContainEqual({ method: "get", key: lease._id });

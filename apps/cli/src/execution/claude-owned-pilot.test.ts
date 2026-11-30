@@ -44,9 +44,17 @@ test(
       const { runtime } = f.launch("boot");
       await runtime.start();
 
-      expect(f.registrations).toEqual([
-        expect.objectContaining({ owned_agents: ["claude"] }),
-      ]);
+      expect(f.registrations[0]).toMatchObject({
+        registration_seq: 1,
+        agent_statuses: [
+          { agent: "codex", status: "probing" },
+          { agent: "claude", status: "probing" },
+        ],
+      });
+      expect(f.registrations.at(-1)?.agent_statuses).toContainEqual({
+        agent: "claude",
+        status: "owned",
+      });
       const binding = f.binding();
       expect(binding).toMatchObject({
         actualAgent: "claude",
@@ -174,8 +182,12 @@ for (const version of ["mismatch", "missing", "hang"] as const)
       try {
         const { pilot, runtime } = f.launch("boot");
         await runtime.start();
-        expect(f.registrations).toHaveLength(1);
-        expect(f.registrations[0]).not.toHaveProperty("owned_agents");
+        expect(f.registrations.at(-1)?.agent_statuses).toContainEqual(
+          expect.objectContaining({
+            agent: "claude",
+            status: version === "mismatch" ? "unsupported" : "failed",
+          }),
+        );
         expect(pilot.ownedAgents()).not.toContain("claude");
         expect(pilot.pilotFor(f.request)).toBeUndefined();
         expect(f.launches()).toEqual([]);

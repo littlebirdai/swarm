@@ -1,3 +1,4 @@
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { filesCopied } from "../test-helpers/move-files.testkit";
 import { presentToken } from "@platform/auth/tokenFormat";
 import { expect, test } from "bun:test";
@@ -60,7 +61,7 @@ async function recordMove(f: Awaited<ReturnType<typeof setupRunLease>>) {
     return user;
   });
   const bearer = presentToken(secret, device);
-  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+  await registerFixtureBoot(f.t, {
     api_token: bearer,
     owner_device_id: device,
     daemon_boot_id,

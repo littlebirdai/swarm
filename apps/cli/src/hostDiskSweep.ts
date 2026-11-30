@@ -104,6 +104,12 @@ export async function sweepHostDisk(
       result.kept.push({ path: dir, reason });
       continue;
     }
+    const { repositoryHasWorktreeLocks, worktreeHeld } =
+      await import("./execution/owned-worktree.js");
+    if (worktreeHeld(dir) || repositoryHasWorktreeLocks(dir)) {
+      result.kept.push({ path: dir, reason: "a worktree lock is present" });
+      continue;
+    }
     fs.rmSync(dir, { recursive: true, force: true });
     opts.log(`[DISK] released move clone ${dir}`);
     result.released.push(dir);

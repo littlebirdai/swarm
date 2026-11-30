@@ -1,3 +1,4 @@
+import { registerFixtureBootInDb } from "../test-helpers/execution-boot.testkit";
 import { TURN_PROJECTION_VERSION } from "@codecast/session-contract/turn-projection";
 import { purgeAccountPass } from "./accountDelete";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
@@ -19,7 +20,6 @@ import {
   claimExecutionStartInDb,
   completeDeliveryInDb,
   EXECUTION_PROTOCOL_CAPABILITIES,
-  registerExecutionDaemonBootInDb,
   startDeliveryInDb,
 } from "./executionBindings";
 import { teamDeletionSteps } from "./lib/deletionPlans";
@@ -398,7 +398,7 @@ test("a boot transfer clears the HTTP turn", async () => {
   ]);
   await f.append(first);
   await f.t.run(async (ctx) => {
-    await registerExecutionDaemonBootInDb(ctx, f.owner, {
+    await registerFixtureBootInDb(ctx, f.owner, {
       ownerDeviceId: machine,
       daemonBootId: "next-boot",
       now: start + 1,
@@ -620,7 +620,7 @@ test("a version mismatch stays stale across appends and clears on a boot reset",
   ).toBe(false);
 
   await f.t.run(async (ctx) => {
-    await registerExecutionDaemonBootInDb(ctx, f.owner, {
+    await registerFixtureBootInDb(ctx, f.owner, {
       ownerDeviceId: machine,
       daemonBootId: "next-boot",
       now: start + 1,

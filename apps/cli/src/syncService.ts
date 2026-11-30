@@ -1,3 +1,4 @@
+import type { ExecutionBootMutationName } from "./execution/boot-registration.js";
 import {
   ADD_MESSAGES_BATCH_SIZE,
   chunkMessagesBySize,
@@ -215,9 +216,8 @@ export interface PendingMessageForDelivery {
   delivered_at?: number;
   retry_count: number;
 }
-
 export type ExecutionControlMutationName =
-  | "registerExecutionDaemonBoot"
+  | ExecutionBootMutationName
   | "beginLegacyQuiescence"
   | "initializeFencedExecution"
   | "activateAfterLegacyQuiescence"

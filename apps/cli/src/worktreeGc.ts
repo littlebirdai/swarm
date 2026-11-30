@@ -313,6 +313,7 @@ export async function releaseSessionWorktree(
   log: (m: string) => void = () => {},
   isShared?: (worktreePath: string) => Promise<boolean>,
   runTreesInUse?: RunTreesInUse,
+  retiringHolder?: string,
 ): Promise<GcVerdict> {
   if (!cwd) return { action: "skipped", reason: "no cwd" };
   const wt = locateWorktree(cwd);
@@ -325,6 +326,20 @@ export async function releaseSessionWorktree(
   );
   if (!fs.existsSync(worktreePath))
     return { action: "skipped", reason: "already gone" };
+  const { worktreeHolder } = await import("./execution/owned-worktree.js");
+  const holder = worktreeHolder(
+    worktreePath,
+    retiringHolder
+      ? { conversationId: retiringHolder, phase: "retiring" }
+      : undefined,
+  );
+  if (holder)
+    return {
+      action: "kept",
+      name: wt.name,
+      path: worktreePath,
+      reason: `Worktree is held by ${holder}`,
+    };
   if (isShared) {
     try {
       if (await isShared(worktreePath)) {
@@ -358,6 +373,7 @@ export async function releaseSessionWorktree(
     }
     return removeWorktree(wt.repoRoot, wt.name, worktreePath, log, {
       keepBranch: true,
+      retiringHolder,
     });
   }
   const reason = await contentKeepReason(worktreePath, wt.repoRoot);
@@ -367,6 +383,7 @@ export async function releaseSessionWorktree(
   }
   return removeWorktree(wt.repoRoot, wt.name, worktreePath, log, {
     keepBranch: false,
+    retiringHolder,
   });
 }
 
@@ -416,7 +433,16 @@ export async function contentKeepReason(
 export async function releaseTree(
   repoRoot: string,
   worktreePath: string,
+  retiringHolder?: string,
 ): Promise<void> {
+  const { worktreeHolder } = await import("./execution/owned-worktree.js");
+  const holder = worktreeHolder(
+    worktreePath,
+    retiringHolder
+      ? { conversationId: retiringHolder, phase: "retiring" }
+      : undefined,
+  );
+  if (holder) throw new Error(`Worktree is held by ${holder}`);
   // `git worktree prune` never drops a locked entry: a tree trashed while locked stays listed,
   // and its branch stays checked out by a ghost no `git worktree add` can get past. Claude Code
   // locks its agent worktrees with the agent's pid.
@@ -438,7 +464,7 @@ export async function releaseTree(
   const wt = locateWorktree(worktreePath);
   const state = wt ? ws.readState(wt.repoRoot, wt.name) : null;
   if (wt && state && path.resolve(state.path) === path.resolve(worktreePath)) {
-    await ws.releaseWorkspace(wt.repoRoot, wt.name);
+    await ws.releaseWorkspace(wt.repoRoot, wt.name, retiringHolder);
     return;
   }
   const trash = moveToTrash(worktreePath);
@@ -479,14 +505,14 @@ async function removeWorktree(
   name: string,
   worktreePath: string,
   log: (m: string) => void,
-  opts: { keepBranch: boolean },
+  opts: { keepBranch: boolean; retiringHolder?: string },
 ): Promise<GcVerdict> {
   try {
     const tracked = !!(await import("./workspace/index.js")).readState(
       repoRoot,
       name,
     );
-    await releaseTree(repoRoot, worktreePath);
+    await releaseTree(repoRoot, worktreePath, opts.retiringHolder);
     if (!tracked && !opts.keepBranch)
       try {
         await git(repoRoot, ["branch", "-D", `codecast/${name}`]);

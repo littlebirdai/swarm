@@ -1,5 +1,8 @@
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import type { OwnedAgent } from "@codecast/agent-clients/executionBinding";
+import type {
+  OwnedAgent,
+  OwnedAgentStatus,
+} from "@codecast/agent-clients/executionBinding";
 import type { Id } from "../_generated/dataModel";
 import { type DbCtx, executionBinding } from "./execution-binding.state";
 
@@ -23,7 +26,8 @@ export async function flagUnownedBootSessions(
   ctx: DbCtx,
   userId: Id<"users">,
   ownerDeviceId: string,
-  owned: readonly OwnedAgent[],
+  daemonBootId: string,
+  statuses: readonly OwnedAgentStatus[],
 ): Promise<void> {
   const heads = await (ctx.db as any)
     .query("conversation_execution_heads")
@@ -39,21 +43,29 @@ export async function flagUnownedBootSessions(
     );
     if (
       binding?.owner_device_id !== ownerDeviceId ||
+      (binding.state === "ready" && binding.daemon_boot_id === daemonBootId) ||
       !binding.required_capabilities.includes(STEER_BATON_CAPABILITY) ||
       !(binding.requested_agent in agentLabels)
     )
       continue;
     const agent = binding.requested_agent as OwnedAgent;
-    const error = unownedRuntimeError(agent);
+    const status = statuses.find((entry) => entry.agent === agent)?.status;
+    if (status === "probing" || status === undefined) continue;
+    const baseError = unownedRuntimeError(agent);
+    const retryError = `${baseError} The daemon retries the version check.`;
+    const error = status === "failed" ? retryError : baseError;
     const conversation = await ctx.db.get(head.conversation_id);
     if (!conversation) continue;
     const retired =
       conversation.status === "completed" ||
       conversation.inbox_killed_at !== undefined;
-    if (!owned.includes(agent) && !retired) {
+    if (status !== "owned" && !retired) {
       if (!conversation.session_error)
         await ctx.db.patch(conversation._id, { session_error: error });
-    } else if (conversation.session_error === error) {
+    } else if (
+      conversation.session_error === baseError ||
+      conversation.session_error === retryError
+    ) {
       await ctx.db.patch(conversation._id, { session_error: undefined });
     }
   }

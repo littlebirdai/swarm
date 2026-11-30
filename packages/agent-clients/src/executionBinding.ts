@@ -27,6 +27,11 @@ export const OWNED_RUNTIMES = {
 >;
 
 export type OwnedAgent = keyof typeof OWNED_RUNTIMES;
+export type OwnedAgentStatus = {
+  agent: OwnedAgent;
+  status: "probing" | "owned" | "unsupported" | "failed";
+  message?: string;
+};
 
 export const OWNED_AGENTS = Object.keys(OWNED_RUNTIMES) as OwnedAgent[];
 
@@ -80,6 +85,7 @@ export interface IsolationSpec {
   isolated?: boolean;
   worktreeName?: string;
   ccAccount?: string;
+  codexAccount?: string;
   stableMode?: string;
   stableExclude?: string[];
 }

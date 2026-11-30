@@ -27,6 +27,13 @@ import {
 import * as ownedWorktree from "./owned-worktree.js";
 import { resolveOwnedWorktree } from "./owned-worktree.js";
 
+import { forceUnlockWorktree, worktreeHeld } from "./owned-worktree.js";
+import {
+  readWorktreeLock,
+  withWorktreeLock,
+  writeWorktreeLock,
+} from "./worktree-lock-file.js";
+
 const cleanup: (() => void)[] = [];
 afterEach(() => {
   for (const step of cleanup.splice(0)) step();
@@ -90,108 +97,119 @@ test("a second conversation is refused while the first holds the worktree", asyn
   ).rejects.toThrow(/already in use/u);
 });
 
-test.failing(
-  "epoch handoff: an unconfirmed stop of the current epoch keeps the worktree when the successor closes",
-  async () => {
-    const f = fixture("receipt");
-    cleanup.push(() => void f.dispose());
-    const repo = f.pilotRequest.target.projectPath;
-    initRepo(repo);
-    for (const request of [f.pilotRequest, f.successor])
-      (request.target as { isolation?: unknown }).isolation = {
-        isolated: true,
-        worktreeName: "handoff",
-      };
-    f.initial([item(f.pilotRequest)]);
-    await f.runtime.start();
-    await until(() => {
-      try {
-        f.ready(f.pilotRequest);
-        return f.pilot.getProcessIds().length === 1;
-      } catch {
-        return false;
-      }
-    }, "epoch 1 is ready");
-    const current = f.pilot.pilotFor(f.pilotRequest) as unknown as {
-      session: { close(): Promise<unknown> };
-      adapter: { dispose(): Promise<void> };
+test("epoch handoff: an unconfirmed stop of the current epoch blocks the successor", async () => {
+  const f = fixture("receipt");
+  cleanup.push(() => void f.dispose());
+  const repo = f.pilotRequest.target.projectPath;
+  initRepo(repo);
+  for (const request of [f.pilotRequest, f.successor])
+    (request.target as { isolation?: unknown }).isolation = {
+      isolated: true,
+      worktreeName: "handoff",
     };
-    spyOn(current.session, "close").mockRejectedValue(new Error("close"));
-    spyOn(current.adapter, "dispose").mockRejectedValue(new Error("dispose"));
-    f.successor.requiredCapabilities = f.pilotRequest.requiredCapabilities;
-    const binding = f.ready(f.pilotRequest);
-    await f.runtime.processWorkUpdate([
-      {
-        ...item(f.pilotRequest, binding),
-        pendingEpoch: 2,
-        pendingPolicy: "drain-current",
-        bindings: [pending(f.pilotRequest, binding), pending(f.successor)],
-      },
-    ]);
-    expect(f.logs.join("\n")).toContain("cleanup could not be confirmed");
-    expect(f.pilot.getProcessIds()).toHaveLength(1);
-    await expect(
-      resolveOwnedWorktree(target("other", 1, repo, "handoff")),
-    ).rejects.toThrow(/in use/u);
-  },
-);
+  f.initial([item(f.pilotRequest)]);
+  await f.runtime.start();
+  await until(() => {
+    try {
+      f.ready(f.pilotRequest);
+      return f.pilot.getProcessIds().length === 1;
+    } catch {
+      return false;
+    }
+  }, "epoch 1 is ready");
+  const current = f.pilot.pilotFor(f.pilotRequest) as unknown as {
+    session: {
+      close(): Promise<unknown>;
+      processGone(): boolean;
+      terminate(): unknown;
+    };
+    adapter: { dispose(): Promise<void> };
+  };
+  spyOn(current.session, "close").mockRejectedValue(new Error("close"));
+  spyOn(current.adapter, "dispose").mockRejectedValue(new Error("dispose"));
+  f.successor.requiredCapabilities = f.pilotRequest.requiredCapabilities;
+  const binding = f.ready(f.pilotRequest);
+  const confirm = spyOn(current.session, "processGone").mockReturnValue(false);
+  const kill = spyOn(current.session, "terminate").mockReturnValue(undefined);
+  let elapsed = performance.now();
+  const clock = spyOn(performance, "now").mockImplementation(
+    () => (elapsed += 31_000),
+  );
+  await f.runtime.processWorkUpdate([
+    {
+      ...item(f.pilotRequest, binding),
+      pendingEpoch: 2,
+      pendingPolicy: "drain-current",
+      bindings: [pending(f.pilotRequest, binding), pending(f.successor)],
+    },
+  ]);
+  clock.mockRestore();
+  confirm.mockRestore();
+  kill.mockRestore();
+  expect(f.logs.join("\n")).toContain("cleanup could not be confirmed");
+  expect(f.pilot.getProcessIds()).toHaveLength(1);
+  await expect(
+    resolveOwnedWorktree(target("other", 1, repo, "handoff")),
+  ).rejects.toThrow(/in use/u);
+});
 
-test.failing(
-  "creation failure releases only the epoch that failed to create",
-  async () => {
-    const repo = makeRepo();
-    const notRepo = scratch("owned-faults-plain-");
-    await resolveOwnedWorktree(target("conv-a", 1, repo, "held"));
-    await expect(
-      resolveOwnedWorktree(target("conv-a", 2, notRepo, "other")),
-    ).rejects.toThrow();
-    await expect(
-      resolveOwnedWorktree(target("conv-b", 1, repo, "held")),
-    ).rejects.toThrow(/already in use/u);
-  },
-);
+test("creation failure releases only the epoch that failed to create", async () => {
+  const repo = makeRepo();
+  const notRepo = scratch("owned-faults-plain-");
+  await resolveOwnedWorktree(target("conv-a", 1, repo, "held"));
+  await expect(
+    resolveOwnedWorktree(target("conv-a", 2, notRepo, "other")),
+  ).rejects.toThrow();
+  await expect(
+    resolveOwnedWorktree(target("conv-b", 1, repo, "held")),
+  ).rejects.toThrow(/already in use/u);
+});
 
-test.failing("an unresolvable git root fails by name", async () => {
+test("an unresolvable git root fails by name", async () => {
   const notRepo = scratch("owned-faults-plain-");
   await expect(
     resolveOwnedWorktree(target("conv-a", 1, notRepo, "x")),
   ).rejects.toThrow(/git root/u);
 });
 
-test.failing(
-  "unconfirmed stop keeps the worktree held for the conversation",
-  async () => {
-    const repo = makeRepo();
-    await resolveOwnedWorktree(target("conv-a", 1, repo, "unconfirmed"));
-    const session = strictStub("session", {
-      close: async () => ({ status: "failed" as const }),
-    });
-    const adapter = strictStub("adapter", {
-      dispose: async () => {
-        throw new Error("process still alive");
-      },
-    });
-    const result = await closeOwnedPilotSession({
-      log: () => {},
-      session: session as never,
-      adapter: adapter as never,
-      eventWriter: undefined,
-      events: strictStub("events", { close: async () => {} }) as never,
-      conversationId: "conv-a",
-      promptCards: strictStub("promptCards", {
-        closeAll: async () => {},
-      }) as never,
-      syncService: undefined as never,
-      delivery: strictStub("delivery", {
-        clearImages: async () => {},
-      }) as never,
-    });
-    expect(result.stopped).toBe(false);
-    await expect(
-      resolveOwnedWorktree(target("conv-b", 1, repo, "unconfirmed")),
-    ).rejects.toThrow(/already in use/u);
-  },
-);
+test("unconfirmed stop keeps the worktree held for the conversation", async () => {
+  const repo = makeRepo();
+  await resolveOwnedWorktree(target("conv-a", 1, repo, "unconfirmed"));
+  const session = strictStub("session", {
+    close: async () => ({ status: "failed" as const }),
+    processGone: () => false,
+    terminate: () => ({ status: "failed" as const }),
+  });
+  const adapter = strictStub("adapter", {
+    dispose: async () => {
+      throw new Error("process still alive");
+    },
+  });
+  let elapsed = performance.now();
+  const clock = spyOn(performance, "now").mockImplementation(
+    () => (elapsed += 31_000),
+  );
+  cleanup.push(() => clock.mockRestore());
+  const result = await closeOwnedPilotSession({
+    log: () => {},
+    session: session as never,
+    adapter: adapter as never,
+    eventWriter: undefined,
+    events: strictStub("events", { close: async () => {} }) as never,
+    conversationId: "conv-a",
+    promptCards: strictStub("promptCards", {
+      closeAll: async () => {},
+    }) as never,
+    syncService: undefined as never,
+    delivery: strictStub("delivery", {
+      clearImages: async () => {},
+    }) as never,
+  });
+  expect(result.stopped).toBe(false);
+  await expect(
+    resolveOwnedWorktree(target("conv-b", 1, repo, "unconfirmed")),
+  ).rejects.toThrow(/already in use/u);
+});
 
 function caseInsensitive(dir: string): boolean {
   const upper = dir.toUpperCase();
@@ -237,176 +255,160 @@ function processStart(pid: number): string {
   }).trim();
 }
 
-test.failing(
-  "a held worktree has an on-disk lock that names its holder",
-  async () => {
-    const repo = makeRepo();
-    const resolved = await resolveOwnedWorktree(
-      target("conv-crash", 1, repo, "crash"),
-    );
-    const lock = JSON.parse(readFileSync(lockPath(repo, resolved.cwd), "utf8"));
-    expect(lock).toMatchObject({
-      path: lockKey(resolved.cwd),
+test("a held worktree has an on-disk lock that names its holder", async () => {
+  const repo = makeRepo();
+  const resolved = await resolveOwnedWorktree(
+    target("conv-crash", 1, repo, "crash"),
+  );
+  const lock = JSON.parse(readFileSync(lockPath(repo, resolved.cwd), "utf8"));
+  expect(lock).toMatchObject({
+    path: lockKey(resolved.cwd),
+    phase: "held",
+    conversationId: "conv-crash",
+    maxEpoch: 1,
+    deviceId: deviceId(),
+    osBootId: osBootId(),
+    generation: expect.any(Number),
+    epochs: [expect.objectContaining({ epoch: 1 })],
+  });
+});
+
+test("daemon crash: a lock from the previous boot with a live process is held while reconciliation stops it", async () => {
+  const repo = makeRepo();
+  const worktree = join(repo, ".codecast", "worktrees", "survivor");
+  execFileSync(
+    "git",
+    ["worktree", "add", "-q", "-b", "codecast/survivor", worktree],
+    { cwd: repo },
+  );
+  const child = Bun.spawn(["sleep", "30"], { detached: true });
+  cleanup.push(() => {
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {}
+  });
+  const path = lockPath(repo, worktree);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(
+    path,
+    JSON.stringify({
+      path: lockKey(worktree),
       phase: "held",
       conversationId: "conv-crash",
+      holder: "conversation",
+      epochs: [{ epoch: 1, pid: child.pid, pidStart: processStart(child.pid) }],
       maxEpoch: 1,
       deviceId: deviceId(),
       osBootId: osBootId(),
-      generation: expect.any(Number),
-      epochs: [expect.objectContaining({ epoch: 1 })],
-    });
-  },
-);
+      bootId: "previous-boot",
+      generation: 1,
+    }),
+  );
+  const reconcile = (ownedWorktree as Record<string, unknown>)
+    .reconcileOwnedWorktreeLocks as
+    | ((roots: readonly string[]) => Promise<void>)
+    | undefined;
+  expect(reconcile).toBeFunction();
+  await reconcile!([repo]);
+  await expect(
+    resolveOwnedWorktree(target("conv-b", 1, repo, "survivor")),
+  ).rejects.toThrow(/being reconciled/u);
+  await child.exited;
+  await until(
+    () => !existsSync(path),
+    "the lock is released once the process is gone",
+  );
+});
 
-test.failing(
-  "daemon crash: a lock from the previous boot with a live process is held while reconciliation stops it",
-  async () => {
-    const repo = makeRepo();
-    const worktree = join(repo, ".codecast", "worktrees", "survivor");
-    execFileSync(
-      "git",
-      ["worktree", "add", "-q", "-b", "codecast/survivor", worktree],
-      { cwd: repo },
-    );
-    const child = Bun.spawn(["sleep", "30"], { detached: true });
-    cleanup.push(() => {
-      try {
-        process.kill(-child.pid, "SIGKILL");
-      } catch {}
-    });
-    const path = lockPath(repo, worktree);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(
-      path,
-      JSON.stringify({
-        path: lockKey(worktree),
-        phase: "held",
-        conversationId: "conv-crash",
-        epochs: [
-          { epoch: 1, pid: child.pid, pidStart: processStart(child.pid) },
-        ],
-        maxEpoch: 1,
-        deviceId: deviceId(),
-        osBootId: osBootId(),
-        bootId: "previous-boot",
-        generation: 1,
-      }),
-    );
-    const reconcile = (ownedWorktree as Record<string, unknown>)
-      .reconcileOwnedWorktreeLocks as
-      | ((roots: readonly string[]) => Promise<void>)
-      | undefined;
-    expect(reconcile).toBeFunction();
-    await reconcile!([repo]);
-    await expect(
-      resolveOwnedWorktree(target("conv-b", 1, repo, "survivor")),
-    ).rejects.toThrow(/being reconciled/u);
-    await child.exited;
-    await until(
-      () => !existsSync(path),
-      "the lock is released once the process is gone",
-    );
-  },
-);
+test("owned Claude exposes processGone and its pid for stop confirmation", async () => {
+  const dir = scratch("owned-faults-claude-");
+  const fake = resolve(import.meta.dir, "../test-helpers/fake-owned-claude.ts");
+  const opened = await openOwnedProvider(
+    undefined,
+    {
+      provider: OWNED_CLAUDE_PROVIDER,
+      command: () => [process.execPath, fake],
+      retainRaw: () => {},
+      receiptJournal: undefined,
+      env: { FAKE_CLAUDE_DIR: dir },
+    },
+    startSpec(dir),
+    AbortSignal.timeout(10_000),
+  );
+  cleanup.push(() => void opened.adapter.dispose());
+  expect(typeof opened.session.processGone).toBe("function");
+  expect(typeof opened.session.getProcessId).toBe("function");
+});
 
-test.failing(
-  "owned Claude exposes processGone and its pid for stop confirmation",
-  async () => {
-    const dir = scratch("owned-faults-claude-");
-    const fake = resolve(
-      import.meta.dir,
-      "../test-helpers/fake-owned-claude.ts",
-    );
-    const opened = await openOwnedProvider(
-      undefined,
-      {
-        provider: OWNED_CLAUDE_PROVIDER,
-        command: () => [process.execPath, fake],
-        retainRaw: () => {},
-        receiptJournal: undefined,
-        env: { FAKE_CLAUDE_DIR: dir },
-      },
-      startSpec(dir),
-      AbortSignal.timeout(10_000),
-    );
-    cleanup.push(() => void opened.adapter.dispose());
-    expect(typeof opened.session.processGone).toBe("function");
-    expect(typeof opened.session.getProcessId).toBe("function");
-  },
-);
-
-test.failing(
-  "a polluted daemon env never reaches the owned provider child",
-  async () => {
-    const dir = scratch("owned-faults-env-");
-    const dump = join(dir, "env");
-    const accountHome = join(dir, "codex-account");
-    mkdirSync(accountHome);
-    writeFileSync(
-      join(accountHome, "auth.json"),
-      JSON.stringify({ tokens: { account_id: "fixture-account" } }),
-    );
-    const polluted = {
-      AWS_ACCESS_KEY_ID: "leak",
-      AWS_PROFILE: "leak",
-      ANTHROPIC_BEDROCK_BASE_URL: "leak",
-      ANTHROPIC_VERTEX_PROJECT_ID: "leak",
-      ANTHROPIC_FOUNDRY_RESOURCE: "leak",
-      CLAUDE_CODE_USE_BEDROCK: "1",
-      GOOGLE_APPLICATION_CREDENTIALS: "leak",
-      GOOGLE_CLOUD_PROJECT: "leak",
-      CLOUD_ML_REGION: "leak",
-      AZURE_OPENAI_API_KEY: "leak",
-      ANTHROPIC_CUSTOM_HEADERS: "leak",
-      ANTHROPIC_MODEL: "leak",
-      ANTHROPIC_BASE_URL: "leak",
-      ANTHROPIC_API_KEY: "leak",
-      CLAUDE_CODE_OAUTH_TOKEN: "leak",
-      CLAUDE_CONFIG_DIR: "leak",
-      CLAUDE_SECURESTORAGE_CONFIG_DIR: "leak",
-      OPENAI_API_KEY: "leak",
-      OPENAI_BASE_URL: "leak",
-      OPENAI_ORG_ID: "leak",
-      CODEX_HOME: "leak",
-    };
-    const injected = { ...polluted, HTTPS_PROXY: "http://proxy" };
-    const saved = Object.fromEntries(
-      Object.keys(injected).map((key) => [key, process.env[key]]),
-    );
-    Object.assign(process.env, injected);
-    cleanup.push(() => {
-      for (const [key, value] of Object.entries(saved)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
-      }
-    });
-    await openOwnedProvider(
-      undefined,
-      {
-        provider: { agent: "codex", version: MIN_PROVIDER_VERSIONS.codex },
-        command: () => ["/bin/sh", "-c", `env > '${dump}'; exit 3`],
-        retainRaw: () => {},
-        receiptJournal: undefined,
-        env: { CODEX_HOME: accountHome },
-      },
-      startSpec(dir),
-      AbortSignal.timeout(10_000),
-    ).catch(() => undefined);
-    const childEnv = Object.fromEntries(
-      readFileSync(dump, "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => [line.slice(0, line.indexOf("=")), line]),
-    );
-    expect(childEnv.HTTPS_PROXY).toBe("HTTPS_PROXY=http://proxy");
-    expect(childEnv.CODEX_HOME).toBe(`CODEX_HOME=${accountHome}`);
-    expect(
-      Object.keys(polluted).filter(
-        (key) => key !== "CODEX_HOME" && key in childEnv,
-      ),
-    ).toEqual([]);
-  },
-);
+test("a polluted daemon env never reaches the owned provider child", async () => {
+  const dir = scratch("owned-faults-env-");
+  const dump = join(dir, "env");
+  const accountHome = join(dir, "codex-account");
+  mkdirSync(accountHome);
+  writeFileSync(
+    join(accountHome, "auth.json"),
+    JSON.stringify({ tokens: { account_id: "fixture-account" } }),
+  );
+  const polluted = {
+    AWS_ACCESS_KEY_ID: "leak",
+    AWS_PROFILE: "leak",
+    ANTHROPIC_BEDROCK_BASE_URL: "leak",
+    ANTHROPIC_VERTEX_PROJECT_ID: "leak",
+    ANTHROPIC_FOUNDRY_RESOURCE: "leak",
+    CLAUDE_CODE_USE_BEDROCK: "1",
+    GOOGLE_APPLICATION_CREDENTIALS: "leak",
+    GOOGLE_CLOUD_PROJECT: "leak",
+    CLOUD_ML_REGION: "leak",
+    AZURE_OPENAI_API_KEY: "leak",
+    ANTHROPIC_CUSTOM_HEADERS: "leak",
+    ANTHROPIC_MODEL: "leak",
+    ANTHROPIC_BASE_URL: "leak",
+    ANTHROPIC_API_KEY: "leak",
+    CLAUDE_CODE_OAUTH_TOKEN: "leak",
+    CLAUDE_CONFIG_DIR: "leak",
+    CLAUDE_SECURESTORAGE_CONFIG_DIR: "leak",
+    OPENAI_API_KEY: "leak",
+    OPENAI_BASE_URL: "leak",
+    OPENAI_ORG_ID: "leak",
+    CODEX_HOME: "leak",
+  };
+  const injected = { ...polluted, HTTPS_PROXY: "http://proxy" };
+  const saved = Object.fromEntries(
+    Object.keys(injected).map((key) => [key, process.env[key]]),
+  );
+  Object.assign(process.env, injected);
+  cleanup.push(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  await openOwnedProvider(
+    undefined,
+    {
+      provider: { agent: "codex", version: MIN_PROVIDER_VERSIONS.codex },
+      command: () => ["/bin/sh", "-c", `env > '${dump}'; exit 3`],
+      retainRaw: () => {},
+      receiptJournal: undefined,
+      account: { agent: "codex", home: accountHome },
+    },
+    startSpec(dir),
+    AbortSignal.timeout(10_000),
+  ).catch(() => undefined);
+  const childEnv = Object.fromEntries(
+    readFileSync(dump, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => [line.slice(0, line.indexOf("=")), line]),
+  );
+  expect(childEnv.HTTPS_PROXY).toBe("HTTPS_PROXY=http://proxy");
+  expect(childEnv.CODEX_HOME).toBe(`CODEX_HOME=${accountHome}`);
+  expect(
+    Object.keys(polluted).filter(
+      (key) => key !== "CODEX_HOME" && key in childEnv,
+    ),
+  ).toEqual([]);
+});
 
 function failingClaudeSet(onProbe: () => void) {
   let attempts = 0;
@@ -415,6 +417,7 @@ function failingClaudeSet(onProbe: () => void) {
     async () => [
       strictStub<OwnedRuntimeProfile>("claude profile", {
         agent: "claude",
+        versionStamp: undefined,
         provider: OWNED_CLAUDE_PROVIDER,
         checkVersion: async () => {
           attempts += 1;
@@ -441,28 +444,68 @@ function clocks() {
   };
 }
 
-test.failing(
-  "a slow failed probe measures its backoff from settlement",
-  async () => {
-    const at = clocks();
-    const probe = failingClaudeSet(() => at(11_000, 11_000));
-    at(1_000, 1_000);
-    await probe.set.checkVersions();
-    at(15_999, 15_999);
-    await probe.set.checkVersions();
-    expect(probe.attempts()).toBe(1);
-  },
-);
+test("a slow failed probe measures its backoff from settlement", async () => {
+  const at = clocks();
+  const probe = failingClaudeSet(() => at(11_000, 11_000));
+  at(1_000, 1_000);
+  await probe.set.checkVersions();
+  at(15_999, 15_999);
+  await probe.set.checkVersions();
+  expect(probe.attempts()).toBe(1);
+});
 
-test.failing(
-  "the retry backoff follows the monotonic clock when the wall clock moves back",
-  async () => {
-    const at = clocks();
-    const probe = failingClaudeSet(() => {});
-    at(10_000_000, 0);
-    await probe.set.checkVersions();
-    at(10_000_000 - 3_600_000, 6_000);
-    await probe.set.checkVersions();
-    expect(probe.attempts()).toBe(2);
-  },
-);
+test("the retry backoff follows the monotonic clock when the wall clock moves back", async () => {
+  const at = clocks();
+  const probe = failingClaudeSet(() => {});
+  at(10_000_000, 0);
+  await probe.set.checkVersions();
+  at(10_000_000 - 3_600_000, 6_000);
+  await probe.set.checkVersions();
+  expect(probe.attempts()).toBe(2);
+});
+
+test("corrupt worktree locks block claims and reapers until an operator forces unlock", async () => {
+  const repo = makeRepo();
+  const request = target("corrupt", 1, repo, "corrupt");
+  const worktree = await resolveOwnedWorktree(request);
+  const file = lockPath(repo, worktree.cwd);
+  writeFileSync(file, "{");
+  expect(worktreeHeld(worktree.cwd)).toBe(true);
+  await expect(
+    resolveOwnedWorktree(target("other", 1, repo, "corrupt")),
+  ).rejects.toThrow("cannot be read");
+  await forceUnlockWorktree(repo, "corrupt", false);
+  expect(existsSync(file)).toBe(true);
+  await forceUnlockWorktree(repo, "corrupt", true);
+  expect(worktreeHeld(worktree.cwd)).toBe(false);
+  expect(existsSync(worktree.cwd)).toBe(true);
+});
+
+test("a stale generation cannot overwrite a held lock", async () => {
+  const repo = makeRepo();
+  const tree = await resolveOwnedWorktree(target("cas-holder", 1, repo, "cas"));
+  const file = lockPath(repo, tree.cwd);
+  const first = readWorktreeLock(file)!;
+  await withWorktreeLock(file, "cas", () => {
+    expect(writeWorktreeLock(file, first, first, first.bootId)).toBe(true);
+    expect(writeWorktreeLock(file, first, undefined, first.bootId)).toBe(false);
+    const later = readWorktreeLock(file)!;
+    expect(writeWorktreeLock(file, later, undefined, "old-boot")).toBe(false);
+    expect(later.generation).toBe(first.generation + 1);
+  });
+});
+
+test("a foreign holder cannot be changed by boot reconciliation", async () => {
+  const repo = makeRepo();
+  const tree = await resolveOwnedWorktree(
+    target("foreign-holder", 1, repo, "foreign"),
+  );
+  const file = lockPath(repo, tree.cwd);
+  const lock = readWorktreeLock(file)!;
+  writeFileSync(file, JSON.stringify({ ...lock, deviceId: "another-device" }));
+  await ownedWorktree.reconcileOwnedWorktreeLocks([repo], "other-boot");
+  await expect(
+    resolveOwnedWorktree(target("other", 1, repo, "foreign")),
+  ).rejects.toThrow("in use on device another-device");
+  expect(readWorktreeLock(file)?.generation).toBe(lock.generation);
+});

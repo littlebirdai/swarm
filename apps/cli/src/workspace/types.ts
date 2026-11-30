@@ -342,6 +342,7 @@ export interface WorkspacePurpose {
 
 /** Options accepted by acquire(). */
 export interface AcquireOptions {
+  worktreeHolder?: string;
   noPorts?: boolean;
   inputRoot?: string;
   /** Override branch name (default: `codecast/<name>`). */
