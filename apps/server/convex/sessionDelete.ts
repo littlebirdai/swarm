@@ -9,8 +9,11 @@ import {
   conversationRowEffects,
 } from "./lib/conversationRows";
 import { isRegulatedTeam } from "./lib/accessLog";
-import { purgeTerminalWatch, terminalWatchRows } from "./lib/terminalWatchRows";
-import { purgeChildren, type PurgeCounts } from "./lib/purgeTree";
+import {
+  purgeTerminalWatch,
+  teamDeletionRunning,
+} from "./lib/terminalWatchRows";
+import type { PurgeCounts } from "./lib/purgeTree";
 import { mayDeleteRegulated, startDeletion } from "./regulatedDeletion";
 import { releaseSessionTaskClaim } from "./lib/taskClaims";
 import { nestedGroupOf } from "./lib/closeAside";
@@ -44,15 +47,12 @@ export const purgeConversationRows = internalMutation({
     let deleted = PURGE_BUDGET - budget;
     if (budget > 0) {
       const counts: PurgeCounts = {};
-      const outcome = await purgeChildren(
-        ctx,
-        [terminalWatchRows],
-        { _id: args.conversation_id },
-        { left: budget },
+      await purgeTerminalWatch(
+        ctx.db,
+        args.conversation_id as Id<"conversations">,
         counts,
       );
       deleted += Object.values(counts).reduce((sum, count) => sum + count, 0);
-      if (outcome !== "done") budget = 0;
     }
     if (budget <= 0) {
       await ctx.scheduler.runAfter(
@@ -116,6 +116,8 @@ export async function deleteSessionAsOwner(
     ? await mayDeleteRegulated(ctx, userId, conv.user_id, regulatedTeam)
     : conv.user_id === userId;
   if (!allowed) throw new Error("Only the session's owner can delete it");
+  if (conv.team_id && (await teamDeletionRunning(ctx.db, conv.team_id)))
+    throw new Error("This session's team is being deleted");
   if (conv.persistent)
     throw new Error("A role's standing session cannot be deleted");
   const ownerId: Id<"users"> = conv.user_id;

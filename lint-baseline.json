@@ -11900,7 +11900,7 @@
     "swarm/no-comments": 10
   },
   "apps/server/convex/regulatedDeletion.test.ts": {
-    "swarm/no-comments": 22
+    "swarm/no-comments": 16
   },
   "apps/server/convex/regulatedDeletion.ts": {
     "swarm/no-comments": 31

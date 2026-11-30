@@ -17,13 +17,18 @@ import {
   deleteTerminalShare,
   deleteTerminalViewer,
   deleteTerminalWatchScreen,
+  deleteSomeTerminalRows,
   purgeTerminalShare,
-  terminalShareRetired,
+  terminalShareHeldForDeletion,
   terminalWatchScreen,
   terminalWatchViewers,
 } from "./lib/terminalWatchRows";
 
 const MAX_VIEWERS = 24;
+const PRUNE_SHARES = 50;
+const PRUNE_VIEWERS = 100;
+const PRUNE_SCREENS = 500;
+const PRUNE_SCAN_FACTOR = 4;
 const LEASE_MS = 50_000;
 const RENEW_MS = 19_000;
 const STREAM_STALE_MS = 12_000;
@@ -505,34 +510,45 @@ export const cliPush = mutation({
 export const pruneExpired = internalMutation({
   args: {},
   handler: async (ctx) => {
+    const now = Date.now();
     const expiredShares = await ctx.db
       .query("terminal_watch_shares")
       .withIndex("by_bind_expiry", (q) =>
-        q.gt("bind_expires_at", 0).lte("bind_expires_at", Date.now()),
+        q.gt("bind_expires_at", 0).lte("bind_expires_at", now),
       )
-      .take(50);
-    for (const share of expiredShares) await deleteTerminalShare(ctx.db, share);
-    const rows: Viewer[] = await ctx.db
-      .query("terminal_watch_viewers")
-      .withIndex("by_expiry", (q) =>
-        q.eq("revoked", false).lte("expires_at", Date.now()),
-      )
-      .take(100);
-    const revoked = await ctx.db
-      .query("terminal_watch_viewers")
-      .withIndex("by_expiry", (q) =>
-        q.eq("revoked", true).lte("expires_at", Date.now()),
-      )
-      .take(100);
-    for (const row of [...rows, ...revoked])
-      await deleteTerminalViewer(ctx.db, row);
+      .take(PRUNE_SHARES * PRUNE_SCAN_FACTOR);
+    await deleteSomeTerminalRows(
+      expiredShares,
+      (share) => deleteTerminalShare(ctx.db, share),
+      PRUNE_SHARES,
+    );
+    for (const revoked of [false, true]) {
+      const rows: Viewer[] = await ctx.db
+        .query("terminal_watch_viewers")
+        .withIndex("by_expiry", (q) =>
+          q.eq("revoked", revoked).lte("expires_at", now),
+        )
+        .take(PRUNE_VIEWERS * PRUNE_SCAN_FACTOR);
+      await deleteSomeTerminalRows(
+        rows,
+        (row) => deleteTerminalViewer(ctx.db, row),
+        PRUNE_VIEWERS,
+      );
+    }
     const screens = await ctx.db
       .query("terminal_watch_screens")
-      .withIndex("by_expiry", (q) => q.lte("expires_at", Date.now()))
-      .take(500);
-    for (const screen of screens)
-      if (!(await terminalShareRetired(ctx.db, screen.share)))
+      .withIndex("by_expiry", (q) => q.lte("expires_at", now))
+      .take(PRUNE_SCREENS);
+    await deleteSomeTerminalRows(
+      screens,
+      async (screen) => {
+        if (await terminalShareHeldForDeletion(ctx.db, screen.share))
+          return false;
         await ctx.db.delete(screen._id);
+        return true;
+      },
+      PRUNE_SCREENS,
+    );
   },
 });
 

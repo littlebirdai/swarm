@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import {
+  deleteSomeTerminalRows,
   deleteTerminalShare,
   deleteTerminalViewer,
 } from "./lib/terminalWatchRows";
@@ -57,6 +58,8 @@ const AFTER_CONVERSATIONS: ReadonlyArray<readonly [string, string, string]> = [
 
 const PASS_BUDGET = 500;
 const CONVERSATIONS_PER_PASS = 100;
+const TERMINAL_ROWS_PER_PASS = 20;
+const TERMINAL_SCAN_FACTOR = 10;
 
 async function deleteOwned(
   ctx: MutationCtx,
@@ -159,15 +162,23 @@ export async function purgeAccountPass(
   const shares = await ctx.db
     .query("terminal_watch_shares")
     .withIndex("by_owner_team", (q) => q.eq("owner_id", userId))
-    .take(20);
-  for (const share of shares) await deleteTerminalShare(ctx.db, share);
-  if (shares.length === 20) return true;
+    .take(TERMINAL_ROWS_PER_PASS * TERMINAL_SCAN_FACTOR);
+  const sharesDeleted = await deleteSomeTerminalRows(
+    shares,
+    (share) => deleteTerminalShare(ctx.db, share),
+    TERMINAL_ROWS_PER_PASS,
+  );
+  if (sharesDeleted === TERMINAL_ROWS_PER_PASS) return true;
   const views = await ctx.db
     .query("terminal_watch_viewers")
     .withIndex("by_user", (q) => q.eq("user_id", userId))
-    .take(20);
-  for (const view of views) await deleteTerminalViewer(ctx.db, view);
-  if (views.length === 20) return true;
+    .take(TERMINAL_ROWS_PER_PASS * TERMINAL_SCAN_FACTOR);
+  const viewsDeleted = await deleteSomeTerminalRows(
+    views,
+    (view) => deleteTerminalViewer(ctx.db, view),
+    TERMINAL_ROWS_PER_PASS,
+  );
+  if (viewsDeleted === TERMINAL_ROWS_PER_PASS) return true;
 
   // Each conversation's own rows are purged by its own scheduled job.
   const conversations = await ctx.db
