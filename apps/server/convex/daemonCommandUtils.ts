@@ -1,5 +1,5 @@
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
-import { executionHead } from "./lib/execution-binding.state";
+import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import type { Doc, Id } from "./_generated/dataModel";
 import { commandsSession } from "@codecast/inbox/inboxProjection";
@@ -347,18 +347,35 @@ export async function insertEscapeCommand(
   args: { pressed_at?: number; request_id?: string; release_queued?: boolean },
 ): Promise<void> {
   let run: number | undefined;
-  let turn: string | undefined;
+  let fencingToken: string | null | undefined;
+  let turn: string | null | undefined;
   if (conv.execution_protocol_state === "fenced") {
     const head = await executionHead(ctx, conv._id);
     if (head?.current_epoch !== undefined) {
       run = head.current_epoch;
+      const binding = await executionBinding(ctx, conv._id, head.current_epoch);
+      if (binding?.state === "ready" && binding.claim_id) {
+        const lease = await ctx.db
+          .query("run_leases")
+          .withIndex("by_conversation_claim", (q: any) =>
+            q.eq("conversation_id", conv._id).eq("claim_id", binding.claim_id),
+          )
+          .unique();
+        fencingToken = lease?.fencing_token ?? null;
+      } else {
+        fencingToken = null;
+      }
       const projection = await ctx.db
         .query("run_turn_projections")
         .withIndex("by_conversation_run", (q: any) =>
           q.eq("conversation_id", conv._id).eq("run", head.current_epoch),
         )
         .unique();
-      if (projection?.open_turn?.id) turn = projection.open_turn.id;
+      turn = projection?.open_turn?.id ?? null;
+    } else {
+      run = 0;
+      fencingToken = null;
+      turn = null;
     }
   }
   await ctx.db.insert("daemon_commands", {
@@ -371,6 +388,7 @@ export async function insertEscapeCommand(
       ...(args.pressed_at !== undefined ? { pressed_at: args.pressed_at } : {}),
       ...(args.release_queued ? { release_queued: true } : {}),
       ...(run !== undefined ? { run } : {}),
+      ...(fencingToken !== undefined ? { fencing_token: fencingToken } : {}),
       ...(turn !== undefined ? { turn } : {}),
     }),
     created_at: Date.now(),
@@ -480,16 +498,16 @@ export async function resumeConversationSession(
     return { reparked: true };
   }
 
-  if (!conversation.session_id) {
-    throw new Error("No session ID on this conversation");
-  }
-
   if (await requestOwnedResume(ctx, conversation)) {
     if (isClosedSession(conversation))
       await patchConversationLifecycle(ctx, conversationId, {
         inbox_dismissed_at: undefined,
       });
     return { deduplicated: true };
+  }
+
+  if (!conversation.session_id) {
+    throw new Error("No session ID on this conversation");
   }
 
   // Skip resume for fresh 0-message sessions. The inline new-session flow

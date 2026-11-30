@@ -9,6 +9,7 @@
 // which getPendingMessagesForDaemon reads instead of the conversation: drop a
 // field from DERIVED_FROM and the daemon delivers on a stale value.
 
+import { isClosedSession } from "@codecast/inbox/closedSession";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { isConversationSafetyBlocked } from "../conversationSafety";
@@ -44,15 +45,21 @@ const DERIVED_FROM = [
   "pending_api_error_kind",
   "session_error",
   "inbox_killed_at",
+  "inbox_closed_at",
+  "inbox_dismissed_at",
   "status",
 ] satisfies (keyof Doc<"conversations">)[];
 
 export function isConversationExecutionStopped(conversation: {
   inbox_killed_at?: number | null;
+  inbox_closed_at?: number | null;
+  inbox_dismissed_at?: number | null;
   status?: string | null;
 }): boolean {
   return (
-    conversation.inbox_killed_at != null || conversation.status === "completed"
+    conversation.inbox_killed_at != null ||
+    conversation.status === "completed" ||
+    isClosedSession(conversation)
   );
 }
 

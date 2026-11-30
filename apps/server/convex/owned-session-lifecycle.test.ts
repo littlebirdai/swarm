@@ -57,7 +57,7 @@ function listWork(
   });
 }
 
-test("killing an owned session removes it from executionWorkFor across polls and daemon restarts", async () => {
+test("killing an owned session removes it from executionWorkFor and refuses run lease claims", async () => {
   const f = await setupOwnedSession();
   expect(await listWork(f)).toHaveLength(1);
 
@@ -73,6 +73,9 @@ test("killing an owned session removes it from executionWorkFor across polls and
   expect(afterKill.result).toEqual([]);
   expect(afterKill.reads.has(f.conversation)).toBe(false);
 
+  const leaseAttempt = await f.claim("claim-after-kill");
+  expect(leaseAttempt.status).toBe("stale");
+
   const nextBoot = "daemon-boot-after-restart";
   await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
     owner_device_id: machine,
@@ -83,18 +86,69 @@ test("killing an owned session removes it from executionWorkFor across polls and
   expect(await listWork(f, nextBoot)).toEqual([]);
 });
 
-test("executionWorkFor excludes a killed session even with an unbackfilled session_starts card", async () => {
+test("closing an owned session marks execution_stopped, omits it from work, and refuses lease claims", async () => {
   const f = await setupOwnedSession();
   await f.t.run(async ({ db }) => {
-    const card = await sessionStartOf(db, f.conversation);
-    if (!card) throw new Error("Expected a session card");
-    await db.patch(card._id, { execution_stopped: undefined });
-    await db.patch(f.conversation, { inbox_killed_at: Date.now() });
+    for (const row of await db
+      .query("pending_messages")
+      .withIndex("by_conversation_id", (q) =>
+        q.eq("conversation_id", f.conversation),
+      )
+      .collect()) {
+      await db.delete(row._id);
+    }
+    await db.patch(f.conversation, {
+      session_id: "sess-close",
+      message_count: 1,
+      has_pending_messages: false,
+    });
+    await db.insert("messages", {
+      conversation_id: f.conversation,
+      role: "user",
+      content: "hello",
+      message_uuid: "msg-close-1",
+      timestamp: Date.now(),
+    });
+  });
+  expect(await listWork(f)).toHaveLength(1);
+
+  const closedAt = Date.now();
+  await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+    action: "closeSession",
+    args: [f.conversation],
+    patches: {
+      conversations: {
+        [f.conversation]: { inbox_dismissed_at: closedAt },
+      },
+    },
   });
 
-  const work = await recordDocuments(() => listWork(f));
-  expect(work.result).toEqual([]);
-  expect(work.reads.has(f.conversation)).toBe(true);
+  const card = await f.t.run(({ db }) => sessionStartOf(db, f.conversation));
+  expect(card?.execution_stopped).toBe(true);
+  expect(await listWork(f)).toEqual([]);
+  expect((await f.claim("claim-after-close")).status).toBe("stale");
+});
+
+test("restoring a card killed without mark_completed keeps the owned session stopped", async () => {
+  const f = await setupOwnedSession();
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: false,
+  });
+  expect(await listWork(f)).toEqual([]);
+
+  await asUser(f.t, f.owner).mutation(
+    api.cliSessionActions.cliSetSessionVisibility,
+    {
+      session: String(f.conversation),
+      action: "undismiss",
+    },
+  );
+
+  const conv = await f.t.run(({ db }) => db.get(f.conversation));
+  expect(conv?.inbox_killed_at).toBeUndefined();
+  expect(conv?.status).toBe("completed");
+  expect(await listWork(f)).toEqual([]);
 });
 
 test("restarting a killed owned session routes through requestOwnedResume without legacy commands", async () => {
@@ -131,20 +185,51 @@ test("restarting a killed owned session routes through requestOwnedResume withou
   expect(work[0]?.resumeGeneration).toBe(1);
 });
 
-test("sendEscapeToSession stamps the open turn and run on the escape command for fenced sessions", async () => {
+test("repairSession refuses legacy forceReconstitute on fenced owned sessions", async () => {
   const f = await setupOwnedSession();
-  await f.t.run(({ db }) =>
-    db.insert("run_turn_projections", {
+  await expect(
+    asUser(f.t, f.owner).mutation(api.sessionRestart.repairSession, {
       conversation_id: f.conversation,
-      owner_user_id: f.owner,
-      binding_id: f.binding,
-      run: 1,
-      status: "active",
-      turn_ids: ["turn-active-7"],
-      open_turn: { id: "turn-active-7", prompt_ids: [] },
-      received_at: Date.now(),
     }),
-  );
+  ).rejects.toThrow("Fenced owned sessions do not support");
+});
+
+test("sendEscapeToSession stamps run, fencing_token, and open turn or explicit null turn", async () => {
+  const f = await setupOwnedSession();
+  const grant = await f.claim("escape-lease-claim");
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.sendEscapeToSession, {
+    conversation_id: f.conversation,
+    pressed_at: Date.now(),
+  });
+
+  await f.t.run(async ({ db }) => {
+    const existing = await db
+      .query("run_turn_projections")
+      .withIndex("by_conversation_run", (q) =>
+        q.eq("conversation_id", f.conversation).eq("run", 1),
+      )
+      .unique();
+    if (existing) {
+      await db.patch(existing._id, {
+        turn_ids: ["turn-active-7"],
+        open_turn: { id: "turn-active-7", prompt_ids: [] },
+        received_at: Date.now(),
+      });
+    } else {
+      await db.insert("run_turn_projections", {
+        conversation_id: f.conversation,
+        owner_user_id: f.owner,
+        binding_id: f.binding,
+        run: 1,
+        status: "active",
+        turn_ids: ["turn-active-7"],
+        open_turn: { id: "turn-active-7", prompt_ids: [] },
+        received_at: Date.now(),
+      });
+    }
+  });
 
   await asUser(f.t, f.owner).mutation(api.sessionRestart.sendEscapeToSession, {
     conversation_id: f.conversation,
@@ -154,11 +239,18 @@ test("sendEscapeToSession stamps the open turn and run on the escape command for
   const commands = await f.t.run(({ db }) =>
     db.query("daemon_commands").collect(),
   );
-  const escape = commands.find((cmd) => cmd.command === "escape");
-  expect(escape).toBeDefined();
-  expect(JSON.parse(escape!.args)).toMatchObject({
+  const escapes = commands.filter((cmd) => cmd.command === "escape");
+  expect(escapes).toHaveLength(2);
+  expect(JSON.parse(escapes[0]!.args)).toMatchObject({
     conversation_id: f.conversation,
     run: 1,
+    fencing_token: grant.fencing_token,
+    turn: null,
+  });
+  expect(JSON.parse(escapes[1]!.args)).toMatchObject({
+    conversation_id: f.conversation,
+    run: 1,
+    fencing_token: grant.fencing_token,
     turn: "turn-active-7",
   });
 });

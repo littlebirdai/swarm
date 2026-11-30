@@ -596,7 +596,8 @@ export const switchSessionAgent = mutation({
           updated_at: Date.now(),
         });
       }
-      if (!updated.session_id) throw new Error("No session to switch");
+      if (!updated.session_id && updated.execution_protocol_state !== "fenced")
+        throw new Error("No session to switch");
       await enqueueKillAndResume(ctx, conv.user_id, updated, {
         forceReconstitute: agentChanged || nextAgent === "codex",
         switchAgent: agentChanged || nextAgent === "codex",

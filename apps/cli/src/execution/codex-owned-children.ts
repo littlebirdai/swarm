@@ -11,7 +11,8 @@ export type OwnedInterruptRequest = {
   readonly pressedAt?: number | null;
   readonly lastInjectedAt?: number | null;
   readonly run?: number;
-  readonly turn?: string;
+  readonly fencingToken?: string | null;
+  readonly turn?: string | null;
 };
 
 export type OwnedInterruptOutcome =
@@ -35,8 +36,14 @@ export async function interruptOwnedPilotSession(
   request: OwnedInterruptRequest,
 ): Promise<OwnedInterruptOutcome> {
   const { session, claim, stopping, currentTurn, signal } = target;
+  if (request.turn === null) return { status: "no_active_turn" };
   if (!session || !claim || stopping) return { status: "no_active_turn" };
   if (request.run !== undefined && request.run !== claim.run)
+    return { status: "stale_turn" };
+  if (
+    request.fencingToken !== undefined &&
+    request.fencingToken !== claim.fencing_token
+  )
     return { status: "stale_turn" };
   const now = Date.now();
   if (request.turn !== undefined) {
@@ -51,18 +58,9 @@ export async function interruptOwnedPilotSession(
     if (!currentTurn || currentTurn.turn !== request.turn)
       return { status: "stale_turn" };
   } else {
-    const verdict = decideEscape({
-      pressedAt: request.pressedAt,
-      now,
-      lastInjectedAt:
-        Math.max(request.lastInjectedAt ?? 0, currentTurn?.startedAt ?? 0) ||
-        null,
-      turnActive: currentTurn !== null,
-    });
-    if (verdict.action === "skip")
-      return { status: "skip", reason: verdict.reason };
+    return { status: "no_active_turn" };
   }
-  const targetTurn = request.turn ?? currentTurn!.turn;
+  const targetTurn = request.turn;
   const outcome = await session.interrupt(
     {
       expected: {

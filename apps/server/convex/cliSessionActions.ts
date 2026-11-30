@@ -61,6 +61,9 @@ async function resurfaceHiddenSession(
     inbox_dismissed_at: undefined,
     inbox_stashed_at: undefined,
     inbox_killed_at: undefined,
+    ...(conv.inbox_killed_at && !conv.persistent && conv.status !== "completed"
+      ? { status: "completed" as const }
+      : {}),
   });
   // The un-kill mirror (same as the web restore path in dispatch): bring back
   // the schedules the kill canceled, stamped tasks only. Scan the runner's,

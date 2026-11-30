@@ -61,7 +61,7 @@ export async function resolveCommandableSession(
       `No session found for "${session}" (you can only ${verb} sessions you run or own)`,
     );
   }
-  if (!conv.session_id) {
+  if (!conv.session_id && conv.execution_protocol_state !== "fenced") {
     const shortId = conv.short_id ?? conv._id.toString().slice(0, 7);
     throw new Error(
       `Session ${shortId} has no agent transcript yet — nothing to ${verb}`,
@@ -281,10 +281,25 @@ export async function enqueueKillAndResume(
 ) {
   if (opts.cause) noteWriteCause(ctx, opts.cause);
   if (conv.execution_protocol_state === "fenced") {
-    await requestOwnedResume(ctx, {
+    if (
+      opts.switchAgent ||
+      opts.forceReconstitute ||
+      opts.model !== undefined ||
+      opts.effort !== undefined
+    ) {
+      throw new Error(
+        "Fenced owned sessions do not support legacy switchAgent, forceReconstitute, model, or effort restart options",
+      );
+    }
+    const resumed = await requestOwnedResume(ctx, {
       _id: conv._id,
       execution_protocol_state: "fenced",
     });
+    if (!resumed) {
+      throw new Error(
+        "Fenced owned session has no active execution binding to resume",
+      );
+    }
     return { deduplicated: false, fenced: true as const };
   }
   const now = Date.now();

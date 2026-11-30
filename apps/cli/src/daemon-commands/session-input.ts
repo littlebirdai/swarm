@@ -105,13 +105,22 @@ export async function handleSessionInputCommand(
         );
       };
 
+      const fencedEscape = typeof parsed.run === "number";
       const ownedEscape = await (
         daemon.interruptOwnedSession ?? interruptProcessExecutionConversation
       )(conversationId, {
         pressedAt,
         lastInjectedAt,
-        run: typeof parsed.run === "number" ? parsed.run : undefined,
-        turn: typeof parsed.turn === "string" ? parsed.turn : undefined,
+        run: fencedEscape ? parsed.run : undefined,
+        fencingToken:
+          typeof parsed.fencing_token === "string" ||
+          parsed.fencing_token === null
+            ? parsed.fencing_token
+            : undefined,
+        turn:
+          typeof parsed.turn === "string" || parsed.turn === null
+            ? parsed.turn
+            : undefined,
       });
       if (ownedEscape) {
         if (ownedEscape.status === "interrupted") {
@@ -136,6 +145,14 @@ export async function handleSessionInputCommand(
         } else {
           commandOutcome.error = ownedEscape.message;
         }
+        break;
+      }
+      if (fencedEscape) {
+        commandOutcome.result = "escape_no_active_turn";
+        releaseStopAndSend();
+        log(
+          `[REMOTE] Escape ignored for fenced session ${conversationId.slice(0, 12)}: no live owned pilot`,
+        );
         break;
       }
 

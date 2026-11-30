@@ -76,7 +76,7 @@ it.effect(
         const iterator = session.events[Symbol.asyncIterator]();
         expect(await session.steer(steer)).toEqual(bestEffort);
         expect(await iterator.next()).toMatchObject({
-          value: { kind: "turn.started", turn: "1:1", seq: 11 },
+          value: { kind: "turn.started", turn: "1:11", seq: 11 },
         });
         await fake.wrote({ raw: "{broken-frame" });
         for (const frame of recorded.slice(1, 13)) {
@@ -121,7 +121,7 @@ it.effect(
         });
         expect(events[3]?.body).toMatchObject({ text: "Sure, let me look." });
         expect(events.at(-1)).toMatchObject({
-          turn: "1:1",
+          turn: "1:11",
           body: { reason: "end_turn" },
         });
         expect(fake.raw).toContainEqual({

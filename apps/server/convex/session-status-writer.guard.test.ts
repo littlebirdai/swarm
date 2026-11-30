@@ -169,7 +169,7 @@ function isNonConversationDispatchFallback(
   );
 }
 
-function directPatches(file: string, fields: RegExp) {
+function directPatches(file: string, fields: RegExp, includeDynamic = true) {
   const source = ts.createSourceFile(
     file,
     readFileSync(join(import.meta.dir, file), "utf8"),
@@ -189,7 +189,9 @@ function directPatches(file: string, fields: RegExp) {
       const payload = node.arguments.at(-1);
       if (payload) {
         const matched = [...new Set(patchKeys(payload))].filter(
-          (name) => name.startsWith("dynamic(") || fields.test(name),
+          (name) =>
+            (includeDynamic && name.startsWith("dynamic(")) ||
+            fields.test(name),
         );
         if (matched.length)
           sites.push(
@@ -226,6 +228,22 @@ test("moved pending status patches go through the status writer", () => {
   ]);
 });
 
+test("no Convex source file directly patches conversation lifecycle placement fields", () => {
+  const fields =
+    /^(?:inbox_(?:closed_at|stash_hidden|dismissed_at|stashed_at|pinned_at|adopted_at|snoozed_until|deferred_at|killed_at)|thread_state(?:_\w+)?)$/;
+  const files = [...new Bun.Glob("**/*.ts").scanSync(import.meta.dir)]
+    .filter(
+      (file) =>
+        !file.startsWith("_generated/") &&
+        !/\.(test|testkit|d)\.ts$/.test(file) &&
+        file !== "lib/sessionStatusWriter.ts",
+    )
+    .sort();
+  expect(
+    files.flatMap((file) => directPatches(file, fields, false)).sort(),
+  ).toEqual([]);
+});
+
 test("moved inbox placement and thread pin patches go through the status writer", () => {
   const fields =
     /^(?:inbox_(?:closed_at|stash_hidden|dismissed_at|stashed_at|pinned_at|adopted_at|snoozed_until|deferred_at|killed_at)|thread_state(?:_\w+)?)$/;
@@ -240,6 +258,7 @@ test("moved inbox placement and thread pin patches go through the status writer"
     "daemonCommandUtils.ts",
     "debugTmp.ts",
     "dispatch.ts",
+    "executionBindings.ts",
     "favoriteViewWrites.ts",
     "inboxFilters.ts",
     "lib/agentTaskRows.ts",
@@ -264,6 +283,7 @@ test("moved inbox placement and thread pin patches go through the status writer"
     "conversationStatus.ts updateGitState convId: dynamic(next)",
     "dispatch.ts SIDE_EFFECTS doc._id: dynamic(updates)",
     "dispatch.ts applyPatches existing._id: dynamic(merged)",
+    "executionBindings.ts requestExecutionSuccessorInDb head._id: dynamic(headPatch)",
     "lib/agentTaskRows.ts patchTask task._id: dynamic(patch)",
     "migrations.ts canonicalizeRepositoryNames row._id: dynamic([field])",
     "sessionControl.ts reconfigureSessionDefinition args.conversation_id: dynamic(patch)",

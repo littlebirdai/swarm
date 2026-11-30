@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
 import { handleSessionInputCommand } from "../daemon-commands/session-input.js";
-import type {
-  CommandOutcome,
-  DaemonCommandDeps,
-} from "../daemon-commands/dependencies.js";
+import type { CommandOutcome } from "../daemon-commands/dependencies.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { claudeFixture } from "./claude-owned-fixture.js";
@@ -42,6 +39,7 @@ async function deliver(
 function escapeDeps(
   runtime: ReturnType<ReturnType<typeof claudeFixture>["launch"]>["runtime"],
   logs: string[],
+  released: string[] = [],
 ) {
   return {
     ...strictStub<Parameters<typeof handleSessionInputCommand>[0]>(
@@ -54,7 +52,11 @@ function escapeDeps(
     latestInjectionTsFor: () => null,
     log: (message: string) => logs.push(message),
     logConvexFailure: () => {},
-    syncServiceRef: null,
+    syncServiceRef: {
+      releaseQueued: async (id: string) => {
+        released.push(id);
+      },
+    },
   } as unknown as Parameters<typeof handleSessionInputCommand>[0];
 }
 
@@ -84,15 +86,15 @@ test(
 );
 
 test(
-  "Escape interrupts the named active turn and is a no-op once the turn has ended or changed",
+  "Escape interrupts the named active turn and refuses stale, null-turn, and post-restart Escapes without legacy fallthrough",
   async () => {
     const f = claudeFixture();
     try {
-      const { runtime } = f.launch("boot");
-      await runtime.start();
+      const first = f.launch("boot");
+      await first.runtime.start();
 
       f.enqueue(1, "ask:wait for interrupt");
-      await runtime.processWorkUpdate([f.item(1)]);
+      await first.runtime.processWorkUpdate([f.item(1)]);
       await pollUntil(
         () => f.events.some((event) => event.kind === "turn.started"),
         "first turn opens",
@@ -103,7 +105,42 @@ test(
       )!.turn!;
 
       const logs: string[] = [];
-      const deps = escapeDeps(runtime, logs);
+      const released: string[] = [];
+      const deps = escapeDeps(first.runtime, logs, released);
+
+      const nullTurnOutcome: CommandOutcome = {};
+      await handleSessionInputCommand(
+        deps,
+        nullTurnOutcome,
+        "escape",
+        JSON.stringify({
+          conversation_id: f.conversationId,
+          run: 1,
+          fencing_token: "lease-1",
+          turn: null,
+          pressed_at: Date.now(),
+          release_queued: true,
+        }),
+      );
+      expect(nullTurnOutcome.result).toBe("escape_no_active_turn");
+      expect(f.interrupts()).toHaveLength(0);
+      expect(released).toEqual([f.conversationId]);
+
+      const wrongFenceOutcome: CommandOutcome = {};
+      await handleSessionInputCommand(
+        deps,
+        wrongFenceOutcome,
+        "escape",
+        JSON.stringify({
+          conversation_id: f.conversationId,
+          run: 1,
+          fencing_token: "lease-stale",
+          turn: firstTurn,
+          pressed_at: Date.now(),
+        }),
+      );
+      expect(wrongFenceOutcome.result).toBe("escape_no_active_turn");
+      expect(f.interrupts()).toHaveLength(0);
 
       const firstOutcome: CommandOutcome = {};
       await handleSessionInputCommand(
@@ -113,6 +150,7 @@ test(
         JSON.stringify({
           conversation_id: f.conversationId,
           run: 1,
+          fencing_token: "lease-1",
           turn: firstTurn,
           pressed_at: Date.now(),
         }),
@@ -129,46 +167,60 @@ test(
       );
       expect(f.interrupts()).toHaveLength(1);
 
-      const repeatOutcome: CommandOutcome = {};
+      await first.runtime.stop();
+
+      const stoppedReleased: string[] = [];
+      const stoppedOutcome: CommandOutcome = {};
       await handleSessionInputCommand(
-        deps,
-        repeatOutcome,
+        escapeDeps(first.runtime, logs, stoppedReleased),
+        stoppedOutcome,
         "escape",
         JSON.stringify({
           conversation_id: f.conversationId,
           run: 1,
+          fencing_token: "lease-1",
           turn: firstTurn,
           pressed_at: Date.now(),
+          release_queued: true,
         }),
       );
-      expect(repeatOutcome.result).toBe("escape_no_active_turn");
-      expect(repeatOutcome.error).toBeUndefined();
-      expect(f.interrupts()).toHaveLength(1);
+      expect(stoppedOutcome.result).toBe("escape_no_active_turn");
+      expect(stoppedOutcome.error).toBeUndefined();
+      expect(stoppedReleased).toEqual([f.conversationId]);
 
-      f.enqueue(2, "ask:second turn stays alive");
-      await runtime.processWorkUpdate([f.item(2)]);
+      f.restartBoot("restarted-boot");
+      const second = f.launch("restarted-boot");
+      await second.runtime.start();
+      await pollUntil(() => f.launches().length === 2, "restarted pilot opens");
+
+      f.enqueue(2, "ask:post-restart turn");
+      await second.runtime.processWorkUpdate([f.item(2)]);
       await pollUntil(
         () =>
           f.events.filter((event) => event.kind === "turn.started").length ===
           2,
-        "second turn opens",
+        "second turn opens after restart",
         { ms: 15_000 },
       );
+      const secondTurn = f.events.filter(
+        (event) => event.kind === "turn.started",
+      )[1]!.turn!;
+      expect(secondTurn).not.toBe(firstTurn);
 
-      const staleOutcome: CommandOutcome = {};
+      const preRestartOutcome: CommandOutcome = {};
       await handleSessionInputCommand(
-        deps,
-        staleOutcome,
+        escapeDeps(second.runtime, logs),
+        preRestartOutcome,
         "escape",
         JSON.stringify({
           conversation_id: f.conversationId,
           run: 1,
+          fencing_token: "lease-1",
           turn: firstTurn,
           pressed_at: Date.now(),
         }),
       );
-      expect(staleOutcome.result).toBe("escape_no_active_turn");
-      expect(staleOutcome.error).toBeUndefined();
+      expect(preRestartOutcome.result).toBe("escape_no_active_turn");
       expect(f.interrupts()).toHaveLength(1);
     } finally {
       await f.dispose();
@@ -178,32 +230,32 @@ test(
 );
 
 test(
-  "a restart resumes a killed owned session from its checkpoint via resumeGeneration",
+  "restarting a live owned session closes and reopens the provider process from its checkpoint",
   async () => {
     const f = claudeFixture();
     try {
       const { runtime } = f.launch("boot");
       await runtime.start();
-      await deliver(f, runtime, 1, "before kill");
+      await deliver(f, runtime, 1, "before live restart");
       const [started] = f.launches();
       const sessionId = f.binding()!.runtimeId;
-
-      runtime.forgetConversation(f.conversationId);
-      await runtime.processWorkUpdate([]);
-      await pollUntil(() => !alive(started!.pid), "killed owned process exits");
 
       await runtime.processWorkUpdate([{ ...f.item(1), resumeGeneration: 1 }]);
       await pollUntil(
         () => f.launches().length === 2,
-        "owned session resumes from checkpoint",
+        "live owned session reopens from checkpoint",
         { ms: 15_000 },
+      );
+      await pollUntil(
+        () => !alive(started!.pid),
+        "prior owned process exits on live restart",
       );
       expect(f.launches()[1]).toMatchObject({ mode: "resume", sessionId });
 
-      await deliver(f, runtime, 2, "after owned restart");
+      await deliver(f, runtime, 2, "after live restart");
       expect(f.writes().map((write) => write.message.content)).toEqual([
-        "before kill",
-        "after owned restart",
+        "before live restart",
+        "after live restart",
       ]);
     } finally {
       await f.dispose();

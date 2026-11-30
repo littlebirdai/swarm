@@ -913,6 +913,10 @@ export async function applyPatches(
               doc._id as Id<"conversations">,
               {
                 inbox_killed_at: undefined,
+                ...(!(doc as any).persistent &&
+                (doc as any).status !== "completed"
+                  ? { status: "completed" as const }
+                  : {}),
               },
             );
           }

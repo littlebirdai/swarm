@@ -6,6 +6,7 @@ import {
 import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import { applyHeartbeat } from "../sessionStatusWriter";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isConversationExecutionStopped } from "../sessionStarts";
 import {
   TURN_PROJECTION_VERSION,
   TURN_STARTER_PROJECTION_VERSION,
@@ -135,7 +136,8 @@ export async function runForDeliverySettlement(
     conversation?.user_id !== auth.userId ||
     isHostedAgentType(conversation.agent_type) ||
     conversation.execution_protocol_state !== "fenced" ||
-    !conversation.owner_device_id
+    !conversation.owner_device_id ||
+    isConversationExecutionStopped(conversation)
   )
     return null;
   const head = await ctx.db

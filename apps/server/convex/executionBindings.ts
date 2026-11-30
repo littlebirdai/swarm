@@ -6,6 +6,7 @@ import {
 } from "./lib/approval-run.state";
 import { approvalLaunch } from "./lib/approval-run.validators";
 import { executionWorkFor } from "./lib/execution-work.feed";
+import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 /**
  * Convex authority for fenced runtime selection and ordered delivery.
  *
@@ -1089,7 +1090,7 @@ export async function abandonAmbiguousAndResendInDb(
   await ctx.db.patch(messageId, { delivery_intent: "queue" });
   // The same stash rule as the send it resends (enqueuePendingMessage): a hidden stash survives a machine wake and a quiet handover.
   const machineWake = message.origin === "scheduler";
-  await ctx.db.patch(fence.conversationId, {
+  await patchConversationLifecycle(ctx, fence.conversationId, {
     updated_at: fence.now,
     has_pending_messages: true,
     ...(conversation.status === "completed"

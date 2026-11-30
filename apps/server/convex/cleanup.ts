@@ -419,6 +419,10 @@ export async function applyHideTransition(
       `${opts?.cause ?? "hide"}:reap`,
       { keepWorkspace: opts?.close },
     );
+    await patchConversationLifecycle(ctx, doc._id, {
+      ...(doc.inbox_killed_at ? {} : { inbox_killed_at: Date.now() }),
+      ...(doc.persistent ? {} : { status: "completed" }),
+    });
     await subagentEnded(ctx, doc, "killed");
   } else if (action === "kill") {
     teardownEnqueued = await enqueueKillSessionCommand(

@@ -36,10 +36,11 @@ export function claudeTurns(
   ) => Effect.Effect<void>,
   onEnd: () => void,
   consumed: ConsumedInput,
+  afterSeq = 0,
 ) {
   const sends = new Map<string, Send>();
   const seen = new Set<string>();
-  let turnIndex = 0;
+  let turnIndex = afterSeq;
   let active:
     | { id: string; error?: { class: string; message: string } }
     | undefined;
