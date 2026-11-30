@@ -371,7 +371,14 @@ test("ConversationStickyPrompt renders sender badge, selects on click, and dismi
   const dismissedIds: string[] = [];
   const kindMap = new Map<string, UserMessageKind>([
     ["msg-1", { kind: "normal" }],
-    ["msg-wf", { kind: "workflow_frame", frame: "user request" }],
+    [
+      "msg-wf",
+      {
+        kind: "workflow_frame",
+        frame: "user request",
+        body: "Run checks cleanly",
+      },
+    ],
   ]);
   const senderContext: SenderContext = {
     ownerId,
