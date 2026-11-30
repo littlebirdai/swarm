@@ -39,7 +39,7 @@ import {
 } from "./lib/deletionPlans";
 import { purgeTerminalWatch } from "./lib/terminalWatchRows";
 import { isRecordingActive } from "@codecast/calls/callRecordings";
-import { retireTeam } from "./lib/team-retire";
+import { retireTeam } from "./lib/teamRetire";
 
 type Kind = Doc<"data_deletions">["kind"];
 type Root = Doc<"data_deletions">["roots"][number];

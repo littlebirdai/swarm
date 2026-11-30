@@ -45,7 +45,7 @@ import {
 import { readLocalViewRevision } from "./localFirstCommands";
 import { bumpWindow } from "./ipRateLimit";
 import { emailProven, workDomain } from "./lib/workDomain";
-import { retireTeam } from "./lib/team-retire";
+import { retireTeam } from "./lib/teamRetire";
 import { checkSeat, scheduleSeatSync, type SeatLimit } from "./lib/teamSeats";
 import {
   TEAM_MEMBERS_VIEW_CONTRACT_ID,
