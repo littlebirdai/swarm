@@ -1,3 +1,8 @@
+import { presentToken } from "@platform/auth/tokenFormat";
+import type { PermissionRuleRequest } from "@codecast/policy/permissionRules";
+import { hashToken } from "../convex/apiTokens";
+import type { Id } from "../convex/_generated/dataModel";
+import { startUnfencedApprovalRun } from "../convex/lib/approval-run.state";
 import { convexTest } from "convex-test";
 import schema from "../convex/schema";
 
@@ -7,6 +12,7 @@ const modules = {
   "./approvalPolicy.ts": () => import("../convex/approvalPolicy"),
   "./permissionRules.ts": () => import("../convex/permissionRules"),
   "./permissions.ts": () => import("../convex/permissions"),
+  "./sessionRestart.ts": () => import("../convex/sessionRestart"),
   "./syncOutbox.ts": () => import("../convex/syncOutbox"),
 };
 
@@ -84,13 +90,73 @@ export async function setupPolicyFixture() {
     } as any);
     return { admin, owner, holder, team, teamConv, personalConv };
   });
+  const decide = await seedPolicyDecisions(t, ids.owner, [
+    ids.teamConv,
+    ids.personalConv,
+  ]);
   const { api } = await import("../convex/_generated/api");
   return {
     t,
+    decide,
     ids,
     api,
     asAdmin: t.withIdentity({ subject: `${ids.admin}|x` } as any),
     asOwner: t.withIdentity({ subject: `${ids.owner}|x` } as any),
     asHolder: t.withIdentity({ subject: `${ids.holder}|x` } as any),
   };
+}
+
+export async function seedPolicyDecisions(
+  t: ReturnType<typeof convexTest<typeof schema.tables>>,
+  owner: Id<"users">,
+  conversations: readonly Id<"conversations">[],
+  deviceId = "mac-owner",
+) {
+  const secret = "approval-policy-fixture";
+  const token_hash = await hashToken(secret);
+  const runs = await t.run(async (ctx) => {
+    await ctx.db.insert("api_tokens", {
+      user_id: owner,
+      name: "approval policy fixture",
+      token_hash,
+      device_id: deviceId,
+      created_at: Date.now(),
+      last_used_at: Date.now(),
+    });
+    const runIds = new Map<Id<"conversations">, string>();
+    for (const conversation_id of conversations) {
+      const conversation = await ctx.db.get(conversation_id);
+      await ctx.db.patch(conversation_id, { owner_device_id: deviceId });
+      runIds.set(
+        conversation_id,
+        await startUnfencedApprovalRun(ctx, {
+          conversation_id,
+          owner_user_id: owner,
+          owner_device_id: deviceId,
+          team_id: conversation?.team_id ?? null,
+          agent: "claude",
+          channel: "structured",
+          launch: {},
+        }),
+      );
+    }
+    return [...runIds];
+  });
+  const runIds = new Map(runs);
+  const { api } = await import("../convex/_generated/api");
+  return (
+    conversation_id: Id<"conversations">,
+    request: PermissionRuleRequest,
+  ) =>
+    t.mutation(api.approvalDecisions.decide, {
+      api_token: presentToken(secret, deviceId),
+      conversation_id,
+      run_id: runIds.get(conversation_id)!,
+      request_key: crypto.randomUUID(),
+      stage: "provider_asked",
+      kind: "permission",
+      aspects: [{ ...request, class: request.opaque ? "opaque" : "plain" }],
+      tool_name: "Bash",
+      arguments_preview: "",
+    });
 }

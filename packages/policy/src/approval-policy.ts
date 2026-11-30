@@ -1,9 +1,5 @@
 import { permissionActionKeys } from "./approval-action-keys";
-import {
-  evaluatePermission,
-  type PermissionRule,
-  type PermissionRuleRequest,
-} from "./permissionRules";
+import type { PermissionRule } from "./permissionRules";
 
 export const APPROVAL_LEVELS = [
   "agent_decides",
@@ -17,12 +13,6 @@ export type ApprovalLevel = (typeof APPROVAL_LEVELS)[number];
 export const POLICY_ENFORCEMENTS = ["team", "user"] as const;
 
 export type PolicyEnforcement = (typeof POLICY_ENFORCEMENTS)[number];
-
-export type CodexApprovalPolicy =
-  | "untrusted"
-  | "on-failure"
-  | "on-request"
-  | "never";
 
 export interface ApprovalAllowRule extends PermissionRule {
   action: "allow";
@@ -60,30 +50,6 @@ export interface ResolvedApprovalLevel {
   level: ApprovalLevel;
   source: ApprovalLevelSource;
 }
-
-export type ApprovalEvaluation =
-  | { action: "allow"; reason: "policy" | "rule"; level: ApprovalLevel }
-  | {
-      action: "deny";
-      reason: "rule";
-      level: ApprovalLevel;
-      rule: PermissionRule;
-      pattern: string;
-    }
-  | { action: "deny"; reason: "policy"; level: "never" }
-  | {
-      action: "deny";
-      reason: "unattended";
-      level: "agent_decides" | "always_ask" | "always_allow";
-      uncovered: string[];
-    }
-  | { action: "ask"; reason: "policy"; level: "always_ask" | "always_allow" }
-  | {
-      action: "ask";
-      reason: "agent_decides";
-      level: "agent_decides";
-      uncovered: string[];
-    };
 
 export const MAX_ACTION_KEYS = 64;
 export const MAX_ACTION_KEY_LENGTH = 80;
@@ -291,102 +257,4 @@ export function collectApprovalRulesForAction(
     ...(layers.machineOwner?.allowlist ?? []),
     ...(layers.user?.allowlist ?? []),
   ];
-}
-
-export function evaluateApprovalPolicy(
-  request: PermissionRuleRequest,
-  options: {
-    level: ApprovalLevel;
-    rules: readonly PermissionRule[];
-    unattended?: boolean;
-  },
-): ApprovalEvaluation {
-  const { level, rules, unattended = false } = options;
-  const verdict = evaluatePermission(request, rules);
-  if (verdict.action === "deny") {
-    return {
-      action: "deny",
-      reason: "rule",
-      level,
-      rule: verdict.rule,
-      pattern: verdict.pattern,
-    };
-  }
-  if (level === "never") {
-    return { action: "deny", reason: "policy", level: "never" };
-  }
-  if (level === "always_ask") {
-    if (unattended) {
-      return {
-        action: "deny",
-        reason: "unattended",
-        level: "always_ask",
-        uncovered: request.patterns,
-      };
-    }
-    return { action: "ask", reason: "policy", level: "always_ask" };
-  }
-  if (level === "always_allow") {
-    if (
-      (request.opaque || request.patterns.length === 0) &&
-      hasRelevantDenyRule(request.permission, rules)
-    ) {
-      if (unattended) {
-        return {
-          action: "deny",
-          reason: "unattended",
-          level: "always_allow",
-          uncovered: request.patterns,
-        };
-      }
-      return { action: "ask", reason: "policy", level: "always_allow" };
-    }
-    return { action: "allow", reason: "policy", level: "always_allow" };
-  }
-  if (verdict.action === "allow") {
-    return { action: "allow", reason: "rule", level: "agent_decides" };
-  }
-  if (unattended) {
-    return {
-      action: "deny",
-      reason: "unattended",
-      level: "agent_decides",
-      uncovered: verdict.uncovered,
-    };
-  }
-  return {
-    action: "ask",
-    reason: "agent_decides",
-    level: "agent_decides",
-    uncovered: verdict.uncovered,
-  };
-}
-
-export function toCodexApprovalPolicy(
-  level: ApprovalLevel,
-): CodexApprovalPolicy {
-  switch (level) {
-    case "agent_decides":
-      return "on-request";
-    case "always_ask":
-      return "untrusted";
-    case "always_allow":
-      return "never";
-    case "never":
-      return "untrusted";
-  }
-}
-
-export function fromCodexApprovalPolicy(
-  policy: CodexApprovalPolicy,
-): ApprovalLevel {
-  switch (policy) {
-    case "untrusted":
-      return "always_ask";
-    case "on-failure":
-    case "on-request":
-      return "agent_decides";
-    case "never":
-      return "always_allow";
-  }
 }

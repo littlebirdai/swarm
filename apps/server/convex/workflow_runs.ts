@@ -968,6 +968,7 @@ export const create = mutation({
         status: "active",
         workflow_run_id: runId,
         is_workflow_primary: true,
+        unattended: true,
         ...runLogInboxFields(args.task_id ? now : undefined),
       });
     }
@@ -1214,6 +1215,7 @@ export async function createRunCore(
       status: "active",
       workflow_run_id: runId,
       is_workflow_primary: true,
+      unattended: true,
       ...runLogInboxFields(opts.task ? now : undefined),
     },
   );
@@ -1984,6 +1986,7 @@ export const updateProgress = mutation({
         await ctx.db.patch(conv._id, {
           workflow_run_id: args.run_id,
           is_workflow_sub: !isFirst,
+          unattended: true,
         });
         if (isFirst) {
           await ctx.db.patch(args.run_id, {

@@ -278,6 +278,7 @@ export async function spawnSessionCore(
     privacyPath?: string;
     targetDeviceId?: string | null;
     spawnerConversationId?: Id<"conversations">;
+    unattended?: boolean;
     subagentFields?: {
       parent_conversation_id: Id<"conversations">;
       is_subagent: true;
@@ -360,6 +361,7 @@ export async function spawnSessionCore(
     message_count: 0,
     ...privacy,
     ...(opts.subagentFields ?? {}),
+    unattended: opts.unattended ?? parent?.unattended,
     ...(opts.spawnerConversationId
       ? { spawned_by_conversation_id: opts.spawnerConversationId }
       : {}),
@@ -723,6 +725,7 @@ export const createSessionFromCli = mutation({
         privacyPath: args.privacy_path,
         targetDeviceId,
         subagentFields,
+        unattended: roleGate || args.unattended ? true : undefined,
         spawnerConversationId: spawner?._id,
         handoffFrom,
         prompt: asDef.prompt,
@@ -766,8 +769,6 @@ export const createSessionFromCli = mutation({
         conversationId,
       );
     if (roleGate) await recordHandStart(ctx, roleGate, conversationId);
-    if (roleGate || args.unattended)
-      await ctx.db.patch(conversationId, { unattended: true });
     if (review) {
       await ctx.db.patch(conversationId, {
         review_of_task_id: review.task._id,

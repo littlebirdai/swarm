@@ -1,28 +1,16 @@
 import type { Doc } from "../_generated/dataModel";
-import { isUnattendedConversation } from "@codecast/sessions/unattended";
 import {
-  collectApprovalRulesForAction,
-  evaluateApprovalPolicy,
   resolveApprovalLevel,
-  type ApprovalLevel,
-  type ApprovalLevelSource,
   type OwnerApprovalPolicy,
   type ResolvedApprovalLevel,
   type TeamApprovalPolicy,
 } from "@codecast/policy/approval-policy";
-import {
-  permissionRuleLabel,
-  type PermissionRule,
-  type PermissionRuleRequest,
-} from "@codecast/policy/permissionRules";
-
 type DbCtx = { db: any };
 
 type PolicyConversation = Pick<
   Doc<"conversations">,
   "_id" | "user_id" | "team_id" | "owner_device_id"
-> &
-  Parameters<typeof isUnattendedConversation>[0];
+>;
 
 export interface ConversationApprovalLayers {
   team: TeamApprovalPolicy | null;
@@ -76,89 +64,4 @@ export async function resolveConversationApproval(
 ): Promise<ResolvedApprovalLevel> {
   const layers = await loadConversationApprovalLayers(ctx, conv);
   return resolveApprovalLevel(actionType, layers);
-}
-
-export type PolicySettlement =
-  | {
-      action: "allow";
-      reason: "policy" | "rule";
-      level: ApprovalLevel;
-      source: ApprovalLevelSource;
-    }
-  | {
-      action: "deny";
-      reason: "policy" | "rule" | "unattended";
-      level: ApprovalLevel;
-      source: ApprovalLevelSource;
-      message: string;
-    }
-  | {
-      action: "ask";
-      level: ApprovalLevel;
-      source: ApprovalLevelSource;
-    };
-
-const code = (s: string) => `\`${s.replace(/`/g, "'")}\``;
-
-export async function settleConversationPermission(
-  ctx: DbCtx,
-  conv: PolicyConversation,
-  request: PermissionRuleRequest,
-  savedRules: readonly PermissionRule[],
-): Promise<PolicySettlement> {
-  const layers = await loadConversationApprovalLayers(ctx, conv);
-  const resolved = resolveApprovalLevel(request.permission, layers);
-  const combinedRules = collectApprovalRulesForAction(request.permission, {
-    saved: savedRules,
-    ...layers,
-  });
-  const evaluation = evaluateApprovalPolicy(request, {
-    level: resolved.level,
-    rules: combinedRules,
-    unattended: isUnattendedConversation(conv),
-  });
-  if (evaluation.action === "deny") {
-    if (evaluation.reason === "rule") {
-      return {
-        action: "deny",
-        reason: "rule",
-        level: resolved.level,
-        source: resolved.source,
-        message: `Codecast is set never to allow ${code(permissionRuleLabel(evaluation.rule))} in this project, so ${code(evaluation.pattern.length > 200 ? `${evaluation.pattern.slice(0, 200)}…` : evaluation.pattern)} was not run. Do the work another way, or leave this step to a person.`,
-      };
-    }
-    if (evaluation.reason === "policy") {
-      return {
-        action: "deny",
-        reason: "policy",
-        level: resolved.level,
-        source: resolved.source,
-        message: `Approval policy refuses ${code(request.permission)} actions in this session. Do the work another way, or leave this step to a person.`,
-      };
-    }
-    const shown = evaluation.uncovered
-      .slice(0, 5)
-      .map((p) => code(p.length > 200 ? `${p.slice(0, 200)}…` : p));
-    const what = shown.length ? shown.join(", ") : "this call";
-    return {
-      action: "deny",
-      reason: "unattended",
-      level: resolved.level,
-      source: resolved.source,
-      message: `Nobody is watching this session to approve it, and no saved codecast approval covers ${what}, so it was denied. Reach the goal without it if you can. If it is truly needed, ask a person through \`cast decide\` and wait for the answer, or report it as blocked.`,
-    };
-  }
-  if (evaluation.action === "allow") {
-    return {
-      action: "allow",
-      reason: evaluation.reason,
-      level: resolved.level,
-      source: resolved.source,
-    };
-  }
-  return {
-    action: "ask",
-    level: resolved.level,
-    source: resolved.source,
-  };
 }

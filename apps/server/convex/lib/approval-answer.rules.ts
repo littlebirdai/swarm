@@ -3,6 +3,7 @@ import { validApprovalFormContent } from "@codecast/policy/approval-form";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../functions";
 import { findClaim } from "./claims";
+import { isSessionOwner } from "../sessionOwners";
 import {
   cardAnswerer,
   rememberableAllowRules,
@@ -150,6 +151,21 @@ export async function answerApproval(
     return staleApprovalAnswer;
   const answerer = await cardAnswerer(ctx, conversation, card);
   if (answerer !== actor) {
+    const machine = conversation.owner_device_id
+      ? await ctx.db
+          .query("devices")
+          .withIndex("by_user_device", (q) =>
+            q
+              .eq("user_id", actor)
+              .eq("device_id", conversation.owner_device_id!),
+          )
+          .first()
+      : null;
+    if (machine || (await isSessionOwner(ctx, conversation._id, actor)))
+      return typedRefusal(
+        "SESSION_OWNER_REQUIRED",
+        "Only the session owner can answer this.",
+      );
     if (card.kind !== "question_routine") {
       const claim = await findClaim(ctx.db, {
         kind: "steer",
@@ -215,6 +231,7 @@ export async function answerApproval(
       answer: { type: "deny", message: policyChanged },
       settled_by: { kind: "system", reason: "policy_changed" },
     });
+    await settlePermissionProposals(ctx, card, "denied");
     return typedRefusal("DECLINED_BY_POLICY", policyChanged);
   }
   if (args.remember) {

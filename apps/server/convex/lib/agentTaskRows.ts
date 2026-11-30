@@ -172,20 +172,20 @@ export async function stampRunConversation(
     .filter((q: any) => q.eq(q.field("user_id"), userId))
     .first();
   if (!conv) return null;
-  const patch: Record<string, any> = {};
+  const patch: Record<string, any> = conv.unattended
+    ? {}
+    : { unattended: true };
   const firstStamp = conv.agent_task_id !== task._id;
   if (firstStamp) patch.agent_task_id = task._id;
   // A run is never a loose inbox card. It nests under the session that armed
   // it (runParentOf: every spawn schedule, repeating included) whatever that
   // session's inbox state, a stashed parent or a subagent worker included: the
-  // outcomes a person must see wake the parent (runOwnerWakeOf), and a wake
-  // brings a stashed or killed parent back, so hiding the run loses nothing.
+  // outcomes that need attention wake and revive the parent (runOwnerWakeOf).
   // A repeating run with no parent to nest under is born stashed instead, and
   // surfaces only for those same outcomes (wakeRunOwner). A once run with no
   // parent stays a card: its single result is the deliverable. Only the first
   // stamp hides, so a run the user brought back stays back; the backfill
   // (nestLooseTriggerRuns) applies the rule to runs stamped before it existed.
-  // A run blocked on the human is an open ask and is never hidden.
   if (!conv.parent_conversation_id) {
     const parent = runParentOf(task);
     const parentConv =

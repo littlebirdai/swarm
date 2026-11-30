@@ -658,3 +658,37 @@ test("a typist with a share link loses the lease when team content becomes summa
     status: "forbidden",
   });
 });
+
+test("M3 and M4 a typing grant cannot change permission mode or answer an open card", async () => {
+  const f = await fixture();
+  await f.report(1);
+  const control = await f.grantAndFocus();
+  await f.poll(control.sequence);
+  expect(await f.send(f.viewer, 1, 1, "1b5b5a")).toMatchObject({
+    status: "invalid_input",
+  });
+  await f.t.run(({ db }) =>
+    db.insert("pending_permissions", {
+      conversation_id: f.args.conversation_id,
+      session_id: "session",
+      owner_user_id: f.ids.owner,
+      owner_device_id: deviceId,
+      team_id: null,
+      kind: "permission",
+      class: "plain",
+      status: "pending",
+      run_id: "approval-run",
+      request_key: "key",
+      action_key: "bash",
+      aspects: [
+        { permission: "bash", class: "plain", patterns: ["pwd"], always: [] },
+      ],
+      policy_version: { team: 0, user: 0, device: 0 },
+      tool_name: "Bash",
+      arguments_preview: "pwd",
+      created_at: Date.now(),
+    }),
+  );
+  expect(await f.send()).toMatchObject({ status: "not_ready" });
+  expect(await f.poll()).not.toHaveProperty("input");
+});

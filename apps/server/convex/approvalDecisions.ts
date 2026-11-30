@@ -281,7 +281,17 @@ export const decide = mutation({
       question?.type === "url"
         ? approvalElicitationUrl(question.url)
         : undefined;
+    const fenced = conversation.execution_protocol_state === "fenced";
+    const invalidFence = fenced
+      ? args.stage === "provider_asked" &&
+        (!args.fenced_prompt_id?.trim() ||
+          !args.fenced_prompt_turn_id?.trim() ||
+          args.fenced_prompt_id.length > 256 ||
+          args.fenced_prompt_turn_id.length > 256)
+      : args.fenced_prompt_id !== undefined ||
+        args.fenced_prompt_turn_id !== undefined;
     const invalid =
+      invalidFence ||
       !args.request_key ||
       args.request_key.length > 512 ||
       args.aspects.length === 0 ||
@@ -304,7 +314,6 @@ export const decide = mutation({
           (question?.type === "url" &&
             (!questionUrl || args.kind !== "question_escalation")) ||
           args.aspects.some(({ class: type }) => type !== "question")));
-    const fenced = conversation.execution_protocol_state === "fenced";
     const position =
       contextValid && fenced && run ? await approvalRunLease(ctx, run) : null;
     const live =
@@ -369,22 +378,6 @@ export const decide = mutation({
       (result.outcome !== "ask" && args.stage !== "no_open_turn")
     )
       return { ...result, policy_version: policy.version };
-    if (
-      fenced &&
-      args.stage !== "no_open_turn" &&
-      (!args.fenced_prompt_id?.trim() ||
-        !args.fenced_prompt_turn_id?.trim() ||
-        args.fenced_prompt_id.length > 256 ||
-        args.fenced_prompt_turn_id.length > 256)
-    )
-      return deny;
-    if (
-      !fenced &&
-      (args.fenced_prompt_id !== undefined ||
-        args.fenced_prompt_turn_id !== undefined)
-    )
-      return deny;
-
     const expiry =
       conversation.unattended && args.stage !== "no_open_turn"
         ? now +
@@ -660,22 +653,13 @@ export const sweepCards = internalMutation({
       if (fenced !== args.fenced || !card.run_id) continue;
       if (fenced) {
         const run = await approvalRun(ctx, card.conversation_id, card.run_id);
-        if (!run || !(await approvalRunLease(ctx, run, now))) {
-          if (run)
-            await endApprovalRun(ctx, card.conversation_id, "lease_ended", {
-              runId: card.run_id,
-            });
-          else
-            await settleCard(
-              ctx,
-              card,
-              {
-                status: "session_ended",
-                answer: { type: "cancel" },
-                settled_by: { kind: "system", reason: "session_ended" },
-              },
-              now,
-            );
+        if (
+          run?.status !== "live" ||
+          !(await approvalRunLease(ctx, run, now))
+        ) {
+          await endApprovalRun(ctx, card.conversation_id, "lease_ended", {
+            runId: card.run_id,
+          });
           continue;
         }
       } else if (card.owner_user_id && card.owner_device_id) {

@@ -1,4 +1,11 @@
-import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import { internal } from "./_generated/api";
+import {
+  describe,
+  expect,
+  setSystemTime,
+  setDefaultTimeout,
+  test,
+} from "bun:test";
 import { shellRequest } from "@codecast/policy/permissionRules";
 import { setupPolicyFixture } from "../test-helpers/approval-policy.testkit";
 import { installEdgePromptTestClock } from "../test-helpers/edge-prompt.testkit";
@@ -43,7 +50,7 @@ describe("approval policy settings and enforcement", () => {
   });
 
   test("enforces all four policy levels and lets denylist win over allowlist", async () => {
-    const { api, ids, asAdmin, asOwner } = await setupPolicyFixture();
+    const { api, ids, asAdmin, asOwner, decide } = await setupPolicyFixture();
     await asOwner.mutation(api.permissionRules.add, {
       project: "acme/app",
       scope: `team:${ids.team}`,
@@ -59,11 +66,8 @@ describe("approval policy settings and enforcement", () => {
       },
     });
     expect(
-      await asOwner.query(api.permissionRules.check, {
-        conversation_id: ids.teamConv,
-        request: shellRequest("git status"),
-      }),
-    ).toMatchObject({ action: "ask", level: "agent_decides" });
+      await decide(ids.teamConv, shellRequest("git status")),
+    ).toMatchObject({ outcome: "ask", reason: "provider_asked" });
 
     await asAdmin.mutation(api.approvalPolicy.setTeamPolicy, {
       team_id: ids.team,
@@ -72,11 +76,8 @@ describe("approval policy settings and enforcement", () => {
       },
     });
     expect(
-      await asOwner.query(api.permissionRules.check, {
-        conversation_id: ids.teamConv,
-        request: shellRequest("git status"),
-      }),
-    ).toMatchObject({ action: "ask", level: "always_ask" });
+      await decide(ids.teamConv, shellRequest("git status")),
+    ).toMatchObject({ outcome: "ask", reason: "policy" });
 
     await asAdmin.mutation(api.approvalPolicy.setTeamPolicy, {
       team_id: ids.team,
@@ -85,11 +86,8 @@ describe("approval policy settings and enforcement", () => {
       },
     });
     expect(
-      await asOwner.query(api.permissionRules.check, {
-        conversation_id: ids.teamConv,
-        request: shellRequest("git status"),
-      }),
-    ).toMatchObject({ action: "deny", reason: "policy", level: "never" });
+      await decide(ids.teamConv, shellRequest("git status")),
+    ).toMatchObject({ outcome: "deny", reason: "policy" });
 
     await asAdmin.mutation(api.approvalPolicy.setTeamPolicy, {
       team_id: ids.team,
@@ -104,22 +102,16 @@ describe("approval policy settings and enforcement", () => {
         ],
       },
     });
+    expect(await decide(ids.teamConv, shellRequest("bun test"))).toMatchObject({
+      outcome: "allow",
+    });
     expect(
-      await asOwner.query(api.permissionRules.check, {
-        conversation_id: ids.teamConv,
-        request: shellRequest("bun test"),
-      }),
-    ).toMatchObject({ action: "allow", level: "always_allow" });
-    expect(
-      await asOwner.query(api.permissionRules.check, {
-        conversation_id: ids.teamConv,
-        request: shellRequest("git push --force origin main"),
-      }),
-    ).toMatchObject({ action: "deny", reason: "rule", level: "always_allow" });
+      await decide(ids.teamConv, shellRequest("git push --force origin main")),
+    ).toMatchObject({ outcome: "deny", reason: "floor" });
   });
 
   test("distinguishes team enforcement from user setting and lets machine owner win", async () => {
-    const { api, ids, asAdmin, asOwner } = await setupPolicyFixture();
+    const { api, ids, asAdmin, asOwner, decide } = await setupPolicyFixture();
     await asAdmin.mutation(api.approvalPolicy.setTeamPolicy, {
       team_id: ids.team,
       policy: {
@@ -165,16 +157,9 @@ describe("approval policy settings and enforcement", () => {
         action_type: "bash",
       }),
     ).toEqual({ level: "never", source: "machine_owner" });
-    expect(
-      await asOwner.query(api.permissionRules.check, {
-        conversation_id: ids.teamConv,
-        request: shellRequest("bun test"),
-      }),
-    ).toMatchObject({
-      action: "deny",
+    expect(await decide(ids.teamConv, shellRequest("bun test"))).toMatchObject({
+      outcome: "deny",
       reason: "policy",
-      level: "never",
-      source: "machine_owner",
     });
   });
 
@@ -212,7 +197,7 @@ describe("approval policy settings and enforcement", () => {
   });
 
   test("user allowlist does not override a team-enforced action while user denylist still applies", async () => {
-    const { api, ids, asAdmin, asOwner } = await setupPolicyFixture();
+    const { api, ids, asAdmin, asOwner, decide } = await setupPolicyFixture();
     await asAdmin.mutation(api.approvalPolicy.setTeamPolicy, {
       team_id: ids.team,
       policy: {
@@ -234,18 +219,12 @@ describe("approval policy settings and enforcement", () => {
     });
 
     expect(
-      await asOwner.query(api.permissionRules.check, {
-        conversation_id: ids.teamConv,
-        request: shellRequest("git status"),
-      }),
-    ).toMatchObject({ action: "ask", level: "agent_decides", source: "team" });
+      await decide(ids.teamConv, shellRequest("git status")),
+    ).toMatchObject({ outcome: "ask" });
 
     expect(
-      await asOwner.query(api.permissionRules.check, {
-        conversation_id: ids.teamConv,
-        request: shellRequest("git push --force origin main"),
-      }),
-    ).toMatchObject({ action: "deny", reason: "rule" });
+      await decide(ids.teamConv, shellRequest("git push --force origin main")),
+    ).toMatchObject({ outcome: "deny", reason: "rule" });
   });
 
   test("rejects mismatched rule actions and oversized lists in policy validators", async () => {
@@ -284,4 +263,97 @@ describe("approval policy settings and enforcement", () => {
       }),
     ).rejects.toThrow();
   });
+});
+
+test.each(["S2", "S3", "S4"] as const)(
+  "%s increments policy and schedules the correct card recheck",
+  async (id) => {
+    const { asOwner, ids, t, api } = await setupPolicyFixture();
+    const policy = { actions: { bash: "never" as const } };
+    if (id === "S2") {
+      await asOwner.mutation(api.permissionRules.add, {
+        project: "acme/app",
+        scope: `user:${ids.owner}`,
+        permission: "bash",
+        pattern: "git status",
+        action: "deny",
+      });
+    } else if (id === "S3") {
+      await asOwner.mutation(api.approvalPolicy.setUserPolicy, { policy });
+    } else {
+      await asOwner.mutation(api.approvalPolicy.setDevicePolicy, {
+        device_id: "mac-owner",
+        policy,
+      });
+    }
+    const state = await t.run(async ({ db }) => ({
+      version:
+        id === "S4"
+          ? (
+              await db
+                .query("devices")
+                .withIndex("by_user_device", (q) =>
+                  q.eq("user_id", ids.owner).eq("device_id", "mac-owner"),
+                )
+                .first()
+            )?.approval_policy_version
+          : (await db.get(ids.owner))?.approval_policy_version,
+      jobs: await db.system.query("_scheduled_functions").collect(),
+    }));
+    expect(state.version).toBe(1);
+    expect(state.jobs).toContainEqual(
+      expect.objectContaining({
+        name: "approvalDecisions:recheckOpen",
+        args: [
+          expect.objectContaining({
+            phase: "cards",
+            target:
+              id === "S4"
+                ? { scope: "device", id: "mac-owner", owner_user_id: ids.owner }
+                : { scope: "user", id: ids.owner },
+          }),
+        ],
+      }),
+    );
+  },
+);
+
+test.each([
+  ["G9/T2", true, 3_600_000, "expired", "unattended_timeout"],
+  ["G7/T3", false, 86_400_000, "session_ended", "abandoned"],
+] as const)(
+  "%s settles the card only when its deadline arrives",
+  async (_id, unattended, ms, status, reason) => {
+    const { t, ids, decide } = await setupPolicyFixture();
+    await t.run(({ db }) => db.patch(ids.personalConv, { unattended }));
+    const openedAt = Date.now();
+    expect(
+      await decide(ids.personalConv, shellRequest("git status")),
+    ).toMatchObject({ outcome: "ask" });
+    const sweep = () =>
+      t.mutation(internal.approvalDecisions.sweepCards, {
+        cursor: null,
+        fenced: false,
+      });
+    const cards = () =>
+      t.run(({ db }) => db.query("pending_permissions").collect());
+    setSystemTime(new Date(openedAt + ms - 1));
+    await sweep();
+    expect(await cards()).toMatchObject([{ status: "pending" }]);
+    setSystemTime(new Date(openedAt + ms));
+    await sweep();
+    expect(await cards()).toMatchObject([
+      { status, settled_by: { kind: "system", reason } },
+    ]);
+  },
+);
+
+test("an unrelated viewer cannot resolve a private conversation's policy", async () => {
+  const { asHolder, api, ids } = await setupPolicyFixture();
+  await expect(
+    asHolder.query(api.approvalPolicy.resolveForConversation, {
+      conversation_id: ids.personalConv,
+      action_type: "bash",
+    }),
+  ).rejects.toThrow("Not authorized");
 });

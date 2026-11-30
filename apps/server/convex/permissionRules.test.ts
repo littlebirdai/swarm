@@ -1,3 +1,4 @@
+import { seedPolicyDecisions } from "../test-helpers/approval-policy.testkit";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { shellRequest } from "@codecast/policy/permissionRules";
@@ -7,6 +8,7 @@ setDefaultTimeout(60_000);
 
 const modules = {
   "./_generated/server.ts": () => import("./_generated/server"),
+  "./approvalDecisions.ts": () => import("./approvalDecisions"),
   "./permissions.ts": () => import("./permissions"),
   "./permissionRules.ts": () => import("./permissionRules"),
   "./syncOutbox.ts": () => import("./syncOutbox"),
@@ -70,8 +72,13 @@ async function setup() {
   const { api } = await import("./_generated/api");
   const asOwner = t.withIdentity({ subject: `${ids.owner}|x` } as any);
   const asOther = t.withIdentity({ subject: `${ids.other}|x` } as any);
-  const check = (conv: any, request: any, who = asOwner) =>
-    who.query(api.permissionRules.check, { conversation_id: conv, request });
+  const check = await seedPolicyDecisions(t, ids.owner, [
+    ids.conv,
+    ids.worktree,
+    ids.teamConv,
+    ids.unattended,
+    ids.otherRepo,
+  ]);
   const rules = () => asOwner.query(api.permissionRules.list, {});
   return { t, ids, api, asOwner, asOther, check, rules };
 }
@@ -91,10 +98,10 @@ test("a private session inside a team keeps its team's rules", async () => {
     }),
   );
   await t.run((ctx) => ctx.db.patch(ids.teamConv, { is_private: true } as any));
-  expect((await check(ids.teamConv, shellRequest("git push"))).action).toBe(
+  expect((await check(ids.teamConv, shellRequest("git push"))).outcome).toBe(
     "allow",
   );
-  expect((await check(ids.conv, shellRequest("git push"))).action).toBe("ask");
+  expect((await check(ids.conv, shellRequest("git push"))).outcome).toBe("ask");
 });
 
 describe("rules added by hand", () => {
@@ -111,7 +118,7 @@ describe("rules added by hand", () => {
     await asOwner.mutation(api.permissionRules.add, row);
     expect((await rules()).length).toBe(1);
     expect(
-      (await check(ids.conv, shellRequest("git push origin main"))).action,
+      (await check(ids.conv, shellRequest("git push origin main"))).outcome,
     ).toBe("deny");
     await expect(
       asOther.mutation(api.permissionRules.add, {
@@ -145,47 +152,33 @@ describe("denials", () => {
       } as any);
     });
     const attended = await check(ids.conv, shellRequest("git push --force"));
-    expect(attended.action).toBe("deny");
-    expect(attended.message).toContain("git push *");
-    expect((await check(ids.conv, shellRequest("git status"))).action).toBe(
+    expect(attended.outcome).toBe("deny");
+    expect(attended.reason).toBe("rule");
+    expect((await check(ids.conv, shellRequest("git status"))).outcome).toBe(
       "allow",
     );
-    expect((await check(ids.unattended, shellRequest("git push"))).action).toBe(
-      "deny",
-    );
+    expect(
+      (await check(ids.unattended, shellRequest("git push"))).outcome,
+    ).toBe("deny");
   });
 });
 
 describe("unattended sessions", () => {
-  test("an uncovered ask is denied at once with a message the agent can act on", async () => {
-    const { ids, check } = await setup();
-    const r = await check(
-      ids.unattended,
-      shellRequest("cd /src/app && git push origin main", {
-        cwd: "/src/app/x",
-        root: "/src/app",
-      }),
+  test("D11 opens an unattended ask with a one-hour expiry", async () => {
+    const { t, ids, check } = await setup();
+    const start = Date.now();
+    const decision = await check(ids.unattended, shellRequest("git push"));
+    expect(decision.outcome).toBe("ask");
+    const cards = await t.run(({ db }) =>
+      db.query("pending_permissions").collect(),
     );
-    expect(r.action).toBe("deny");
-    expect(r.reason).toBe("unattended");
-    expect(r.message).toContain("`git push origin main`");
-    expect(r.message).toContain("cast decide");
-  });
-
-  test("a call with no rule terms (seen only in the status) is denied, not left waiting", async () => {
-    const { ids, check } = await setup();
-    const r = await check(ids.unattended, {
-      permission: "bash",
-      patterns: [],
-      always: [],
-      opaque: true,
-    });
-    expect(r).toMatchObject({ action: "deny", reason: "unattended" });
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.expires_at).toBeGreaterThanOrEqual(start + 3_600_000);
   });
 
   test("an attended session with no rule asks", async () => {
     const { ids, check } = await setup();
-    expect((await check(ids.conv, shellRequest("git push"))).action).toBe(
+    expect((await check(ids.conv, shellRequest("git push"))).outcome).toBe(
       "ask",
     );
   });

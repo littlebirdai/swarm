@@ -126,7 +126,6 @@ export async function endApprovalRun(
   const matches = runs.filter(
     (run) => runId === undefined || run.run_id === runId,
   );
-  if (matches.length === 0) return;
   const now = Date.now();
   for (const run of matches) {
     await transitionApprovalRun(ctx, { kind: "end", run, reason, now });

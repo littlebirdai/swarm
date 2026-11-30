@@ -1,10 +1,13 @@
+import { setupPolicyFixture } from "../test-helpers/approval-policy.testkit";
+import { shellRequest } from "@codecast/policy/permissionRules";
 import { expect, setSystemTime, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import { asUser } from "../test-helpers/database.testkit";
 import { installEdgePromptTestClock } from "../test-helpers/edge-prompt.testkit";
-import { startApprovalRun } from "./lib/approval-run.state";
+import { endApprovalRun, startApprovalRun } from "./lib/approval-run.state";
 import {
   leaseMs,
+  machine,
   setupRunLease,
   start,
 } from "../test-helpers/run-lease.testkit";
@@ -77,9 +80,21 @@ test("A8 applies the live policy at answer time", async () => {
   const f = await launched();
   await f.decide();
   const [card] = await f.cards();
-  await f.t.run(async ({ db }) => {
+  const suggestion = await f.t.run(async ({ db }) => {
     await db.patch(f.owner, {
       approval_policy: { actions: { bash: "never" } },
+    });
+    return db.insert("guest_suggestions", {
+      conversation_id: f.conversation,
+      owner_user_id: f.owner,
+      author_user_id: f.owner,
+      guest_name: "Proposer",
+      kind: "permission",
+      permission_id: card!._id,
+      decision: "denied",
+      body: "Deny Bash",
+      status: "pending",
+      created_at: Date.now(),
     });
   });
   const answer = await f.browser.mutation(api.approvalDecisions.answer, {
@@ -92,6 +107,9 @@ test("A8 applies the live policy at answer time", async () => {
     code: "DECLINED_BY_POLICY",
   });
   expect(await f.cards()).toMatchObject([{ status: "declined_by_policy" }]);
+  expect(await f.t.run(({ db }) => db.get(suggestion))).toMatchObject({
+    status: "sent",
+  });
   expect(
     await f.t.run(({ db }) => db.query("edge_prompt_answers").collect()),
   ).toMatchObject([
@@ -362,4 +380,195 @@ test("G4 refuses a request for an unknown run even with a valid lease token", as
     reason: "context",
   });
   expect(await f.cards()).toEqual([]);
+});
+
+test("an invalid fenced prompt is audited as a denial", async () => {
+  const f = await launched();
+  expect(await f.decide({ fenced_prompt_id: "" })).toMatchObject({
+    outcome: "deny",
+    reason: "unclassified",
+  });
+  expect(await f.cards()).toEqual([]);
+  expect(
+    await f.t.run(({ db }) => db.query("approval_decisions").collect()),
+  ).toMatchObject([{ outcome: "deny", reason: "unclassified" }]);
+});
+
+test("SC7 settles a pending fenced card even if its run was already ended", async () => {
+  const f = await launched();
+  await f.decide();
+  await f.t.run(async (ctx) => {
+    await endApprovalRun(ctx, f.conversation, "original_stop");
+    const [card] = await ctx.db.query("pending_permissions").collect();
+    await ctx.db.patch(card!._id, { status: "pending" });
+  });
+  await f.t.mutation(internal.approvalDecisions.sweepCards, {
+    fenced: true,
+    cursor: null,
+  });
+  expect(await f.cards()).toMatchObject([
+    {
+      status: "session_ended",
+      settled_by: { kind: "system", reason: "session_ended" },
+    },
+  ]);
+  expect(
+    await f.t.run(({ db }) => db.query("approval_runs").collect()),
+  ).toMatchObject([{ status: "ended", ended_reason: "original_stop" }]);
+});
+
+test("G8 rechecks the open cards and declines requests the policy now denies", async () => {
+  const f = await launched();
+  await f.decide();
+  await f.t.run(({ db }) =>
+    db.patch(f.owner, { approval_policy: { actions: { bash: "never" } } }),
+  );
+  await f.t.mutation(internal.approvalDecisions.recheckOpen, {
+    target: { scope: "conversation", id: f.conversation },
+    phase: "cards",
+    cursor: null,
+  });
+  expect(await f.cards()).toMatchObject([
+    {
+      status: "declined_by_policy",
+      settled_by: { kind: "system", reason: "policy_changed" },
+    },
+  ]);
+});
+
+test("A13 remembers a rejection with raw patterns when always is empty", async () => {
+  const f = await launched();
+  await f.t.run(({ db }) => db.patch(f.conversation, { git_root: "/fixture" }));
+  const card = await f.decide({
+    aspects: [{ ...f.request.aspects[0]!, always: [] }],
+  });
+  expect(
+    await f.browser.mutation(api.approvalDecisions.answer, {
+      card_id: card.card_id!,
+      answer: { type: "deny" },
+      remember: true,
+    }),
+  ).toMatchObject({ status: "accepted" });
+  expect(
+    await f.t.run(({ db }) => db.query("permission_rules").collect()),
+  ).toMatchObject([
+    { action: "deny", permission: "bash", pattern: "git status" },
+  ]);
+  expect(
+    (await f.t.run(({ db }) => db.get(f.owner)))?.approval_policy_version,
+  ).toBe(1);
+});
+
+test.each(["co-owner", "machine owner"] as const)(
+  "A3/A4 tell the %s to ask the session owner",
+  async (role) => {
+    const f = await launched();
+    const decision = await f.decide();
+    const viewer = await f.t.run(async ({ db }) => {
+      const id = await db.insert("users", { name: role });
+      if (role === "co-owner") {
+        await db.insert("session_owners", {
+          conversation_id: f.conversation,
+          user_id: id,
+          added_at: Date.now(),
+          added_by: f.owner,
+        });
+      } else {
+        await db.insert("devices", {
+          user_id: id,
+          device_id: machine,
+          label: "Machine",
+          platform: "macos",
+          last_seen: Date.now(),
+        });
+      }
+      return id;
+    });
+    expect(
+      await asUser(f.t, viewer).mutation(api.approvalDecisions.answer, {
+        card_id: decision.card_id!,
+        answer: { type: "allow" },
+        remember: false,
+      }),
+    ).toMatchObject({
+      status: "refused",
+      message: "Only the session owner can answer this.",
+    });
+    expect(await f.cards()).toMatchObject([{ status: "pending" }]);
+  },
+);
+
+test.each(["bypassPermissions", "acceptEdits", "dontAsk", "auto"] as const)(
+  "M1 the server refuses permission mode %s",
+  async (target) => {
+    const f = await launched();
+    await expect(
+      f.browser.mutation(api.sessionRestart.setPermissionMode, {
+        conversation_id: f.conversation,
+        target: target as never,
+      }),
+    ).rejects.toThrow();
+  },
+);
+
+test.each(["plan", "default"] as const)(
+  "M2 the owner can request %s mode",
+  async (target) => {
+    const f = await launched();
+    await f.browser.mutation(api.sessionRestart.setPermissionMode, {
+      conversation_id: f.conversation,
+      target,
+    });
+    const rows = await f.t.run(({ db }) =>
+      db.query("daemon_commands").collect(),
+    );
+    expect(
+      rows.some(
+        (row) =>
+          row.command === "set_permission_mode" &&
+          JSON.parse(row.args).target === target,
+      ),
+    ).toBe(true);
+  },
+);
+
+test("M3 and M4 refuse raw Shift+Tab and keys on an open approval", async () => {
+  const f = await launched();
+  const send = (keys: string) =>
+    f.browser.mutation(api.sessionRestart.sendKeysToSession, {
+      conversation_id: f.conversation,
+      keys,
+    });
+  await expect(send("BTab")).rejects.toThrow("Raw keys are unavailable");
+  await f.decide();
+  await expect(send("Enter")).rejects.toThrow("Raw keys are unavailable");
+  expect(
+    (await f.t.run(({ db }) => db.query("daemon_commands").collect())).some(
+      (row) => row.command === "send_keys",
+    ),
+  ).toBe(false);
+});
+
+test("V13 enqueuing a restart ends the previous run and its cards immediately", async () => {
+  const { t, ids, asOwner, api, decide } = await setupPolicyFixture();
+  await decide(ids.personalConv, shellRequest("git status"));
+  await asOwner.mutation(api.sessionRestart.restartSession, {
+    conversation_id: ids.personalConv,
+  });
+  const state = await t.run(async ({ db }) => ({
+    cards: await db.query("pending_permissions").collect(),
+    runs: await db.query("approval_runs").collect(),
+    commands: await db.query("daemon_commands").collect(),
+  }));
+  expect(state.cards).toMatchObject([{ status: "session_ended" }]);
+  expect(
+    state.runs.find((row) => row.conversation_id === ids.personalConv),
+  ).toMatchObject({
+    status: "ended",
+    ended_reason: "restart",
+  });
+  expect(state.commands.map(({ command }) => command)).toEqual([
+    "kill_session",
+    "resume_session",
+  ]);
 });

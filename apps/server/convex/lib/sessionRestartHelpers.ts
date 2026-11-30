@@ -371,6 +371,7 @@ export async function enqueueKillAndResume(
       if (queued)
         await ctx.db.patch(queued._id, { request_id: opts.requestId });
     }
+    await endApprovalRun(ctx, conv._id, opts.cause ?? "restarted");
     await resetConversationPendingMessages(ctx, conv._id);
     return { deduplicated: true };
   }
@@ -399,6 +400,7 @@ export async function enqueueKillAndResume(
     created_at: now + 1,
   });
 
+  await endApprovalRun(ctx, conv._id, opts.cause ?? "restarted");
   await resetConversationPendingMessages(ctx, conv._id);
   return { deduplicated: false };
 }

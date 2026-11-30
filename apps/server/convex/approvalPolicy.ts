@@ -167,7 +167,7 @@ export const resolveForConversation = query({
     const userId = await getAuthenticatedUserId(ctx, args.api_token);
     const conv = await ctx.db.get(args.conversation_id);
     if (!userId || !conv || String(conv.user_id) !== String(userId)) {
-      return { level: "agent_decides" as const, source: "default" as const };
+      throw new Error("Not authorized");
     }
     return resolveConversationApproval(ctx, conv, args.action_type);
   },

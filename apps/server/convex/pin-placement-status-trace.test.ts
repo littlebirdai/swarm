@@ -357,8 +357,12 @@ test("linking a recurring run stashes it before folding the previous run", async
     }),
   );
   expect(result).toEqual({ linked: true, retry: false });
+  expect((await t.run(({ db }) => db.get(id)))?.unattended).toBe(true);
   expect(patches).toEqual([
-    { id, fields: { agent_task_id: task, inbox_stashed_at: now } },
+    {
+      id,
+      fields: { agent_task_id: task, unattended: true, inbox_stashed_at: now },
+    },
     { id: parent, fields: { inbox_stashed_at: now } },
   ]);
 });
