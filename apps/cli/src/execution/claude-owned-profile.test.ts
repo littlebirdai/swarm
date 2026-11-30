@@ -165,7 +165,10 @@ test.each([
     "default",
   ],
   [{ agent_args: { claude: "--permission-mode auto" } }, "default"],
-  [{ agent_args: { claude: "--allow-dangerously-skip-permissions" } }, "default"],
+  [
+    { agent_args: { claude: "--allow-dangerously-skip-permissions" } },
+    "default",
+  ],
   [
     {
       agent_args: { claude: "--dangerously-skip-permissions" },

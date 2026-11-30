@@ -664,7 +664,10 @@ describe("a frame that names its delivery", () => {
     expect(ids(l.stamp("c", [user(framed("k17one"), "u1")]))).toEqual([
       ["k17one"],
     ]);
-    expect([l.echoed("c", "k17one"), l.echoed("c", "k17two")]).toEqual([true, false]);
+    expect([l.echoed("c", "k17one"), l.echoed("c", "k17two")]).toEqual([
+      true,
+      false,
+    ]);
   });
 
   test("a turn naming a delivery this conversation has no open record of pairs nothing, even when the words match", () => {

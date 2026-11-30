@@ -818,9 +818,7 @@ test("an owned Claude transcript question answers its fenced address by tool cal
   try {
     await act(async () => button(web.container, "Full").click());
     await act(async () => button(web.container, "Warm").click());
-    await act(async () =>
-      button(web.container, "Submit answers 2/2").click(),
-    );
+    await act(async () => button(web.container, "Submit answers 2/2").click());
     expect(old).toEqual([]);
     expect(web.backend.mutations).toHaveLength(1);
     expect(web.backend.mutations[0]?.args).toMatchObject({
