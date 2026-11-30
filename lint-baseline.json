@@ -1782,7 +1782,7 @@
     "swarm/no-comments": 70
   },
   "apps/cli/src/codex-prompt-cards.ts": {
-    "swarm/no-comments": 5
+    "swarm/no-comments": 4
   },
   "apps/cli/src/codexAccounts.test.ts": {
     "swarm/no-comments": 11
@@ -1833,7 +1833,7 @@
     "swarm/no-comments": 36
   },
   "apps/cli/src/codexTurnRecovery.ts": {
-    "swarm/no-comments": 14
+    "swarm/no-comments": 13
   },
   "apps/cli/src/codexUsage.test.ts": {
     "swarm/no-comments": 13

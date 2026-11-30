@@ -148,12 +148,9 @@ export async function codexPilotSettings(
       : {}),
     ...(stableExclude?.length ? { stable_exclude: stableExclude } : {}),
   };
-  const effectivePolicyLevel =
-    request.target.isolation?.policyLevel ?? permissions.policyLevel;
+  const effectivePolicyLevel = permissions.policyLevel;
   const effectiveSandbox =
-    effectivePolicyLevel === "never"
-      ? "read-only"
-      : (request.target.isolation?.sandbox ?? permissions.sandbox);
+    effectivePolicyLevel === "never" ? "read-only" : permissions.sandbox;
   const developerInstructions = (
     await instructions(cwd, prefs, request.target.conversationId)
   )?.text;

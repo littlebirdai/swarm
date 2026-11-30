@@ -252,7 +252,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
       settings.policyLevel === "never" &&
       wire.method !== "item/tool/requestUserInput"
     ) {
-      const prepared = yield* prepareAnswer(wire, { behavior: "deny" });
+      const prepared = yield* prepareAnswer(wire, null);
       const declineResult =
         prepared?.result ??
         (wire.method === "item/permissions/requestApproval"

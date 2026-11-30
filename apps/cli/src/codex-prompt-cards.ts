@@ -147,25 +147,28 @@ export function codexPromptHandlers(
         },
       );
       if (entry.policyLevel === "never") return false;
+      let prechecked = false;
       if (entry.approvalPolicy === "never") {
-        // Nobody is asked here, but a configured deny still wins.
         const settled = await settlePermission(
           syncService,
           entry.conversationId,
           ruleRequest,
           log,
         );
-        if (settled && !settled.approved && settled.settled === "rule")
-          return false;
-        log(
-          `[codex-app-server] auto-approving ${approval.method} for thread ${threadId.slice(0, 8)} (approvalPolicy=never)`,
-        );
-        return true;
+        if (settled && !settled.approved) return false;
+        if (settled?.approved === true || entry.policyLevel === undefined) {
+          log(
+            `[codex-app-server] auto-approving ${approval.method} for thread ${threadId.slice(0, 8)} (approvalPolicy=never)`,
+          );
+          return true;
+        }
+        prechecked = true;
       }
       const permissionPrompt = {
         tool_name: approval.method,
         arguments_preview: JSON.stringify(approval.params).slice(0, 200),
         ruleRequest,
+        ...(prechecked ? { prechecked: true } : {}),
       };
       try {
         const decision = await handlePermissionRequest(

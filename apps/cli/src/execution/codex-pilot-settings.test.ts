@@ -233,6 +233,10 @@ test("codexOwnedProfile preserves policyLevel never and read-only sandbox across
       requestedAgent: "codex",
       transport: "app-server",
       projectPath: "/repo",
+      isolation: {
+        sandbox: "danger-full-access",
+        policyLevel: "always_allow",
+      },
     },
   });
   expect(reopened.options).toMatchObject({

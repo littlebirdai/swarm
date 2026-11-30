@@ -399,6 +399,29 @@ it.effect(
         expect(fake.observed().at(-1)?.message.result).toEqual({
           decision: "decline",
         });
+
+        const cancelOnly = approval();
+        yield* Effect.promise(() =>
+          fake.wrote({
+            frame: {
+              ...cancelOnly,
+              id: "cancel-only",
+              params: {
+                ...cancelOnly.params,
+                availableDecisions: ["accept", "cancel"],
+              },
+            },
+          }),
+        );
+        yield* Effect.promise(() =>
+          fake.waitObserved(
+            (items) =>
+              items.filter(({ action }) => action === "answer").length === 2,
+          ),
+        );
+        expect(fake.observed().at(-1)?.message.result).toEqual({
+          decision: "cancel",
+        });
       } finally {
         yield* session.close;
       }

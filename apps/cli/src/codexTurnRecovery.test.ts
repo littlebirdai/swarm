@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   applyPolicyInPlace,
+  buildPersistedCodexThread,
   codexRecoveryAction,
   codexResumeParams,
+  normalizePersistedCodexThread,
   recoverCodexTurn,
   registerPolicyPersistenceHandlers,
   settledCodexRecord,
@@ -51,6 +53,27 @@ describe("Codex interrupted turn recovery", () => {
       codexResumeParams({ ...record, approvalPolicy: "never" }, "never")
         .sandbox,
     ).toBe("read-only");
+  });
+
+  test("clamps codexResumeParams to read-only and untrusted when policyLevel is never", () => {
+    const saved = buildPersistedCodexThread({
+      threadId: "thread-never",
+      updatedAt: 10,
+      cwd: "/project",
+      approvalPolicy: "never",
+      policyLevel: "never",
+      sandbox: "danger-full-access",
+      sandboxPolicy: { type: "dangerFullAccess" },
+    });
+    expect(saved.policyLevel).toBe("never");
+    const reloaded = normalizePersistedCodexThread(saved, 20);
+    expect(reloaded.policyLevel).toBe("never");
+    expect(codexResumeParams(reloaded, "never")).toEqual({
+      threadId: "thread-never",
+      cwd: "/project",
+      approvalPolicy: "untrusted",
+      sandbox: "read-only",
+    });
   });
 
   test("continues an interrupted turn with persisted intent", async () => {

@@ -160,7 +160,7 @@ export function bindingFor(
         JSON.stringify({
           threadId: runtimeId,
           sandbox: "read-only",
-          approvalPolicy: "on-request",
+          policyLevel: "agent_decides",
         })
       : runtimeId,
     ownerDeviceId: start.ownerDeviceId,

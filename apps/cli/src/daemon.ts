@@ -247,10 +247,13 @@ import {
   MAX_CODEX_RECOVERY_ATTEMPTS,
   applyPolicyInPlace,
   codexResumeParams,
+  buildPersistedCodexThread,
+  normalizePersistedCodexThread,
   persistedPolicyFor,
   recoverCodexTurn,
   registerPolicyPersistenceHandlers,
   settledCodexRecord,
+  type AppServerThreadEntry,
   type PersistedCodexThread,
 } from "./codexTurnRecovery.js";
 import {
@@ -23343,13 +23346,6 @@ const codexPermissionPending = new Set<string>(); // sessionIds currently waitin
 const codexPermissionRunning = new Set<string>(); // sessionIds with an in-flight tmux capture
 
 let codexAppServerInstance: CodexAppServer | null = null;
-type AppServerThreadEntry = {
-  threadId: string;
-  conversationId: string;
-  cwd?: string;
-  approvalPolicy?: ApprovalPolicy;
-  sandbox?: PersistedCodexThread["sandbox"];
-};
 type PersistedAppServerThreadRecord = PersistedCodexThread;
 type AppServerTurnProgress = {
   threadId: string;
@@ -24019,13 +24015,12 @@ function policyForPersist(
 function registerAppServerConversation(
   conversationId: string,
   threadId: string,
-  opts: {
-    cwd?: string;
-    updatedAt?: number;
-    persist?: boolean;
-    approvalPolicy?: ApprovalPolicy;
-    sandbox?: PersistedCodexThread["sandbox"];
-  } = {},
+  opts: Partial<
+    Pick<
+      PersistedCodexThread,
+      "cwd" | "updatedAt" | "approvalPolicy" | "policyLevel" | "sandbox"
+    >
+  > & { persist?: boolean } = {},
 ): void {
   const updatedAt = opts.updatedAt ?? Date.now();
   const existingConversation = appServerThreads.get(threadId)?.conversationId;
@@ -24037,6 +24032,7 @@ function registerAppServerConversation(
     {
       cwd: opts.cwd,
       approvalPolicy: opts.approvalPolicy,
+      policyLevel: opts.policyLevel,
       sandbox: opts.sandbox,
     },
   );
@@ -24046,19 +24042,19 @@ function registerAppServerConversation(
   }
   const previous = persistedAppServerThreads.get(conversationId);
   const carried = previous?.threadId === threadId ? previous : undefined;
-  const sandboxPolicy = policyForPersist(threadId, carried);
-  persistedAppServerThreads.set(conversationId, {
-    ...(carried ?? {}),
-    threadId,
-    updatedAt,
-    cwd: opts.cwd,
-    approvalPolicy: opts.approvalPolicy,
-    sandbox:
-      sandboxPolicy === undefined
-        ? (opts.sandbox ?? carried?.sandbox)
-        : undefined,
-    sandboxPolicy,
-  });
+  persistedAppServerThreads.set(
+    conversationId,
+    buildPersistedCodexThread({
+      carried,
+      threadId,
+      updatedAt,
+      cwd: opts.cwd,
+      approvalPolicy: opts.approvalPolicy,
+      policyLevel: opts.policyLevel,
+      sandbox: opts.sandbox,
+      sandboxPolicy: policyForPersist(threadId, carried),
+    }),
+  );
   persistAppServerThreadRegistrations();
 }
 
@@ -24112,19 +24108,19 @@ function markAppServerConversationResumable(
   // resumed under whatever default Codex chose.
   const carried =
     previous?.threadId === resolvedThreadId ? previous : undefined;
-  const sandboxPolicy = policyForPersist(resolvedThreadId, carried);
-  persistedAppServerThreads.set(conversationId, {
-    ...(carried ?? {}),
-    threadId: resolvedThreadId,
-    updatedAt,
-    cwd: liveEntry?.cwd ?? carried?.cwd,
-    approvalPolicy: liveEntry?.approvalPolicy ?? carried?.approvalPolicy,
-    sandbox:
-      sandboxPolicy === undefined
-        ? (liveEntry?.sandbox ?? carried?.sandbox)
-        : undefined,
-    sandboxPolicy,
-  });
+  persistedAppServerThreads.set(
+    conversationId,
+    buildPersistedCodexThread({
+      carried,
+      threadId: resolvedThreadId,
+      updatedAt,
+      cwd: liveEntry?.cwd,
+      approvalPolicy: liveEntry?.approvalPolicy,
+      policyLevel: liveEntry?.policyLevel,
+      sandbox: liveEntry?.sandbox,
+      sandboxPolicy: policyForPersist(resolvedThreadId, carried),
+    }),
+  );
   return persistAppServerThreadRegistrations();
 }
 
@@ -24226,8 +24222,9 @@ async function rehydratePersistedAppServerThreads(
         cwd: record.cwd,
         updatedAt: record.updatedAt,
         persist: false,
-        approvalPolicy: policy,
-        sandbox: record.sandbox,
+        approvalPolicy: record.policyLevel === "never" ? "untrusted" : policy,
+        policyLevel: record.policyLevel,
+        sandbox: record.policyLevel === "never" ? "read-only" : record.sandbox,
       });
       log(
         `[codex-app-server] resumed thread ${record.threadId.slice(0, 8)} policy=${sandbox?.type ?? "server-default"} approvalPolicy=${policy}`,
@@ -24330,16 +24327,10 @@ function loadPersistedAppServerThreadRegistrations(): void {
       if (!record?.threadId) continue;
       const updatedAt = record.updatedAt ?? now;
       if (now - updatedAt >= APP_SERVER_THREAD_TTL_MS) continue;
-      persistedAppServerThreads.set(conversationId, {
-        threadId: record.threadId,
-        updatedAt,
-        cwd: record.cwd,
-        approvalPolicy: record.approvalPolicy,
-        sandbox: record.sandbox,
-        sandboxPolicy: record.sandboxPolicy,
-        activeTurnId: record.activeTurnId,
-        recoveryAttempts: record.recoveryAttempts,
-      });
+      persistedAppServerThreads.set(
+        conversationId,
+        normalizePersistedCodexThread(record, updatedAt),
+      );
       loaded++;
     }
     if (loaded > 0) {
