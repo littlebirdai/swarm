@@ -18,7 +18,7 @@ test("cast remote run rejects a caller-selected permission mode", async () => {
   ).rejects.toThrow("unknown option '--mode'");
 });
 
-test("the remote Claude process always uses default permissions and no setting sources", () => {
+test("the remote prompt uses managed cast exec with literal arguments", () => {
   const folder = mkdtempSync(join(tmpdir(), "remote-approval-"));
   const path = process.env.PATH;
   try {
@@ -36,12 +36,12 @@ test("the remote Claude process always uses default permissions and no setting s
         remoteBaseDir: "/work",
       },
       "/work/example",
-      "session",
-      "Hello",
+      "session with space",
+      "--literal prompt",
     );
-    expect(launch).toContain("--permission-mode default --setting-sources ''");
-    expect(launch).not.toContain("bypassPermissions");
-    expect(launch).not.toContain("acceptEdits");
+    expect(launch).toContain(
+      "cast exec --agent claude --resume 'session with space' --output-format json -- '--literal prompt' </dev/null",
+    );
   } finally {
     if (path === undefined) delete process.env.PATH;
     else process.env.PATH = path;

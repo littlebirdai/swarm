@@ -2227,6 +2227,6 @@ export function remotePrompt(
 ): string {
   return ssh(
     host,
-    `export PATH="$HOME/.local/bin:$PATH"; cd ${shq(remoteCwd)} && claude -p --resume ${shq(sessionId)} --permission-mode default --setting-sources '' ${shq(prompt)} --output-format json </dev/null`,
+    `export PATH="$HOME/.local/bin:$PATH"; cd ${shq(remoteCwd)} && cast exec --agent claude --resume ${shq(sessionId)} --output-format json -- ${shq(prompt)} </dev/null`,
   );
 }
