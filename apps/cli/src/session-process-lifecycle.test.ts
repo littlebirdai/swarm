@@ -138,24 +138,22 @@ describe("session process lifecycle", () => {
     expect(bootCallAt).toBeGreaterThan(mainAt);
     expect(daemonSource).not.toContain("requireSessionProcess");
     expect(daemonSource).not.toContain("sessionProcessLifecycle.service?.");
-    expect(
-      daemonSource.indexOf("syncService.setDeliveryEchoes(", mainAt),
-    ).toBeGreaterThan(mainAt);
-    expect(
-      daemonSource.indexOf("syncService.setDeliveryEchoes(", mainAt),
-    ).toBeLessThan(bootCallAt);
-    expect(
-      daemonSource.indexOf("hookServer = startHookServer(", mainAt),
-    ).toBeLessThan(bootCallAt);
-    expect(
-      daemonSource.indexOf(
-        "const transcriptUplink = startDaemonTranscriptUplink(syncService",
-        mainAt,
-      ),
-    ).toBeLessThan(bootCallAt);
-    expect(
-      daemonSource.indexOf("repairProjectPaths(syncService", mainAt),
-    ).toBeGreaterThan(bootCallAt);
+    for (const beforeBoot of [
+      "syncService.setDeliveryEchoes(",
+      "hookServer = startHookServer(",
+      "const transcriptUplink = startDaemonTranscriptUplink(syncService",
+    ]) {
+      const at = daemonSource.indexOf(beforeBoot, mainAt);
+      expect(at).toBeGreaterThan(mainAt);
+      expect(at).toBeLessThan(bootCallAt);
+    }
+    for (const upload of [
+      "repairProjectPaths(syncService",
+      "backfillPlanModeFromJSONL(syncService",
+      "retryQueue.start()",
+    ]) {
+      expect(daemonSource.indexOf(upload, mainAt)).toBeGreaterThan(bootCallAt);
+    }
     expect(
       daemonSource.indexOf("const watchdogInterval = startWatchdog(", mainAt),
     ).toBeGreaterThan(bootCallAt);
