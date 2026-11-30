@@ -4,7 +4,10 @@ import {
   type OwnedAgent,
 } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { asUser } from "../test-helpers/database.testkit";
+import {
+  asUser,
+  countDatabaseReads,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
@@ -14,6 +17,7 @@ import {
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
+import { registerExecutionDaemonBootInDb } from "./lib/execution-daemon.state";
 import { unownedRuntimeError } from "./lib/unowned-boot.state";
 
 const ownedCapabilities = [
@@ -302,5 +306,43 @@ test("an unrelated session error survives a boot registration", async () => {
   await f.register(["claude"]);
   expect((await f.inspect()).conversation?.session_error).toBe(
     "something else",
+  );
+});
+
+test.each([
+  ["completed", { status: "completed" as const }],
+  ["killed", { inbox_killed_at: 1 }],
+])(
+  "a %s owned Claude session gets no error when its boot stops owning Claude",
+  async (_state, retired) => {
+    const f = await launch("claude_code", ["claude"]);
+    await f.claimStart();
+    await f.publishReady(claudeHandle);
+    await f.t.run(({ db }) => db.patch(f.conversation, retired));
+    await f.register(["codex"]);
+    expect((await f.inspect()).conversation?.session_error).toBeUndefined();
+  },
+);
+
+test("a boot registration that changes nothing reads no session", async () => {
+  const f = await launch("claude_code", ["claude"]);
+  await f.claimStart();
+  await f.publishReady(claudeHandle);
+  const register = (ownedAgents: OwnedAgent[]) =>
+    f.t.run(async (ctx) => {
+      const counted = countDatabaseReads(ctx.db);
+      await registerExecutionDaemonBootInDb(
+        { ...ctx, db: counted.db } as never,
+        f.owner,
+        { ownerDeviceId: machine, daemonBootId: boot, ownedAgents, now: 1 },
+      );
+      return counted.reads;
+    });
+  expect(await register(["claude"])).not.toContain(
+    "conversation_execution_heads",
+  );
+  expect(await register(["codex"])).toContain("conversation_execution_heads");
+  expect((await f.inspect()).conversation?.session_error).toBe(
+    unownedRuntimeError("claude"),
   );
 });

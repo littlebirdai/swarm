@@ -47,7 +47,10 @@ export async function flagUnownedBootSessions(
     const error = unownedRuntimeError(agent);
     const conversation = await ctx.db.get(head.conversation_id);
     if (!conversation) continue;
-    if (!owned.includes(agent)) {
+    const retired =
+      conversation.status === "completed" ||
+      conversation.inbox_killed_at !== undefined;
+    if (!owned.includes(agent) && !retired) {
       if (!conversation.session_error)
         await ctx.db.patch(conversation._id, { session_error: error });
     } else if (conversation.session_error === error) {

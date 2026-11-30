@@ -95,19 +95,19 @@ export async function registerExecutionDaemonBootInDb(
   requireNonEmpty(args.daemonBootId, "daemonBootId");
   const existing = await registeredDaemonBoot(ctx, userId, args.ownerDeviceId);
   const owned = normalizedOwnedAgents(args.ownedAgents);
+  if (
+    existing?.daemon_boot_id === args.daemonBootId &&
+    (existing.owned_agents ?? []).join() === owned.join()
+  )
+    return { registered: true };
   await flagUnownedBootSessions(ctx, userId, args.ownerDeviceId, owned);
   const ownedAgents = owned.length ? owned : undefined;
   if (existing) {
-    if (
-      existing.daemon_boot_id !== args.daemonBootId ||
-      (existing.owned_agents ?? []).join() !== owned.join()
-    ) {
-      await ctx.db.patch(existing._id, {
-        daemon_boot_id: args.daemonBootId,
-        registered_at: args.now,
-        owned_agents: ownedAgents,
-      });
-    }
+    await ctx.db.patch(existing._id, {
+      daemon_boot_id: args.daemonBootId,
+      registered_at: args.now,
+      owned_agents: ownedAgents,
+    });
     return { registered: true };
   }
   await ctx.db.insert("execution_daemon_boots" as any, {
