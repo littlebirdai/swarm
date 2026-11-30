@@ -160,3 +160,15 @@ describe("deviceBeatChanged", () => {
     );
   });
 });
+
+test.each([
+  ["worker_pool_status", "starting"],
+  ["worker_pool_code", "worker_pool_restart_limit"],
+  ["worker_pool_retry_at", 100],
+  ["probe_status", "degraded"],
+  ["probe_code", "probe_start_failed"],
+  ["probe_retry_at", 100],
+])("changes to %s bypass the heartbeat write throttle", (field, value) => {
+  expect(deviceBeatChanged({}, { [field]: value })).toBe(true);
+  expect(deviceBeatChanged({ [field]: value }, { [field]: value })).toBe(false);
+});

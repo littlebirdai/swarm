@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // A permission answer carries more than approve/deny: a denial's reason and an
 // approval that keeps Claude's suggested rules. And a prompt whose machine
 // stopped beating is expired so Needs You does not keep asking.
@@ -38,7 +39,7 @@ async function setup() {
       created_at: 1,
       updated_at: 1,
     } as any);
-    const device = await ctx.db.insert("devices", {
+    const device = await insertDevice(ctx.db, {
       user_id: owner,
       device_id: "dev-1",
       last_seen: Date.now(),

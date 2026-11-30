@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { expect, test, setDefaultTimeout } from "bun:test";
 import { convexTest } from "convex-test";
 import { makeFunctionReference } from "convex/server";
@@ -23,14 +24,14 @@ async function setup() {
   const data = await t.run(async (ctx) => {
     const user = await ctx.db.insert("users", {});
     const other = await ctx.db.insert("users", {});
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: "mac",
       label: "Mac",
       platform: "darwin",
       last_seen: now,
     });
-    const target = await ctx.db.insert("devices", {
+    const target = await insertDevice(ctx.db, {
       user_id: user,
       device_id: "linux",
       label: "Linux",

@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Sign-in autofill: only a person turns it on, only for one of their laptops;
 // on, every open sign-in request in the workspace goes to that laptop as a
 // vault_capture_signin, AUTOFILL_PARALLEL at a time, never a site Google keeps
@@ -29,14 +30,14 @@ async function seed() {
       role: "member",
       joined_at: now,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ana,
       device_id: "ana-laptop",
       label: "Ana's Mac",
       platform: "darwin",
       last_seen: now,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ana,
       device_id: "ana-cloud",
       label: "Cloud",

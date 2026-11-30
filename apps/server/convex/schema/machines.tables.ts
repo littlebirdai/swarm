@@ -1,3 +1,4 @@
+import { workerHealthValidators } from "../lib/workerHealth";
 import {
   distributionValidator,
   updateStateValidator,
@@ -131,6 +132,7 @@ export const deviceTables = {
     oldest_pending_ms: v.optional(v.number()),
     pending_sync_messages: v.optional(v.number()),
     pending_sync_conversations: v.optional(v.number()),
+    ...workerHealthValidators,
     sync_no_progress_ms: v.optional(v.number()),
     is_remote: v.optional(v.boolean()),
     // Set when work was queued for a REMOTE device that is offline (a cloud

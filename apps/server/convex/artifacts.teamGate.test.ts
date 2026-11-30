@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Publishing for a regulated team (HIPAA): a page whose session, task or
 // publishing device answers to a team with regulated_data is gated to that
 // team's signed-in members. Runs the real publish, serve, comment and manage
@@ -88,7 +89,7 @@ async function token(t: any, user: Id<"users">, team?: Id<"teams">) {
       last_used_at: 1,
       device_id: DEVICE,
     });
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: DEVICE,
       label: "mac",

@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Agent reviews end to end under convex-test (agentReviews.ts), with synthetic
 // data only: a bulk start opens moments as of now, judging one queues its
 // agent judge's review instead of calling a model, a machine leases it with
@@ -104,7 +105,7 @@ async function setup() {
       joined_at: T0,
     } as any);
     for (const d of ["host-1", "host-2"])
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: user,
         device_id: d,
         label: d,

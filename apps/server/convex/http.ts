@@ -1,3 +1,4 @@
+import { selectWorkerHealth } from "./lib/workerHealth";
 import { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { httpAction } from "./_generated/server";
@@ -3096,6 +3097,7 @@ http.route({
       }
 
       const result = await ctx.runMutation(api.users.daemonHeartbeat, {
+        ...selectWorkerHealth(body),
         api_token,
         version,
         platform,

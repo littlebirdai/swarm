@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Carrying a session's transcript between one owner's machines: the request
 // names only the conversation, reaches only the owner's other online machines,
 // and its answers and archives are the owner's alone and never mix with
@@ -32,7 +33,7 @@ async function setup() {
       [owner, "asleep", now - 60 * 60_000, "Mac mini"],
       [other, "bos-mac", now, "Bo's Mac"],
     ] as const) {
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: user,
         device_id,
         last_seen,

@@ -1,3 +1,5 @@
+import { workerHealthFields } from "@codecast/machines/worker-health";
+import { insertDevice } from "../test-helpers/device.testkit";
 // Managed devices under convex-test: an admin sets the team's policy and
 // mints an enrollment token (only its hash is stored), a device presents the
 // token on POST /cli/enroll, its person finishes through the authorize page
@@ -109,7 +111,7 @@ async function laptop(t: any, user: Id<"users">, team?: Id<"teams">) {
       last_used_at: 1,
       device_id: DEVICE,
     });
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: DEVICE,
       label: "mac",
@@ -435,6 +437,7 @@ describe("finishing an enrollment on the authorize page", () => {
       { enrollment_id: enrollmentId, name: "nia-mbp", device_id: DEVICE },
     );
     const beat = (await t.mutation(api.users.daemonHeartbeat, {
+      ...workerHealthFields(),
       api_token: presentToken(token, DEVICE),
       version: "1.1.198",
       platform: "darwin",
@@ -479,6 +482,7 @@ describe("finishing an enrollment on the authorize page", () => {
       { enrollment_id: enrollmentId, name: "nia-mbp", device_id: DEVICE },
     );
     await t.mutation(api.users.daemonHeartbeat, {
+      ...workerHealthFields(),
       api_token: presentToken(token, DEVICE),
       version: "1.1.198",
       platform: "darwin",
@@ -545,6 +549,7 @@ describe("finishing an enrollment on the authorize page", () => {
     const { t, member } = await setup();
     const apiToken = await laptop(t, member);
     const beat = (await t.mutation(api.users.daemonHeartbeat, {
+      ...workerHealthFields(),
       api_token: apiToken,
       version: "1.1.198",
       platform: "darwin",
@@ -649,7 +654,7 @@ describe("server gates", () => {
     const apiToken = await laptop(t, member, team);
     const conv = await conversation(t, member);
     await t.run((ctx) =>
-      ctx.db.insert("devices", {
+      insertDevice(ctx.db, {
         user_id: member,
         device_id: "cloud-1",
         label: "Linux - host",

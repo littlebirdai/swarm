@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // The weekly card end to end: staff build last week's card from their own
 // sessions (subagents and other people's sessions left out), publish it
 // through publicShare's "card" kind, a stranger reads only what was turned on,
@@ -25,7 +26,7 @@ async function seed() {
       timezone: "UTC",
     } as any);
     const ben = await ctx.db.insert("users", { name: "Ben" } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ana,
       device_id: "mac1",
       label: "ana-mbp.local",

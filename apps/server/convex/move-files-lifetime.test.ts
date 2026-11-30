@@ -1,4 +1,5 @@
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
+import { workerHealthFields } from "@codecast/machines/worker-health";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { MOVE_FILES_COMMAND_TTL_MS } from "@codecast/daemon/daemonCommands";
 import { presentToken } from "@platform/auth/tokenFormat";
@@ -57,6 +58,7 @@ async function copying(f: Fixture, seen?: () => Promise<void>) {
 
 function heartbeat(f: Fixture) {
   return f.t.mutation(api.users.daemonHeartbeat, {
+    ...workerHealthFields(),
     api_token: f.bearer,
     version: "1.0.0",
     platform: "darwin",

@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Vault: metadata reads never carry a value, a secret is readable only inside
 // the workspaces the caller holds, a ciphertext is bound to its workspace, an
 // agent's read is recorded against its session, and a request filled by a
@@ -1018,21 +1019,21 @@ test("Save sign-in from my Chrome queues one command for an online laptop of the
   const { t, as, ana, cat, acme, beta } = await seed();
   const now = Date.now();
   await t.run(async (ctx: any) => {
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ana,
       device_id: "ana-laptop",
       label: "Ana's Mac",
       platform: "darwin",
       last_seen: now,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ana,
       device_id: "ana-old",
       label: "Old Mac",
       platform: "darwin",
       last_seen: now - 3_600_000,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: cat,
       device_id: "cat-laptop",
       label: "Cat's Mac",

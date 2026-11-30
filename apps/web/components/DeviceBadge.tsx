@@ -7,6 +7,7 @@
  * lands on the most-recently-active local laptop/desktop (see convex/deviceRouting).
  */
 
+import { workerHealthFields } from "@codecast/machines/worker-health";
 import { useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { useQueryNoThrow } from "../hooks/useQueryNoThrow";
@@ -301,7 +302,7 @@ export function useForeignOwnerDevice(
   if (error) return null;
   if (res === undefined) return undefined; // loading
   if (!res) return null;
-  return { ...res, local_project_roots: [] };
+  return { ...workerHealthFields(), ...res, local_project_roots: [] };
 }
 
 /**

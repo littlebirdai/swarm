@@ -2,6 +2,8 @@ import {
   enrollLocalOwnedLaunch,
   launchFencedSuccessor,
 } from "./lib/fenced-session-launch.state";
+import { workerHealthFields } from "@codecast/machines/worker-health";
+import { selectWorkerHealth } from "./lib/workerHealth";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import {
   clearClaimCheckpoint,
@@ -503,6 +505,7 @@ export const registerDevice = mutation({
       return { device_id: args.device_id, created: false };
     }
     await ctx.db.insert("devices", {
+      ...workerHealthFields(),
       user_id: userId,
       device_id: args.device_id,
       ...patch,
@@ -1578,6 +1581,7 @@ export const listDevices = query({
         pending_sync_messages: d.pending_sync_messages ?? undefined,
         pending_sync_conversations: d.pending_sync_conversations ?? undefined,
         sync_no_progress_ms: d.sync_no_progress_ms ?? undefined,
+        ...selectWorkerHealth(d),
         // Owner-only, like ssh_host (peer-transport.md).
         tailnet: d.tailnet ?? undefined,
         direct_links_off: d.direct_links_off ?? undefined,
@@ -1835,32 +1839,35 @@ export const listAgentBoxes = query({
     const userId = await getAuthenticatedUserId(ctx, args.api_token);
     if (!userId) return [];
     const now = Date.now();
-    const out: Array<{
-      device_id: string;
-      owner_user_id: Id<"users">;
-      bot_name: string | null;
-      runner_name: string | null;
-      is_bot: boolean;
-      team_id: Id<"teams">;
-      can_edit: boolean;
-      label: string;
-      display_name: string | undefined;
-      icon: string | undefined;
-      icon_color: string | undefined;
-      hostname: string | undefined;
-      platform: string;
-      is_remote: boolean;
-      ssh_host: string | undefined;
-      online: boolean;
-      last_seen: number;
-      local_project_roots: string[];
-      cli_version: string | undefined;
-    }> = [];
+    const out: Array<
+      ReturnType<typeof selectWorkerHealth> & {
+        device_id: string;
+        owner_user_id: Id<"users">;
+        bot_name: string | null;
+        runner_name: string | null;
+        is_bot: boolean;
+        team_id: Id<"teams">;
+        can_edit: boolean;
+        label: string;
+        display_name: string | undefined;
+        icon: string | undefined;
+        icon_color: string | undefined;
+        hostname: string | undefined;
+        platform: string;
+        is_remote: boolean;
+        ssh_host: string | undefined;
+        online: boolean;
+        last_seen: number;
+        local_project_roots: string[];
+        cli_version: string | undefined;
+      }
+    > = [];
     for (const { device: d, runner, teamId, canEdit } of await listTeamMachines(
       ctx,
       userId,
     )) {
       out.push({
+        ...selectWorkerHealth(d),
         device_id: d.device_id,
         owner_user_id: runner._id,
         bot_name: runner.is_bot ? (runner.name ?? null) : null,

@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // A session reads chat with its person's token, so the person's access alone
 // would let any session on their machine read every DM they are in. These
 // tests drive the real /cli/chat/* routes the way `cast chat` does, stamped
@@ -74,7 +75,7 @@ async function token(t: any, user: Id<"users">) {
       last_used_at: 1,
       device_id: DEVICE,
     });
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: DEVICE,
       label: "mac",

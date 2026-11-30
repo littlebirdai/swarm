@@ -1,3 +1,4 @@
+import { workerHealthFields } from "@codecast/machines/worker-health";
 import { describe, expect, it } from "bun:test";
 import {
   computeDaemonHealth,
@@ -270,6 +271,7 @@ describe("computeDaemonHealth: quiet / restarting / overloaded", () => {
   // past the boot stamp can only be a later beat.
   it("is restarting while the beat we hold is the boot beat", () => {
     const bootBeat = {
+      ...workerHealthFields(),
       daemon_last_seen: NOW - 38_000,
       daemon_started_at: NOW - 40_000,
     };
@@ -322,6 +324,7 @@ describe("computeDaemonHealth: quiet / restarting / overloaded", () => {
     const bootedAt = Math.floor(NOW / 60_000) * 60_000 - 5_000; // 55s into a minute
     const bucket = (t: number) => Math.floor(t / 60_000) * 60_000;
     const bootBeat = {
+      ...workerHealthFields(),
       device_id: "r",
       last_seen: bucket(bootedAt + 2_000),
       daemon_started_at: bootedAt,
@@ -632,4 +635,32 @@ describe("sigCell", () => {
     expect(sigCell(false)).toBe("");
     expect(sigCell(0)).toBe("0");
   });
+});
+
+it("worker health outranks backlog without blocking delivery", () => {
+  const input = {
+    daemon_last_seen: NOW,
+    worker_pool_status: "degraded" as const,
+    worker_pool_code: "worker_pool_restart_limit",
+    worker_pool_retry_at: NOW + 30_000,
+    probe_status: "degraded" as const,
+    probe_code: "probe_start_failed",
+    probe_retry_at: NOW + 10_000,
+    daemon_pending_sync_count: 10,
+    daemon_oldest_pending_ms: SYNC_STALL_AFTER_MS + 1,
+  };
+  const health = computeDaemonHealth(input, NOW);
+  expect(health.kind).toBe("workers_degraded");
+  expect(describeDaemonHealth(health)?.detail).toContain(
+    "worker_pool_restart_limit",
+  );
+  expect(describeDaemonHealth(health)?.detail).toContain("probe_start_failed");
+  expect(blocksDelivery(health)).toBe(false);
+  expect(isDegradedDaemonHealth(health)).toBe(false);
+  expect(
+    computeDaemonHealth(
+      { ...input, daemon_loop_freeze_ms: OVERLOADED_FREEZE_MS },
+      NOW,
+    ).kind,
+  ).toBe("overloaded");
 });

@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
@@ -81,14 +82,14 @@ async function movedToCam() {
       created_at: now,
       last_used_at: now,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: ashot,
       device_id: "laptop",
       label: "MacBook",
       platform: "darwin",
       last_seen: now,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: cam,
       device_id: "aws",
       label: "Union AWS",

@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Improving a judge (learning-loop.md LL11), against the real schema: a wrong
 // finding waits for its line, a diagnosis run starts as a hand of the role
 // that leads its project, and the answer files a case against the part of
@@ -875,7 +876,7 @@ describe("diagnoses take the line's run slots", () => {
     const s = await setup();
     await roomy(s);
     await s.t.run(async (ctx) => {
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: s.user,
         device_id: "laptop",
         last_seen: Date.now(),
@@ -887,7 +888,7 @@ describe("diagnoses take the line's run slots", () => {
           },
         ],
       } as any);
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: s.user,
         device_id: "host-1",
         last_seen: Date.now(),

@@ -1,3 +1,8 @@
+import {
+  describeWorkerHealth,
+  readDegradedWorkers,
+  type WorkerHealthFields,
+} from "@codecast/machines/worker-health";
 import { useMemo } from "react";
 import { View as RNView, StyleSheet } from "react-native";
 import { Text as RNText } from "@/components/Themed";
@@ -13,7 +18,7 @@ import { deviceDisplayName } from "@codecast/machines/deviceName";
  * laptop/desktop (see convex/deviceRouting).
  */
 
-export type Device = {
+export type Device = WorkerHealthFields & {
   device_id: string;
   label: string;
   /** A name set in Settings. The shared display function prefers it. */
@@ -92,6 +97,7 @@ export function DevicesSection({
         ) : (
           sorted.map((d, i) => {
             const color = deviceColor(d);
+            const workers = describeWorkerHealth(readDegradedWorkers(d));
             return (
               <RNView key={d.device_id}>
                 {i > 0 && <RNView style={styles.divider} />}
@@ -130,6 +136,11 @@ export function DevicesSection({
                         ? ` · ${d.local_project_roots.length} checkouts`
                         : ""}
                     </RNText>
+                    {workers && (
+                      <RNText style={[styles.sub, { color: Theme.orange }]}>
+                        {workers}
+                      </RNText>
+                    )}
                   </RNView>
                   <RNView
                     style={[

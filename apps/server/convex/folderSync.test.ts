@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 // Folder sync between one owner's machines: the request reaches only the
 // owner's other online devices, only the owner can read the answers, and a
 // discard deletes the archive the answer names.
@@ -37,7 +38,7 @@ async function setup() {
       [owner, "asleep", now - 60 * 60_000, "Mac mini"],
       [other, "bos-mac", now, "Bo's Mac"],
     ] as const) {
-      await ctx.db.insert("devices", {
+      await insertDevice(ctx.db, {
         user_id: user,
         device_id,
         last_seen,
@@ -419,7 +420,7 @@ describe("requestFolderExport: direct grants, dedupe, rate limit", () => {
   test("only_device_id asks that one online machine of the owner, else refuses", async () => {
     const { t, owner, conv, as } = await setup();
     await t.run((ctx) =>
-      ctx.db.insert("devices", {
+      insertDevice(ctx.db, {
         user_id: owner,
         device_id: "third",
         last_seen: Date.now(),
@@ -468,7 +469,7 @@ describe("requestFolderExport: direct grants, dedupe, rate limit", () => {
     const now = Date.now();
     await t.run(async (ctx) => {
       for (const id of ["p1", "p2", "p3"])
-        await ctx.db.insert("devices", {
+        await insertDevice(ctx.db, {
           user_id: owner,
           device_id: id,
           last_seen: now,

@@ -1,3 +1,4 @@
+import { insertDevice } from "../test-helpers/device.testkit";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
@@ -24,7 +25,7 @@ async function seed() {
       created_at: 1,
       last_used_at: 1,
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: "line-4",
       label: "Linux - line-4",
@@ -32,7 +33,7 @@ async function seed() {
       last_seen: now,
       reserved_for: "Union line",
     } as any);
-    await ctx.db.insert("devices", {
+    await insertDevice(ctx.db, {
       user_id: user,
       device_id: "laptop",
       label: "macOS - laptop",
