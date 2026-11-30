@@ -1,5 +1,11 @@
 import { expect, setSystemTime, test } from "bun:test";
-import { convexTest } from "convex-test";
+import type { FunctionArgs } from "convex/server";
+import {
+  requireFixtureHandler,
+  serverTest,
+} from "../test-helpers/database.testkit";
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -11,16 +17,13 @@ import {
   STUCK_MESSAGES_PER_PAGE,
   STUCK_SESSIONS_PER_CONVERSATION,
 } from "./pendingMessages";
-import schema from "./schema";
 import { allModules } from "./testModules.testkit";
 
 const STATUSES = ["pending", "injected", "failed", "undeliverable"] as const;
 
 function fixture(modules = allModules) {
-  const t = convexTest({
-    schema,
-    modules,
-    transactionLimits: {
+  const t = serverTest(
+    {
       // One cursor, one page per status, and one conversation plus its
       // session sample per candidate. The real planner must fit this budget.
       documentsRead:
@@ -28,7 +31,8 @@ function fixture(modules = allModules) {
         STUCK_MESSAGES_PER_PAGE *
           (STATUSES.length + 1 + STUCK_SESSIONS_PER_CONVERSATION),
     },
-  });
+    modules,
+  );
   const now = Date.now();
   return { t, now };
 }
@@ -43,15 +47,18 @@ test("sweeps oldest first across statuses and revisits rows skipped in an earlie
     blockedConversation,
     idleConversation,
   } = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "stuck messages 1");
     const owner = await db.insert("users", { name: "Owner" });
-    const blockedConversation = await db.insert("conversations", {
-      user_id: owner,
+    const blockedConversation = await rows.conversation(owner, {
+      started_at: now,
+      updated_at: now,
       session_id: "busy",
       agent_type: "claude_code",
       status: "active",
     });
-    const idleConversation = await db.insert("conversations", {
-      user_id: owner,
+    const idleConversation = await rows.conversation(owner, {
+      started_at: now,
+      updated_at: now,
       session_id: "idle",
       agent_type: "claude_code",
       status: "active",
@@ -184,11 +191,13 @@ test("bounds planner reads with full status pages and many live sessions", async
   const createdAt = now - 10 * 60_000;
   const owner = await t.run(({ db }) => db.insert("users", { name: "Owner" }));
   const oldest = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "stuck messages 2");
     const ids: Id<"pending_messages">[] = [];
     for (let i = 0; i < STUCK_MESSAGES_PER_PAGE; i++) {
-      const conversation = await db.insert("conversations", {
+      const conversation = await rows.conversation(owner, {
+        started_at: now,
+        updated_at: now,
         session_id: `candidate-${i}`,
-        user_id: owner,
         agent_type: "claude_code",
         status: "active",
       });
@@ -261,8 +270,10 @@ test("recovers a new stuck message within three ticks even when an older sweep i
       db.insert("users", { name: "Owner" }),
     );
     await t.run(async ({ db }) => {
-      const offline = await db.insert("conversations", {
-        user_id: owner,
+      const rows = fixtureRows(db, "stuck messages 3");
+      const offline = await rows.conversation(owner, {
+        started_at: now,
+        updated_at: now,
         session_id: "offline",
         agent_type: "claude_code",
         status: "active",
@@ -290,8 +301,10 @@ test("recovers a new stuck message within three ticks even when an older sweep i
 
     setSystemTime(now + 1);
     const { id, session } = await t.run(async ({ db }) => {
-      const idle = await db.insert("conversations", {
-        user_id: owner,
+      const rows = fixtureRows(db, "stuck messages 4");
+      const idle = await rows.conversation(owner, {
+        started_at: now,
+        updated_at: now,
         session_id: "idle",
         agent_type: "claude_code",
         status: "active",
@@ -341,13 +354,16 @@ test("retries a failed apply on the next tick and uses the dead-session budget a
         ...module,
         applyStuckMessages: Object.assign(() => {}, applyStuckMessages, {
           _handler: (
-            ...args: Parameters<(typeof applyStuckMessages)["_handler"]>
+            ctx: MutationCtx,
+            args: FunctionArgs<
+              typeof internal.pendingMessages.applyStuckMessages
+            >,
           ) => {
             if (failOnce) {
               failOnce = false;
               throw new Error("Test apply conflict");
             }
-            return applyStuckMessages._handler(...args);
+            return requireFixtureHandler(applyStuckMessages)(ctx, args);
           },
         }),
       };
@@ -357,17 +373,20 @@ test("retries a failed apply on the next tick and uses the dead-session budget a
     setSystemTime(now);
     const old = now - 35 * 60_000;
     const ids = await t.run(async ({ db }) => {
+      const rows = fixtureRows(db, "stuck messages 5");
       const owner = await db.insert("users", { name: "Owner" });
-      const offline = await db.insert("conversations", {
-        user_id: owner,
+      const offline = await rows.conversation(owner, {
+        started_at: now,
+        updated_at: now,
         session_id: "offline",
         agent_type: "claude_code",
         status: "active",
       });
       const ids: Id<"pending_messages">[] = [];
       for (let i = 0; i < DEAD_SESSION_REVIVES_PER_PASS + 2; i++) {
-        const conversation = await db.insert("conversations", {
-          user_id: owner,
+        const conversation = await rows.conversation(owner, {
+          started_at: now,
+          updated_at: now,
           session_id: `dead-${i}`,
           agent_type: "claude_code",
           status: "active",
@@ -460,8 +479,10 @@ test("notifies and repends on the first eligible tick behind 1,025 older waiting
       db.insert("users", { name: "Recipient" }),
     );
     await t.run(async ({ db }) => {
-      const offline = await db.insert("conversations", {
-        user_id: owner,
+      const rows = fixtureRows(db, "stuck messages 6");
+      const offline = await rows.conversation(owner, {
+        started_at: now,
+        updated_at: now,
         session_id: "offline",
         agent_type: "claude_code",
         status: "active",
@@ -483,21 +504,25 @@ test("notifies and repends on the first eligible tick behind 1,025 older waiting
 
     setSystemTime(now + 1);
     const { pending, injected, heartbeat } = await t.run(async ({ db }) => {
+      const rows = fixtureRows(db, "stuck messages 7");
       const sender = await db.insert("users", { name: "Sender" });
-      const from = await db.insert("conversations", {
-        user_id: sender,
+      const from = await rows.conversation(sender, {
+        started_at: now,
+        updated_at: now,
         session_id: "sender",
         agent_type: "claude_code",
         status: "active",
       });
-      const terminal = await db.insert("conversations", {
-        user_id: owner,
+      const terminal = await rows.conversation(owner, {
+        started_at: now,
+        updated_at: now,
         session_id: "terminal",
         agent_type: "claude_code",
         status: "active",
       });
-      const idle = await db.insert("conversations", {
-        user_id: owner,
+      const idle = await rows.conversation(owner, {
+        started_at: now,
+        updated_at: now,
         session_id: "idle",
         agent_type: "claude_code",
         status: "active",
@@ -570,11 +595,15 @@ test("checkpoints the current page and stops starting pages at the action deadli
       ...(await import("./pendingMessages")),
       planStuckMessages: Object.assign(() => {}, planStuckMessages, {
         _handler: async (
-          ...args: Parameters<(typeof planStuckMessages)["_handler"]>
+          ctx: QueryCtx,
+          args: FunctionArgs<typeof internal.pendingMessages.planStuckMessages>,
         ) => {
-          const page = await planStuckMessages._handler(...args);
+          const page: unknown = await requireFixtureHandler(planStuckMessages)(
+            ctx,
+            args,
+          );
           planned++;
-          setSystemTime(args[1].now + STUCK_MESSAGE_RUN_BUDGET_MS);
+          setSystemTime(args.now + STUCK_MESSAGE_RUN_BUDGET_MS);
           return page;
         },
       }),
@@ -584,9 +613,11 @@ test("checkpoints the current page and stops starting pages at the action deadli
     setSystemTime(now);
     const created = now - 7 * 24 * 60 * 60_000;
     await t.run(async ({ db }) => {
+      const rows = fixtureRows(db, "stuck messages 8");
       const owner = await db.insert("users", { name: "Owner" });
-      const conversation = await db.insert("conversations", {
-        user_id: owner,
+      const conversation = await rows.conversation(owner, {
+        started_at: now,
+        updated_at: now,
         session_id: "offline",
         agent_type: "claude_code",
         status: "active",
@@ -615,13 +646,15 @@ test("checkpoints the current page and stops starting pages at the action deadli
 });
 
 test("planStuckMessages sees a live working session past four expired rows within take(4)", async () => {
-  const t = convexTest({ schema, modules: allModules });
+  const t = serverTest();
   const now = Date.now();
   const createdAt = now - 10 * 60_000;
   await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "stuck messages 9");
     const owner = await db.insert("users", { name: "Owner" });
-    const conversation = await db.insert("conversations", {
-      user_id: owner,
+    const conversation = await rows.conversation(owner, {
+      started_at: now,
+      updated_at: now,
       session_id: "live-after-expired",
       agent_type: "claude_code",
       status: "active",

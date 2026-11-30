@@ -1,3 +1,5 @@
+import { serverTest } from "../test-helpers/database.testkit";
+import { fixtureRows } from "../test-helpers/rows.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
@@ -30,10 +32,36 @@ const WS = `team:${ACME}`;
 const P = "projects_p",
   ROLE = "org_roles_cmo",
   STANDING = "conversations_standing",
-  HAND = "conversations_hand",
-  INSTANCE = "org_template_instances_acme";
+  HAND = "conversations_hand";
 const D1 = "a".repeat(64),
   D2 = "b".repeat(64);
+
+const INSTANCE = await serverTest().run(async ({ db }) => {
+  const rows = fixtureRows(db, "learning template instance");
+  const created_by = await rows.user({ name: "Dana" });
+  const project_id = await db.insert("projects", {
+    user_id: created_by,
+    workspace: `user:${created_by}`,
+    title: "Acme growth",
+    status: "active",
+    created_at: NOW - 9 * DAY,
+    updated_at: NOW - 9 * DAY,
+  });
+  return db.insert("org_template_instances", {
+    instance_key: "key-acme",
+    instance: "acme-growth",
+    workspace: `user:${created_by}`,
+    template_id: "growth",
+    version: "2.0.0",
+    digest: D1,
+    project_id,
+    phase: "ready",
+    update_policy: "stable",
+    created_by,
+    created_at: NOW - 9 * DAY,
+    updated_at: NOW - 9 * DAY,
+  });
+});
 
 const manifest = (version = "2.0.0"): any => ({
   schemaVersion: 2,

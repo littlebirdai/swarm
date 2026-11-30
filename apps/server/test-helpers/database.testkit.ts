@@ -54,10 +54,19 @@ export function claimFixtureSeed(seed: string) {
   seeds.add(seed);
 }
 
-export function serverTest(transactionLimits?: TransactionLimits) {
+export function requireFixtureHandler(fn: object) {
+  if (!("_handler" in fn) || typeof fn._handler !== "function")
+    throw new Error("Expected a Convex function handler");
+  return fn._handler;
+}
+
+export function serverTest(
+  transactionLimits?: TransactionLimits,
+  modules = allModules,
+) {
   const t = convexTest({
     schema: testSchema,
-    modules: allModules,
+    modules,
     transactionLimits,
   });
   const seeds = new Set<string>();
