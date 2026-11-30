@@ -33,6 +33,15 @@ describe("cast vault on the wire", () => {
     "vault",
     async () => (await import("./command.js")).registerVaultCommand,
   );
+  async function runWithVaultValue(value: string, ...args: string[]) {
+    const restoreEnv = patchEnv({ VAULT_TEST_VALUE: value });
+    try {
+      await h.run(...args, "--from-env", "VAULT_TEST_VALUE");
+    } finally {
+      restoreEnv();
+    }
+  }
+
   let stdout = "";
   // This machine's real daemon must not hear the reads a test makes.
   let restoreConfigEnv: (() => void) | undefined;
@@ -330,21 +339,15 @@ describe("cast vault on the wire", () => {
       p === "/cli/teams"
         ? TEAMS
         : { id: "x", short_id: "sec-4", name: "stripe-test" };
-    const restoreEnv = patchEnv({ VAULT_TEST_VALUE: VALUE });
-    try {
-      await h.run(
-        "add",
-        "stripe-test",
-        "--from-env",
-        "VAULT_TEST_VALUE",
-        "--env",
-        "STRIPE_SECRET_KEY",
-        "--site",
-        "dashboard.stripe.com",
-      );
-    } finally {
-      restoreEnv();
-    }
+    await runWithVaultValue(
+      VALUE,
+      "add",
+      "stripe-test",
+      "--env",
+      "STRIPE_SECRET_KEY",
+      "--site",
+      "dashboard.stripe.com",
+    );
     expect(h.calls[1]).toEqual({
       path: "/cli/vault/create",
       body: {
@@ -362,29 +365,23 @@ describe("cast vault on the wire", () => {
   });
 
   test("a login given a third --env is refused before the value is read or anything is sent", async () => {
-    const restoreEnv = patchEnv({ VAULT_TEST_VALUE: VALUE });
-    try {
-      await expect(
-        h.run(
-          "add",
-          "gh-bot",
-          "--kind",
-          "login",
-          "--username",
-          "u",
-          "--from-env",
-          "VAULT_TEST_VALUE",
-          "--env",
-          "A",
-          "--env",
-          "B",
-          "--env",
-          "C",
-        ),
-      ).rejects.toThrow("exit 1");
-    } finally {
-      restoreEnv();
-    }
+    await expect(
+      runWithVaultValue(
+        VALUE,
+        "add",
+        "gh-bot",
+        "--kind",
+        "login",
+        "--username",
+        "u",
+        "--env",
+        "A",
+        "--env",
+        "B",
+        "--env",
+        "C",
+      ),
+    ).rejects.toThrow("exit 1");
     expect(h.out()).toContain(
       "a login takes at most two env vars: username then password",
     );
@@ -442,12 +439,7 @@ describe("cast vault on the wire", () => {
       h.calls.length = 0;
       h.answer = (p) =>
         p === "/cli/teams" ? TEAMS : { short_id: "sec-5", name: "mine" };
-      const restoreEnv = patchEnv({ VAULT_TEST_VALUE: VALUE });
-      try {
-        await h.run("add", "mine", "--from-env", "VAULT_TEST_VALUE", ...flags);
-      } finally {
-        restoreEnv();
-      }
+      await runWithVaultValue(VALUE, "add", "mine", ...flags);
       expect(h.calls[1]!.body.personal).toBe(true);
       expect(h.calls[1]!.body.team_id).toBeUndefined();
     }
@@ -461,14 +453,9 @@ describe("cast vault on the wire", () => {
             error:
               "stripe-test already exists here (sec-4): replace its value with cast vault rotate stripe-test",
           };
-    const restoreEnv = patchEnv({ VAULT_TEST_VALUE: VALUE });
-    try {
-      await expect(
-        h.run("add", "stripe-test", "--from-env", "VAULT_TEST_VALUE"),
-      ).rejects.toThrow("exit 1");
-    } finally {
-      restoreEnv();
-    }
+    await expect(
+      runWithVaultValue(VALUE, "add", "stripe-test"),
+    ).rejects.toThrow("exit 1");
     expect(h.out()).toContain("cast vault rotate stripe-test");
     expect(h.out()).not.toContain(VALUE);
   });
@@ -747,19 +734,7 @@ describe("cast vault on the wire", () => {
         : p === "/cli/vault/show"
           ? meta({ name: "gh", kind: "login" })
           : { short_id: "sec-4", name: "gh" };
-    const restoreEnv = patchEnv({ VAULT_TEST_VALUE: "new-pw" });
-    try {
-      await h.run(
-        "rotate",
-        "gh",
-        "--clear",
-        "username",
-        "--from-env",
-        "VAULT_TEST_VALUE",
-      );
-    } finally {
-      restoreEnv();
-    }
+    await runWithVaultValue("new-pw", "rotate", "gh", "--clear", "username");
     expect(h.calls.at(-1)).toEqual({
       path: "/cli/vault/rotate",
       body: { ref: "sec-4", payload: { password: "new-pw", username: "" } },
