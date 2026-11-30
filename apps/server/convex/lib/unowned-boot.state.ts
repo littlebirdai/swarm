@@ -8,9 +8,15 @@ const agentLabels: Record<OwnedAgent, string> = {
   claude: "Claude Code",
 };
 
+const recoveries: Record<OwnedAgent, string> = {
+  codex:
+    "the Codex app-server did not start. Messages to this session wait. Fix the Codex install, then restart the daemon to deliver them.",
+  claude:
+    "the installed Claude Code is not the version it supports. Messages to this session wait. Install the supported Claude Code version, then restart the daemon to deliver them.",
+};
+
 export function unownedRuntimeError(agent: OwnedAgent): string {
-  const label = agentLabels[agent];
-  return `The daemon on this device no longer runs owned ${label} sessions, because the installed ${label} is not the version it supports. Messages to this session wait. Install the supported ${label} version, then restart the daemon to deliver them.`;
+  return `The daemon on this device no longer runs owned ${agentLabels[agent]} sessions, because ${recoveries[agent]}`;
 }
 
 export async function flagUnownedBootSessions(
