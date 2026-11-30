@@ -350,6 +350,16 @@ session is attended. `approval-policy-reach.cfg` proves that the model reaches
 an `always_ask` card, an `agent_decides` allow, a server re-check refusal of an
 owner allow after a tightening, and an unattended timeout.
 
+Bounds: the policy changes once (`MaxVersion = 2`), and each change sets one
+field: the level, the team ban, the deny rule, or the machine owner's allow.
+The first policy is any combination, so a single change covers every
+tightening and loosening. A lookup error is modeled on a plain request, and
+"remember" on an owner's allow, because neither depends on the other inputs.
+The machine's view is a version number, because with one change a stale view
+holds the first policy. The base configuration searches 63,056 states and every
+approval configuration finishes in under 3 seconds on a laptop, inside the CI
+job's 5 minute limit for all models.
+
 Run: `JAVA_HOME=/opt/homebrew/opt/openjdk bun tests/models/run-models.ts`.
 
 ---

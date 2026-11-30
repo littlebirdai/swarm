@@ -3,6 +3,8 @@
    The server holds the policy and a version that increases on every change.
    The machine holds a view of the policy that a subscription pushes to it.
    A push can arrive late or be lost, and the subscription can disconnect.
+   The policy changes once, one field at a time, so the machine view is a
+   version number: 0 (none), the first policy, or the current one.
    The agent sends one tool request at a time. The machine decides it, or
    opens a card when the decision is "ask". People answer a card from the
    web or by typing into the agent's terminal. The session can stop and
@@ -28,12 +30,12 @@ CONSTANTS
   NoProviderMemory,   \* "remember" saves a Swarm rule, never a provider-native allow
   UnattendedTimeout,  \* an unattended ask is declined when the timeout expires
   Track,              \* record reached events for the reachability configuration
-  MaxVersion          \* model bound: last policy version
+  MaxVersion          \* model bound: last policy version (1 or 2)
+
+ASSUME MaxVersion \in {1, 2}
 
 Levels == {"always_allow", "agent_decides", "always_ask", "never"}
 Kinds == {"plain", "denied", "opaque"}
-Actors == {"owner", "mate", "typist"}
-NoView == [lv |-> "none", ban |-> FALSE, deny |-> FALSE, mo |-> FALSE, ver |-> 0]
 
 VARIABLES
   level,     \* server: effective level from the team, user and default layers
@@ -41,29 +43,29 @@ VARIABLES
   deny,      \* server: a deny rule matches the denied kind and is relevant to opaque calls
   mo,        \* server: the machine owner set always_allow for the action
   ver,       \* server: policy_version
-  view,      \* machine: last policy the subscription delivered (NoView after resume)
-  push,      \* channel: the push in flight, or NoView
+  first,     \* the policy at version 1 (what a stale view or a stored level holds)
+  view,      \* machine: the version the subscription delivered (0 = none)
+  push,      \* channel: a push of the current version is in flight
   conn,      \* machine: the subscription is connected
-  attended,  \* launch flag: FALSE for scheduled, workflow, anchor and subagent runs
+  attended,  \* launch flag: FALSE for scheduled, workflow, anchor and unattended spawns
   run,       \* agent process: "live" or "stopped"
   resumed,   \* the process was resumed at least once
-  snap,      \* level stored at launch (read only when NoSnapshot is FALSE)
   bypass,    \* the agent runs in a mode that skips the decision
   pmem,      \* the provider remembers an allow and stops asking
-  rst,       \* request: "idle", "pending", "asked" or "done"
+  rst,       \* request: "idle", "pending" or "asked"
   kind,      \* request kind
   safe,      \* the agent's own judgment of the request
   err,       \* the lookup for this request fails (error, unknown thread, auth)
-  cards,     \* open or answered cards for this request
+  cards,     \* cards for this request
   answered,  \* answers accepted for this request
   applied,   \* answers the agent received for this request
   bad,       \* names of the rules that an outcome broke
   seen       \* reached events (Track only)
 
-vars == <<level, ban, deny, mo, ver, view, push, conn, attended, run, resumed,
-          snap, bypass, pmem, rst, kind, safe, err, cards, answered, applied, bad, seen>>
+vars == <<level, ban, deny, mo, ver, first, view, push, conn, attended, run, resumed,
+          bypass, pmem, rst, kind, safe, err, cards, answered, applied, bad, seen>>
 
-Server == [lv |-> level, ban |-> ban, deny |-> deny, mo |-> mo, ver |-> ver]
+Server == [lv |-> level, ban |-> ban, deny |-> deny, mo |-> mo]
 
 Eval(p, k, s, floor, hook, opq) ==
   LET lv == IF p.mo THEN "always_allow" ELSE p.lv IN
@@ -78,11 +80,15 @@ Eval(p, k, s, floor, hook, opq) ==
   ELSE "ask"
 
 Truth == Eval(Server, kind, safe, TRUE, TRUE, TRUE)
+Live == Eval(Server, kind, safe, FloorFirst, HookFirst, OpaqueDeny)
+
+Effective(p) == IF p.mo THEN "always_allow" ELSE p.lv
 
 Source ==
-  IF resumed /\ ~NoSnapshot THEN [Server EXCEPT !.lv = snap, !.mo = FALSE]
+  IF resumed /\ ~NoSnapshot THEN [Server EXCEPT !.lv = first.lv, !.mo = FALSE]
   ELSE IF LiveLookup THEN Server
-  ELSE view
+  ELSE IF view = ver THEN Server
+  ELSE first
 
 Broken(how) ==
   { r \in {"DenylistNeverAllowed", "TeamFloorHolds", "OpaqueDenied", "AllowMatchesLivePolicy", "ErrorAlwaysDenies"} :
@@ -100,14 +106,14 @@ Init ==
   /\ deny \in BOOLEAN
   /\ mo \in BOOLEAN
   /\ ver = 1
-  /\ view = Server
-  /\ push = NoView
+  /\ first = Server
+  /\ view = 1
+  /\ push = FALSE
   /\ conn = TRUE
   /\ attended \in BOOLEAN
   /\ run = "live"
   /\ resumed = FALSE
-  /\ snap = level
-  /\ bypass = LaunchBypass(IF mo THEN "always_allow" ELSE level)
+  /\ bypass = LaunchBypass(Effective(Server))
   /\ pmem = FALSE
   /\ rst = "idle"
   /\ kind = "plain"
@@ -121,30 +127,34 @@ Init ==
 
 Mark(e) == seen' = IF Track THEN seen \cup e ELSE seen
 
+Finish ==
+  /\ rst' = "idle" /\ kind' = "plain" /\ safe' = FALSE /\ err' = FALSE
+  /\ cards' = 0 /\ answered' = 0 /\ applied' = 0
+
 ReqVars == <<rst, kind, safe, err, cards, answered, applied>>
 MachVars == <<view, push, conn>>
-RunVars == <<attended, run, resumed, snap, bypass, pmem>>
-PolVars == <<level, ban, deny, mo, ver>>
+RunVars == <<attended, run, resumed, bypass, pmem>>
+PolVars == <<level, ban, deny, mo, ver, first>>
 
 Change(l, b, d, m) ==
   /\ ver < MaxVersion
-  /\ <<l, b, d, m>> # <<level, ban, deny, mo>>
   /\ level' = l /\ ban' = b /\ deny' = d /\ mo' = m
-  /\ ver' = ver + 1
-  /\ push' = [lv |-> l, ban |-> b, deny |-> d, mo |-> m, ver |-> ver + 1]
+  /\ ver' = ver + 1 /\ push' = TRUE
+  /\ UNCHANGED <<first, view, conn, RunVars, ReqVars, bad, seen>>
 
-SetPolicy(l, b, d, m) ==
-  /\ Change(l, b, d, m)
-  /\ UNCHANGED <<view, conn, RunVars, ReqVars, bad, seen>>
+SetLevel(l) == l # level /\ Change(l, ban, deny, mo)
+FlipBan == Change(level, ~ban, deny, mo)
+FlipDeny == Change(level, ban, ~deny, mo)
+FlipOwner == Change(level, ban, deny, ~mo)
 
 Deliver ==
-  /\ push # NoView /\ conn
-  /\ view' = push /\ push' = NoView
+  /\ push /\ conn
+  /\ view' = ver /\ push' = FALSE
   /\ UNCHANGED <<conn, PolVars, RunVars, ReqVars, bad, seen>>
 
 DropPush ==
-  /\ push # NoView
-  /\ push' = NoView
+  /\ push
+  /\ push' = FALSE
   /\ UNCHANGED <<view, conn, PolVars, RunVars, ReqVars, bad, seen>>
 
 Disconnect ==
@@ -154,103 +164,103 @@ Disconnect ==
 
 Reconnect ==
   /\ ~conn
-  /\ conn' = TRUE /\ view' = Server /\ push' = NoView
+  /\ conn' = TRUE /\ view' = ver /\ push' = FALSE
   /\ UNCHANGED <<PolVars, RunVars, ReqVars, bad, seen>>
 
 SwitchMode ==
   /\ ~IsolatedLaunch /\ run = "live" /\ ~bypass
   /\ bypass' = TRUE
-  /\ UNCHANGED <<PolVars, MachVars, attended, run, resumed, snap, pmem, ReqVars, bad, seen>>
+  /\ UNCHANGED <<PolVars, MachVars, attended, run, resumed, pmem, ReqVars, bad, seen>>
 
 Issue(k, s, e) ==
-  /\ run = "live" /\ rst \in {"idle", "done"}
-  /\ kind' = k /\ safe' = s /\ err' = e
-  /\ cards' = 0 /\ answered' = 0
+  /\ run = "live" /\ rst = "idle"
   /\ IF bypass \/ (pmem /\ k = "plain")
-       THEN /\ rst' = "done" /\ applied' = 1
-            /\ bad' = bad \cup Broken("auto")
-       ELSE /\ rst' = "pending" /\ applied' = 0 /\ bad' = bad
+       THEN /\ bad' = bad \cup Broken("auto")
+            /\ UNCHANGED ReqVars
+       ELSE /\ rst' = "pending" /\ kind' = k /\ safe' = s /\ err' = e
+            /\ UNCHANGED <<cards, answered, applied, bad>>
   /\ UNCHANGED <<PolVars, MachVars, RunVars, seen>>
 
 Decide ==
   /\ rst = "pending" /\ run = "live"
   /\ LET out ==
-           IF err \/ (~LiveLookup /\ (~conn \/ view = NoView))
+           IF err \/ (~LiveLookup /\ (~conn \/ view = 0))
              THEN IF FailClosed THEN "deny" ELSE "ask"
            ELSE Eval(Source, kind, safe, FloorFirst, HookFirst, OpaqueDeny)
-     IN /\ IF out = "ask"
-             THEN /\ rst' = "asked" /\ cards' = 1 /\ applied' = 0 /\ bad' = bad
-                  /\ Mark(IF level = "always_ask" /\ ~err THEN {"AlwaysAsked"} ELSE {})
-             ELSE /\ rst' = "done" /\ cards' = 0 /\ applied' = 1
-                  /\ bad' = IF out = "allow" THEN bad \cup Broken("auto") ELSE bad
-                  /\ Mark(IF out = "allow" /\ level = "agent_decides" /\ ~mo /\ ~err THEN {"AgentDecided"} ELSE {})
-  /\ UNCHANGED <<PolVars, MachVars, RunVars, kind, safe, err, answered>>
+     IN IF out = "ask"
+          THEN /\ rst' = "asked" /\ cards' = 1
+               /\ Mark(IF level = "always_ask" /\ ~err THEN {"AlwaysAsked"} ELSE {})
+               /\ UNCHANGED <<kind, safe, err, answered, applied, bad>>
+          ELSE /\ Finish
+               /\ bad' = IF out = "allow" THEN bad \cup Broken("auto") ELSE bad
+               /\ Mark(IF out = "allow" /\ level = "agent_decides" /\ ~mo /\ ~err THEN {"AgentDecided"} ELSE {})
+  /\ UNCHANGED <<PolVars, MachVars, RunVars>>
 
 RepeatDelivery ==
   /\ rst = "asked" /\ cards = 1 /\ ~OneCardPerRequest
   /\ cards' = 2
   /\ UNCHANGED <<PolVars, MachVars, RunVars, rst, kind, safe, err, answered, applied, bad, seen>>
 
-Settle(allowIt, who, remember) ==
-  /\ applied' = applied + 1
-  /\ bad' = bad
-       \cup (IF allowIt THEN Broken("answer") ELSE {})
-       \cup (IF allowIt /\ who # "owner" THEN {"OnlyOwnerAllows"} ELSE {})
-       \cup (IF applied + 1 > 1 THEN {"AppliedAtMostOnce"} ELSE {})
-  /\ pmem' = (pmem \/ (allowIt /\ remember /\ ~NoProviderMemory))
+Flags(allowIt, who) ==
+  bad \cup (IF allowIt THEN Broken("answer") ELSE {})
+      \cup (IF allowIt /\ who # "owner" THEN {"OnlyOwnerAllows"} ELSE {})
+      \cup (IF applied + 1 > 1 THEN {"AppliedAtMostOnce"} ELSE {})
 
 Answer(who, allowIt, remember) ==
   /\ rst = "asked" /\ run = "live" /\ applied < 2
-  /\ who = "typist" => ~RoleCheck
-  /\ who = "mate" => ~RoleCheck
-  /\ IF who = "typist"
-       THEN /\ answered' = answered
-            /\ rst' = rst
-       ELSE /\ answered < cards
-            /\ answered' = answered + 1
-            /\ rst' = IF answered + 1 = cards THEN "done" ELSE "asked"
-  /\ LET live == Eval(Server, kind, safe, FloorFirst, HookFirst, OpaqueDeny)
-         grant == allowIt /\ (who = "typist" \/ ~ServerRecheck \/ live # "deny")
-     IN /\ Settle(grant, who, remember)
+  /\ who # "owner" => ~RoleCheck
+  /\ LET grant == allowIt /\ (who = "typist" \/ ~ServerRecheck \/ Live # "deny")
+     IN /\ bad' = Flags(grant, who)
+        /\ pmem' = (pmem \/ (grant /\ remember /\ ~NoProviderMemory))
         /\ Mark(IF allowIt /\ ~grant THEN {"RecheckRefused"} ELSE {})
-  /\ UNCHANGED <<PolVars, MachVars, attended, run, resumed, snap, bypass, kind, safe, err, cards>>
+  /\ IF who = "typist"
+       THEN /\ applied' = applied + 1
+            /\ UNCHANGED <<rst, kind, safe, err, cards, answered>>
+       ELSE /\ answered < cards
+            /\ IF answered + 1 = cards
+                 THEN Finish
+                 ELSE /\ answered' = answered + 1 /\ applied' = applied + 1
+                      /\ UNCHANGED <<rst, kind, safe, err, cards>>
+  /\ UNCHANGED <<PolVars, MachVars, attended, run, resumed, bypass>>
+
+Decline(event) ==
+  /\ Finish
+  /\ bad' = Flags(FALSE, "owner")
+  /\ Mark(event)
+  /\ UNCHANGED <<PolVars, MachVars, RunVars>>
 
 Recheck ==
   /\ rst = "asked" /\ run = "live" /\ answered < cards
-  /\ Eval(Server, kind, safe, FloorFirst, HookFirst, OpaqueDeny) = "deny"
-  /\ rst' = "done" /\ answered' = cards
-  /\ Settle(FALSE, "owner", FALSE)
-  /\ Mark({"Rechecked"})
-  /\ UNCHANGED <<PolVars, MachVars, attended, run, resumed, snap, bypass, kind, safe, err, cards>>
+  /\ Live = "deny"
+  /\ Decline({"Rechecked"})
 
 Timeout ==
   /\ rst = "asked" /\ ~attended /\ UnattendedTimeout /\ answered < cards
-  /\ rst' = "done" /\ answered' = cards
-  /\ Settle(FALSE, "owner", FALSE)
-  /\ Mark({"TimedOut"})
-  /\ UNCHANGED <<PolVars, MachVars, attended, run, resumed, snap, bypass, kind, safe, err, cards>>
+  /\ Decline({"TimedOut"})
 
 Stop ==
   /\ run = "live"
   /\ run' = "stopped"
-  /\ rst' = IF rst \in {"pending", "asked"} THEN "done" ELSE rst
-  /\ answered' = IF rst = "asked" THEN cards ELSE answered
-  /\ UNCHANGED <<PolVars, MachVars, attended, resumed, snap, bypass, pmem, kind, safe, err, cards, applied, bad, seen>>
+  /\ IF rst = "idle" THEN UNCHANGED ReqVars ELSE Finish
+  /\ UNCHANGED <<PolVars, MachVars, attended, resumed, bypass, pmem, bad, seen>>
 
 Resume ==
   /\ run = "stopped"
   /\ run' = "live" /\ resumed' = TRUE
-  /\ view' = IF LiveLookup THEN NoView ELSE Server
-  /\ push' = NoView
-  /\ bypass' = LaunchBypass(IF NoSnapshot THEN (IF mo THEN "always_allow" ELSE level) ELSE snap)
-  /\ UNCHANGED <<PolVars, conn, attended, snap, pmem, ReqVars, bad, seen>>
+  /\ view' = IF LiveLookup THEN 0 ELSE ver
+  /\ push' = FALSE
+  /\ bypass' = LaunchBypass(IF NoSnapshot THEN Effective(Server) ELSE first.lv)
+  /\ UNCHANGED <<PolVars, conn, attended, pmem, ReqVars, bad, seen>>
 
 Next ==
-  \/ \E l \in Levels, b, d, m \in BOOLEAN : SetPolicy(l, b, d, m)
+  \/ \E l \in Levels : SetLevel(l)
+  \/ FlipBan \/ FlipDeny \/ FlipOwner
   \/ Deliver \/ DropPush \/ Disconnect \/ Reconnect \/ SwitchMode
-  \/ \E k \in Kinds, s, e \in BOOLEAN : Issue(k, s, e)
+  \/ \E k \in Kinds, s \in BOOLEAN : Issue(k, s, FALSE)
+  \/ Issue("plain", FALSE, TRUE)
   \/ Decide \/ RepeatDelivery \/ Recheck \/ Timeout \/ Stop \/ Resume
-  \/ \E w \in Actors, a, r \in BOOLEAN : Answer(w, a, r)
+  \/ Answer("owner", TRUE, TRUE) \/ Answer("owner", TRUE, FALSE) \/ Answer("owner", FALSE, FALSE)
+  \/ \E w \in {"mate", "typist"}, a \in BOOLEAN : Answer(w, a, FALSE)
 
 Spec == Init /\ [][Next]_vars
 

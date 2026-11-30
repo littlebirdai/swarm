@@ -12,7 +12,7 @@
         "AppliedAtMostOnce"
       ],
       "properties": ["AskSettles"],
-      "distinctStates": 1105064
+      "distinctStates": 63056
     },
     "approval-policy-no-fail-closed": {
       "violations": ["ErrorAlwaysDenies"],
@@ -152,7 +152,7 @@
         "AppliedAtMostOnce"
       ],
       "properties": ["AskSettles"],
-      "distinctStates": 22656
+      "distinctStates": 63056
     },
     "approval-policy-provider-memory": {
       "violations": ["AllowMatchesLivePolicy"],
