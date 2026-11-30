@@ -81,12 +81,16 @@ counterexamples from the original bounded checks.
   behavior settles. ScopeReplica checks the windows, the disk and the shared
   outbox: removals persist and reach the follower, a Dexie delete re-reads
   the outbox in its transaction, a SQLite commit re-reads it after its
-  transaction, unsent writes survive reloads and promotion, revocations purge
-  every window, and an open page is marked honestly through its probe, an
-  unauthenticated answer included. ScopeOverlap checks one row in two
+  transaction and removes a row whose protection retired while the commit
+  ran, a generation rotation leaves the scope unbacked until its next
+  commit refills the rows and the cursor into the new file together, unsent
+  writes survive reloads and promotion, revocations purge every window, and
+  an open page is marked honestly through its probe, an unauthenticated
+  answer included. ScopeOverlap checks one row in two
   followed scopes and one unfollowed scope: range reads are in flight, deletes
   and prunes go through byIds, a range reply that another write made older
-  goes through byIds too, an unauthenticated byIds answer waits, and an
+  goes through byIds too, an unauthenticated byIds answer waits, an unheld
+  delete still records the sequence, and an
   answer that conflicts with a newer write is read again.
 - **StaleSteer** models a steer or interrupt that names the turn from which it
   was sent. It checks that the action affects only that turn and that the

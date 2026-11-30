@@ -362,12 +362,14 @@ AuthFlip ==
   /\ authWait' = IF ~signedIn /\ EdgeReissue THEN FALSE ELSE authWait
   /\ UNCHANGED <<server, visible, machine, net, store, badSettle>>
 
-(* The page is hidden (spends the budget) and shown again. *)
+(* The page is hidden (spends the budget) and shown again. The edge that
+   reissues a parked request is hidden to visible, matching AuthFlip's
+   sign-in edge. *)
 Visibility ==
   /\ acct = 0
   /\ IF visible THEN Spend ELSE UNCHANGED budget
   /\ visible' = ~visible
-  /\ authWait' = IF visible /\ EdgeReissue THEN FALSE ELSE authWait
+  /\ authWait' = IF ~visible /\ EdgeReissue THEN FALSE ELSE authWait
   /\ UNCHANGED <<server, pushed, lh, signedIn, headsOn, machine, net, store, badSettle>>
 
 Behind ==
@@ -454,6 +456,7 @@ Cooldown ==
 Protocol ==
   \/ \E r \in Rows : Drain(r)
   \/ HeadPush
+  \/ HeadsReply
   \/ RequestPage
   \/ RequestSettle
   \/ RequestRange

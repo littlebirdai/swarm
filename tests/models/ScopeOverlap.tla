@@ -44,6 +44,7 @@ CONSTANTS ByIdsOnDelete, \* a log delete goes through byIds, never removes direc
           RereadOnConflict, \* such an answer is read again, never skipped
           RangeFence,    \* a range upsert of a row another scope wrote since the send goes through byIds
           ByIdsAuth,     \* an unauthenticated byIds answer waits; it removes nothing
+          RecordUnheldDelete, \* a delete of a row the client does not hold still records the sequence
           Budget         \* number of server writes, retention runs, scope changes and token refreshes
 
 All == {"S1", "S2", "S3"}
@@ -159,7 +160,8 @@ Upsert(f) ==
   /\ rowSeq' = seq + 1
 
 (* A delete that reaches the client goes through byIds when the row is
-   held; otherwise it only records the sequence. *)
+   held; otherwise it only records the sequence (RecordUnheldDelete): the
+   recording is what makes a later answer for the row stale. *)
 OnDelete(s, to) ==
   IF held /\ ByIdsOnDelete THEN
     /\ Idle
@@ -171,7 +173,7 @@ OnDelete(s, to) ==
     /\ UNCHANGED req
   ELSE
     /\ seq' = seq + 1
-    /\ rowSeq' = seq + 1
+    /\ rowSeq' = IF RecordUnheldDelete THEN seq + 1 ELSE rowSeq
     /\ cursor' = [cursor EXCEPT ![s] = to]
     /\ UNCHANGED <<held, claim, req>>
 

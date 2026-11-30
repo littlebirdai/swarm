@@ -24,7 +24,19 @@
    (CommitWrite); an enqueue that lands in between is caught by the re-read
    after the transaction, which writes a deleted protected row back with a
    deferral (SqliteRestores). Either commit reports a protection that only
-   its read saw back into the host's memory, as a deferral.
+   its read saw back into the host's memory, as a deferral, and re-checks
+   after the commit the rows it kept or deferred: one whose protection
+   retired while the commit ran is removed at once (PostCommitRecheck),
+   else its deferral strands.
+
+   The SQLite file rotates to a fresh, empty generation (the SQLite cache
+   spec's M12, M16). Rotate models it: the rows an unsent write protects
+   are written back, the cursor is not, and under RotationRefill the host
+   treats its scope knowledge as unbacked (wcur[host] <- -1) so its next
+   commit refills the rows and the cursor into the new file together.
+   Without the rule, the liveness flush writes the memory cursor into the
+   fresh file (CursorFlush) and a reload then serves a caught-up cursor
+   over a file that lacks the rows.
 
    Each guard CONSTANT, set to FALSE, must give the counterexample named in
    expectations.json. *)
@@ -39,6 +51,8 @@ CONSTANTS PersistPrune,            \* a prune is written to disk with the cursor
           PromoteAppliesTombstone, \* a promoted window applies a persisted revocation
           DiskChecksOutbox,        \* a Dexie disk delete re-reads the shared outbox in its transaction
           SqliteRestores,          \* after a two-phase commit, a row that a late enqueue protects is written back
+          PostCommitRecheck,       \* after a commit, a kept or deferred row whose protection retired is removed at once
+          RotationRefill,          \* a generation rotation leaves the scope unbacked; the next commit refills rows and cursor together
           ProbeAuth,               \* an unauthenticated probe answer leaves the mark and asks again
           Budget                   \* number of environment events
 
@@ -48,12 +62,12 @@ Other(w) == IF w = "w1" THEN "w2" ELSE "w1"
 
 VARIABLES
   home, ver, access, budget, st,
-  host, held, dirty, knows, deferred, wcur, disk, diskDef, diskCur, repOps, repCur,
+  host, held, dirty, knows, deferred, wcur, disk, diskDef, diskCur, rotated, repOps, repCur,
   openR1, detR1, markR1, probe,
   commitOpen, readProt
 
 server == <<home, ver, access>>
-stores == <<host, held, dirty, knows, deferred, wcur, disk, diskDef, diskCur, repOps, repCur>>
+stores == <<host, held, dirty, knows, deferred, wcur, disk, diskDef, diskCur, rotated, repOps, repCur>>
 detail == <<openR1, detR1, markR1, probe>>
 twoPhase == <<commitOpen, readProt>>
 vars == <<server, budget, st, stores, detail, twoPhase>>
@@ -77,6 +91,7 @@ Init ==
   /\ disk = NoRows
   /\ diskDef = NoRows
   /\ diskCur = -1
+  /\ rotated = FALSE
   /\ repOps = NoOps
   /\ repCur = -1
   /\ openR1 = FALSE
@@ -125,8 +140,10 @@ ProbeServe ==
   /\ probe' = IF home["r1"] = "X" THEN "deleted" ELSE "moved"
   /\ UNCHANGED <<server, budget, st, stores, openR1, detR1, markR1, twoPhase>>
 
-(* The probe can also come back unauthenticated: a token refresh. *)
+(* The probe can also come back unauthenticated: a token refresh. It only
+   answers a probe in flight. *)
 UnauthProbe ==
+  /\ probe = "sent"
   /\ Spend
   /\ probe' = "unauth"
   /\ UNCHANGED <<server, st, stores, openR1, detR1, markR1, twoPhase>>
@@ -219,6 +236,7 @@ Commit ==
                        ELSE IF kind[r] \in {"del", "prune"} /\ sent(r) THEN "rm"
                        ELSE repOps[r]]
        /\ repCur' = ver
+       /\ rotated' = FALSE
        /\ DetailStep(host, newHeld["r1"])
   /\ UNCHANGED <<server, budget, st, host, dirty, knows, twoPhase>>
 
@@ -233,9 +251,13 @@ CommitStart ==
   /\ readProt' = [r \in Rows |-> Prot(r)]
   /\ UNCHANGED <<server, budget, st, stores, detail>>
 
-(* ...and the transaction (CommitWrite) trusts what the read saw, what the
-   host knows since, and under SqliteRestores the re-read after it. A row
-   the read saw whose entry retired before the write is not kept. *)
+(* ...and the transaction (CommitWrite) keeps a row on what the read saw
+   (readProt) and on what the host knows since, never on the live
+   protection: the disk decision is made from the read. The re-check after
+   the transaction (PostCommitRecheck) removes at once a row it kept or
+   deferred whose protection retired while the commit ran, and under
+   SqliteRestores writes back a row the transaction deleted that the
+   re-read finds protected. *)
 CommitWrite ==
   /\ commitOpen
   /\ st = "live"
@@ -247,9 +269,12 @@ CommitWrite ==
                       IF InA(r) THEN "up"
                       ELSE IF held[host][r] THEN (IF viaPrune[r] THEN "prune" ELSE "del")
                       ELSE "none"]
-           seen(r) == Knows(host, r) \/ (readProt[r] /\ Prot(r))
-           keep(r) == ProtectDirty /\ held[host][r] /\ (seen(r) \/ (SqliteRestores /\ Prot(r)))
-           diskKeep(r) == ProtectDirty /\ disk[r] /\ (seen(r) \/ (SqliteRestores /\ Prot(r)))
+           seen(r) == Knows(host, r) \/ readProt[r]
+           restore(r) == SqliteRestores /\ Prot(r)
+           stranded(r) == PostCommitRecheck /\ seen(r) /\ ~restore(r)
+                           /\ ~Prot(r) /\ ~Pinned(host, r)
+           keep(r) == ProtectDirty /\ held[host][r] /\ (seen(r) \/ restore(r)) /\ ~stranded(r)
+           diskKeep(r) == ProtectDirty /\ disk[r] /\ (seen(r) \/ restore(r)) /\ ~stranded(r)
            newHeld == [r \in Rows |->
                          IF kind[r] = "up" THEN TRUE
                          ELSE IF kind[r] = "none" THEN held[host][r]
@@ -278,6 +303,7 @@ CommitWrite ==
                        ELSE IF kind[r] \in {"del", "prune"} /\ sent(r) THEN "rm"
                        ELSE repOps[r]]
        /\ repCur' = ver
+       /\ rotated' = FALSE
        /\ DetailStep(host, newHeld["r1"])
   /\ UNCHANGED <<server, budget, st, host, dirty, knows, readProt>>
 
@@ -300,6 +326,7 @@ Refuse ==
   /\ knows' = [v \in Windows |-> [r \in Rows |->
                   knows[v][r] /\ \E u \in Windows : u # host /\ dirty[u][r]]]
   /\ commitOpen' = FALSE
+  /\ rotated' = FALSE
   /\ UNCHANGED <<server, budget, host, readProt>>
 
 (* The replication channel is ordered; the model merges operations per row,
@@ -332,7 +359,36 @@ Evict ==
   /\ repCur' = -1
   /\ DetailStep(host, keep("r1"))
   /\ commitOpen' = FALSE
+  /\ rotated' = FALSE
   /\ UNCHANGED <<server, host, dirty, knows, readProt>>
+
+(* A generation rotation (the SQLite cache spec's M12, M16): the worker
+   crashed or a sibling rotated, and the window's next file is fresh and
+   empty. The rows an unsent write protects are written back (the full
+   write covers them); the scope cursor is not, and every scope cursor in
+   the new file counts as unbacked. Under RotationRefill the host treats
+   its scope knowledge as unbacked (wcur[host] <- -1): its next commit
+   comes from a fresh read and writes the rows, the memory tombstones and
+   deferrals, and the cursor into the new file together. Without the rule
+   the window keeps serving from its memory cursor and the liveness flush
+   may write it into the fresh file (CursorFlush). *)
+Rotate ==
+  /\ st # "revoked"
+  /\ Spend
+  /\ disk' = [r \in Rows |-> Prot(r)]
+  /\ diskDef' = [r \in Rows |-> Prot(r) /\ diskDef[r]]
+  /\ diskCur' = -1
+  /\ rotated' = TRUE
+  /\ wcur' = IF RotationRefill THEN [wcur EXCEPT ![host] = -1] ELSE wcur
+  /\ commitOpen' = FALSE
+  /\ UNCHANGED <<server, st, host, held, dirty, knows, deferred, repOps, repCur, detail, readProt>>
+
+CursorFlush ==
+  /\ ~RotationRefill
+  /\ rotated
+  /\ diskCur' = wcur[host]
+  /\ UNCHANGED <<server, budget, st, host, held, dirty, knows, deferred, wcur,
+                 disk, diskDef, rotated, repOps, repCur, detail, readProt, commitOpen>>
 
 (* ---------------- Follower ---------------- *)
 
@@ -364,7 +420,7 @@ FollowerApply ==
   /\ knows' = IF purge THEN [v \in Windows |-> [r \in Rows |->
                                 knows[v][r] /\ \E u \in Windows : u # f /\ dirty[u][r]]]
              ELSE knows
-  /\ UNCHANGED <<server, budget, st, host, disk, diskDef, diskCur, repCur, twoPhase>>
+  /\ UNCHANGED <<server, budget, st, host, disk, diskDef, diskCur, repCur, twoPhase, rotated>>
 
 (* ---------------- Windows and roles ---------------- *)
 
@@ -382,14 +438,14 @@ LocalWrite(w, r) ==
   /\ knows' = [knows EXCEPT ![w][r] = TRUE]
   /\ disk' = [disk EXCEPT ![r] = TRUE]
   /\ diskDef' = [diskDef EXCEPT ![r] = IF held[host][r] THEN deferred[host][r] ELSE TRUE]
-  /\ UNCHANGED <<server, st, host, held, deferred, wcur, diskCur, repOps, repCur, detail, twoPhase>>
+  /\ UNCHANGED <<server, st, host, held, deferred, wcur, diskCur, repOps, repCur, detail, twoPhase, rotated>>
 
 (* The enqueue broadcast on the outbox channel reaches another window. *)
 EnqueueSeen(w, r) ==
   /\ Prot(r)
   /\ ~knows[w][r]
   /\ knows' = [knows EXCEPT ![w][r] = TRUE]
-  /\ UNCHANGED <<server, budget, st, host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur, detail, twoPhase>>
+  /\ UNCHANGED <<server, budget, st, host, held, dirty, deferred, wcur, disk, diskDef, diskCur, repOps, repCur, detail, twoPhase, rotated>>
 
 (* The write settles, accepted or rejected, and its outbox entry retires.
    Every window watches the shared outbox; a removal deferred on any window
@@ -409,7 +465,7 @@ Ack(w, r) ==
        /\ diskDef' = [diskDef EXCEPT ![r] = FALSE]
      ELSE UNCHANGED <<disk, diskDef>>
   /\ DetailStep("w1", held["w1"]["r1"] /\ ~(r = "r1" /\ release("w1")))
-  /\ UNCHANGED <<server, budget, st, host, wcur, diskCur, repOps, repCur, twoPhase>>
+  /\ UNCHANGED <<server, budget, st, host, wcur, diskCur, repOps, repCur, twoPhase, rotated>>
 
 Open ==
   /\ held["w1"]["r1"]
@@ -433,7 +489,7 @@ Close ==
        /\ disk' = [disk EXCEPT !["r1"] = FALSE]
        /\ diskDef' = [diskDef EXCEPT !["r1"] = FALSE]
      ELSE UNCHANGED <<disk, diskDef>>
-  /\ UNCHANGED <<server, budget, st, host, dirty, knows, wcur, diskCur, repOps, repCur, probe, twoPhase>>
+  /\ UNCHANGED <<server, budget, st, host, dirty, knows, wcur, diskCur, repOps, repCur, probe, twoPhase, rotated>>
 
 (* The host loses its lock and the other window is promoted. It writes no
    rows except those it keeps for its own unsent writes, with a deferral. A revoked scope's persisted tombstone purges the promoted window
@@ -477,6 +533,7 @@ Failover ==
      /\ disk' = [r \in Rows |-> disk[r] \/ keepWrite(r)]
      /\ diskDef' = [r \in Rows |-> diskDef[r] \/ keepWrite(r)]
   /\ commitOpen' = FALSE
+  /\ rotated' = FALSE
   /\ UNCHANGED <<server, st, diskCur, readProt>>
 
 (* The host window reloads its rows from disk; its unsent writes stay in the
@@ -503,7 +560,7 @@ Reload ==
      ELSE UNCHANGED detail
   /\ knows' = [knows EXCEPT ![host] = [r \in Rows |-> Prot(r)]]
   /\ commitOpen' = FALSE
-  /\ UNCHANGED <<server, st, host, dirty, diskCur, readProt>>
+  /\ UNCHANGED <<server, st, host, dirty, diskCur, readProt, rotated>>
 
 (* A follower window reloads: its rows come from the shared disk (its
    unsent writes stay in the outbox and keep their pending locks, but their
@@ -524,7 +581,7 @@ FollowerReload ==
                      /\ UNCHANGED probe
      ELSE UNCHANGED detail
   /\ commitOpen' = FALSE
-  /\ UNCHANGED <<server, st, host, dirty, disk, diskDef, diskCur, readProt>>
+  /\ UNCHANGED <<server, st, host, dirty, disk, diskDef, diskCur, readProt, rotated>>
 
 Next ==
   \/ \E r \in Rows : Move(r) \/ Delete(r)
@@ -536,6 +593,8 @@ Next ==
   \/ Refuse
   \/ Resubscribe
   \/ Evict
+  \/ Rotate
+  \/ CursorFlush
   \/ FollowerApply
   \/ \E w \in Windows, r \in Rows : LocalWrite(w, r) \/ Ack(w, r) \/ EnqueueSeen(w, r)
   \/ Open
