@@ -572,5 +572,154 @@
       ],
       "properties": []
     }
+  },
+  "OwnedWorktreeOccupancy": {
+    "owned-worktree-occupancy": {
+      "violations": [],
+      "distinctStates": 16766,
+      "invariants": [
+        "TypeOK",
+        "NoDualConversation",
+        "LockCoversLive",
+        "EpochCovered",
+        "NoRemoveWhileLive",
+        "NoStaleOpen"
+      ],
+      "properties": ["UnconfirmedSettles", "DeadLockReleased"]
+    },
+    "owned-worktree-occupancy-single-epoch": {
+      "violations": ["LockCoversLive", "NoDualConversation"],
+      "distinctStates": 754,
+      "stopAfterCounterexamples": true,
+      "invariants": ["LockCoversLive", "NoDualConversation"],
+      "properties": []
+    },
+    "owned-worktree-occupancy-memory-lock": {
+      "violations": ["LockCoversLive", "NoDualConversation"],
+      "distinctStates": 1061,
+      "stopAfterCounterexamples": true,
+      "invariants": ["LockCoversLive", "NoDualConversation"],
+      "properties": []
+    },
+    "owned-worktree-occupancy-no-stop-retry": {
+      "violations": ["UnconfirmedSettles"],
+      "distinctStates": 12106,
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["UnconfirmedSettles"]
+    },
+    "owned-worktree-occupancy-no-reconcile": {
+      "violations": ["DeadLockReleased"],
+      "distinctStates": 15545,
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["DeadLockReleased"]
+    },
+    "owned-worktree-occupancy-unpinned-retire": {
+      "violations": ["NoRemoveWhileLive"],
+      "distinctStates": 760,
+      "stopAfterCounterexamples": true,
+      "invariants": ["NoRemoveWhileLive"],
+      "properties": []
+    },
+    "owned-worktree-occupancy-early-retire": {
+      "violations": ["NoRemoveWhileLive"],
+      "distinctStates": 191,
+      "stopAfterCounterexamples": true,
+      "invariants": ["NoRemoveWhileLive"],
+      "properties": []
+    },
+    "owned-worktree-occupancy-reaper-ignores-lock": {
+      "violations": ["NoRemoveWhileLive"],
+      "distinctStates": 72,
+      "stopAfterCounterexamples": true,
+      "invariants": ["NoRemoveWhileLive"],
+      "properties": []
+    },
+    "owned-worktree-occupancy-stale-reopen": {
+      "violations": ["NoStaleOpen"],
+      "distinctStates": 18,
+      "stopAfterCounterexamples": true,
+      "invariants": ["NoStaleOpen"],
+      "properties": []
+    }
+  },
+  "OwnedVersionGate": {
+    "owned-version-gate": {
+      "violations": [],
+      "distinctStates": 201099,
+      "invariants": [
+        "TypeOK",
+        "RespectsBackoff",
+        "BackoffFromSettlement",
+        "NoSettleAfterStop",
+        "NoLaunchOnChangedBinary"
+      ],
+      "properties": ["ProbeSettles"]
+    },
+    "owned-version-gate-backoff-from-start": {
+      "violations": ["BackoffFromSettlement", "RespectsBackoff"],
+      "distinctStates": 3210,
+      "stopAfterCounterexamples": true,
+      "invariants": ["BackoffFromSettlement", "RespectsBackoff"],
+      "properties": []
+    },
+    "owned-version-gate-shared-backoff": {
+      "violations": ["BackoffFromSettlement", "RespectsBackoff"],
+      "distinctStates": 3395,
+      "stopAfterCounterexamples": true,
+      "invariants": ["BackoffFromSettlement", "RespectsBackoff"],
+      "properties": []
+    },
+    "owned-version-gate-probe-outlives-stop": {
+      "violations": ["NoSettleAfterStop"],
+      "distinctStates": 325,
+      "stopAfterCounterexamples": true,
+      "invariants": ["NoSettleAfterStop"],
+      "properties": []
+    },
+    "owned-version-gate-no-timeout": {
+      "violations": ["ProbeSettles"],
+      "distinctStates": 201099,
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["ProbeSettles"]
+    },
+    "owned-version-gate-no-binary-check": {
+      "violations": ["NoLaunchOnChangedBinary"],
+      "distinctStates": 1108,
+      "stopAfterCounterexamples": true,
+      "invariants": ["NoLaunchOnChangedBinary"],
+      "properties": []
+    }
+  },
+  "OwnedBootRegistration": {
+    "owned-boot-registration": {
+      "violations": [],
+      "distinctStates": 1371,
+      "invariants": ["NoRegression", "NoStaleEnroll"],
+      "properties": ["ServerConverges"]
+    },
+    "owned-boot-registration-no-sequence": {
+      "violations": ["NoRegression"],
+      "distinctStates": 259,
+      "stopAfterCounterexamples": true,
+      "invariants": ["NoRegression"],
+      "properties": []
+    },
+    "owned-boot-registration-no-retry": {
+      "violations": ["ServerConverges"],
+      "distinctStates": 744,
+      "stopAfterCounterexamples": true,
+      "invariants": [],
+      "properties": ["ServerConverges"]
+    },
+    "owned-boot-registration-no-recheck": {
+      "violations": ["NoStaleEnroll"],
+      "distinctStates": 122,
+      "stopAfterCounterexamples": true,
+      "invariants": ["NoStaleEnroll"],
+      "properties": []
+    }
   }
 }

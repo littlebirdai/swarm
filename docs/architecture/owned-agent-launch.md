@@ -1,405 +1,421 @@
-# Owned Agent Launch: Worktree Occupancy, Version Gate, and Account Environment
+# Owned agent launch: worktree locks, the version gate, and the account environment
 
-This document specifies the state machines and invariants for three owned-runtime launch subsystems in `apps/cli/src/execution`, `packages/session-process/src`, and `apps/server/convex`:
+This document specifies three parts of the owned launch path for Claude and Codex:
 
-- **Section A** — Worktree occupancy and teardown lifecycle (Findings #1 and #2).
-- **Section B** — Owned version gate across the daemon's life (Finding #3).
-- **Section C** — Account environment census and non-inheritance rule (Finding #4).
+- **Part A.** The worktree lock. It records which conversation and which epochs occupy a worktree, and it survives a daemon crash.
+- **Part B.** The version gate for each agent, and the registration of the daemon boot on the server.
+- **Part C.** The account environment that every owned provider process receives.
 
-Each section records the current write-site census, empirical traces observed in the test suite, and (for Sections A and B) a TLA+ specification of the concurrent races.
+Each part gives the states, the events, a census of the code that writes the state today, and the change that each site needs. The TLA+ models are in `tests/models` (Part E). The fault-injection traces are in two test files (Part F). Each trace is a `test.failing` that states the target behavior. Today it fails for the reason shown in the trace table. The build pass changes each `test.failing` to `test` when the code makes it pass.
 
----
+The rules for the build pass: one system, no fallback, no backward compatibility, no code comments, kebab-case file names.
 
-## A. Worktree occupancy and teardown lifecycle
+## Settled decisions
 
-### States
-
-Each managed worktree key `K = (gitRoot, worktreeName)` (and its resolved path) is in one of seven states:
-
-| State                    | Meaning                                                                                                                                                                              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `unclaimed`              | No live owned session holds occupancy on `K`.                                                                                                                                        |
-| `claimed(c, e)`          | Conversation `c` at execution epoch `e` owns `K` and may have a live provider process in `K`.                                                                                        |
-| `stopping(c, e)`         | Close/teardown has started for `(c, e)`; provider stop is in flight.                                                                                                                 |
-| `stopped(c, e)`          | Provider process exit for `(c, e)` is **confirmed** (`closeOwnedProvider` returned `stopped: true`).                                                                                 |
-| `stop_unconfirmed(c, e)` | Close attempted for `(c, e)` but provider stop could **not** be confirmed (`stopped: false`, process still alive or unknown). Quarantined; worktree must NOT be released or removed. |
-| `released`               | Occupancy for `(c, e)` has been cleared after confirmed stop (or creation failure). Another session or epoch may now claim `K`.                                                      |
-| `removed`                | `releaseSessionWorktree` retired and removed the worktree directory on disk after confirmed stop and `retireWorkspace === true`.                                                     |
-
-> **Ownership invariant (Finding #1):** Occupancy is keyed by `(gitRoot, worktreeName)` and stores `{ conversationId: c, epoch: e }`, never `conversationId` alone. Releasing occupancy requires `(c, e)` (or explicit full-conversation teardown after all epochs of `c` are confirmed stopped). Release occurs **only** when provider stop is confirmed (`stopped === true`), matching `releaseLease` in `apps/cli/src/execution/codex-pilot-cleanup.ts`.
-
-> **Teardown safety invariant (Finding #2):** `killConversationBackends` in `packages/session-process/src/teardown.ts` must never remove a worktree while any owned epoch of `c` is in `stop_unconfirmed`. `forgetConversation(c)` must await confirmed close of all children of `c` **before** clearing `ownedConversationCwds` or occupancy, and must surface an error to `killConversationBackends` if any child fails to confirm stop.
-
-### State transition table
-
-| Current state                      | Event                                                                                                        | Guard / Condition                                                                                                                                   | Next state                                           | Side effects / Error                                                                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unclaimed` / `released`           | `open(c, e)`                                                                                                 | Name passes `isValidWorktreeName(name)`                                                                                                             | `claimed(c, e)`                                      | Claim `(c, e)` **before** `workspace.toml` / `createWorktreeLegacy`; record `ownedConversationCwds(c, e -> cwd)`. If creation fails, release `(c, e)` -> `released`. |
-| `claimed(c, e)`                    | `open(c, e)` (idempotent retry)                                                                              | Same `(c, e)`                                                                                                                                       | `claimed(c, e)`                                      | Reuse existing claim and cwd.                                                                                                                                        |
-| `claimed(c1, e1)`                  | `open(c2, e2)`                                                                                               | `c2 !== c1`                                                                                                                                         | `claimed(c1, e1)`                                    | **Refuse** (`Worktree "<name>" is already in use by session <c1>`) before any filesystem side effect.                                                                |
-| `claimed(c, e)`                    | `reopen(c, e+1)`                                                                                             | Same `c`, newer epoch `e+1 > e` (epoch handoff: `processItems` ensures epoch `e+1` before `reconcileWork` or `handOffToSuccessor` closes epoch `e`) | `claimed(c, e+1)`                                    | Transfer occupancy holder from `(c, e)` to `(c, e+1)` and update `ownedConversationCwds` for `(c, e+1)`.                                                             |
-| `claimed(c, e+1)`                  | `close(c, e)` (epoch `e` close during handoff: `handOffToSuccessor` or `reconcileWork` -> `children.retain`) | Stale epoch `e < currentClaim.epoch`                                                                                                                | `claimed(c, e+1)`                                    | Stop epoch `e`'s provider process and release epoch `e`'s lease if confirmed, but **do NOT delete** occupancy held by `(c, e+1)`.                                    |
-| `claimed(c, e)`                    | `close(c, e)` / `move(c, e)` (`stopSourceForMove`)                                                           | Matching `(c, e)`                                                                                                                                   | `stopping(c, e)`                                     | Abort controller, drain if move, call `closeOwnedProvider`.                                                                                                          |
-| `stopping(c, e)`                   | `stop_confirmed(c, e)`                                                                                       | `closeOwnedProvider` returns `stopped: true`                                                                                                        | `stopped(c, e)` -> `released`                        | Release lease; release occupancy **iff** current holder is `(c, e)`.                                                                                                 |
-| `stopping(c, e)`                   | `stop_unconfirmed(c, e)`                                                                                     | `closeOwnedProvider` returns `stopped: false`                                                                                                       | `stop_unconfirmed(c, e)`                             | Keep lease unreleased; keep occupancy held by `(c, e)`; quarantine child; throw `"Owned Codex cleanup could not be confirmed"`.                                      |
-| `stop_unconfirmed(c, e)`           | `stop_confirmed(c, e)` (later probe sees `session.processGone()`)                                            | Process confirmed gone on retry                                                                                                                     | `stopped(c, e)` -> `released`                        | Complete lease release and release occupancy iff holder is `(c, e)`.                                                                                                 |
-| `claimed(c, e)` / `stopping(c, e)` | `kill(c)` / `teardown(c)` (`killConversationBackends`)                                                       | `retireWorkspace === true`                                                                                                                          | `stopping(c, e)`                                     | Read `ownedCwd` first; `await forgetProcessExecutionConversation(c)` (which awaits `children.closeConversation(c)` **before** forgetting cwd/occupancy).             |
-| `stopped(c, e)` / `released`       | `teardown_gc(c)`                                                                                             | `retireWorkspace === true`, `!error`, all owned epochs of `c` confirmed stopped                                                                     | `removed` (or `released` if `keepReason` keeps tree) | Forget `ownedConversationCwds(c)`; run `releaseSessionMadeWorktrees` and `releaseSessionWorktree(gcCwd, c)`.                                                         |
-| `stop_unconfirmed(c, e)`           | `teardown_gc(c)`                                                                                             | Unconfirmed stop propagated as `error` from `forgetProcessExecutionConversation(c)`                                                                 | `stop_unconfirmed(c, e)`                             | **Skip** `releaseSessionWorktree`; keep `ownedConversationCwds(c)` and occupancy; return `{ result, error }`.                                                        |
-| `claimed(c, e)`                    | `daemon_restart`                                                                                             | Process exits; in-memory `activeWorktreeOwners` resets                                                                                              | `unclaimed` (in new boot)                            | New boot recovers binding via `applyWorkFeed`, re-claims `(c, e)` on reopen; stale prior boot is fenced by server `daemon_boot_id`.                                  |
-
-### Write-site census (Section A)
-
-| File & location                                                   | State written                                                                                                            | Current behavior                                                                                                                                             | Gap vs spec                                                                                                                                                                                                                 |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/cli/src/execution/owned-worktree.ts:17`                     | `activeWorktreeOwners: Map<string, string>`                                                                              | Maps `gitRoot + "\0" + name` to `conversationId` only.                                                                                                       | **Finding #1**: must store `{ conversationId, epoch }`, allow same-conversation upgrade `e+1 > e`, and ignore release for stale epoch `e < holder.epoch`.                                                                   |
-| `apps/cli/src/execution/owned-worktree.ts:40-44`                  | `releaseOwnedWorktreeOccupancy(conversationId)`                                                                          | Deletes every entry matching `conversationId`.                                                                                                               | **Finding #1**: must accept `(conversationId, epoch?)`; when `epoch` is given, delete only if `owner.conversationId === conversationId && owner.epoch === epoch`.                                                           |
-| `apps/cli/src/execution/owned-worktree.ts:46-58`                  | `claimWorktreeOccupancy(key, name, conversationId)`                                                                      | Allows same `conversationId`, throws for different `conversationId`.                                                                                         | **Finding #1**: accept `epoch`; allow `owner.conversationId === conversationId && epoch >= owner.epoch` (updating stored epoch to `epoch`), reject stale `epoch < owner.epoch` or different `conversationId`.               |
-| `apps/cli/src/execution/codex-pilot-cleanup.ts:421-425`           | `closeOwnedPilotSession` -> `releaseOwnedConversationOccupancy(deps.conversationId)`                                     | Runs unconditionally (even when `stopped === false`) and without `epoch`.                                                                                    | **Finding #1**: gate on `stopped` (matching `releaseLease` at line 418) and pass `deps.epoch`.                                                                                                                              |
-| `apps/cli/src/execution/codex-pilot-settings.ts:515-535`          | `ownedConversationCwds`, `recordOwnedConversationCwd`, `forgetOwnedConversationCwd`, `releaseOwnedConversationOccupancy` | `ownedConversationCwds` is keyed by `conversationId`; `forgetOwnedConversationCwd` deletes unconditionally without awaiting close.                           | **Finding #1 & #2**: `releaseOwnedConversationOccupancy(conversationId, epoch?)` forwards `epoch`; `forgetOwnedConversationCwd` runs only after confirmed close.                                                            |
-| `apps/cli/src/execution/codex-owned-children.ts:107-114, 133-141` | `closeConversation`, `closeChild`                                                                                        | `closeChild` catches and logs `child.close()` rejections, returning resolved `Promise<void>`.                                                                | **Finding #2**: `closeConversation` must collect/throw unconfirmed-stop errors instead of swallowing them, while `retain` may still log per-child failures without breaking sibling retention.                              |
-| `apps/cli/src/execution/runtime-rail.ts:214-219`                  | `forgetConversation(conversationId)`                                                                                     | Calls `this.ownedPilot?.forgetConversation(conversationId)` **before** `await this.ownedPilot?.children.closeConversation(conversationId)`.                  | **Finding #2**: await `closeConversation(conversationId)` **first**; only call `this.ownedPilot?.forgetConversation(conversationId)` if close succeeds (confirmed stop). If close throws, rethrow so teardown sees `error`. |
-| `packages/session-process/src/teardown.ts:162-176, 286-309`       | `killConversationBackends`                                                                                               | Awaits `forgetProcessExecutionConversation(conversationId)` without catching into `error`; runs `releaseSessionWorktree` when `Boolean(ownedCwd) && !error`. | **Finding #2**: catch unconfirmed-stop error from `forgetProcessExecutionConversation` into `error` so `if (... && !error)` skips `releaseSessionWorktree` and returns `{ result, error }`.                                 |
-| `apps/cli/src/execution/fenced-handoff.ts:76-97`                  | `handOffToSuccessor`                                                                                                     | Calls `driver.stop(current.binding)` for epoch `e` after `successor` (epoch `e+1`) is already ensured in `processItems`.                                     | With `(c, e)`-keyed occupancy, `driver.stop(epoch e)` releases only if holder is `(c, e)`, leaving `(c, e+1)` intact.                                                                                                       |
-
-### Observed empirical traces (Section A)
-
-Verified by running `bun test` on `11ac44390`:
-
-1. **Same-session reuse & cross-session refusal** (`apps/cli/src/execution/owned-worktree.test.ts` — `"resolveOwnedWorktree enforces occupancy across sessions and releases on cleanup"`):
-   `unclaimed -> open(conv-a, 1) -> claimed(conv-a, 1) -> open(conv-a, 1) [reuse] -> open(conv-b, 1) [refused: "already in use"] -> release(conv-a) -> released -> open(conv-b, 1) -> claimed(conv-b, 1)`.
-2. **Unconfirmed child quarantine** (`apps/cli/src/execution/codex-owned-sessions.test.ts` — `"an unconfirmed child stays quarantined until its provider process is gone"`):
-   `claimed(new, 1) -> stop() [close + dispose reject] -> stop_unconfirmed(new, 1) [lease NOT released, child retained] -> adapter.dispose() -> processGone() === true -> processWorkUpdate -> released [lease released]`.
-   _Observed gap_: in `11ac44390`, `closeOwnedPilotSession` released worktree occupancy even though `stopped === false` and `releaseLease` was skipped.
-3. **Teardown opt-in gate** (`apps/cli/src/worktree-gc.test.ts` — `"daemon GC is opt-in for retirement, never account or agent recycling"`):
-   Verified `retireWorkspace = false` default and `Boolean(ownedCwd)` gate in `packages/session-process/src/teardown.ts`.
-   _Missing traces (to add in build pass)_:
-   - `open(c, 1) -> reopen(c, 2) -> close(c, 1)` preserves `(c, 2)` claim against `open(c2, 1)`.
-   - `open(c, 1) -> close(c, 1) [unconfirmed]` keeps occupancy held until confirmed stop.
-   - `killConversationBackends(c, retireWorkspace=true)` with unconfirmed owned stop sets `error` and does NOT call `releaseSessionWorktree`.
-
-### TLA+ model (Section A: `OwnedWorktreeLifecycle`)
-
-```tla
----- MODULE OwnedWorktreeLifecycle ----
-EXTENDS Naturals
-
-CONSTANTS Convs, MaxEpoch
-
-(*
- * Models one worktree key K shared by candidate conversations Convs
- * across epochs 1..MaxEpoch, with concurrent epoch handoff and teardown.
- *)
-VARIABLES
-  holder,      \* "none" | [c \in Convs, e \in 1..MaxEpoch]
-  procState,   \* [Convs x (1..MaxEpoch) -> {"idle", "running", "stopping", "stopped", "unconfirmed"}]
-  removed      \* BOOLEAN: worktree directory removed on disk
-
-vars == <<holder, procState, removed>>
-
-EpochRange == 1..MaxEpoch
-Holders == {"none"} \cup [c: Convs, e: EpochRange]
-
-Init ==
-  /\ holder = "none"
-  /\ procState = [p \in Convs \X EpochRange |-> "idle"]
-  /\ removed = FALSE
-
-\* Open a fresh conversation/epoch on an unclaimed worktree.
-OpenFresh(c, e) ==
-  /\ ~removed
-  /\ holder = "none"
-  /\ procState[<<c, e>>] = "idle"
-  /\ holder' = [c |-> c, e |-> e]
-  /\ procState' = [procState EXCEPT ![<<c, e>>] = "running"]
-  /\ UNCHANGED removed
-
-\* Epoch handoff: same conversation opens epoch e2 > e1 while e1 is still running/stopping.
-ReopenNextEpoch(c, e1, e2) ==
-  /\ ~removed
-  /\ e2 > e1
-  /\ holder = [c |-> c, e |-> e1]
-  /\ procState[<<c, e2>>] = "idle"
-  /\ holder' = [c |-> c, e |-> e2]
-  /\ procState' = [procState EXCEPT ![<<c, e2>>] = "running"]
-  /\ UNCHANGED removed
-
-BeginStop(c, e) ==
-  /\ procState[<<c, e>>] = "running"
-  /\ procState' = [procState EXCEPT ![<<c, e>>] = "stopping"]
-  /\ UNCHANGED <<holder, removed>>
-
-\* Confirmed stop releases holder ONLY if (c, e) is still the current holder.
-ConfirmStop(c, e) ==
-  /\ procState[<<c, e>>] \in {"stopping", "unconfirmed"}
-  /\ procState' = [procState EXCEPT ![<<c, e>>] = "stopped"]
-  /\ holder' = IF holder = [c |-> c, e |-> e] THEN "none" ELSE holder
-  /\ UNCHANGED removed
-
-\* Unconfirmed stop quarantines (c, e) and MUST NOT release holder.
-FailStopUnconfirmed(c, e) ==
-  /\ procState[<<c, e>>] = "stopping"
-  /\ procState' = [procState EXCEPT ![<<c, e>>] = "unconfirmed"]
-  /\ UNCHANGED <<holder, removed>>
-
-\* Teardown removes worktree ONLY after every epoch of c is confirmed stopped (none running/stopping/unconfirmed) and holder is released.
-TeardownRemove(c) ==
-  /\ ~removed
-  /\ holder = "none"
-  /\ \A e \in EpochRange : procState[<<c, e>>] \notin {"running", "stopping", "unconfirmed"}
-  /\ \A c2 \in Convs, e2 \in EpochRange : procState[<<c2, e2>>] \notin {"running", "stopping", "unconfirmed"}
-  /\ removed' = TRUE
-  /\ UNCHANGED <<holder, procState>>
-
-Next ==
-  \/ \E c \in Convs, e \in EpochRange : OpenFresh(c, e)
-  \/ \E c \in Convs, e1, e2 \in EpochRange : ReopenNextEpoch(c, e1, e2)
-  \/ \E c \in Convs, e \in EpochRange : BeginStop(c, e)
-  \/ \E c \in Convs, e \in EpochRange : ConfirmStop(c, e)
-  \/ \E c \in Convs, e \in EpochRange : FailStopUnconfirmed(c, e)
-  \/ \E c \in Convs : TeardownRemove(c)
-
-\* Safety 1: No two different conversations ever have running/unconfirmed processes in K simultaneously.
-NoDualConversationRunning ==
-  \A c1, c2 \in Convs, e1, e2 \in EpochRange :
-    (procState[<<c1, e1>>] \in {"running", "stopping", "unconfirmed"}
-     /\ procState[<<c2, e2>>] \in {"running", "stopping", "unconfirmed"})
-    => c1 = c2
-
-\* Safety 2: A running or unconfirmed epoch of the latest holder is never unclaimed.
-LiveHolderNotClearedByStaleEpoch ==
-  \A c \in Convs, e \in EpochRange :
-    (procState[<<c, e>>] \in {"running", "unconfirmed"}
-     /\ ~\E e2 \in EpochRange : e2 > e /\ procState[<<c, e2>>] # "idle")
-    => holder = [c |-> c, e |-> e]
-
-\* Safety 3: Worktree is never removed while any process is running, stopping, or unconfirmed.
-NoRemoveWhileLiveOrUnconfirmed ==
-  removed => \A c \in Convs, e \in EpochRange : procState[<<c, e>>] \in {"idle", "stopped"}
-
-Spec == Init /\ [][Next]_vars
-====
-```
+| #   | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | A session with no pinned account uses the machine's active login. The daemon resolves that login to an explicit account spec. The child never inherits an account from the daemon environment.                                                                                                                                                                                                                                             |
+| D2  | A failed probe (the binary is missing, the probe times out, or the probe fails) makes new launches of that agent fail visibly. There is no tmux fallback.                                                                                                                                                                                                                                                                                  |
+| D3  | Version output that the gate cannot parse is `unsupported`. A non-zero exit or a timeout is `failed`. Each agent has its own backoff.                                                                                                                                                                                                                                                                                                      |
+| D4  | The gate records the binary's mtime and inode at each probe, and compares them at each launch. An upgrade recovers without a restart. A downgrade or a removal stops new launches. Live sessions continue. A change makes the daemon register again. `unsupported` is not terminal for a boot.                                                                                                                                             |
+| D5  | Each held worktree has a lock on disk. The lock holds the conversation, the set of epochs, the boot id and the provider PID. The daemon reconciles the locks at boot. An unconfirmed stop gets a bounded number of retries, and each retry sends a fresh SIGKILL to the process group. Owned Claude exposes `processGone` and the PID. If the process survives every retry, the session gets a visible `session_error` and the lock stays. |
+| D6  | A name that another conversation holds fails visibly. A default name includes the conversation id.                                                                                                                                                                                                                                                                                                                                         |
+| D7  | One builder makes the environment for every owned path. It removes every cloud billing, auth and routing variable. It keeps the proxy and TLS variables. Then it applies the account spec and nothing else.                                                                                                                                                                                                                                |
+| D8  | Codex accounts work like Claude accounts. `resolveCodexAccount` resolves the account, and the builder sets `CODEX_HOME` from it.                                                                                                                                                                                                                                                                                                           |
 
 ---
 
-## B. The owned version gate across the daemon's life
+## Part A. The worktree lock
 
-### States
+### A.1 The key and the lock record
 
-Per owned agent `a \in {"claude", "codex"}` inside `OwnedProfileSet` (`apps/cli/src/execution/driver.ts`), plus the daemon's registered boot snapshot `(registeredOwned, registeredUnsupported)` on `execution_daemon_boots`:
+The key of a worktree is the `realpath` of its directory. The daemon computes the directory from the `realpath` of the git root (`git rev-parse --show-toplevel`, then `realpath`) and the worktree name. If the daemon cannot resolve the git root, the launch fails with an error that says the git root cannot be resolved. Today `resolveGitRoot` in `apps/cli/src/execution/owned-worktree.ts` returns the project path when git fails. The build pass removes that fallback.
 
-| State                                      | Meaning                                                                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `unknown`                                  | Initial state before the first probe runs.                                                                                                |
-| `probing`                                  | A version probe (`runVersion`) or profile load (`gated()`) is currently in flight.                                                        |
-| `supported(v)`                             | Installed binary version `v` satisfies `MIN_PROVIDER_VERSIONS[a] <= v < MAX_EXCLUSIVE_PROVIDER_VERSIONS[a]`. Agent is in `ownedAgents()`. |
-| `unsupported(reason, v)`                   | Installed binary version is `version-too-old`, `version-too-new`, or `unreadable`. Agent is in `unsupportedAgents()`.                     |
-| `failed(reason, retryAfter, retryDelayMs)` | Transient probe failure (`missing`, `timeout`, `probe-error`). Eligible to retry once `now >= retryAfter`.                                |
+The lock is one JSON file per key: `<git common dir>/codecast-locks/<sha256 of key>.json`. The daemon writes it with an atomic create (write to a temporary file, then `link` without replace, so two writers cannot both succeed). The file is the only authority for occupancy. The in-memory map `activeWorktreeOwners` goes away.
 
-> **Retry & boot-sync invariant (Finding #3):**
->
-> 1. **Backoff starts at settlement**, never before the probe begins: `retryAfter = nowFn() + retryDelayMs` is computed inside `.then()` / `.catch()` when `loadGated()` finishes, not from the pre-probe `now`.
-> 2. **Production retry trigger**: when `checkVersions()` ends with any agent in `failed`, `DaemonExecutionRuntime` schedules a retry timer for `nextRetryDelayMs()` (unref'd, cancelled in `stop()`) **and** `applyWorkFeed` calls `refreshOwnedBoot()` whenever `hasPendingVersionRetry()` is true and backoff has expired.
-> 3. **Boot re-registration on change**: whenever `checkVersions()` changes `(ownedAgents, unsupportedAgents)` relative to the last registered boot snapshot, `DaemonExecutionRuntime` calls `controlPlane.registerBoot(...)` and updates the work-feed subscription so the server's `execution_daemon_boots` row and work feed immediately reflect the newly admitted (or newly unsupported) agent.
+| Field            | Meaning                                                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `path`           | The canonical worktree path (the key).                                                                                             |
+| `conversationId` | The conversation that holds the worktree.                                                                                          |
+| `epochs`         | The set of epochs of that conversation that may have a provider process in the worktree. Each entry is `{ epoch, pid, pidStart }`. |
+| `bootId`         | The daemon boot that wrote the lock last.                                                                                          |
+| `retiring`       | `true` while `releaseSessionWorktree` removes the directory.                                                                       |
 
-### State transition table
+`pidStart` is the start time of the process (from `ps -o lstart=`). A PID is alive only when a process with that PID exists and has the same start time. This prevents a reused PID from keeping a lock.
 
-| Current state                                     | Event                                                                    | Guard / Condition                                    | Next state                                                                | Side effects                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unknown`                                         | `daemon_boot` (`runtime.start()`)                                        | `checkVersions()` invoked                            | `probing`                                                                 | Load gated profiles and run `checkVersion()` per agent.                                                                                                                                                                                                                                                                                                                                                        |
-| `probing`                                         | `probe_supported(v)`                                                     | `checkProviderVersion(a, v) === "supported"`         | `supported(v)`                                                            | Add profile to `ready`; log supported version; if boot snapshot changed, call `registerBoot`.                                                                                                                                                                                                                                                                                                                  |
-| `probing`                                         | `probe_unsupported(reason, v)`                                           | `too-old`, `too-new`, or `unparseable`               | `unsupported(reason, v)`                                                  | Record user-visible message in `unsupportedMessages`; log; if boot snapshot changed, call `registerBoot` (so server fails new launches visibly instead of falling back to tmux).                                                                                                                                                                                                                               |
-| `probing`                                         | `probe_failed_or_timeout(reason)`                                        | `missing`, `timeout`, `probe-error`, or thrown error | `failed(reason, settledAt + retryDelayMs, min(retryDelayMs * 2, 60_000))` | Clear `checking` in `finally`; set `retryAfter` from **settlement time** `Date.now()`; schedule daemon retry timer.                                                                                                                                                                                                                                                                                            |
-| `failed(...)`                                     | `work_feed_update`                                                       | `now < retryAfter`                                   | `failed(...)` (unchanged)                                                 | No-op; wait for backoff to expire.                                                                                                                                                                                                                                                                                                                                                                             |
-| `failed(...)`                                     | `backoff_expired` (timer or `work_feed_update` with `now >= retryAfter`) | `!stopped` and `!checking`                           | `probing`                                                                 | Re-run `loadGated()` for non-terminal agents only; on transition to `supported` or `unsupported`, re-send `registerBoot` and refresh work subscription.                                                                                                                                                                                                                                                        |
-| `supported(v)`                                    | `work_feed_update` / `backoff_expired`                                   | Terminal for this binary mtime/boot                  | `supported(v)`                                                            | Never re-probed on routine ticks.                                                                                                                                                                                                                                                                                                                                                                              |
-| `unsupported(reason, v)`                          | `work_feed_update` / `backoff_expired`                                   | Binary unchanged on disk                             | `unsupported(reason, v)`                                                  | Never re-probed on routine ticks.                                                                                                                                                                                                                                                                                                                                                                              |
-| `unsupported(reason, v)` / `failed(missing, ...)` | `agent_upgrade_on_disk`                                                  | Binary path mtime/inode changes (or daemon restarts) | `probing` (on next boot, or if mtime-checked on work feed / retry)        | On daemon restart, gate resets to `unknown -> probing -> supported(v2)` and `registerBoot` publishes the new `owned_agents` (clearing `unsupported_agents` and clearing any `unownedRuntimeError` flags). Within a single boot, `failed(missing)` recovers automatically once the binary appears and backoff expires; `unsupported` recovers on daemon restart (or explicit re-probe if binary mtime changes). |
+When the directory exists, the daemon also runs `git worktree lock --reason "codecast <conversationId> pid <pid>"`. This mark comes from the lock file and is not a second record. It makes `git worktree remove` and `git worktree prune` refuse the tree. The `pid` text matches the format that `releaseTree` in `apps/cli/src/worktreeGc.ts` already reads.
 
-### Write-site census (Section B)
+### A.2 States of a key
 
-| File & location                                           | State written                                                                                 | Current behavior                                                                                                                                               | Gap vs spec                                                                                                                                                                            |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/cli/src/execution/driver.ts:252-260`                | `ready`, `gates`, `unsupportedMessages`, `checking`, `complete`, `retryAfter`, `retryDelayMs` | Tracks gate state and backoff in `OwnedProfileSet`.                                                                                                            | Needs `nextRetryAt()` / `hasRetryableFailure()` accessor and settlement-time clock.                                                                                                    |
-| `apps/cli/src/execution/driver.ts:302-324`                | `checkVersions(now = Date.now())`                                                             | Computes `this.retryAfter = now + this.retryDelayMs` using the `now` captured **before** `loadGated()` ran (so a 5s timeout immediately expires a 5s backoff). | **Finding #3**: compute `retryAfter = clock() + retryDelayMs` at settlement inside `.then()` / `.catch()`, not from pre-probe `now`.                                                   |
-| `apps/cli/src/execution/driver.ts:352-415`                | `admit(profile)`                                                                              | Transitions `unknown                                                                                                                                           | failed -> probing -> supported                                                                                                                                                         | unsupported | failed`; `unsupported` is terminal. | Legal transitions already enforced by `transitionGate`; keep `checking` cleared in `.finally()`. |
-| `apps/cli/src/execution/runtime-rail.ts:164-199`          | `start()` -> `checkVersions()` -> `registerBoot()` -> `subscribeExecutionWork()`              | Calls `checkVersions()` and `registerBoot()` **once** at boot. Never schedules a retry timer.                                                                  | **Finding #3**: schedule retry timer when `ownedPilot.profiles.nextRetryAt()` is set, and re-send `registerBoot` + refresh subscription if `(ownedAgents, unsupportedAgents)` changes. |
-| `apps/cli/src/execution/runtime-rail.ts:221-235`          | `applyWorkFeed(value)`                                                                        | Never checks whether a failed version probe is due for retry.                                                                                                  | **Finding #3**: if a retry is due (`now >= nextRetryAt`), invoke `refreshOwnedBoot()` before processing work.                                                                          |
-| `apps/server/convex/lib/execution-daemon.state.ts:96-143` | `registerExecutionDaemonBootInDb`                                                             | Idempotently updates `execution_daemon_boots.owned_agents` and `unsupported_agents` and clears/sets `unownedRuntimeError` when they change.                    | Already supports re-registration from the same `daemon_boot_id` when `owned_agents` or `unsupported_agents` changes!                                                                   |
+| State             | Lock file                                    | Directory          | Meaning                                                                                                 |
+| ----------------- | -------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `free`            | none                                         | absent or present  | No conversation holds the key.                                                                          |
+| `creating`        | conversation c, epochs {e}, PID unset        | being created      | The lock was written before `git worktree add` or `acquireWorkspace`.                                   |
+| `held`            | conversation c, epochs S (not empty)         | present            | Conversation c holds the key. Each epoch in S has a provider process or is about to open one.           |
+| `missing_on_disk` | conversation c, epochs S                     | absent             | Somebody removed the directory while c held it. A reopen by c creates it again (`creating`).            |
+| `retiring`        | conversation c, epochs {}, `retiring = true` | present, then gone | `releaseSessionWorktree` is removing the directory. Every claim is refused until the removal completes. |
+| `crash_surviving` | lock file from an older boot                 | any                | The daemon restarted. The lock is held until reconciliation reads it (A.5).                             |
 
-### Observed empirical traces (Section B)
+An epoch in S has one of these phases. The phase lives in memory. Only the presence of the epoch in S lives on disk.
 
-Verified by running `bun test` on `11ac44390`:
+| Phase         | Meaning                                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `claimed`     | The epoch is in S. The provider has not started.                                                                             |
+| `open`        | The provider process runs. Its PID and start time are in the lock.                                                           |
+| `stopping`    | A stop is in progress: the daemon sent the close, then a SIGKILL to the process group.                                       |
+| `unconfirmed` | The stop attempt ended and the process still exists. A retry is due.                                                         |
+| `stuck`       | Every retry failed. The session has a visible `session_error`. The epoch stays in S. The daemon keeps checking for the exit. |
+| `done`        | The process exit is confirmed. The epoch has left S.                                                                         |
 
-1. **Failed probe retry with backoff (unit)** (`apps/cli/src/execution/owned-profile-set.test.ts` — `"a failed probe retries on a later check while an unsupported probe is not re-probed"`):
-   `unknown -> checkVersions(1_000) -> failed(timeout) -> checkVersions(2_000) [skipped] -> checkVersions(6_000) -> probing -> supported(2.1.326)`.
-   _Observed gap_: in `11ac44390`, `retryAfter` was computed from `1_000` (start of probe) rather than settlement time, AND `DaemonExecutionRuntime` never called `checkVersions()` again after `start()` or re-sent `registerBoot()`.
-2. **Admit catch with terminal gate** (`apps/cli/src/execution/owned-profile-set.test.ts` — `"admit catch keeps terminal gate state and clears checking in finally when log throws"`):
-   `unknown -> probing -> unsupported -> log throws -> catch preserves unsupported & clears checking in finally`.
-3. **Server boot unsupported fail-visible** (`apps/server/convex/owned-claude-enrollment.test.ts` — `"a boot with unsupported_agents fails new launches visibly without falling back to tmux"`):
-   `registerBoot(unsupported_agents: [{ agent: "claude", ... }]) -> createSession(claude_code) -> status: "completed", session_error: "Owned launch failed: ...", 0 daemon_commands`.
-   _Missing traces (to add in build pass)_:
-   - `runtime.start()` with a failing probe -> backoff expires -> retry succeeds -> `registerBoot` is sent a second time with `owned_agents: ["claude"]` and work subscription refreshes.
-   - A probe that takes 5s to time out sets `retryAfter = settlementTime + 5_000`, so a check 1s after settlement is still skipped.
+**The release rule.** An epoch leaves S only when its process exit is confirmed, or when it never started (open or create failed). The lock file is deleted only when S is empty and the key is not `retiring`. A release always names the epoch: `release(c, e)`. Nothing releases "every key of a conversation".
 
-### TLA+ model (Section B: `OwnedVersionGate`)
+### A.3 Events
 
-```tla
----- MODULE OwnedVersionGate ----
-EXTENDS Naturals
+| State                              | Event                                                                       | Guard                                                       | Next state                                          | Effect                                                                                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `free`                             | `claim(c, e)`                                                               | directory absent                                            | `creating`                                          | Write the lock, then create the worktree.                                                                                                                    |
+| `free`                             | `claim(c, e)`                                                               | directory present (a removed lock, a reused name)           | `held`, e `claimed`                                 | Write the lock. Reuse the directory.                                                                                                                         |
+| `creating`                         | `create_done`                                                               | —                                                           | `held`, e `claimed`                                 | Run `git worktree lock`.                                                                                                                                     |
+| `creating`                         | `create_failed(c, e)`                                                       | —                                                           | `free` if S = {e}, else `held` or `missing_on_disk` | `release(c, e)`. Return the creation error to the launch.                                                                                                    |
+| `held`, e `claimed`                | `open_ok(c, e, pid)`                                                        | —                                                           | e `open`                                            | Write the PID and start time into the lock.                                                                                                                  |
+| `held`, e `claimed`                | `open_failed(c, e)`                                                         | —                                                           | e `done`                                            | `release(c, e)`. Other epochs in S are not touched.                                                                                                          |
+| `held` by c, S = {e}               | `claim(c, e2)`, e2 > every epoch c used                                     | epoch handoff                                               | `held`, S = {e, e2}                                 | Add e2. Epoch e stays until its own stop is confirmed.                                                                                                       |
+| `held` by c                        | `claim(c, e2)`, e2 ≤ an epoch c used                                        | stale epoch                                                 | unchanged                                           | Refuse: "Epoch e2 of <c> is older than the epoch that holds worktree <name>".                                                                                |
+| `held` by c                        | `claim(c2, e)`, c2 ≠ c                                                      | contention                                                  | unchanged                                           | Refuse before any file change: "Worktree <name> is in use by session <c>".                                                                                   |
+| `creating` by c                    | `claim(c2, e)`                                                              | contention                                                  | unchanged                                           | The same refusal.                                                                                                                                            |
+| `missing_on_disk` by c             | `claim(c2, e)`                                                              | contention                                                  | unchanged                                           | The same refusal. A process of c can still run in the deleted directory.                                                                                     |
+| `missing_on_disk` by c             | `claim(c, e2)`, e2 newer                                                    | reopen                                                      | `creating`                                          | Create the directory again.                                                                                                                                  |
+| `retiring`                         | `claim(any, e)`                                                             | —                                                           | unchanged                                           | Refuse: "Worktree <name> is being removed". The caller can retry after the removal.                                                                          |
+| `crash_surviving`                  | `claim(any, e)`                                                             | reconciliation not finished                                 | unchanged                                           | Claims wait for reconciliation (A.5).                                                                                                                        |
+| `held`, e `open`                   | `stop(c, e)`: close, handoff close, `closeUnclaimed`, `retain`, move source | —                                                           | e `stopping`                                        | Close the session. Then call a fresh `stopGroup` (SIGKILL to the process group) that is not a cached result.                                                 |
+| e `stopping`                       | `exit_confirmed(c, e)`                                                      | `processGone()` is true, or the PID and start time are gone | e `done`                                            | `release(c, e)`. Release the lease of the epoch.                                                                                                             |
+| e `stopping`                       | `exit_unconfirmed(c, e)`                                                    | process exists after the confirmation wait                  | e `unconfirmed`                                     | Keep the epoch and the lease. Count the attempt.                                                                                                             |
+| e `unconfirmed`                    | `retry_due(c, e)`                                                           | attempts < 3                                                | e `stopping`                                        | Send a fresh SIGKILL to the process group, then wait for confirmation again. The waits are 1 s, 5 s and 30 s.                                                |
+| e `unconfirmed`                    | `retry_due(c, e)`                                                           | attempts = 3                                                | e `stuck`                                           | Write `session_error`: "The <agent> process <pid> did not exit. Worktree <name> stays locked." Keep the lock.                                                |
+| e `open`, `unconfirmed` or `stuck` | `process_gone(c, e)`                                                        | the daemon sees the exit (exit handler or a 30 s check)     | e `done`                                            | `release(c, e)`. Clear the `session_error` that the `stuck` state wrote.                                                                                     |
+| `held` by c                        | `kill(c, retireWorkspace = true)`                                           | —                                                           | each epoch `stopping`, then `retiring` when S = {}  | Stop every epoch. `releaseSessionWorktree` runs only after S is empty. If an epoch is `stuck`, teardown returns the error and does not remove the directory. |
+| `held` by c                        | `kill(c, retireWorkspace = false)`                                          | —                                                           | each epoch `stopping`, then `free`                  | Stop every epoch. The lock is deleted when S is empty. The directory stays.                                                                                  |
+| `free` or `held` by c, S = {}      | `retire(c)`                                                                 | S = {}                                                      | `retiring`                                          | Set `retiring` and hold the lock as c.                                                                                                                       |
+| `retiring`                         | `retire_done`                                                               | —                                                           | `free`                                              | Delete the lock file after the directory is gone.                                                                                                            |
+| `held` by c, e `open`              | `move_source_stop(c, e)`                                                    | the move reaches the source stop                            | e `stopping`, then `done`                           | The source keeps the directory. The lock goes when S is empty. The destination claims its own key on its own machine.                                        |
+| `held` by c, e `open`              | `move_abort(c, e)`                                                          | the move fails before the source stop                       | unchanged                                           | The source keeps running and keeps the lock.                                                                                                                 |
+| any                                | `stopLocalSessionBackends`                                                  | —                                                           | unchanged                                           | This function stops tmux and app-server backends only. It must not read or change an owned lock. Owned stops go through the fenced move path.                |
+| any held state                     | `daemon_stop`                                                               | —                                                           | each open epoch `stopping`; the lock stays on disk  | `closeAll` stops each epoch. A confirmed exit releases its epoch. An unconfirmed epoch stays in the lock for the next boot.                                  |
+| any held state                     | `daemon_crash`                                                              | —                                                           | `crash_surviving`                                   | Memory is lost. The lock file and the detached provider process (`detached: true` in `packages/provider-adapter/src/provider-process.ts`) both survive.      |
+| `crash_surviving`                  | `reconcile` (boot)                                                          | —                                                           | see A.5                                             | —                                                                                                                                                            |
 
-CONSTANTS MaxTime
+### A.4 Reapers that do not own the worktree
 
-(*
- * Models one owned agent's version gate in the daemon and its mirrored
- * boot row on the server across boot, probe timeout/failure, backoff
- * measured from settlement, retry, and boot re-registration.
- *)
-VARIABLES
-  now,           \* 0..MaxTime
-  gate,          \* "unknown" | "probing" | "supported" | "unsupported" | "failed"
-  checking,      \* BOOLEAN
-  retryAfter,    \* 0..MaxTime+10
-  probeStarted,  \* 0..MaxTime
-  bootSynced     \* "none" | "owned" | "unsupported"
+Every path that removes, prunes or sweeps a worktree reads the lock through one function, `worktreeHeld(path)`, before it acts. A held key is never removed. The function canonicalizes the path with `realpath`. When the path does not exist, it canonicalizes the parent and appends the name.
 
-vars == <<now, gate, checking, retryAfter, probeStarted, bootSynced>>
+| Site                                                                                      | Operation                               | Today                                                       | Change                                                                                            |
+| ----------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `apps/cli/src/daemon.ts:10310` `createWorktree`                                           | create for `start_session`              | No occupancy check. The default name is `session-<random>`. | Claim through the lock. The default name includes the conversation id (D6).                       |
+| `apps/cli/src/worktreeLegacy.ts:127` `createWorktreeLegacy`                               | create                                  | Reuses an existing directory as success.                    | Callers claim first, so reuse is safe only for the holder.                                        |
+| `apps/cli/src/workspace/lifecycle.ts:97` `acquireWorkspace`                               | create                                  | No occupancy check.                                         | Claim through the lock when a conversation asks. `cast ws acquire` claims with the CLI as holder. |
+| `apps/cli/src/workspace/lifecycle.ts:517` `releaseWorkspace`                              | remove                                  | A per-name operation lock only.                             | Refuse when `worktreeHeld` is true.                                                               |
+| `apps/cli/src/workspace/cli.ts` `cast ws destroy`                                         | remove                                  | Through `releaseWorkspace`.                                 | Covered by `releaseWorkspace`. Print the holder.                                                  |
+| `apps/cli/src/worktreeGc.ts:311` `releaseSessionWorktree`                                 | remove                                  | String match on `/.codecast/worktrees/`.                    | Run only when the caller holds the lock in `retiring`.                                            |
+| `apps/cli/src/worktreeGc.ts:416` `releaseTree`                                            | remove                                  | Reads git `locked` with a `pid`.                            | Also refuse when `worktreeHeld` is true.                                                          |
+| `apps/cli/src/worktreeGc.ts:527` `releaseSessionMadeWorktrees`                            | remove                                  | Uses `realpath` for its own cwd only.                       | Refuse held keys.                                                                                 |
+| `apps/cli/src/daemon.ts:26790` `reapOneTerminal`                                          | remove                                  | Path from the tmux pane cwd.                                | Through `releaseTree`.                                                                            |
+| `apps/cli/src/daemon.ts:35742` `sweepHostDiskIfDue` → `apps/cli/src/hostDiskSweep.ts:132` | sweep                                   | String prefix match against live sessions.                  | Refuse held keys. The `rmSync` of move clones at `hostDiskSweep.ts:107` also checks.              |
+| `apps/cli/src/land/prune.ts:146` `pruneTree`                                              | remove                                  | Reads git `locked`.                                         | Refuse held keys.                                                                                 |
+| `apps/cli/src/workflow/runWorktree.ts` `restoreRunWorktree`, `releaseEndedRunTree`        | prune, create, remove                   | Checks process cwds.                                        | Refuse held keys.                                                                                 |
+| `apps/cli/src/workflow/mergeScratch.ts`, `apps/cli/src/lineTrialBranch.ts`                | create, remove                          | No check.                                                   | Refuse held keys.                                                                                 |
+| `apps/cli/src/workspace/pool/manager.ts`                                                  | `worktree remove --force`, then `rm`    | The `rm` path ignores git locks.                            | Refuse held keys before both.                                                                     |
+| `packages/session-process/src/teardown.ts` `killConversationBackends`                     | remove through `releaseSessionWorktree` | Runs the removal when no error is caught.                   | Await the confirmed stop of every epoch. A `stuck` epoch is an error, and the directory stays.    |
 
-Init ==
-  /\ now = 0
-  /\ gate = "unknown"
-  /\ checking = FALSE
-  /\ retryAfter = 0
-  /\ probeStarted = 0
-  /\ bootSynced = "none"
+### A.5 Reconciliation at boot
 
-Tick ==
-  /\ now < MaxTime
-  /\ now' = now + 1
-  /\ UNCHANGED <<gate, checking, retryAfter, probeStarted, bootSynced>>
+Before the daemon accepts a claim, it reads every lock file under the git common directories of its known project roots. For each lock:
 
-\* Triggered by daemon_boot, backoff timer, or work_feed_update.
-StartProbe ==
-  /\ ~checking
-  /\ gate \in {"unknown", "failed"}
-  /\ now >= retryAfter
-  /\ gate' = "probing"
-  /\ checking' = TRUE
-  /\ probeStarted' = now
-  /\ UNCHANGED <<now, retryAfter, bootSynced>>
+1. If `retiring` is true, finish `releaseSessionWorktree`, then delete the lock.
+2. For each epoch in S: if the PID is alive with the same start time, the epoch becomes `stopping` and the stop ladder of A.3 runs. The daemon reaps the process and does not adopt it, because the stdio pipes of the old process are gone. The server reopens the conversation at a new epoch. If the PID is not alive, or the epoch has no PID, the epoch leaves S.
+3. If the directory is in `creating` and no epoch is alive, remove the partial directory and delete the lock.
+4. Write the new `bootId`.
 
-ProbeSupported ==
-  /\ checking
-  /\ gate = "probing"
-  /\ gate' = "supported"
-  /\ checking' = FALSE
-  /\ retryAfter' = 0
-  /\ UNCHANGED <<now, probeStarted, bootSynced>>
+### A.6 Writers of occupancy and cwd today
 
-ProbeUnsupported ==
-  /\ checking
-  /\ gate = "probing"
-  /\ gate' = "unsupported"
-  /\ checking' = FALSE
-  /\ retryAfter' = 0
-  /\ UNCHANGED <<now, probeStarted, bootSynced>>
-
-\* Backoff starts at settlement time `now`, NEVER at `probeStarted`.
-ProbeFailed ==
-  /\ checking
-  /\ gate = "probing"
-  /\ gate' = "failed"
-  /\ checking' = FALSE
-  /\ retryAfter' = now + 2
-  /\ UNCHANGED <<now, probeStarted, bootSynced>>
-
-\* Whenever gate reaches supported or unsupported and differs from bootSynced, re-register boot.
-RegisterBoot ==
-  /\ ~checking
-  /\ ( (gate = "supported" /\ bootSynced # "owned" /\ bootSynced' = "owned")
-     \/ (gate = "unsupported" /\ bootSynced # "unsupported" /\ bootSynced' = "unsupported") )
-  /\ UNCHANGED <<now, gate, checking, retryAfter, probeStarted>>
-
-Next ==
-  \/ Tick
-  \/ StartProbe
-  \/ ProbeSupported
-  \/ ProbeUnsupported
-  \/ ProbeFailed
-  \/ RegisterBoot
-
-\* Safety 1: No probe starts before backoff expires.
-RespectsBackoff ==
-  (gate = "probing" /\ retryAfter > 0) => probeStarted >= retryAfter
-
-\* Safety 2: After a failed probe settles, retryAfter is strictly after probeStarted.
-BackoffFromSettlement ==
-  (gate = "failed") => retryAfter > probeStarted
-
-\* Safety 3: Terminal states never regress to failed or probing.
-TerminalStatesStable ==
-  (bootSynced = "owned" => gate = "supported")
-  /\ (bootSynced = "unsupported" => gate = "unsupported")
-
-Spec == Init /\ [][Next]_vars
-====
-```
+| Site                                                                                             | Today                                                                                                          | Change                                                                                                  |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `apps/cli/src/execution/owned-worktree.ts:17` `activeWorktreeOwners`                             | In memory. The value is the conversation id.                                                                   | Delete. The lock file replaces it.                                                                      |
+| `apps/cli/src/execution/owned-worktree.ts:40` `releaseOwnedWorktreeOccupancy`                    | Deletes every key of the conversation.                                                                         | Becomes `release(c, e)` for one key and one epoch.                                                      |
+| `apps/cli/src/execution/owned-worktree.ts:46` `claimWorktreeOccupancy`                           | No epoch.                                                                                                      | Claim `(c, e)` with the rules of A.3.                                                                   |
+| `apps/cli/src/execution/owned-worktree.ts:120` creation failure                                  | Releases every key of the conversation.                                                                        | `release(c, e)` for the failed key only.                                                                |
+| `apps/cli/src/execution/codex-pilot-settings.ts:191`, `:238`                                     | Codex `start` and `reopen` claim.                                                                              | Claim `(c, e)`.                                                                                         |
+| `apps/cli/src/execution/claude-owned-profile.ts:312`                                             | Claude `reopen` claims. It can throw after the claim.                                                          | Claim `(c, e)`. A later throw releases `(c, e)`.                                                        |
+| `apps/cli/src/execution/codex-pilot-settings.ts:508` `ownedConversationCwds`                     | Keyed by conversation. The last writer wins.                                                                   | Key by `(c, e)`. Read the cwd from the lock.                                                            |
+| `apps/cli/src/execution/codex-pilot-settings.ts:527` `forgetOwnedConversationCwd`                | Releases without waiting for the stop.                                                                         | Delete. Release follows the confirmed stop.                                                             |
+| `apps/cli/src/execution/codex-owned-pilot.ts:189` `forgetConversation`                           | Forgets the cwd. It does not close the pilot.                                                                  | Only after every epoch of c is `done`.                                                                  |
+| `apps/cli/src/execution/codex-owned-pilot.ts:415`, `:511`                                        | Record the cwd.                                                                                                | Write the PID into the lock on `open_ok`.                                                               |
+| `apps/cli/src/execution/codex-pilot-cleanup.ts:390` `closeOwnedPilotSession`                     | Releases occupancy even when `stopped` is false.                                                               | Release `(c, e)` only when `stopped` is true. Otherwise start the retry ladder.                         |
+| `apps/cli/src/execution/codex-owned-children.ts` `retain`, `closeConversation`, `closeUnclaimed` | Each close releases every key of the conversation.                                                             | Each close names its epoch.                                                                             |
+| `apps/cli/src/execution/runtime-rail.ts:215` `forgetConversation`                                | Releases before it awaits `closeConversation`.                                                                 | Await the close of every epoch first. A `stuck` epoch is an error.                                      |
+| `apps/cli/src/execution/runtime-rail.ts:392`                                                     | The current epoch is not ready and there is no handoff. It forgets the conversation while a child can be live. | Stop the child epoch first.                                                                             |
+| `apps/cli/src/execution/runtime-rail.ts:505` handoff failure → `closeUnclaimed(successor)`       | Releases the claim of the current epoch too.                                                                   | Releases the successor epoch only.                                                                      |
+| `apps/cli/src/execution/fenced-handoff.ts` `driver.stop(current)`                                | Releases the successor's claim.                                                                                | Releases the current epoch only.                                                                        |
+| `packages/provider-adapter/src/provider-process.ts:96` `stopGroup`                               | Caches a `kill-failed` result forever.                                                                         | Each retry sends a fresh kill. Only a confirmed exit is cached.                                         |
+| `packages/provider-adapter/src/claude-sdk-session.ts:459` owned Claude session                   | No `processGone` and no PID.                                                                                   | Expose `processGone` and `getProcessId`, as `packages/provider-adapter/src/app-server-session.ts` does. |
+| `apps/cli/src/execution/codex-pilot-cleanup.ts` `closeOwnedProvider`                             | For Claude, `stopped` depends only on the close status.                                                        | Use `processGone` for both agents.                                                                      |
 
 ---
 
-## C. Account environment census
+## Part B. The version gate and the boot registration
 
-### Normative rule
+### B.1 Gate states for each agent
 
-> **An owned session's account environment is built only from the account spec, never inherited.**
->
-> 1. `openOwnedProvider` (`apps/cli/src/execution/codex-pilot-cleanup.ts`) must strip **every** account-selecting variable listed below (plus `AGENT_SCRUBBED_ENV_VARS` and `AGENT_LAUNCH_UNSET_ENV` from `apps/cli/src/agentEnv.ts`) from the inherited `process.env` before applying `options.env`.
-> 2. Every credential file listed in `LaunchAccountEnvSpec.files` (`apps/cli/src/ccAccounts.ts`) must yield at least one parsed `export KEY=VALUE` entry; an empty or unparseable credential file in `owned-launch-env.ts` must **fail closed** (`OwnedOpenError(..., true)`) instead of returning `{}` and silently falling back to the machine's global keychain account.
+Each agent (`claude`, `codex`) has its own gate, its own backoff and its own binary record. The single `retryAfter` and `retryDelayMs` in `OwnedProfileSet` (`apps/cli/src/execution/driver.ts`) become one record for each agent. The `complete` flag goes away.
 
-### Complete census of account-selecting environment variables
+| State                                          | Meaning                                                                        | New launches                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `unknown`                                      | No probe has settled for the current binary.                                   | Fail visibly: "Checking the <agent> version".        |
+| `probing(stamp)`                               | A probe runs for the binary with that `(mtime, inode)` stamp.                  | Fail visibly: "Checking the <agent> version".        |
+| `supported(v, stamp)`                          | The version is in range.                                                       | Allowed when the stamp at launch equals `stamp`.     |
+| `unsupported(reason, v, stamp)`                | Too old, too new, or output that cannot be parsed (D3).                        | Fail visibly with the reason.                        |
+| `failed(reason, settledAt, retryAfter, delay)` | The binary is missing, the probe timed out, or it exited with a non-zero code. | Fail visibly with the reason (D2). No tmux fallback. |
 
-#### Claude account & billing-route variables
+The rule of the backoff: `retryAfter >= settledAt + delay`. `settledAt` is the clock when the probe settles, not when it starts. `delay` starts at 5 s, doubles on each failure, and stops at 60 s. A success or an unsupported result resets the delay of that agent only.
 
-| Variable                                                                       | Selects / affects                                                         | Precedence & leak hazard                                                                                                                                                                                                        | Sources in codebase                                                                                                                                                 |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CLAUDE_CODE_OAUTH_TOKEN`                                                      | Claude OAuth setup-token credential                                       | Outranks credential store and keychain (`STORE_OUTRANKING_ENV`). **Currently NOT stripped by `scrubAgentEnv` or `openOwnedProvider`**, so a daemon that inherited it leaks it into active-profile and unpinned owned sessions.  | `apps/cli/src/processEnv.ts:24`, `apps/cli/src/ccAccounts.ts:1739`, `apps/cli/src/subscriptionCall.ts:114`                                                          |
-| `ANTHROPIC_API_KEY`                                                            | Anthropic API key billing                                                 | Outranks Claude subscription login (`STORE_OUTRANKING_ENV`). Bills API credits instead of subscription if inherited.                                                                                                            | `apps/cli/src/processEnv.ts:26`, `apps/cli/src/ccAccounts.ts:2256,2288`, `apps/cli/src/providerKeyLaunch.ts:12`, `apps/cli/src/subscriptionCall.ts:94`              |
-| `ANTHROPIC_AUTH_TOKEN`                                                         | Anthropic bearer auth token                                               | Outranks Claude subscription login (`STORE_OUTRANKING_ENV`).                                                                                                                                                                    | `apps/cli/src/processEnv.ts:25`, `apps/cli/src/ccAccounts.ts:2256,2288`, `apps/cli/src/subscriptionCall.ts:94`                                                      |
-| `CLAUDE_SECURESTORAGE_CONFIG_DIR`                                              | Claude Code credential store directory (fleet store or per-profile store) | Redirects Claude Code's credential read away from keychain. **Currently NOT stripped by `scrubAgentEnv` or `openOwnedProvider`**, so an inherited store dir leaks into active-profile (`files: []`) or keychain owned sessions. | `apps/cli/src/processEnv.ts:33,198`, `apps/cli/src/ccAccounts.ts:1094,1297,1659,2080`                                                                               |
-| `CLAUDE_CONFIG_DIR`                                                            | Claude Code config & keychain item namespace                              | Selects a different macOS keychain item and `~/.claude*` directory (`ccKeychain.ts:4-15`). Must never be inherited from a daemon started inside an account-scoped shell alias.                                                  | `apps/cli/src/ccKeychain.ts:4-45`, `apps/cli/src/claudeConfigDirs.ts:5-65`, `apps/cli/src/subscriptionCall.ts:89,113`, `apps/cli/src/cloud/mirror/transform.ts:138` |
-| `CODECAST_CC_ACCOUNT`                                                          | Codecast's account attribution tag for statusLine hook and refresh gate   | Causes wrong account attribution if inherited from a parent session or daemon shell.                                                                                                                                            | `apps/cli/src/ccAccounts.ts:2621`                                                                                                                                   |
-| `ANTHROPIC_BASE_URL`                                                           | Custom API / proxy endpoint                                               | Routes Claude requests off the selected account to a proxy/gateway.                                                                                                                                                             | `apps/cli/src/subscriptionCall.ts:94`, `apps/cli/src/cloud/mirror/transform.ts:141`, `apps/cli/src/remote/agentAuth.ts`                                             |
-| `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY` | Cloud provider billing backends                                           | Routes Claude calls off the Anthropic subscription entirely.                                                                                                                                                                    | `apps/cli/src/subscriptionCall.ts:94`, `apps/cli/src/cloud/mirror/transform.ts:134-136`                                                                             |
+The stamp is `(mtime, inode)` of the resolved binary path (after `realpath`, so that a version manager that changes a symlink also changes the stamp). If the file is not there, the stamp is `missing`.
 
-#### Codex account & billing-route variables
+### B.2 Gate events
 
-| Variable              | Selects / affects                                                   | Precedence & leak hazard                                                                                                                                    | Sources in codebase                                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CODEX_HOME`          | Codex auth (`auth.json`), config (`config.toml`), and session store | Selects which ChatGPT/Codex account `codex app-server` authenticates as. Inheriting an unintended `CODEX_HOME` runs the session on the wrong Codex account. | `apps/cli/src/codex-app-server.ts:399`, `apps/cli/src/codexAccounts.ts:9,164,382`, `apps/cli/src/codexUsage.ts:307-312`, `apps/cli/src/remote/agentAuth.ts:259` |
-| `CODECAST_CODEX_HOME` | Codecast's override for default Codex home                          | Redirects Codex account discovery/usage away from `~/.codex`.                                                                                               | `apps/cli/src/codexUsage.ts:65`                                                                                                                                 |
-| `OPENAI_API_KEY`      | OpenAI API key billing                                              | Outranks ChatGPT subscription login in Codex (`codexAuthDecode.ts:30,54`).                                                                                  | `apps/cli/src/codexAuthDecode.ts:30,54,75`                                                                                                                      |
-| `CODEX_API_KEY`       | Codex-specific API key                                              | Alternative API-key credential checked alongside `OPENAI_API_KEY`.                                                                                          | `apps/cli/src/codexAuthDecode.ts:54`                                                                                                                            |
-| `OPENAI_BASE_URL`     | Custom OpenAI / proxy endpoint                                      | Routes Codex requests off the selected account endpoint.                                                                                                    | Standard Codex/OpenAI SDK env var (must be stripped unless explicitly set by account spec).                                                                     |
+| State                                | Event                           | Guard                                         | Next state                                    | Effect                                                                                                         |
+| ------------------------------------ | ------------------------------- | --------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `unknown`                            | `probe_due`                     | not stopped                                   | `probing(stamp)`                              | Read the stamp. Start `runVersion` with an abort controller that the daemon owns.                              |
+| `failed`                             | `probe_due`                     | `now >= retryAfter` of this agent             | `probing(stamp)`                              | The same.                                                                                                      |
+| `probing`                            | `settle_supported(v)`           | not stopped                                   | `supported(v, stamp)`                         | Mark the registration dirty.                                                                                   |
+| `probing`                            | `settle_unsupported(reason, v)` | not stopped; too old, too new or cannot parse | `unsupported(reason, v, stamp)`               | Mark the registration dirty.                                                                                   |
+| `probing`                            | `settle_failed(reason)`         | not stopped; missing, non-zero exit           | `failed(reason, now, now + delay, 2 × delay)` | Mark the registration dirty. Arm a timer for `retryAfter`.                                                     |
+| `probing`                            | `probe_timeout`                 | 10 s since the start                          | `failed(timeout, …)`                          | Kill the probe's process group. Then as `settle_failed`.                                                       |
+| `probing`                            | `daemon_stop`                   | —                                             | `unknown`                                     | Abort the probe and kill its process group. A settle that arrives later changes nothing and registers nothing. |
+| `supported`, `unsupported`, `failed` | `binary_changed`                | the stamp differs from the recorded stamp     | `unknown`                                     | Clear the backoff of this agent. Then `probe_due` runs at once.                                                |
+| `supported(v, stamp)`                | `launch`                        | the stamp at launch equals `stamp`            | unchanged                                     | Start the provider.                                                                                            |
+| `supported(v, stamp)`                | `launch`                        | the stamp differs                             | `unknown`                                     | Fail the launch visibly. Re-probe. Live sessions continue.                                                     |
+| `failed`                             | `work_feed_update` or timer     | `now < retryAfter`                            | unchanged                                     | None.                                                                                                          |
 
-### Current gaps (Finding #4)
+The daemon reads the stamp at each probe, at each launch, and on each work feed update. That gives the recovery after an upgrade without a restart (D4).
 
-1. **`openOwnedProvider` (`apps/cli/src/execution/codex-pilot-cleanup.ts:548-553`)**:
-   Spreads `...process.env` directly into `baseEnv` without stripping `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CONFIG_DIR`, `CODECAST_CC_ACCOUNT`, `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_USE_*`, `CODEX_HOME`, `CODECAST_CODEX_HOME`, `OPENAI_API_KEY`, `CODEX_API_KEY`, or `OPENAI_BASE_URL` (nor `AGENT_SCRUBBED_ENV_VARS` / `AGENT_LAUNCH_UNSET_ENV`). When `launchAccountEnv(pin)` returns `files: []` (active profile or keychain fallback) or when Codex opens with no `options.env`, inherited daemon env vars leak straight into the child process.
-2. **Empty credential file (`apps/cli/src/execution/owned-launch-env.ts:13-39`)**:
-   `parseEnvExports(filePath)` returns `{}` if the file exists on disk but is empty (0 bytes) or contains no valid `export KEY=VALUE` lines, allowing the session to launch without the credential and silently fall back to the machine's global keychain. It must throw `OwnedOpenError(\`Claude account credential file \${filePath} contained no exported credentials\`, true)`when`Object.keys(result).length === 0`.
+The parser (`apps/cli/src/execution/owned-agent-version.ts`): output that has no version token, or a token that is not semver, is `unsupported` with the reason `unparseable`. Today the first case is `failed` with the reason `unreadable`, and the second is `unsupported` with `version-too-old`. A non-zero exit is `failed` with `probe-error`.
+
+### B.3 Boot registration
+
+The daemon keeps a registration state next to the gates:
+
+| State            | Meaning                                                                      |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `clean(seq)`     | The server row matches the gates. `seq` is the last accepted sequence.       |
+| `boot_dirty`     | The gates changed, or the last `registerBoot` failed. A registration is due. |
+| `in_flight(seq)` | A `registerBoot` with `seq` is in flight.                                    |
+
+Each registration carries `(boot_number, n)`. The server gives a new boot id a `boot_number` one higher than the highest it has stored for the device. `n` counts the registrations of one boot. The server accepts a registration only when `(boot_number, n)` is higher than the stored pair. It refuses an older pair with `stale_boot`. A daemon that receives `stale_boot` stops its owned runtime, because a newer daemon owns the device.
+
+The row stores one status for each agent: `owned`, `unsupported(message)`, `failed(message)`. The `failed` status is new. It lets the server fail a launch visibly instead of falling back to tmux.
+
+| State          | Event                            | Next state       | Effect                                                                                               |
+| -------------- | -------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------- |
+| any            | a gate settles to a new status   | `boot_dirty`     | —                                                                                                    |
+| `boot_dirty`   | `register`                       | `in_flight(seq)` | Send the statuses of both agents.                                                                    |
+| `in_flight(s)` | `accepted(s)`                    | `clean(s)`       | Refresh the work feed subscription with the new `owned_agents`.                                      |
+| `in_flight(s)` | `failed` (network, server error) | `boot_dirty`     | Retry with backoff: 1 s, doubling, at most 60 s. Launches use the last accepted statuses until then. |
+| `in_flight(s)` | `stale_boot`                     | stopped          | Stop the owned runtime. Do not retry.                                                                |
+| any            | `daemon_stop`                    | stopped          | Send nothing more.                                                                                   |
+
+**Launches never enroll against a stale registration.** The server enrolls an owned launch only when the row says `owned` for the agent and the boot id of the row is current. The daemon checks its own gate again when it claims the start (`launch` in B.2). If the gate is not `supported` with the same stamp, the daemon fails the start visibly and marks the registration dirty.
+
+### B.4 Server launch policy
+
+| Row status for the agent                   | `createSession` result                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `owned`                                    | Enroll the owned launch.                                                                   |
+| `unsupported(message)`                     | `status: completed`, `session_error: "Owned launch failed: <message>"`. No daemon command. |
+| `failed(message)`                          | The same, with the probe message. The message says that the daemon retries the check.      |
+| no status (no row, or no registration yet) | The same, with "The daemon on <machine> has not reported its agents yet".                  |
+
+`apps/server/convex/lib/fenced-session-launch.state.ts:68-78` returns `skipped` today when the boot does not own the agent, and `skipped` reaches `enqueueStartSession` (the tmux launch). The build pass deletes that path.
+
+`flagUnownedBootSessions` (`apps/server/convex/lib/unowned-boot.state.ts`) writes a message for each status. A `failed` status says that the check is retrying. It does not say "restart the daemon". The next accepted registration clears the message.
+
+### B.5 Gate and registration sites today
+
+| Site                                                                                    | Today                                                                             | Change                                                                  |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `apps/cli/src/execution/driver.ts:251` `OwnedProfileSet` fields                         | One `retryAfter` and one `retryDelayMs` for all agents. A `complete` flag.        | A record for each agent. No `complete`.                                 |
+| `apps/cli/src/execution/driver.ts:304` `checkVersions(now)`                             | `retryAfter = now + delay`, with `now` from before the probe.                     | Read the clock at settlement.                                           |
+| `apps/cli/src/execution/driver.ts:363` `admit`                                          | `unsupported` is terminal for the process.                                        | Re-probe on `binary_changed`.                                           |
+| `apps/cli/src/execution/owned-agent-version.ts:61` `runVersion`                         | The abort controller is internal. Only the 10 s timeout cancels it.               | Take the daemon's signal. `daemon_stop` aborts it.                      |
+| `apps/cli/src/execution/owned-agent-version.ts:89` `classify`                           | Non-zero exit → `failed/unreadable`.                                              | Non-zero exit → `failed/probe-error`.                                   |
+| `apps/cli/src/execution/owned-agent-version.ts:136` the version token                   | No token → `failed`. Bad semver → `unsupported/version-too-old`.                  | Both → `unsupported/unparseable`.                                       |
+| `apps/cli/src/execution/runtime-rail.ts:164` `start`                                    | The only `registerBoot` call.                                                     | Registration state of B.3.                                              |
+| `apps/cli/src/execution/runtime-rail.ts:260` `processWorkUpdate`                        | Calls `checkVersions` but never registers again.                                  | Read the stamps. Register when dirty.                                   |
+| `apps/cli/src/execution/runtime-rail.ts:201` `stop`                                     | Waits for an in-flight probe.                                                     | Abort the probe.                                                        |
+| `apps/cli/src/execution/drivers/start-fenced-runtime.ts` `keepStartingFencedRuntime`    | Retries the whole `start` when `registerBoot` throws, and probes again each time. | `start` succeeds with `boot_dirty`. The registration retries by itself. |
+| `apps/cli/src/execution/convexControlPlane.ts` `registerBoot`                           | Sends `owned_agents` and `unsupported_agents`.                                    | Send the status of each agent and `(boot_number, n)`.                   |
+| `apps/server/convex/executionBindings.ts` `registerExecutionDaemonBoot`                 | Checks the device.                                                                | Also checks the sequence.                                               |
+| `apps/server/convex/lib/execution-daemon.state.ts:96` `registerExecutionDaemonBootInDb` | Patches the row with no sequence check. An older boot overwrites a newer one.     | Refuse an older `(boot_number, n)` with `stale_boot`.                   |
+| `apps/server/convex/lib/fenced-session-launch.state.ts:68` and `:196`                   | `skipped` → tmux.                                                                 | Policy of B.4.                                                          |
+| `apps/server/convex/lib/unowned-boot.state.ts` `flagUnownedBootSessions`                | Calls a timeout an unsupported install.                                           | A message for each status.                                              |
+| `apps/server/convex/lib/execution-work.feed.ts`                                         | Uses the handshake's `owned_agents` when the boot id matches.                     | No change. The refreshed subscription carries the new list.             |
 
 ---
 
-## Coverage matrix (for the build pass)
+## Part C. The account environment
 
-| Area | Cell / Invariant                                                                                                                                                        | Existing test                                              | Needed in build pass                                                |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| A1   | `open(c, 1) -> reopen(c, 2) -> close(c, 1)` keeps `(c, 2)` occupancy                                                                                                    | —                                                          | Add unit + pilot handoff test in `owned-worktree.test.ts`           |
-| A2   | `close(c, 1)` with `stopped: false` keeps occupancy until confirmed stop                                                                                                | Partial (`codex-owned-sessions.test.ts` checks lease only) | Add occupancy assertion to unconfirmed-stop test                    |
-| A3   | `killConversationBackends(retireWorkspace: true)` with unconfirmed owned stop skips `releaseSessionWorktree` and returns error                                          | —                                                          | Add test in `packages/session-process/test/teardown-safety.test.ts` |
-| A4   | `forgetConversation(c)` awaits close before clearing `ownedConversationCwds`                                                                                            | —                                                          | Add ordering test in `apps/cli/src/execution/`                      |
-| B1   | Failed probe retries after backoff in `DaemonExecutionRuntime` and re-sends `registerBoot`                                                                              | Unit only (`owned-profile-set.test.ts`)                    | Add runtime-rail retry + `registerBoot` re-send test                |
-| B2   | Backoff starts at probe settlement, not probe start                                                                                                                     | —                                                          | Add slow-timeout test in `owned-profile-set.test.ts`                |
-| C1   | Inherited `CLAUDE_SECURESTORAGE_CONFIG_DIR` / `CLAUDE_CODE_OAUTH_TOKEN` / `CODEX_HOME` / `OPENAI_API_KEY` are stripped before `openOwnedProvider` applies `options.env` | —                                                          | Add env-isolation tests in `owned-launch-env.test.ts`               |
-| C2   | Empty credential file fails closed with terminal `OwnedOpenError`                                                                                                       | —                                                          | Add empty-file test in `owned-launch-env.test.ts`                   |
+### C.1 The builder
+
+One function, `ownedProviderEnv(agent, account)`, makes the environment of every owned provider process and every owned probe. It runs in this order:
+
+1. Copy `process.env`.
+2. Remove the variables in C.2.
+3. Remove the agent session markers (`AGENT_SCRUBBED_ENV_VARS` and `AGENT_LAUNCH_UNSET_ENV` in `apps/cli/src/agentEnv.ts`).
+4. Set `PATH` from `agentSpawnPath()` and set `STABLE_ENV_MODE=off`.
+5. Apply the account spec of the session, and nothing else.
+
+`openOwnedProvider` in `apps/cli/src/execution/codex-pilot-cleanup.ts` calls the builder and passes the result to `createProviderAdapter`. `packages/provider-adapter/src/provider-process.ts` and `packages/provider-adapter/src/claude-sdk-session.ts` use only the `env` they receive. They do not read `process.env`.
+
+### C.2 Variables that the builder removes
+
+| Group                   | Variables                                                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AWS                     | every `AWS_*`                                                                                                                                                                                           |
+| Claude cloud backends   | every `ANTHROPIC_BEDROCK_*`, `ANTHROPIC_VERTEX_*`, `ANTHROPIC_FOUNDRY_*`; every `CLAUDE_CODE_USE_*`; `CLAUDE_CODE_SKIP_BEDROCK_AUTH`, `CLAUDE_CODE_SKIP_VERTEX_AUTH`, `CLAUDE_CODE_SKIP_FOUNDRY_AUTH`   |
+| Google                  | `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_CLOUD_PROJECT`, `CLOUD_ML_REGION`                                                                                                                             |
+| Azure                   | every `AZURE_OPENAI_*`                                                                                                                                                                                  |
+| Claude auth and routing | `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_BASE_URL`, `ANTHROPIC_CUSTOM_HEADERS`, `CLAUDE_CONFIG_DIR`, `CLAUDE_SECURESTORAGE_CONFIG_DIR`, `CODECAST_CC_ACCOUNT` |
+| Claude model routing    | `ANTHROPIC_MODEL`, `ANTHROPIC_SMALL_FAST_MODEL`, `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, `CLAUDE_CODE_SUBAGENT_MODEL`                        |
+| OpenAI and Codex        | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_API_BASE`, `OPENAI_ORG_ID`, `OPENAI_ORGANIZATION`, `OPENAI_PROJECT_ID`, `CODEX_API_KEY`, `CODEX_HOME`, `CODECAST_CODEX_HOME`                               |
+
+The builder keeps `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, `ALL_PROXY` (both cases), `NODE_EXTRA_CA_CERTS`, `SSL_CERT_FILE`, `SSL_CERT_DIR` and `REQUESTS_CA_BUNDLE`.
+
+### C.3 The account spec
+
+| Agent  | Pinned account                                                                                                             | No pinned account (D1)                                                                                                                         |
+| ------ | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude | `launchAccountEnv` in `apps/cli/src/ccAccounts.ts` gives `unset`, `files` and `env`. The builder applies them.             | The daemon resolves the active login to its account and calls `launchAccountEnv` for it. The keychain login is an explicit spec with no files. |
+| Codex  | `resolveCodexAccount` in `apps/cli/src/codexAccounts.ts` gives the account home. The builder sets `CODEX_HOME` to it (D8). | The daemon resolves the active Codex login to its home, the same way.                                                                          |
+
+A credential file that is empty or has no `export` line fails the launch with a terminal `OwnedOpenError`. An account home that does not exist fails the launch the same way.
+
+### C.4 Census of environment sites, with a decision for each
+
+| Site                                                                                                                                                 | Launches                              | Path   | Strips today                                     | Decision                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------ | ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `apps/cli/src/execution/codex-pilot-cleanup.ts` `openOwnedProvider`                                                                                  | owned Claude and Codex                | owned  | session markers only (the daemon scrubs at load) | Call the builder.                                                                  |
+| `packages/provider-adapter/src/provider-process.ts:119` `ownProviderProcess`                                                                         | the provider child                    | owned  | none; falls back to `process.env`                | Require `env`. No fallback.                                                        |
+| `packages/provider-adapter/src/claude-sdk-session.ts:96`                                                                                             | owned Claude                          | owned  | three session markers                            | Start from the `env` it receives.                                                  |
+| `apps/cli/src/execution/codex-owned-pilot.ts:410` start                                                                                              | owned Codex and Claude                | owned  | passes no account                                | Pass the account spec.                                                             |
+| `apps/cli/src/execution/claude-owned-profile.ts:332` reopen                                                                                          | owned Claude                          | owned  | the account `unset` list                         | Pass the account spec to the builder.                                              |
+| `apps/cli/src/execution/owned-launch-env.ts`                                                                                                         | overlay only                          | owned  | the account `unset` list                         | Becomes the account part of the builder. Empty files fail closed.                  |
+| `apps/cli/src/execution/owned-agent-version.ts:66` `runVersion`                                                                                      | `claude --version`, `codex --version` | owned  | daemon scrub only                                | Call the builder with no account.                                                  |
+| `apps/cli/src/agentPreflight.ts:208` `preflightAgents`                                                                                               | version and smoke checks              | probe  | a short drop list                                | Call the builder with no account.                                                  |
+| `apps/cli/src/codexUsage.ts:303` `fetchRateLimitsViaAppServer`                                                                                       | `codex app-server` rate probe         | probe  | none; sets `CODEX_HOME`                          | Call the builder with the Codex account.                                           |
+| `apps/cli/src/ccAccounts.ts:1628` `probeSecureStorageSupport`                                                                                        | `claude auth status`                  | probe  | none                                             | Call the builder with the account it checks.                                       |
+| `apps/cli/src/index.ts` account login                                                                                                                | `claude auth login`                   | user   | none                                             | Keep. A person runs it in their own shell.                                         |
+| `apps/cli/src/codex-app-server.ts:982` `spawnProcess`                                                                                                | non-owned `codex app-server`          | legacy | daemon scrub                                     | Legacy. Remove with the legacy launchers (open question Q1).                       |
+| `apps/cli/src/claudeSdk/client.ts:396` `launchSdkHost`                                                                                               | the old Claude SDK host               | legacy | daemon scrub                                     | Legacy. Remove with the legacy launchers (Q1).                                     |
+| `apps/cli/src/claudeWrapper.ts:461`                                                                                                                  | Claude in the tmux fallback           | legacy | none                                             | Legacy. D2 removes the fallback, so this site goes with it.                        |
+| `apps/cli/src/daemon.ts:29677`, `:32495`; `apps/cli/src/daemon-commands/start-session.ts:640`; `apps/cli/src/daemon-commands/resume-fallback.ts:527` | Claude and Codex in tmux              | legacy | `env -u` of the session markers                  | Legacy. Remove with the legacy launchers (Q1).                                     |
+| `apps/cli/src/tmux.ts`                                                                                                                               | the tmux server                       | legacy | daemon scrub                                     | Legacy. Remove with the legacy launchers (Q1).                                     |
+| `apps/cli/src/workspace/hooks.ts:106`, `apps/cli/src/workspace/setup.ts:71`                                                                          | workspace hooks and setup scripts     | user   | none                                             | Keep. These are the person's scripts, not agents. They can need cloud credentials. |
+| `apps/cli/src/agentReviewsHost.ts:183`, `apps/cli/src/subscriptionCall.ts:97`                                                                        | review agents, bare Claude calls      | other  | their own allow and drop lists                   | Keep. Not an owned launch.                                                         |
+| `apps/cli/src/index.ts` daemon start, `apps/cli/src/workers/invocation.ts`                                                                           | the daemon, cast workers              | root   | `scrubAgentEnv`                                  | Keep. The builder does not depend on it.                                           |
+
+---
+
+## Part D. Coverage per cell
+
+"Model" names the TLA+ action or rule. "Trace" names a test in Part F. "Build pass" is a test that the build pass adds with the code.
+
+| Cell                                                          | Model                                                                       | Trace                                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| A `claim` contention in `held`, `creating`, `missing_on_disk` | `Claim`, `NoDualConversation`                                               | build pass                                             |
+| A `claim` in `retiring`                                       | `Claim`, `PinRetiring` mutation                                             | build pass                                             |
+| A stale epoch reopen                                          | `Claim`, `RefuseStale` mutation                                             | build pass                                             |
+| A epoch handoff, successor fails to open                      | `OpenFail`, `EpochSet` mutation                                             | F1                                                     |
+| A `create_failed`                                             | `CreateFail`                                                                | F2                                                     |
+| A unresolvable git root                                       | none                                                                        | F3                                                     |
+| A `exit_unconfirmed`, retry, `stuck`                          | `KillUnconfirmed`, `RetryKill`, `Escalate`, `UnconfirmedSettles`            | F4 (release on unconfirmed), F6 (Claude `processGone`) |
+| A `daemon_crash`, `reconcile`                                 | `Crash`, `Boot`, `Reconcile`, `PersistLock` and `ReconcileOnBoot` mutations | F5                                                     |
+| A `process_gone`                                              | `ProcessExits`, `ObserveGone`, `DeadLockReleased`                           | build pass                                             |
+| A `kill` with and without retire                              | `BeginRetire`, `FinishRetire`, `RetireWaits` mutation                       | build pass                                             |
+| A non-owned reapers                                           | `Reap`, `ReapersRespectLock` mutation                                       | build pass                                             |
+| A `missing_on_disk` reopen                                    | `UserDeletes`, then `Claim`                                                 | build pass                                             |
+| A move, abort, `stopLocalSessionBackends`, `daemon_stop`      | covered as `BeginStop` and `Crash`                                          | build pass                                             |
+| B backoff from settlement                                     | `BackoffFromSettlement`, `FromSettlement` mutation                          | F8                                                     |
+| B backoff for each agent                                      | `PerAgentBackoff` mutation                                                  | build pass                                             |
+| B `daemon_stop` cancels the probe                             | `DaemonStop`, `CancelOnStop` mutation                                       | build pass                                             |
+| B probe settles                                               | `ProbeTimesOut`, `ProbeSettles`                                             | build pass                                             |
+| B `binary_changed`, launch stamp check                        | `BinaryChanges`, `NoticeChange`, `Launch`, `BinaryCheck` mutation           | build pass                                             |
+| B `registerBoot` failure → `boot_dirty`                       | `Lose`, `RetryOnFailure` mutation, `ServerConverges`                        | build pass (daemon); F10 covers the server             |
+| B older boot overwrites newer                                 | `Deliver`, `MonotonicSeq` mutation                                          | F9                                                     |
+| B enroll against a stale row                                  | `Enroll`, `DaemonRecheck` mutation                                          | build pass                                             |
+| B failed probe falls back to tmux                             | none (the policy is a table)                                                | F10                                                    |
+| C polluted `process.env` reaches the child                    | none                                                                        | F7                                                     |
+| C Codex account → `CODEX_HOME`                                | none                                                                        | build pass                                             |
+
+## Part E. TLA+ models
+
+Run `JAVA_HOME=/opt/homebrew/opt/openjdk bun tests/models/run-models.ts`. Every configuration below is registered in `tests/models/expectations.json`. Each mutation configuration sets one guard to `FALSE` and must produce the named counterexample.
+
+**`OwnedWorktreeOccupancy`** (2 conversations, 2 epochs, 1 stop retry, 2 boots). Invariants: `TypeOK`, `NoDualConversation`, `LockCoversLive`, `EpochCovered`, `NoRemoveWhileLive`, `NoStaleOpen`. Properties under weak fairness: `UnconfirmedSettles` (an unconfirmed stop ends in `done` or `stuck`), `DeadLockReleased` (the epoch of a dead process leaves the lock).
+
+| Configuration                                  | Guard removed                | Result                                                                                                                                                      |
+| ---------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owned-worktree-occupancy`                     | none                         | holds, 16,766 states                                                                                                                                        |
+| `owned-worktree-occupancy-single-epoch`        | the lock holds one epoch     | `LockCoversLive`, then `NoDualConversation`. The trace: claim, open, claim the successor, the successor fails to open, the lock is free while epoch 1 runs. |
+| `owned-worktree-occupancy-memory-lock`         | the lock is in memory        | `LockCoversLive`, then `NoDualConversation` after a crash                                                                                                   |
+| `owned-worktree-occupancy-no-stop-retry`       | no retry and no escalation   | `UnconfirmedSettles`                                                                                                                                        |
+| `owned-worktree-occupancy-no-reconcile`        | no reconciliation at boot    | `DeadLockReleased`                                                                                                                                          |
+| `owned-worktree-occupancy-unpinned-retire`     | claims allowed in `retiring` | `NoRemoveWhileLive`                                                                                                                                         |
+| `owned-worktree-occupancy-early-retire`        | retire while epochs are live | `NoRemoveWhileLive`                                                                                                                                         |
+| `owned-worktree-occupancy-reaper-ignores-lock` | reapers ignore the lock      | `NoRemoveWhileLive`                                                                                                                                         |
+| `owned-worktree-occupancy-stale-reopen`        | stale epochs are not refused | `NoStaleOpen`                                                                                                                                               |
+
+**`OwnedVersionGate`** (2 agents, time 0 to 4, delay 2, 1 binary change). Invariants: `TypeOK`, `RespectsBackoff`, `BackoffFromSettlement` (`retryAfter >= settledAt + delay`, with `minNext` as `settledAt + delay`), `NoSettleAfterStop`, `NoLaunchOnChangedBinary`. Property: `ProbeSettles`.
+
+| Configuration                            | Guard removed                         | Result                                                                                              |
+| ---------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `owned-version-gate`                     | none                                  | holds, 201,099 states                                                                               |
+| `owned-version-gate-backoff-from-start`  | backoff measured from the probe start | `BackoffFromSettlement`, then `RespectsBackoff`                                                     |
+| `owned-version-gate-shared-backoff`      | one backoff for all agents            | `BackoffFromSettlement`, then `RespectsBackoff`. A success of one agent resets the other's backoff. |
+| `owned-version-gate-probe-outlives-stop` | `daemon_stop` does not cancel         | `NoSettleAfterStop`                                                                                 |
+| `owned-version-gate-no-timeout`          | no probe timeout                      | `ProbeSettles`                                                                                      |
+| `owned-version-gate-no-binary-check`     | no stamp check at launch              | `NoLaunchOnChangedBinary`                                                                           |
+
+**`OwnedBootRegistration`** (1 status change, 1 lost message, 2 boots, messages delivered in any order). Invariants: `NoRegression`, `NoStaleEnroll`. Property: `ServerConverges` (eventually the row always equals the daemon's statuses).
+
+| Configuration                         | Guard removed                                   | Result              |
+| ------------------------------------- | ----------------------------------------------- | ------------------- |
+| `owned-boot-registration`             | none                                            | holds, 1,371 states |
+| `owned-boot-registration-no-sequence` | the server accepts any order                    | `NoRegression`      |
+| `owned-boot-registration-no-retry`    | a failed `registerBoot` counts as registered    | `ServerConverges`   |
+| `owned-boot-registration-no-recheck`  | the daemon does not check its gate at the start | `NoStaleEnroll`     |
+
+What the models leave out: the content of the lock file, the PID start time, the retry waits, the server launch policy table, and the environment. The traces and the build-pass tests cover them.
+
+## Part F. Fault-injection traces
+
+The CLI traces are in `apps/cli/src/execution/owned-launch-faults.test.ts`. The server traces are in `apps/server/convex/owned-launch-faults.test.ts`. Each one is a `test.failing` with the target assertion. Each one was run as a plain `test` to confirm that it fails for the reason in the last column, and not for a setup error.
+
+| #   | Test                                                                        | Fault injected                                                                  | Observed today                                                                                |
+| --- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| F1  | epoch handoff: closing the unclaimed successor keeps the live epoch's claim | Epoch 2 is claimed, then released as `closeUnclaimed` does.                     | A second conversation claims the worktree while epoch 1 holds it.                             |
+| F2  | creation failure releases only the epoch that failed to create              | A second claim of the same conversation fails to create (not a git repository). | The failure releases the first key too. A second conversation claims it.                      |
+| F3  | an unresolvable git root fails by name                                      | The project path is not a git repository.                                       | The git root falls back to the project path. The error is `fatal: not a git repository`.      |
+| F4  | unconfirmed stop keeps the worktree held for the conversation               | `close` returns `failed` and `dispose` throws.                                  | `stopped` is false, but the occupancy is released. A second conversation claims the worktree. |
+| F5  | daemon crash: the held worktree carries an on-disk lock naming its holder   | A held worktree and a detached child process.                                   | `git worktree list --porcelain` shows no `locked` line. Only memory holds the claim.          |
+| F6  | owned Claude exposes processGone and its pid for stop confirmation          | Open the fake owned Claude through `openOwnedProvider`.                         | `processGone` and `getProcessId` are `undefined`.                                             |
+| F7  | a polluted daemon env never reaches the owned provider child                | `process.env` has 21 cloud, auth and routing variables and `HTTPS_PROXY`.       | All 21 variables reach the child.                                                             |
+| F8  | a slow failed probe measures its backoff from settlement                    | The probe settles 10 s after it starts.                                         | The backoff ended before the probe settled. A check 4,999 ms after settlement probes again.   |
+| F9  | a late registration from an older boot leaves the newer boot registered     | Register boot 1, boot 2, then boot 1 again.                                     | The row names boot 1.                                                                         |
+| F10 | a failed probe fails new launches visibly instead of starting tmux          | Register a boot that owns no agent (a failed probe reports nothing).            | One `start_session` daemon command (the tmux launch). No `session_error`.                     |
+
+## Open questions
+
+| #   | Question                                                                                                                            | Recommended answer                                                                                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | No open pull request removes the legacy tmux and old SDK launchers. Which pull request removes them?                                | D2 removes the tmux fallback in this pull request. Remove `apps/cli/src/claudeWrapper.ts:461` here. Open one follow-up pull request for the other legacy launchers in C.4. Until it merges, they keep their current scrub. |
+| Q2  | Should the lock file and `git worktree lock` both exist?                                                                            | Yes. The file is the authority, because it exists before the directory does. The git lock is written from the file, so that git and `releaseTree` refuse the tree.                                                         |
+| Q3  | Should a launch during a re-probe (`unknown` or `probing`) wait for the probe instead of failing?                                   | Fail visibly. The window is at most 10 s, and a wait in the server needs a new queued state.                                                                                                                               |
+| Q4  | Pull request #397 also changes the stop, interrupt and restart path of owned sessions. Does it overlap with the stop ladder in A.3? | Check #397 before the build pass. If it changes `closeOwnedProvider` or `stopGroup`, build the stop ladder on top of it.                                                                                                   |
