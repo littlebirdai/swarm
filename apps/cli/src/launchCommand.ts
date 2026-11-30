@@ -55,7 +55,8 @@ export function blankCodexRecoveryParams(
   const { model, effort } = data.conversation;
   return {
     cwd,
-    ...permissions,
+    approvalPolicy: permissions.approvalPolicy,
+    sandbox: permissions.sandbox,
     ...(model
       ? { model: findModelOption("codex", model)?.cliAlias ?? model }
       : {}),

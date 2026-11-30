@@ -6,6 +6,7 @@ import {
   type Turn,
   type ThreadItem,
 } from "./codex-app-server.js";
+import { persistedCodexTurnStart } from "./codexTurnRecovery";
 import { CodexRecoveryQueue } from "./codexRecoveryQueue";
 import { functionBlock, sliceBetween } from "./test-helpers/sourceRegion";
 
@@ -27,7 +28,10 @@ const code = new Bun.Transpiler({ loader: "ts" }).transformSync(
 );
 
 function fixture() {
-  const saved = new Map<string, { threadId: string; activeTurnId?: string }>();
+  const saved = new Map<
+    string,
+    { threadId: string; activeTurnId?: string; policyLevel?: string }
+  >();
   for (let i = 0; i < 50; i++)
     saved.set(`conversation-${i}`, { threadId: `thread-${i}` });
   const live = new Map<string, string>();
@@ -38,7 +42,17 @@ function fixture() {
   const queried: string[] = [];
   const errors: unknown[] = [];
   const registered: Array<[string, string]> = [];
-  const threads = new Map<string, { conversationId: string }>();
+  const threads = new Map<
+    string,
+    {
+      threadId: string;
+      conversationId: string;
+      cwd?: string;
+      approvalPolicy?: string;
+      policyLevel?: string;
+      sandbox?: string;
+    }
+  >();
   const published: Array<{
     conversationId: string;
     messages: ReturnType<typeof threadItemsToMessages>;
@@ -100,9 +114,26 @@ function fixture() {
     activeConfig: {},
     resolveCodexPermissionDefaults: () => ({ approvalPolicy: "never" }),
     codexResumeParams: (record: unknown) => record,
-    registerAppServerConversation: (id: string, threadId: string) => {
+    persistedCodexTurnStart,
+    registerAppServerConversation: (
+      id: string,
+      threadId: string,
+      opts?: {
+        cwd?: string;
+        approvalPolicy?: string;
+        policyLevel?: string;
+        sandbox?: string;
+      },
+    ) => {
       live.set(id, threadId);
-      threads.set(threadId, { conversationId: id });
+      threads.set(threadId, {
+        threadId,
+        conversationId: id,
+        cwd: opts?.cwd,
+        approvalPolicy: opts?.approvalPolicy,
+        policyLevel: opts?.policyLevel,
+        sandbox: opts?.sandbox,
+      });
     },
     ensureManagedSessionHeartbeat: () => {},
     recoverCodexTurn: async () => "none",
@@ -224,6 +255,11 @@ test("a late turn start keeps resumed output and completion replaces the seeded 
   });
   await f.ready(conversationId);
   f.events.emit("turnStarted", threadId, turnId, "codex");
+  expect(f.saved.get(conversationId)).toMatchObject({
+    threadId,
+    activeTurnId: turnId,
+    policyLevel: "always_ask",
+  });
   f.events.emit("itemCompleted", threadId, turnId, completed);
   expect(f.published).toEqual([
     {

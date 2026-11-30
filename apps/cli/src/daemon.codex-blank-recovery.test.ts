@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import type { ApprovalLevel } from "@codecast/policy/approval-policy";
+import {
+  clampCodexLaunchPermissions,
+  resolveCodexPolicyLevel,
+} from "./codexTurnRecovery";
 import { blankCodexRecoveryParams } from "./launchCommand";
 import { buildBlankLaunchArgs, sessionStartConversationId } from "./daemon";
 import { functionBlock } from "./test-helpers/sourceRegion";
@@ -17,10 +22,16 @@ const blank = {
   messages: [],
 };
 
-function fixture(server: {
-  running: boolean;
-  threadStart: (...args: any[]) => Promise<any>;
-}) {
+function fixture(
+  server: {
+    running: boolean;
+    threadStart: (...args: any[]) => Promise<any>;
+  },
+  options?: {
+    resolveApprovalPolicy?: (conversationId: string) => Promise<ApprovalLevel>;
+    expectedRegistration?: Record<string, unknown>;
+  },
+) {
   const bindings = new Map<string, string>();
   const starts = new Map<string, string>();
   const persisted = new Map<string, unknown>();
@@ -32,6 +43,8 @@ function fixture(server: {
     appServerConversations: bindings,
     persistedAppServerThreads: persisted,
     blankCodexRecoveryParams,
+    clampCodexLaunchPermissions,
+    resolveCodexPolicyLevel,
     resolveCodexPermissionDefaults: () => permissions,
     buildCodexStableContext: async () => {
       hooks.context();
@@ -49,7 +62,13 @@ function fixture(server: {
       events.push("context");
     },
     registerAppServerConversation: (id: string, thread: string, opts: any) => {
-      expect(opts).toMatchObject({ ...permissions, persist: true });
+      expect(opts).toMatchObject(
+        options?.expectedRegistration ?? {
+          ...permissions,
+          policyLevel: "always_ask",
+          persist: true,
+        },
+      );
       bindings.set(id, thread);
       persisted.set(id, { threadId: thread, ...opts });
       events.push("register");
@@ -58,6 +77,9 @@ function fixture(server: {
       events.push("bind");
     },
     syncServiceRef: {
+      ...(options?.resolveApprovalPolicy
+        ? { resolveApprovalPolicy: options.resolveApprovalPolicy }
+        : {}),
       markSessionActive: async () => {
         events.push("active");
       },
@@ -102,6 +124,10 @@ describe("blank Codex delivery recovery", () => {
       },
     ]);
     expect(f.bindings.get("conversation")).toBe("native-thread");
+    expect(f.persisted.get("conversation")).toMatchObject({
+      threadId: "native-thread",
+      policyLevel: "always_ask",
+    });
     expect(f.events).toEqual([
       "context",
       "register",
@@ -113,6 +139,43 @@ describe("blank Codex delivery recovery", () => {
     ]);
     expect(await f.run("conversation", blank, "/project", {})).toBe(false);
     expect(calls).toHaveLength(1);
+  });
+
+  test("clamps blank recovery to untrusted read-only when policy is never", async () => {
+    const calls: unknown[] = [];
+    const f = fixture(
+      {
+        running: true,
+        threadStart: async (params) => {
+          calls.push(params);
+          return { thread: { id: "native-thread" } };
+        },
+      },
+      {
+        resolveApprovalPolicy: async () => "never",
+        expectedRegistration: {
+          approvalPolicy: "untrusted",
+          sandbox: "read-only",
+          policyLevel: "never",
+          persist: true,
+        },
+      },
+    );
+    expect(await f.run("conversation", blank, "/project", {})).toBe(true);
+    expect(calls).toEqual([
+      {
+        cwd: "/project",
+        approvalPolicy: "untrusted",
+        sandbox: "read-only",
+        developerInstructions: "Project instructions",
+      },
+    ]);
+    expect(f.persisted.get("conversation")).toMatchObject({
+      threadId: "native-thread",
+      approvalPolicy: "untrusted",
+      sandbox: "read-only",
+      policyLevel: "never",
+    });
   });
 
   test("never replaces history, another agent, an absent checkout, or a saved thread", async () => {
