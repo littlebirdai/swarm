@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T15:51:20.708Z",
+    "generatedAt": "2026-12-01T15:54:20.477Z",
     "files": 1086,
     "functions": 3273,
     "public": 1900,
@@ -72827,7 +72827,8 @@
         "apps/web/hooks/__tests__/scope-subscriptions.mount.test.tsx",
         "apps/web/hooks/scope-replay.test.ts",
         "apps/web/lib/__tests__/analytics-config.test.ts",
-        "apps/web/store/__tests__/scope-floor-and-guards.test.ts"
+        "apps/web/store/__tests__/scope-floor-and-guards.test.ts",
+        "apps/web/store/__tests__/sim/population/scope-subscriptions.sim.test.ts"
       ],
       "routes": [],
       "line": 35
@@ -72863,6 +72864,7 @@
         "apps/web/hooks/scope-replay.test.ts",
         "apps/web/lib/__tests__/analytics-config.test.ts",
         "apps/web/store/__tests__/scope-floor-and-guards.test.ts",
+        "apps/web/store/__tests__/sim/population/scope-subscriptions.sim.test.ts",
         "apps/web/store/__tests__/syncLogClient.test.ts"
       ],
       "routes": [],

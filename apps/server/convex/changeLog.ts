@@ -21,7 +21,6 @@ import {
   emitScopeAction,
   emitSyncActions,
   isChurnOnlyPatch,
-  revokeStaleScope,
   scopesForChange,
   syncLogDisabled,
   userScopeKey,
@@ -153,81 +152,11 @@ export function scopeFromDoc(doc: any): ChangeScope {
   };
 }
 
-// Whether a patch needs a fresh document read to resolve scope, or can reuse the
-// scope already recorded on the entity's change_log row. A read is needed when
-// the patch could MOVE the entity between scopes (touches user_id/team_id) or
-// when there's no prior row to reuse. Pure — unit-tested. Keeps the hot path
-// (e.g. a message batch bumping a conversation) to one indexed lookup, no extra
-// document get, in the common "ordinary field changed" case.
-export function patchNeedsDocRead(
-  patchFields: Record<string, any>,
-  hasExistingRow: boolean,
-): boolean {
-  return (
-    !hasExistingRow || "user_id" in patchFields || "team_id" in patchFields
-  );
-}
-
-// Identify which tracked table an id belongs to. `db.normalizeId(table, id)` is a
-// pure string check (no document read) that returns the id iff it belongs to
-// that table's id space, so this costs at most one cheap check per tracked table
-// and never a query. Returns null for untracked ids (the interceptor then skips
-// emission).
 export function trackedTableOf(db: any, id: any): ChangeEntity | null {
   for (const table of TRACKED_TABLES) {
     if (db.normalizeId(table, id)) return table;
   }
   return null;
-}
-
-// The single existing change_log row for an entity (or null). first() not
-// unique(): a rare concurrent double-insert leaves a duplicate that is harmless
-// (catch-up dedups by entity id) rather than throwing on read.
-export async function lookupChangeRow(
-  db: any,
-  entityId: string,
-): Promise<any | null> {
-  return db
-    .query("change_log")
-    .withIndex("by_entity", (q: any) => q.eq("entity_id", entityId))
-    .first();
-}
-
-// Upsert the entity's change_log row to { op, seq=now, scope }. `db` MUST be the
-// raw (un-wrapped) writer so this never re-enters the interceptor. Skips silently
-// if the scope has no owner — a tracked row always has user_id, so a missing one
-// means the document was already gone (e.g. delete of an absent id).
-export async function emitChange(
-  db: any,
-  entityType: ChangeEntity,
-  entityId: string,
-  op: "upsert" | "delete",
-  scope: ChangeScope,
-  existing?: any | null,
-): Promise<void> {
-  if (!scope.owner_user_id) return;
-  const seq = Date.now();
-  const row =
-    existing !== undefined ? existing : await lookupChangeRow(db, entityId);
-  const fields = {
-    entity_type: entityType,
-    entity_id: entityId,
-    op,
-    owner_user_id: scope.owner_user_id as any,
-    team_id: scope.team_id as any,
-    seq,
-  };
-  if (row) {
-    await db.patch(row._id, {
-      op,
-      seq,
-      owner_user_id: fields.owner_user_id,
-      team_id: fields.team_id,
-      entity_type: entityType,
-    });
-  } else {
-    await db.insert("change_log", fields);
-  }
 }
 
 // A new session owner gets the conversation in their own user scope, whichever
@@ -329,15 +258,6 @@ export function makeChangeTrackedDb(
       }
       const id = await rawDb.insert(table, doc);
       if (TRACKED_TABLES.has(table as any)) {
-        const scope = scopeFromDoc(doc);
-        await emitChange(
-          rawDb,
-          table as ChangeEntity,
-          String(id),
-          "upsert",
-          scope,
-          null,
-        );
         // Stamp the stored ACCESS key at the one chokepoint every tracked insert
         // passes through (review): raw insert sites (doc/project/template task
         // creates) still mint rows without `workspace`, and every such row would
@@ -481,23 +401,6 @@ export function makeChangeTrackedDb(
         await moveProjectCount({ db: rawDb }, preDoc, await rawDb.get(id));
       if (table) {
         const entityId = String(id);
-        const existing = await lookupChangeRow(rawDb, entityId);
-        let scope: ChangeScope;
-        if (patchNeedsDocRead(fields, !!existing)) {
-          const doc = await rawDb.get(id);
-          scope = doc
-            ? scopeFromDoc(doc)
-            : {
-                owner_user_id: existing?.owner_user_id,
-                team_id: existing?.team_id,
-              };
-        } else {
-          scope = {
-            owner_user_id: existing.owner_user_id,
-            team_id: existing.team_id,
-          };
-        }
-        await emitChange(rawDb, table, entityId, "upsert", scope, existing);
         // Churn exemption (design D1): counter/liveness-only patches never touch
         // the sync log — emitting them would serialize every streaming session of
         // a user on one head row and wake every online client per message flush.
@@ -548,17 +451,6 @@ export function makeChangeTrackedDb(
               preScope,
               extra,
             );
-            // Routing-era row in the change_log's team scope? Flip it (review).
-            if (existing?.team_id) {
-              await revokeStaleScope(
-                rawDb,
-                collector,
-                table,
-                entityId,
-                `team:${String(existing.team_id)}`,
-                scopesForChange(table, syncScope),
-              );
-            }
           }
         }
       }
@@ -621,9 +513,6 @@ export function makeChangeTrackedDb(
       if (table === "tasks")
         await moveProjectCount({ db: rawDb }, preDoc, await rawDb.get(id));
       if (table) {
-        // `undefined` (not null): a replaced entity usually already has a
-        // change_log row from its insert — look it up and flip it, don't add one.
-        await emitChange(rawDb, table, String(id), "upsert", scopeFromDoc(doc));
         if (!syncLogDisabled()) {
           const full = { _id: id, ...doc };
           const extra = syncExtra(
@@ -698,9 +587,6 @@ export function makeChangeTrackedDb(
       if (table === "conversations")
         await withdrawDeletedConversation({ db: rawDb }, id);
       if (table && scope) {
-        // `undefined`: find the entity's existing upsert row and flip it to a
-        // delete tombstone, rather than inserting a duplicate.
-        await emitChange(rawDb, table, String(id), "delete", scope);
         if (syncScope)
           await emitSyncActions(
             rawDb,

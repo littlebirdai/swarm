@@ -8590,7 +8590,7 @@
     "swarm/no-comments": 39
   },
   "apps/server/convex/changeLog.ts": {
-    "swarm/no-comments": 95
+    "swarm/no-comments": 72
   },
   "apps/server/convex/changes.ts": {
     "swarm/no-comments": 70
@@ -10726,7 +10726,7 @@
     "swarm/no-comments": 78
   },
   "apps/server/convex/lib/sync-log.state.ts": {
-    "swarm/no-comments": 159
+    "swarm/no-comments": 148
   },
   "apps/server/convex/lib/sync-range.reads.ts": {
     "swarm/no-comments": 10

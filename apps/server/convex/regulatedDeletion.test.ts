@@ -380,7 +380,7 @@ describe("whole-team destroy", () => {
     });
   });
 
-  test("removes the sync log of the team's team, directory, projects and channels", async () => {
+  test("removes the sync log of the team's directory, projects and channels", async () => {
     const { t, admin, teamA, teamB, as } = await setup();
     const seeded: Seeded[] = [];
     const kept: Seeded[] = [];
@@ -401,7 +401,6 @@ describe("whole-team destroy", () => {
       );
       const scopes = [
         `dir:${teamA}`,
-        `team:${teamA}`,
         `project:${project}`,
         `channel:${channel}`,
       ];
@@ -411,11 +410,7 @@ describe("whole-team destroy", () => {
             table,
             id: String(await row(ctx, table, { scope_key }, made)),
           });
-      for (const scope_key of [
-        `team:${teamB}`,
-        `dir:${teamB}`,
-        `project:${otherProject}`,
-      ])
+      for (const scope_key of [`dir:${teamB}`, `project:${otherProject}`])
         kept.push({
           table: "sync_actions",
           id: String(await row(ctx, "sync_actions", { scope_key }, made)),
@@ -427,11 +422,7 @@ describe("whole-team destroy", () => {
     });
     await drain(t, deletionOf("team", String(teamA)));
     expect(await left(t, seeded)).toEqual([]);
-    expect(await left(t, kept)).toEqual([
-      "sync_actions",
-      "sync_actions",
-      "sync_actions",
-    ]);
+    expect(await left(t, kept)).toEqual(["sync_actions", "sync_actions"]);
   });
 
   test("a stalled delete resumes from its recorded roots", async () => {

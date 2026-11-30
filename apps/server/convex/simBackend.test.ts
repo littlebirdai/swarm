@@ -376,13 +376,13 @@ describe("sim backend", () => {
     const args = { show_all: false };
     await Promise.all([
       client.query(api.inboxLists.listInboxSessions, args),
-      client.query(api.syncLog.getHeads, { scopes: [`user:${me}`] }),
+      client.query(api.syncLog.getHeads, { scopes: [`user:${me.userId}`] }),
     ]);
     expect(sim.calls.map((c) => c.ok)).toEqual([true, true]);
     const strict = backend({ debug: true }).clientFor(me);
     const first = strict.query(api.inboxLists.listInboxSessions, args);
     const second = strict.query(api.syncLog.getHeads, {
-      scopes: [`user:${me}`],
+      scopes: [`user:${me.userId}`],
     });
     await first;
     await expect(second).rejects.toThrow(
