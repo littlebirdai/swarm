@@ -7,7 +7,7 @@ import {
 } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY, type EdgeJson } from "@codecast/edge-contract";
 import type { ProviderOwnedSession } from "@codecast/provider-adapter";
-import type { StartSpec } from "@codecast/provider-contract";
+import type { ResumeSpec, StartSpec } from "@codecast/provider-contract";
 import type { RuntimeDriver } from "./driver.js";
 import type {
   EnsureBindingRequest,
@@ -41,10 +41,23 @@ export interface OwnedRuntimeProfile {
   ): Promise<OwnedReopen>;
 }
 
+export function reopenSpec(
+  reopen: OwnedReopen,
+  scope: StartSpec,
+  inDoubtDeliveryIds: readonly string[],
+): StartSpec | ResumeSpec {
+  return reopen.resume
+    ? { ...scope, checkpoint: reopen.checkpoint, inDoubtDeliveryIds }
+    : scope;
+}
+
 export function isOwnedBinding(binding: ReadyBinding): boolean {
   return (
-    ownedRuntimeHandle(binding.actualAgent, binding.transport, binding.handle) !==
-    undefined
+    ownedRuntimeHandle(
+      binding.actualAgent,
+      binding.transport,
+      binding.handle,
+    ) !== undefined
   );
 }
 
@@ -53,8 +66,11 @@ export function profileOwns(
   binding: ReadyBinding,
 ): boolean {
   return (
-    ownedRuntimeHandle(binding.actualAgent, binding.transport, binding.handle) ===
-    profile.agent
+    ownedRuntimeHandle(
+      binding.actualAgent,
+      binding.transport,
+      binding.handle,
+    ) === profile.agent
   );
 }
 

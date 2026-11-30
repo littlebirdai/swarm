@@ -284,10 +284,7 @@ export class DaemonExecutionRuntime {
 
   private async processItem(item: ExecutionWorkItem): Promise<void> {
     if (this.stopped) return;
-    this.ownedPilot?.pruneParkedEpochs(
-      item.conversationId,
-      item.currentEpoch,
-    );
+    this.ownedPilot?.pruneParkedEpochs(item.conversationId, item.currentEpoch);
     const moveSource = item.moveSource;
     if (moveSource) {
       this.stopPilotPoll(item.conversationId);
@@ -296,10 +293,7 @@ export class DaemonExecutionRuntime {
         ({ binding }) => binding?.epoch === moveSource.epoch,
       )?.binding;
       if (source)
-        await this.ownedPilot?.stopSourceForMove(
-          source,
-          moveSource.moveId,
-        );
+        await this.ownedPilot?.stopSourceForMove(source, moveSource.moveId);
       return;
     }
     const deferred = this.deferredWakes.get(item.conversationId);
@@ -520,10 +514,7 @@ export class DaemonExecutionRuntime {
       ) {
         this.cancelDeferredWake(item.conversationId);
       }
-      if (
-        successor.state === "ready" &&
-        !isOwnedBinding(successor.binding)
-      ) {
+      if (successor.state === "ready" && !isOwnedBinding(successor.binding)) {
         await this.drain(successor.binding, successor.request);
       }
       return;

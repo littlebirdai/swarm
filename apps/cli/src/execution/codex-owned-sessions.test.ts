@@ -3,10 +3,8 @@ import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { parkingMemoryRoots, sampleParkingMemory } from "../memory-parking.js";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
-import {
-  type CodexOwnedPilot,
-  ownsCodexCheckpoint,
-} from "./codex-owned-pilot.js";
+import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
 
 test("a registered boot owns two Codex sessions and leaves an unmarked session on the legacy driver", async () => {
   const f = fixture("receipt");
@@ -26,8 +24,10 @@ test("a registered boot owns two Codex sessions and leaves an unmarked session o
     expect(f.permitSessions).toContain("pilot");
     expect(f.permitSessions).toContain("new");
     expect(f.permitSessions).not.toContain("legacy");
-    expect(ownsCodexCheckpoint(f.ready(f.pilotRequest).handle)).toBe(true);
-    expect(ownsCodexCheckpoint(f.ready(f.newRequest).handle)).toBe(true);
+    for (const request of [f.pilotRequest, f.newRequest])
+      expect(f.ready(request).handle).toStartWith(
+        OWNED_RUNTIMES.codex.checkpointPrefix,
+      );
     expect(f.ready(f.newRequest).capabilities).toContain(
       STEER_BATON_CAPABILITY,
     );

@@ -30,7 +30,17 @@ choose Terminal. A person who chose Terminal ("Claude sessions run in" set to
 `tmux`) keeps the tmux session and the legacy start. This stays until
 watch-only sessions with Adopt are built. When the setting is not set or is
 the Agent SDK, the session runs on the fenced runtime. The setting changes
-nothing for Codex. The check is in `enrollFreshOwnedRuntime`
+nothing for Codex.
+
+The daemon runs a fenced Claude session in the owned pilot, not in an SDK host
+process. The Claude profile (`apps/cli/src/execution/claude-owned-profile.ts`)
+picks the Claude session ID at start and starts no process. After the daemon
+claims the run lease, it starts Claude through the Claude dialect of the
+provider adapter as a child process of the daemon. The adapter delivers each
+fenced message and records its receipt. When the daemon stops, the Claude
+process stops. The next daemon boot resumes the session with `--resume` when
+Claude has written its transcript. Otherwise it starts the same session ID
+again. The check is in `enrollFreshOwnedRuntime`
 (`apps/server/convex/lib/fenced-session-launch.state.ts`).
 
 A fenced session cannot switch backends. The server refuses

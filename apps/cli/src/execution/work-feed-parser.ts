@@ -86,6 +86,7 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
   if (
     transport !== "tmux" &&
     transport !== "app-server" &&
+    transport !== "sdk" &&
     transport !== "external"
   ) {
     throw new TypeError(

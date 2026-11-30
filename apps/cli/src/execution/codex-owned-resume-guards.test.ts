@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
-import { ownsCodexCheckpoint } from "./codex-owned-pilot.js";
+import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
 
 const retryAfterMs = 1_337;
@@ -366,7 +366,7 @@ test("stop during claimStart persists retryable failure and a restarted runtime 
     ]);
 
     const ready = f.ready(f.newRequest);
-    expect(ownsCodexCheckpoint(ready.handle)).toBe(true);
+    expect(ready.handle).toStartWith(OWNED_RUNTIMES.codex.checkpointPrefix);
     expect(f.actions.filter((action) => action === "edge:claim")).toHaveLength(
       1,
     );

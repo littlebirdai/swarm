@@ -15,7 +15,10 @@ import type { CodexPilotDisplayEffect } from "./codex-pilot-display.js";
 import { CodexAppServerRuntimeDriver } from "./drivers/codex-app-server.js";
 import type { RuntimeDriver, RuntimeDriverRegistry } from "./driver.js";
 import type { EnsureBindingRequest } from "./types.js";
-import type { ClaudeOwnedOptions } from "./claude-owned-profile.js";
+import {
+  claudeOwnedProfile,
+  type ClaudeOwnedOptions,
+} from "./claude-owned-profile.js";
 import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
 
 const sandboxes = [
@@ -114,6 +117,13 @@ export async function codexPilotSettings(
       : {}),
     ...(developerInstructions ? { developerInstructions } : {}),
   });
+}
+
+export function ownedProfiles(options: PilotOptions): OwnedRuntimeProfile[] {
+  return [
+    codexOwnedProfile(options),
+    ...(options.claude ? [claudeOwnedProfile(options.claude)] : []),
+  ];
 }
 
 export function codexOwnedProfile(
@@ -226,7 +236,9 @@ export function startOwnedRelayContact(
 
 export function registerCodexExecutionDriver(
   registry: RuntimeDriverRegistry,
-  pilot: { register(legacy: RuntimeDriver): RuntimeDriver } | undefined,
+  pilot:
+    | { driver(agent: "codex", legacy: RuntimeDriver): RuntimeDriver }
+    | undefined,
   options: {
     client: ConstructorParameters<
       typeof CodexAppServerRuntimeDriver
@@ -259,5 +271,5 @@ export function registerCodexExecutionDriver(
       quarantineThread: stopThread,
     },
   });
-  registry.register(pilot?.register(legacy) ?? legacy);
+  registry.register(pilot?.driver("codex", legacy) ?? legacy);
 }

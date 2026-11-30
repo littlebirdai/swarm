@@ -1,6 +1,5 @@
 import {
   OWNED_AGENTS,
-  OWNED_RUNTIMES,
   type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
@@ -25,17 +24,15 @@ import type {
 } from "@codecast/provider-contract";
 import { CodexPilotDisplay } from "./codex-pilot-display.js";
 import {
-  codexOwnedProfile,
+  ownedProfiles,
   startOwnedRelayContact,
   type PilotOptions,
 } from "./codex-pilot-settings.js";
-import { claudeOwnedProfile } from "./claude-owned-profile.js";
 import {
-  ownedFailureCode,
-  ownedLabel,
   ownedOnlyDriver,
   profileHandles,
   profileOwns,
+  reopenSpec,
   type OwnedRuntimeProfile,
 } from "./owned-runtime-profile.js";
 import {
@@ -76,10 +73,6 @@ export class CodexPilotLeaseBusy extends Error {
   constructor(readonly retryAfterMs: number) {
     super("Owned Codex pilot could not claim the run: busy");
   }
-}
-
-export function ownsCodexCheckpoint(handle: string): boolean {
-  return handle.startsWith(OWNED_RUNTIMES.codex.checkpointPrefix);
 }
 
 export function createCodexOwnedPilot(
@@ -141,12 +134,7 @@ export class CodexOwnedPilot {
     private readonly isCurrent: () => boolean = () => true,
     private readonly profile?: OwnedRuntimeProfile,
   ) {
-    this.profiles = profile
-      ? [profile]
-      : [
-          codexOwnedProfile(options),
-          ...(options.claude ? [claudeOwnedProfile(options.claude)] : []),
-        ];
+    this.profiles = profile ? [profile] : ownedProfiles(options);
     this.errorClearer = new PilotErrorClearer(this.options.display, (message) =>
       this.options.log(message),
     );
@@ -220,12 +208,10 @@ export class CodexOwnedPilot {
     );
   }
 
-  ownsAgent(agent: OwnedAgent): boolean {
-    return this.profiles.some((profile) => profile.agent === agent);
-  }
-
   ownedAgents(): OwnedAgent[] {
-    return OWNED_AGENTS.filter((agent) => this.ownsAgent(agent));
+    return OWNED_AGENTS.filter((agent) =>
+      this.profiles.some((profile) => profile.agent === agent),
+    );
   }
 
   private profileFor(
@@ -343,31 +329,14 @@ export class CodexOwnedPilot {
     this.delivery.receiptJournal = journal;
   }
 
-  register(legacy: RuntimeDriver): RuntimeDriver {
-    return this.driverFor("codex", legacy);
-  }
-
-  ownedDriver(agent: OwnedAgent): RuntimeDriver {
-    return this.driverFor(agent, ownedOnlyDriver(agent));
-  }
-
-  private driverFor(agent: OwnedAgent, legacy: RuntimeDriver): RuntimeDriver {
-    const prefix = OWNED_RUNTIMES[agent].checkpointPrefix;
-    return createOwnedPilotDriver(legacy, {
-      agent,
-      ownsCheckpoint: (handle) => handle.startsWith(prefix),
-      start: (request) => {
-        const profile = this.profileFor(request);
-        if (profile?.agent !== agent) return;
-        if (this.stopped)
-          return Promise.resolve({
-            state: "failed-before-effect",
-            failure: {
-              code: ownedFailureCode(agent, "STOPPED"),
-              message: `Owned ${ownedLabel(agent)} pilot is stopped`,
-              retryable: true,
-            },
-          });
+  driver(
+    agent: OwnedAgent,
+    legacy: RuntimeDriver = ownedOnlyDriver(agent),
+  ): RuntimeDriver {
+    return createOwnedPilotDriver(legacy, agent, {
+      select: (request) => this.profileFor(request),
+      stopped: () => this.stopped,
+      start: (request, profile) => {
         const { conversationId, epoch } = request.target;
         return this.children
           .acquire(conversationId, epoch, profile)
@@ -529,22 +498,19 @@ export class CodexOwnedPilot {
       pending?.delivery_id,
       this.controller.signal,
     );
-    const scope = {
-      session: claim.session,
-      run: claim.run,
-      fencing_token: claim.fencing_token,
-      cwd: request.target.projectPath,
-      afterSeq: Math.max(previous, 1),
-      options: reopen.options,
-    };
     this.session = await this.open(
-      reopen.resume
-        ? {
-            ...scope,
-            checkpoint: reopen.checkpoint,
-            inDoubtDeliveryIds: pending ? [pending.delivery_id] : [],
-          }
-        : scope,
+      reopenSpec(
+        reopen,
+        {
+          session: claim.session,
+          run: claim.run,
+          fencing_token: claim.fencing_token,
+          cwd: request.target.projectPath,
+          afterSeq: Math.max(previous, 1),
+          options: reopen.options,
+        },
+        pending ? [pending.delivery_id] : [],
+      ),
     );
     this.events.prepare(claim);
     if (previous === 0) {

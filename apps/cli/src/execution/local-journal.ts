@@ -173,7 +173,9 @@ function assertRecordShape(entry: ExecutionJournalRecord): void {
   ) {
     throw new TypeError("target agent id is not canonical");
   }
-  if (!["tmux", "app-server", "external"].includes(entry.target.transport)) {
+  if (
+    !["tmux", "app-server", "sdk", "external"].includes(entry.target.transport)
+  ) {
     throw new TypeError("invalid target transport");
   }
   if (

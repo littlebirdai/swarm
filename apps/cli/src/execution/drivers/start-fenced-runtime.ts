@@ -180,7 +180,7 @@ export async function startFencedExecutionRuntime(
   if (host.codexAppServer) {
     registerCodexExecutionDriver(registry, ownedPilot, host.codexAppServer);
   }
-  if (ownedPilot) registry.register(ownedPilot.ownedDriver("claude"));
+  if (ownedPilot) registry.register(ownedPilot.driver("claude"));
 
   const fencedRuntime = getProcessExecutionRuntime({
     transport: host.transport,

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type {
-  OwnedAgent,
-  ReadyBinding,
+import {
+  OWNED_RUNTIMES,
+  type OwnedAgent,
+  type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
 import type { ClaimGrant } from "@codecast/edge-client";
@@ -85,38 +86,55 @@ function isPermanentClearError(error: unknown): boolean {
 
 export function createOwnedPilotDriver(
   legacy: RuntimeDriver,
+  agent: OwnedAgent,
   owned: {
-    agent: OwnedAgent;
-    ownsCheckpoint: (handle: string) => boolean;
+    select: (request: RuntimeStartRequest) => OwnedRuntimeProfile | undefined;
+    stopped: () => boolean;
     start: (
       request: RuntimeStartRequest,
-    ) => Promise<RuntimeStartResult> | undefined;
+      profile: OwnedRuntimeProfile,
+    ) => Promise<RuntimeStartResult>;
     stop: (binding: ReadyBinding) => Promise<void> | undefined;
   },
 ): RuntimeDriver {
-  const label = ownedLabel(owned.agent);
+  const label = ownedLabel(agent);
+  const ownsCheckpoint = (handle: string) =>
+    handle.startsWith(OWNED_RUNTIMES[agent].checkpointPrefix);
+  const start = (request: RuntimeStartRequest) => {
+    const profile = owned.select(request);
+    if (profile?.agent !== agent) return legacy.start(request);
+    if (!owned.stopped()) return owned.start(request, profile);
+    return Promise.resolve({
+      state: "failed-before-effect" as const,
+      failure: {
+        code: ownedFailureCode(agent, "STOPPED"),
+        message: `Owned ${label} pilot is stopped`,
+        retryable: true,
+      },
+    });
+  };
   return {
-    id: `${owned.agent}-${legacy.transport}-with-owned-pilot-v1`,
+    id: `${agent}-${legacy.transport}-with-owned-pilot-v1`,
     transport: legacy.transport,
     supportedAgents: legacy.supportedAgents,
     capabilities: [...legacy.capabilities, STEER_BATON_CAPABILITY],
-    start: (request) => owned.start(request) ?? legacy.start(request),
+    start,
     adopt: (request) =>
-      request.knownHandle && owned.ownsCheckpoint(request.knownHandle.handle)
+      request.knownHandle && ownsCheckpoint(request.knownHandle.handle)
         ? Promise.resolve({
             state: "unknown",
             failure: {
-              code: ownedFailureCode(owned.agent, "START_UNCONFIRMED"),
+              code: ownedFailureCode(agent, "START_UNCONFIRMED"),
               message: `Owned ${label} can resume only a ready binding`,
             },
           })
         : legacy.adopt(request),
     deliver: (request) =>
-      owned.ownsCheckpoint(request.binding.handle)
+      ownsCheckpoint(request.binding.handle)
         ? Promise.resolve({
             state: "failed-before-effect",
             failure: {
-              code: ownedFailureCode(owned.agent, "DELIVERY_PENDING"),
+              code: ownedFailureCode(agent, "DELIVERY_PENDING"),
               message: `Owned ${label} delivery is unavailable`,
             },
           })
