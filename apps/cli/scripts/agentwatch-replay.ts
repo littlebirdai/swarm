@@ -72,6 +72,7 @@ import {
   parseExtractorHeader,
 } from "@codecast/ingest/moments";
 import { INGEST_LIMITS } from "@codecast/ingest/ingest";
+import { resolveSiteUrl } from "../src/config/types.ts";
 
 const { values: a } = parseArgs({
   options: {
@@ -199,9 +200,7 @@ if (!a.dry) {
 const config = JSON.parse(
   fs.readFileSync(path.join(os.homedir(), ".codecast/config.json"), "utf8"),
 );
-const site = (
-  a.site ?? String(config.convex_url).replace(".cloud", ".site")
-).replace(/\/$/, "");
+const site = (a.site ?? resolveSiteUrl(config)).replace(/\/$/, "");
 
 /** Each kind's quiet window, from its extractor's header in Union's checkout, the way publish reads it. */
 const quietOf = (kind: string): number => {

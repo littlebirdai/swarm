@@ -664,7 +664,12 @@ export function formatPrEvents(
 // ── the command ──────────────────────────────────────────────────────────────
 
 /** The convex websocket URL behind the HTTP site URL the CLI already holds. */
-export function convexUrlFromSiteUrl(siteUrl: string): string {
+export function convexUrlFromSiteUrl(
+  siteUrl: string,
+  convexUrl?: string,
+): string {
+  const configured = typeof convexUrl === "string" ? convexUrl.trim() : "";
+  if (configured) return configured.replace(/\/+$/, "");
   return siteUrl.replace(".site", ".cloud");
 }
 
@@ -906,9 +911,9 @@ export function registerPrCommand(program: Command, deps: PublishDeps): void {
         prIds = [resolved.pull_request.id];
       }
 
-      const { siteUrl, apiToken } = deps.getCliEndpoint();
+      const { siteUrl, convexUrl, apiToken } = deps.getCliEndpoint();
       const { ConvexClient } = await import("convex/browser");
-      const client = new ConvexClient(convexUrlFromSiteUrl(siteUrl));
+      const client = new ConvexClient(convexUrlFromSiteUrl(siteUrl, convexUrl));
       process.on("SIGINT", () => {
         try {
           client.close();

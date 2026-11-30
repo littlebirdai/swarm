@@ -21,6 +21,7 @@ import {
 } from "@codecast/blame";
 import { defaultConfigDir } from "./config/configDir.js";
 import { webBaseUrl } from "./config/readLocalConfig.js";
+import { resolveSiteUrl } from "./config/types.js";
 
 // Deep link to the session behind a blamed line. When the resolution carries
 // the originating message id, anchor on it (#msg-<id>) so the conversation
@@ -502,7 +503,7 @@ export async function resolveFromParsed(
     };
   });
   const contentLines = contentLinesToMatch(parsed, Date.now());
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   try {
     return await resolveSessions(
       siteUrl,

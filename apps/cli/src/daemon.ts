@@ -1187,6 +1187,7 @@ import {
   isCloudMirrorEnabled,
   isOpencodeServerEnabled,
   opencodeServerPort,
+  resolveSiteUrl,
 } from "./config/types.js";
 import {
   applyManagedPolicy,
@@ -3230,8 +3231,7 @@ async function resumeOrphanedWorkflowRuns(): Promise<void> {
 
 function getSiteUrl(): string | null {
   const config = activeConfig || readConfig();
-  if (!config?.convex_url) return null;
-  return config.convex_url.replace(".cloud", ".site");
+  return config?.convex_url ? resolveSiteUrl(config) || null : null;
 }
 
 function getAuthToken(): string | null {
@@ -5576,7 +5576,7 @@ async function releaseHeldCommandClaims(
   await settleCopyRuns(budgetMs);
   if (heldClaimIds.size === 0) return 0;
   if (!config.auth_token || !config.convex_url) return 0;
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   const ids = [...heldClaimIds];
   heldClaimIds.clear();
   const results = await Promise.all(
@@ -5632,7 +5632,7 @@ export async function releaseStrandedCommandClaims(
   }
   if (work.length === 0) return 0;
   if (!config.auth_token || !config.convex_url) return 0;
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   const results = await Promise.all(
     work.flatMap(({ bootId, ids }) =>
       ids.map((id) =>
@@ -5774,7 +5774,7 @@ export async function executeCommandBatch(
   });
   for (const { conversationId, commandId } of starts)
     pendingSessionStarts.set(conversationId, commandId);
-  const siteUrl = config.convex_url?.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   if (siteUrl && config.auth_token)
     primeCommandClaims(
       fresh.map((c) => c.id),
@@ -5836,7 +5836,7 @@ async function pollDaemonCommands(): Promise<void> {
   daemonCommandPollInFlight = true;
   let data: { commands?: Parameters<typeof executeCommandBatch>[0] };
   try {
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     // Body first, timer second: this poll feeds the outage clock, so a slow
     // sync-health read must never count as a backend failure (see sendHeartbeat).
     const body = JSON.stringify({
@@ -8437,7 +8437,7 @@ async function sendHeartbeat(): Promise<void> {
       ),
       500,
     );
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     // The body is built BEFORE the request timer starts. Its fields await
     // subprocesses and file reads (ioreg, account files, sync backlog), and
     // with the timer already running those ate the whole budget under load:
@@ -30962,7 +30962,7 @@ async function autoResumeSessionInner(
       `Session ${sessionId.slice(0, 8)} not found locally, reconstituting from codecast...`,
     );
     try {
-      const siteUrl = config.convex_url.replace(".cloud", ".site");
+      const siteUrl = resolveSiteUrl(config);
       const data = await fetchExport(
         siteUrl,
         config.auth_token,
@@ -31836,7 +31836,7 @@ async function repairAndResumeSession(
         return false;
       }
 
-      const siteUrl = config.convex_url.replace(".cloud", ".site");
+      const siteUrl = resolveSiteUrl(config);
 
       try {
         log(
@@ -32418,7 +32418,7 @@ async function startFreshSessionForDelivery(
 
   if (config?.convex_url && config?.auth_token) {
     try {
-      const siteUrl = config.convex_url.replace(".cloud", ".site");
+      const siteUrl = resolveSiteUrl(config);
       exportData = await fetchExport(
         siteUrl,
         config.auth_token!,
@@ -32614,7 +32614,7 @@ async function materializeSession(
     return null;
   }
 
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
 
   const promise = (async (): Promise<string | null> => {
     try {
@@ -38356,7 +38356,7 @@ async function main(): Promise<void> {
           const c = readConfig();
           return c?.auth_token && c?.convex_url
             ? {
-                siteUrl: c.convex_url.replace(".cloud", ".site"),
+                siteUrl: resolveSiteUrl(c),
                 apiToken: c.auth_token,
               }
             : null;
@@ -38536,7 +38536,7 @@ async function main(): Promise<void> {
   const notifiedPlanWorkflows = new Set<string>();
   async function checkPlanAutoDispatch() {
     if (!config.auth_token) return;
-    const siteUrl = (config.convex_url || "").replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     try {
       const resp = await fetch(`${siteUrl}/cli/plans/list`, {
         method: "POST",
@@ -39047,7 +39047,7 @@ async function main(): Promise<void> {
     agent_count?: number;
     started_at?: number;
   }): Promise<void> {
-    const siteUrl = (config.convex_url || "").replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const token = config.auth_token;
     if (!siteUrl || !token) return;
     // With the run's script as a graph until the server holds it (flows used in sessions); lazy: it stays off the boot graph.
@@ -41549,7 +41549,7 @@ async function main(): Promise<void> {
     transport: syncService,
     ownerDeviceId: deviceId(),
     configDir: CONFIG_DIR,
-    siteUrl: convexUrl.replace(".cloud", ".site"),
+    siteUrl: resolveSiteUrl({ ...config, convex_url: convexUrl }),
     bearer: config.auth_token,
     codexCommand: () => [launchBinary("codex"), "app-server"],
     codexPermissions: () => resolveCodexPermissionDefaults(activeConfig),
@@ -42877,7 +42877,7 @@ export async function runWatchdog(): Promise<void> {
     process.exit(0);
   }
 
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   const version = getVersion();
   // The watchdog's own lines go to its own file, never daemon.log: daemon.log's
   // mtime is the busy-grace evidence that the DAEMON ran JS, and a pass that

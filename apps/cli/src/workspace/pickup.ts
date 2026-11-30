@@ -17,6 +17,7 @@
 
 import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
 import { cliFetchRead } from "../cliHttp.js";
+import { resolveSiteUrl } from "../config/types.js";
 import {
   BRANCH_TRAILER,
   defaultRemote,
@@ -76,9 +77,12 @@ function stderrOf(e: unknown): string {
  */
 export async function fetchPickupConversation(
   ref: string,
-  auth: { convexUrl: string; authToken: string },
+  auth: { convexUrl: string; convexSiteUrl?: string; authToken: string },
 ): Promise<PickupConversation> {
-  const siteUrl = auth.convexUrl.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl({
+    convex_url: auth.convexUrl,
+    convex_site_url: auth.convexSiteUrl,
+  });
   const resp = await cliFetchRead(`${siteUrl}/cli/export`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

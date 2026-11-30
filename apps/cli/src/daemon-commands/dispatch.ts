@@ -1,5 +1,5 @@
 import { deviceId } from "../remote/device.js";
-import { type Config } from "../config/types.js";
+import { resolveSiteUrl, type Config } from "../config/types.js";
 import type { CommandOutcome, DaemonCommandDeps } from "./dependencies.js";
 import { postCommandResult } from "./post-command-result.js";
 import { handleMachineCommand } from "./machine.js";
@@ -91,7 +91,7 @@ async function runRemoteCommand(
     ownedByAnotherDevice,
     takePrimedClaim,
   } = daemon;
-  const siteUrl = config.convex_url?.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   if (!siteUrl || !config.auth_token) return;
 
   const commandOutcome: CommandOutcome = {};

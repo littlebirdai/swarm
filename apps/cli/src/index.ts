@@ -532,6 +532,7 @@ import {
   type Config,
   getAgentArgs,
   isCloudMirrorEnabled,
+  resolveSiteUrl,
 } from "./config/types.js";
 import {
   applyManagedPolicy,
@@ -1167,7 +1168,7 @@ function logCliCommand(command: string, args?: string): void {
   const config = readConfig();
   if (!config?.auth_token || !config?.convex_url) return;
 
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   const message = args ? `[CLI] ${command}: ${args}` : `[CLI] ${command}`;
 
   fetch(`${siteUrl}/cli/log`, {
@@ -1194,7 +1195,7 @@ function logCliError(command: string, error: string): void {
 
   const config = readConfig();
   if (config?.auth_token && config?.convex_url) {
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     fetch(`${siteUrl}/cli/log`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2441,7 +2442,7 @@ async function runLogin(setupToken: string): Promise<void> {
 
   try {
     const response = await cliFetch(
-      `${CONVEX_URL.replace(".cloud", ".site")}/cli/exchange-token`,
+      `${resolveSiteUrl(CONVEX_URL)}/cli/exchange-token`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2561,7 +2562,7 @@ async function runAuth(
   // shows what the server saw (this machine's network, the start time) and a
   // relayed token goes only to a claim carrying this verifier. A backend that
   // predates registration answers 404 and the sign-in proceeds as before.
-  const convexSiteUrl = convexUrl.replace(".cloud", ".site");
+  const convexSiteUrl = resolveSiteUrl(convexUrl);
   const { verifier, verifierHash } = makeVerifier();
   await registerAuthRequest(convexSiteUrl, {
     nonce,
@@ -2735,7 +2736,7 @@ async function updateSyncSettingsOnServer(config: Config): Promise<void> {
   if (!config.auth_token || !config.convex_url) return;
 
   try {
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     await cliFetch(`${siteUrl}/cli/sync-settings/update`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -4043,7 +4044,7 @@ mdm
     }
     const convexUrl = profile.convex_url ?? config?.convex_url ?? CONVEX_URL;
     const result = await requestEnrollment(
-      convexUrl.replace(".cloud", ".site"),
+      resolveSiteUrl(convexUrl),
       enrollRequest(step.token, deviceId(), profile.user_email),
     );
     if (!result.ok) {
@@ -6874,7 +6875,7 @@ program
       console.log("Dry run - no changes will be made\n");
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     let repaired = 0;
 
     for (const fix of fixes) {
@@ -6970,7 +6971,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const limit = parseInt(options.limit, 10);
     const dismissOlderThanDays = parseFloat(options.dismissOlderThanDays);
 
@@ -7672,7 +7673,7 @@ function doctorDeps(
 ): DoctorDeps {
   return {
     config,
-    siteUrl: config.convex_url.replace(".cloud", ".site"),
+    siteUrl: resolveSiteUrl(config),
     apiToken: config.auth_token,
     version: getVersion(),
     configDir: CONFIG_DIR,
@@ -8334,7 +8335,7 @@ const LOCK_CHOICE = "__never_share__";
 async function fetchTeams(config: Config): Promise<Team[]> {
   if (!config.auth_token || !config.convex_url) return [];
   try {
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const response = await cliFetchRead(`${siteUrl}/cli/teams`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -8353,7 +8354,7 @@ async function fetchProjectsWithTeams(
 ): Promise<ProjectWithTeam[]> {
   if (!config.auth_token || !config.convex_url) return [];
   try {
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const response = await cliFetchRead(`${siteUrl}/cli/teams/projects`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -8376,7 +8377,7 @@ async function updateDirectoryMapping(
 ): Promise<boolean> {
   if (!config.auth_token || !config.convex_url) return false;
   try {
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const body: Record<string, unknown> = {
       api_token: config.auth_token,
       path_prefix: pathPrefix,
@@ -8424,7 +8425,7 @@ async function summarizeConversationsForPath(
 ): Promise<PathShareSummary> {
   if (!config.auth_token || !config.convex_url) return EMPTY_PATH_SUMMARY;
   try {
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const response = await cliFetchRead(`${siteUrl}/cli/conversations/count`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -8453,7 +8454,7 @@ async function deleteConversationsForPath(
   if (!config.auth_token || !config.convex_url)
     return { conversationsDeleted: 0, messagesDeleted: 0 };
   try {
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const response = await cliFetch(
       `${siteUrl}/cli/conversations/delete-by-path`,
       {
@@ -9415,7 +9416,7 @@ program
       }
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     try {
       const result = await cliSearchRequest(siteUrl, {
@@ -9521,7 +9522,7 @@ program
     const page: number = options.page;
     const offset = (page - 1) * limit;
     const projectPath = options.global ? undefined : getRealCwd();
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     let startTime: number | undefined;
     let endTime: number | undefined;
@@ -9691,7 +9692,7 @@ program
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     let untilStates: Set<string> | null = null;
     let untilReached: typeof import("./sessionsUntil.js").untilReached = () =>
       false;
@@ -10514,7 +10515,7 @@ program
     const page = parseInt(options.page);
     const offset = (page - 1) * limit;
     const projectPath = options.global ? undefined : getRealCwd();
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     let startTime: number | undefined;
     let endTime: number | undefined;
@@ -10603,7 +10604,7 @@ async function selectAndAttachFromLiveSessions(
   const sessionIds = sessions
     .filter((p) => !p.sessionId.startsWith("unknown"))
     .map((p) => p.sessionId);
-  const siteUrl = config.convex_url!.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   let convexData: Record<
     string,
     {
@@ -10834,7 +10835,7 @@ program
       await resumeSessionIntoPane(queryWords[0], { timeout: options.timeout });
       return;
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     // No query: show live sessions
     if (!queryWords || queryWords.length === 0) {
@@ -11495,7 +11496,7 @@ async function convertAndLaunch(
   showArgsHint?: boolean,
   projectPath?: string | null,
 ): Promise<void> {
-  const siteUrl = config.convex_url!.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   console.log(`Converting ${sourceAgent} session to ${targetAgent} format...`);
   const data = await fetchExport(siteUrl, config.auth_token!, conversationId);
   console.log(`  ${data.messages.length} messages exported`);
@@ -11610,7 +11611,7 @@ async function ensureLocalSession(
   }
 
   console.log(`Local session file missing. Reconstituting from codecast...`);
-  const siteUrl = reconCtx.config.convex_url!.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(reconCtx.config);
   const data = await fetchExport(
     siteUrl,
     reconCtx.config.auth_token!,
@@ -12130,7 +12131,7 @@ program
         `${c.dim}Line numbers are counted from the start, so reading from line ${startLine} scans every line before it; recent messages are faster from the end (cast read ${parsedId.slice(0, 7)} -50: or -n 50)${c.reset}`,
       );
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const readPage = async (body: Record<string, unknown>) => {
       const response = await cliFetchRead(`${siteUrl}/cli/read`, {
         method: "POST",
@@ -12312,7 +12313,7 @@ async function resolveSessionConversationId(
   config: { auth_token?: string; convex_url?: string },
   sessionId: string,
 ): Promise<string | null> {
-  const siteUrl = (config.convex_url ?? "").replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   try {
     const response = await cliFetchRead(`${siteUrl}/cli/session-links`, {
       method: "POST",
@@ -12354,7 +12355,7 @@ async function resolveConversationFullId(
     }
     ref = resolved;
   }
-  const siteUrl = (config.convex_url ?? "").replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
   const response = await cliFetchRead(`${siteUrl}/cli/read`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -12605,7 +12606,7 @@ program
       return;
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     // Reuse /cli/read to resolve short id → full id and line → message _id. A line
     // wins over a #msg anchor in the ref; otherwise we resolve the anchor (so a
@@ -13672,7 +13673,7 @@ program
       }
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     const getLinks = async (): Promise<{
       dashboard_url: string;
@@ -13765,7 +13766,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const projectPath = process.cwd();
     if (options.stat && !options.turn) {
       console.error(
@@ -14009,7 +14010,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const { handoffMode, buildHandoffRequest, formatHandoffRoster } =
       await import("./handoffCommand.js");
     const mode = handoffMode(options);
@@ -15120,7 +15121,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     if (options.today) {
       const todayStart = new Date();
@@ -15627,7 +15628,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     if (options.list) {
       try {
@@ -15823,7 +15824,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     if (action === "list") action = undefined;
     const unknown = unknownActionError("decisions", action, [
       "add",
@@ -16077,7 +16078,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const unknown = unknownActionError("learn", action, [
       "add",
       "show",
@@ -16311,7 +16312,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const limit = parseInt(options.limit);
 
     try {
@@ -16501,7 +16502,7 @@ program
       return;
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const limit = parseInt(options.limit);
 
     try {
@@ -16663,7 +16664,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     const directions: string[] = (rawDirections ?? [])
       .map((d) => d.trim())
@@ -17303,7 +17304,7 @@ program
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     // A task a bare --subagent read as its parent goes back to the prompts (spawnArgs.ts).
     const { recoverSwallowedPrompt } = await import("./spawnArgs.js");
@@ -17907,7 +17908,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     try {
       const response = await cliFetchRead(`${siteUrl}/cli/tree`, {
@@ -18223,7 +18224,7 @@ program
     const { default: Anthropic } = await import("@anthropic-ai/sdk");
     const anthropic = new Anthropic({ apiKey });
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const limit = parseInt(options.limit);
     const paddingLines = 8;
     const messageCharLimit = 4000;
@@ -18583,7 +18584,7 @@ program
       process.exit(1);
     }
 
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const projectPath = options.global ? undefined : getRealCwd();
     const limit = parseInt(options.limit);
     const selfRef = searchSelfRef(options.includeSelf);
@@ -18975,7 +18976,7 @@ anchor
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     const dir = options.dir
       ? path.resolve(options.dir.replace(/^~/, process.env.HOME || "~"))
@@ -19035,7 +19036,7 @@ anchor
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const resp = await cliFetch(`${siteUrl}/cli/anchor/list`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -19096,7 +19097,7 @@ anchor
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const { scopeType, teamId } = await anchorScope(options.team);
 
     const resolveResp = await cliFetch(`${siteUrl}/cli/anchor/resolve`, {
@@ -19201,7 +19202,7 @@ anchor
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const { scopeType, teamId } = await anchorScope(options.team);
     const resolveResp = await cliFetch(`${siteUrl}/cli/anchor/resolve`, {
       method: "POST",
@@ -19265,7 +19266,7 @@ anchor
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const scope = await anchorScope(options.team);
     const resp = await cliFetch(`${siteUrl}/cli/anchor/link-channel`, {
       method: "POST",
@@ -19379,7 +19380,7 @@ anchor
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const resp = await cliFetch(`${siteUrl}/cli/anchor/say`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -22921,7 +22922,7 @@ Examples:
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     // --project once took the run's folder; a path-shaped value still means that.
     if (
       options.project &&
@@ -23214,7 +23215,7 @@ trigger
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     try {
       const body: any = { api_token: config.auth_token };
@@ -23335,7 +23336,7 @@ trigger
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const t = await fetchTrigger(config, siteUrl, id);
     if (options.json) {
       console.log(JSON.stringify(t, null, 2));
@@ -23413,7 +23414,7 @@ trigger
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const taskId = await resolveTaskId(config, siteUrl, id);
     if (!taskId) return;
 
@@ -23610,7 +23611,7 @@ trigger
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     // Same rule as `cast trigger add`: a binding is what makes runs inject,
     // so asking for both at once has no coherent answer.
@@ -23754,7 +23755,7 @@ trigger
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const taskId = await resolveTaskId(config, siteUrl, id);
     if (!taskId) return;
 
@@ -23866,7 +23867,7 @@ trigger
       console.error("Not authenticated. Run: cast auth");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
 
     const t = await fetchTrigger(config, siteUrl, id);
     if (options.json) {
@@ -23987,7 +23988,7 @@ async function taskAction(
     console.error("Not authenticated. Run: cast auth");
     process.exit(1);
   }
-  const siteUrl = config.convex_url.replace(".cloud", ".site");
+  const siteUrl = resolveSiteUrl(config);
 
   const taskId = await resolveTaskId(config, siteUrl, id);
   if (!taskId) return;
@@ -24162,16 +24163,17 @@ function formatRunAt(timestamp: number): string {
 
 // --- Work Items (codecast task) ---
 
-function readCliEndpoint(): { siteUrl: string; apiToken: string } | null {
+function readCliEndpoint() {
   const config = readConfig();
   if (!config?.auth_token || !config?.convex_url) return null;
   return {
-    siteUrl: config.convex_url.replace(".cloud", ".site"),
+    siteUrl: resolveSiteUrl(config),
+    convexUrl: config.convex_url,
     apiToken: config.auth_token,
   };
 }
 
-function getCliEndpoint(): { siteUrl: string; apiToken: string } {
+function getCliEndpoint() {
   const endpoint = readCliEndpoint();
   if (endpoint) return endpoint;
   console.error("Not authenticated. Run: cast auth");
@@ -33023,7 +33025,7 @@ workflow
       console.error("Not authenticated. Run: cast login");
       process.exit(1);
     }
-    const siteUrl = config.convex_url.replace(".cloud", ".site");
+    const siteUrl = resolveSiteUrl(config);
     const resp = await cliFetchRead(`${siteUrl}/cli/workflow-runs/get`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

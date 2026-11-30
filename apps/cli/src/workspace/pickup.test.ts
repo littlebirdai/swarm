@@ -293,4 +293,29 @@ describe("fetchPickupConversation", () => {
       (await fetchPickupConversation("jx7priv", auth).catch((e) => e)).message,
     ).toContain("cast auth");
   });
+
+  test("uses convexSiteUrl when provided", async () => {
+    let seenUrl = "";
+    globalThis.fetch = (async (url: string | URL | Request) => {
+      seenUrl = String(url);
+      return new Response(
+        JSON.stringify({
+          conversation: {
+            id: CONV,
+            title: "Widget",
+            git_remote_url: REMOTE_URL,
+            updated_at: "2026-10-06T00:00:00Z",
+          },
+          messages: [],
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    await fetchPickupConversation("jx7pick", {
+      convexUrl: "http://127.0.0.1:3210",
+      convexSiteUrl: "http://127.0.0.1:3211",
+      authToken: "t",
+    });
+    expect(seenUrl).toBe("http://127.0.0.1:3211/cli/export");
+  });
 });

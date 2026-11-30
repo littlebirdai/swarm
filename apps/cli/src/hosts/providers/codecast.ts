@@ -11,6 +11,7 @@ import {
   readAuthConfig,
   defaultConfigDir,
 } from "../../config/readAuthConfig.js";
+import { resolveSiteUrl } from "../../config/types.js";
 import { ec2HourlyUsd, ec2Inspection, ec2State } from "./aws.js";
 import type { HostProvider } from "./types.js";
 
@@ -78,7 +79,7 @@ export function codecastMachine(
       : deps.config;
   if (!config?.auth_token || !config.convex_url)
     throw new CodecastMachineError("not signed in to codecast: cast login");
-  const url = `${config.convex_url.replace(".cloud", ".site").replace(/\/$/, "")}${CODECAST_MACHINE_PATH}`;
+  const url = `${resolveSiteUrl(config)}${CODECAST_MACHINE_PATH}`;
   const { status, text } = (deps.post ?? curlPost)(
     url,
     JSON.stringify({ api_token: config.auth_token, op, ...extra }),

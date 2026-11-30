@@ -17,6 +17,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { randomUUID } from "node:crypto";
+import { resolveSiteUrl } from "../src/config/types.ts";
 import {
   launchClaude,
   waitFor,
@@ -71,7 +72,7 @@ const into = {
   senderUserId: String(auth.user_id ?? ""),
 };
 const server = {
-  siteUrl: auth.convex_url.replace(".cloud", ".site"),
+  siteUrl: resolveSiteUrl(auth),
   apiToken: auth.auth_token,
 };
 // The daemon's delivery step, polled the way its hold rechecks it.

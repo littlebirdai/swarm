@@ -14,6 +14,7 @@
 // leaves one line in ~/.codecast/task-context.log.
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { resolveSiteUrl } from "./config/types.js";
 import {
   formatTaskResume,
   formatTaskResumeUnavailable,
@@ -226,15 +227,12 @@ export async function runTaskContextHook(
   const post = async (route: string, body: Record<string, unknown>) => {
     if (!config?.auth_token || !config.convex_url)
       throw new Error(unreadable ?? "not signed in");
-    const response = await fetch(
-      `${config.convex_url.replace(".cloud", ".site")}${route}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ api_token: config.auth_token, ...body }),
-        signal: AbortSignal.timeout(READ_TIMEOUT_MS),
-      },
-    );
+    const response = await fetch(`${resolveSiteUrl(config)}${route}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ api_token: config.auth_token, ...body }),
+      signal: AbortSignal.timeout(READ_TIMEOUT_MS),
+    });
     if (!response.ok) throw new Error(`server answered ${response.status}`);
     return response.json();
   };

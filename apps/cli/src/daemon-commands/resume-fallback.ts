@@ -27,7 +27,7 @@ import {
   CLAUDE_AUTO_TRIM_TARGET_TOKENS,
 } from "../resumeCommand.js";
 import { launchBinary } from "../launchCommand.js";
-import { type Config } from "../config/types.js";
+import { resolveSiteUrl, type Config } from "../config/types.js";
 import { readTitleCache } from "../titleCache.js";
 import type {
   CommandOutcome,
@@ -334,7 +334,7 @@ export async function resumeFallback(
       mayReconstituteResumeTranscript(resumeAgentType)
     ) {
       try {
-        const siteUrl = config.convex_url.replace(".cloud", ".site");
+        const siteUrl = resolveSiteUrl(config);
         const exportData = await fetchExport(
           siteUrl,
           config.auth_token!,

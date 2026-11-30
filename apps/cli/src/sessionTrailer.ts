@@ -34,6 +34,7 @@
 
 import { execFileSync } from "./proc.js";
 import * as path from "node:path";
+import { resolveSiteUrl } from "./config/types.js";
 import type { CachedSessionLink } from "./localConversationMap.js";
 import { SESSION_TRAILER_KEY, sessionTrailerValue } from "@codecast/blame";
 import { CODECAST_BASE_URL, isConvexId } from "@codecast/entities";
@@ -600,7 +601,7 @@ export async function runSessionTrailerHook(): Promise<void> {
           if (!config?.auth_token || !config.convex_url) return null;
           try {
             const response = await fetch(
-              `${config.convex_url.replace(".cloud", ".site")}/cli/session-links`,
+              `${resolveSiteUrl(config)}/cli/session-links`,
               {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
