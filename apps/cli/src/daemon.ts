@@ -1200,6 +1200,10 @@ import {
   forgetProcessExecutionConversation,
 } from "./execution/index.js";
 import { startFencedExecutionRuntime } from "./execution/drivers/start-fenced-runtime.js";
+import {
+  ownedClaudeCommand,
+  ownedClaudePermissionMode,
+} from "./execution/claude-owned-profile.js";
 import { providerKeySourcePrefix } from "./providerKeyLaunch.js";
 import {
   providerKeyStorePath,
@@ -41549,6 +41553,10 @@ async function main(): Promise<void> {
     codexCommand: () => [launchBinary("codex"), "app-server"],
     codexPermissions: () => resolveCodexPermissionDefaults(activeConfig),
     codexInstructions: buildCodexStableContext.bind(null, activeConfig),
+    claudeCommand: () =>
+      ownedClaudeCommand(disclaimArgv(), launchBinary("claude", { warn: log })),
+    claudePermissionMode: () =>
+      ownedClaudePermissionMode(activeConfig?.agent_permission_modes?.claude),
     display: {
       syncService,
       retryQueue,
@@ -41611,7 +41619,7 @@ async function main(): Promise<void> {
     log,
   });
   if (bootStop.stopped(() => startedFenced.fencedRuntime.stop())) return;
-  codexOwnedPilot = startedFenced.codexOwnedPilot;
+  codexOwnedPilot = startedFenced.ownedPilot;
   const fencedRuntime = startedFenced.fencedRuntime;
   boot.fencedRuntime = fencedRuntime;
   const dirEventWatchers: DirEventWatcher[] = [];

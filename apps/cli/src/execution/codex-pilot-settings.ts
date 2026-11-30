@@ -15,6 +15,8 @@ import type { CodexPilotDisplayEffect } from "./codex-pilot-display.js";
 import { CodexAppServerRuntimeDriver } from "./drivers/codex-app-server.js";
 import type { RuntimeDriver, RuntimeDriverRegistry } from "./driver.js";
 import type { EnsureBindingRequest } from "./types.js";
+import type { ClaudeOwnedOptions } from "./claude-owned-profile.js";
+import type { OwnedRuntimeProfile } from "./owned-runtime-profile.js";
 
 const sandboxes = [
   "read-only",
@@ -54,6 +56,7 @@ export type PilotOptions = {
   command: () => readonly [string, ...string[]];
   permissions: () => Permissions;
   instructions: CodexPilotInstructions;
+  claude?: ClaudeOwnedOptions;
   display: {
     syncService: SyncService;
     retryQueue: RetryQueue;
@@ -113,9 +116,69 @@ export async function codexPilotSettings(
   });
 }
 
-export function startOwnedCodexRelayContact(
+export function codexOwnedProfile(
+  options: Pick<PilotOptions, "command" | "permissions" | "instructions">,
+): OwnedRuntimeProfile {
+  return {
+    agent: "codex",
+    provider: { agent: "codex", version: "0.153.4" },
+    isolation: OWNED_RUNTIMES.codex.transport,
+    command: options.command,
+    async start(request, open) {
+      const defaults = options.permissions();
+      const permissions = {
+        sandbox: request.target.isolation?.sandbox ?? defaults.sandbox,
+        approvalPolicy:
+          request.target.isolation?.approvalPolicy ?? defaults.approvalPolicy,
+      };
+      const session = await open({
+        session: request.target.conversationId,
+        run: request.target.epoch,
+        cwd: request.target.projectPath,
+        afterSeq: 1,
+        fencing_token: request.operationId,
+        options: await codexPilotSettings(
+          options.instructions,
+          request,
+          permissions,
+        ),
+      });
+      const threadId = session.getCheckpoint();
+      return {
+        session,
+        result: {
+          state: "started",
+          handle: {
+            runtimeId: threadId,
+            handle:
+              OWNED_RUNTIMES.codex.checkpointPrefix +
+              JSON.stringify({ threadId, ...permissions }),
+            actualAgent: "codex",
+            transport: OWNED_RUNTIMES.codex.transport,
+            capabilities: request.requiredCapabilities,
+          },
+        },
+      };
+    },
+    async reopen(binding, request) {
+      const checkpoint = checkpointOf(binding);
+      return {
+        checkpoint: checkpoint.threadId,
+        resume: true,
+        options: await codexPilotSettings(
+          options.instructions,
+          request,
+          checkpoint,
+        ),
+      };
+    },
+  };
+}
+
+export function startOwnedRelayContact(
   options: Pick<PilotOptions, "bearer" | "siteUrl" | "log">,
   provider: { readonly agent: string; readonly version: string },
+  isolation: string,
   claim: ClaimGrant,
   binding: ReadyBinding,
   signal: AbortSignal,
@@ -140,7 +203,7 @@ export function startOwnedCodexRelayContact(
               machine: binding.ownerDeviceId,
               boot: binding.daemonBootId,
               providers: [{ name: provider.agent, version: provider.version }],
-              runtimes: [{ host: "daemon", isolation: "app-server" }],
+              runtimes: [{ host: "daemon", isolation }],
               capacity: {
                 memory_total_bytes: 0,
                 memory_available_bytes: 0,

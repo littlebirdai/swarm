@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import {
-  OWNED_RUNTIMES,
-  type ReadyBinding,
+import type {
+  OwnedAgent,
+  ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
 import { argumentValidationProblem } from "@codecast/convex-errors/convexErrors";
 import type { ClaimGrant } from "@codecast/edge-client";
@@ -32,10 +32,13 @@ import type {
 import type { CodexPilotEvents } from "./codex-pilot-events.js";
 import type { CodexPilotPromptCards } from "./codex-pilot-prompt-cards.js";
 import { createCodexPilotDeltaPublisher } from "./codex-pilot-token-deltas.js";
+import type { PilotOptions } from "./codex-pilot-settings.js";
 import {
-  codexPilotSettings,
-  type PilotOptions,
-} from "./codex-pilot-settings.js";
+  ownedFailureCode,
+  ownedLabel,
+  type OwnedRuntimeProfile,
+  type OwnedStart,
+} from "./owned-runtime-profile.js";
 import type { RuntimeDriver } from "./driver.js";
 import {
   structuredFailure,
@@ -83,6 +86,7 @@ function isPermanentClearError(error: unknown): boolean {
 export function createOwnedPilotDriver(
   legacy: RuntimeDriver,
   owned: {
+    agent: OwnedAgent;
     ownsCheckpoint: (handle: string) => boolean;
     start: (
       request: RuntimeStartRequest,
@@ -90,8 +94,9 @@ export function createOwnedPilotDriver(
     stop: (binding: ReadyBinding) => Promise<void> | undefined;
   },
 ): RuntimeDriver {
+  const label = ownedLabel(owned.agent);
   return {
-    id: "codex-app-server-with-owned-pilot-v1",
+    id: `${owned.agent}-${legacy.transport}-with-owned-pilot-v1`,
     transport: legacy.transport,
     supportedAgents: legacy.supportedAgents,
     capabilities: [...legacy.capabilities, STEER_BATON_CAPABILITY],
@@ -101,8 +106,8 @@ export function createOwnedPilotDriver(
         ? Promise.resolve({
             state: "unknown",
             failure: {
-              code: "OWNED_CODEX_START_UNCONFIRMED",
-              message: "Owned Codex can resume only a ready binding",
+              code: ownedFailureCode(owned.agent, "START_UNCONFIRMED"),
+              message: `Owned ${label} can resume only a ready binding`,
             },
           })
         : legacy.adopt(request),
@@ -111,8 +116,8 @@ export function createOwnedPilotDriver(
         ? Promise.resolve({
             state: "failed-before-effect",
             failure: {
-              code: "OWNED_CODEX_DELIVERY_PENDING",
-              message: "Owned Codex delivery is unavailable",
+              code: ownedFailureCode(owned.agent, "DELIVERY_PENDING"),
+              message: `Owned ${label} delivery is unavailable`,
             },
           })
         : legacy.deliver(request),
@@ -578,7 +583,7 @@ export async function postOwnedEdgeResponse(
 export async function openOwnedProvider(
   adapter: ProviderAdapterClient | undefined,
   options: {
-    provider: { agent: "codex"; version: string };
+    provider: OwnedRuntimeProfile["provider"];
     command: () => readonly [string, ...string[]];
     retainRaw: (frame: RawProviderFrame) => void;
     receiptJournal: DeliveryReceiptJournal | undefined;
@@ -691,55 +696,22 @@ export async function writeOwnedPilotEvents(deps: {
 }
 
 export async function startOwnedPilotSession(
-  options: PilotOptions,
+  profile: OwnedRuntimeProfile,
   request: RuntimeStartRequest,
   open: (spec: StartSpec) => Promise<ProviderOwnedSession>,
   onClose: () => Promise<void>,
-): Promise<{
-  session?: ProviderOwnedSession;
-  result: RuntimeStartResult;
-}> {
+): Promise<OwnedStart> {
   try {
-    const defaults = options.permissions();
-    const permissions = {
-      sandbox: request.target.isolation?.sandbox ?? defaults.sandbox,
-      approvalPolicy:
-        request.target.isolation?.approvalPolicy ?? defaults.approvalPolicy,
-    };
-    const session = await open({
-      session: request.target.conversationId,
-      run: request.target.epoch,
-      cwd: request.target.projectPath,
-      afterSeq: 1,
-      fencing_token: request.operationId,
-      options: await codexPilotSettings(
-        options.instructions,
-        request,
-        permissions,
-      ),
-    });
-    const threadId = session.getCheckpoint();
-    return {
-      session,
-      result: {
-        state: "started",
-        handle: {
-          runtimeId: threadId,
-          handle:
-            OWNED_RUNTIMES.codex.checkpointPrefix +
-            JSON.stringify({ threadId, ...permissions }),
-          actualAgent: "codex",
-          transport: "app-server",
-          capabilities: request.requiredCapabilities,
-        },
-      },
-    };
+    return await profile.start(request, open);
   } catch (error) {
     await onClose().catch(() => {});
     return {
       result: {
         state: "ambiguous",
-        failure: structuredFailure("OWNED_CODEX_START_AMBIGUOUS", error),
+        failure: structuredFailure(
+          ownedFailureCode(profile.agent, "START_AMBIGUOUS"),
+          error,
+        ),
       },
     };
   }

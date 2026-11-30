@@ -387,7 +387,7 @@ export function fixture(
       ownerDeviceId: "device",
       daemonBootId: boot,
       drivers: [driver],
-      codexOwnedPilot: owned,
+      ownedPilot: owned,
       journal: new FileExecutionOperationJournal(journalDirectory),
       onLog: (message) => logs.push(message),
     });
