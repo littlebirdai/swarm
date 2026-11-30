@@ -108,6 +108,14 @@ type DeliveryRow = {
   echoKey: string | null;
 };
 
+const DELIVERY_COLUMNS = `
+  messageId TEXT NOT NULL, conversationId TEXT NOT NULL,
+  submittedAt INTEGER NOT NULL, signature TEXT NOT NULL,
+  exactUuid TEXT, echoKey TEXT, echoedAt INTEGER, lastSubmittedAt INTEGER,
+  PRIMARY KEY (conversationId, messageId)`;
+const COPIED_COLUMNS =
+  "messageId, conversationId, submittedAt, signature, exactUuid, echoKey, echoedAt, lastSubmittedAt";
+
 const isUserRole = (role: string) => role === "user" || role === "human";
 
 // A turn's identity across uploads: its record id. A turn with none (Cursor's
@@ -212,19 +220,22 @@ export class DeliveryEchoLedger {
     this.db = new Database(file, { create: true, strict: true });
     this.db
       .exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;
-      CREATE TABLE IF NOT EXISTS deliveries (
-        messageId TEXT PRIMARY KEY, conversationId TEXT NOT NULL,
-        submittedAt INTEGER NOT NULL, signature TEXT NOT NULL,
-        exactUuid TEXT, echoKey TEXT, echoedAt INTEGER
-      );
+      CREATE TABLE IF NOT EXISTS deliveries (${DELIVERY_COLUMNS});`);
+    const columns = this.db
+      .query<{ name: string; pk: number }, []>("PRAGMA table_info(deliveries)")
+      .all();
+    if (!columns.some((c) => c.name === "lastSubmittedAt"))
+      this.db.exec("ALTER TABLE deliveries ADD COLUMN lastSubmittedAt INTEGER");
+    if (!columns.some((c) => c.name === "conversationId" && c.pk > 0))
+      this.db.transaction(() => {
+        this.db.exec(`ALTER TABLE deliveries RENAME TO deliveries_unscoped;
+          CREATE TABLE deliveries (${DELIVERY_COLUMNS});
+          INSERT INTO deliveries (${COPIED_COLUMNS}) SELECT ${COPIED_COLUMNS} FROM deliveries_unscoped;
+          DROP TABLE deliveries_unscoped;`);
+      })();
+    this.db.exec(`
       CREATE INDEX IF NOT EXISTS deliveries_open ON deliveries(conversationId, submittedAt) WHERE echoKey IS NULL;
       CREATE INDEX IF NOT EXISTS deliveries_echo ON deliveries(conversationId, echoKey);`);
-    const columns = this.db
-      .query<{ name: string }, []>("PRAGMA table_info(deliveries)")
-      .all()
-      .map((c) => c.name);
-    if (!columns.includes("lastSubmittedAt"))
-      this.db.exec("ALTER TABLE deliveries ADD COLUMN lastSubmittedAt INTEGER");
     this.prune();
   }
 
@@ -244,7 +255,7 @@ export class DeliveryEchoLedger {
   }): void {
     this.db
       .query(`INSERT INTO deliveries (messageId, conversationId, submittedAt, signature, exactUuid) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(messageId) DO UPDATE SET
+      ON CONFLICT(conversationId, messageId) DO UPDATE SET
         exactUuid = COALESCE(deliveries.exactUuid, excluded.exactUuid),
         lastSubmittedAt = MAX(COALESCE(deliveries.lastSubmittedAt, deliveries.submittedAt), excluded.submittedAt)`)
       .run(
@@ -276,19 +287,21 @@ export class DeliveryEchoLedger {
   }
 
   /** Whether the agent's record of this delivery has been seen. */
-  echoed(messageId: string): boolean {
+  echoed(conversationId: string, messageId: string): boolean {
     return !!this.db
       .query(
-        "SELECT 1 FROM deliveries WHERE messageId = ? AND echoKey IS NOT NULL",
+        "SELECT 1 FROM deliveries WHERE conversationId = ? AND messageId = ? AND echoKey IS NOT NULL",
       )
-      .get(messageId);
+      .get(conversationId, messageId);
   }
 
   /** A delivery that provably never reached the agent: nothing will echo it. */
-  forget(messageId: string): void {
+  forget(conversationId: string, messageId: string): void {
     this.db
-      .query("DELETE FROM deliveries WHERE messageId = ? AND echoKey IS NULL")
-      .run(messageId);
+      .query(
+        "DELETE FROM deliveries WHERE conversationId = ? AND messageId = ? AND echoKey IS NULL",
+      )
+      .run(conversationId, messageId);
   }
 
   /**
@@ -298,12 +311,12 @@ export class DeliveryEchoLedger {
    * cloud rail on every tick while it waits for the start, and its forget
    * erased the launch command's record of the brief, which then never paired.
    */
-  withdraw(messageId: string): void {
+  withdraw(conversationId: string, messageId: string): void {
     this.db
       .query(
-        "DELETE FROM deliveries WHERE messageId = ? AND echoKey IS NULL AND lastSubmittedAt IS NULL",
+        "DELETE FROM deliveries WHERE conversationId = ? AND messageId = ? AND echoKey IS NULL AND lastSubmittedAt IS NULL",
       )
-      .run(messageId);
+      .run(conversationId, messageId);
   }
 
   /**
@@ -369,9 +382,9 @@ export class DeliveryEchoLedger {
           for (const d of paired)
             this.db
               .query(
-                "UPDATE deliveries SET echoKey = ?, echoedAt = ? WHERE messageId = ?",
+                "UPDATE deliveries SET echoKey = ?, echoedAt = ? WHERE conversationId = ? AND messageId = ?",
               )
-              .run(key, now, d.messageId);
+              .run(key, now, conversationId, d.messageId);
           open = open.filter((d) => !paired.includes(d));
           return { ...message, deliveryIds: paired.map((d) => d.messageId) };
         });

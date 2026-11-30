@@ -21115,7 +21115,7 @@ function transcriptEchoes(
   if (turns.some((m) => m.role === "user" && !m.messageUuid))
     return DeliveryEchoLedger.unkeyedTranscriptHolds(turns, delivery.payload);
   echoes.stamp(delivery.conversationId, turns);
-  return echoes.echoed(delivery.messageId);
+  return echoes.echoed(delivery.conversationId, delivery.messageId);
 }
 
 export async function injectViaTmux(
@@ -21334,7 +21334,7 @@ async function injectViaTmuxInner(
       submittedAt: receipt.pasteAt,
     });
     if (
-      echoes!.echoed(receipt.messageId) ||
+      echoes!.echoed(opts!.delivery!.conversationId, receipt.messageId) ||
       transcriptEchoes(
         echoes!,
         { ...opts!.delivery!, payload: sanitized },
@@ -21636,7 +21636,10 @@ async function injectViaTmuxInner(
         );
         delivery.journal.release(opts!.delivery!.messageId);
         // Never reached the agent: the next write's Enter records it afresh.
-        echoes!.forget(opts!.delivery!.messageId);
+        echoes!.forget(
+          opts!.delivery!.conversationId,
+          opts!.delivery!.messageId,
+        );
         prior = null;
         pasteAt = Date.now();
       }
@@ -33304,11 +33307,11 @@ async function deliverMessageIntoSession(
     try {
       delivered = await cloudAgents.deliver(conversationId, content);
     } catch (err) {
-      deliveryEchoLedger().withdraw(messageId);
+      deliveryEchoLedger().withdraw(conversationId, messageId);
       throw err;
     }
     if (!delivered) {
-      deliveryEchoLedger().withdraw(messageId);
+      deliveryEchoLedger().withdraw(conversationId, messageId);
       return tryAppServerDelivery();
     }
     await syncService.updateMessageStatus({
@@ -33789,7 +33792,8 @@ async function deliverMessageIntoSession(
         logDelivery(`Injected via ${termLabel} tty=${live.proc.tty}`);
         return true;
       } catch (err) {
-        if (handedOver) deliveryEchoLedger().withdraw(messageId);
+        if (handedOver)
+          deliveryEchoLedger().withdraw(conversationId, messageId);
         if (
           err instanceof PendingDeliveryHeldError ||
           err instanceof TerminalHoldError
@@ -42336,7 +42340,7 @@ async function main(): Promise<void> {
               `EXHAUSTED: msg=${msg._id.slice(0, 8)} conv=${msg.conversation_id.slice(0, 12)} submitted=${err.submitted} ${errMsg}`,
             );
             // Given up on: an open record would take a later send's echo with the same words.
-            deliveryEchoLedger().forget(msg._id);
+            deliveryEchoLedger().forget(msg.conversation_id, msg._id);
             // Never submitted: the pane is deaf, and the server may restart an
             // unattended seat and queue the message again as a new row.
             const refused = err.submitted
