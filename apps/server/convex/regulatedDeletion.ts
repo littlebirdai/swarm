@@ -34,10 +34,8 @@ import {
   artifactPlan,
   callPlan,
   conversationRowPlan,
-  purgeNestedTerminalWatch,
   teamDeletionSteps,
 } from "./lib/deletionPlans";
-import { purgeTerminalWatch } from "./lib/terminalWatchRows";
 import { isRecordingActive } from "@codecast/calls/callRecordings";
 import { retireTeam } from "./lib/teamRetire";
 
@@ -328,24 +326,6 @@ export const destroyPreview = query({
   },
 });
 
-async function purgeAnchorTerminalWatch(
-  ctx: any,
-  teamId: Id<"teams">,
-  counts: PurgeCounts,
-) {
-  const anchors = await ctx.db
-    .query("anchors")
-    .withIndex("by_team", (q: any) => q.eq("team_id", teamId))
-    .collect();
-  for (const anchor of anchors) {
-    if (anchor.status === "decommissioned" || !anchor.conversation_id) continue;
-    const conversation = await ctx.db.get(anchor.conversation_id);
-    if (!conversation) continue;
-    await purgeTerminalWatch(ctx.db, conversation._id, counts);
-    await purgeNestedTerminalWatch(ctx, conversation, counts);
-  }
-}
-
 /**
  * A team admin permanently deletes the team and all of its data: the BAA's
  * destroy-at-termination step. The caller types the team's name and the
@@ -361,8 +341,6 @@ export const destroyTeam = mutation({
     const team = await regulatedTeamAdmin(ctx, userId, args.team_id);
     if (args.confirm_name.trim() !== team.name.trim())
       refuse("Type the team name exactly to confirm");
-    const counts: PurgeCounts = {};
-    await purgeAnchorTerminalWatch(ctx, team._id, counts);
     const deletion_id = await startDeletion(ctx, {
       team,
       actorId: userId,
@@ -370,7 +348,6 @@ export const destroyTeam = mutation({
       targetId: String(team._id),
       targetLabel: team.name,
       roots: [{ plan: "team", id: String(team._id) }],
-      counts,
     });
     await retireTeam(ctx, team, userId, { keepTerminalRows: true });
     const me = await ctx.db.get(userId);

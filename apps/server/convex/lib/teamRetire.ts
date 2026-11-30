@@ -37,9 +37,7 @@ export async function retireTeam(
     invite_code_expires_at: now,
   });
   for (const m of memberships)
-    await endMembership(ctx, m.user_id, team._id, actorId, "team", {
-      keepTerminalRows,
-    });
+    await endMembership(ctx, m.user_id, team._id, actorId, "team");
   if (!keepTerminalRows)
     await ctx.scheduler.runAfter(0, internal.terminalWatch.purgeTeamRows, {
       team_id: team._id,

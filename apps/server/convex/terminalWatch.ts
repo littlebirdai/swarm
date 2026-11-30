@@ -17,6 +17,8 @@ import {
   deleteTerminalShare,
   deleteTerminalViewer,
   deleteTerminalWatchScreen,
+  purgeTerminalShare,
+  terminalShareRetired,
   terminalWatchScreen,
   terminalWatchViewers,
 } from "./lib/terminalWatchRows";
@@ -528,7 +530,9 @@ export const pruneExpired = internalMutation({
       .query("terminal_watch_screens")
       .withIndex("by_expiry", (q) => q.lte("expires_at", Date.now()))
       .take(500);
-    for (const screen of screens) await ctx.db.delete(screen._id);
+    for (const screen of screens)
+      if (!(await terminalShareRetired(ctx.db, screen.share)))
+        await ctx.db.delete(screen._id);
   },
 });
 
@@ -541,7 +545,7 @@ export const purgeTeamRows = internalMutation({
       .query("terminal_watch_shares")
       .withIndex("by_team", (q) => q.eq("team_id", args.team_id))
       .take(20);
-    for (const share of shares) await deleteTerminalShare(ctx.db, share);
+    for (const share of shares) await purgeTerminalShare(ctx.db, share);
     if (shares.length === 20)
       await ctx.scheduler.runAfter(
         0,

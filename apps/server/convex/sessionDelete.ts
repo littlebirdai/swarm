@@ -13,6 +13,7 @@ import { purgeTerminalWatch, terminalWatchRows } from "./lib/terminalWatchRows";
 import { purgeChildren, type PurgeCounts } from "./lib/purgeTree";
 import { mayDeleteRegulated, startDeletion } from "./regulatedDeletion";
 import { releaseSessionTaskClaim } from "./lib/taskClaims";
+import { nestedGroupOf } from "./lib/closeAside";
 
 // Deleting a session removes it for everyone: the agent is torn down like a
 // kill, the conversation row goes at once (the change-tracked db emits the
@@ -82,7 +83,7 @@ async function removedChildren(
   );
 }
 
-async function removedConversations(
+async function conversationsTheDeleteEnds(
   ctx: any,
   conv: { _id: Id<"conversations"> },
   ownerId: Id<"users">,
@@ -90,7 +91,10 @@ async function removedConversations(
   const found = [conv];
   for (let i = 0; i < found.length; i++)
     found.push(...(await removedChildren(ctx, found[i], ownerId)));
-  return found;
+  const ids = new Set(found.map((row) => String(row._id)));
+  for (const child of await nestedGroupOf(ctx, conv))
+    ids.add(String(child._id));
+  return [...ids] as Id<"conversations">[];
 }
 
 /** Delete one session and its nested subagent transcripts. Only the account
@@ -118,8 +122,8 @@ export async function deleteSessionAsOwner(
 
   const counts: PurgeCounts = {};
   if (regulatedTeam)
-    for (const row of await removedConversations(ctx, conv, ownerId))
-      await purgeTerminalWatch(ctx.db, row._id, counts);
+    for (const id of await conversationsTheDeleteEnds(ctx, conv, ownerId))
+      await purgeTerminalWatch(ctx.db, id, counts);
   await killConversation(
     ctx,
     ownerId,

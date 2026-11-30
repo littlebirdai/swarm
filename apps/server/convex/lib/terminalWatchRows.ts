@@ -60,7 +60,28 @@ export function terminalWatchViewers(
     .withIndex("by_share_user", (q) => q.eq("share", share));
 }
 
+async function teamRetired(db: DatabaseReader, teamId: Id<"teams">) {
+  return !!(await db.get(teamId))?.deleted_at;
+}
+
+export async function terminalShareRetired(
+  db: DatabaseReader,
+  shareId: Id<"terminal_watch_shares">,
+) {
+  const share = await db.get(shareId);
+  return !!share && (await teamRetired(db, share.team_id));
+}
+
 export async function deleteTerminalShare(
+  db: DatabaseWriter,
+  share: Doc<"terminal_watch_shares">,
+  counts?: PurgeCounts,
+) {
+  if (await teamRetired(db, share.team_id)) return;
+  await purgeTerminalShare(db, share, counts);
+}
+
+export async function purgeTerminalShare(
   db: DatabaseWriter,
   share: Doc<"terminal_watch_shares">,
   counts?: PurgeCounts,
@@ -86,6 +107,7 @@ export async function deleteTerminalWatchScreen(
   share?: Doc<"terminal_watch_shares">,
 ) {
   const current = share ?? (await db.get(screen.share));
+  if (current && (await teamRetired(db, current.team_id))) return;
   if (
     current &&
     (current.last_stream_requested_at === undefined ||
@@ -101,6 +123,7 @@ export async function deleteTerminalViewer(
   db: DatabaseWriter,
   viewer: Doc<"terminal_watch_viewers">,
 ) {
+  if (await terminalShareRetired(db, viewer.share)) return;
   await db.delete(viewer._id);
   const now = Date.now();
   const viewers = await terminalWatchViewers(db, viewer.share).collect();

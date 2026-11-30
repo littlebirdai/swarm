@@ -21,33 +21,13 @@ import {
   deleteCallFrameShares,
 } from "./callRecordingRuns";
 import { purgeThread } from "../threadReads";
-import { purgeTerminalWatch, terminalWatchRows } from "./terminalWatchRows";
-import { nestedGroupOf } from "./closeAside";
+import { terminalWatchRows } from "./terminalWatchRows";
 import { killConversation } from "./sessionRestartHelpers";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 
 const idOf = (row: any) => row._id;
 const workspaceOf = (team: any) => `team:${team._id}`;
-
-export async function purgeNestedTerminalWatch(
-  ctx: MutationCtx,
-  lead: Doc<"conversations">,
-  counts: PurgeCounts,
-): Promise<void> {
-  const seen = new Set([String(lead._id)]);
-  const queue = [lead];
-  while (queue.length) {
-    for (const child of await nestedGroupOf(ctx, queue.shift())) {
-      const id = String(child._id);
-      if (seen.has(id) || String(child.team_id) !== String(lead.team_id))
-        continue;
-      seen.add(id);
-      await purgeTerminalWatch(ctx.db, child._id, counts);
-      queue.push(child);
-    }
-  }
-}
 
 /** A node keyed by the parent's id. */
 function under(
@@ -197,7 +177,6 @@ function plans() {
       counts: PurgeCounts,
     ) => {
       if (row.status === "active") {
-        await purgeNestedTerminalWatch(ctx, row, counts);
         await killConversation(
           ctx,
           row.user_id,
@@ -339,6 +318,9 @@ function plans() {
   ];
 
   const teamSteps: PurgeNode[] = [
+    byTeam("terminal_watch_shares", "by_team", {
+      children: terminalWatchRows.children,
+    }),
     byTeam("conversations", "by_team_id", { ...conversation, page: 10 }),
     byTeam("transcripts", "by_team_started", { ...call, page: 10 }),
     byTeam("tasks", "by_team_id", { children: taskRows }),
@@ -368,9 +350,6 @@ function plans() {
       ],
     }),
     byWorkspace("workflow_runs", "by_workspace_updated"),
-    byTeam("terminal_watch_shares", "by_team", {
-      children: terminalWatchRows.children,
-    }),
     byTeam("decisions", "by_team_id"),
     byWorkspace("decisions", "by_workspace"),
     byTeam("patterns", "by_team_id"),

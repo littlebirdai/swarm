@@ -612,13 +612,20 @@ async function terminalBinding(
   owner: Id<"users">,
   watcher: Id<"users">,
   team: Id<"teams">,
-): Promise<void> {
-  await t.run(async (ctx: any) => {
+  shareFields: Record<string, unknown> = {},
+): Promise<Id<"terminal_watch_shares">> {
+  return t.run(async (ctx: any) => {
     const made = new Map<string, any>();
     const share = await row(
       ctx,
       "terminal_watch_shares",
-      { conversation_id: conv, team_id: team, owner_id: owner, bound_at: 1 },
+      {
+        conversation_id: conv,
+        team_id: team,
+        owner_id: owner,
+        bound_at: 1,
+        ...shareFields,
+      },
       made,
     );
     const later = Date.now() + 60_000;
@@ -634,6 +641,7 @@ async function terminalBinding(
       { share, expires_at: later, requested_at: 1 },
       made,
     );
+    return share;
   });
 }
 
@@ -690,6 +698,51 @@ describe("terminal watch rows in a regulated delete", () => {
       confirm_name: "Acme Health",
     });
     const d = await drain(t, deletionOf("team", String(teamA)));
+    expect(terminalCounts(d)).toEqual({ shares: 1, viewers: 1, screens: 1 });
+  });
+
+  test("a team destroy counts the rows that a viewer's leave and the expiry sweep would delete before the first pass", async () => {
+    const { t, admin, member, teamA, as } = await setup();
+    for (let c = 0; c < 12; c++) {
+      const conv = await conversation(t, admin, teamA);
+      await t.run(async (ctx: any) => {
+        for (let m = 0; m < 10; m++)
+          await row(ctx, "messages", { conversation_id: conv }, new Map());
+      });
+    }
+    const conv = await conversation(t, admin, teamA);
+    const share = await terminalBinding(t, conv, admin, member, teamA, {
+      bind_expires_at: 1,
+    });
+    await as(admin).mutation(api.regulatedDeletion.destroyTeam, {
+      team_id: teamA,
+      confirm_name: "Acme Health",
+    });
+    await as(member).mutation(api.terminalWatch.leave, {
+      conversation_id: conv,
+      share,
+    });
+    await t.mutation(internal.terminalWatch.pruneExpired, {});
+    const d = await drain(t, deletionOf("team", String(teamA)));
+    expect(d.passes).toBeGreaterThan(1);
+    expect(terminalCounts(d)).toEqual({ shares: 1, viewers: 1, screens: 1 });
+  });
+
+  test("a session delete counts the binding of a teammate that the kill takes down", async () => {
+    const { t, admin, member, teamA, as } = await setup();
+    const lead = await conversation(t, member, teamA, { status: "active" });
+    const teammate = await conversation(t, member, teamA, {
+      status: "active",
+      agent_team_name: "crew",
+      agent_name: "builder",
+      spawned_by_conversation_id: lead,
+    });
+    await terminalBinding(t, teammate, member, admin, teamA);
+    await as(admin).mutation(api.sessionDelete.deleteSession, {
+      conversation_id: lead,
+    });
+    const d = await drain(t, deletionOf("session", String(lead)));
+    expect(await t.run((ctx: any) => ctx.db.get(teammate))).not.toBeNull();
     expect(terminalCounts(d)).toEqual({ shares: 1, viewers: 1, screens: 1 });
   });
 
