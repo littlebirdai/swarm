@@ -22,7 +22,9 @@ import {
   type DurablePayload,
 } from "./provider-events";
 import { permissionChoice, permissionDisplay } from "./acp-input";
+import { acpCommand, resolveAcpProfile } from "./acp-profile";
 import { promptBlocks } from "./provider-input";
+import { deliveryClientId, providerReceipts } from "./provider-receipts";
 import {
   processError,
   rawFrames,
@@ -59,6 +61,7 @@ interface Turn {
   readonly request: SteerRequest;
   userText: string;
   userEmitted: boolean;
+  receiptCommitted: boolean;
   assistantText: string;
   assistantIndex: number;
 }
@@ -70,14 +73,19 @@ export const openAcp = Effect.fn("acp.open")(function* (
   spec: StartSpec | ResumeSpec,
   scope: Scope.Closeable,
 ) {
+  const profile = resolveAcpProfile(options.provider, options.acp);
+  if (!profile)
+    return yield* processError("invalid-options", "No ACP profile matches this provider");
+  const updateMethods = new Set(["session/update", ...(profile.updateMethods ?? [])]);
+  const receipts = yield* providerReceipts(
+    spec,
+    profile.capabilities.includes("own") ? options.receiptJournal : undefined,
+  );
   const transport = yield* ownProviderProcess(
     { ...options, env: options.env ?? {} },
     spec.cwd,
     scope,
-    {
-      name: "ACP",
-      command: ["grok", "agent", "stdio"],
-    },
+    { name: "ACP", command: acpCommand(profile) },
   );
 
   const events = yield* makeProviderEvents("ACP");
@@ -260,6 +268,26 @@ export const openAcp = Effect.fn("acp.open")(function* (
     }
   }
 
+  const confirmReceipt = Effect.fn("acp.confirmReceipt")(function* (
+    active: Turn,
+    itemSuffix: string,
+  ) {
+    if (active.receiptCommitted || !checkpoint) return;
+    const commit = receipts.observe(
+      () => checkpoint!,
+      active.id,
+      `${active.id}:${itemSuffix}`,
+      deliveryClientId(active.request.delivery_id),
+    );
+    if (!commit) return;
+    active.receiptCommitted = true;
+    const receipt = yield* commit;
+    if (receipt) {
+      yield* events.awaitSpace();
+      durable(emit, { kind: "receipt", body: receipt }, active.id);
+    }
+  });
+
   const receive = Effect.fn("acp.receive")(function* ({
     line,
     base64Fragment,
@@ -296,7 +324,9 @@ export const openAcp = Effect.fn("acp.open")(function* (
         );
         yield* events.awaitSpace();
         if (active?.rpcId === id) {
-          if (error || decoded._tag === "Failure")
+          if (error || decoded._tag === "Failure") {
+            if (!active.receiptCommitted)
+              receipts.reject(active.request.delivery_id);
             durable(emit, {
               kind: "error",
               body: {
@@ -307,6 +337,9 @@ export const openAcp = Effect.fn("acp.open")(function* (
                 retryable: false,
               },
             });
+          } else {
+            yield* confirmReceipt(active, "prompt");
+          }
           finishTurn(
             emit,
             active,
@@ -392,10 +425,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
           error: { code: -32601, message: "Unsupported ACP client request" },
         });
       }
-    } else if (
-      method === "session/update" ||
-      method === "_x.ai/session/update"
-    ) {
+    } else if (method !== undefined && updateMethods.has(method)) {
       const update = yield* Effect.result(
         Schema.decodeUnknownEffect(Update)(params),
       );
@@ -430,6 +460,13 @@ export const openAcp = Effect.fn("acp.open")(function* (
           if (!outOfTurn && !oversizedUser) {
             yield* events.awaitSpace();
             project(emit, payload, active);
+            if (
+              active &&
+              (payload.sessionUpdate === "user_message_chunk" ||
+                payload.sessionUpdate === "agent_message_chunk" ||
+                payload.sessionUpdate === "tool_call")
+            )
+              yield* confirmReceipt(active, payload.sessionUpdate);
           }
           return;
         }
@@ -522,6 +559,8 @@ export const openAcp = Effect.fn("acp.open")(function* (
   }
   const sessionId = established.success;
   checkpoint = sessionId;
+  for (const receipt of receipts.replay)
+    durable(emit, { kind: "receipt", body: receipt }, null);
 
   function validFence(expected: { run: number; fencing_token: string }) {
     return (
@@ -552,6 +591,14 @@ export const openAcp = Effect.fn("acp.open")(function* (
   ): Effect.fn.Return<DeliveryOutcome> {
     const preflight = checkSteer(request);
     if (preflight) return preflight;
+    const replay = receipts.retry(request.delivery_id);
+    if (replay) return replay;
+    const stored = yield* Effect.result(
+      receipts.find(sessionId, request.delivery_id),
+    );
+    if (stored._tag === "Failure")
+      return inDoubt("unknown", stored.failure.code, stored.failure.message);
+    if (stored.success) return { status: "duplicate", receipt: stored.success };
     const blocks = yield* Effect.result(
       Effect.tryPromise({
         try: (signal) => promptBlocks(request.input, signal, "ACP"),
@@ -583,12 +630,15 @@ export const openAcp = Effect.fn("acp.open")(function* (
         .send(() => {
           const beforeWrite = checkSteer(request);
           if (beforeWrite) return Result.fail(beforeWrite);
+          const reserved = receipts.reserve(request.delivery_id);
+          if (reserved) return Result.fail(reserved);
           const active: Turn = {
             id: `${spec.run}:${++turnNumber}`,
             rpcId: rpc.id,
             request,
             userText: "",
             userEmitted: false,
+            receiptCommitted: false,
             assistantText: "",
             assistantIndex: 0,
           };
@@ -612,7 +662,9 @@ export const openAcp = Effect.fn("acp.open")(function* (
     return inDoubt(
       "best-effort",
       "no-receipt",
-      "ACP does not record delivery IDs",
+      receipts.enabled
+        ? "ACP has not confirmed a journaled user message"
+        : "ACP does not record delivery IDs",
     );
   });
 
@@ -719,7 +771,11 @@ export const openAcp = Effect.fn("acp.open")(function* (
     processGone: transport.processGone,
     terminate: transport.terminate,
     getUnknownPayloadCount,
-    recoveredReceipts: [],
+    getPendingPrompts: () =>
+      [...prompts].flatMap(([id, { turnId }]) =>
+        turnId ? [{ id, turn: turnId }] : [],
+      ),
+    recoveredReceipts: receipts.recovered,
     events: events.events,
     unsubscribe: events.unsubscribe,
     steer,

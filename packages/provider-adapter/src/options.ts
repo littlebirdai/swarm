@@ -8,6 +8,7 @@ import type {
   Unsupported,
 } from "@codecast/provider-contract";
 import { isSupportedProviderVersion } from "./version";
+import { resolveAcpProfile, type AcpProfile } from "./acp-profile";
 
 export interface RawProviderFrame {
   readonly session: SessionScope["session"];
@@ -30,6 +31,7 @@ export interface AppServerPromptDetails {
 export interface ProviderAdapterOptions {
   readonly provider: ProviderIdentity;
   readonly command?: readonly [string, ...string[]];
+  readonly acp?: AcpProfile;
   readonly receiptJournal?: DeliveryReceiptJournal;
   readonly uniquePromptIds?: boolean;
   readonly codexApprovalHookCommand?: string;
@@ -53,28 +55,32 @@ export interface ProviderAdapterOptions {
 export function providerOffer({
   provider,
   receiptJournal,
+  acp,
 }: ProviderAdapterOptions): ProviderOffer {
+  if (process.platform === "win32") return { ...provider, capabilities: [] };
+  if (
+    !acp &&
+    (provider.agent === "codex" || provider.agent === "claude") &&
+    isSupportedProviderVersion(provider.agent, provider.version)
+  ) {
+    return {
+      ...provider,
+      capabilities: [
+        "own",
+        "steer-mid-turn",
+        "interrupt",
+        "prompts",
+        "resume",
+        ...(receiptJournal ? ["receipts" as const] : []),
+      ],
+    };
+  }
+  const profile = resolveAcpProfile(provider, acp);
+  const base = profile?.capabilities.filter((cap) => cap !== "receipts") ?? [];
   return {
     ...provider,
     capabilities:
-      process.platform === "win32"
-        ? []
-        : provider.agent === "grok" &&
-            isSupportedProviderVersion("grok", provider.version)
-          ? ["own", "interrupt", "prompts", "resume"]
-          : (provider.agent === "codex" &&
-                isSupportedProviderVersion("codex", provider.version)) ||
-              (provider.agent === "claude" &&
-                isSupportedProviderVersion("claude", provider.version))
-            ? [
-                "own",
-                "steer-mid-turn",
-                "interrupt",
-                "prompts",
-                "resume",
-                ...(receiptJournal ? ["receipts" as const] : []),
-              ]
-            : [],
+      base.includes("own") && receiptJournal ? [...base, "receipts"] : base,
   };
 }
 
