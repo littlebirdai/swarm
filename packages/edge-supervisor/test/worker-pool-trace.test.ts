@@ -211,6 +211,18 @@ function cell(
     : ["ready", "busy", "draining"].includes(slotStatus)
       ? 2
       : -1;
+  const timerOwners: Partial<Record<string, WorkerSlotStatus[]>> = {
+    B10: ["starting", "syncing"],
+    B13: ["ready", "busy", "draining"],
+    C4: ["restarting"],
+    C5: ["restarting"],
+  };
+  const hasTimer =
+    (timerOwners[row] ?? ["starting", "syncing", "restarting"]).includes(
+      slotStatus,
+    ) ||
+    (["A7", "B4"].includes(row) &&
+      ["ready", "busy", "draining"].includes(slotStatus));
   Object.assign(state.workers[0], {
     status: slotStatus,
     generation: identity.generation,
@@ -218,12 +230,7 @@ function cell(
     pushedVersion: 2,
     retryAtMs: row === "C4" ? 25 : 0,
     lastHeartbeatMs: ["B8", "B9Wall", "B9Gap"].includes(row) ? -10_000 : 0,
-    timer:
-      ["starting", "syncing", "restarting"].includes(slotStatus) ||
-      (["A7", "B4", "B13"].includes(row) &&
-        ["ready", "busy", "draining"].includes(slotStatus))
-        ? 1
-        : undefined,
+    timer: hasTimer ? 1 : undefined,
     inflight: occupied
       ? [
           {
@@ -235,12 +242,20 @@ function cell(
       : [],
   });
   const before = structuredClone(state);
-  const next = transitionWorkerPool(state, event, config, 10, 3);
+  const delivered =
+    row === "B1" && event.type === "fault" && slotStatus !== "starting"
+      ? { ...event, generation: 1 }
+      : event;
+  const next = transitionWorkerPool(state, delivered, config, 10, 3);
   expect(state).toEqual(before);
   if (row.startsWith("B9") && (status === "running" || status === "draining")) {
     expect(next.state.wakeUntil).toBe(
       10 + Math.max(config.wakeGraceMs, 2 * config.heartbeatIntervalMs),
     );
+    if (
+      ["starting", "syncing", "ready", "busy", "draining"].includes(slotStatus)
+    )
+      expect(next.state.workers[0].lastHeartbeatMs).toBe(10);
   }
   if (row === "B6Mark" && (slotStatus === "ready" || slotStatus === "busy"))
     expect(next.state.workers[0].marked).toBe(true);
@@ -318,7 +333,7 @@ const expected: Record<string, string> = {
   A8: "stopped/stopped | stopped/stopped | stopped/stopped clearSlot terminate | stopped/stopped clearSlot terminate | stopped/stopped terminate | stopped/stopped terminate clearJob unavailable | stopped/stopped clearSlot | stopped/stopped | stopped/stopped terminate clearJob unavailable | -",
   A9: "- | - | - | push3 | push3 ackTimer | push3 ackTimer | - | - | - | -",
   A10: "- | - | - | - | - | - | - | - | - | -",
-  B1: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | running/restarting terminate restart | running/restarting terminate clearJob unavailable restart | - | - | stopped/stopped terminate clearJob unavailable | -",
+  B1: "- | - | running/restarting clearSlot terminate restart | - | - | - | - | - | - | -",
   B2: "- | - | running/syncing push2 | - | - | - | - | - | - | -",
   B3: "- | - | - | running/ready clearSlot | - | - | - | - | - | -",
   B4: "- | - | - | ackTimer | ackTimer | ackTimer | - | - | - | -",
@@ -329,16 +344,16 @@ const expected: Record<string, string> = {
   B8: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | running/restarting terminate restart | running/restarting terminate clearJob unavailable restart | - | - | stopped/stopped terminate clearJob unavailable | -",
   B9Wall: "- | - | - | - | - | - | - | - | - | -",
   B9Gap: "- | - | - | - | - | - | - | - | - | -",
-  B10: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | - | - | running/stopped clearSlot | - | - | -",
+  B10: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | - | - | - | - | - | -",
   B11: "- | - | - | - | - | - | - | - | - | -",
-  B13: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate clearJob unavailable restart | running/stopped clearSlot | - | - | -",
+  B13: "- | - | - | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate clearJob unavailable restart | - | - | - | -",
   B12: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | running/restarting terminate restart | running/restarting terminate clearJob unavailable restart | - | - | stopped/stopped terminate clearJob unavailable | -",
   B14: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | running/restarting terminate restart | running/restarting terminate clearJob unavailable restart | - | - | stopped/stopped terminate clearJob unavailable | -",
   C1: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | running/restarting terminate restart | running/restarting terminate clearJob unavailable restart | - | - | stopped/stopped terminate clearJob unavailable | -",
   C2: "- | - | running/restarting clearSlot terminate wakeRestart | running/restarting clearSlot terminate wakeRestart | running/restarting terminate wakeRestart | running/restarting terminate clearJob unavailable wakeRestart | - | - | stopped/stopped terminate clearJob unavailable | -",
   C3: "- | - | stopped/stopped clearSlot terminate fault | stopped/stopped clearSlot terminate fault | stopped/stopped terminate fault | stopped/stopped terminate clearJob unavailable fault | - | - | stopped/stopped terminate clearJob unavailable | -",
-  C4: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | - | - | clearSlot earlyRestart | - | - | -",
-  C5: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | - | - | running/starting clearSlot spawn readyTimer | - | - | -",
+  C4: "- | - | - | - | - | - | clearSlot earlyRestart | - | - | -",
+  C5: "- | - | - | - | - | - | running/starting clearSlot spawn readyTimer | - | - | -",
   C6: "- | - | running/restarting clearSlot terminate restart | running/restarting clearSlot terminate restart | running/restarting terminate restart | running/restarting terminate clearJob unavailable restart | - | - | stopped/stopped terminate clearJob unavailable | -",
   D1: "- | - | - | - | - | running/ready clearJob resolve | - | - | stopped/stopped clearJob resolve terminate | -",
   D2: "- | - | - | - | - | running/ready clearJob operation_failed | - | - | stopped/stopped clearJob operation_failed terminate | -",
@@ -381,5 +396,44 @@ for (const [row, event] of Object.entries(rows)) {
       );
       expect(next.actions).toEqual(actions);
     });
+  });
+}
+
+for (const [row, slotStatus, outcome] of [
+  ["B8", "ready", "ignore"],
+  ["B10", "starting", "uncounted"],
+  ["B13", "ready", "uncounted"],
+  ["C1", "ready", "uncounted"],
+  ["B1", "starting", "counted"],
+  ["B12", "ready", "counted"],
+  ["C6", "ready", "counted"],
+] as const) {
+  test(`${row} in a wake window applies the event's crash policy`, () => {
+    const state = createInitialWorkerPoolState(config);
+    state.status = "running";
+    state.wakeUntil = 100;
+    state.nextToken = 1;
+    Object.assign(state.workers[0], {
+      status: slotStatus,
+      generation: identity.generation,
+      timer: 1,
+      lastHeartbeatMs: -10_000,
+    });
+    const next = transitionWorkerPool(state, rows[row], config, 10, 3);
+    const ignored = outcome === "ignore";
+    expect([next.state.status, next.state.workers[0].status]).toEqual([
+      "running",
+      ignored ? "ready" : "restarting",
+    ]);
+    expect(next.state.crashes).toEqual(outcome === "counted" ? [10] : []);
+    expect(next.actions).toEqual(
+      ignored
+        ? []
+        : [
+            action.clearSlot,
+            action.terminate,
+            outcome === "uncounted" ? action.wakeRestart : action.restart,
+          ],
+    );
   });
 }
