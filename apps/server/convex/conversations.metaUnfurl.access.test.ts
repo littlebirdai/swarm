@@ -31,6 +31,7 @@ function tables(convExtra: Record<string, any> = {}): Record<string, any[]> {
         status: "active",
         project_path: "/Users/owner/secret",
         message_count: 5,
+        share_token_at: Date.now(),
         ...convExtra,
       },
     ],

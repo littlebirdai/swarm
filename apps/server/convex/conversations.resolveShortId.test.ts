@@ -88,6 +88,7 @@ describe("resolveConversationForViewer", () => {
   test("guest resolves a short id when PRESENTING the conversation's share token", async () => {
     const db = fixtures();
     db._tables.conversations[0].share_token = "tok_1";
+    db._tables.conversations[0].share_token_at = Date.now();
     const result = await resolveConversationForViewer(
       { db },
       "jx7666x",
@@ -103,6 +104,7 @@ describe("resolveConversationForViewer", () => {
   test("issue #27: a guest with only the short id is denied even when a share token exists", async () => {
     const db = fixtures();
     db._tables.conversations[0].share_token = "tok_1";
+    db._tables.conversations[0].share_token_at = Date.now();
     const result = await resolveConversationForViewer({ db }, "jx7666x", null);
     expect(result).toEqual({ access_level: "denied", conversation_id: null });
   });

@@ -93,6 +93,7 @@ export const conversationFields = {
   ),
   status: v.union(v.literal("active"), v.literal("completed")),
   share_token: v.optional(v.string()),
+  share_token_at: v.optional(v.number()),
   // The owner lets anonymous viewers of the share link suggest messages
   // (guestSuggestions.ts). Each one waits for the owner to send it.
   guest_suggestions: v.optional(v.boolean()),

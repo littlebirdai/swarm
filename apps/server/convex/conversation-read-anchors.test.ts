@@ -38,7 +38,7 @@ async function setup() {
       user_id: guest,
       conversation_id: conversation,
       token: "read-token",
-      created_at: 100,
+      used_at: 100,
     });
     return {
       owner,

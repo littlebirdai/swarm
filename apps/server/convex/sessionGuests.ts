@@ -23,6 +23,7 @@ import {
 } from "@codecast/calls/callGuests";
 import { emitNotification } from "./notificationRouter";
 import { sha256Hex } from "./lib/hash";
+import { shareLinkLive } from "./lib/share-link-life.rules";
 import { newSlug } from "./lib/slug";
 
 export const GUEST_SUGGESTION_MAX_CHARS = 8000;
@@ -49,7 +50,11 @@ async function openConversation(
 ): Promise<Doc<"conversations"> | null> {
   const id = ctx.db.normalizeId("conversations", conversationId);
   const conversation = id ? await ctx.db.get(id) : null;
-  if (!conversation?.share_token || conversation.share_token !== shareToken)
+  if (
+    !conversation?.share_token ||
+    conversation.share_token !== shareToken ||
+    !(await shareLinkLive(ctx.db, conversation))
+  )
     return null;
   return conversation.guest_suggestions ? conversation : null;
 }

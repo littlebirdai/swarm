@@ -5,6 +5,10 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
 import { checkConversationAccess } from "./privacy";
 import { claimShareToken } from "./lib/shareToken";
+import {
+  conversationForShareToken,
+  shareLinkLive,
+} from "./lib/share-link-life.rules";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 import {
   formatSlugAsTitle,
@@ -45,8 +49,8 @@ export const generateShareLink = mutation({
     if (!isOwner) {
       throw new Error("Unauthorized: can only share your own conversations");
     }
-    if (conversation.share_token) {
-      return conversation.share_token;
+    if (await shareLinkLive(ctx.db, conversation)) {
+      return conversation.share_token!;
     }
     const shareToken = generateShareToken();
     await claimShareToken(
@@ -159,10 +163,10 @@ export const redeemShareToken = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
-    const conversation = await ctx.db
-      .query("conversations")
-      .withIndex("by_share_token", (q) => q.eq("share_token", args.share_token))
-      .first();
+    const conversation = await conversationForShareToken(
+      ctx.db,
+      args.share_token,
+    );
     if (!conversation) return null;
     const existing = await ctx.db
       .query("share_redemptions")
@@ -170,21 +174,14 @@ export const redeemShareToken = mutation({
         q.eq("conversation_id", conversation._id).eq("user_id", userId),
       )
       .first();
-    if (existing) {
-      if (existing.token !== args.share_token) {
-        await ctx.db.patch(existing._id, {
-          token: args.share_token,
-          created_at: Date.now(),
-        });
-      }
-    } else {
+    const use = { token: args.share_token, used_at: Date.now() };
+    if (existing) await ctx.db.patch(existing._id, use);
+    else
       await ctx.db.insert("share_redemptions", {
         conversation_id: conversation._id,
         user_id: userId,
-        token: args.share_token,
-        created_at: Date.now(),
+        ...use,
       });
-    }
     await recordAuthorityEvent(ctx, {
       kind: "share_link_redeemed",
       actor_user_id: userId,
@@ -202,14 +199,11 @@ export const getSharedConversationMeta = query({
     share_token: v.string(),
   },
   handler: async (ctx, args) => {
-    const conversations = await ctx.db
-      .query("conversations")
-      .withIndex("by_share_token", (q) => q.eq("share_token", args.share_token))
-      .collect();
-
-    if (conversations.length === 0) return null;
-
-    const conversation = conversations[0];
+    const conversation = await conversationForShareToken(
+      ctx.db,
+      args.share_token,
+    );
+    if (!conversation) return null;
     const user = await ctx.db.get(conversation.user_id);
 
     const messages = await ctx.db

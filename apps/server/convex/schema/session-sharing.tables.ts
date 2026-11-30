@@ -73,8 +73,10 @@ export const sessionSharingTables = {
     conversation_id: v.id("conversations"),
     user_id: v.id("users"),
     token: v.string(),
-    created_at: v.number(),
-  }).index("by_conversation_user", ["conversation_id", "user_id"]),
+    used_at: v.number(),
+  })
+    .index("by_conversation_user", ["conversation_id", "user_id"])
+    .index("by_conversation_used", ["conversation_id", "used_at"]),
 
   // One teammate the session's owner let read it by @mentioning them in a
   // comment (Alex, 2026-11-14: "the mention shares it"). Read access only, the

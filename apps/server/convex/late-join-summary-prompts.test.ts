@@ -379,7 +379,7 @@ test("withholds permission details from share-link viewers and redacts secrets f
       user_id: f.outsider,
       conversation_id: f.privateConv,
       token: "share-secret-1",
-      created_at: BASE_TIME,
+      used_at: BASE_TIME,
     });
     await db.insert("pending_permissions", {
       conversation_id: f.privateConv,
@@ -438,7 +438,7 @@ test("does not return a generic fenced_turn Question prompt to a share-link view
       user_id: f.outsider,
       conversation_id: conv,
       token: "share-fenced-q",
-      created_at: BASE_TIME,
+      used_at: BASE_TIME,
     });
     const anchorMsg = await db
       .query("messages")

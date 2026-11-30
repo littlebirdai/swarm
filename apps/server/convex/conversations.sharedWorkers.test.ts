@@ -40,13 +40,16 @@ async function setup(
       session_id: crypto.randomUUID(),
       title: "Parent",
       share_token: PARENT_TOKEN,
+      share_token_at: Date.now(),
     } as any);
     const link = child.link ?? "parent";
     const worker = await ctx.db.insert("conversations", {
       ...base,
       session_id: crypto.randomUUID(),
       title: "Pandora research",
-      ...(child.share_token ? { share_token: child.share_token } : {}),
+      ...(child.share_token
+        ? { share_token: child.share_token, share_token_at: Date.now() }
+        : {}),
       ...(link === "parent"
         ? { parent_conversation_id: parent, is_subagent: true }
         : link === "spawned_by"

@@ -44,7 +44,7 @@ async function world(fields: { agent_type?: string } = {}) {
       conversation_id: conversation,
       user_id: guest,
       token: "participant-link",
-      created_at: 1,
+      used_at: 1,
     });
     return { team, owner, teammate, guest, stranger, duplicate, conversation };
   });

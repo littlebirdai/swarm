@@ -56,7 +56,7 @@ test("only the owner receives a steer observation, and collaborators see who can
       conversation_id: f.conversation,
       user_id: sender,
       token: "turn-share",
-      created_at: start,
+      used_at: start,
     });
     await db.insert("session_participants", {
       conversation_id: f.conversation,

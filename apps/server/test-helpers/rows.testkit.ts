@@ -55,6 +55,7 @@ export function fixtureRows(db: DatabaseWriter, seed: string) {
         message_count: 0,
         is_private: true,
         status: "active",
+        ...(fields.share_token ? { share_token_at: Date.now() } : {}),
         ...fields,
       });
     },
