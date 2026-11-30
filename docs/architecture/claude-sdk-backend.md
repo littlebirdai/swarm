@@ -22,10 +22,9 @@ version, account and models.
 
 ## Fenced Claude sessions
 
-A fresh local Claude session runs on the fenced delivery rail, through the
-owned Agent SDK runtime of the provider adapter, whenever the daemon boot owns
-Claude (`owned_agents` holds `claude`). The account-level backend switch was
-deleted.
+A fresh local, project-backed Claude session runs on the fenced delivery rail
+through the provider adapter's Agent SDK when the current daemon boot reports
+Claude as `owned`.
 
 The daemon runs a fenced Claude session in the owned pilot, not in an SDK host
 process. The Claude profile (`apps/cli/src/execution/claude-owned-profile.ts`)
@@ -37,14 +36,10 @@ process stops. The next daemon boot resumes the session with `--resume` when
 Claude has written its transcript. Otherwise it starts the same session ID
 again.
 
-The daemon reports Claude as an owned agent only when the installed Claude
-Code is the version that the adapter accepts. It runs `claude --version` once
-when the fenced runtime starts, with a time limit of 10 seconds
-(`apps/cli/src/execution/owned-agent-version.ts`). A different version, a
-missing binary, an unreadable answer or a timeout keeps Claude out of the boot's
-`owned_agents`. The server then keeps every new Claude launch on that device on
-the legacy start. A CLI update restarts the daemon, which checks again. A
-Claude update while the daemon runs is not checked until the next restart.
+The daemon checks `claude --version` at startup and when the binary changes.
+It reports Claude as `owned` when the version is in the adapter's supported range.
+An unsupported or unverified installation gives a fresh launch a visible
+error. An existing child on the current boot keeps running across a downgrade.
 
 Claude writes its own transcript file. The daemon binds the Claude session ID
 to the conversation before Claude starts, as it does for an SDK host session.

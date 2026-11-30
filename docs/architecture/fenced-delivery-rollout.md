@@ -47,12 +47,11 @@ to that sender and a verified open turn. See [Edge events](edge-events.md).
 An owned runtime is a pair of an agent and a transport that the daemon drives
 through the provider adapter. Codex uses `app-server`. Claude Code uses `sdk`.
 `OWNED_RUNTIMES` in `packages/agent-clients/src/executionBinding.ts` holds each
-pair and its checkpoint handle prefix. The daemon boot registers the set of
-agents that it owns (`owned_agents`). The server enrolls a fresh local launch
-of an agent only when the registered boot owns that agent. A person who chose
-Terminal for Claude sessions keeps the tmux start for Claude. The same set
-controls the boot check when a start is claimed, the owned inbox in the work
-feed, and a device move destination. A ready binding with the steer baton must
+pair and its checkpoint handle prefix. The daemon boot registers each agent's
+version check status in `agent_statuses`. The server enrolls fresh local
+launches, new epochs and device move destinations when the agent is `owned`.
+Ready bindings on the current boot keep their work feed and prompt answers
+across a status change. A ready binding with the steer baton must
 have the transport and the handle prefix of its owned agent. The run lease
 renewal writes the session heartbeat for each owned runtime. The daemon
 registers Codex and Claude Code. Each owned agent has a runtime profile in the
