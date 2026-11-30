@@ -143,7 +143,9 @@ export const unpinFromProfile = mutation({
       throw new Error("Unauthorized: can only unpin your own conversations");
     await ctx.db.patch(args.conversation_id, {
       profile_pinned_at: undefined,
-      ...(conversation.share_token ? { share_token_at: Date.now() } : {}),
+      ...(conversation.profile_pinned_at && conversation.share_token
+        ? { share_token_at: Date.now() }
+        : {}),
     });
     return { pinned: false };
   },
@@ -321,6 +323,7 @@ export const getConversationPublic = query({
       access_level: accessLevel,
       conversation: {
         ...conversationForAccess(conversation, accessLevel),
+        share_token: (await liveShareToken(ctx.db, conversation)) ?? undefined,
         title,
         messages: sortedMessages,
         user: conversationAuthorForAccess(user, accessLevel),

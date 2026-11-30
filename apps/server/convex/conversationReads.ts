@@ -139,6 +139,7 @@ export const getConversation = query({
 
     return sanitizeConvexObjectKeys({
       ...conversationForAccess(conversation, accessLevel),
+      share_token: (await liveShareToken(ctx.db, conversation)) ?? undefined,
       title,
       messages: sortedMessages,
       user: conversationAuthorForAccess(user, accessLevel),

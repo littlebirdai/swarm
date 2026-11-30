@@ -113,3 +113,43 @@ test("a message link made after expiry links a new session token, and the old on
   expect(fresh).not.toBe(LINK);
   expect(shared?.conversationShareToken).toBe(fresh);
 });
+
+test("unpinning a session that was never pinned leaves an expired link expired", async () => {
+  const w = await world();
+  w.at(8 * DAY);
+  await w.as(w.ids.owner).mutation(api.conversationSharing.unpinFromProfile, {
+    conversation_id: w.ids.conversation,
+  });
+  expect((await w.meta())?.share_token).toBeNull();
+});
+
+test("every conversation read hands out only a live token, and a summary reader gets none", async () => {
+  const w = await world();
+  const team = await w.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "share-link-expiry-team");
+    const team = await rows.team();
+    await rows.membership(w.ids.owner, team, { visibility: "summary" });
+    await rows.membership(w.ids.viewer, team);
+    await db.patch(w.ids.conversation, {
+      team_id: team,
+      is_private: false,
+      team_visibility: "summary",
+    });
+    return team;
+  });
+  const read = (user: Id<"users">) =>
+    w.as(user).query(api.conversationReads.getConversation, {
+      conversation_id: w.ids.conversation,
+    });
+  const pub = () =>
+    w.as(w.ids.owner).query(api.conversationSharing.getConversationPublic, {
+      conversation_id: w.ids.conversation,
+    });
+  expect((await read(w.ids.owner))?.share_token).toBe(LINK);
+  expect((await pub()).conversation?.share_token).toBe(LINK);
+  expect(await read(w.ids.viewer)).not.toHaveProperty("share_token");
+  w.at(8 * DAY);
+  expect((await read(w.ids.owner))?.share_token).toBeUndefined();
+  expect((await pub()).conversation?.share_token).toBeUndefined();
+  void team;
+});

@@ -298,6 +298,8 @@ export async function summaryOnlyConversation(
 /** Conversation fields that quote the conversation itself: a teammate who
  *  sees a session as a summary never gets them. */
 const SUMMARY_HIDDEN_CONVERSATION_FIELDS = [
+  "share_token",
+  "share_token_at",
   "first_prompt",
   "last_message_preview",
   "image_preview_url",
