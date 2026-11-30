@@ -26,10 +26,7 @@ import { hashToken } from "./apiTokens";
 
 const [HOST, MATE] = await serverTest().run(async ({ db }) => {
   const rows = fixtureRows(db, "live flow owners");
-  return Promise.all([
-    rows.user({ name: "Host" }),
-    rows.user({ name: "Teammate" }),
-  ]);
+  return Promise.all([rows.user(), rows.user()]);
 });
 const TEAM = "teams_acme" as any;
 const NOW = Date.now();

@@ -81,7 +81,8 @@ describe("orgRoles.create", () => {
       ],
     });
     const role = { team_id: TEAM, scope_type: "team" };
-    expect(await resolveScopeRef(ctxOf(db), role, "project:test")).toEqual({
+    const scope = await resolveScopeRef(ctxOf(db), role, "project:test");
+    expect({ ...scope, id: String(scope.id) }).toEqual({
       kind: "project",
       id: "projects_test",
     });
@@ -615,7 +616,9 @@ describe("orgRoles.reparentSession + retire", () => {
       [ME, MATE].sort(),
     );
     expect(db._tables.conversations[0].owner_user_id).toBe(MATE);
-    expect(res.reports_to).toEqual({
+    const recipient = res.reports_to;
+    if (recipient?.kind !== "user") throw new Error("Expected a person");
+    expect({ ...recipient, user_id: String(recipient.user_id) }).toEqual({
       kind: "user",
       user_id: MATE,
       name: "Mate",
@@ -647,7 +650,7 @@ describe("orgRoles.reparentSession + retire", () => {
       session_id: "sess1",
       target: { kind: "user", owners: ["mate@x.ai"], mode: "remove" },
     });
-    expect(gone.removed).toEqual([MATE]);
+    expect(gone.removed.map(String)).toEqual([MATE]);
     expect(db._tables.conversations[0].owner_user_id).toBe(ME);
     expect(gone.told).toEqual({ sessions: 1, roles: 0 });
   });
@@ -712,7 +715,7 @@ describe("orgRoles.reparentSession + retire", () => {
       session_id: "sess1",
       target: { kind: "user", owners: ["mate@x.ai"] },
     });
-    expect(set.removed).toEqual([ME]);
+    expect(set.removed.map(String)).toEqual([ME]);
   });
 
   test("a session too stale to wake is not woken for one sentence: the line waits and rides its next turn", async () => {
@@ -1451,9 +1454,9 @@ describe("org.roles", () => {
       roles.anchors.map((a: any) => without(a, ANCHOR_LIVE_FIELDS)),
     ).toEqual(tree.anchors.map((a: any) => without(a, ANCHOR_LIVE_FIELDS)));
     // Members as identity: the same people, without presence or sessions.
-    expect(roles.people).toEqual(
-      tree.people.map((p: any) => without(p, ["presence", ...SESSION_FIELDS])),
-    );
+    expect(
+      tree.people.map((p) => p && without(p, ["presence", ...SESSION_FIELDS])),
+    ).toEqual(roles.people);
     expect(
       roles.roles.find((r: any) => r.handle === "growth")!.scope_names.projects,
     ).toEqual([{ id: "projects_a", title: "Alpha", short_id: "pj-1" }]);

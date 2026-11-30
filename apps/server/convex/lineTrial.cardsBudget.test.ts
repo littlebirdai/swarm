@@ -9,8 +9,10 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
+import { api } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
 import { CARDS_CAP, cards } from "./lineTrial";
+import { requireFixtureHandler } from "../test-helpers/database.testkit";
 
 setDefaultTimeout(300_000);
 
@@ -214,18 +216,30 @@ describe("lineTrial.cards (ct-73205: the line page's feeder timed out at 3s)", (
   test(`one call over a workspace with ${RECENT} recent and ${WAITING} waiting cards reads at most ${READ_BUDGET} documents`, async () => {
     const { t, owner, team } = await seedBacklog();
     const counter = { reads: 0, calls: 0 };
-    const out = await t.run(async (ctx) => {
+    const out: unknown = await t.run(async (ctx) => {
       const counted = { ...ctx, db: countingDb(ctx.db, counter) };
-      return (cards as any)._handler(counted, {
+      return requireFixtureHandler(cards)(counted, {
         user_id: owner,
         workspace: "team",
         team_id: team,
       });
     });
     // Capped explicitly: the cards it owes come first, newest first, and the oldest waiting ones are left out.
-    expect(out.length).toBe(CARDS_CAP);
-    expect(out.every((c: any) => c.status === "waiting")).toBe(true);
-    expect(out.map((c: any) => c.short_id)).toEqual(
+    if (!Array.isArray(out)) throw new Error("Expected cards");
+    expect(out).toHaveLength(CARDS_CAP);
+    expect(
+      out.map((card: unknown) => {
+        if (
+          typeof card !== "object" ||
+          card === null ||
+          !("short_id" in card) ||
+          !("status" in card)
+        )
+          throw new Error("Expected a card with a short ID and status");
+        expect(card.status).toBe("waiting");
+        return card.short_id;
+      }),
+    ).toEqual(
       Array.from({ length: CARDS_CAP }, (_, k) => `tc-${WAITING - 1 - k}`),
     );
     console.log(
@@ -334,14 +348,13 @@ describe("lineTrial.cards (ct-73205: the line page's feeder timed out at 3s)", (
       });
       return { owner, team };
     });
-    const out = await t.run((ctx) =>
-      (cards as any)._handler(ctx, {
-        user_id: owner,
+    const out = await t
+      .withIdentity({ subject: `${owner}|test` })
+      .query(api.lineTrial.cards, {
         workspace: "team",
         team_id: team,
-      }),
-    );
-    const byId = new Map(out.map((c: any) => [c.short_id, c]));
+      });
+    const byId = new Map(out.map((c) => [c.short_id, c]));
     expect((byId.get("tc-1") as any)?.cited).toEqual([
       { signal: "sg-gone", state: "missing" },
     ]);
@@ -437,15 +450,14 @@ describe("lineTrial.cards (ct-73205: the line page's feeder timed out at 3s)", (
       for (let i = 2; i <= CARDS_CAP + 10; i++) await card(busy, i);
       return { owner, team, quiet };
     });
-    const out = await t.run((ctx) =>
-      (cards as any)._handler(ctx, {
-        user_id: owner,
+    const out = await t
+      .withIdentity({ subject: `${owner}|test` })
+      .query(api.lineTrial.cards, {
         workspace: "team",
         team_id: team,
         project: String(quiet),
         limit: 1,
-      }),
-    );
-    expect(out.map((c: any) => c.short_id)).toEqual(["tc-1", "tc-0"]);
+      });
+    expect(out.map((c) => c.short_id)).toEqual(["tc-1", "tc-0"]);
   });
 });

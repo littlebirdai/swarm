@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 // Evidence attaches at the station (docs/architecture/the-line.md L6): a
 // publish with --task stamps the task and its station, a publish from a bound
 // session attaches without a flag, a handoff attaches an existing page by
@@ -330,7 +331,11 @@ describe("L6 evidence binding at publish", () => {
   test("--plan alone attaches to the plan; a publish from a bound session attaches to its active task without a flag", async () => {
     const { ctx } = await fixtures();
     const plan = await resolveEvidenceBinding(ctx, OWNER, { plan: "pl-1" });
-    expect(plan.binding).toEqual({ plan_id: PLAN, plan_short_id: "pl-1" });
+    const binding = requireFixture(plan.binding, "a plan binding");
+    expect({ ...binding, plan_id: String(binding.plan_id) }).toEqual({
+      plan_id: PLAN,
+      plan_short_id: "pl-1",
+    });
     const bound = await resolveEvidenceBinding(ctx, OWNER, {
       session_conversation_id: S1,
     });

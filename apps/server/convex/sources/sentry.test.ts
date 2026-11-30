@@ -431,9 +431,10 @@ describe("webhook payloads", () => {
 
 describe("issue detail", () => {
   test("frames keep the product's own and the throwing one, with the stopped line and no locals", () => {
-    const frames = trimFrames(
-      latestEvent.entries[0].data!.values![0].stacktrace.frames,
-    );
+    const exception = latestEvent.entries[0].data?.values?.[0];
+    if (!exception || !("stacktrace" in exception) || !exception.stacktrace)
+      throw new Error("Expected a stack trace in the event");
+    const frames = trimFrames(exception.stacktrace.frames);
     expect(frames).toEqual([
       {
         file: "app/routes/home.tsx",
@@ -1686,7 +1687,7 @@ describe("status writes route to where the status lives", () => {
     };
     return { ctx, calls };
   };
-  const native = { short_id: "eg-1" };
+  const native = { short_id: "eg-1", external: undefined };
   const mirrored = {
     short_id: "eg-2",
     external: { provider: "sentry", id: "4567" },

@@ -810,7 +810,6 @@ describe("org.analysisInputs", () => {
           content: "Working pr-1 now; the billing task waits.",
           timestamp: NOW - H,
         },
-        // A tool result naming the project is not a word anyone wrote.
         {
           _id: "messages_3",
           conversation_id: "conversations_old",
@@ -1635,7 +1634,6 @@ describe("org.analysisInputs", () => {
           started_at: NOW - 44 * D,
           message_count: 2800,
         },
-        // Another team's routine session: never ours.
         {
           ...base,
           _id: "conversations_other",
@@ -2245,8 +2243,6 @@ describe("org.analysisInputs", () => {
       "tasks",
       "templates",
     ]);
-    // The activity block is its own slice (S9): areas, people and stale lists.
-    expect(whole.activity).toBeDefined();
     expect(
       Object.keys(
         requireFixture(whole.activity, "organization activity").stale,

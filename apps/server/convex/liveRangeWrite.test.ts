@@ -14,6 +14,7 @@ import {
   foldOps,
   toElement,
   type ArtifactOp,
+  type ElementState,
 } from "@codecast/artifacts/core";
 import { buildModel, sortOps, workbookFor } from "@codecast/artifacts/sheets";
 
@@ -184,27 +185,22 @@ describe("two sorts of one sheet at once", () => {
     const expected = buildModel(
       [
         ...foldOps(
-          new Map(
-            [...base.byId.get("S")!.cells.values()]
-              .map((el) => [
+          new Map<string, ElementState>([
+            ...[...base.byId.get("S")!.cells.values()].map(
+              (el): [string, ElementState] => [
                 el.key,
                 {
                   kind: "cell",
-                  fields: { input: el.input },
+                  fields: el.input === undefined ? {} : { input: el.input },
                   deleted: false,
-                } as any,
-              ])
-              .concat([
-                [
-                  "tab:S",
-                  {
-                    kind: "tab",
-                    fields: { name: "S", order: 0 },
-                    deleted: false,
-                  } as any,
-                ],
-              ]),
-          ),
+                },
+              ],
+            ),
+            [
+              "tab:S",
+              { kind: "tab", fields: { name: "S", order: 0 }, deleted: false },
+            ],
+          ]),
           want,
         ),
       ].map(([k, st]) => toElement(k, st)),

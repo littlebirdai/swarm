@@ -52,13 +52,15 @@ test("handoff keeps owner writes in trigger order and repairs the kind after the
   await t.run(async (ctx) => {
     const writes: unknown[] = [];
     const dbReads = countDatabaseReads(ctx.db);
-    const db = {
-      ...dbReads.db,
-      patch: (async (id, patch) => {
-        writes.push([id, patch]);
-        await ctx.db.patch(id, patch);
-      }) as typeof ctx.db.patch,
-    };
+    const db = new Proxy(dbReads.db, {
+      get(target, method, receiver) {
+        if (method !== "patch") return Reflect.get(target, method, receiver);
+        return (...args: unknown[]) => {
+          writes.push(args);
+          return Reflect.apply(target.patch, target, args);
+        };
+      },
+    });
     await handRoleTriggersToRunner({ ...ctx, db }, seat);
     expect(
       dbReads.reads.filter((table) => table === "agent_tasks"),
@@ -423,13 +425,15 @@ test("small retirement cancels in trigger order and repairs the kind after each 
     await ctx.db.patch(moved[2], { schedule_type: "once" });
     const writes: unknown[] = [];
     const dbReads = countDatabaseReads(ctx.db);
-    const db = {
-      ...dbReads.db,
-      patch: (async (id, patch) => {
-        writes.push([id, patch]);
-        await ctx.db.patch(id, patch);
-      }) as typeof ctx.db.patch,
-    };
+    const db = new Proxy(dbReads.db, {
+      get(target, method, receiver) {
+        if (method !== "patch") return Reflect.get(target, method, receiver);
+        return (...args: unknown[]) => {
+          writes.push(args);
+          return Reflect.apply(target.patch, target, args);
+        };
+      },
+    });
     const owner = (await ctx.db.get(role))!.host_user_id;
     await cancelTasksOriginatingFrom(
       { ...ctx, db },

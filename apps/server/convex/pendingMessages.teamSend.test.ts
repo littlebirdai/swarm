@@ -1,3 +1,6 @@
+import { internal } from "./_generated/api";
+import { requireFixture, serverTest } from "../test-helpers/database.testkit";
+import { fixtureRows } from "../test-helpers/rows.testkit";
 import { describe, expect, test } from "bun:test";
 import { evalFilter, filterBuilder } from "./testDb";
 import {
@@ -20,7 +23,6 @@ import {
   sendStatusFor,
 } from "./pendingMessages";
 
-// ── In-memory Convex-ish DB ──────────────────────────────────────────────────
 // A small fake `ctx.db` that's faithful enough to run the REAL send / poll / claim / heal code
 // end-to-end across two users and a team. withIndex ignores the index NAME and matches on the
 // index constraints the query builder declares — equivalent to the real index for these queries.
@@ -522,7 +524,6 @@ describe("a short id shared by several sessions", () => {
 
 describe("team send — authorization", () => {
   test("Alice can send to Bob's team-shared session; row is owned by Bob, attributed to Alice", async () => {
-    // target_live is computed against real Date.now() in the send path, so seed near real time.
     const { ctx, db, tables } = world({ now: Date.now() });
     const res = await performSessionSend(ctx as any, "uAlice" as any, {
       to: "jxbob01",
@@ -658,7 +659,6 @@ describe("team send — authorization", () => {
     const conv = tables.conversations.find((c) => c._id === "convBob")!;
     expect(conv.owner_user_id).toBeUndefined();
     expect(tables.session_owners ?? []).toEqual([]);
-    // Delivery routing is untouched: the pending row still routes to Bob's daemon.
     expect(tables.pending_messages[0].owner_user_id).toBe("uBob");
   });
 
@@ -700,9 +700,7 @@ describe("team send — authorization", () => {
     expect(
       tables.conversations.find((c) => c._id === "convBotRun")!.owner_user_id,
     ).toBeUndefined();
-    // The message itself still delivers normally.
     expect(tables.pending_messages[0].content).toContain("status ping");
-    // A human engaging afterwards still claims a bot-run unowned thread.
     const humanRes = await performSessionSend(ctx as any, "uAlice" as any, {
       to: "jxbotrn",
       from: "jxalice",
@@ -767,7 +765,6 @@ describe("team send — authorization", () => {
     expect((tables.session_owners ?? []).map((r: any) => r.user_id)).toEqual([
       "uAlice",
     ]);
-    // …and the cache is resynced from the set.
     expect(
       tables.conversations.find((c) => c._id === "convBotRun")!.owner_user_id,
     ).toBe("uAlice");
@@ -802,12 +799,10 @@ describe("team send — delivery routing", () => {
     });
     const msgId = tables.pending_messages[0]._id;
 
-    // Alice's daemon polls by her own user — must NOT see Bob's message.
     expect(
       await collectDeliverableForOwner(ctx as any, "uAlice" as any, "devAlice"),
     ).toHaveLength(0);
 
-    // Bob's daemon polls by owner == Bob — sees it.
     const forBob = await collectDeliverableForOwner(
       ctx as any,
       "uBob" as any,
@@ -815,7 +810,6 @@ describe("team send — delivery routing", () => {
     );
     expect(forBob.map((m) => m._id)).toEqual([msgId]);
 
-    // Bob's daemon claims and delivers; Alice's daemon can't claim it.
     expect(
       await claimPendingMessageForDaemon(
         ctx as any,
@@ -864,8 +858,6 @@ describe("delivery routing — backfill independence", () => {
       from: "jxalice",
       body: "x",
     });
-    // Alice is the sender; the by_user_status arm finds the row, but canDaemonSee rejects it
-    // because Alice doesn't own the target conversation.
     const forAlice = await collectDeliverableForOwner(
       ctx as any,
       "uAlice" as any,
@@ -881,57 +873,73 @@ describe("settled recipient recovery end to end", () => {
     "recovers an exhausted send after %s stops progressing",
     async (agentStatus) => {
       const now = Date.now();
-      const { ctx, db, tables } = world({ now });
-      await performSessionSend(ctx as any, "uBob" as any, {
-        to: "jxbob01",
-        body: "The release is ready",
-      });
-      const msg = tables.pending_messages[0];
-      await db.patch(msg._id, {
-        status: "undeliverable",
-        retry_count: 10,
-        created_at: now - 600000,
-      });
-      await db.patch("msBob", {
-        agent_status: agentStatus,
-        agent_status_updated_at: now - 60000,
-      });
-      expect(
-        await applySweepPage(
-          ctx,
+      const t = serverTest();
+      const body = "The release is ready";
+      const { bob, conversation, session, message } = await t.run(
+        async (ctx) => {
+          const rows = fixtureRows(ctx.db, "settled recipient recovery");
+          const bob = await rows.user({ name: "Bob" });
+          const conversation = await rows.conversation(bob, {
+            short_id: "jxbob01",
+            session_id: "sess-bob",
+            owner_device_id: "devBob",
+            is_private: false,
+          });
+          const session = await rows.session(bob, {
+            conversation_id: conversation,
+            session_id: "sess-bob",
+            last_heartbeat: now - 5000,
+            agent_status: "idle",
+          });
+          const sent = await performSessionSend(ctx, bob, {
+            to: "jxbob01",
+            body,
+          });
+          const message = requireFixture(sent.message_id, "a queued message");
+          await ctx.db.patch(message, {
+            status: "undeliverable",
+            retry_count: 10,
+            created_at: now - 600000,
+          });
+          await ctx.db.patch(session, {
+            agent_status: agentStatus,
+            agent_status_updated_at: now - 60000,
+          });
+          return { bob, conversation, session, message };
+        },
+      );
+      const sweep = () =>
+        t.mutation(internal.pendingMessages.applyStuckMessages, {
+          ids: [message],
           now,
-          tables.pending_messages.map((row) => row._id),
-        ),
-      ).toMatchObject({ revived: 0, waiting: 1 });
-      await db.patch("msBob", { agent_status_updated_at: now - 300000 });
-      expect(
-        await applySweepPage(
-          ctx,
-          now,
-          tables.pending_messages.map((row) => row._id),
-        ),
-      ).toMatchObject({ revived: 1, waiting: 0 });
-      expect(
-        await claimPendingMessageForDaemon(
-          ctx as any,
-          msg._id,
-          "uBob" as any,
-          "devBob",
-        ),
-      ).toMatchObject({
-        content: msg.content,
-        status: "pending",
-        retry_count: 0,
+          deadRevivesRemaining: DEAD_SESSION_REVIVES_PER_PASS,
+          allowHostedWake: true,
+        });
+      expect(await sweep()).toMatchObject({ revived: 0, waiting: 1 });
+      await t.run(({ db }) =>
+        db.patch(session, { agent_status_updated_at: now - 300000 }),
+      );
+      expect(await sweep()).toMatchObject({ revived: 1, waiting: 0 });
+      await t.run(async (ctx) => {
+        expect(
+          await claimPendingMessageForDaemon(ctx, message, bob, "devBob"),
+        ).toMatchObject({
+          status: "pending",
+          retry_count: 0,
+        });
+        const queued = requireFixture(
+          await ctx.db.get(message),
+          "the revived message",
+        );
+        expect(queued.content).toContain(body);
+        expect(await markPendingDelivered(ctx, queued)).toBe(true);
       });
-      await markPendingDelivered(ctx as any, msg);
+      expect(await sweep()).toMatchObject({ revived: 0 });
       expect(
-        await applySweepPage(
-          ctx,
-          now,
-          tables.pending_messages.map((row) => row._id),
+        await t.run(
+          async ({ db }) => (await db.get(conversation))?.has_pending_messages,
         ),
-      ).toMatchObject({ revived: 0 });
-      expect((await db.get("convBob"))?.has_pending_messages).toBe(false);
+      ).toBe(false);
     },
   );
 
@@ -970,7 +978,6 @@ describe("settled recipient recovery end to end", () => {
       status: "failed",
       delivery_disposition_reason: "unconfirmed",
     });
-    // The sending session is told once that it may have landed.
     const notices = tables.pending_messages.filter(
       (r: any) =>
         r.conversation_id === "convAlice" && /never confirmed/.test(r.content),
@@ -987,7 +994,6 @@ describe("settled recipient recovery end to end", () => {
     expect(
       await collectDeliverableForOwner(ctx as any, "uBob" as any, "devBob"),
     ).toHaveLength(0);
-    // The sender's retry control puts it back in line.
     expect(
       await retryPendingMessageForUser(
         ctx as any,

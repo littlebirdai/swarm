@@ -84,7 +84,7 @@ describe("stated goals", () => {
         [c(0, "Goals:\n- Win the Bay\n- Hire")],
         0,
         1,
-      )[0].line,
+      )?.[0]?.line,
     ).toBe("Goals:\n- Win the Bay");
   });
 

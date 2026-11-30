@@ -84,7 +84,12 @@ test("a reserve refused by write conflicts asks again, and other errors still th
 });
 
 // One budget row in a fake db: enough for takeBudget's read and patches.
-function budgetDb(row: Record<string, any>) {
+function budgetDb(
+  row: Record<string, unknown> & {
+    held_usd?: number;
+    last_granted_at?: number;
+  },
+) {
   const db = {
     row: {
       _id: "b1",

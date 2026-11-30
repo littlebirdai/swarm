@@ -312,6 +312,9 @@ describe("searches in a turn", () => {
 
 describe("search_web", () => {
   const realFetch = globalThis.fetch;
+  const fetchDouble = (
+    run: (...args: Parameters<typeof fetch>) => Promise<Response>,
+  ): typeof fetch => Object.assign(run, { preconnect: realFetch.preconnect });
   const realKey = process.env.ANTHROPIC_API_KEY;
   afterEach(() => {
     globalThis.fetch = realFetch;
@@ -322,8 +325,8 @@ describe("search_web", () => {
   test("one Messages call with the web_search tool; summary, sources and cost come back", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-test";
     let sent: any;
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      sent = JSON.parse(String(init.body));
+    globalThis.fetch = fetchDouble(async (_url, init) => {
+      sent = JSON.parse(String(init?.body));
       return new Response(
         JSON.stringify({
           content: [
@@ -370,7 +373,7 @@ describe("search_web", () => {
         }),
         { status: 200 },
       );
-    }) as typeof fetch;
+    });
     const charged: number[] = [];
     const result = await runTool(
       searchWebTool(OPEN),
@@ -405,23 +408,25 @@ describe("search_web", () => {
 
   test("a failed search says so, and the tool is offered only with a deployment key", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-test";
-    globalThis.fetch = (async () =>
-      new Response(
-        JSON.stringify({
-          content: [
-            {
-              type: "web_search_tool_result",
-              tool_use_id: "s1",
-              content: {
-                type: "web_search_tool_result_error",
-                error_code: "too_many_requests",
+    globalThis.fetch = fetchDouble(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "web_search_tool_result",
+                tool_use_id: "s1",
+                content: {
+                  type: "web_search_tool_result_error",
+                  error_code: "too_many_requests",
+                },
               },
-            },
-          ],
-          usage: { input_tokens: 10, output_tokens: 0 },
-        }),
-        { status: 200 },
-      )) as typeof fetch;
+            ],
+            usage: { input_tokens: 10, output_tokens: 0 },
+          }),
+          { status: 200 },
+        ),
+    );
     await expect(
       runTool(searchWebTool(OPEN), { query: "x" }, { callId: "c" }),
     ).rejects.toThrow("too_many_requests");
@@ -436,10 +441,10 @@ describe("search_web", () => {
   test("a regulated team's search sends nothing while Anthropic has no BAA", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-test";
     let sent = 0;
-    globalThis.fetch = (async () => {
+    globalThis.fetch = fetchDouble(async () => {
       sent++;
       return new Response("{}", { status: 200 });
-    }) as typeof fetch;
+    });
     const regulated = {
       gate: {
         ctx: {
@@ -458,9 +463,9 @@ describe("search_web", () => {
   test("a search that ends before its usage is read is charged an estimate; a refused one is not", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-test";
     const costs: number[] = [];
-    globalThis.fetch = (async () => {
+    globalThis.fetch = fetchDouble(async () => {
       throw new DOMException("The operation was aborted.", "AbortError");
-    }) as unknown as typeof fetch;
+    });
     await expect(
       runTool(
         searchWebTool(OPEN),
@@ -474,8 +479,9 @@ describe("search_web", () => {
       WEB_SEARCH_TOOL.max_uses * WEB_SEARCH_PRICE_USD,
     );
 
-    globalThis.fetch = (async () =>
-      new Response("{}", { status: 429 })) as typeof fetch;
+    globalThis.fetch = fetchDouble(
+      async () => new Response("{}", { status: 429 }),
+    );
     await expect(
       runTool(
         searchWebTool(OPEN),
@@ -490,10 +496,10 @@ describe("search_web", () => {
   test("a search the turn's budget cannot cover is never sent", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-test";
     let sent = 0;
-    globalThis.fetch = (async () => {
+    globalThis.fetch = fetchDouble(async () => {
       sent++;
       return new Response("{}", { status: 200 });
-    }) as unknown as typeof fetch;
+    });
     const costs: number[] = [];
     const context = {
       callId: "c",
@@ -509,20 +515,22 @@ describe("search_web", () => {
 
   test("a turn makes at most a few searches", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-test";
-    globalThis.fetch = (async () =>
-      new Response(
-        JSON.stringify({
-          content: [
-            {
-              type: "text",
-              text: "Answer.",
-              citations: [{ url: "https://src.example/a", title: "A" }],
-            },
-          ],
-          usage: { input_tokens: 10, output_tokens: 5 },
-        }),
-        { status: 200 },
-      )) as typeof fetch;
+    globalThis.fetch = fetchDouble(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: "text",
+                text: "Answer.",
+                citations: [{ url: "https://src.example/a", title: "A" }],
+              },
+            ],
+            usage: { input_tokens: 10, output_tokens: 5 },
+          }),
+          { status: 200 },
+        ),
+    );
     const search = webTools(OPEN).find((t) => t.name === "search_web")!;
     for (let i = 0; i < SEARCH_MAX_PER_TURN; i++)
       await runTool(search, { query: `q${i}` }, { callId: `c${i}` });

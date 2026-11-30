@@ -49,7 +49,22 @@ describe("search (cast replay ls)", () => {
       let cursor: string | null = null;
       let pages = 0;
       for (;;) {
-        const page = await h(search)(w.as("u1"), { ...scope, ...args, cursor });
+        const page: unknown = await h(search)(w.as("u1"), {
+          ...scope,
+          ...args,
+          cursor,
+        });
+        if (
+          !page ||
+          typeof page !== "object" ||
+          !("rows" in page) ||
+          !Array.isArray(page.rows) ||
+          !("done" in page) ||
+          typeof page.done !== "boolean" ||
+          !("cursor" in page) ||
+          (page.cursor !== null && typeof page.cursor !== "string")
+        )
+          throw new Error("Expected a replay search page");
         rows.push(...page.rows);
         pages++;
         if (page.done) return { rows, pages };
