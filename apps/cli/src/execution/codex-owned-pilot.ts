@@ -2,6 +2,7 @@ import {
   type OwnedAgent,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
+import type { SteerJournal } from "@codecast/delivery";
 import type { ClaimGrant } from "@codecast/edge-client";
 import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
 import {
@@ -121,6 +122,7 @@ export class CodexOwnedPilot {
   private leaseDeadline = 0;
   private sourceMove?: { moveId: string; binding: ReadyBinding };
   private draining?: Promise<boolean>;
+  promptListener?: () => void;
   readonly children: CodexOwnedChildren;
   private readonly profiles: OwnedProfileSet;
 
@@ -158,7 +160,11 @@ export class CodexOwnedPilot {
           isChildCurrent,
           profile,
         );
-        child.useReceiptJournal(this.delivery.receiptJournal);
+        child.useReceiptJournal(
+          this.delivery.receiptJournal,
+          this.delivery.steerJournal,
+        );
+        child.promptListener = () => this.promptListener?.();
         return child;
       },
     );
@@ -197,6 +203,15 @@ export class CodexOwnedPilot {
 
   get claimed(): boolean {
     return this.claim !== undefined;
+  }
+
+  promptState() {
+    if (this.stopping || !this.claim || !this.session) return;
+    return { claim: this.claim, session: this.session };
+  }
+  edgeOptions() {
+    const { siteUrl, bearer, log } = this.options;
+    return bearer ? { siteUrl, bearer, log } : undefined;
   }
 
   get parkState() {
@@ -327,11 +342,15 @@ export class CodexOwnedPilot {
     return this.profile;
   }
 
-  useReceiptJournal(journal: DeliveryReceiptJournal | undefined): void {
+  useReceiptJournal(
+    journal: DeliveryReceiptJournal | undefined,
+    steerJournal: SteerJournal | undefined,
+  ): void {
     this.delivery.receiptJournal =
       journal && this.profile?.receiptJournal
         ? this.profile.receiptJournal(journal, this.epoch)
         : journal;
+    this.delivery.steerJournal = steerJournal;
   }
 
   driver(
@@ -488,9 +507,9 @@ export class CodexOwnedPilot {
       this.activation = undefined;
       return;
     }
-    if (!this.delivery.receiptJournal)
+    if (!this.delivery.receiptJournal || !this.delivery.steerJournal)
       throw new Error(
-        "Owned Codex requires a durable delivery receipt journal",
+        "Owned Codex requires durable delivery receipt and steer journals",
       );
     if (this.session) {
       if (previous !== 0)
@@ -498,8 +517,8 @@ export class CodexOwnedPilot {
       if ((await this.session.close()).status !== "closed")
         throw new Error("Could not close the provisional owned Codex session");
     }
-    await this.delivery.pruneSettledReceipts(
-      claim.session,
+    const inDoubtDeliveryIds = await this.delivery.pruneSettledReceipts(
+      claim,
       reopen.checkpoint,
       pending?.delivery_id,
       this.controller.signal,
@@ -515,7 +534,7 @@ export class CodexOwnedPilot {
           afterSeq: Math.max(previous, 1),
           options: reopen.options,
         },
-        pending ? [pending.delivery_id] : [],
+        inDoubtDeliveryIds,
       ),
     );
     this.events.prepare(claim);
@@ -538,18 +557,16 @@ export class CodexOwnedPilot {
     }
     await this.events.startWatching();
     const session = this.session;
-    const recovery =
-      previous > 0 && this.options.bearer && session.getPendingPrompts
-        ? this.promptCards.recover(
-            claim.session,
-            this.options.bearer,
-            this.options.display.syncService,
-            session.getPendingPrompts,
-            this.controller.signal,
-          )
-        : Promise.resolve();
-    await recovery;
+    if (previous > 0 && this.options.bearer && session.getPendingPrompts)
+      await this.promptCards.recover(
+        claim.session,
+        this.options.bearer,
+        this.options.display.syncService,
+        session.getPendingPrompts,
+        this.controller.signal,
+      );
     this.controller.signal.throwIfAborted();
+    this.promptListener?.();
     await this.errorClearer.clear(
       claim.session,
       this.controller.signal,
@@ -642,6 +659,7 @@ export class CodexOwnedPilot {
       profile: this.runtime,
       publishDelta: () => this.relay?.publishDelta,
       onProgress: () => (this.streamProgress += 1),
+      onPromptChange: () => this.promptListener?.(),
     });
   }
 
@@ -733,6 +751,7 @@ export class CodexOwnedPilot {
   private async closeOwned(): Promise<void> {
     if (this.sourceMove) await this.draining?.catch(() => {});
     this.controller.abort();
+    this.promptListener?.();
     clearTimeout(this.renewal);
     this.errorClearer.cancel();
     await this.claiming?.catch(() => {});

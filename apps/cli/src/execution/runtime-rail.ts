@@ -29,6 +29,10 @@ import {
   CodexPilotLeaseBusy,
   type CodexOwnedPilot,
 } from "./codex-owned-pilot.js";
+import {
+  createLazyOwnedPromptPump,
+  type LazyOwnedPromptPump,
+} from "./codex-pilot-settings.js";
 import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
 import {
   OWNED_CODEX_CHILD_SWEEP_MS,
@@ -94,6 +98,7 @@ export class DaemonExecutionRuntime {
   private workChain: Promise<void> = Promise.resolve();
   private activeChildren: ReadonlySet<string> = new Set();
   private childSweep?: ReturnType<typeof setInterval>;
+  private promptPump?: LazyOwnedPromptPump;
   private readonly deferredWakes = new Map<
     string,
     {
@@ -136,7 +141,17 @@ export class DaemonExecutionRuntime {
         options.journalDirectory ??
           path.join(defaultConfigDir(), "execution-journal"),
       );
-    this.ownedPilot?.useReceiptJournal(journal.deliveryReceipts);
+    this.ownedPilot?.useReceiptJournal(
+      journal.deliveryReceipts,
+      journal.steerJournal,
+    );
+    if (this.ownedPilot)
+      this.promptPump = createLazyOwnedPromptPump({
+        pilot: this.ownedPilot,
+        machine: this.ownerDeviceId,
+        boot: this.daemonBootId,
+        onLog: this.onLog,
+      });
     this.coordinator = new ExecutionCoordinator({
       controlPlane: this.controlPlane,
       drivers: this.drivers,
@@ -166,6 +181,7 @@ export class DaemonExecutionRuntime {
 
   async start(): Promise<void> {
     if (this.stopped) return;
+    this.promptPump?.start();
     await this.ownedPilot?.checkVersions();
     if (this.stopped) return;
     // Registration makes THIS boot the device's authorized recovery claimant:
@@ -210,6 +226,7 @@ export class DaemonExecutionRuntime {
     this.clearAllTimers();
     await this.workChain;
     this.clearAllTimers();
+    await this.promptPump?.close().catch((error) => this.onLog(String(error)));
     await this.ownedPilot
       ?.closeAll()
       .catch((error) => this.onLog(String(error)));
@@ -271,6 +288,7 @@ export class DaemonExecutionRuntime {
   private async processItems(work: ExecutionWorkItem[]): Promise<void> {
     for (const item of work) {
       if (this.stopped) return;
+      if (item.pendingPromptAnswerId) this.promptPump?.wake();
       try {
         await this.processItem(item);
       } catch (error) {

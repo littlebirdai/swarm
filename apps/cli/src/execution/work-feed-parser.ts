@@ -161,6 +161,7 @@ export interface ExecutionWorkItem {
   currentEpoch: number;
   resumeGeneration?: number;
   nextDeliverySequence?: number;
+  pendingPromptAnswerId?: string;
   pendingEpoch?: number;
   pendingPolicy?: "drain-current" | "cancel-unstarted";
   bindings: BindingWork[];
@@ -250,6 +251,14 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
             nextDeliverySequence: integer(
               item.nextDeliverySequence,
               "next delivery sequence",
+            ),
+          }),
+      ...(item.pendingPromptAnswerId === undefined
+        ? {}
+        : {
+            pendingPromptAnswerId: string(
+              item.pendingPromptAnswerId,
+              "pending prompt answer id",
             ),
           }),
       ...(item.pendingEpoch === undefined

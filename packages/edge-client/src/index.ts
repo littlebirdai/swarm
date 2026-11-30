@@ -13,6 +13,7 @@ import type {
 
 export { EdgeTransportError } from "./types";
 export { createHttpEdgeTransport } from "./http-transport";
+export { createPromptCommandPump } from "./prompt-commands-facade";
 export type {
   ClaimGrant,
   ClaimLoss,
@@ -30,6 +31,13 @@ export type {
   EdgeRequests,
   EdgeResult,
   EdgeTransport,
+  PromptAnswerDispatch,
+  PromptAnswerOutcome,
+  PromptCommandLatency,
+  PromptCommandPumpFacade,
+  PromptCommandPumpOptions,
+  PromptCommandTarget,
+  PromptSessionSnapshot,
 } from "./types";
 
 export function createEdgeClient(options: EdgeClientOptions): EdgeClient {
@@ -109,6 +117,14 @@ ${caller}`,
       run("hello", (client) => client.hello(request), signal),
     deliverNext: (request, signal) =>
       run("permits.next", (client) => client.deliverNext(request), signal),
+    commandsNext: (request, signal) =>
+      run("commands.next", (client) => client.commandsNext(request), signal),
+    commandsResult: (request, signal) =>
+      run(
+        "commands.result",
+        (client) => client.commandsResult(request),
+        signal,
+      ),
     heartbeat: (request, signal) =>
       run("heartbeat", (client) => client.heartbeat(request), signal),
     claim: (request, signal) =>

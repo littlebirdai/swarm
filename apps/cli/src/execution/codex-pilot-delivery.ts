@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ReadyBinding } from "@codecast/agent-clients/executionBinding";
 import type { ClaimGrant } from "@codecast/edge-client";
-import type { DeliveryFacade, ReceiptJournal } from "@codecast/delivery";
+import type {
+  DeliveryFacade,
+  ReceiptJournal,
+  SteerJournal,
+} from "@codecast/delivery";
 import type { EdgeBlobResult } from "@codecast/edge-supervisor";
 import {
   BATON_CONVERTED_START_REASON,
@@ -11,6 +15,7 @@ import {
   parseDeliverySettleResponse,
   parseDeliveryStartResponse,
   parsePermitsNextResponse,
+  parseTakeoverAckResponse,
   type CanonicalEvent,
   type EdgeParseResult,
   type PermitsNextRequest,
@@ -72,6 +77,7 @@ type ActiveContext = {
 
 export class CodexPilotDelivery {
   receiptJournal?: DeliveryReceiptJournal;
+  steerJournal?: SteerJournal;
   private readonly appendedReceipts = new Set<string>();
   private readonly images = new Map<string, string>();
   private activeTurn: string | null = null;
@@ -117,21 +123,39 @@ export class CodexPilotDelivery {
     }
   }
 
+  private async activeHandoverIds(
+    scope: { readonly session: string; readonly run: number },
+    signal: AbortSignal,
+  ): Promise<Set<string>> {
+    const journal = await this.steerJournal?.load(scope, signal);
+    return new Set(
+      (journal?.handovers ?? []).map(({ delivery_id }) => delivery_id),
+    );
+  }
+
   async pruneSettledReceipts(
-    session: string,
+    claim: Pick<ClaimGrant, "session" | "run">,
     checkpoint: string,
     pendingDeliveryId: string | undefined,
     signal: AbortSignal,
-  ): Promise<void> {
+  ): Promise<readonly string[]> {
+    const kept = await this.activeHandoverIds(claim, signal);
+    if (pendingDeliveryId) kept.add(pendingDeliveryId);
     const records = await this.receiptJournal?.read(
-      session,
+      claim.session,
       checkpoint,
       signal,
     );
     for (const { delivery_id } of records ?? []) {
-      if (delivery_id !== pendingDeliveryId)
-        await this.forgetReceipt(session, checkpoint, delivery_id, signal);
+      if (!kept.has(delivery_id))
+        await this.forgetReceipt(
+          claim.session,
+          checkpoint,
+          delivery_id,
+          signal,
+        );
     }
+    return [...kept];
   }
 
   private activeContext(): ActiveContext {
@@ -193,12 +217,17 @@ export class CodexPilotDelivery {
             .catch(() => {});
         }
       } else {
-        await this.forgetReceipt(
-          event.session,
-          session.getCheckpoint(),
-          delivery_id,
+        const handovers = await this.activeHandoverIds(
+          { session: event.session, run: event.run },
           signal,
         );
+        if (!handovers.has(delivery_id))
+          await this.forgetReceipt(
+            event.session,
+            session.getCheckpoint(),
+            delivery_id,
+            signal,
+          );
       }
     }
     if (event.kind === "turn.started") this.activeTurn = event.turn;
@@ -238,8 +267,10 @@ export class CodexPilotDelivery {
       next.fencing_token !== claim.fencing_token
     )
       throw new Error("Owned Codex permit does not match the lease");
-    if (next.status === "takeover_fence")
-      throw new Error("Owned Codex pilot cannot acknowledge a takeover fence");
+    if (next.status === "takeover_fence") {
+      this.headDeliveryId = null;
+      return;
+    }
     this.headDeliveryId = next.delivery_id;
     return next;
   }
@@ -291,7 +322,8 @@ export class CodexPilotDelivery {
       const facade = createDeliveryService({
         log: this.log,
         receiptJournal: receipts,
-        allowTakeover: false,
+        steerJournal: this.steerJournal,
+        allowTakeover: true,
         runningTurn: () => this.activeTurn,
         canSendNew: (permit) => {
           const turn = permit.intent === "queue" ? null : permit.expected?.turn;
@@ -455,6 +487,26 @@ export class CodexPilotDelivery {
             }
             return { ok: true, response: value };
           },
+          takeoverAck: async (request, signal) => {
+            const value = await readEdge(
+              this.fetch,
+              signal,
+              "takeover.ack",
+              request,
+              parseTakeoverAckResponse,
+            );
+            if (value.status === "error") {
+              return {
+                ok: false,
+                retryable: value.retryable,
+                code: value.code,
+                ...(value.retry_after_ms === undefined
+                  ? {}
+                  : { retry_after_ms: value.retry_after_ms }),
+              };
+            }
+            return { ok: true, response: value };
+          },
           blobGet: async (request, signal): Promise<EdgeBlobResult> => {
             const response = await this.fetch("blobs.get", request, signal);
             if (!response.ok) {
@@ -523,21 +575,7 @@ export class CodexPilotDelivery {
     };
     this.context = ctx;
     for (let count = 0; count < 1024 && !signal.aborted; count++) {
-      let outcome;
-      try {
-        outcome = await service.deliverNext(fence, { sendNew }, signal);
-      } catch (error) {
-        if (
-          error instanceof Error &&
-          (error.message.includes("takeover_unsupported") ||
-            (error as { code?: string }).code === "takeover_unsupported")
-        ) {
-          throw new Error(
-            "Owned Codex pilot cannot acknowledge a takeover fence",
-          );
-        }
-        throw error;
-      }
+      const outcome = await service.deliverNext(fence, { sendNew }, signal);
 
       if (
         outcome.status === "retry_scheduled" &&
@@ -580,8 +618,9 @@ export class CodexPilotDelivery {
         return false;
       }
       if (
-        outcome.status === "rejected" &&
-        outcome.reason === BATON_CONVERTED_START_REASON
+        outcome.status === "takeover" ||
+        (outcome.status === "rejected" &&
+          outcome.reason === BATON_CONVERTED_START_REASON)
       )
         continue;
       if (outcome.status !== "delivered" && outcome.status !== "duplicate") {

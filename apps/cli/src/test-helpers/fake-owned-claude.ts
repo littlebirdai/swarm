@@ -121,6 +121,34 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     });
     return;
   }
+  if (text.startsWith("perm:")) {
+    send({
+      type: "control_request",
+      request_id: "perm-1",
+      request: {
+        subtype: "can_use_tool",
+        tool_name: "Bash",
+        tool_use_id: "toolu_perm",
+        description: text.slice(5),
+        input: { command: text.slice(5) },
+      },
+    });
+    return;
+  }
+  if (text.startsWith("plan:")) {
+    send({
+      type: "control_request",
+      request_id: "plan-1",
+      request: {
+        subtype: "can_use_tool",
+        tool_name: "ExitPlanMode",
+        tool_use_id: "toolu_plan",
+        description: "Approve plan",
+        input: { plan: text.slice(5) },
+      },
+    });
+    return;
+  }
   if (text.startsWith("tool:")) {
     const toolUse = {
       type: "tool_use",

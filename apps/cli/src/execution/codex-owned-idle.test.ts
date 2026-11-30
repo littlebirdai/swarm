@@ -392,7 +392,7 @@ test.each(["on wake", "on poll"])(
       await f.runtime.start();
       f.enqueue(1);
       f.queue[0]!.state = "started";
-      if (timing === "on wake") f.setPermitReadStatus("takeover_fence");
+      if (timing === "on wake") f.setPermitReadStatus("error");
       f.workSubscription().onUpdate([
         {
           ...item(f.pilotRequest, f.ready(f.pilotRequest)),
@@ -402,7 +402,7 @@ test.each(["on wake", "on poll"])(
       await f.runtime.processWorkUpdate([]);
       if (timing === "on poll") {
         expect(timers.count(2_000)).toBe(1);
-        f.setPermitReadStatus("takeover_fence");
+        f.setPermitReadStatus("error");
         timers.tick(2_000);
         await f.runtime.processWorkUpdate([]);
       }
@@ -414,9 +414,7 @@ test.each(["on wake", "on poll"])(
       }
       expect(reads()).toBe(afterFailure);
       expect(f.pilot!.ownsThread(f.deliveryThread)).toBe(true);
-      expect(f.logs.join("\n")).toContain(
-        "cannot acknowledge a takeover fence",
-      );
+      expect(f.logs.join("\n")).toContain("DeliveryError");
       f.setPermitReadStatus();
       f.workSubscription().onUpdate([
         {

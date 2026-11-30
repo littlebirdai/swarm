@@ -375,6 +375,11 @@ claudeCase(
     expect(await next()).toMatchObject({
       kind: "prompt.opened",
     });
+    expect(await next()).toMatchObject({
+      kind: "context",
+      body: { data: { cancelled_prompt_id: "1:claude-sdk:approval" } },
+    });
+    expect(session.getPendingPrompts?.()).toEqual([]);
     expect(await next()).toMatchObject({ kind: "context" });
     expect(await session.answer(answer)).toMatchObject({
       status: "stale",
@@ -480,4 +485,27 @@ it.effect(
       });
       expect(await session.answer(answer)).toMatchObject({ status: "stale" });
     }),
+);
+
+it.effect("uniquePromptIds namespaces Claude SDK prompt IDs across opens", () =>
+  Effect.promise(async () => {
+    const fake = fixture({ FIXTURE_UNIQUE_PROMPT_IDS: "1" });
+    const { session } = requireOpened(await fake.contract.open(fake.spec));
+    const next = readEvent(session);
+    fake.send({ frames: [runningFrame, approval] });
+    expect(await next()).toMatchObject({ kind: "turn.started" });
+    const opened = await next();
+    expect(opened?.kind).toBe("prompt.opened");
+    if (opened?.kind === "prompt.opened") {
+      expect(opened.body.prompt_id).not.toBe("1:claude-sdk:approval");
+      expect(opened.body.prompt_id).toStartWith("1:claude-sdk:");
+      expect(opened.body.prompt_id).toEndWith(":approval");
+      expect(
+        "getPendingPrompts" in session &&
+          typeof session.getPendingPrompts === "function"
+          ? session.getPendingPrompts()
+          : undefined,
+      ).toEqual([expect.objectContaining({ id: opened.body.prompt_id })]);
+    }
+  }),
 );

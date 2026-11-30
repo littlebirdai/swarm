@@ -1344,6 +1344,8 @@
       "name": "@codecast/test-codex-driver-parity",
       "devDependencies": {
         "@codecast/agent-clients": "workspace:*",
+        "@codecast/edge-client": "workspace:*",
+        "@codecast/edge-contract": "workspace:*",
         "@codecast/provider-adapter": "workspace:*",
         "@codecast/provider-contract": "workspace:*",
         "@codecast/test-helpers": "workspace:*",

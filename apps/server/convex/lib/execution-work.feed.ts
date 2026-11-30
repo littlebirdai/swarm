@@ -79,6 +79,25 @@ export async function executionWorkFor(
           boot.owned_agents?.includes(agent),
         )
       : [];
+  const pendingPromptAnswers =
+    boundToDevice && ownedAgents.length > 0
+      ? await ctx.db
+          .query("edge_prompt_answers")
+          .withIndex("by_device_boot_pending", (q) =>
+            q
+              .eq("owner_user_id", userId)
+              .eq("device_id", device)
+              .eq("boot", args.daemon_boot_id)
+              .eq("finished_at", undefined),
+          )
+          .take(32)
+      : [];
+  const pendingPromptAnswerByConversation = new Map<string, string>();
+  for (const row of pendingPromptAnswers) {
+    const id = String(row.conversation_id);
+    if (!pendingPromptAnswerByConversation.has(id))
+      pendingPromptAnswerByConversation.set(id, String(row._id));
+  }
   const heads = await (ctx.db as any)
     .query("conversation_execution_heads")
     .withIndex("by_owner_state", (q: any) =>
@@ -242,6 +261,13 @@ export async function executionWorkFor(
         ...(turn ? { openTurn: turn.open_turn?.id ?? null } : {}),
         ...(watchesInbox && head.resume_generation !== undefined
           ? { resumeGeneration: head.resume_generation }
+          : {}),
+        ...(pendingPromptAnswerByConversation.has(String(head.conversation_id))
+          ? {
+              pendingPromptAnswerId: pendingPromptAnswerByConversation.get(
+                String(head.conversation_id),
+              ),
+            }
           : {}),
       });
     }

@@ -1,5 +1,7 @@
 import type {
   ClaimResponse,
+  CommandsNextResponse,
+  CommandsResultResponse,
   DeliverySettleResponse,
   DeliveryStartResponse,
   PermitsNextResponse,
@@ -33,6 +35,8 @@ const readTime = Effect.gen(function* () {
 
 type WireReply =
   | ClaimResponse
+  | CommandsNextResponse
+  | CommandsResultResponse
   | HeartbeatResponse
   | HelloResponse
   | RelayGrantResponse

@@ -12,6 +12,7 @@ import {
   agentSupportsExecutionTransport,
   parseExecutionAgentClientId,
 } from "@codecast/agent-clients/agentClients";
+import type { DeliverySteerJournal, SteerJournal } from "@codecast/delivery";
 import type {
   DeliveryReceiptJournal,
   DeliveryReceiptRecord,
@@ -49,7 +50,8 @@ export interface ExecutionJournalRecord {
 }
 
 export interface ExecutionOperationJournal {
-  readonly deliveryReceipts?: DeliveryReceiptJournal;
+  readonly deliveryReceipts: DeliveryReceiptJournal;
+  readonly steerJournal: SteerJournal;
   get(
     conversationId: string,
     epoch: number,
@@ -346,6 +348,25 @@ export class InMemoryExecutionOperationJournal implements ExecutionOperationJour
     Map<string, DeliveryReceiptRecord>
   >();
 
+  private readonly steers = new Map<string, DeliverySteerJournal>();
+
+  readonly steerJournal: SteerJournal = {
+    load: async (scope, signal) => {
+      signal.throwIfAborted();
+      const found = this.steers.get(journalKey(scope.session, scope.run));
+      return found ? structuredClone(found) : undefined;
+    },
+    save: async (scope, state, signal) => {
+      signal.throwIfAborted();
+      const key = journalKey(scope.session, scope.run);
+      if (!state.fences.length && !state.handovers.length) {
+        this.steers.delete(key);
+        return;
+      }
+      this.steers.set(key, structuredClone(state));
+    },
+  };
+
   readonly deliveryReceipts: DeliveryReceiptJournal = {
     read: async (session, checkpoint, signal) => {
       signal.throwIfAborted();
@@ -411,6 +432,19 @@ export class InMemoryExecutionOperationJournal implements ExecutionOperationJour
  */
 export class FileExecutionOperationJournal implements ExecutionOperationJournal {
   constructor(private readonly directory: string) {}
+
+  readonly steerJournal: SteerJournal = {
+    load: async (scope, signal) => {
+      const { deliverySteerJournal } =
+        await import("./daemon-steer-journal.js");
+      return deliverySteerJournal(this.directory).load(scope, signal);
+    },
+    save: async (scope, state, signal) => {
+      const { deliverySteerJournal } =
+        await import("./daemon-steer-journal.js");
+      return deliverySteerJournal(this.directory).save(scope, state, signal);
+    },
+  };
 
   readonly deliveryReceipts: DeliveryReceiptJournal = {
     read: async (session, checkpoint, signal) => {

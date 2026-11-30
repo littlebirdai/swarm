@@ -19,6 +19,7 @@ import {
   item,
   legacyFixtureDriver,
   pending,
+  permitStatusReply,
   request,
   resolveFailedStartClaim,
   started,
@@ -403,7 +404,7 @@ export function fixture(
   const settlements: DeliverySettleRequest[] = [];
   let refuseSettlement = false;
   const batonConversion = makeBatonConversion();
-  let permitReadStatus: "stale" | "takeover_fence" | undefined;
+  let permitReadStatus: "stale" | "takeover_fence" | "error" | undefined;
   let permitRead: { started(): void; resume: Promise<void> } | undefined;
   let lease = "edge-lease";
   const claimResponses: Response[] = [];
@@ -486,25 +487,17 @@ export function fixture(
             read.started();
             await read.resume;
           }
-          if (permitReadStatus === "stale")
-            return Response.json({ v: 1, status: "stale" });
-          if (permitReadStatus === "takeover_fence")
-            return Response.json({
-              v: 1,
-              status: permitReadStatus,
-              session: "pilot",
-              run: 1,
-              fencing_token: lease,
-              fence_id: "takeover",
-              turn: "actual-turn-1",
-              baton_token: null,
-              new_baton_token: 1,
-            });
+          const forced = permitStatusReply(permitReadStatus, lease);
+          if (forced) return forced;
           return Response.json(
             queue[0]
               ? { ...queue[0], fencing_token: lease }
               : { v: 1, status: "empty" },
           );
+        }
+        if (operation === "takeover.ack") {
+          permitReadStatus = undefined;
+          return Response.json({ v: 1, status: "recorded" });
         }
         if (operation === "blobs.get") {
           if (refuseBlobs) return new Response(null, { status: 404 });
@@ -531,6 +524,10 @@ export function fixture(
           const parsed = parseDeliverySettleRequest(body);
           if (!parsed.ok) throw parsed.error;
           expect(parsed.value.fencing_token).toBe(lease);
+          if (permitReadStatus === "takeover_fence" && !queue[0]) {
+            settlements.push(parsed.value);
+            return Response.json({ v: 1, status: "recorded" });
+          }
           expect(parsed.value.attempt_id).toBe(queue[0]?.attempt_id);
           if (refuseSettlement || queue[0]?.state !== "started")
             return Response.json({ v: 1, status: "stale" });
@@ -742,7 +739,11 @@ export function fixture(
     pauseReceiptReplay(gate: Promise<void>) {
       receiptReplay = gate;
     },
-    async restart(activeTurn?: string, afterStop?: () => void) {
+    async restart(
+      activeTurn?: string,
+      afterStop?: () => void,
+      beforeStart?: (resumed: NonNullable<typeof pilot>) => void,
+    ) {
       await runtime.stop();
       afterStop?.();
       resumedTurn = activeTurn;
@@ -757,6 +758,7 @@ export function fixture(
         resumed.driver("codex", legacy),
       );
       runtimes.push(restarted);
+      beforeStart?.(resumed);
       const result = item(row[0], row[1]);
       await restarted.processWorkUpdate([result]);
       return { restarted, work: result };
