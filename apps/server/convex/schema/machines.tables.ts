@@ -1,4 +1,4 @@
-import { workerHealthValidators } from "../../lib/worker-health";
+import { workerHealthValidators } from "../lib/worker-health.validators";
 import {
   distributionValidator,
   updateStateValidator,

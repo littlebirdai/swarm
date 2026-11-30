@@ -3,7 +3,7 @@ import {
   launchFencedSuccessor,
 } from "./lib/fenced-session-launch.state";
 import { workerHealthFields } from "@codecast/machines/worker-health";
-import { selectWorkerHealth } from "../lib/worker-health";
+import { selectWorkerHealth } from "./lib/worker-health.validators";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import {
   clearClaimCheckpoint,

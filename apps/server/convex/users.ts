@@ -1,7 +1,7 @@
 import {
   selectWorkerHealth,
   workerHealthValidators,
-} from "../lib/worker-health";
+} from "./lib/worker-health.validators";
 import { enqueuePendingMessage } from "./pendingMessages";
 import {
   enrollLocalOwnedLaunch,

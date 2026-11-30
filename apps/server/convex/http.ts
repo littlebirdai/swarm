@@ -1,4 +1,4 @@
-import { selectWorkerHealth } from "../lib/worker-health";
+import { selectWorkerHealth } from "./lib/worker-health.validators";
 import { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { httpAction } from "./_generated/server";
