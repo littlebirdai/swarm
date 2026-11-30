@@ -41,6 +41,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
   const bound: { conversationId: string; sessionId: string; cwd: string }[] =
     [];
   const displayed: unknown[] = [];
+  const cardMessages: unknown[] = [];
   const echoes = new DeliveryEchoLedger(join(directory, "echoes.sqlite"));
   let boot = "boot";
   let lease = "lease-1";
@@ -203,6 +204,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
   );
   const syncService = strictStub<SyncService>("syncService", {
     async addMessages({ messages }) {
+      cardMessages.push(...structuredClone(messages));
       return { inserted: messages.length, ids: [] };
     },
     async setSessionError() {},
@@ -302,6 +304,14 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
           .map((line) => JSON.parse(line))
       : [];
   return {
+    cardMessages,
+    responses: () =>
+      existsSync(join(directory, "responses"))
+        ? readFileSync(join(directory, "responses"), "utf8")
+            .split("\n")
+            .filter(Boolean)
+            .map((line) => JSON.parse(line))
+        : [],
     echoes,
     bound,
     displayed,

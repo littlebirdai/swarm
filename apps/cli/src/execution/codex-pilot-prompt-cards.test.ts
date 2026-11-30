@@ -17,6 +17,8 @@ import { strictStub } from "../test-helpers/strictStub.js";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
 import { CodexPilotPromptCards } from "./codex-pilot-prompt-cards.js";
 
+const codexOwner = () => ({ agent: "codex" as const, displaysMessages: true });
+
 const claim: ClaimGrant = {
   v: 1,
   status: "granted",
@@ -33,7 +35,7 @@ const jsonSecret = "nestedApiKey90123456789";
 test("owned Codex publishes legacy-shaped prompt cards and closes them on provider settlement", async () => {
   const directory = mkdtempSync(join(tmpdir(), "owned-codex-cards-"));
   const app = fake(directory, "cards");
-  const cards = new CodexPilotPromptCards();
+  const cards = new CodexPilotPromptCards(codexOwner);
   const adapter = createProviderAdapter({
     provider: { agent: "codex", version: "0.153.4" },
     command: [app.executable],
@@ -227,7 +229,7 @@ test("redacts the permission summary when the raw approval is unavailable", asyn
       return "permission-row";
     },
   });
-  await new CodexPilotPromptCards().publish(
+  await new CodexPilotPromptCards(codexOwner).publish(
     {
       v: 1,
       session: claim.session,
@@ -254,7 +256,7 @@ test("redacts the permission summary when the raw approval is unavailable", asyn
 test("restart closes stranded cards and restores held prompts with their answers", async () => {
   const directory = mkdtempSync(join(tmpdir(), "owned-codex-mixed-cards-"));
   const app = fake(directory, "mixed-cards");
-  const cards = new CodexPilotPromptCards();
+  const cards = new CodexPilotPromptCards(codexOwner);
   const adapter = createProviderAdapter({
     provider: { agent: "codex", version: "0.153.4" },
     command: [app.executable],

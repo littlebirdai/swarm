@@ -86,7 +86,7 @@ export function createCodexOwnedPilot(
 
 export class CodexOwnedPilot {
   private readonly display = new CodexPilotDisplay();
-  private readonly promptCards = new CodexPilotPromptCards();
+  private readonly promptCards = new CodexPilotPromptCards(() => this.profile);
   private readonly delivery = new CodexPilotDelivery(
     this.edgeResponse.bind(this),
     (message) => this.options.log(message),

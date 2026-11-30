@@ -311,6 +311,13 @@ claudeCase(
       body: { data: { prompt_id: answer.expected.prompt_id } },
     });
     expect(
+      (context?.body as { data: { questions: { is_secret: unknown }[] } }).data
+        .questions,
+    ).toEqual([
+      expect.objectContaining({ id: "0", is_secret: false }),
+      expect.objectContaining({ id: "1", is_secret: false }),
+    ]);
+    expect(
       await session.answer({
         ...answer,
         answer: { answers: { "0": { answers: ["Blue"] } } },

@@ -66,6 +66,10 @@ createInterface({ input: process.stdin }).on("line", (line) => {
       return reply(frame.request_id, { still_queued: [] });
     return reply(frame.request_id, {});
   }
+  if (frame.type === "control_response") {
+    appendFileSync(join(directory!, "responses"), line + "\n");
+    return;
+  }
   if (frame.type !== "user") return;
   appendFileSync(join(directory!, "writes"), line + "\n");
   const text =
@@ -76,6 +80,23 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     command_uuid: frame.uuid,
     state: "started",
   });
+  if (text.startsWith("ask:")) {
+    send({
+      type: "control_request",
+      request_id: "ask-1",
+      request: {
+        subtype: "can_use_tool",
+        tool_name: "AskUserQuestion",
+        tool_use_id: "toolu_ask",
+        input: {
+          questions: [
+            { question: text.slice(4), options: [{ label: "Blue" }] },
+          ],
+        },
+      },
+    });
+    return;
+  }
   if (text.startsWith("tool:")) {
     const toolUse = {
       type: "tool_use",

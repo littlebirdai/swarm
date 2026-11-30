@@ -252,3 +252,25 @@ test(
   },
   testTimeoutMs,
 );
+
+test(
+  "a Claude question waits for the person, with no deny and no second card",
+  async () => {
+    const f = claudeFixture();
+    try {
+      const { runtime } = f.launch("boot");
+      await runtime.start();
+      await deliver(f, runtime, 1, "ask:Which color?");
+      await pollUntil(
+        () => f.statuses.includes("permission_blocked"),
+        "the session waits for the question",
+        { ms: 10_000 },
+      );
+      expect(f.responses()).toEqual([]);
+      expect(JSON.stringify(f.cardMessages)).not.toContain("AskUserQuestion");
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
