@@ -379,6 +379,46 @@ describe("before: a fenced answer and the run lease", () => {
   );
 });
 
+describe("before: answering a fenced card after its lease lapsed", () => {
+  const lapsedCard = async () => {
+    const f = await edgePromptFixture("permission");
+    const card = await f.t.run(({ db }) =>
+      db.insert("pending_permissions", {
+        conversation_id: f.conversation,
+        session_id: "fenced-session",
+        fenced_prompt_id: f.target.prompt_id,
+        fenced_prompt_turn_id: f.target.turn_id,
+        tool_name: "Bash",
+        arguments_preview: "rm -rf ./x",
+        status: "pending",
+        created_at: start,
+        owner_user_id: f.owner,
+      } as never),
+    );
+    setSystemTime(new Date(start + leaseMs + 1));
+    await expect(f.answer({ behavior: "allow" })).rejects.toThrow();
+    return { f, card };
+  };
+
+  test("the answer is refused and the card stays pending", async () => {
+    const { f, card } = await lapsedCard();
+    expect(await f.t.run(async ({ db }) => (await db.get(card))?.status)).toBe(
+      "pending",
+    );
+    expect(await f.rows()).toEqual([]);
+  });
+
+  test.failing(
+    "after: the refused answer settles the card session_ended",
+    async () => {
+      const { f, card } = await lapsedCard();
+      expect(
+        await f.t.run(async ({ db }) => (await db.get(card))?.status),
+      ).toBe("session_ended");
+    },
+  );
+});
+
 describe("before: an index range over an optional field", () => {
   test("lte on a field that is absent returns the rows without it, and gt(0) excludes them", async () => {
     const f = await setupPolicyFixture();
