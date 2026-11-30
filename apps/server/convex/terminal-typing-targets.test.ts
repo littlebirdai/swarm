@@ -20,6 +20,7 @@ afterEach(() => {
 test("the machine lists only conversations with a typing grant and drops a revoked one", async () => {
   const f = await terminalTypingFixture();
   const machine = { api_token: f.token, device_id: deviceId };
+  expect(await f.grant(f.ids.viewer, false)).toBe(true);
   expect(await f.t.query(typing.cliTypingTargets, machine)).toEqual([]);
   expect(await f.grant()).toBe(true);
   expect(await f.t.query(typing.cliTypingTargets, machine)).toEqual([
