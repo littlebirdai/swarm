@@ -21,7 +21,7 @@ import { attachToTarget, type PageSession } from "./instance.js";
 import { matchRefs, snapshotPage } from "./snapshot.js";
 import { findChromeBinary } from "../workspace/chrome.js";
 
-const chrome = process.env.CI ? null : findChromeBinary();
+const chrome = findChromeBinary();
 const FIXTURE = path.join(
   import.meta.dir,
   "fixtures",
@@ -45,7 +45,7 @@ describe.skipIf(!chrome)("role-less controls in a real page", () => {
       )
     ).result?.value;
 
-  beforeAll(async function startChromeAndLoadFixture() {
+  beforeAll(async () => {
     const html = fs.readFileSync(FIXTURE, "utf-8");
     server = Bun.serve({
       hostname: "127.0.0.1",

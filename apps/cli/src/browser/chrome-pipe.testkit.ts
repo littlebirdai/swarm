@@ -6,13 +6,16 @@ export async function connectTestChrome(
   binary: string,
   profile: string,
 ): Promise<{ conn: CdpConnection; stop: () => Promise<void> }> {
+  const useProcessGroup = process.platform !== "win32";
   const proc = spawn(
     binary,
     [
       "--headless=new",
       "--remote-debugging-pipe",
       `--user-data-dir=${profile}`,
-      ...(process.platform === "linux" ? ["--no-sandbox"] : []),
+      ...(process.platform === "linux"
+        ? ["--no-sandbox", "--password-store=basic"]
+        : []),
       "--no-first-run",
       "--no-default-browser-check",
       "--disable-background-networking",
@@ -21,10 +24,13 @@ export async function connectTestChrome(
       "--disable-sync",
       "--disable-gpu",
       "--disable-dev-shm-usage",
-      "--use-mock-keychain",
+      ...(process.platform === "darwin" ? ["--use-mock-keychain"] : []),
       "about:blank",
     ],
-    { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] },
+    {
+      detached: useProcessGroup,
+      stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],
+    },
   );
   const diagnostics = proc.stderr as Readable;
   const requests = proc.stdio[3] as Writable;
@@ -40,7 +46,7 @@ export async function connectTestChrome(
     closed.resolve();
   });
   proc.once("exit", (code, signal) => {
-    exited.reject(new Error(`Chrome exited (${signal ?? code}): ${stderr}`));
+    exited.reject(new Error(`Chrome exited (${signal ?? code})`));
     closed.resolve();
   });
   requests.on("error", exited.reject);
@@ -77,7 +83,12 @@ export async function connectTestChrome(
   let conn: CdpConnection | undefined;
   const stop = async () => {
     conn?.close();
-    proc.kill("SIGKILL");
+    try {
+      if (useProcessGroup && proc.pid) process.kill(-proc.pid, "SIGKILL");
+      else proc.kill("SIGKILL");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+    }
     requests.destroy();
     responses.destroy();
     diagnostics.destroy();
@@ -95,7 +106,14 @@ export async function connectTestChrome(
     ]);
     return { conn, stop };
   } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    const details = stderr.trim() || "(empty)";
     await stop();
-    throw error;
+    throw new Error(
+      `Chrome CDP startup failed: ${reason}\nChrome stderr:\n${details}`,
+      {
+        cause: error,
+      },
+    );
   }
 }
