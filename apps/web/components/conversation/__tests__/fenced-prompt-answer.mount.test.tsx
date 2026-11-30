@@ -3,6 +3,7 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { mountWeb } from "../../../test-helpers/mountWeb";
+import { pendingApprovalCard } from "../../../test-helpers/pending-approval-card";
 import { PermissionCard } from "../../permission-card";
 import { ModernAskUserQuestion } from "../blocks/modern-ask-user-question";
 import { ElicitationCard } from "../elicitation-card";
@@ -11,16 +12,6 @@ import { usePendingPermissions } from "../../../hooks/useSyncPendingPermissions"
 const conversationId = "a".repeat(32) as Id<"conversations">;
 const permissionId = "b".repeat(32) as Id<"pending_permissions">;
 const questionCardId = "c".repeat(32) as Id<"pending_permissions">;
-const row = {
-  _creationTime: 1,
-  session_id: "provider-session",
-  arguments_preview: "",
-  conversation_id: conversationId,
-  status: "pending" as const,
-  created_at: 1,
-  answerer: { can_answer: true, name: "Session owner" },
-};
-
 function control(container: HTMLElement, text: string) {
   const button = [...container.querySelectorAll("button")].find(
     (entry) => entry.textContent?.trim() === text,
@@ -46,8 +37,7 @@ test("an MCP form submits typed content on its approval card", async () => {
     setup(backend) {
       backend.set(api.permissions.getPendingPermissions, [
         {
-          ...row,
-          _id: questionCardId,
+          ...pendingApprovalCard(conversationId, questionCardId),
           kind: "question_routine",
           tool_name: "Elicitation",
           question: {
@@ -97,7 +87,11 @@ test("a permission submits its card ID once while the answer is in flight", asyn
     dispatch: true,
     setup(backend) {
       backend.set(api.permissions.getPendingPermissions, [
-        { ...row, _id: permissionId, kind: "permission", tool_name: "Read" },
+        {
+          ...pendingApprovalCard(conversationId, permissionId),
+          kind: "permission",
+          tool_name: "Read",
+        },
       ]);
       backend.mutation(api.dispatch.dispatch, () => response.promise);
     },
@@ -150,8 +144,7 @@ test("an open question restores its options after the server refuses an answer",
       setup(backend) {
         backend.set(api.permissions.getPendingPermissions, [
           {
-            ...row,
-            _id: questionCardId,
+            ...pendingApprovalCard(conversationId, questionCardId),
             kind: "question_routine",
             tool_name: tool.name,
             tool_call_id: tool.id,

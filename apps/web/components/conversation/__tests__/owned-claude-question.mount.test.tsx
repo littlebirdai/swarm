@@ -3,6 +3,7 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { mountWeb } from "../../../test-helpers/mountWeb";
+import { pendingApprovalCard } from "../../../test-helpers/pending-approval-card";
 import {
   AskUserQuestionBlock,
   PlanModeBlock,
@@ -11,14 +12,8 @@ import {
 const conversationId = "a".repeat(32) as Id<"conversations">;
 const cardId = "b".repeat(32) as Id<"pending_permissions">;
 const card = {
-  _id: cardId,
-  _creationTime: 1,
-  conversation_id: conversationId,
-  created_at: 1,
-  arguments_preview: "",
+  ...pendingApprovalCard(conversationId, cardId),
   kind: "question_routine" as const,
-  status: "pending" as const,
-  answerer: { can_answer: true, name: "Session owner" },
 };
 
 function button(container: HTMLElement, label: string) {

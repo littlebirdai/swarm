@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import type { ReactElement } from "react";
+import { api } from "@codecast/convex/convex/_generated/api";
+import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { mountWeb } from "../../../test-helpers/mountWeb";
+import { pendingApprovalCard } from "../../../test-helpers/pending-approval-card";
 import { replaceGlobals } from "../../../test-helpers/globals";
 import { closeDomWindow } from "../../../test-helpers/domGlobals";
 
@@ -593,25 +597,20 @@ describe("Modern rows for things that happened", () => {
     ).not.toBeNull();
   });
 
-  test("entering plan mode is a row; Classic keeps its pill", () => {
-    const enter = tool("EnterPlanMode", {}, { content: "Entered plan mode" });
-    expect(
-      text(
-        draw(
-          <PlanModeBlock tool={enter.tool} result={enter.result} />,
-          "modern",
-        ).querySelector('[data-cc-row="plan-mode"] [data-cc-row-verb]'),
-      ),
-    ).toBe("Entered plan mode");
-    expect(
-      text(
-        draw(
-          <PlanModeBlock tool={enter.tool} result={enter.result} />,
-          "classic",
+  test.each(["modern", "classic"] as const)(
+    "entering plan mode records the event in %s",
+    (style) => {
+      const enter = tool("EnterPlanMode", {}, { content: "Entered plan mode" });
+      expect(
+        text(
+          draw(
+            <PlanModeBlock tool={enter.tool} result={enter.result} />,
+            style,
+          ).querySelector('[data-cc-row="plan-mode"] [data-cc-row-verb]'),
         ),
-      ),
-    ).toContain("Plan Mode");
-  });
+      ).toBe("Entered plan mode");
+    },
+  );
 
   test("a switch, a revive or an escalation is a row with its notice behind the chevron", () => {
     const row = draw(
@@ -773,34 +772,84 @@ describe("Modern asks: the one loud card", () => {
     ],
   });
 
-  test("an open question is a card with the Needs you edge, the question at the reading size and Buttons", () => {
-    const card = draw(
-      <AskUserQuestionBlock tool={ask.tool} onSendMessage={noop} />,
-      "modern",
-    ).querySelector("[data-cc-ask]")!;
-    expect(card.getAttribute("data-cc-ask")).toBe("needs_you");
-    expect((card as HTMLElement).style.borderLeftColor).toBe(
-      "var(--sol-class-yellow)",
+  const conversationId = "a".repeat(32) as Id<"conversations">;
+  const cardId = "p".repeat(32) as Id<"pending_permissions">;
+  const card = pendingApprovalCard(conversationId, cardId);
+  const question = {
+    ...card,
+    kind: "question_routine" as const,
+    tool_name: ask.tool.name,
+    tool_call_id: ask.tool.id,
+    question: {
+      type: "input" as const,
+      summary: "Choose the delivery policy",
+      questions: [
+        {
+          id: "delivery",
+          label: "Should a 410 Gone count as a failed delivery?",
+        },
+      ],
+    },
+  };
+
+  function approvalMount(
+    child: ReactElement,
+    row: typeof question | typeof planCard,
+    style: Style = "modern",
+  ) {
+    return mountWeb(
+      <ThemeContext.Provider
+        value={{
+          theme: "light",
+          toggleTheme: noop,
+          visualStyle: style,
+          setVisualStyle: noop,
+        }}
+      >
+        {child}
+      </ThemeContext.Provider>,
+      {
+        authenticated: true,
+        setup(backend) {
+          backend.set(api.permissions.getPendingPermissions, [row]);
+        },
+      },
     );
-    expect(card.className).toContain("border-l-2");
-    const question = card.querySelector("[data-cc-ask-question]")!;
-    expect(text(question)).toBe(
-      "Should a 410 Gone count as a failed delivery?",
+  }
+
+  test("an open question is a card with the Needs you edge, the question at the reading size and Buttons", async () => {
+    const web = await approvalMount(
+      <AskUserQuestionBlock tool={ask.tool} conversationId={conversationId} />,
+      question,
     );
-    expect(question.className).toContain("text-read");
-    expect(question.className).toContain("font-semibold");
-    const buttons = [...card.querySelectorAll("button.cc-btn")].map((b) => [
-      text(b),
-      b.className.includes("cc-btn-primary"),
-      b.className.includes("modern:h-control-md"),
-    ]);
-    expect(buttons.slice(0, 2)).toEqual([
-      ["Log it once", true, true],
-      ["Retry like a 5xx", false, true],
-    ]);
-    expect(
-      card.querySelector('input[aria-label="Answer in your own words"]'),
-    ).not.toBeNull();
+    try {
+      const card = web.container.querySelector("[data-cc-ask]")!;
+      expect(card.getAttribute("data-cc-ask")).toBe("needs_you");
+      expect((card as HTMLElement).style.borderLeftColor).toBe(
+        "var(--sol-class-yellow)",
+      );
+      expect(card.className).toContain("border-l-2");
+      const question = card.querySelector("[data-cc-ask-question]")!;
+      expect(text(question)).toBe(
+        "Should a 410 Gone count as a failed delivery?",
+      );
+      expect(question.className).toContain("text-read");
+      expect(question.className).toContain("font-semibold");
+      const buttons = [...card.querySelectorAll("button.cc-btn")].map((b) => [
+        text(b),
+        b.className.includes("cc-btn-primary"),
+        b.className.includes("modern:h-control-md"),
+      ]);
+      expect(buttons.slice(0, 2)).toEqual([
+        ["Log it once", true, true],
+        ["Retry like a 5xx", false, true],
+      ]);
+      expect(
+        card.querySelector('input[aria-label="Answer in your own words"]'),
+      ).not.toBeNull();
+    } finally {
+      await web.close();
+    }
   });
 
   test("answered, it folds to one row that says what was chosen", () => {
@@ -832,28 +881,57 @@ describe("Modern asks: the one loud card", () => {
     expect(card.querySelector("input")).toBeNull();
   });
 
-  test("Classic keeps its violet card", () => {
-    const host = draw(
-      <AskUserQuestionBlock tool={ask.tool} onSendMessage={noop} />,
+  test("Classic presents the same answerable approval question", async () => {
+    const web = await approvalMount(
+      <AskUserQuestionBlock tool={ask.tool} conversationId={conversationId} />,
+      question,
       "classic",
     );
-    expect(host.querySelector("[data-cc-ask]")).toBeNull();
-    expect(host.querySelector(".border-sol-violet\\/30")).not.toBeNull();
+    try {
+      const card = web.container.querySelector("[data-cc-ask]");
+      expect(card?.getAttribute("data-cc-ask")).toBe("needs_you");
+      const options = [
+        ...card!.querySelectorAll<HTMLButtonElement>("button.cc-btn"),
+      ];
+      expect(
+        options.slice(0, 2).map((button) => [text(button), button.disabled]),
+      ).toEqual([
+        ["Log it once", false],
+        ["Retry like a 5xx", false],
+      ]);
+    } finally {
+      await web.close();
+    }
   });
 
-  test("a plan waiting on approval is the card with its three answers", () => {
-    const exit = tool("ExitPlanMode", { plan: "# Ship it\n\n1. Do it." });
-    const card = draw(
-      <PlanModeBlock tool={exit.tool} onSendMessage={noop} />,
-      "modern",
-    ).querySelector("[data-cc-plan-approval]")!;
-    expect(
-      [...card.querySelectorAll("button.cc-btn")].map((b) => text(b)),
-    ).toEqual([
-      "Start, clear context",
-      "Start, keep context",
-      "Request changes",
-    ]);
+  const exit = tool("ExitPlanMode", { plan: "# Ship it\n\n1. Do it." });
+  const planCard = {
+    ...card,
+    kind: "question_routine" as const,
+    tool_name: exit.tool.name,
+    tool_call_id: exit.tool.id,
+    question: { type: "plan" as const, summary: "Plan" },
+  };
+
+  test("a plan waiting on approval shows its plan and the two provider decisions", async () => {
+    const web = await approvalMount(
+      <PlanModeBlock tool={exit.tool} conversationId={conversationId} />,
+      planCard,
+    );
+    try {
+      const card = web.container.querySelector("[data-cc-plan-approval]")!;
+      expect(text(card.querySelector("[data-cc-prose]"))).toContain("Ship it");
+      expect(
+        [...card.querySelectorAll<HTMLButtonElement>("button.cc-btn")].map(
+          (b) => [text(b), b.disabled],
+        ),
+      ).toEqual([
+        ["Approve plan", false],
+        ["Reject plan", false],
+      ]);
+    } finally {
+      await web.close();
+    }
   });
 
   test("the docked permission prompt asks in words with 32px answers; Classic keeps its stack", () => {

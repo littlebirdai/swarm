@@ -19,6 +19,8 @@ const base = {
   status: "pending" as const,
   created_at: 1,
   arguments_preview: "",
+  tool_call_id: undefined,
+  question: undefined,
 };
 const question = {
   ...base,
@@ -29,7 +31,14 @@ const question = {
   question: {
     type: "input" as const,
     summary: "Choose the output",
-    questions: [{ id: questionId, label: "Choose the output" }],
+    questions: [
+      {
+        id: questionId,
+        label: "Choose the output",
+        multiple: undefined,
+        options: [{ id: "short", label: "Short" }],
+      },
+    ],
   },
 };
 const escalation = {

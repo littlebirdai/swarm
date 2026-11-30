@@ -1723,7 +1723,11 @@ export const CLIENT_SYNC_REGISTRY = {
   },
   ...collabRegistry.COLLAB_SYNC_COLLECTIONS,
   pendingPermissions: {
-    sync: { isDelta: true, deepFields: ["question", "answerer"] },
+    sync: {
+      isDelta: true,
+      deepFields: ["question", "answerer"],
+      preserveFields: ["answer_pending"],
+    },
     unprotectedFields: ["answer_pending"],
     persistence: { kind: "collection", key: "pendingPermissions" },
     hydration: { phase: "deferred" },

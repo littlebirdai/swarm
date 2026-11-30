@@ -27616,7 +27616,7 @@
     "swarm/no-comments": 11
   },
   "apps/web/store/__tests__/permissionGateLocalFirst.test.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 1
   },
   "apps/web/store/__tests__/permissionRuleStub.test.ts": {
     "swarm/no-comments": 2
