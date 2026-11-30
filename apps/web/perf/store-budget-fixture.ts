@@ -1,4 +1,4 @@
-import type { Message } from "../store/inboxStore";
+import type { Message } from "../store/slices/messages-slice";
 
 export const id = (index: number) => `j${String(index).padStart(31, "0")}`;
 export const now = Date.now();

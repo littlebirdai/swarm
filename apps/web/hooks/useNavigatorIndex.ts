@@ -11,7 +11,7 @@ import type {
   TimelineItem,
   UserMessageKind,
 } from "../components/conversation/types";
-import type { UserMessage } from "../store/inboxStore";
+import type { UserMessage } from "../store/slices/messages-slice";
 
 export function useNavigatorIndex({
   cachedUserMessages,

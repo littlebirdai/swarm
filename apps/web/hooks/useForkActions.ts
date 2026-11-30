@@ -6,8 +6,8 @@ import {
   useInboxStore,
   type ForkChild,
   type InboxSession,
-  type OptimisticImage,
 } from "../store/inboxStore";
+import type { OptimisticImage } from "../store/slices/messages-slice";
 import { DispatchNotWiredError } from "../store/mutativeMiddleware";
 import {
   beginLocalFork,

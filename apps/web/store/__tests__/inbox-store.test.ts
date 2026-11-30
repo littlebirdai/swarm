@@ -10,7 +10,6 @@ import {
   awaitTrackedSessionCreateResult,
   computeInboxVisible,
   isFavoriteInStore,
-  computeNewDividerIndex,
   feedPagePersistence,
   findReusableBlankSession,
   getSessionRenderKey,
@@ -32,6 +31,7 @@ import {
   releaseExpiredNewSessionHolds,
   type InboxSession,
 } from "../inboxStore";
+import { computeNewDividerIndex } from "../slices/messages-slice";
 import { convHasPendingSend, pendingRowsUnsettled } from "../inboxOverlays";
 import { _resetSnapshotLedger } from "../idb-collection-diff";
 import { isPersistedStoreKey } from "../idb-cache";

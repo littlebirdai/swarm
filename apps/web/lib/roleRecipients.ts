@@ -5,7 +5,7 @@
 // come from the one reader every surface uses (@codecast/org/orgIdentity).
 import { roleIdentity } from "@codecast/org/orgIdentity";
 import type { OrgRole } from "../components/org/orgTypes";
-import type { OptimisticImage } from "../store/inboxStore";
+import type { OptimisticImage } from "../store/slices/messages-slice";
 
 export type RoleRecipient = {
   role: OrgRole;

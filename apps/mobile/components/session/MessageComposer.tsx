@@ -42,10 +42,8 @@ import { mixColor } from "@/lib/solColor";
 import { GestureHandlerRootView, NativePressable } from "@/lib/gestureHandler";
 import { PulsingDot } from "@/components/session-item";
 import { ImageGallery } from "@/components/ImageGallery";
-import {
-  useInboxStore,
-  type OptimisticImage,
-} from "@codecast/web/store/inboxStore";
+import { useInboxStore } from "@codecast/web/store/inboxStore";
+import type { OptimisticImage } from "@codecast/web/store/slices/messages-slice";
 import { awaitUpload, releaseUpload } from "@codecast/web/lib/pendingUploads";
 import {
   insertImagePlaceholder,
