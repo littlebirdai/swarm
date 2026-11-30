@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
+import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -52,6 +53,10 @@ function welcome(revision = 1) {
   };
 }
 
+const settle = Effect.promise(
+  () => new Promise<void>((resolve) => setImmediate(resolve)),
+);
+
 const heartbeat = (revision = 1) => ({
   status: 200,
   body: { v: 1, policy_revision: revision },
@@ -69,6 +74,7 @@ it.effect("a link defect restarts only the failed link", () =>
       Effect.sync(() => {
         watchdogRuns++;
         return Watchdog.of({
+          arm: Effect.void,
           run: Effect.forever(
             Effect.sleep(100).pipe(
               Effect.tap(() => Effect.sync(() => watchdogSamples++)),
@@ -124,6 +130,7 @@ it.effect("closing the machine stops the heartbeat and watchdog fibers", () =>
     const watchdog = Layer.succeed(
       Watchdog,
       Watchdog.of({
+        arm: Effect.void,
         run: Effect.forever(
           Effect.sleep(100).pipe(
             Effect.tap(() => Effect.sync(() => watchdogTicks++)),
@@ -195,6 +202,7 @@ it.effect(
         expect(transports).toEqual(["test-token"]);
         policy = 2;
         yield* adjust(800);
+        yield* settle;
         expect(calls).toEqual(["hello", "heartbeat", "hello"]);
         expect(transports).toEqual(["test-token", "test-token"]);
         yield* machine.connect({ ...link, bearer: "new-token" });
@@ -472,6 +480,7 @@ it.effect(
         yield* adjust(0);
         expect(yield* machine.memoryParkingBudget()).toBe(512);
         yield* adjust(1_000);
+        yield* settle;
         expect(hellos).toBe(2);
         expect(yield* machine.memoryParkingBudget()).toBeUndefined();
       }).pipe(
@@ -619,38 +628,50 @@ it.effect(
 );
 
 it.effect(
-  "startMachine exits once when its main loop is held past the configured limit",
+  "the configured hold limit exits the machine service only after the watchdog is armed",
   () =>
-    Effect.promise(async () => {
+    Effect.gen(function* () {
       const exits: string[] = [];
-      let exited!: () => void;
-      const firstExit = new Promise<void>((resolve) => {
-        exited = resolve;
-      });
-      const supervisor = await startMachine({
-        log: () => {},
-        exit: (reason) => {
-          exits.push(reason);
-          exited();
-        },
-        limits: { mainLoopHoldMs: 50 },
-      });
-      try {
-        await new Promise((resolve) => setTimeout(resolve, 20));
-        const heldUntil = performance.now() + 300;
-        while (performance.now() < heldUntil) {}
-        const outcome = await Promise.race([
-          firstExit.then(() => "exited"),
-          new Promise((resolve) => setTimeout(() => resolve("no exit"), 3_000)),
+      const gaps = { heldMs: 0 };
+      const testMillis = Effect.map(
+        Clock.monotonicTimeNanos,
+        (ns) => Number(ns) / 1e6 + gaps.heldMs,
+      );
+      yield* Effect.gen(function* () {
+        const machine = yield* Machine;
+        gaps.heldMs = 5_000;
+        yield* adjust(100);
+        yield* adjust(100);
+        expect(exits).toEqual([]);
+        yield* machine.armWatchdog();
+        yield* adjust(100);
+        gaps.heldMs += 1_000;
+        yield* adjust(100);
+        expect(exits).toEqual([]);
+        gaps.heldMs += 1_001;
+        yield* adjust(100);
+        expect(exits).toEqual([
+          "the main loop was held for 1001ms, past the 1000ms limit",
         ]);
-        expect(outcome).toBe("exited");
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        gaps.heldMs += 60_000;
+        yield* adjust(60_000);
         expect(exits).toHaveLength(1);
-        expect(exits[0]).toMatch(
-          /^the main loop was held for \d+ms, past the 50ms limit$/,
-        );
-      } finally {
-        await supervisor.close();
-      }
+      }).pipe(
+        Effect.provide(
+          MachineLive(
+            {
+              log: () => {},
+              exit: (reason) => exits.push(reason),
+              limits: { mainLoopHoldMs: 1_000 },
+            },
+            {
+              watchdogClocks: {
+                wallMillis: testMillis,
+                awakeMillis: testMillis,
+              },
+            },
+          ),
+        ),
+      );
     }),
 );

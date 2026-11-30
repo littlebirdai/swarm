@@ -27,6 +27,7 @@ function watch() {
         },
       }),
     );
+    yield* watchdog.arm;
     yield* Effect.forkScoped(watchdog.run, { startImmediately: true });
     return { exits, gaps };
   });

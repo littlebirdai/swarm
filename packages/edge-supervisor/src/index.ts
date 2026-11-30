@@ -45,6 +45,7 @@ export interface MachineSupervisor {
   stopSessionHeartbeat(sessionId: string | undefined): Promise<void>;
   flushHeartbeats(): Promise<void>;
   memoryParkingBudget(): Promise<number | undefined>;
+  armWatchdog(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -121,6 +122,11 @@ export async function startMachine(
     memoryParkingBudget: () =>
       facade.run(
         Effect.flatMap(Machine, (service) => service.memoryParkingBudget()),
+        lifetime.signal,
+      ),
+    armWatchdog: () =>
+      facade.run(
+        Effect.flatMap(Machine, (service) => service.armWatchdog()),
         lifetime.signal,
       ),
     close: () => {

@@ -154,3 +154,54 @@ it.effect("interrupting a supervised service neither restarts nor exits", () =>
     expect(recorded.exits).toEqual([]);
   }),
 );
+
+function sixthFailureAt(sixthRunMs: number) {
+  return Effect.gen(function* () {
+    let runs = 0;
+    const recorded = recordingHost();
+    const fiber = yield* Effect.forkChild(
+      superviseService(
+        "edge-link",
+        Effect.suspend(() => {
+          runs++;
+          const broke = Effect.die(new Error("link broke"));
+          return runs === 6
+            ? Effect.andThen(Effect.sleep(sixthRunMs), broke)
+            : broke;
+        }),
+        { host: recorded.host, limit: DEFAULT_RESTART_LIMIT, backoffMs: 1_000 },
+      ),
+      { startImmediately: true },
+    );
+    yield* adjust(5_000 + sixthRunMs);
+    return { fiber, recorded, runs: () => runs };
+  });
+}
+
+it.effect("a sixth failure exactly 600000 ms after the first exits", () =>
+  Effect.gen(function* () {
+    const { fiber, recorded, runs } = yield* sixthFailureAt(595_000);
+    yield* Fiber.join(fiber);
+    expect(runs()).toBe(6);
+    expect(recorded.exits).toEqual([
+      "edge-link failed 6 times within 600000ms",
+    ]);
+  }),
+);
+
+it.effect("a sixth failure 600001 ms after the first starts a new window", () =>
+  Effect.gen(function* () {
+    const { fiber, recorded, runs } = yield* sixthFailureAt(595_001);
+    expect(runs()).toBe(6);
+    expect(recorded.exits).toEqual([]);
+    expect(fiber.pollUnsafe()).toBeUndefined();
+    yield* adjust(1_000);
+    expect(runs()).toBe(7);
+    yield* adjust(4_000);
+    expect(runs()).toBe(11);
+    yield* Fiber.join(fiber);
+    expect(recorded.exits).toEqual([
+      "edge-link failed 6 times within 600000ms",
+    ]);
+  }),
+);

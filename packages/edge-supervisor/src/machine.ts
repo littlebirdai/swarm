@@ -22,7 +22,11 @@ import {
   type RestartLimit,
   type SupervisionHost,
 } from "./service-supervision";
-import { DEFAULT_MAIN_LOOP_HOLD_LIMIT_MS, Watchdog } from "./watchdog";
+import {
+  DEFAULT_MAIN_LOOP_HOLD_LIMIT_MS,
+  Watchdog,
+  type WatchdogClocks,
+} from "./watchdog";
 
 export type LinkSettings = {
   siteUrl: string;
@@ -59,6 +63,7 @@ export class Machine extends Context.Service<
     stopSessionHeartbeat(sessionId: string | undefined): Effect.Effect<void>;
     flushHeartbeats(): Effect.Effect<void>;
     memoryParkingBudget(): Effect.Effect<number | undefined>;
+    armWatchdog(): Effect.Effect<void>;
   }
 >()("@codecast/edge-supervisor/Machine") {}
 
@@ -135,6 +140,7 @@ export function MachineLive(
   dependencies: {
     transport?: (settings: LinkSettings) => EdgeTransport;
     watchdog?: Layer.Layer<Watchdog>;
+    watchdogClocks?: WatchdogClocks;
     heartbeatFlush?: Layer.Layer<HeartbeatFlush>;
     bus?: Layer.Layer<SupervisorBus>;
   } = {},
@@ -155,12 +161,13 @@ export function MachineLive(
       options.exit(reason);
     },
   };
-  const watchdog =
+  const watchdogLayer =
     dependencies.watchdog ??
     Watchdog.layer({
       holdLimitMs:
         options.limits?.mainLoopHoldMs ?? DEFAULT_MAIN_LOOP_HOLD_LIMIT_MS,
       exit: host.exit,
+      clocks: dependencies.watchdogClocks,
     });
   const busLayer = dependencies.bus ?? SupervisorBus.layer;
   const heartbeatFlushLayer =
@@ -174,18 +181,18 @@ export function MachineLive(
       const scope = yield* Effect.scope;
       const heartbeatFlush = yield* HeartbeatFlush;
       const bus = yield* SupervisorBus;
+      const watchdog = yield* Watchdog;
       const connectionLock = yield* Semaphore.make(1);
       const parking: ParkingCell = { current: undefined };
       let link: Link | undefined;
       yield* Effect.forkIn(
-        superviseService(
-          "watchdog",
-          Effect.flatMap(Watchdog, ({ run }) => run).pipe(
-            Effect.provide(watchdog),
-          ),
-          { host, limit: restartLimit, backoffMs: 1_000 },
-        ),
+        superviseService("watchdog", watchdog.run, {
+          host,
+          limit: restartLimit,
+          backoffMs: 1_000,
+        }),
         scope,
+        { startImmediately: true },
       );
       const connect = Effect.fn("Machine.connect")(function* (
         settings: LinkSettings,
@@ -236,7 +243,12 @@ export function MachineLive(
         stopSessionHeartbeat: heartbeatFlush.stopSession,
         flushHeartbeats: heartbeatFlush.flushNow,
         memoryParkingBudget,
+        armWatchdog: () => watchdog.arm,
       });
     }),
-  ).pipe(Layer.provide(heartbeatFlushLayer), Layer.provideMerge(busLayer));
+  ).pipe(
+    Layer.provide(heartbeatFlushLayer),
+    Layer.provide(watchdogLayer),
+    Layer.provideMerge(busLayer),
+  );
 }

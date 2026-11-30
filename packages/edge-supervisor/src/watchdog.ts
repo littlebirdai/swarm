@@ -1,5 +1,6 @@
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -25,7 +26,7 @@ const systemClocks: WatchdogClocks = {
 
 export class Watchdog extends Context.Service<
   Watchdog,
-  { run: Effect.Effect<never> }
+  { arm: Effect.Effect<void>; run: Effect.Effect<never> }
 >()("@codecast/edge-supervisor/Watchdog") {
   static layer(options: WatchdogOptions) {
     const { wallMillis, awakeMillis } = options.clocks ?? systemClocks;
@@ -37,17 +38,27 @@ export class Watchdog extends Context.Service<
       const awakeLate = (yield* awakeMillis) - awakeBefore - intervalMs;
       return Math.max(0, Math.min(wallLate, awakeLate));
     });
-    const run = Effect.gen(function* () {
-      for (;;) {
-        const holdMs = yield* sample();
-        if (holdMs > options.holdLimitMs) {
-          options.exit(
-            `the main loop was held for ${Math.round(holdMs)}ms, past the ${options.holdLimitMs}ms limit`,
-          );
-          return yield* Effect.never;
-        }
-      }
-    });
-    return Layer.succeed(Watchdog, Watchdog.of({ run }));
+    return Layer.effect(
+      Watchdog,
+      Effect.gen(function* () {
+        const armed = yield* Deferred.make<void>();
+        const run = Effect.gen(function* () {
+          yield* Deferred.await(armed);
+          for (;;) {
+            const holdMs = yield* sample();
+            if (holdMs > options.holdLimitMs) {
+              options.exit(
+                `the main loop was held for ${Math.round(holdMs)}ms, past the ${options.holdLimitMs}ms limit`,
+              );
+              return yield* Effect.never;
+            }
+          }
+        });
+        return Watchdog.of({
+          arm: Effect.asVoid(Deferred.succeed(armed, undefined)),
+          run,
+        });
+      }),
+    );
   }
 }
