@@ -1157,7 +1157,10 @@ describe("hosted stays hosted on every path out", () => {
       }),
     ).rejects.toThrow(/cannot be forked/);
     await t.run((ctx) =>
-      ctx.db.patch(started.conversation_id, { share_token: "shared-hosted" }),
+      ctx.db.patch(started.conversation_id, {
+        share_token: "shared-hosted",
+        share_token_at: Date.now(),
+      }),
     );
     const other = await t.run((ctx) => ctx.db.insert("users", {}));
     await expect(

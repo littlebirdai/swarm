@@ -5,6 +5,11 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
 import { checkConversationAccess } from "./privacy";
 import { claimShareToken } from "./lib/shareToken";
+import {
+  conversationForShareToken,
+  liveShareToken,
+  shareLinkLive,
+} from "./lib/share-link-life.rules";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 import {
   formatSlugAsTitle,
@@ -45,8 +50,8 @@ export const generateShareLink = mutation({
     if (!isOwner) {
       throw new Error("Unauthorized: can only share your own conversations");
     }
-    if (conversation.share_token) {
-      return conversation.share_token;
+    if (await shareLinkLive(ctx.db, conversation)) {
+      return conversation.share_token!;
     }
     const shareToken = generateShareToken();
     await claimShareToken(
@@ -105,26 +110,19 @@ export const pinToProfile = mutation({
     if (conversation.user_id.toString() !== authUserId.toString())
       throw new Error("Unauthorized: can only pin your own conversations");
 
-    const patch: { profile_pinned_at: number; share_token?: string } = {
-      profile_pinned_at: Date.now(),
-    };
-    if (!conversation.share_token) patch.share_token = generateShareToken();
-    await ctx.db.patch(args.conversation_id, {
-      profile_pinned_at: patch.profile_pinned_at,
-    });
-    if (patch.share_token)
+    const liveToken = await liveShareToken(ctx.db, conversation);
+    const shareToken = liveToken ?? generateShareToken();
+    if (!liveToken)
       await claimShareToken(
         ctx,
         "conversations",
         conversation,
-        patch.share_token,
+        shareToken,
         authUserId,
         args.api_token,
       );
-    return {
-      pinned: true,
-      share_token: conversation.share_token ?? patch.share_token,
-    };
+    await ctx.db.patch(args.conversation_id, { profile_pinned_at: Date.now() });
+    return { pinned: true, share_token: shareToken };
   },
 });
 
@@ -143,7 +141,12 @@ export const unpinFromProfile = mutation({
     if (!conversation) throw new Error("Conversation not found");
     if (conversation.user_id.toString() !== authUserId.toString())
       throw new Error("Unauthorized: can only unpin your own conversations");
-    await ctx.db.patch(args.conversation_id, { profile_pinned_at: undefined });
+    await ctx.db.patch(args.conversation_id, {
+      profile_pinned_at: undefined,
+      ...(conversation.profile_pinned_at && conversation.share_token
+        ? { share_token_at: Date.now() }
+        : {}),
+    });
     return { pinned: false };
   },
 });
@@ -159,10 +162,10 @@ export const redeemShareToken = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
-    const conversation = await ctx.db
-      .query("conversations")
-      .withIndex("by_share_token", (q) => q.eq("share_token", args.share_token))
-      .first();
+    const conversation = await conversationForShareToken(
+      ctx.db,
+      args.share_token,
+    );
     if (!conversation) return null;
     const existing = await ctx.db
       .query("share_redemptions")
@@ -170,21 +173,14 @@ export const redeemShareToken = mutation({
         q.eq("conversation_id", conversation._id).eq("user_id", userId),
       )
       .first();
-    if (existing) {
-      if (existing.token !== args.share_token) {
-        await ctx.db.patch(existing._id, {
-          token: args.share_token,
-          created_at: Date.now(),
-        });
-      }
-    } else {
+    const use = { token: args.share_token, used_at: Date.now() };
+    if (existing) await ctx.db.patch(existing._id, use);
+    else
       await ctx.db.insert("share_redemptions", {
         conversation_id: conversation._id,
         user_id: userId,
-        token: args.share_token,
-        created_at: Date.now(),
+        ...use,
       });
-    }
     await recordAuthorityEvent(ctx, {
       kind: "share_link_redeemed",
       actor_user_id: userId,
@@ -202,14 +198,11 @@ export const getSharedConversationMeta = query({
     share_token: v.string(),
   },
   handler: async (ctx, args) => {
-    const conversations = await ctx.db
-      .query("conversations")
-      .withIndex("by_share_token", (q) => q.eq("share_token", args.share_token))
-      .collect();
-
-    if (conversations.length === 0) return null;
-
-    const conversation = conversations[0];
+    const conversation = await conversationForShareToken(
+      ctx.db,
+      args.share_token,
+    );
+    if (!conversation) return null;
     const user = await ctx.db.get(conversation.user_id);
 
     const messages = await ctx.db
@@ -330,6 +323,7 @@ export const getConversationPublic = query({
       access_level: accessLevel,
       conversation: {
         ...conversationForAccess(conversation, accessLevel),
+        share_token: (await liveShareToken(ctx.db, conversation)) ?? undefined,
         title,
         messages: sortedMessages,
         user: conversationAuthorForAccess(user, accessLevel),
@@ -366,7 +360,7 @@ export const publishToDirectory = mutation({
       throw new Error("Unauthorized: can only publish your own conversations");
     }
 
-    if (!conversation.share_token) {
+    if (!(await shareLinkLive(ctx.db, conversation))) {
       throw new Error(
         "Conversation must be shared before publishing to directory",
       );

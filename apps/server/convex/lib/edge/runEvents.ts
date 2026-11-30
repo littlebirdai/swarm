@@ -19,6 +19,7 @@ import { findClaim } from "../claims";
 import { convexToJson } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
+import { recordBatonEnd } from "../participant-activity.state";
 
 type Db = Pick<MutationCtx, "db">;
 type Epoch = Pick<
@@ -116,13 +117,21 @@ export async function clearEventTurn(
     row &&
     (row.turn_ids.length > 0 ||
       (bootReset && row.projection_version !== TURN_PROJECTION_VERSION))
-  )
+  ) {
+    await recordBatonEnd(
+      ctx.db,
+      binding.conversation_id,
+      row.open_turn,
+      null,
+      now,
+    );
     await ctx.db.patch(row._id, {
       open_turn: null,
       turn_ids: [],
       received_at: now,
       ...(bootReset ? { projection_version: TURN_PROJECTION_VERSION } : {}),
     });
+  }
 }
 
 type OpenTurn = NonNullable<Doc<"run_turn_projections">["open_turn"]>;
@@ -433,6 +442,13 @@ export async function appendRunEvents(
       JSON.stringify(convexToJson(after))
     ) {
       const { projection_version: version, ...fields } = after;
+      await recordBatonEnd(
+        ctx.db,
+        binding.conversation_id,
+        before.open_turn,
+        open_turn,
+        now,
+      );
       await ctx.db.patch(row._id, {
         ...fields,
         ...(version !== before.projection_version && {

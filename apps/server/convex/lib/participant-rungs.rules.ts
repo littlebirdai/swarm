@@ -67,3 +67,11 @@ export function participantLapseSettings() {
     ),
   };
 }
+
+export type LapsingRung = "drive" | "type";
+export const LAPSING_RUNGS: readonly LapsingRung[] = ["drive", "type"];
+
+export function rungIdleMs(rung: LapsingRung): number {
+  const settings = participantLapseSettings();
+  return rung === "type" ? settings.typeIdleMs : settings.driveIdleMs;
+}

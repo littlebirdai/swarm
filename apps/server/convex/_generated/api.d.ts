@@ -724,6 +724,7 @@ import type * as pageData from "../pageData.js";
 import type * as pageState from "../pageState.js";
 import type * as pageStateSchema from "../pageStateSchema.js";
 import type * as paneRecovery from "../paneRecovery.js";
+import type * as participantLapse from "../participantLapse.js";
 import type * as participants from "../participants.js";
 import type * as passkeys from "../passkeys.js";
 import type * as passkeysSchema from "../passkeysSchema.js";
@@ -1651,6 +1652,7 @@ declare const fullApi: ApiFromModules<{
   pageState: typeof pageState;
   pageStateSchema: typeof pageStateSchema;
   paneRecovery: typeof paneRecovery;
+  participantLapse: typeof participantLapse;
   participants: typeof participants;
   passkeys: typeof passkeys;
   passkeysSchema: typeof passkeysSchema;

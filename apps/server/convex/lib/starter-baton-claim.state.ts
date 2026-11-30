@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { requeueDeliveryBeforeEffect } from "./delivery-slot.state";
+import { recordBatonEnd } from "./participant-activity.state";
 
 type Db = Pick<MutationCtx, "db">;
 type Turn = NonNullable<Doc<"run_turn_projections">["open_turn"]>;
@@ -69,6 +70,13 @@ export async function convertTurnBaton(
     baton_converted: true,
     ...(starterHolds && { starter_claim_token: baton.token }),
   };
+  await recordBatonEnd(
+    ctx.db,
+    projection.conversation_id,
+    turn,
+    converted,
+    baton.now,
+  );
   await ctx.db.patch(projection._id, { open_turn: converted });
   if (!starterHolds) return;
   const claimed = await claimedStarterSteer(ctx, head, converted, baton);

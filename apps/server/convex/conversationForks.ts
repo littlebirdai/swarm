@@ -18,6 +18,7 @@ import {
 } from "@codecast/agent-clients/agentClients";
 import { canOwnerOrTeamAccess, resolveCreationPrivacy } from "./privacy";
 import { previewText } from "./lib/conversationChildHelpers";
+import { conversationForShareToken } from "./lib/share-link-life.rules";
 import {
   getAuthenticatedUserId,
   getConvGitDiff,
@@ -88,16 +89,10 @@ export const forkConversation = mutation({
       throw new Error("Unauthorized: must be logged in to fork conversations");
     }
 
-    const originalConversations = await ctx.db
-      .query("conversations")
-      .withIndex("by_share_token", (q) => q.eq("share_token", args.share_token))
-      .collect();
-
-    if (originalConversations.length === 0) {
+    const original = await conversationForShareToken(ctx.db, args.share_token);
+    if (!original) {
       throw new Error("Conversation not found");
     }
-
-    const original = originalConversations[0];
     // A hosted conversation is not forkable: its transcript holds untrusted tool
     // results (mail, web pages) and its turns spend its owner's wallet, so a
     // copy in another account would be a hosted row nobody's engine serves.

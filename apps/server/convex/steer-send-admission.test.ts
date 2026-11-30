@@ -394,7 +394,7 @@ test("a link viewer at View or Suggest cannot claim the baton or drive a turn", 
       conversation_id: f.conversation,
       user_id: viewer,
       token: "baton-link",
-      created_at: start,
+      used_at: start,
     });
     return viewer;
   });

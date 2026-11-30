@@ -52,6 +52,7 @@ const tokenedConv = {
   user_id: "uOwner",
   is_private: true,
   share_token: "tok-real",
+  share_token_at: Date.now(),
 } as any;
 
 function ctxWith(redemptions: Rec[] = []) {

@@ -38,6 +38,7 @@ function world(conv: Record<string, any> = {}) {
           is_private: true,
           status: "active",
           share_token: TOKEN,
+          share_token_at: Date.now(),
           guest_suggestions: true,
           ...conv,
         },

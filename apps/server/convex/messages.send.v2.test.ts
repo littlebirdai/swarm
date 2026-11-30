@@ -360,7 +360,10 @@ describe("messages.send/v2 durable command", () => {
         "shared-link grantee",
         {
           conversations: [
-            conversation(CONVERSATION, OWNER, { share_token: "shared" }),
+            conversation(CONVERSATION, OWNER, {
+              share_token: "shared",
+              share_token_at: Date.now(),
+            }),
           ],
           session_participants: [
             {
@@ -382,7 +385,7 @@ describe("messages.send/v2 durable command", () => {
               conversation_id: CONVERSATION,
               user_id: MEMBER,
               token: "shared",
-              created_at: 1,
+              used_at: 1,
             },
           ],
         },
@@ -414,7 +417,10 @@ describe("messages.send/v2 durable command", () => {
         "revoked",
         {
           conversations: [
-            conversation(CONVERSATION, OWNER, { share_token: "shared" }),
+            conversation(CONVERSATION, OWNER, {
+              share_token: "shared",
+              share_token_at: Date.now(),
+            }),
           ],
           session_participants: [
             {
@@ -627,7 +633,10 @@ describe("messages.byConversation/v2 command coverage", () => {
     const revoked = await (getMessageCoverageV2 as any)._handler(
       context(MEMBER, {
         conversations: [
-          conversation(CONVERSATION, OWNER, { share_token: "shared" }),
+          conversation(CONVERSATION, OWNER, {
+            share_token: "shared",
+            share_token_at: Date.now(),
+          }),
         ],
         session_participants: [
           {
@@ -696,7 +705,10 @@ describe("messages.byConversation/v2 command coverage", () => {
 
     const grantCtx = context(MEMBER, {
       conversations: [
-        conversation(CONVERSATION, OWNER, { share_token: "shared" }),
+        conversation(CONVERSATION, OWNER, {
+          share_token: "shared",
+          share_token_at: Date.now(),
+        }),
       ],
       session_participants: [
         {
@@ -716,7 +728,7 @@ describe("messages.byConversation/v2 command coverage", () => {
           conversation_id: CONVERSATION,
           user_id: MEMBER,
           token: "shared",
-          created_at: 1,
+          used_at: 1,
         },
       ],
     });

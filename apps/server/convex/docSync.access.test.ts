@@ -58,6 +58,7 @@ function tables(): Record<string, any[]> {
         team_id: TEAM,
         is_private: true,
         share_token: "tok",
+        share_token_at: Date.now(),
       },
     ],
     share_redemptions: [

@@ -55,7 +55,7 @@ export async function terminalWatchFixture(
       conversation_id,
       user_id: outsider,
       token: "guest-link",
-      created_at: Date.now(),
+      used_at: Date.now(),
     });
     return {
       conversation_id,

@@ -39,7 +39,7 @@ async function setup(batonCapable = true, negotiated = false) {
         conversation_id: f.conversation,
         user_id,
         token: "readable-prompt",
-        created_at: start,
+        used_at: start,
       });
     await db.insert("session_participants", {
       conversation_id: f.conversation,

@@ -837,7 +837,7 @@ describe("proposed permission answers", () => {
       conversation_id: "c1",
       user_id: "uSam",
       token: "tok",
-      created_at: Date.now(),
+      used_at: Date.now(),
     });
     await w.db.insert("session_participants", {
       conversation_id: "c1",
@@ -1211,7 +1211,7 @@ test("a share link's grantee is never held: no roster tells them the owner is he
     conversation_id: "c1",
     user_id: "uSam",
     token: "tok",
-    created_at: Date.now(),
+    used_at: Date.now(),
   });
   await w.db.insert("session_participants", {
     conversation_id: "c1",

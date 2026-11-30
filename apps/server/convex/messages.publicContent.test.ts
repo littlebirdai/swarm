@@ -5,7 +5,13 @@ import { makeFakeDb } from "./testDb";
 function fixture(share_token: string | undefined = "current-token") {
   const db = makeFakeDb({
     conversations: [
-      { _id: "conv", user_id: "owner", is_private: true, share_token },
+      {
+        _id: "conv",
+        user_id: "owner",
+        is_private: true,
+        share_token,
+        share_token_at: Date.now(),
+      },
     ],
     messages: [
       {

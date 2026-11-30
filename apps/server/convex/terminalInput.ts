@@ -14,6 +14,7 @@ import {
   closeTerminalPane,
   findClaim,
   nextTerminalControl,
+  recordLeaseEnd,
   release as releaseClaim,
   renew as renewClaim,
   revoke as revokeClaim,
@@ -503,6 +504,7 @@ export const cliReportPane = mutation({
       )
         return stale;
       const expired = !!row.holder && !terminalPaneIsLive(old, now);
+      if (expired) await recordLeaseEnd(ctx.db, row, now);
       await ctx.db.patch(row._id, {
         ...(expired && { holder: undefined, lease_until: 0 }),
         terminal: {
@@ -530,8 +532,10 @@ export const cliReportPane = mutation({
         sequence: (old?.sequence ?? 0) + 1,
       },
     };
-    if (row) await ctx.db.patch(row._id, incoming);
-    else
+    if (row) {
+      await recordLeaseEnd(ctx.db, row, now);
+      await ctx.db.patch(row._id, incoming);
+    } else
       await ctx.db.insert("claims", {
         conversation_id: args.conversation_id,
         kind: "terminal",

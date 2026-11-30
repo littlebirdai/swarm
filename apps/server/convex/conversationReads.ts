@@ -28,6 +28,7 @@ import {
   getConversationByRawId,
   summaryOnlyConversation,
 } from "./lib/conversationHelpers";
+import { liveShareToken } from "./lib/share-link-life.rules";
 
 export const getConversation = query({
   args: {
@@ -138,6 +139,7 @@ export const getConversation = query({
 
     return sanitizeConvexObjectKeys({
       ...conversationForAccess(conversation, accessLevel),
+      share_token: (await liveShareToken(ctx.db, conversation)) ?? undefined,
       title,
       messages: sortedMessages,
       user: conversationAuthorForAccess(user, accessLevel),
@@ -202,14 +204,15 @@ export const getConversationWithMeta = query({
         // The parent's share link is the parent owner's grant: hand it only to
         // a viewer who can already open the parent, so a fork never spreads it
         // further and rotating it still revokes past holders.
-        const parentAccess = originalConv.share_token
+        const parentToken = await liveShareToken(ctx.db, originalConv);
+        const parentAccess = parentToken
           ? await checkConversationAccess(ctx, authUserId, originalConv)
           : "denied";
         forkedFromDetails = {
           conversation_id: originalConv._id,
           title: originalConv.title,
           share_token:
-            parentAccess === "denied" ? undefined : originalConv.share_token,
+            parentAccess === "denied" ? undefined : (parentToken ?? undefined),
           username:
             originalUser?.name ||
             originalUser?.email?.split("@")[0] ||
@@ -323,7 +326,7 @@ export const getConversationWithMeta = query({
         undefined,
       // Explicit null, never an absent key: the client merges rows, so a link
       // turned off on another device would otherwise stay "on" in an open tab.
-      share_token: (conversationLight as any).share_token ?? null,
+      share_token: await liveShareToken(ctx.db, conversation),
       guest_suggestions: (conversationLight as any).guest_suggestions ?? null,
       // The same for the header's git line: a field can be unset (a cloud
       // agent's branch its provider no longer names, a local stamp cleared).

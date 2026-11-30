@@ -50,6 +50,8 @@ export async function writeShareToken(
     table === "transcripts"
       ? { share_video_token: undefined, share_video_through: undefined }
       : {};
+  const linkStamp = (at: number | undefined) =>
+    table === "conversations" ? { share_token_at: at } : {};
   const audit = async (
     kind: "share_link_minted" | "share_link_revoked",
     shareToken: string,
@@ -76,6 +78,7 @@ export async function writeShareToken(
       await ctx.db.patch(row._id, {
         share_token: undefined,
         ...dropVideo,
+        ...linkStamp(undefined),
       } as any);
       await audit("share_link_revoked", row.share_token);
       return "revoked";
@@ -93,7 +96,11 @@ export async function writeShareToken(
     .withIndex("by_share_token", (q: any) => q.eq("share_token", token))
     .first();
   if (taken) throw new Error("Invalid share token");
-  await ctx.db.patch(row._id, { share_token: token, ...dropVideo } as any);
+  await ctx.db.patch(row._id, {
+    share_token: token,
+    ...dropVideo,
+    ...linkStamp(Date.now()),
+  } as any);
   await audit("share_link_minted", token);
   return "minted";
 }

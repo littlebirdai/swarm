@@ -38,6 +38,20 @@ A teammate on Type opens **Team terminal** in the session and chooses **Watch te
 
 Deploy the Convex server changes before the web client that calls the team terminal endpoints.
 
+## Idle rungs and share links
+
+The server configuration sets the idle times: `PARTICIPANT_DRIVE_IDLE_MS` and `PARTICIPANT_TYPE_IDLE_MS` (15 minutes each) and `SHARE_LINK_LIFETIME_MS` (7 days). `participantLapseSettings` in `apps/server/convex/lib/participant-rungs.rules.ts` reads them. No other timer ends a rung or a link.
+
+A cron job runs `participantLapse.sweep` each minute. It reads only the Drive and Type rows whose `active_at` is older than the idle time. For each row it reads the activity that the server already records:
+
+- Drive: a held steer lease, an open turn that the person started and whose baton is not converted, the person's newest message in the session, or their newest answer to a routine prompt. Each is one indexed read (`by_conversation_from_user_created` on `pending_messages`, `by_conversation_actor` on `edge_prompt_answers`).
+- Type: a held terminal input lease, or a terminal watch lease that is not revoked.
+- Both: the end of a lease, a baton or a watch. When a steer or terminal lease ends, when a turn that a person started closes or its baton converts, and when a watch lease row is deleted, the writer copies the end time into `active_at` of that person's row (`apps/server/convex/lib/participant-activity.state.ts`). This is one write for each end, never one for each renewal.
+
+If the person was active, the sweep moves `active_at` forward. If not, the sweep removes the rung, so the person has the default rung again (Drive for a teammate, View for a link viewer), and it ends the leases above that rung. Renewals, keystrokes and heartbeats write nothing for this.
+
+A share link is live while its last use is newer than the lifetime. The last use is the later of the time the owner turned the link on (`share_token_at`) and the newest redemption (`share_redemptions.used_at`, written each time a signed-in viewer opens the link). `shareLinkLive` in `apps/server/convex/lib/share-link-life.rules.ts` decides it at read time for the access check and for each lookup by token. A link of a session pinned to the owner's public profile does not expire. When the owner unpins the session, its link starts a new lifetime. Each reader that hands the token out (the session's own read, a shared worker, the session links of the CLI, bookmarks and message links) uses `liveShareToken`, which returns null for an expired link. Thus an expired link shows as off, and sharing again or pinning mints a new token. The phone redeems the link each time a signed-in viewer opens it.
+
 ## Testing with two people
 
 `cast app as-user` only re-signs the desktop app. Two people in one Chrome: run a second origin (`127.0.0.1` beside `localhost`, separate storage), mint a session with `apps/server/run.sh verification:mintSession '{"email":…}'`, set the two `__convexAuth*` localStorage keys, and join by share link. Background tabs stall timers and animation frames, so presence heartbeats and reading anchors lag there; a Web Worker clock calling `updatePresence` stands in during a test. Unit tests: `messages/test/jointMessage.test.ts`, `web/lib/jointSend.test.ts`, `web/lib/sharedQueue.test.ts`, `web/store/__tests__/sharedQueueSync.test.ts`, `convex/pendingMessages.sharedQueue.test.ts`.

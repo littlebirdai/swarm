@@ -38,7 +38,7 @@ async function setup() {
       conversation_id: conversation,
       user_id: guest,
       token: shareToken,
-      created_at: 2,
+      used_at: 2,
     });
     return { team, owner, teammate, teamViewer, guest, outsider, conversation };
   });

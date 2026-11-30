@@ -27,6 +27,7 @@ function sharedFixture() {
         user_id: USER_ID,
         is_private: true,
         share_token: "public-token",
+        share_token_at: Date.now(),
         title: "Shared session",
         status: "active",
         message_count: 0,

@@ -39,5 +39,6 @@ export const edgePromptAnswerTables = {
       "boot",
       "finished_at",
     ])
-    .index("by_owner", ["owner_user_id"]),
+    .index("by_owner", ["owner_user_id"])
+    .index("by_conversation_actor", ["conversation_id", "actor_user_id"]),
 };

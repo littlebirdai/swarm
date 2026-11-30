@@ -649,7 +649,7 @@ test("a typist with a share link loses the lease when team content becomes summa
       conversation_id: f.ids.conversation_id,
       user_id: f.ids.viewer,
       token: "guest-link",
-      created_at: Date.now(),
+      used_at: Date.now(),
     });
     await db.patch(f.ids.conversation_id, { team_visibility: "summary" });
   });

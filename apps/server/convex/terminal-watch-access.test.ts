@@ -23,7 +23,7 @@ test.each([
         conversation_id: ids.conversation_id,
         user_id: ids.viewer,
         token: "guest-link",
-        created_at: Date.now(),
+        used_at: Date.now(),
       });
       if (patch) await db.patch(ids.conversation_id, patch);
       else await db.patch(ids.ownerMembership, { visibility: "summary" });

@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
+import { recordWatchEnd } from "./participant-activity.state";
 import { addCount, type PurgeCounts, type PurgeNode } from "./purgeTree";
 
 const underShare = (share: Doc<"terminal_watch_shares">) => share._id;
@@ -114,8 +115,11 @@ export async function purgeTerminalShare(
     await db.delete(id);
     if (counts) addCount(counts, table);
   };
-  for (const viewer of await terminalWatchViewers(db, share._id).collect())
+  const now = Date.now();
+  for (const viewer of await terminalWatchViewers(db, share._id).collect()) {
+    await recordWatchEnd(db, viewer, now);
     await deleteCounted("terminal_watch_viewers", viewer._id);
+  }
   const screens = await db
     .query("terminal_watch_screens")
     .withIndex("by_share", (q) => q.eq("share", share._id))
@@ -149,8 +153,9 @@ export async function deleteTerminalViewer(
   viewer: Doc<"terminal_watch_viewers">,
 ) {
   if (await terminalShareHeldForDeletion(db, viewer.share)) return false;
-  await db.delete(viewer._id);
   const now = Date.now();
+  await recordWatchEnd(db, viewer, now);
+  await db.delete(viewer._id);
   const viewers = await terminalWatchViewers(db, viewer.share).collect();
   if (viewers.some((row) => !row.revoked && row.expires_at > now)) return true;
   const screen = await terminalWatchScreen(db, viewer.share);

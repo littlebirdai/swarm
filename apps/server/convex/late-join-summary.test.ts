@@ -478,7 +478,7 @@ test("returns null when unauthenticated, lacking access, or missing an anchor", 
       user_id: f.outsider,
       conversation_id: f.privateConv,
       token: "share-1",
-      created_at: BASE_TIME,
+      used_at: BASE_TIME,
     });
   });
 
@@ -552,7 +552,7 @@ test("withholds decisions and tree_snapshots from share-link viewers", async () 
       user_id: f.outsider,
       conversation_id: f.privateConv,
       token: "share-gate-1",
-      created_at: BASE_TIME,
+      used_at: BASE_TIME,
     });
     await db.insert("session_decisions", {
       conversation_id: f.privateConv,

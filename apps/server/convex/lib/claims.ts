@@ -1,4 +1,5 @@
 import type { Doc, Id } from "../_generated/dataModel";
+import { stampRungActivity } from "./participant-activity.state";
 import type {
   DatabaseReader,
   DatabaseWriter,
@@ -147,6 +148,8 @@ export async function grantSteerTakeover(
   takeover: NonNullable<Doc<"claims">["takeover"]> & { owner: Id<"users"> },
   now: number,
 ) {
+  const prior = await ctx.db.get(row);
+  if (prior) await recordLeaseEnd(ctx.db, prior, now);
   await ctx.db.patch(row, {
     holder: takeover.owner,
     token: takeover.new_baton_token,
@@ -174,14 +177,50 @@ export function terminalPaneIsLive(terminal: TerminalState, now = Date.now()) {
   return terminal.open && (terminal.live_until ?? 0) > now;
 }
 
-export function clearClaim(ctx: Pick<MutationCtx, "db">, row: Doc<"claims">) {
-  return ctx.db.patch(row._id, {
+async function leaseParticipant(db: DatabaseReader, row: Doc<"claims">) {
+  if (row.kind === "terminal")
+    return row.terminal?.participant
+      ? await db.get(row.terminal.participant)
+      : null;
+  if (row.kind !== "steer" || !row.conversation_id || !row.holder) return null;
+  const conversationId = row.conversation_id;
+  const holder = row.holder;
+  return db
+    .query("session_participants")
+    .withIndex("by_conversation_user", (q) =>
+      q.eq("conversation_id", conversationId).eq("user_id", holder),
+    )
+    .unique();
+}
+
+export async function recordLeaseEnd(
+  db: DatabaseWriter,
+  row: Doc<"claims">,
+  now: number,
+) {
+  if (!row.holder || row.kind === "task") return;
+  await stampRungActivity(
+    db,
+    await leaseParticipant(db, row),
+    row.holder,
+    row.kind === "terminal" ? "type" : "drive",
+    Math.min(row.lease_until, now),
+  );
+}
+
+export async function clearClaim(
+  ctx: Pick<MutationCtx, "db">,
+  row: Doc<"claims">,
+) {
+  const now = Date.now();
+  await recordLeaseEnd(ctx.db, row, now);
+  await ctx.db.patch(row._id, {
     holder: undefined,
     lease_until: 0,
     ...(row.purpose !== undefined ? { purpose: undefined } : {}),
     ...(row.task !== undefined ? { task: undefined } : {}),
     ...(row.terminal && {
-      terminal: { ...nextTerminalControl(row.terminal), ended_at: Date.now() },
+      terminal: { ...nextTerminalControl(row.terminal), ended_at: now },
     }),
   });
 }
@@ -196,6 +235,7 @@ export async function closeTerminalPane(
   const row = await findClaim(db, { kind: "terminal", id });
   if (!row?.terminal?.open || (session && row.terminal.session !== session))
     return;
+  await recordLeaseEnd(db, row, Date.now());
   await db.patch(row._id, {
     holder: undefined,
     lease_until: 0,
@@ -265,6 +305,7 @@ export async function claim(
   if (input.expectedToken !== currentToken) return stale;
 
   if (newPane) {
+    await recordLeaseEnd(ctx.db, row, now);
     await ctx.db.patch(row._id, {
       pane_instance: pane,
       holder: undefined,
@@ -295,6 +336,7 @@ export async function claim(
     request_holder: input.holder,
   };
   if (row) {
+    if (row.holder !== input.holder) await recordLeaseEnd(ctx.db, row, now);
     await ctx.db.patch(row._id, {
       ...lease,
       ...(input.kind === "task" && {

@@ -4,6 +4,7 @@ import { teamVisibleConvTeam as sharedTeamVisibleConvTeam } from "@codecast/poli
 import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
 import { Doc, Id } from "./_generated/dataModel";
 import { isSessionOwner } from "./sessionOwners";
+import { shareLinkLive } from "./lib/share-link-life.rules";
 import {
   currentMembershipVisibility,
   effectiveMembershipVisibility,
@@ -20,6 +21,8 @@ type ConversationForAccess = {
   is_private: boolean;
   team_visibility?: string;
   share_token?: string;
+  share_token_at?: number;
+  profile_pinned_at?: number;
   // Decides which segment of the owner's visibility history applies.
   started_at?: number;
 };
@@ -308,7 +311,7 @@ export async function checkConversationAccess(
   // branch once made every conversation that ever minted a link readable to
   // anyone holding its id (issue #27). A redemption counts only while its
   // stored token matches the current one, so rotation revokes past redeemers.
-  if (conversation.share_token) {
+  if (conversation.share_token && (await shareLinkLive(ctx.db, conversation))) {
     if (presentedShareToken && presentedShareToken === conversation.share_token)
       return "shared";
     if (viewerId && conversation._id) {
