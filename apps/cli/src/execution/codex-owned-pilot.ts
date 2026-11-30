@@ -90,6 +90,7 @@ export class CodexOwnedPilot {
   private readonly delivery = new CodexPilotDelivery(
     this.edgeResponse.bind(this),
     (message) => this.options.log(message),
+    (binding, delivery) => this.profile?.beforeSteer(binding, delivery),
   );
   private deliveryReady = false;
   private adapter?: ProviderAdapterClient;

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
+import { echoCandidatesOf } from "../deliveryEchoLedger.js";
 import { parseSessionFile } from "../parser.js";
 import { pollUntil } from "../test-helpers/pollUntil.js";
 import { claudeFixture } from "./claude-owned-fixture.js";
@@ -222,6 +223,29 @@ test(
         expect.objectContaining({ id: "toolu_fixture", name: "Bash" }),
       ]);
       expect(f.displayed).toEqual([]);
+    } finally {
+      await f.dispose();
+    }
+  },
+  testTimeoutMs,
+);
+
+test(
+  "the transcript line of an owned Claude delivery carries the delivery id that the server pairs",
+  async () => {
+    const f = claudeFixture();
+    try {
+      const { runtime } = f.launch("boot");
+      await runtime.start();
+      await deliver(f, runtime, 1, "list   the files");
+      const sessionId = f.binding()!.runtimeId;
+      const turns = echoCandidatesOf(parseSessionFile(f.transcript(sessionId)));
+      const stamped = f.echoes.stamp(f.conversationId, turns);
+      expect(
+        stamped
+          .filter((turn) => turn.role === "user" && turn.deliveryIds)
+          .map((turn) => turn.deliveryIds),
+      ).toEqual([["delivery-1"]]);
     } finally {
       await f.dispose();
     }

@@ -3,7 +3,7 @@ import { readEvent, requireOpened } from "./provider-fixture";
 import { expect } from "bun:test";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
-import { createProviderAdapter } from "../src";
+import { claudeSendUuid, createProviderAdapter } from "../src";
 import {
   answer,
   approval,
@@ -547,4 +547,20 @@ it.effect("start uses the chosen session id and bypass mode", () =>
       await client.dispose();
     }
   }),
+);
+
+claudeCase(
+  "a send carries the user record uuid derived from its delivery id",
+  async (session, fake) => {
+    void session.steer(steer);
+    await fake.wrote(1);
+    expect(fake.observed()[0]).toMatchObject({
+      type: "user",
+      uuid: claudeSendUuid(steer.delivery_id),
+    });
+    expect(claudeSendUuid(steer.delivery_id)).toMatch(
+      /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u,
+    );
+    expect(claudeSendUuid("other")).not.toBe(claudeSendUuid(steer.delivery_id));
+  },
 );

@@ -5,6 +5,7 @@ import {
   OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
+import { claudeSendUuid } from "@codecast/provider-adapter";
 import type { AgentPermissionMode } from "../config/types.js";
 import {
   checkOwnedVersion,
@@ -31,6 +32,12 @@ export type ClaudeOwnedOptions = {
   permissionSetting: () => AgentPermissionMode | undefined;
   projectsDirs: () => readonly string[];
   versionTimeoutMs: number;
+  expectEcho: (delivery: {
+    messageId: string;
+    conversationId: string;
+    payload: string;
+    exactUuid: string;
+  }) => void;
   bindTranscript: (
     conversationId: string,
     sessionId: string,
@@ -117,6 +124,14 @@ export function claudeOwnedProfile(
       };
     },
     command,
+    beforeSteer(binding, { deliveryId, text }) {
+      options.expectEcho({
+        messageId: deliveryId,
+        conversationId: binding.conversationId,
+        payload: text,
+        exactUuid: claudeSendUuid(deliveryId),
+      });
+    },
     async start(request) {
       const sessionId = randomUUID();
       const permissionMode = ownedClaudePermissionMode(

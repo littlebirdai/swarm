@@ -14,6 +14,7 @@ import {
 } from "@codecast/edge-contract";
 import type { RetryQueue } from "../retryQueue.js";
 import type { SyncService } from "../syncService.js";
+import { DeliveryEchoLedger } from "../deliveryEchoLedger.js";
 import { strictStub } from "../test-helpers/strictStub.js";
 import { createCodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
@@ -40,6 +41,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
   const bound: { conversationId: string; sessionId: string; cwd: string }[] =
     [];
   const displayed: unknown[] = [];
+  const echoes = new DeliveryEchoLedger(join(directory, "echoes.sqlite"));
   let boot = "boot";
   let lease = "lease-1";
   let lastSeq = 0;
@@ -242,6 +244,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
         permissionSetting: () => "bypass",
         projectsDirs: () => [join(directory, "projects")],
         versionTimeoutMs: 1_000,
+        expectEcho: (delivery) => echoes.expect(delivery),
         bindTranscript: async (conversationId, sessionId, cwd) => {
           bound.push({ conversationId, sessionId, cwd });
         },
@@ -299,6 +302,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
           .map((line) => JSON.parse(line))
       : [];
   return {
+    echoes,
     bound,
     displayed,
     transcript: (sessionId: string) =>
@@ -344,6 +348,7 @@ export function claudeFixture(version: ClaudeVersionFixture = "match") {
       try {
         await Promise.all(runtimes.map((runtime) => runtime.stop()));
       } finally {
+        echoes.close();
         network.mockRestore();
         rmSync(directory, { recursive: true, force: true });
       }

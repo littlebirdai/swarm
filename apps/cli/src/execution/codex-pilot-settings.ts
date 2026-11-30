@@ -137,6 +137,7 @@ export function codexOwnedProfile(
     isolation: OWNED_RUNTIMES.codex.transport,
     displaysMessages: true,
     checkVersion: null,
+    beforeSteer: () => {},
     command: options.command,
     async start(request, open) {
       const defaults = options.permissions();

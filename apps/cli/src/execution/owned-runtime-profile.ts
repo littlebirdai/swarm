@@ -36,6 +36,10 @@ export interface OwnedRuntimeProfile {
     | (() => Promise<{ owned: boolean; message: string }>)
     | null;
   command(): readonly [string, ...string[]];
+  beforeSteer(
+    binding: ReadyBinding,
+    delivery: { readonly deliveryId: string; readonly text: string },
+  ): void;
   start(
     request: RuntimeStartRequest,
     open: (spec: StartSpec) => Promise<ProviderOwnedSession>,

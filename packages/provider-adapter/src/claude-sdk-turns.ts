@@ -2,6 +2,7 @@ import type { SteerRequest } from "@codecast/provider-contract";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { ContentBlock, type Frame } from "./claude-sdk-schema";
+import { claudeSendUuid } from "./claude-sdk-send-uuid";
 import { diagnostic, type DurablePayload } from "./provider-events";
 
 const rememberedIds = 4_096;
@@ -293,7 +294,7 @@ export function claudeTurns(
       (!active && sends.size > 0) || sends.size >= pendingSends,
     send(request: SteerRequest, text: string) {
       remember(`delivery:${request.delivery_id}`);
-      const uuid = crypto.randomUUID();
+      const uuid = claudeSendUuid(request.delivery_id);
       sends.set(uuid, { request, text });
       return uuid;
     },

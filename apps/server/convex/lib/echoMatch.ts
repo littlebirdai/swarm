@@ -255,3 +255,23 @@ export function findEchoedPendingMessage<
     recentlyDeliveredMatch()
   );
 }
+
+export async function stampedDeliveryRow(
+  ctx: { db: any },
+  conversationId: unknown,
+  deliveryId: string,
+): Promise<any> {
+  const id = ctx.db.normalizeId("pending_messages", deliveryId);
+  if (id) return await ctx.db.get(id);
+  const row = await ctx.db
+    .query("pending_messages")
+    .withIndex("by_conversation_client_id", (q: any) =>
+      q.eq("conversation_id", conversationId).eq("client_id", deliveryId),
+    )
+    .first();
+  return row &&
+    row.delivery_protocol_version !== undefined &&
+    row.delivery_id === deliveryId
+    ? row
+    : null;
+}

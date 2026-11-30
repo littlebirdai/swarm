@@ -20,7 +20,10 @@ import type {
   DeliveryReceiptJournal,
   OwnedSession,
 } from "@codecast/provider-contract";
-import { makeOwnedProviderBridge } from "./codex-pilot-provider-bridge.js";
+import {
+  makeOwnedProviderBridge,
+  type BeforeSteer,
+} from "./codex-pilot-provider-bridge.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 
 type FetchEdge = (
@@ -83,6 +86,7 @@ export class CodexPilotDelivery {
   constructor(
     private readonly fetch: FetchEdge,
     private readonly log: (message: string) => void,
+    private readonly beforeSteer: BeforeSteer = () => {},
   ) {}
 
   retryDelayMs(): number | undefined {
@@ -472,6 +476,7 @@ export class CodexPilotDelivery {
             setPendingStarter: (sender) => {
               this.pendingStarter = sender;
             },
+            beforeSteer: this.beforeSteer,
           }),
         },
       });

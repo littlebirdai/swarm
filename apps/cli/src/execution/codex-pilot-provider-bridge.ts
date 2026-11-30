@@ -13,6 +13,11 @@ const RECEIPT_READ_MS = 5_000;
 
 type Sender = Extract<PermitsNextResponse, { status: "permit" }>["sender"];
 
+export type BeforeSteer = (
+  binding: ReadyBinding,
+  delivery: { readonly deliveryId: string; readonly text: string },
+) => void;
+
 export function makeOwnedProviderBridge(deps: {
   readonly context: () => {
     readonly binding: ReadyBinding;
@@ -21,6 +26,7 @@ export function makeOwnedProviderBridge(deps: {
   readonly receipts: ReceiptJournal;
   readonly hasAppendedReceipt: (deliveryId: string) => boolean;
   readonly setPendingStarter: (sender: Sender | undefined) => void;
+  readonly beforeSteer: BeforeSteer;
 }): Required<Pick<DeliveryBridge, "deliver" | "recover">> {
   return {
     deliver: async (request, signal) => {
@@ -32,6 +38,12 @@ export function makeOwnedProviderBridge(deps: {
         ctx.binding.capabilities.includes(STEER_BATON_CAPABILITY) &&
         turn === null;
       if (recordsStarter) deps.setPendingStarter(request.sender);
+      deps.beforeSteer(ctx.binding, {
+        deliveryId: request.delivery_id,
+        text: request.input
+          .flatMap((item) => ("text" in item ? [item.text] : []))
+          .join("\n"),
+      });
       let result: DeliveryOutcome | undefined;
       try {
         result = await ctx.session.steer({

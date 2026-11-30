@@ -38,14 +38,18 @@ function reply(requestId: string, response: object) {
   });
 }
 
-function transcript(type: "user" | "assistant", content: unknown) {
+function transcript(
+  type: "user" | "assistant",
+  content: unknown,
+  uuid: string = randomUUID(),
+) {
   const project = join(directory!, "projects", "fixture-project");
   mkdirSync(project, { recursive: true });
   appendFileSync(
     join(project, `${sessionId}.jsonl`),
     JSON.stringify({
       type,
-      uuid: randomUUID(),
+      uuid,
       sessionId,
       timestamp: new Date().toISOString(),
       message: { role: type, content },
@@ -66,7 +70,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   appendFileSync(join(directory!, "writes"), line + "\n");
   const text =
     typeof frame.message.content === "string" ? frame.message.content : "";
-  transcript("user", text);
+  transcript("user", text, frame.uuid);
   scoped({
     type: "command_lifecycle",
     command_uuid: frame.uuid,

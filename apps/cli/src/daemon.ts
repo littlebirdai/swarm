@@ -41555,6 +41555,7 @@ async function main(): Promise<void> {
       permissionSetting: () => activeConfig?.agent_permission_modes?.claude,
       projectsDirs: () => claudeProjectsDirs(),
       bindTranscript: bindSessionToConversation,
+      expectEcho: (delivery) => deliveryEchoLedger().expect(delivery),
     },
     display: {
       syncService,
