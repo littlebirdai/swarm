@@ -224,6 +224,11 @@ if (
 ) {
   throw new Error("Use --shard i/n with 1 <= i <= n.");
 }
+if (count > configs.length) {
+  throw new Error(
+    `Use at most ${configs.length} shards: each shard must check at least one configuration.`,
+  );
+}
 
 const java = Bun.which(
   process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin", "java") : "java",
@@ -245,7 +250,10 @@ if (values.traces) process.exit(0);
 const selected =
   values.shard === undefined
     ? configs
-    : (assignModelShards(configs, count)[index - 1] ?? []);
+    : assignModelShards(configs, count)[index - 1];
+if (selected === undefined || selected.length === 0) {
+  throw new Error(`Shard ${index}/${count} has no configurations.`);
+}
 let failed = false;
 for (const { model, name, expected } of selected) {
   try {
