@@ -168,7 +168,12 @@ export async function purgeAccountPass(
     (share) => deleteTerminalShare(ctx.db, share),
     TERMINAL_ROWS_PER_PASS,
   );
-  if (sharesDeleted === TERMINAL_ROWS_PER_PASS) return true;
+  if (
+    sharesDeleted === TERMINAL_ROWS_PER_PASS ||
+    (sharesDeleted > 0 &&
+      shares.length === TERMINAL_ROWS_PER_PASS * TERMINAL_SCAN_FACTOR)
+  )
+    return true;
   const views = await ctx.db
     .query("terminal_watch_viewers")
     .withIndex("by_user", (q) => q.eq("user_id", userId))
@@ -178,7 +183,12 @@ export async function purgeAccountPass(
     (view) => deleteTerminalViewer(ctx.db, view),
     TERMINAL_ROWS_PER_PASS,
   );
-  if (viewsDeleted === TERMINAL_ROWS_PER_PASS) return true;
+  if (
+    viewsDeleted === TERMINAL_ROWS_PER_PASS ||
+    (viewsDeleted > 0 &&
+      views.length === TERMINAL_ROWS_PER_PASS * TERMINAL_SCAN_FACTOR)
+  )
+    return true;
 
   // Each conversation's own rows are purged by its own scheduled job.
   const conversations = await ctx.db

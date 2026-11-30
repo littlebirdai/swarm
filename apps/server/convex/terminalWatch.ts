@@ -19,6 +19,7 @@ import {
   deleteTerminalWatchScreen,
   deleteSomeTerminalRows,
   purgeTerminalShare,
+  teamDeletionRunning,
   terminalShareHeldForDeletion,
   terminalWatchScreen,
   terminalWatchViewers,
@@ -557,6 +558,7 @@ export const purgeTeamRows = internalMutation({
   handler: async (ctx, args) => {
     const team = await ctx.db.get(args.team_id);
     if (team && !team.deleted_at) return;
+    if (await teamDeletionRunning(ctx.db, args.team_id)) return;
     const shares = await ctx.db
       .query("terminal_watch_shares")
       .withIndex("by_team", (q) => q.eq("team_id", args.team_id))
