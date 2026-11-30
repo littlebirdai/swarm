@@ -248,6 +248,21 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
       return;
     }
     retain(line, "decoded");
+    if (
+      settings.policyLevel === "never" &&
+      wire.method !== "item/tool/requestUserInput"
+    ) {
+      const prepared = yield* prepareAnswer(wire, { behavior: "deny" });
+      const declineResult =
+        prepared?.result ??
+        (wire.method === "item/permissions/requestApproval"
+          ? { permissions: {}, scope: "turn" }
+          : { decision: "decline" });
+      projection.push(
+        respond({ id, result: declineResult }).pipe(Effect.asVoid),
+      );
+      return;
+    }
     const key = promptId(id);
     if (prompts.has(key)) return;
     if (prompts.size >= pendingPromptLimit) {
@@ -518,10 +533,19 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
         })
         .pipe(Effect.raceFirst(incoming.stopped));
       const resuming = "checkpoint" in spec;
-      const thread = yield* roundTrip(
+    const { policyLevel, ...wireSettings } = settings;
+    const effectiveSettings =
+      policyLevel === "never"
+        ? {
+            ...wireSettings,
+            sandbox: "read-only" as const,
+            approvalPolicy: "untrusted" as const,
+          }
+        : wireSettings;
+    const thread = yield* roundTrip(
         resuming ? "thread/resume" : "thread/start",
         {
-          ...settings,
+          ...effectiveSettings,
           cwd: spec.cwd,
           ...(resuming ? { threadId: spec.checkpoint } : {}),
         },

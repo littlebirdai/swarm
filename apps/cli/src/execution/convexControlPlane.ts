@@ -99,7 +99,7 @@ function targetWire(request: EnsureBindingRequest): Record<string, unknown> {
     isolation: request.target.isolation
       ? {
           sandbox: request.target.isolation.sandbox,
-          approval_policy: request.target.isolation.approvalPolicy,
+          policy_level: request.target.isolation.policyLevel,
           isolated: request.target.isolation.isolated,
           worktree_name: request.target.isolation.worktreeName,
           cc_account: request.target.isolation.ccAccount,

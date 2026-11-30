@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { readEvent, requireOpened } from "./provider-fixture";
 import { appServerCase } from "./app-server-fixture";
 import { expect } from "bun:test";
@@ -357,4 +359,48 @@ it.effect("forgotten turn RPC IDs retain only a bounded recent history", () =>
       yield* session.close;
     }
   }),
+);
+
+it.effect(
+  "policyLevel never declines every Codex approval request and enforces read-only sandbox",
+  () =>
+    Effect.gen(function* () {
+      const fake = fixture();
+      const adapter = yield* ProviderAdapter.pipe(
+        Effect.provide(providerAdapterLayer(fake.options)),
+      );
+      const { session } = requireOpened(
+        yield* adapter.own({
+          ...fake.spec,
+          options: {
+            sandbox: "workspace-write",
+            approvalPolicy: "untrusted",
+            policyLevel: "never",
+          },
+        }),
+      );
+      try {
+        const startMessage = JSON.parse(
+          readFileSync(join(fake.directory, "thread-request"), "utf8"),
+        );
+        expect(startMessage.params).toMatchObject({
+          sandbox: "read-only",
+          approvalPolicy: "untrusted",
+        });
+        expect(startMessage.params).not.toHaveProperty("policyLevel");
+
+        yield* session.steer(steer);
+        yield* Effect.promise(() => fake.wrote({ frame: approval() }));
+        yield* Effect.promise(() =>
+          fake.waitObserved((items) =>
+            items.some(({ action }) => action === "answer"),
+          ),
+        );
+        expect(fake.observed().at(-1)?.message.result).toEqual({
+          decision: "decline",
+        });
+      } finally {
+        yield* session.close;
+      }
+    }),
 );

@@ -35,7 +35,7 @@ The pure policy model lives in `packages/policy/src/approval-policy.ts`.
 
 ## Execution bindings
 
-`apps/server/convex/schema/session-delivery.tables.ts` stores `isolation.approval_policy` using the same four canonical levels (`agent_decides`, `always_ask`, `always_allow`, `never`). Provider drivers translate the canonical level at the provider boundary (for example, `toCodexApprovalPolicy` maps canonical levels to Codex app-server values).
+`apps/server/convex/schema/session-delivery.tables.ts` stores `isolation.policy_level` using the same four canonical levels (`agent_decides`, `always_ask`, `always_allow`, `never`). Provider drivers translate the canonical level at the provider boundary (for example, `toCodexApprovalPolicy` maps canonical levels to Codex app-server values, and `never` forces a read-only sandbox and declines every approval request).
 
 ## Prompt classification and permanent rules
 

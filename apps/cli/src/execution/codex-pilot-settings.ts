@@ -16,6 +16,7 @@ import {
   OWNED_RUNTIMES,
   type ReadyBinding,
 } from "@codecast/agent-clients/executionBinding";
+import type { ApprovalLevel } from "@codecast/policy/approval-policy";
 import type {
   ClaimGrant,
   PromptCommandPumpFacade,
@@ -60,19 +61,31 @@ export type Permissions = {
   approvalPolicy: (typeof approvals)[number];
 };
 
+const policyLevels: readonly ApprovalLevel[] = [
+  "agent_decides",
+  "always_ask",
+  "always_allow",
+  "never",
+];
+
+export type CheckpointPermissions = {
+  sandbox: (typeof sandboxes)[number];
+  policyLevel: ApprovalLevel;
+};
+
 export function checkpointOf(
   binding: ReadyBinding,
-): Permissions & { threadId: string } {
-  const { threadId, sandbox, approvalPolicy } = JSON.parse(
+): CheckpointPermissions & { threadId: string } {
+  const { threadId, sandbox, policyLevel } = JSON.parse(
     binding.handle.slice(OWNED_RUNTIMES.codex.checkpointPrefix.length),
   );
   if (
     threadId !== binding.runtimeId ||
     !sandboxes.includes(sandbox) ||
-    !approvals.includes(approvalPolicy)
+    !policyLevels.includes(policyLevel)
   )
     throw new Error("Invalid owned Codex checkpoint");
-  return { threadId, sandbox, approvalPolicy };
+  return { threadId, sandbox, policyLevel };
 }
 
 export type CodexPilotInstructions = (
@@ -121,30 +134,12 @@ export type PilotOptions = {
   log: (message: string) => void;
 };
 
-function codexApprovalPolicyOf(
-  level: "agent_decides" | "always_ask" | "always_allow" | "never" | undefined,
-  fallback: Permissions["approvalPolicy"],
-): Permissions["approvalPolicy"] {
-  switch (level) {
-    case "agent_decides":
-      return "on-request";
-    case "always_ask":
-    case "never":
-      return "untrusted";
-    case "always_allow":
-      return "never";
-    default:
-      return fallback;
-  }
-}
-
 export async function codexPilotSettings(
   instructions: CodexPilotInstructions,
   request: EnsureBindingRequest,
-  permissions: Permissions,
+  permissions: CheckpointPermissions,
   cwd = request.target.projectPath,
 ): Promise<EdgeJson> {
-  const { sandbox, approvalPolicy } = permissions;
   const stableMode = request.target.isolation?.stableMode;
   const stableExclude = request.target.isolation?.stableExclude;
   const prefs: StableLaunchPrefs = {
@@ -153,19 +148,25 @@ export async function codexPilotSettings(
       : {}),
     ...(stableExclude?.length ? { stable_exclude: stableExclude } : {}),
   };
+  const effectivePolicyLevel =
+    request.target.isolation?.policyLevel ?? permissions.policyLevel;
+  const effectiveSandbox =
+    effectivePolicyLevel === "never"
+      ? "read-only"
+      : (request.target.isolation?.sandbox ?? permissions.sandbox);
   const developerInstructions = (
     await instructions(cwd, prefs, request.target.conversationId)
   )?.text;
+  const { toCodexApprovalPolicy } =
+    await import("@codecast/policy/approval-policy");
   return withWorktreeConfig({
     cwd,
     ...(request.configuration.model
       ? { model: request.configuration.model }
       : {}),
-    sandbox: request.target.isolation?.sandbox ?? sandbox,
-    approvalPolicy: codexApprovalPolicyOf(
-      request.target.isolation?.approvalPolicy,
-      approvalPolicy,
-    ),
+    sandbox: effectiveSandbox,
+    approvalPolicy: toCodexApprovalPolicy(effectivePolicyLevel),
+    policyLevel: effectivePolicyLevel,
     ...(request.configuration.effort
       ? { config: { model_reasoning_effort: request.configuration.effort } }
       : {}),
@@ -244,12 +245,17 @@ export function codexOwnedProfile(
           : { cwd: request.target.projectPath };
       const { cwd, worktree } = resolved;
       const defaults = options.permissions();
-      const permissions = {
-        sandbox: request.target.isolation?.sandbox ?? defaults.sandbox,
-        approvalPolicy: codexApprovalPolicyOf(
-          request.target.isolation?.approvalPolicy,
-          defaults.approvalPolicy,
-        ),
+      const { fromCodexApprovalPolicy } =
+        await import("@codecast/policy/approval-policy");
+      const policyLevel =
+        request.target.isolation?.policyLevel ??
+        fromCodexApprovalPolicy(defaults.approvalPolicy);
+      const permissions: CheckpointPermissions = {
+        sandbox:
+          policyLevel === "never"
+            ? "read-only"
+            : (request.target.isolation?.sandbox ?? defaults.sandbox),
+        policyLevel,
       };
       const { resolveOwnedCodexAccount } =
         await import("./owned-launch-env.js");

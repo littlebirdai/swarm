@@ -27,6 +27,9 @@ export const OpenOptions = Schema.Struct({
   approvalPolicy: optional(
     Schema.Literals(["untrusted", "on-failure", "on-request", "never"]),
   ),
+  policyLevel: optional(
+    Schema.Literals(["agent_decides", "always_ask", "always_allow", "never"]),
+  ),
   config: optional(jsonObject),
   baseInstructions: optional(Schema.String),
   developerInstructions: optional(Schema.String),

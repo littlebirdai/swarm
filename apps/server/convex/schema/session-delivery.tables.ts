@@ -354,7 +354,7 @@ export const sessionDeliveryTables = {
                 v.literal("danger-full-access"),
               ),
             ),
-            approval_policy: v.optional(
+            policy_level: v.optional(
               v.union(
                 v.literal("agent_decides"),
                 v.literal("always_ask"),
@@ -528,7 +528,7 @@ export const sessionDeliveryTables = {
             v.literal("danger-full-access"),
           ),
         ),
-        approval_policy: v.optional(
+        policy_level: v.optional(
           v.union(
             v.literal("agent_decides"),
             v.literal("always_ask"),

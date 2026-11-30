@@ -52,7 +52,12 @@ export function codexPromptHandlers(
   threadFor: (
     threadId: string,
   ) =>
-    | { conversationId: string; cwd?: string; approvalPolicy?: ApprovalPolicy }
+    | {
+        conversationId: string;
+        cwd?: string;
+        approvalPolicy?: ApprovalPolicy;
+        policyLevel?: "agent_decides" | "always_ask" | "always_allow" | "never";
+      }
     | undefined,
   log: (message: string) => void,
   markBlocked: (conversationId: string, threadId: string) => void,
@@ -143,6 +148,7 @@ export function codexPromptHandlers(
           opaque: true,
         },
       );
+      if (entry.policyLevel === "never") return false;
       if (entry.approvalPolicy === "never") {
         // Nobody is asked here, but a configured deny still wins.
         const settled = await settlePermission(
@@ -181,7 +187,11 @@ export function codexPromptHandlers(
     },
     onApprovalRequested: (threadId: string, approval: ApprovalRequest) => {
       const entry = threadFor(threadId);
-      if (entry && entry.approvalPolicy !== "never") {
+      if (
+        entry &&
+        entry.policyLevel !== "never" &&
+        entry.approvalPolicy !== "never"
+      ) {
         markBlocked(entry.conversationId, threadId);
         syncService
           .createSessionNotification({

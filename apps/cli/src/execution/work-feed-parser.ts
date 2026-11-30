@@ -105,9 +105,9 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
       "workspace-write",
       "danger-full-access",
     ] as const);
-    const approvalPolicy = optionalEnum(
-      raw.approvalPolicy,
-      "isolation approval policy",
+    const policyLevel = optionalEnum(
+      raw.policyLevel,
+      "isolation policy level",
       ["agent_decides", "always_ask", "always_allow", "never"] as const,
     );
     if (raw.isolated !== undefined && typeof raw.isolated !== "boolean") {
@@ -134,7 +134,7 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
     }
     isolation = {
       ...(sandbox === undefined ? {} : { sandbox }),
-      ...(approvalPolicy === undefined ? {} : { approvalPolicy }),
+      ...(policyLevel === undefined ? {} : { policyLevel }),
       ...(raw.isolated === undefined ? {} : { isolated: raw.isolated }),
       ...(worktreeName === undefined ? {} : { worktreeName }),
       ...(ccAccount === undefined ? {} : { ccAccount }),

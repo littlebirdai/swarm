@@ -2,6 +2,7 @@ import {
   FENCED_RUNTIME_CAPABILITIES,
   type RuntimeCapability,
 } from "@codecast/agent-clients/executionBinding";
+import type { ApprovalLevel } from "@codecast/policy/approval-policy";
 import { isAuthoritativeRefusal } from "../../codex-app-server.js";
 import { assertRuntimeDeliveryFence, type RuntimeDriver } from "../driver.js";
 import type {
@@ -45,6 +46,7 @@ export interface CodexAppServerIo {
     cwd: string;
     sandbox?: "read-only" | "workspace-write" | "danger-full-access";
     approvalPolicy?: "untrusted" | "on-failure" | "on-request" | "never";
+    policyLevel?: ApprovalLevel;
   }): void;
   inspectThread(threadId: string): Promise<"alive" | "missing" | "unknown">;
   stopThread(threadId: string): Promise<void>;
@@ -92,19 +94,19 @@ export class CodexAppServerRuntimeDriver implements RuntimeDriver {
     }
     try {
       const defaults = this.defaultPermissions?.();
+      const policyLevel = request.target.isolation?.policyLevel;
       const sandbox =
-        request.target.isolation?.sandbox ??
-        defaults?.sandbox ??
-        "danger-full-access";
-      const isolationPolicy = request.target.isolation?.approvalPolicy;
+        policyLevel === "never"
+          ? "read-only"
+          : (request.target.isolation?.sandbox ??
+            defaults?.sandbox ??
+            "danger-full-access");
       const approvalPolicy =
-        isolationPolicy === "always_allow"
-          ? "never"
-          : isolationPolicy === "always_ask" || isolationPolicy === "never"
-            ? "untrusted"
-            : isolationPolicy === "agent_decides"
-              ? "on-request"
-              : (defaults?.approvalPolicy ?? "never");
+        policyLevel !== undefined
+          ? (
+              await import("@codecast/policy/approval-policy")
+            ).toCodexApprovalPolicy(policyLevel)
+          : (defaults?.approvalPolicy ?? "never");
       const response = await this.io.client.threadStart({
         cwd: request.target.projectPath,
         sandbox,
@@ -124,6 +126,7 @@ export class CodexAppServerRuntimeDriver implements RuntimeDriver {
         cwd: request.target.projectPath,
         sandbox,
         approvalPolicy,
+        ...(policyLevel !== undefined ? { policyLevel } : {}),
       });
       return {
         state: "started",

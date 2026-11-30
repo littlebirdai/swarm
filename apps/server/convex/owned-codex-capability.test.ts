@@ -119,7 +119,7 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
     JSON.stringify({
       threadId: "runtime",
       sandbox: "read-only",
-      approvalPolicy: "on-request",
+      policyLevel: "agent_decides",
     });
   await expect(
     ready(handle, [...EXECUTION_PROTOCOL_CAPABILITIES]),

@@ -99,7 +99,7 @@ describe("CodexAppServerRuntimeDriver", () => {
     const request = startRequest();
     request.target.isolation = {
       sandbox: "read-only",
-      approvalPolicy: "always_allow",
+      policyLevel: "always_allow",
     };
     expect(
       (await new CodexAppServerRuntimeDriver({ io }).start(request)).state,
@@ -108,28 +108,39 @@ describe("CodexAppServerRuntimeDriver", () => {
       threadId: "thread-1",
       sandbox: "read-only",
       approvalPolicy: "never",
+      policyLevel: "always_allow",
     });
   });
 
-  test("maps canonical isolation approval policy levels to Codex values", async () => {
-    for (const [level, expected] of [
-      ["agent_decides", "on-request"],
-      ["always_ask", "untrusted"],
-      ["always_allow", "never"],
-      ["never", "untrusted"],
+  test("maps canonical isolation policyLevel to Codex values and enforces read-only sandbox for never", async () => {
+    for (const [level, expectedPolicy, expectedSandbox] of [
+      ["agent_decides", "on-request", "workspace-write"],
+      ["always_ask", "untrusted", "workspace-write"],
+      ["always_allow", "never", "workspace-write"],
+      ["never", "untrusted", "read-only"],
     ] as const) {
       const io = fakeIo();
-      let startedPolicy: unknown;
+      let started: { approvalPolicy?: string; sandbox?: string } | undefined;
+      let registered: { policyLevel?: string; sandbox?: string } | undefined;
       io.client.threadStart = async (input) => {
-        startedPolicy = input.approvalPolicy;
+        started = input;
         return { thread: { id: "thread-1" } };
       };
+      io.registerThread = (input) => {
+        registered = input;
+      };
       const request = startRequest();
-      request.target.isolation = { approvalPolicy: level };
+      request.target.isolation = {
+        sandbox: "workspace-write",
+        policyLevel: level,
+      };
       expect(
         (await new CodexAppServerRuntimeDriver({ io }).start(request)).state,
       ).toBe("started");
-      expect(startedPolicy).toBe(expected);
+      expect(started?.approvalPolicy).toBe(expectedPolicy);
+      expect(started?.sandbox).toBe(expectedSandbox);
+      expect(registered?.policyLevel).toBe(level);
+      expect(registered?.sandbox).toBe(expectedSandbox);
     }
   });
 

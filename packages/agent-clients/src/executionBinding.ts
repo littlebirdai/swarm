@@ -81,7 +81,7 @@ export function isValidWorktreeName(name: string): boolean {
 
 export interface IsolationSpec {
   sandbox?: "read-only" | "workspace-write" | "danger-full-access";
-  approvalPolicy?: "agent_decides" | "always_ask" | "always_allow" | "never";
+  policyLevel?: "agent_decides" | "always_ask" | "always_allow" | "never";
   isolated?: boolean;
   worktreeName?: string;
   ccAccount?: string;
