@@ -12,10 +12,16 @@ export const policyEnforcementValidator = v.union(
   v.literal("user"),
 );
 
-export const approvalPolicyRuleValidator = v.object({
+export const approvalAllowRuleValidator = v.object({
   permission: v.string(),
   pattern: v.string(),
-  action: v.union(v.literal("allow"), v.literal("deny")),
+  action: v.literal("allow"),
+});
+
+export const approvalDenyRuleValidator = v.object({
+  permission: v.string(),
+  pattern: v.string(),
+  action: v.literal("deny"),
 });
 
 export const teamApprovalPolicyValidator = v.object({
@@ -26,12 +32,12 @@ export const teamApprovalPolicyValidator = v.object({
       enforcement: policyEnforcementValidator,
     }),
   ),
-  allowlist: v.optional(v.array(approvalPolicyRuleValidator)),
-  denylist: v.optional(v.array(approvalPolicyRuleValidator)),
+  allowlist: v.optional(v.array(approvalAllowRuleValidator)),
+  denylist: v.optional(v.array(approvalDenyRuleValidator)),
 });
 
 export const ownerApprovalPolicyValidator = v.object({
   actions: v.record(v.string(), approvalLevelValidator),
-  allowlist: v.optional(v.array(approvalPolicyRuleValidator)),
-  denylist: v.optional(v.array(approvalPolicyRuleValidator)),
+  allowlist: v.optional(v.array(approvalAllowRuleValidator)),
+  denylist: v.optional(v.array(approvalDenyRuleValidator)),
 });

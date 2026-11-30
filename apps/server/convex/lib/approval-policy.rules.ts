@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import { isUnattendedConversation } from "@codecast/sessions/unattended";
 import {
-  collectApprovalRules,
+  collectApprovalRulesForAction,
   evaluateApprovalPolicy,
   resolveApprovalLevel,
   type ApprovalLevel,
@@ -34,7 +34,15 @@ export async function loadConversationApprovalLayers(
   ctx: DbCtx,
   conv: Pick<Doc<"conversations">, "user_id" | "team_id" | "owner_device_id">,
 ): Promise<ConversationApprovalLayers> {
-  const [teamDoc, userDoc, deviceDoc] = await Promise.all([
+  const [membership, teamDoc, userDoc, deviceDoc] = await Promise.all([
+    conv.team_id
+      ? ctx.db
+          .query("team_memberships")
+          .withIndex("by_user_team", (q: any) =>
+            q.eq("user_id", conv.user_id).eq("team_id", conv.team_id),
+          )
+          .first()
+      : null,
     conv.team_id ? ctx.db.get(conv.team_id) : null,
     ctx.db.get(conv.user_id),
     conv.owner_device_id
@@ -48,7 +56,9 @@ export async function loadConversationApprovalLayers(
   ]);
   return {
     team:
-      teamDoc && !teamDoc.deleted_at ? (teamDoc.approval_policy ?? null) : null,
+      membership && teamDoc && !teamDoc.deleted_at
+        ? (teamDoc.approval_policy ?? null)
+        : null,
     user: userDoc?.approval_policy ?? null,
     machineOwner: deviceDoc?.approval_policy ?? null,
   };
@@ -93,7 +103,7 @@ export async function settleConversationPermission(
 ): Promise<PolicySettlement> {
   const layers = await loadConversationApprovalLayers(ctx, conv);
   const resolved = resolveApprovalLevel(request.permission, layers);
-  const combinedRules = collectApprovalRules({
+  const combinedRules = collectApprovalRulesForAction(request.permission, {
     saved: savedRules,
     ...layers,
   });

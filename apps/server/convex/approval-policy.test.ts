@@ -8,7 +8,12 @@ import { shellRequest } from "@codecast/policy/permissionRules";
 import { asUser } from "../test-helpers/database.testkit";
 import { installEdgePromptTestClock } from "../test-helpers/edge-prompt.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
-import { setupRunLease, start } from "../test-helpers/run-lease.testkit";
+import {
+  boot,
+  machine,
+  setupRunLease,
+  start,
+} from "../test-helpers/run-lease.testkit";
 import schema from "./schema";
 
 setDefaultTimeout(60_000);
@@ -302,6 +307,130 @@ describe("approval policy settings and enforcement", () => {
     ).rejects.toThrow(
       "Only the session owner can save a permanent approval rule.",
     );
+
+    const stranger = await t.run((ctx) =>
+      ctx.db.insert("users", {
+        email: "stranger@example.com",
+        name: "Stranger",
+      } as any),
+    );
+    const asStranger = t.withIdentity({ subject: `${stranger}|x` } as any);
+    await expect(
+      asStranger.mutation(api.permissions.updatePermissionStatus, {
+        permission_id: permissionId,
+        status: "approved",
+        remember: true,
+      }),
+    ).rejects.toThrow(
+      "Unauthorized: can only manage permissions for your own conversations",
+    );
+  });
+
+  test("ignores team policy when conversation owner is no longer a team member", async () => {
+    const { api, ids, t, asAdmin, asOwner } = await setupPolicyFixture();
+    await asAdmin.mutation(api.approvalPolicy.setTeamPolicy, {
+      team_id: ids.team,
+      policy: {
+        actions: { bash: { level: "never", enforcement: "team" } },
+      },
+    });
+    expect(
+      await asOwner.query(api.approvalPolicy.resolveForConversation, {
+        conversation_id: ids.teamConv,
+        action_type: "bash",
+      }),
+    ).toEqual({ level: "never", source: "team" });
+
+    await t.run(async (ctx) => {
+      const membership = await ctx.db
+        .query("team_memberships")
+        .withIndex("by_user_team", (q) =>
+          q.eq("user_id", ids.owner).eq("team_id", ids.team),
+        )
+        .first();
+      if (membership) await ctx.db.delete(membership._id);
+    });
+
+    expect(
+      await asOwner.query(api.approvalPolicy.resolveForConversation, {
+        conversation_id: ids.teamConv,
+        action_type: "bash",
+      }),
+    ).toEqual({ level: "agent_decides", source: "default" });
+  });
+
+  test("user allowlist does not override a team-enforced action while user denylist still applies", async () => {
+    const { api, ids, asAdmin, asOwner } = await setupPolicyFixture();
+    await asAdmin.mutation(api.approvalPolicy.setTeamPolicy, {
+      team_id: ids.team,
+      policy: {
+        actions: { bash: { level: "agent_decides", enforcement: "team" } },
+      },
+    });
+    await asOwner.mutation(api.approvalPolicy.setUserPolicy, {
+      policy: {
+        actions: {},
+        allowlist: [{ permission: "bash", pattern: "git *", action: "allow" }],
+        denylist: [
+          {
+            permission: "bash",
+            pattern: "git push --force *",
+            action: "deny",
+          },
+        ],
+      },
+    });
+
+    expect(
+      await asOwner.query(api.permissionRules.check, {
+        conversation_id: ids.teamConv,
+        request: shellRequest("git status"),
+      }),
+    ).toMatchObject({ action: "ask", level: "agent_decides", source: "team" });
+
+    expect(
+      await asOwner.query(api.permissionRules.check, {
+        conversation_id: ids.teamConv,
+        request: shellRequest("git push --force origin main"),
+      }),
+    ).toMatchObject({ action: "deny", reason: "rule" });
+  });
+
+  test("rejects mismatched rule actions and oversized lists in policy validators", async () => {
+    const { api, ids, asAdmin, asOwner } = await setupPolicyFixture();
+    await expect(
+      asAdmin.mutation(api.approvalPolicy.setTeamPolicy, {
+        team_id: ids.team,
+        policy: {
+          actions: {},
+          allowlist: [
+            { permission: "bash", pattern: "git *", action: "deny" as any },
+          ],
+        },
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      asOwner.mutation(api.approvalPolicy.setUserPolicy, {
+        policy: {
+          actions: {},
+          denylist: [
+            { permission: "bash", pattern: "git *", action: "allow" as any },
+          ],
+        },
+      }),
+    ).rejects.toThrow();
+
+    const oversized = Array.from({ length: 129 }, (_, i) => ({
+      permission: "bash",
+      pattern: `cmd-${i} *`,
+      action: "deny" as const,
+    }));
+    await expect(
+      asOwner.mutation(api.approvalPolicy.setUserPolicy, {
+        policy: { actions: {}, denylist: oversized },
+      }),
+    ).rejects.toThrow();
   });
 });
 
@@ -433,6 +562,19 @@ describe("fenced prompt classification and holder remember refusal", () => {
 
     const holderBrowser = asUser(f.t, holder);
     const ownerBrowser = asUser(f.t, f.owner);
+    const stranger = await f.t.run(({ db }) =>
+      fixtureRows(db, "approval-stranger").user({ name: "Stranger" }),
+    );
+    const strangerBrowser = asUser(f.t, stranger);
+
+    await expect(
+      strangerBrowser.mutation(api.permissions.answerPrompt, {
+        ...address("read-in-workspace"),
+        answer: { behavior: "allow", remember: true },
+      }),
+    ).rejects.toThrow(
+      "The prompt has closed or you no longer have permission to answer it.",
+    );
 
     await expect(
       holderBrowser.mutation(api.permissions.answerPrompt, {
@@ -474,6 +616,20 @@ describe("fenced prompt classification and holder remember refusal", () => {
       ...address("read-in-workspace"),
       answer: { behavior: "allow", remember: true },
     });
+    const nextCommand = await f.t.mutation(
+      internal.permissions.nextEdgePromptAnswer,
+      { bearer: f.bearer, machine, boot },
+    );
+    expect(nextCommand).toMatchObject({
+      status: "command",
+      name: "prompt_answer",
+      args: { answer: { behavior: "allow" } },
+    });
+    if (nextCommand.status === "command") {
+      expect(Object.keys(nextCommand.args.answer as object)).toEqual([
+        "behavior",
+      ]);
+    }
     const saved = await f.t.run(({ db }) =>
       db.query("permission_rules").collect(),
     );
@@ -484,6 +640,76 @@ describe("fenced prompt classification and holder remember refusal", () => {
         pattern: "/src/app/*",
         action: "allow",
       },
+    ]);
+  });
+
+  test("keeps prompt in feed when rule_request is opaque or oversized", async () => {
+    const { api, internal } = await import("./_generated/api");
+    const f = await setupRunLease();
+    const lease = await f.claim("approval-large-rule");
+    if (lease.status !== "granted") throw new Error("Expected run lease");
+    const base = {
+      v: 1,
+      session: f.conversation,
+      run: 1,
+      source: "provider",
+      turn: "turn-large",
+      at: start,
+    } as const;
+    const largePatterns = Array.from({ length: 32 }, (_, i) =>
+      `${i}-` + "a".repeat(950),
+    );
+    const largeAlways = Array.from({ length: 8 }, (_, i) =>
+      `${i}-` + "b".repeat(950),
+    );
+    const events: CanonicalEvent[] = [
+      { ...base, seq: 1, kind: "turn.started", body: {} },
+      {
+        ...base,
+        seq: 2,
+        kind: "prompt.opened",
+        body: {
+          prompt_id: "opaque-prompt",
+          kind: "permission",
+          summary: "Run opaque command",
+          rule_request: {
+            permission: "bash",
+            patterns: ["x".repeat(31_000)],
+            always: [],
+            opaque: true,
+          },
+        },
+      },
+      {
+        ...base,
+        seq: 3,
+        kind: "prompt.opened",
+        body: {
+          prompt_id: "huge-rule-prompt",
+          kind: "permission",
+          summary: "Run huge command",
+          rule_request: {
+            permission: "bash",
+            patterns: largePatterns,
+            always: largeAlways,
+          },
+        },
+      },
+    ];
+    expect(
+      await f.t.mutation(internal.edgeRunLease.append, {
+        ...f.requestFence(lease.fencing_token),
+        events_json: JSON.stringify(events),
+      }),
+    ).toMatchObject({ status: "appended" });
+
+    const ownerBrowser = asUser(f.t, f.owner);
+    const feed = await ownerBrowser.query(api.permissions.getFencedPromptFeed, {
+      conversation_id: f.conversation,
+    });
+    expect(feed.prompts.map((p) => p.prompt_id)).toEqual([
+      "opaque-prompt",
+      "huge-rule-prompt",
     ]);
   });
 });

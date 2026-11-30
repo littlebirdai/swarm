@@ -182,12 +182,22 @@ function projectPromptTurn(
     previousDetails.map((prompt) => [prompt.prompt_id, prompt]),
   );
   const setDetails = (prompt: PromptDetails) => {
-    const proposed = new Map(details).set(prompt.prompt_id, prompt);
-    const bytes = new TextEncoder().encode(
-      JSON.stringify([...proposed.values()]),
-    );
-    if (bytes.length <= MAX_PROMPT_DETAILS_BYTES)
+    const fits = (candidate: PromptDetails) => {
+      const proposed = new Map(details).set(candidate.prompt_id, candidate);
+      const bytes = new TextEncoder().encode(
+        JSON.stringify([...proposed.values()]),
+      );
+      return bytes.length <= MAX_PROMPT_DETAILS_BYTES;
+    };
+    if (fits(prompt)) {
       details.set(prompt.prompt_id, prompt);
+      return;
+    }
+    if (prompt.rule_request !== undefined) {
+      const { rule_request: _dropped, ...withoutRuleRequest } = prompt;
+      if (fits(withoutRuleRequest))
+        details.set(prompt.prompt_id, withoutRuleRequest);
+    }
   };
   for (const event of events) {
     const before = state.openTurn;
@@ -252,7 +262,9 @@ function projectPromptTurn(
               ...(permanentOptionIds.length
                 ? { permanent_option_ids: permanentOptionIds }
                 : {}),
-              ...(rule_request
+              ...(rule_request &&
+              !rule_request.opaque &&
+              rule_request.always.length > 0
                 ? { rule_request: boundedRuleRequest(rule_request) }
                 : {}),
             });

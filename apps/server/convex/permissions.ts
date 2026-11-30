@@ -344,8 +344,11 @@ export const updatePermissionStatus = mutation({
     }
 
     if (conversation.user_id.toString() !== userId.toString()) {
+      const canSee =
+        args.remember === true &&
+        (await checkConversationAccess(ctx, userId, conversation)) !== "denied";
       throw new Error(
-        args.remember === true
+        canSee
           ? "Only the session owner can save a permanent approval rule."
           : "Unauthorized: can only manage permissions for your own conversations",
       );

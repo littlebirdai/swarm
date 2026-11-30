@@ -284,6 +284,20 @@ function command(
   });
 }
 
+function stripRememberFromAnswer(
+  answer: Doc<"edge_prompt_answers">["answer"],
+): Doc<"edge_prompt_answers">["answer"] {
+  if (
+    answer &&
+    typeof answer === "object" &&
+    "behavior" in answer &&
+    "remember" in answer
+  ) {
+    return { behavior: answer.behavior };
+  }
+  return answer;
+}
+
 export async function queuePromptAnswer(
   ctx: MutationCtx,
   position: PromptPosition,
@@ -297,7 +311,9 @@ export async function queuePromptAnswer(
     opened &&
     access &&
     actor !== opened.conversation.user_id &&
-    answerRequestsRemember(access.prompt, answer)
+    answerRequestsRemember(access.prompt, answer) &&
+    (await checkConversationAccess(ctx, actor, opened.conversation)) !==
+      "denied"
   )
     throw new ConvexError(
       "Only the session owner can save a permanent approval rule.",
@@ -306,9 +322,17 @@ export async function queuePromptAnswer(
     throw new ConvexError("STALE_OR_UNAUTHORIZED_PROMPT");
   if (await recordedAnswer(ctx, position))
     throw new ConvexError("PROMPT_ALREADY_ANSWERED");
-  if (!access.accepts(answer)) throw new ConvexError("INVALID_PROMPT_ANSWER");
-  const parsed = command("pending", position, actor, answer, opened.lease);
-  if (!parsed.ok || JSON.stringify(answer).length > 16_384)
+  const providerAnswer = stripRememberFromAnswer(answer);
+  if (!access.accepts(providerAnswer))
+    throw new ConvexError("INVALID_PROMPT_ANSWER");
+  const parsed = command(
+    "pending",
+    position,
+    actor,
+    providerAnswer,
+    opened.lease,
+  );
+  if (!parsed.ok || JSON.stringify(providerAnswer).length > 16_384)
     throw new ConvexError("INVALID_PROMPT_ANSWER");
   if (
     actor === opened.conversation.user_id &&
@@ -337,7 +361,7 @@ export async function queuePromptAnswer(
     actor_user_id: actor,
     device_id: opened.binding.owner_device_id,
     boot: opened.binding.daemon_boot_id,
-    answer,
+    answer: providerAnswer,
   });
 }
 
