@@ -840,6 +840,13 @@
       "stopAfterCounterexamples": true,
       "distinctStates": 68
     },
+    "worker-pool-no-sync-before-publish": {
+      "invariants": ["RedactedOnly"],
+      "properties": [],
+      "violations": ["RedactedOnly"],
+      "stopAfterCounterexamples": true,
+      "distinctStates": 4829
+    },
     "worker-pool-no-timer-rearm": {
       "invariants": [],
       "properties": ["NoSlotStuck"],
