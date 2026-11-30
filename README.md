@@ -346,7 +346,7 @@ per-client reality as merged; ✓ = supported, ✗ = not available.
 | ----------------- | ------------------------------------------------------------------------------------------- | :-------------: | :-------------: | :---------: | :-------------: | :--------------: | :--------: | :-------------: | :---------: |
 | Claude Code       | `~/.claude/projects/**/*.jsonl`                                                             |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✓      | ✓ (mid-session) |      ✓      |
 | Codex CLI         | `~/.codex/sessions/**/*.jsonl`                                                              |        ✓        |        ✓        |      ✓      |        ✓        | ✓ (+ app-server) |     ✓⁸     |  ✓ (at launch)  |      ✓      |
-| OpenCode          | `~/.local/share/opencode/opencode.db` (SQLite)                                              |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✓¹     |  ✓ (at launch)  |    auto²    |
+| OpenCode          | `~/.local/share/opencode/opencode.db` (SQLite)                                              |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✓¹     |  ✓ (at launch)  |  provider²  |
 | pi                | `~/.pi/agent/sessions/**/*.jsonl`                                                           |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✗³     |    tracked⁴     |      ✗      |
 | Cursor            | `~/.cursor/projects/**/agent-transcripts/*.jsonl` (CLI and IDE), IDE SQLite for older chats |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  |   policy⁵   |
 | Cursor Cloud      | Cloud Agents API (api.cursor.com), mirrored to `~/.codecast/cursor-cloud/`                  |       ✓⁹        |        ✓        |      ✓      |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  |    cloud    |
@@ -357,7 +357,7 @@ per-client reality as merged; ✓ = supported, ✗ = not available.
 | Muse Spark        | `~/.local/share/muse/sessions/**/*.jsonl`                                                   |        ✓        |        ✓        |      ✓      |        ✓        |        ✓         |     ✗      |  ✓ (at launch)  | provider¹²  |
 
 1. OpenCode forks through an `opencode serve` sidecar (`POST /session/:id/fork`, ct-39079/ct-39150): a fork at the conversation tip copies the full session, a mid-history fork truncates to the fork point to match the copied transcript. If the sidecar is unreachable the fork degrades to a fresh session rather than fabricated context.
-2. OpenCode launches auto-approved (`--auto`): the daemon reads its turn state from the SQLite store and can't answer the TUI's permission prompts, so there is no per-session permission control.
+2. OpenCode shows its own permission prompts in the terminal. Codecast reads the turn state from the local SQLite store.
 3. pi reattaches to the same transcript on resume (no per-resume fork file), and its in-file branch tree renders the active branch only, so there is no separate fork surface.
 4. pi is multi-provider and switches models in its own UI; codecast tracks the active model from the transcript rather than driving a picker.
 5. Managed Cursor sessions use structured approval requests when the provider exposes them.
