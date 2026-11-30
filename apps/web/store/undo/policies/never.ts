@@ -483,7 +483,6 @@ export const NEVER_UNDO_POLICY: UndoPolicy = {
   deleteCallFrameShare: SHARING,
   setObjectShareLink: SHARING,
   setShareLink: SHARING,
-  setGuestSuggestions: SHARING,
   setTeamMembershipVisibility: SHARING,
 
   // The project's line.toml, written on the checkout's machine by the daemon

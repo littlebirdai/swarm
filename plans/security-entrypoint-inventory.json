@@ -1,20 +1,20 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T06:52:50.978Z",
-    "files": 1031,
-    "functions": 3257,
-    "public": 1896,
-    "internal": 1361,
+    "generatedAt": "2026-11-30T07:36:21.421Z",
+    "files": 1034,
+    "functions": 3252,
+    "public": 1890,
+    "internal": 1362,
     "byKind": {
-      "query": 759,
-      "mutation": 943,
+      "query": 756,
+      "mutation": 940,
       "action": 128,
       "httpAction": 66
     },
     "byAuthClass": {
-      "authenticated": 1286,
-      "token": 46,
-      "mixed": 236,
+      "authenticated": 1287,
+      "token": 40,
+      "mixed": 235,
       "anonymous": 328
     },
     "unresolved": 733,
@@ -23,9 +23,9 @@
       "medium": 255,
       "low": 0
     },
-    "publicWithoutTests": 1112,
+    "publicWithoutTests": 1104,
     "httpRoutes": 99,
-    "openCells": 3338
+    "openCells": 3317
   },
   "roles": [
     "anonymous",
@@ -7181,8 +7181,7 @@
       ],
       "judges": [],
       "tokens": [
-        "verifyApiToken",
-        "share_token"
+        "verifyApiToken"
       ],
       "quota": [],
       "revocation": [],
@@ -7193,7 +7192,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 123
+      "line": 124
     },
     {
       "id": "bookmarks.deleteFromCLI",
@@ -7219,7 +7218,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 319
+      "line": 327
     },
     {
       "id": "bookmarks.getConversationBookmarks",
@@ -7245,7 +7244,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 570
+      "line": 578
     },
     {
       "id": "bookmarks.isBookmarked",
@@ -7271,7 +7270,7 @@
       "reason": "authenticated caller, takes ids for messages with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 550
+      "line": 558
     },
     {
       "id": "bookmarks.listBookmarks",
@@ -7298,7 +7297,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 460
+      "line": 468
     },
     {
       "id": "bookmarks.listBookmarksV2",
@@ -7322,7 +7321,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 516
+      "line": 524
     },
     {
       "id": "bookmarks.listFromCLI",
@@ -7337,7 +7336,8 @@
       ],
       "judges": [],
       "tokens": [
-        "verifyApiToken"
+        "verifyApiToken",
+        "share_token"
       ],
       "quota": [
         "limit"
@@ -7350,7 +7350,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 240
+      "line": 241
     },
     {
       "id": "bookmarks.setBookmarkV2",
@@ -7377,7 +7377,7 @@
       "reason": "authenticated caller, takes ids for conversations,messages with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 392
+      "line": 400
     },
     {
       "id": "bookmarks.toggleBookmark",
@@ -7404,7 +7404,7 @@
       "reason": "authenticated caller, takes ids for conversations,messages with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 356
+      "line": 364
     },
     {
       "id": "browserStream.cliPushBrowserFrame",
@@ -17414,7 +17414,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 74
+      "line": 75
     },
     {
       "id": "conversationForks.forkConversation",
@@ -17443,7 +17443,7 @@
         "apps/server/convex/conversation-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 81
+      "line": 82
     },
     {
       "id": "conversationForks.forkFromMessage",
@@ -17476,7 +17476,7 @@
         "apps/server/convex/originator.test.ts"
       ],
       "routes": [],
-      "line": 168
+      "line": 163
     },
     {
       "id": "conversationLifecycle.createConversation",
@@ -17741,7 +17741,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 141
+      "line": 144
     },
     {
       "id": "conversationLookup.getConversationMention",
@@ -17769,7 +17769,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 393
+      "line": 396
     },
     {
       "id": "conversationLookup.getConversationMeta",
@@ -17800,7 +17800,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 312
+      "line": 315
     },
     {
       "id": "conversationLookup.getConversationsBySessionIds",
@@ -17824,7 +17824,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 420
+      "line": 423
     },
     {
       "id": "conversationLookup.getSessionLinks",
@@ -17849,10 +17849,11 @@
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
-        "apps/server/convex/conversations.sessionLinks.test.ts"
+        "apps/server/convex/conversations.sessionLinks.test.ts",
+        "apps/server/convex/share-link-expiry.test.ts"
       ],
       "routes": [],
-      "line": 264
+      "line": 267
     },
     {
       "id": "conversationLookup.resolveConversation",
@@ -17877,10 +17878,11 @@
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
+        "apps/web/app/conversation/[id]/share-link-sign-in.mount.test.tsx",
         "apps/web/components/__tests__/conversation.degrade.test.tsx"
       ],
       "routes": [],
-      "line": 251
+      "line": 254
     },
     {
       "id": "conversationLookup.webGet",
@@ -17910,6 +17912,7 @@
       "reason": "judged by canOwnerOrTeamAccess",
       "testedBy": [
         "apps/server/convex/conversations.sharedWorkers.test.ts",
+        "apps/server/convex/share-link-expiry.test.ts",
         "apps/web/components/EntityIdPill.references.test.tsx",
         "apps/web/components/__tests__/escalationDivider.test.tsx",
         "apps/web/components/deploys/__tests__/FocusChip.mount.test.tsx",
@@ -17917,7 +17920,7 @@
         "apps/web/lib/remarkEntityCards.test.tsx"
       ],
       "routes": [],
-      "line": 31
+      "line": 32
     },
     {
       "id": "conversationMessages.copyAllMessages",
@@ -19031,13 +19034,14 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [
         "apps/server/convex/conversationContent.access.test.ts",
+        "apps/server/convex/share-link-expiry.test.ts",
         "apps/web/components/__tests__/paletteTeammates.test.tsx",
         "apps/web/components/__tests__/seatSessionPage.mount.test.tsx",
         "apps/web/components/org/scope/ScopePage.mount.test.tsx",
         "apps/web/hooks/__tests__/inbox-warm-budget.test.ts"
       ],
       "routes": [],
-      "line": 32
+      "line": 33
     },
     {
       "id": "conversationReads.getConversationGitDiff",
@@ -19069,7 +19073,7 @@
         "apps/web/components/conversation/__tests__/session-overflow-menu.mount.test.tsx"
       ],
       "routes": [],
-      "line": 363
+      "line": 365
     },
     {
       "id": "conversationReads.getConversationToolStats",
@@ -19099,7 +19103,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 422
+      "line": 424
     },
     {
       "id": "conversationReads.getConversationWithMeta",
@@ -19128,6 +19132,7 @@
       "testedBy": [
         "apps/server/convex/conversationContent.access.test.ts",
         "apps/server/convex/peerTransfers.test.ts",
+        "apps/server/convex/share-link-expiry.test.ts",
         "apps/web/components/__tests__/seatSessionPage.mount.test.tsx",
         "apps/web/components/anchor/AnchorConversation.jump.mount.test.tsx",
         "apps/web/components/conversation/__tests__/fenced-prompt-answer.mount.test.tsx",
@@ -19137,7 +19142,7 @@
         "apps/web/hooks/__tests__/useQueryNoThrow.test.tsx"
       ],
       "routes": [],
-      "line": 152
+      "line": 154
     },
     {
       "id": "conversationReads.getTranscriptWatermark",
@@ -19173,7 +19178,7 @@
         "apps/web/hooks/__tests__/message-cache-view.mount.test.tsx"
       ],
       "routes": [],
-      "line": 517
+      "line": 519
     },
     {
       "id": "conversationReads.listMessagesTail",
@@ -19210,7 +19215,7 @@
         "apps/web/hooks/__tests__/message-cache-view.mount.test.tsx"
       ],
       "routes": [],
-      "line": 460
+      "line": 462
     },
     {
       "id": "conversationSharing.generateShareLink",
@@ -19237,42 +19242,11 @@
       "risk": "high",
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [
-        "apps/server/convex/managedDevices.test.ts"
+        "apps/server/convex/managedDevices.test.ts",
+        "apps/server/convex/participant-lapse.test.ts"
       ],
       "routes": [],
-      "line": 30
-    },
-    {
-      "id": "conversationSharing.getConversationPublic",
-      "module": "conversationSharing",
-      "name": "getConversationPublic",
-      "ctor": "query",
-      "kind": "query",
-      "exposure": "public",
-      "authClass": "mixed",
-      "auth": [
-        "getAuthUserId"
-      ],
-      "judges": [
-        "checkConversationAccess"
-      ],
-      "tokens": [
-        "share_token"
-      ],
-      "quota": [
-        "limit"
-      ],
-      "revocation": [],
-      "takesIds": [
-        "conversations"
-      ],
-      "readsCtxAuth": false,
-      "status": "resolved",
-      "risk": "none",
-      "reason": "judged by checkConversationAccess",
-      "testedBy": [],
-      "routes": [],
-      "line": 267
+      "line": 23
     },
     {
       "id": "conversationSharing.getSharedConversationMeta",
@@ -19281,8 +19255,10 @@
       "ctor": "query",
       "kind": "query",
       "exposure": "public",
-      "authClass": "token",
-      "auth": [],
+      "authClass": "mixed",
+      "auth": [
+        "getAuthUserId"
+      ],
       "judges": [],
       "tokens": [
         "share_token"
@@ -19293,10 +19269,14 @@
       "readsCtxAuth": false,
       "status": "resolved",
       "risk": "low",
-      "reason": "token authenticated",
-      "testedBy": [],
+      "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
+      "testedBy": [
+        "apps/server/convex/participant-lapse.test.ts",
+        "apps/server/convex/share-link-sign-in.test.ts",
+        "apps/web/app/share/[token]/share-token-sign-in.mount.test.tsx"
+      ],
       "routes": [],
-      "line": 200
+      "line": 184
     },
     {
       "id": "conversationSharing.listPublicConversations",
@@ -19322,7 +19302,7 @@
       "reason": "token authenticated",
       "testedBy": [],
       "routes": [],
-      "line": 429
+      "line": 332
     },
     {
       "id": "conversationSharing.pinToProfile",
@@ -19349,10 +19329,11 @@
       "risk": "high",
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [
-        "apps/server/convex/authorityEvents.test.ts"
+        "apps/server/convex/authorityEvents.test.ts",
+        "apps/server/convex/share-link-expiry.test.ts"
       ],
       "routes": [],
-      "line": 95
+      "line": 88
     },
     {
       "id": "conversationSharing.publishToDirectory",
@@ -19361,14 +19342,12 @@
       "ctor": "mutation",
       "kind": "mutation",
       "exposure": "public",
-      "authClass": "mixed",
+      "authClass": "authenticated",
       "auth": [
         "getAuthUserId"
       ],
       "judges": [],
-      "tokens": [
-        "share_token"
-      ],
+      "tokens": [],
       "quota": [],
       "revocation": [],
       "takesIds": [
@@ -19380,7 +19359,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 346
+      "line": 249
     },
     {
       "id": "conversationSharing.redeemShareToken",
@@ -19405,11 +19384,12 @@
       "risk": "low",
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
+        "apps/server/convex/participant-lapse.test.ts",
         "apps/server/convex/relay-grants.test.ts",
         "apps/server/convex/relay-grants.viewer.test.ts"
       ],
       "routes": [],
-      "line": 157
+      "line": 148
     },
     {
       "id": "conversationSharing.unpinFromProfile",
@@ -19418,12 +19398,14 @@
       "ctor": "mutation",
       "kind": "mutation",
       "exposure": "public",
-      "authClass": "authenticated",
+      "authClass": "mixed",
       "auth": [
         "getAuthenticatedUserId"
       ],
       "judges": [],
-      "tokens": [],
+      "tokens": [
+        "share_token"
+      ],
       "quota": [],
       "revocation": [],
       "takesIds": [
@@ -19433,9 +19415,11 @@
       "status": "unresolved",
       "risk": "high",
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
-      "testedBy": [],
+      "testedBy": [
+        "apps/server/convex/share-link-expiry.test.ts"
+      ],
       "routes": [],
-      "line": 134
+      "line": 120
     },
     {
       "id": "conversationStatus.getConversationLifecycle",
@@ -23413,7 +23397,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 599
+      "line": 598
     },
     {
       "id": "dispatch.dispatch",
@@ -23539,7 +23523,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 483
+      "line": 482
     },
     {
       "id": "dispatchReceipts.pruneOutboxReceipts",
@@ -31064,7 +31048,7 @@
         "apps/web/components/org/OrgChart.closeProposal.mount.test.tsx"
       ],
       "routes": [],
-      "line": 59
+      "line": 44
     },
     {
       "id": "handoff.applyContextRecovery",
@@ -32184,7 +32168,7 @@
         "apps/web/lib/__tests__/walkieOrder.test.ts"
       ],
       "routes": [],
-      "line": 25
+      "line": 24
     },
     {
       "id": "images.getImageUrl",
@@ -32210,7 +32194,7 @@
       "reason": "authenticated caller, takes ids for _storage with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 45
+      "line": 44
     },
     {
       "id": "images.getImageUrls",
@@ -32219,32 +32203,27 @@
       "ctor": "query",
       "kind": "query",
       "exposure": "public",
-      "authClass": "mixed",
+      "authClass": "authenticated",
       "auth": [
         "getAuthenticatedUserId"
       ],
-      "judges": [
-        "checkConversationAccess"
-      ],
-      "tokens": [
-        "share_token"
-      ],
+      "judges": [],
+      "tokens": [],
       "quota": [],
       "revocation": [],
       "takesIds": [
-        "_storage",
-        "conversations"
+        "_storage"
       ],
       "readsCtxAuth": false,
-      "status": "resolved",
-      "risk": "none",
-      "reason": "judged by checkConversationAccess",
+      "status": "unresolved",
+      "risk": "medium",
+      "reason": "authenticated caller, takes ids for _storage with no visible resource judge",
       "testedBy": [
         "apps/web/components/__tests__/composerSideQuestion.mount.test.tsx",
         "apps/web/components/chat/ChatAttachments.markup.test.tsx"
       ],
       "routes": [],
-      "line": 62
+      "line": 56
     },
     {
       "id": "inboxLists.listTeamInboxSessions",
@@ -41461,7 +41440,7 @@
         "apps/server/convex/session-inference-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 1374
+      "line": 1375
     },
     {
       "id": "messages.addMessages",
@@ -41499,7 +41478,7 @@
         "apps/server/convex/session-inference-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 2274
+      "line": 2275
     },
     {
       "id": "messages.backfillConversationImages",
@@ -41525,7 +41504,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 1071
+      "line": 1072
     },
     {
       "id": "messages.backfillConversationImagesPage",
@@ -41549,7 +41528,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1092
+      "line": 1093
     },
     {
       "id": "messages.backfillRecentFiles",
@@ -41571,7 +41550,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 652
+      "line": 653
     },
     {
       "id": "messages.deleteMessagesByUuid",
@@ -41601,7 +41580,7 @@
         "apps/server/convex/searchSelfAndFacts.test.ts"
       ],
       "routes": [],
-      "line": 3060
+      "line": 3061
     },
     {
       "id": "messages.existingMessageUuids",
@@ -41625,7 +41604,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 3008
+      "line": 3009
     },
     {
       "id": "messages.findAllMessagesByContent",
@@ -41659,7 +41638,7 @@
         "apps/web/components/conversation/__tests__/conversation-header.mount.test.tsx"
       ],
       "routes": [],
-      "line": 3337
+      "line": 3338
     },
     {
       "id": "messages.findMessageByContent",
@@ -41689,35 +41668,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 3236
-    },
-    {
-      "id": "messages.findMessageByContentPublic",
-      "module": "messages",
-      "name": "findMessageByContentPublic",
-      "ctor": "query",
-      "kind": "query",
-      "exposure": "public",
-      "authClass": "token",
-      "auth": [],
-      "judges": [
-        "checkConversationAccess"
-      ],
-      "tokens": [
-        "share_token"
-      ],
-      "quota": [],
-      "revocation": [],
-      "takesIds": [
-        "conversations"
-      ],
-      "readsCtxAuth": false,
-      "status": "unresolved",
-      "risk": "medium",
-      "reason": "token authenticated but takes ids without a visible resource judge",
-      "testedBy": [],
-      "routes": [],
-      "line": 3388
+      "line": 3237
     },
     {
       "id": "messages.generateMessageShareLink",
@@ -41746,10 +41697,11 @@
       "reason": "authenticated caller, takes ids for messages with no visible resource judge",
       "testedBy": [
         "apps/server/convex/conversationContent.access.test.ts",
+        "apps/server/convex/share-link-expiry.test.ts",
         "apps/web/components/conversation/__tests__/conversation-scroll-tools.mount.test.tsx"
       ],
       "routes": [],
-      "line": 3132
+      "line": 3133
     },
     {
       "id": "messages.getConversationFileChangeIndex",
@@ -41777,7 +41729,7 @@
         "apps/web/components/org/OrgChart.closeProposal.mount.test.tsx"
       ],
       "routes": [],
-      "line": 837
+      "line": 838
     },
     {
       "id": "messages.getConversationFileChanges",
@@ -41803,7 +41755,7 @@
       "reason": "token authenticated but takes ids without a visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 819
+      "line": 820
     },
     {
       "id": "messages.getConversationImages",
@@ -41835,7 +41787,7 @@
         "apps/web/components/org/OrgChart.closeProposal.mount.test.tsx"
       ],
       "routes": [],
-      "line": 979
+      "line": 980
     },
     {
       "id": "messages.getConversationPages",
@@ -41861,7 +41813,7 @@
       "reason": "token authenticated but takes ids without a visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 1052
+      "line": 1053
     },
     {
       "id": "messages.getFileChangeBodies",
@@ -41887,7 +41839,7 @@
       "reason": "token authenticated but takes ids without a visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 853
+      "line": 854
     },
     {
       "id": "messages.getMessageCoverageV2",
@@ -41913,7 +41865,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 318
+      "line": 319
     },
     {
       "id": "messages.getMessageTimestamp",
@@ -41947,7 +41899,7 @@
         "apps/web/hooks/__tests__/useConversationMessages.jump.mount.test.tsx"
       ],
       "routes": [],
-      "line": 416
+      "line": 417
     },
     {
       "id": "messages.getSharedMessage",
@@ -41971,10 +41923,11 @@
       "reason": "token authenticated",
       "testedBy": [
         "apps/server/convex/conversationContent.access.test.ts",
+        "apps/server/convex/share-link-expiry.test.ts",
         "apps/web/lib/remarkEntityCards.test.tsx"
       ],
       "routes": [],
-      "line": 3440
+      "line": 3400
     },
     {
       "id": "messages.getSharedMessageMeta",
@@ -42007,7 +41960,7 @@
         "apps/server/convex/conversationContent.access.test.ts"
       ],
       "routes": [],
-      "line": 3620
+      "line": 3580
     },
     {
       "id": "messages.getTranscriptChanges",
@@ -42035,7 +41988,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 3675
+      "line": 3635
     },
     {
       "id": "messages.projectAgentStatusOnAddMessages",
@@ -42059,7 +42012,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 2961
+      "line": 2962
     },
     {
       "id": "messages.webGet",
@@ -42090,7 +42043,7 @@
         "apps/web/lib/remarkEntityCards.test.tsx"
       ],
       "routes": [],
-      "line": 3557
+      "line": 3517
     },
     {
       "id": "messages.writeHostedMessages",
@@ -42114,7 +42067,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 2314
+      "line": 2315
     },
     {
       "id": "metrics.createWatch",
@@ -50351,6 +50304,28 @@
       "line": 16
     },
     {
+      "id": "participantLapse.sweep",
+      "module": "participantLapse",
+      "name": "sweep",
+      "ctor": "internalMutation",
+      "kind": "internal",
+      "exposure": "internal",
+      "authClass": "internal",
+      "auth": [],
+      "judges": [],
+      "tokens": [],
+      "quota": [],
+      "revocation": [],
+      "takesIds": [],
+      "readsCtxAuth": false,
+      "status": "resolved",
+      "risk": "none",
+      "reason": "internal: reachable only from other functions",
+      "testedBy": [],
+      "routes": [],
+      "line": 6
+    },
+    {
       "id": "participants.endTeamMemberClaims",
       "module": "participants",
       "name": "endTeamMemberClaims",
@@ -50402,6 +50377,7 @@
       "risk": "none",
       "reason": "judged by ownerContext",
       "testedBy": [
+        "apps/server/convex/participant-lapse.test.ts",
         "apps/server/convex/participants.test.ts",
         "apps/server/convex/steer-send-admission.test.ts",
         "apps/server/convex/terminal-input.test.ts"
@@ -50468,6 +50444,7 @@
       "risk": "none",
       "reason": "judged by participantStanding",
       "testedBy": [
+        "apps/server/convex/participant-lapse.test.ts",
         "apps/server/convex/participants.test.ts",
         "apps/web/components/conversation/__tests__/conversation-composer-dock.mount.test.tsx",
         "apps/web/components/conversation/__tests__/conversation-scroll-tools.mount.test.tsx",
@@ -51940,6 +51917,7 @@
         "apps/server/convex/fenced-enrollment.test.ts",
         "apps/server/convex/fenced-move-driver.test.ts",
         "apps/server/convex/originator.test.ts",
+        "apps/server/convex/participant-lapse.test.ts",
         "apps/server/convex/participants.test.ts",
         "apps/server/convex/pending-message-intent.test.ts",
         "apps/server/convex/steer-read-budget.test.ts",
@@ -64335,106 +64313,6 @@
       "line": 432
     },
     {
-      "id": "sessionGuests.guestState",
-      "module": "sessionGuests",
-      "name": "guestState",
-      "ctor": "query",
-      "kind": "query",
-      "exposure": "public",
-      "authClass": "token",
-      "auth": [],
-      "judges": [],
-      "tokens": [
-        "share_token"
-      ],
-      "quota": [],
-      "revocation": [],
-      "takesIds": [],
-      "readsCtxAuth": false,
-      "status": "resolved",
-      "risk": "low",
-      "reason": "token authenticated",
-      "testedBy": [],
-      "routes": [],
-      "line": 81
-    },
-    {
-      "id": "sessionGuests.joinAsGuest",
-      "module": "sessionGuests",
-      "name": "joinAsGuest",
-      "ctor": "mutation",
-      "kind": "mutation",
-      "exposure": "public",
-      "authClass": "token",
-      "auth": [],
-      "judges": [],
-      "tokens": [
-        "share_token"
-      ],
-      "quota": [],
-      "revocation": [],
-      "takesIds": [],
-      "readsCtxAuth": false,
-      "status": "resolved",
-      "risk": "low",
-      "reason": "token authenticated",
-      "testedBy": [],
-      "routes": [],
-      "line": 126
-    },
-    {
-      "id": "sessionGuests.suggest",
-      "module": "sessionGuests",
-      "name": "suggest",
-      "ctor": "mutation",
-      "kind": "mutation",
-      "exposure": "public",
-      "authClass": "token",
-      "auth": [],
-      "judges": [],
-      "tokens": [
-        "share_token"
-      ],
-      "quota": [],
-      "revocation": [
-        "expired"
-      ],
-      "takesIds": [],
-      "readsCtxAuth": false,
-      "status": "resolved",
-      "risk": "low",
-      "reason": "token authenticated",
-      "testedBy": [],
-      "routes": [],
-      "line": 167
-    },
-    {
-      "id": "sessionGuests.withdraw",
-      "module": "sessionGuests",
-      "name": "withdraw",
-      "ctor": "mutation",
-      "kind": "mutation",
-      "exposure": "public",
-      "authClass": "token",
-      "auth": [],
-      "judges": [],
-      "tokens": [
-        "share_token"
-      ],
-      "quota": [],
-      "revocation": [
-        "expired"
-      ],
-      "takesIds": [],
-      "readsCtxAuth": false,
-      "status": "resolved",
-      "risk": "low",
-      "reason": "token authenticated",
-      "testedBy": [],
-      "routes": [],
-      "line": 226
-    },
-    {
       "id": "sessionHierarchy.adminFindChildren",
       "module": "sessionHierarchy",
       "name": "adminFindChildren",
@@ -76568,7 +76446,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 545
+      "line": 549
     },
     {
       "id": "terminalInput.cliReportPane",
@@ -76594,7 +76472,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 454
+      "line": 455
     },
     {
       "id": "terminalInput.cliTypingBindings",
@@ -76618,7 +76496,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 424
+      "line": 425
     },
     {
       "id": "terminalInput.cliTypingTargets",
@@ -76640,7 +76518,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 406
+      "line": 407
     },
     {
       "id": "terminalInput.expire",
@@ -76662,7 +76540,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 312
+      "line": 313
     },
     {
       "id": "terminalInput.focus",
@@ -76688,7 +76566,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 230
+      "line": 231
     },
     {
       "id": "terminalInput.release",
@@ -76712,7 +76590,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 303
+      "line": 304
     },
     {
       "id": "terminalInput.renew",
@@ -76736,7 +76614,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 273
+      "line": 274
     },
     {
       "id": "terminalInput.revoke",
@@ -76758,7 +76636,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 307
+      "line": 308
     },
     {
       "id": "terminalInput.send",
@@ -76782,7 +76660,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 333
+      "line": 334
     },
     {
       "id": "terminalInput.status",
@@ -76804,7 +76682,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 194
+      "line": 195
     },
     {
       "id": "terminalStream.cliPushClipboard",
@@ -77012,7 +76890,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 436
+      "line": 440
     },
     {
       "id": "terminalWatch.cliPush",
@@ -77036,7 +76914,7 @@
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [],
       "routes": [],
-      "line": 468
+      "line": 472
     },
     {
       "id": "terminalWatch.leave",
@@ -77063,7 +76941,7 @@
         "apps/server/convex/terminal-input.test.ts"
       ],
       "routes": [],
-      "line": 331
+      "line": 332
     },
     {
       "id": "terminalWatch.open",
@@ -77089,7 +76967,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 253
+      "line": 254
     },
     {
       "id": "terminalWatch.pruneExpired",
@@ -77114,7 +76992,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 511
+      "line": 515
     },
     {
       "id": "terminalWatch.purgeTeamRows",
@@ -77140,7 +77018,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 556
+      "line": 560
     },
     {
       "id": "terminalWatch.screen",
@@ -77167,7 +77045,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 385
+      "line": 389
     },
     {
       "id": "terminalWatch.status",
@@ -77191,7 +77069,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 232
+      "line": 233
     },
     {
       "id": "terminalWatch.watch",
@@ -77222,7 +77100,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 348
+      "line": 349
     },
     {
       "id": "terminalWatch.watchers",
@@ -77249,7 +77127,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 290
+      "line": 291
     },
     {
       "id": "threadMembershipSweep.sweep",
@@ -86156,7 +86034,7 @@
         "admin": "n/a",
         "other_team": "n/a",
         "revoked_member": "n/a",
-        "share_guest": "unresolved",
+        "share_guest": "n/a",
         "wrong_table_id": "n/a",
         "expired_or_wrong_purpose_token": "unresolved",
         "missing_device": "n/a",
@@ -86252,7 +86130,7 @@
         "admin": "n/a",
         "other_team": "n/a",
         "revoked_member": "n/a",
-        "share_guest": "n/a",
+        "share_guest": "unresolved",
         "wrong_table_id": "n/a",
         "expired_or_wrong_purpose_token": "unresolved",
         "missing_device": "n/a",
@@ -90900,33 +90778,17 @@
       }
     },
     {
-      "id": "conversationSharing.getConversationPublic",
-      "cells": {
-        "anonymous": "judged",
-        "owner": "judged",
-        "teammate": "judged",
-        "admin": "judged",
-        "other_team": "judged",
-        "revoked_member": "judged",
-        "share_guest": "unresolved",
-        "wrong_table_id": "judged",
-        "expired_or_wrong_purpose_token": "unresolved",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
       "id": "conversationSharing.getSharedConversationMeta",
       "cells": {
         "anonymous": "judged",
         "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
-        "share_guest": "unresolved",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
+        "share_guest": "tested",
         "wrong_table_id": "n/a",
-        "expired_or_wrong_purpose_token": "unresolved",
+        "expired_or_wrong_purpose_token": "tested",
         "missing_device": "n/a",
         "stale_runner": "n/a"
       }
@@ -90972,9 +90834,9 @@
         "admin": "unresolved",
         "other_team": "unresolved",
         "revoked_member": "unresolved",
-        "share_guest": "unresolved",
+        "share_guest": "n/a",
         "wrong_table_id": "unresolved",
-        "expired_or_wrong_purpose_token": "unresolved",
+        "expired_or_wrong_purpose_token": "n/a",
         "missing_device": "n/a",
         "stale_runner": "n/a"
       }
@@ -90999,14 +90861,14 @@
       "id": "conversationSharing.unpinFromProfile",
       "cells": {
         "anonymous": "judged",
-        "owner": "unresolved",
-        "teammate": "unresolved",
-        "admin": "unresolved",
-        "other_team": "unresolved",
-        "revoked_member": "unresolved",
-        "share_guest": "n/a",
-        "wrong_table_id": "unresolved",
-        "expired_or_wrong_purpose_token": "n/a",
+        "owner": "tested",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
+        "share_guest": "tested",
+        "wrong_table_id": "tested",
+        "expired_or_wrong_purpose_token": "tested",
         "missing_device": "n/a",
         "stale_runner": "n/a"
       }
@@ -95015,14 +94877,14 @@
       "id": "images.getImageUrls",
       "cells": {
         "anonymous": "judged",
-        "owner": "judged",
-        "teammate": "judged",
-        "admin": "judged",
-        "other_team": "judged",
-        "revoked_member": "judged",
-        "share_guest": "tested",
-        "wrong_table_id": "judged",
-        "expired_or_wrong_purpose_token": "tested",
+        "owner": "tested",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
+        "share_guest": "n/a",
+        "wrong_table_id": "tested",
+        "expired_or_wrong_purpose_token": "n/a",
         "missing_device": "n/a",
         "stale_runner": "n/a"
       }
@@ -98392,22 +98254,6 @@
       "cells": {
         "anonymous": "judged",
         "owner": "judged",
-        "teammate": "judged",
-        "admin": "judged",
-        "other_team": "judged",
-        "revoked_member": "judged",
-        "share_guest": "unresolved",
-        "wrong_table_id": "judged",
-        "expired_or_wrong_purpose_token": "unresolved",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
-      "id": "messages.findMessageByContentPublic",
-      "cells": {
-        "anonymous": "judged",
-        "owner": "unresolved",
         "teammate": "judged",
         "admin": "judged",
         "other_team": "judged",
@@ -106996,70 +106842,6 @@
       }
     },
     {
-      "id": "sessionGuests.guestState",
-      "cells": {
-        "anonymous": "judged",
-        "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
-        "share_guest": "unresolved",
-        "wrong_table_id": "n/a",
-        "expired_or_wrong_purpose_token": "unresolved",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
-      "id": "sessionGuests.joinAsGuest",
-      "cells": {
-        "anonymous": "judged",
-        "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
-        "share_guest": "unresolved",
-        "wrong_table_id": "n/a",
-        "expired_or_wrong_purpose_token": "unresolved",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
-      "id": "sessionGuests.suggest",
-      "cells": {
-        "anonymous": "judged",
-        "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
-        "share_guest": "unresolved",
-        "wrong_table_id": "n/a",
-        "expired_or_wrong_purpose_token": "judged",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
-      "id": "sessionGuests.withdraw",
-      "cells": {
-        "anonymous": "judged",
-        "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
-        "share_guest": "unresolved",
-        "wrong_table_id": "n/a",
-        "expired_or_wrong_purpose_token": "judged",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
       "id": "sessionHierarchy.adminFindChildren",
       "cells": {
         "anonymous": "judged",
@@ -114349,7 +114131,6 @@
     "billing.stripeWebhook × other_team",
     "billing.stripeWebhook × revoked_member",
     "blame.resolveBlame × expired_or_wrong_purpose_token",
-    "bookmarks.createFromCLI × share_guest",
     "bookmarks.createFromCLI × expired_or_wrong_purpose_token",
     "bookmarks.deleteFromCLI × expired_or_wrong_purpose_token",
     "bookmarks.getConversationBookmarks × owner",
@@ -114364,6 +114145,7 @@
     "bookmarks.isBookmarked × other_team",
     "bookmarks.isBookmarked × revoked_member",
     "bookmarks.isBookmarked × wrong_table_id",
+    "bookmarks.listFromCLI × share_guest",
     "bookmarks.listFromCLI × expired_or_wrong_purpose_token",
     "bookmarks.setBookmarkV2 × owner",
     "bookmarks.setBookmarkV2 × teammate",
@@ -114925,10 +114707,6 @@
     "conversationProjects.getMessageCountsForReconciliation × wrong_table_id",
     "conversationReads.getConversationToolStats × share_guest",
     "conversationReads.getConversationToolStats × expired_or_wrong_purpose_token",
-    "conversationSharing.getConversationPublic × share_guest",
-    "conversationSharing.getConversationPublic × expired_or_wrong_purpose_token",
-    "conversationSharing.getSharedConversationMeta × share_guest",
-    "conversationSharing.getSharedConversationMeta × expired_or_wrong_purpose_token",
     "conversationSharing.listPublicConversations × share_guest",
     "conversationSharing.listPublicConversations × expired_or_wrong_purpose_token",
     "conversationSharing.publishToDirectory × owner",
@@ -114936,15 +114714,7 @@
     "conversationSharing.publishToDirectory × admin",
     "conversationSharing.publishToDirectory × other_team",
     "conversationSharing.publishToDirectory × revoked_member",
-    "conversationSharing.publishToDirectory × share_guest",
     "conversationSharing.publishToDirectory × wrong_table_id",
-    "conversationSharing.publishToDirectory × expired_or_wrong_purpose_token",
-    "conversationSharing.unpinFromProfile × owner",
-    "conversationSharing.unpinFromProfile × teammate",
-    "conversationSharing.unpinFromProfile × admin",
-    "conversationSharing.unpinFromProfile × other_team",
-    "conversationSharing.unpinFromProfile × revoked_member",
-    "conversationSharing.unpinFromProfile × wrong_table_id",
     "daemonLogs.insertBatch × expired_or_wrong_purpose_token",
     "dataQueries.sources × owner",
     "dataQueries.sources × teammate",
@@ -115792,9 +115562,6 @@
     "messages.backfillConversationImages × wrong_table_id",
     "messages.findMessageByContent × share_guest",
     "messages.findMessageByContent × expired_or_wrong_purpose_token",
-    "messages.findMessageByContentPublic × owner",
-    "messages.findMessageByContentPublic × share_guest",
-    "messages.findMessageByContentPublic × expired_or_wrong_purpose_token",
     "messages.getConversationFileChanges × owner",
     "messages.getConversationFileChanges × teammate",
     "messages.getConversationFileChanges × admin",
@@ -116615,12 +116382,6 @@
     "sessionGoals.cliSet × admin",
     "sessionGoals.cliSet × other_team",
     "sessionGoals.cliSet × revoked_member",
-    "sessionGuests.guestState × share_guest",
-    "sessionGuests.guestState × expired_or_wrong_purpose_token",
-    "sessionGuests.joinAsGuest × share_guest",
-    "sessionGuests.joinAsGuest × expired_or_wrong_purpose_token",
-    "sessionGuests.suggest × share_guest",
-    "sessionGuests.withdraw × share_guest",
     "sessionHierarchy.adminFindChildren × owner",
     "sessionHierarchy.adminFindChildren × teammate",
     "sessionHierarchy.adminFindChildren × admin",

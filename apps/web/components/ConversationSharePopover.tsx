@@ -8,7 +8,6 @@ import { shareOrigin } from "../lib/utils";
 import { SharePopover } from "./SharePopover";
 import { policyTeamOf } from "@codecast/policy/managedPolicy";
 import { usePolicyRefusal } from "../lib/managedPolicy";
-import { Switch } from "./ui/switch";
 
 export function ConversationSharePopover({
   conversation,
@@ -20,7 +19,6 @@ export function ConversationSharePopover({
   const convId = conversation._id as Id<"conversations">;
   const { setPrivate, shareWithTeam } = useTeamShareActions(convId);
   const setShareLink = useInboxStore((s) => s.setShareLink);
-  const setGuestSuggestions = useInboxStore((s) => s.setGuestSuggestions);
   const pageUrl = `${shareOrigin()}/conversation/${convId}`;
   const policyRefusal = usePolicyRefusal(
     "public_sharing_disabled",
@@ -54,28 +52,13 @@ export function ConversationSharePopover({
       }
       pageUrl={pageUrl}
       forwardLabel="session"
+      anyoneNote="Anyone with the link can view it after they sign in."
       openRefusal={policyRefusal}
       // The repo whose team mapping shared this session, so the popover can say why.
       sharedVia={
         conversation.auto_shared
           ? conversation.git_root || conversation.project_path || null
           : null
-      }
-      // Guests without an account can suggest messages; each one waits above
-      // the owner's composer until they send it (convex guestSuggestions.ts).
-      linkExtra={
-        conversation.share_token ? (
-          <label className="flex items-center justify-between gap-3 pt-1 cursor-pointer">
-            <span className="text-xs text-sol-text-secondary">
-              Guests can suggest messages
-            </span>
-            <Switch
-              checked={!!conversation.guest_suggestions}
-              onCheckedChange={(on) => setGuestSuggestions(convId, on)}
-              aria-label="Guests can suggest messages"
-            />
-          </label>
-        ) : null
       }
     />
   );

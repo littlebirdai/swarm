@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { getConversationWithMeta } from "./conversationReads";
-import { getConversationPublic } from "./conversationSharing";
 import { conversationForAccess } from "./lib/conversationHelpers";
 import { makeFakeDb } from "./testDb";
 
@@ -48,35 +47,20 @@ function sharedFixture() {
   });
 }
 
-const anonymousCtx = (db: ReturnType<typeof makeFakeDb>) => ({
+const viewerCtx = (db: ReturnType<typeof makeFakeDb>) => ({
   db,
-  auth: { getUserIdentity: async () => null },
+  auth: { getUserIdentity: async () => ({ subject: "users_viewer|session" }) },
 });
 
 describe("stable-context share privacy", () => {
   test("getConversationWithMeta strips the owner's feed snapshot for shared access", async () => {
     const result = await (getConversationWithMeta as any)._handler(
-      anonymousCtx(sharedFixture()),
+      viewerCtx(sharedFixture()),
       { conversation_id: CONVERSATION_ID, share_token: "public-token" },
     );
 
     expect(result?.title).toBe("Shared session");
     expect(result?.stable_context).toBeUndefined();
-  });
-
-  test("getConversationPublic strips the owner's feed snapshot for an anonymous viewer", async () => {
-    const result = await (getConversationPublic as any)._handler(
-      anonymousCtx(sharedFixture()),
-      {
-        conversation_id: CONVERSATION_ID,
-        limit: 20,
-        share_token: "public-token",
-      },
-    );
-
-    expect(result?.access_level).toBe("shared");
-    expect(result?.conversation?.title).toBe("Shared session");
-    expect(result?.conversation?.stable_context).toBeUndefined();
   });
 
   test("owner and team responses retain stable context", () => {

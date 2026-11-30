@@ -60,7 +60,9 @@ export default function ShareLinkScreen() {
 
   const conv = useQueryNoThrow(
     api.conversationSharing.getSharedConversationMeta,
-    kind === "conversation" && token ? { share_token: token } : "skip",
+    kind === "conversation" && token && isAuthenticated
+      ? { share_token: token }
+      : "skip",
   ).data as any;
   const msg = useQueryNoThrow(
     api.messages.getSharedMessage,

@@ -9362,7 +9362,7 @@
     "swarm/no-comments": 68
   },
   "apps/server/convex/dispatch.ts": {
-    "swarm/no-comments": 727
+    "swarm/no-comments": 725
   },
   "apps/server/convex/dispatch.watches.test.ts": {
     "swarm/no-comments": 4
@@ -9652,11 +9652,8 @@
   "apps/server/convex/googleOAuthSchema.ts": {
     "swarm/no-comments": 22
   },
-  "apps/server/convex/guestSuggestions.test.ts": {
-    "swarm/no-comments": 4
-  },
   "apps/server/convex/guestSuggestions.ts": {
-    "swarm/no-comments": 30
+    "swarm/no-comments": 22
   },
   "apps/server/convex/handoff.contextRecovery.test.ts": {
     "swarm/no-comments": 3
@@ -9698,7 +9695,7 @@
     "swarm/no-comments": 77
   },
   "apps/server/convex/images.ts": {
-    "swarm/no-comments": 25
+    "swarm/no-comments": 7
   },
   "apps/server/convex/inbox-compat.test.ts": {
     "swarm/no-comments": 46
@@ -12068,7 +12065,7 @@
     "swarm/no-comments": 271
   },
   "apps/server/convex/schema/conversation-fields.tables.ts": {
-    "swarm/no-comments": 209
+    "swarm/no-comments": 207
   },
   "apps/server/convex/schema/conversations.tables.ts": {
     "swarm/no-comments": 297
@@ -12137,7 +12134,7 @@
     "swarm/no-comments": 32
   },
   "apps/server/convex/schema/session-sharing.tables.ts": {
-    "swarm/no-comments": 110
+    "swarm/no-comments": 104
   },
   "apps/server/convex/schema/signals.tables.ts": {
     "swarm/no-comments": 65
@@ -12243,9 +12240,6 @@
   },
   "apps/server/convex/sessionGoals.ts": {
     "swarm/no-comments": 49
-  },
-  "apps/server/convex/sessionGuests.ts": {
-    "swarm/no-comments": 24
   },
   "apps/server/convex/sessionHierarchy.ts": {
     "swarm/no-comments": 15
@@ -14076,7 +14070,7 @@
     "swarm/no-comments": 21
   },
   "apps/web/app/conversation/[id]/ConversationPageClient.tsx": {
-    "swarm/no-comments": 70
+    "swarm/no-comments": 51
   },
   "apps/web/app/crosstalk/page.tsx": {
     "swarm/no-comments": 32
@@ -14449,7 +14443,7 @@
     "swarm/no-comments": 20
   },
   "apps/web/app/share/[token]/SharedConversationClient.tsx": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 4
   },
   "apps/web/app/share/call/[token]/page.tsx": {
     "swarm/no-comments": 27
@@ -14787,7 +14781,7 @@
     "swarm/no-comments": 3
   },
   "apps/web/components/ConversationSharePopover.tsx": {
-    "swarm/no-comments": 9
+    "swarm/no-comments": 7
   },
   "apps/web/components/ConversationUnavailable.tsx": {
     "swarm/no-comments": 1
@@ -14972,12 +14966,6 @@
     "swarm/no-comments": 840,
     "swarm/no-native-title-on-button": 2,
     "swarm/no-native-title-with-aria-label": 5
-  },
-  "apps/web/components/GuestSuggestComposer.tsx": {
-    "react/purity": 2,
-    "swarm/ime-safe-key-handlers": 1,
-    "swarm/no-comments": 11,
-    "swarm/no-native-title-with-aria-label": 1
   },
   "apps/web/components/HeightGrip.tsx": {
     "react/immutability": 1,
@@ -22930,7 +22918,7 @@
   },
   "apps/web/hooks/useStorageImageUrl.ts": {
     "react/immutability": 1,
-    "swarm/no-comments": 59
+    "swarm/no-comments": 54
   },
   "apps/web/hooks/useSwitchWorkspace.ts": {
     "swarm/no-comments": 19
@@ -27228,7 +27216,7 @@
     "swarm/no-comments": 30
   },
   "apps/web/server/share.ts": {
-    "swarm/no-comments": 34
+    "swarm/no-comments": 30
   },
   "apps/web/server/shareData.ts": {
     "swarm/no-comments": 12
@@ -28255,7 +28243,7 @@
   },
   "apps/web/store/inboxStore.ts": {
     "react/immutability": 2,
-    "swarm/no-comments": 4035
+    "swarm/no-comments": 4034
   },
   "apps/web/store/inboxViewModes.ts": {
     "swarm/no-comments": 4

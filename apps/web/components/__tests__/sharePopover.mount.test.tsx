@@ -132,6 +132,16 @@ test("open to anyone, the one link carries its token and Restricted revokes it",
   expect(revoked).toBe(1);
 });
 
+test("an object that needs a sign in says so under Anyone", async () => {
+  const text = await mountOpen({
+    hasShareToken: true,
+    shareUrl: "https://codecast.sh/conversation/c1?share=tok",
+    anyoneNote: "Anyone with the link can view it after they sign in.",
+  });
+  expect(text).toContain("after they sign in");
+  expect(text).not.toContain("no sign in needed");
+});
+
 test("a viewer who cannot manage sharing gets the page link and nothing that would fail", async () => {
   const text = await mountOpen({
     canManage: false,

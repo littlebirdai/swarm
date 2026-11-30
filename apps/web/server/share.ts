@@ -31,10 +31,9 @@ import { fetchShared } from "./shareData";
  *    manifest) and streams out before the share query is even sent, so the
  *    downloads overlap the Convex latency.
  *
- * /share/<token> (whole-conversation links) needs none of it: its page only
- * resolved the token to a conversation id and client-redirected. The server
- * does that lookup itself and answers 302 — the browser re-attaches any
- * #msg- fragment to the redirect target per spec, so deep links survive.
+ * /share/<token> (whole-conversation links) needs none of it: the server
+ * serves the shell, and the page sends a signed-out visitor to sign in and a
+ * signed-in one on to the session.
  *
  * Responses carry s-maxage so a CDN in front (Cloudflare proxy on the zone)
  * can serve repeat visitors from the edge; browsers themselves always
@@ -49,7 +48,6 @@ const SSR_DIR = join(import.meta.dirname, "../dist-ssr");
 // already grants.
 const SHARE_HTML_CACHE =
   "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
-const REDIRECT_CACHE = "public, max-age=0, s-maxage=300";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{6,80}$/;
 
@@ -250,26 +248,12 @@ export function registerShareRoutes(app: Hono) {
   for (const kind of SHARED_OBJECT_KINDS)
     app.get(`/share/${kind}/:token`, shareHandler(kind));
 
-  // Whole-conversation share links: resolve the token server-side and skip the
-  // intermediate app boot entirely.
   app.get("/share/:token", async (c, next) => {
     const token = c.req.param("token") ?? "";
     if (!TOKEN_RE.test(token)) return next();
-    const result = await fetchShared("conversation", token);
-    const id = (result?.value as { conversation_id?: string } | null)
-      ?.conversation_id;
-    // No id: unknown token (client renders its invalid-link page) or a convex
-    // deploy that predates the field — either way the SPA path still works.
-    if (!id) {
-      const shell = await getShell();
-      if (!shell) return next();
-      c.header("Cache-Control", SHARE_HTML_CACHE);
-      return c.html(shell.html);
-    }
-    c.header("Cache-Control", REDIRECT_CACHE);
-    return c.redirect(
-      `/conversation/${id}?share=${encodeURIComponent(token)}`,
-      302,
-    );
+    const shell = await getShell();
+    if (!shell) return next();
+    c.header("Cache-Control", SHARE_HTML_CACHE);
+    return c.html(shell.html);
   });
 }

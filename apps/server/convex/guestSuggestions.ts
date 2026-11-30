@@ -1,21 +1,15 @@
-// Guest suggestions, the owner's side (the signed-out guest's side is
-// sessionGuests.ts, a teammate's is teamSuggestions.ts). Guests without an
-// account suggest messages for a shared session, and teammates do while the
-// owner is in it; nothing reaches the session until its owner sends it.
-//
-// The owner turns suggestions on for one session (conversations.
-// guest_suggestions), which only means something while the session's share
-// link is on. Each suggestion waits as a card above the owner's composer,
-// fed into the store's guestSuggestions collection by listPending. Send puts
-// it into the session as the guest's own words (<user-message from="Ann
-// (guest)">), optionally as the owner edited it; Dismiss drops it. Every
-// write is a store action whose dispatch side effect calls the helpers here.
+// Suggestions, the owner's side (a teammate's side is teamSuggestions.ts).
+// Teammates suggest messages while the owner is in the session; nothing
+// reaches the session until its owner sends it. Each suggestion waits as a
+// card above the owner's composer, fed into the store's guestSuggestions
+// collection by listPending. Send puts it into the session as the teammate's
+// words, optionally as the owner edited it; Dismiss drops it. Every write is
+// a store action whose dispatch side effect calls the helpers here.
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { query } from "./functions";
 import type { Doc, Id } from "./_generated/dataModel";
 import { formatUserMessage } from "@codecast/messages/machineMessages";
-import { guestDisplayName } from "@codecast/calls/callGuests";
 import { checkConversationAccess } from "./privacy";
 import {
   canSendProductMessage,
@@ -44,15 +38,6 @@ async function requireOwner(
     throw new Error("Only the session's owner can do this");
   }
   return conversation;
-}
-
-// A body that closes the wrapper early would let a guest write a second,
-// unattributed message after it. Escaping the tag keeps the whole body inside.
-export function guestMessageContent(name: string, body: string): string {
-  return formatUserMessage(
-    guestDisplayName(name),
-    body.replace(/<(\/?)user-message/gi, "&lt;$1user-message"),
-  );
 }
 
 /** The owner's waiting suggestions for one session, oldest first. */
@@ -84,7 +69,7 @@ export const listPending = query({
         _id: r._id,
         conversation_id: r.conversation_id,
         guest_name: r.guest_name,
-        author_user_id: r.author_user_id ?? null,
+        author_user_id: r.author_user_id,
         kind: r.kind ?? null,
         tool_use_id: r.tool_use_id ?? null,
         permission_id: r.permission_id ?? null,
@@ -96,25 +81,8 @@ export const listPending = query({
   },
 });
 
-/** Turn guest suggestions on or off for one session. Off leaves waiting
- *  suggestions where they are: turning it back on shows them again. */
-export async function writeGuestSuggestions(
-  ctx: Ctx,
-  userId: Id<"users">,
-  conversationId: string,
-  enabled: boolean,
-) {
-  const id = ctx.db.normalizeId("conversations", conversationId);
-  const conversation = await requireOwner(
-    ctx,
-    userId,
-    id ? await ctx.db.get(id) : null,
-  );
-  await ctx.db.patch(conversation._id, { guest_suggestions: enabled });
-}
-
-/** Send a suggestion into the session as the guest's words, or the owner's
- *  edit of them. */
+/** Send a suggestion into the session as the teammate's words, or the
+ *  owner's edit of them. */
 export async function sendGuestSuggestionFor(
   ctx: Ctx & { scheduler?: any },
   userId: Id<"users">,
@@ -186,7 +154,7 @@ export async function sendGuestSuggestionFor(
         await ctx.db.patch(r._id, { status: "closed", decided_at: now });
       }
     }
-  } else if (row.author_user_id) {
+  } else {
     // A teammate's words, attributed to them as a direct send would be, and
     // only while they could still send them themselves. An edit says whose.
     if (!(await canSendProductMessage(ctx, row.author_user_id, conversation))) {
@@ -203,12 +171,6 @@ export async function sendGuestSuggestionFor(
       client_id,
       human: true,
       ...(row.queued ? { queue: true } : {}),
-    });
-  } else {
-    await enqueuePendingMessage(ctx, conversation, userId, {
-      content: guestMessageContent(row.guest_name, body),
-      client_id,
-      human: true,
     });
   }
   await ctx.db.patch(row._id, {

@@ -798,7 +798,6 @@ import type * as sessionDelete from "../sessionDelete.js";
 import type * as sessionFlowRuns from "../sessionFlowRuns.js";
 import type * as sessionFlowsSchema from "../sessionFlowsSchema.js";
 import type * as sessionGoals from "../sessionGoals.js";
-import type * as sessionGuests from "../sessionGuests.js";
 import type * as sessionHierarchy from "../sessionHierarchy.js";
 import type * as sessionIcons from "../sessionIcons.js";
 import type * as sessionImages from "../sessionImages.js";
@@ -1723,7 +1722,6 @@ declare const fullApi: ApiFromModules<{
   sessionFlowRuns: typeof sessionFlowRuns;
   sessionFlowsSchema: typeof sessionFlowsSchema;
   sessionGoals: typeof sessionGoals;
-  sessionGuests: typeof sessionGuests;
   sessionHierarchy: typeof sessionHierarchy;
   sessionIcons: typeof sessionIcons;
   sessionImages: typeof sessionImages;

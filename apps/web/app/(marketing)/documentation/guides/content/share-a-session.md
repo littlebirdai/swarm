@@ -17,9 +17,9 @@ If the session lives in a repository you already share, the popover says _Shared
 Under **Link access**:
 
 - **Restricted**: only people who can already see the session can open the link. Use it to point a teammate at a session.
-- **Anyone**: anyone with the link can read it, no sign in needed. The share button turns into a globe, so you can tell at a glance that the session is public.
+- **Anyone**: anyone with the link can read it after they sign in. The share button turns into a globe, so you can tell at a glance that the session is open to anyone with the link.
 
-Then click **Copy link**, or **Send to chat** to post it in a team chat channel. Someone who opens a public link sees the conversation read only, with no message box.
+Then click **Copy link**, or **Send to chat** to post it in a team chat channel. Someone who opens the link and is not signed in goes to the sign in page first, then back to the session. They see the conversation read only, with no message box.
 
 Before you make a session public, read it for anything private: tokens, customer names, internal links. Agents print what they see.
 

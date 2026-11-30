@@ -76,9 +76,8 @@ describe("getConversationMeta unfurl gate", () => {
     expect(await meta(null, tables())).toBeNull();
   });
 
-  test("an anonymous bot PRESENTING the share token gets meta", async () => {
-    const r = await meta(null, tables({ share_token: "tok" }), "tok");
-    expect(r?.title).toBe("Secret refactor");
+  test("an anonymous bot PRESENTING the share token gets nothing: the link needs a sign-in", async () => {
+    expect(await meta(null, tables({ share_token: "tok" }), "tok")).toBeNull();
   });
 
   test("issue #27: a bare conversation id unfurls NOTHING even when a share token exists", async () => {
@@ -97,7 +96,8 @@ describe("getConversationMeta unfurl gate", () => {
   });
 
   test("does not leak the full project_path field", async () => {
-    const r = await meta(null, tables({ share_token: "tok" }), "tok");
+    const r = await meta("uViewer", tables({ share_token: "tok" }), "tok");
+    expect(r?.title).toBe("Secret refactor");
     expect(r).not.toHaveProperty("project_path");
   });
 });

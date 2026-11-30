@@ -206,22 +206,6 @@ describe("share-link guests open at the beginning", () => {
     join(import.meta.dir, "../use-conversation-messages.ts"),
     "utf8",
   );
-  const page = readFileSync(
-    join(
-      import.meta.dir,
-      "../../app/conversation/[id]/ConversationPageClient.tsx",
-    ),
-    "utf8",
-  );
-
-  it("the guest view asks for the first page, not the live tail", () => {
-    const at = page.indexOf("function GuestConversationView");
-    const call = page.slice(
-      page.indexOf("useConversationMessages(", at),
-      page.indexOf(";", page.indexOf("useConversationMessages(", at)),
-    );
-    expect(call).toMatch(/,\s*true,?\s*\)$/);
-  });
 
   it("the start is a target centered on timestamp 0, so target mode is on from the first render", () => {
     expect(hook).toContain("(startTarget ? 0 : undefined)");

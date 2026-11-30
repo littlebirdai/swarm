@@ -141,15 +141,9 @@ test("every conversation read hands out only a live token, and a summary reader 
     w.as(user).query(api.conversationReads.getConversation, {
       conversation_id: w.ids.conversation,
     });
-  const pub = () =>
-    w.as(w.ids.owner).query(api.conversationSharing.getConversationPublic, {
-      conversation_id: w.ids.conversation,
-    });
   expect((await read(w.ids.owner))?.share_token).toBe(LINK);
-  expect((await pub()).conversation?.share_token).toBe(LINK);
   expect(await read(w.ids.viewer)).not.toHaveProperty("share_token");
   w.at(8 * DAY);
   expect((await read(w.ids.owner))?.share_token).toBeUndefined();
-  expect((await pub()).conversation?.share_token).toBeUndefined();
   void team;
 });

@@ -7218,8 +7218,6 @@ export interface InboxStoreState
   setPrivacy: (id: string, isPrivate: boolean) => void;
   /** "Anyone with the link" on (a freshly minted token) or off (null). */
   setShareLink: (id: string, token: string | null) => void;
-  /** Let anonymous viewers of the share link suggest messages for this session. */
-  setGuestSuggestions: (id: string, enabled: boolean) => void;
   /** Send a guest's suggestion into the session (optionally as edited); the card leaves at once. */
   sendGuestSuggestion: (
     suggestionId: string,
@@ -12562,16 +12560,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     patchConversationRows(this, id, (c) => {
       c.share_token = token ?? null;
       if (!token) c.profile_pinned_at = undefined;
-    });
-  }),
-
-  setGuestSuggestions: action(function (
-    this: Draft,
-    id: string,
-    enabled: boolean,
-  ) {
-    patchConversationRows(this, id, (c) => {
-      c.guest_suggestions = enabled;
     });
   }),
 

@@ -53,6 +53,7 @@ interface SharePopoverProps {
   /** What else the public link carries, decided per object (a call's video),
    *  shown under link access for whoever manages it. */
   linkExtra?: React.ReactNode;
+  anyoneNote?: string;
   /** Under the team level, while the team can see it. */
   teamExtra?: React.ReactNode;
   /** Why this viewer may close the public link but not open it (a call they
@@ -127,6 +128,7 @@ export function SharePopover({
   sharedVia,
   canManage = true,
   linkExtra,
+  anyoneNote,
   teamExtra,
   access,
   openRefusal,
@@ -285,7 +287,8 @@ export function SharePopover({
               />
               <p className="text-xs leading-snug text-sol-text-muted">
                 {linkAccess === "anyone"
-                  ? "Anyone with the link can view it, no sign in needed."
+                  ? (anyoneNote ??
+                    "Anyone with the link can view it, no sign in needed.")
                   : openBlocked
                     ? `Only people who can already see it can open the link. ${openRefusal}`
                     : "Only people who can already see it can open the link."}

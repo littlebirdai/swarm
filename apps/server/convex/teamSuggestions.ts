@@ -1,5 +1,5 @@
 // Team suggestions: the teammate's side of moderated steering (the owner's
-// side is guestSuggestions.ts, shared with guests). While an owner of a
+// side is guestSuggestions.ts). While an owner of a
 // session is in it, a teammate's message from the dashboard does not land in
 // the transcript; it waits as a card above the owner's composer, and the
 // owner sends it, edits then sends it, or dismisses it. A session nobody is

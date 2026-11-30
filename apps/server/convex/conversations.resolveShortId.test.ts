@@ -85,20 +85,24 @@ describe("resolveConversationForViewer", () => {
     expect(result).toEqual({ access_level: "denied", conversation_id: null });
   });
 
-  test("guest resolves a short id when PRESENTING the conversation's share token", async () => {
+  test("a signed-in outsider resolves a short id when PRESENTING the share token; signed out, they sign in first", async () => {
     const db = fixtures();
     db._tables.conversations[0].share_token = "tok_1";
     db._tables.conversations[0].share_token_at = Date.now();
-    const result = await resolveConversationForViewer(
-      { db },
-      "jx7666x",
-      null,
-      "tok_1",
-    );
-    expect(result).toEqual({
+    expect(
+      await resolveConversationForViewer(
+        { db },
+        "jx7666x",
+        "uOutsider" as any,
+        "tok_1",
+      ),
+    ).toEqual({
       access_level: "shared",
       conversation_id: TEAMMATE_CONV_ID,
     });
+    expect(
+      await resolveConversationForViewer({ db }, "jx7666x", null, "tok_1"),
+    ).toEqual({ access_level: "denied", conversation_id: null });
   });
 
   test("issue #27: a guest with only the short id is denied even when a share token exists", async () => {
