@@ -1,11 +1,16 @@
 type ConfigCost = {
   name: string;
-  expected: { distinctStates?: number; violations: readonly string[] };
+  expected: {
+    distinctStates?: number;
+    violations: readonly string[];
+    properties?: readonly string[];
+  };
 };
 
 function modelCost({ expected }: ConfigCost) {
   const startupCost = 1 + expected.violations.length;
-  const searchCost = (expected.distinctStates ?? 0) / 60_000;
+  const temporalFactor = expected.properties?.length ? 8 : 1;
+  const searchCost = ((expected.distinctStates ?? 0) / 60_000) * temporalFactor;
   return startupCost + searchCost;
 }
 

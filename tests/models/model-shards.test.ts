@@ -39,3 +39,30 @@ test("balances large searches and small configs that start TLC more than once", 
     shards.map((shard) => shard.reduce((sum, config) => sum + config.cost, 0)),
   ).toEqual([5, 5]);
 });
+
+test("weights a search that checks temporal properties above a safety search of the same size", () => {
+  const configs = [
+    {
+      name: "liveness",
+      expected: {
+        distinctStates: 180_000,
+        violations: [],
+        properties: ["Settles"],
+      },
+    },
+    {
+      name: "safety-a",
+      expected: { distinctStates: 180_000, violations: [] },
+    },
+    {
+      name: "safety-b",
+      expected: { distinctStates: 180_000, violations: [] },
+    },
+  ];
+  const shards = assignModelShards(configs, 2);
+
+  expect(shards.map((shard) => shard.map(({ name }) => name))).toEqual([
+    ["liveness"],
+    ["safety-a", "safety-b"],
+  ]);
+});
