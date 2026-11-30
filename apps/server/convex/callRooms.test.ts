@@ -1,3 +1,4 @@
+import type { NewRow } from "../test-helpers/rows.testkit";
 import { describe, expect, test } from "bun:test";
 import {
   channelRoomKey,
@@ -371,7 +372,7 @@ describe("authorizeRoom channel", () => {
   });
 
   test("a private channel or group thread admits its members only", async () => {
-    for (const kind of ["private", "dm"]) {
+    for (const kind of ["private", "dm"] as const) {
       const ctx = await setup({
         chat_channels: [{ _id: "chp", team_id: TEAM, name: "", kind }],
         chat_channel_members: [
@@ -614,7 +615,7 @@ describe("authorizeRoom open door", () => {
     // back to when its roster is unavailable (chatRoomKey). The group
     // thread's ORDINARY room is a `dm:` key and is open — see the
     // any-size test above; these two layers are not the same rule.
-    for (const kind of ["private", "dm"]) {
+    for (const kind of ["private", "dm"] as const) {
       const ctx = await setup({
         chat_channels: [{ _id: "chp", team_id: TEAM, name: "", kind }],
         chat_channel_members: [
@@ -731,7 +732,11 @@ describe("authorizeRoom rec", () => {
   const REC = recRoomKey("9f8e7d6c-1234-4abc-9def-0123456789ab");
   const owner = { _id: "ua", name: "Ann", active_team_id: TEAM };
   // The row that makes the key someone's: a recording IS its transcript.
-  const recording = (startedBy: string, team = TEAM, status = "live") => ({
+  const recording = (
+    startedBy: string,
+    team = TEAM,
+    status: NewRow<"transcripts">["status"] = "live",
+  ) => ({
     _id: "t-rec",
     room_key: REC,
     team_id: team,

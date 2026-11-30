@@ -10,7 +10,7 @@ import schema from "./schema";
 const key = Buffer.alloc(32, 51).toString("base64url");
 const audience = "cell-A";
 const session = (id: string) => ({ kind: "session" as const, id });
-const refused = (id: string) => ({ id, reason: "inaccessible" });
+const refused = (id: string) => ({ id, reason: "inaccessible" }) as const;
 const mint = api.relayGrants.mint;
 const env = {
   RELAY_HMAC_KEY: process.env.RELAY_HMAC_KEY,
@@ -150,10 +150,12 @@ test("session grants require owner or full team access", async () => {
     status: "denied",
     omitted: [refused(privateConversation)],
   });
+  const hubWithShareToken = {
+    ...session(privateConversation),
+    share_token: "share-proof",
+  };
   await expect(
-    stranger.mutation(mint, {
-      hubs: [{ ...session(privateConversation), share_token: "share-proof" }],
-    }),
+    stranger.mutation(mint, { hubs: [hubWithShareToken] }),
   ).rejects.toThrow();
   await t.run(({ db }) => db.delete(teammateMembership));
   expect(await member.mutation(mint, { hubs: [session(full)] })).toEqual({
@@ -611,6 +613,7 @@ test("viewer hub grants enforce access tiers, TTL caps, and identity scope", asy
       user_id: teammate,
       user_name: "Teammate",
       user_color: expect.any(String),
+      user_image: undefined,
     },
   ]);
   expect(

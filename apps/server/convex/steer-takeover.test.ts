@@ -114,7 +114,8 @@ test("the owner takes an unstarted baton immediately and retires the exact fence
   const old = await f.permit();
   expect(old.selected.intent).toBe("steer");
   const taken = await f.takeover();
-  expect(taken.status).toBe("granted");
+  if (taken.status !== "granted")
+    throw new Error("Expected a granted takeover");
   expect(await f.takeover()).toEqual(taken);
   expect(await f.takeover(100)).toEqual({ status: "stale" });
   const rows = await f.rows();
@@ -162,7 +163,8 @@ test("the owner takes an unstarted baton immediately and retires the exact fence
 test("a recorded takeover retry is stale after a newer baton claim", async () => {
   const f = await setup();
   const taken = await f.takeover();
-  expect(taken.status).toBe("granted");
+  if (taken.status !== "granted")
+    throw new Error("Expected a granted takeover");
   const fence = await f.next();
   if (fence.status !== "takeover_fence")
     throw new Error("Expected takeover fence");
@@ -188,7 +190,8 @@ test("a recorded takeover retry is stale after a newer baton claim", async () =>
 
   expect(await f.takeover()).toEqual({ status: "stale" });
   const replacement = await f.takeover(2);
-  expect(replacement.status).toBe("granted");
+  if (replacement.status !== "granted")
+    throw new Error("Expected a granted takeover");
   expect(replacement.fence_id).not.toBe(taken.fence_id);
 });
 
@@ -213,7 +216,8 @@ test("takeover holds the slot and queues new sends until the daemon settles and 
   const old = await f.permit();
   expect(await f.begin(old.request)).toMatchObject({ status: "started" });
   const taken = await f.takeover();
-  expect(taken.status).toBe("pending");
+  if (taken.status !== "pending")
+    throw new Error("Expected a pending takeover");
   expect(await f.takeover()).toEqual(taken);
   expect(await f.takeover(100)).toEqual({ status: "stale" });
   expect(await f.query()).toMatchObject({
@@ -271,15 +275,17 @@ test("a pending takeover can be cancelled only before its fence is issued", asyn
   const old = await f.permit();
   expect(await f.begin(old.request)).toMatchObject({ status: "started" });
   const first = await f.takeover();
-  expect(first.status).toBe("pending");
+  if (first.status !== "pending")
+    throw new Error("Expected a pending takeover");
   expect(await f.query()).toMatchObject({ fence_id: first.fence_id });
-  expect(await f.cancel(first.fence_id!)).toEqual({ status: "cancelled" });
+  expect(await f.cancel(first.fence_id)).toEqual({ status: "cancelled" });
   expect(await f.query()).toMatchObject({
     takeover_pending: false,
     fence_id: null,
   });
   const second = await f.takeover();
-  expect(second.status).toBe("pending");
+  if (second.status !== "pending")
+    throw new Error("Expected a pending takeover");
   expect(second.fence_id).not.toBe(first.fence_id);
   const fence = await f.next();
   if (fence.status !== "takeover_fence")

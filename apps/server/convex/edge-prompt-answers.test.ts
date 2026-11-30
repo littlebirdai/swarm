@@ -1,4 +1,5 @@
 import { expect, setSystemTime, test } from "bun:test";
+import type { CommandsNextResponse } from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import {
   edgePromptFixture,
@@ -46,7 +47,7 @@ test("question answers deliver with the authenticated actor only to the run devi
     },
     expected: { kind: "prompt", run: 1, prompt_id: f.target.prompt_id },
     args: { by: { kind: "person", id: f.owner }, answer },
-  };
+  } satisfies CommandsNextResponse;
   expect(await f.next()).toEqual(expected);
   expect(await f.next()).toEqual(expected);
 

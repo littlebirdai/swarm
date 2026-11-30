@@ -29,7 +29,7 @@ function legacyIdentity(attempt: Doc<"delivery_attempts">) {
   };
 }
 
-test.each(cases)(
+test.each([...cases])(
   "legacy failure cannot write a final receipt using $code",
   async ({ code }) => {
     const f = await setupRunLease();
@@ -59,7 +59,10 @@ test.each(cases)(
     expect(error).toHaveProperty("code", "RESERVED_DELIVERY_FAILURE_CODE");
     expect(await snapshot()).toEqual(started);
 
-    const retryable = { retryable: true, deliveryId: attempt.delivery_id };
+    const retryable = {
+      retryable: true,
+      deliveryId: attempt.delivery_id,
+    } as const;
     expect(await report("DRIVER_NO_EFFECT")).toEqual(retryable);
     const requeued = await snapshot();
     expect(requeued.row).toMatchObject({
@@ -78,7 +81,7 @@ test.each(cases)(
   },
 );
 
-test.each(cases)(
+test.each([...cases])(
   "Edge can write and replay a genuine final receipt using $code",
   async ({ code, outcome, ...options }) => {
     const f = await setupRunLease();

@@ -1,4 +1,5 @@
 import { insertDevice } from "../test-helpers/device.testkit";
+import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
@@ -280,15 +281,21 @@ describe("cast send --status", () => {
     });
     const at = Date.now();
     await t.run(async (ctx) => {
-      await ctx.db.patch(first.message_id, {
-        status: "delivered",
-        paste_verified_at: at - 300,
-        delivered_at: at - 100,
-      } as any);
-      await ctx.db.patch(second.message_id, {
-        status: "injected",
-        delivered_at: at - 50,
-      } as any);
+      await ctx.db.patch(
+        requireFixture(first.message_id, "a queued message ID"),
+        {
+          status: "delivered",
+          paste_verified_at: at - 300,
+          delivered_at: at - 100,
+        } as any,
+      );
+      await ctx.db.patch(
+        requireFixture(second.message_id, "a queued message ID"),
+        {
+          status: "injected",
+          delivered_at: at - 50,
+        } as any,
+      );
     });
     const result = await status();
     expect(result.to_short_id).toBe("jx7recv");
@@ -316,13 +323,19 @@ describe("cast send --status", () => {
     const first = await send({ body: "first" });
     const second = await send({ body: "second" });
     await t.run(async (ctx) => {
-      await ctx.db.patch(first.message_id, {
-        status: "cancelled",
-        delivery_status: "abandoned-ambiguous",
-      } as any);
-      await ctx.db.patch(second.message_id, {
-        delivery_disposition_reason: "terminal waiting for a human answer",
-      } as any);
+      await ctx.db.patch(
+        requireFixture(first.message_id, "a queued message ID"),
+        {
+          status: "cancelled",
+          delivery_status: "abandoned-ambiguous",
+        } as any,
+      );
+      await ctx.db.patch(
+        requireFixture(second.message_id, "a queued message ID"),
+        {
+          delivery_disposition_reason: "terminal waiting for a human answer",
+        } as any,
+      );
     });
     const [newest, oldest] = (await status()).sends;
     expect(newest).toMatchObject({
@@ -340,16 +353,25 @@ describe("cast send --status", () => {
     const expired = await send({ body: "expired" });
     const withdrawn = await send({ body: "withdrawn" });
     await t.run(async (ctx) => {
-      await ctx.db.patch(failed.message_id, {
-        status: "failed",
-        delivery_disposition_reason: "unconfirmed",
-        paste_verified_at: Date.now(),
-      } as any);
-      await ctx.db.patch(expired.message_id, {
-        status: "cancelled",
-        paste_verified_at: Date.now(),
-      } as any);
-      await ctx.db.patch(withdrawn.message_id, { status: "cancelled" } as any);
+      await ctx.db.patch(
+        requireFixture(failed.message_id, "a queued message ID"),
+        {
+          status: "failed",
+          delivery_disposition_reason: "unconfirmed",
+          paste_verified_at: Date.now(),
+        } as any,
+      );
+      await ctx.db.patch(
+        requireFixture(expired.message_id, "a queued message ID"),
+        {
+          status: "cancelled",
+          paste_verified_at: Date.now(),
+        } as any,
+      );
+      await ctx.db.patch(
+        requireFixture(withdrawn.message_id, "a queued message ID"),
+        { status: "cancelled" } as any,
+      );
     });
     const byPreview = Object.fromEntries(
       (await status()).sends.map((s) => [s.preview, s]),

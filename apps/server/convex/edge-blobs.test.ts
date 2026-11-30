@@ -1,3 +1,4 @@
+import { requireFixtureHandler } from "../test-helpers/database.testkit";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import {
   parseDeliveryStartResponse,
@@ -25,6 +26,13 @@ beforeEach(() => {
 afterEach(() => {
   setSystemTime();
 });
+
+function storageBlob(size: number, stream: Blob["stream"]): Blob {
+  return Object.defineProperties(new Blob(), {
+    size: { value: size },
+    stream: { value: stream },
+  });
+}
 
 async function fixture() {
   const f = await setupRunLease();
@@ -73,22 +81,32 @@ async function fixture() {
   };
   const runBlobAction = async (
     body: BlobsGetRequest,
-    get: (id: string) => Promise<unknown>,
-    runQuery = f.t.query,
-  ) => {
+    get: (id: string) => Promise<Blob | null>,
+    beforeQuery?: () => void,
+  ): Promise<Response> => {
     const [action] = http.lookup(path, "POST")!;
-    return action._handler(
-      {
-        runQuery,
-        runMutation: f.t.mutation,
-        storage: { get },
-      } as Parameters<typeof action._handler>[0],
-      new Request(`https://test.example${path}`, {
-        method: "POST",
-        headers: { authorization: `Bearer ${f.bearer}` },
-        body: JSON.stringify(body),
-      }),
-    );
+    const handler = requireFixtureHandler(action);
+    let response: unknown;
+    await f.t.action(async (ctx) => {
+      response = await handler(
+        {
+          ...ctx,
+          runQuery: (ref, ...args) => {
+            beforeQuery?.();
+            return ctx.runQuery(ref, ...args);
+          },
+          storage: { ...ctx.storage, get },
+        } satisfies typeof ctx,
+        new Request(`https://test.example${path}`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${f.bearer}` },
+          body: JSON.stringify(body),
+        }),
+      );
+    });
+    if (!(response instanceof Response))
+      throw new Error("Expected a blob response");
+    return response;
   };
   return { ...f, store, post, grant, permit, authorize, runBlobAction };
 }
@@ -130,7 +148,7 @@ test("start and permit responses carry ordered image parts and the active permit
   );
   expect(storageType.headers.get("Content-Type")).toBe("image/png");
 
-  for (const status of ["started", "already_started"]) {
+  for (const status of ["started", "already_started"] as const) {
     const begin = await f.post("delivery.start", request);
     const wire = parseDeliveryStartResponse(await begin.json());
     expect(wire).toEqual({ ok: true, value: { ...request, status, input } });
@@ -311,10 +329,16 @@ for (const keeps of ["text", "image"] as const) {
     });
     await f.t.run(({ storage }) => storage.delete(deleted));
     const input = keepImage
-      ? [{ type: "blob", blob_id: retained, content_type: "image/png" }]
-      : [{ type: "text", text: "queued" }];
+      ? [
+          {
+            type: "blob" as const,
+            blob_id: retained,
+            content_type: "image/png",
+          },
+        ]
+      : [{ type: "text" as const, text: "queued" }];
     expect(await f.permit(fence)).toEqual({ request, input });
-    for (const status of ["started", "already_started"]) {
+    for (const status of ["started", "already_started"] as const) {
       const response = await f.post("delivery.start", request);
       expect(parseDeliveryStartResponse(await response.json())).toEqual({
         ok: true,
@@ -536,28 +560,29 @@ test("read checks Blob size before streaming and stops a stream that exceeds the
   const f = await fixture();
   const { body } = await f.authorize();
   await expectMissing(await f.runBlobAction(body, async () => null));
-  const oversized = await f.runBlobAction(body, async () => ({
-    size: maxBytes + 1,
-    stream: () => {
+  const oversized = await f.runBlobAction(body, async () =>
+    storageBlob(maxBytes + 1, () => {
       throw new Error("An oversized Blob must not be read");
-    },
-  }));
+    }),
+  );
   expect(oversized.status).toBe(413);
   expect(await oversized.json()).toEqual(tooLarge);
   let cancelled = false;
-  const streamed = await f.runBlobAction(body, async () => ({
-    size: 1,
-    stream: () =>
-      new ReadableStream<Uint8Array>({
-        start(controller) {
-          controller.enqueue(new Uint8Array(maxBytes));
-          controller.enqueue(Uint8Array.of(1));
-        },
-        cancel() {
-          cancelled = true;
-        },
-      }),
-  }));
+  const streamed = await f.runBlobAction(body, async () =>
+    storageBlob(
+      1,
+      () =>
+        new ReadableStream<Uint8Array<ArrayBuffer>>({
+          start(controller) {
+            controller.enqueue(new Uint8Array(maxBytes));
+            controller.enqueue(Uint8Array.of(1));
+          },
+          cancel() {
+            cancelled = true;
+          },
+        }),
+    ),
+  );
   expect(streamed.status).toBe(413);
   expect(await streamed.json()).toEqual(tooLarge);
   expect(cancelled).toBe(true);
@@ -639,39 +664,41 @@ for (const change of [
     const f = await fixture();
     const { blob, body, request } = await f.authorize();
     await f.post("delivery.start", request);
-    const response = await f.runBlobAction(body, async () => ({
-      size: 1,
-      stream: () =>
-        new ReadableStream<Uint8Array>({
-          async start(controller) {
-            if (change === "lease expiration")
-              setSystemTime(new Date(start + leaseMs));
-            if (change === "settlement")
-              expect(
-                await (
-                  await f.post("delivery.settle", {
-                    ...request,
-                    outcome: "applied",
-                  })
-                ).json(),
-              ).toMatchObject({ status: "recorded" });
-            if (change === "type change" || change === "invalid type")
-              await f.t.run(async ({ db }) => {
-                const patch = db.patch as (
-                  table: "_storage",
-                  storageId: typeof blob,
-                  fields: { contentType: string },
-                ) => Promise<void>;
-                await patch("_storage", blob, {
-                  contentType:
-                    change === "type change" ? "image/webp" : "image/svg+xml",
+    const response = await f.runBlobAction(body, async () =>
+      storageBlob(
+        1,
+        () =>
+          new ReadableStream<Uint8Array<ArrayBuffer>>({
+            async start(controller) {
+              if (change === "lease expiration")
+                setSystemTime(new Date(start + leaseMs));
+              if (change === "settlement")
+                expect(
+                  await (
+                    await f.post("delivery.settle", {
+                      ...request,
+                      outcome: "applied",
+                    })
+                  ).json(),
+                ).toMatchObject({ status: "recorded" });
+              if (change === "type change" || change === "invalid type")
+                await f.t.run(async ({ db }) => {
+                  const patch = db.patch as (
+                    table: "_storage",
+                    storageId: typeof blob,
+                    fields: { contentType: string },
+                  ) => Promise<void>;
+                  await patch("_storage", blob, {
+                    contentType:
+                      change === "type change" ? "image/webp" : "image/svg+xml",
+                  });
                 });
-              });
-            controller.enqueue(Uint8Array.of(1));
-            controller.close();
-          },
-        }),
-    }));
+              controller.enqueue(Uint8Array.of(1));
+              controller.close();
+            },
+          }),
+      ),
+    );
     await expectMissing(response);
   });
 }
@@ -686,9 +713,8 @@ test("an unexpected post-read query failure returns a redacted retryable 503", a
       read = true;
       return new Blob(["image bytes"]);
     },
-    async (...args) => {
+    () => {
       if (read) throw new Error("Internal storage query failure");
-      return f.t.query(...args);
     },
   );
   expect(response.status).toBe(503);

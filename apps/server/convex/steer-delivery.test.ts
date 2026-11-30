@@ -174,7 +174,7 @@ test("start rejects a claimed steer for a reused turn ID without releasing the r
     status: "rejected",
     reason: "stale-turn",
   });
-  expect((await f.rows()).head?.active_delivery_attempt_id).toBe(
+  expect((await f.rows()).head?.active_delivery_attempt_id?.toString()).toBe(
     current.request.attempt_id,
   );
 });
@@ -500,7 +500,7 @@ test("successor cancellation does not release a later claimed steer until its ow
     cancelledMessages: 128,
     remainingCancellations: 1,
   });
-  expect((await f.rows()).head?.active_delivery_attempt_id).toBe(
+  expect((await f.rows()).head?.active_delivery_attempt_id?.toString()).toBe(
     active.request.attempt_id,
   );
   expect(await activate()).toMatchObject({
