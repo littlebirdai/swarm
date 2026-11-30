@@ -510,13 +510,19 @@ export function recordOwnedConversationCwd(
   ownedConversationCwds.set(conversationId, cwd);
 }
 
-export function forgetOwnedConversationCwd(conversationId: string): void {
-  ownedConversationCwds.delete(conversationId);
-  void import("./owned-worktree.js")
+export async function releaseOwnedConversationOccupancy(
+  conversationId: string,
+): Promise<void> {
+  await import("./owned-worktree.js")
     .then(({ releaseOwnedWorktreeOccupancy }) =>
       releaseOwnedWorktreeOccupancy(conversationId),
     )
     .catch(() => {});
+}
+
+export function forgetOwnedConversationCwd(conversationId: string): void {
+  ownedConversationCwds.delete(conversationId);
+  void releaseOwnedConversationOccupancy(conversationId);
 }
 
 export function ownedExecutionCwdFor(
@@ -567,6 +573,7 @@ export async function reportOwnedOpenFailure(
   await display.syncService
     .setSessionError(binding.conversationId, message, {
       force: true,
+      epoch: binding.epoch,
       ...(terminal ? { failed: true } : {}),
     })
     .catch((err) => {
@@ -579,12 +586,17 @@ export async function reportOwnedStartError(
   display: PilotOptions["display"],
   log: (message: string) => void,
   conversationId: string,
+  epoch: number,
   error: unknown,
 ): Promise<void> {
   if (!isTerminalOwnedFailure(error)) return;
   const message = error instanceof Error ? error.message : String(error);
   await display.syncService
-    .setSessionError(conversationId, message, { force: true, failed: true })
+    .setSessionError(conversationId, message, {
+      force: true,
+      failed: true,
+      epoch,
+    })
     .catch((err) => {
       log(`[owned-codex] start error update failed: ${String(err)}`);
     });

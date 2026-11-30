@@ -147,6 +147,35 @@ test("codexVersionCommand replaces trailing app-server with --version", () => {
   ]);
 });
 
+test("prereleases of the next major version are rejected as version-too-new", async () => {
+  expect(
+    await checkOwnedVersion(
+      ["/bin/sh", "-c", 'echo "3.0.0-alpha.1 (Claude Code)"'],
+      "claude",
+      5_000,
+    ),
+  ).toEqual({
+    status: "unsupported",
+    reason: "version-too-new",
+    version: "3.0.0-alpha.1",
+    minVersion: "2.1.319",
+    maxExclusiveVersion: "3.0.0",
+  });
+  expect(
+    await checkOwnedVersion(
+      ["/bin/sh", "-c", 'echo "codex-cli 1.0.0-rc.1"'],
+      "codex",
+      5_000,
+    ),
+  ).toEqual({
+    status: "unsupported",
+    reason: "version-too-new",
+    version: "1.0.0-rc.1",
+    minVersion: "0.153.4",
+    maxExclusiveVersion: "1.0.0",
+  });
+});
+
 test("a missing binary reports failed with missing reason", async () => {
   const directory = mkdtempSync(join(tmpdir(), "owned-version-"));
   try {

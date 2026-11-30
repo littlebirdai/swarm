@@ -38,23 +38,23 @@ export function defaultOwnedWorktreeName(conversationId: string): string {
 }
 
 export function releaseOwnedWorktreeOccupancy(conversationId: string): void {
-  for (const [worktreePath, owner] of activeWorktreeOwners) {
-    if (owner === conversationId) activeWorktreeOwners.delete(worktreePath);
+  for (const [key, owner] of activeWorktreeOwners) {
+    if (owner === conversationId) activeWorktreeOwners.delete(key);
   }
 }
 
 function claimWorktreeOccupancy(
-  worktreePath: string,
+  key: string,
   name: string,
   conversationId: string,
 ): void {
-  const occupant = activeWorktreeOwners.get(worktreePath);
+  const occupant = activeWorktreeOwners.get(key);
   if (occupant && occupant !== conversationId) {
     throw new Error(
       `Worktree "${name}" is already in use by session ${occupant}`,
     );
   }
-  activeWorktreeOwners.set(worktreePath, conversationId);
+  activeWorktreeOwners.set(key, conversationId);
 }
 
 export async function resolveOwnedWorktree(
@@ -70,50 +70,56 @@ export async function resolveOwnedWorktree(
     throw new Error(`Invalid worktree name: ${name}`);
   }
   const gitRoot = await resolveGitRoot(projectPath);
-  const manifestPath = path.join(gitRoot, ".codecast/workspace.toml");
-  let workspaceError: string | undefined;
-  if (fs.existsSync(manifestPath)) {
-    try {
-      const ws = await import("../workspace/index.js");
-      const acquired = await ws.acquireWorkspace(gitRoot, name);
-      if (acquired.workspace.state === "ready") {
-        const result = ws.toWorktreeResult(acquired.workspace);
-        claimWorktreeOccupancy(result.worktreePath, name, conversationId);
-        return {
-          cwd: result.worktreePath,
-          worktree: {
-            name: result.worktreeName,
-            branch: result.worktreeBranch,
-            path: result.worktreePath,
-          },
-        };
+  const occupancyKey = `${gitRoot}\0${name}`;
+  claimWorktreeOccupancy(occupancyKey, name, conversationId);
+  try {
+    const manifestPath = path.join(gitRoot, ".codecast/workspace.toml");
+    let workspaceError: string | undefined;
+    if (fs.existsSync(manifestPath)) {
+      try {
+        const ws = await import("../workspace/index.js");
+        const acquired = await ws.acquireWorkspace(gitRoot, name);
+        if (acquired.workspace.state === "ready") {
+          const result = ws.toWorktreeResult(acquired.workspace);
+          return {
+            cwd: result.worktreePath,
+            worktree: {
+              name: result.worktreeName,
+              branch: result.worktreeBranch,
+              path: result.worktreePath,
+            },
+          };
+        }
+        const failures = acquired.workspace.contract?.checks
+          .filter((check) => !check.ok)
+          .map(
+            (check) =>
+              `${check.name}${check.reason ? `: ${check.reason}` : ""}`,
+          )
+          .join("; ");
+        workspaceError = failures || `workspace ${name} is not ready`;
+        log(`[owned-worktree] workspace ${name} not ready: ${workspaceError}`);
+      } catch (error) {
+        workspaceError = error instanceof Error ? error.message : String(error);
+        log(`[owned-worktree] workspace ${name} failed: ${workspaceError}`);
       }
-      const failures = acquired.workspace.contract?.checks
-        .filter((check) => !check.ok)
-        .map(
-          (check) => `${check.name}${check.reason ? `: ${check.reason}` : ""}`,
-        )
-        .join("; ");
-      workspaceError = failures || `workspace ${name} is not ready`;
-      log(`[owned-worktree] workspace ${name} not ready: ${workspaceError}`);
-    } catch (error) {
-      workspaceError = error instanceof Error ? error.message : String(error);
-      log(`[owned-worktree] workspace ${name} failed: ${workspaceError}`);
     }
+    const legacy = createWorktreeLegacy(gitRoot, name, log);
+    if ("error" in legacy) {
+      throw new Error(workspaceError ?? legacy.error);
+    }
+    return {
+      cwd: legacy.worktreePath,
+      worktree: {
+        name: legacy.worktreeName,
+        branch: legacy.worktreeBranch,
+        path: legacy.worktreePath,
+      },
+    };
+  } catch (error) {
+    releaseOwnedWorktreeOccupancy(conversationId);
+    throw error;
   }
-  const legacy = createWorktreeLegacy(gitRoot, name, log);
-  if ("error" in legacy) {
-    throw new Error(workspaceError ?? legacy.error);
-  }
-  claimWorktreeOccupancy(legacy.worktreePath, name, conversationId);
-  return {
-    cwd: legacy.worktreePath,
-    worktree: {
-      name: legacy.worktreeName,
-      branch: legacy.worktreeBranch,
-      path: legacy.worktreePath,
-    },
-  };
 }
 
 export async function resolveOwnedWorkingDirectory(

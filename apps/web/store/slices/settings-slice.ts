@@ -198,7 +198,6 @@ export type SettingsSliceActions = {
     gemini?: string;
     muse?: string;
   }) => void;
-  setClaudeBackend: (backend: "sdk" | "tmux") => void;
   setAgentDefaultParams: (
     agent: string,
     params: Record<string, string>,
@@ -635,14 +634,6 @@ export function createSettingsSlice(): SettingsSlice {
     ) {
       if (!this.currentUser) return;
       (this.currentUser as any).agent_permission_modes = { ...modes };
-    }),
-
-    setClaudeBackend: action(function (
-      this: SettingsDraft,
-      backend: "sdk" | "tmux",
-    ) {
-      if (!this.currentUser) return;
-      (this.currentUser as any).claude_backend = backend;
     }),
 
     setAgentDefaultParams: action(function (

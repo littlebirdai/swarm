@@ -210,7 +210,15 @@ export async function spawnSessionForTask(
   };
 
   const enrollment = await enrollLocalOwnedLaunch(ctx, userId, start);
-  if (enrollment === "failed") return conversationId;
+  if (enrollment === "failed") {
+    return {
+      conversationId,
+      sessionId,
+      ...(claimed.claimToken !== undefined
+        ? { claim_token: claimed.claimToken, lease_until: claimed.leaseUntil }
+        : {}),
+    };
+  }
   // Single canonical writer: stamps owner_user_id for the daemon's delivery poll and flips
   // has_pending_messages. The task session is the launcher's own, so owner == sender.
   const taskConversation = await ctx.db.get(conversationId);

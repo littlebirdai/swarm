@@ -59,7 +59,7 @@ test("every journaled action returns its stored result before any write or job",
     .flatMap((line) =>
       [...line.split("|")[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]),
     );
-  expect(actions).toHaveLength(396);
+  expect(actions).toHaveLength(395);
   expect(new Set(actions).size).toBe(actions.length);
 
   const examples = await Promise.all(

@@ -58,6 +58,17 @@ export function bootOwnsAgent(
   return boot?.owned_agents?.includes(agent) === true;
 }
 
+export function bootUnsupportedAgentMessage(
+  boot:
+    | { unsupported_agents?: ReadonlyArray<{ agent: string; message: string }> }
+    | null
+    | undefined,
+  agent: string,
+): string | undefined {
+  return boot?.unsupported_agents?.find((entry) => entry.agent === agent)
+    ?.message;
+}
+
 export async function requireOwnedRuntimeBoot(
   ctx: DbCtx,
   userId: Id<"users">,
@@ -89,6 +100,7 @@ export async function registerExecutionDaemonBootInDb(
     ownerDeviceId: string;
     daemonBootId: string;
     ownedAgents?: readonly OwnedAgent[];
+    unsupportedAgents?: ReadonlyArray<{ agent: OwnedAgent; message: string }>;
     now: number;
   },
 ): Promise<{ registered: true }> {
@@ -96,18 +108,36 @@ export async function registerExecutionDaemonBootInDb(
   requireNonEmpty(args.daemonBootId, "daemonBootId");
   const existing = await registeredDaemonBoot(ctx, userId, args.ownerDeviceId);
   const owned = normalizedOwnedAgents(args.ownedAgents);
+  const unsupported = (args.unsupportedAgents ?? [])
+    .filter((entry) => !owned.includes(entry.agent))
+    .map((entry) => ({ agent: entry.agent, message: entry.message.trim() }))
+    .filter((entry) => entry.message.length > 0);
+  const unsupportedKey = unsupported
+    .map((entry) => `${entry.agent}:${entry.message}`)
+    .join("\0");
+  const existingUnsupportedKey = (
+    (existing?.unsupported_agents ?? []) as ReadonlyArray<{
+      agent: string;
+      message: string;
+    }>
+  )
+    .map((entry) => `${entry.agent}:${entry.message}`)
+    .join("\0");
   if (
     existing?.daemon_boot_id === args.daemonBootId &&
-    (existing.owned_agents ?? []).join() === owned.join()
+    (existing.owned_agents ?? []).join() === owned.join() &&
+    existingUnsupportedKey === unsupportedKey
   )
     return { registered: true };
   await flagUnownedBootSessions(ctx, userId, args.ownerDeviceId, owned);
   const ownedAgents = owned.length ? owned : undefined;
+  const unsupportedAgents = unsupported.length ? unsupported : undefined;
   if (existing) {
     await ctx.db.patch(existing._id, {
       daemon_boot_id: args.daemonBootId,
       registered_at: args.now,
       owned_agents: ownedAgents,
+      unsupported_agents: unsupportedAgents,
     });
     return { registered: true };
   }
@@ -117,6 +147,7 @@ export async function registerExecutionDaemonBootInDb(
     daemon_boot_id: args.daemonBootId,
     registered_at: args.now,
     owned_agents: ownedAgents,
+    unsupported_agents: unsupportedAgents,
   });
   return { registered: true };
 }

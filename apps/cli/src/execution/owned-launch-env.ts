@@ -4,10 +4,10 @@ import {
   STABLE_ENV_EXCLUDE,
   STABLE_ENV_MODE,
   type StableLaunchPrefs,
-  type StableMode,
 } from "@codecast/snippets/stableContext";
-import { launchAccountPrefix } from "../ccAccounts.js";
+import { launchAccountEnv, type LaunchAccountEnvSpec } from "../ccAccounts.js";
 import { ensureStableHookForLaunch } from "../stableContextHooks.js";
+import { OwnedOpenError } from "./codex-pilot-settings.js";
 import type { EnsureBindingRequest } from "./types.js";
 
 function parseEnvExports(filePath: string): Record<string, string> {
@@ -15,8 +15,11 @@ function parseEnvExports(filePath: string): Record<string, string> {
   let content: string;
   try {
     content = fs.readFileSync(filePath, "utf8");
-  } catch {
-    return result;
+  } catch (error) {
+    throw new OwnedOpenError(
+      `Could not read Claude account credential file ${filePath}: ${error instanceof Error ? error.message : String(error)}`,
+      true,
+    );
   }
   for (const rawLine of content.split("\n")) {
     const line = rawLine.trim();
@@ -37,23 +40,26 @@ function parseEnvExports(filePath: string): Record<string, string> {
 
 export function resolveClaudeAccountEnv(
   pin: string | undefined,
+  resolveSpec: (pin: string | undefined) => LaunchAccountEnvSpec = (p) =>
+    launchAccountEnv(p),
 ): Record<string, string | undefined> {
+  const spec = resolveSpec(pin);
+  if (spec.unresolvedPin) {
+    throw new OwnedOpenError(
+      `Claude account "${spec.unresolvedPin}" could not be resolved on this machine`,
+      true,
+    );
+  }
   const env: Record<string, string | undefined> = {};
-  try {
-    const { prefix } = launchAccountPrefix(pin);
-    if (!prefix) return env;
-    for (const match of prefix.matchAll(/\bunset\s+([^;]+);/gu)) {
-      for (const name of match[1]!.trim().split(/\s+/u)) {
-        if (name) env[name] = undefined;
-      }
-    }
-    for (const match of prefix.matchAll(
-      /\b(?:\.|source)\s+'((?:[^']|'\\'')+)'/gu,
-    )) {
-      const file = match[1]!.replaceAll("'\\''", "'");
-      Object.assign(env, parseEnvExports(file));
-    }
-  } catch {}
+  for (const name of spec.unset) {
+    env[name] = undefined;
+  }
+  for (const file of spec.files) {
+    Object.assign(env, parseEnvExports(file));
+  }
+  for (const [key, value] of Object.entries(spec.env)) {
+    env[key] = value;
+  }
   return env;
 }
 
@@ -61,7 +67,7 @@ export function stablePrefsFromTarget(
   request: Pick<EnsureBindingRequest, "target">,
 ): StableLaunchPrefs {
   const mode = request.target.isolation?.stableMode;
-  const stable_mode: StableMode | undefined =
+  const stable_mode: StableLaunchPrefs["stable_mode"] =
     mode === "off" || mode === "solo" || mode === "team" ? mode : undefined;
   const stable_exclude = request.target.isolation?.stableExclude;
   return {

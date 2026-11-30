@@ -31,7 +31,7 @@ test("a failed gated() load transitions unready agents to failed and retries on 
     (message) => logs.push(message),
   );
   expect(set.gateState("claude")).toEqual({ status: "unknown" });
-  await set.checkVersions();
+  await set.checkVersions(1_000);
   expect(set.ownedAgents()).toEqual(["codex"]);
   expect(set.gateState("claude")).toEqual({
     status: "failed",
@@ -39,7 +39,7 @@ test("a failed gated() load transitions unready agents to failed and retries on 
     detail: "import failed",
   });
   expect(logs.join("\n")).toContain("import failed");
-  await set.checkVersions();
+  await set.checkVersions(6_000);
   expect(loads).toBe(2);
   expect(set.ownedAgents()).toEqual(["codex", "claude"]);
   expect(set.gateState("claude")).toEqual({
@@ -76,7 +76,7 @@ test("a failed probe retries on a later check while an unsupported probe is not 
     ],
     () => {},
   );
-  await set.checkVersions();
+  await set.checkVersions(1_000);
   expect(set.gateState("codex").status).toBe("unsupported");
   expect(set.gateState("claude")).toEqual({
     status: "failed",
@@ -84,7 +84,10 @@ test("a failed probe retries on a later check while an unsupported probe is not 
   });
   expect(set.ownedAgents()).toEqual([]);
 
-  await set.checkVersions();
+  await set.checkVersions(2_000);
+  expect(claudeAttempts).toBe(1);
+
+  await set.checkVersions(6_000);
   expect(codexAttempts).toBe(1);
   expect(claudeAttempts).toBe(2);
   expect(set.ownedAgents()).toEqual(["claude"]);
@@ -92,6 +95,32 @@ test("a failed probe retries on a later check while an unsupported probe is not 
     status: "supported",
     version: "2.1.326",
   });
+});
+
+test("admit catch keeps terminal gate state and clears checking in finally when log throws", async () => {
+  let shouldThrow = true;
+  const set = new OwnedProfileSet(
+    [],
+    async () => [
+      claude(async () => ({
+        status: "unsupported",
+        reason: "version-too-old",
+        version: "2.1.318",
+        minVersion: "2.1.319",
+      })),
+    ],
+    () => {
+      if (shouldThrow) {
+        shouldThrow = false;
+        throw new Error("log sink failed");
+      }
+    },
+  );
+  await set.checkVersions(1_000);
+  expect(set.gateState("claude").status).toBe("unsupported");
+  expect(set.unsupportedAgents()).toHaveLength(1);
+  await set.checkVersions(10_000);
+  expect(set.gateState("claude").status).toBe("unsupported");
 });
 
 test("gateState transitions through unknown, probing, and unsupported", async () => {

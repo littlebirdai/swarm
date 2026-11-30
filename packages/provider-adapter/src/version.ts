@@ -61,13 +61,18 @@ function comparePrerelease(
   return left.length - right.length;
 }
 
+function compareCore(left: ParsedSemver, right: ParsedSemver): number {
+  if (left.major !== right.major) return left.major - right.major;
+  if (left.minor !== right.minor) return left.minor - right.minor;
+  return left.patch - right.patch;
+}
+
 export function compareSemver(left: string, right: string): number | undefined {
   const a = parseSemver(left);
   const b = parseSemver(right);
   if (!a || !b) return undefined;
-  if (a.major !== b.major) return a.major - b.major;
-  if (a.minor !== b.minor) return a.minor - b.minor;
-  if (a.patch !== b.patch) return a.patch - b.patch;
+  const core = compareCore(a, b);
+  if (core !== 0) return core;
   return comparePrerelease(a.prerelease, b.prerelease);
 }
 
@@ -80,10 +85,11 @@ export function checkProviderVersion(
   agent: "claude" | "codex",
   version: string,
 ): VersionRangeResult {
-  if (!parseSemver(version)) return "unparseable";
+  const parsed = parseSemver(version);
+  if (!parsed) return "unparseable";
   if (!meetsMinVersion(version, MIN_PROVIDER_VERSIONS[agent])) return "too-old";
-  if (meetsMinVersion(version, MAX_EXCLUSIVE_PROVIDER_VERSIONS[agent]))
-    return "too-new";
+  const upper = parseSemver(MAX_EXCLUSIVE_PROVIDER_VERSIONS[agent])!;
+  if (compareCore(parsed, upper) >= 0) return "too-new";
   return "supported";
 }
 

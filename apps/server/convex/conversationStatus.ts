@@ -82,6 +82,7 @@ export const setSessionError = mutation({
     only_if_equals: v.optional(v.string()),
     force: v.optional(v.boolean()),
     failed: v.optional(v.boolean()),
+    epoch: v.optional(v.number()),
     api_token: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -93,6 +94,13 @@ export const setSessionError = mutation({
     const conv = await ctx.db.get(convId);
     if (!conv || conv.user_id !== userId) return;
     if (isConversationSafetyBlocked(conv)) return;
+    if (args.epoch !== undefined) {
+      const head = await ctx.db
+        .query("conversation_execution_heads")
+        .withIndex("by_conversation", (q) => q.eq("conversation_id", convId))
+        .first();
+      if (!head || head.current_epoch !== args.epoch) return;
+    }
     if (
       args.only_if_equals !== undefined &&
       conv.session_error !== args.only_if_equals

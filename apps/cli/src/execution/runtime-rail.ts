@@ -184,13 +184,11 @@ export class DaemonExecutionRuntime {
     this.promptPump?.start();
     await this.ownedPilot?.checkVersions();
     if (this.stopped) return;
-    // Registration makes THIS boot the device's authorized recovery claimant:
-    // the server only transfers a stranded binding to the registered current
-    // boot, so it must happen before the recovery pass below.
     await this.controlPlane.registerBoot({
       ownerDeviceId: this.ownerDeviceId,
       daemonBootId: this.daemonBootId,
       ownedAgents: this.ownedAgents(),
+      unsupportedAgents: this.ownedPilot?.profiles.unsupportedAgents(),
     });
     if (this.stopped) return;
     // Startup recovery is an actual read/process pass before reactive updates;
@@ -232,10 +230,10 @@ export class DaemonExecutionRuntime {
       .catch((error) => this.onLog(String(error)));
   }
 
-  forgetConversation(conversationId: string): void {
+  async forgetConversation(conversationId: string): Promise<void> {
     this.stopPilotPoll(conversationId);
     this.ownedPilot?.forgetConversation(conversationId);
-    void this.ownedPilot?.children.closeConversation(conversationId);
+    await this.ownedPilot?.children.closeConversation(conversationId);
   }
 
   private async applyWorkFeed(value: unknown): Promise<void> {
@@ -312,7 +310,7 @@ export class DaemonExecutionRuntime {
           )
         )
           await this.ownedPilot
-            ?.reportStartError(item.conversationId, error)
+            ?.reportStartError(item.conversationId, item.currentEpoch, error)
             .catch(() => {});
       }
     }
@@ -810,8 +808,8 @@ export function getProcessExecutionRuntime(
   return processRuntime;
 }
 
-export function forgetProcessExecutionConversation(
+export async function forgetProcessExecutionConversation(
   conversationId: string,
-): void {
-  processRuntime?.forgetConversation(conversationId);
+): Promise<void> {
+  await processRuntime?.forgetConversation(conversationId);
 }

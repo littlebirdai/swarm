@@ -251,8 +251,12 @@ export const OWNED_VERSION_TIMEOUT_MS = 10_000;
 export class OwnedProfileSet {
   private readonly ready = new Set<OwnedAgent>();
   private readonly gates = new Map<OwnedAgent, OwnedGateState>();
+  private readonly unsupportedMessages = new Map<OwnedAgent, string>();
   private readonly profiles: OwnedRuntimeProfile[];
   private checking?: Promise<void>;
+  private complete = false;
+  private retryAfter = 0;
+  private retryDelayMs = 5_000;
 
   constructor(
     immediate: readonly OwnedRuntimeProfile[],
@@ -279,6 +283,17 @@ export class OwnedProfileSet {
     return OWNED_AGENTS.filter((agent) => this.ready.has(agent));
   }
 
+  unsupportedAgents(): Array<{ agent: OwnedAgent; message: string }> {
+    const out: Array<{ agent: OwnedAgent; message: string }> = [];
+    for (const agent of OWNED_AGENTS) {
+      const message = this.unsupportedMessages.get(agent);
+      if (message && this.gateState(agent).status === "unsupported") {
+        out.push({ agent, message });
+      }
+    }
+    return out;
+  }
+
   select(request: EnsureBindingRequest): OwnedRuntimeProfile | undefined {
     return this.profiles.find(
       (profile) =>
@@ -286,10 +301,30 @@ export class OwnedProfileSet {
     );
   }
 
-  checkVersions(): Promise<void> {
-    return (this.checking ??= this.loadGated().then((complete) => {
-      if (!complete) this.checking = undefined;
-    }));
+  checkVersions(now: number = Date.now()): Promise<void> {
+    if (this.complete) return Promise.resolve();
+    if (this.checking) return this.checking;
+    if (now < this.retryAfter) return Promise.resolve();
+    const run = this.loadGated()
+      .then((done) => {
+        if (done) {
+          this.complete = true;
+          this.retryAfter = 0;
+          this.retryDelayMs = 5_000;
+        } else {
+          this.retryAfter = now + this.retryDelayMs;
+          this.retryDelayMs = Math.min(this.retryDelayMs * 2, 60_000);
+        }
+      })
+      .catch(() => {
+        this.retryAfter = now + this.retryDelayMs;
+        this.retryDelayMs = Math.min(this.retryDelayMs * 2, 60_000);
+      })
+      .finally(() => {
+        if (this.checking === run) this.checking = undefined;
+      });
+    this.checking = run;
+    return run;
   }
 
   private async setGate(
@@ -349,19 +384,32 @@ export class OwnedProfileSet {
           profile.agent === "claude"
             ? "Claude Code"
             : ownedLabel(profile.agent);
-        this.log(
-          `[owned-${profile.agent}] ${describeOwnedGateState(label, profile.provider.version, state)}`,
+        const message = describeOwnedGateState(
+          label,
+          profile.provider.version,
+          state,
         );
+        if (state.status === "unsupported") {
+          this.unsupportedMessages.set(profile.agent, message);
+        }
+        this.log(`[owned-${profile.agent}] ${message}`);
         if (state.status === "failed") return false;
         if (state.status !== "supported") return true;
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      await this.setGate(profile.agent, {
-        status: "failed",
-        reason: "probe-error",
-        detail,
-      });
+      const after = this.gateState(profile.agent);
+      if (
+        after.status === "unknown" ||
+        after.status === "probing" ||
+        after.status === "failed"
+      ) {
+        await this.setGate(profile.agent, {
+          status: "failed",
+          reason: "probe-error",
+          detail,
+        });
+      }
       this.log(`[owned-${profile.agent}] version check failed: ${detail}`);
       return false;
     }

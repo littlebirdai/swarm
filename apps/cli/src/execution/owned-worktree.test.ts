@@ -147,3 +147,25 @@ test("resolveOwnedWorktree enforces occupancy across sessions and releases on cl
     rmSync(repo, { recursive: true, force: true });
   }
 });
+
+test("resolveOwnedWorktree rejects dot, leading dash, trailing dot, and .lock names", async () => {
+  const repo = makeRepo();
+  try {
+    for (const bad of [".", "-lead", "trail.", "branch.lock", "../escape"]) {
+      await expect(
+        resolveOwnedWorktree({
+          target: {
+            conversationId: "conv-bad-name",
+            epoch: 1,
+            requestedAgent: "claude",
+            transport: "sdk",
+            projectPath: repo,
+            isolation: { isolated: true, worktreeName: bad },
+          },
+        }),
+      ).rejects.toThrow("Invalid worktree name");
+    }
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});

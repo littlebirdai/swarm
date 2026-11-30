@@ -1702,6 +1702,14 @@ export const requestExecutionSuccessor = mutation({
 export const registerExecutionDaemonBoot = mutation({
   args: {
     owned_agents: v.optional(v.array(ownedAgentValidator)),
+    unsupported_agents: v.optional(
+      v.array(
+        v.object({
+          agent: ownedAgentValidator,
+          message: v.string(),
+        }),
+      ),
+    ),
     owner_device_id: v.string(),
     daemon_boot_id: v.string(),
     api_token: v.string(),
@@ -1717,6 +1725,8 @@ export const registerExecutionDaemonBoot = mutation({
       daemonBootId: args.daemon_boot_id,
       ownedAgents:
         deviceId === args.owner_device_id ? args.owned_agents : undefined,
+      unsupportedAgents:
+        deviceId === args.owner_device_id ? args.unsupported_agents : undefined,
       now: Date.now(),
     });
   },

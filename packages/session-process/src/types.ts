@@ -285,7 +285,9 @@ export type SessionTeardownHost = {
       keepTurnClaims?: boolean;
     },
   ) => Promise<SessionTeardownLiveResult>;
-  forgetProcessExecutionConversation: (conversationId: string) => void;
+  forgetProcessExecutionConversation: (
+    conversationId: string,
+  ) => Promise<void> | void;
   markSessionCompletedAndStopStatus: (
     conversationId: string,
     threadId: string,

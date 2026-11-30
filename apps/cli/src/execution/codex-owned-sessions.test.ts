@@ -15,7 +15,9 @@ test("a registered boot owns two Codex sessions and leaves an unmarked session o
       item(f.legacyRequest),
     ]);
     await f.runtime.start();
-    expect(f.logs).toEqual([]);
+    expect(f.logs).toEqual([
+      expect.stringMatching(/^\[owned-codex\] Codex .* runs owned sessions/u),
+    ]);
 
     expect(f.bootRegistrations).toEqual([
       expect.objectContaining({ owned_agents: ["codex"] }),
@@ -58,7 +60,9 @@ test("a lease loss on the original pilot leaves the second Codex session able to
   try {
     f.initial([item(f.pilotRequest), item(f.newRequest)]);
     await f.runtime.start();
-    expect(f.logs).toEqual([]);
+    expect(f.logs).toEqual([
+      expect.stringMatching(/^\[owned-codex\] Codex .* runs owned sessions/u),
+    ]);
 
     renewal.resolve();
     await until(

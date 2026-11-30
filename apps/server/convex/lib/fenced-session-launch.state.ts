@@ -18,7 +18,11 @@ import { enqueueStartSession, ownDevice, resolveOwnerDevice } from "../devices";
 import { initializeFencedExecutionInDb } from "../executionBindings";
 import { enqueuePendingMessage } from "../pendingMessages";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./execution-binding.validators";
-import { bootOwnsAgent, registeredDaemonBoot } from "./execution-daemon.state";
+import {
+  bootOwnsAgent,
+  bootUnsupportedAgentMessage,
+  registeredDaemonBoot,
+} from "./execution-daemon.state";
 import { patchConversationLifecycle } from "./sessionStatusWriter";
 
 export type OwnedEnrollmentOutcome = "enrolled" | "skipped" | "failed";
@@ -62,6 +66,15 @@ export async function enrollFreshOwnedRuntime(
     return "skipped";
 
   const boot = await registeredDaemonBoot(ctx, userId, target);
+  const unsupportedMessage = bootUnsupportedAgentMessage(boot, agent);
+  if (unsupportedMessage) {
+    const conv = await ctx.db.get(conversationId);
+    await patchConversationLifecycle(ctx, conversationId, {
+      session_error: `${OWNED_LAUNCH_FAILURE_PREFIX}${unsupportedMessage}`,
+      ...(conv && !conv.persistent ? { status: "completed" as const } : {}),
+    });
+    return "failed";
+  }
   if (!bootOwnsAgent(boot, agent)) return "skipped";
 
   if (

@@ -260,6 +260,7 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     ownerDeviceId: string;
     daemonBootId: string;
     ownedAgents: readonly OwnedAgent[];
+    unsupportedAgents?: ReadonlyArray<{ agent: OwnedAgent; message: string }>;
   }): Promise<void> {
     await this.transport.executionControlMutation(
       "registerExecutionDaemonBoot",
@@ -268,6 +269,9 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
         daemon_boot_id: input.daemonBootId,
         ...(input.ownedAgents.length && {
           owned_agents: [...input.ownedAgents],
+        }),
+        ...(input.unsupportedAgents?.length && {
+          unsupported_agents: [...input.unsupportedAgents],
         }),
       },
     );

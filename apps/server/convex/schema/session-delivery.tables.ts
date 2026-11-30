@@ -449,6 +449,14 @@ export const sessionDeliveryTables = {
     owned_agents: v.optional(
       v.array(v.union(v.literal("codex"), v.literal("claude"))),
     ),
+    unsupported_agents: v.optional(
+      v.array(
+        v.object({
+          agent: v.union(v.literal("codex"), v.literal("claude")),
+          message: v.string(),
+        }),
+      ),
+    ),
   }).index("by_user_device", ["user_id", "owner_device_id"]),
 
   // Ready-only fields are optional in storage and validated as a complete set

@@ -129,7 +129,7 @@ export class CodexOwnedPilot {
   private draining?: Promise<boolean>;
   promptListener?: () => void;
   readonly children: CodexOwnedChildren;
-  private readonly profiles: OwnedProfileSet;
+  readonly profiles: OwnedProfileSet;
 
   constructor(
     readonly conversationId: string | undefined,
@@ -736,11 +736,12 @@ export class CodexOwnedPilot {
     );
   }
 
-  reportStartError(conversationId: string, error: unknown): Promise<void> {
+  reportStartError(id: string, epoch: number, error: unknown): Promise<void> {
     return reportOwnedStartError(
       this.options.display,
       this.options.log,
-      conversationId,
+      id,
+      epoch,
       error,
     );
   }

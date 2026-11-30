@@ -598,3 +598,78 @@ test("a boot registration that changes nothing reads no session", async () => {
     unownedRuntimeError("claude"),
   );
 });
+
+test("a boot with unsupported_agents fails new launches visibly without falling back to tmux", async () => {
+  const f = await setupRunLease();
+  await f.t.run(async ({ db }) => {
+    await fixtureRows(db, "owned claude unsupported boot").device(f.owner, {
+      device_id: machine,
+      last_seen: Date.now(),
+      local_project_roots: ["/fixture"],
+    });
+  });
+  await f.t.mutation(api.executionBindings.registerExecutionDaemonBoot, {
+    owner_device_id: machine,
+    daemon_boot_id: boot,
+    api_token: f.bearer,
+    owned_agents: ["codex"],
+    unsupported_agents: [
+      {
+        agent: "claude",
+        message: "Claude Code 2.1.100 is below minimum 2.1.319",
+      },
+    ],
+  });
+  const conversation = (await asUser(f.t, f.owner).mutation(
+    api.dispatch.dispatch,
+    {
+      action: "createSession",
+      args: [
+        {
+          agent_type: "claude_code",
+          project_path: "/fixture",
+          session_id: "claude-unsupported-session",
+          target_device_id: machine,
+        },
+      ],
+    },
+  )) as Id<"conversations">;
+  const state = await f.t.run(async ({ db }) => ({
+    conversation: await db.get(conversation),
+    commands: await db.query("daemon_commands").collect(),
+  }));
+  expect(state.conversation?.status).toBe("completed");
+  expect(state.conversation?.session_error).toContain(
+    "Owned launch failed: Claude Code 2.1.100 is below minimum 2.1.319",
+  );
+  expect(state.commands).toHaveLength(0);
+});
+
+test("setSessionError refuses writes with a stale epoch", async () => {
+  const f = await launch("claude_code", ["claude"]);
+  await f.claimStart();
+  await f.publishReady(claudeHandle);
+  await f.t.mutation(api.conversationStatus.setSessionError, {
+    conversation_id: f.conversation,
+    error: "stale epoch failure",
+    force: true,
+    failed: true,
+    epoch: 99,
+    api_token: f.bearer,
+  });
+  expect((await f.inspect()).conversation?.session_error).toBeUndefined();
+  expect((await f.inspect()).conversation?.status).toBe("active");
+
+  await f.t.mutation(api.conversationStatus.setSessionError, {
+    conversation_id: f.conversation,
+    error: "current epoch failure",
+    force: true,
+    failed: true,
+    epoch: 1,
+    api_token: f.bearer,
+  });
+  expect((await f.inspect()).conversation?.session_error).toBe(
+    "current epoch failure",
+  );
+  expect((await f.inspect()).conversation?.status).toBe("completed");
+});

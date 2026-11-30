@@ -2239,7 +2239,7 @@ export class SyncService {
     extra?: Record<string, string | undefined>,
   ): Promise<{ updated: boolean } | null> {
     try {
-      const result = await this.mutate(
+      return (await this.mutate(
         "conversationMetadata:updateProjectPath" as any,
         {
           session_id: sessionId,
@@ -2250,8 +2250,7 @@ export class SyncService {
           device_id: deviceId(),
           api_token: this.apiToken,
         },
-      );
-      return result as { updated: boolean } | null;
+      )) as { updated: boolean } | null;
     } catch {
       return null;
     }
@@ -2963,8 +2962,9 @@ export class SyncService {
       conversation_id: conversationId,
       error,
       only_if_equals: opts.onlyIfEquals,
-      ...(opts.force ? { force: true } : {}),
-      ...(opts.failed ? { failed: true } : {}),
+      force: opts.force || undefined,
+      failed: opts.failed || undefined,
+      epoch: opts.epoch,
       api_token: this.apiToken,
     }).catch((err) => {
       if (opts.throwOnError) throw err;

@@ -64,7 +64,13 @@ export const WORKTREE_NAME_PATTERN = /^[A-Za-z0-9._-]+$/u;
 
 export function isValidWorktreeName(name: string): boolean {
   return (
-    name.length > 0 && !name.includes("..") && WORKTREE_NAME_PATTERN.test(name)
+    name.length > 0 &&
+    name !== "." &&
+    !name.startsWith("-") &&
+    !name.endsWith(".") &&
+    !name.endsWith(".lock") &&
+    !name.includes("..") &&
+    WORKTREE_NAME_PATTERN.test(name)
   );
 }
 

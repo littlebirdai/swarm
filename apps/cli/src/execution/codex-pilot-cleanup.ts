@@ -46,6 +46,7 @@ import {
   OwnedOpenError,
   PILOT_RESUME_BUSY_ERROR,
   PilotErrorClearer,
+  releaseOwnedConversationOccupancy,
   type PilotOptions,
 } from "./codex-pilot-settings.js";
 import {
@@ -66,6 +67,7 @@ export { PILOT_RESUME_BUSY_ERROR, PilotErrorClearer };
 export type SessionErrorOptions = {
   force?: boolean;
   failed?: boolean;
+  epoch?: number;
   onlyIfEquals?: string;
   throwOnError?: boolean;
 };
@@ -416,6 +418,11 @@ export async function closeOwnedPilotSession(deps: {
   await cleanup("image cleanup", () => deps.delivery.clearImages());
   if (stopped && deps.session && deps.releaseLease) {
     await cleanup("lease release", deps.releaseLease);
+  }
+  if (deps.conversationId) {
+    await cleanup("worktree occupancy release", () =>
+      releaseOwnedConversationOccupancy(deps.conversationId!),
+    );
   }
   return { disposed: Boolean(disposed), stopped: Boolean(stopped) };
 }
