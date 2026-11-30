@@ -253,7 +253,7 @@
     "swarm/no-comments": 12
   },
   "apps/cli/src/agentContext.test.ts": {
-    "swarm/no-comments": 8
+    "swarm/no-comments": 6
   },
   "apps/cli/src/agentContext.ts": {
     "swarm/no-comments": 20
@@ -2401,7 +2401,7 @@
     "swarm/no-comments": 12
   },
   "apps/cli/src/daemon.reapPidTree.e2e.test.ts": {
-    "swarm/no-comments": 48
+    "swarm/no-comments": 44
   },
   "apps/cli/src/daemon.registry-dispatch.test.ts": {
     "swarm/no-comments": 62
