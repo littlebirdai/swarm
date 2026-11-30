@@ -1,5 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
+import { ruleRequestValidator } from "../lib/permissionRuleRequest";
 
 export const sessionDeliveryTables = {
   pending_messages: defineTable({
@@ -712,6 +713,8 @@ export const sessionDeliveryTables = {
               kind: v.union(v.literal("question"), v.literal("permission")),
               tool_call_id: v.optional(v.string()),
               routine_question: v.optional(v.literal(true)),
+              permanent_option_ids: v.optional(v.array(v.string())),
+              rule_request: v.optional(ruleRequestValidator),
               questions: v.optional(
                 v.array(v.object({ id: v.string(), is_secret: v.boolean() })),
               ),

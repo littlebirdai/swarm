@@ -345,7 +345,9 @@ export const updatePermissionStatus = mutation({
 
     if (conversation.user_id.toString() !== userId.toString()) {
       throw new Error(
-        "Unauthorized: can only manage permissions for your own conversations",
+        args.remember === true
+          ? "Only the session owner can save a permanent approval rule."
+          : "Unauthorized: can only manage permissions for your own conversations",
       );
     }
 

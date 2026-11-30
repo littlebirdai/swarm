@@ -15,6 +15,7 @@ import {
   classifyPrompt,
   STEER_BATON_CAPABILITY,
 } from "@codecast/edge-contract";
+import { boundedRuleRequest } from "@codecast/policy/permissionRules";
 import { findClaim } from "../claims";
 import { convexToJson } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
@@ -225,7 +226,15 @@ function projectPromptTurn(
         if (!after) opened = undefined;
         else if (!before && event.kind === "turn.started") opened = event;
         if (event.kind === "prompt.opened") {
-          const { prompt_id, kind, tool_call_id } = event.body;
+          const { prompt_id, kind, tool_call_id, options, rule_request } =
+            event.body;
+          const permanentOptionIds = (options ?? [])
+            .filter(
+              (option) =>
+                option.kind === "allow_always" ||
+                option.kind === "reject_always",
+            )
+            .map((option) => option.id);
           if (
             (kind === "question" || kind === "permission") &&
             !before?.promptIds.includes(prompt_id) &&
@@ -239,6 +248,12 @@ function projectPromptTurn(
               event.source === "provider" &&
               classifyPrompt(event.body, "question") === "routine"
                 ? { routine_question: true as const }
+                : {}),
+              ...(permanentOptionIds.length
+                ? { permanent_option_ids: permanentOptionIds }
+                : {}),
+              ...(rule_request
+                ? { rule_request: boundedRuleRequest(rule_request) }
                 : {}),
             });
         } else if (

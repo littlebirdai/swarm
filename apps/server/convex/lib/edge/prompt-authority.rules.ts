@@ -119,6 +119,20 @@ export function acceptsRoutineAnswer(
   return Object.keys(answer.answers).every((id) => questionIds.has(id));
 }
 
+export function answerRequestsRemember(
+  prompt: Prompt | undefined,
+  answer: Doc<"edge_prompt_answers">["answer"],
+): boolean {
+  if (!answer || typeof answer !== "object") return false;
+  if ("remember" in answer && answer.remember === true) return true;
+  if (
+    "option_id" in answer &&
+    prompt?.permanent_option_ids?.includes(answer.option_id)
+  )
+    return true;
+  return false;
+}
+
 export function promptAnswerer(
   authority: NonNullable<Awaited<ReturnType<typeof promptAuthority>>>,
   prompt: Prompt | undefined,

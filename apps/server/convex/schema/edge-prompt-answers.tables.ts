@@ -4,7 +4,10 @@ import { v } from "convex/values";
 export const edgePromptAnswer = v.union(
   v.null(),
   v.string(),
-  v.object({ behavior: v.union(v.literal("allow"), v.literal("deny")) }),
+  v.object({
+    behavior: v.union(v.literal("allow"), v.literal("deny")),
+    remember: v.optional(v.boolean()),
+  }),
   v.object({ option_id: v.string() }),
   v.object({
     answers: v.record(v.string(), v.object({ answers: v.array(v.string()) })),

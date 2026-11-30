@@ -14,10 +14,13 @@ import type { MutationCtx, QueryCtx } from "../../_generated/server";
 import { checkConversationAccess } from "../../privacy";
 import {
   acceptsRoutineAnswer,
+  answerRequestsRemember,
   currentPromptBinding,
   promptAnswerer,
   promptAuthority,
 } from "./prompt-authority.rules";
+import { keepableFor } from "@codecast/policy/permissionRules";
+import { permissionProjectKey, saveAllowRules } from "../permissionRules";
 import { isFreshTurnProjection, ownedRun } from "./runLease";
 
 type PromptPosition = {
@@ -132,6 +135,7 @@ async function promptAccess(ctx: Reader, opened: Opened, promptId: string) {
     ({ prompt_id }) => prompt_id === promptId,
   );
   return {
+    prompt,
     answerer: authority
       ? promptAnswerer(authority, prompt)
       : opened.conversation.user_id,
@@ -289,6 +293,15 @@ export async function queuePromptAnswer(
   const opened = await openPrompt(ctx, position);
   const access =
     opened && (await promptAccess(ctx, opened, position.prompt_id));
+  if (
+    opened &&
+    access &&
+    actor !== opened.conversation.user_id &&
+    answerRequestsRemember(access.prompt, answer)
+  )
+    throw new ConvexError(
+      "Only the session owner can save a permanent approval rule.",
+    );
   if (!opened || access?.answerer !== actor)
     throw new ConvexError("STALE_OR_UNAUTHORIZED_PROMPT");
   if (await recordedAnswer(ctx, position))
@@ -297,6 +310,27 @@ export async function queuePromptAnswer(
   const parsed = command("pending", position, actor, answer, opened.lease);
   if (!parsed.ok || JSON.stringify(answer).length > 16_384)
     throw new ConvexError("INVALID_PROMPT_ANSWER");
+  if (
+    actor === opened.conversation.user_id &&
+    answer &&
+    typeof answer === "object" &&
+    "behavior" in answer &&
+    answer.behavior === "allow" &&
+    answer.remember === true &&
+    access.prompt?.rule_request &&
+    permissionProjectKey(opened.conversation)
+  ) {
+    const keeps = keepableFor(
+      access.prompt.rule_request,
+      opened.conversation.git_root ?? undefined,
+    );
+    if (keeps.length > 0) {
+      await saveAllowRules(ctx, opened.conversation, {
+        permission: access.prompt.rule_request.permission,
+        always: keeps,
+      });
+    }
+  }
   return ctx.db.insert("edge_prompt_answers", {
     ...position,
     owner_user_id: opened.conversation.user_id,
