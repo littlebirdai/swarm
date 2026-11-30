@@ -36,12 +36,18 @@ import {
 import type { ProviderFrame } from "./provider-wire";
 import { failedAction, project, providerSession } from "./provider-session";
 import { claudeTurns } from "./claude-sdk-turns";
+import { deliveryClientId, providerReceipts } from "./provider-receipts";
 
 const name = "Claude SDK";
 const noReceipt = inDoubt(
   "best-effort",
   "no-receipt",
   "Claude SDK does not record delivery IDs",
+);
+const waitingReceipt = inDoubt(
+  "best-effort",
+  "no-receipt",
+  "Claude has not confirmed a journaled user message",
 );
 const interruptReply = Schema.Struct({
   still_queued: Schema.Array(Schema.String),
@@ -80,6 +86,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         ),
       )
     : crypto.randomUUID();
+  const receipts = yield* providerReceipts(spec, options.receiptJournal);
   const [binary, ...prefix] = options.command ?? ["claude"];
   const env = { ...(options.env ?? process.env) };
   delete env.CLAUDECODE;
@@ -129,8 +136,29 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
   const prompts = new Map<string, PendingPrompt>();
   let ready = false;
 
-  const turns = claudeTurns(spec.run, checkpoint, durable, () =>
-    prompts.clear(),
+  const turns = claudeTurns(
+    spec.run,
+    checkpoint,
+    durable,
+    () => prompts.clear(),
+    {
+      observe: (checkpoint, turn, uuid, deliveryId) =>
+        receipts
+          .observe(checkpoint, turn, uuid, deliveryClientId(deliveryId))
+          ?.pipe(
+            Effect.flatMap((receipt) =>
+              receipt
+                ? durable({ kind: "receipt", body: receipt }, turn)
+                : Effect.void,
+            ),
+          ),
+      release: receipts.reject,
+      rotate: (from, to, turn) =>
+        receipts.carry(from, to, turn).pipe(
+          Effect.as(true),
+          Effect.catch(() => Effect.succeed(false)),
+        ),
+    },
   );
 
   type Projection = ReturnType<typeof durable>[];
@@ -202,9 +230,11 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
                   "Claude SDK did not confirm interrupt",
                 );
         } else if ("claude_code_version" in valid.success) {
-          if (valid.success.claude_code_version === options.provider.version)
+          if (valid.success.claude_code_version === options.provider.version) {
             ready = true;
-          else
+            for (const receipt of receipts.replay)
+              work.push(durable({ kind: "receipt", body: receipt }, null));
+          } else
             error = processError(
               "agent-version",
               "Claude SDK reported a different version",
@@ -267,6 +297,14 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
   ): Effect.fn.Return<DeliveryOutcome> {
     const preflight = checkTurn(request.expected, turns.active());
     if (preflight) return preflight;
+    const replay = receipts.retry(request.delivery_id);
+    if (replay) return replay;
+    const stored = yield* Effect.result(
+      receipts.find(turns.checkpoint(), request.delivery_id),
+    );
+    if (stored._tag === "Failure")
+      return inDoubt("unknown", stored.failure.code, stored.failure.message);
+    if (stored.success) return { status: "duplicate", receipt: stored.success };
     if (!request.input.length)
       return refused("empty-input", "Claude SDK prompt is empty");
     const prepared = yield* Effect.result(
@@ -297,11 +335,14 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
     if (!text.trim() && !images.length)
       return refused("empty-input", "Claude SDK prompt is empty");
 
+    let sent = false;
     const written = yield* Effect.result(
       transport
         .write<DeliveryOutcome>(() => {
           const rejected = checkTurn(request.expected, turns.active());
           if (rejected) return Result.fail(rejected);
+          const replay = receipts.retry(request.delivery_id);
+          if (replay) return Result.fail(replay);
           if (turns.seenDelivery(request.delivery_id))
             return Result.fail(
               inDoubt(
@@ -318,7 +359,10 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
                 "Claude SDK has pending input",
               ),
             );
+          const reserved = receipts.reserve(request.delivery_id);
+          if (reserved) return Result.fail(reserved);
           const uuid = turns.send(request, text);
+          sent = true;
           return Result.succeed([
             {
               type: "user",
@@ -337,11 +381,18 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
         })
         .pipe(Effect.raceFirst(incoming.stopped)),
     );
-    return written._tag === "Success"
-      ? noReceipt
-      : written.failure instanceof AdapterError
-        ? failedAction(written.failure)
-        : written.failure;
+    const failure = written._tag === "Failure" ? written.failure : undefined;
+    if (failure !== undefined && !(failure instanceof AdapterError))
+      return failure;
+    if (failure && !sent) return failedAction(failure);
+    const receipt = yield* receipts
+      .find(turns.checkpoint(), request.delivery_id)
+      .pipe(Effect.catch(() => Effect.succeed(undefined)));
+    const accepted = receipt && ({ status: "accepted", receipt } as const);
+    if (failure instanceof AdapterError)
+      return accepted ?? failedAction(failure);
+    if (accepted) return accepted;
+    return receipts.enabled ? waitingReceipt : noReceipt;
   });
 
   const interrupt = Effect.fn("claude-sdk.interrupt")(function* (
@@ -378,7 +429,7 @@ export const openClaudeSdk = Effect.fn("claude-sdk.open")(function* (
     mode: "own" as const,
     getCheckpoint: turns.checkpoint,
     getUnknownPayloadCount: raw.getUnknownPayloadCount,
-    recoveredReceipts: [],
+    recoveredReceipts: receipts.recovered,
     events: events.events,
     unsubscribe: events.unsubscribe,
     steer,

@@ -88,8 +88,27 @@ adapter use the same checkpoint, text and image input, mid-turn `next`
 priority, tool prompts, and `/clear` reset. Claude reports the new checkpoint
 without a process restart. The adapter uses local turn IDs and canonical
 events. Result and lifecycle UUIDs attribute input to a delivery.
-Writes remain `in-doubt`. Resume recovers no durable delivery receipts.
 Recent repeated IDs in the same process are suppressed.
+
+Supply a `receiptJournal` to enable receipts. Each sent user message has a
+UUID. When Claude reports that UUID in a started command lifecycle, an init
+frame or a result of the active turn, the adapter records the delivery ID,
+the UUID and the turn in the journal. It emits a receipt after the journal
+commits. A send returns `in-doubt` until then, and the receipt arrives on
+the event stream. A cancelled send that Claude never started releases its
+reservation and stays in doubt. Resume loads the committed receipts for the
+checkpoint and emits the receipts named in `inDoubtDeliveryIds` once, after
+initialize. A retry of a committed delivery returns `duplicate` with no new
+send. Without a journal, every write stays `in-doubt`.
+
+A `/clear` gives the session a new checkpoint. The adapter copies the
+committed receipts of the active turn to the new checkpoint in the journal
+before `getCheckpoint()` returns it and before the checkpoint context event.
+No second receipt event is emitted. If the copy fails, the session keeps the
+old checkpoint, so a retry finds the receipt and is not sent again. Every
+receipt goes under the checkpoint that `getCheckpoint()` reports when the
+receipt is written. A delivery that Claude first names on the frame that
+changes the checkpoint gets its receipt before the change.
 
 Interrupt returns on its acknowledgement. Queued input can survive it.
 Result, idle, or exit ends a turn. Idle without a result emits `no-result`.

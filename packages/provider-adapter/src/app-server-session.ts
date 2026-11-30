@@ -11,7 +11,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { turnItems, wireInput } from "./app-server-items";
-import { appServerReceipts, deliveryClientId } from "./app-server-receipts";
+import { providerReceipts, deliveryClientId } from "./provider-receipts";
 import {
   Initialize,
   InterruptReply,
@@ -74,7 +74,7 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
       ),
     ),
   );
-  const receipts = yield* appServerReceipts(
+  const receipts = yield* providerReceipts(
     spec,
     settings.ephemeral ? undefined : options.receiptJournal,
   );
@@ -392,8 +392,9 @@ export const openAppServer = Effect.fn("app-server.open")(function* (
           turn &&
           checkpoint
         ) {
+          const thread = checkpoint;
           const acceptance = receipts.observe(
-            checkpoint,
+            () => thread,
             turn.id,
             item.id,
             item.clientId,

@@ -137,7 +137,7 @@ identifies the only delivery that can still need its receipt. The daemon keeps
 that receipt and removes older records for the checkpoint. The adapter keeps up
 to 128 recent receipts in memory and checks the journal for older retries.
 [Journal](../../apps/cli/src/execution/local-journal.ts),
-[adapter receipts](../../packages/provider-adapter/src/app-server-receipts.ts)
+[adapter receipts](../../packages/provider-adapter/src/provider-receipts.ts)
 
 Without a completed Codex user item that echoes the client delivery ID, the server keeps
 the attempt in doubt until it receives settlement evidence.

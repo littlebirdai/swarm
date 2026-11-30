@@ -20,6 +20,7 @@ import {
   type RawProviderFrame,
 } from "../src";
 import { ProviderAdapter, providerAdapterLayer } from "../src/effect";
+import { journalAt } from "./receipt-journal";
 import {
   fence,
   noAnswerAck,
@@ -342,4 +343,158 @@ it.effect(
         fake.remove();
       }
     }),
+);
+
+function clearWithJournal(
+  label: string,
+  run: (
+    session: ProviderOwnedSession,
+    fake: ReturnType<typeof recording>,
+    journal: ReturnType<typeof journalAt>,
+    probe: { ranAhead?: boolean },
+  ) => Promise<void>,
+  wrap: (
+    journal: ReturnType<typeof journalAt>,
+    session: () => ProviderOwnedSession | undefined,
+    probe: { ranAhead?: boolean },
+  ) => ReturnType<typeof journalAt>,
+) {
+  it.effect(label, () =>
+    Effect.promise(async () => {
+      const fake = recording("clear");
+      const journal = journalAt(fake.spec.cwd);
+      const probe: { ranAhead?: boolean } = {};
+      let opened: ProviderOwnedSession | undefined;
+      const client = createProviderAdapter({
+        ...fake.options,
+        receiptJournal: wrap(journal, () => opened, probe),
+      });
+      try {
+        opened = requireOpened(await client.start(fake.spec)).session;
+        await run(opened, fake, journal, probe);
+      } finally {
+        await client.dispose();
+        fake.remove();
+      }
+    }),
+  );
+}
+
+const noAbort = new AbortController().signal;
+const waiting = {
+  status: "in-doubt",
+  reason: "best-effort",
+  code: "no-receipt",
+  message: "Claude has not confirmed a journaled user message",
+} as const;
+
+clearWithJournal(
+  "a /clear receipt is carried to the new checkpoint before it is published",
+  async (session, fake, journal, probe) => {
+    const previous = session.getCheckpoint();
+    const events = session.events[Symbol.asyncIterator]();
+    expect(await session.steer(steer)).toEqual(waiting);
+    const first = await through(events, "turn.ended");
+    expect(await session.steer(input("clear", "/clear"))).toEqual(waiting);
+    const reset = await through(events, "turn.ended");
+    const checkpoint = session.getCheckpoint();
+    expect(checkpoint).not.toBe(previous);
+    expect(probe.ranAhead).toBe(false);
+    const receipts = [...first, ...reset].filter(
+      ({ kind }) => kind === "receipt",
+    );
+    expect(receipts.map(({ body }) => body)).toEqual([
+      { delivery_id: steer.delivery_id },
+      { delivery_id: "clear" },
+    ]);
+    const announced = reset.findIndex(
+      (event) =>
+        event.kind === "context" && "checkpoint" in (event.body.data as object),
+    );
+    expect(announced).toBeGreaterThan(
+      reset.findIndex(({ kind }) => kind === "receipt"),
+    );
+    const before = await journal.find(
+      fake.spec.session,
+      previous,
+      "clear",
+      noAbort,
+    );
+    expect(before).toBeDefined();
+    expect(
+      await journal.find(fake.spec.session, checkpoint, "clear", noAbort),
+    ).toEqual(before);
+    expect(
+      await journal.find(
+        fake.spec.session,
+        checkpoint,
+        steer.delivery_id,
+        noAbort,
+      ),
+    ).toBeUndefined();
+    expect(await session.steer(input("clear", "/clear"))).toEqual({
+      status: "duplicate",
+      receipt: { delivery_id: "clear" },
+    });
+    expect(fake.log().match(/^user /gm)).toHaveLength(2);
+  },
+  (journal, session, probe) => ({
+    ...journal,
+    async record(id, checkpoint, record, signal) {
+      if (record.delivery_id === "clear" && probe.ranAhead === undefined) {
+        probe.ranAhead = await waitFor(
+          () => session()!.getCheckpoint() !== checkpoint,
+          300,
+          5,
+        );
+      }
+      await journal.record(id, checkpoint, record, signal);
+    },
+  }),
+);
+
+clearWithJournal(
+  "a /clear whose receipt cannot be carried keeps the old checkpoint",
+  async (session, fake, journal) => {
+    const previous = session.getCheckpoint();
+    const events = session.events[Symbol.asyncIterator]();
+    await session.steer(steer);
+    await through(events, "turn.ended");
+    await session.steer(input("clear", "/clear"));
+    const reset = await through(events, "turn.ended");
+    expect(session.getCheckpoint()).toBe(previous);
+    expect(
+      reset.some(
+        (event) =>
+          event.kind === "context" &&
+          "checkpoint" in (event.body.data as object),
+      ),
+    ).toBe(false);
+    expect(
+      await journal.find(scope.session, previous, "clear", noAbort),
+    ).toBeDefined();
+    const third = input("after-clear", "third fixture input");
+    expect(await session.steer(third)).toEqual(waiting);
+    const after = await through(events, "turn.ended");
+    expect(
+      after.filter(({ kind }) => kind === "receipt").map(({ body }) => body),
+    ).toEqual([{ delivery_id: "after-clear" }]);
+    expect(session.getCheckpoint()).toBe(previous);
+    expect(
+      await journal.find(scope.session, previous, "after-clear", noAbort),
+    ).toBeDefined();
+    expect(await session.steer(third)).toEqual({
+      status: "duplicate",
+      receipt: { delivery_id: "after-clear" },
+    });
+    expect(fake.log().match(/^user /gm)).toHaveLength(3);
+  },
+  (journal, session) => ({
+    ...journal,
+    async record(id, checkpoint, record, signal) {
+      if (checkpoint !== session()!.getCheckpoint())
+        throw new Error("journal is full");
+      await journal.record(id, checkpoint, record, signal);
+    },
+  }),
 );

@@ -17,7 +17,7 @@ export function deliveryClientId(deliveryId: string) {
   return clientPrefix + deliveryId;
 }
 
-export const appServerReceipts = Effect.fn("app-server.receipts")(function* (
+export const providerReceipts = Effect.fn("provider.receipts")(function* (
   spec: StartSpec | ResumeSpec,
   journal: DeliveryReceiptJournal | undefined,
 ) {
@@ -50,7 +50,7 @@ export const appServerReceipts = Effect.fn("app-server.receipts")(function* (
 
   for (const { delivery_id } of entries) remember({ delivery_id });
 
-  const find = Effect.fn("app-server.receipts.find")(function* (
+  const find = Effect.fn("provider.receipts.find")(function* (
     checkpoint: string,
     deliveryId: string,
   ) {
@@ -115,7 +115,7 @@ export const appServerReceipts = Effect.fn("app-server.receipts")(function* (
   }
 
   function observe(
-    checkpoint: string,
+    checkpoint: () => string,
     turn: string,
     providerItemId: string,
     clientId: string | null | undefined,
@@ -131,7 +131,8 @@ export const appServerReceipts = Effect.fn("app-server.receipts")(function* (
       turn,
     };
     return Effect.tryPromise({
-      try: (signal) => journal.record(spec.session, checkpoint, record, signal),
+      try: (signal) =>
+        journal.record(spec.session, checkpoint(), record, signal),
       catch: (cause) =>
         processError(
           "receipt-write-failed",
@@ -147,6 +148,35 @@ export const appServerReceipts = Effect.fn("app-server.receipts")(function* (
       Effect.catch(() => Effect.succeed(undefined)),
     );
   }
+
+  const carry = Effect.fn("provider.receipts.carry")(function* (
+    from: string,
+    to: string,
+    turn: string,
+  ) {
+    if (!journal) return;
+    const records = yield* Effect.tryPromise({
+      try: (signal) => journal.read(spec.session, from, signal),
+      catch: (cause) =>
+        processError(
+          "receipt-read-failed",
+          "Could not read delivery receipts",
+          cause,
+        ),
+    });
+    for (const record of records) {
+      if (record.turn !== turn) continue;
+      yield* Effect.tryPromise({
+        try: (signal) => journal.record(spec.session, to, record, signal),
+        catch: (cause) =>
+          processError(
+            "receipt-write-failed",
+            "Could not carry the delivery receipt",
+            cause,
+          ),
+      });
+    }
+  });
 
   const inDoubtIds = new Set(
     "checkpoint" in spec ? spec.inDoubtDeliveryIds : [],
@@ -165,5 +195,6 @@ export const appServerReceipts = Effect.fn("app-server.receipts")(function* (
     reserve,
     reject,
     observe,
+    carry,
   };
 });

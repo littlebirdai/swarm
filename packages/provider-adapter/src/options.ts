@@ -48,9 +48,7 @@ export function providerOffer({
                 "interrupt",
                 "prompts",
                 "resume",
-                ...(provider.agent === "codex" && receiptJournal
-                  ? ["receipts" as const]
-                  : []),
+                ...(receiptJournal ? ["receipts" as const] : []),
               ]
             : [],
   };
