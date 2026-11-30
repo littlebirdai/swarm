@@ -60,7 +60,7 @@ test("daemon GC is opt-in for retirement, never account or agent recycling", () 
     .join("\n");
   expect(kill).toContain("retireWorkspace = false");
   expect(kill).toContain(
-    "if (\n    retireWorkspace &&\n    gcCwd &&\n    (teardown.killedAppServer ||\n      teardown.killedSdk ||\n      teardownPlan.reapPidTree)",
+    "if (\n    retireWorkspace &&\n    gcCwd &&\n    (teardown.killedAppServer ||\n      teardown.killedSdk ||\n      Boolean(ownedCwd) ||\n      teardownPlan.reapPidTree)",
   );
   // Only the explicit kill command retires, and a kill that says the worktree is
   // someone else's (a workflow station's, shared by its run) keeps it.

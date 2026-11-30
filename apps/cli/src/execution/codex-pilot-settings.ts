@@ -8,7 +8,11 @@ import type {
   PromptCommandPumpFacade,
 } from "@codecast/edge-client";
 import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
-import type { EdgeJson } from "@codecast/edge-contract";
+import {
+  EDGE_PROTOCOL_VERSION,
+  type CanonicalEvent,
+  type EdgeJson,
+} from "@codecast/edge-contract";
 import type { AgentStatus } from "@codecast/sessions/agentStatus";
 import type { StableLaunchPrefs } from "@codecast/snippets/stableContext";
 import type { ParsedMessage } from "../parser.js";
@@ -632,4 +636,37 @@ export async function syncOwnedWorktreeLocation(
     .catch((err) => {
       log(`[owned-worktree] project_path update failed: ${String(err)}`);
     });
+}
+
+export function buildSessionStartedEvent(
+  claim: Pick<ClaimGrant, "session" | "run">,
+  binding: Pick<ReadyBinding, "ownerDeviceId">,
+  provider: string,
+): CanonicalEvent {
+  return {
+    v: EDGE_PROTOCOL_VERSION,
+    session: claim.session,
+    run: claim.run,
+    seq: 1,
+    at: Date.now(),
+    source: "provider",
+    turn: null,
+    kind: "session.started",
+    body: { machine: binding.ownerDeviceId, provider },
+  };
+}
+
+export function assertLegacyDeliveryEnvelope(
+  message: Record<string, unknown>,
+): void {
+  if (
+    message.delivery_protocol_version !== undefined ||
+    message.delivery_id !== undefined ||
+    message.conversation_sequence !== undefined ||
+    message.execution_epoch !== undefined ||
+    message.delivery_status !== undefined ||
+    message.active_delivery_attempt_id !== undefined
+  ) {
+    throw new Error("FENCED_MESSAGE_ON_LEGACY_DELIVERY_RAIL");
+  }
 }

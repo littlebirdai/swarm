@@ -178,13 +178,7 @@ export function fixture(
             return removed;
           },
           async setSessionError(conversationId, error, opts) {
-            setSessionErrorCalls.push({
-              conversationId,
-              error,
-              onlyIfEquals: opts?.onlyIfEquals,
-              force: opts?.force,
-              failed: opts?.failed,
-            });
+            setSessionErrorCalls.push({ conversationId, error, ...opts });
             if (error === undefined && errorClearPause) {
               const pause = errorClearPause;
               errorClearPause = undefined;

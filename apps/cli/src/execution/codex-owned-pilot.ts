@@ -7,7 +7,6 @@ import type { ClaimGrant } from "@codecast/edge-client";
 import type { startRelayLiveness } from "@codecast/edge-client/relay-liveness";
 import {
   EDGE_PROTOCOL_VERSION as v,
-  type CanonicalEvent,
   type EdgeParseResult,
 } from "@codecast/edge-contract";
 import type {
@@ -21,6 +20,7 @@ import type {
 } from "@codecast/provider-contract";
 import { CodexPilotDisplay } from "./codex-pilot-display.js";
 import {
+  buildSessionStartedEvent,
   forgetOwnedConversationCwd,
   ownedProfiles,
   recordOwnedConversationCwd,
@@ -566,23 +566,11 @@ export class CodexOwnedPilot {
       reopen.env,
     );
     this.events.prepare(claim);
-    if (previous === 0) {
-      const event: CanonicalEvent = {
-        v,
-        session: claim.session,
-        run: claim.run,
-        seq: 1,
-        at: Date.now(),
-        source: "provider",
-        turn: null,
-        kind: "session.started",
-        body: {
-          machine: binding.ownerDeviceId,
-          provider: this.runtime.provider.agent,
-        },
-      };
-      await this.events.appendEvent(claim, event);
-    }
+    if (previous === 0)
+      await this.events.appendEvent(
+        claim,
+        buildSessionStartedEvent(claim, binding, this.runtime.provider.agent),
+      );
     await this.events.startWatching();
     const session = this.session;
     if (previous > 0 && this.options.bearer && session.getPendingPrompts)
@@ -718,32 +706,24 @@ export class CodexOwnedPilot {
   ): Promise<void> {
     this.markParkFailure(retryAfterMs);
     onReport?.();
-    await reportPilotFailure(
-      this.options.display,
-      this.options.log,
-      binding,
-      message,
-    );
+    const { display, log } = this.options;
+    await reportPilotFailure(display, log, binding, message);
     await this.close();
   }
 
   async failOpen(binding: ReadyBinding, error: unknown): Promise<void> {
+    const { display, log } = this.options;
     this.reportedOpenError = await reportOwnedOpenFailure(
-      this.options.display,
-      this.options.log,
+      display,
+      log,
       binding,
       error,
     );
   }
 
   reportStartError(id: string, epoch: number, error: unknown): Promise<void> {
-    return reportOwnedStartError(
-      this.options.display,
-      this.options.log,
-      id,
-      epoch,
-      error,
-    );
+    const { display, log } = this.options;
+    return reportOwnedStartError(display, log, id, epoch, error);
   }
 
   close(): Promise<void> {
