@@ -380,8 +380,10 @@ for (const [row, event] of Object.entries(rows)) {
   columns.forEach(([status, slotStatus], column) => {
     test(`${row} ${status}/${slotStatus}`, () => {
       const tokens = expectations[column].split(" ");
-      const nextStatuses = tokens[0].includes("/")
-        ? tokens.shift()!.split("/")
+      const nextStatuses: [PoolStatus, WorkerSlotStatus] = tokens[0].includes(
+        "/",
+      )
+        ? (tokens.shift()!.split("/") as [PoolStatus, WorkerSlotStatus])
         : [status, slotStatus];
       const actions = tokens
         .filter((token) => token !== "-")
