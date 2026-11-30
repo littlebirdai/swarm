@@ -1,0 +1,477 @@
+import { Database } from "bun:sqlite";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { authPrincipal } from "../../../../lib/authPrincipal";
+import {
+  AUTH_JWT_STORAGE_KEY,
+  issueFakeToken,
+} from "../../../__tests__/fixtures/fakeAuthToken";
+import { _reopenForTests, db } from "../../db";
+import { replaceGlobals } from "../../../../test-helpers/globals";
+import {
+  epochDirectory,
+  epochId,
+  parseCacheEpoch,
+  SQLITE_EPOCH_STORAGE_KEY,
+  type CacheEpoch,
+} from "../protocol";
+import type { SqliteWorkerCacheClient } from "../worker-client";
+import { installBrowserSqliteWorker } from "./browser-worker-globals";
+import { removeTempDirs, tempDir } from "./client-harness";
+
+export type StorageFault = "none" | "throw-all" | "quota-on-write";
+
+type TraceWindow = EventTarget & {
+  name: string;
+  client: SqliteWorkerCacheClient | null;
+  booted: boolean;
+  closed: boolean;
+  __CODECAST_ELECTRON__?: { isWarmSpare?: boolean };
+};
+
+export type Observation = {
+  idbOwner: string;
+  idbCurrentUser: string;
+  idbOutbox: number;
+  idbPending: number;
+  epoch: string;
+  sqliteOwner: string;
+  sqliteCurrentUser: string;
+  sqliteThreadUnread: string;
+};
+
+export type Triple = {
+  window: string;
+  from: string;
+  event: string;
+  to: string;
+  writes: string[];
+};
+
+function sharedOriginStorage(origin: TraceOrigin): Storage {
+  const map = new Map<string, string>();
+  const announce = (
+    key: string | null,
+    oldValue: string | null,
+    newValue: string | null,
+  ) => {
+    for (const target of origin.windows) {
+      if (target === origin.active) continue;
+      const event = Object.assign(new Event("storage"), {
+        key,
+        oldValue,
+        newValue,
+        storageArea: storage,
+      });
+      queueMicrotask(() => target.dispatchEvent(event));
+    }
+  };
+  const guard = (write: boolean) => {
+    if (origin.storageFault === "throw-all")
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    if (write && origin.storageFault === "quota-on-write")
+      throw new DOMException("Quota exceeded", "QuotaExceededError");
+  };
+  const storage: Storage = {
+    get length() {
+      guard(false);
+      return map.size;
+    },
+    key(index) {
+      guard(false);
+      return [...map.keys()][index] ?? null;
+    },
+    getItem(key) {
+      guard(false);
+      return map.get(key) ?? null;
+    },
+    setItem(key, value) {
+      guard(true);
+      const old = map.get(key) ?? null;
+      map.set(key, String(value));
+      if (key === SQLITE_EPOCH_STORAGE_KEY)
+        origin.timeline.push(
+          `ls:epoch=${describeEpoch(parseCacheEpoch(String(value)))}`,
+        );
+      announce(key, old, String(value));
+    },
+    removeItem(key) {
+      guard(true);
+      const old = map.get(key) ?? null;
+      map.delete(key);
+      announce(key, old, null);
+    },
+    clear() {
+      guard(true);
+      map.clear();
+      announce(null, null, null);
+    },
+  };
+  return storage;
+}
+
+export type TraceOrigin = {
+  windows: TraceWindow[];
+  active: TraceWindow | null;
+  storageFault: StorageFault;
+  storage: Storage;
+  idb: IDBFactory;
+  root: string;
+  worker: ReturnType<typeof installBrowserSqliteWorker>;
+  triples: Triple[];
+  timeline: string[];
+  restore(): Promise<void>;
+};
+
+let windowSequence = 0;
+
+export async function openOrigin(
+  opts: { opfs?: boolean } = {},
+): Promise<TraceOrigin> {
+  const root = tempDir("sqlite-cache-trace-");
+  const worker = installBrowserSqliteWorker(root);
+  const origin = {
+    windows: [],
+    active: null,
+    storageFault: "none",
+    idb: new IDBFactory(),
+    root,
+    worker,
+    triples: [],
+    timeline: [],
+  } as unknown as TraceOrigin;
+  origin.storage = sharedOriginStorage(origin);
+  const navigatorObject = globalThis.navigator as unknown as Record<
+    string,
+    unknown
+  >;
+  const storageDescriptor = Object.getOwnPropertyDescriptor(
+    navigatorObject,
+    "storage",
+  );
+  if (opts.opfs === false)
+    Object.defineProperty(navigatorObject, "storage", {
+      configurable: true,
+      value: {},
+    });
+  const restoreGlobals = replaceGlobals({
+    localStorage: origin.storage,
+    window: new EventTarget(),
+    indexedDB: origin.idb,
+    IDBKeyRange,
+  });
+  origin.storage.setItem(AUTH_JWT_STORAGE_KEY, issueFakeToken("userA"));
+  await _reopenForTests({ indexedDB: origin.idb, IDBKeyRange });
+  const unhook = hookTimeline(origin);
+  authPrincipal.check();
+  origin.restore = async () => {
+    for (const target of origin.windows) target.client?.close();
+    await settle();
+    unhook();
+    if (storageDescriptor)
+      Object.defineProperty(navigatorObject, "storage", storageDescriptor);
+    worker.restore();
+    for (const open of worker.databases) {
+      try {
+        open.close();
+      } catch {}
+    }
+    restoreGlobals();
+    removeTempDirs();
+  };
+  return origin;
+}
+
+export async function openWindow(
+  origin: TraceOrigin,
+  opts: { warmSpare?: boolean } = {},
+): Promise<TraceWindow> {
+  const target = Object.assign(new EventTarget(), {
+    name: `w${origin.windows.length + 1}`,
+    client: null,
+    booted: false,
+    closed: false,
+  }) as TraceWindow;
+  if (opts.warmSpare) target.__CODECAST_ELECTRON__ = { isWarmSpare: true };
+  origin.windows.push(target);
+  return target;
+}
+
+export async function startClient(
+  origin: TraceOrigin,
+  target: TraceWindow,
+): Promise<SqliteWorkerCacheClient> {
+  const specifier = `../storage?trace-window=${++windowSequence}`;
+  const mod = (await import(specifier)) as typeof import("../storage");
+  return inWindow(origin, target, () => {
+    target.client = mod.getSqliteCacheStorage() as SqliteWorkerCacheClient;
+    return target.client;
+  });
+}
+
+export function inWindow<T>(
+  origin: TraceOrigin,
+  target: TraceWindow,
+  run: () => T,
+): T {
+  const previous = origin.active;
+  origin.active = target;
+  (globalThis as { window?: unknown }).window = target;
+  try {
+    return run();
+  } finally {
+    origin.active = previous;
+  }
+}
+
+export async function settle(rounds = 6): Promise<void> {
+  for (let i = 0; i < rounds; i++) await new Promise((r) => setTimeout(r, 5));
+}
+
+export async function waitFor(
+  predicate: () => boolean | Promise<boolean>,
+  timeoutMs = 2000,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await predicate()) return true;
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  return false;
+}
+
+export async function raceTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+): Promise<T | "timeout"> {
+  return Promise.race([
+    promise,
+    new Promise<"timeout">((resolve) =>
+      setTimeout(() => resolve("timeout"), ms),
+    ),
+  ]);
+}
+
+export function signIn(origin: TraceOrigin, principal: string | null): void {
+  const previous = origin.active;
+  origin.active = null;
+  try {
+    if (principal === null) origin.storage.removeItem(AUTH_JWT_STORAGE_KEY);
+    else
+      origin.storage.setItem(AUTH_JWT_STORAGE_KEY, issueFakeToken(principal));
+  } finally {
+    origin.active = previous;
+  }
+  authPrincipal.check();
+}
+
+function readEpochRaw(origin: TraceOrigin): CacheEpoch | null {
+  const fault = origin.storageFault;
+  origin.storageFault = "none";
+  try {
+    return parseCacheEpoch(origin.storage.getItem(SQLITE_EPOCH_STORAGE_KEY));
+  } finally {
+    origin.storageFault = fault;
+  }
+}
+
+function describeEpoch(epoch: CacheEpoch | null): string {
+  if (!epoch) return "-";
+  return `${epochId(epoch)}:${epoch.principal ?? "null"}`;
+}
+
+function principalOf(value: unknown): string {
+  if (value === undefined) return "-";
+  const principal = (value as { principal?: unknown; _id?: unknown } | null)
+    ?.principal;
+  if (principal !== undefined) return String(principal);
+  const id = (value as { _id?: unknown } | null)?._id;
+  return id === undefined ? JSON.stringify(value) : String(id);
+}
+
+function readSqliteMeta(
+  origin: TraceOrigin,
+  epoch: CacheEpoch | null,
+): Record<string, unknown> | null {
+  if (!epoch) return null;
+  const file = join(
+    origin.root,
+    epochDirectory(epoch).slice(1),
+    "cache.sqlite3",
+  );
+  if (!existsSync(file)) return null;
+  const reader = new Database(file, { readonly: true });
+  try {
+    const rows = reader
+      .query<{ key: string; value: string }, []>("SELECT key, value FROM meta")
+      .all();
+    return Object.fromEntries(
+      rows.map((row) => [row.key, JSON.parse(row.value)]),
+    );
+  } catch {
+    return null;
+  } finally {
+    reader.close();
+  }
+}
+
+export async function observe(origin: TraceOrigin): Promise<Observation> {
+  let idbOwner = "unreadable";
+  let idbCurrentUser = "unreadable";
+  let idbOutbox = -1;
+  let idbPending = -1;
+  try {
+    const result = await raceTimeout(
+      (async () => {
+        const owner = await db.meta.get("cacheOwner");
+        const user = await db.meta.get("currentUser");
+        return {
+          owner: principalOf(owner?.value),
+          user: principalOf(user?.value),
+          outbox: await db.dispatchOutbox.count(),
+          pending: await db.pendingEntries.count(),
+        };
+      })(),
+      200,
+    );
+    if (result !== "timeout") {
+      idbOwner = result.owner;
+      idbCurrentUser = result.user;
+      idbOutbox = result.outbox;
+      idbPending = result.pending;
+    }
+  } catch {}
+  const epoch = readEpochRaw(origin);
+  const meta = readSqliteMeta(origin, epoch);
+  return {
+    idbOwner,
+    idbCurrentUser,
+    idbOutbox,
+    idbPending,
+    epoch: describeEpoch(epoch),
+    sqliteOwner: meta ? principalOf(meta.cacheOwner) : "no-file",
+    sqliteCurrentUser: meta ? principalOf(meta.currentUser) : "no-file",
+    sqliteThreadUnread: meta
+      ? meta.threadUnread === undefined
+        ? "-"
+        : JSON.stringify(meta.threadUnread)
+      : "no-file",
+  };
+}
+
+export function stateOf(origin: TraceOrigin, target: TraceWindow): string {
+  const client = target.client;
+  if (target.closed) return "closed";
+  if (!client || !target.booted)
+    return target.__CODECAST_ELECTRON__?.isWarmSpare ? "warmSpare" : "cold";
+  if (client.isMemoryFallback()) return "fallback";
+  if (authPrincipal.current() === null) return "signedOut";
+  if (client.holdsLock()) return "ready(owner)";
+  const epoch = client.currentEpoch();
+  const served = origin.windows.some(
+    (other) =>
+      other !== target &&
+      !other.closed &&
+      other.client?.holdsLock() &&
+      epoch !== null &&
+      other.client.currentEpoch() !== null &&
+      epochId(other.client.currentEpoch()!) === epochId(epoch),
+  );
+  return served ? "ready(peer)" : "idle";
+}
+
+export async function step(
+  origin: TraceOrigin,
+  target: TraceWindow,
+  event: string,
+  run: () => unknown,
+): Promise<Observation> {
+  const from = stateOf(origin, target);
+  const before = await observe(origin);
+  const previous = origin.active;
+  origin.active = target;
+  (globalThis as { window?: unknown }).window = target;
+  if (/^(boot|read|reload)/.test(event)) target.booted = true;
+  if (event === "close") target.closed = true;
+  try {
+    await run();
+    await settle();
+  } finally {
+    origin.active = previous;
+  }
+  const after = await observe(origin);
+  const writes = (Object.keys(after) as (keyof Observation)[])
+    .filter((key) => after[key] !== before[key])
+    .map((key) => `${key}=${after[key]}`);
+  origin.triples.push({
+    window: target.name,
+    from,
+    event,
+    to: stateOf(origin, target),
+    writes,
+  });
+  return after;
+}
+
+export function signedInState(principal: string, threadUnread = 0) {
+  return {
+    currentUser: { _id: principal },
+    threadUnread: { count: threadUnread },
+    pending: {},
+  };
+}
+
+export function metaPatches() {
+  return [
+    { op: "replace" as const, path: ["currentUser"], value: null },
+    { op: "replace" as const, path: ["threadUnread"], value: null },
+  ];
+}
+
+function hookTimeline(origin: TraceOrigin): () => void {
+  const onCreate = (key: unknown, row: { key?: string; value?: unknown }) => {
+    const name = typeof key === "string" ? key : row?.key;
+    if (name === "cacheOwner" || name === "currentUser")
+      origin.timeline.push(`idb:${name}=${principalOf(row?.value)}`);
+  };
+  const onUpdate = (
+    mods: Record<string, unknown>,
+    key: unknown,
+    row: { key?: string; value?: unknown },
+  ) => {
+    const name = typeof key === "string" ? key : row?.key;
+    if (name !== "cacheOwner" && name !== "currentUser") return;
+    const next =
+      "value" in mods
+        ? principalOf(mods.value)
+        : "value.principal" in mods
+          ? String(mods["value.principal"])
+          : principalOf(row?.value);
+    origin.timeline.push(`idb:${name}=${next}`);
+  };
+  db.meta.hook("creating", onCreate);
+  db.meta.hook("updating", onUpdate);
+  const originalDelete = db.delete.bind(db);
+  db.delete = ((...args: Parameters<typeof db.delete>) => {
+    origin.timeline.push("idb:delete");
+    return originalDelete(...args);
+  }) as typeof db.delete;
+  const Spawn = globalThis.Worker as unknown as new () => {
+    postMessage(message: unknown): void;
+  };
+  class TimelineWorker extends Spawn {
+    postMessage(message: unknown) {
+      const command = message as { type?: string; epoch?: CacheEpoch };
+      if (command?.type === "init" && command.epoch)
+        origin.timeline.push(`worker:init=${describeEpoch(command.epoch)}`);
+      super.postMessage(message);
+    }
+  }
+  (globalThis as { Worker?: unknown }).Worker = TimelineWorker;
+  return () => {
+    db.meta.hook("creating").unsubscribe(onCreate);
+    db.meta.hook("updating").unsubscribe(onUpdate);
+    db.delete = originalDelete;
+  };
+}

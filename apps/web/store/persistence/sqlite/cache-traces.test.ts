@@ -1,0 +1,516 @@
+import { afterAll, afterEach, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { db } from "../db";
+import { epochDirectory, SQLITE_EPOCH_STORAGE_KEY } from "./protocol";
+import { createSqliteWorkerClient } from "./worker-client";
+import { createIdbJournalBridge } from "./journal-bridge";
+import { authPrincipal } from "../../../lib/authPrincipal";
+import { AUTH_JWT_STORAGE_KEY } from "../../__tests__/fixtures/fakeAuthToken";
+import {
+  metaPatches,
+  observe,
+  openOrigin,
+  openWindow,
+  raceTimeout,
+  settle,
+  signedInState,
+  signIn,
+  startClient,
+  step,
+  type TraceOrigin,
+} from "./__tests__/trace-harness";
+
+const RECORDED = join(import.meta.dir, "__tests__", "cache-traces.json");
+const recording = process.env.TRACE_RECORD === "1";
+const recorded: Record<string, unknown> = recording
+  ? {}
+  : JSON.parse(readFileSync(RECORDED, "utf8"));
+const observed: Record<string, unknown> = {};
+
+let origin: TraceOrigin | null = null;
+
+afterEach(async () => {
+  await origin?.restore();
+  origin = null;
+});
+
+afterAll(() => {
+  if (recording)
+    writeFileSync(RECORDED, `${JSON.stringify(observed, null, 2)}\n`);
+});
+
+function record(name: string, extra: Record<string, unknown> = {}) {
+  const trace = {
+    triples: origin!.triples,
+    timeline: origin!.timeline,
+    ...extra,
+  };
+  observed[name] = trace;
+  if (!recording) expect(trace).toEqual(recorded[name] as typeof trace);
+}
+
+async function boot(client: {
+  setHydrating(value: boolean): void;
+  loadCache(keys?: readonly string[]): Promise<Record<string, any> | null>;
+}) {
+  client.setHydrating(true);
+  const loaded = await client.loadCache(["currentUser", "threadUnread"]);
+  client.setHydrating(false);
+  return loaded;
+}
+
+const outboxEntry = (id: string, accountId: string) => ({
+  id,
+  action: "sendMessage",
+  args: ["c1", "hello"],
+  ts: 100,
+  accountId,
+});
+
+test("cold boot, then warm boot in a new window", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "flush", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 3));
+    await c1.flushPersistence();
+  });
+  await step(origin, w1, "close", () => c1.close());
+  const w2 = await openWindow(origin);
+  const c2 = await startClient(origin, w2);
+  let loaded: Record<string, any> | null = null;
+  await step(origin, w2, "boot", async () => {
+    loaded = await boot(c2);
+  });
+  record("cold-then-warm-boot", { warmLoaded: loaded });
+});
+
+test("account switch in one window, as the principal boundary drives it", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "flush+outbox", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 1));
+    await c1.enqueueDispatch(outboxEntry("o1", "userA"));
+    await c1.flushPersistence();
+  });
+  await step(origin, w1, "signIn(userB)", () => signIn(origin!, "userB"));
+  await step(origin, w1, "purge(keep=null)", () =>
+    c1.purgeLocalCache({ reason: "left-account" }),
+  );
+  let loaded: Record<string, any> | null = null;
+  await step(origin, w1, "boot", async () => {
+    loaded = await boot(c1);
+  });
+  record("account-switch", { loadedAfterSwitch: loaded });
+});
+
+test("account switch without a purge: the boot alone detects the new principal", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "flush", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 1));
+    await c1.flushPersistence();
+  });
+  await step(origin, w1, "signIn(userB)", () => signIn(origin!, "userB"));
+  let loaded: Record<string, any> | null = null;
+  await step(origin, w1, "boot", async () => {
+    loaded = await boot(c1);
+  });
+  record("account-switch-boot-only", { loadedAfterSwitch: loaded });
+});
+
+test("sign-out, then sign-in again", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "flush+outbox", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 2));
+    await c1.enqueueDispatch(outboxEntry("o1", "userA"));
+    await c1.flushPersistence();
+  });
+  await step(origin, w1, "signOut", () => signIn(origin!, null));
+  await step(origin, w1, "purge(keep=null)", () =>
+    c1.purgeLocalCache({ reason: "left-account" }),
+  );
+  await step(origin, w1, "boot(signedOut)", () => boot(c1));
+  await step(origin, w1, "signIn(userA)", () => signIn(origin!, "userA"));
+  let loaded: Record<string, any> | null = null;
+  await step(origin, w1, "boot", async () => {
+    loaded = await boot(c1);
+  });
+  record("sign-out-sign-in", { loadedAfterSignIn: loaded });
+});
+
+test("same-account purge drops the outbox and pending entries today", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "flush+outbox+pending", async () => {
+    const state = {
+      ...signedInState("userA", 4),
+      pending: { "sessions:s1": { type: "include" } },
+    };
+    c1.writePatches(
+      [
+        ...metaPatches(),
+        {
+          op: "replace",
+          path: ["pending", "sessions:s1"],
+          value: { type: "include" },
+        },
+      ],
+      state,
+    );
+    await c1.enqueueDispatch(outboxEntry("o1", "userA"));
+    await c1.flushPersistence();
+  });
+  await step(origin, w1, "purge(keep=userA)", () =>
+    c1.purgeLocalCache({ keepPendingInputFor: "userA", reason: "reset" }),
+  );
+  await step(origin, w1, "boot", () => boot(c1));
+  record("same-account-purge");
+});
+
+test("two windows: the second becomes a peer of the first window's worker", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const w2 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  const c2 = await startClient(origin, w2);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "flush", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 5));
+    await c1.flushPersistence();
+  });
+  let peerLoaded: Record<string, any> | null = null;
+  await step(origin, w2, "boot", async () => {
+    peerLoaded = await boot(c2);
+  });
+  await step(origin, w1, "close", () => c1.close());
+  let afterHandoff: Record<string, any> | null = null;
+  await step(origin, w2, "read", async () => {
+    afterHandoff = await c2.loadCache(["threadUnread"]);
+  });
+  record("two-windows", { peerLoaded, afterHandoff });
+});
+
+test("a sibling purges for the same account: the other window follows the epoch", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const w2 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  const c2 = await startClient(origin, w2);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w2, "boot", () => boot(c2));
+  await step(origin, w1, "purge(keep=userA)", () =>
+    c1.purgeLocalCache({ keepPendingInputFor: "userA", reason: "reset" }),
+  );
+  let siblingLoaded: Record<string, any> | null = null;
+  await step(origin, w2, "read", async () => {
+    siblingLoaded = await c2.loadCache(["threadUnread"]);
+  });
+  record("sibling-purge", { siblingLoaded });
+});
+
+test("OPFS missing: memory fallback, IndexedDB owner kept", async () => {
+  origin = await openOrigin({ opfs: false });
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  let loaded: Record<string, any> | null = null;
+  await step(origin, w1, "flush+read", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 6));
+    await c1.flushPersistence();
+    loaded = await c1.loadCache(["threadUnread"]);
+  });
+  record("opfs-missing", { loaded });
+});
+
+test("epoch write fails (localStorage quota): memory fallback", async () => {
+  origin = await openOrigin();
+  origin.storageFault = "quota-on-write";
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  record("epoch-write-fails");
+});
+
+test("localStorage throws on every access", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  origin.storageFault = "throw-all";
+  let pendingError = "none";
+  await step(origin, w1, "persistPendingMessages", () => {
+    try {
+      c1.persistPendingMessageChanges(
+        {},
+        { c1: [{ _id: "m1", _clientId: "m1", content: "hi" }] },
+        "userA",
+      );
+    } catch (error) {
+      pendingError = (error as Error).name;
+    }
+  });
+  let purgeError = "none";
+  await step(origin, w1, "purge(keep=userA)", async () => {
+    try {
+      await c1.purgeLocalCache({ keepPendingInputFor: "userA" });
+    } catch (error) {
+      purgeError = (error as Error).name;
+    }
+  });
+  origin.storageFault = "none";
+  record("local-storage-throws", { pendingError, purgeError });
+});
+
+test("pending messages land in localStorage first, then IndexedDB", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  const journalKeys = () => {
+    const keys: string[] = [];
+    for (let i = 0; i < origin!.storage.length; i++) {
+      const key = origin!.storage.key(i)!;
+      if (key.startsWith("cast-pending-input"))
+        keys.push(key.split(":").slice(0, 3).join(":"));
+    }
+    return keys.toSorted();
+  };
+  c1.persistPendingMessageChanges(
+    {},
+    { c1: [{ _id: "m1", _clientId: "m1", content: "hi" }] },
+    "userA",
+  );
+  const synchronous = {
+    localStorage: journalKeys(),
+    idb: (await db.meta.where("key").startsWith("pendingInput:").count()) > 0,
+  };
+  await settle();
+  const settled = {
+    localStorage: journalKeys(),
+    idb: (await db.meta.where("key").startsWith("pendingInput:").count()) > 0,
+  };
+  record("pending-messages-homes", { synchronous, settled });
+});
+
+test("a failed flush commit rolls back and rotates the generation", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "flush", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 1));
+    await c1.flushPersistence();
+  });
+  const epoch = c1.currentEpoch()!;
+  const file = join(
+    origin.root,
+    epochDirectory(epoch).slice(1),
+    "cache.sqlite3",
+  );
+  const blocker = new Database(file);
+  blocker.exec("BEGIN EXCLUSIVE");
+  await step(origin, w1, "crashMidWrite", async () => {
+    c1.writePatches(
+      [...metaPatches(), { op: "replace", path: ["syncMeta"], value: null }],
+      { ...signedInState("userA", 2), syncMeta: { cursor: 9 } },
+    );
+    await c1.flushPersistence();
+  });
+  blocker.exec("ROLLBACK");
+  const g1 = new Database(file, { readonly: true });
+  const g1Meta = Object.fromEntries(
+    g1
+      .query<{ key: string; value: string }, []>("SELECT key, value FROM meta")
+      .all()
+      .map((row) => [row.key, JSON.parse(row.value)]),
+  );
+  g1.close();
+  blocker.close();
+  record("crash-mid-flush", {
+    g1ThreadUnread: g1Meta.threadUnread ?? null,
+    g1SyncMeta: g1Meta.syncMeta ?? null,
+  });
+});
+
+test("purge blocked by another IndexedDB connection: epoch advanced first, IndexedDB waits", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "outbox", () =>
+    c1.enqueueDispatch(outboxEntry("o1", "userA")),
+  );
+  const holder = await new Promise<IDBDatabase>((resolve) => {
+    const request = origin!.idb.open("codecast-durable-v1");
+    request.onsuccess = () => resolve(request.result);
+  });
+  holder.onversionchange = () => {};
+  let purgeOutcome: unknown = null;
+  await step(origin, w1, "signOut+purge(blocked)", async () => {
+    signIn(origin!, null);
+    purgeOutcome = await raceTimeout(
+      c1.purgeLocalCache({ reason: "left-account" }),
+      300,
+    );
+  });
+  holder.close();
+  await settle(20);
+  const w2 = await openWindow(origin);
+  signIn(origin, "userA");
+  const c2 = await startClient(origin, w2);
+  await step(origin, w2, "reload+boot", () => boot(c2));
+  record("purge-blocked", { purgeOutcome });
+});
+
+test("IndexedDB missing: the journal throws and SQLite still serves", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  const missing = {
+    open: () => {
+      throw new DOMException("IndexedDB disabled", "InvalidStateError");
+    },
+    deleteDatabase: () => {
+      throw new DOMException("IndexedDB disabled", "InvalidStateError");
+    },
+    cmp: () => 0,
+  };
+  db.close({ disableAutoOpen: false });
+  Object.assign((db as unknown as { _deps: object })._deps, {
+    indexedDB: missing,
+  });
+  let outcome: unknown = null;
+  await step(origin, w1, "boot(idbUnavailable)", async () => {
+    outcome = await raceTimeout(
+      boot(c1).then(
+        (value) => ({ resolved: value }),
+        (error: Error) => ({ rejected: error.name }),
+      ),
+      500,
+    );
+  });
+  record("idb-unavailable", { outcome });
+});
+
+test("localStorage cleared in another window (storage event with a null key)", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  const token = origin.storage.getItem(AUTH_JWT_STORAGE_KEY) ?? null;
+  await step(origin, w1, "localStorageCleared(key=null)", async () => {
+    origin!.active = null;
+    origin!.storage.clear();
+    if (token) origin!.storage.setItem(AUTH_JWT_STORAGE_KEY, token);
+    authPrincipal.check();
+  });
+  let loaded: Record<string, any> | null = null;
+  await step(origin, w1, "read", async () => {
+    loaded = await c1.loadCache(["threadUnread"]);
+  });
+  record("local-storage-cleared", { loaded });
+});
+
+test("localStorage cleared, then another account boots: the file name is reused", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot", () => boot(c1));
+  await step(origin, w1, "flush", async () => {
+    c1.writePatches(metaPatches(), signedInState("userA", 8));
+    await c1.flushPersistence();
+  });
+  await step(origin, w1, "close", () => c1.close());
+  await step(origin, w1, "localStorageCleared(key=null)", () => {
+    origin!.active = null;
+    origin!.storage.clear();
+    signIn(origin!, "userB");
+  });
+  const w2 = await openWindow(origin);
+  const c2 = await startClient(origin, w2);
+  let loaded: Record<string, any> | null = null;
+  await step(origin, w2, "boot", async () => {
+    loaded = await boot(c2);
+  });
+  record("local-storage-cleared-file-reuse", { loaded });
+});
+
+test("mixed schema versions ping-pong the account epoch", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  await step(origin, w1, "boot(v116)", () => boot(c1));
+  const storage = origin.storage;
+  const newer = createSqliteWorkerClient({
+    auth: authPrincipal,
+    schemaVersion: 117,
+    epochStore: {
+      read: () => {
+        const raw = storage.getItem(SQLITE_EPOCH_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      },
+      write: (epoch) => {
+        storage.setItem(SQLITE_EPOCH_STORAGE_KEY, JSON.stringify(epoch));
+        return true;
+      },
+    },
+    locks: null,
+    channelTransport: null,
+    spawnWorker: () => {
+      throw new Error("unused");
+    },
+    opfsSupported: () => false,
+    journal: createIdbJournalBridge(),
+  });
+  const w2 = await openWindow(origin);
+  w2.client = newer;
+  await step(origin, w2, "boot(v117 tab writes its epoch)", () => {
+    storage.setItem(
+      SQLITE_EPOCH_STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 117,
+        accountEpoch: 2,
+        generation: 1,
+        principal: "userA",
+        updatedAt: 1,
+      }),
+    );
+  });
+  await step(origin, w1, "read(v116)", () => c1.loadCache(["threadUnread"]));
+  record("mixed-schema");
+});
+
+test("IndexedDB open never settles: boot waits on it", async () => {
+  origin = await openOrigin();
+  const w1 = await openWindow(origin);
+  const c1 = await startClient(origin, w1);
+  const stalled = {
+    open: () => ({}) as IDBOpenDBRequest,
+    deleteDatabase: () => ({}) as IDBOpenDBRequest,
+    databases: async () => [],
+    cmp: () => 0,
+  };
+  db.close({ disableAutoOpen: false });
+  Object.assign((db as unknown as { _deps: object })._deps, {
+    indexedDB: stalled,
+  });
+  let outcome: unknown = null;
+  const run = raceTimeout(boot(c1), 500);
+  await step(origin, w1, "boot(idbStalled)", async () => {
+    outcome = await run;
+  });
+  record("idb-stalled", { outcome });
+});
