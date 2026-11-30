@@ -9,11 +9,11 @@ import { applySqueeze } from "../useSqueezeToFit";
 
 const web = join(import.meta.dir, "..", "..");
 const css = readFileSync(join(web, "app/globals.css"), "utf8");
-const view = readFileSync(
-  join(web, "components/conversation-view.tsx"),
+const headerView = readFileSync(
+  join(web, "components/conversation/conversation-header.tsx"),
   "utf8",
 );
-// ConversationView owns the squeeze hook; the head row it measures is drawn
+// ConversationHeader owns the squeeze hook; the head row it measures is drawn
 // by ConversationHeaderBar.
 const headerBar = readFileSync(
   join(web, "components/conversation/ConversationHeaderBar.tsx"),
@@ -60,7 +60,7 @@ describe("conversation header squeeze", () => {
 
   test("the deepest level releases the title floor instead of wrapping", () => {
     const max = Number(
-      view.match(/useSqueezeToFit\(squeezeRowRef, (\d+)\)/)?.[1],
+      headerView.match(/useSqueezeToFit\(squeezeRowRef, (\d+)\)/)?.[1],
     );
     expect(max).toBeGreaterThan(0);
     const deepest = new RegExp(

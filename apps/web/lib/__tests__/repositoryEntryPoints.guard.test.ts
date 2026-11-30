@@ -16,7 +16,7 @@ test("Code is reachable from the main rail and command menu", () => {
 
 test("session branch opens the internal browser and object pages expose related code", () => {
   for (const file of [
-    "components/conversation-view.tsx",
+    "components/conversation/conversation-header.tsx",
     "components/inbox/SessionCardView.tsx",
   ])
     expect(read(file)).toMatch(/<BranchCodeLink\s+session=/);

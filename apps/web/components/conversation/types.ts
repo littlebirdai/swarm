@@ -88,6 +88,7 @@ export type Message = {
 export type ConversationData = {
   _id: Id<"conversations">;
   user_id?: string;
+  owner_device_id?: string | null;
   is_own?: boolean;
   access_level?: "owner" | "team" | "shared";
   title?: string;
