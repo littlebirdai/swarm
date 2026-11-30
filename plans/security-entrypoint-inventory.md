@@ -1,21 +1,21 @@
 # Public entrypoint inventory
 
-Generated 2026-11-30T18:48:03.166Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-11-30T19:33:35.510Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-11-30T18:48:03.166Z |
+| generatedAt | 2026-11-30T19:33:35.510Z |
 | files | 1052 |
-| functions | 3263 |
-| public | 1896 |
+| functions | 3262 |
+| public | 1895 |
 | internal | 1367 |
-| byKind | {"query":758,"mutation":944,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1284,"token":40,"mixed":234,"anonymous":338} |
-| unresolved | 740 |
-| unresolvedByRisk | {"high":481,"medium":259,"low":0} |
-| publicWithoutTests | 1110 |
+| byKind | {"query":758,"mutation":943,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1284,"token":40,"mixed":234,"anonymous":337} |
+| unresolved | 739 |
+| unresolvedByRisk | {"high":480,"medium":259,"low":0} |
+| publicWithoutTests | 1109 |
 | httpRoutes | 99 |
-| openCells | 3371 |
+| openCells | 3365 |
 
 ## Unresolved public rows, highest risk first
 
@@ -325,8 +325,7 @@ Generated 2026-11-30T18:48:03.166Z by apps/server/scripts/security-inventory.ts.
 | high | pendingMessages.sendMessageToSession | mutation | authenticated | conversations,_storage | authenticated caller, takes ids for conversations,_storage with no visible resource judge | 6 |
 | high | pendingMessages.sendMessageV2 | mutation | authenticated | conversations,_storage | authenticated caller, takes ids for conversations,_storage with no visible resource judge | 11 |
 | high | permissionRules.remove | mutation | authenticated | permission_rules | authenticated caller, takes ids for permission_rules with no visible resource judge | 0 |
-| high | permissions.cancelPendingPermissions | mutation | anonymous |  | no authentication or token check visible in the handler | 0 |
-| high | permissions.cancelPermissionRequest | mutation | anonymous | pending_permissions | no authentication or token check visible in the handler | 1 |
+| high | permissions.cancelPermissionRequest | mutation | anonymous | pending_permissions | no authentication or token check visible in the handler | 2 |
 | high | prGuides.write | action | authenticated | pull_requests | authenticated caller, takes ids for pull_requests with no visible resource judge | 0 |
 | high | projectSources.webAddSource | mutation | authenticated | projects | authenticated caller, takes ids for projects with no visible resource judge | 1 |
 | high | projectUpdates.webComment | mutation | authenticated | project_updates | authenticated caller, takes ids for project_updates with no visible resource judge | 0 |

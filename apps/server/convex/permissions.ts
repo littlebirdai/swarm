@@ -91,57 +91,6 @@ export const finishEdgePromptAnswer = internalMutation({
   handler: finishPromptAnswer,
 });
 
-export const cancelPendingPermissions = mutation({
-  args: {
-    session_id: v.string(),
-    // Only cancel records created at or before this timestamp. Guards against
-    // a race where the daemon triggers cancellation on transition out of
-    // permission_blocked, but Claude Code emits a fresh permission_prompt for
-    // the next tool while the cancel is in flight. Without this guard, the
-    // cancel mutation could land after the new record is inserted and
-    // erroneously cancel it.
-    created_before: v.optional(v.number()),
-    api_token: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const auth = await verifyDeviceApiToken(ctx, args.api_token);
-    if (!auth) return 0;
-    const cutoff = args.created_before ?? Date.now();
-    const pending = await ctx.db
-      .query("pending_permissions")
-      .withIndex("by_session", (q) => q.eq("session_id", args.session_id))
-      .filter((q) =>
-        q.and(
-          q.eq(q.field("status"), "pending"),
-          q.lte(q.field("created_at"), cutoff),
-        ),
-      )
-      .collect();
-
-    let cancelled = 0;
-    for (const p of pending) {
-      const conv = await ctx.db.get(p.conversation_id);
-      if (
-        p.fenced_prompt_id !== undefined ||
-        conv?.user_id !== auth.userId ||
-        conv.owner_device_id !== auth.deviceId
-      )
-        continue;
-      if (
-        await settleCard(ctx, p, {
-          status: "cancelled",
-          answer: { type: "cancel" },
-          settled_by: { kind: "system", reason: "agent_cancelled" },
-        })
-      ) {
-        await settlePermissionProposals(ctx, p, "cancelled");
-        cancelled++;
-      }
-    }
-    return cancelled;
-  },
-});
-
 export const listOwnedPromptCards = query({
   args: {
     conversation_id: v.id("conversations"),

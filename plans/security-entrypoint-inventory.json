@@ -1,13 +1,13 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T18:48:03.166Z",
+    "generatedAt": "2026-11-30T19:33:35.510Z",
     "files": 1052,
-    "functions": 3263,
-    "public": 1896,
+    "functions": 3262,
+    "public": 1895,
     "internal": 1367,
     "byKind": {
       "query": 758,
-      "mutation": 944,
+      "mutation": 943,
       "action": 128,
       "httpAction": 66
     },
@@ -15,17 +15,17 @@
       "authenticated": 1284,
       "token": 40,
       "mixed": 234,
-      "anonymous": 338
+      "anonymous": 337
     },
-    "unresolved": 740,
+    "unresolved": 739,
     "unresolvedByRisk": {
-      "high": 481,
+      "high": 480,
       "medium": 259,
       "low": 0
     },
-    "publicWithoutTests": 1110,
+    "publicWithoutTests": 1109,
     "httpRoutes": 99,
-    "openCells": 3371
+    "openCells": 3365
   },
   "roles": [
     "anonymous",
@@ -52647,28 +52647,6 @@
       "line": 157
     },
     {
-      "id": "permissions.cancelPendingPermissions",
-      "module": "permissions",
-      "name": "cancelPendingPermissions",
-      "ctor": "mutation",
-      "kind": "mutation",
-      "exposure": "public",
-      "authClass": "anonymous",
-      "auth": [],
-      "judges": [],
-      "tokens": [],
-      "quota": [],
-      "revocation": [],
-      "takesIds": [],
-      "readsCtxAuth": false,
-      "status": "unresolved",
-      "risk": "high",
-      "reason": "no authentication or token check visible in the handler",
-      "testedBy": [],
-      "routes": [],
-      "line": 94
-    },
-    {
       "id": "permissions.cancelPermissionRequest",
       "module": "permissions",
       "name": "cancelPermissionRequest",
@@ -52689,6 +52667,7 @@
       "risk": "high",
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [
+        "apps/cli/src/approval-policy-trace.test.ts",
         "apps/server/convex/fenced-permission-card.test.ts"
       ],
       "routes": [],
@@ -52786,7 +52765,7 @@
         "apps/web/components/org/OrgChart.closeProposal.mount.test.tsx"
       ],
       "routes": [],
-      "line": 166
+      "line": 115
     },
     {
       "id": "permissions.listOwnedPromptCards",
@@ -52812,7 +52791,7 @@
         "apps/server/convex/fenced-permission-card.test.ts"
       ],
       "routes": [],
-      "line": 145
+      "line": 94
     },
     {
       "id": "permissions.nextEdgePromptAnswer",
@@ -102904,22 +102883,6 @@
       }
     },
     {
-      "id": "permissions.cancelPendingPermissions",
-      "cells": {
-        "anonymous": "unresolved",
-        "owner": "unresolved",
-        "teammate": "unresolved",
-        "admin": "unresolved",
-        "other_team": "unresolved",
-        "revoked_member": "unresolved",
-        "share_guest": "n/a",
-        "wrong_table_id": "n/a",
-        "expired_or_wrong_purpose_token": "n/a",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
       "id": "permissions.cancelPermissionRequest",
       "cells": {
         "anonymous": "tested",
@@ -116453,12 +116416,6 @@
     "permissionRules.remove × other_team",
     "permissionRules.remove × revoked_member",
     "permissionRules.remove × wrong_table_id",
-    "permissions.cancelPendingPermissions × anonymous",
-    "permissions.cancelPendingPermissions × owner",
-    "permissions.cancelPendingPermissions × teammate",
-    "permissions.cancelPendingPermissions × admin",
-    "permissions.cancelPendingPermissions × other_team",
-    "permissions.cancelPendingPermissions × revoked_member",
     "permissions.cancelPermissionRequest × teammate",
     "permissions.cancelPermissionRequest × admin",
     "permissions.cancelPermissionRequest × other_team",

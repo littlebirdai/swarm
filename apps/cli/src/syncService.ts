@@ -3048,23 +3048,6 @@ export class SyncService {
     });
   }
 
-  async cancelPendingPermissions(
-    sessionId: string,
-    createdBefore?: number,
-  ): Promise<number> {
-    return this.guarded(async () => {
-      const cancelled = await this.mutate(
-        "permissions:cancelPendingPermissions" as any,
-        {
-          session_id: sessionId,
-          ...(createdBefore !== undefined && { created_before: createdBefore }),
-          api_token: this.apiToken,
-        },
-      );
-      return Number(cancelled) || 0;
-    });
-  }
-
   async getMinCliVersion(): Promise<string | null> {
     try {
       const version = await this.client.query(

@@ -9007,12 +9007,12 @@ async function switchConversationBackend(
           ]);
       },
       stop: async () => {
+        const { registeredUnfencedApproval } =
+          await import("./execution/approval-decision-client.js");
+        await registeredUnfencedApproval(conversationId)
+          ?.end()
+          .catch(() => {});
         await stopLocalSessionBackends(conversationId, sessionId);
-        // A permission prompt the old process held has nobody to answer it now: its card closes, and
-        // the resumed Claude asks again if it still needs the call.
-        await syncServiceRef
-          ?.cancelPendingPermissions(sessionId, Date.now())
-          .catch(() => 0);
       },
       startSdk: async () => {
         if (agent === "grok") {
