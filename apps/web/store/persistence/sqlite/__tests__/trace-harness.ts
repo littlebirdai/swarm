@@ -112,6 +112,15 @@ function sharedOriginStorage(origin: TraceOrigin): Storage {
       announce(null, null, null);
     },
   };
+  origin.hideEpoch = <T>(read: () => T): T => {
+    const stored = map.get(SQLITE_EPOCH_STORAGE_KEY);
+    map.delete(SQLITE_EPOCH_STORAGE_KEY);
+    try {
+      return read();
+    } finally {
+      if (stored !== undefined) map.set(SQLITE_EPOCH_STORAGE_KEY, stored);
+    }
+  };
   return storage;
 }
 
@@ -120,6 +129,7 @@ export type TraceOrigin = {
   active: TraceWindow | null;
   storageFault: StorageFault;
   storage: Storage;
+  hideEpoch<T>(read: () => T): T;
   idb: IDBFactory;
   root: string;
   worker: ReturnType<typeof installBrowserSqliteWorker>;
@@ -372,17 +382,17 @@ export function stateOf(origin: TraceOrigin, target: TraceWindow): string {
   if (client.isMemoryFallback()) return "fallback";
   if (authPrincipal.current() === null) return "signedOut";
   if (client.holdsLock()) return "ready(owner)";
-  const epoch = client.currentEpoch();
+  const attached = origin.hideEpoch(() => client.currentEpoch());
+  if (!attached) return "idle";
   const served = origin.windows.some(
     (other) =>
       other !== target &&
       !other.closed &&
       other.client?.holdsLock() &&
-      epoch !== null &&
-      other.client.currentEpoch() !== null &&
-      epochId(other.client.currentEpoch()!) === epochId(epoch),
+      epochId(origin.hideEpoch(() => other.client!.currentEpoch())!) ===
+        epochId(attached),
   );
-  return served ? "ready(peer)" : "idle";
+  return served ? "ready(peer)" : "waiting";
 }
 
 export async function step(

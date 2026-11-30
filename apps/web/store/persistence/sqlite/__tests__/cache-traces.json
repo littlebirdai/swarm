@@ -428,7 +428,7 @@
         "window": "w1",
         "from": "ready(owner)",
         "event": "purge(keep=userA)",
-        "to": "ready(peer)",
+        "to": "idle",
         "writes": ["epoch=v116-a2-g1:userA", "sqliteOwner=-"]
       },
       {
@@ -831,14 +831,14 @@
       },
       {
         "window": "w1",
-        "from": "ready(peer)",
+        "from": "idle",
         "event": "read(v116)",
         "to": "ready(owner)",
         "writes": ["epoch=v116-a3-g1:userA"]
       },
       {
         "window": "w2",
-        "from": "ready(peer)",
+        "from": "idle",
         "event": "read(v117)",
         "to": "ready(owner)",
         "writes": ["epoch=v117-a4-g1:userA"]
