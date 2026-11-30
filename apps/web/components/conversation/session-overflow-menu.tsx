@@ -60,7 +60,6 @@ function startSessionHuddle(conversationId: string) {
 
 export interface SessionOverflowMenuProps {
   conversation: ConversationData;
-  guest: boolean;
   isOwner: boolean;
   effectiveIsOwner: boolean;
   modernStyle: boolean;
@@ -104,7 +103,6 @@ export interface SessionOverflowMenuProps {
 
 export function SessionOverflowMenu({
   conversation,
-  guest,
   isOwner,
   effectiveIsOwner,
   modernStyle,
@@ -246,7 +244,7 @@ export function SessionOverflowMenu({
           Copy link
           <MenuKeyCaps action="conv.copyLink" />
         </DropdownMenuItem>
-        {!guest && conversation?.short_id && (
+        {conversation?.short_id && (
           <DropdownMenuItem
             onSelect={() => {
               setTimeout(() => {
@@ -273,7 +271,7 @@ export function SessionOverflowMenu({
             <span className="modern:font-mono">{conversation.short_id}</span>)
           </DropdownMenuItem>
         )}
-        {!guest && tmuxSession && (
+        {tmuxSession && (
           <DropdownMenuItem onSelect={() => setTimeout(onCopyTmuxAttach)}>
             <svg
               className="w-3 h-3 mr-1.5"
@@ -291,7 +289,7 @@ export function SessionOverflowMenu({
             Copy tmux attach
           </DropdownMenuItem>
         )}
-        {!guest && simpleViewPref && conversation?.git_branch && (
+        {simpleViewPref && conversation?.git_branch && (
           <DropdownMenuItem
             onSelect={() => {
               setTimeout(() => {
@@ -374,7 +372,7 @@ export function SessionOverflowMenu({
             </DropdownMenuItem>
           </>
         )}
-        {!guest && chatOn && (
+        {chatOn && (
           <DropdownMenuItem
             onSelect={() =>
               setTimeout(() =>
@@ -389,7 +387,7 @@ export function SessionOverflowMenu({
             Send to chat
           </DropdownMenuItem>
         )}
-        {!guest && <CloudAgentMenuItems actions={cloudAgentActions} />}
+        <CloudAgentMenuItems actions={cloudAgentActions} />
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
           View
@@ -410,13 +408,11 @@ export function SessionOverflowMenu({
           </svg>
           Search in conversation
         </DropdownMenuItem>
-        {!guest && (
-          <DropdownMenuItem onSelect={() => setTimeout(onOpenAskPanel)}>
-            <PaletteAsk className="w-3 h-3 mr-1.5" />
-            Ask this session…
-            <MenuKeyCaps action="conv.ask" />
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuItem onSelect={() => setTimeout(onOpenAskPanel)}>
+          <PaletteAsk className="w-3 h-3 mr-1.5" />
+          Ask this session…
+          <MenuKeyCaps action="conv.ask" />
+        </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <DensityIcon className="w-3 h-3 mr-1.5" />
@@ -424,14 +420,10 @@ export function SessionOverflowMenu({
             <MenuKeyCaps action="conv.cycleDensity" />
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-72">
-            <DensityMenuOptions
-              density={density}
-              setDensity={onSetDensity}
-              guest={guest}
-            />
+            <DensityMenuOptions density={density} setDensity={onSetDensity} />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        {filePathBase && !guest && (
+        {filePathBase && (
           <DropdownMenuItem
             onSelect={() =>
               setTimeout(() =>
@@ -453,13 +445,9 @@ export function SessionOverflowMenu({
             <MenuKeyCaps action="conv.toggleThinking" />
           </DropdownMenuItem>
         )}
-        {!guest && (
-          <DropdownMenuItem onClick={onToggleStickyHeaders}>
-            {stickyDisabled
-              ? "Enable sticky headers"
-              : "Disable sticky headers"}
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuItem onClick={onToggleStickyHeaders}>
+          {stickyDisabled ? "Enable sticky headers" : "Disable sticky headers"}
+        </DropdownMenuItem>
         {minimalStyle && (
           <DropdownMenuItem onClick={onToggleSessionContext}>
             {showSessionContext
@@ -467,7 +455,7 @@ export function SessionOverflowMenu({
               : "Show schedule and plan"}
           </DropdownMenuItem>
         )}
-        {!guest && conversation.git_branch && (
+        {conversation.git_branch && (
           <DropdownMenuItem onClick={onToggleDiff}>
             {diffExpanded ? "Hide git diff" : "Show git diff"}
             <MenuKeyCaps action="conv.toggleDiff" />
@@ -482,7 +470,7 @@ export function SessionOverflowMenu({
             <SessionAccountLine conversationId={conversation?._id} />
           </>
         )}
-        {!guest && callsAvailable && conversation?._id && (
+        {callsAvailable && conversation?._id && (
           <DropdownMenuItem
             onSelect={() => {
               startSessionHuddle(String(conversation._id));
@@ -562,7 +550,7 @@ export function SessionOverflowMenu({
               : "Pin to public profile"}
           </DropdownMenuItem>
         )}
-        {!guest && conversation?._id && (
+        {conversation?._id && (
           <HeaderPinMenuItem sessionId={conversation._id} />
         )}
         {effectiveIsOwner && hasLocalAgent && (
@@ -599,92 +587,91 @@ export function SessionOverflowMenu({
             Model, agent, fork, hand off…
           </DropdownMenuItem>
         )}
-        {!guest &&
-          (parentLinkId ||
-            handedOffFrom ||
-            handedOffTo ||
-            conversation.forked_from_details ||
-            (conversation.fork_children?.length ?? 0) > 0 ||
-            conversation.forked_from) && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
-                Lineage
-              </DropdownMenuLabel>
-              {parentLinkId && (
-                <DropdownMenuItem asChild>
-                  <Link href={convLink(parentLinkId)}>
-                    View parent conversation
-                  </Link>
-                </DropdownMenuItem>
-              )}
-              {handedOffFrom && (
-                <DropdownMenuItem asChild>
-                  <HandoffSessionLink
-                    details={handedOffFrom}
-                    compact
-                    convLink={convLink}
-                    navigateToSession={navigateToSession}
-                    className="flex items-center gap-1.5"
+        {(parentLinkId ||
+          handedOffFrom ||
+          handedOffTo ||
+          conversation.forked_from_details ||
+          (conversation.fork_children?.length ?? 0) > 0 ||
+          conversation.forked_from) && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
+              Lineage
+            </DropdownMenuLabel>
+            {parentLinkId && (
+              <DropdownMenuItem asChild>
+                <Link href={convLink(parentLinkId)}>
+                  View parent conversation
+                </Link>
+              </DropdownMenuItem>
+            )}
+            {handedOffFrom && (
+              <DropdownMenuItem asChild>
+                <HandoffSessionLink
+                  details={handedOffFrom}
+                  compact
+                  convLink={convLink}
+                  navigateToSession={navigateToSession}
+                  className="flex items-center gap-1.5"
+                >
+                  <ArrowRightLeft className="w-3 h-3 shrink-0 text-sol-cyan" />
+                  <span className="shrink-0">Handed off from</span>
+                </HandoffSessionLink>
+              </DropdownMenuItem>
+            )}
+            {handedOffTo && (
+              <DropdownMenuItem asChild>
+                <HandoffSessionLink
+                  details={handedOffTo}
+                  compact
+                  convLink={convLink}
+                  navigateToSession={navigateToSession}
+                  className="flex items-center gap-1.5"
+                >
+                  <ArrowRightLeft className="w-3 h-3 shrink-0 text-sol-cyan" />
+                  <span className="shrink-0">Continued in</span>
+                </HandoffSessionLink>
+              </DropdownMenuItem>
+            )}
+            {conversation.forked_from_details && (
+              <DropdownMenuItem asChild>
+                <Link
+                  href={
+                    conversation.forked_from_details.share_token
+                      ? `/share/${conversation.forked_from_details.share_token}`
+                      : convLink(
+                          conversation.forked_from_details.conversation_id,
+                        )
+                  }
+                >
+                  <svg
+                    className="w-3 h-3 mr-1.5 text-purple-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
                   >
-                    <ArrowRightLeft className="w-3 h-3 shrink-0 text-sol-cyan" />
-                    <span className="shrink-0">Handed off from</span>
-                  </HandoffSessionLink>
-                </DropdownMenuItem>
-              )}
-              {handedOffTo && (
-                <DropdownMenuItem asChild>
-                  <HandoffSessionLink
-                    details={handedOffTo}
-                    compact
-                    convLink={convLink}
-                    navigateToSession={navigateToSession}
-                    className="flex items-center gap-1.5"
-                  >
-                    <ArrowRightLeft className="w-3 h-3 shrink-0 text-sol-cyan" />
-                    <span className="shrink-0">Continued in</span>
-                  </HandoffSessionLink>
-                </DropdownMenuItem>
-              )}
-              {conversation.forked_from_details && (
-                <DropdownMenuItem asChild>
-                  <Link
-                    href={
-                      conversation.forked_from_details.share_token
-                        ? `/share/${conversation.forked_from_details.share_token}`
-                        : convLink(
-                            conversation.forked_from_details.conversation_id,
-                          )
-                    }
-                  >
-                    <svg
-                      className="w-3 h-3 mr-1.5 text-purple-400"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"
-                      />
-                    </svg>
-                    Forked from @{conversation.forked_from_details.username}
-                  </Link>
-                </DropdownMenuItem>
-              )}
-              {((conversation.fork_children &&
-                conversation.fork_children.length > 0) ||
-                conversation.forked_from) && (
-                <DropdownMenuItem onClick={onToggleMap}>
-                  <Split className="w-3 h-3 mr-1.5 text-sol-cyan" />
-                  Branch map
-                  <MenuKeyCaps action="conv.toggleTree" />
-                </DropdownMenuItem>
-              )}
-            </>
-          )}
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"
+                    />
+                  </svg>
+                  Forked from @{conversation.forked_from_details.username}
+                </Link>
+              </DropdownMenuItem>
+            )}
+            {((conversation.fork_children &&
+              conversation.fork_children.length > 0) ||
+              conversation.forked_from) && (
+              <DropdownMenuItem onClick={onToggleMap}>
+                <Split className="w-3 h-3 mr-1.5 text-sol-cyan" />
+                Branch map
+                <MenuKeyCaps action="conv.toggleTree" />
+              </DropdownMenuItem>
+            )}
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-mark uppercase tracking-wide text-sol-text-dim">
           Stats
@@ -698,53 +685,52 @@ export function SessionOverflowMenu({
           }
           messageCount={conversation.message_count}
         />
-        {!guest &&
-          ((conversation.fork_count ?? 0) > 0 ||
-            (conversation.fork_children?.length ?? 0) > 0 ||
-            (conversation.compaction_count ?? 0) > 0 ||
-            subagentMenuItems) && (
-            <>
-              {((conversation.fork_count ?? 0) > 0 ||
-                (conversation.fork_children?.length ?? 0) > 0) && (
-                <DropdownMenuItem disabled>
-                  <Split className="w-3 h-3 mr-1.5 text-sol-cyan" />
-                  {conversation.fork_count ||
-                    conversation.fork_children?.length ||
-                    0}{" "}
-                  fork
-                  {(conversation.fork_count ||
-                    conversation.fork_children?.length ||
-                    0) === 1
-                    ? ""
-                    : "s"}
-                </DropdownMenuItem>
-              )}
-              {(conversation.compaction_count ?? 0) > 0 && (
-                <DropdownMenuItem disabled>
-                  <svg
-                    className="w-3 h-3 mr-1.5 text-amber-500"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-                    />
-                  </svg>
-                  {conversation.compaction_count} compaction
-                  {conversation.compaction_count === 1 ? "" : "s"}
-                </DropdownMenuItem>
-              )}
-              {subagentMenuItems}
-            </>
-          )}
-        {!guest && conversation?._id && (
+        {((conversation.fork_count ?? 0) > 0 ||
+          (conversation.fork_children?.length ?? 0) > 0 ||
+          (conversation.compaction_count ?? 0) > 0 ||
+          subagentMenuItems) && (
+          <>
+            {((conversation.fork_count ?? 0) > 0 ||
+              (conversation.fork_children?.length ?? 0) > 0) && (
+              <DropdownMenuItem disabled>
+                <Split className="w-3 h-3 mr-1.5 text-sol-cyan" />
+                {conversation.fork_count ||
+                  conversation.fork_children?.length ||
+                  0}{" "}
+                fork
+                {(conversation.fork_count ||
+                  conversation.fork_children?.length ||
+                  0) === 1
+                  ? ""
+                  : "s"}
+              </DropdownMenuItem>
+            )}
+            {(conversation.compaction_count ?? 0) > 0 && (
+              <DropdownMenuItem disabled>
+                <svg
+                  className="w-3 h-3 mr-1.5 text-amber-500"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+                  />
+                </svg>
+                {conversation.compaction_count} compaction
+                {conversation.compaction_count === 1 ? "" : "s"}
+              </DropdownMenuItem>
+            )}
+            {subagentMenuItems}
+          </>
+        )}
+        {conversation?._id && (
           <ConversationTaskStatsMenuItem conversationId={conversation._id} />
         )}
-        {!guest && latestUsage && (
+        {latestUsage && (
           <>
             <DropdownMenuSeparator />
             <div className="px-2 py-1.5">

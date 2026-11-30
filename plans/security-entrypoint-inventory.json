@@ -1,12 +1,12 @@
 {
   "summary": {
-    "generatedAt": "2026-11-30T08:34:58.385Z",
-    "files": 1034,
-    "functions": 3252,
-    "public": 1890,
+    "generatedAt": "2026-11-30T10:37:19.203Z",
+    "files": 1035,
+    "functions": 3251,
+    "public": 1889,
     "internal": 1362,
     "byKind": {
-      "query": 756,
+      "query": 755,
       "mutation": 940,
       "action": 128,
       "httpAction": 66
@@ -14,7 +14,7 @@
     "byAuthClass": {
       "authenticated": 1287,
       "token": 40,
-      "mixed": 235,
+      "mixed": 234,
       "anonymous": 328
     },
     "unresolved": 733,
@@ -23,9 +23,9 @@
       "medium": 255,
       "low": 0
     },
-    "publicWithoutTests": 1102,
+    "publicWithoutTests": 1101,
     "httpRoutes": 99,
-    "openCells": 3309
+    "openCells": 3307
   },
   "roles": [
     "anonymous",
@@ -17741,7 +17741,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 142
+      "line": 139
     },
     {
       "id": "conversationLookup.getConversationMention",
@@ -17769,38 +17769,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 394
-    },
-    {
-      "id": "conversationLookup.getConversationMeta",
-      "module": "conversationLookup",
-      "name": "getConversationMeta",
-      "ctor": "query",
-      "kind": "query",
-      "exposure": "public",
-      "authClass": "mixed",
-      "auth": [
-        "getAuthUserId",
-        "caller"
-      ],
-      "judges": [
-        "checkConversationAccess"
-      ],
-      "tokens": [
-        "share_token"
-      ],
-      "quota": [],
-      "revocation": [],
-      "takesIds": [
-        "conversations"
-      ],
-      "readsCtxAuth": false,
-      "status": "resolved",
-      "risk": "none",
-      "reason": "judged by checkConversationAccess",
-      "testedBy": [],
-      "routes": [],
-      "line": 313
+      "line": 310
     },
     {
       "id": "conversationLookup.getConversationsBySessionIds",
@@ -17824,7 +17793,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 421
+      "line": 337
     },
     {
       "id": "conversationLookup.getSessionLinks",
@@ -17853,7 +17822,7 @@
         "apps/server/convex/share-link-expiry.test.ts"
       ],
       "routes": [],
-      "line": 265
+      "line": 262
     },
     {
       "id": "conversationLookup.resolveConversation",
@@ -17882,7 +17851,7 @@
         "apps/web/components/__tests__/conversation.degrade.test.tsx"
       ],
       "routes": [],
-      "line": 252
+      "line": 249
     },
     {
       "id": "conversationLookup.webGet",
@@ -17920,7 +17889,7 @@
         "apps/web/lib/remarkEntityCards.test.tsx"
       ],
       "routes": [],
-      "line": 32
+      "line": 29
     },
     {
       "id": "conversationMessages.copyAllMessages",
@@ -19073,7 +19042,7 @@
         "apps/web/components/conversation/__tests__/session-overflow-menu.mount.test.tsx"
       ],
       "routes": [],
-      "line": 365
+      "line": 367
     },
     {
       "id": "conversationReads.getConversationToolStats",
@@ -19103,7 +19072,7 @@
       "reason": "judged by checkConversationAccess",
       "testedBy": [],
       "routes": [],
-      "line": 424
+      "line": 426
     },
     {
       "id": "conversationReads.getConversationWithMeta",
@@ -19178,7 +19147,7 @@
         "apps/web/hooks/__tests__/message-cache-view.mount.test.tsx"
       ],
       "routes": [],
-      "line": 519
+      "line": 521
     },
     {
       "id": "conversationReads.listMessagesTail",
@@ -19215,7 +19184,7 @@
         "apps/web/hooks/__tests__/message-cache-view.mount.test.tsx"
       ],
       "routes": [],
-      "line": 462
+      "line": 464
     },
     {
       "id": "conversationSharing.generateShareLink",
@@ -23489,6 +23458,7 @@
         "apps/web/components/conversation/__tests__/conversation-header.mount.test.tsx",
         "apps/web/components/conversation/__tests__/fenced-permission-acceptance.mount.test.tsx",
         "apps/web/components/conversation/__tests__/fenced-prompt-answer.mount.test.tsx",
+        "apps/web/components/conversation/__tests__/owned-claude-question.mount.test.tsx",
         "apps/web/components/conversation/__tests__/prompt-baton-authority.mount.test.tsx",
         "apps/web/components/conversation/careful-move-strip.mount.test.tsx",
         "apps/web/components/conversation/collab-request-banner.mount.test.tsx",
@@ -41508,7 +41478,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 1072
+      "line": 1073
     },
     {
       "id": "messages.backfillConversationImagesPage",
@@ -41532,7 +41502,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1093
+      "line": 1094
     },
     {
       "id": "messages.backfillRecentFiles",
@@ -41554,7 +41524,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 653
+      "line": 654
     },
     {
       "id": "messages.deleteMessagesByUuid",
@@ -41733,7 +41703,7 @@
         "apps/web/components/org/OrgChart.closeProposal.mount.test.tsx"
       ],
       "routes": [],
-      "line": 838
+      "line": 839
     },
     {
       "id": "messages.getConversationFileChanges",
@@ -41759,7 +41729,7 @@
       "reason": "token authenticated but takes ids without a visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 820
+      "line": 821
     },
     {
       "id": "messages.getConversationImages",
@@ -41791,7 +41761,7 @@
         "apps/web/components/org/OrgChart.closeProposal.mount.test.tsx"
       ],
       "routes": [],
-      "line": 980
+      "line": 981
     },
     {
       "id": "messages.getConversationPages",
@@ -41817,7 +41787,7 @@
       "reason": "token authenticated but takes ids without a visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 1053
+      "line": 1054
     },
     {
       "id": "messages.getFileChangeBodies",
@@ -41843,7 +41813,7 @@
       "reason": "token authenticated but takes ids without a visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 854
+      "line": 855
     },
     {
       "id": "messages.getMessageCoverageV2",
@@ -41869,7 +41839,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [],
       "routes": [],
-      "line": 319
+      "line": 320
     },
     {
       "id": "messages.getMessageTimestamp",
@@ -41903,7 +41873,7 @@
         "apps/web/hooks/__tests__/useConversationMessages.jump.mount.test.tsx"
       ],
       "routes": [],
-      "line": 417
+      "line": 418
     },
     {
       "id": "messages.getSharedMessage",
@@ -52346,6 +52316,7 @@
         "apps/web/components/conversation/__tests__/conversation-scroll-tools.mount.test.tsx",
         "apps/web/components/conversation/__tests__/fenced-permission-acceptance.mount.test.tsx",
         "apps/web/components/conversation/__tests__/fenced-prompt-answer.mount.test.tsx",
+        "apps/web/components/conversation/__tests__/owned-claude-question.mount.test.tsx",
         "apps/web/components/conversation/__tests__/prompt-baton-authority.mount.test.tsx",
         "apps/web/hooks/__tests__/fenced-prompt-addresses.mount.test.tsx"
       ],
@@ -90030,22 +90001,6 @@
       }
     },
     {
-      "id": "conversationLookup.getConversationMeta",
-      "cells": {
-        "anonymous": "judged",
-        "owner": "judged",
-        "teammate": "judged",
-        "admin": "judged",
-        "other_team": "judged",
-        "revoked_member": "judged",
-        "share_guest": "unresolved",
-        "wrong_table_id": "judged",
-        "expired_or_wrong_purpose_token": "unresolved",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
       "id": "conversationLookup.getConversationsBySessionIds",
       "cells": {
         "anonymous": "judged",
@@ -114655,8 +114610,6 @@
     "conversationLinks.webLinkConversation × other_team",
     "conversationLinks.webLinkConversation × revoked_member",
     "conversationLinks.webLinkConversation × wrong_table_id",
-    "conversationLookup.getConversationMeta × share_guest",
-    "conversationLookup.getConversationMeta × expired_or_wrong_purpose_token",
     "conversationMessages.copyAllMessages × share_guest",
     "conversationMessages.copyAllMessages × expired_or_wrong_purpose_token",
     "conversationMetadata.backfillImagePreview × owner",

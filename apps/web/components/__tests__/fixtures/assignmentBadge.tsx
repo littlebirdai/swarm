@@ -104,12 +104,7 @@ const root = createRoot(container);
 const setOwners = (owners: any[]) =>
   replies.set("sessionOwnership:listOwners", { conversation_id: id, owners });
 let generation = 0;
-const render = async (
-  isOwner = false,
-  compact = false,
-  reset = true,
-  guest = false,
-) => {
+const render = async (isOwner = false, compact = false, reset = true) => {
   if (reset) generation++;
   await act(async () => {
     root.render(
@@ -121,7 +116,6 @@ const render = async (
           owner_device_id: "theirs",
           user: { name: runner.name },
         }}
-        guest={guest}
         isOwner={isOwner}
         compact={compact}
       />,
@@ -159,14 +153,6 @@ test("share-only viewers and failed permission reads get no assignment controls"
 test("a server denial overrides even a stale owner flag", async () => {
   replies.set("sessionOwnership:listOwners", null);
   await render(true);
-  expect(container.querySelector("button")).toBeNull();
-});
-
-test("guests never receive machine or ownership controls", async () => {
-  setOwners([]);
-  await render(true, false, true, true);
-  expect(container.textContent).toContain("Jason");
-  expect(container.textContent).not.toContain("Jason MacBook");
   expect(container.querySelector("button")).toBeNull();
 });
 

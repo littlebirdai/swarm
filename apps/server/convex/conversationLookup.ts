@@ -17,10 +17,7 @@ import {
   type AccessLevel,
 } from "./privacy";
 import { claimShareToken } from "./lib/shareToken";
-import {
-  formatSlugAsTitle,
-  generateShareToken,
-} from "./lib/conversationBasics";
+import { generateShareToken } from "./lib/conversationBasics";
 import {
   conversationAuthorForAccess,
   getAuthenticatedUserId,
@@ -306,87 +303,6 @@ export const getSessionLinks = mutation({
       // Codecast-Session link to commits only when it can (sessionTrailer.ts),
       // by the same rule commit ingest uses to trust that link.
       team_visible: await isConversationTeamVisible(ctx, conversation),
-    };
-  },
-});
-
-export const getConversationMeta = query({
-  args: {
-    conversation_id: v.id("conversations"),
-    share_token: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const conversation = await ctx.db.get(args.conversation_id);
-    if (!conversation) {
-      return null;
-    }
-
-    // OG-unfurl meta. The caller (bot-meta middleware) is unauthenticated, so
-    // this resolves to "shared" only when the unfurled URL PRESENTED the share
-    // token (?share=) — a bare conversation id reveals nothing, shared link or
-    // not, because ids circulate far more freely than links (issue #27).
-    // /share/<token> URLs unfurl via getSharedConversationMeta instead. An
-    // authed viewer (owner/team) also passes. Mirrors that query's shape (no
-    // project_path).
-    const viewerId = await getAuthUserId(ctx);
-    if (
-      (await checkConversationAccess(
-        ctx,
-        viewerId,
-        conversation,
-        args.share_token,
-      )) === "denied"
-    ) {
-      return null;
-    }
-
-    const user = await ctx.db.get(conversation.user_id);
-
-    const messages = await ctx.db
-      .query("messages")
-      .withIndex("by_conversation_timestamp", (q) =>
-        q.eq("conversation_id", args.conversation_id),
-      )
-      .order("asc")
-      .take(10);
-
-    let firstUserMessage = "";
-    for (const msg of messages) {
-      const hasToolResults = msg.tool_results && msg.tool_results.length > 0;
-      if (msg.role === "user" && !hasToolResults) {
-        const text = msg.content?.trim();
-        if (text) {
-          firstUserMessage = text.slice(0, 200);
-          if (text.length > 200) firstUserMessage += "...";
-          break;
-        }
-      }
-    }
-
-    const title =
-      conversation.title ||
-      firstUserMessage ||
-      (conversation.slug ? formatSlugAsTitle(conversation.slug) : null) ||
-      "Coding Session";
-
-    // idle_summary is the purpose-built one-liner (same preference as the
-    // session card's sessionCardSummary); subtitle is a multi-bullet block, so
-    // only its first bullet fits a link preview.
-    const description =
-      conversation.idle_summary?.trim() ||
-      conversation.subtitle
-        ?.split("\n")
-        .find((l) => l.trim())
-        ?.trim()
-        .replace(/^[-*]\s+/, "") ||
-      (conversation.title ? firstUserMessage : null) ||
-      `${conversation.message_count || 0} messages${user?.name ? ` by ${user.name}` : ""}${conversation.project_path ? ` in ${conversation.project_path.split("/").pop()}` : ""}`;
-
-    return {
-      title,
-      description,
-      author: user?.name || null,
-      message_count: conversation.message_count || 0,
     };
   },
 });

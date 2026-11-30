@@ -1,21 +1,21 @@
 # Public entrypoint inventory
 
-Generated 2026-11-30T08:34:58.385Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-11-30T10:37:19.203Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-11-30T08:34:58.385Z |
-| files | 1034 |
-| functions | 3252 |
-| public | 1890 |
+| generatedAt | 2026-11-30T10:37:19.203Z |
+| files | 1035 |
+| functions | 3251 |
+| public | 1889 |
 | internal | 1362 |
-| byKind | {"query":756,"mutation":940,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1287,"token":40,"mixed":235,"anonymous":328} |
+| byKind | {"query":755,"mutation":940,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1287,"token":40,"mixed":234,"anonymous":328} |
 | unresolved | 733 |
 | unresolvedByRisk | {"high":478,"medium":255,"low":0} |
-| publicWithoutTests | 1102 |
+| publicWithoutTests | 1101 |
 | httpRoutes | 99 |
-| openCells | 3309 |
+| openCells | 3307 |
 
 ## Unresolved public rows, highest risk first
 
@@ -671,7 +671,7 @@ Generated 2026-11-30T08:34:58.385Z by apps/server/scripts/security-inventory.ts.
 | medium | orgWhere.where | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | pendingMessages.getPendingMessages | query | authenticated | users | authenticated caller, takes ids for users with no visible resource judge | 0 |
 | medium | permissionRules.check | query | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
-| medium | permissions.getFencedPromptFeed | query | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 9 |
+| medium | permissions.getFencedPromptFeed | query | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 10 |
 | medium | permissions.getPermissionDecision | query | authenticated | pending_permissions | authenticated caller, takes ids for pending_permissions with no visible resource judge | 1 |
 | medium | permissions.listAnswerablePromptAddresses | query | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | medium | pipelines.forTeam | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
