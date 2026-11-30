@@ -5,7 +5,7 @@ import {
 } from "./conversation/SessionHandoff";
 import { ChangesProvider } from "./changes/ChangesContext";
 import { WebBranchFeed } from "./changes/WebBranchFeed";
-import { RunLogEndedBar, isEndedRunLog } from "./conversation/RunLogEndedBar";
+import { isEndedRunLog } from "./conversation/RunLogEndedBar";
 import { useCloudAgentActions } from "./cloudAgents/sessionAgent";
 import { forkFamilyOf } from "../hooks/useForkTree";
 import { sessionRepository } from "../lib/repoNavigation";
@@ -139,21 +139,8 @@ import {
 } from "../store/undoActions";
 import { toast } from "sonner";
 import { toastWriteError } from "../lib/dispatch-binding";
-import {
-  goalCanPause,
-  goalCanResume,
-  goalFrameLine,
-  goalObjectiveProblem,
-  goalMessageBody,
-  parseGoalCommand,
-  sessionGoalOf,
-} from "@codecast/messages/sessionGoal";
-import { SessionGoalPill } from "./SessionGoalPill";
-import {
-  ConsequentialSwitch,
-  SwitchReview,
-} from "./consequential/ConsequentialSwitch";
-import { sessionGoalLedger } from "../lib/sessionGoalLedger";
+import { goalFrameLine, goalMessageBody } from "@codecast/messages/sessionGoal";
+import { ConsequentialSwitch } from "./consequential/ConsequentialSwitch";
 import {
   isJumpReadyToScroll,
   shouldFollowStreaming,
@@ -210,11 +197,7 @@ import { ThreadSuggestions } from "./org/SuggestionSet";
 import { LateJoinSummaryPanel } from "./conversation/late-join-summary-panel";
 import { useLateJoinSummaryController } from "../hooks/use-late-join-summary";
 import { useAttachCopy } from "../hooks/useAttachCopy";
-import { PermissionStack, PERMISSION_SKIP_TOOLS } from "./permission-card";
-import {
-  PermissionProposals,
-  TeammatePermissions,
-} from "./conversation/teamProposals";
+import { PERMISSION_SKIP_TOOLS } from "./permission-card";
 import {
   TeamProposalContext,
   type TeamProposalRole,
@@ -223,8 +206,6 @@ import {
   useSyncMyTeamSuggestions,
   useSyncPendingSuggestions,
 } from "../hooks/useGuestSuggestions";
-import { ThreadDecisionCard } from "./SessionDecisionCard";
-import { PreloadPublishedPage } from "./PublishedPageEmbed";
 import {
   HostedApprovalCard,
   HostedApprovalPending,
@@ -256,7 +237,6 @@ import {
   type GalleryImage,
 } from "./ImageGallery";
 import { EntityIdPill } from "./EntityIdPill";
-import { ThreadStatePanel } from "./ThreadStatePanel";
 import { HighlightContext } from "./HighlightContext";
 import {
   instancesFromMatches,
@@ -289,10 +269,8 @@ import {
   type NudgeRow,
   type ChatWakePrompt,
 } from "./sessionMessage";
-import { CollabRequestBanner, OwnerComposerPresence } from "./collab-composer";
 import { GhostDrafts } from "./conversation/GhostDrafts";
 import { RelayStreamingReplies } from "./conversation/relay-streaming-replies";
-import { SharedQueue } from "./conversation/SharedQueue";
 import { ReaderFaces, ReadingMarks } from "./conversation/ReadingMarks";
 import { composerPresenceEnabled } from "../lib/composerPresence";
 import {
@@ -338,7 +316,6 @@ import {
   mergeTimelineMessages,
 } from "../lib/compositeTimeline";
 import { useMessageSelection } from "../hooks/useMessageSelection";
-import { ForkMapBox, ForkMapFallback, BranchMapLayers } from "./ForkTreePanel";
 import { setupDesktopDrag, desktopHeaderClass } from "../lib/desktop";
 import { resolveMessageSender } from "../lib/messageSender";
 import { useSenderContext } from "../hooks/useSenderContext";
@@ -347,13 +324,7 @@ import { AskSessionPanel } from "./conversation/AskSessionPanel";
 import { askSideQuestion } from "../lib/sideAnswers";
 import { openSessionAtMessage } from "../lib/openSessionAtMessage";
 import type { MentionItem } from "./editor/MentionList";
-import {
-  MessageSquare,
-  CornerDownRight,
-  Workflow,
-  Bot,
-  Forward,
-} from "lucide-react";
+import { CornerDownRight, Workflow, Bot, Forward } from "lucide-react";
 import { openForwardToChat } from "../lib/forwardToChat";
 import { useCallsAvailable, useTeamFeature } from "../lib/teamFeatures";
 import { buildMentionItems } from "../hooks/useMentionQuery";
@@ -374,7 +345,6 @@ import {
   ghostRestartContextFor,
 } from "../hooks/useSessionRestart";
 import { devRenderCount, devCountElements } from "../lib/devRenderCount";
-import { MessageInput } from "./message-input";
 import { PlanBlock } from "./conversation/blocks/planBlock";
 import {
   CastBrowserRowContext,
@@ -457,7 +427,7 @@ import {
   TimelineRule,
 } from "./conversation/sessionChrome";
 import { ConversationHeader } from "./conversation/conversation-header";
-import { HeaderModelControl } from "./SessionControlMenu";
+import { ConversationComposerDock } from "./conversation/conversation-composer-dock";
 import { useEffortKeys } from "../hooks/useEffortKeys";
 import {
   DENSITY_BY_CONVERSATION,
@@ -466,11 +436,7 @@ import {
   defaultDensity,
 } from "../lib/conversationDensity";
 import { followRestoredConversation } from "../lib/followRestoredConversation";
-import {
-  NewSessionFoot,
-  NewSessionView,
-  NonOwnerMessageInput,
-} from "./conversation/session-controls";
+import { NewSessionView } from "./conversation/session-controls";
 import { useRoleRecipient } from "./ComposeRolePicker";
 import { focusComposer } from "../lib/composerControl";
 import type {
@@ -1827,69 +1793,6 @@ const ConversationViewInner = function ConversationView(
   const populateInputRef = useRef<
     ((text: string, opts?: { append?: boolean }) => void) | null
   >(null);
-  // `/goal` in the composer (packages/messages/src/sessionGoal.ts parseGoalCommand):
-  // setting or resuming opens the consequential review, and the typed text
-  // stays in the composer until the person confirms; pause, clear and show
-  // act at once.
-  const clearComposerRef = useRef<(() => void) | null>(null);
-  const [goalReview, setGoalReview] = useState<{
-    objective: string;
-    resume: boolean;
-  } | null>(null);
-  const goalConversationId = conversation?._id ? String(conversation._id) : "";
-  const handleGoalCommand = useCallback(
-    (text: string): boolean => {
-      const cmd = parseGoalCommand(text);
-      if (!cmd || !goalConversationId) return false;
-      const st = useInboxStore.getState();
-      const goal = sessionGoalOf(st.sessionGoals, goalConversationId);
-      const live = goal && goal.status !== "cleared" ? goal : null;
-      if (cmd.op === "set") {
-        const problem = goalObjectiveProblem(cmd.objective);
-        if (problem) toast(problem);
-        else setGoalReview({ objective: cmd.objective, resume: false });
-        return true;
-      }
-      if (cmd.op === "resume") {
-        if (live && goalCanResume(live))
-          setGoalReview({ objective: live.objective, resume: true });
-        else
-          toast(
-            live
-              ? `The goal is ${live.status === "done" ? "met" : "running"}`
-              : "No goal on this session",
-          );
-        return true;
-      }
-      if (!live) toast("No goal on this session");
-      else if (cmd.op === "show")
-        toast(
-          `Goal ${live.status === "active" ? "running" : live.status === "done" ? "met" : live.status}, round ${live.rounds}/${live.max_rounds}`,
-          { description: live.reason || live.objective },
-        );
-      else if (cmd.op === "pause") {
-        if (goalCanPause(live)) st.pauseSessionGoal(goalConversationId);
-        else toast(`The goal is ${live.status}`);
-      } else if (cmd.op === "clear") st.clearSessionGoal(goalConversationId);
-      clearComposerRef.current?.();
-      return true;
-    },
-    [goalConversationId],
-  );
-  const confirmGoal = useCallback(() => {
-    const review = goalReview;
-    setGoalReview(null);
-    if (!review || !goalConversationId) return;
-    const st = useInboxStore.getState();
-    if (review.resume) st.resumeSessionGoal(goalConversationId);
-    else
-      st.setSessionGoal(
-        goalConversationId,
-        review.objective,
-        `goal-${goalConversationId}-${Date.now().toString(36)}`,
-      );
-    clearComposerRef.current?.();
-  }, [goalReview, goalConversationId]);
   const {
     handleForkFromMessage,
     forkHandler,
@@ -5360,6 +5263,10 @@ const ConversationViewInner = function ConversationView(
     () => !!conversation?.draft_message,
   );
   const focusBandComposerRef = useRef(false);
+  const handleOpenBandComposer = useCallback(() => {
+    focusBandComposerRef.current = true;
+    setBandComposerOpen(true);
+  }, []);
   useLayoutEffect(() => {
     if (!bandComposerOpen || !focusBandComposerRef.current) return;
     focusBandComposerRef.current = false;
@@ -6704,35 +6611,6 @@ const ConversationViewInner = function ConversationView(
     !(inRevealBand && !bandComposerOpen) &&
     !newSessionPage &&
     !isHostedConv;
-  const threadStatePanel = conversation ? (
-    <div data-cc-thread-state>
-      <SessionGoalPill
-        conversationId={conversation._id.toString()}
-        sessionTitle={conversation.title || "This session"}
-        canSteer={effectiveIsOwner}
-      />
-      {goalReview && (
-        <SwitchReview
-          ledger={sessionGoalLedger({
-            objective: goalReview.objective,
-            session: conversation.title || "This session",
-            resume: goalReview.resume,
-          })}
-          onClose={() => setGoalReview(null)}
-          onConfirm={confirmGoal}
-        />
-      )}
-      <ThreadStatePanel
-        conversationId={conversation._id.toString()}
-        threadState={conversation.thread_state}
-        threadStateAt={conversation.thread_state_at}
-        threadStateMsgCount={conversation.thread_state_msg_count}
-        threadStateStatus={conversation.thread_state_status}
-        messageCount={conversation.message_count}
-        canClear={effectiveIsOwner}
-      />
-    </div>
-  ) : null;
 
   const el = (
     <ReferenceScopeContext.Provider value={referenceScope}>
@@ -7826,486 +7704,138 @@ const ConversationViewInner = function ConversationView(
                                         )}
                                       </div>
                                     </div>
-
-                                    {/* The branch map renders in-flow above the message input (see the
-          composer block below) so it matches the input's width and reads as one
-          piece. This fixed fallback only covers the rare case where there is no
-          composer to anchor to (owner with a permission prompt instead). */}
-                                    {conversation &&
-                                      treePopoverOpen &&
-                                      !(
-                                        showMessageInput &&
-                                        !permissionsHoldComposer
-                                      ) && (
-                                        <ForkMapFallback
-                                          conversation={conversation}
-                                          conversationId={conversation._id.toString()}
-                                          currentBranchId={conversation._id.toString()}
-                                          open={treePopoverOpen}
-                                          initialDrillId={mapDrill}
-                                          onClose={closeMap}
-                                          onSwitchToConversation={
-                                            handleTreeSwitchConversation
-                                          }
-                                          onForkFromBranch={
-                                            handleForkFromBranch
-                                          }
-                                          forkAnyMessage={forkAnyMessage}
-                                          onRewindCurrent={handleRewindCurrent}
-                                        />
-                                      )}
                                   </div>
 
-                                  {/* The pinned thread state belongs under the composer's status line
-          (threadStateNode on MessageInput below). When the owner composer is
-          not mounted — a permission prompt owns the input, or a non-owner is
-          reading — it sits here between the feed and whatever replaces the
-          composer, outside data-sv-feed so it can't perturb the virtualizer.
-          It renders nothing when the agent has not pinned a state. */}
-                                  {!ownerComposerMounted &&
-                                    !onSendOverride &&
-                                    threadStatePanel}
-
-                                  {/* A hosted conversation's own approval and a permission ask live in
-          the transcript's flow (hostedTailCard); the rest dock above the composer. */}
-                                  {decisionItem &&
-                                    conversation &&
-                                    !onSendOverride &&
-                                    !inlineApproval && (
-                                      <ThreadDecisionCard
-                                        conversationId={conversation._id}
-                                        asks={pendingDecisions}
-                                        fallback={decisionStepper?.item ?? null}
-                                        stepper={decisionStepper}
-                                        targetNonce={
-                                          targetMessageId
-                                            ? targetNonce
-                                            : undefined
-                                        }
-                                        scrollToMessage={scrollToMessageById}
-                                      />
+                                  <ConversationComposerDock
+                                    conversation={conversation}
+                                    embedded={embedded}
+                                    guest={guest}
+                                    effectiveIsOwner={effectiveIsOwner}
+                                    showMessageInput={showMessageInput}
+                                    newSessionPage={newSessionPage}
+                                    runLogEnded={runLogEnded}
+                                    permissionsHoldComposer={
+                                      permissionsHoldComposer
+                                    }
+                                    ownerComposerMounted={ownerComposerMounted}
+                                    composerHostsControl={composerHostsControl}
+                                    inRevealBand={inRevealBand}
+                                    bandComposerOpen={bandComposerOpen}
+                                    onOpenBandComposer={handleOpenBandComposer}
+                                    messageInputRef={messageInputRef}
+                                    onNewSessionFootSlot={setNewSessionFootSlot}
+                                    onNewSessionBelowSlot={
+                                      setNewSessionBelowSlot
+                                    }
+                                    scopedComposerControl={
+                                      scopedComposerControl
+                                    }
+                                    composerNode={composerNode}
+                                    composerPlaceholder={composerPlaceholder}
+                                    onSendOverride={onSendOverride}
+                                    onSubmitWithIntent={onSubmitWithIntent}
+                                    onSendAndAdvance={onSendAndAdvance}
+                                    onSendAndDismiss={
+                                      onSendAndDismiss ?? sendAndStashFallback
+                                    }
+                                    autoFocusInput={autoFocusInput}
+                                    isWaitingForResponse={isWaitingForResponse}
+                                    isThinking={isThinking}
+                                    isConversationLive={isConversationLive}
+                                    workingSinceTs={workingSinceForClock(
+                                      latestMessageTimestamp,
+                                      now,
                                     )}
-                                  {/* The decision answering this one brings up: its page loads ahead. */}
-                                  {pendingDecisions[1]?.reportSlug && (
-                                    <PreloadPublishedPage
-                                      slug={pendingDecisions[1].reportSlug}
-                                      decision={pendingDecisions[1].key.replace(
-                                        /^decide:/,
-                                        "",
-                                      )}
-                                    />
-                                  )}
-
-                                  {showMessageInput &&
-                                    conversation &&
-                                    runLogEnded &&
-                                    workflowRun && (
-                                      <RunLogEndedBar
-                                        run={workflowRun as any}
-                                      />
+                                    workingPhrase={workingPhrase}
+                                    isSessionDisconnected={
+                                      isSessionDisconnected
+                                    }
+                                    isSessionStarting={isSessionStarting}
+                                    isSessionReady={isSessionReady}
+                                    agentStatus={composerAgentStatus(
+                                      managedSession?.agent_status,
+                                      {
+                                        active:
+                                          conversation?.status === "active",
+                                        disconnected: isSessionDisconnected,
+                                      },
                                     )}
-
-                                  {showMessageInput &&
-                                    conversation &&
-                                    !runLogEnded &&
-                                    !permissionsHoldComposer && (
-                                      <div
-                                        ref={messageInputRef}
-                                        className="relative"
-                                      >
-                                        {inRevealBand && !bandComposerOpen ? (
-                                          <div className="flex justify-end px-4 pb-3 pt-1">
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                focusBandComposerRef.current = true;
-                                                setBandComposerOpen(true);
-                                              }}
-                                              className="flex items-center gap-1.5 rounded-full border border-sol-border bg-sol-bg-alt px-3 py-1 text-xs text-sol-text-muted transition-colors hover:border-sol-blue/50 hover:text-sol-text"
-                                            >
-                                              <MessageSquare className="h-3.5 w-3.5" />
-                                              Message
-                                            </button>
-                                          </div>
-                                        ) : (
-                                          <>
-                                            {/* The branch map is melded INTO the owner composer box (see the
-              branchMapNode prop on MessageInput below), the same way the quote
-              ReviewBar tray is — so it reads as one piece with the input rather
-              than a floating overlay. treePopoverOpen is owner-only, so only the
-              owner branch needs it; the no-composer case is the fixed fallback
-              above. */}
-                                            {!effectiveIsOwner ? (
-                                              <NonOwnerMessageInput
-                                                conversation={conversation}
-                                                composerControl={
-                                                  scopedComposerControl
-                                                }
-                                                onForkReply={handleForkReply}
-                                                autoFocusInput={autoFocusInput}
-                                                onPopulateInput={
-                                                  populateInputRef
-                                                }
-                                              />
-                                            ) : (
-                                              <>
-                                                {workflowRun?.status ===
-                                                  "paused" &&
-                                                workflowRun.gate_prompt ? (
-                                                  <div className="absolute left-0 right-0 bottom-full flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 bg-sol-bg border-t border-sol-magenta/20 text-xs">
-                                                    <span className="text-sol-magenta font-semibold shrink-0">
-                                                      Gate
-                                                    </span>
-                                                    {/* The floor makes the choices wrap to a second line before the prompt disappears. */}
-                                                    <span
-                                                      className="text-sol-text-muted truncate flex-1 min-w-[8rem]"
-                                                      title={
-                                                        workflowRun.gate_prompt
-                                                      }
-                                                    >
-                                                      {workflowRun.gate_prompt}
-                                                    </span>
-                                                    {workflowRun.gate_choices?.map(
-                                                      (choice) => (
-                                                        <button
-                                                          key={choice.key}
-                                                          onClick={() =>
-                                                            handleGateRespond(
-                                                              choice.key,
-                                                            )
-                                                          }
-                                                          className="shrink-0 px-1.5 py-0.5 text-meta font-mono font-medium text-sol-magenta border border-sol-magenta/30 rounded hover:bg-sol-magenta/10 transition-colors disabled:opacity-40"
-                                                        >
-                                                          [{choice.key}]{" "}
-                                                          {choice.label.replace(
-                                                            /^\[.\]\s*/,
-                                                            "",
-                                                          )}
-                                                        </button>
-                                                      ),
-                                                    )}
-                                                  </div>
-                                                ) : null}
-                                                <MessageInput
-                                                  key={
-                                                    conversation.session_id ||
-                                                    conversation._id
-                                                  }
-                                                  conversationId={
-                                                    conversation._id
-                                                  }
-                                                  sharedDraft={
-                                                    composerPresenceEnabled(
-                                                      conversation,
-                                                    ) &&
-                                                    !onSendOverride &&
-                                                    !newSessionPage
-                                                  }
-                                                  composerControl={
-                                                    scopedComposerControl
-                                                  }
-                                                  status={conversation.status}
-                                                  embedded={embedded}
-                                                  hero={newSessionPage}
-                                                  sessionControl={
-                                                    composerHostsControl && (
-                                                      <HeaderModelControl
-                                                        variant="composer"
-                                                        conversationId={
-                                                          conversation._id
-                                                        }
-                                                        agentType={
-                                                          conversation.agent_type
-                                                        }
-                                                        model={
-                                                          conversation.model
-                                                        }
-                                                        effort={
-                                                          (conversation as any)
-                                                            .effort
-                                                        }
-                                                        messageCount={
-                                                          conversation.message_count
-                                                        }
-                                                        canEdit
-                                                        open={
-                                                          sessionControlOpen
-                                                        }
-                                                        onOpenChange={
-                                                          setSessionControlOpen
-                                                        }
-                                                      />
-                                                    )
-                                                  }
-                                                  composerFoot={
-                                                    newSessionPage ? (
-                                                      <NewSessionFoot
-                                                        slotRef={
-                                                          setNewSessionFootSlot
-                                                        }
-                                                        dropRef={dropFilesRef}
-                                                      />
-                                                    ) : undefined
-                                                  }
-                                                  onSendAndAdvance={
-                                                    onSendAndAdvance
-                                                  }
-                                                  onSendAndDismiss={
-                                                    onSendAndDismiss ??
-                                                    sendAndStashFallback
-                                                  }
-                                                  autoFocusInput={
-                                                    autoFocusInput
-                                                  }
-                                                  initialDraft={
-                                                    conversation.draft_message
-                                                  }
-                                                  isWaitingForResponse={
-                                                    isWaitingForResponse
-                                                  }
-                                                  isThinking={isThinking}
-                                                  isConversationLive={
-                                                    isConversationLive
-                                                  }
-                                                  workingSinceTs={workingSinceForClock(
-                                                    latestMessageTimestamp,
-                                                    now,
-                                                  )}
-                                                  workingPhrase={workingPhrase}
-                                                  isSessionDisconnected={
-                                                    conversation.is_workflow_primary
-                                                      ? false
-                                                      : isSessionDisconnected
-                                                  }
-                                                  isSessionStarting={
-                                                    isSessionStarting
-                                                  }
-                                                  isSessionReady={
-                                                    isSessionReady
-                                                  }
-                                                  sessionId={
-                                                    conversation.session_id
-                                                  }
-                                                  agentType={
-                                                    conversation.agent_type
-                                                  }
-                                                  agentStatus={composerAgentStatus(
-                                                    managedSession?.agent_status,
-                                                    {
-                                                      active:
-                                                        conversation.status ===
-                                                        "active",
-                                                      disconnected:
-                                                        isSessionDisconnected,
-                                                    },
-                                                  )}
-                                                  deliveryStatus={
-                                                    managedSession?.agent_status as any
-                                                  }
-                                                  pendingPermissionsCount={
-                                                    permissionRole ===
-                                                    "proposer"
-                                                      ? 0
-                                                      : (pendingPermissions?.length ??
-                                                        0)
-                                                  }
-                                                  hasAskUserQuestion={
-                                                    hasAskUserQuestion
-                                                  }
-                                                  selectedMessageContent={
-                                                    selectedMessageContent
-                                                  }
-                                                  selectedMessageUuid={
-                                                    selectedMessageUuid
-                                                  }
-                                                  onClearSelection={
-                                                    handleClearSelection
-                                                  }
-                                                  onForkFromMessage={
-                                                    forkHandler
-                                                  }
-                                                  onForkTail={forkTailHandler}
-                                                  onSendEscape={
-                                                    handleSendEscape
-                                                  }
-                                                  onOpenNavigator={
-                                                    handleOpenNavigator
-                                                  }
-                                                  onPopulateInput={
-                                                    populateInputRef
-                                                  }
-                                                  permissionMode={effectiveMode}
-                                                  permissionModePending={
-                                                    modeSwitching
-                                                  }
-                                                  onCycleMode={handleCycleMode}
-                                                  onMessageSent={
-                                                    handleMessageSent
-                                                  }
-                                                  onLightboxChange={
-                                                    setIsImageLightboxActive
-                                                  }
-                                                  onDropFiles={dropFilesRef}
-                                                  acceptFiles
-                                                  onWorkflowLaunch={
-                                                    showWorkflow &&
-                                                    selectedWorkflowId
-                                                      ? handleWorkflowLaunch
-                                                      : undefined
-                                                  }
-                                                  onSideQuestion={
-                                                    !guest &&
-                                                    !newSessionPage &&
-                                                    !onSendOverride
-                                                      ? handleSideQuestion
-                                                      : undefined
-                                                  }
-                                                  onEscapeClose={
-                                                    askOpen
-                                                      ? closeAskPanel
-                                                      : undefined
-                                                  }
-                                                  onGoalCommand={
-                                                    newSessionPage ||
-                                                    onSendOverride
-                                                      ? undefined
-                                                      : handleGoalCommand
-                                                  }
-                                                  clearInputRef={
-                                                    clearComposerRef
-                                                  }
-                                                  onGateSend={
-                                                    onSendOverride ??
-                                                    (newSessionPage &&
-                                                    roleSend.recipient
-                                                      ? sendToRole
-                                                      : workflowRun?.status ===
-                                                          "paused"
-                                                        ? handleGateRespond
-                                                        : undefined)
-                                                  }
-                                                  composerNode={
-                                                    <>
-                                                      {composerPresenceEnabled(
-                                                        conversation,
-                                                      ) && (
-                                                        <SharedQueue
-                                                          conversationId={conversation._id.toString()}
-                                                          canSteerQueue
-                                                        />
-                                                      )}
-                                                      {composerPresenceEnabled(
-                                                        conversation,
-                                                      ) && (
-                                                        <OwnerComposerPresence
-                                                          conversationId={conversation._id.toString()}
-                                                          allowJoint={
-                                                            !scopedComposerControl?.enabled ||
-                                                            scopedComposerControl
-                                                              .shared?.facts
-                                                              .role !==
-                                                              "suggester"
-                                                          }
-                                                          showHere={
-                                                            !!conversation.share_token
-                                                          }
-                                                          onPopulate={(t) =>
-                                                            populateInputRef.current?.(
-                                                              t,
-                                                            )
-                                                          }
-                                                        />
-                                                      )}
-                                                      <CollabRequestBanner
-                                                        conversationId={conversation._id.toString()}
-                                                      />
-                                                      {composerNode}
-                                                    </>
-                                                  }
-                                                  composerPlaceholder={
-                                                    newSessionPage &&
-                                                    roleSend.recipient
-                                                      ? `Ask ${roleSend.recipient.name} for anything…`
-                                                      : composerPlaceholder
-                                                  }
-                                                  skills={
-                                                    newSessionPage ||
-                                                    onSendOverride
-                                                      ? sessionSkills
-                                                      : composerSkills
-                                                  }
-                                                  filePaths={sessionFilePaths}
-                                                  mentionItemsRef={
-                                                    mentionItemsRef
-                                                  }
-                                                  onMentionQuery={
-                                                    handleMentionQuery
-                                                  }
-                                                  onSubmitWithIntent={
-                                                    onSubmitWithIntent
-                                                  }
-                                                  threadStateNode={
-                                                    onSendOverride
-                                                      ? undefined
-                                                      : threadStatePanel
-                                                  }
-                                                  branchControl={
-                                                    forkFamily &&
-                                                    !newSessionPage &&
-                                                    !onSendOverride ? (
-                                                      <BranchMapLayers
-                                                        heading={
-                                                          forkFamily.heading
-                                                        }
-                                                        open={treePopoverOpen}
-                                                        onToggle={toggleMap}
-                                                      />
-                                                    ) : undefined
-                                                  }
-                                                  branchMapNode={
-                                                    treePopoverOpen ? (
-                                                      <ForkMapBox
-                                                        tray
-                                                        open
-                                                        className="max-h-[55vh]"
-                                                        conversation={
-                                                          conversation
-                                                        }
-                                                        conversationId={conversation._id.toString()}
-                                                        currentBranchId={conversation._id.toString()}
-                                                        initialDrillId={
-                                                          mapDrill
-                                                        }
-                                                        onClose={closeMap}
-                                                        onSwitchToConversation={
-                                                          handleTreeSwitchConversation
-                                                        }
-                                                        onForkFromBranch={
-                                                          handleForkFromBranch
-                                                        }
-                                                        forkAnyMessage={
-                                                          forkAnyMessage
-                                                        }
-                                                        onRewindCurrent={
-                                                          handleRewindCurrent
-                                                        }
-                                                      />
-                                                    ) : null
-                                                  }
-                                                />
-                                              </>
-                                            )}
-                                          </>
-                                        )}
-                                      </div>
-                                    )}
-                                  {newSessionPage && (
-                                    <div
-                                      ref={setNewSessionBelowSlot}
-                                      className="flex-1 min-h-0 overflow-y-auto pb-6"
-                                    />
-                                  )}
-
+                                    deliveryStatus={
+                                      managedSession?.agent_status as any
+                                    }
+                                    pendingPermissions={pendingPermissions}
+                                    permissionRole={permissionRole}
+                                    proposalConvId={proposalConvId}
+                                    hasAskUserQuestion={hasAskUserQuestion}
+                                    selectedMessageContent={
+                                      selectedMessageContent
+                                    }
+                                    selectedMessageUuid={selectedMessageUuid}
+                                    onClearSelection={handleClearSelection}
+                                    onForkFromMessage={forkHandler}
+                                    onForkTail={forkTailHandler}
+                                    onSendEscape={handleSendEscape}
+                                    onOpenNavigator={handleOpenNavigator}
+                                    populateInputRef={populateInputRef}
+                                    effectiveMode={effectiveMode}
+                                    modeSwitching={modeSwitching}
+                                    onCycleMode={handleCycleMode}
+                                    onEnableBypass={handleEnableBypass}
+                                    onMessageSent={handleMessageSent}
+                                    onLightboxChange={setIsImageLightboxActive}
+                                    dropFilesRef={dropFilesRef}
+                                    onWorkflowLaunch={
+                                      showWorkflow && selectedWorkflowId
+                                        ? handleWorkflowLaunch
+                                        : undefined
+                                    }
+                                    onSideQuestion={
+                                      !guest &&
+                                      !newSessionPage &&
+                                      !onSendOverride
+                                        ? handleSideQuestion
+                                        : undefined
+                                    }
+                                    askOpen={askOpen}
+                                    onCloseAskPanel={closeAskPanel}
+                                    roleRecipientName={
+                                      roleSend.recipient?.name ?? null
+                                    }
+                                    onSendToRole={sendToRole}
+                                    workflowRun={workflowRun}
+                                    onGateRespond={handleGateRespond}
+                                    skills={
+                                      newSessionPage || onSendOverride
+                                        ? sessionSkills
+                                        : composerSkills
+                                    }
+                                    filePaths={sessionFilePaths}
+                                    mentionItemsRef={mentionItemsRef}
+                                    onMentionQuery={handleMentionQuery}
+                                    sessionControlOpen={sessionControlOpen}
+                                    onSessionControlOpenChange={
+                                      setSessionControlOpen
+                                    }
+                                    forkFamily={forkFamily}
+                                    treePopoverOpen={treePopoverOpen}
+                                    mapDrill={mapDrill}
+                                    forkAnyMessage={forkAnyMessage}
+                                    onToggleMap={toggleMap}
+                                    onCloseMap={closeMap}
+                                    onSwitchToConversation={
+                                      handleTreeSwitchConversation
+                                    }
+                                    onForkFromBranch={handleForkFromBranch}
+                                    onRewindCurrent={handleRewindCurrent}
+                                    onForkReply={handleForkReply}
+                                    decisionItem={decisionItem}
+                                    pendingDecisions={pendingDecisions}
+                                    decisionStepper={decisionStepper}
+                                    inlineApproval={inlineApproval}
+                                    targetMessageId={targetMessageId}
+                                    targetNonce={targetNonce}
+                                    onScrollToMessage={scrollToMessageById}
+                                  />
                                   {timeline.length > 0 &&
                                     conversation &&
                                     composerPresenceEnabled(conversation) && (
@@ -8571,55 +8101,6 @@ const ConversationViewInner = function ConversationView(
                                       )}
                                     </div>
                                   )}
-
-                                  {pendingPermissions &&
-                                    pendingPermissions.length > 0 && (
-                                      <div
-                                        data-cc-permission-dock
-                                        className={`border-t border-sol-border/40 shrink-0 ${embedded ? "-mx-[9999px] px-[9999px]" : ""}`}
-                                      >
-                                        {/* The composer, and the suggestion cards above it, wait under a prompt; the cards do not. */}
-                                        {permissionRole === "runner" && (
-                                          <CollabRequestBanner
-                                            conversationId={proposalConvId!}
-                                          />
-                                        )}
-                                        <div className="conv-col mx-auto px-2 sm:px-3 md:px-4 py-1.5">
-                                          {permissionRole === "proposer" ? (
-                                            <TeammatePermissions
-                                              permissions={
-                                                pendingPermissions as any
-                                              }
-                                            />
-                                          ) : (
-                                            <>
-                                              <PermissionProposals
-                                                permissions={
-                                                  pendingPermissions as any
-                                                }
-                                              />
-                                              <PermissionStack
-                                                permissions={
-                                                  pendingPermissions as any
-                                                }
-                                                onAllowAll={
-                                                  (conversation?.agent_type ??
-                                                    "claude_code") ===
-                                                    "claude_code" &&
-                                                  effectiveIsOwner &&
-                                                  conversation?.status ===
-                                                    "active" &&
-                                                  effectiveMode !==
-                                                    "bypassPermissions"
-                                                    ? handleEnableBypass
-                                                    : undefined
-                                                }
-                                              />
-                                            </>
-                                          )}
-                                        </div>
-                                      </div>
-                                    )}
 
                                   {shareSelectionMode && (
                                     // Anchored in this pane (main is relative), not the window: a split
