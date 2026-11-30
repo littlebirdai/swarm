@@ -1,28 +1,7 @@
-import { afterAll, expect, test } from "bun:test";
-import { act } from "react";
-import { JSDOM } from "jsdom";
-import { replaceGlobals } from "../../test-helpers/globals";
-import { closeDomWindow } from "../../test-helpers/domGlobals";
-
-const dom = new JSDOM("<!doctype html><html><body></body></html>");
-const restoreGlobals = replaceGlobals({
-  window: dom.window,
-  document: dom.window.document,
-  navigator: dom.window.navigator,
-  HTMLElement: dom.window.HTMLElement,
-  Element: dom.window.Element,
-  Node: dom.window.Node,
-  IS_REACT_ACT_ENVIRONMENT: true,
-});
-const { createRoot } = await import("react-dom/client");
-const { AskUserQuestionBlock } =
-  await import("../conversation/blocks/interactive-blocks");
-const { typedPollAnswerTexts } = await import("../../lib/pollPayload");
-
-afterAll(() => {
-  closeDomWindow(dom);
-  restoreGlobals();
-});
+import { expect, test } from "bun:test";
+import { mountWeb } from "../../test-helpers/mountWeb";
+import { AskUserQuestionBlock } from "../conversation/blocks/interactive-blocks";
+import { typedPollAnswerTexts } from "../../lib/pollPayload";
 
 // Session jx79zqj (2026-11-07): one free-text answer and one option pick, so the
 // app declined the menu and typed both. Opened anywhere but the answering
@@ -58,33 +37,27 @@ const rejection =
 const typed =
   "Shortlist: only suggest people actively engaged with us  ·  Overlap: Tell them, I proceed";
 
-function render(result: {
+async function render(result: {
   tool_use_id: string;
   content: string;
   typed_answer?: string;
 }) {
-  const host = dom.window.document.createElement("div");
-  dom.window.document.body.appendChild(host);
-  const root = createRoot(host);
-  act(() => {
-    root.render(
-      <AskUserQuestionBlock
-        tool={{
-          id: "ask1",
-          name: "AskUserQuestion",
-          input: JSON.stringify(input),
-        }}
-        result={result}
-      />,
-    );
-  });
-  const text = host.textContent ?? "";
-  act(() => root.unmount());
-  host.remove();
+  const web = await mountWeb(
+    <AskUserQuestionBlock
+      tool={{
+        id: "ask1",
+        name: "AskUserQuestion",
+        input: JSON.stringify(input),
+      }}
+      result={result}
+    />,
+  );
+  const text = web.container.textContent ?? "";
+  await web.close();
   return text;
 }
 
-test("a declined card shows the answers typed after it", () => {
+test("a declined card shows the answers typed after it", async () => {
   const [typed_answer] = Object.values(
     typedPollAnswerTexts([
       {
@@ -96,7 +69,7 @@ test("a declined card shows the answers typed after it", () => {
       { role: "user", content: typed },
     ]),
   );
-  const text = render({
+  const text = await render({
     tool_use_id: "ask1",
     content: rejection,
     typed_answer,
@@ -105,8 +78,8 @@ test("a declined card shows the answers typed after it", () => {
   expect(text).toContain("only suggest people actively engaged with us");
 });
 
-test("a declined card with nothing typed after it still says so", () => {
-  expect(render({ tool_use_id: "ask1", content: rejection })).toContain(
+test("a declined card with nothing typed after it still says so", async () => {
+  expect(await render({ tool_use_id: "ask1", content: rejection })).toContain(
     "Closed without an answer",
   );
 });

@@ -12,7 +12,7 @@ import {
   useConversationProtocol,
   useFencedAsk,
 } from "../../../hooks/use-fenced-conversation";
-import { FencedPromptAddressFeeder } from "../../../hooks/use-sync-fenced-prompt-addresses";
+import { useToolAskRoute } from "../../../hooks/use-ask-answer-route";
 import { ShortcutTooltip } from "../../KeyboardShortcutsHelp";
 import { LivePulseDot } from "../../SessionActivityLine";
 import { formatPlanFeedback } from "../../../lib/quoteFormat";
@@ -537,6 +537,7 @@ function OwnerAskUserQuestion(
 ) {
   const [rev, setRev] = useState(0);
   const [answered, setAnswered] = useState(false);
+  const route = useToolAskRoute(props);
   const closeCard = () => {
     markModernAskSent(props.tool.id);
     _askUserSentState.set(props.tool.id, {});
@@ -557,7 +558,7 @@ function OwnerAskUserQuestion(
   return (
     <>
       <AskUserQuestionInner key={rev} {...props} onSendMessage={answerOnCard} />
-      {!answered && (
+      {!answered && route.kind === "steer" && (
         <AnswerProposals
           toolUseId={props.tool.id}
           onSending={closeCard}
@@ -659,7 +660,8 @@ function AskUserQuestionCard({
   const [otherTexts, setOtherTexts] = useState<Record<number, string>>({});
   const modern = useIsModernStyle();
   const fencedAsk = useFencedAsk({ tool, conversationId, parsedInput, result });
-  if (modern || fencedAsk)
+  const route = useToolAskRoute({ tool, conversationId, parsedInput, result });
+  if (modern || fencedAsk || route.kind === "fenced")
     return (
       <ModernAskUserQuestion
         tool={tool}
@@ -687,7 +689,8 @@ function AskUserQuestionCard({
   const answers = pollCardAnswers(questions, parsedInput.answers, result);
 
   const expired = !!deadline?.expired;
-  const isInteractive = !result && !!onSendMessage && !sent && !expired;
+  const isInteractive =
+    !result && !!onSendMessage && !sent && !expired && route.kind === "steer";
   const closedLabel = expired
     ? POLL_TIMED_OUT
     : pollClosedLabel(result, answers);
@@ -698,13 +701,14 @@ function AskUserQuestionCard({
     buildPollPayload(questions, sels);
 
   const handleSubmitAll = () => {
-    if (!onSendMessage || !allAnswered) return;
+    if (!onSendMessage || !allAnswered || !isInteractive) return;
     _askUserSentState.set(tool.id, selections);
     setSent(true);
     onSendMessage(buildPayload(selections));
   };
 
   const commitOther = (qIdx: number, text: string, optionsCount: number) => {
+    if (!isInteractive) return;
     const otherKey = String(optionsCount + 1);
     const sel = { key: otherKey, label: text, text };
     if (questions[qIdx]?.multiSelect) {
@@ -729,7 +733,6 @@ function AskUserQuestionCard({
 
   return (
     <div className="my-1.5 ml-1 border-l-2 border-sol-violet/30 pl-3 space-y-2.5">
-      {!result && <FencedPromptAddressFeeder conversationId={conversationId} />}
       {questions.map((q, i) => {
         const answer = answers[q.question];
         // A multiSelect answer arrives as the chosen labels joined with ", " (the CLI's
@@ -796,6 +799,7 @@ function AskUserQuestionCard({
                 );
                 const on = isSelected || isLocalSelected;
                 const choose = () => {
+                  if (!isInteractive) return;
                   setOtherOpen((prev) => ({ ...prev, [i]: false }));
                   const pollKey = pollKeyForOption(j, isConfirmation);
                   const sel = { key: pollKey, label: cleanLabel };

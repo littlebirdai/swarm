@@ -462,6 +462,99 @@ test("the owner's card under a proposal role reads its conversation's prompt add
   }
 });
 
+function UnfencedAsk({
+  toolId,
+  role,
+  send,
+}: {
+  toolId: string;
+  role?: "owner";
+  send: (payload: string) => void;
+}) {
+  const block = (
+    <AskUserQuestionBlock
+      tool={ownedTool(toolId)}
+      conversationId={role ? undefined : conversationId}
+      onSendMessage={send}
+    />
+  );
+  return role ? (
+    <TeamProposalContext.Provider
+      value={{ conversationId, role, ownerName: "Owner" }}
+    >
+      {block}
+    </TeamProposalContext.Provider>
+  ) : (
+    block
+  );
+}
+
+const proposal = (toolId: string) => ({
+  _id: `proposal-${toolId}`,
+  conversation_id: conversationId,
+  status: "pending",
+  kind: "answer",
+  tool_use_id: toolId,
+  guest_name: "Teammate",
+  author_user_id: "teammate",
+  body: JSON.stringify({ __cc_poll: true, keys: ["2"], display: "Full" }),
+  created_at: 1,
+});
+
+test.each([
+  ["a pending prompt feed", undefined, "pending", "Full"],
+  ["a pending prompt feed under the owner role", "owner", "pending", "Full"],
+  ["a pending prompt feed from a proposal", "owner", "pending", "Send"],
+  ["an unpublished prompt address", undefined, "address", "Full"],
+  ["an unpublished prompt address under the owner", "owner", "address", "Full"],
+  ["an unpublished prompt address from a proposal", "owner", "address", "Send"],
+] as const)(
+  "an ask in a conversation that reads as unfenced never steers during %s",
+  async (_label, role, feed, click) => {
+    const old: string[] = [];
+    const toolId = `toolu_window_${role ?? "plain"}_${feed}_${click}`;
+    const row = {
+      ...claudeAddress(),
+      tool_call_id: toolId,
+      questions: [{ id: "0", is_secret: false }],
+    };
+    const web = await mountWeb(
+      <UnfencedAsk
+        toolId={toolId}
+        role={role}
+        send={(payload) => old.push(payload)}
+      />,
+      {
+        authenticated: true,
+        dispatch: true,
+        setup(backend, store) {
+          store.syncTable("conversations", [
+            { _id: conversationId, execution_protocol_state: null },
+          ]);
+          store.syncTable("guestSuggestions", [proposal(toolId)]);
+          backend.set(query, feed === "pending" ? pending : promptFeed([row]));
+          backend.mutation(api.dispatch.dispatch, null);
+        },
+      },
+    );
+    try {
+      const pressed = [...web.container.querySelectorAll("button")].find(
+        (candidate) => candidate.textContent?.trim() === click,
+      );
+      if (pressed) await act(async () => pressed.click());
+      expect(old).toEqual([]);
+      expect(
+        web.backend.mutations.filter(
+          (call) =>
+            (call.args as { action?: string }).action !== "answerFencedPrompt",
+        ),
+      ).toEqual([]);
+    } finally {
+      await web.close();
+    }
+  },
+);
+
 const planTool = {
   id: "toolu_owned_plan",
   name: "ExitPlanMode",

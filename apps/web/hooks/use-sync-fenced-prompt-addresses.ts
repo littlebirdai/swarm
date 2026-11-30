@@ -87,7 +87,7 @@ export function useSyncFencedPromptAddresses(
       [active],
     ),
   );
-  return { ready: data !== undefined };
+  return { prompts: data?.prompts };
 }
 
 const submissionSignature = (row: FencedPromptAddress) =>
@@ -122,9 +122,12 @@ export function useFencedPromptAddresses(
   enabled: boolean,
 ) {
   const id = promptFeedId(conversationId);
-  const { ready } = useSyncFencedPromptAddresses(id, enabled);
+  const { prompts } = useSyncFencedPromptAddresses(id, enabled);
   const rows = useFencedPromptRows(conversationId);
-  return { ready: id === undefined || ready, rows };
+  const published =
+    prompts !== undefined &&
+    prompts.every(({ _id }) => rows.some((row) => row._id === _id));
+  return { ready: id === undefined || published, rows };
 }
 
 export function FencedPromptAddressFeeder({

@@ -50,6 +50,7 @@
     "components/ObjectReveal.mount.test.tsx",
     "components/ProjectTimeline.mount.test.tsx",
     "components/TmuxAttachPill.degrade.test.tsx",
+    "components/__tests__/AskUserQuestionTypedAnswer.mount.test.tsx",
     "components/__tests__/TeamFindableNudge.mount.test.tsx",
     "components/__tests__/actionSubmenuAssign.test.tsx",
     "components/__tests__/composerEscapeStops.mount.test.tsx",
