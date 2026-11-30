@@ -29,6 +29,9 @@
 // start time, so an entry that went stale while the daemon was down is no
 // one's.
 import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { execFileAsync } from "./proc.js";
 import { noTerminal } from "./psTerminal.js";
 import { sameStartedAt, type ProcessInfo } from "./resourceMonitor.js";
 import type { ProcRow } from "./processTable.js";
@@ -191,4 +194,88 @@ export class ProcessLineage {
     } catch {}
     return lineage;
   }
+}
+
+export function extractConfigDirFromCommand(command: string): string | null {
+  const tokens = command.trim().split(/\s+/u);
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token === "--config-dir" && tokens[i + 1]) {
+      return tokens[i + 1];
+    }
+    if (token.startsWith("--config-dir=")) {
+      const value = token.slice("--config-dir=".length).trim();
+      if (value) return value;
+    }
+  }
+  return null;
+}
+
+export function parsePsEnvConfigDir(psLine: string): string | null {
+  const codecastMatch = psLine.match(/(?:^|\s)CODECAST_DIR=(\S+)/u);
+  if (codecastMatch?.[1]) return codecastMatch[1];
+  const homeMatch = psLine.match(/(?:^|\s)HOME=(\S+)/u);
+  if (homeMatch?.[1]) return path.join(homeMatch[1], ".codecast");
+  return null;
+}
+
+export async function readProcessConfigDir(
+  pid: number,
+): Promise<string | null> {
+  try {
+    if (process.platform === "linux") {
+      const raw = fs.readFileSync(`/proc/${pid}/environ`, "utf8");
+      const entries = raw.split("\0");
+      let home: string | null = null;
+      for (const entry of entries) {
+        if (entry.startsWith("CODECAST_DIR=")) {
+          const val = entry.slice("CODECAST_DIR=".length).trim();
+          if (val) return val;
+        } else if (entry.startsWith("HOME=")) {
+          const val = entry.slice("HOME=".length).trim();
+          if (val) home = val;
+        }
+      }
+      return home ? path.join(home, ".codecast") : null;
+    }
+    if (process.platform === "darwin") {
+      const { stdout } = await execFileAsync(
+        "ps",
+        ["eww", "-p", String(pid), "-o", "command="],
+        { encoding: "utf8", timeout: 2_000 },
+      );
+      return parsePsEnvConfigDir(stdout);
+    }
+  } catch {}
+  return null;
+}
+
+export async function filterSameConfigDirDaemons(
+  daemons: ProcRow[],
+  ownConfigDir: string,
+  readEnvConfigDir: (
+    pid: number,
+  ) => Promise<string | null> | string | null = readProcessConfigDir,
+): Promise<ProcRow[]> {
+  const own = path.resolve(ownConfigDir);
+  const matched: ProcRow[] = [];
+  for (const row of daemons) {
+    const candidate =
+      extractConfigDirFromCommand(row.command) ??
+      (await readEnvConfigDir(row.pid));
+    if (candidate && path.resolve(candidate) === own) {
+      matched.push(row);
+    }
+  }
+  return matched;
+}
+
+export function shouldSkipStaleTmuxSweep(
+  env: Record<string, string | undefined> = process.env,
+  defaultHome: string = os.homedir(),
+): boolean {
+  if (env.TMUX_TMPDIR?.trim()) return true;
+  const configured = env.CODECAST_DIR?.trim();
+  if (!configured) return false;
+  return path.resolve(configured) !== path.resolve(defaultHome, ".codecast");
 }

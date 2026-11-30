@@ -17,7 +17,6 @@ import { makeFunctionReference } from "convex/server";
 
 const REPO_ROOT = resolve(import.meta.dir, "../..");
 const SERVER_DIR = join(REPO_ROOT, "apps/server");
-const SERVER_ENV_LOCAL = join(SERVER_DIR, ".env.local");
 const CLI_ENTRY = join(REPO_ROOT, "apps/cli/src/index.ts");
 const DEVICE_MODULE = join(REPO_ROOT, "apps/cli/src/remote/device.ts");
 const FAKE_CLAUDE = join(
@@ -28,6 +27,19 @@ const FAKE_CODEX = join(
   REPO_ROOT,
   "tests/codex-driver-parity/fake-app-server.ts",
 );
+
+const FORBIDDEN_DEPLOYMENT_VARS = [
+  "CONVEX_SELF_HOSTED_URL",
+  "CONVEX_SELF_HOSTED_ADMIN_KEY",
+  "CONVEX_DEPLOY_KEY",
+] as const;
+
+const STRIPPED_CONVEX_VARS = [
+  ...FORBIDDEN_DEPLOYMENT_VARS,
+  "CONVEX_DEPLOYMENT",
+  "CONVEX_URL",
+  "CONVEX_SITE_URL",
+] as const;
 
 export interface LocalE2eStack {
   client: ConvexHttpClient;
@@ -47,6 +59,11 @@ export interface LocalE2eStack {
   stop: () => Promise<void>;
 }
 
+export interface StartLocalE2eOptions {
+  callerEnv?: NodeJS.ProcessEnv;
+  serverDir?: string;
+}
+
 function generateAuthKeys(): { jwtPrivateKey: string; jwks: string } {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -61,17 +78,7 @@ function generateAuthKeys(): { jwtPrivateKey: string; jwks: string } {
   return { jwtPrivateKey, jwks };
 }
 
-function cleanConvexEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env };
-  delete env.CONVEX_DEPLOYMENT;
-  delete env.CONVEX_DEPLOY_KEY;
-  delete env.CONVEX_URL;
-  delete env.CONVEX_SITE_URL;
-  env.CONVEX_AGENT_MODE = "anonymous";
-  return env;
-}
-
-function parseEnvFile(content: string): Record<string, string> {
+export function parseEnvFile(content: string): Record<string, string> {
   const values: Record<string, string> = {};
   for (const rawLine of content.split(/\r?\n/u)) {
     const line = rawLine.trim();
@@ -84,6 +91,48 @@ function parseEnvFile(content: string): Record<string, string> {
     values[key] = (commentAt === -1 ? rest : rest.slice(0, commentAt)).trim();
   }
   return values;
+}
+
+function findNonLocalDeploymentReason(
+  values: Record<string, string | undefined>,
+  source: string,
+): string | null {
+  for (const key of FORBIDDEN_DEPLOYMENT_VARS) {
+    if (values[key]?.trim()) {
+      return `Refusing to start local E2E harness: ${key} is set in ${source}`;
+    }
+  }
+  const deployment = values.CONVEX_DEPLOYMENT?.trim();
+  if (deployment && !deployment.startsWith("anonymous:")) {
+    return `Refusing to start local E2E harness: non-anonymous CONVEX_DEPLOYMENT (${deployment}) is set in ${source}`;
+  }
+  return null;
+}
+
+export function assertSafeToStartLocalConvex(
+  callerEnv: NodeJS.ProcessEnv = process.env,
+  serverDir: string = SERVER_DIR,
+): void {
+  const envProblem = findNonLocalDeploymentReason(callerEnv, "environment");
+  if (envProblem) throw new Error(envProblem);
+  for (const name of [".env", ".env.local"]) {
+    const filePath = join(serverDir, name);
+    if (!existsSync(filePath)) continue;
+    const parsed = parseEnvFile(readFileSync(filePath, "utf8"));
+    const fileProblem = findNonLocalDeploymentReason(parsed, filePath);
+    if (fileProblem) throw new Error(fileProblem);
+  }
+}
+
+export function cleanConvexEnv(
+  callerEnv: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...callerEnv };
+  for (const key of STRIPPED_CONVEX_VARS) {
+    delete env[key];
+  }
+  env.CONVEX_AGENT_MODE = "anonymous";
+  return env;
 }
 
 function assertLocalEnv(envPath: string): {
@@ -128,6 +177,16 @@ function killProcessGroup(
   }
 }
 
+function killPidFile(pidFile: string, signal: NodeJS.Signals): void {
+  if (!existsSync(pidFile)) return;
+  const raw = readFileSync(pidFile, "utf8").trim();
+  const pid = Number(raw);
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  try {
+    process.kill(pid, signal);
+  } catch {}
+}
+
 async function stopChild(child: ChildProcess | null): Promise<void> {
   if (!child?.pid || child.exitCode !== null) return;
   const exited = new Promise<void>((done) => {
@@ -144,13 +203,19 @@ async function stopChild(child: ChildProcess | null): Promise<void> {
 function setLocalConvexEnvVar(
   key: string,
   value: string,
+  envFilePath: string,
   env: NodeJS.ProcessEnv,
+  serverDir: string,
 ): void {
-  const result = spawnSync("bunx", ["convex", "env", "set", "--", key, value], {
-    cwd: SERVER_DIR,
-    env,
-    encoding: "utf8",
-  });
+  const result = spawnSync(
+    "bunx",
+    ["convex", "env", "set", "--env-file", envFilePath, "--", key, value],
+    {
+      cwd: serverDir,
+      env,
+      encoding: "utf8",
+    },
+  );
   if (result.status !== 0) {
     throw new Error(
       `convex env set ${key} failed (${result.status}): ${result.stderr || result.stdout}`,
@@ -234,62 +299,133 @@ export async function waitUntil<T>(
   );
 }
 
-export async function startLocalE2eStack(): Promise<LocalE2eStack> {
-  const tempDir = mkdtempSync(join(tmpdir(), "swarm-e2e-local-"));
-  const homeDir = join(tempDir, "home");
-  const configDir = join(tempDir, "codecast");
-  const fakeClaudeDir = join(tempDir, "fake-claude");
-  const fakeCodexDir = join(tempDir, "fake-codex");
-  const tmuxTmpDir = join(tempDir, "tmux");
-  const workspaceDir = join(tempDir, "workspace");
-  const binDir = join(tempDir, "bin");
-  const daemonLogPath = join(tempDir, "daemon.log");
-  const convexLogPath = join(tempDir, "convex.log");
+export async function startLocalE2eStack(
+  options: StartLocalE2eOptions = {},
+): Promise<LocalE2eStack> {
+  const callerEnv = options.callerEnv ?? process.env;
+  const serverDir = options.serverDir ?? SERVER_DIR;
+  assertSafeToStartLocalConvex(callerEnv, serverDir);
 
-  for (const dir of [
-    homeDir,
-    configDir,
-    fakeClaudeDir,
-    fakeCodexDir,
-    tmuxTmpDir,
-    workspaceDir,
-    binDir,
-  ]) {
-    mkdirSync(dir, { recursive: true });
-  }
-
-  const previousEnvLocal = existsSync(SERVER_ENV_LOCAL)
-    ? readFileSync(SERVER_ENV_LOCAL, "utf8")
-    : null;
-  if (previousEnvLocal !== null) {
-    rmSync(SERVER_ENV_LOCAL, { force: true });
-  }
-
+  let tempDir: string | null = null;
+  let fakeClaudeDir: string | null = null;
   let convexChild: ChildProcess | null = null;
   let daemonChild: ChildProcess | null = null;
   let stopped = false;
+  const dotConvexDir = join(serverDir, ".convex");
+  const hadDotConvexDir = existsSync(dotConvexDir);
+  const localStateDir = join(dotConvexDir, "local");
+  const serverEnvLocal = join(serverDir, ".env.local");
+  const previousEnvLocal = existsSync(serverEnvLocal)
+    ? readFileSync(serverEnvLocal, "utf8")
+    : null;
+
+  const restoreServerFiles = (): void => {
+    rmSync(localStateDir, { recursive: true, force: true });
+    if (!hadDotConvexDir) {
+      rmSync(dotConvexDir, { recursive: true, force: true });
+    }
+    if (previousEnvLocal !== null) {
+      writeFileSync(serverEnvLocal, previousEnvLocal, "utf8");
+    } else {
+      rmSync(serverEnvLocal, { force: true });
+    }
+  };
+
+  const cleanupSync = (): void => {
+    if (fakeClaudeDir) {
+      killPidFile(join(fakeClaudeDir, "pid"), "SIGKILL");
+    }
+    killProcessGroup(daemonChild, "SIGKILL");
+    killProcessGroup(convexChild, "SIGKILL");
+    restoreServerFiles();
+    if (tempDir) {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  };
 
   const stop = async (): Promise<void> => {
     if (stopped) return;
     stopped = true;
+    unregisterHandlers();
+    if (fakeClaudeDir) {
+      killPidFile(join(fakeClaudeDir, "pid"), "SIGTERM");
+    }
     await stopChild(daemonChild);
     await stopChild(convexChild);
-    if (previousEnvLocal !== null) {
-      writeFileSync(SERVER_ENV_LOCAL, previousEnvLocal, "utf8");
-    } else if (existsSync(SERVER_ENV_LOCAL)) {
-      rmSync(SERVER_ENV_LOCAL, { force: true });
+    if (fakeClaudeDir) {
+      killPidFile(join(fakeClaudeDir, "pid"), "SIGKILL");
     }
-    rmSync(tempDir, { recursive: true, force: true });
+    restoreServerFiles();
+    if (tempDir) {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   };
 
+  const onSigInt = () => {
+    void stop().finally(() => process.exit(130));
+  };
+  const onSigTerm = () => {
+    void stop().finally(() => process.exit(143));
+  };
+  const onExit = () => {
+    if (!stopped) {
+      stopped = true;
+      cleanupSync();
+    }
+  };
+  const unregisterHandlers = () => {
+    process.off("SIGINT", onSigInt);
+    process.off("SIGTERM", onSigTerm);
+    process.off("exit", onExit);
+  };
+
+  process.on("SIGINT", onSigInt);
+  process.on("SIGTERM", onSigTerm);
+  process.on("exit", onExit);
+
   try {
-    const convexEnv = cleanConvexEnv();
+    tempDir = mkdtempSync(join(tmpdir(), "swarm-e2e-local-"));
+    const homeDir = join(tempDir, "home");
+    const configDir = join(tempDir, "codecast");
+    fakeClaudeDir = join(tempDir, "fake-claude");
+    const fakeCodexDir = join(tempDir, "fake-codex");
+    const tmuxTmpDir = join(tempDir, "tmux");
+    const workspaceDir = join(tempDir, "workspace");
+    const binDir = join(tempDir, "bin");
+    const envFilePath = join(tempDir, "convex.env");
+    const daemonLogPath = join(tempDir, "daemon.log");
+    const convexLogPath = join(tempDir, "convex.log");
+
+    for (const dir of [
+      homeDir,
+      configDir,
+      fakeClaudeDir,
+      fakeCodexDir,
+      tmuxTmpDir,
+      workspaceDir,
+      binDir,
+    ]) {
+      mkdirSync(dir, { recursive: true });
+    }
+
+    rmSync(localStateDir, { recursive: true, force: true });
+    const deploymentName = `anonymous:anonymous-e2e-${randomUUID().slice(0, 8)}`;
+    writeFileSync(envFilePath, `CONVEX_DEPLOYMENT=${deploymentName}\n`);
+
+    const convexEnv = cleanConvexEnv(callerEnv);
     const convexLog = createWriteStream(convexLogPath, { flags: "a" });
     convexChild = spawn(
       "bunx",
-      ["convex", "dev", "--typecheck=disable", "--codegen=disable"],
+      [
+        "convex",
+        "dev",
+        "--env-file",
+        envFilePath,
+        "--typecheck=disable",
+        "--codegen=disable",
+      ],
       {
-        cwd: SERVER_DIR,
+        cwd: serverDir,
         env: convexEnv,
         detached: true,
         stdio: ["ignore", "pipe", "pipe"],
@@ -298,9 +434,11 @@ export async function startLocalE2eStack(): Promise<LocalE2eStack> {
 
     let convexReady = false;
     let convexExited: number | null = null;
+    let convexTail = "";
     const onConvexChunk = (chunk: Buffer) => {
       const text = chunk.toString("utf8");
       convexLog.write(text);
+      convexTail = (convexTail + text).slice(-2000);
       if (text.includes("Convex functions ready!")) {
         convexReady = true;
       }
@@ -312,23 +450,69 @@ export async function startLocalE2eStack(): Promise<LocalE2eStack> {
       convexLog.end();
     });
 
-    await waitUntil(
-      async () => {
-        if (convexExited !== null) {
-          throw new Error(
-            `Local Convex exited early (${convexExited}). Log: ${convexLogPath}`,
-          );
-        }
-        return convexReady && existsSync(SERVER_ENV_LOCAL);
-      },
-      { timeoutMs: 60_000, intervalMs: 250, label: "local Convex backend" },
-    );
+    const deadline = Date.now() + 60_000;
+    while (!convexReady) {
+      if (convexExited !== null) {
+        throw new Error(
+          `Local Convex exited early (${convexExited}): ${convexTail.trim()}`,
+        );
+      }
+      if (Date.now() >= deadline) {
+        throw new Error(
+          `Timed out waiting for local Convex backend: ${convexTail.trim()}`,
+        );
+      }
+      await Bun.sleep(250);
+    }
 
-    const { convexUrl, siteUrl } = assertLocalEnv(SERVER_ENV_LOCAL);
+    const localConfigPath = join(localStateDir, "default", "config.json");
+    if (!existsSync(localConfigPath)) {
+      throw new Error(`Expected local Convex config at ${localConfigPath}`);
+    }
+    const localConfig = JSON.parse(readFileSync(localConfigPath, "utf8")) as {
+      ports?: { cloud?: number; site?: number };
+      deploymentName?: string;
+    };
+    const actualDeployment = localConfig.deploymentName ?? "";
+    const actualCloudPort = localConfig.ports?.cloud;
+    const actualSitePort = localConfig.ports?.site;
+    if (
+      !actualDeployment.startsWith("anonymous-") ||
+      !actualCloudPort ||
+      !actualSitePort
+    ) {
+      throw new Error(
+        `Unexpected local Convex config: ${JSON.stringify(localConfig)}`,
+      );
+    }
+    const convexUrl = `http://127.0.0.1:${actualCloudPort}`;
+    const siteUrl = `http://127.0.0.1:${actualSitePort}`;
+    writeFileSync(
+      envFilePath,
+      [
+        `CONVEX_DEPLOYMENT=anonymous:${actualDeployment}`,
+        `CONVEX_URL=${convexUrl}`,
+        `CONVEX_SITE_URL=${siteUrl}`,
+        "",
+      ].join("\n"),
+    );
+    assertLocalEnv(envFilePath);
     const { jwtPrivateKey, jwks } = generateAuthKeys();
-    setLocalConvexEnvVar("JWT_PRIVATE_KEY", jwtPrivateKey, convexEnv);
-    setLocalConvexEnvVar("JWKS", jwks, convexEnv);
-    setLocalConvexEnvVar("SITE_URL", "http://127.0.0.1:3200", convexEnv);
+    setLocalConvexEnvVar(
+      "JWT_PRIVATE_KEY",
+      jwtPrivateKey,
+      envFilePath,
+      convexEnv,
+      serverDir,
+    );
+    setLocalConvexEnvVar("JWKS", jwks, envFilePath, convexEnv, serverDir);
+    setLocalConvexEnvVar(
+      "SITE_URL",
+      "http://127.0.0.1:3200",
+      envFilePath,
+      convexEnv,
+      serverDir,
+    );
 
     const client = new ConvexHttpClient(convexUrl);
     const email = `e2e-${randomUUID().slice(0, 8)}@local.test`;
@@ -350,7 +534,7 @@ export async function startLocalE2eStack(): Promise<LocalE2eStack> {
 
     writeBinShims(binDir);
     const daemonEnv: NodeJS.ProcessEnv = {
-      ...process.env,
+      ...callerEnv,
       HOME: homeDir,
       CODECAST_DIR: configDir,
       CLAUDE_CONFIG_DIR: fakeClaudeDir,
@@ -358,10 +542,12 @@ export async function startLocalE2eStack(): Promise<LocalE2eStack> {
       FAKE_CODEX_DIR: fakeCodexDir,
       TMUX_TMPDIR: tmuxTmpDir,
       CONVEX_SITE_URL: siteUrl,
-      PATH: `${binDir}:${process.env.PATH ?? ""}`,
+      PATH: `${binDir}:${callerEnv.PATH ?? ""}`,
     };
+    for (const key of FORBIDDEN_DEPLOYMENT_VARS) {
+      delete daemonEnv[key];
+    }
     delete daemonEnv.CONVEX_DEPLOYMENT;
-    delete daemonEnv.CONVEX_DEPLOY_KEY;
 
     const deviceId = computeIsolatedDeviceId(daemonEnv);
     const createToken = makeFunctionReference<

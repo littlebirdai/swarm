@@ -1,18 +1,25 @@
-import { startLocalE2eStack } from "./local-stack.ts";
+import { startLocalE2eStack, type LocalE2eStack } from "./local-stack.ts";
 
-const stack = await startLocalE2eStack();
+let stack: LocalE2eStack | null = null;
+let shuttingDown = false;
 
-const shutdown = async () => {
-  await stack.stop();
-  process.exit(0);
+const shutdown = async (code: number) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  if (stack) {
+    await stack.stop();
+  }
+  process.exit(code);
 };
 
 process.on("SIGINT", () => {
-  void shutdown();
+  void shutdown(130);
 });
 process.on("SIGTERM", () => {
-  void shutdown();
+  void shutdown(143);
 });
+
+stack = await startLocalE2eStack();
 
 process.stdout.write(
   JSON.stringify(

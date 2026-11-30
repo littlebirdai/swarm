@@ -142,6 +142,15 @@ function messageText(content: unknown): string {
   return "";
 }
 
+function isPidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const describeE2e = RUN_LOCAL_E2E ? describe : describe.skip;
 
 describeE2e("local end-to-end core journeys", () => {
@@ -323,6 +332,8 @@ describeE2e("local end-to-end core journeys", () => {
     "Escape interrupts a turn (known failure: session-input does not call ProviderOwnedSession.interrupt yet)",
     async () => {
       expect(conversationId).toBeTruthy();
+      const interruptsPath = join(stack.fakeClaudeDir, "interrupts");
+      const interruptsBefore = readJsonLines(interruptsPath).length;
       const requestId = `esc-${randomUUID()}`;
       await stack.client.mutation(sendEscapeToSession, {
         conversation_id: conversationId,
@@ -341,6 +352,18 @@ describeE2e("local end-to-end core journeys", () => {
         { timeoutMs: 15_000, label: "Escape command to settle" },
       );
       expect(outcome.error).toBeNull();
+
+      const interrupts = await waitUntil(
+        async () => {
+          const rows = readJsonLines(interruptsPath);
+          return rows.length > interruptsBefore ? rows : null;
+        },
+        {
+          timeoutMs: 5_000,
+          label: "fake Claude to receive interrupt control_request",
+        },
+      );
+      expect(interrupts.length).toBeGreaterThan(interruptsBefore);
     },
   );
 
@@ -348,12 +371,20 @@ describeE2e("local end-to-end core journeys", () => {
     "stopping a session does not respawn it (known failure: executionWorkFor still returns killed rows)",
     async () => {
       expect(conversationId).toBeTruthy();
+      const pidPath = join(stack.fakeClaudeDir, "pid");
       const launchesPath = join(stack.fakeClaudeDir, "launches");
+      const pidBefore = Number(readFileSync(pidPath, "utf8").trim());
+      expect(Number.isInteger(pidBefore) && pidBefore > 0).toBe(true);
       const launchesBefore = readJsonLines(launchesPath).length;
 
       await stack.client.mutation(killSession, {
         conversation_id: conversationId,
         mark_completed: true,
+      });
+
+      await waitUntil(async () => !isPidAlive(pidBefore), {
+        timeoutMs: 10_000,
+        label: "stopped fake Claude process to exit",
       });
 
       await Bun.sleep(5_000);

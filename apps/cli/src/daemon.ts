@@ -272,7 +272,7 @@ import {
   terminalOfPath,
   type ProcRow,
 } from "./processTable.js";
-import { ProcessLineage } from "./processLineage.js";
+import * as lineage from "./processLineage.js";
 import {
   DEFAULT_HIBERNATE_IDLE_MS,
   DEFAULT_MAX_LIVE_SESSIONS,
@@ -2284,7 +2284,7 @@ const PROCESS_LINEAGE_FILE = path.join(
   defaultConfigDir(),
   "process-lineage.json",
 );
-const processLineage = ProcessLineage.load(PROCESS_LINEAGE_FILE);
+const processLineage = lineage.ProcessLineage.load(PROCESS_LINEAGE_FILE);
 
 /** The function that called the caller of this one, for log lines that say who acted. */
 function callerName(): string {
@@ -34410,7 +34410,7 @@ let orphanDaemonSweepDone = false;
  * flushes its retry queue instead of dropping it.
  */
 async function sweepOrphanDaemons(): Promise<void> {
-  if (orphanDaemonSweepDone || process.env.CODECAST_DIR) return;
+  if (orphanDaemonSweepDone) return;
   orphanDaemonSweepDone = true;
   try {
     const holder = readPidFile(PID_FILE);
@@ -34418,19 +34418,16 @@ async function sweepOrphanDaemons(): Promise<void> {
       holder && holder !== process.pid && isProcessRunning(holder)
         ? holder
         : null;
-    const daemons = findOtherDaemonRows(
+    const rows = findOtherDaemonRows(
       await snapshotProcessTableAsync({ timeout: 15_000 }),
-    )
-      .filter((p) => p.pid !== protectedPid)
-      .filter((p) => isProcessRunning(p.pid));
+    );
+    const daemons = (
+      await lineage.filterSameConfigDirDaemons(rows, CONFIG_DIR)
+    ).filter((p) => p.pid !== protectedPid && isProcessRunning(p.pid));
     if (daemons.length === 0) return;
     log(
       `Sweeping ${daemons.length} orphan daemon process(es): ${daemons.map((p) => p.pid).join(", ")}`,
     );
-    // The same budget `cast stop` gives a daemon, because the victim runs the
-    // same shutdown: it drains the retry queue and gives its command leases
-    // back, and both of those have to finish before the hard kill. This sweep
-    // runs off the boot path, so waiting longer costs nothing.
     const { killed } = await killProcessTree(daemons, DAEMON_STOP_SIGKILL_MS);
     if (killed > 0)
       log(`Orphan daemon sweep hard killed ${killed} process(es)`);
@@ -34452,6 +34449,7 @@ async function sweepOrphanDaemons(): Promise<void> {
  * daemon.
  */
 async function sweepStaleTmuxServers(restored = false): Promise<void> {
+  if (lineage.shouldSkipStaleTmuxSweep()) return;
   try {
     const procs = await snapshotProcessTableAsync({ timeout: 15_000 });
     const livePid = await liveTmuxServerPid();
