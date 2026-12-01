@@ -12856,7 +12856,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
         state.evictedCollections.includes(field)
       ) {
         state.setEvictedCollections(
-          state.evictedCollections.filter((key) => key !== field),
+          state.evictedCollections.filter((key: string) => key !== field),
         );
         sqliteBackCursor();
       }

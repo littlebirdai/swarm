@@ -1,6 +1,8 @@
-import { cursorCollections } from "./persistence/sqlite/cursor-backing";
 import { cacheEvictionsFor } from "./cache-eviction";
-import { sqliteAdoptCursor } from "./persistence/sqlite/store-runtime";
+import {
+  cursorCollections,
+  sqliteAdoptCursor,
+} from "./persistence/sqlite/store-runtime";
 import { useInboxStore } from "./inboxStore";
 import type { ReplicationChannel } from "@platform/engine";
 import type { Patch } from "mutative";

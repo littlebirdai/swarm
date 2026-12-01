@@ -1,6 +1,7 @@
 import type { PendingEntry } from "@platform/engine";
 import type { ConnectionState } from "./connection-machine";
 import type { CursorBackingState } from "./cursor-backing";
+export { cursorCollections } from "./cursor-backing";
 type CursorClient = {
   backCursor(): void;
   invalidateCursor(): void;

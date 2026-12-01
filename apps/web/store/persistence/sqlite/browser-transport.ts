@@ -157,7 +157,8 @@ export function bindCacheLifecycle(
       onDetach();
       connection.resume();
     };
-    if (pending) void pending.then(wake);
+    if (pending && connection.snapshot().kind === "draining")
+      void pending.then(wake);
     else wake();
   };
   const visibility = () => {

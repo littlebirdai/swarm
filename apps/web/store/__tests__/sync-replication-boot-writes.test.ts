@@ -77,7 +77,6 @@ async function bootCache() {
 }
 
 async function drainWrites() {
-  dom.window.dispatchEvent(new dom.window.Event("pagehide"));
   await cacheStorage.flushPersistence();
   await db.transaction("r", db.tables, () => db.meta.count());
 }
