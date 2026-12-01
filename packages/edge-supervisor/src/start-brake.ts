@@ -3,7 +3,6 @@ import {
   MEMORY_BRAKE_DEFAULTS,
   type MemoryBrakeLimits,
   type MemoryBrakeSample,
-  type StartAdmission,
   type StartDecision,
   type StartRequest,
 } from "@codecast/machines/memory-brake";
@@ -13,22 +12,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 
-export const DEFAULT_START_BRAKE_RECHECK_MS = 15_000;
-
 export type StartBrakeOptions = {
   readonly limits?: Partial<MemoryBrakeLimits>;
-  readonly recheckMs?: number;
-};
-
-export type StartHoldRequest = {
-  readonly urgent: boolean;
-  readonly activeRuns: Effect.Effect<number>;
-};
-
-export type StartHoldOutcome = {
-  readonly via: StartAdmission;
-  readonly heldMs: number;
-  readonly reason: string | null;
 };
 
 export class StartBrake extends Context.Service<
@@ -36,7 +21,6 @@ export class StartBrake extends Context.Service<
   {
     observe(sample: MemoryBrakeSample): Effect.Effect<void>;
     decide(request: StartRequest): Effect.Effect<StartDecision>;
-    hold(request: StartHoldRequest): Effect.Effect<StartHoldOutcome>;
   }
 >()("@codecast/edge-supervisor/StartBrake") {
   static layer(options: StartBrakeOptions = {}) {
@@ -44,7 +28,6 @@ export class StartBrake extends Context.Service<
       ...MEMORY_BRAKE_DEFAULTS,
       ...options.limits,
     };
-    const recheckMs = options.recheckMs ?? DEFAULT_START_BRAKE_RECHECK_MS;
     const keepMs = limits.windowMs + limits.staleMs;
     return Layer.effect(
       StartBrake,
@@ -64,30 +47,7 @@ export class StartBrake extends Context.Service<
           const now = yield* Clock.currentTimeMillis;
           return decideStart(yield* Ref.get(samples), request, now, limits);
         });
-        const hold = Effect.fn("StartBrake.hold")(function* (
-          request: StartHoldRequest,
-        ) {
-          const heldSince = yield* Clock.currentTimeMillis;
-          for (;;) {
-            const activeRuns = yield* request.activeRuns;
-            const decision = yield* decide({
-              urgent: request.urgent,
-              activeRuns,
-              heldSince,
-            });
-            const now = yield* Clock.currentTimeMillis;
-            if (decision.admit)
-              return {
-                via: decision.via,
-                heldMs: now - heldSince,
-                reason: decision.reason,
-              };
-            yield* Effect.sleep(
-              Math.max(1, Math.min(recheckMs, decision.releaseAt - now)),
-            );
-          }
-        });
-        return StartBrake.of({ observe, decide, hold });
+        return StartBrake.of({ observe, decide });
       }),
     );
   }

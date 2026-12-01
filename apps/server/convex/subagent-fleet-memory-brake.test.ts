@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
 import { drainFleet } from "./subagentFleet";
+import { getFunctionName } from "convex/server";
+import { internal } from "./_generated/api";
 
 const OWNER = "brake-owner";
 const PARENT = {
@@ -57,11 +59,12 @@ function world(points: Point[]) {
     ],
   });
   const scheduled: { delay: number; args: unknown }[] = [];
+  const recheckFn = getFunctionName(internal.subagentFleet.recheckHeldFleet);
   const ctx = {
     db,
     scheduler: {
-      runAfter: async (delay: number, _fn: unknown, args: unknown) => {
-        scheduled.push({ delay, args });
+      runAfter: async (delay: number, fn: any, args: unknown) => {
+        if (getFunctionName(fn) === recheckFn) scheduled.push({ delay, args });
         return null;
       },
     },
@@ -182,18 +185,56 @@ describe("the fleet memory brake", () => {
     expect(row.subagent_held_since).toBeUndefined();
   });
 
-  test("a session's plain spawn asks the machine for a background start; urgent and fleet starts do not", async () => {
+  test("a session's plain spawn is marked as a background start; urgent and fleet starts are not", async () => {
     const w = world(NORMAL);
     const plain = { subagent_caps: undefined, parent_session: undefined };
-    await w.spawn("plain", plain);
-    await w.spawn("urgent plain", { ...plain, urgent: true });
-    await w.spawn("fleet worker");
-    const priorities = w.db._inserted
-      .filter(
-        (e: any) =>
-          e.table === "daemon_commands" && e.doc.command === "start_session",
-      )
-      .map((e: any) => JSON.parse(e.doc.args).start_priority ?? null);
-    expect(priorities).toEqual(["background", null, null]);
+    const spawned = [
+      await w.spawn("plain", plain),
+      await w.spawn("urgent plain", { ...plain, urgent: true }),
+      await w.spawn("fleet worker"),
+    ];
+    const marks = [];
+    for (const s of spawned)
+      marks.push((await w.db.get(s.conversation_id)).start_priority ?? null);
+    expect(marks).toEqual(["background", null, null]);
+  });
+
+  test("a held worker never takes a machine slot ahead of an urgent worker", async () => {
+    const w = world(SUSTAINED_CRITICAL);
+    const caps = { subagent_caps: { per_machine: 2 } };
+    const w1 = await w.spawn("w1", caps);
+    const w2 = await w.spawn("w2", caps);
+    expect([w1.queued, w2.queued]).toEqual([undefined, true]);
+    const w3 = await w.spawn("w3", { ...caps, urgent: true });
+    expect(w3.queued).toBeUndefined();
+    expect((await w.db.get(w3.conversation_id)).subagent_slot).toBe("running");
+    expect((await w.db.get(w2.conversation_id)).subagent_slot).toBe("queued");
+    expect(w.starts()).toBe(2);
+  });
+
+  test("a worker at its maximum hold takes a free slot ahead of a newer held worker", async () => {
+    const w = world(SUSTAINED_CRITICAL);
+    const caps = { subagent_caps: { per_machine: 2 } };
+    await w.spawn("w1", caps);
+    const w2 = await w.spawn("w2", caps);
+    const w3 = await w.spawn("w3", caps);
+    await w.db.patch(w3.conversation_id, {
+      subagent_held_since: Date.now() - 10 * 60_000,
+    });
+    expect(await drainFleet(w.ctx, OWNER as any)).toEqual([w3.conversation_id]);
+    expect((await w.db.get(w2.conversation_id)).subagent_slot).toBe("queued");
+  });
+
+  test("three held workers keep one recheck pending, and each recheck schedules one more", async () => {
+    const w = world(SUSTAINED_CRITICAL);
+    await w.spawn("first");
+    await w.spawn("a");
+    await w.spawn("b");
+    await w.spawn("c");
+    expect(w.scheduled).toHaveLength(1);
+    await drainFleet(w.ctx, OWNER as any, { recheck: true });
+    expect(w.scheduled).toHaveLength(2);
+    await drainFleet(w.ctx, OWNER as any);
+    expect(w.scheduled).toHaveLength(2);
   });
 });

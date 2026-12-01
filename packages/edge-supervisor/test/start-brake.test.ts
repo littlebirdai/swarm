@@ -3,7 +3,6 @@ import { it } from "@codecast/effect-kit/effect/testing";
 import type { BrakePressure } from "@codecast/machines/memory-brake";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
 import { adjust } from "effect/testing/TestClock";
 import { StartBrake } from "../src/effect";
 
@@ -11,7 +10,7 @@ const MINUTE = 60_000;
 const GIB = 1024 ** 3;
 
 function brake() {
-  return Effect.provide(StartBrake, StartBrake.layer({ recheckMs: 15_000 }));
+  return Effect.provide(StartBrake, StartBrake.layer());
 }
 
 function observe(
@@ -74,11 +73,11 @@ it.effect("normal load admits at once", () =>
   Effect.gen(function* () {
     const service = yield* brake();
     yield* sustained(service, "normal");
-    const outcome = yield* service.hold({
-      urgent: false,
-      activeRuns: Effect.succeed(8),
+    expect(yield* service.decide({ urgent: false, activeRuns: 8 })).toEqual({
+      admit: true,
+      via: "clear",
+      reason: null,
     });
-    expect(outcome).toEqual({ via: "clear", heldMs: 0, reason: null });
   }),
 );
 
@@ -86,12 +85,8 @@ it.effect("the first run starts under critical pressure", () =>
   Effect.gen(function* () {
     const service = yield* brake();
     yield* sustained(service, "critical");
-    const outcome = yield* service.hold({
-      urgent: false,
-      activeRuns: Effect.succeed(0),
-    });
-    expect(outcome.via).toBe("first-run");
-    expect(outcome.heldMs).toBe(0);
+    const decision = yield* service.decide({ urgent: false, activeRuns: 0 });
+    expect(decision).toMatchObject({ admit: true, via: "first-run" });
   }),
 );
 
@@ -99,12 +94,8 @@ it.effect("an urgent start bypasses the brake at once", () =>
   Effect.gen(function* () {
     const service = yield* brake();
     yield* sustained(service, "critical");
-    const outcome = yield* service.hold({
-      urgent: true,
-      activeRuns: Effect.succeed(5),
-    });
-    expect(outcome.via).toBe("urgent");
-    expect(outcome.heldMs).toBe(0);
+    const decision = yield* service.decide({ urgent: true, activeRuns: 5 });
+    expect(decision).toMatchObject({ admit: true, via: "urgent" });
   }),
 );
 
@@ -112,39 +103,31 @@ it.effect("a held start is released at the maximum hold", () =>
   Effect.gen(function* () {
     const service = yield* brake();
     yield* sustained(service, "critical");
-    const fiber = yield* Effect.forkChild(
-      service.hold({ urgent: false, activeRuns: Effect.succeed(4) }),
-      { startImmediately: true },
-    );
+    const heldSince = yield* Clock.currentTimeMillis;
     for (let elapsed = 0; elapsed < 10 * MINUTE - 30_000; elapsed += 30_000) {
       yield* observe(service, "critical");
       yield* adjust(30_000);
+      const held = yield* service.decide({
+        urgent: false,
+        activeRuns: 4,
+        heldSince,
+      });
+      expect(held.admit).toBe(false);
     }
-    expect(fiber.pollUnsafe()).toBeUndefined();
     yield* observe(service, "critical");
     yield* adjust(30_000);
-    const outcome = yield* Fiber.join(fiber);
-    expect(outcome.via).toBe("max-hold");
-    expect(outcome.heldMs).toBe(10 * MINUTE);
+    expect(
+      yield* service.decide({ urgent: false, activeRuns: 4, heldSince }),
+    ).toMatchObject({ admit: true, via: "max-hold" });
   }),
 );
 
-it.effect("a held start is released when the last active run ends", () =>
+it.effect("a sample from a host clock ahead of this one still holds", () =>
   Effect.gen(function* () {
     const service = yield* brake();
-    yield* sustained(service, "critical");
-    let active = 2;
-    const fiber = yield* Effect.forkChild(
-      service.hold({ urgent: false, activeRuns: Effect.sync(() => active) }),
-      { startImmediately: true },
-    );
-    yield* observe(service, "critical");
-    yield* adjust(15_000);
-    expect(fiber.pollUnsafe()).toBeUndefined();
-    active = 0;
-    yield* adjust(15_000);
-    const outcome = yield* Fiber.join(fiber);
-    expect(outcome.via).toBe("first-run");
-    expect(outcome.heldMs).toBe(30_000);
+    const now = yield* Clock.currentTimeMillis;
+    yield* service.observe({ at: now + 2_000, pressure: "critical" });
+    const decision = yield* service.decide({ urgent: false, activeRuns: 1 });
+    expect(decision.admit).toBe(false);
   }),
 );

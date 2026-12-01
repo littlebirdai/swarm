@@ -14,6 +14,7 @@ export interface MemoryBrakeLimits {
   swapGrowthBytes: number;
   maxHoldMs: number;
   staleMs: number;
+  maxFutureSkewMs: number;
 }
 
 export const MEMORY_BRAKE_DEFAULTS: MemoryBrakeLimits = {
@@ -23,6 +24,7 @@ export const MEMORY_BRAKE_DEFAULTS: MemoryBrakeLimits = {
   swapGrowthBytes: 1024 ** 3,
   maxHoldMs: 10 * 60_000,
   staleMs: 2 * 60_000,
+  maxFutureSkewMs: 5 * 60_000,
 };
 
 export interface MemoryWindow {
@@ -57,7 +59,10 @@ export function worstMemoryWindow(
   limits: MemoryBrakeLimits = MEMORY_BRAKE_DEFAULTS,
 ): MemoryWindow {
   const ordered = samples
-    .filter((s) => s.at <= now && now - s.at <= limits.windowMs)
+    .filter(
+      (s) =>
+        s.at - now <= limits.maxFutureSkewMs && now - s.at <= limits.windowMs,
+    )
     .sort((a, b) => a.at - b.at);
   const newest = ordered[ordered.length - 1];
   if (!newest || now - newest.at > limits.staleMs)
@@ -67,13 +72,16 @@ export function worstMemoryWindow(
       swapGrowthBytes: 0,
       samples: 0,
     };
-  let worstPressure: BrakePressure = "normal";
+  let worstPressure: BrakePressure = "unknown";
   let swapInBytes = 0;
   let swapGrowthBytes = 0;
   let lowestSwap: number | undefined;
   let previousSwapIn: number | undefined;
   for (const sample of ordered) {
-    if (PRESSURE_RANK[sample.pressure] > PRESSURE_RANK[worstPressure])
+    if (
+      PRESSURE_RANK[sample.pressure] > PRESSURE_RANK[worstPressure] ||
+      (worstPressure === "unknown" && sample.pressure === "normal")
+    )
       worstPressure = sample.pressure;
     const swapIn = sample.swapInBytes;
     if (swapIn !== undefined && Number.isFinite(swapIn)) {

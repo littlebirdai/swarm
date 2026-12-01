@@ -51,6 +51,43 @@ describe("worstMemoryWindow", () => {
     expect(window.swapInBytes).toBe(0);
   });
 
+  test("a fresh sample from a host clock a little ahead still counts", () => {
+    expect(
+      decideStart(
+        [{ at: NOW + 2_000, pressure: "critical" }],
+        { urgent: false, activeRuns: 1 },
+        NOW,
+      ),
+    ).toMatchObject({ admit: false });
+    expect(
+      worstMemoryWindow(
+        [{ at: NOW + 5 * 60_000 + 1, pressure: "critical" }],
+        NOW,
+      ).samples,
+    ).toBe(0);
+  });
+
+  test("a window of unknown readings reports unknown, not normal", () => {
+    expect(
+      worstMemoryWindow(
+        [
+          { at: NOW - 60_000, pressure: "unknown" },
+          { at: NOW - 30_000, pressure: "unknown" },
+        ],
+        NOW,
+      ).worstPressure,
+    ).toBe("unknown");
+    expect(
+      worstMemoryWindow(
+        [
+          { at: NOW - 60_000, pressure: "unknown" },
+          { at: NOW - 30_000, pressure: "normal" },
+        ],
+        NOW,
+      ).worstPressure,
+    ).toBe("normal");
+  });
+
   test("a stale window reads as unknown, so the brake fails open", () => {
     expect(
       decideStart(

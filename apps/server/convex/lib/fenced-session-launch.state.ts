@@ -476,6 +476,8 @@ export async function enqueueFreshLocalSession(
   start: FreshLaunch,
   opts?: { human?: boolean },
 ): Promise<OwnedEnrollmentOutcome> {
+  if (start.background)
+    await ctx.db.patch(start.conversationId, { start_priority: "background" });
   const conversation = await ctx.db.get(start.conversationId);
   const successor = await launchFencedSuccessor(
     ctx,

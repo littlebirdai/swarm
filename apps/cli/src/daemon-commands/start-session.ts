@@ -78,7 +78,6 @@ export async function handleStartSessionCommand(
     | "ensureManagedSessionHeartbeat"
     | "fetchFolderFromPeers"
     | "getInitialManagedSessionId"
-    | "holdBackgroundStart"
     | "log"
     | "logConvexFailure"
     | "readyCodexAppServer"
@@ -131,14 +130,6 @@ export async function handleStartSessionCommand(
   switch (command) {
     case "start_session": {
       const parsed = commandArgs ? JSON.parse(commandArgs) : {};
-      if (
-        parsed.start_priority === "background" &&
-        (await daemon.holdBackgroundStart(parsed.conversation_id)) ===
-          "cancelled"
-      ) {
-        commandOutcome.error = "background start cancelled while held";
-        break;
-      }
       const startSteps = stepTimer();
       // A hosted conversation runs in codecast's backend; no machine starts it.
       if (isHostedAgentType(parsed.agent_type)) {

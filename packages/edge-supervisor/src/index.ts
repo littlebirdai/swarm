@@ -2,9 +2,12 @@ import { freemem, totalmem } from "node:os";
 import { EDGE_PROTOCOL_VERSION } from "@codecast/edge-contract";
 import { makeFacade } from "@codecast/effect-kit/effect";
 import * as Effect from "effect/Effect";
-import type { MemoryBrakeSample } from "@codecast/machines/memory-brake";
+import type {
+  MemoryBrakeSample,
+  StartDecision,
+  StartRequest,
+} from "@codecast/machines/memory-brake";
 import { Machine, MachineLive, type MachineOptions } from "./machine";
-import type { StartHoldOutcome } from "./start-brake";
 
 export type {
   BusMessage,
@@ -28,8 +31,11 @@ export type {
 } from "./heartbeat-flush";
 export type { MachineOptions, SupervisionLimits } from "./machine";
 export type { RestartLimit } from "./service-supervision";
-export type { StartHoldOutcome } from "./start-brake";
-export type { MemoryBrakeSample } from "@codecast/machines/memory-brake";
+export type {
+  MemoryBrakeSample,
+  StartDecision,
+  StartRequest,
+} from "@codecast/machines/memory-brake";
 export {
   DEFAULT_WORKER_POOL_CONFIG,
   startWorkerPool,
@@ -70,10 +76,7 @@ export interface MachineSupervisor {
   memoryParkingBudget(): Promise<number | undefined>;
   armWatchdog(): Promise<void>;
   observeHostMemory(sample: MemoryBrakeSample): Promise<void>;
-  holdStart(
-    request: { urgent: boolean; activeRuns: () => number },
-    signal?: AbortSignal,
-  ): Promise<StartHoldOutcome>;
+  decideStart(request: StartRequest): Promise<StartDecision>;
   close(): Promise<void>;
 }
 
@@ -162,12 +165,10 @@ export async function startMachine(
         Effect.flatMap(Machine, (service) => service.observeHostMemory(sample)),
         lifetime.signal,
       ),
-    holdStart: ({ urgent, activeRuns }, signal) =>
+    decideStart: (request) =>
       facade.run(
-        Effect.flatMap(Machine, (service) =>
-          service.holdStart({ urgent, activeRuns: Effect.sync(activeRuns) }),
-        ),
-        runSignal(signal),
+        Effect.flatMap(Machine, (service) => service.decideStart(request)),
+        lifetime.signal,
       ),
     close: () => {
       lifetime.abort();

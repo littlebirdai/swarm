@@ -286,6 +286,15 @@ export async function executionWorkFor(
             bindings,
             currentBoot && boot?.reconciled_at !== undefined,
           );
+    const freshStart =
+      head.current_epoch === 1 &&
+      !pendingIntent &&
+      !moveSource &&
+      bindings.length > 0 &&
+      bindings.every((work) => !("binding" in work));
+    const background =
+      freshStart &&
+      (await ctx.db.get(conversationId))?.start_priority === "background";
     if (bindings.length > 0 || pendingIntent) {
       const watchesInbox = watchesOwnedInbox(
         head,
@@ -329,6 +338,7 @@ export async function executionWorkFor(
         ...(watchesInbox && head.restart_generation !== undefined
           ? { restartGeneration: head.restart_generation }
           : {}),
+        ...(background ? { startPriority: "background" as const } : {}),
       });
     }
   }

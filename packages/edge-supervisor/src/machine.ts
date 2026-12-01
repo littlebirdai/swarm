@@ -13,7 +13,11 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Semaphore from "effect/Semaphore";
-import type { MemoryBrakeSample } from "@codecast/machines/memory-brake";
+import type {
+  MemoryBrakeSample,
+  StartDecision,
+  StartRequest,
+} from "@codecast/machines/memory-brake";
 import { SupervisorBus } from "./bus";
 import { attachEdgeLinkToBus, type EdgeBlobFetcher } from "./edge-link-bus";
 import { HeartbeatFlush, type HeartbeatFlushHost } from "./heartbeat-flush";
@@ -23,11 +27,7 @@ import {
   type RestartLimit,
   type SupervisionHost,
 } from "./service-supervision";
-import {
-  StartBrake,
-  type StartHoldOutcome,
-  type StartHoldRequest,
-} from "./start-brake";
+import { StartBrake } from "./start-brake";
 import {
   DEFAULT_MAIN_LOOP_HOLD_LIMIT_MS,
   Watchdog,
@@ -71,7 +71,7 @@ export class Machine extends Context.Service<
     memoryParkingBudget(): Effect.Effect<number | undefined>;
     armWatchdog(): Effect.Effect<void>;
     observeHostMemory(sample: MemoryBrakeSample): Effect.Effect<void>;
-    holdStart(request: StartHoldRequest): Effect.Effect<StartHoldOutcome>;
+    decideStart(request: StartRequest): Effect.Effect<StartDecision>;
   }
 >()("@codecast/edge-supervisor/Machine") {}
 
@@ -256,7 +256,7 @@ export function MachineLive(
         memoryParkingBudget,
         armWatchdog: () => watchdog.arm,
         observeHostMemory: startBrake.observe,
-        holdStart: startBrake.hold,
+        decideStart: startBrake.decide,
       });
     }),
   ).pipe(

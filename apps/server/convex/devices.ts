@@ -399,7 +399,6 @@ export async function enqueueLegacyStartSession(
   if (opts.stableMode) args.stable_mode = opts.stableMode;
   if (opts.stableExclude?.length) args.stable_exclude = opts.stableExclude;
   if (opts.definition) args.definition = opts.definition;
-  if (opts.background) args.start_priority = "background";
 
   return await insertAdmittedStartCommand(ctx, grant, {
     conversation_id: opts.conversationId,
