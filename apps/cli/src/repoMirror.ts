@@ -25,6 +25,7 @@ import * as path from "node:path";
 import { extractRepoFromRemoteUrl } from "@codecast/pull-requests/prRefs";
 import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
 import { extractSessionTrailer } from "@codecast/blame";
+import { daemonGitArgs, daemonGitArgsAt } from "./daemon-git.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -81,7 +82,7 @@ export interface RepoMirror {
 }
 
 export async function runGit(cwd: string, args: string[]): Promise<string> {
-  const { stdout } = await execFileAsync("git", ["-C", cwd, ...args], {
+  const { stdout } = await execFileAsync("git", daemonGitArgsAt(cwd, args), {
     encoding: "utf-8",
     timeout: GIT_TIMEOUT_MS,
     maxBuffer: 32 * 1024 * 1024,
@@ -801,7 +802,7 @@ const MAX_COMPARE_COMMITS = 250;
 async function readBlobBytes(root: string, spec: string): Promise<Buffer> {
   const { stdout } = await execFileAsync(
     "git",
-    ["-C", root, "cat-file", "blob", spec],
+    daemonGitArgs(["-C", root, "cat-file", "blob", spec]),
     {
       encoding: "buffer",
       timeout: GIT_TIMEOUT_MS,

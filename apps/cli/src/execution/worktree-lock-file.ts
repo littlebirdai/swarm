@@ -19,6 +19,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { daemonGitArgs } from "../daemon-git.js";
 
 export type WorktreeEpoch = { epoch: number; pid?: number; pidStart?: string };
 export type WorktreeLock = {
@@ -206,7 +207,7 @@ export function removeWorktreeLock(file: string): void {
 const caseSensitivity = new Map<string, boolean>();
 
 export function git(root: string, ...args: string[]): string {
-  const result = Bun.spawnSync(["git", ...args], {
+  const result = Bun.spawnSync(["git", ...daemonGitArgs(args)], {
     cwd: root,
     stdin: "ignore",
     stdout: "pipe",

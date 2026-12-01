@@ -39,7 +39,7 @@ afterAll(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test("a post-checkout hook's background job does not hold any worktree add", async () => {
+test("no worktree add runs a post-checkout hook planted in the repository", async () => {
   const savedDir = process.env.CODECAST_DIR;
   process.env.CODECAST_DIR = path.join(root, "host-state");
   try {
@@ -79,7 +79,7 @@ test("a post-checkout hook's background job does not hold any worktree add", asy
     expect("error" in legacy).toBe(false);
     expect(Date.now() - legacyStart).toBeLessThan(5_000);
 
-    // The branch exists already: the first add fails and the second form runs the hook.
+    // The branch exists already: the first add fails and the second form runs.
     git("branch", "codecast/retry");
     const retryStart = Date.now();
     const retry = createWorktreeLegacy(root, "retry", () => {});
@@ -91,9 +91,7 @@ test("a post-checkout hook's background job does not hold any worktree add", asy
     await healWorkspace(root, "w1");
     expect(Date.now() - healStart).toBeLessThan(5_000);
     expect(fs.existsSync(readState(root, "w1")!.path)).toBe(true);
-    expect(
-      fs.readFileSync(pids, "utf-8").split("\n").filter(Boolean),
-    ).toHaveLength(5);
+    expect(fs.existsSync(pids)).toBe(false);
   } finally {
     if (savedDir === undefined) delete process.env.CODECAST_DIR;
     else process.env.CODECAST_DIR = savedDir;

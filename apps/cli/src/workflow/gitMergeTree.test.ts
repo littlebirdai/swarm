@@ -1,3 +1,4 @@
+import { DAEMON_GIT_CONFIG } from "../daemon-git";
 import { describe, expect, test } from "bun:test";
 import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { spawnSync } from "node:child_process";
@@ -200,8 +201,12 @@ describe("mergeTree", () => {
       const theirs = g.commit("theirs");
       const asked: string[] = [];
       const oldGit: Exec = (cmd, args, cwd, env) => {
-        asked.push(args[0]);
-        if (args[0] === "merge-tree")
+        expect(args.slice(0, DAEMON_GIT_CONFIG.length)).toEqual([
+          ...DAEMON_GIT_CONFIG,
+        ]);
+        const subcommand = args[DAEMON_GIT_CONFIG.length];
+        asked.push(subcommand);
+        if (subcommand === "merge-tree")
           return {
             status: 129,
             stdout: "",

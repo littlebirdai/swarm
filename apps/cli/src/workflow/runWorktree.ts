@@ -13,6 +13,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { c } from "../colors.js";
 import { execFileSync } from "../proc.js";
+import { daemonGitArgs } from "../daemon-git.js";
 
 export type RunWorktreeRestore = "present" | "restored" | "no_branch";
 
@@ -44,7 +45,7 @@ export async function restoreRunWorktree(
   branch: string,
 ): Promise<RunWorktreeRestore> {
   const git = (...args: string[]) =>
-    execFileSync("git", ["-C", cwd, ...args], {
+    execFileSync("git", daemonGitArgs(["-C", cwd, ...args]), {
       encoding: "utf-8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
@@ -101,7 +102,7 @@ export async function releaseEndedRunTree(
   try {
     const repoRoot = execFileSync(
       "git",
-      ["-C", cwd, "rev-parse", "--show-toplevel"],
+      daemonGitArgs(["-C", cwd, "rev-parse", "--show-toplevel"]),
       { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] },
     ).trim();
     const { readState } = await import("../workspace/contract.js");
@@ -151,7 +152,7 @@ export async function stopRunBrowser(
   try {
     repoRoot = execFileSync(
       "git",
-      ["-C", cwd, "rev-parse", "--show-toplevel"],
+      daemonGitArgs(["-C", cwd, "rev-parse", "--show-toplevel"]),
       { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] },
     ).trim();
   } catch {

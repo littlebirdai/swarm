@@ -55,6 +55,7 @@ import { treeGitDir } from "./land/hold.js";
 import { runSide, type SnapshotResult } from "./cloud/syncSide.js";
 import { MERGED_REF_PREFIX, worktreeMatchesMergedBack } from "./mergeBack.js";
 import { runTreeNames, runTreesOf } from "./workflow/runDirs.js";
+import { daemonGitArgs } from "./daemon-git.js";
 
 /** The run trees of a checkout that a live run still works in, or null when that cannot be told. */
 export type RunTreesInUse = (
@@ -94,15 +95,23 @@ async function git(
   args: string[],
   timeoutMs = 30_000,
 ): Promise<string> {
-  const { stdout } = await execFileAsync("git", ["-C", cwd, ...args], {
-    encoding: "utf-8",
-    timeout: timeoutMs,
-    // A credential prompt on a fetch would sit on an open stdin until the
-    // timeout; a GC has no one to answer it.
-    // GIT_OPTIONAL_LOCKS=0: judging a checkout never writes to it; a `git status`
-    // would otherwise refresh the index of a tree a session may still be using.
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0" },
-  });
+  const { stdout } = await execFileAsync(
+    "git",
+    daemonGitArgs(["-C", cwd, ...args]),
+    {
+      encoding: "utf-8",
+      timeout: timeoutMs,
+      // A credential prompt on a fetch would sit on an open stdin until the
+      // timeout; a GC has no one to answer it.
+      // GIT_OPTIONAL_LOCKS=0: judging a checkout never writes to it; a `git status`
+      // would otherwise refresh the index of a tree a session may still be using.
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: "0",
+        GIT_OPTIONAL_LOCKS: "0",
+      },
+    },
+  );
   return stdout.trim();
 }
 

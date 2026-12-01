@@ -43,6 +43,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
+import { daemonGitArgs } from "./daemon-git.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -84,17 +85,21 @@ export async function git(
   stdin?: string,
 ): Promise<string> {
   if (stdin === undefined) {
-    const { stdout } = await execFileAsync("git", ["-C", cwd, ...args], {
-      encoding: "utf-8",
-      maxBuffer: 64 * 1024 * 1024,
-      ...(env ? { env } : {}),
-    });
+    const { stdout } = await execFileAsync(
+      "git",
+      daemonGitArgs(["-C", cwd, ...args]),
+      {
+        encoding: "utf-8",
+        maxBuffer: 64 * 1024 * 1024,
+        ...(env ? { env } : {}),
+      },
+    );
     return stdout.trim();
   }
   return new Promise((resolve, reject) => {
     const child = execFile(
       "git",
-      ["-C", cwd, ...args],
+      daemonGitArgs(["-C", cwd, ...args]),
       {
         encoding: "utf-8",
         maxBuffer: 64 * 1024 * 1024,
@@ -256,7 +261,7 @@ export async function snapshotTree(
     await git(cwd, ["add", "-u", "--", ...pathspecs], env);
     const { stdout: others } = await execFileAsync(
       "git",
-      [
+      daemonGitArgs([
         "-C",
         cwd,
         "ls-files",
@@ -265,7 +270,7 @@ export async function snapshotTree(
         "-z",
         "--",
         ...pathspecs,
-      ],
+      ]),
       { env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     // Without --directory the only entries ending in "/" are directories
@@ -420,7 +425,7 @@ export async function knownValuesInPush(
     const out = await new Promise<Buffer>((resolve, reject) => {
       const child = execFile(
         "git",
-        ["-C", cwd, "cat-file", "--batch"],
+        daemonGitArgs(["-C", cwd, "cat-file", "--batch"]),
         { encoding: "buffer", maxBuffer: SCAN_BATCH_BYTES * 2 },
         (err, stdout) => (err ? reject(err) : resolve(stdout as Buffer)),
       );
@@ -750,26 +755,33 @@ export async function applySnapshotFastForward(
       fs.writeFileSync(
         theirs,
         (
-          await execFileAsync("git", ["-C", cwd, "show", `${snap}:${rel}`], {
-            encoding: "buffer",
-            maxBuffer: 64 * 1024 * 1024,
-          })
+          await execFileAsync(
+            "git",
+            daemonGitArgs(["-C", cwd, "show", `${snap}:${rel}`]),
+            {
+              encoding: "buffer",
+              maxBuffer: 64 * 1024 * 1024,
+            },
+          )
         ).stdout as Buffer,
       );
       fs.writeFileSync(empty, "");
       try {
-        await execFileAsync("git", [
-          "merge-file",
-          "-L",
-          "here",
-          "-L",
-          "empty",
-          "-L",
-          "host",
-          path.join(cwd, rel),
-          empty,
-          theirs,
-        ]);
+        await execFileAsync(
+          "git",
+          daemonGitArgs([
+            "merge-file",
+            "-L",
+            "here",
+            "-L",
+            "empty",
+            "-L",
+            "host",
+            path.join(cwd, rel),
+            empty,
+            theirs,
+          ]),
+        );
       } catch {
         /* exit >0: conflicts written */
       }

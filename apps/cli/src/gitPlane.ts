@@ -41,6 +41,7 @@ import {
   isSshRemote,
   recordIdentity,
 } from "./gitIdentity.js";
+import { daemonGitArgs } from "./daemon-git.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -109,12 +110,16 @@ export async function gitRaw(
   args: string[],
   env?: NodeJS.ProcessEnv,
 ): Promise<string> {
-  const { stdout } = await execFileAsync("git", ["-C", cwd, ...args], {
-    encoding: "utf-8",
-    timeout: GIT_TIMEOUT_MS,
-    maxBuffer: 8 * 1024 * 1024,
-    ...(env ? { env } : {}),
-  });
+  const { stdout } = await execFileAsync(
+    "git",
+    daemonGitArgs(["-C", cwd, ...args]),
+    {
+      encoding: "utf-8",
+      timeout: GIT_TIMEOUT_MS,
+      maxBuffer: 8 * 1024 * 1024,
+      ...(env ? { env } : {}),
+    },
+  );
   return stdout;
 }
 
