@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -10,19 +11,20 @@ import * as path from "path";
 // creates nothing on disk — directory creation belongs to the writer.
 describe("getSnippetTargets over the registry", () => {
   const dirs: string[] = [];
-  const originalHome = process.env.HOME;
+  let restoreEnv: (() => void) | undefined;
 
   function withHome(subdirs: string[]): string {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-targets-"));
     dirs.push(home);
     for (const d of subdirs)
       fs.mkdirSync(path.join(home, d), { recursive: true });
-    process.env.HOME = home;
+    restoreEnv = patchEnv({ HOME: home });
     return home;
   }
 
   afterEach(() => {
-    process.env.HOME = originalHome;
+    restoreEnv?.();
+    restoreEnv = undefined;
     for (const d of dirs.splice(0))
       fs.rmSync(d, { recursive: true, force: true });
   });

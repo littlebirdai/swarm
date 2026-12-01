@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -592,8 +593,7 @@ describe("resumeShortId", () => {
 describe("findSessionFile subagent layouts", () => {
   test("finds Agent-tool and Workflow-tool transcripts under a parent session dir", () => {
     const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-find-session-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = patchEnv({ HOME: tmpHome });
     try {
       const parentDir = path.join(
         tmpHome,
@@ -619,7 +619,7 @@ describe("findSessionFile subagent layouts", () => {
       );
       expect(findSessionFile("agent-missing")).toBeNull();
     } finally {
-      process.env.HOME = prevHome;
+      restoreHome();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });
@@ -632,8 +632,7 @@ describe("findSessionFile subagent layouts", () => {
   // found once the miss-rebuild window passes.
   test("session-file index revalidates deletions and picks up new files on rebuild", () => {
     const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-find-index-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = patchEnv({ HOME: tmpHome });
     try {
       const projectDir = path.join(
         tmpHome,
@@ -670,7 +669,7 @@ describe("findSessionFile subagent layouts", () => {
         findSessionFile("bbbbbbbb-0000-0000-0000-000000000002")?.path,
       ).toBe(b);
     } finally {
-      process.env.HOME = prevHome;
+      restoreHome();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });
@@ -681,8 +680,7 @@ describe("findSessionFile subagent layouts", () => {
   // keep the same precedence: a top-level transcript beats its nested twin.
   test("async index refresh resolves every store layout with the sync build's precedence", async () => {
     const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-index-async-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = patchEnv({ HOME: tmpHome });
     try {
       const proj = path.join(tmpHome, ".claude", "projects", "-Users-x-proj");
       const sid = "cccccccc-0000-0000-0000-000000000003";
@@ -767,7 +765,7 @@ describe("findSessionFile subagent layouts", () => {
       resetSessionFileIndexForTests();
       expectAll();
     } finally {
-      process.env.HOME = prevHome;
+      restoreHome();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });
@@ -779,8 +777,7 @@ describe("findSessionFile subagent layouts", () => {
   // until it lands; only a build that landed after the first miss confirms it.
   test("a miss on a stale index refreshes off the loop and is confirmed by the next build", async () => {
     const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-index-miss-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = patchEnv({ HOME: tmpHome });
     try {
       const projectDir = path.join(
         tmpHome,
@@ -839,7 +836,7 @@ describe("findSessionFile subagent layouts", () => {
         findSessionFile("cdcdcdcd-0000-0000-0000-000000000008")?.path,
       ).toBe(later);
     } finally {
-      process.env.HOME = prevHome;
+      restoreHome();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });
@@ -851,8 +848,7 @@ describe("findSessionFile subagent layouts", () => {
   // must see past that copy for both the agent id and the UUID twin.
   test("workflowAgentTranscriptPathFor sees the workflow layout past a relocated top-level copy", async () => {
     const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-wf-agent-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = patchEnv({ HOME: tmpHome });
     try {
       const projectDir = path.join(
         tmpHome,
@@ -900,7 +896,7 @@ describe("findSessionFile subagent layouts", () => {
         ),
       ).toBeNull();
     } finally {
-      process.env.HOME = prevHome;
+      restoreHome();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });
@@ -1040,8 +1036,7 @@ describe("permissionBlockedRecoveryTarget", () => {
 describe("session file index: no cold sync walk on the loop while a refresh is in flight", () => {
   test("a lookup during the warmup answers null with no walk, then hits from the landed map", async () => {
     const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-index-boot-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = patchEnv({ HOME: tmpHome });
     const seen: string[] = [];
     try {
       const proj = path.join(tmpHome, ".claude", "projects", "-Users-x-proj");
@@ -1067,7 +1062,7 @@ describe("session file index: no cold sync walk on the loop while a refresh is i
     } finally {
       setSlowSyncSink(null);
       setSlowSyncFsThresholdForTests(null);
-      process.env.HOME = prevHome;
+      restoreHome();
       resetSessionFileIndexForTests();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }
@@ -1080,8 +1075,7 @@ describe("session file index: no cold sync walk on the loop while a refresh is i
   // transcript from the server over the real file.
   test("the awaited lookup finds an old transcript while the boot walk is still in flight", async () => {
     const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "cc-index-await-"));
-    const prevHome = process.env.HOME;
-    process.env.HOME = tmpHome;
+    const restoreHome = patchEnv({ HOME: tmpHome });
     try {
       const proj = path.join(tmpHome, ".claude", "projects", "-Users-x-proj");
       fs.mkdirSync(proj, { recursive: true });
@@ -1111,7 +1105,7 @@ describe("session file index: no cold sync walk on the loop while a refresh is i
         body.indexOf("findSessionFile(sessionId, { staleOk: true })"),
       );
     } finally {
-      process.env.HOME = prevHome;
+      restoreHome();
       resetSessionFileIndexForTests();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }

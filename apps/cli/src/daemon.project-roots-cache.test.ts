@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -14,15 +15,16 @@ import {
 // load (2026-09-15) and, running inside the heartbeat body after its abort
 // timer had started, made every beat time out.
 describe("computeLocalProjectRoots snapshot", () => {
-  const realHome = process.env.HOME;
   let home: string;
+  let restoreHome: (() => void) | undefined;
   beforeEach(() => {
     home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-roots-"));
-    process.env.HOME = home;
+    restoreHome = patchEnv({ HOME: home });
     invalidateLocalProjectRoots();
   });
   afterEach(() => {
-    process.env.HOME = realHome;
+    restoreHome?.();
+    restoreHome = undefined;
     invalidateLocalProjectRoots();
     fs.rmSync(home, { recursive: true, force: true });
   });

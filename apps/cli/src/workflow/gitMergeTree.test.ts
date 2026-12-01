@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -64,22 +65,18 @@ function both(
   opts: { mergeBase?: string } = {},
 ) {
   const native = mergeTree(defaultExec, work, ours, theirs, opts);
-  process.env[MERGE_TREE_FALLBACK_ENV] = "1";
+  const restoreEnv = patchEnv({ [MERGE_TREE_FALLBACK_ENV]: "1" });
   try {
     return {
       native,
       emulated: mergeTree(defaultExec, work, ours, theirs, opts),
     };
   } finally {
-    delete process.env[MERGE_TREE_FALLBACK_ENV];
+    restoreEnv();
   }
 }
 
 describe("mergeTree", () => {
-  afterEach(() => {
-    delete process.env[MERGE_TREE_FALLBACK_ENV];
-  });
-
   test("a clean merge gives the same tree on both paths: edits apart in one file, adds, deletes and a mode change", () => {
     const g = repo();
     try {

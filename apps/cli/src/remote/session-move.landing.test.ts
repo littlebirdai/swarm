@@ -6,6 +6,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -27,7 +28,7 @@ import {
 setDefaultTimeout(60_000);
 
 let dir: string, laptop: string, hostRepo: string, host: RemoteHost;
-let saved: NodeJS.ProcessEnv;
+let restoreEnv: (() => void) | undefined;
 
 // The env goes by name: under bun a child spawned without one does not see
 // the HOME and GIT_CONFIG_GLOBAL each test sets, and a CI runner has no git user.
@@ -52,14 +53,12 @@ const commit = (repo: string, rel: string, text: string) => {
 const lines = (...l: string[]) => l.join("\n") + "\n";
 
 beforeEach(() => {
-  saved = { ...process.env };
   dir = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "move-landing-")),
   );
-  process.env.HOME = path.join(dir, "home");
-  process.env.GIT_CONFIG_GLOBAL = path.join(dir, "gitconfig");
+  const gitConfig = path.join(dir, "gitconfig");
   fs.writeFileSync(
-    process.env.GIT_CONFIG_GLOBAL,
+    gitConfig,
     "[user]\n\tname = Test\n\temail = test@local\n[commit]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n",
   );
   const bin = path.join(dir, "bin");
@@ -69,7 +68,11 @@ beforeEach(() => {
     `#!/bin/sh\nfor a; do last=$a; done\nexec /bin/sh -c "$last"\n`,
     { mode: 0o755 },
   );
-  process.env.PATH = `${bin}:${process.env.PATH}`;
+  restoreEnv = patchEnv({
+    HOME: path.join(dir, "home"),
+    GIT_CONFIG_GLOBAL: gitConfig,
+    PATH: [bin, process.env.PATH].filter(Boolean).join(":"),
+  });
   laptop = path.join(dir, "laptop");
   fs.mkdirSync(laptop);
   git(laptop, "init", "-q");
@@ -92,7 +95,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  process.env = saved;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

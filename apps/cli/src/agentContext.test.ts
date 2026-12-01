@@ -14,6 +14,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { Command } from "commander";
 import { COMMAND_GROUPS, type GroupDeps } from "./commandGroups.js";
 import { activateGroup, registerGroupStubs } from "./commandGroupActivation.js";
@@ -26,10 +27,6 @@ import {
   PINNED_ENV,
   liveAgentContext,
 } from "./test-helpers/agentContextLive.js";
-
-// Pinned on both sides of the comparison (see PINNED_ENV); the drift between
-// the two browser surfaces is browser/surface.test.ts's job.
-Object.assign(process.env, PINNED_ENV);
 
 const deps: GroupDeps = {
   getCliEndpoint: () => ({ siteUrl: "https://example.invalid", apiToken: "t" }),
@@ -86,7 +83,12 @@ describe("the live command surface", () => {
       // match. A placeholder would have no children at all.
       const program = new Command().name("cast").description("parity");
       registerGroupStubs(program);
-      await activateGroup(program, group.token, deps);
+      const restoreEnv = patchEnv(PINNED_ENV);
+      try {
+        await activateGroup(program, group.token, deps);
+      } finally {
+        restoreEnv();
+      }
       const real = program.commands.find((cmd) => cmd.name() === group.token)!;
       const children = real.commands
         .map((child) => `${group.token} ${child.name()}`)

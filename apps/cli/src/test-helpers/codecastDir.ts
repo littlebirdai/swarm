@@ -16,6 +16,7 @@
  */
 
 import { afterEach, beforeEach } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -40,12 +41,11 @@ export function isolateCodecastDir(
     return { dir: previous, restore: () => {} };
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  process.env.CODECAST_DIR = dir;
+  const restoreEnv = patchEnv({ CODECAST_DIR: dir });
   return {
     dir,
     restore: () => {
-      if (previous === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = previous;
+      restoreEnv();
       fs.rmSync(dir, { recursive: true, force: true });
     },
   };

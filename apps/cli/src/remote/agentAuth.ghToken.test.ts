@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -18,11 +19,12 @@ fs.writeFileSync(
   { mode: 0o755 },
 );
 fs.writeFileSync(path.join(root, LOGIN_PATH_FILENAME), `${bin}:/usr/bin:/bin`);
-const configDir = process.env.CODECAST_DIR;
-process.env.CODECAST_DIR = root;
+let restoreEnv: () => void;
+beforeAll(() => {
+  restoreEnv = patchEnv({ CODECAST_DIR: root });
+});
 afterAll(() => {
-  if (configDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = configDir;
+  restoreEnv();
   fs.rmSync(root, { recursive: true, force: true });
 });
 

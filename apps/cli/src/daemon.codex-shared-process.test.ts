@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -29,7 +30,7 @@ import { planSessionTeardown, shortId } from "./sessionProcessMatcher.js";
 // modelled, because they have OPPOSITE process semantics and a census of 214 local
 // rollouts found them in nearly equal numbers (28 exec-review vs 31 thread-spawn).
 
-const realHome = process.env.HOME;
+let restoreEnv: (() => void) | undefined;
 let tmpHome: string;
 let rolloutDir: string;
 
@@ -130,7 +131,7 @@ function writeExecSubagent(sessionId: string): string {
 
 beforeAll(() => {
   tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "codex-shared-process-"));
-  process.env.HOME = tmpHome;
+  restoreEnv = patchEnv({ HOME: tmpHome });
   rolloutDir = path.join(tmpHome, ".codex", "sessions", "2026", "08", "02");
   fs.mkdirSync(rolloutDir, { recursive: true });
 
@@ -164,7 +165,8 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  process.env.HOME = realHome;
+  restoreEnv?.();
+  restoreEnv = undefined;
   try {
     fs.rmSync(tmpHome, { recursive: true, force: true });
   } catch {}

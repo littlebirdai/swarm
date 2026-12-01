@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -16,8 +17,6 @@ import {
 import type { MirrorKind } from "./transform";
 
 let home: string;
-let savedHome: string | undefined;
-let savedGitGlobal: string | undefined;
 
 function write(rel: string, content: string | Buffer, mode = 0o644): void {
   const p = path.join(home, rel);
@@ -38,18 +37,19 @@ async function collect(
   });
 }
 
+let restoreEnv: (() => void) | undefined;
+
 beforeEach(() => {
-  savedHome = process.env.HOME;
-  savedGitGlobal = process.env.GIT_CONFIG_GLOBAL;
   home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mirror-inv-")));
-  process.env.HOME = home;
-  process.env.GIT_CONFIG_GLOBAL = path.join(home, ".gitconfig");
+  restoreEnv = patchEnv({
+    HOME: home,
+    GIT_CONFIG_GLOBAL: path.join(home, ".gitconfig"),
+  });
 });
 
 afterEach(() => {
-  process.env.HOME = savedHome;
-  if (savedGitGlobal === undefined) delete process.env.GIT_CONFIG_GLOBAL;
-  else process.env.GIT_CONFIG_GLOBAL = savedGitGlobal;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(home, { recursive: true, force: true });
 });
 

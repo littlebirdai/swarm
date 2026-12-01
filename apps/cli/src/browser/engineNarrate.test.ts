@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -14,13 +15,13 @@ fs.writeFileSync(
   `#!/bin/sh\nsleep 0.2\necho "ran $1 $2"\necho "noted" >&2\nexit 3\n`,
 );
 fs.chmodSync(fake, 0o755);
-const before = process.env.CAST_BROWSER_ENGINE;
-process.env.CAST_BROWSER_ENGINE = fake;
-
-afterEach(() => {
-  if (before === undefined) delete process.env.CAST_BROWSER_ENGINE;
-  else process.env.CAST_BROWSER_ENGINE = before;
-  process.env.CAST_BROWSER_ENGINE = fake;
+let restoreEnv: () => void;
+beforeAll(() => {
+  restoreEnv = patchEnv({ CAST_BROWSER_ENGINE: fake });
+});
+afterAll(() => {
+  restoreEnv();
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 describe("runEngine", () => {

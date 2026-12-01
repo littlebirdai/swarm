@@ -6,6 +6,7 @@
 // all use.
 
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { Database } from "bun:sqlite";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -44,13 +45,14 @@ const PROMPT = "Add a retry to the upload job.";
 
 const isolated = isolateCodecastDir("transcript-scope-");
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "transcript-scope-"));
-const previousHome = process.env.HOME;
+let restoreEnv: (() => void) | undefined;
 beforeAll(() => {
-  process.env.HOME = path.join(scratch, "home");
+  restoreEnv = patchEnv({ HOME: path.join(scratch, "home") });
 });
 afterEach(() => setActiveConfigForTests(null));
 afterAll(() => {
-  process.env.HOME = previousHome;
+  restoreEnv?.();
+  restoreEnv = undefined;
   isolated.restore();
   fs.rmSync(scratch, { recursive: true, force: true });
 });

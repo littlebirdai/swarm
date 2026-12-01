@@ -116,9 +116,8 @@ export function fixtureStatus(fixture: Fixture): Record<string, unknown> {
  * instead of its own, with a home of its own so it never attaches to the
  * installed helper's instance.
  */
-export function fixtureClient(helper?: string): ComputerClient {
-  if (helper) isolateCodecastDir("cc-bench-dev-home-");
-  return new ComputerClient({
+export function fixtureClient(helper?: string) {
+  const client = new ComputerClient({
     helperLaunch: (socketPath, tokenPath) =>
       helper
         ? {
@@ -132,4 +131,15 @@ export function fixtureClient(helper?: string): ComputerClient {
             tokenPath,
           ]),
   });
+  const home = helper ? isolateCodecastDir("cc-bench-dev-home-") : undefined;
+  return {
+    client,
+    cleanup() {
+      try {
+        home?.restore();
+      } finally {
+        client.shutdown();
+      }
+    },
+  };
 }

@@ -7,6 +7,7 @@
  * the task comments.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -23,7 +24,7 @@ describe("a failed run resumed onto the default branch", () => {
   let project: string;
   let worktree: string;
   let comments: string;
-  let origPath: string | undefined;
+  let restoreEnv: (() => void) | undefined;
   const runId = "run-resume-1";
   const git = (cwd: string, ...args: string[]) => {
     const r = spawnSync(
@@ -90,11 +91,11 @@ describe("a failed run resumed onto the default branch", () => {
       `#!/bin/bash\nif [ "$1" = ws ]; then echo ${JSON.stringify(worktree)}; else printf '%s\\n' "$*" >> ${JSON.stringify(comments)}; fi\n`,
     );
     fs.chmodSync(path.join(bin, "cast"), 0o755);
-    origPath = process.env.PATH;
-    process.env.PATH = `${bin}:${origPath}`;
+    restoreEnv = patchEnv({ PATH: `${bin}:${process.env.PATH ?? ""}` });
   });
   afterEach(() => {
-    process.env.PATH = origPath;
+    restoreEnv?.();
+    restoreEnv = undefined;
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 

@@ -26,7 +26,7 @@
 // (CODECAST_PASTE_E2E=1), and it also skips without tmux or a claude binary,
 // like the other real-client suites (daemon.inject-double-paste.e2e.test.ts).
 import { killIsolatedTmuxServer } from "./test-helpers/isolatedTmuxServer.js";
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
@@ -60,7 +60,7 @@ import { redactSecrets } from "../../../apps/server/convex/redact";
 import { isolateCodecastDir } from "./test-helpers/codecastDir.js";
 
 // The delivery echo ledger these deliveries record into lives in CODECAST_DIR.
-const codecastDir = isolateCodecastDir();
+let codecastDir: ReturnType<typeof isolateCodecastDir> | undefined;
 
 const CAN_RUN =
   process.env.CODECAST_PASTE_E2E === "1" &&
@@ -152,10 +152,17 @@ const RETRYABLE =
 describe.skipIf(!CAN_RUN)(
   "a teammate's long paste into a live claude pane under load",
   () => {
+    beforeAll(() => {
+      codecastDir = isolateCodecastDir();
+    });
     afterAll(() => {
-      setSyncServiceForTests(null);
-      sweepStaleSessions(MATRIX_TMUX_PREFIX);
-      killIsolatedTmuxServer();
+      try {
+        setSyncServiceForTests(null);
+        sweepStaleSessions(MATRIX_TMUX_PREFIX);
+        killIsolatedTmuxServer();
+      } finally {
+        codecastDir?.restore();
+      }
     });
 
     test.each([

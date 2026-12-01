@@ -10,6 +10,7 @@ import {
   expect,
   test,
 } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -188,7 +189,7 @@ describe("the judge segment in a run", () => {
   let shim: string;
   let origFetch: typeof fetch;
   let origLog: typeof console.log;
-  let origPath: string | undefined;
+  let restoreEnv: (() => void) | undefined;
   let calls: Array<{ route: string; body: any }>;
   let answer: Record<string, unknown>;
 
@@ -219,8 +220,7 @@ describe("the judge segment in a run", () => {
   beforeEach(() => {
     origFetch = globalThis.fetch;
     origLog = console.log;
-    origPath = process.env.PATH;
-    process.env.PATH = `${shim}:${process.env.PATH}`;
+    restoreEnv = patchEnv({ PATH: `${shim}:${process.env.PATH}` });
     console.log = () => {};
     calls = [];
     globalThis.fetch = (async (url: any, init: any) => {
@@ -247,7 +247,8 @@ describe("the judge segment in a run", () => {
   afterEach(() => {
     globalThis.fetch = origFetch;
     console.log = origLog;
-    process.env.PATH = origPath;
+    restoreEnv?.();
+    restoreEnv = undefined;
   });
 
   const options = (): RunOptions =>

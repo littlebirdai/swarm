@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -192,8 +193,7 @@ describe("thumbArgs", () => {
   });
 
   it("uses the mock keychain when the home has no login keychain", () => {
-    const saved = process.env.HOME;
-    process.env.HOME = dir;
+    const restoreHome = patchEnv({ HOME: dir });
     try {
       expect(
         thumbArgs("/x/index.html", "/x/out.png", "/x/profile").includes(
@@ -201,7 +201,7 @@ describe("thumbArgs", () => {
         ),
       ).toBe(process.platform === "darwin");
     } finally {
-      process.env.HOME = saved;
+      restoreHome();
     }
   });
 });

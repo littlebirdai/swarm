@@ -4,6 +4,7 @@
 // so a delete lands in its own trash.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
@@ -18,7 +19,7 @@ const PROJECT = "-Users-me-src-app";
 let root = "";
 let server: http.Server;
 let port = 0;
-let savedHome: string | undefined;
+let restoreEnv: (() => void) | undefined;
 const memDir = () => path.join(root, "projects", PROJECT, "memory");
 
 function api(
@@ -39,8 +40,7 @@ function api(
 
 beforeAll(async () => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "memory-http-"));
-  savedHome = process.env.HOME;
-  process.env.HOME = root;
+  restoreEnv = patchEnv({ HOME: root });
   fs.mkdirSync(memDir(), { recursive: true });
   fs.writeFileSync(
     path.join(root, "projects", PROJECT, "s1.jsonl"),
@@ -75,8 +75,8 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  server.close();
-  process.env.HOME = savedHome;
+  restoreEnv?.();
+  server?.close();
   fs.rmSync(root, { recursive: true, force: true });
 });
 

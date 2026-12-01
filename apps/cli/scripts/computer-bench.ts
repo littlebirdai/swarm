@@ -96,11 +96,12 @@ async function run(args: string[]): Promise<void> {
   const reps = Number(flag(args, "reps") ?? 9);
   const rows: Row[] = [];
   const helper = flag(args, "helper");
-  const client = fixtureClient(helper);
+
   const phases: Record<string, Record<string, number[]>> = {};
   let phaseRow = "";
   const fixture = await launchFixture();
   const barren = await launchFixture(["--barren"]);
+  const { client, cleanup } = fixtureClient(helper);
   const app = `pid:${fixture.pid}`;
   const form = {
     app,
@@ -502,9 +503,9 @@ async function run(args: string[]): Promise<void> {
       );
     }
   } finally {
+    cleanup();
     fixture.child.kill();
     barren.child.kill();
-    client.shutdown();
     for (const f of [fixture.statusFile, barren.statusFile])
       fs.rmSync(f, { force: true });
   }

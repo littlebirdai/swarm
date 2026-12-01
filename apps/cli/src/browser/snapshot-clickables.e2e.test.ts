@@ -9,6 +9,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { connectTestChrome } from "./chrome-pipe.testkit.js";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -187,47 +188,49 @@ describe.skipIf(!chrome)("role-less controls in a real page", () => {
     // state file, and that file holds the token the human's extension is
     // paired with. Writing the test token there unpairs their Chrome until
     // they re-run `cast browser extension setup` (ct-49554).
-    const realHome = process.env.CODECAST_DIR;
-    process.env.CODECAST_DIR = fs.mkdtempSync(
-      path.join(os.tmpdir(), "cast-bridge-"),
-    );
-    const host = await testBridgeHost();
-    const tabId = 4242;
-    const ext = await new FakeExtension([
-      FakeExtension.tab(tabId, pageUrl, "Role-less controls"),
-    ]).connect(host.port);
-    // Forward what the extension would hand to chrome.debugger into the real
-    // page instead of the testutil's echo.
-    ext.ws.removeAllListeners("message");
-    ext.ws.on("message", async (raw: unknown) => {
-      const m = JSON.parse(String(raw));
-      if (m.op === "ping") return;
-      const reply = (extra: Record<string, unknown>) =>
-        ext.ws.send(JSON.stringify({ id: m.id, ok: true, ...extra }));
-      if (m.op === "tabs.list") return reply({ tabs: ext.tabs });
-      if (m.op === "attach" || m.op === "detach") return reply({});
-      if (m.op === "cdp") {
-        try {
-          return reply({
-            result: await conn.send(m.method, m.params, page.sessionId),
-          });
-        } catch (err) {
-          return ext.ws.send(
-            JSON.stringify({
-              id: m.id,
-              ok: false,
-              error: (err as Error).message,
-            }),
-          );
-        }
-      }
-      return ext.ws.send(
-        JSON.stringify({ id: m.id, ok: false, error: `unknown op ${m.op}` }),
-      );
-    });
-
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cast-bridge-"));
+    let host: Awaited<ReturnType<typeof testBridgeHost>> | undefined;
+    let extension: FakeExtension | undefined;
     let viaBridge: CdpConnection | undefined;
+    const restoreEnv = patchEnv({ CODECAST_DIR: dir });
     try {
+      host = await testBridgeHost();
+      const tabId = 4242;
+      const ext = new FakeExtension([
+        FakeExtension.tab(tabId, pageUrl, "Role-less controls"),
+      ]);
+      extension = ext;
+      await ext.connect(host.port);
+      // Forward what the extension would hand to chrome.debugger into the real
+      // page instead of the testutil's echo.
+      ext.ws.removeAllListeners("message");
+      ext.ws.on("message", async (raw: unknown) => {
+        const m = JSON.parse(String(raw));
+        if (m.op === "ping") return;
+        const reply = (extra: Record<string, unknown>) =>
+          ext.ws.send(JSON.stringify({ id: m.id, ok: true, ...extra }));
+        if (m.op === "tabs.list") return reply({ tabs: ext.tabs });
+        if (m.op === "attach" || m.op === "detach") return reply({});
+        if (m.op === "cdp") {
+          try {
+            return reply({
+              result: await conn.send(m.method, m.params, page.sessionId),
+            });
+          } catch (err) {
+            return ext.ws.send(
+              JSON.stringify({
+                id: m.id,
+                ok: false,
+                error: (err as Error).message,
+              }),
+            );
+          }
+        }
+        return ext.ws.send(
+          JSON.stringify({ id: m.id, ok: false, error: `unknown op ${m.op}` }),
+        );
+      });
+
       viaBridge = await CdpConnection.fromPort({
         port: host.port,
         token: host.token,
@@ -245,12 +248,14 @@ describe.skipIf(!chrome)("role-less controls in a real page", () => {
         s.refs.find((r) => r.name === name)?.ref;
       expect(refOf(snap, "Publish")).toBe(refOf(direct, "Publish"));
     } finally {
-      viaBridge?.close();
-      ext.ws.close();
-      await host.close();
-      fs.rmSync(process.env.CODECAST_DIR!, { recursive: true, force: true });
-      if (realHome === undefined) delete process.env.CODECAST_DIR;
-      else process.env.CODECAST_DIR = realHome;
+      try {
+        viaBridge?.close();
+        extension?.ws?.close();
+        await host?.close();
+      } finally {
+        restoreEnv();
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
     }
   }, 30_000);
 });

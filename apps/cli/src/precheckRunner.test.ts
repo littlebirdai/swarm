@@ -3,6 +3,7 @@
 // never answers is a skip too rather than a stalled trigger.
 
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import {
   chmodSync,
   mkdirSync,
@@ -44,16 +45,16 @@ describe("runTriggerPrecheck", () => {
       const gate = join(home, ".bun", "bin", "fake-gate");
       writeFileSync(gate, "#!/bin/sh\nexit 0\n");
       chmodSync(gate, 0o755);
-      const saved = { PATH: process.env.PATH, HOME: process.env.HOME };
-      process.env.PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
-      process.env.HOME = home;
+      const restoreEnv = patchEnv({
+        PATH: "/usr/bin:/bin:/usr/sbin:/sbin",
+        HOME: home,
+      });
       try {
         const result = await runTriggerPrecheck({ command: "fake-gate", cwd });
         expect(result.exitCode).toBe(0);
         expect(triggerPrecheckPassed(result)).toBe(true);
       } finally {
-        process.env.PATH = saved.PATH;
-        process.env.HOME = saved.HOME;
+        restoreEnv();
       }
     }),
   );
@@ -149,7 +150,7 @@ describe("runTriggerPrecheck", () => {
   test(
     "agent env markers never reach the command",
     withCwd(async (cwd) => {
-      process.env.CLAUDE_CODE_CHILD_SESSION = "1";
+      const restoreEnv = patchEnv({ CLAUDE_CODE_CHILD_SESSION: "1" });
       try {
         const result = await runTriggerPrecheck({
           command: 'echo "marker=[${CLAUDE_CODE_CHILD_SESSION:-}]"',
@@ -157,7 +158,7 @@ describe("runTriggerPrecheck", () => {
         });
         expect(result.output).toContain("marker=[]");
       } finally {
-        delete process.env.CLAUDE_CODE_CHILD_SESSION;
+        restoreEnv();
       }
     }),
   );

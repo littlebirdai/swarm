@@ -1,25 +1,16 @@
-import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { describe, it, expect, afterEach } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 
 describe("Pause sync environment variable", () => {
-  const originalCodeChatPaused = process.env.CODE_CHAT_SYNC_PAUSED;
-  const originalCodecastPaused = process.env.CODECAST_PAUSED;
+  let restoreEnv: (() => void) | undefined;
 
   afterEach(() => {
-    if (originalCodeChatPaused !== undefined) {
-      process.env.CODE_CHAT_SYNC_PAUSED = originalCodeChatPaused;
-    } else {
-      delete process.env.CODE_CHAT_SYNC_PAUSED;
-    }
-
-    if (originalCodecastPaused !== undefined) {
-      process.env.CODECAST_PAUSED = originalCodecastPaused;
-    } else {
-      delete process.env.CODECAST_PAUSED;
-    }
+    restoreEnv?.();
+    restoreEnv = undefined;
   });
 
   it("should detect CODE_CHAT_SYNC_PAUSED=1", () => {
-    process.env.CODE_CHAT_SYNC_PAUSED = "1";
+    restoreEnv = patchEnv({ CODE_CHAT_SYNC_PAUSED: "1" });
 
     const isSyncPaused = () => {
       return (
@@ -32,8 +23,10 @@ describe("Pause sync environment variable", () => {
   });
 
   it("should detect CODECAST_PAUSED=1", () => {
-    delete process.env.CODE_CHAT_SYNC_PAUSED;
-    process.env.CODECAST_PAUSED = "1";
+    restoreEnv = patchEnv({
+      CODE_CHAT_SYNC_PAUSED: undefined,
+      CODECAST_PAUSED: "1",
+    });
 
     const isSyncPaused = () => {
       return (
@@ -46,8 +39,10 @@ describe("Pause sync environment variable", () => {
   });
 
   it("should not pause when both env vars are unset", () => {
-    delete process.env.CODE_CHAT_SYNC_PAUSED;
-    delete process.env.CODECAST_PAUSED;
+    restoreEnv = patchEnv({
+      CODE_CHAT_SYNC_PAUSED: undefined,
+      CODECAST_PAUSED: undefined,
+    });
 
     const isSyncPaused = () => {
       return (
@@ -60,8 +55,10 @@ describe("Pause sync environment variable", () => {
   });
 
   it("should not pause when env vars are set to non-1 values", () => {
-    process.env.CODE_CHAT_SYNC_PAUSED = "0";
-    process.env.CODECAST_PAUSED = "false";
+    restoreEnv = patchEnv({
+      CODE_CHAT_SYNC_PAUSED: "0",
+      CODECAST_PAUSED: "false",
+    });
 
     const isSyncPaused = () => {
       return (

@@ -11,6 +11,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +25,7 @@ import { isolateCodecastDirEachTest } from "../test-helpers/codecastDir.js";
 isolateCodecastDirEachTest("climb-stack-state-");
 setDefaultTimeout(120_000);
 
+let restoreEnv: (() => void) | undefined;
 let tmp: string, repo: string;
 const g = (...args: string[]) =>
   execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
@@ -62,9 +64,13 @@ beforeEach(() => {
   });
   g("add", "-A");
   g("commit", "-q", "-m", "base");
-  process.env.FAKE_COUNTER = path.join(tmp, "counter");
+  restoreEnv = patchEnv({ FAKE_COUNTER: path.join(tmp, "counter") });
 });
-afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+afterEach(() => {
+  restoreEnv?.();
+  restoreEnv = undefined;
+  if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+});
 
 test("a pending branch is applied onto main's tip as a commit no branch points at; a patch too; a conflict refuses", () => {
   const old = g("rev-parse", "HEAD");

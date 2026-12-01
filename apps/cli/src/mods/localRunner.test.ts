@@ -1,13 +1,19 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { localDeviceName, localHash, startLocalMods } from "./localRunner.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mods-runner-"));
-process.env.CODECAST_DIR = dir;
-const { localDeviceName, localHash, startLocalMods } =
-  await import("./localRunner.js");
-afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+let restoreEnv: () => void;
+beforeAll(() => {
+  restoreEnv = patchEnv({ CODECAST_DIR: dir });
+});
+afterAll(() => {
+  restoreEnv();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 async function runOnce(
   mods: unknown[],

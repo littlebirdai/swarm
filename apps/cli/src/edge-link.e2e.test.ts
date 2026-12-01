@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { startMachine } from "@codecast/edge-supervisor";
 import { hashToken } from "../../server/convex/apiTokens";
 import { serverTest } from "../../server/test-helpers/database.testkit";
@@ -30,10 +31,6 @@ test("the supervisor negotiates through the real hello route and reports the par
       device_id: machine,
     });
   });
-  const saved = Object.entries(serverEnv).map(
-    ([key]) => [key, process.env[key]] as const,
-  );
-  Object.assign(process.env, serverEnv);
   const logs: string[] = [];
   const paths: string[] = [];
   const fetchMock = spyOn(fetchTarget, "fetch").mockImplementation(
@@ -43,11 +40,14 @@ test("the supervisor negotiates through the real hello route and reports the par
       return t.fetch(path, init);
     },
   );
-  const supervisor = await startMachine({
-    log: (line) => logs.push(line),
-    exit: () => {},
-  });
+  let supervisor: Awaited<ReturnType<typeof startMachine>> | undefined;
+  const restoreEnv = patchEnv(serverEnv);
   try {
+    supervisor = await startMachine({
+      log: (line) => logs.push(line),
+      exit: () => {},
+    });
+    const activeSupervisor = supervisor;
     expect(await supervisor.memoryParkingBudget()).toBeUndefined();
     await supervisor.connect({
       siteUrl: "https://edge.invalid",
@@ -58,7 +58,7 @@ test("the supervisor negotiates through the real hello route and reports the par
       local: true,
     });
     await pollUntil(
-      async () => (await supervisor.memoryParkingBudget()) === 536870912,
+      async () => (await activeSupervisor.memoryParkingBudget()) === 536870912,
       "parking budget from the hello policy",
     );
     expect(paths).toEqual(["/edge/v1/hello"]);
@@ -68,10 +68,11 @@ test("the supervisor negotiates through the real hello route and reports the par
     expect(await t.run(({ db }) => db.query("devices").collect())).toEqual([]);
     expect(logs).toEqual([]);
   } finally {
-    await supervisor.close();
-    for (const [key, value] of saved)
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    fetchMock.mockRestore();
+    try {
+      await supervisor?.close();
+    } finally {
+      restoreEnv();
+      fetchMock.mockRestore();
+    }
   }
 });

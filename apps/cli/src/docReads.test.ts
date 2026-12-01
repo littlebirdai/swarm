@@ -1,18 +1,20 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "fs";
 import os from "os";
 import path from "path";
 
 let dir: string;
+let restoreEnv: (() => void) | undefined;
 let mod: typeof import("./docReads");
 beforeAll(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "doc-reads-"));
-  process.env.CODECAST_DIR = dir;
+  restoreEnv = patchEnv({ CODECAST_DIR: dir });
   mod = await import("./docReads");
 });
 afterAll(() => {
-  fs.rmSync(dir, { recursive: true, force: true });
-  delete process.env.CODECAST_DIR;
+  restoreEnv?.();
+  if (dir) fs.rmSync(dir, { recursive: true, force: true });
 });
 
 describe("doc read ledger", () => {

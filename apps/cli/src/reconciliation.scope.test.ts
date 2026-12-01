@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -27,7 +28,6 @@ describe("reconciliation honors the sync-scope rule (skips test-scratch transcri
   const uuid = (n: string) => `${n}1111111-2222-4333-8444-555555555555`;
 
   test("a test-scratch transcript is neither queried nor flagged; a normal one is", async () => {
-    const realHome = process.env.HOME;
     const tmpHome = fs.mkdtempSync(
       path.join(os.tmpdir(), "cc-reconcile-scope-"),
     );
@@ -64,8 +64,8 @@ describe("reconciliation honors the sync-scope rule (skips test-scratch transcri
       },
     } as any;
 
+    const restoreHome = patchEnv({ HOME: tmpHome });
     try {
-      process.env.HOME = tmpHome;
       const result = await performReconciliation(
         fakeSyncService,
         () => {},
@@ -86,13 +86,12 @@ describe("reconciliation honors the sync-scope rule (skips test-scratch transcri
         false,
       );
     } finally {
-      process.env.HOME = realHome;
+      restoreHome();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });
 
   test("selected mode queries only transcripts whose recorded cwd is selected", async () => {
-    const realHome = process.env.HOME;
     const tmpHome = fs.mkdtempSync(
       path.join(os.tmpdir(), "cc-reconcile-selected-"),
     );
@@ -132,8 +131,8 @@ describe("reconciliation honors the sync-scope rule (skips test-scratch transcri
       },
     } as any;
 
+    const restoreHome = patchEnv({ HOME: tmpHome });
     try {
-      process.env.HOME = tmpHome;
       expect(isTranscriptFileInSyncScope(selectedFile, config)).toBe(true);
       expect(isTranscriptFileInSyncScope(excludedFile, config)).toBe(false);
 
@@ -149,7 +148,7 @@ describe("reconciliation honors the sync-scope rule (skips test-scratch transcri
         selectedSid,
       ]);
     } finally {
-      process.env.HOME = realHome;
+      restoreHome();
       fs.rmSync(tmpHome, { recursive: true, force: true });
     }
   });

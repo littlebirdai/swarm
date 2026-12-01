@@ -1,5 +1,6 @@
 import { daemonWorkersEnabled } from "./workers/bridge.js";
 import { afterAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -83,7 +84,6 @@ test("one failed startup transcript does not stop the rest of the catch-up sweep
 });
 
 test("Claude recovery includes nested subagents without scanning tool output folders", async () => {
-  const previousHome = process.env.HOME;
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "claude-stale-"));
   const root = path.join(home, ".claude/projects");
   const files = [
@@ -93,8 +93,8 @@ test("Claude recovery includes nested subagents without scanning tool output fol
   ];
   const ignored =
     "project/11111111-1111-4111-8111-111111111111/tool-results/output.jsonl";
+  const restoreEnv = patchEnv({ HOME: home });
   try {
-    process.env.HOME = home;
     for (const file of [...files, ignored]) {
       const target = path.join(root, file);
       fs.mkdirSync(path.dirname(target), { recursive: true });
@@ -111,7 +111,7 @@ test("Claude recovery includes nested subagents without scanning tool output fol
       });
     expect(await findStaleSessionFiles()).toEqual([]);
   } finally {
-    process.env.HOME = previousHome;
+    restoreEnv();
     for (const file of files) clearPosition(path.join(root, file));
     fs.rmSync(home, { recursive: true, force: true });
   }
@@ -143,9 +143,7 @@ describe("findStaleCursorSessions", () => {
   const CHAT_KEY = "workbench.panel.aichat.view.aichat.chatdata";
   test("reports a workspace with unsynced rows, skips it once synced, reports it again when it moves", async () => {
     if (process.platform !== "darwin" && process.platform !== "linux") return;
-    const realHome = process.env.HOME;
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-cursor-stale-"));
-    process.env.HOME = home;
     const storage =
       process.platform === "darwin"
         ? path.join(
@@ -172,6 +170,7 @@ describe("findStaleCursorSessions", () => {
       reports.filter((m) => m.includes("getCursorMaxRowId")).length;
     setSlowSyncFsThresholdForTests(0);
     setSlowSyncSink((m) => reports.push(m));
+    const restoreEnv = patchEnv({ HOME: home });
     try {
       db.run("CREATE TABLE ItemTable (key TEXT, value BLOB)");
       db.run("INSERT INTO ItemTable (key, value) VALUES (?, ?)", [
@@ -205,11 +204,11 @@ describe("findStaleCursorSessions", () => {
       expect(again.map((s) => s.sessionId)).toEqual(["abc123"]);
       expect(opens()).toBe(daemonWorkersEnabled() ? 0 : 2);
     } finally {
+      restoreEnv();
       setSlowSyncSink(null);
       setSlowSyncFsThresholdForTests(null);
       db.close();
       clearPosition(dbPath);
-      process.env.HOME = realHome;
       fs.rmSync(home, { recursive: true, force: true });
     }
   });

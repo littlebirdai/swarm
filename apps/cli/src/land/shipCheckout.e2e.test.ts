@@ -11,6 +11,7 @@ import {
   expect,
   test,
 } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -648,8 +649,7 @@ describe("cast ship checkout, pr mode", () => {
       `#!/bin/sh\necho "$@" > ${sandbox}/gh-args\necho https://github.com/o/r/pull/7\n`,
       { mode: 0o755 },
     );
-    const PATH = process.env.PATH;
-    process.env.PATH = `${bin}:${PATH}`;
+    const restorePath = patchEnv({ PATH: `${bin}:${process.env.PATH ?? ""}` });
     try {
       const head = sh(shared, "rev-parse", "HEAD");
       const r = await runPlan(await makePlan(shared, {}));
@@ -664,7 +664,7 @@ describe("cast ship checkout, pr mode", () => {
       expect(sh(shared, "rev-parse", "HEAD")).toBe(head);
       expect(read(shared, "a.ts")).toBe("2\n");
     } finally {
-      process.env.PATH = PATH;
+      restorePath();
     }
   });
 });

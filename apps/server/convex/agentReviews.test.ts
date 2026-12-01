@@ -5,6 +5,7 @@ import { insertDevice } from "../test-helpers/device.testkit";
 // both turns built from the kept body, renews and hands it back, and its
 // findings file as signals under the judge. R2 and the model are stubbed at fetch.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { convexTest } from "convex-test";
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from "fflate";
 import schema from "./schema";
@@ -42,14 +43,12 @@ const REVIEWER = {
 
 function stubs() {
   const realFetch = globalThis.fetch;
-  const prev = Object.fromEntries(
-    Object.keys(R2).map((k) => [k, process.env[k]]),
-  );
+  let restoreEnv: (() => void) | undefined;
   const objects = new Map<string, Uint8Array>();
   return {
     objects,
     install() {
-      Object.assign(process.env, R2);
+      restoreEnv = patchEnv(R2);
       globalThis.fetch = (async (url: unknown, init: any) => {
         const u = String(url);
         if (u.startsWith(R2.R2_ENDPOINT)) {
@@ -74,10 +73,7 @@ function stubs() {
     },
     restore() {
       globalThis.fetch = realFetch;
-      for (const [k, val] of Object.entries(prev)) {
-        if (val === undefined) delete process.env[k];
-        else process.env[k] = val;
-      }
+      restoreEnv?.();
     },
   };
 }

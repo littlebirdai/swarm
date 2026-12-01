@@ -8,6 +8,7 @@
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { setTimeout as sleep } from "node:timers/promises";
 import * as fs from "node:fs";
 import * as http from "node:http";
@@ -373,15 +374,14 @@ describe("chromeLaunchArgs", () => {
 
   test("a home without a login keychain launches with the mock keychain", () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "cast-kc-home-"));
-    const saved = process.env.HOME;
-    process.env.HOME = home;
+    const restoreHome = patchEnv({ HOME: home });
     try {
       const args = chromeLaunchArgs(base);
       expect(args.includes("--use-mock-keychain")).toBe(
         process.platform === "darwin",
       );
     } finally {
-      process.env.HOME = saved;
+      restoreHome();
       fs.rmSync(home, { recursive: true, force: true });
     }
   });

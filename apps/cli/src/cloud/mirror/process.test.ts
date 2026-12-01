@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { spawn, type ChildProcess } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -381,10 +382,9 @@ test("source, built and compiled invocations run with the repaired launchd PATH,
       process.execPath,
       path.join(root, `daemon.${extension}`),
     );
-    const prior = process.env.PATH;
-    process.env.PATH = "/bin";
-    const { controller } = start(f, main, { invocation });
+    const restorePath = patchEnv({ PATH: "/bin" });
     try {
+      const { controller } = start(f, main, { invocation });
       await waitFor(() => fs.existsSync(marker));
       const seen = JSON.parse(fs.readFileSync(marker, "utf8"));
       expect(seen.args).toEqual(["cloud", "mirror-run"]);
@@ -397,7 +397,7 @@ test("source, built and compiled invocations run with the repaired launchd PATH,
       await capture(f);
       await controller.stop();
     } finally {
-      process.env.PATH = prior;
+      restorePath();
     }
   }
   const marker = path.join(f.root, "compiled.json");

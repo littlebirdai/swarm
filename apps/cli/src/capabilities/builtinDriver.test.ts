@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -18,20 +19,20 @@ import {
 // unchanged steady state writes nothing.
 
 let home: string;
-let originalHome: string | undefined;
+let restoreEnv: (() => void) | undefined;
 beforeEach(() => {
-  originalHome = process.env.HOME;
   home = fs.mkdtempSync(path.join(os.tmpdir(), "cc-builtin-"));
   fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
   fs.writeFileSync(
     path.join(home, ".claude", "CLAUDE.md"),
     "# My notes\n\nkeep me\n",
   );
-  process.env.HOME = home;
+  restoreEnv = patchEnv({ HOME: home });
   resetConvergenceState();
 });
 afterEach(() => {
-  process.env.HOME = originalHome;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(home, { recursive: true, force: true });
   resetConvergenceState();
 });

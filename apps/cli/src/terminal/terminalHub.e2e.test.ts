@@ -7,6 +7,7 @@
 // an attach handing the agent's pane back its size.
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -19,12 +20,7 @@ import { hasTmux } from "../tmux.js";
 import { execFileSync } from "node:child_process";
 
 const scratch = fs.mkdtempSync("/tmp/octerm-");
-// bun runs every test file in one process: put the environment back after,
-// or later files would talk to a tmux server this file has killed.
-const savedEnv = {
-  TMUX_TMPDIR: process.env.TMUX_TMPDIR,
-  CODECAST_TMUX_PER_SESSION: process.env.CODECAST_TMUX_PER_SESSION,
-};
+let restoreEnv: (() => void) | undefined;
 const TOKEN = "t".repeat(64);
 const tmux = (...args: string[]) =>
   execFileSync("tmux", args, {
@@ -43,8 +39,10 @@ const serverOpts: TerminalServerOptions = {
 
 beforeAll(async () => {
   if (!hasTmux()) return;
-  process.env.TMUX_TMPDIR = scratch;
-  process.env.CODECAST_TMUX_PER_SESSION = "0";
+  restoreEnv = patchEnv({
+    TMUX_TMPDIR: scratch,
+    CODECAST_TMUX_PER_SESSION: "0",
+  });
   // The server has to exist before a control client can attach to anything.
   tmux("new-session", "-d", "-s", "keepalive", "sleep 600");
   server = http.createServer((_req, res) => res.end());
@@ -54,15 +52,15 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  handle?.close();
-  server?.close();
   try {
-    tmux("kill-server");
-  } catch {}
-  fs.rmSync(scratch, { recursive: true, force: true });
-  for (const [k, v] of Object.entries(savedEnv)) {
-    if (v === undefined) delete process.env[k];
-    else process.env[k] = v;
+    handle?.close();
+    server?.close();
+    try {
+      tmux("kill-server");
+    } catch {}
+    fs.rmSync(scratch, { recursive: true, force: true });
+  } finally {
+    restoreEnv?.();
   }
 });
 

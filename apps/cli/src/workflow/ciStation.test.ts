@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -1294,19 +1295,13 @@ describe("cast flow ci: the verdict on the server", () => {
 
   test("outside a run nothing is posted", async () => {
     const server = fakeServer();
-    const saved = {
-      run_id: process.env.run_id,
-      station_id: process.env.station_id,
-    };
-    delete process.env.run_id;
-    delete process.env.station_id;
+    const restoreEnv = patchEnv({ run_id: undefined, station_id: undefined });
     try {
       const { out } = await run(passing(), server, {});
       expect(server.got).toEqual([]);
       expect(out.at(-1)).toBe("CI green on #7");
     } finally {
-      for (const [k, v] of Object.entries(saved))
-        if (v !== undefined) process.env[k] = v;
+      restoreEnv();
       server.stop();
     }
   });

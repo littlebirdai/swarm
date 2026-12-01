@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -641,7 +642,6 @@ describe("Codex app-server login changes", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "codex-auth-restart-"));
     const home = path.join(root, "home");
     const authPath = path.join(home, "auth.json");
-    const previousHome = process.env.CODEX_HOME;
     fs.mkdirSync(home);
     const login = (account: string, token: string) =>
       fs.writeFileSync(
@@ -652,7 +652,6 @@ describe("Codex app-server login changes", () => {
         }),
       );
     login("account-a", "first");
-    process.env.CODEX_HOME = home;
     const server = new CodexAppServer({ log: () => {} });
     const lifecycle: string[] = [];
     let generation = 0;
@@ -686,6 +685,7 @@ describe("Codex app-server login changes", () => {
     });
     const ready = () =>
       new Promise<void>((resolve) => server.once("ready", () => resolve()));
+    const restoreEnv = patchEnv({ CODEX_HOME: home });
     try {
       const firstReady = ready();
       server.start();
@@ -743,14 +743,18 @@ describe("Codex app-server login changes", () => {
         "start-4",
       ]);
     } finally {
-      const closed = new Promise<void>((resolve) =>
-        server.once("closed", () => resolve()),
-      );
-      server.stop();
-      await closed;
-      if (previousHome === undefined) delete process.env.CODEX_HOME;
-      else process.env.CODEX_HOME = previousHome;
-      fs.rmSync(root, { recursive: true, force: true });
+      restoreEnv();
+      try {
+        if (server.running) {
+          const closed = new Promise<void>((resolve) =>
+            server.once("closed", () => resolve()),
+          );
+          server.stop();
+          await closed;
+        }
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
     }
   });
 });

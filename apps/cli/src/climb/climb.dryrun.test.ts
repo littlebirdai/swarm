@@ -14,6 +14,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -47,6 +48,7 @@ isolateCodecastDirEachTest("climb-dry-state-");
 setDefaultTimeout(120_000);
 
 describe("the climb's dry run", () => {
+  let restoreEnv: (() => void) | undefined;
   let tmp: string, repo: string, dir: string, base: string;
   let runs = 0;
   const filed: string[] = [];
@@ -207,7 +209,6 @@ describe("the climb's dry run", () => {
       path.join(repo, ".codecast/climb.toml"),
       `[guard]\ntimeout_s = 3\n`,
     );
-    process.env.FAKE_COUNTER = path.join(tmp, "counter");
     execFileSync("git", ["init", "-q", "-b", "main", repo]);
     g("config", "user.email", "t@t");
     g("config", "user.name", "t");
@@ -234,8 +235,13 @@ describe("the climb's dry run", () => {
       { env: "fake/noisy", level: "L1", held: HELD },
       { env: "fake/replay", level: "L2", held: HELD },
     ];
+    restoreEnv = patchEnv({ FAKE_COUNTER: path.join(tmp, "counter") });
   });
-  afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  afterEach(() => {
+    restoreEnv?.();
+    restoreEnv = undefined;
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+  });
 
   test("promotes the truly better candidate, logs the overfit and the guard refusal, refuses the grader edit and the blind level", async () => {
     const s0 = await gauge(io(), dir, { card: CARD, base });
@@ -319,13 +325,13 @@ describe("the climb's dry run", () => {
   test("the product's eval gate refusing every survivor stops the climb", async () => {
     await gauge(io(), dir, { card: CARD, base });
     await admit(io(), dir, proposed);
-    process.env.FAKE_GATE = "worse";
+    const restoreTestEnv = patchEnv({ FAKE_GATE: "worse" });
     try {
       await expect(guard(io(), dir)).rejects.toThrow(
         "every survivor failed the guard",
       );
     } finally {
-      delete process.env.FAKE_GATE;
+      restoreTestEnv();
     }
     expect(
       readState(dir)!.candidates.find((c) => c.branch === "climb/good")!.guard!
@@ -485,7 +491,7 @@ describe("the climb's dry run", () => {
 
   test("a shift that moves every case together counts as noise, so a do-nothing change cannot win on it", async () => {
     // Base runs drift by ±0.03 together; pairing alone would call the level sharp.
-    process.env.FAKE_SHIFT = "0.03,-0.03,0.03,0.05";
+    const restoreTestEnv = patchEnv({ FAKE_SHIFT: "0.03,-0.03,0.03,0.05" });
     try {
       await gauge(io(), dir, {
         card: {
@@ -500,7 +506,7 @@ describe("the climb's dry run", () => {
       expect(replay.kept).toBe(false);
       expect(replay.noise!.mde).toBeGreaterThan(0.05);
     } finally {
-      delete process.env.FAKE_SHIFT;
+      restoreTestEnv();
     }
   });
 
@@ -694,7 +700,7 @@ describe("the climb's dry run", () => {
   test("cases only the candidate scored never hold a check: the base's unscored cases are outside it", async () => {
     await gauge(io(), dir, { card: CARD, base });
     await admit(io(), dir, proposed);
-    process.env.FAKE_BASE_ABSENT = "1";
+    const restoreTestEnv = patchEnv({ FAKE_BASE_ABSENT: "1" });
     try {
       const s = await guard(io(), dir);
       const good = s.candidates.find((c) => c.branch === "climb/good")!;
@@ -705,7 +711,7 @@ describe("the climb's dry run", () => {
         "guard_failed",
       );
     } finally {
-      delete process.env.FAKE_BASE_ABSENT;
+      restoreTestEnv();
     }
   });
 
@@ -713,7 +719,7 @@ describe("the climb's dry run", () => {
   test("a void L0 check is pending, never a pass: nothing is promoted until a re-run lands a real verdict", async () => {
     await gauge(io(), dir, { card: CARD, base });
     await admit(io(), dir, proposed);
-    process.env.FAKE_VOID = "1";
+    const restoreTestEnv = patchEnv({ FAKE_VOID: "1" });
     try {
       const err = await guard(io(), dir).catch((e) => e);
       expect(err).toBeInstanceOf(ClimbStop);
@@ -731,7 +737,7 @@ describe("the climb's dry run", () => {
       await guard(io(), dir).catch(() => {});
       expect(runs).toBe(before);
     } finally {
-      delete process.env.FAKE_VOID;
+      restoreTestEnv();
     }
     const s = await guard(io(), dir, { rerunVoid: true });
     expect(s.candidates.find((c) => c.status === "promoted")!.branch).toBe(
@@ -743,11 +749,11 @@ describe("the climb's dry run", () => {
   test("a void eval gate holds promotion too, and its re-run counts against the run limit", async () => {
     await gauge(io(), dir, { card: CARD, base });
     await admit(io(), dir, proposed);
-    process.env.FAKE_GATE = "void";
+    const restoreTestEnv = patchEnv({ FAKE_GATE: "void" });
     try {
       expect((await guard(io(), dir).catch((e) => e)).code).toBe(6);
     } finally {
-      delete process.env.FAKE_GATE;
+      restoreTestEnv();
     }
     const voidRuns = readState(dir)!.gate_runs!;
     const s = await guard(io(), dir, { rerunVoid: true });
@@ -1026,7 +1032,7 @@ describe("the climb's dry run", () => {
 
   // From the third flow run's end (ct-97125): Gauge read MDE 0.000, Confirm read held drift as gain, Guard refused a gate it could not resolve.
   test("base runs that agree exactly never give a level a zero MDE: the cases' own spread is the floor", async () => {
-    process.env.FAKE_SAME = "1";
+    const restoreTestEnv = patchEnv({ FAKE_SAME: "1" });
     try {
       const s = await gauge(io(), dir, { card: CARD, base });
       const replay = s.levels.find((l) => l.env === "fake/replay")!;
@@ -1035,7 +1041,7 @@ describe("the climb's dry run", () => {
       expect(replay.noise!.by).toBe("cases");
       expect(replay.why).toContain("the unpaired case-level floor");
     } finally {
-      delete process.env.FAKE_SAME;
+      restoreTestEnv();
     }
   });
 
@@ -1060,7 +1066,7 @@ describe("the climb's dry run", () => {
   test("a held gain that moves far more cases than the change moved on dev is the held runs' drift, and is not confirmed", async () => {
     // Dev runs agree exactly (a cached grader); the change reaches one case in five. The candidates' held runs land while
     // the held grader has drifted (+0.012 on most cases), as the run's 184-195 of 467 held cases did against 11-19 of 691 on dev.
-    process.env.FAKE_SAME = "1";
+    const restoreTestEnv = patchEnv({ FAKE_SAME: "1" });
     try {
       branch("climb/few", { "effect.txt": "dev_few=0.1\nheld_few=0.1\n" });
       const drifting = driftingIo((_, label) => (label === "base" ? 0 : 0.012));
@@ -1087,13 +1093,13 @@ describe("the climb's dry run", () => {
       // The hypothesis is read from dev for a held result that was drift.
       expect(hypothesisLine(s)).not.toContain("+0.012");
     } finally {
-      delete process.env.FAKE_SAME;
+      restoreTestEnv();
     }
   });
 
   test("Confirm runs the base twice around the candidates, so a drift over the sitting is not read as gain", async () => {
     // The held grader drifts upward through the sitting, base runs included: base, candidates, base again.
-    process.env.FAKE_SAME = "1";
+    const restoreTestEnv = patchEnv({ FAKE_SAME: "1" });
     try {
       branch("climb/tiny", { "effect.txt": "dev_few=0.02\n" });
       const drifting = driftingIo((k) => 0.012 * k);
@@ -1107,7 +1113,7 @@ describe("the climb's dry run", () => {
       expect(tiny.held["fake/replay"].keep).toBe(false);
       expect(Math.abs(tiny.held["fake/replay"].delta)).toBeLessThan(0.005);
     } finally {
-      delete process.env.FAKE_SAME;
+      restoreTestEnv();
     }
   });
 
@@ -1299,7 +1305,7 @@ describe("the climb's dry run", () => {
   test("an eval gate past its limit is void, never a pass: Guard holds and names the stuck command and its last output", async () => {
     await gauge(io(), dir, { card: CARD, base });
     await admit(io(), dir, proposed);
-    process.env.FAKE_GATE = "hang";
+    const restoreTestEnv = patchEnv({ FAKE_GATE: "hang" });
     try {
       const err = await guard(io(), dir).catch((e) => e);
       expect(err.code).toBe(6);
@@ -1310,7 +1316,7 @@ describe("the climb's dry run", () => {
         readState(dir)!.candidates.some((c) => c.status === "promoted"),
       ).toBe(false);
     } finally {
-      delete process.env.FAKE_GATE;
+      restoreTestEnv();
     }
     expect(
       (await guard(io(), dir, { rerunVoid: true })).candidates.find(

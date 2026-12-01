@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,15 +12,14 @@ import {
 } from "./daemon.js";
 
 let home: string;
-let priorHome: string | undefined;
+let restoreEnv: (() => void) | undefined;
 let project: string;
 const id = "89b2bd61-7fdc-4491-89fc-7e64dbe39844";
 const spies: Array<{ mockRestore(): void }> = [];
 
 beforeEach(() => {
-  priorHome = process.env.HOME;
   home = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-index-"));
-  process.env.HOME = home;
+  restoreEnv = patchEnv({ HOME: home });
   project = path.join(home, ".claude", "projects", "project");
   fs.mkdirSync(project, { recursive: true });
   resetSessionFileIndexForTests();
@@ -27,8 +27,12 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (const spy of spies.splice(0)) spy.mockRestore();
-  await refreshSessionFileIndex();
-  process.env.HOME = priorHome;
+  try {
+    await refreshSessionFileIndex();
+  } finally {
+    restoreEnv?.();
+    restoreEnv = undefined;
+  }
   resetSessionFileIndexForTests();
   fs.rmSync(home, { recursive: true, force: true });
 });
@@ -128,8 +132,12 @@ test("changing HOME cannot reuse another home's workflow origin", async () => {
   expect(await workflowAgentTranscriptPathFor(id)).not.toBeNull();
   const other = path.join(home, "other");
   fs.mkdirSync(other);
-  process.env.HOME = other;
-  expect(await workflowAgentTranscriptPathFor(id)).toBeNull();
+  const restoreOtherHome = patchEnv({ HOME: other });
+  try {
+    expect(await workflowAgentTranscriptPathFor(id)).toBeNull();
+  } finally {
+    restoreOtherHome();
+  }
 });
 
 test("recovery checks never enumerate unrelated client stores", async () => {

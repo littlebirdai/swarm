@@ -14,6 +14,7 @@
 
 import { waitFor } from "@codecast/test-helpers/waitFor";
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as http from "node:http";
@@ -69,77 +70,78 @@ describe.skipIf(!CAN_RUN)("live usage from a real Claude turn", () => {
     const home = path.join(root, "home");
     const configDir = path.join(root, "cc-config");
     const session = `cc-statusline-e2e-${process.pid}`;
-    const savedHome = process.env.HOME;
-
-    // The daemon's own route handler, on a throwaway port, with HOME pointed at
-    // a sandbox so the cache write lands there and not in the real one.
-    process.env.HOME = home;
-    fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
-    fs.writeFileSync(
-      path.join(home, ".codecast", "cc-accounts.json"),
-      JSON.stringify({
-        profiles: { probe: { uuid: "uuid-probe", email: "probe@example.com" } },
-      }),
-    );
-    // A live reading is filed under the account whose window resets it carries
-    // (liveUsageKey), so the sandbox needs the same thing production has before
-    // any session posts: one poll of this account on its own credential. It is
-    // what makes the reading attributable at all, and it is the reading the
-    // turn below must then overwrite.
-    const accessToken = JSON.parse(storeCredential!).claudeAiOauth
-      ?.accessToken as string;
-    const polled = await fetchUsageSnapshot(accessToken);
-    expect(
-      polled.weekly?.resets_at,
-      "the usage endpoint gave this account no weekly window",
-    ).toBeDefined();
-    fs.writeFileSync(
-      path.join(home, ".codecast", "cc-usage.json"),
-      JSON.stringify({ accounts: { "uuid-probe": polled } }),
-    );
-
     const server = http.createServer((req, res) =>
       handleStatusLinePost(req, res),
     );
-    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-    const port = (server.address() as { port: number }).port;
-    fs.writeFileSync(path.join(home, ".codecast", "hook-port"), String(port));
-
-    const hook = path.join(home, ".claude", "hooks", STATUSLINE_HOOK_FILE);
-    fs.mkdirSync(path.dirname(hook), { recursive: true });
-    fs.writeFileSync(hook, CODECAST_STATUSLINE_HOOK, { mode: 0o755 });
-
-    fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(configDir, "settings.json"),
-      JSON.stringify({
-        statusLine: { type: "command", command: hook, padding: 0 },
-      }),
-    );
-    const storeDir = path.join(home, "store");
-    fs.mkdirSync(storeDir, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(
-      path.join(storeDir, ".credentials.json"),
-      storeCredential!,
-      { mode: 0o600 },
-    );
-    // Enough of a config to skip onboarding and the trust prompt; the login
-    // itself comes from the sandbox store, not from this file.
-    fs.writeFileSync(
-      path.join(configDir, ".claude.json"),
-      JSON.stringify({
-        hasCompletedOnboarding: true,
-        theme: "dark",
-        projects: {
-          [root]: { hasTrustDialogAccepted: true, allowedTools: [] },
-        },
-      }),
-    );
-
     const tmux = (args: string[]) =>
       spawnSync("tmux", args, { encoding: "utf8" });
-    tmux(["kill-session", "-t", session]);
+
+    // The daemon's own route handler, on a throwaway port, with HOME pointed at
+    // a sandbox so the cache write lands there and not in the real one.
+    const restoreEnv = patchEnv({ HOME: home });
     try {
+      fs.mkdirSync(path.join(home, ".codecast"), { recursive: true });
+      fs.writeFileSync(
+        path.join(home, ".codecast", "cc-accounts.json"),
+        JSON.stringify({
+          profiles: {
+            probe: { uuid: "uuid-probe", email: "probe@example.com" },
+          },
+        }),
+      );
+      // A live reading is filed under the account whose window resets it carries
+      // (liveUsageKey), so the sandbox needs the same thing production has before
+      // any session posts: one poll of this account on its own credential. It is
+      // what makes the reading attributable at all, and it is the reading the
+      // turn below must then overwrite.
+      const accessToken = JSON.parse(storeCredential!).claudeAiOauth
+        ?.accessToken as string;
+      const polled = await fetchUsageSnapshot(accessToken);
+      expect(
+        polled.weekly?.resets_at,
+        "the usage endpoint gave this account no weekly window",
+      ).toBeDefined();
+      fs.writeFileSync(
+        path.join(home, ".codecast", "cc-usage.json"),
+        JSON.stringify({ accounts: { "uuid-probe": polled } }),
+      );
+
+      await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+      const port = (server.address() as { port: number }).port;
+      fs.writeFileSync(path.join(home, ".codecast", "hook-port"), String(port));
+
+      const hook = path.join(home, ".claude", "hooks", STATUSLINE_HOOK_FILE);
+      fs.mkdirSync(path.dirname(hook), { recursive: true });
+      fs.writeFileSync(hook, CODECAST_STATUSLINE_HOOK, { mode: 0o755 });
+
+      fs.mkdirSync(configDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(configDir, "settings.json"),
+        JSON.stringify({
+          statusLine: { type: "command", command: hook, padding: 0 },
+        }),
+      );
+      const storeDir = path.join(home, "store");
+      fs.mkdirSync(storeDir, { recursive: true, mode: 0o700 });
+      fs.writeFileSync(
+        path.join(storeDir, ".credentials.json"),
+        storeCredential!,
+        { mode: 0o600 },
+      );
+      // Enough of a config to skip onboarding and the trust prompt; the login
+      // itself comes from the sandbox store, not from this file.
+      fs.writeFileSync(
+        path.join(configDir, ".claude.json"),
+        JSON.stringify({
+          hasCompletedOnboarding: true,
+          theme: "dark",
+          projects: {
+            [root]: { hasTrustDialogAccepted: true, allowedTools: [] },
+          },
+        }),
+      );
+
+      tmux(["kill-session", "-t", session]);
       tmux([
         "new-session",
         "-d",
@@ -228,11 +230,14 @@ describe.skipIf(!CAN_RUN)("live usage from a real Claude turn", () => {
         if (w?.resets_at) expect(w.resets_at).toBeGreaterThan(Date.now());
       }
     } finally {
-      tmux(["kill-session", "-t", session]);
-      await new Promise<void>((r) => server.close(() => r()));
-      if (savedHome === undefined) delete process.env.HOME;
-      else process.env.HOME = savedHome;
-      fs.rmSync(root, { recursive: true, force: true });
+      try {
+        tmux(["kill-session", "-t", session]);
+        if (server.listening)
+          await new Promise<void>((r) => server.close(() => r()));
+      } finally {
+        restoreEnv();
+        fs.rmSync(root, { recursive: true, force: true });
+      }
     }
   }, 240_000);
 });

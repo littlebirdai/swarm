@@ -1,5 +1,6 @@
 import { insertDevice } from "../test-helpers/device.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { makeFakeDb } from "./testDb";
 import {
   performAcceptUpgrade,
@@ -169,14 +170,13 @@ const D1 = "a".repeat(64),
   D2 = "b".repeat(64),
   D3 = "c".repeat(64);
 const ctx = (db: any) => ({ db }) as any;
+let restoreTemplateTeam: (() => void) | undefined;
+beforeEach(() => {
+  restoreTemplateTeam = patchEnv({ CODECAST_TEMPLATES_TEAM_ID: CODECAST });
+});
+afterEach(() => restoreTemplateTeam?.());
 
 describe("publish and catalog", () => {
-  beforeEach(() => {
-    process.env.CODECAST_TEMPLATES_TEAM_ID = CODECAST;
-  });
-  afterEach(() => {
-    delete process.env.CODECAST_TEMPLATES_TEAM_ID;
-  });
   test("a workspace publishes, advances and cannot rewrite a version; Codecast publishing is its admins' act", async () => {
     const db = fixtures();
     const first = await performPublish(ctx(db), ME, {
@@ -254,14 +254,18 @@ describe("publish and catalog", () => {
       status: "stable",
     });
     expect(shared.workspace).toBe("codecast");
-    delete process.env.CODECAST_TEMPLATES_TEAM_ID;
-    await expect(
-      performPublish(ctx(db), ME, {
-        as_codecast: true,
-        manifest: manifest("2.2.0"),
-        digest: D3,
-      }),
-    ).rejects.toThrow(/not enabled/);
+    const restoreEnv = patchEnv({ CODECAST_TEMPLATES_TEAM_ID: undefined });
+    try {
+      await expect(
+        performPublish(ctx(db), ME, {
+          as_codecast: true,
+          manifest: manifest("2.2.0"),
+          digest: D3,
+        }),
+      ).rejects.toThrow(/not enabled/);
+    } finally {
+      restoreEnv();
+    }
   });
   test("the catalog is one equality against the viewer's key plus Codecast's", async () => {
     const db = fixtures();
@@ -310,12 +314,6 @@ describe("publish and catalog", () => {
 });
 
 describe("the instance row, its record and lessons", () => {
-  beforeEach(() => {
-    process.env.CODECAST_TEMPLATES_TEAM_ID = CODECAST;
-  });
-  afterEach(() => {
-    delete process.env.CODECAST_TEMPLATES_TEAM_ID;
-  });
   const hire = {
     instance_key: "key-1",
     instance: "acme-growth",
@@ -535,12 +533,6 @@ describe("the instance row, its record and lessons", () => {
 });
 
 describe("the hire and upgrade changes through the org apply core (org-hire.md H3, H9)", () => {
-  beforeEach(() => {
-    process.env.CODECAST_TEMPLATES_TEAM_ID = CODECAST;
-  });
-  afterEach(() => {
-    delete process.env.CODECAST_TEMPLATES_TEAM_ID;
-  });
   const boundary = { team_id: ACME } as any;
   const human = { provision: false, human_decision: "sd-1" } as any;
   const humanCtx = (db: any) =>
@@ -698,12 +690,6 @@ describe("the hire and upgrade changes through the org apply core (org-hire.md H
 });
 
 describe("the loader charter of a web hire (org-hire.md H3)", () => {
-  beforeEach(() => {
-    process.env.CODECAST_TEMPLATES_TEAM_ID = CODECAST;
-  });
-  afterEach(() => {
-    delete process.env.CODECAST_TEMPLATES_TEAM_ID;
-  });
   const boundary = { team_id: ACME } as any;
   const human = { provision: false, human_decision: "sd-1" } as any;
   const humanCtx = (db: any) =>
@@ -821,12 +807,6 @@ describe("the loader charter of a web hire (org-hire.md H3)", () => {
 });
 
 describe("the host step from the web (org-hire.md H3, H4)", () => {
-  beforeEach(() => {
-    process.env.CODECAST_TEMPLATES_TEAM_ID = CODECAST;
-  });
-  afterEach(() => {
-    delete process.env.CODECAST_TEMPLATES_TEAM_ID;
-  });
   const storage = { getUrl: async (id: string) => `https://blob.test/${id}` };
   test("a release answers with its snapshot url once publish uploaded one; the catalog says which releases can be hired", async () => {
     const db = fixtures();
@@ -1072,12 +1052,6 @@ describe("the host step from the web (org-hire.md H3, H4)", () => {
 });
 
 describe("a hire's answers after the hire (org-hire.md H3)", () => {
-  beforeEach(() => {
-    process.env.CODECAST_TEMPLATES_TEAM_ID = CODECAST;
-  });
-  afterEach(() => {
-    delete process.env.CODECAST_TEMPLATES_TEAM_ID;
-  });
   test("a changed answer on a ready instance queues the host step; the same answer queues nothing; no machine keeps the answer", async () => {
     const db = fixtures();
     const person = {
@@ -1171,12 +1145,6 @@ describe("a hire's answers after the hire (org-hire.md H3)", () => {
 });
 
 describe("setup guides on the record, and the role hearing about a bind (org-hire.md H3, H5; org-staffing.md S25)", () => {
-  beforeEach(() => {
-    process.env.CODECAST_TEMPLATES_TEAM_ID = CODECAST;
-  });
-  afterEach(() => {
-    delete process.env.CODECAST_TEMPLATES_TEAM_ID;
-  });
   const STANDING = "conversations_standing";
   // A role with a live standing session in a workspace that has the org feature, and its two routines' triggers.
   function seated() {

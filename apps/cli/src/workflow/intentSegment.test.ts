@@ -13,6 +13,7 @@ import {
   setDefaultTimeout,
   test,
 } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -62,7 +63,9 @@ describe("the intent segment", () => {
   let repo: string;
   let log: string;
   let out: string[];
-  const original = { log: console.log, path: process.env.PATH };
+  const originalLog = console.log;
+  let restoreEnv: (() => void) | undefined;
+  let restoreScenario: (() => void) | undefined;
 
   beforeAll(() => {
     server = Bun.serve({
@@ -141,7 +144,11 @@ console.error("fake cast: unplanned " + verb); process.exit(9);
 `,
       { mode: 0o755 },
     );
-    process.env.PATH = `${bin}:${original.path}`;
+    restoreEnv = patchEnv({
+      PATH: [bin, process.env.PATH].filter(Boolean).join(":"),
+      FAKE_ASKER_FAIL: undefined,
+      FAKE_MOVE_BRANCH: undefined,
+    });
     console.log = (...a: unknown[]) => {
       out.push(a.join(" "));
     };
@@ -161,10 +168,11 @@ console.error("fake cast: unplanned " + verb); process.exit(9);
     };
   });
   afterEach(() => {
-    console.log = original.log;
-    process.env.PATH = original.path;
-    delete process.env.FAKE_ASKER_FAIL;
-    delete process.env.FAKE_MOVE_BRANCH;
+    console.log = originalLog;
+    restoreScenario?.();
+    restoreScenario = undefined;
+    restoreEnv?.();
+    restoreEnv = undefined;
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
@@ -289,7 +297,7 @@ console.error("fake cast: unplanned " + verb); process.exit(9);
 
   test("a commit that lands on the branch after the read is not the head intent.json records", async () => {
     const diffed = head();
-    process.env.FAKE_MOVE_BRANCH = "1";
+    restoreScenario = patchEnv({ FAKE_MOVE_BRANCH: "1" });
     expect(await run()).toBe("landed");
     expect(head()).not.toBe(diffed);
     expect(JSON.parse(fs.readFileSync(intentFile(), "utf-8")).head).toBe(
@@ -440,7 +448,7 @@ console.error("fake cast: unplanned " + verb); process.exit(9);
     [
       "the asker failing",
       () => {
-        process.env.FAKE_ASKER_FAIL = "1";
+        restoreScenario = patchEnv({ FAKE_ASKER_FAIL: "1" });
       },
       "conv_lead",
       "Intent asks a person: the intent read failed: Error: no /cli/sessions/originator route",

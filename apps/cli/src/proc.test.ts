@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { promisify } from "node:util";
 import {
   execFile,
@@ -137,10 +138,9 @@ describe("keychainReadAsync", () => {
     fs.writeFileSync(path.join(dir, "security"), "#!/bin/sh\nsleep 5\n", {
       mode: 0o755,
     });
-    const realPath = process.env.PATH;
-    process.env.PATH = `${dir}:${realPath}`;
     const seen: string[] = [];
     setSlowSyncSink((m) => seen.push(m));
+    const restorePath = patchEnv({ PATH: `${dir}:${process.env.PATH ?? ""}` });
     try {
       const args = ["find-generic-password", "-s", "cc-test-hung", "-w"];
       const started = performance.now();
@@ -153,7 +153,7 @@ describe("keychainReadAsync", () => {
       });
     } finally {
       setSlowSyncSink(null);
-      process.env.PATH = realPath;
+      restorePath();
       fs.rmSync(dir, { recursive: true, force: true });
     }
     expect(seen).toEqual([

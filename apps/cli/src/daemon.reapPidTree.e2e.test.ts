@@ -6,7 +6,8 @@
 // two backgrounded jobs under job control, each in its own process group, one
 // of them with a child of its own. Nothing may outlive the teardown (ct-49537,
 // memory kill_session_leaks_process_tree).
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -15,33 +16,45 @@ import { promisify } from "node:util";
 import {
   descendantRows,
   snapshotProcessTableAsync,
+  terminalOfPath,
   type ProcRow,
 } from "./processTable.js";
 import { tmuxSessionEnvUpdates } from "./processEnv.js";
 import { stillRunning } from "./test-helpers/processLiveness.js";
 import { sessionSocketName } from "./tmuxRoute.js";
 
-// A tmux of the suite's own: run from an agent's pane, `$TMUX` would otherwise
-// point every call here and in the daemon at that agent's live server. Short
-// path, because a socket path is capped near 104 bytes. Set before the daemon
-// loads, since it captures its environment then.
-const tmuxDir = fs.mkdtempSync("/tmp/reap-");
-process.env.TMUX_TMPDIR = tmuxDir;
-delete process.env.TMUX;
-const { killTmuxSessionAndTree } = await import("./daemon.js");
+let tmuxDir: string | undefined;
+let restoreTmuxEnv: (() => void) | undefined;
+beforeAll(() => {
+  tmuxDir = fs.mkdtempSync("/tmp/reap-");
+  restoreTmuxEnv = patchEnv({ TMUX_TMPDIR: tmuxDir, TMUX: undefined });
+});
 
 const run = promisify(execFile);
 const tmux = (args: string[]): Promise<{ stdout: string }> =>
-  run("tmux", args, { timeout: 10_000 });
+  run("tmux", args, { timeout: 10_000, env: { ...process.env } });
 const hasTmux = await tmux(["-V"]).then(
   () => true,
   () => false,
 );
 
-afterAll(async () => {
-  await tmux(["kill-server"]).catch(() => {});
-  fs.rmSync(tmuxDir, { recursive: true, force: true });
-});
+async function killTmuxSessionAndTree(session: string): Promise<void> {
+  await run(
+    process.execPath,
+    [
+      "-e",
+      'import { killTmuxSessionAndTree } from "./daemon.js"; await killTmuxSessionAndTree(process.argv[1]); process.exit(0);',
+      "--",
+      session,
+    ],
+    {
+      cwd: import.meta.dir,
+      env: { ...process.env },
+      timeout: 60_000,
+      killSignal: "SIGKILL",
+    },
+  );
+}
 
 // `set -m` turns on job control, so each `&` job leads its OWN process group —
 // which is what puts it out of reach of the pane's SIGHUP. The inner
@@ -56,11 +69,6 @@ sleep 400
 
 const session = `cc-reap-e2e-${process.pid}`;
 const scriptPath = path.join(os.tmpdir(), `${session}.sh`);
-
-afterAll(async () => {
-  await tmux(["kill-session", "-t", session]).catch(() => {});
-  fs.rmSync(scriptPath, { force: true });
-});
 
 describe.skipIf(!hasTmux)("killTmuxSessionAndTree", () => {
   test("kills the pane's whole tree, including a detached process group", async () => {
@@ -197,18 +205,24 @@ describe.skipIf(!hasTmux)("killTmuxSessionAndTree", () => {
       "24",
       ttyScriptPath,
     ]);
-    const panePid = parseInt(
-      (
-        await tmux(["list-panes", "-t", ttySession, "-F", "#{pane_pid}"])
-      ).stdout.trim(),
-      10,
-    );
+    const { stdout } = await tmux([
+      "list-panes",
+      "-t",
+      ttySession,
+      "-F",
+      "#{pane_pid} #{pane_tty}",
+    ]);
+    const [panePid, paneTty] = stdout.trim().split(" ");
+    const tty = terminalOfPath(paneTty);
+    expect(tty).toBeDefined();
 
     let orphan: ProcRow | undefined;
     for (let i = 0; i < 40 && !orphan; i++) {
       await new Promise((r) => setTimeout(r, 250));
       const procs = await snapshotProcessTableAsync({ timeout: 10_000 });
-      orphan = procs.find((p) => p.command.startsWith("sleep 403"));
+      orphan = procs.find(
+        (p) => p.tty === tty && p.command.startsWith("sleep 403"),
+      );
       if (orphan && procs.some((p) => p.pid === orphan!.pgid))
         orphan = undefined; // leader still alive
     }
@@ -217,7 +231,7 @@ describe.skipIf(!hasTmux)("killTmuxSessionAndTree", () => {
 
     await killTmuxSessionAndTree(ttySession);
 
-    expect(await stillRunning([orphan!.pid, panePid])).toEqual([]);
+    expect(await stillRunning([orphan!.pid, Number(panePid)])).toEqual([]);
   }, 90_000);
 
   // A session on the shared server owns the tmux sessions its agent opened from
@@ -307,19 +321,6 @@ const otherSide = `reap-other-${process.pid}`;
 const decoyHome = `cc-reap-decoy-${process.pid}`;
 const holder = `reap-holder-${process.pid}`;
 
-afterAll(async () => {
-  for (const s of [
-    ttySession,
-    sharedSession,
-    otherSide,
-    decoyHome,
-    `reap-side-${agentId}`,
-  ])
-    await tmux(["kill-session", "-t", `=${s}`]).catch(() => {});
-  for (const f of [ttyScriptPath, sharedScriptPath])
-    fs.rmSync(f, { force: true });
-});
-
 // `set -m` makes the launcher a job with its own group; inside it, job control
 // is off, so the subshell's `sleep 401` keeps that group after the subshell
 // exits and it reparents to pid 1, the way next-server keeps `bun run dev`'s.
@@ -338,6 +339,20 @@ const ownScriptPath = path.join(os.tmpdir(), `${ownSession}.sh`);
 const ownTmux = (args: string[]) => tmux(["-L", ownSocket, ...args]);
 
 afterAll(async () => {
-  await ownTmux(["kill-server"]).catch(() => {});
-  fs.rmSync(ownScriptPath, { force: true });
+  try {
+    if (restoreTmuxEnv) {
+      await ownTmux(["kill-server"]).catch(() => {});
+      await tmux(["kill-server"]).catch(() => {});
+    }
+    for (const file of [
+      scriptPath,
+      ttyScriptPath,
+      sharedScriptPath,
+      ownScriptPath,
+    ])
+      fs.rmSync(file, { force: true });
+    if (tmuxDir) fs.rmSync(tmuxDir, { recursive: true, force: true });
+  } finally {
+    restoreTmuxEnv?.();
+  }
 });

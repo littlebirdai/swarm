@@ -1,6 +1,7 @@
 // `cast vault` on the wire: what each verb posts, what it prints, and that a
 // value never reaches argv, a request it did not need, or error output.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -32,9 +33,18 @@ describe("cast vault on the wire", () => {
     "vault",
     async () => (await import("./command.js")).registerVaultCommand,
   );
+  async function runWithVaultValue(value: string, ...args: string[]) {
+    const restoreEnv = patchEnv({ VAULT_TEST_VALUE: value });
+    try {
+      await h.run(...args, "--from-env", "VAULT_TEST_VALUE");
+    } finally {
+      restoreEnv();
+    }
+  }
+
   let stdout = "";
   // This machine's real daemon must not hear the reads a test makes.
-  const realConfigDir = process.env.CODECAST_DIR;
+  let restoreConfigEnv: (() => void) | undefined;
   let configDir = "";
   beforeEach(() => {
     clearWorkspaceCache();
@@ -44,11 +54,11 @@ describe("cast vault on the wire", () => {
       true
     )) as typeof process.stdout.write;
     configDir = fs.mkdtempSync(path.join(os.tmpdir(), "vault-cli-"));
-    process.env.CODECAST_DIR = configDir;
+    restoreConfigEnv = patchEnv({ CODECAST_DIR: configDir });
   });
   afterEach(() => {
-    if (realConfigDir === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = realConfigDir;
+    restoreConfigEnv?.();
+    restoreConfigEnv = undefined;
   });
 
   test("a read has this machine's daemon take the Vault's values into redaction before the value is printed", async () => {
@@ -325,22 +335,19 @@ describe("cast vault on the wire", () => {
   });
 
   test("add takes the value from the environment, sends the workspace, prints the fingerprint only", async () => {
-    process.env.VAULT_TEST_VALUE = VALUE;
     h.answer = (p) =>
       p === "/cli/teams"
         ? TEAMS
         : { id: "x", short_id: "sec-4", name: "stripe-test" };
-    await h.run(
+    await runWithVaultValue(
+      VALUE,
       "add",
       "stripe-test",
-      "--from-env",
-      "VAULT_TEST_VALUE",
       "--env",
       "STRIPE_SECRET_KEY",
       "--site",
       "dashboard.stripe.com",
     );
-    delete process.env.VAULT_TEST_VALUE;
     expect(h.calls[1]).toEqual({
       path: "/cli/vault/create",
       body: {
@@ -358,17 +365,15 @@ describe("cast vault on the wire", () => {
   });
 
   test("a login given a third --env is refused before the value is read or anything is sent", async () => {
-    process.env.VAULT_TEST_VALUE = VALUE;
     await expect(
-      h.run(
+      runWithVaultValue(
+        VALUE,
         "add",
         "gh-bot",
         "--kind",
         "login",
         "--username",
         "u",
-        "--from-env",
-        "VAULT_TEST_VALUE",
         "--env",
         "A",
         "--env",
@@ -377,7 +382,6 @@ describe("cast vault on the wire", () => {
         "C",
       ),
     ).rejects.toThrow("exit 1");
-    delete process.env.VAULT_TEST_VALUE;
     expect(h.out()).toContain(
       "a login takes at most two env vars: username then password",
     );
@@ -433,18 +437,15 @@ describe("cast vault on the wire", () => {
     for (const flags of [["--team", "personal"], ["--personal"]]) {
       clearWorkspaceCache();
       h.calls.length = 0;
-      process.env.VAULT_TEST_VALUE = VALUE;
       h.answer = (p) =>
         p === "/cli/teams" ? TEAMS : { short_id: "sec-5", name: "mine" };
-      await h.run("add", "mine", "--from-env", "VAULT_TEST_VALUE", ...flags);
-      delete process.env.VAULT_TEST_VALUE;
+      await runWithVaultValue(VALUE, "add", "mine", ...flags);
       expect(h.calls[1]!.body.personal).toBe(true);
       expect(h.calls[1]!.body.team_id).toBeUndefined();
     }
   });
 
   test("a refusal prints the server's sentence and never the value", async () => {
-    process.env.VAULT_TEST_VALUE = VALUE;
     h.answer = (p) =>
       p === "/cli/teams"
         ? TEAMS
@@ -453,9 +454,8 @@ describe("cast vault on the wire", () => {
               "stripe-test already exists here (sec-4): replace its value with cast vault rotate stripe-test",
           };
     await expect(
-      h.run("add", "stripe-test", "--from-env", "VAULT_TEST_VALUE"),
+      runWithVaultValue(VALUE, "add", "stripe-test"),
     ).rejects.toThrow("exit 1");
-    delete process.env.VAULT_TEST_VALUE;
     expect(h.out()).toContain("cast vault rotate stripe-test");
     expect(h.out()).not.toContain(VALUE);
   });
@@ -728,22 +728,13 @@ describe("cast vault on the wire", () => {
   });
 
   test("rotate --clear empties a login's field: the payload carries it as \"\" for the server's merge", async () => {
-    process.env.VAULT_TEST_VALUE = "new-pw";
     h.answer = (p) =>
       p === "/cli/teams"
         ? TEAMS
         : p === "/cli/vault/show"
           ? meta({ name: "gh", kind: "login" })
           : { short_id: "sec-4", name: "gh" };
-    await h.run(
-      "rotate",
-      "gh",
-      "--clear",
-      "username",
-      "--from-env",
-      "VAULT_TEST_VALUE",
-    );
-    delete process.env.VAULT_TEST_VALUE;
+    await runWithVaultValue("new-pw", "rotate", "gh", "--clear", "username");
     expect(h.calls.at(-1)).toEqual({
       path: "/cli/vault/rotate",
       body: { ref: "sec-4", payload: { password: "new-pw", username: "" } },
@@ -1078,11 +1069,16 @@ describe("cast vault on the wire", () => {
 
   describe("run --env-file", () => {
     let dir = "";
+    let restoreCwd: (() => void) | undefined;
     beforeEach(() => {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), "vault-envfile-"));
-      process.env.CODECAST_CWD = dir;
+      restoreCwd = patchEnv({ CODECAST_CWD: dir });
     });
-    afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+    afterEach(() => {
+      restoreCwd?.();
+      restoreCwd = undefined;
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
     const write = (name: string, text: string) =>
       fs.writeFileSync(path.join(dir, name), text);
     const stripe = {
@@ -1209,6 +1205,7 @@ describe("cast vault on the wire", () => {
 
   describe("in a repo with a [vault] map", () => {
     let repo = "";
+    let restoreCwd: (() => void) | undefined;
     beforeEach(() => {
       repo = fs.mkdtempSync(path.join(os.tmpdir(), "vault-cmd-"));
       fs.mkdirSync(path.join(repo, ".codecast"));
@@ -1216,10 +1213,11 @@ describe("cast vault on the wire", () => {
         path.join(repo, ".codecast", "workspace.toml"),
         `[vault]\nSTRIPE_SECRET_KEY = "stripe-test"\nOPENAI_API_KEY = "openai"\n`,
       );
-      process.env.CODECAST_CWD = repo;
+      restoreCwd = patchEnv({ CODECAST_CWD: repo });
     });
     afterEach(() => {
-      delete process.env.CODECAST_CWD;
+      restoreCwd?.();
+      restoreCwd = undefined;
       fs.rmSync(repo, { recursive: true, force: true });
     });
     const stripe = {

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -29,18 +30,16 @@ const transcript = (id: string) =>
 
 async function withHome(run: (home: string) => Promise<void>): Promise<void> {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "daemon-config-dirs-"));
-  const priorHome = process.env.HOME;
-  const priorConfig = process.env.CODECAST_DIR;
+  const restoreEnv = patchEnv({
+    HOME: home,
+    CODECAST_DIR: path.join(home, ".codecast"),
+  });
   try {
-    process.env.HOME = home;
-    process.env.CODECAST_DIR = path.join(home, ".codecast");
     fs.mkdirSync(path.join(home, ".claude", "projects"), { recursive: true });
     resetSessionFileIndexForTests();
     await run(home);
   } finally {
-    process.env.HOME = priorHome;
-    if (priorConfig === undefined) delete process.env.CODECAST_DIR;
-    else process.env.CODECAST_DIR = priorConfig;
+    restoreEnv();
     resetSessionFileIndexForTests();
     fs.rmSync(home, { recursive: true, force: true });
   }

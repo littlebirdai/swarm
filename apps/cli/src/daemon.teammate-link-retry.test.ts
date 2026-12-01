@@ -8,6 +8,7 @@
 // lead. The fix runs the link gate on every pass once a conversation exists.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -55,7 +56,7 @@ function teammateLine(
 let base: string;
 let projDir: string;
 let filePath: string;
-let savedHome: string | undefined;
+let restoreEnv: (() => void) | undefined;
 
 beforeAll(() => {
   base = fs.mkdtempSync(
@@ -103,12 +104,12 @@ beforeAll(() => {
       ],
     }),
   );
-  savedHome = process.env.HOME;
-  process.env.HOME = base;
+  restoreEnv = patchEnv({ HOME: base });
 });
 
 afterAll(() => {
-  process.env.HOME = savedHome;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(base, { recursive: true, force: true });
 });
 

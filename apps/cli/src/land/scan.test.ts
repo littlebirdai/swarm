@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -674,14 +675,20 @@ describe("against a real repo", () => {
     ]);
     expect(pruneTargets({ ...landScan, roster: "offline" }).go).toEqual([]);
 
-    process.env.CODECAST_DIR = path.join(dir, "codecast-home");
-    const r = await pruneTree(tree("stale"), root);
-    expect(fs.existsSync(tree("stale").path)).toBe(false);
-    expect(fs.readFileSync(r.archived!, "utf-8")).toContain("stale.ts");
-    expect(sh(root, "rev-parse", `${ARCHIVE_REF_PREFIX}stale`)).toBe(
-      tree("stale").head,
-    );
-    expect(sh(root, "branch", "--list", "stale")).toBe("");
-    expect(sh(root, "worktree", "list")).not.toContain("/stale ");
+    const restoreEnv = patchEnv({
+      CODECAST_DIR: path.join(dir, "codecast-home"),
+    });
+    try {
+      const r = await pruneTree(tree("stale"), root);
+      expect(fs.existsSync(tree("stale").path)).toBe(false);
+      expect(fs.readFileSync(r.archived!, "utf-8")).toContain("stale.ts");
+      expect(sh(root, "rev-parse", `${ARCHIVE_REF_PREFIX}stale`)).toBe(
+        tree("stale").head,
+      );
+      expect(sh(root, "branch", "--list", "stale")).toBe("");
+      expect(sh(root, "worktree", "list")).not.toContain("/stale ");
+    } finally {
+      restoreEnv();
+    }
   }, 60_000);
 });

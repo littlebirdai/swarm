@@ -9,6 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -183,19 +184,23 @@ describe("maybeAutoShot (engine-agnostic seam)", () => {
   test("writes a file on the first capture and suppresses an identical one", async () => {
     // Pin the setting on: the test process runs under an agent env, where the
     // audience default is off (autoShotsEnabled).
-    process.env.CODECAST_DIR = tmp();
-    setAutoShots(true, process.env.CODECAST_DIR);
-    const src = {
-      tabKey: `engine-tab-${Date.now()}`,
-      capture: async () => jpeg(1),
-    };
-    const first = await maybeAutoShot(src);
-    expect(first && fs.existsSync(first)).toBe(true);
-    expect(await maybeAutoShot(src)).toBeNull();
-    expect(
-      await maybeAutoShot({ ...src, capture: async () => jpeg(2) }),
-    ).not.toBeNull();
-    delete process.env.CODECAST_DIR;
+    const dir = tmp();
+    const restoreEnv = patchEnv({ CODECAST_DIR: dir });
+    try {
+      setAutoShots(true, dir);
+      const src = {
+        tabKey: `engine-tab-${Date.now()}`,
+        capture: async () => jpeg(1),
+      };
+      const first = await maybeAutoShot(src);
+      expect(first && fs.existsSync(first)).toBe(true);
+      expect(await maybeAutoShot(src)).toBeNull();
+      expect(
+        await maybeAutoShot({ ...src, capture: async () => jpeg(2) }),
+      ).not.toBeNull();
+    } finally {
+      restoreEnv();
+    }
   });
 
   test("--no-shot short-circuits before capture", async () => {
@@ -215,16 +220,20 @@ describe("maybeAutoShot (engine-agnostic seam)", () => {
   });
 
   test("a failing capture is silent, never a thrown error", async () => {
-    process.env.CODECAST_DIR = tmp();
-    setAutoShots(true, process.env.CODECAST_DIR);
-    const out = await maybeAutoShot({
-      tabKey: "t",
-      capture: async () => {
-        throw new Error("engine gone");
-      },
-    });
-    expect(out).toBeNull();
-    delete process.env.CODECAST_DIR;
+    const dir = tmp();
+    const restoreEnv = patchEnv({ CODECAST_DIR: dir });
+    try {
+      setAutoShots(true, dir);
+      const out = await maybeAutoShot({
+        tabKey: "t",
+        capture: async () => {
+          throw new Error("engine gone");
+        },
+      });
+      expect(out).toBeNull();
+    } finally {
+      restoreEnv();
+    }
   });
 });
 

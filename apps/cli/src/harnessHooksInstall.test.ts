@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { patchEnv } from "@codecast/test-helpers/patchEnv";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -16,9 +17,7 @@ import { readHarnessChanges, withHarnessCause } from "./harness.js";
 import { PERMISSION_HOOK_TIMEOUT_S } from "./permissionHookWait.js";
 
 let home: string;
-let prevHome: string | undefined;
-let prevDir: string | undefined;
-let prevLedger: string | undefined;
+let restoreEnv: (() => void) | undefined;
 
 const settingsFile = () => path.join(home, ".claude", "settings.json");
 const readSettings = () => JSON.parse(fs.readFileSync(settingsFile(), "utf-8"));
@@ -29,23 +28,20 @@ const commandsFor = (s: any, event: string): string[] =>
 
 beforeEach(() => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), "harness-hooks-"));
-  prevHome = process.env.HOME;
-  prevDir = process.env.CODECAST_DIR;
-  process.env.HOME = home;
-  process.env.CODECAST_DIR = path.join(home, ".codecast");
-  prevLedger = process.env.CODECAST_HARNESS_LEDGER;
-  process.env.CODECAST_HARNESS_LEDGER = path.join(
-    home,
-    ".codecast",
-    "harness-changes.jsonl",
-  );
+  restoreEnv = patchEnv({
+    HOME: home,
+    CODECAST_DIR: path.join(home, ".codecast"),
+    CODECAST_HARNESS_LEDGER: path.join(
+      home,
+      ".codecast",
+      "harness-changes.jsonl",
+    ),
+  });
 });
 
 afterEach(() => {
-  process.env.HOME = prevHome;
-  if (prevDir === undefined) delete process.env.CODECAST_DIR;
-  else process.env.CODECAST_DIR = prevDir;
-  process.env.CODECAST_HARNESS_LEDGER = prevLedger;
+  restoreEnv?.();
+  restoreEnv = undefined;
   fs.rmSync(home, { recursive: true, force: true });
 });
 
