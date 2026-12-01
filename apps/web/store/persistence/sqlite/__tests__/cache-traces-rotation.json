@@ -5,20 +5,14 @@
         "window": "w1",
         "from": "cold",
         "event": "boot",
-        "to": "ready(owner)",
-        "writes": [
-          "idbOwner=userA",
-          "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "to": "waiting",
+        "writes": []
       },
       {
         "window": "w1",
-        "from": "ready(owner)",
+        "from": "waiting",
         "event": "flush",
-        "to": "ready(owner)",
+        "to": "waiting",
         "writes": [
           "sqliteCurrentUser=userA",
           "sqliteThreadUnread={\"count\":1}"
@@ -26,29 +20,32 @@
       },
       {
         "window": "w1",
-        "from": "ready(owner)",
+        "from": "waiting",
         "event": "flush(fails)+rotate",
-        "to": "ready(owner)",
-        "writes": [
-          "epoch=v116-a1-g2:userA",
-          "sqliteOwner=-",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "to": "waiting",
+        "writes": ["epoch=v116-a1-g2:userA"]
+      },
+      {
+        "window": "w1",
+        "from": "waiting",
+        "event": "flush(requeued)",
+        "to": "waiting",
+        "writes": ["sqliteThreadUnread={\"count\":2}"]
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a1-g2:userA",
-      "worker:init=v116-a1-g2:userA"
+      "worker:init=v116-a1-g2:userA",
+      "ls:epoch=v116-a1-g2:userA"
     ],
     "copiedQuickCheck": "ok",
     "copiedThreadUnread": {
       "count": 1
     },
-    "g2ThreadUnread": null,
-    "g2SessionRows": []
+    "g2ThreadUnread": {
+      "count": 2
+    },
+    "g2SessionRows": ["cccccccccccccccccccccccccccccccc"]
   }
 }

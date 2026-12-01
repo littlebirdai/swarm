@@ -1,5 +1,6 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
+import { IDBObjectStore as FakeIdbObjectStore } from "fake-indexeddb";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "../db";
@@ -150,7 +151,7 @@ test("sign-out, then sign-in again", async () => {
   record("sign-out-sign-in", { loadedAfterSignIn: loaded });
 });
 
-test("same-account purge drops the outbox and pending entries today", async () => {
+test("same-account reset keeps the outbox and pending entries", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -177,7 +178,10 @@ test("same-account purge drops the outbox and pending entries today", async () =
   await step(origin, w1, "purge(keep=userA)", () =>
     c1.purgeLocalCache({ keepPendingInputFor: "userA", reason: "reset" }),
   );
-  await step(origin, w1, "boot", () => boot(c1));
+  const after = await step(origin, w1, "boot", () => boot(c1));
+  expect(after.idbOutbox).toBe(1);
+  expect(after.idbPending).toBe(1);
+  expect(after.sqliteOwner).toBe("-");
   record("same-account-purge");
 });
 
@@ -346,7 +350,7 @@ test("a failed flush commit rolls back and rotates the generation", async () => 
   });
 });
 
-test("purge blocked by another IndexedDB connection: epoch advanced first, IndexedDB waits", async () => {
+test("account purge finishes with another IndexedDB connection open", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -368,6 +372,7 @@ test("purge blocked by another IndexedDB connection: epoch advanced first, Index
     );
   });
   holder.close();
+  expect(purgeOutcome).not.toBe("timeout");
   await settle(20);
   const w2 = await openWindow(origin);
   signIn(origin, "userA");
@@ -376,7 +381,7 @@ test("purge blocked by another IndexedDB connection: epoch advanced first, Index
   record("purge-blocked", { purgeOutcome });
 });
 
-test("IndexedDB missing: the journal throws and SQLite still serves", async () => {
+test("missing IndexedDB sends the cache to memory", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -403,6 +408,8 @@ test("IndexedDB missing: the journal throws and SQLite still serves", async () =
       500,
     );
   });
+  expect(c1.isMemoryFallback()).toBe(true);
+  expect(c1.currentEpoch()).toBeNull();
   record("idb-unavailable", { outcome });
 });
 
@@ -425,7 +432,7 @@ test("localStorage cleared in another window (storage event with a null key)", a
   record("local-storage-cleared", { loaded });
 });
 
-test("localStorage cleared, then another account boots: the file name is reused", async () => {
+test("localStorage cleared, then another account boots with a new account epoch", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -434,6 +441,7 @@ test("localStorage cleared, then another account boots: the file name is reused"
     c1.writePatches(metaPatches(), signedInState("userA", 8));
     await c1.flushPersistence();
   });
+  const previous = c1.currentEpoch()!;
   await step(origin, w1, "close", () => c1.close());
   await step(origin, w1, "localStorageCleared(key=null)", () => {
     origin!.active = null;
@@ -446,10 +454,14 @@ test("localStorage cleared, then another account boots: the file name is reused"
   await step(origin, w2, "boot", async () => {
     loaded = await boot(c2);
   });
+  expect(c2.currentEpoch()?.accountEpoch).toBeGreaterThan(
+    previous.accountEpoch,
+  );
+  expect(loaded).toBeNull();
   record("local-storage-cleared-file-reuse", { loaded });
 });
 
-test("mixed schema versions: two real clients alternate the account epoch", async () => {
+test("mixed schema versions: the older client yields to the newer schema", async () => {
   origin = await openOrigin();
   const older = await openWindow(origin);
   const newer = await openWindow(origin);
@@ -459,10 +471,12 @@ test("mixed schema versions: two real clients alternate the account epoch", asyn
   await step(origin, newer, "boot(v117)", () => boot(c2));
   await step(origin, older, "read(v116)", () => c1.loadCache(["threadUnread"]));
   await step(origin, newer, "read(v117)", () => c2.loadCache(["threadUnread"]));
+  expect(c1.isMemoryFallback()).toBe(true);
+  expect(c2.holdsLock()).toBe(true);
   record("mixed-schema");
 });
 
-test("pagehide keeps the lock and the worker", async () => {
+test("pagehide releases the lock after flushing", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -474,10 +488,12 @@ test("pagehide keeps the lock and the worker", async () => {
     await settle(40);
     holdsLock = c1.holdsLock();
   });
+  expect(holdsLock).toBe(false);
+  expect((await observe(origin)).sqliteThreadUnread).toBe('{"count":9}');
   record("pagehide", { holdsLockAfterPagehide: holdsLock });
 });
 
-test("a batch with one row that cannot be encoded commits the other rows", async () => {
+test("a batch with one row that cannot be encoded rolls back all rows", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -506,10 +522,11 @@ test("a batch with one row that cannot be encoded commits the other rows", async
     .all()
     .map((row) => row.id.slice(0, 1));
   reader.close();
+  expect(stored).toEqual([]);
   record("partial-batch", { firstFileSessionRows: stored });
 });
 
-test("two windows purge at once: the steps interleave with no owner lock", async () => {
+test("concurrent reset and sign-out leave a signed-out owner", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const w2 = await openWindow(origin);
@@ -528,6 +545,7 @@ test("two windows purge at once: the steps interleave with no owner lock", async
     );
     await Promise.all([reset, signOut]);
   });
+  expect((await db.meta.get("cacheOwner"))?.value.principal).toBeNull();
   record("concurrent-purges");
 });
 
@@ -665,7 +683,7 @@ test("an outbox write that IndexedDB rejects in a memory-only window is not retr
   record("memory-only-idb-quota", { enqueueError, outboxIds: ids });
 });
 
-test("a memory-only window ignores a sibling's same-account reset", async () => {
+test("a memory-only window clears its cache after a sibling's same-account reset", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const w2 = await openWindow(origin);
@@ -686,6 +704,7 @@ test("a memory-only window ignores a sibling's same-account reset", async () => 
   await step(origin, w1, "read", async () => {
     memoryLoaded = await c1.loadCache(["threadUnread"]);
   });
+  expect(memoryLoaded).toBeNull();
   record("memory-only-sibling-reset", { memoryLoaded });
 });
 
@@ -693,47 +712,46 @@ test("the token changes inside the owner read, after the owner record was read",
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
-  let currentWhenOwnerWritten: string | null | "unset" = "unset";
+  let swapped = false;
   let loaded: Record<string, any> | null = null;
   await step(origin, w1, "boot(tokenSwappedInsideOwnerRead)", async () => {
-    let swapped = false;
-    const originalGet = db.meta.get.bind(db.meta);
-    (db.meta as unknown as { get: (key: string) => unknown }).get = async (
-      key: string,
-    ) => {
-      const row = await originalGet(key);
-      if (key === "cacheOwner" && !swapped) {
-        swapped = true;
-        signIn(origin!, "userB");
+    const originalGet = FakeIdbObjectStore.prototype.get;
+    FakeIdbObjectStore.prototype.get = function (key) {
+      const request = originalGet.call(this, key);
+      if (this.name === "meta" && key === "cacheOwner" && !swapped) {
+        request.addEventListener(
+          "success",
+          () => {
+            swapped = true;
+            signIn(origin!, "userB");
+          },
+          { once: true },
+        );
       }
-      return row;
+      return request;
     };
-    const onCreate = (_key: unknown, row: { key?: string }) => {
-      if (row?.key === "cacheOwner")
-        currentWhenOwnerWritten = authPrincipal.current();
-    };
-    db.meta.hook("creating", onCreate);
     try {
       loaded = await boot(c1);
     } finally {
-      (db.meta as unknown as { get: typeof db.meta.get }).get = originalGet;
-      db.meta.hook("creating").unsubscribe(onCreate);
+      FakeIdbObjectStore.prototype.get = originalGet;
     }
   });
-  const epochPrincipal = c1.currentEpoch()!.principal;
   let served: Record<string, any> | null = null;
   await step(origin, w1, "read", async () => {
     served = await c1.loadCache(["threadUnread"]);
   });
+  expect(swapped).toBe(true);
+  expect(c1.currentEpoch()?.principal).toBe("userB");
+  expect(loaded).toBeNull();
   record("token-swap-in-owner-read", {
-    currentWhenOwnerWritten,
-    epochPrincipal,
+    swapped,
+    epochPrincipal: c1.currentEpoch()?.principal,
     bootLoaded: loaded,
     served,
   });
 });
 
-test("IndexedDB open never settles: boot waits on it", async () => {
+test("IndexedDB open times out and boot enters memory fallback", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -749,7 +767,9 @@ test("IndexedDB open never settles: boot waits on it", async () => {
   });
   let outcome: unknown = null;
   await step(origin, w1, "boot(idbStalled)", async () => {
-    outcome = await raceTimeout(boot(c1), 500);
+    outcome = await raceTimeout(boot(c1), 3500);
   });
+  expect(outcome).toBeNull();
+  expect(c1.isMemoryFallback()).toBe(true);
   record("idb-stalled", { outcome });
 });

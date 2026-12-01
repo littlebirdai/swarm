@@ -20,6 +20,11 @@ import {
   createSqliteWorkerClient,
   type SqliteWorkerCacheClient,
 } from "../worker-client";
+import {
+  browserEpochStore,
+  browserLocks,
+  spawnBrowserWorker,
+} from "../browser-transport";
 import { createIdbJournalBridge } from "../journal-bridge";
 import { installBrowserSqliteWorker } from "./browser-worker-globals";
 import { removeTempDirs, tempDir } from "./client-harness";
@@ -539,45 +544,8 @@ export function browserAdapters(): Pick<
   "epochStore" | "locks" | "channelTransport" | "spawnWorker" | "opfsSupported"
 > {
   return {
-    epochStore: {
-      read() {
-        try {
-          return parseCacheEpoch(
-            localStorage.getItem(SQLITE_EPOCH_STORAGE_KEY),
-          );
-        } catch {
-          return null;
-        }
-      },
-      write(epoch) {
-        try {
-          localStorage.setItem(SQLITE_EPOCH_STORAGE_KEY, JSON.stringify(epoch));
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      subscribe(listener) {
-        const target = window as unknown as EventTarget;
-        const handler = (event: Event) => {
-          const { key, newValue } = event as Event & {
-            key: string | null;
-            newValue: string | null;
-          };
-          if (key !== SQLITE_EPOCH_STORAGE_KEY) return;
-          listener(parseCacheEpoch(newValue));
-        };
-        target.addEventListener("storage", handler);
-        return () => target.removeEventListener("storage", handler);
-      },
-    },
-    locks: {
-      request(name, signal, onAcquired) {
-        return (navigator as unknown as { locks: LockManager }).locks
-          .request(name, { mode: "exclusive", signal }, onAcquired)
-          .then(() => undefined);
-      },
-    },
+    epochStore: browserEpochStore(),
+    locks: browserLocks(),
     channelTransport: {
       open(channelName, onMessage) {
         const channel = new BroadcastChannel(channelName);
@@ -592,15 +560,7 @@ export function browserAdapters(): Pick<
         };
       },
     },
-    spawnWorker: (_epoch, onMessage, onError) => {
-      const worker = new Worker("worker.ts");
-      worker.onmessage = (event) => onMessage(event.data);
-      worker.onerror = (event) => onError(event.message || "Worker error");
-      return {
-        postMessage: (message) => worker.postMessage(message),
-        terminate: () => worker.terminate(),
-      };
-    },
+    spawnWorker: spawnBrowserWorker,
     opfsSupported: () => true,
   };
 }

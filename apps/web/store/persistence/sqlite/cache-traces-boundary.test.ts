@@ -56,7 +56,7 @@ afterAll(() => {
     writeFileSync(RECORDED, `${JSON.stringify(observed, null, 2)}\n`);
 });
 
-test("a warm spare purges on a sibling's account switch and tears down the active window's epoch", async () => {
+test("a warm spare leaves the active window's cache intact on a sibling account switch", async () => {
   origin = await openOrigin();
   const active = await openWindow(origin);
   const client = await startClient(origin, active);
@@ -79,7 +79,6 @@ test("a warm spare purges on a sibling's account switch and tears down the activ
     await client.flushPersistence();
   });
   const spare = await openWindow(origin, { warmSpare: true });
-  const { onAuthPrincipalChange } = await import("../../principalBoundary");
   await step(origin, spare, "siblingAccountSwitch(userA->userB)", async () => {
     onAuthPrincipalChange({ previous: "userA", next: "userB" });
     await settle(20);
@@ -89,6 +88,11 @@ test("a warm spare purges on a sibling's account switch and tears down the activ
     loaded = await client.loadCache(["currentUser", "threadUnread"]);
   });
   const outbox = await client.loadOutbox();
+  expect(loaded).toEqual({
+    currentUser: { _id: "userB" },
+    threadUnread: { count: 1 },
+  });
+  expect(outbox.map((entry) => entry.id)).toEqual(["oB"]);
   const trace = {
     triples: origin.triples,
     timeline: origin.timeline,
@@ -100,7 +104,7 @@ test("a warm spare purges on a sibling's account switch and tears down the activ
     expect(trace).toEqual(recorded["warm-spare-purge"] as typeof trace);
 });
 
-test("a purge blocked by another IndexedDB connection, then an own sign-in lands: the boundary reboots between the purge steps", async () => {
+test("the principal boundary switches accounts with another IndexedDB connection open", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -129,10 +133,13 @@ test("a purge blocked by another IndexedDB connection, then an own sign-in lands
   });
   holder.close();
   await settle(20);
+  expect(purgeOutcome).not.toBe("timeout");
+  expect(c1.currentEpoch()?.principal).toBe("userB");
+  expect(await c1.loadOutbox()).toEqual([]);
   const trace = {
     triples: origin.triples,
     timeline: origin.timeline,
-    purgeOutcome,
+    purgeOutcome: purgeOutcome === "timeout" ? "timeout" : "complete",
   };
   observed["own-sign-in-mid-purge"] = trace;
   if (!recording)

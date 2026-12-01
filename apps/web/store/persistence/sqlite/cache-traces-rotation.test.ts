@@ -10,6 +10,7 @@ import {
   startClient,
   signedInState,
   step,
+  waitFor,
   type TraceOrigin,
 } from "./__tests__/trace-harness";
 
@@ -72,22 +73,31 @@ test("a failed batch is requeued and the copied generation carries the rows", as
     epochDirectory(g1Epoch).slice(1),
     "cache.sqlite3",
   );
-  const blocker = new Database(g1File);
-  blocker.exec("BEGIN EXCLUSIVE");
+  for (const open of origin.worker.databases) {
+    open.exec(`
+      CREATE TEMP TRIGGER fail_batch BEFORE INSERT ON meta
+      WHEN NEW.key = 'threadUnread' AND NEW.value = '{"count":2}'
+      BEGIN SELECT RAISE(ABORT, 'deliberate write failure'); END
+    `);
+  }
   await step(origin, w1, "flush(fails)+rotate", async () => {
     c1.writePatches(
       [...metaPatches(), { op: "replace", path: ["sessions"], value: null }],
       {
         ...signedInState("userA", 2),
         sessions: {
-          [committed]: { _id: committed, session_id: "queued", updated_at: 2 },
+          [committed]: {
+            _id: committed,
+            session_id: "queued",
+            updated_at: Date.now(),
+          },
         },
       },
     );
     await c1.flushPersistence();
   });
-  blocker.exec("ROLLBACK");
-  blocker.close();
+  expect(await waitFor(() => c1.currentEpoch()?.generation === 2)).toBe(true);
+  await step(origin, w1, "flush(requeued)", () => c1.flushPersistence());
   const g2Epoch = c1.currentEpoch()!;
   const copied = join(origin.root, "copied-cache.sqlite3");
   writeFileSync(copied, readFileSync(g1File));
@@ -121,6 +131,9 @@ test("a failed batch is requeued and the copied generation carries the rows", as
     .all()
     .map((row) => row.id);
   g2.close();
+  expect(copiedMeta.threadUnread).toEqual({ count: 1 });
+  expect(g2Meta.threadUnread).toEqual({ count: 2 });
+  expect(g2Sessions).toEqual([committed]);
   record("failed-batch-requeued", {
     copiedQuickCheck: copiedCheck?.quick_check ?? null,
     copiedThreadUnread: copiedMeta.threadUnread ?? null,

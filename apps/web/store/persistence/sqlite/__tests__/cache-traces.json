@@ -9,7 +9,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -42,7 +42,6 @@
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
       "worker:init=v116-a1-g1:userA"
     ],
     "warmLoaded": {
@@ -64,7 +63,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -85,46 +84,36 @@
         "from": "ready(owner)",
         "event": "signIn(userB)",
         "to": "ready(owner)",
-        "writes": []
+        "writes": [
+          "idbOwner=userB",
+          "idbOutbox=0",
+          "epoch=v116-a2-g1:userB",
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
+        ]
       },
       {
         "window": "w1",
         "from": "ready(owner)",
         "event": "purge(keep=null)",
-        "to": "idle",
-        "writes": [
-          "idbOwner=null",
-          "idbOutbox=0",
-          "epoch=v116-a2-g1:null",
-          "sqliteOwner=no-file",
-          "sqliteCurrentUser=no-file",
-          "sqliteThreadUnread=no-file"
-        ]
+        "to": "ready(owner)",
+        "writes": ["epoch=v116-a3-g1:userB"]
       },
       {
         "window": "w1",
-        "from": "idle",
+        "from": "ready(owner)",
         "event": "boot",
         "to": "ready(owner)",
-        "writes": [
-          "idbOwner=userB",
-          "epoch=v116-a3-g1:userB",
-          "sqliteOwner=userB",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "writes": []
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a2-g1:null",
-      "idb:delete",
-      "idb:cacheOwner=null",
+      "ls:epoch=v116-a2-g1:userB",
+      "worker:init=v116-a2-g1:userB",
       "ls:epoch=v116-a3-g1:userB",
-      "worker:init=v116-a3-g1:userB",
-      "idb:cacheOwner=userB"
+      "worker:init=v116-a3-g1:userB"
     ],
     "loadedAfterSwitch": null
   },
@@ -138,7 +127,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -158,29 +147,26 @@
         "from": "ready(owner)",
         "event": "signIn(userB)",
         "to": "ready(owner)",
-        "writes": []
+        "writes": [
+          "idbOwner=userB",
+          "epoch=v116-a2-g1:userB",
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
+        ]
       },
       {
         "window": "w1",
         "from": "ready(owner)",
         "event": "boot",
         "to": "ready(owner)",
-        "writes": [
-          "idbOwner=userB",
-          "epoch=v116-a2-g1:userB",
-          "sqliteOwner=userB",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "writes": []
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
       "ls:epoch=v116-a2-g1:userB",
-      "worker:init=v116-a2-g1:userB",
-      "idb:cacheOwner=userB"
+      "worker:init=v116-a2-g1:userB"
     ],
     "loadedAfterSwitch": null
   },
@@ -194,7 +180,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -222,14 +208,7 @@
         "from": "signedOut",
         "event": "purge(keep=null)",
         "to": "signedOut",
-        "writes": [
-          "idbOwner=null",
-          "idbOutbox=0",
-          "epoch=v116-a2-g1:null",
-          "sqliteOwner=no-file",
-          "sqliteCurrentUser=no-file",
-          "sqliteThreadUnread=no-file"
-        ]
+        "writes": []
       },
       {
         "window": "w1",
@@ -242,35 +221,30 @@
         "window": "w1",
         "from": "signedOut",
         "event": "signIn(userA)",
-        "to": "idle",
+        "to": "ready(owner)",
         "writes": []
       },
       {
         "window": "w1",
-        "from": "idle",
+        "from": "ready(owner)",
         "event": "boot",
         "to": "ready(owner)",
-        "writes": [
-          "idbOwner=userA",
-          "epoch=v116-a3-g1:userA",
-          "sqliteOwner=userA",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "writes": []
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a2-g1:null",
-      "idb:delete",
-      "idb:cacheOwner=null",
-      "ls:epoch=v116-a3-g1:userA",
-      "worker:init=v116-a3-g1:userA",
-      "idb:cacheOwner=userA"
+      "worker:init=v116-a1-g1:userA"
     ],
-    "loadedAfterSignIn": null
+    "loadedAfterSignIn": {
+      "currentUser": {
+        "_id": "userA"
+      },
+      "threadUnread": {
+        "count": 2
+      }
+    }
   },
   "same-account-purge": {
     "triples": [
@@ -282,7 +256,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -303,35 +277,25 @@
         "window": "w1",
         "from": "ready(owner)",
         "event": "purge(keep=userA)",
-        "to": "idle",
+        "to": "ready(owner)",
         "writes": [
-          "idbOutbox=0",
-          "idbPending=0",
           "epoch=v116-a2-g1:userA",
-          "sqliteOwner=no-file",
-          "sqliteCurrentUser=no-file",
-          "sqliteThreadUnread=no-file"
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
         ]
       },
       {
         "window": "w1",
-        "from": "idle",
+        "from": "ready(owner)",
         "event": "boot",
         "to": "ready(owner)",
-        "writes": [
-          "sqliteOwner=userA",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "writes": []
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
       "ls:epoch=v116-a2-g1:userA",
-      "idb:delete",
-      "idb:cacheOwner=userA",
       "worker:init=v116-a2-g1:userA"
     ]
   },
@@ -345,7 +309,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -385,7 +349,6 @@
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
       "worker:init=v116-a1-g1:userA"
     ],
     "peerLoaded": {
@@ -412,7 +375,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -428,25 +391,23 @@
         "window": "w1",
         "from": "ready(owner)",
         "event": "purge(keep=userA)",
-        "to": "idle",
-        "writes": ["epoch=v116-a2-g1:userA", "sqliteOwner=-"]
+        "to": "ready(peer)",
+        "writes": ["epoch=v116-a2-g1:userA"]
       },
       {
         "window": "w2",
         "from": "ready(owner)",
         "event": "read",
         "to": "ready(owner)",
-        "writes": ["sqliteOwner=userA"]
+        "writes": []
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
+      "worker:init=v116-a1-g1:userA",
       "ls:epoch=v116-a2-g1:userA",
-      "worker:init=v116-a2-g1:userA",
-      "idb:delete",
-      "idb:cacheOwner=userA"
+      "worker:init=v116-a2-g1:userA"
     ],
     "siblingLoaded": null
   },
@@ -467,7 +428,7 @@
         "writes": []
       }
     ],
-    "timeline": ["idb:cacheOwner=userA"],
+    "timeline": [],
     "loaded": {
       "threadUnread": {
         "count": 6
@@ -484,7 +445,7 @@
         "writes": ["idbOwner=userA"]
       }
     ],
-    "timeline": ["idb:cacheOwner=userA"]
+    "timeline": []
   },
   "local-storage-throws": {
     "triples": [
@@ -496,33 +457,29 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
       },
       {
         "window": "w1",
-        "from": "signedOut",
+        "from": "idle",
         "event": "persistPendingMessages",
-        "to": "signedOut",
+        "to": "idle",
         "writes": []
       },
       {
         "window": "w1",
-        "from": "signedOut",
+        "from": "idle",
         "event": "purge(keep=userA)",
-        "to": "fallback",
+        "to": "idle",
         "writes": []
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA"
-    ],
+    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
     "pendingError": "SecurityError",
-    "purgeError": "SecurityError"
+    "purgeError": "none"
   },
   "pending-messages-homes": {
     "triples": [
@@ -534,17 +491,13 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA"
-    ],
+    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
     "synchronous": {
       "localStorage": ["cast-pending-input:v1:userA"],
       "idb": false
@@ -564,7 +517,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -587,17 +540,16 @@
         "writes": [
           "epoch=v116-a1-g2:userA",
           "sqliteOwner=-",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
+          "sqliteCurrentUser=userA",
+          "sqliteThreadUnread={\"count\":1}"
         ]
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a1-g2:userA",
-      "worker:init=v116-a1-g2:userA"
+      "worker:init=v116-a1-g2:userA",
+      "ls:epoch=v116-a1-g2:userA"
     ],
     "g1ThreadUnread": {
       "count": 1
@@ -614,7 +566,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -632,10 +584,8 @@
         "event": "signOut+purge(blocked)",
         "to": "signedOut",
         "writes": [
-          "idbOwner=unreadable",
-          "idbCurrentUser=unreadable",
-          "idbOutbox=-1",
-          "idbPending=-1",
+          "idbOwner=null",
+          "idbOutbox=0",
           "epoch=v116-a2-g1:null",
           "sqliteOwner=no-file",
           "sqliteCurrentUser=no-file",
@@ -646,28 +596,17 @@
         "window": "w2",
         "from": "cold",
         "event": "reload+boot",
-        "to": "ready(owner)",
-        "writes": [
-          "idbOwner=userA",
-          "epoch=v116-a3-g1:userA",
-          "sqliteOwner=userA",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "to": "ready(peer)",
+        "writes": []
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
       "ls:epoch=v116-a2-g1:null",
-      "idb:delete",
-      "idb:cacheOwner=null",
       "ls:epoch=v116-a3-g1:userA",
-      "worker:init=v116-a3-g1:userA",
-      "idb:cacheOwner=userA"
-    ],
-    "purgeOutcome": "timeout"
+      "worker:init=v116-a3-g1:userA"
+    ]
   },
   "idb-unavailable": {
     "triples": [
@@ -675,16 +614,11 @@
         "window": "w1",
         "from": "cold",
         "event": "boot(idbUnavailable)",
-        "to": "ready(owner)",
-        "writes": [
-          "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "to": "fallback",
+        "writes": []
       }
     ],
-    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
+    "timeline": [],
     "outcome": {
       "resolved": null
     }
@@ -699,7 +633,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -709,31 +643,22 @@
         "from": "ready(owner)",
         "event": "localStorageCleared(key=null)",
         "to": "ready(owner)",
-        "writes": [
-          "epoch=-",
-          "sqliteOwner=no-file",
-          "sqliteCurrentUser=no-file",
-          "sqliteThreadUnread=no-file"
-        ]
+        "writes": ["epoch=v116-a1-g2:userA"]
       },
       {
         "window": "w1",
         "from": "ready(owner)",
         "event": "read",
         "to": "ready(owner)",
-        "writes": [
-          "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "writes": []
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a1-g1:userA"
+      "worker:init=v116-a1-g2:userA",
+      "ls:epoch=v116-a1-g2:userA",
+      "worker:init=v116-a1-g2:userA"
     ],
     "loaded": null
   },
@@ -747,7 +672,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -788,7 +713,7 @@
         "to": "ready(owner)",
         "writes": [
           "idbOwner=userB",
-          "epoch=v116-a1-g2:userB",
+          "epoch=v116-a2-g1:userB",
           "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
@@ -798,12 +723,8 @@
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a1-g1:userB",
-      "worker:init=v116-a1-g1:userB",
-      "idb:cacheOwner=userB",
-      "ls:epoch=v116-a1-g2:userB",
-      "worker:init=v116-a1-g2:userB"
+      "ls:epoch=v116-a2-g1:userB",
+      "worker:init=v116-a2-g1:userB"
     ],
     "loaded": null
   },
@@ -817,7 +738,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -827,33 +748,28 @@
         "from": "cold",
         "event": "boot(v117)",
         "to": "ready(owner)",
-        "writes": ["epoch=v117-a2-g1:userA"]
+        "writes": ["epoch=v117-a1-g1:userA"]
       },
       {
         "window": "w1",
-        "from": "idle",
+        "from": "fallback",
         "event": "read(v116)",
-        "to": "ready(owner)",
-        "writes": ["epoch=v116-a3-g1:userA"]
+        "to": "fallback",
+        "writes": []
       },
       {
         "window": "w2",
-        "from": "idle",
+        "from": "ready(owner)",
         "event": "read(v117)",
         "to": "ready(owner)",
-        "writes": ["epoch=v117-a4-g1:userA"]
+        "writes": []
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v117-a2-g1:userA",
-      "worker:init=v117-a2-g1:userA",
-      "ls:epoch=v116-a3-g1:userA",
-      "worker:init=v116-a3-g1:userA",
-      "ls:epoch=v117-a4-g1:userA",
-      "worker:init=v117-a4-g1:userA"
+      "ls:epoch=v117-a1-g1:userA",
+      "worker:init=v117-a1-g1:userA"
     ]
   },
   "pagehide": {
@@ -866,7 +782,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -875,19 +791,15 @@
         "window": "w1",
         "from": "ready(owner)",
         "event": "pagehide",
-        "to": "ready(owner)",
+        "to": "idle",
         "writes": [
           "sqliteCurrentUser=userA",
           "sqliteThreadUnread={\"count\":9}"
         ]
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA"
-    ],
-    "holdsLockAfterPagehide": true
+    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
+    "holdsLockAfterPagehide": false
   },
   "partial-batch": {
     "triples": [
@@ -899,7 +811,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -909,17 +821,16 @@
         "from": "ready(owner)",
         "event": "flush(one bad row)",
         "to": "ready(owner)",
-        "writes": ["epoch=v116-a1-g2:userA", "sqliteOwner=-"]
+        "writes": ["epoch=v116-a1-g2:userA"]
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a1-g2:userA",
-      "worker:init=v116-a1-g2:userA"
+      "worker:init=v116-a1-g2:userA",
+      "ls:epoch=v116-a1-g2:userA"
     ],
-    "firstFileSessionRows": ["a"]
+    "firstFileSessionRows": []
   },
   "concurrent-purges": {
     "triples": [
@@ -931,7 +842,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -949,7 +860,8 @@
         "event": "reset+siblingSignOut(concurrent)",
         "to": "signedOut",
         "writes": [
-          "epoch=v116-a2-g1:null",
+          "idbOwner=null",
+          "epoch=v116-a3-g1:null",
           "sqliteOwner=no-file",
           "sqliteCurrentUser=no-file",
           "sqliteThreadUnread=no-file"
@@ -959,11 +871,8 @@
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a2-g1:userA",
       "ls:epoch=v116-a2-g1:null",
-      "idb:delete",
-      "idb:cacheOwner=userA"
+      "ls:epoch=v116-a3-g1:null"
     ]
   },
   "pagehide-during-boot": {
@@ -976,17 +885,13 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA"
-    ],
+    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
     "holdsLockAfter": true
   },
   "purge-while-draining": {
@@ -999,7 +904,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -1015,7 +920,7 @@
         "window": "w1",
         "from": "ready(owner)",
         "event": "epochChanged(generation)",
-        "to": "draining",
+        "to": "waiting",
         "writes": [
           "epoch=v116-a1-g2:userA",
           "sqliteOwner=no-file",
@@ -1025,23 +930,25 @@
       },
       {
         "window": "w1",
-        "from": "draining",
+        "from": "waiting",
         "event": "reset",
-        "to": "idle",
-        "writes": ["epoch=v116-a2-g1:userA"]
+        "to": "ready(owner)",
+        "writes": [
+          "epoch=v116-a2-g1:userA",
+          "sqliteOwner=-",
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
+        ]
       }
     ],
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
       "ls:epoch=v116-a1-g2:userA",
-      "worker:init=v116-a1-g2:userA",
       "ls:epoch=v116-a2-g1:userA",
-      "idb:delete",
-      "idb:cacheOwner=userA"
+      "worker:init=v116-a2-g1:userA"
     ],
-    "drainAliveAfterPurge": true
+    "drainAliveAfterPurge": false
   },
   "peer-disk-full": {
     "triples": [
@@ -1053,7 +960,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -1069,19 +976,13 @@
         "window": "w2",
         "from": "ready(peer)",
         "event": "peerFlush(diskFull)",
-        "to": "ready(peer)",
-        "writes": ["epoch=v116-a1-g2:userA", "sqliteOwner=-"]
+        "to": "fallback",
+        "writes": []
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a1-g2:userA",
-      "worker:init=v116-a1-g2:userA"
-    ],
-    "peerFallback": false,
-    "ownerFallback": false
+    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
+    "peerFallback": true,
+    "ownerFallback": true
   },
   "idb-quota": {
     "triples": [
@@ -1093,7 +994,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -1113,11 +1014,7 @@
         "writes": ["idbOutbox=1"]
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA"
-    ],
+    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
     "enqueueError": "QuotaExceededError",
     "outboxIds": ["q2"]
   },
@@ -1145,7 +1042,7 @@
         "writes": ["idbOutbox=1"]
       }
     ],
-    "timeline": ["idb:cacheOwner=userA"],
+    "timeline": [],
     "enqueueError": "QuotaExceededError",
     "outboxIds": ["q2"]
   },
@@ -1165,7 +1062,7 @@
         "to": "ready(owner)",
         "writes": [
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -1181,13 +1078,8 @@
         "window": "w2",
         "from": "ready(owner)",
         "event": "reset",
-        "to": "idle",
-        "writes": [
-          "epoch=v116-a2-g1:userA",
-          "sqliteOwner=no-file",
-          "sqliteCurrentUser=no-file",
-          "sqliteThreadUnread=no-file"
-        ]
+        "to": "ready(peer)",
+        "writes": ["epoch=v116-a2-g1:userA"]
       },
       {
         "window": "w1",
@@ -1198,18 +1090,12 @@
       }
     ],
     "timeline": [
-      "idb:cacheOwner=userA",
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
       "ls:epoch=v116-a2-g1:userA",
-      "idb:delete",
-      "idb:cacheOwner=userA"
+      "worker:init=v116-a2-g1:userA"
     ],
-    "memoryLoaded": {
-      "threadUnread": {
-        "count": 7
-      }
-    }
+    "memoryLoaded": null
   },
   "token-swap-in-owner-read": {
     "triples": [
@@ -1219,8 +1105,8 @@
         "event": "boot(tokenSwappedInsideOwnerRead)",
         "to": "ready(owner)",
         "writes": [
-          "idbOwner=userA",
-          "epoch=v116-a1-g1:userA",
+          "idbOwner=userB",
+          "epoch=v116-a1-g1:userB",
           "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
@@ -1231,23 +1117,12 @@
         "from": "ready(owner)",
         "event": "read",
         "to": "ready(owner)",
-        "writes": [
-          "idbOwner=userB",
-          "epoch=v116-a2-g1:userB",
-          "sqliteOwner=userB"
-        ]
+        "writes": []
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA",
-      "ls:epoch=v116-a2-g1:userB",
-      "worker:init=v116-a2-g1:userB",
-      "idb:cacheOwner=userB"
-    ],
-    "currentWhenOwnerWritten": "userB",
-    "epochPrincipal": "userA",
+    "timeline": ["ls:epoch=v116-a1-g1:userB", "worker:init=v116-a1-g1:userB"],
+    "swapped": true,
+    "epochPrincipal": "userB",
     "bootLoaded": null,
     "served": null
   },
@@ -1257,16 +1132,11 @@
         "window": "w1",
         "from": "cold",
         "event": "boot(idbStalled)",
-        "to": "ready(owner)",
-        "writes": [
-          "epoch=v116-a1-g1:userA",
-          "sqliteOwner=-",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "to": "fallback",
+        "writes": []
       }
     ],
-    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
-    "outcome": "timeout"
+    "timeline": [],
+    "outcome": null
   }
 }

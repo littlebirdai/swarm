@@ -12,16 +12,12 @@
       },
       {
         "at": "replicated",
-        "seen": [
-          "chatMessages"
-        ],
+        "seen": ["chatMessages"],
         "passed": []
       },
       {
         "at": "replicated",
-        "seen": [
-          "tasks"
-        ],
+        "seen": ["tasks"],
         "passed": []
       }
     ]
