@@ -79,17 +79,19 @@ export async function insertFencedExecutionHead(
     target,
     now,
     epoch = 1,
+    protocolState = "fenced",
   }: {
     conversationId: Id<"conversations">;
     target: Pick<TargetInput, "protocolVersion">;
     epoch?: number;
+    protocolState?: "adopting" | "fenced";
     now: number;
   },
 ) {
   const headId = await ctx.db.insert("conversation_execution_heads", {
     conversation_id: conversationId,
     owner_user_id: userId,
-    protocol_state: "fenced" as const,
+    protocol_state: protocolState,
     protocol_version: target.protocolVersion,
     admission_epoch: epoch,
     next_conversation_sequence: 1,

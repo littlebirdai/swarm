@@ -80,7 +80,7 @@ function canRetireAdoption(
 ) {
   const binding = authority.binding;
   return (
-    authority.head &&
+    authority.head?.protocol_state === "adopting" &&
     conversation.execution_protocol_state === undefined &&
     binding &&
     binding.epoch === conversation.watch_adopt?.adopt_epoch &&
@@ -371,6 +371,7 @@ export const claimAdopt = mutation({
       conversationId: conversation._id,
       target,
       epoch,
+      protocolState: "adopting",
       now,
     });
     const binding = await insertRequestedBinding(
@@ -396,7 +397,7 @@ export const completeAdopt = mutation({
   args: { ...daemonCallback, binding_epoch: v.number() },
   handler: async (ctx, args) => {
     const { conversation, authority } = await daemonAdoption(ctx, args);
-    const { binding, state } = authority;
+    const { head, binding, state } = authority;
     const event = {
       type: "owned_ready",
       adoptEpoch: args.adopt_epoch,
@@ -406,6 +407,7 @@ export const completeAdopt = mutation({
     if (!result.ok) return { ok: false as const, error: result.error };
     if (
       authority.closed ||
+      head?.protocol_state !== "adopting" ||
       !binding ||
       binding.epoch !== args.binding_epoch ||
       binding.epoch !== args.adopt_epoch ||
@@ -416,6 +418,10 @@ export const completeAdopt = mutation({
       !isReadyOwnedBinding(binding)
     )
       return { ok: false as const, error: "invalid_binding_epoch" };
+    await ctx.db.patch(head._id, {
+      protocol_state: "fenced",
+      updated_at: Date.now(),
+    });
     await ctx.db.patch(conversation._id, {
       execution_protocol_state: "fenced",
       execution_protocol_version: binding.protocol_version,

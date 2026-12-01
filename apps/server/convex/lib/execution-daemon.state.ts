@@ -111,15 +111,14 @@ export async function claimExecutionStartInDb(
         retryable: true,
       },
     };
-  if (
-    !head ||
-    head.protocol_state !== "fenced" ||
-    (conversation.execution_protocol_state !== "fenced" &&
-      !(
-        conversation.watch_adopt?.phase === "adopting" &&
-        conversation.watch_adopt.adopt_epoch === args.epoch
-      ))
-  ) {
+  const adopting =
+    head?.protocol_state === "adopting" &&
+    conversation.watch_adopt?.phase === "adopting" &&
+    conversation.watch_adopt.adopt_epoch === args.epoch;
+  const fenced =
+    head?.protocol_state === "fenced" &&
+    conversation.execution_protocol_state === "fenced";
+  if (!head || (!fenced && !adopting)) {
     return {
       state: "rejected" as const,
       failure: {

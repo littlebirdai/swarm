@@ -41,14 +41,14 @@ async function mount(
         canInjectRemoteInput: canInjectRemoteInput(state),
         canDismiss: true,
       });
-      backend.mutation(api.sessionAdopt.requestAdopt, () => ({
+      backend.mutation(api.sessionAdopt.requestAdopt, {
         ok: true,
         state: { phase: "adopt_requested", adoptEpoch: 2 },
-      }));
-      backend.mutation(api.sessionAdopt.dismissAdoptFailure, () => ({
+      });
+      backend.mutation(api.sessionAdopt.dismissAdoptFailure, {
         ok: true,
         state: { phase: "observed", adoptEpoch: 1 },
-      }));
+      });
     },
   });
   return { ...ui, id };

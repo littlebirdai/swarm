@@ -142,15 +142,10 @@ export async function executionWorkFor(
       card.execution_held
     )
       continue;
-    const conversation = await ctx.db.get(conversationId);
-    if (
-      !conversation ||
-      (conversation.watch_adopt &&
-        conversation.watch_adopt.phase !== "owned") ||
-      (card.execution_safety_blocked === undefined &&
-        isConversationSafetyBlocked(conversation))
-    )
-      continue;
+    if (card.execution_safety_blocked === undefined) {
+      const conversation = await ctx.db.get(conversationId);
+      if (!conversation || isConversationSafetyBlocked(conversation)) continue;
+    }
     if (head.protocol_version !== args.protocol_version) {
       fail(
         "EXECUTION_PROTOCOL_VERSION_MISMATCH",

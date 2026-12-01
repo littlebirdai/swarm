@@ -168,6 +168,13 @@ test("one concurrent request wins and a daemon opens the owned epoch", async () 
   });
   expect((await f.read()).state.phase).toBe("adopting");
   expect((await f.row())?.execution_protocol_state).toBeUndefined();
+  expect(
+    (
+      await f.t.run(({ db }) =>
+        db.query("conversation_execution_heads").first(),
+      )
+    )?.protocol_state,
+  ).toBe("adopting");
   expect(await f.complete(1, 2)).toEqual({
     ok: false,
     error: "invalid_binding_epoch",
