@@ -133,6 +133,7 @@ function SessionUserRow({
       collapsed={false}
       userName={kind.kind === "direct_user" ? kind.from : undefined}
       isPending={!!msg._isOptimistic}
+      saveFailed={msg.saveFailed}
       isQueued={!!msg._isQueued}
     />
   );
