@@ -83,7 +83,7 @@ test("a replicated apply reaches the write-through: the filter sees the host's p
   record("replicated-apply", { received: received.slice(start) });
 });
 
-test("the window's own chat-stub failure reaches the filter, and the class test drops it", () => {
+test("the window's own chat-stub failure reaches the persistence filter", () => {
   wireFollowerWrite("own");
   const start = received.length;
   const stub = "chatmsgstub-f1";
@@ -100,5 +100,9 @@ test("the window's own chat-stub failure reaches the filter, and the class test 
     },
   }));
   useInboxStore.getState().markChatSendFailed(stub, "write failed");
+  expect(received.at(-1)?.passed).toEqual([
+    `chatMessages.${stub}._failedAt`,
+    `chatMessages.${stub}._failReason`,
+  ]);
   record("own-chat-stub-failure", { received: received.slice(start) });
 });

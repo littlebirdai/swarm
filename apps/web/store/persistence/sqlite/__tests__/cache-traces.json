@@ -278,11 +278,7 @@
         "from": "ready(owner)",
         "event": "purge(keep=userA)",
         "to": "ready(owner)",
-        "writes": [
-          "epoch=v116-a2-g1:userA",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "writes": ["epoch=v116-a2-g1:userA"]
       },
       {
         "window": "w1",
@@ -295,6 +291,7 @@
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
+      "worker:init=v116-a2-g1:userA",
       "ls:epoch=v116-a2-g1:userA",
       "worker:init=v116-a2-g1:userA"
     ]
@@ -406,6 +403,7 @@
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
+      "worker:init=v116-a2-g1:userA",
       "ls:epoch=v116-a2-g1:userA",
       "worker:init=v116-a2-g1:userA"
     ],
@@ -478,7 +476,7 @@
       }
     ],
     "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
-    "pendingError": "SecurityError",
+    "failedMessages": ["m1"],
     "purgeError": "none"
   },
   "pending-messages-homes": {
@@ -499,12 +497,12 @@
     ],
     "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
     "synchronous": {
-      "localStorage": ["cast-pending-input:v1:userA"],
+      "localStorage": ["cast-pending-input:v2:userA"],
       "idb": false
     },
     "settled": {
-      "localStorage": [],
-      "idb": true
+      "localStorage": ["cast-pending-input:v2:userA"],
+      "idb": false
     }
   },
   "crash-mid-flush": {
@@ -862,7 +860,7 @@
         "to": "signedOut",
         "writes": [
           "idbOwner=null",
-          "epoch=v116-a3-g1:null",
+          "epoch=v116-a2-g1:null",
           "sqliteOwner=no-file",
           "sqliteCurrentUser=no-file",
           "sqliteThreadUnread=no-file"
@@ -872,8 +870,7 @@
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "ls:epoch=v116-a2-g1:null",
-      "ls:epoch=v116-a3-g1:null"
+      "ls:epoch=v116-a2-g1:null"
     ]
   },
   "pagehide-during-boot": {
@@ -947,6 +944,7 @@
       "worker:init=v116-a1-g1:userA",
       "ls:epoch=v116-a1-g2:userA",
       "worker:init=v116-a1-g2:userA",
+      "worker:init=v116-a2-g1:userA",
       "ls:epoch=v116-a2-g1:userA",
       "worker:init=v116-a2-g1:userA"
     ],
@@ -1013,12 +1011,11 @@
         "from": "ready(owner)",
         "event": "laterWrite",
         "to": "ready(owner)",
-        "writes": ["idbOutbox=1"]
+        "writes": ["idbOutbox=2"]
       }
     ],
     "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
-    "enqueueError": "QuotaExceededError",
-    "outboxIds": ["q2"]
+    "outboxIds": ["q1", "q2"]
   },
   "memory-only-idb-quota": {
     "triples": [
@@ -1041,12 +1038,11 @@
         "from": "fallback",
         "event": "memoryLaterWrite",
         "to": "fallback",
-        "writes": ["idbOutbox=1"]
+        "writes": ["idbOutbox=2"]
       }
     ],
     "timeline": [],
-    "enqueueError": "QuotaExceededError",
-    "outboxIds": ["q2"]
+    "outboxIds": ["q1", "q2"]
   },
   "memory-only-sibling-reset": {
     "triples": [
@@ -1094,6 +1090,7 @@
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
+      "worker:init=v116-a2-g1:userA",
       "ls:epoch=v116-a2-g1:userA",
       "worker:init=v116-a2-g1:userA"
     ],

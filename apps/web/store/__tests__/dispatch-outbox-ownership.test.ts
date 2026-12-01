@@ -154,7 +154,7 @@ test("an untagged row is never attributed to the current account", async () => {
   expect(await loadOutbox()).toEqual([]);
   switchAccount(other);
   expect(await loadOutbox()).toEqual([]);
-  expect(await db.dispatchOutbox.get(legacy.id)).toEqual(legacy);
+  expect(await db.dispatchOutbox.get(legacy.id)).toBeUndefined();
 });
 
 test("an older validator triggers one fallback and an account change stops that fallback", async () => {

@@ -255,18 +255,15 @@ test("localStorage throws on every access", async () => {
   const c1 = await startClient(origin, w1);
   await step(origin, w1, "boot", () => boot(c1));
   origin.storageFault = "throw-all";
-  let pendingError = "none";
+  let failedMessages: readonly string[] | void;
   await step(origin, w1, "persistPendingMessages", () => {
-    try {
-      c1.persistPendingMessageChanges(
-        {},
-        { c1: [{ _id: "m1", _clientId: "m1", content: "hi" }] },
-        "userA",
-      );
-    } catch (error) {
-      pendingError = (error as Error).name;
-    }
+    failedMessages = c1.persistPendingMessageChanges(
+      {},
+      { c1: [{ _id: "m1", _clientId: "m1", content: "hi" }] },
+      "userA",
+    );
   });
+  expect(failedMessages!).toEqual(["m1"]);
   let purgeError = "none";
   await step(origin, w1, "purge(keep=userA)", async () => {
     try {
@@ -276,10 +273,13 @@ test("localStorage throws on every access", async () => {
     }
   });
   origin.storageFault = "none";
-  record("local-storage-throws", { pendingError, purgeError });
+  record("local-storage-throws", {
+    failedMessages: failedMessages!,
+    purgeError,
+  });
 });
 
-test("pending messages land in localStorage first, then IndexedDB", async () => {
+test("pending messages stay in the web v2 localStorage journal", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -307,6 +307,11 @@ test("pending messages land in localStorage first, then IndexedDB", async () => 
     localStorage: journalKeys(),
     idb: (await db.meta.where("key").startsWith("pendingInput:").count()) > 0,
   };
+  expect(synchronous).toEqual({
+    localStorage: ["cast-pending-input:v2:userA"],
+    idb: false,
+  });
+  expect(settled).toEqual(synchronous);
   record("pending-messages-homes", { synchronous, settled });
 });
 
@@ -583,13 +588,14 @@ test("a purge while the old worker drains", async () => {
   });
   let drainAliveAfterPurge = false;
   await step(origin, w1, "reset", async () => {
-    await c1.purgeLocalCache({
+    const purge = c1.purgeLocalCache({
       keepPendingInputFor: "userA",
       reason: "reset",
     });
+    expect(await waitFor(() => origin!.draining(w1) === 0)).toBe(true);
     drainAliveAfterPurge = origin!.draining(w1) > 0;
     origin!.holdWorkerMessages(false);
-    await waitFor(() => origin!.draining(w1) === 0);
+    await purge;
   });
   record("purge-while-draining", { drainAliveAfterPurge });
 });
@@ -621,7 +627,7 @@ test("disk full in the owner's file while a peer flushes", async () => {
   });
 });
 
-test("an outbox write that IndexedDB rejects is not retried", async () => {
+test("an outbox write that IndexedDB rejects is retried on the next write", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -633,13 +639,10 @@ test("an outbox write that IndexedDB rejects is not retried", async () => {
     );
   };
   db.dispatchOutbox.hook("creating", reject);
-  let enqueueError = "none";
   await step(origin, w1, "enqueue(quota)", async () => {
-    try {
-      await c1.enqueueDispatch(outboxEntry("q1", "userA"));
-    } catch (error) {
-      enqueueError = (error as Error).name;
-    }
+    expect(await c1.enqueueDispatch(outboxEntry("q1", "userA"))).toEqual({
+      persisted: false,
+    });
   });
   db.dispatchOutbox.hook("creating").unsubscribe(reject);
   await step(origin, w1, "laterWrite", async () => {
@@ -648,10 +651,11 @@ test("an outbox write that IndexedDB rejects is not retried", async () => {
   const ids = (await db.dispatchOutbox.toArray())
     .map((row) => row.id)
     .toSorted();
-  record("idb-quota", { enqueueError, outboxIds: ids });
+  expect(ids).toEqual(["q1", "q2"]);
+  record("idb-quota", { outboxIds: ids });
 });
 
-test("an outbox write that IndexedDB rejects in a memory-only window is not retried", async () => {
+test("a memory-only window retries an outbox write that IndexedDB rejects", async () => {
   origin = await openOrigin();
   origin.storageFault = "quota-on-write";
   const w1 = await openWindow(origin);
@@ -665,13 +669,10 @@ test("an outbox write that IndexedDB rejects in a memory-only window is not retr
     );
   };
   db.dispatchOutbox.hook("creating", reject);
-  let enqueueError = "none";
   await step(origin, w1, "memoryEnqueue(quota)", async () => {
-    try {
-      await c1.enqueueDispatch(outboxEntry("q1", "userA"));
-    } catch (error) {
-      enqueueError = (error as Error).name;
-    }
+    expect(await c1.enqueueDispatch(outboxEntry("q1", "userA"))).toEqual({
+      persisted: false,
+    });
   });
   db.dispatchOutbox.hook("creating").unsubscribe(reject);
   await step(origin, w1, "memoryLaterWrite", () =>
@@ -680,7 +681,8 @@ test("an outbox write that IndexedDB rejects in a memory-only window is not retr
   const ids = (await db.dispatchOutbox.toArray())
     .map((row) => row.id)
     .toSorted();
-  record("memory-only-idb-quota", { enqueueError, outboxIds: ids });
+  expect(ids).toEqual(["q1", "q2"]);
+  record("memory-only-idb-quota", { outboxIds: ids });
 });
 
 test("a memory-only window clears its cache after a sibling's same-account reset", async () => {

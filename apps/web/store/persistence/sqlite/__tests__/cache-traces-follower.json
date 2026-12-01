@@ -30,7 +30,10 @@
           "chatMessages.chatmsgstub-f1._failedAt",
           "chatMessages.chatmsgstub-f1._failReason"
         ],
-        "passed": []
+        "passed": [
+          "chatMessages.chatmsgstub-f1._failedAt",
+          "chatMessages.chatmsgstub-f1._failReason"
+        ]
       }
     ]
   }
