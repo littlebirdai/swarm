@@ -238,7 +238,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/clientSyncRegistry.ts:REPLICATED_COLLECTION_SET": CONSTANT,
   "store/clientSyncRegistry.ts:REPLICATED_TABLE_SET": CONSTANT,
   "store/clientSyncRegistry.ts:WEB_COLLECTION_ID_KINDS": CONSTANT,
-  "store/client-sync-registry-line.ts:LINE_SYNC_COLLECTIONS": CONSTANT,
   "store/meetingBotsSlice.ts:MEETING_BOT_FINAL": CONSTANT,
   "store/mutativeMiddleware.ts:MUST_DELIVER_ACTIONS": CONSTANT,
   "store/mutativeMiddleware.ts:LEGACY_RECEIPT_ACTIONS": CONSTANT,
