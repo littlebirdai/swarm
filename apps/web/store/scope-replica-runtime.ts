@@ -229,10 +229,11 @@ export function createScopeReplicaRuntime(
     head: { position: number; floor: number; v: number },
   ) {
     const prior = entry(scope);
+    const existing = ports.read().records.cursors[scope];
     const event = {
       type: "HEAD",
       ...head,
-      cursor: cursor(scope),
+      cursor: existing?.v === head.v ? existing.position : null,
       attempt: `${epoch}.${++counter}`,
     } as const;
     const next = transitionScope(prior, event);

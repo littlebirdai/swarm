@@ -6,7 +6,11 @@ import {
   type HeldScopeRows,
   type ScopeRow,
 } from "./scope-replay-rows";
-import type { ScopeDiskCommit, ScopedCommitRow } from "./scope-commit";
+import {
+  splitProtectedRemovals,
+  type ScopeDiskCommit,
+  type ScopedCommitRow,
+} from "./scope-commit";
 
 const detailKeys = {
   tasks: "taskComments",
@@ -115,11 +119,12 @@ export function scopeProtectedKeys(
   return protectedKeys;
 }
 
-export function removeDiskScopeRows(
+export function splitDiskScopeRemovals(
   commit: ScopeDiskCommit,
   disk: ScopeRemovalState,
-): ScopeDiskCommit {
-  if (!commit.claims) return commit;
+  protectedRows: ReadonlySet<string>,
+) {
+  if (!commit.claims) return splitProtectedRemovals(commit, protectedRows);
   const { viewer, subscribed } = commit.claims;
   const rows = scopeRemovalRows(
     disk,
@@ -131,5 +136,15 @@ export function removeDiskScopeRows(
     commit.rows.map((row) => [`${row.collection}:${row.id}`, row]),
   );
   for (const row of rows) byRow.set(`${row.collection}:${row.id}`, row);
-  return { ...commit, rows: [...byRow.values()] };
+  const changes = [...byRow.values()];
+  return splitProtectedRemovals(
+    { ...commit, rows: changes },
+    commit.mode === "revoked"
+      ? protectedRows
+      : scopeProtectedKeys(disk, changes, {
+          activeOutboxKeys: protectedRows,
+          scopeOutboxReady: true,
+          openRows: new Set(),
+        }),
+  );
 }

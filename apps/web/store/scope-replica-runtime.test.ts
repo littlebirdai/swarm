@@ -87,7 +87,10 @@ test("team removal tombstones the directory and its children and clear denial wa
   );
   await runtime.addTeam("team");
   expect(runtime.entry("project:project").tombstoned).toBe(true);
-  expect(records().tombstones["project:project"]).toBeDefined();
+  expect(records().tombstones["project:project"]).toEqual({
+    denyUntil: null,
+    teamId: "team",
+  });
   runtime.transition("project:project", {
     type: "SUBSCRIBE",
     now: 2,
@@ -100,4 +103,19 @@ test("team removal tombstones the directory and its children and clear denial wa
   });
   expect(records().tombstones["project:project"]).toBeUndefined();
   expect(records().cursors["project:project"]).toEqual({ position: 0, v: 1 });
+});
+
+test("an authorized head refills when its protocol differs from the persisted cursor", async () => {
+  const { runtime, records } = replica();
+  const scope = "project:project";
+  records().cursors[scope] = { position: 7, v: 1 };
+  await runtime.restore();
+  runtime.transition(scope, { type: "SUBSCRIBE", now: 1, teamId: "team" });
+  await runtime.handleHead(scope, { v: 2, position: 9, floor: 0 });
+  expect(runtime.entry(scope)).toMatchObject({
+    state: "refilling",
+    request: { kind: "page", after: null },
+    v: 2,
+  });
+  expect(records().cursors[scope]).toEqual({ position: 7, v: 1 });
 });

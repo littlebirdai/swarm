@@ -1,5 +1,5 @@
 import {
-  removeDiskScopeRows,
+  splitDiskScopeRemovals,
   scopeRemovalCollections,
 } from "../scope-removals";
 import {
@@ -9,7 +9,6 @@ import {
   scopeCursorPrefix,
   scopeDeferralsKey,
   scopeTombstoneKey,
-  splitProtectedRemovals,
   ScopeCommitFailure,
   type ScopeDeferral,
   type ScopeDiskCommit,
@@ -89,7 +88,7 @@ export function nativeScopeCommitStorage(
     const database = await openDatabase();
     ensureScopeFence(current);
     if (!database) throw new ScopeCommitFailure("storage");
-    let committed: ReturnType<typeof splitProtectedRemovals> | undefined;
+    let committed: ReturnType<typeof splitDiskScopeRemovals> | undefined;
     await database.withExclusiveTransactionAsync(async (tx) => {
       ensureScopeFence(current);
       const get = async (key: string) => {
@@ -139,10 +138,7 @@ export function nativeScopeCommitStorage(
           ),
         ),
       );
-      const result = splitProtectedRemovals(
-        removeDiskScopeRows(commit, disk),
-        protectedRows,
-      );
+      const result = splitDiskScopeRemovals(commit, disk, protectedRows);
       for (const { collection, id, row } of result.rows)
         await write(collectionRowKey(collection, id), row ?? undefined);
       if (commit.mode === "revoked") {

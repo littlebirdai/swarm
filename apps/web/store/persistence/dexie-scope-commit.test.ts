@@ -128,3 +128,32 @@ test("losing the window fence during the transaction rolls back removals", async
     race.mockRestore();
   }
 });
+
+test("eviction preserves a local draft found only in IndexedDB", async () => {
+  installSignedInPrincipal();
+  authPrincipal.check();
+  await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
+  const synced = "a".repeat(32);
+  const draft = { _id: "temp_edit", home_scope: scope };
+  await COLLECTION_TABLES.tasks.bulkPut([
+    draft,
+    { _id: synced, home_scope: scope },
+  ]);
+  const result = await writeScopeCommit(
+    {
+      scope,
+      mode: "evicted",
+      rows: [],
+      cursor: null,
+      claims: { viewer: principal, subscribed: [] },
+    },
+    () => true,
+    rowKeys,
+    noProtection,
+  );
+  expect(await COLLECTION_TABLES.tasks.toArray()).toEqual([draft]);
+  expect(result.deferrals["tasks:temp_edit"]).toMatchObject({
+    scope,
+    reason: "evicted",
+  });
+});

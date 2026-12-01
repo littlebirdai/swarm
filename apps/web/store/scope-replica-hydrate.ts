@@ -15,7 +15,11 @@ import {
 import type { InboxStoreState } from "./inboxStore";
 import type { PlatformStoreInternals } from "@platform/engine";
 
-export type ScopeReplicaDisk = { records: ScopeRecords; rows: HeldScopeRows };
+export type ScopeReplicaDisk = {
+  records: ScopeRecords;
+  rows: HeldScopeRows;
+  generationCurrent?(): boolean;
+};
 
 export function adoptScopeReplica(
   state: InboxStoreState,

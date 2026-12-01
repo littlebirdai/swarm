@@ -162,7 +162,11 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
         const rows = Object.fromEntries(
           scopeCollections.map((key) => [key, result?.[key] ?? {}]),
         ) as HeldScopeRows;
-        return { records, rows };
+        return {
+          records,
+          rows,
+          generationCurrent: () => sameEpoch(connection.activeEpoch(), epoch),
+        };
       },
       async commit(input, fence, rowKeys, memoryProtected, canWriteBack) {
         const durable = await strictOutbox();

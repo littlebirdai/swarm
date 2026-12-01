@@ -962,9 +962,12 @@ export const writeScopeCommit: NonNullable<
   CacheStorage["scopeStorage"]
 >["commit"] = nativeScopes.writeScopeCommit;
 
-export async function loadScopeReplica(fence: () => boolean) {
-  return { records: await loadScopeRecords(fence), rows: {} };
-}
+export const loadScopeReplica: NonNullable<
+  CacheStorage["scopeStorage"]
+>["loadReplica"] = async (fence) => ({
+  records: await loadScopeRecords(fence),
+  rows: {},
+});
 
 export const nativeCachedRows = {
   keys: storageKeys,

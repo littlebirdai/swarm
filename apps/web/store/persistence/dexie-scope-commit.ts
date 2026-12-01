@@ -1,5 +1,5 @@
 import {
-  removeDiskScopeRows,
+  splitDiskScopeRemovals,
   scopeRemovalCollections,
 } from "../scope-removals";
 import { decodeOutboxRow } from "./outbox-row";
@@ -16,7 +16,6 @@ import {
   scopeCursorPrefix,
   scopeDeferralsKey,
   scopeTombstoneKey,
-  splitProtectedRemovals,
   ScopeCommitFailure,
   type ScopeDeferral,
   type ScopeDiskCommit,
@@ -117,10 +116,7 @@ export async function writeScopeCommit(
           }),
         ),
       );
-      const result = splitProtectedRemovals(
-        removeDiskScopeRows(commit, disk),
-        protectedRows,
-      );
+      const result = splitDiskScopeRemovals(commit, disk, protectedRows);
       const grouped = scopeRowsByCollection(result.rows);
       for (const [key, changes] of grouped) {
         const table = tables.get(key)!;

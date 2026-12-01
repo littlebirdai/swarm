@@ -80,8 +80,10 @@ export function promoteScopeReplica(opts: {
     if (!current()) return;
     await state._reconcileOutbox?.(loadOutboxStrict);
     if (!current()) return;
-    if (protectionReady === false)
-      throw new Error("Scope outbox protection unavailable");
+    if (protectionReady === false || disk.generationCurrent?.() === false) {
+      opts.retry();
+      return;
+    }
     state.adoptScopeReplica(disk);
     opts.finish();
   })().catch(() => {

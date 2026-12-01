@@ -1,5 +1,5 @@
 import {
-  removeDiskScopeRows,
+  splitDiskScopeRemovals,
   scopeRemovalCollections,
 } from "../../scope-removals";
 import { stripScopeCursors } from "./sync-meta";
@@ -9,7 +9,6 @@ import {
   scopeCursorPrefix,
   scopeDeferralsKey,
   scopeTombstoneKey,
-  splitProtectedRemovals,
   ScopeCommitFailure,
   type ScopeCursor,
   type ScopeCommitResult,
@@ -132,10 +131,7 @@ export function collectionStorage(db: SqliteDriver) {
         ),
       ]),
     );
-    const result = splitProtectedRemovals(
-      removeDiskScopeRows(commit, disk),
-      protectedRows,
-    );
+    const result = splitDiskScopeRemovals(commit, disk, protectedRows);
     const removed: NonNullable<ScopeCommitResult["removed"]> = [];
     for (const change of result.rows) {
       const { collection, id, row } = change;
