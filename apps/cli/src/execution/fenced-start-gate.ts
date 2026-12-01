@@ -9,6 +9,15 @@ export type FencedStartGateOutcome =
   | { kind: "cancelled" };
 
 export const FENCED_START_RECHECK_MS = 15_000;
+
+export function hostLiveRuns(
+  legacySessions: number,
+  ownedChildren: Iterable<{ readonly closed: boolean }>,
+): number {
+  let live = legacySessions;
+  for (const child of ownedChildren) if (!child.closed) live += 1;
+  return live;
+}
 export const ADMITTED_START_GRACE_MS = 60_000;
 
 export type FencedStartGateDeps = {

@@ -291,7 +291,9 @@ export async function executionWorkFor(
       !pendingIntent &&
       !moveSource &&
       bindings.length > 0 &&
-      bindings.every((work) => !("binding" in work));
+      bindings.every(
+        (work) => work.state === "requested" && !("binding" in work),
+      );
     const background =
       freshStart &&
       (await ctx.db.get(conversationId))?.start_priority === "background";

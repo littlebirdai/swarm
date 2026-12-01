@@ -8,7 +8,7 @@ import {
 } from "@codecast/machines/memory-brake";
 import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import type { RuntimeDriver } from "./driver.js";
-import { FencedStartGate } from "./fenced-start-gate.js";
+import { FencedStartGate, hostLiveRuns } from "./fenced-start-gate.js";
 import { InMemoryExecutionOperationJournal } from "./local-journal.js";
 import { DaemonExecutionRuntime } from "./runtime-rail.js";
 
@@ -70,6 +70,14 @@ describe("the fenced start gate", () => {
       kind: "hold",
       notBeforeMs: h.clock.now + 15_000,
     });
+  });
+
+  test("a live owned fenced session counts as a live run, so a background start under pressure is held", async () => {
+    const children = [{ closed: false }, { closed: true }];
+    expect(hostLiveRuns(0, children)).toBe(1);
+    const h = host("critical", hostLiveRuns(0, children));
+    expect((await h.gate.admit("background")).kind).toBe("hold");
+    expect(h.asked[0]?.activeRuns).toBe(1);
   });
 
   test("closing the gate while a decision is in flight cancels the start", async () => {

@@ -208,7 +208,6 @@ async function atRest(ctx: any, doc: any, now: number): Promise<boolean> {
 export async function drainFleet(
   ctx: any,
   userId: Id<"users">,
-  opts: { recheck?: boolean } = {},
 ): Promise<string[]> {
   const now = Date.now();
   const docs: any[] = [];
@@ -247,7 +246,10 @@ export async function drainFleet(
       running.set(device, (running.get(device) ?? 0) + 1);
   }
   const samples = new Map<string, MemoryBrakeSample[]>();
-  const brakeFor = async (doc: any): Promise<StartDecision> => {
+  const brakeFor = async (
+    doc: any,
+    tentative?: Map<string, number>,
+  ): Promise<StartDecision> => {
     const device = deviceOf(doc);
     if (device && !samples.has(device))
       samples.set(device, await hostMemorySamples(ctx, userId, device));
@@ -255,17 +257,30 @@ export async function drainFleet(
       device ? (samples.get(device) ?? []) : [],
       {
         urgent: doc.subagent_queued_start?.urgent === true,
-        activeRuns: device ? (running.get(device) ?? 0) : 0,
+        activeRuns: device
+          ? (running.get(device) ?? 0) + (tentative?.get(device) ?? 0)
+          : 0,
         heldSince: doc.subagent_held_since,
       },
       now,
     );
   };
   const held = new Map<string, HeldDecision>();
-  for (const doc of docs) {
-    if (doc.subagent_slot !== "queued") continue;
-    const brake = await brakeFor(doc);
-    if (!brake.admit) held.set(String(doc._id), brake);
+  const tentative = new Map<string, number>();
+  for (const doc of docs
+    .filter((d) => d.subagent_slot === "queued")
+    .sort((a, b) => {
+      const x = slotRowOf(a),
+        y = slotRowOf(b);
+      return x.at - y.at || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+    })) {
+    const brake = await brakeFor(doc, tentative);
+    if (!brake.admit) {
+      held.set(String(doc._id), brake);
+      continue;
+    }
+    const device = deviceOf(doc);
+    if (device) tentative.set(device, (tentative.get(device) ?? 0) + 1);
   }
   const started = drainQueue(
     docs.filter((d) => !held.has(String(d._id))).map(slotRowOf),
@@ -321,7 +336,7 @@ export async function drainFleet(
     const device = deviceOf(doc);
     if (device) running.set(device, (running.get(device) ?? 0) + 1);
   }
-  await scheduleHeldRecheck(ctx, userId, docs, byId, held, now, opts.recheck);
+  await scheduleHeldRecheck(ctx, userId, docs, byId, held, now);
   return promoted;
 }
 
@@ -337,7 +352,6 @@ async function scheduleHeldRecheck(
   byId: Map<string, any>,
   held: Map<string, HeldDecision>,
   now: number,
-  recheck: boolean | undefined,
 ): Promise<void> {
   if (held.size === 0) return;
   let releaseAt = Infinity;
@@ -348,22 +362,37 @@ async function scheduleHeldRecheck(
         subagent_held_since: brake.heldSince,
       });
   }
-  const pending =
-    !recheck &&
-    docs.some(
-      (doc) =>
-        doc.subagent_slot === "queued" && (doc.subagent_recheck_at ?? 0) > now,
+  const pendingAt = docs
+    .filter((doc) => doc.subagent_slot === "queued")
+    .map((doc) => doc.subagent_recheck_at)
+    .filter((at): at is number => typeof at === "number" && at > now)
+    .reduce<number | undefined>(
+      (latest, at) => (latest === undefined || at > latest ? at : latest),
+      undefined,
     );
-  if (pending) return;
-  const delay = Math.max(
-    FLEET_BRAKE_MIN_RECHECK_MS,
-    Math.min(FLEET_BRAKE_RECHECK_MS, releaseAt - now),
+  if (pendingAt !== undefined) {
+    for (const id of held.keys())
+      if (byId.get(id).subagent_recheck_at !== pendingAt)
+        await ctx.db.patch(byId.get(id)._id, {
+          subagent_recheck_at: pendingAt,
+        });
+    return;
+  }
+  const at =
+    now +
+    Math.max(
+      FLEET_BRAKE_MIN_RECHECK_MS,
+      Math.min(FLEET_BRAKE_RECHECK_MS, releaseAt - now),
+    );
+  await ctx.scheduler.runAfter(
+    at - now,
+    internal.subagentFleet.recheckHeldFleet,
+    {
+      user_id: userId,
+    },
   );
-  await ctx.scheduler.runAfter(delay, internal.subagentFleet.recheckHeldFleet, {
-    user_id: userId,
-  });
   for (const id of held.keys())
-    await ctx.db.patch(byId.get(id)._id, { subagent_recheck_at: now + delay });
+    await ctx.db.patch(byId.get(id)._id, { subagent_recheck_at: at });
 }
 
 async function hostMemorySamples(
@@ -388,7 +417,7 @@ async function hostMemorySamples(
 export const recheckHeldFleet = internalMutation({
   args: { user_id: v.id("users") },
   handler: async (ctx, args) => {
-    await drainFleet(ctx, args.user_id, { recheck: true });
+    await drainFleet(ctx, args.user_id);
   },
 });
 

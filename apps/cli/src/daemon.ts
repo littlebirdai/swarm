@@ -217,7 +217,10 @@ import type {
 } from "@codecast/edge-supervisor";
 import { createEdgeMachineCoordinator } from "./heartbeat-flush.js";
 import { brakeSampleOf } from "./host-memory-brake.js";
-import { FencedStartGate } from "./execution/fenced-start-gate.js";
+import {
+  FencedStartGate,
+  hostLiveRuns,
+} from "./execution/fenced-start-gate.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
@@ -1180,6 +1183,7 @@ import {
   type createCodexOwnedPilot,
   forgetProcessExecutionConversation,
   processExecutionHasWorkInFlight,
+  processExecutionOwnedChildren,
   stopProcessExecutionForUpgrade,
 } from "./execution/index.js";
 import { startFencedExecutionRuntime } from "./execution/drivers/start-fenced-runtime.js";
@@ -24219,7 +24223,11 @@ const heartbeatSupervisor = createEdgeMachineCoordinator({ log });
 
 const fencedStartGate = new FencedStartGate({
   decide: (request) => heartbeatSupervisor.decideStart(request),
-  liveRuns: () => managedHeartbeatSessions.size,
+  liveRuns: () =>
+    hostLiveRuns(
+      managedHeartbeatSessions.size,
+      processExecutionOwnedChildren(),
+    ),
   log,
 });
 

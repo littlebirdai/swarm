@@ -1,8 +1,8 @@
 import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
-import { drainFleet } from "./subagentFleet";
+import { drainFleet, releaseSubagentSlot } from "./subagentFleet";
 import { getFunctionName } from "convex/server";
 import { internal } from "./_generated/api";
 
@@ -29,9 +29,8 @@ type Point = {
 
 const GIB = 1024 ** 3;
 
-function world(points: Point[]) {
-  const now = Date.now();
-  const history = points.map((p) => ({
+function historyOf(points: Point[], now: number) {
+  return points.map((p) => ({
     at: now - p.ago,
     memoryTotal: 64 * GIB,
     memoryAvailable: 8 * GIB,
@@ -44,6 +43,11 @@ function world(points: Point[]) {
       : { swapUsedBytes: p.swapUsedBytes }),
     ...(p.swapInBytes === undefined ? {} : { swapInBytes: p.swapInBytes }),
   }));
+}
+
+function world(points: Point[]) {
+  const now = Date.now();
+  const history = historyOf(points, now);
   const db = makeFakeDb({
     users: [{ _id: OWNER }],
     conversations: [PARENT],
@@ -87,7 +91,12 @@ function world(points: Point[]) {
       (e: any) =>
         e.table === "daemon_commands" && e.doc.command === "start_session",
     ).length;
-  return { db, ctx, spawn, starts, scheduled };
+  const runJob = () => drainFleet(ctx, OWNER as any);
+  const refresh = async () => {
+    const [row] = await db.query("machine_resources").collect();
+    await db.patch(row._id, { history: historyOf(points, Date.now()) });
+  };
+  return { db, ctx, spawn, starts, scheduled, runJob, refresh };
 }
 
 const SUSTAINED_CRITICAL: Point[] = [
@@ -232,9 +241,72 @@ describe("the fleet memory brake", () => {
     await w.spawn("b");
     await w.spawn("c");
     expect(w.scheduled).toHaveLength(1);
-    await drainFleet(w.ctx, OWNER as any, { recheck: true });
-    expect(w.scheduled).toHaveLength(2);
     await drainFleet(w.ctx, OWNER as any);
-    expect(w.scheduled).toHaveLength(2);
+    expect(w.scheduled).toHaveLength(1);
+    const start = Date.now();
+    try {
+      setSystemTime(start + 60_000);
+      await w.runJob();
+      expect(w.scheduled).toHaveLength(2);
+      await drainFleet(w.ctx, OWNER as any);
+      expect(w.scheduled).toHaveLength(2);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test("killing the first held worker keeps one recheck loop, and a stale recheck does not start a second", async () => {
+    const w = world(SUSTAINED_CRITICAL);
+    await w.spawn("first");
+    const a = await w.spawn("a");
+    await w.spawn("b");
+    expect(w.scheduled).toHaveLength(1);
+    await releaseSubagentSlot(w.ctx, await w.db.get(a.conversation_id));
+    expect(w.scheduled).toHaveLength(1);
+    const start = Date.now();
+    try {
+      setSystemTime(start + 60_000);
+      await w.runJob();
+      expect(w.scheduled).toHaveLength(2);
+      setSystemTime(start + 61_000);
+      await w.runJob();
+      expect(w.scheduled).toHaveLength(2);
+      setSystemTime(start + 120_000);
+      await w.refresh();
+      await w.runJob();
+      expect(w.scheduled).toHaveLength(3);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test("with no worker running, a second normal worker does not take the last machine slot from an urgent one", async () => {
+    const w = world(SUSTAINED_CRITICAL);
+    const caps = { subagent_caps: { per_machine: 2 } };
+    const at = Date.now();
+    const queue = async (
+      prompt: string,
+      extra: Record<string, unknown> = {},
+    ) => {
+      const row = await w.spawn(prompt, { ...caps, ...extra });
+      await w.db.patch(row.conversation_id, {
+        subagent_slot: "queued",
+        subagent_slot_at: at + w.db._inserted.length,
+        subagent_queued_start: {
+          ...(await w.db.get(row.conversation_id)).subagent_queued_start,
+          agentType: "claude",
+          sessionId: prompt,
+          createdAt: at,
+          ...extra,
+        },
+      });
+      return row.conversation_id;
+    };
+    const w1 = await queue("w1");
+    const w2 = await queue("w2");
+    const w3 = await queue("w3", { urgent: true });
+    const started = await drainFleet(w.ctx, OWNER as any);
+    expect(started.sort()).toEqual([w1, w3].sort());
+    expect((await w.db.get(w2)).subagent_slot).toBe("queued");
   });
 });

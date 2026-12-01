@@ -4,6 +4,7 @@ import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import { api } from "./_generated/api";
@@ -93,4 +94,28 @@ test("a session's plain spawn on an online local machine reaches the fenced feed
     [String(urgent.conversation_id)]: null,
     [String(person.conversation_id)]: null,
   });
+});
+
+test("a background start that the daemon already claimed is no longer marked as a fresh start", async () => {
+  const f = await onlineLocalMachine();
+  const background = await f.spawn({ spawner_session: "spawner-session" });
+  const mark = async () =>
+    (await f.work()).find(
+      (item: any) => item.conversationId === String(background.conversation_id),
+    )?.startPriority ?? null;
+  expect(await mark()).toBe("background");
+  expect(
+    await f.t.mutation(api.executionBindings.claimExecutionStart, {
+      conversation_id: background.conversation_id,
+      api_token: f.bearer,
+      owner_device_id: machine,
+      epoch: 1,
+      protocol_version: 1,
+      configuration_revision: 1,
+      required_capabilities: ownedRuntimeCapabilities(),
+      daemon_boot_id: boot,
+      proposed_operation_id: "launch",
+    }),
+  ).toMatchObject({ state: "claimed" });
+  expect(await mark()).toBeNull();
 });
