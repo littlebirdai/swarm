@@ -122,20 +122,27 @@ test("the chat view releases its channel target when chat is disabled or the fee
     [true, true],
   ] as const) {
     if (unavailable) answers["chat:listMessages"] = { unavailable: true };
-    const mounted = await page(chat);
+    let pinned = false;
+    const unsubscribe = useInboxStore.subscribe(() => {
+      if (targets().some((set) => set.some(({ id }) => id === CHANNEL)))
+        pinned = true;
+    });
     try {
-      expect(describeFailures(mounted)).toBe("");
-      if (unavailable)
-        await mounted.waitFor(
-          () =>
-            mounted.text().includes("This channel isn’t available") ||
+      const mounted = await page(chat);
+      try {
+        expect(describeFailures(mounted)).toBe("");
+        if (unavailable)
+          await mounted.waitFor(() =>
             mounted.text().includes("This channel isn't available"),
+          );
+        expect(pinned, `chat=${chat}, unavailable=${unavailable}`).toBe(
+          chat && !unavailable,
         );
-      expect(targets(), `chat=${chat}, unavailable=${unavailable}`).toEqual(
-        chat && !unavailable ? [[{ kind: "channel", id: CHANNEL }]] : [],
-      );
+      } finally {
+        await mounted.unmount();
+      }
     } finally {
-      await mounted.unmount();
+      unsubscribe();
       delete answers["chat:listMessages"];
     }
   }
