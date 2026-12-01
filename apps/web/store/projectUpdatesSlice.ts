@@ -60,30 +60,33 @@ export function newProjectUpdateKey(): string {
 
 export function createProjectUpdatesSlice(): ProjectUpdatesSliceActions {
   return {
-    postProjectUpdate: action(function (
-      this: ProjectUpdatesDraft,
-      projectId: string,
-      update: { client_key: string; body: string; title?: string },
-    ) {
-      const me = this.currentUser;
-      const body = update.body.trim();
-      if (!me?._id || !body) return;
-      const now = Date.now();
-      this.projectUpdates[update.client_key] = {
-        _id: update.client_key,
-        client_key: update.client_key,
-        project_id: projectId,
-        author: authorOf(me),
-        author_user_id: String(me._id),
-        author_kind: "user",
-        kind: "update",
-        ...(update.title?.trim() ? { title: update.title.trim() } : {}),
-        body,
-        created_at: now,
-        updated_at: now,
-        comments: [],
-      };
-    }),
+    postProjectUpdate: action(
+      function (
+        this: ProjectUpdatesDraft,
+        projectId: string,
+        update: { client_key: string; body: string; title?: string },
+      ) {
+        const me = this.currentUser;
+        const body = update.body.trim();
+        if (!me?._id || !body) return;
+        const now = Date.now();
+        this.projectUpdates[update.client_key] = {
+          _id: update.client_key,
+          client_key: update.client_key,
+          project_id: projectId,
+          author: authorOf(me),
+          author_user_id: String(me._id),
+          author_kind: "user",
+          kind: "update",
+          ...(update.title?.trim() ? { title: update.title.trim() } : {}),
+          body,
+          created_at: now,
+          updated_at: now,
+          comments: [],
+        };
+      },
+      { targets: (_state, id) => [`projects:${id}`] },
+    ),
 
     commentProjectUpdate: action(function (
       this: ProjectUpdatesDraft,

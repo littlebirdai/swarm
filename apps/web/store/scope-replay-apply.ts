@@ -6,13 +6,11 @@ import {
   removedRowsWindowId,
 } from "./removed-rows";
 import {
-  applySyncTable,
   type PlatformStoreInternals,
   type ReplicationUpdate,
 } from "@platform/engine";
-import { REGISTRY_SYNC_OPTS } from "./clientSyncRegistry";
-import { initialScope } from "./scope-sync-state";
-import { scopeProtectedKeys } from "./scope-removals";
+import { initialScope, isSubscribed } from "./scope-sync-state";
+import { scopeProtectedKeys, scopeRemovalRows } from "./scope-removals";
 import { scopeCollections, type HeldScopeRows } from "./scope-replay-rows";
 import {
   mergeScopeRecords,
@@ -35,6 +33,7 @@ export const createScopeRecords = (): ActiveScopeRecords => ({
 export function applyScopeReplay(
   state: any,
   { scope, next, disk, changes }: ScopeReplicaWrite,
+  applyRows?: (collection: string, rows: unknown[]) => void,
 ) {
   const windowId = removedRowsWindowId();
   const open = openScopeRows(state);
@@ -51,16 +50,10 @@ export function applyScopeReplay(
     (row) => row.collection,
   )) {
     const upserts = rows.flatMap(({ row }) => (row === null ? [] : [row]));
-    if (upserts.length) {
-      const merged = applySyncTable(
-        collection,
-        upserts,
-        state.pending,
-        state[collection] ?? {},
-        { ...REGISTRY_SYNC_OPTS[collection], isDelta: true },
-      );
-      state[collection] = merged.table;
-      state.pending = merged.pending;
+    if (upserts.length && applyRows) {
+      applyRows(collection, upserts);
+      if (rows.some(({ row }) => row === null))
+        state[collection] = { ...state[collection] };
     }
     for (const change of rows) {
       const key = `${collection}:${change.id}`;
@@ -87,13 +80,22 @@ export function applyScopeReplay(
       } else clearOnUpsert(state.removedRows, windowId, key);
     }
   }
+  if (
+    next.state === "refilling" &&
+    state.scopeMachine[scope]?.state !== "refilling" &&
+    state.scopeRecords.cursors[scope]
+  ) {
+    delete state.syncLogScopeStamps[scope];
+    state.crawlResets[scope] = (state.crawlResets[scope] ?? 0) + 1;
+    state.syncLogFloorEpoch++;
+  }
   state.scopeMachine[scope] = next;
   if (disk.cursor !== undefined) {
     applyScopeCursors(state, { [scope]: disk.cursor });
     if (disk.cursor === null) delete state.syncLogScopeStamps[scope];
-    else if (next.state === "live")
-      state.syncLogScopeStamps[scope] ??= Date.now();
   }
+  if (next.state === "live" && state.scopeRecords.cursors[scope])
+    state.syncLogScopeStamps[scope] ??= Date.now();
   if (Object.keys(changes.deferrals).length)
     state.scopeRecords.deferred = mergeScopeRecords(
       state.scopeRecords.deferred,
@@ -163,4 +165,38 @@ export function applyReplicatedScopeRemoval(
     changes,
     next: state.scopeMachine[scope] ?? initialScope,
   });
+}
+
+export function applyReplicatedScopeState(
+  state: any,
+  machine: Record<string, ScopeEntry>,
+) {
+  const previous = state.scopeMachine as Record<string, ScopeEntry>;
+  const live = new Set(
+    Object.keys(machine).filter(
+      (scope) => isSubscribed(machine[scope]) && !machine[scope].tombstoned,
+    ),
+  );
+  for (const [scope, next] of Object.entries(machine)) {
+    if (!next.tombstoned || previous[scope]?.tombstoned) continue;
+    const rows = scopeRemovalRows(
+      state,
+      scope,
+      live,
+      String(state.currentUser?._id ?? ""),
+    );
+    const disk: ScopeDiskCommit = {
+      scope,
+      mode: "revoked",
+      cursor: null,
+      rows,
+    };
+    applyScopeReplay(state, {
+      scope,
+      next,
+      disk,
+      changes: splitProtectedRemovals(disk, new Set()),
+    });
+  }
+  state.scopeMachine = machine;
 }

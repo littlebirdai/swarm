@@ -1321,11 +1321,7 @@ describe("gesture bridge ordering guards", () => {
           mode === "kill" ? "inbox_stashed_at" : "inbox_dismissed_at";
         useInboxStore
           .getState()
-          .syncTable(
-            "syncMeta",
-            { "synclog:v1:user:me": { cursor: 10 } },
-            { kind: "singleton" },
-          );
+          .applyReplicatedScopeCursors({ "user:me": { position: 10, v: 1 } });
         useInboxStore.getState().applyGestureBridge({
           kind: "ack",
           sentAt: 950,
@@ -2156,11 +2152,7 @@ describe("gesture bridge lock parity", () => {
 
     useInboxStore
       .getState()
-      .syncTable(
-        "syncMeta",
-        { "synclog:v1:user:me": { cursor: 10 } },
-        { kind: "singleton" },
-      );
+      .applyReplicatedScopeCursors({ "user:me": { position: 10, v: 1 } });
     useInboxStore.getState().applyGestureBridge({
       kind: "ack",
       sentAt: msg.ts + 1,
@@ -2232,11 +2224,7 @@ describe("gesture bridge lock parity", () => {
     ).toBeGreaterThan(0);
     useInboxStore
       .getState()
-      .syncTable(
-        "syncMeta",
-        { "synclog:v1:user:me": { cursor: 10 } },
-        { kind: "singleton" },
-      );
+      .applyReplicatedScopeCursors({ "user:me": { position: 10, v: 1 } });
     for (const { patches, sentAt } of sends) {
       useInboxStore.getState().applyGestureBridge({
         kind: "ack",

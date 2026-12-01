@@ -79,7 +79,12 @@ export function adoptScopeReplica(
         continue;
       }
       const rowKey = `${collection}:${id}`;
-      if (!protectedRows.has(rowKey) || !held[id]) continue;
+      if (!held[id]) continue;
+      if (!claims.some((scope) => records.cursors[scope])) {
+        merged[id] = held[id];
+        continue;
+      }
+      if (!protectedRows.has(rowKey)) continue;
       if (!rows[id] && !deferred[rowKey]) {
         const scope = claims.find((name) => records.cursors[name]);
         if (scope)

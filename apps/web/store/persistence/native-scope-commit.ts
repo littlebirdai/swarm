@@ -1,4 +1,8 @@
 import {
+  removeDiskScopeRows,
+  scopeRemovalCollections,
+} from "../scope-removals";
+import {
   decodeScopeRecords,
   ensureScopeFence,
   mergeScopeRecords,
@@ -26,6 +30,7 @@ type NativeSql = {
     sql: string,
     ...params: string[]
   ): Promise<{ value: string } | null>;
+  getAllAsync<T>(sql: string, ...params: string[]): Promise<T[]>;
   runAsync(sql: string, ...params: string[]): Promise<unknown>;
 };
 
@@ -111,7 +116,33 @@ export function nativeScopeCommitStorage(
       for (const entry of [...stored, ...(outbox ?? [])])
         if (entry.accountId === owner || entry.accountId === undefined)
           for (const key of rowKeys(entry)) protectedRows.add(key);
-      const result = splitProtectedRemovals(commit, protectedRows);
+      const disk = Object.fromEntries(
+        await Promise.all(
+          (commit.claims ? scopeRemovalCollections : []).map(
+            async (collection) => {
+              const rows = await tx.getAllAsync<{ value: string }>(
+                "SELECT value FROM storage WHERE key >= ? AND key < ?",
+                COLLECTION_PREFIX + collection + ":",
+                COLLECTION_PREFIX + collection + ";",
+              );
+              ensureScopeFence(current);
+              return [
+                collection,
+                Object.fromEntries(
+                  rows.map(({ value }) => {
+                    const row = JSON.parse(value);
+                    return [row._id, row];
+                  }),
+                ),
+              ];
+            },
+          ),
+        ),
+      );
+      const result = splitProtectedRemovals(
+        removeDiskScopeRows(commit, disk),
+        protectedRows,
+      );
       for (const { collection, id, row } of result.rows)
         await write(collectionRowKey(collection, id), row ?? undefined);
       if (commit.mode === "revoked") {

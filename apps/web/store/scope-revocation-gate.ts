@@ -62,7 +62,11 @@ function stateRowRevokedScope(
   const source =
     collection === "taskComments" ? state.tasks?.[String(row?._id)] : row;
   if (!source && collection === "taskComments")
-    return [...revoked].find((scope) => scope.startsWith("dir:") || scope.startsWith("project:")) ?? null;
+    return (
+      [...revoked].find(
+        (scope) => scope.startsWith("dir:") || scope.startsWith("project:"),
+      ) ?? null
+    );
   if (!source || typeof source !== "object") return null;
   const claims = rowScopes(
     {

@@ -6,7 +6,7 @@ import {
   type HeldScopeRows,
   type ScopeRow,
 } from "./scope-replay-rows";
-import type { ScopedCommitRow } from "./scope-commit";
+import type { ScopeDiskCommit, ScopedCommitRow } from "./scope-commit";
 
 const detailKeys = {
   tasks: "taskComments",
@@ -15,6 +15,11 @@ const detailKeys = {
 } as const;
 
 type DetailKey = (typeof detailKeys)[keyof typeof detailKeys];
+
+export const scopeRemovalCollections = [
+  ...scopeCollections,
+  ...Object.values(detailKeys),
+];
 
 type ScopeRemovalState = HeldScopeRows &
   Partial<Record<DetailKey, Record<string, ScopeRow>>> & {
@@ -108,4 +113,23 @@ export function scopeProtectedKeys(
       protectedKeys.add(key);
   }
   return protectedKeys;
+}
+
+export function removeDiskScopeRows(
+  commit: ScopeDiskCommit,
+  disk: ScopeRemovalState,
+): ScopeDiskCommit {
+  if (!commit.claims) return commit;
+  const { viewer, subscribed } = commit.claims;
+  const rows = scopeRemovalRows(
+    disk,
+    commit.scope,
+    new Set(subscribed),
+    viewer,
+  );
+  const byRow = new Map(
+    commit.rows.map((row) => [`${row.collection}:${row.id}`, row]),
+  );
+  for (const row of rows) byRow.set(`${row.collection}:${row.id}`, row);
+  return { ...commit, rows: [...byRow.values()] };
 }

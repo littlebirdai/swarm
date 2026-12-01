@@ -1,4 +1,5 @@
 import { scopeRecordFixture } from "../../test-helpers/scope-replay-fixtures";
+import type { PlatformStoreInternals } from "@platform/engine";
 import { describe, expect, test, beforeEach } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 import { initialScopeSubscriptionState } from "../scope-subscriptions";
@@ -9,7 +10,12 @@ import { initialScopeSubscriptionState } from "../scope-subscriptions";
 
 const CID = "a".repeat(32); // convex-id shaped
 
-beforeEach(() => {
+beforeEach(async () => {
+  const state = useInboxStore.getState() as ReturnType<
+    typeof useInboxStore.getState
+  > &
+    PlatformStoreInternals;
+  await state._seedOutboxProtection?.(async () => []);
   useInboxStore.setState({
     pending: {},
     currentUser: { _id: "u1" },
@@ -350,6 +356,9 @@ describe("applyCargoFields (sync-log-cargo E6)", () => {
   });
 });
 
+const DELETE_TASK = "a".repeat(32);
+const DELETE_SESSION = "b".repeat(32);
+
 describe("applyLogPage with cargo (through catchUpScope)", () => {
   const { catchUpScope } = require("../../hooks/use-sync-change-feed");
   const scripted = (pages: any[]) => {
@@ -365,7 +374,7 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
   test("a patch with a base applies directly and issues NO byIds query", async () => {
     useInboxStore.setState({
       scopeRecords: scopeRecordFixture({ ["user:u1"]: { position: 3, v: 1 } }),
-      tasks: { t1: { _id: "t1", title: "old" } },
+      tasks: { t1: { _id: "t1", title: "old", user_id: "u1" } },
       syncLogApplyStats: { direct: 0, refetch: 0 },
     } as any);
     const convex = scripted([
@@ -401,7 +410,9 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
   test("no base, a delete, and partial cargo all route to byIds (authorized absence prunes)", async () => {
     useInboxStore.setState({
       scopeRecords: scopeRecordFixture({ ["user:u1"]: { position: 0, v: 1 } }),
-      tasks: { t2: { _id: "t2", title: "keep" } },
+      tasks: {
+        [DELETE_TASK]: { _id: DELETE_TASK, title: "keep", user_id: "u1" },
+      },
       pending: {},
       syncLogApplyStats: { direct: 0, refetch: 0 },
     } as any);
@@ -415,7 +426,12 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
             op: "upsert",
             patch: { title: "unknown base" },
           },
-          { position: 2, entity_type: "tasks", entity_id: "t2", op: "delete" },
+          {
+            position: 2,
+            entity_type: "tasks",
+            entity_id: DELETE_TASK,
+            op: "delete",
+          },
           {
             position: 3,
             entity_type: "tasks",
@@ -431,7 +447,14 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
       },
       {
         status: "ok",
-        items: [{ _id: "t3", title: "p", assignee_info: { name: "x" } }],
+        items: [
+          {
+            _id: "t3",
+            title: "p",
+            user_id: "u1",
+            assignee_info: { name: "x" },
+          },
+        ],
       },
     ]);
     await catchUpScope(
@@ -442,17 +465,17 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
     const s = useInboxStore.getState() as any;
     expect(convex.calls).toHaveLength(2);
     expect(convex.calls[0].cargo).toBe(true); // opt-in rides the range call
-    expect(convex.calls[1].ids.sort()).toEqual(["t2", "t3", "t9"]);
-    expect(s.tasks.t2).toBeUndefined(); // authorized absence pruned the delete
+    expect(convex.calls[1].ids.sort()).toEqual([DELETE_TASK, "t3", "t9"]);
+    expect(s.tasks[DELETE_TASK]).toBeUndefined(); // authorized absence pruned the delete
     expect(s.tasks.t3.assignee_info).toEqual({ name: "x" }); // full applied, then re-enriched
     expect(s.tasks.t9).toBeUndefined();
-    expect(s.syncLogApplyStats).toEqual({ direct: 1, refetch: 3 });
+    expect(s.syncLogApplyStats).toEqual({ direct: 0, refetch: 3 });
   });
   test("a page of cargo lands in one store write, not one per row", async () => {
     const tasks: Record<string, any> = {};
     const actions: any[] = [];
     for (let i = 0; i < 200; i++) {
-      tasks[`t${i}`] = { _id: `t${i}`, title: "old" };
+      tasks[`t${i}`] = { _id: `t${i}`, title: "old", user_id: "u1" };
       actions.push({
         position: i + 1,
         entity_type: "tasks",
@@ -478,7 +501,7 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
     } as any);
     const convex = scripted([
       { actions, nextFrom: 201, hasMore: false },
-      { status: "ok", docs: [{ _id: "d1", title: "seeded" }] },
+      { status: "ok", docs: [{ _id: "d1", title: "seeded", user_id: "u1" }] },
     ]);
     let taskWrites = 0;
     const unsub = useInboxStore.subscribe((s: any, prev: any) => {
@@ -498,7 +521,7 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
     expect(s.tasks.t0.title).toBe("new 0");
     expect(s.tasks.t199.title).toBe("new 199");
     expect(s.docs.d1.title).toBe("seeded");
-    expect(s.syncLogApplyStats).toEqual({ direct: 201, refetch: 1 });
+    expect(s.syncLogApplyStats).toEqual({ direct: 200, refetch: 1 });
   });
 });
 
@@ -566,8 +589,10 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
     useInboxStore.setState(
       base({
         sessions: {},
-        conversations: { c1: { _id: "c1", title: "open in a tab" } },
-        messages: { c1: [] },
+        conversations: {
+          [DELETE_SESSION]: { _id: DELETE_SESSION, title: "open in a tab" },
+        },
+        messages: { [DELETE_SESSION]: [] },
       }) as any,
     );
     const convex = scripted([
@@ -576,7 +601,7 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
           {
             position: 1,
             entity_type: "conversations",
-            entity_id: "c1",
+            entity_id: DELETE_SESSION,
             op: "delete",
           },
         ],
@@ -591,10 +616,10 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       new Set(),
     );
     expect(convex.calls).toHaveLength(2);
-    expect(convex.calls[1].ids).toEqual(["c1"]);
+    expect(convex.calls[1].ids).toEqual([DELETE_SESSION]);
     const s = useInboxStore.getState() as any;
-    expect(s.conversations.c1).toBeUndefined();
-    expect(s.messages.c1).toBeUndefined();
+    expect(s.conversations[DELETE_SESSION]).toBeUndefined();
+    expect(s.messages[DELETE_SESSION]).toBeUndefined();
   });
 
   test("a full sessions cargo with no base is never seeded (a card needs its stamps): byIds only", async () => {
@@ -619,7 +644,13 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       {
         status: "ok",
         sessions: [
-          { _id: "c2", title: "new", bucket: "needs_input", status: "active" },
+          {
+            _id: "c2",
+            title: "new",
+            user_id: "u1",
+            bucket: "needs_input",
+            status: "active",
+          },
         ],
       },
     ]);
@@ -643,7 +674,13 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
     useInboxStore.setState(
       base({
         tasks: {
-          t1: { _id: "t1", title: "a", status: "open", project_id: "p1" },
+          t1: {
+            _id: "t1",
+            title: "a",
+            status: "open",
+            project_id: "p1",
+            user_id: "u1",
+          },
         },
         projects: { p1: { _id: "p1", name: "P" } },
       }) as any,
@@ -676,7 +713,13 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
     useInboxStore.setState(
       base({
         tasks: {
-          t1: { _id: "t1", title: "a", status: "open", project_id: "p1" },
+          t1: {
+            _id: "t1",
+            title: "a",
+            status: "open",
+            project_id: "p1",
+            user_id: "u1",
+          },
           t2: { _id: "t2", status: "open", project_id: "p9" },
         },
         projects: { p1: { _id: "p1", name: "P" } },
@@ -714,11 +757,11 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
 
   test("catchUp stamps each scope after its turn, never on an empty heads list", async () => {
     useInboxStore.setState({
-      syncMeta: {},
+      scopeRecords: scopeRecordFixture({ "user:u1": { position: 0, v: 1 } }),
       syncLogScopeStamps: {},
       syncLogLag: {},
     } as any);
-    await catchUp(scripted([{ a: 1, v: 1, h: [null] }]), undefined, {
+    await catchUp(scripted([{ a: 0, v: 1 }]), undefined, {
       scopes: ["user:u1"],
     });
     expect(useInboxStore.getState().syncLogScopeStamps).toEqual({});
@@ -743,7 +786,10 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
 
   test("one scope's failing replay blocks neither the other scopes nor the floors", async () => {
     useInboxStore.setState({
-      scopeRecords: scopeRecordFixture({ ["dir:T"]: { position: 3, v: 1 } }),
+      scopeRecords: scopeRecordFixture({
+        "dir:T": { position: 3, v: 1 },
+        "user:u1": { position: 0, v: 1 },
+      }),
       syncLogScopeStamps: {},
       syncLogLag: {},
       syncLogFloorEpoch: 0,
@@ -767,11 +813,8 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
     const s = useInboxStore.getState() as any;
     expect(s.scopeRecords.cursors["dir:T"]?.position).toBe(3); // the warm scope keeps its lower cursor
     expect(s.scopeRecords.cursors["user:u1"]?.position).toBe(7); // the cold scope still stamped
-    expect(Object.keys(s.syncLogScopeStamps).sort()).toEqual([
-      "dir:T",
-      "user:u1",
-    ]);
-    expect(s.syncLogLag).toEqual({ "dir:T": 0, "user:u1": 0 });
+    expect(Object.keys(s.syncLogScopeStamps).sort()).toEqual(["user:u1"]);
+    expect(s.scopeMachine["dir:T"].fails).toBe(1);
   });
 });
 
@@ -817,7 +860,10 @@ describe("tasks: a cause write that leaves updated_at alone", () => {
         nextFrom: 1,
         hasMore: false,
       },
-      { status: "ok", items: [{ ...task, cause: { ...cause, scored } }] },
+      {
+        status: "ok",
+        items: [{ ...task, home_scope: "dir:T", cause: { ...cause, scored } }],
+      },
     ];
     await catchUpScope(
       { query: async () => pages.shift() },

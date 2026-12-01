@@ -247,6 +247,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/persistence/sqlite/storage-health.ts:listeners": IDB,
   "store/followerPersistence.ts:replicated": "transient",
   "store/persistence/shared-outbox.ts:active": "window",
+  "hooks/use-sync-change-feed.ts:applyTally": "window",
+  "hooks/use-sync-change-feed.ts:flushTimer": "window",
   "hooks/use-sync-change-feed.ts:sessions": "window",
   "store/idb-collection-diff.ts:authorizedDeletes": DISK_LEDGER,
   "store/persistence/idb-liveness-lane.ts:lane": IDB,

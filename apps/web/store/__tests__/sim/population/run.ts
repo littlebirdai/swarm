@@ -243,7 +243,6 @@ export async function runPopulation(config: {
     }
     const tasks = new Map<number, string>();
     const taskUpdateCounts = new Map<number, number>();
-    const projectsByShortId = new Map<string, Set<string>>();
     let crossProjectMoves = 0;
     for (const event of model.activity) {
       net.enqueue("save", {
@@ -277,16 +276,6 @@ export async function runPopulation(config: {
               },
             );
             tasks.set(event.agent, shortId);
-            if (!event.privateTask) {
-              let seen = projectsByShortId.get(shortId);
-              if (!seen) {
-                seen = new Set<string>();
-                projectsByShortId.set(shortId, seen);
-              }
-              seen.add(
-                String(fixtureId("projects", nextProject ?? event.project)),
-              );
-            }
           }),
       });
     }
@@ -355,18 +344,10 @@ export async function runPopulation(config: {
           .filter((task) => {
             if (task.user_id === userId) return true;
             if (task.workspace !== teamWorkspace) return false;
-            if (
+            return (
               task.project_id !== undefined &&
               followedProjects.has(String(task.project_id))
-            )
-              return true;
-            const visitedProjects = projectsByShortId.get(task.short_id);
-            if (visitedProjects) {
-              for (const pid of visitedProjects) {
-                if (followedProjects.has(pid)) return true;
-              }
-            }
-            return false;
+            );
           })
           .map(({ _id }) => _id),
       );

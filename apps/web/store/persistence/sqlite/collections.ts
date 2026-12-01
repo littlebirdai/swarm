@@ -1,3 +1,7 @@
+import {
+  removeDiskScopeRows,
+  scopeRemovalCollections,
+} from "../../scope-removals";
 import { stripScopeCursors } from "./sync-meta";
 import {
   decodeScopeRecords,
@@ -8,6 +12,7 @@ import {
   splitProtectedRemovals,
   ScopeCommitFailure,
   type ScopeCursor,
+  type ScopeCommitResult,
   type ScopeDeferral,
   type ScopeDiskCommit,
   type ScopeTombstone,
@@ -53,6 +58,9 @@ export function collectionStorage(db: SqliteDriver) {
   const deleteMeta = db.prepare("DELETE FROM meta WHERE key = ?");
   const readRows = db.prepare<StoredRow>(
     "SELECT id, value FROM collection_rows WHERE collection = ? ORDER BY id",
+  );
+  const readRow = db.prepare<{ value: string }>(
+    "SELECT value FROM collection_rows WHERE collection = ? AND id = ?",
   );
   const readIds = db.prepare<{ id: string }>(
     "SELECT id FROM collection_rows WHERE collection = ?",
@@ -107,19 +115,41 @@ export function collectionStorage(db: SqliteDriver) {
     commit: ScopeDiskCommit,
     generationId: string,
     protectedRows: ReadonlySet<string>,
-  ) {
+  ): ScopeCommitResult {
     const cursorKey = scopeCursorPrefix + commit.scope;
     if (commit.mode === "delta") {
       const prior = getMeta(cursorKey) as ScopeCursor | undefined;
       if (prior?.generationId !== generationId)
         throw new ScopeCommitFailure("delta_refused");
     }
-    const result = splitProtectedRemovals(commit, protectedRows);
-    for (const { collection, id, row } of result.rows) {
+    const disk = Object.fromEntries(
+      (commit.claims ? scopeRemovalCollections : []).map((collection) => [
+        collection,
+        Object.fromEntries(
+          readRows
+            .all(collection)
+            .map(({ id, value }) => [id, JSON.parse(value)]),
+        ),
+      ]),
+    );
+    const result = splitProtectedRemovals(
+      removeDiskScopeRows(commit, disk),
+      protectedRows,
+    );
+    const removed: NonNullable<ScopeCommitResult["removed"]> = [];
+    for (const change of result.rows) {
+      const { collection, id, row } = change;
       if (!Object.hasOwn(WEB_COLLECTION_INDEXES, collection))
         throw new ScopeCommitFailure("storage");
       if (row) writeRow(collection, id, row);
-      else deleteRow.run(collection, id);
+      else {
+        if (commit.mode !== "revoked") {
+          const stored = readRow.get(collection, id);
+          if (stored)
+            removed.push({ ...change, row: JSON.parse(stored.value) });
+        }
+        deleteRow.run(collection, id);
+      }
     }
     if (commit.mode === "revoked")
       db.prepare(
@@ -147,7 +177,7 @@ export function collectionStorage(db: SqliteDriver) {
         commit.cursor === null ? undefined : { ...commit.cursor, generationId },
       );
     }
-    return result;
+    return { ...result, removed };
   }
   function load(
     keys: readonly string[] | undefined,

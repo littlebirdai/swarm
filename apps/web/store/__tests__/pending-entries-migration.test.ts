@@ -1,3 +1,4 @@
+import { CACHE_SCHEMA_VERSION } from "../persistence/schema";
 import "fake-indexeddb/auto";
 import {
   installSignedInPrincipal,
@@ -87,7 +88,7 @@ test("opening a v116 cache resets unpacked outbox rows and the cached optimistic
     legacy.close();
 
     await _reopenForTests({ indexedDB, IDBKeyRange });
-    expect(db.verno).toBe(117);
+    expect(db.verno).toBe(CACHE_SCHEMA_VERSION);
     expect(await db.dispatchOutbox.count()).toBe(0);
     expect(await db.pendingEntries.count()).toBe(0);
     expect(await db.table("sessions").count()).toBe(0);

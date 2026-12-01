@@ -233,7 +233,12 @@ export async function resolveScopeComposition(
   convex: unknown,
   input: CompositionInput,
   signal: AbortSignal,
-): Promise<{ rows: ScopeRowChange[]; current: () => boolean }> {
+): Promise<{
+  rows: ScopeRowChange[];
+  current: () => boolean;
+  direct: number;
+  refetch: number;
+}> {
   const { direct, read } = composeScopeRows(input);
   const settled = new Map<string, { change: ScopeRowChange; start: number }>();
   let requests = new Map(read);
@@ -297,6 +302,8 @@ export async function resolveScopeComposition(
   }
   return {
     rows: cascadeChatChanges(rows, lookup, input.held),
+    direct: direct.size,
+    refetch: read.size,
     current: () =>
       [...settled].every(
         ([key, { start }]) => !input.freshness.newer(key, start),

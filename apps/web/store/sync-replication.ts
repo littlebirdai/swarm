@@ -88,10 +88,11 @@ export type SyncReplicationStatus = {
   selfId: string;
 };
 
+const scopeHosts = new WeakMap<Function, ReplicationHost>();
+
 let running: {
   stop: (opts?: { accountReset?: boolean }) => void;
   status: () => SyncReplicationStatus;
-  host?: () => ReplicationHost | null;
 } | null = null;
 
 /** Stop this window's replication now, whatever role it held: channel closed,
@@ -106,10 +107,13 @@ export function isElectedSyncHost(): boolean {
 }
 
 export function scopeReplicationHost(viewer: string) {
+  const state = useInboxStore.getState();
+  if (state.syncRole !== "host" || state.currentUser?._id !== viewer)
+    return null;
   const status = running?.status();
-  return status?.holdsLock && status.principalId === viewer
-    ? running?.host?.()
-    : null;
+  if (status && (!status.holdsLock || status.principalId !== viewer))
+    return null;
+  return scopeHosts.get(state._dispatch) ?? null;
 }
 
 export function canWriteSharedDocDetails(principalId: string): boolean {
@@ -311,7 +315,7 @@ export function replicationHostFor(
   channel: ReplicationChannel,
   getState: () => any,
 ): ReplicationHost {
-  return createReplicationHost({
+  const host = createReplicationHost({
     hostId,
     ...scopedSnapshotSource(channel, getState),
     replicatedKeys: REPLICATED_STORE_KEYS,
@@ -320,6 +324,16 @@ export function replicationHostFor(
     applyUpdates: (updates) =>
       applyUpdatesToStore(updates, { optimistic: true }),
   });
+  const key = getState()._dispatch;
+  if (typeof key !== "function") return host;
+  scopeHosts.set(key, host);
+  return {
+    ...host,
+    stop() {
+      if (scopeHosts.get(key) === host) scopeHosts.delete(key);
+      host.stop();
+    },
+  };
 }
 
 /** The follower runtime. The host's rows land through applyUpdatesToStore, authoritative for this window. */
@@ -784,7 +798,6 @@ export function startSyncReplication(opts: {
 
   running = {
     stop,
-    host: () => host,
     status: () => ({
       principalId: opts.principalId,
       role: useInboxStore.getState().syncRole,

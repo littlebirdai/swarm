@@ -1,5 +1,10 @@
 import type { AuthPrincipalTracker } from "@platform/auth/web";
-import { ensureScopeFence, ScopeCommitFailure } from "../../scope-commit";
+import {
+  ensureScopeFence,
+  ScopeCommitFailure,
+  type ScopeCommitResult,
+  type ScopeDiskCommit,
+} from "../../scope-commit";
 import { scopeCollections, type HeldScopeRows } from "../../scope-replay-rows";
 import type { CacheStorage, ScopeStorage } from "../storage";
 import type { JournalBridge } from "./journal-bridge";
@@ -65,6 +70,58 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
     ensureScopeFence(() => stillCurrent(authEpoch, principal));
     return rows;
   }
+  async function recheck(
+    input: ScopeDiskCommit,
+    result: ScopeCommitResult,
+    fence: () => boolean,
+    rowKeys: Parameters<ScopeStorage["commit"]>[2],
+    memoryProtected: Parameters<ScopeStorage["commit"]>[3],
+  ): Promise<ScopeCommitResult | undefined> {
+    if (!connection.holdsLock() || !fence() || !result.removed?.length) return;
+    let durable;
+    try {
+      durable = await strictOutbox();
+    } catch {
+      return;
+    }
+    if (!fence() || !connection.holdsLock()) return;
+    const protectedRows = new Set(memoryProtected());
+    for (const entry of durable)
+      for (const key of rowKeys(entry)) protectedRows.add(key);
+    const rows = result.removed.filter(
+      ({ collection, id, parent }) =>
+        protectedRows.has(`${collection}:${id}`) ||
+        (parent !== undefined &&
+          protectedRows.has(`${parent.collection}:${parent.id}`)),
+    );
+    if (!rows.length) return;
+    const deferrals: ScopeDiskCommit["deferrals"] = {};
+    for (const { collection, id } of rows)
+      deferrals[`${collection}:${id}`] = {
+        collection,
+        id,
+        scope: input.scope,
+        reason: input.mode === "evicted" ? "evicted" : "pruned",
+      };
+    try {
+      const { epoch, principal } = await scopedEpoch(fence);
+      if (!connection.holdsLock()) return;
+      const run = requests.send(epoch, principal, "writeScopeCommit", {
+        commit: { scope: input.scope, mode: "metadata", rows, deferrals },
+        protectedRows: [],
+      });
+      const release = opts.reserve(run);
+      try {
+        await run;
+      } finally {
+        release();
+      }
+    } catch {
+      if (!fence()) return;
+    }
+    if (fence() && connection.holdsLock()) return { rows, deferrals };
+  }
+
   return {
     loadOutboxStrict: strictOutbox,
     scopeStorage: {
@@ -83,14 +140,16 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
             keys: scopeCollections,
           }),
         ]);
-        ensureScopeFence(fence);
+        ensureScopeFence(
+          () => fence() && sameEpoch(connection.activeEpoch(), epoch),
+        );
         if (!records) throw new ScopeCommitFailure("storage");
         const rows = Object.fromEntries(
           scopeCollections.map((key) => [key, result?.[key] ?? {}]),
         ) as HeldScopeRows;
         return { records, rows };
       },
-      async commit(input, fence, rowKeys, memoryProtected) {
+      async commit(input, fence, rowKeys, memoryProtected, canWriteBack) {
         const durable = await strictOutbox();
         const { epoch, principal } = await scopedEpoch(fence);
         if (!connection.holdsLock()) throw new ScopeCommitFailure("fence");
@@ -111,7 +170,20 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
         try {
           const result = await run;
           ensureScopeFence(current);
-          return result;
+          const authEpoch = auth.epoch();
+          return {
+            ...result,
+            afterApply:
+              canWriteBack &&
+              (() =>
+                recheck(
+                  input,
+                  result,
+                  () => stillCurrent(authEpoch, principal) && canWriteBack(),
+                  rowKeys,
+                  memoryProtected,
+                )),
+          };
         } catch (error) {
           if (
             error instanceof WorkerRpcError &&

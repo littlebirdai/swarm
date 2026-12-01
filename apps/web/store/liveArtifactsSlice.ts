@@ -212,83 +212,92 @@ export function createLiveArtifactsSlice(): LiveArtifactsSliceActions {
     }),
 
     // Draws nothing (livePaintHeld did): its draft is empty, so it plants no locks; it only carries the batch to the server.
-    liveSendOps: asyncAction(function (
-      this: LiveDraft,
-      _docId: string,
-      _layer: LiveLayer,
-      _ops: ArtifactOp[],
-      _clientId?: string,
-    ) {}),
+    liveSendOps: asyncAction(
+      function (
+        this: LiveDraft,
+        _docId: string,
+        _layer: LiveLayer,
+        _ops: ArtifactOp[],
+        _clientId?: string,
+      ) {},
+      { targets: (_state, id) => [`docs:${id}`] },
+    ),
 
-    applyLiveOps: asyncAction(function (
-      this: LiveDraft,
-      docId: string,
-      layer: LiveLayer,
-      ops: ArtifactOp[],
-    ) {
-      const me = this.currentUser?._id;
-      applyOpsToRows(
-        this.liveElements,
-        docId,
-        layer,
-        ops,
-        me ? `u:${me}` : undefined,
-      );
-      if (layer === "draft") {
-        const head =
-          this.liveHeads[docId] ??
-          (this.liveHeads[docId] = { _id: docId, head: 0 });
-        if (!head.draft)
-          head.draft = {
-            by: me ? `u:${me}` : "",
-            by_name: this.currentUser?.name ?? "You",
-            at: Date.now(),
-          };
-      }
-    }),
+    applyLiveOps: asyncAction(
+      function (
+        this: LiveDraft,
+        docId: string,
+        layer: LiveLayer,
+        ops: ArtifactOp[],
+      ) {
+        const me = this.currentUser?._id;
+        applyOpsToRows(
+          this.liveElements,
+          docId,
+          layer,
+          ops,
+          me ? `u:${me}` : undefined,
+        );
+        if (layer === "draft") {
+          const head =
+            this.liveHeads[docId] ??
+            (this.liveHeads[docId] = { _id: docId, head: 0 });
+          if (!head.draft)
+            head.draft = {
+              by: me ? `u:${me}` : "",
+              by_name: this.currentUser?.name ?? "You",
+              at: Date.now(),
+            };
+        }
+      },
+      { targets: (_state, id) => [`docs:${id}`] },
+    ),
 
     // Closing the draft hides its rows at once (the page overlays the draft
     // only while one is open); the server retires them and the feed drops
     // them. Rows are never deleted here: a delete would plant an exclude
     // that hides the next draft's rows for the same keys.
-    liveDraft: asyncAction(function (
-      this: LiveDraft,
-      docId: string,
-      op: "start" | "save" | "discard",
-      _draftAt?: number,
-    ) {
-      const head =
-        this.liveHeads[docId] ??
-        (this.liveHeads[docId] = { _id: docId, head: 0 });
-      const me = this.currentUser?._id;
-      if (op === "start") {
-        if (!head.draft)
-          head.draft = {
-            by: me ? `u:${me}` : "",
-            by_name: this.currentUser?.name ?? "You",
-            at: Date.now(),
-          };
-        return;
-      }
-      if (op === "save") {
-        const prefix = `${docId}|draft|`;
-        for (const id of Object.keys(this.liveElements)) {
-          if (!id.startsWith(prefix)) continue;
-          const row = this.liveElements[id];
-          const state = fromElement(row);
-          const ops: ArtifactOp[] = state.deleted
-            ? [{ k: row.key, del: true }]
-            : [
-                {
-                  k: row.key,
-                  put: { kind: state.kind, ...state.fields } as any,
-                },
-              ];
-          applyOpsToRows(this.liveElements, docId, "main", ops);
+    liveDraft: asyncAction(
+      function (
+        this: LiveDraft,
+        docId: string,
+        op: "start" | "save" | "discard",
+        _draftAt?: number,
+      ) {
+        const head =
+          this.liveHeads[docId] ??
+          (this.liveHeads[docId] = { _id: docId, head: 0 });
+        const me = this.currentUser?._id;
+        if (op === "start") {
+          if (!head.draft)
+            head.draft = {
+              by: me ? `u:${me}` : "",
+              by_name: this.currentUser?.name ?? "You",
+              at: Date.now(),
+            };
+          return;
         }
-      }
-      head.draft = null;
-    }),
+        if (op === "save") {
+          const prefix = `${docId}|draft|`;
+          for (const id of Object.keys(this.liveElements)) {
+            if (!id.startsWith(prefix)) continue;
+            const row = this.liveElements[id];
+            const state = fromElement(row);
+            const ops: ArtifactOp[] = state.deleted
+              ? [{ k: row.key, del: true }]
+              : [
+                  {
+                    k: row.key,
+                    put: { kind: state.kind, ...state.fields } as any,
+                  },
+                ];
+            applyOpsToRows(this.liveElements, docId, "main", ops);
+          }
+        }
+        head.draft = null;
+      },
+      { targets: (_state, id) => [`docs:${id}`] },
+    ),
 
     // The server has these rows as of `before`: their field locks and the include a put planted go,
     // so the next echo stands. An exclude stays (it authorizes the row's removal from disk). One pass
@@ -317,41 +326,45 @@ export function createLiveArtifactsSlice(): LiveArtifactsSliceActions {
     // Nothing to paint: the version list fills from the server.
     // The version shows in History at once: a stub at the current head, which the
     // server's row for the same revision replaces in the reader (useLiveVersions).
-    liveCheckpoint: action(function (
-      this: LiveDraft,
-      docId: string,
-      label?: string,
-    ) {
-      const rev = Number(this.liveHeads[docId]?.head ?? 0);
-      const id = `stub:${docId}:${rev}`;
-      this.liveVersions[id] = {
-        _id: id,
-        doc_id: docId,
-        rev,
-        label: label?.trim() || "Saved version",
-        reason: "manual",
-        by: this.currentUser?._id ? `u:${this.currentUser._id}` : "",
-        by_name: this.currentUser?.name ?? "You",
-        at: Date.now(),
-        stub: true,
-      };
-    }),
+    liveCheckpoint: action(
+      function (this: LiveDraft, docId: string, label?: string) {
+        const rev = Number(this.liveHeads[docId]?.head ?? 0);
+        const id = `stub:${docId}:${rev}`;
+        this.liveVersions[id] = {
+          _id: id,
+          doc_id: docId,
+          rev,
+          label: label?.trim() || "Saved version",
+          reason: "manual",
+          by: this.currentUser?._id ? `u:${this.currentUser._id}` : "",
+          by_name: this.currentUser?.name ?? "You",
+          at: Date.now(),
+          stub: true,
+        };
+      },
+      { targets: (_state, id) => [`docs:${id}`] },
+    ),
 
-    liveSetEditAccess: action(function (
-      this: LiveDraft,
-      docId: string,
-      edit: "team" | "owners",
-      editors: string[],
-    ) {
-      const head =
-        this.liveHeads[docId] ??
-        (this.liveHeads[docId] = { _id: docId, head: 0 });
-      head.edit = edit;
-      head.editors = editors;
-    }),
+    liveSetEditAccess: action(
+      function (
+        this: LiveDraft,
+        docId: string,
+        edit: "team" | "owners",
+        editors: string[],
+      ) {
+        const head =
+          this.liveHeads[docId] ??
+          (this.liveHeads[docId] = { _id: docId, head: 0 });
+        head.edit = edit;
+        head.editors = editors;
+      },
+      { targets: (_state, id) => [`docs:${id}`] },
+    ),
 
     // Nothing to paint: the owner's notification is the whole effect.
-    liveAskToEdit: asyncAction(function (this: LiveDraft, _docId: string) {}),
+    liveAskToEdit: asyncAction(function (this: LiveDraft, _docId: string) {}, {
+      targets: (_state, id) => [`docs:${id}`],
+    }),
   };
   return impl as unknown as LiveArtifactsSliceActions;
 }

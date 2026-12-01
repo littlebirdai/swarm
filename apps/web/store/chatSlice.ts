@@ -1538,55 +1538,61 @@ export function createChatSlice(set: any, get: any): ChatSliceImpl {
     // stub lands in the page's embedded comment list immediately; the server
     // row (artifacts.submitComments via the addPageComment side effect) echoes
     // the client_id and supersedes it in the next listMine push.
-    addPageComment: action(function (
-      this: ChatDraft,
-      o: {
-        artifactId: string;
-        text: string;
-        parentId?: string;
-        clientId: string;
+    addPageComment: action(
+      function (
+        this: ChatDraft,
+        o: {
+          artifactId: string;
+          text: string;
+          parentId?: string;
+          clientId: string;
+        },
+      ) {
+        const page = this.pageThreads[o.artifactId];
+        const text = o.text.trim();
+        if (!page || !text) return;
+        const me = (this as any).currentUser as
+          | { _id?: string; name?: string; github_avatar_url?: string }
+          | undefined;
+        const stub: PageCommentRow = {
+          _id: `pagecmtstub-${o.clientId}`,
+          artifact_id: o.artifactId,
+          author_name: me?.name ?? "You",
+          author_user_id: me?._id ? String(me._id) : undefined,
+          author_avatar: me?.github_avatar_url,
+          parent_comment_id: o.parentId,
+          client_id: o.clientId,
+          text,
+          version: 0,
+          status: "open",
+          created_at: Date.now(),
+        };
+        page.comments = [...page.comments, stub];
+        page.updated_at = stub.created_at;
+        const row = this.threadInbox[threadRowId("page", o.artifactId)];
+        if (row) {
+          row.last_activity_at = stub.created_at;
+          row.last_read_at = stub.created_at;
+          row.updated_at = stub.created_at;
+        }
       },
-    ) {
-      const page = this.pageThreads[o.artifactId];
-      const text = o.text.trim();
-      if (!page || !text) return;
-      const me = (this as any).currentUser as
-        | { _id?: string; name?: string; github_avatar_url?: string }
-        | undefined;
-      const stub: PageCommentRow = {
-        _id: `pagecmtstub-${o.clientId}`,
-        artifact_id: o.artifactId,
-        author_name: me?.name ?? "You",
-        author_user_id: me?._id ? String(me._id) : undefined,
-        author_avatar: me?.github_avatar_url,
-        parent_comment_id: o.parentId,
-        client_id: o.clientId,
-        text,
-        version: 0,
-        status: "open",
-        created_at: Date.now(),
-      };
-      page.comments = [...page.comments, stub];
-      page.updated_at = stub.created_at;
-      const row = this.threadInbox[threadRowId("page", o.artifactId)];
-      if (row) {
-        row.last_activity_at = stub.created_at;
-        row.last_read_at = stub.created_at;
-        row.updated_at = stub.created_at;
-      }
-    }),
+      { targets: (_state, input) => [`docs:${input.artifactId}`] },
+    ),
 
-    resolvePageComment: action(function (
-      this: ChatDraft,
-      artifactId: string,
-      commentId: string,
-      resolved: boolean,
-    ) {
-      const c = this.pageThreads[artifactId]?.comments.find(
-        (x) => x._id === commentId,
-      );
-      if (c) c.status = resolved ? "resolved" : "open";
-    }),
+    resolvePageComment: action(
+      function (
+        this: ChatDraft,
+        artifactId: string,
+        commentId: string,
+        resolved: boolean,
+      ) {
+        const c = this.pageThreads[artifactId]?.comments.find(
+          (x) => x._id === commentId,
+        );
+        if (c) c.status = resolved ? "resolved" : "open";
+      },
+      { targets: (_state, id) => [`docs:${id}`] },
+    ),
 
     updateChatChannel: action(function (
       this: ChatDraft,

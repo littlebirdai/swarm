@@ -78,7 +78,11 @@ test("a cold project prunes the settled full set and records the floor stamp aft
   });
   try {
     await catchUp(convex, undefined, { scopes: [scope] });
-    expect(calls).toEqual(["syncLog:getHeads", "syncLog:scopeSnapshot", "syncLog:scopeSettle"]);
+    expect(calls).toEqual([
+      "syncLog:getHeads",
+      "syncLog:scopeSnapshot",
+      "syncLog:scopeSettle",
+    ]);
     expect(state().scopeRecords.cursors[scope]?.position).toBe(42);
     expect(state().scopeMachine[scope].state).toBe("live");
     expect(state().syncLogScopeStamps[scope]).toBeDefined();
@@ -113,11 +117,12 @@ test("unauthenticated by-ID reads park deletion without clearing a cursor", asyn
   } as any);
   const convex = client((name) => {
     if (name === "syncLog:getHeads") return { a: 1, v: 1, h: [[6, 0]] };
-    if (name === "syncLog:getRange") return {
-      actions: [{ op: "delete", entity_type: "tasks", entity_id: old }],
-      nextFrom: 6,
-      hasMore: false,
-    };
+    if (name === "syncLog:getRange")
+      return {
+        actions: [{ op: "delete", entity_type: "tasks", entity_id: old }],
+        nextFrom: 6,
+        hasMore: false,
+      };
     return { status: "unauthenticated" };
   });
   try {

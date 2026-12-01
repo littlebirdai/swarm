@@ -84,7 +84,7 @@ test("useSyncChangeFeed always runs scoped without flag and revokes unauthorized
       backend.set(api.syncLog.getHeads, ({ scopes }) => ({
         a: 1 as const,
         v: 1,
-        h: scopes.map((): [number, number] => [1, 0]),
+        h: scopes.map((): [number, number] => [0, 0]),
       }));
       backend.set(api.syncLog.getRange, {
         actions: [],
@@ -105,9 +105,9 @@ test("useSyncChangeFeed always runs scoped without flag and revokes unauthorized
   }
   const nonTeamId = cid("non-team-task");
   useInboxStore.setState({
-    syncMeta: { "synclog:v1:project:p1": { cursor: 1 } },
     tasks: { [nonTeamId]: { _id: nonTeamId, home_scope: "project:p1" } },
   } as any);
+  setScopeCursor(useInboxStore.getState(), "project:p1", 1);
   backend.set(api.syncLog.getRange, {
     actions: [],
     nextFrom: 1,
@@ -123,7 +123,7 @@ test("useSyncChangeFeed always runs scoped without flag and revokes unauthorized
     );
   });
   expect(
-    useInboxStore.getState().syncMeta["synclog:v1:project:p1"],
+    useInboxStore.getState().scopeRecords.cursors["project:p1"],
   ).toBeUndefined();
   expect(useInboxStore.getState().tasks[nonTeamId]).toBeUndefined();
 });
@@ -156,14 +156,12 @@ test("team bootstrap floor opens when dir:<teamId> is stamped", async () => {
           syncRole: "host",
           clientStateInitialized: true,
           scopeSubscriptions: initialScopeSubscriptionState(),
-          syncMeta: {
-            "synclog:v1:user:viewer": { cursor: 1 },
-            "synclog:v1:dir:team1": { cursor: 1 },
-          },
           syncLogScopeStamps: {},
         } as any);
         state.syncTable("currentUser", { _id: "viewer" });
         state.syncTable("teams", [{ _id: "team1" }]);
+        setScopeCursor(state, "user:viewer", 1);
+        setScopeCursor(state, "dir:team1", 1);
         backend.set(api.syncLog.getHeads, ({ scopes }) => ({
           a: 1 as const,
           v: 1,
@@ -351,7 +349,7 @@ test("chunks head subscriptions by 16, wakes dirty chunk, and sweeps chunk with 
   }
 });
 
-test("grace expires on visible window after 60 s, evicts without excludes, and handles follower views", async () => {
+test("grace expires on a visible window after 60 s and handles follower views", async () => {
   const tView = cid("tview");
   const tUser = cid("tuser");
   const { backend, clock, store } = await mountWeb(<ScopeHookProbe />, {
@@ -426,7 +424,7 @@ test("grace expires on visible window after 60 s, evicts without excludes, and h
   expect(
     store.getState().scopeSubscriptions.active["project:p-view"],
   ).toBeUndefined();
-  expect(store.getState().tasks[tView]).toBeUndefined();
+  expect(store.getState().tasks[tView]).toBeDefined();
   expect(store.getState().pending[`tasks:${tView}`]).toBeUndefined();
   expect(store.getState().tasks[tUser]).toBeDefined();
 

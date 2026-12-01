@@ -61,6 +61,7 @@ export type ScopeSnapshotPage = {
 };
 
 export type ScopeLogAction = {
+  position?: number;
   entity_type: string;
   entity_id: string;
   op: string;

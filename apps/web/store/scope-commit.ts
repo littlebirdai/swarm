@@ -41,6 +41,7 @@ export type ScopeDiskCommit = {
   cursor?: ScopeCursor | null;
   tombstone?: ScopeTombstone | null;
   rows: ScopedCommitRow[];
+  claims?: { viewer: string; subscribed: string[] };
   deferrals?: Record<string, ScopeDeferral | null>;
 };
 
@@ -92,7 +93,7 @@ export function splitProtectedRemovals(
       };
     } else {
       rows.push(row);
-      deferrals[key] = null;
+      if (!Object.hasOwn(deferrals, key)) deferrals[key] = null;
     }
   }
   return { rows, deferrals };
@@ -123,7 +124,10 @@ export function decodeScopeRecords(
   return records;
 }
 
-export type ScopeCommitResult = ReturnType<typeof splitProtectedRemovals>;
+export type ScopeCommitResult = ReturnType<typeof splitProtectedRemovals> & {
+  removed?: ScopedCommitRow[];
+  afterApply?(): Promise<ScopeCommitResult | undefined>;
+};
 
 export type ScopeCommitContext = {
   current(): boolean;
@@ -133,6 +137,7 @@ export type ScopeCommitContext = {
     input: ScopeDiskCommit,
     fence: () => boolean,
   ): Promise<ScopeCommitResult>;
+  applyRecheck?(result: ScopeCommitResult): void;
   apply(result: ScopeCommitResult): void;
   refreshDeferrals?(keys: readonly string[]): void;
   holdTee?(): () => void;
@@ -147,7 +152,7 @@ export function createScopeCommitQueue() {
       const persisted = context.canPersist();
       const release = persisted ? context.holdTee?.() : undefined;
       try {
-        const result = persisted
+        const result: ScopeCommitResult = persisted
           ? await context.write(
               input,
               () => context.current() && context.canPersist(),
@@ -157,8 +162,13 @@ export function createScopeCommitQueue() {
         if (persisted && !context.canPersist())
           throw new ScopeCommitFailure("fence");
         context.apply(result);
+        const rechecked = await result.afterApply?.();
+        if (rechecked) context.applyRecheck?.(rechecked);
         const protectedRows = context.readProtection();
-        const released = Object.entries(result.deferrals)
+        const released = Object.entries({
+          ...result.deferrals,
+          ...rechecked?.deferrals,
+        })
           .filter(([key, value]) => value !== null && !protectedRows.has(key))
           .map(([key]) => key);
         if (released.length > 0) context.refreshDeferrals?.(released);

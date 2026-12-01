@@ -33,6 +33,7 @@ export type ScopeReplicaWrite = {
   next: ScopeEntry;
   disk: ScopeDiskCommit;
   changes: ScopeCommitResult;
+  broadcast?: boolean;
 };
 
 type ScopeReplicaPorts = {
@@ -138,7 +139,7 @@ export function createScopeReplicaRuntime(
       write: ports.write,
       apply(changes) {
         const next = transitionScope(entry(scope), event);
-        if (ports.canPersist()) ports.publish?.(scopeRemovedUpdates(disk));
+        ports.publish?.(scopeRemovedUpdates(disk));
         ports.apply({ scope, next, disk, changes });
         if (
           "attempt" in event &&
@@ -148,9 +149,18 @@ export function createScopeReplicaRuntime(
         )
           freshness.record(disk.rows.map(scopeRowKey), event.attempt);
       },
+      applyRecheck(changes) {
+        if (!ports.current() || entry(scope).tombstoned) return;
+        ports.apply({
+          scope,
+          next: entry(scope),
+          disk: { scope, mode: "metadata", rows: changes.rows },
+          changes,
+        });
+      },
       refreshDeferrals: ports.refreshDeferrals,
     });
-    if (disk.cursor !== undefined && ports.canPersist() && ports.current())
+    if (disk.cursor !== undefined && ports.current())
       ports.publish?.([
         {
           key: "scopeCursors",
@@ -177,6 +187,7 @@ export function createScopeReplicaRuntime(
       mode: event === "EVICT" ? "evicted" : "revoked",
       cursor: null,
       rows: scopeRemovalRows(ports.rows(), scope, subscribed(), ports.viewer()),
+      claims: { viewer: ports.viewer(), subscribed: [...subscribed()] },
       ...(next.tombstoned
         ? { tombstone: { denyUntil: next.denyUntil, teamId: next.teamId } }
         : {}),

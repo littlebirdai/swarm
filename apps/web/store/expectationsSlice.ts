@@ -134,36 +134,38 @@ export function createExpectationsSlice(
   answerCard: AnswerCard,
 ): ExpectationsSliceActions {
   return {
-    editExpectations: action(function (
-      this: any,
-      projectId: string,
-      edit: PersonEdit,
-    ) {
-      const row = this.projectExpectations?.[projectId] as
-        | ProjectExpectationsRow
-        | undefined;
-      const me = String(this.currentUser?._id ?? "");
-      if (row && me) paintPersonEdit(row, edit, me, Date.now());
-    }) as ExpectationsSliceActions["editExpectations"],
-    resolveExpectationProposal: action(function (
-      this: any,
-      projectId: string,
-      proposal: string,
-      verdict: "apply" | "drop",
-    ) {
-      const row = this.projectExpectations?.[projectId] as
-        | ProjectExpectationsRow
-        | undefined;
-      const card = row
-        ? paintResolve(row, proposal, verdict, Date.now())
-        : undefined;
-      // The answer that does it, by its verb: the asking session wrote the answers (proposalAnswerIndex).
-      const decision = card ? this.sessionDecisions?.[card] : undefined;
-      const index =
-        decision?.status === "pending"
-          ? proposalAnswerIndex(decision.options ?? [], verdict)
-          : -1;
-      if (card && index >= 0) answerCard(this, card, { index });
-    }) as ExpectationsSliceActions["resolveExpectationProposal"],
+    editExpectations: action(
+      function (this: any, projectId: string, edit: PersonEdit) {
+        const row = this.projectExpectations?.[projectId] as
+          | ProjectExpectationsRow
+          | undefined;
+        const me = String(this.currentUser?._id ?? "");
+        if (row && me) paintPersonEdit(row, edit, me, Date.now());
+      },
+      { targets: (_state, id) => [`projects:${id}`] },
+    ) as ExpectationsSliceActions["editExpectations"],
+    resolveExpectationProposal: action(
+      function (
+        this: any,
+        projectId: string,
+        proposal: string,
+        verdict: "apply" | "drop",
+      ) {
+        const row = this.projectExpectations?.[projectId] as
+          | ProjectExpectationsRow
+          | undefined;
+        const card = row
+          ? paintResolve(row, proposal, verdict, Date.now())
+          : undefined;
+        // The answer that does it, by its verb: the asking session wrote the answers (proposalAnswerIndex).
+        const decision = card ? this.sessionDecisions?.[card] : undefined;
+        const index =
+          decision?.status === "pending"
+            ? proposalAnswerIndex(decision.options ?? [], verdict)
+            : -1;
+        if (card && index >= 0) answerCard(this, card, { index });
+      },
+      { targets: (_state, id) => [`projects:${id}`] },
+    ) as ExpectationsSliceActions["resolveExpectationProposal"],
   };
 }

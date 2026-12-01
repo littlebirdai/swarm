@@ -1,6 +1,6 @@
-import { scopeReplicationHost } from "./sync-replication";
+import { scopeCollections } from "./scope-replay-rows";
 import { forgetUndoRows, sync, type ReplicationUpdate } from "@platform/engine";
-import type { InboxStoreState } from "./inboxStore";
+import type { InboxStoreState, SyncOpts } from "./inboxStore";
 import { applyingScopeRows } from "./scope-write-context";
 import { withCacheEvictions } from "./cache-eviction";
 import {
@@ -16,6 +16,7 @@ import {
 import type { ScopeCursor } from "./scope-commit";
 import {
   applyReplicatedScopeRemoval,
+  applyReplicatedScopeState,
   applyScopeReplay,
   applyScopeCursors,
   createScopeRecords,
@@ -25,7 +26,15 @@ import {
 import type { ScopeReplicaWrite } from "./scope-replica-runtime";
 import type { ScopeEntry } from "./scope-sync-state";
 
-export function createScopeReplayActions(get: () => InboxStoreState) {
+export function createScopeReplayActions(
+  get: () => InboxStoreState,
+  applyRows: (
+    this: InboxStoreState,
+    key: string,
+    rows: unknown[],
+    opts?: SyncOpts,
+  ) => void,
+) {
   return {
     scopeMachine: {},
     removedRows: {},
@@ -41,13 +50,18 @@ export function createScopeReplayActions(get: () => InboxStoreState) {
     closeRemovedScopeRow: sync(function (this: InboxStoreState, key: string) {
       closeRemoved(this.removedRows, removedRowsWindowId(), key);
     }),
-    adoptScopeReplica: sync(function (
+    _adoptScopeReplica: sync(function (
       this: InboxStoreState,
       disk: ScopeReplicaDisk,
     ) {
       const replica = adoptScopeReplica(this, disk, get() as any);
       restoreScopeReplay(this, replica.records, replica.machine);
     }),
+    adoptScopeReplica(disk: ScopeReplicaDisk) {
+      applyingScopeRows(new Set(scopeCollections), () =>
+        get()._adoptScopeReplica(disk),
+      );
+    },
     applyReplicatedScopeCursors: sync(function (
       this: InboxStoreState,
       changes: Record<string, ScopeCursor | null>,
@@ -66,13 +80,15 @@ export function createScopeReplayActions(get: () => InboxStoreState) {
       this: InboxStoreState,
       machine: Record<string, ScopeEntry>,
     ) {
-      restoreScopeReplay(this, this.scopeRecords, machine);
+      applyReplicatedScopeState(this, machine);
     }),
     _commitScopeReplay: sync(function (
       this: InboxStoreState,
       write: ScopeReplicaWrite,
     ) {
-      applyScopeReplay(this, write);
+      applyScopeReplay(this, write, (key, rows) =>
+        applyRows.call(this, key, rows, { isDelta: true }),
+      );
     }),
     applyScopeReplay(write: ScopeReplicaWrite) {
       const state = get();
@@ -84,7 +100,7 @@ export function createScopeReplayActions(get: () => InboxStoreState) {
           : [];
       });
       applyingScopeRows(keys, () => {
-        if (scopeReplicationHost(String(state.currentUser?._id ?? "")))
+        if (write.broadcast)
           withCacheEvictions(removals, () => state._commitScopeReplay(write));
         else state._commitScopeReplay(write);
       });

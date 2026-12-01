@@ -151,15 +151,6 @@ import {
   type RegisteredCollectionSlots,
 } from "./clientSyncRegistry";
 
-// Sync-log cursor key (docs/architecture/sync-log-migration.md D7). ONE
-// definition — the applier (useSyncChangeFeed) persists cursors under it and
-// stampSyncAck's immediate-retire branch reads it; a second spelling would
-// silently break the retire race it exists for.
-const SYNC_LOG_META_PREFIX = "synclog:v1:";
-export function syncLogScopeMetaKey(scopeKey: string): string {
-  return `${SYNC_LOG_META_PREFIX}${scopeKey}`;
-}
-
 // Reverse of the registry's storeKey→server-table dispatch map, for stamping
 // sync-log acks onto the pending entries a dispatched patch created (one server
 // table can back several store keys — conversations backs both `sessions` and
@@ -9946,6 +9937,332 @@ const decisionDeps = (get: any): DecisionsSliceDeps => ({
   },
 });
 
+function applyIncomingSyncRows(
+  this: Draft,
+  field: string,
+  incoming: any,
+  opts?: SyncOpts,
+) {
+  if (!incoming && incoming !== 0) return;
+  const config = SYNC_REGISTRY[field]
+    ? { ...SYNC_REGISTRY[field], ...opts }
+    : opts || {};
+  const kind = config.kind ?? "collection";
+  const base = (isDraft(this) ? original(this) : this) as any;
+
+  // A local-first list or singleton holds what an action locked over the push
+  // (applyShapeLocks); a retired lock leaves the pending map.
+  const holdLocks = (value: any, shape: "list" | "singleton") => {
+    const out = applyShapeLocks(
+      field,
+      shape,
+      value,
+      base.pending ?? {},
+      base[field],
+      { rowKey: config.rowKey, altKey: config.altKey },
+    );
+    if (out.pending !== base.pending) (this as any).pending = out.pending;
+    return out.value;
+  };
+
+  if (kind === "scalar" || kind === "list") {
+    if (config.normalize) incoming = config.normalize(incoming, this);
+    if (kind === "list") incoming = holdLocks(incoming, "list");
+    // No-op re-pushes are common — a list-kind subscription re-emits on any
+    // read-set change (teamMembers was measured re-pushing ~every 2s on
+    // presence heartbeats) — and a wholesale assign registers as a change:
+    // every subscriber wakes and the persistence layer re-puts the whole meta
+    // blob to IDB. Bail when the payload is value-identical. Skipped when a
+    // transform/extra is registered (bookmarks reconciles local pending state
+    // even against an identical payload). These lists are small rosters, so
+    // the JSON compare is far cheaper than the wake + IDB put it avoids.
+    if (!config.transform && !config.extra) {
+      const current = base[field];
+      if (Object.is(current, incoming)) return;
+      if (
+        kind === "list" &&
+        Array.isArray(current) &&
+        Array.isArray(incoming) &&
+        JSON.stringify(current) === JSON.stringify(incoming)
+      )
+        return;
+    }
+    (this as any)[field] = incoming;
+    if (config.transform) config.transform(this, incoming, incoming, false);
+    if (config.extra) Object.assign(this, config.extra);
+    return;
+  }
+
+  if (kind === "singleton") {
+    if (config.normalize) incoming = config.normalize(incoming, this);
+    // Before the no-op bail, so an echo retires its lock even when the push
+    // changes nothing on screen.
+    incoming = holdLocks(incoming, "singleton");
+    const local = (this as any)[field];
+    const comparable = base[field];
+    const initKey = `${field}Initialized`;
+    const initialized = (this as any)[initKey] ?? false;
+    // Same no-op bail as list-kind above: currentUser re-pushes on every
+    // users-doc heartbeat (last_seen), and each accepted push is a new object
+    // identity that wakes every subscriber. `local &&` keeps the first real
+    // write landing (and setting the init flag below) unconditionally.
+    if (
+      !config.transform &&
+      !config.merge &&
+      !config.extra &&
+      comparable &&
+      incoming &&
+      JSON.stringify(comparable) === JSON.stringify(incoming)
+    ) {
+      return;
+    }
+    const result = config.merge
+      ? applyMerge(
+          isDraft(local) ? current(local) : local,
+          incoming,
+          config.merge,
+          initialized,
+        )
+      : incoming;
+    (this as any)[field] = result;
+    if (config.transform)
+      config.transform(this, (this as any)[field], incoming, initialized);
+    if (initKey in this) (this as any)[initKey] = true;
+    if (config.extra) Object.assign(this, config.extra);
+    return;
+  }
+
+  // collection
+  // A non-array here is a broken contract, not data: a field renamed out of
+  // the registry while a stale feeder still pushes its old scalar (an HMR
+  // batch re-ran the old useChatSync against the new registry and sent
+  // `chatThreadUnread: 0` down this path), or a server shape change inside
+  // a deploy window. Drop the push and keep the cached rows — throwing here
+  // unmounted the whole DashboardSyncEffects boundary, which stops EVERY
+  // feeder, not just the bad one.
+  if (!Array.isArray(incoming)) {
+    if (process.env.NODE_ENV !== "production") {
+      console.error(
+        `[sync] ${field}: collection push is not an array (${typeof incoming}); dropped`,
+      );
+    }
+    return;
+  }
+  // Read the previous collection and pending map from the BASE state, not
+  // through the draft: applySyncTable walks every row of prev, and each read
+  // through the mutative proxy allocates a child draft (a 14k-row docs
+  // collection × every crawl page made this the top idle cost). The
+  // decision is made on plain objects; only the final assignment touches the
+  // draft.
+  const prevCollection = base[field] || {};
+  if (config.normalize) incoming = config.normalize(incoming, base);
+  // Single-writer enforcement (sync-convergence C1): stamp fields never land
+  // on a row, whichever channel delivered it. Copy-on-write per row so an
+  // untouched payload keeps its identities.
+  if (config.stripFields?.length) {
+    incoming = (incoming as any[]).map((r: any) => {
+      let out = r;
+      for (const f of config.stripFields!) {
+        if (out[f] !== undefined) {
+          if (out === r) out = { ...r };
+          delete out[f];
+        }
+      }
+      return out;
+    });
+  }
+  let { table, pending } = applySyncTable(
+    field,
+    incoming,
+    base.pending,
+    prevCollection,
+    config.isDelta ||
+      config.ignoreFields ||
+      config.deepFields ||
+      config.preserveFields ||
+      config.pruneAbsentScope
+      ? {
+          isDelta: config.isDelta,
+          ignoreFields: config.ignoreFields,
+          deepFields: config.deepFields as string[] | undefined,
+          preserveFields: config.preserveFields,
+          pruneAbsentScope: config.pruneAbsentScope,
+        }
+      : undefined,
+  );
+
+  if (config.altKey) {
+    // applySyncTable hands back the BASE table/pending objects when a push
+    // changed nothing. The rekey below mutates in place, so copy on first
+    // write — never touch base state, and keep the untouched identity (no
+    // subscriber wake) when no stub matched.
+    const mutTable = () => {
+      if (table === prevCollection) table = { ...table };
+      return table;
+    };
+    const mutPending = () => {
+      if (pending === base.pending) pending = { ...pending };
+      return pending;
+    };
+    const incomingByAlt = new Map(
+      (incoming as any[]).map((r: any) => [r[config.altKey!], r]),
+    );
+    for (const oldId in prevCollection) {
+      if (isConvexId(oldId)) continue;
+      const old = prevCollection[oldId];
+      const match = incomingByAlt.get((old as any)[config.altKey!] || oldId);
+      if (match) {
+        const launchReconfigure =
+          field === "sessions" ? pendingLaunchReconfigure(old) : null;
+        rekeyId(this, oldId, match._id);
+        rekeyPending(mutPending(), oldId, match._id);
+        if (oldId !== match._id && table[oldId]) {
+          mutTable();
+          if (!table[match._id]) {
+            table[match._id] = { ...(table[oldId] as any), _id: match._id };
+          } else if (config.preserveFields) {
+            // applySyncTable can only preserve an overlay field when prev and
+            // incoming share an id. An alt-key match is the stub→real case:
+            // carry those same local-only fields across before discarding the
+            // old row, or a reload-time rekey drops durable post-create intent.
+            for (const field of config.preserveFields) {
+              if (
+                (table[match._id] as any)[field] == null &&
+                (table[oldId] as any)[field] != null
+              ) {
+                table[match._id] = {
+                  ...(table[match._id] as any),
+                  [field]: (table[oldId] as any)[field],
+                };
+              }
+            }
+          }
+          delete table[oldId];
+        }
+        // Reapply field overrides that applySyncTable missed (it ran
+        // before the pending entries were rekeyed to the new ID).
+        const fp = `${field}:${match._id}:`;
+        for (const [key, entry] of Object.entries(pending)) {
+          if (entry.type !== "field" || !key.startsWith(fp)) continue;
+          if (table[match._id]) {
+            mutTable()[match._id] = {
+              ...(table[match._id] as any),
+              [key.slice(fp.length)]: entry.value,
+            };
+          }
+        }
+        if (field === "sessions" && isConvexId(match._id)) {
+          // sync() commits after this recipe returns. A timer makes the
+          // continuation observe the rekeyed store and keeps dispatch out of
+          // the incoming-data transaction itself.
+          scheduleResolvedSessionContinuations(match._id, launchReconfigure);
+        }
+        if (field === "chatChannels" && isConvexId(match._id)) {
+          scheduleResolvedChatChannelSends(match._id);
+        }
+        if (field === "buckets" && isConvexId(match._id)) {
+          setTimeout(
+            () => useInboxStore.getState().resumePostCreateSessionIntents(),
+            0,
+          );
+        }
+      } else if (!table[oldId]) {
+        mutTable()[oldId] = old as any;
+      }
+    }
+  }
+
+  if (config.keepSelected) {
+    const selectedId = (this as any)[config.keepSelected];
+    if (selectedId && !table[selectedId] && prevCollection[selectedId]) {
+      // table !== prevCollection here (prev has the row, table doesn't).
+      table[selectedId] = prevCollection[selectedId];
+    }
+  }
+
+  // A non-delta push is the server's complete set. Record it BEFORE the no-op
+  // bail (an empty or unchanged snapshot has still landed): the rows it
+  // dropped may now leave disk too, and boot hydration must not merge cached
+  // rows back under it. See durableDeletes / cacheFloorUnderSnapshot.
+  if (!config.isDelta) {
+    noteSnapshotSync(
+      field,
+      (incoming as any[]).map((r: any) => String(r._id)),
+      table === prevCollection
+        ? []
+        : Object.keys(prevCollection).filter((id) => !table[id]),
+    );
+  }
+
+  // No-op push: nothing to commit. Decided by ROW IDENTITY — applySyncTable
+  // hands back the previous row object whenever nothing it compares changed
+  // — never by `updated_at` alone: a table whose rows carry no updated_at
+  // (agent_tasks) made every push after the first look identical
+  // (undefined === undefined) and silently dropped real changes. And the
+  // pending map must land even when the rows didn't: an echo that CLEARS a
+  // local-first field protection changes pending, not the table.
+  if (
+    !config.altKey &&
+    !config.extra &&
+    !config.transform &&
+    base.pending === pending
+  ) {
+    if (table === prevCollection) return;
+    if (prevCollection) {
+      const newKeys = Object.keys(table);
+      if (
+        newKeys.length === Object.keys(prevCollection).length &&
+        newKeys.every((k) => prevCollection[k] === table[k])
+      ) {
+        return;
+      }
+    }
+  }
+
+  // Quiescence clock for the digest compare (sync-convergence C6): a row
+  // channel COMMITTED a change, so the replica is mid catch-up until it
+  // settles. Stamped here, past the no-op bail above, because a busy account
+  // re-pushes the sessions channel every few seconds (liveness heartbeats
+  // re-emit the live window; facts are stripped from this channel, so those
+  // pushes are value-identical) and a value-identical push is not catch-up
+  // — stamping it kept the compare gated on not_quiescent forever. Decided
+  // by IDENTITY, like the no-op bail: applySyncTable hands back the previous
+  // table and pending objects when nothing it compares changed (the sessions
+  // channel registers a transform, so it never reaches that bail).
+  if (
+    SYNC_ACTIVITY_FIELDS.has(field) &&
+    (base[field] !== table || base.pending !== (pending as any))
+  )
+    noteSyncApply();
+  // applySyncTable returns the PREVIOUS table/pending objects untouched when
+  // a push changed nothing (whole-collection identity reuse) — skip the draft
+  // writes so a no-op sync produces no commit at all.
+  if (base[field] !== table) (this as any)[field] = Object.freeze(table);
+  if (base.pending !== (pending as any)) this.pending = pending as any;
+  if (field === "sessions")
+    this.pending = applyHeldOverlayFacts(
+      this.sessions as Record<string, unknown>,
+      this.pending,
+    );
+  if (field === "bucketAssignments") {
+    for (const row of Object.values(table) as BucketAssignmentItem[]) {
+      if (!isConvexId(String(row._id))) continue;
+      const clear = (session: any) => {
+        // A real assignment row (including an explicit unfile tombstone or a
+        // different bucket selected later) supersedes the one-shot marker.
+        if (session?._postCreateBucketId) {
+          delete session._postCreateBucketId;
+        }
+      };
+      clear(this.sessions[row.conversation_id]);
+      clear(this.conversations[row.conversation_id]);
+    }
+  }
+  if (config.transform)
+    config.transform(this, table, incoming, false, prevCollection);
+  if (config.extra) Object.assign(this, config.extra);
+}
+
 const inboxStoreConfig = (set: any, get: any) => ({
   // -- Initial state --
   // Every registered collection starts as {} by registration alone; explicit
@@ -10505,31 +10822,34 @@ const inboxStoreConfig = (set: any, get: any) => ({
     delete (this.foreignTriggers as any)[taskId];
   }),
   // The stub the server row supersedes through the agentTasks altKey (client_key).
-  addProjectSource: action(function (
-    this: Draft,
-    projectId: string,
-    source: { channel_id?: string; event?: string; title: string },
-    clientKey: string,
-  ) {
-    const event_type = source.channel_id ? "chat_message" : source.event!;
-    (this.agentTasks as any)[clientKey] = {
-      _id: clientKey,
-      client_key: clientKey,
-      project_id: projectId,
-      title: source.title,
-      prompt: "",
-      schedule_type: "event",
-      event_filter: {
-        event_type,
-        ...(source.channel_id ? { channel_id: source.channel_id } : {}),
-      },
-      status: "scheduled",
-      mode: "apply",
-      retry_count: 0,
-      run_count: 0,
-      created_at: Date.now(),
-    };
-  }),
+  addProjectSource: action(
+    function (
+      this: Draft,
+      projectId: string,
+      source: { channel_id?: string; event?: string; title: string },
+      clientKey: string,
+    ) {
+      const event_type = source.channel_id ? "chat_message" : source.event!;
+      (this.agentTasks as any)[clientKey] = {
+        _id: clientKey,
+        client_key: clientKey,
+        project_id: projectId,
+        title: source.title,
+        prompt: "",
+        schedule_type: "event",
+        event_filter: {
+          event_type,
+          ...(source.channel_id ? { channel_id: source.channel_id } : {}),
+        },
+        status: "scheduled",
+        mode: "apply",
+        retry_count: 0,
+        run_count: 0,
+        created_at: Date.now(),
+      };
+    },
+    { targets: (_state, id) => [`projects:${id}`] },
+  ),
   stopHostedTurn: action(function (this: Draft, conversationId: string) {
     const row = (this.sessions as any)[conversationId];
     if (row) row.agent_status = "idle";
@@ -11204,7 +11524,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     dropTeamFeedCacheIn(this, teamId);
   }),
 
-  ...createScopeReplayActions(get),
+  ...createScopeReplayActions(get, applyIncomingSyncRows),
   ...createScopeSubscriptionSlice(sync),
 
   // Drop a syncMeta key outright (recordSyncMeta only advances). Used for log
@@ -12865,331 +13185,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     });
   },
 
-  applySyncTableRows: sync(function (
-    this: Draft,
-    field: string,
-    incoming: any,
-    opts?: SyncOpts,
-  ) {
-    if (!incoming && incoming !== 0) return;
-    const config = SYNC_REGISTRY[field]
-      ? { ...SYNC_REGISTRY[field], ...opts }
-      : opts || {};
-    const kind = config.kind ?? "collection";
-    const base = (isDraft(this) ? original(this) : this) as any;
-
-    // A local-first list or singleton holds what an action locked over the push
-    // (applyShapeLocks); a retired lock leaves the pending map.
-    const holdLocks = (value: any, shape: "list" | "singleton") => {
-      const out = applyShapeLocks(
-        field,
-        shape,
-        value,
-        base.pending ?? {},
-        base[field],
-        { rowKey: config.rowKey, altKey: config.altKey },
-      );
-      if (out.pending !== base.pending) (this as any).pending = out.pending;
-      return out.value;
-    };
-
-    if (kind === "scalar" || kind === "list") {
-      if (config.normalize) incoming = config.normalize(incoming, this);
-      if (kind === "list") incoming = holdLocks(incoming, "list");
-      // No-op re-pushes are common — a list-kind subscription re-emits on any
-      // read-set change (teamMembers was measured re-pushing ~every 2s on
-      // presence heartbeats) — and a wholesale assign registers as a change:
-      // every subscriber wakes and the persistence layer re-puts the whole meta
-      // blob to IDB. Bail when the payload is value-identical. Skipped when a
-      // transform/extra is registered (bookmarks reconciles local pending state
-      // even against an identical payload). These lists are small rosters, so
-      // the JSON compare is far cheaper than the wake + IDB put it avoids.
-      if (!config.transform && !config.extra) {
-        const current = base[field];
-        if (Object.is(current, incoming)) return;
-        if (
-          kind === "list" &&
-          Array.isArray(current) &&
-          Array.isArray(incoming) &&
-          JSON.stringify(current) === JSON.stringify(incoming)
-        )
-          return;
-      }
-      (this as any)[field] = incoming;
-      if (config.transform) config.transform(this, incoming, incoming, false);
-      if (config.extra) Object.assign(this, config.extra);
-      return;
-    }
-
-    if (kind === "singleton") {
-      if (config.normalize) incoming = config.normalize(incoming, this);
-      // Before the no-op bail, so an echo retires its lock even when the push
-      // changes nothing on screen.
-      incoming = holdLocks(incoming, "singleton");
-      const local = (this as any)[field];
-      const comparable = base[field];
-      const initKey = `${field}Initialized`;
-      const initialized = (this as any)[initKey] ?? false;
-      // Same no-op bail as list-kind above: currentUser re-pushes on every
-      // users-doc heartbeat (last_seen), and each accepted push is a new object
-      // identity that wakes every subscriber. `local &&` keeps the first real
-      // write landing (and setting the init flag below) unconditionally.
-      if (
-        !config.transform &&
-        !config.merge &&
-        !config.extra &&
-        comparable &&
-        incoming &&
-        JSON.stringify(comparable) === JSON.stringify(incoming)
-      ) {
-        return;
-      }
-      const result = config.merge
-        ? applyMerge(
-            isDraft(local) ? current(local) : local,
-            incoming,
-            config.merge,
-            initialized,
-          )
-        : incoming;
-      (this as any)[field] = result;
-      if (config.transform)
-        config.transform(this, (this as any)[field], incoming, initialized);
-      if (initKey in this) (this as any)[initKey] = true;
-      if (config.extra) Object.assign(this, config.extra);
-      return;
-    }
-
-    // collection
-    // A non-array here is a broken contract, not data: a field renamed out of
-    // the registry while a stale feeder still pushes its old scalar (an HMR
-    // batch re-ran the old useChatSync against the new registry and sent
-    // `chatThreadUnread: 0` down this path), or a server shape change inside
-    // a deploy window. Drop the push and keep the cached rows — throwing here
-    // unmounted the whole DashboardSyncEffects boundary, which stops EVERY
-    // feeder, not just the bad one.
-    if (!Array.isArray(incoming)) {
-      if (process.env.NODE_ENV !== "production") {
-        console.error(
-          `[sync] ${field}: collection push is not an array (${typeof incoming}); dropped`,
-        );
-      }
-      return;
-    }
-    // Read the previous collection and pending map from the BASE state, not
-    // through the draft: applySyncTable walks every row of prev, and each read
-    // through the mutative proxy allocates a child draft (a 14k-row docs
-    // collection × every crawl page made this the top idle cost). The
-    // decision is made on plain objects; only the final assignment touches the
-    // draft.
-    const prevCollection = base[field] || {};
-    if (config.normalize) incoming = config.normalize(incoming, base);
-    // Single-writer enforcement (sync-convergence C1): stamp fields never land
-    // on a row, whichever channel delivered it. Copy-on-write per row so an
-    // untouched payload keeps its identities.
-    if (config.stripFields?.length) {
-      incoming = (incoming as any[]).map((r: any) => {
-        let out = r;
-        for (const f of config.stripFields!) {
-          if (out[f] !== undefined) {
-            if (out === r) out = { ...r };
-            delete out[f];
-          }
-        }
-        return out;
-      });
-    }
-    let { table, pending } = applySyncTable(
-      field,
-      incoming,
-      base.pending,
-      prevCollection,
-      config.isDelta ||
-        config.ignoreFields ||
-        config.deepFields ||
-        config.preserveFields ||
-        config.pruneAbsentScope
-        ? {
-            isDelta: config.isDelta,
-            ignoreFields: config.ignoreFields,
-            deepFields: config.deepFields as string[] | undefined,
-            preserveFields: config.preserveFields,
-            pruneAbsentScope: config.pruneAbsentScope,
-          }
-        : undefined,
-    );
-
-    if (config.altKey) {
-      // applySyncTable hands back the BASE table/pending objects when a push
-      // changed nothing. The rekey below mutates in place, so copy on first
-      // write — never touch base state, and keep the untouched identity (no
-      // subscriber wake) when no stub matched.
-      const mutTable = () => {
-        if (table === prevCollection) table = { ...table };
-        return table;
-      };
-      const mutPending = () => {
-        if (pending === base.pending) pending = { ...pending };
-        return pending;
-      };
-      const incomingByAlt = new Map(
-        (incoming as any[]).map((r: any) => [r[config.altKey!], r]),
-      );
-      for (const oldId in prevCollection) {
-        if (isConvexId(oldId)) continue;
-        const old = prevCollection[oldId];
-        const match = incomingByAlt.get((old as any)[config.altKey!] || oldId);
-        if (match) {
-          const launchReconfigure =
-            field === "sessions" ? pendingLaunchReconfigure(old) : null;
-          rekeyId(this, oldId, match._id);
-          rekeyPending(mutPending(), oldId, match._id);
-          if (oldId !== match._id && table[oldId]) {
-            mutTable();
-            if (!table[match._id]) {
-              table[match._id] = { ...(table[oldId] as any), _id: match._id };
-            } else if (config.preserveFields) {
-              // applySyncTable can only preserve an overlay field when prev and
-              // incoming share an id. An alt-key match is the stub→real case:
-              // carry those same local-only fields across before discarding the
-              // old row, or a reload-time rekey drops durable post-create intent.
-              for (const field of config.preserveFields) {
-                if (
-                  (table[match._id] as any)[field] == null &&
-                  (table[oldId] as any)[field] != null
-                ) {
-                  table[match._id] = {
-                    ...(table[match._id] as any),
-                    [field]: (table[oldId] as any)[field],
-                  };
-                }
-              }
-            }
-            delete table[oldId];
-          }
-          // Reapply field overrides that applySyncTable missed (it ran
-          // before the pending entries were rekeyed to the new ID).
-          const fp = `${field}:${match._id}:`;
-          for (const [key, entry] of Object.entries(pending)) {
-            if (entry.type !== "field" || !key.startsWith(fp)) continue;
-            if (table[match._id]) {
-              mutTable()[match._id] = {
-                ...(table[match._id] as any),
-                [key.slice(fp.length)]: entry.value,
-              };
-            }
-          }
-          if (field === "sessions" && isConvexId(match._id)) {
-            // sync() commits after this recipe returns. A timer makes the
-            // continuation observe the rekeyed store and keeps dispatch out of
-            // the incoming-data transaction itself.
-            scheduleResolvedSessionContinuations(match._id, launchReconfigure);
-          }
-          if (field === "chatChannels" && isConvexId(match._id)) {
-            scheduleResolvedChatChannelSends(match._id);
-          }
-          if (field === "buckets" && isConvexId(match._id)) {
-            setTimeout(
-              () => useInboxStore.getState().resumePostCreateSessionIntents(),
-              0,
-            );
-          }
-        } else if (!table[oldId]) {
-          mutTable()[oldId] = old as any;
-        }
-      }
-    }
-
-    if (config.keepSelected) {
-      const selectedId = (this as any)[config.keepSelected];
-      if (selectedId && !table[selectedId] && prevCollection[selectedId]) {
-        // table !== prevCollection here (prev has the row, table doesn't).
-        table[selectedId] = prevCollection[selectedId];
-      }
-    }
-
-    // A non-delta push is the server's complete set. Record it BEFORE the no-op
-    // bail (an empty or unchanged snapshot has still landed): the rows it
-    // dropped may now leave disk too, and boot hydration must not merge cached
-    // rows back under it. See durableDeletes / cacheFloorUnderSnapshot.
-    if (!config.isDelta) {
-      noteSnapshotSync(
-        field,
-        (incoming as any[]).map((r: any) => String(r._id)),
-        table === prevCollection
-          ? []
-          : Object.keys(prevCollection).filter((id) => !table[id]),
-      );
-    }
-
-    // No-op push: nothing to commit. Decided by ROW IDENTITY — applySyncTable
-    // hands back the previous row object whenever nothing it compares changed
-    // — never by `updated_at` alone: a table whose rows carry no updated_at
-    // (agent_tasks) made every push after the first look identical
-    // (undefined === undefined) and silently dropped real changes. And the
-    // pending map must land even when the rows didn't: an echo that CLEARS a
-    // local-first field protection changes pending, not the table.
-    if (
-      !config.altKey &&
-      !config.extra &&
-      !config.transform &&
-      base.pending === pending
-    ) {
-      if (table === prevCollection) return;
-      if (prevCollection) {
-        const newKeys = Object.keys(table);
-        if (
-          newKeys.length === Object.keys(prevCollection).length &&
-          newKeys.every((k) => prevCollection[k] === table[k])
-        ) {
-          return;
-        }
-      }
-    }
-
-    // Quiescence clock for the digest compare (sync-convergence C6): a row
-    // channel COMMITTED a change, so the replica is mid catch-up until it
-    // settles. Stamped here, past the no-op bail above, because a busy account
-    // re-pushes the sessions channel every few seconds (liveness heartbeats
-    // re-emit the live window; facts are stripped from this channel, so those
-    // pushes are value-identical) and a value-identical push is not catch-up
-    // — stamping it kept the compare gated on not_quiescent forever. Decided
-    // by IDENTITY, like the no-op bail: applySyncTable hands back the previous
-    // table and pending objects when nothing it compares changed (the sessions
-    // channel registers a transform, so it never reaches that bail).
-    if (
-      SYNC_ACTIVITY_FIELDS.has(field) &&
-      (base[field] !== table || base.pending !== (pending as any))
-    )
-      noteSyncApply();
-    // applySyncTable returns the PREVIOUS table/pending objects untouched when
-    // a push changed nothing (whole-collection identity reuse) — skip the draft
-    // writes so a no-op sync produces no commit at all.
-    if (base[field] !== table) (this as any)[field] = Object.freeze(table);
-    if (base.pending !== (pending as any)) this.pending = pending as any;
-    if (field === "sessions")
-      this.pending = applyHeldOverlayFacts(
-        this.sessions as Record<string, unknown>,
-        this.pending,
-      );
-    if (field === "bucketAssignments") {
-      for (const row of Object.values(table) as BucketAssignmentItem[]) {
-        if (!isConvexId(String(row._id))) continue;
-        const clear = (session: any) => {
-          // A real assignment row (including an explicit unfile tombstone or a
-          // different bucket selected later) supersedes the one-shot marker.
-          if (session?._postCreateBucketId) {
-            delete session._postCreateBucketId;
-          }
-        };
-        clear(this.sessions[row.conversation_id]);
-        clear(this.conversations[row.conversation_id]);
-      }
-    }
-    if (config.transform)
-      config.transform(this, table, incoming, false, prevCollection);
-    if (config.extra) Object.assign(this, config.extra);
-  }),
+  applySyncTableRows: sync(applyIncomingSyncRows),
 
   syncRecord(field: string, id: string, record: any) {
     syncTransaction(() => {

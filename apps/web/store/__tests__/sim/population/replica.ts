@@ -5,7 +5,11 @@ import type {
   SimClient,
 } from "@codecast/convex/convex/simBackend.testing";
 import { readScopeHeads } from "../../../../hooks/sync-heads";
-import { catchUpScope } from "../../../../hooks/use-sync-change-feed";
+import {
+  batchGet,
+  catchUpScope,
+  planFeedApply,
+} from "../../../../hooks/use-sync-change-feed";
 import { createWindowStore, runInWindow } from "../realm";
 import type { Person } from "./model";
 import { fixtureId } from "./workload";
@@ -44,6 +48,13 @@ export function populationReplica(
           `user:${fixtureId("users", person.id)}`,
           `team:${fixtureId("teams", 0)}`,
         ];
+  const viewer = fixtureId("users", person.id);
+  window.store.setState({
+    currentUser: { _id: viewer },
+    clientStateInitialized: true,
+    syncRole: "host",
+  } as Parameters<typeof window.store.setState>[0]);
+  const baselineCursors = new Map<string, number>();
   const encoder = new TextEncoder();
   const refused = new Set<string>();
   const totals = {
@@ -67,18 +78,18 @@ export function populationReplica(
       const name = getFunctionName(ref);
       if (name === "taskWebList:webGetByIds" && Array.isArray(args.ids))
         totals.taskIdsRefetched += args.ids.length;
-      if (name === "syncLog:getRange") {
+      if (name === "syncLog:getRange" || name === "syncLog:scopeSettle") {
+        const actions = result.actions ?? [];
         totals.rangeBytes += bytes;
-        totals.events += result.actions.length;
-        for (const { entity_type } of result.actions) {
+        totals.events += actions.length;
+        for (const { entity_type } of actions) {
           totals.eventsByEntity[entity_type] =
             (totals.eventsByEntity[entity_type] ?? 0) + 1;
         }
         const scope = String(args.scope_key);
-        if (scope.startsWith("team:"))
-          totals.teamEvents += result.actions.length;
+        if (scope.startsWith("team:")) totals.teamEvents += actions.length;
         else if (!scope.startsWith("user:"))
-          totals.interestEvents += result.actions.length;
+          totals.interestEvents += actions.length;
       }
       return result;
     },
@@ -98,7 +109,29 @@ export function populationReplica(
       }
       await runInWindow(window, async () => {
         const purgedTeams = new Set<string>();
-        for (const head of heads) await catchUpScope(meter, head, purgedTeams);
+        for (const head of heads) {
+          if (mode === "interest") {
+            await catchUpScope(meter, head, purgedTeams);
+            continue;
+          }
+          const scope = head.scope_key;
+          let from = baselineCursors.get(scope) ?? 0;
+          while (from < head.position) {
+            const page = await meter.query(api.syncLog.getRange, {
+              scope_key: scope,
+              from,
+            });
+            if (!page.actions || page.nextFrom <= from) break;
+            const plan = planFeedApply(page.actions);
+            for (const key of Object.keys(plan) as (keyof typeof plan)[]) {
+              const rows = await batchGet(meter, key, plan[key]);
+              const state = window.store.getState();
+              if (rows.length) state.syncTable(key, rows, { isDelta: true });
+            }
+            from = page.nextFrom;
+            baselineCursors.set(scope, from);
+          }
+        }
       });
     },
     result(

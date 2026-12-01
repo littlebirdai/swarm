@@ -1,12 +1,7 @@
-import type { CacheEviction } from "./cache-eviction";
-import { isDetailPinned } from "../lib/detail-rows";
-import { isConvexId } from "../lib/entityLinks";
-import { holdsUnsentComment } from "./store-eviction";
 import { leavesOf } from "./stageSplit";
 import {
   isKnownHomeScope,
   revokedScopeOfRow,
-  revokesTaskThreads,
   rowHomeScope,
   type ScopeScopedCollection,
 } from "./scope-row-home";
@@ -39,12 +34,6 @@ export type ScopeViewTargetKind =
 export type ScopeViewTarget = { kind: ScopeViewTargetKind; id: string };
 
 export const SCOPE_VIEW_TARGET_OWNERS_MAX = 16;
-
-export type PurgeTarget = {
-  collection: ScopeScopedCollection | "projects";
-  id: string;
-  scope: string;
-};
 
 export type ScopeStoreInput = {
   currentUser?: { _id?: unknown } | null;
@@ -80,19 +69,6 @@ export type ScopeStoreInput = {
   _protectedOutboxRows?: () => ReadonlySet<string>;
   _isOutboxProtectionReady?: () => boolean;
 };
-
-export type ScopePurgeOptions = {
-  pending?: Record<string, any>;
-  protectedOutboxRows?: ReadonlySet<string>;
-  viewerId?: string | null;
-};
-
-const SCOPE_SCOPED_COLLECTIONS: readonly ScopeScopedCollection[] = [
-  "tasks",
-  "docs",
-  "plans",
-  "chatMessages",
-];
 
 const ENTITY_ROW_KEY_CACHE = new WeakMap<object, Map<string, string | null>>();
 
@@ -448,252 +424,10 @@ export function extractScopeCandidates(
   };
 }
 
-function hasProtectedPendingKey(
-  pending: Record<string, any>,
-  prefix: string,
-): boolean {
-  const rowType = pending[prefix]?.type;
-  if (rowType === "include" || rowType === "field") return true;
-  const fieldPrefix = `${prefix}:`;
-  for (const key in pending) {
-    if (!key.startsWith(fieldPrefix)) continue;
-    const entryType = pending[key]?.type;
-    if (entryType === "field" || entryType === "include") return true;
-  }
-  return false;
-}
-
-function hasProtectedPendingLock(
-  pending: Record<string, any> | undefined,
-  collection: ScopeScopedCollection,
-  id: string,
-): boolean {
-  if (!pending) return false;
-  if (hasProtectedPendingKey(pending, `${collection}:${id}`)) return true;
-  const detailKey = DETAIL_OF_PARENT[collection];
-  if (detailKey && hasProtectedPendingKey(pending, `${detailKey}:${id}`)) {
-    return true;
-  }
-  return false;
-}
-
-function isProtectedChatState(
-  collection: ScopeScopedCollection,
-  row: any,
-): boolean {
-  if (collection !== "chatMessages" || !row) return false;
-  return !!(row._failedAt || row._failReason || row.sync_local_only);
-}
-
-function isRowDetailProtected(
-  collections: Partial<ScopeStoreInput>,
-  collection: ScopeScopedCollection,
-  id: string,
-  row: any,
-): boolean {
-  if (isDetailPinned(collection, id)) return true;
-  if (collection === "docs" && isDetailPinned("docDetails", id)) return true;
-  if (collection === "tasks") {
-    if (isDetailPinned("taskComments", id)) return true;
-    if (holdsUnsentComment(row)) return true;
-    if (holdsUnsentComment(collections.taskComments?.[id])) return true;
-  }
-  return false;
-}
-
-function isHeldByViewerUserScope(
-  row: any,
-  viewerId: string | null,
-  heldScopes: ReadonlySet<string>,
-): boolean {
-  if (!row || !viewerId || !heldScopes.has(`user:${viewerId}`)) return false;
-  if (row.user_id !== undefined && String(row.user_id) === viewerId) {
-    return true;
-  }
-  if (
-    row.owner_user_id !== undefined &&
-    String(row.owner_user_id) === viewerId
-  ) {
-    return true;
-  }
-  if (
-    typeof row.assignee === "string" &&
-    row.assignee.length > 0 &&
-    !row.assignee.startsWith("agent:") &&
-    row.assignee === viewerId
-  ) {
-    return true;
-  }
-  return false;
-}
-
-function normalizePurgeOptions(
-  collections: Partial<Record<ScopeScopedCollection, Record<string, any>>> &
-    Partial<ScopeStoreInput>,
-  pendingOrOpts?: Record<string, any> | ScopePurgeOptions,
-): {
-  pending: Record<string, any> | undefined;
-  protectedOutboxRows: ReadonlySet<string> | undefined;
-  viewerId: string | null;
-} {
-  const isOpts =
-    pendingOrOpts &&
-    typeof pendingOrOpts === "object" &&
-    ("pending" in pendingOrOpts ||
-      "protectedOutboxRows" in pendingOrOpts ||
-      "viewerId" in pendingOrOpts);
-  const opts = isOpts ? (pendingOrOpts as ScopePurgeOptions) : undefined;
-  const pending = opts
-    ? (opts.pending ?? collections.pending)
-    : ((pendingOrOpts as Record<string, any> | undefined) ??
-      collections.pending);
-  const protectedOutboxRows =
-    opts?.protectedOutboxRows ??
-    (typeof collections._protectedOutboxRows === "function"
-      ? collections._protectedOutboxRows()
-      : undefined);
-  const rawViewerId = opts?.viewerId ?? collections.currentUser?._id;
-  const viewerId = rawViewerId ? String(rawViewerId) : null;
-  return { pending, protectedOutboxRows, viewerId };
-}
-
-export function computePurgeSet(
-  collections: Partial<Record<ScopeScopedCollection, Record<string, any>>> &
-    Partial<ScopeStoreInput>,
-  heldScopes: ReadonlySet<string>,
-  pendingOrOpts?: Record<string, any> | ScopePurgeOptions,
-): PurgeTarget[] {
-  if (
-    typeof collections._isOutboxProtectionReady === "function" &&
-    !collections._isOutboxProtectionReady()
-  ) {
-    return [];
-  }
-  const { pending, protectedOutboxRows, viewerId } = normalizePurgeOptions(
-    collections,
-    pendingOrOpts,
-  );
-  const targets: PurgeTarget[] = [];
-  for (const collection of SCOPE_SCOPED_COLLECTIONS) {
-    const rows = collections[collection];
-    if (!rows) continue;
-    const detailKey = DETAIL_OF_PARENT[collection];
-    for (const id in rows) {
-      if (!isConvexId(id) || isStubId(id)) continue;
-      if (hasProtectedPendingLock(pending, collection, id)) continue;
-      const row = rows[id];
-      if (!row || typeof row !== "object") continue;
-      if (
-        protectedOutboxRows?.has(`${collection}:${id}`) ||
-        (typeof row.short_id === "string" &&
-          protectedOutboxRows?.has(`${collection}:${row.short_id}`)) ||
-        (detailKey &&
-          (protectedOutboxRows?.has(`${detailKey}:${id}`) ||
-            (typeof row.short_id === "string" &&
-              protectedOutboxRows?.has(`${detailKey}:${row.short_id}`))))
-      ) {
-        continue;
-      }
-      if (isProtectedChatState(collection, row)) continue;
-      if (isRowDetailProtected(collections, collection, id, row)) continue;
-      if (isHeldByViewerUserScope(row, viewerId, heldScopes)) continue;
-      const scope = rowHomeScope(collection, row);
-      if (!scope || !isKnownHomeScope(scope) || heldScopes.has(scope)) continue;
-      targets.push({ collection, id, scope });
-    }
-  }
-  return targets;
-}
-
-export function computeEvictionsForPurge(
-  collections: Partial<Record<ScopeScopedCollection, Record<string, any>>> &
-    Partial<ScopeStoreInput>,
-  heldScopes: ReadonlySet<string>,
-  opts?: ScopePurgeOptions,
-): { targets: PurgeTarget[]; evictions: CacheEviction[] } {
-  const targets = computePurgeSet(collections, heldScopes, opts);
-  const evictions: CacheEviction[] = [];
-  for (const { collection, id } of targets) {
-    const observed = collections[collection]?.[id];
-    if (observed && typeof observed === "object") {
-      evictions.push({ key: collection, id, observed });
-    }
-  }
-  return { targets, evictions };
-}
-
-export function purgeUnheldScopeRowsInDraft(
-  draft: any,
-  heldScopes: ReadonlySet<string>,
-  opts?: ScopePurgeOptions | number,
-): PurgeTarget[] {
-  const resolvedOpts =
-    typeof opts === "number" ? { pending: draft.pending } : opts;
-  const targets = computePurgeSet(draft, heldScopes, resolvedOpts);
-  for (const { collection, id } of targets) {
-    const rows = draft[collection] as Record<string, any> | undefined;
-    if (rows && id in rows) delete rows[id];
-    const detailKey = DETAIL_OF_PARENT[collection];
-    if (detailKey && draft[detailKey]?.[id] && !isDetailPinned(detailKey, id))
-      delete draft[detailKey][id];
-  }
-  return targets;
-}
-
 const DETAIL_OF_PARENT: Record<string, string> = {
-  docs: "docDetails",
   tasks: "taskComments",
+  docs: "docDetails",
 };
-
-export function revokeScopeRowsInDraft(
-  draft: any,
-  revokedScopes: ReadonlySet<string>,
-  now: number,
-  userScope?: string | null,
-): PurgeTarget[] {
-  const targets: PurgeTarget[] = [];
-  if (revokedScopes.size === 0) return targets;
-  for (const collection of [
-    ...SCOPE_SCOPED_COLLECTIONS,
-    "projects",
-    "docDetails",
-  ] as const) {
-    const rows = draft[collection] as Record<string, any> | undefined;
-    if (!rows) continue;
-    for (const id of Object.keys(rows)) {
-      const row = rows[id];
-      if (!row || typeof row !== "object") continue;
-      const scope = revokedScopeOfRow(collection, row, revokedScopes);
-      if (!scope || scope === userScope) continue;
-      delete rows[id];
-      const detailKey = DETAIL_OF_PARENT[collection];
-      if (detailKey && draft[detailKey]?.[id]) delete draft[detailKey][id];
-      if (draft.pending) {
-        const keys = new Set([collection as string]);
-        if (collection === "docDetails") keys.add("docs");
-        if (detailKey) keys.add(detailKey);
-        for (const key of keys)
-          draft.pending[`${key}:${id}`] = { type: "exclude", ts: now, scope };
-      }
-      if (collection !== "docDetails") targets.push({ collection, id, scope });
-    }
-  }
-  const orphanScope = revokesTaskThreads(revokedScopes);
-  const threads = draft.taskComments as Record<string, any> | undefined;
-  if (orphanScope && threads) {
-    for (const id of Object.keys(threads)) {
-      if (draft.tasks?.[id]) continue;
-      delete threads[id];
-      if (draft.pending)
-        draft.pending[`taskComments:${id}`] = {
-          type: "exclude",
-          ts: now,
-          scope: orphanScope,
-        };
-    }
-  }
-  return targets;
-}
 
 export function dropDetailsOfRemovedParents(
   draft: any,

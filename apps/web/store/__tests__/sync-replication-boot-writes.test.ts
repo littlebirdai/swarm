@@ -74,6 +74,7 @@ const cachedSessions = () =>
 async function bootCache() {
   rebootPersistence();
   await waitFor(() => !hydration._hydrating);
+  useInboxStore.setState({ clientStateInitialized: true });
 }
 
 async function drainWrites() {
@@ -224,7 +225,7 @@ test("a window elected when the previous host closes persists only changed rows"
   const getStatus = (
     dom.window as Window & { __syncReplication?: () => SyncReplicationStatus }
   ).__syncReplication;
-  await waitFor(() => getStatus?.().holdsLock === true);
+  await waitFor(() => getStatus?.().elected === true);
   await drainWrites();
 
   expect(sessionMutations()).toEqual([
@@ -317,7 +318,7 @@ test.each(["access", "archive", "crawl"] as const)(
       },
     });
     release();
-    await waitFor(() => (dom.window as any).__syncReplication?.().holdsLock);
+    await waitFor(() => (dom.window as any).__syncReplication?.().elected);
     const transport = replicationTransport(
       replicationChannelName(TEST_PRINCIPAL),
       "requesting-follower",

@@ -31,6 +31,7 @@ export type ScopeStorage = {
     fence: () => boolean,
     rowKeys: (entry: OutboxEntry) => Iterable<string>,
     memoryProtected: () => ReadonlySet<string>,
+    canWriteBack?: () => boolean,
   ): Promise<ScopeCommitResult>;
 };
 

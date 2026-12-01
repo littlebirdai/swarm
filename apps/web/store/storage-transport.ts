@@ -5,6 +5,7 @@ import {
 } from "./persistence/sqlite/store-runtime";
 import { useInboxStore } from "./inboxStore";
 import { scopeCollections } from "./scope-replay-rows";
+import { patchesOutsideScopeRows } from "./scope-write-context";
 import {
   CLIENT_SYNC_REGISTRY,
   type ClientSyncRegistryEntry,
@@ -158,13 +159,12 @@ export function replicationPersistence(getState: () => object) {
   let skippedBeforeRole: Set<string> | null = new Set();
   const followerWrite = createFollowerPersistenceWriter(getState);
   const bootWrite = (patches: Patch[], state: object) => {
-    for (const patch of patches) {
+    for (const patch of patchesOutsideScopeRows(patches)) {
       const key = String(patch.path[0]);
       const entry = CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
         | ClientSyncRegistryEntry
         | undefined;
       if (
-        (scopeCollections as readonly string[]).includes(key) ||
         key === "scopeMachine" ||
         key === "scopeRecords" ||
         entry?.persistence?.perWindow

@@ -1,9 +1,10 @@
+import { track } from "../lib/analytics";
 import { useRemovedScopeProbes } from "./use-removed-scope-probes";
 import { openScopeRows } from "../store/removed-rows";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { PlatformStoreInternals } from "@platform/engine";
 import { admitUnheldSessions } from "../store/cacheRetention";
-import { useInboxStore, syncLogScopeMetaKey } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
 import {
   scopePersistenceAccount,
   loadOutboxStrict,
@@ -45,7 +46,6 @@ import {
 import { createScopeReplay } from "./scope-replay";
 
 export { batchGet, chunkIds, BYIDS_CHUNK } from "./sync-feed-rows";
-export const scopeMetaKey = syncLogScopeMetaKey;
 const ENTITY_COLLECTION: Record<string, Collection> = {
   conversations: "sessions",
   tasks: "tasks",
@@ -117,7 +117,21 @@ export async function applyEntityIds(
       if (present.has(id)) applied.add(`${coll}:${id}`);
     }
     const missing = ids.filter((id) => !present.has(id));
-    if (missing.length) store.removeAuthorizedScopeRows(coll, missing);
+    if (missing.length) {
+      const viewer = state.currentUser?._id;
+      if (viewer)
+        scopeReplicationHost(viewer)?.publish([
+          {
+            key: coll,
+            kind: "scopeRemoval",
+            ids: missing,
+            scope: `user:${viewer}`,
+            reason: "deleted",
+            cursor: null,
+          },
+        ]);
+      store.removeAuthorizedScopeRows(coll, missing);
+    }
   }
   return applied;
 }
@@ -128,16 +142,56 @@ function heldRow(state: any, coll: Collection, id: string): any {
   return state.conversations?.[id] ?? state.messages?.[id];
 }
 
+let applyTally = { direct: 0, refetch: 0, resyncs: 0 };
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+function flushApplyTally(): void {
+  flushTimer = null;
+  const { direct, refetch, resyncs } = applyTally;
+  if (!direct && !refetch && !resyncs) return;
+  applyTally = { direct: 0, refetch: 0, resyncs: 0 };
+  if (direct || refetch)
+    track("synclog_apply", {
+      direct,
+      refetch,
+      ratio: direct / (direct + refetch),
+    });
+  if (resyncs) track("synclog_resync", { count: resyncs });
+}
+function tallyApply(direct: number, refetch: number, resyncs = 0): void {
+  applyTally.direct += direct;
+  applyTally.refetch += refetch;
+  applyTally.resyncs += resyncs;
+  if (!flushTimer) flushTimer = setTimeout(flushApplyTally, 60_000);
+}
+if (
+  typeof document !== "undefined" &&
+  typeof document.addEventListener === "function"
+) {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushApplyTally();
+  });
+}
+
 type ReplaySession = ReturnType<typeof createReplaySession>;
 let sessions = new WeakMap<object, ReplaySession>();
 
 export function __changeFeedSimSlots() {
   return {
-    get: () => ({ sessions }),
-    set: (value: { sessions: typeof sessions }) => {
+    get: () => ({ sessions, applyTally, flushTimer }),
+    set: (value: {
+      sessions: typeof sessions;
+      applyTally: typeof applyTally;
+      flushTimer: typeof flushTimer;
+    }) => {
       sessions = value.sessions;
+      applyTally = value.applyTally;
+      flushTimer = value.flushTimer;
     },
-    fresh: () => ({ sessions: new WeakMap<object, ReplaySession>() }),
+    fresh: () => ({
+      sessions: new WeakMap<object, ReplaySession>(),
+      applyTally: { direct: 0, refetch: 0, resyncs: 0 },
+      flushTimer: null,
+    }),
   };
 }
 
@@ -189,7 +243,10 @@ function createReplaySession(
       }),
       rows: () => store() as unknown as HeldScopeRows,
       apply: (write) => {
-        store().applyScopeReplay(write);
+        store().applyScopeReplay({
+          ...write,
+          broadcast: !!scopeReplicationHost(viewer),
+        });
         const cursor = write.disk.cursor?.position;
         if (cursor !== undefined)
           store().retireAckedPending(write.scope, cursor, { restore: true });
@@ -206,6 +263,10 @@ function createReplaySession(
           fence,
           (entry) => store()._scopeOutboxKeys?.(entry) ?? [],
           () => readProtection(input.rows, input.mode),
+          () =>
+            current() &&
+            canPersist() &&
+            !store().scopeMachine[input.scope]?.tombstoned,
         ),
       load: loadScopeRecords,
       refreshDeferrals: (keys) => {
@@ -236,6 +297,12 @@ function createReplaySession(
         (typeof document === "undefined" ||
           document.visibilityState !== "hidden"),
       commit: replica.commitRows,
+      applied(direct, refetch) {
+        if (direct || refetch) {
+          store().noteSyncLogApply(direct, refetch);
+          tallyApply(direct, refetch);
+        }
+      },
       revoke: (scope) => replica.remove(scope, "MISSING_IN_SWEEP"),
       async lifecycle(events, source) {
         const disowned: string[] = [];
@@ -322,7 +389,12 @@ function replaySession(convex: object, signal: AbortSignal) {
   const viewer = String(useInboxStore.getState().currentUser?._id ?? "");
   if (!viewer) return;
   let session = sessions.get(convex);
-  if (!session || session.signal !== signal || session.viewer !== viewer || !session.current()) {
+  if (
+    !session ||
+    session.signal !== signal ||
+    session.viewer !== viewer ||
+    !session.current()
+  ) {
     session = createReplaySession(convex, signal, viewer);
     sessions.set(convex, session);
   }
@@ -336,7 +408,15 @@ async function acceptHead(session: ReplaySession, head: ScopeHead, v: number) {
     teamId: teamOfScope(head.scope_key),
     now: Date.now(),
   });
+  const before = session.replica.entry(head.scope_key);
+  const cursor = session.replica.cursor(head.scope_key);
   await session.replica.handleHead(head.scope_key, { ...head, v });
+  if (
+    cursor !== null &&
+    before.state !== "refilling" &&
+    session.replica.entry(head.scope_key).state === "refilling"
+  )
+    tallyApply(0, 0, 1);
   await session.replay.drain(head.scope_key);
 }
 

@@ -208,16 +208,18 @@ export function createOpsSlice(): OpsSliceActions {
     }),
 
     // The task id reconciles by value; null unlinks.
-    setOpsGroupTask: action(function (
-      this: OpsDraft,
-      groupId: string,
-      taskId: string | null,
-    ) {
-      const row = this.opsGroups[groupId];
-      if (!row) return;
-      if (taskId) row.signal_task_id = taskId;
-      else delete row.signal_task_id;
-    }),
+    setOpsGroupTask: action(
+      function (this: OpsDraft, groupId: string, taskId: string | null) {
+        const row = this.opsGroups[groupId];
+        if (!row) return;
+        if (taskId) row.signal_task_id = taskId;
+        else delete row.signal_task_id;
+      },
+      {
+        targets: (_state, id, task) =>
+          task ? [`opsGroups:${id}`, `tasks:${task}`] : [`opsGroups:${id}`],
+      },
+    ),
 
     setOpsSourceStatus: action(function (
       this: OpsDraft,
@@ -232,16 +234,20 @@ export function createOpsSlice(): OpsSliceActions {
     }),
 
     // The id reconciles by value: updateSource stores the project the id names.
-    setOpsSourceProject: action(function (
-      this: OpsDraft,
-      sourceId: string,
-      projectId: string | null,
-    ) {
-      const row = this.opsSources[sourceId];
-      if (!row) return;
-      if (projectId) row.project_id = projectId;
-      else delete row.project_id;
-    }),
+    setOpsSourceProject: action(
+      function (this: OpsDraft, sourceId: string, projectId: string | null) {
+        const row = this.opsSources[sourceId];
+        if (!row) return;
+        if (projectId) row.project_id = projectId;
+        else delete row.project_id;
+      },
+      {
+        targets: (_state, id, project) =>
+          project
+            ? [`opsSources:${id}`, `projects:${project}`]
+            : [`opsSources:${id}`],
+      },
+    ),
 
     // The progress is the server's (opsSources leaves replay_backfill
     // unprotected): this paints "importing" now, the first echo the truth.

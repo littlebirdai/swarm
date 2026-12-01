@@ -24,6 +24,12 @@ export function useRemovedScopeProbes() {
     const prefix = removedRowsWindowId() + ":";
     const sent = new WeakSet<object>();
     const inFlight = new Map<string, AbortController>();
+    const retry = new Map<
+      string,
+      { count: number; timer?: ReturnType<typeof setTimeout> }
+    >();
+    const visible = () =>
+      typeof document === "undefined" || document.visibilityState !== "hidden";
     let scanning = false;
 
     function scan(state: ReturnType<typeof useInboxStore.getState>) {
@@ -40,7 +46,7 @@ export function useRemovedScopeProbes() {
             state.closeRemovedScopeRow(key);
             continue;
           }
-          if (row.mark !== "probing" || sent.has(row)) continue;
+          if (row.mark !== "probing" || sent.has(row) || !visible()) continue;
           sent.add(row);
           const controller = new AbortController();
           inFlight.set(row._id, controller);
@@ -67,9 +73,23 @@ export function useRemovedScopeProbes() {
               );
             })
             .catch((error: unknown) => {
-              if (error instanceof UnauthenticatedByIds || operation.aborted)
+              if (operation.aborted) return;
+              const count = (retry.get(row._id)?.count ?? 0) + 1;
+              if (count > 6) {
+                retry.set(row._id, { count });
                 return;
-              sent.delete(row);
+              }
+              const delay =
+                error instanceof UnauthenticatedByIds
+                  ? count === 1
+                    ? 0
+                    : 1000 * 2 ** (count - 2)
+                  : 1000 * Math.min(16, 2 ** (count - 1));
+              const timer = setTimeout(() => {
+                sent.delete(row);
+                scan(useInboxStore.getState());
+              }, delay);
+              retry.set(row._id, { count, timer });
             })
             .finally(() => {
               if (inFlight.get(row._id) === controller)
@@ -86,6 +106,17 @@ export function useRemovedScopeProbes() {
       }
     }
 
+    const wake = () => {
+      if (!visible()) return;
+      const state = useInboxStore.getState();
+      for (const [key, { timer }] of retry) {
+        clearTimeout(timer);
+        if (state.removedRows[key]) sent.delete(state.removedRows[key]);
+      }
+      retry.clear();
+      scan(state);
+    };
+    globalThis.document?.addEventListener?.("visibilitychange", wake);
     scan(useInboxStore.getState());
     const unsubscribe = useInboxStore.subscribe((state, previous) => {
       if (
@@ -97,6 +128,8 @@ export function useRemovedScopeProbes() {
     });
     return () => {
       unsubscribe();
+      globalThis.document?.removeEventListener?.("visibilitychange", wake);
+      for (const { timer } of retry.values()) clearTimeout(timer);
       root.abort();
     };
   }, [convex, viewer, ready, authenticated]);

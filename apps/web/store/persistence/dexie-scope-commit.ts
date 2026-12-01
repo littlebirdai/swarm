@@ -1,3 +1,7 @@
+import {
+  removeDiskScopeRows,
+  scopeRemovalCollections,
+} from "../scope-removals";
 import { decodeOutboxRow } from "./outbox-row";
 import { scopeCollections, type HeldScopeRows } from "../scope-replay-rows";
 import { authPrincipal } from "../../lib/authPrincipal";
@@ -75,6 +79,9 @@ export async function writeScopeCommit(
       COLLECTION_TABLES[collection],
     ]),
   );
+  const diskKeys = commit.claims ? scopeRemovalCollections : [];
+  for (const key of diskKeys)
+    if (COLLECTION_TABLES[key]) tables.set(key, COLLECTION_TABLES[key]);
   if (commit.mode === "revoked")
     tables.set("removedRows", COLLECTION_TABLES.removedRows);
   if ([...tables.values()].some((table) => !table))
@@ -94,7 +101,22 @@ export async function writeScopeCommit(
           for (const key of rowKeys(entry)) protectedRows.add(key);
         }
       }
-      const result = splitProtectedRemovals(commit, protectedRows);
+      const disk = Object.fromEntries(
+        await Promise.all(
+          diskKeys.map(async (key) => {
+            const rows = (await tables.get(key)?.toArray()) ?? [];
+            ensureScopeFence(current);
+            return [
+              key,
+              Object.fromEntries(rows.map((row: any) => [row._id, row])),
+            ];
+          }),
+        ),
+      );
+      const result = splitProtectedRemovals(
+        removeDiskScopeRows(commit, disk),
+        protectedRows,
+      );
       const grouped = Map.groupBy(result.rows, (row) => row.collection);
       for (const [key, changes] of grouped) {
         const table = tables.get(key)!;

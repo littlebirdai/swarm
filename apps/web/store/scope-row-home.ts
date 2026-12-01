@@ -55,20 +55,3 @@ export function revokedScopeOfRow(
   const home = rowHomeScope(homeCollection as ScopeScopedCollection, row);
   return home && revokedScopes.has(home) ? home : null;
 }
-
-export function revokesTaskThreads(
-  revokedScopes: ReadonlySet<string>,
-): string | null {
-  for (const scope of revokedScopes)
-    if (scope.startsWith("dir:") || scope.startsWith("project:")) return scope;
-  return null;
-}
-
-export function revokedScopeOfThread(
-  parent: unknown,
-  revokedScopes: ReadonlySet<string>,
-): string | null {
-  return parent
-    ? revokedScopeOfRow("tasks", parent, revokedScopes)
-    : revokesTaskThreads(revokedScopes);
-}

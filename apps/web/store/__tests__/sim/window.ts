@@ -256,15 +256,17 @@ export class SimWindow implements RealmWindow {
         syncRole: this.role,
       } as any);
       s._setDispatchError(applyDispatchFailure);
+      const loadOutbox = async () =>
+        [...this.outbox.values()]
+          .sort((a, b) => a.ts - b.ts)
+          .map((e) => structuredClone(e));
       s._setOutbox(
         (entry: OutboxEntry) =>
           void this.outbox.set(entry.id, structuredClone(entry)),
         (id: string) => void this.outbox.delete(id),
-        async () =>
-          [...this.outbox.values()]
-            .sort((a, b) => a.ts - b.ts)
-            .map((e) => structuredClone(e)),
+        loadOutbox,
       );
+      void s._seedOutboxProtection?.(loadOutbox);
       s._setDispatch(
         makeDispatchBinding(
           (args) => this.client.mutation(api.dispatch.dispatch, args),

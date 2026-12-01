@@ -1,32 +1,84 @@
 import "./fixtures/signedInPrincipal";
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import type { Patch } from "mutative";
+import { removedRowsWindowId } from "../removed-rows";
 import { deleteAllowed } from "../idb-collection-diff";
+import { replicationPersistence } from "../storage-transport";
+import {
+  resetCollectionWrites,
+  writePatchesToIDB,
+} from "../persistence/collection-writer";
+import { loadCache } from "../persistence/boot-loader";
+import { _reopenForTests, COLLECTION_TABLES, db } from "../persistence/db";
 import { createSqliteCache } from "../persistence/sqlite/cache-storage";
 import { authPrincipal } from "../../lib/authPrincipal";
 
-const KEY = "repoBrowse";
-const ownId = "w-own:repoBrowse:r1";
-const siblingId = "w-sib:repoBrowse:r1";
-const ownRow = { _id: ownId, scope: "w-own", repository: "a/b" };
-const siblingRow = { _id: siblingId, scope: "w-sib", repository: "a/b" };
+const KEY = "removedRows";
+const ownId = removedRowsWindowId() + ":docs:r1";
+const siblingId = "w-sib:docs:r1";
+const ownRow = {
+  _id: ownId,
+  scope: "dir:alpha",
+  mark: "probing",
+  row: { _id: "r1" },
+  at: Date.now(),
+};
+const siblingRow = { ...ownRow, _id: siblingId };
 const ownOnly = { [ownId]: ownRow };
 
 const bootReplace = (): Patch[] => [
   { op: "replace", path: [KEY], value: ownOnly },
 ];
 
+beforeEach(async () => {
+  resetCollectionWrites();
+  await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
+  await db.meta.put({ key: "currentUser", value: { _id: "userA" } });
+});
+
 describe("the boot write of a per-window key (the rule of interest-scope sync 7)", () => {
-  test("deleteAllowed admits any window-prefixed key of a sibling tab", () => {
-    expect(deleteAllowed(KEY, siblingId, {})).toBe(true);
+  test("deleteAllowed protects rows belonging to another window", () => {
+    expect(deleteAllowed(KEY, siblingId, {})).toBe(false);
     expect(deleteAllowed(KEY, ownId, {})).toBe(true);
   });
 
-  test("on SQLite, a whole-collection replace wipes the sibling tab's live row", async () => {
+  test("on Dexie, the boot path preserves the sibling tab's live row", async () => {
+    const table = COLLECTION_TABLES[KEY];
+    await table.bulkPut([ownRow, siblingRow]);
+    const loaded = await loadCache([KEY]);
+    expect(Object.keys(loaded![KEY])).toEqual([ownId]);
+    const state = {
+      ...loaded,
+      [KEY]: ownOnly,
+      pending: {},
+    } as unknown as object;
+
+    const transport = replicationPersistence(() => state);
+    transport.bootWrite(bootReplace(), state);
+    await Bun.sleep(400);
+    expect((await table.toArray()).map((row) => row._id).sort()).toEqual(
+      [ownId, siblingId].sort(),
+    );
+
+    await table.bulkPut([siblingRow]);
+    const siblingLanded = await loadCache([KEY]);
+    expect(Object.keys(siblingLanded![KEY])).toEqual([ownId]);
+    transport.persistSkipped();
+    await Bun.sleep(400);
+    expect((await table.toArray()).map((row) => row._id).sort()).toEqual(
+      [ownId, siblingId].sort(),
+    );
+  });
+
+  test("on SQLite, a whole-collection replace preserves the sibling tab's live row", async () => {
     const sqldb = new Database(":memory:");
     try {
       const store = createSqliteCache(sqldb, authPrincipal);
+      sqldb
+        .query("INSERT OR REPLACE INTO meta VALUES ('cacheOwner', ?)")
+        .run(JSON.stringify({ principal: "userA" }));
       sqldb
         .query("INSERT OR REPLACE INTO meta VALUES ('currentUser', ?)")
         .run(JSON.stringify({ _id: "userA" }));
@@ -49,7 +101,7 @@ describe("the boot write of a per-window key (the rule of interest-scope sync 7)
       });
       store.flushPersistence();
       const after = (await store.loadCache([KEY])) as Record<string, object>;
-      expect(Object.keys(after[KEY])).toEqual([ownId]);
+      expect(Object.keys(after[KEY]).sort()).toEqual([ownId, siblingId].sort());
     } finally {
       sqldb.close();
     }

@@ -939,7 +939,7 @@ const nativeOutbox = createNativeOutbox(
 const { enqueueNativeDispatch, removeNativeDispatch, loadNativeOutbox } =
   nativeOutbox;
 export const { loadOutboxStrict } = nativeOutbox;
-export const { loadScopeRecords, writeScopeCommit } = nativeScopeCommitStorage(
+const nativeScopes = nativeScopeCommitStorage(
   Storage,
   storageKeys,
   openCacheDb,
@@ -966,6 +966,11 @@ export const scopePersistenceAccount = {
     return scopeAccountEpoch;
   },
 };
+
+export const loadScopeRecords = nativeScopes.loadScopeRecords;
+export const writeScopeCommit: NonNullable<
+  CacheStorage["scopeStorage"]
+>["commit"] = nativeScopes.writeScopeCommit;
 
 export async function loadScopeReplica(fence: () => boolean) {
   return { records: await loadScopeRecords(fence), rows: {} };

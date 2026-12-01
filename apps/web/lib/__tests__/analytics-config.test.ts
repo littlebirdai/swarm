@@ -265,12 +265,16 @@ test.each([false, true])(
   "emits a batched resync count with applies=%s",
   async (apply) => {
     await analytics.initAnalytics();
-    const { catchUp, scopeMetaKey, __changeFeedSimSlots } =
+    const { catchUp, __changeFeedSimSlots } =
       await import("../../hooks/use-sync-change-feed");
     const { useInboxStore } = await import("../../store/inboxStore");
     const { getFunctionName } = await import("convex/server");
     const { webBuilders } = await import("../../test-helpers/builders");
-    const doc = webBuilders("sync-telemetry").doc.build({ title: "Before" });
+    const doc = webBuilders("sync-telemetry").doc.build({
+      title: "Before",
+      workspace: "team:teamx",
+      project_id: "apply",
+    });
     const slots = __changeFeedSimSlots();
     const previousSlots = slots.get();
     const previousStore = useInboxStore.getState();
@@ -278,21 +282,30 @@ test.each([false, true])(
     const firstCapture = count(phCalls, "capture");
     try {
       slots.set(slots.fresh());
-      const scopes = ["user:fixture", "team:fixture"];
+      const scopes = ["user:fixture", "dir:fixture"];
       useInboxStore.setState({
         docs: {},
-        syncMeta: Object.fromEntries(
-          [...scopes, "team:apply"].map((scope) => [
-            scopeMetaKey(scope),
-            { cursor: 1 },
-          ]),
-        ),
+        currentUser: { _id: "fixture" } as any,
+        syncRole: "host",
+        scopeMachine: {},
+        scopeRecords: {
+          cursors: Object.fromEntries(
+            [...scopes, "project:apply"].map((scope) => [
+              scope,
+              { position: 1, v: 1 },
+            ]),
+          ),
+          deferred: {},
+        },
       });
       if (apply)
         useInboxStore.getState().syncTable("docs", [doc], { isDelta: true });
       await catchUp(
         {
-          query: async (ref: Parameters<typeof getFunctionName>[0]) => {
+          query: async (
+            ref: Parameters<typeof getFunctionName>[0],
+            args: any,
+          ) => {
             if (getFunctionName(ref) === "syncLog:getHeads") {
               return {
                 a: 1,
@@ -300,6 +313,28 @@ test.each([false, true])(
                 h: [...scopes.map(() => [4, 3]), ...(apply ? [[2, 0]] : [])],
               };
             }
+            if (getFunctionName(ref) === "syncLog:scopeSnapshot")
+              return {
+                status: "ok",
+                v: 1,
+                attempt: args.attempt,
+                snapshotPosition: 4,
+                windowFloor: null,
+                pages: [],
+                done: true,
+                next: null,
+              };
+            if (getFunctionName(ref) === "syncLog:scopeSettle")
+              return {
+                status: "ok",
+                v: 1,
+                attempt: args.attempt,
+                last: true,
+                head: 4,
+                actions: [],
+                pending: [],
+                lifecycle: [],
+              };
             if (getFunctionName(ref) === "syncLog:getRange") {
               return {
                 actions: [
@@ -319,7 +354,7 @@ test.each([false, true])(
           },
         },
         undefined,
-        { scopes: apply ? [...scopes, "team:apply"] : scopes },
+        { scopes: apply ? [...scopes, "project:apply"] : scopes },
       );
       expect(phCalls.capture?.slice(firstCapture) ?? []).toEqual([]);
       const flushes = schedule.mock.calls.filter(([, ms]) => ms === 60_000);

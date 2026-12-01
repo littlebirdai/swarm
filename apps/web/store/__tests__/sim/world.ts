@@ -488,12 +488,20 @@ export class SimWorld implements SimWindowWorld {
       teams: gen.teams,
       team_memberships: [],
       api_tokens: tokens,
-      conversations,
+      conversations: conversations.map((row) => ({
+        _creationTime: row.started_at ?? row.updated_at ?? this.epoch,
+        ...row,
+      })),
       managed_sessions: managed,
       session_decisions: this.users.flatMap(
         (n) => gen.perUser[n].session_decisions,
       ),
-      session_owners: this.users.flatMap((n) => gen.perUser[n].session_owners),
+      session_owners: this.users.flatMap((name) =>
+        gen.perUser[name].session_owners.map((row) => ({
+          _creationTime: this.epoch,
+          ...row,
+        })),
+      ),
       // The armed trigger behind each generated session's armed_trigger_kind.
       agent_tasks: gen.agent_tasks,
     };

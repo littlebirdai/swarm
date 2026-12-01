@@ -16,6 +16,7 @@ import type {
   ScopeRequest,
 } from "../store/scope-sync-state";
 import {
+  inboxSnapshotCoverage,
   withInboxReplayLane,
   retireInboxSnapshot,
   withReplayTimeout,
@@ -47,6 +48,7 @@ type ReplayCommit = {
 
 type ScopeReplayPorts = {
   current?(): boolean;
+  applied?(direct: number, refetch: number): void;
   entry(scope: string): ScopeEntry | undefined;
   cursor(scope: string): number | null;
   transition(scope: string, event: ScopeEvent): void;
@@ -146,7 +148,31 @@ export function createScopeReplay(
           : [],
       ),
     );
-    const { rows, current: fresh } = await resolveScopeComposition(
+    const snapshot = inboxSnapshotCoverage(convex as object, scope);
+    const actions = result.rows.flatMap(({ action, requestStartSeq }) => {
+      if (
+        action.entity_type === "session_owner" ||
+        (action.entity_type === "conversations" &&
+          disowned.has(action.entity_id))
+      )
+        return [];
+      if (
+        action.entity_type !== "conversations" ||
+        !snapshot ||
+        (action.position ?? Infinity) > snapshot.position ||
+        !snapshot.ids.has(action.entity_id)
+      )
+        return [{ action, requestStartSeq }];
+      return action.op === "upsert"
+        ? [{ action: { ...action, patch: undefined }, requestStartSeq }]
+        : [];
+    });
+    const {
+      rows,
+      current: fresh,
+      direct,
+      refetch,
+    } = await resolveScopeComposition(
       convex,
       {
         scope,
@@ -156,14 +182,7 @@ export function createScopeReplay(
         held: ports.held(),
         seen: result.settle?.seen,
         windowFloor: entry.windowFloor,
-        actions: result.rows.filter(
-          ({ action }) =>
-            action.entity_type !== "session_owner" &&
-            !(
-              action.entity_type === "conversations" &&
-              disowned.has(action.entity_id)
-            ),
-        ),
+        actions,
         freshness: ports.freshness,
       },
       active,
@@ -186,6 +205,7 @@ export function createScopeReplay(
       current: () => stillCurrent() && fresh(),
     });
     if (!active.aborted) {
+      if (!result.settle) ports.applied?.(direct, refetch);
       retireInboxSnapshot(convex as object, scope, result.position);
       await ports.lifecycle(result.lifecycle, scope);
     }
@@ -251,12 +271,7 @@ export function createScopeReplay(
           position: reply.head,
           hasMore: false,
           settle: seen,
-          lifecycle: [
-            ...withLifecycle(actions).filter(
-              (event) => event.entity === "scope",
-            ),
-            ...lifecycle.filter((event) => event.entity === "scope"),
-          ],
+          lifecycle: [...withLifecycle(actions), ...lifecycle],
         },
         active,
       );
@@ -386,8 +401,12 @@ export function createScopeReplay(
       const anchor = reply.snapshotPosition ?? entry.anchor;
       if (anchor === null || (!reply.done && !reply.next))
         throw new Error("Invalid scope snapshot page");
-      if (request.kind === "page" && request.after && reply.next &&
-          JSON.stringify(request.after) === JSON.stringify(reply.next))
+      if (
+        request.kind === "page" &&
+        request.after &&
+        reply.next &&
+        JSON.stringify(request.after) === JSON.stringify(reply.next)
+      )
         throw new Error("Scope snapshot did not advance");
       ports.transition(scope, { type: "REPLY_OK", attempt });
       const seen = attemptRows(scope, attempt).seen;

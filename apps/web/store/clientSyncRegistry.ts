@@ -1417,7 +1417,12 @@ export const CLIENT_SYNC_REGISTRY = {
   // without moving a scalar this row carries. Bounded at hydration by
   // last-open recency (cacheRetention).
   removedRows: {
-    persistence: { kind: "collection", key: "removedRows", perWindow: true },
+    persistence: {
+      kind: "collection",
+      key: "removedRows",
+      idKind: "synthetic",
+      perWindow: true,
+    },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
   },

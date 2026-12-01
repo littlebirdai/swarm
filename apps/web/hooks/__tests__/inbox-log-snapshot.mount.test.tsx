@@ -134,9 +134,9 @@ const edit = (id: string, position: number, title: string) => ({
 
 test("the snapshot settles on the first attempt while writes move the log past its checkpoint", async () => {
   const build = webBuilders("busy-inbox").session.build;
-  const row = build({ title: "At snapshot" });
-  const latest = build({ title: "Latest at snapshot" });
-  const unrelated = build({ title: "Unrelated original" });
+  const row = build({ title: "At snapshot", user_id: "viewer" });
+  const latest = build({ title: "Latest at snapshot", user_id: "viewer" });
+  const unrelated = build({ title: "Unrelated original", user_id: "viewer" });
   const claimed = build({
     user_id: "runner",
     owner_user_id: "viewer",
@@ -231,8 +231,8 @@ test("the snapshot settles on the first attempt while writes move the log past i
 
 test("a snapshot read waits for a replay page suspended in by-IDs work", async () => {
   const build = webBuilders("inbox-replay-await").session.build;
-  const row = build({ title: "Before" });
-  const fetched = build();
+  const row = build({ title: "Before", user_id: "viewer" });
+  const fetched = build({ user_id: "viewer" });
   let releasePage = false;
   const { backend, clock, container, store } = await mountWeb(
     <InboxWithReplay />,
@@ -269,13 +269,13 @@ test("a snapshot read waits for a replay page suspended in by-IDs work", async (
       },
     },
   );
-  expect(store.getState().sessions[row._id]?.title).toBe("Newer");
+  expect(store.getState().sessions[row._id]?.title).toBe("Before");
   expect(store.getState().scopeRecords.cursors[scope]?.position).toBe(4);
   await clock!.advance(1);
   expect(
     backend.queryRequests.filter(({ name }) => name === getFunctionName(list)),
   ).toHaveLength(0);
-  expect(store.getState().sessions[row._id]?.title).toBe("Newer");
+  expect(store.getState().sessions[row._id]?.title).toBe("Before");
   expect(container.textContent).toBe("loading");
   releasePage = true;
   await act(async () =>
@@ -308,6 +308,27 @@ test("a replay gap starts a new snapshot before the old request finishes", async
         v: 1,
         a: 1,
       });
+      backend.set(api.syncLog.scopeSnapshot, ({ attempt }) => ({
+        status: "ok" as const,
+        attempt,
+        v: 1 as const,
+        snapshotPosition: 8,
+        windowFloor: null,
+        pages: [],
+        next: null,
+        done: true,
+      }));
+      backend.set(api.syncLog.scopeSettle, ({ attempt }) => ({
+        status: "ok" as const,
+        attempt,
+        v: 1 as const,
+        head: 8,
+        nextFrom: 8,
+        last: true as const,
+        actions: [],
+        pending: [],
+        lifecycle: [],
+      }));
       backend.set(list, ({ _probe }) => {
         firstProbe ??= _probe;
         return _probe === firstProbe
@@ -415,20 +436,17 @@ test("a replay page times out and hands the lane to the waiting snapshot", async
       backend.set(list, snapshotAt(5, [row]));
     },
   });
-  let failure: unknown;
   await act(async () => {
     void catchUpScope(
       ui.backend.client,
       { scope_key: scope, position: 5, floor: 0 },
       new Set(),
-    ).catch((error) => {
-      failure = error;
-    });
+    );
   });
   await ui.clock!.advance(1);
   expect(ui.container.textContent).toBe("loading");
   await ui.clock!.advance(19_999);
-  expect(failure).toEqual(new Error("Sync replay timed out"));
+  expect(ui.store.getState().scopeMachine[scope]?.fails).toBe(1);
   expect(ui.container.textContent).toBe("ready");
   expect(syncInflightCount()).toBe(0);
   await act(async () =>

@@ -1,19 +1,14 @@
 import {
   SCOPE_FOLLOW_WINDOW_MS,
   activeTabPaths,
-  computeEvictionsForPurge,
-  computePurgeSet,
   dropDetailsOfRemovedParents,
   extractScopeCandidates,
   extractViewScopes,
   findEntityRow,
   isKnownHomeScope,
-  purgeUnheldScopeRowsInDraft,
   rowHomeScope,
-  type PurgeTarget,
   type ScopeCandidates,
   type ScopeFollowCandidate,
-  type ScopePurgeOptions,
   type ScopeScopedCollection,
   type ScopeStoreInput,
   type ScopeViewTarget,
@@ -32,8 +27,6 @@ import {
 export {
   SCOPE_FOLLOW_WINDOW_MS,
   activeTabPaths,
-  computeEvictionsForPurge,
-  computePurgeSet,
   dropDetailsOfRemovedParents,
   dropRevokedRows,
   rowInRevokedScope,
@@ -43,13 +36,10 @@ export {
   extractViewScopes,
   findEntityRow,
   isKnownHomeScope,
-  purgeUnheldScopeRowsInDraft,
   reconcileScopeSubscriptionsInDraft,
   rowHomeScope,
-  type PurgeTarget,
   type ScopeCandidates,
   type ScopeFollowCandidate,
-  type ScopePurgeOptions,
   type ScopeScopedCollection,
   type ScopeStoreInput,
   type ScopeSubscriptionSlice,
@@ -63,8 +53,6 @@ export const SCOPE_HEADS_CHUNK_COUNT = Math.ceil(
   SCOPE_SUBSCRIPTION_BUDGET / SCOPE_HEADS_CHUNK_SIZE,
 );
 export const SCOPE_VIEW_GRACE_MS = 60 * 1000;
-export const SCOPE_DENY_TTL_MS = 5 * 60 * 1000;
-export const SCOPE_DENY_MAX = 256;
 
 export type ScopeSource = "pinned" | "membership" | "follows" | "view";
 
@@ -73,12 +61,6 @@ export type ScopeSubscriptionEntry = {
   sources: ScopeSource[];
   lastUsedAt: number;
   graceUntil?: number;
-};
-
-export type ScopeDenyEntry = {
-  digest: string;
-  at: number;
-  waitLeaveView?: boolean;
 };
 
 export type ScopeSubscriptionState = {
