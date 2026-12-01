@@ -1,3 +1,4 @@
+import { scopedFetchByIds } from "./data";
 import {
   FOREIGN_TEXT_CAPS,
   fenceForeignText,
@@ -1281,86 +1282,90 @@ export const webGetByIds = query({
   args: { ids: v.array(v.string()) },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return { docs: [] };
-    const rows: any[] = [];
-    for (const raw of args.ids.slice(0, 300)) {
-      const id = ctx.db.normalizeId("docs", raw);
-      if (!id) continue;
-      const doc = await ctx.db.get(id);
-      if (!doc || !(await canAccessDoc(ctx, userId, doc))) continue;
-      rows.push(doc);
-    }
-    // These rows merge into the same client cache as the list queries, which
-    // ship the EFFECTIVE team as team_id — stamp here too so a doc doesn't
-    // flap between raw and resolved team depending on which channel last
-    // delivered it.
-    stampEffectiveTeam(rows, await buildConvMapForPage(ctx, rows));
-    const userMap = new Map<string, any>();
-    for (const d of rows) {
-      const uid = d.user_id ? String(d.user_id) : null;
-      if (!uid || userMap.has(uid)) continue;
-      const u = await ctx.db.get(uid as Id<"users">);
-      if (u)
-        userMap.set(uid, {
-          name: u.name,
-          image: u.image || (u as any).github_avatar_url,
-          github_username: (u as any).github_username,
-        });
-    }
-    const planMap = new Map<string, { short_id: string; status: string }>();
-    const docToPlan = new Map<string, { short_id: string; status: string }>();
-    for (const d of rows) {
-      if (d.plan_id) {
-        const p = await ctx.db.get(d.plan_id as Id<"plans">);
-        if (p && (await canAccessPlan(ctx, userId, p))) {
-          planMap.set(String(d.plan_id), {
-            short_id: (p as any).short_id,
-            status: (p as any).status,
-          });
-        }
-      } else if (d.doc_type === "plan") {
-        const p = await ctx.db
-          .query("plans")
-          .withIndex("by_doc_id", (q: any) => q.eq("doc_id", d._id as string))
-          .first();
-        if (p && (await canAccessPlan(ctx, userId, p))) {
-          docToPlan.set(d._id as string, {
-            short_id: p.short_id,
-            status: p.status as string,
-          });
-        }
-      }
-    }
-    // Same shape as the list channel (webListPaginated): title derived from
-    // the body, then the body stripped. These rows merge into the client's
-    // thin `docs` cache; bodies are served by webGet / the doc detail query,
-    // and shipping them here let every doc that ever changed pin its full
-    // content in the persisted list cache.
-    const docs = rows
-      .map(extractPlanTitleForWeb)
-      .map(stripDoc)
-      .map((d: any) => {
-        const author = d.user_id ? userMap.get(String(d.user_id)) : undefined;
-        const plan = d.plan_id
-          ? planMap.get(String(d.plan_id))
-          : docToPlan.get(d._id as string);
-        return {
-          ...d,
-          ...(author
-            ? {
-                author_name: author.name,
-                author_image: author.image,
-                author_username: author.github_username,
-              }
-            : {}),
-          ...(plan
-            ? { plan_short_id: plan.short_id, plan_status: plan.status }
-            : {}),
-        };
-      });
-    return { docs };
+    if (!userId) return { status: "unauthenticated" } as const;
+    const rows = await scopedFetchByIds(ctx, "docs", userId, args.ids);
+    return {
+      status: "ok",
+      docs: await enrichScopeDocs(ctx, userId, rows),
+    } as const;
   },
 });
+
+export async function enrichScopeDocs(
+  ctx: { db: any },
+  userId: Id<"users">,
+  rows: any[],
+) {
+  // These rows merge into the same client cache as the list queries, which
+  // ship the EFFECTIVE team as team_id — stamp here too so a doc doesn't
+  // flap between raw and resolved team depending on which channel last
+  // delivered it.
+  stampEffectiveTeam(rows, await buildConvMapForPage(ctx, rows));
+  const userMap = new Map<string, any>();
+  for (const d of rows) {
+    const uid = d.user_id ? String(d.user_id) : null;
+    if (!uid || userMap.has(uid)) continue;
+    const u = await ctx.db.get(uid as Id<"users">);
+    if (u)
+      userMap.set(uid, {
+        name: u.name,
+        image: u.image || (u as any).github_avatar_url,
+        github_username: (u as any).github_username,
+      });
+  }
+  const planMap = new Map<string, { short_id: string; status: string }>();
+  const docToPlan = new Map<string, { short_id: string; status: string }>();
+  for (const d of rows) {
+    if (d.plan_id) {
+      const p = await ctx.db.get(d.plan_id as Id<"plans">);
+      if (p && (await canAccessPlan(ctx, userId, p))) {
+        planMap.set(String(d.plan_id), {
+          short_id: (p as any).short_id,
+          status: (p as any).status,
+        });
+      }
+    } else if (d.doc_type === "plan") {
+      const p = await ctx.db
+        .query("plans")
+        .withIndex("by_doc_id", (q: any) => q.eq("doc_id", d._id as string))
+        .first();
+      if (p && (await canAccessPlan(ctx, userId, p))) {
+        docToPlan.set(d._id as string, {
+          short_id: p.short_id,
+          status: p.status as string,
+        });
+      }
+    }
+  }
+  // Same shape as the list channel (webListPaginated): title derived from
+  // the body, then the body stripped. These rows merge into the client's
+  // thin `docs` cache; bodies are served by webGet / the doc detail query,
+  // and shipping them here let every doc that ever changed pin its full
+  // content in the persisted list cache.
+  const docs = rows
+    .map(extractPlanTitleForWeb)
+    .map(stripDoc)
+    .map((d: any) => {
+      const author = d.user_id ? userMap.get(String(d.user_id)) : undefined;
+      const plan = d.plan_id
+        ? planMap.get(String(d.plan_id))
+        : docToPlan.get(d._id as string);
+      return {
+        ...d,
+        ...(author
+          ? {
+              author_name: author.name,
+              author_image: author.image,
+              author_username: author.github_username,
+            }
+          : {}),
+        ...(plan
+          ? { plan_short_id: plan.short_id, plan_status: plan.status }
+          : {}),
+      };
+    });
+  return docs;
+}
 
 // Body backfill for the client's persisted docDetails cache: content + entries
 // for a small batch of ids the viewer can access (the list channels strip

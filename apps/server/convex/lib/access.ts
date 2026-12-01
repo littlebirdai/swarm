@@ -21,7 +21,6 @@ import {
   accessStampFor,
   accessStampFromDoc,
   authorizedFor,
-  computeHomeScope,
   computeWorkspaceKey,
   computeWorkspaceKeyDb,
   heldKeysFor,
@@ -322,17 +321,11 @@ export async function recomputeWorkspaceForConversation(
   for (const row of rows) {
     if (linkedConversationId(row) !== convId) continue;
     const key = computeWorkspaceKey(row, conv);
-    const nextHome = computeHomeScope({ ...row, workspace: key }, conv);
     const workspaceChanged = row.workspace !== key;
-    const homeChanged = row.home_scope !== nextHome;
-    if (workspaceChanged || homeChanged) {
-      const patch: Record<string, any> = {};
-      if (workspaceChanged) patch.workspace = key;
-      if (homeChanged) patch.home_scope = nextHome;
-      await ctx.db.patch(row._id, patch);
+    if (workspaceChanged) {
+      await ctx.db.patch(row._id, { workspace: key });
       updated++;
-      if (workspaceChanged && /^ct-\d+$/.test(row.short_id ?? ""))
-        movedTasks.push(row._id);
+      if (/^ct-\d+$/.test(row.short_id ?? "")) movedTasks.push(row._id);
     }
   }
   // A task that moved may sit on a dependency edge into its old workspace,

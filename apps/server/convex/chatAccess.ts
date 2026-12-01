@@ -12,7 +12,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { isConversationOwner, isTeamMember } from "./privacy";
-import { teamHasFeature } from "./teamFeatures";
+import { teamHasFeature } from "./lib/teamFeatureGuard";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 import { roleWorkedFor } from "./lib/actor";
 
@@ -87,36 +87,51 @@ export async function canAccessChannel(
   userId: Id<"users">,
   channel: Doc<"chat_channels"> | null,
 ): Promise<boolean> {
-  if (!channel) return false;
-  // A community room is open to every signed-in user: no team membership, no
-  // per-team feature flag. Who may MANAGE it is a separate question the
-  // mutations ask of the routing team's admins.
-  if (isCommunity(channel)) return true;
-  if (!(await isTeamMember(ctx as any, userId, channel.team_id))) return false;
-  // Chat is a per-team opt-in: a team that turned it off (or never turned it
-  // on) has no readable channels, member or not.
-  if (!(await teamHasFeature(ctx as any, channel.team_id, "chat")))
+  return canReadChannel(
+    ctx,
+    userId,
+    (teamId) => isTeamMember(ctx as any, userId, teamId),
+    channel,
+  );
+}
+
+export async function canReadChannel(
+  ctx: ReadCtx,
+  userId: Id<"users">,
+  hasTeam: (teamId: Id<"teams">) => boolean | Promise<boolean>,
+  channel: Doc<"chat_channels"> | null,
+): Promise<boolean> {
+  if (!channel || !userId) return false;
+  const parts = channel.workspace?.split(":");
+  if (!parts) return false;
+  const [kind, rawTeam, channelId] = parts;
+  if (kind === "public") return parts.length === 1 && isCommunity(channel);
+  const restricted =
+    kind === "restricted" &&
+    parts.length === 3 &&
+    channelId === String(channel._id) &&
+    isRestricted(channel);
+  const team =
+    kind === "team" &&
+    parts.length === 2 &&
+    (channel.kind === undefined ||
+      channel.kind === "public" ||
+      channel.kind === "agents");
+  if (!restricted && !team) return false;
+  const teamId = ctx.db.normalizeId("teams", rawTeam);
+  if (
+    !teamId ||
+    !(await hasTeam(teamId)) ||
+    !(await teamHasFeature(ctx, teamId, "chat"))
+  )
     return false;
-  if (isRestricted(channel)) {
-    if (await isChannelMember(ctx, channel._id, userId)) return true;
-    // The anchor's host stands in for the anchor. An anchor is a MEMBER of the
-    // DM rooms it opens or is messaged in, but the session that reads and
-    // answers there authenticates as the human who hosts it — so that human
-    // may enter those rooms too. Their machine runs the anchor and holds the
-    // transcript, so this widens nothing they could not already see. Only DM
-    // rooms: a private channel never has a bot member.
-    if (
-      channel.kind === "dm" &&
-      (await hostsAnchorIn(ctx, channel._id, userId))
-    )
-      return true;
-    // A role or session in a room (a member put it in a private room, or a
-    // session's own DM with people) reads and answers there as the person who
-    // runs it, the same stand-in an anchor's host is for its DM rooms: the
-    // lines reach that person's machine anyway.
-    return await runsAgentIn(ctx, channel._id, userId);
-  }
-  return true;
+  return (
+    !restricted ||
+    (await isChannelMember(ctx, channel._id, userId)) ||
+    (channel.kind === "dm" &&
+      (await hostsAnchorIn(ctx, channel._id, userId))) ||
+    (await runsAgentIn(ctx, channel._id, userId))
+  );
 }
 
 // Does `userId` run one of the room's member agents: own the session, or host

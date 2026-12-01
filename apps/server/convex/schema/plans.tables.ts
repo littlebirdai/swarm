@@ -239,6 +239,7 @@ export const planTables = {
     .index("by_short_id", ["short_id"])
     .index("by_short_title", ["short_title"])
     .index("by_share_token", ["share_token"])
+    .index("by_home_scope", ["home_scope"])
     .index("by_user_id", ["user_id"])
     .index("by_user_status", ["user_id", "status"])
     .index("by_team_id", ["team_id"])

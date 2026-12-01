@@ -15,6 +15,7 @@ export const projectTables = {
   // --- Task Layer: Projects, Tasks, Docs ---
 
   projects: defineTable({
+    home_scope: v.optional(v.string()),
     user_id: v.id("users"),
     team_id: v.optional(v.id("teams")),
     // ACCESS axis — see tasks.workspace.
@@ -158,6 +159,7 @@ export const projectTables = {
     share_token: v.optional(v.string()),
   })
     .index("by_share_token", ["share_token"])
+    .index("by_home_scope", ["home_scope"])
     .index("by_user_id", ["user_id"])
     .index("by_user_status", ["user_id", "status"])
     .index("by_team_id", ["team_id"])

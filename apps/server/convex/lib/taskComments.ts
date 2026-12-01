@@ -105,10 +105,6 @@ export async function insertTaskComment(
     comment_type: fields.comment_type as any,
     created_at: now,
   });
-  // last_comment_at is the replica's refetch trigger for cached comments
-  // (sync-log-cargo E7): the log ships task rows only, and a clock-only bump
-  // cannot be told apart from any other write once cargo coalesces.
-  await ctx.db.patch(taskId, { updated_at: now, last_comment_at: now });
   const task = await ctx.db.get(taskId);
   if (task) {
     // An @mention is attention AT a person, whoever typed it: the named

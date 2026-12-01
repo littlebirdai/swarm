@@ -8704,10 +8704,10 @@
     "swarm/no-comments": 394
   },
   "apps/server/convex/chat.ts": {
-    "swarm/no-comments": 1116
+    "swarm/no-comments": 1094
   },
   "apps/server/convex/chatAccess.ts": {
-    "swarm/no-comments": 84
+    "swarm/no-comments": 69
   },
   "apps/server/convex/chatAgents.ts": {
     "swarm/no-comments": 15
@@ -9700,7 +9700,7 @@
     "swarm/no-comments": 18
   },
   "apps/server/convex/inboxShelves.ts": {
-    "swarm/no-comments": 127
+    "swarm/no-comments": 123
   },
   "apps/server/convex/ingest.door.test.ts": {
     "swarm/no-comments": 5
@@ -9891,6 +9891,9 @@
   "apps/server/convex/lib/charterBudget.ts": {
     "swarm/no-comments": 12
   },
+  "apps/server/convex/lib/chat-read-rows.ts": {
+    "swarm/no-comments": 22
+  },
   "apps/server/convex/lib/chatAttachment.ts": {
     "swarm/no-comments": 3
   },
@@ -9907,7 +9910,7 @@
     "swarm/no-comments": 2
   },
   "apps/server/convex/lib/chatRows.ts": {
-    "swarm/no-comments": 12
+    "swarm/no-comments": 9
   },
   "apps/server/convex/lib/chatWakeIds.ts": {
     "swarm/no-comments": 13
@@ -10780,7 +10783,7 @@
     "swarm/no-comments": 60
   },
   "apps/server/convex/lib/taskComments.ts": {
-    "swarm/no-comments": 39
+    "swarm/no-comments": 36
   },
   "apps/server/convex/lib/taskDeps.ts": {
     "swarm/no-comments": 28
@@ -12355,7 +12358,7 @@
     "swarm/no-comments": 70
   },
   "apps/server/convex/signals.ts": {
-    "swarm/no-comments": 233
+    "swarm/no-comments": 232
   },
   "apps/server/convex/signinAutofill.test.ts": {
     "swarm/no-comments": 7
@@ -12534,14 +12537,17 @@
   "apps/server/convex/supersededProbe.ts": {
     "swarm/no-comments": 5
   },
+  "apps/server/convex/sync-log-state.ts": {
+    "swarm/no-comments": 162
+  },
   "apps/server/convex/sync-log.test.ts": {
     "swarm/no-comments": 16
   },
   "apps/server/convex/sync-outbox.e2e.test.ts": {
     "swarm/no-comments": 9
   },
-  "apps/server/convex/syncLog.ts": {
-    "swarm/no-comments": 182
+  "apps/server/convex/sync-range.ts": {
+    "swarm/no-comments": 10
   },
   "apps/server/convex/syncLogPrune.test.ts": {
     "swarm/no-comments": 17

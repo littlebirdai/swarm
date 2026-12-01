@@ -116,14 +116,25 @@ export async function setup(seed: Roster = {}) {
     await db.delete(sessions.none);
     const channels: Record<string, Id<"chat_channels">> = {};
     for (const { _id, team_id, ...fields } of seed.chat_channels ?? []) {
-      channels[_id!] = await db.insert("chat_channels", {
-        team_id: teams[team_id ?? TEAM],
+      const teamId = teams[team_id ?? TEAM];
+      const channelId = await db.insert("chat_channels", {
+        team_id: teamId,
         name: "General",
         created_by: users.ua,
         created_at: 1,
         updated_at: 1,
         ...fields,
       });
+      channels[_id!] = channelId;
+      if (fields.workspace === undefined) {
+        const workspace =
+          fields.kind === "community"
+            ? "public"
+            : fields.kind === "private" || fields.kind === "dm"
+              ? `restricted:${teamId}:${channelId}`
+              : `team:${teamId}`;
+        await db.patch(channelId, { workspace });
+      }
     }
     for (const { channel_id, user_id } of seed.chat_channel_members ?? [])
       await db.insert("chat_channel_members", {
