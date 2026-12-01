@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "../proc.js";
+import { daemonGitArgs } from "../daemon-git.js";
 
 /**
  * The directory holding a checkout's run files: one directory per run slug
@@ -23,7 +24,13 @@ export function lineRunsRoot(cwd: string): string {
   try {
     const r = spawnSync(
       "git",
-      ["-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+      daemonGitArgs([
+        "-C",
+        cwd,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir",
+      ]),
       { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] },
     );
     if (r.status === 0 && r.stdout.trim())

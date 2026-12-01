@@ -1,3 +1,4 @@
+import { cardPromptDigest } from "../test-helpers/approval-card-digest.testkit";
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import {
   afterEach,
@@ -535,6 +536,7 @@ function replay(trace: Trace, moving: boolean) {
         expect(card).toBeDefined();
         await owner.mutation(api.approvalDecisions.answer, {
           card_id: card!,
+          prompt_digest: await cardPromptDigest(f.t, card!),
           remember: false,
           answer: { type: "allow" },
         });

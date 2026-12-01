@@ -24,6 +24,7 @@
 import { execFileSync } from "../proc.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { daemonGitArgs } from "../daemon-git.js";
 
 /**
  * Directories detection offers to share when they exist and are gitignored.
@@ -177,7 +178,7 @@ function gitIgnoredPaths(
 ): Set<string> {
   let out = "";
   try {
-    out = execFileSync("git", ["check-ignore", "--stdin"], {
+    out = execFileSync("git", daemonGitArgs(["check-ignore", "--stdin"]), {
       cwd: repoRoot,
       input: rels.join("\n"),
       encoding: "utf-8",

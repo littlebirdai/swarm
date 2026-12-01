@@ -53,6 +53,7 @@ const permSig = (p: any) =>
     p.answerer,
     p.answer_pending,
     p.remember_allow,
+    p.prompt_digest,
   ]);
 const byCreatedAsc = (a: any, b: any) =>
   (a.created_at ?? 0) - (b.created_at ?? 0);

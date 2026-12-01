@@ -1,3 +1,4 @@
+import { pendingApprovalCardDigest } from "../../../test-helpers/pending-approval-card";
 import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
@@ -25,6 +26,7 @@ const base = {
 const question = {
   ...base,
   _id: questionCardId,
+  prompt_digest: pendingApprovalCardDigest(questionCardId),
   kind: "question_routine" as const,
   tool_name: "AskUserQuestion",
   tool_call_id: "question",
@@ -44,6 +46,7 @@ const question = {
 const escalation = {
   ...base,
   _id: permissionId,
+  prompt_digest: pendingApprovalCardDigest(permissionId),
   kind: "permission" as const,
   tool_name: "Deploy",
 };
@@ -120,6 +123,7 @@ test("a baton holder submits a routine question through its card ID without a se
       questionCardId,
       { type: "answers", answers: { choice: ["Short"] } },
       false,
+      pendingApprovalCardDigest(questionCardId),
     ],
   });
 });
@@ -179,7 +183,12 @@ test.each(["classic", "modern"] as const)(
     expect(web.backend.mutations).toHaveLength(1);
     expect(web.backend.mutations[0]?.args).toMatchObject({
       action: "answerApprovalCard",
-      args: [permissionId, { type: "allow" }, false],
+      args: [
+        permissionId,
+        { type: "allow" },
+        false,
+        pendingApprovalCardDigest(permissionId),
+      ],
     });
   },
 );

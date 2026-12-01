@@ -42,6 +42,7 @@ import {
   type SnapshotResult,
   type SyncScope,
 } from "./syncSide.js";
+import { DAEMON_GIT_SHELL, daemonGitArgs } from "../daemon-git.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -57,7 +58,7 @@ function git(
   input?: string,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn("git", ["-C", cwd, ...args], {
+    const child = spawn("git", daemonGitArgs(["-C", cwd, ...args]), {
       env: { ...process.env, ...env },
       stdio: ["pipe", "pipe", "pipe"],
     });
@@ -220,7 +221,7 @@ export async function mergeTrees(
   ]);
   const { stdout } = await execFileAsync(
     "git",
-    [
+    daemonGitArgs([
       "-C",
       dir,
       "merge-tree",
@@ -231,7 +232,7 @@ export async function mergeTrees(
       `--merge-base=${b}`,
       l,
       h,
-    ],
+    ]),
     { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 },
   ).catch((e: { code?: number; stdout?: string; stderr?: string }) => {
     if (e.code === 1 && e.stdout) return { stdout: e.stdout }; // 1 = conflicts, the tree is still written
@@ -456,11 +457,12 @@ function pipePack(
   const sshCmd = (remote: string) =>
     sshShell([...ssh, sshDestination(host), remote]);
   // The walk marks the boundary it stopped at with "-<sha>" lines; pack-objects takes only the objects.
-  const pack = `git rev-list --objects-edge-aggressive ${sha} ^${have} | grep -v '^-' | git pack-objects --stdout -q`;
+  const g = DAEMON_GIT_SHELL;
+  const pack = `${g} rev-list --objects-edge-aggressive ${sha} ^${have} | grep -v '^-' | ${g} pack-objects --stdout -q`;
   const line =
     dir === "fetch"
-      ? `${sshCmd(`cd ${shq(remoteCwd)} && ${pack}`)} | git -C ${shq(localDir)} index-pack --stdin >/dev/null && git -C ${shq(localDir)} update-ref ${shq(ref)} ${sha}`
-      : `cd ${shq(localDir)} && ${pack} | ${sshCmd(`cd ${shq(remoteCwd)} && git index-pack --stdin >/dev/null && git update-ref ${shq(ref)} ${sha}`)}`;
+      ? `${sshCmd(`cd ${shq(remoteCwd)} && ${pack}`)} | ${g} -C ${shq(localDir)} index-pack --stdin >/dev/null && ${g} -C ${shq(localDir)} update-ref ${shq(ref)} ${sha}`
+      : `cd ${shq(localDir)} && ${pack} | ${sshCmd(`cd ${shq(remoteCwd)} && ${g} index-pack --stdin >/dev/null && ${g} update-ref ${shq(ref)} ${sha}`)}`;
   return new Promise((resolve, reject) => {
     const c = spawn("bash", ["-o", "pipefail", "-c", line], {
       stdio: ["ignore", "ignore", "pipe"],

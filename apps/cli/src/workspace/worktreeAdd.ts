@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import { acquireFileLock } from "../lockFile.js";
 import { execFileSync } from "../proc.js";
+import { daemonGitArgs } from "../daemon-git.js";
 
 /**
  * Runs one `git worktree add` on `repoRoot` while no other process adds a
@@ -20,7 +21,13 @@ export async function withWorktreeAdd<T>(
 ): Promise<T> {
   const common = execFileSync(
     "git",
-    ["-C", repoRoot, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+    daemonGitArgs([
+      "-C",
+      repoRoot,
+      "rev-parse",
+      "--path-format=absolute",
+      "--git-common-dir",
+    ]),
     { encoding: "utf-8" },
   ).trim();
   const release = await acquireFileLock(

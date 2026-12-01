@@ -19,6 +19,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { Exec } from "../lineMerge.js";
 import { isUnsupportedMergeTreeWriteTreeError } from "../gitCapability.js";
+import { daemonGitArgs } from "../daemon-git.js";
 
 export type MergeTree = { tree: string; conflicts: string[] };
 
@@ -36,7 +37,7 @@ export function mergeTree(
   if (process.env[MERGE_TREE_FALLBACK_ENV] !== "1") {
     const r = exec(
       "git",
-      [
+      daemonGitArgs([
         "merge-tree",
         "--write-tree",
         "--name-only",
@@ -44,7 +45,7 @@ export function mergeTree(
         ...(opts.mergeBase ? [`--merge-base=${opts.mergeBase}`] : []),
         ours,
         theirs,
-      ],
+      ]),
       cwd,
     );
     if (r.status === 0 || r.status === 1) {
@@ -72,7 +73,7 @@ function emulated(
   mergeBase?: string,
 ): MergeTree | null {
   const git = (args: string[], env?: Record<string, string>) =>
-    exec("git", args, cwd, env);
+    exec("git", daemonGitArgs(args), cwd, env);
   const base =
     mergeBase ?? git(["merge-base", ours, theirs]).stdout.split("\n")[0].trim();
   const gitDir = git(["rev-parse", "--absolute-git-dir"]).stdout.trim();
@@ -108,7 +109,7 @@ function emulated(
         dir,
         exec(
           "git",
-          ["--git-dir", gitDir, "unpack-file", sha],
+          daemonGitArgs(["--git-dir", gitDir, "unpack-file", sha]),
           dir,
         ).stdout.trim(),
       );
@@ -152,7 +153,9 @@ function emulated(
         const [a, b] = [unpack(s[2].sha), unpack(s[3].sha)];
         const o = s[1] ? unpack(s[1].sha) : path.join(dir, "empty");
         if (!s[1]) fs.writeFileSync(o, "");
-        clean = exec("git", ["merge-file", "-q", a, o, b], dir).status === 0;
+        clean =
+          exec("git", daemonGitArgs(["merge-file", "-q", a, o, b]), dir)
+            .status === 0;
         const mode =
           s[2].mode === s[3].mode
             ? s[2].mode

@@ -1,3 +1,4 @@
+import { cardPromptDigest } from "../test-helpers/approval-card-digest.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
@@ -435,6 +436,7 @@ test("T43: a killed owned session refuses an approval answer while its lease is 
   expect(
     await f.browser.mutation(api.approvalDecisions.answer, {
       card_id: f.cardId,
+      prompt_digest: await cardPromptDigest(f.t, f.cardId),
       answer: { type: "deny" },
       remember: false,
     }),

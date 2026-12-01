@@ -1,4 +1,9 @@
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { promptDigest } from "@codecast/edge-contract";
+
+export function pendingApprovalCardDigest(cardId: string) {
+  return promptDigest({ prompt_id: cardId, kind: "permission" });
+}
 
 export function pendingApprovalCard(
   conversationId: Id<"conversations">,
@@ -23,5 +28,6 @@ export function pendingApprovalCard(
     created_at: 1,
     answerer: { can_answer: true, name: "Session owner" },
     remember_allow: [],
+    prompt_digest: pendingApprovalCardDigest(cardId),
   };
 }

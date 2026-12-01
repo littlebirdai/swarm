@@ -3,6 +3,7 @@ import type { MutationCtx } from "../_generated/server";
 
 import { approvalRun, approvalRunLease } from "./approval-run.state";
 import { transitionPromptAnswer } from "./edge/prompt-answer.state";
+import { approvalCardPromptDigest } from "./approval-card-digest.rules";
 
 type Card = Doc<"pending_permissions">;
 type Settlement = {
@@ -72,6 +73,7 @@ export async function transitionApprovalCard(
       turn_id: turnId,
       prompt_id: promptId,
       request_key: card.request_key,
+      prompt_digest: approvalCardPromptDigest(card),
       actor_user_id:
         settled_by.kind === "person"
           ? settled_by.id

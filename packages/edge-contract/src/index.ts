@@ -46,9 +46,13 @@ export {
   type PaneInstance,
 } from "./expected";
 export {
+  canonicalPromptPayload,
   classifyPrompt,
   parsePromptAnswer,
+  PROMPT_DIGEST_PATTERN,
+  promptDigest,
   type PromptAnswer,
+  type PromptDigestPayload,
   type PromptOpened,
 } from "./prompts";
 export * from "./events";

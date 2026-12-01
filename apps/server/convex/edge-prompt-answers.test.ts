@@ -1,3 +1,4 @@
+import { cardPromptDigest } from "../test-helpers/approval-card-digest.testkit";
 import { expect, setSystemTime, test } from "bun:test";
 import type { CommandsNextResponse } from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
@@ -135,6 +136,7 @@ test("a replacement lease cannot deliver an answer from the finished lease", asy
   expect(
     await f.browser.mutation(api.approvalDecisions.answer, {
       card_id: fresh,
+      prompt_digest: await cardPromptDigest(f.t, fresh),
       remember: false,
       answer: { type: "allow" },
     }),
@@ -155,6 +157,7 @@ test("an unsigned caller and another signed-in person cannot answer the card", a
     card_id: f.cardId,
     answer: { type: "deny" } as const,
     remember: false,
+    prompt_digest: await cardPromptDigest(f.t, f.cardId),
   };
   for (const client of [browser, f.t]) {
     expect(

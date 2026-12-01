@@ -1,3 +1,4 @@
+import { cardPromptDigest } from "./approval-card-digest.testkit";
 import { afterEach, beforeEach, expect, setSystemTime } from "bun:test";
 import {
   parseCommandsNextResponse,
@@ -149,6 +150,7 @@ export async function edgePromptFixture(
     ) => {
       const outcome = await browser.mutation(api.approvalDecisions.answer, {
         card_id: cardId,
+        prompt_digest: await cardPromptDigest(f.t, cardId),
         answer,
         remember: false,
       });

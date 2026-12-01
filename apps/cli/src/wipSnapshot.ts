@@ -43,6 +43,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
+import { DAEMON_GIT_SHELL, daemonGitArgs } from "./daemon-git.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -84,17 +85,21 @@ export async function git(
   stdin?: string,
 ): Promise<string> {
   if (stdin === undefined) {
-    const { stdout } = await execFileAsync("git", ["-C", cwd, ...args], {
-      encoding: "utf-8",
-      maxBuffer: 64 * 1024 * 1024,
-      ...(env ? { env } : {}),
-    });
+    const { stdout } = await execFileAsync(
+      "git",
+      daemonGitArgs(["-C", cwd, ...args]),
+      {
+        encoding: "utf-8",
+        maxBuffer: 64 * 1024 * 1024,
+        ...(env ? { env } : {}),
+      },
+    );
     return stdout.trim();
   }
   return new Promise((resolve, reject) => {
     const child = execFile(
       "git",
-      ["-C", cwd, ...args],
+      daemonGitArgs(["-C", cwd, ...args]),
       {
         encoding: "utf-8",
         maxBuffer: 64 * 1024 * 1024,
@@ -256,7 +261,7 @@ export async function snapshotTree(
     await git(cwd, ["add", "-u", "--", ...pathspecs], env);
     const { stdout: others } = await execFileAsync(
       "git",
-      [
+      daemonGitArgs([
         "-C",
         cwd,
         "ls-files",
@@ -265,7 +270,7 @@ export async function snapshotTree(
         "-z",
         "--",
         ...pathspecs,
-      ],
+      ]),
       { env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     // Without --directory the only entries ending in "/" are directories
@@ -420,7 +425,7 @@ export async function knownValuesInPush(
     const out = await new Promise<Buffer>((resolve, reject) => {
       const child = execFile(
         "git",
-        ["-C", cwd, "cat-file", "--batch"],
+        daemonGitArgs(["-C", cwd, "cat-file", "--batch"]),
         { encoding: "buffer", maxBuffer: SCAN_BATCH_BYTES * 2 },
         (err, stdout) => (err ? reject(err) : resolve(stdout as Buffer)),
       );
@@ -585,10 +590,10 @@ export function snapshotTreeShell(
   const q = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
   const spec = [":/", ...exclude.map((p) => q(`:(top,exclude)${p}`))].join(" ");
   const env = `GIT_INDEX_FILE="${index}"`;
-  // An empty list must add nothing: `git add --pathspec-from-file` given no paths adds everything.
+  // An empty list must add nothing: `${DAEMON_GIT_SHELL} add --pathspec-from-file` given no paths adds everything.
   return (
-    `${env} git read-tree HEAD && ${env} git add -u -- ${spec} && L=$(mktemp) && ${env} git ls-files -z --others --exclude-standard -- ${spec} > "$L"` +
-    ` && { [ ! -s "$L" ] || ${env} git --literal-pathspecs add --pathspec-from-file="$L" --pathspec-file-nul; } && rm -f "$L" && ${env} git write-tree`
+    `${env} ${DAEMON_GIT_SHELL} read-tree HEAD && ${env} ${DAEMON_GIT_SHELL} add -u -- ${spec} && L=$(mktemp) && ${env} ${DAEMON_GIT_SHELL} ls-files -z --others --exclude-standard -- ${spec} > "$L"` +
+    ` && { [ ! -s "$L" ] || ${env} ${DAEMON_GIT_SHELL} --literal-pathspecs add --pathspec-from-file="$L" --pathspec-file-nul; } && rm -f "$L" && ${env} ${DAEMON_GIT_SHELL} write-tree`
   );
 }
 
@@ -602,15 +607,15 @@ export function remoteSnapshotScript(opts: {
     `cd ${q(opts.cwd)}`,
     `IDX=$(mktemp)`,
     `TREE=$(${snapshotTreeShell("$IDX", opts.exclude)})`,
-    `BR=$(git rev-parse --abbrev-ref HEAD)`,
+    `BR=$(${DAEMON_GIT_SHELL} rev-parse --abbrev-ref HEAD)`,
     // Same date pinning as createWipSnapshot, for the same reason: the commit
     // must be a pure function of tree + parent, not of the second it ran in.
-    `DT=$(git log -1 --format=%cI HEAD)`,
+    `DT=$(${DAEMON_GIT_SHELL} log -1 --format=%cI HEAD)`,
     `SNAP=$(GIT_AUTHOR_DATE="$DT" GIT_COMMITTER_DATE="$DT" ` +
-      `git -c user.email=codecast@local -c user.name=codecast commit-tree "$TREE" -p HEAD ` +
+      `${DAEMON_GIT_SHELL} -c user.email=codecast@local -c user.name=codecast commit-tree "$TREE" -p HEAD ` +
       `-m ${q("codecast wip snapshot")} -m "${BRANCH_TRAILER}: $BR")`,
     `rm -f "$IDX"`,
-    `git update-ref ${q(opts.ref)} "$SNAP"`,
+    `${DAEMON_GIT_SHELL} update-ref ${q(opts.ref)} "$SNAP"`,
     `echo "$SNAP"`,
   ].join(" && ");
 }
@@ -750,26 +755,33 @@ export async function applySnapshotFastForward(
       fs.writeFileSync(
         theirs,
         (
-          await execFileAsync("git", ["-C", cwd, "show", `${snap}:${rel}`], {
-            encoding: "buffer",
-            maxBuffer: 64 * 1024 * 1024,
-          })
+          await execFileAsync(
+            "git",
+            daemonGitArgs(["-C", cwd, "show", `${snap}:${rel}`]),
+            {
+              encoding: "buffer",
+              maxBuffer: 64 * 1024 * 1024,
+            },
+          )
         ).stdout as Buffer,
       );
       fs.writeFileSync(empty, "");
       try {
-        await execFileAsync("git", [
-          "merge-file",
-          "-L",
-          "here",
-          "-L",
-          "empty",
-          "-L",
-          "host",
-          path.join(cwd, rel),
-          empty,
-          theirs,
-        ]);
+        await execFileAsync(
+          "git",
+          daemonGitArgs([
+            "merge-file",
+            "-L",
+            "here",
+            "-L",
+            "empty",
+            "-L",
+            "host",
+            path.join(cwd, rel),
+            empty,
+            theirs,
+          ]),
+        );
       } catch {
         /* exit >0: conflicts written */
       }

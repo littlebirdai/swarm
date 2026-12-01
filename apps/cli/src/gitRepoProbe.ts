@@ -1,4 +1,5 @@
 import { execFile } from "./proc.js";
+import { daemonGitArgs } from "./daemon-git.js";
 
 /**
  * True only when git itself says `cwd` is outside any repository. A timeout, a
@@ -10,7 +11,7 @@ export function isOutsideGitRepo(cwd: string): Promise<boolean> {
   return new Promise((resolve) => {
     execFile(
       "git",
-      ["rev-parse", "--is-inside-work-tree"],
+      daemonGitArgs(["rev-parse", "--is-inside-work-tree"]),
       { cwd, encoding: "utf-8", timeout: 10_000 },
       (err, _stdout, stderr) => {
         resolve(

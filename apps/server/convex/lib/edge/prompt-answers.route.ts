@@ -10,6 +10,7 @@ import { TURN_STARTER_PROJECTION_VERSION } from "@codecast/session-contract/turn
 import { verifyDeviceApiToken } from "@platform/auth/convex";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import { approvalCardPromptDigest } from "../approval-card-digest.rules";
 import { currentPromptBinding } from "./prompt-authority.rules";
 import { isFreshTurnProjection, ownedRun } from "./runLease";
 
@@ -164,6 +165,25 @@ function command(
   });
 }
 
+async function answersOpenPromptDigest(
+  ctx: Reader,
+  row: Doc<"edge_prompt_answers">,
+) {
+  const card = await ctx.db
+    .query("pending_permissions")
+    .withIndex("by_conversation_request_key", (q) =>
+      q
+        .eq("conversation_id", row.conversation_id)
+        .eq("request_key", row.request_key),
+    )
+    .unique();
+  return (
+    card?.fenced_prompt_id === row.prompt_id &&
+    card.fenced_prompt_turn_id === row.turn_id &&
+    approvalCardPromptDigest(card) === row.prompt_digest
+  );
+}
+
 export async function nextPromptAnswer(
   ctx: MutationCtx,
   args: Device,
@@ -185,7 +205,8 @@ export async function nextPromptAnswer(
     const opened = await openPrompt(ctx, row, auth.userId);
     if (
       opened?.binding.daemon_boot_id === args.boot &&
-      opened.binding.owner_device_id === args.machine
+      opened.binding.owner_device_id === args.machine &&
+      (await answersOpenPromptDigest(ctx, row))
     ) {
       const parsed = command(
         row._id,

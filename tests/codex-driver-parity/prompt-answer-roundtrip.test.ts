@@ -25,6 +25,7 @@ import type { CanonicalEvent } from "@codecast/edge-contract";
 import { createProviderAdapter } from "@codecast/provider-adapter";
 import { api, internal } from "../../apps/server/convex/_generated/api";
 import { asUser } from "../../apps/server/test-helpers/database.testkit";
+import { cardPromptDigest } from "../../apps/server/test-helpers/approval-card-digest.testkit";
 import {
   boot,
   machine,
@@ -333,6 +334,7 @@ test("real permissions:answerPrompt round trips permission, AskUserQuestion, and
           card_id: card.id,
           answer: entry.answer,
           remember: false,
+          prompt_digest: await cardPromptDigest(f.t, card.id),
         }),
       ).toMatchObject({ status: "accepted" });
       const commandId = await card.queuedAnswer();
@@ -571,6 +573,7 @@ test("real permissions:answerPrompt round trips permission and AskUserQuestion i
           card_id: card.id,
           answer: entry.answer,
           remember: false,
+          prompt_digest: await cardPromptDigest(f.t, card.id),
         }),
       ).toMatchObject({ status: "accepted" });
       const commandId = await card.queuedAnswer();

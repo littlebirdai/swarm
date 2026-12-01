@@ -27,13 +27,18 @@ import {
   type GcVerdict,
   type RunTreesInUse,
 } from "./worktreeGc.js";
+import { daemonGitArgs } from "./daemon-git.js";
 
 async function git(cwd: string, args: string[]): Promise<string> {
-  const { stdout } = await execFileAsync("git", ["-C", cwd, ...args], {
-    encoding: "utf-8",
-    timeout: 60_000,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-  });
+  const { stdout } = await execFileAsync(
+    "git",
+    daemonGitArgs(["-C", cwd, ...args]),
+    {
+      encoding: "utf-8",
+      timeout: 60_000,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+    },
+  );
   return String(stdout).trim();
 }
 

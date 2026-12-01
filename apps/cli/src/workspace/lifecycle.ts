@@ -18,7 +18,7 @@
  *  12. Return Workspace
  */
 
-import { execFileAsync, execSync } from "../proc.js";
+import { execFileAsync } from "../proc.js";
 import { execFileSync } from "../proc.js";
 import { execFileSyncToFile, execFileToFile } from "../worktreeLegacy.js";
 import { randomUUID } from "node:crypto";
@@ -63,6 +63,7 @@ import type {
   Workspace,
   WorkspaceManifest,
 } from "./types.js";
+import { daemonGitArgs, daemonWorktreeAddArgs } from "../daemon-git.js";
 
 /** Default location for codecast worktrees within a repo. */
 const WORKTREES_DIR = ".codecast/worktrees";
@@ -380,11 +381,15 @@ export interface RootCheckoutOptions {
 
 /** `git rev-parse --abbrev-ref HEAD` in a checkout ("HEAD" when detached). */
 function currentBranchOf(repoRoot: string): string {
-  return execSync("git rev-parse --abbrev-ref HEAD", {
-    cwd: repoRoot,
-    encoding: "utf-8",
-    stdio: ["ignore", "pipe", "ignore"],
-  }).trim();
+  return execFileSync(
+    "git",
+    daemonGitArgs(["rev-parse", "--abbrev-ref", "HEAD"]),
+    {
+      cwd: repoRoot,
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+    },
+  ).trim();
 }
 
 /**
@@ -590,7 +595,9 @@ async function releaseWorkspaceUnlocked(
 
   if (!isRootState(repoRoot, state)) {
     if (fs.existsSync(state.path)) moveToTrash(state.path);
-    await execFileAsync("git", ["worktree", "prune"], { cwd: repoRoot });
+    await execFileAsync("git", daemonGitArgs(["worktree", "prune"]), {
+      cwd: repoRoot,
+    });
     dropSeed(repoRoot, state);
   }
 
@@ -986,7 +993,7 @@ function buildWorkspaceEnv(
 }
 
 function gitArgv(cwd: string, args: string[]): string {
-  return execFileSync("git", args, {
+  return execFileSync("git", daemonGitArgs(args), {
     cwd,
     encoding: "utf-8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -1131,7 +1138,7 @@ async function recreateSeededWorktree(
     return;
   }
   await withWorktreeAdd(repoRoot, () =>
-    execFileSyncToFile("git", ["worktree", "add", worktreePath, branch], {
+    execFileSyncToFile("git", daemonWorktreeAddArgs(worktreePath, branch), {
       cwd: repoRoot,
     }),
   );
@@ -1183,7 +1190,13 @@ async function createGitWorktree(
       withWorktreeAdd(repoRoot, () =>
         execFileToFile(
           "git",
-          ["worktree", "add", "--no-track", "-b", b, worktreePath, startPoint],
+          daemonWorktreeAddArgs(
+            "--no-track",
+            "-b",
+            b,
+            worktreePath,
+            startPoint,
+          ),
           { cwd: repoRoot },
         ),
       );
@@ -1215,14 +1228,14 @@ async function createGitWorktree(
     await withWorktreeAdd(repoRoot, () =>
       execFileToFile(
         "git",
-        ["worktree", "add", "--no-track", "-b", branch, worktreePath],
+        daemonWorktreeAddArgs("--no-track", "-b", branch, worktreePath),
         { cwd: repoRoot },
       ),
     );
   } catch {
     // Branch may already exist (e.g., from a previous broken attempt).
     await withWorktreeAdd(repoRoot, () =>
-      execFileToFile("git", ["worktree", "add", worktreePath, branch], {
+      execFileToFile("git", daemonWorktreeAddArgs(worktreePath, branch), {
         cwd: repoRoot,
       }),
     );

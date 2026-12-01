@@ -35,6 +35,7 @@ import {
   withWorkingIndex,
   worktreeBase,
 } from "./land/scan.js";
+import { daemonGitArgs } from "./daemon-git.js";
 
 export type MergeBackResult =
   | { state: "merged"; files: string[] }
@@ -52,12 +53,16 @@ async function git(
   args: string[],
   opts: { env?: NodeJS.ProcessEnv; buffer?: boolean } = {},
 ): Promise<string> {
-  const { stdout } = await execFileAsync("git", ["-C", cwd, ...args], {
-    encoding: "utf-8",
-    timeout: 120_000,
-    maxBuffer: 256 * 1024 * 1024,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...opts.env },
-  });
+  const { stdout } = await execFileAsync(
+    "git",
+    daemonGitArgs(["-C", cwd, ...args]),
+    {
+      encoding: "utf-8",
+      timeout: 120_000,
+      maxBuffer: 256 * 1024 * 1024,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...opts.env },
+    },
+  );
   return String(stdout).trim();
 }
 
@@ -70,7 +75,7 @@ function gitWithInput(
   input: string,
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const child = spawn("git", ["-C", cwd, ...args], {
+    const child = spawn("git", daemonGitArgs(["-C", cwd, ...args]), {
       stdio: ["pipe", "pipe", "pipe"],
     });
     const out: Buffer[] = [];
@@ -136,7 +141,7 @@ async function mergeText(
     fs.writeFileSync(t, theirs);
     const { stdout } = await execFileAsync(
       "git",
-      ["merge-file", "-p", c, b, t],
+      daemonGitArgs(["merge-file", "-p", c, b, t]),
       { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 },
     );
     return String(stdout);

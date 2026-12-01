@@ -14,6 +14,7 @@ export const edgePromptAnswerTables = {
     turn_id: v.string(),
     prompt_id: v.string(),
     request_key: v.string(),
+    prompt_digest: v.string(),
     answer: approvalCardAnswer,
     finished_at: v.optional(v.number()),
   })

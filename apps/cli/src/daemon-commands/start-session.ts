@@ -16,7 +16,8 @@ import { type AgentDefinitionSpec } from "@codecast/agents/agentDefinitions";
 import * as fs from "fs";
 import * as path from "path";
 import { randomUUID } from "node:crypto";
-import { execSync } from "../proc.js";
+import { execFileSync } from "../proc.js";
+import { daemonGitArgs } from "../daemon-git.js";
 import { isRemoteDevice, deviceId } from "../remote/device.js";
 import {
   cloneDestination,
@@ -528,11 +529,15 @@ export async function handleStartSessionCommand(
       if (isolated && cwd) {
         const gitRoot = (() => {
           try {
-            return execSync("git rev-parse --show-toplevel", {
-              cwd,
-              encoding: "utf-8",
-              stdio: ["pipe", "pipe", "ignore"],
-            }).trim();
+            return execFileSync(
+              "git",
+              daemonGitArgs(["rev-parse", "--show-toplevel"]),
+              {
+                cwd,
+                encoding: "utf-8",
+                stdio: ["pipe", "pipe", "ignore"],
+              },
+            ).trim();
           } catch {
             return null;
           }

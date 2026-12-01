@@ -37,6 +37,7 @@ describe("fenced answer delivery", () => {
         turn_id: f.target.turn_id,
         prompt_id: "not-yet-projected",
         request_key: "not-yet-projected",
+        prompt_digest: `sha256:${"0".repeat(64)}`,
         answer: { type: "allow" },
       }),
     );

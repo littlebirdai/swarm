@@ -29,6 +29,7 @@ export type ApprovalCard = {
   };
   status: string;
   answer_pending?: boolean;
+  prompt_digest: string;
 };
 
 export function promptAnswererLabel(answerer: ApprovalAnswerer | undefined) {
@@ -51,6 +52,7 @@ export interface ApprovalCardActions {
     cardId: string,
     answer: ApprovalCardAnswer,
     remember: boolean,
+    promptDigest: string,
   ): void;
   finishApprovalCard(cardId: string, settled: boolean): void;
 }
@@ -99,12 +101,12 @@ export function submitApprovalAnswer(
 ) {
   const current = store.pendingPermissions[cardId] as ApprovalCard | undefined;
   if (
-    !current ||
+    !current?.prompt_digest ||
     current.status !== "pending" ||
     current.answer_pending ||
     current.answerer?.can_answer === false
   )
     return false;
-  store.answerApprovalCard(cardId, answer, remember);
+  store.answerApprovalCard(cardId, answer, remember, current.prompt_digest);
   return true;
 }

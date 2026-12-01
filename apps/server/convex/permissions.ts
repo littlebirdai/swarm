@@ -11,6 +11,7 @@ import { mutation, query, internalMutation } from "./functions";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { readOwnedPromptCards } from "./lib/owned-prompt-cards.query";
+import { approvalCardPromptDigest } from "./lib/approval-card-digest.rules";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { verifyApiToken } from "./apiTokens";
 import type { Id } from "./_generated/dataModel";
@@ -171,9 +172,11 @@ export const getPendingPermissions = query({
             can_answer: user === userId,
             name: (await ctx.db.get(user))?.name ?? "Session owner",
           };
+          const prompt_digest = approvalCardPromptDigest(card);
           if (runner)
             return {
               ...card,
+              prompt_digest,
               answerer,
               remember_allow: policy
                 ? rememberableAllowRules(conversation, card, policy)
@@ -218,6 +221,7 @@ export const getPendingPermissions = query({
             created_at: card.created_at,
             question,
             answerer,
+            prompt_digest,
           };
         }),
     );

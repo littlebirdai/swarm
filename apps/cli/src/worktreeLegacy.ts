@@ -5,6 +5,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { execFileSync, execSync, spawn } from "./proc.js";
+import { daemonGitArgs } from "./daemon-git.js";
 
 /**
  * Run a command with stderr in a temp file rather than a pipe, and stdout
@@ -136,11 +137,15 @@ export function createWorktreeLegacy(
   if (fs.existsSync(worktreePath)) {
     const existingBranch = (() => {
       try {
-        return execSync(`git rev-parse --abbrev-ref HEAD`, {
-          cwd: worktreePath,
-          encoding: "utf-8",
-          stdio: ["pipe", "pipe", "ignore"],
-        }).trim();
+        return execFileSync(
+          "git",
+          daemonGitArgs(["rev-parse", "--abbrev-ref", "HEAD"]),
+          {
+            cwd: worktreePath,
+            encoding: "utf-8",
+            stdio: ["pipe", "pipe", "ignore"],
+          },
+        ).trim();
       } catch {
         return branchName;
       }
@@ -167,7 +172,14 @@ export function createWorktreeLegacy(
     try {
       execFileSyncToFile(
         "git",
-        ["worktree", "add", "--no-track", "-b", branchName, worktreePath],
+        daemonGitArgs([
+          "worktree",
+          "add",
+          "--no-track",
+          "-b",
+          branchName,
+          worktreePath,
+        ]),
         { cwd: repoRoot },
       );
       created = true;
@@ -177,7 +189,7 @@ export function createWorktreeLegacy(
       try {
         execFileSyncToFile(
           "git",
-          ["worktree", "add", worktreePath, branchName],
+          daemonGitArgs(["worktree", "add", worktreePath, branchName]),
           { cwd: repoRoot },
         );
         created = true;

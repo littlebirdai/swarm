@@ -48,6 +48,7 @@ import {
 } from "./state.js";
 import { POOL_MAX_SLOTS, clearDemand } from "./demand.js";
 import type { Workspace, WorkspaceState } from "../types.js";
+import { daemonGitArgs } from "../../daemon-git.js";
 
 const WORKTREES_DIR = ".codecast/worktrees";
 
@@ -354,10 +355,14 @@ export async function currentRepoFingerprint(
 ): Promise<RepoFingerprint> {
   let headSha = "";
   try {
-    const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"], {
-      cwd: repoRoot,
-      encoding: "utf-8",
-    });
+    const { stdout } = await execFileAsync(
+      "git",
+      daemonGitArgs(["rev-parse", "HEAD"]),
+      {
+        cwd: repoRoot,
+        encoding: "utf-8",
+      },
+    );
     headSha = String(stdout).trim();
   } catch {
     /* leave empty */
@@ -407,17 +412,25 @@ async function renameWorkspace(
   }
 
   // 1. Move the worktree
-  await execFileAsync("git", ["worktree", "move", fromPath, toPath], {
-    cwd: repoRoot,
-  });
+  await execFileAsync(
+    "git",
+    daemonGitArgs(["worktree", "move", fromPath, toPath]),
+    {
+      cwd: repoRoot,
+    },
+  );
 
   // 2. Rename the branch (inside the new worktree)
   const fromBranch = fromState.branch;
   const toBranch = `codecast/${toName}`;
   if (fromBranch !== toBranch) {
-    await execFileAsync("git", ["branch", "-m", fromBranch, toBranch], {
-      cwd: toPath,
-    });
+    await execFileAsync(
+      "git",
+      daemonGitArgs(["branch", "-m", fromBranch, toBranch]),
+      {
+        cwd: toPath,
+      },
+    );
   }
 
   // 3. Move the state directory and update its contents
@@ -450,9 +463,13 @@ async function teardownSlotArtifacts(
   const { worktreeHeld } = await import("../../execution/owned-worktree.js");
   if (worktreeHeld(state.path)) return false;
   try {
-    await execFileAsync("git", ["worktree", "remove", "--force", state.path], {
-      cwd: repoRoot,
-    });
+    await execFileAsync(
+      "git",
+      daemonGitArgs(["worktree", "remove", "--force", state.path]),
+      {
+        cwd: repoRoot,
+      },
+    );
   } catch {
     if (worktreeHeld(state.path)) return false;
     await fs.promises.rm(state.path, { recursive: true, force: true });
@@ -463,7 +480,7 @@ async function teardownSlotArtifacts(
   // branch, and check the slot out at the OLD tip — while the pool records the
   // repo's CURRENT head as its fingerprint. That is a stale tree the staleness
   // check cannot see, handed to an agent as fresh (ct-49540).
-  await execFileAsync("git", ["branch", "-D", state.branch], {
+  await execFileAsync("git", daemonGitArgs(["branch", "-D", state.branch]), {
     cwd: repoRoot,
   }).catch(() => {});
   deleteState(repoRoot, slot.workspaceName);

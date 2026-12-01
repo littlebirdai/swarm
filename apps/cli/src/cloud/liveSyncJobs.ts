@@ -44,6 +44,7 @@ import type {
   MirrorResolve,
   SyncSkipped,
 } from "@codecast/cloud-hosts/localMirror";
+import { daemonGitArgs } from "../daemon-git.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -244,13 +245,16 @@ export class LiveSyncJobs {
     if (!job.dir) return;
     const snap = await createWipSnapshot(job.dir);
     if (snap)
-      await execFileAsync("git", [
-        "-C",
-        job.dir,
-        "update-ref",
-        `refs/codecast/backup/mirror-${this.now()}`,
-        snap.sha,
-      ]);
+      await execFileAsync(
+        "git",
+        daemonGitArgs([
+          "-C",
+          job.dir,
+          "update-ref",
+          `refs/codecast/backup/mirror-${this.now()}`,
+          snap.sha,
+        ]),
+      );
     job.state.base = (
       await runSide<SnapshotResult>({
         op: "snapshot",

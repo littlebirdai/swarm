@@ -12,6 +12,7 @@ import {
   type EdgeJson,
   type Reader,
 } from "./parse";
+import { sha256Hex } from "./sha256";
 
 function boundedList<T>(readItem: Reader<T>, maxItems: number): Reader<T[]> {
   const read = array(readItem);
@@ -160,4 +161,79 @@ export function classifyPrompt(
   if (!summary?.trim()) return "escalation";
   if (verifiedKind === "question" && kind === "question") return "routine";
   return "escalation";
+}
+
+export type PromptDigestPayload = {
+  readonly prompt_id: string;
+  readonly turn_id?: string;
+  readonly kind: string;
+  readonly summary?: string;
+  readonly question_type?: string;
+  readonly url?: string;
+  readonly schema?: unknown;
+  readonly options?: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly kind?: string;
+  }[];
+  readonly questions?: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly description?: string;
+    readonly multiple?: boolean;
+    readonly allow_text?: boolean;
+    readonly options?: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly description?: string;
+    }[];
+  }[];
+  readonly tool?: {
+    readonly name?: string;
+    readonly call_id?: string;
+    readonly command?: string;
+    readonly aspects?: readonly {
+      readonly permission: string;
+      readonly patterns: readonly string[];
+      readonly always: readonly string[];
+    }[];
+  };
+  readonly context?: {
+    readonly intent?: string;
+    readonly subagent_type?: string;
+    readonly removals?: unknown;
+  };
+};
+
+export const PROMPT_DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/u;
+
+function canonicalJson(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || typeof value === "boolean" || typeof value === "string")
+    return JSON.stringify(value);
+  if (typeof value === "number") {
+    if (!Number.isFinite(value))
+      throw new TypeError("A prompt digest cannot hold a non-finite number");
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value))
+    return `[${value.map((item) => canonicalJson(item) ?? "null").join(",")}]`;
+  if (typeof value === "object") {
+    const fields = Object.keys(value)
+      .sort()
+      .flatMap((key) => {
+        const text = canonicalJson((value as Record<string, unknown>)[key]);
+        return text === undefined ? [] : [`${JSON.stringify(key)}:${text}`];
+      });
+    return `{${fields.join(",")}}`;
+  }
+  throw new TypeError(`A prompt digest cannot hold a ${typeof value}`);
+}
+
+export function canonicalPromptPayload(payload: PromptDigestPayload): string {
+  return canonicalJson({ ...payload, v: 1 })!;
+}
+
+export function promptDigest(payload: PromptDigestPayload): string {
+  return `sha256:${sha256Hex(canonicalPromptPayload(payload))}`;
 }

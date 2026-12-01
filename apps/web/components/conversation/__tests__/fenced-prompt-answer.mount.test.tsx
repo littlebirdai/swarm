@@ -3,7 +3,10 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { mountWeb } from "../../../test-helpers/mountWeb";
-import { pendingApprovalCard } from "../../../test-helpers/pending-approval-card";
+import {
+  pendingApprovalCard,
+  pendingApprovalCardDigest,
+} from "../../../test-helpers/pending-approval-card";
 import { PermissionCard } from "../../permission-card";
 import { ModernAskUserQuestion } from "../blocks/modern-ask-user-question";
 import { ElicitationCard } from "../elicitation-card";
@@ -73,6 +76,7 @@ test("an MCP form submits typed content on its approval card", async () => {
         questionCardId,
         { type: "elicitation", action: "accept", content: { format: "short" } },
         false,
+        pendingApprovalCardDigest(questionCardId),
       ],
     });
   } finally {
@@ -101,7 +105,12 @@ test("a permission submits its card ID once while the answer is in flight", asyn
     expect(web.backend.mutations).toHaveLength(1);
     expect(web.backend.mutations[0]?.args).toMatchObject({
       action: "answerApprovalCard",
-      args: [permissionId, { type: "allow" }, false],
+      args: [
+        permissionId,
+        { type: "allow" },
+        false,
+        pendingApprovalCardDigest(permissionId),
+      ],
     });
     expect(
       web.store.getState().pendingPermissions[permissionId].answer_pending,
@@ -170,6 +179,7 @@ test("an open question restores its options after the server refuses an answer",
         questionCardId,
         { type: "answers", answers: { output: ["Full"] } },
         false,
+        pendingApprovalCardDigest(questionCardId),
       ],
     });
     await act(async () =>
@@ -186,6 +196,7 @@ test("an open question restores its options after the server refuses an answer",
         questionCardId,
         { type: "answers", answers: { output: ["Short"] } },
         false,
+        pendingApprovalCardDigest(questionCardId),
       ],
     });
   } finally {

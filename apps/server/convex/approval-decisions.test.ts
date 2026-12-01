@@ -1,3 +1,4 @@
+import { cardPromptDigest } from "../test-helpers/approval-card-digest.testkit";
 import {
   approvalCardId,
   setupPolicyFixture,
@@ -111,6 +112,7 @@ test("A8 applies the live policy at answer time", async () => {
   });
   const answer = await f.browser.mutation(api.approvalDecisions.answer, {
     card_id: card!._id,
+    prompt_digest: await cardPromptDigest(f.t, card!._id),
     answer: { type: "allow" },
     remember: true,
   });
@@ -136,6 +138,7 @@ test("A20 refuses approval and ends the card after a lease lapse", async () => {
   setSystemTime(new Date(start + leaseMs + 1));
   const answer = await f.browser.mutation(api.approvalDecisions.answer, {
     card_id: card!._id,
+    prompt_digest: await cardPromptDigest(f.t, card!._id),
     answer: { type: "allow" },
     remember: true,
   });
@@ -177,6 +180,7 @@ test("V13 ends only the cards and answers of the turn that ended", async () => {
   )!;
   await f.browser.mutation(api.approvalDecisions.answer, {
     card_id: answered._id,
+    prompt_digest: await cardPromptDigest(f.t, answered._id),
     answer: { type: "allow" },
     remember: false,
   });
@@ -211,6 +215,7 @@ test("A19 refuses an answer on a stopped session", async () => {
   expect(
     await f.browser.mutation(api.approvalDecisions.answer, {
       card_id: card!._id,
+      prompt_digest: await cardPromptDigest(f.t, card!._id),
       answer: { type: "allow" },
       remember: false,
     }),
@@ -302,6 +307,7 @@ test("A12 and A14 keep the approved rule and settle only siblings it allows", as
   expect(
     await f.browser.mutation(api.approvalDecisions.answer, {
       card_id: primaryId,
+      prompt_digest: await cardPromptDigest(f.t, primaryId),
       answer: { type: "allow" },
       remember: true,
     }),
@@ -335,6 +341,7 @@ test.each([
     const [card] = await f.cards();
     const result = await f.browser.mutation(api.approvalDecisions.answer, {
       card_id: card!._id,
+      prompt_digest: await cardPromptDigest(f.t, card!._id),
       answer,
       remember: false,
     });
@@ -354,6 +361,7 @@ test("A6 refuses an anonymous answer without changing the card", async () => {
   const [card] = await f.cards();
   const result = await f.t.mutation(api.approvalDecisions.answer, {
     card_id: card!._id,
+    prompt_digest: await cardPromptDigest(f.t, card!._id),
     answer: { type: "allow" },
     remember: false,
   });
@@ -368,9 +376,10 @@ test("A7 refuses a second answer and reports the first", async () => {
   const f = await launched();
   await f.decide();
   const [card] = await f.cards();
-  const submit = (answer: { type: "allow" | "deny" }) =>
+  const submit = async (answer: { type: "allow" | "deny" }) =>
     f.browser.mutation(api.approvalDecisions.answer, {
       card_id: card!._id,
+      prompt_digest: await cardPromptDigest(f.t, card!._id),
       answer,
       remember: false,
     });
@@ -456,6 +465,7 @@ test("A13 remembers a rejection with raw patterns when always is empty", async (
   expect(
     await f.browser.mutation(api.approvalDecisions.answer, {
       card_id: approvalCardId(card),
+      prompt_digest: await cardPromptDigest(f.t, approvalCardId(card)),
       answer: { type: "deny" },
       remember: true,
     }),
@@ -528,6 +538,7 @@ test.each(["co-owner", "machine owner"] as const)(
     expect(
       await asUser(f.t, viewer).mutation(api.approvalDecisions.answer, {
         card_id: approvalCardId(decision),
+        prompt_digest: await cardPromptDigest(f.t, approvalCardId(decision)),
         answer: { type: "allow" },
         remember: false,
       }),
@@ -550,6 +561,7 @@ test("A4 a matching device ID grants no access to a private approval card", asyn
   expect(
     await asUser(f.t, stranger).mutation(api.approvalDecisions.answer, {
       card_id: approvalCardId(card),
+      prompt_digest: await cardPromptDigest(f.t, approvalCardId(card)),
       answer: { type: "allow" },
       remember: false,
     }),
@@ -620,9 +632,10 @@ test("A1 the owner can answer a fenced routine question after retaking the baton
     },
   });
   expect(card.outcome).toBe("ask");
-  const answer = (viewer: Id<"users">) =>
+  const answer = async (viewer: Id<"users">) =>
     asUser(f.t, viewer).mutation(api.approvalDecisions.answer, {
       card_id: approvalCardId(card),
+      prompt_digest: await cardPromptDigest(f.t, approvalCardId(card)),
       answer: { type: "option", option_id: "blue" },
       remember: false,
     });
@@ -652,6 +665,7 @@ test("T5 prunes settled cards after 24 hours and keeps pending cards", async () 
   });
   await f.browser.mutation(api.approvalDecisions.answer, {
     card_id: approvalCardId(settled),
+    prompt_digest: await cardPromptDigest(f.t, approvalCardId(settled)),
     answer: { type: "allow" },
     remember: false,
   });
