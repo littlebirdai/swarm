@@ -4,7 +4,7 @@ import { IDBObjectStore as FakeIdbObjectStore } from "fake-indexeddb";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "../db";
-import { CACHE_SCHEMA_VERSION } from "../schema";
+import { SQLITE_CACHE_SCHEMA_VERSION } from "../schema";
 import { epochDirectory, SQLITE_EPOCH_STORAGE_KEY } from "./protocol";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import { AUTH_JWT_STORAGE_KEY } from "../../__tests__/fixtures/fakeAuthToken";
@@ -472,11 +472,13 @@ test("mixed schema versions: the older client yields to the newer schema", async
   const older = await openWindow(origin);
   const newer = await openWindow(origin);
   const c1 = await startClient(origin, older);
-  const newerSchema = CACHE_SCHEMA_VERSION + 1;
+  const newerSchema = SQLITE_CACHE_SCHEMA_VERSION + 1;
   const c2 = startClientWithSchema(origin, newer, newerSchema);
-  await step(origin, older, `boot(v${CACHE_SCHEMA_VERSION})`, () => boot(c1));
+  await step(origin, older, `boot(v${SQLITE_CACHE_SCHEMA_VERSION})`, () =>
+    boot(c1),
+  );
   await step(origin, newer, `boot(v${newerSchema})`, () => boot(c2));
-  await step(origin, older, `read(v${CACHE_SCHEMA_VERSION})`, () =>
+  await step(origin, older, `read(v${SQLITE_CACHE_SCHEMA_VERSION})`, () =>
     c1.loadCache(["threadUnread"]),
   );
   await step(origin, newer, `read(v${newerSchema})`, () =>

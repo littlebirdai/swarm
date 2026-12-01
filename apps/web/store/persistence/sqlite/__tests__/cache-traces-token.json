@@ -8,7 +8,7 @@
         "to": "ready(owner)",
         "writes": [
           "idbOwner=userA",
-          "epoch=v117-a1-g1:userA",
+          "epoch=v118-a1-g1:userA",
           "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
@@ -39,7 +39,7 @@
         "writes": []
       }
     ],
-    "timeline": ["ls:epoch=v117-a1-g1:userA", "worker:init=v117-a1-g1:userA"],
+    "timeline": ["ls:epoch=v118-a1-g1:userA", "worker:init=v118-a1-g1:userA"],
     "freshTab": {
       "snapshot": null,
       "current": null,

@@ -162,7 +162,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
       "the person's last key or pointer press, from a capture listener on the page; the sim presses nothing",
   },
   "store/orgLens.ts:OPEN_GOAL": CONSTANT,
-  "store/persistence/message-cache.ts:revokedMessageWrites": "transient",
   "store/child-prompt-index.ts:childPrompts": "memo",
   "store/syncActivity.ts:_lastApplyMono": "window",
   "store/syncActivity.ts:_applySeq": "window",

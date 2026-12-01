@@ -8,7 +8,7 @@
         "to": "ready(owner)",
         "writes": [
           "idbOwner=userA",
-          "epoch=v117-a1-g1:userA",
+          "epoch=v118-a1-g1:userA",
           "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
@@ -29,7 +29,7 @@
         "from": "ready(owner)",
         "event": "flush(fails)+rotate",
         "to": "ready(owner)",
-        "writes": ["epoch=v117-a1-g2:userA"]
+        "writes": ["epoch=v118-a1-g2:userA"]
       },
       {
         "window": "w1",
@@ -40,10 +40,10 @@
       }
     ],
     "timeline": [
-      "ls:epoch=v117-a1-g1:userA",
-      "worker:init=v117-a1-g1:userA",
-      "worker:init=v117-a1-g2:userA",
-      "ls:epoch=v117-a1-g2:userA"
+      "ls:epoch=v118-a1-g1:userA",
+      "worker:init=v118-a1-g1:userA",
+      "worker:init=v118-a1-g2:userA",
+      "ls:epoch=v118-a1-g2:userA"
     ],
     "copiedQuickCheck": "ok",
     "copiedThreadUnread": {
