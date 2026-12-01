@@ -14,7 +14,7 @@ import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
 } from "@codecast/edge-contract";
-import traces from "./owned-lifecycle-traces.json";
+import traces from "./owned-lifecycle-traces.fixture.json";
 import { asUser } from "../test-helpers/database.testkit";
 import {
   device,
