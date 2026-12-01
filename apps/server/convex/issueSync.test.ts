@@ -392,7 +392,7 @@ describe("applyRemote on an existing task", () => {
       repository: "LIN",
       team_id: "team_cc",
     });
-    expect(row.home_scope).toBe("project:proj_1");
+    expect(db._patched.filter((p: any) => p._id === "task_1").length).toBe(1);
   });
 
   test("a personal source's event is scoped to its workspace key, never sent unscoped to every user's trigger", async () => {

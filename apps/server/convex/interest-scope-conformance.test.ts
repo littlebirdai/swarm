@@ -496,6 +496,39 @@ test("chat by-ID caps and channel access apply once per channel for both kinds",
   });
 });
 
+test("chat by-ID reads return each requested row once", async () => {
+  const f = await seed();
+  const [message] = await timelineRows(f, 1);
+  const reaction = await f.t.run(({ db }) =>
+    db.insert("chat_reactions", {
+      message_id: message,
+      channel_id: f.channel,
+      user_id: f.owner,
+      emoji: "👍",
+      created_at: 1,
+    }),
+  );
+  const messages = await f.as.query(api.chat.messagesByIds, {
+    ids: [message, message, message],
+  });
+  expect(messages).toMatchObject({ status: "ok", missing: [] });
+  expect(
+    messages.status === "ok" ? messages.messages.map((row) => row._id) : [],
+  ).toEqual([message]);
+  const reactions = await f.as.query(api.chat.reactionsByIds, {
+    ids: [reaction, reaction],
+  });
+  expect(reactions).toMatchObject({ status: "ok", missing: [] });
+  expect(
+    reactions.status === "ok" ? reactions.reactions.map((row) => row._id) : [],
+  ).toEqual([reaction]);
+  await expect(
+    f.as.query(api.chat.messagesByIds, {
+      ids: Array.from({ length: 101 }, () => message),
+    }),
+  ).rejects.toThrow(/100/);
+});
+
 test("community and DM scopes use the same channel rules as by-ID reads", async () => {
   const f = await seed();
   const ids = await f.t.run(async ({ db }) => {
