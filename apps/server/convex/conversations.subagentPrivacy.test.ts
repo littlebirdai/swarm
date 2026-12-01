@@ -5,6 +5,7 @@ import { api } from "./_generated/api";
 import { hashToken } from "./apiTokens";
 import { inheritedChildPrivacy } from "./privacy";
 import { spawnSessionCore } from "./spawn";
+import { insertDevice } from "../test-helpers/device.testkit";
 
 setDefaultTimeout(60_000);
 
@@ -75,12 +76,21 @@ async function sharedParentInUnmappedFolder(
       created_at: now,
       last_used_at: now,
     } as any);
+    await insertDevice(ctx.db, {
+      user_id: jason,
+      device_id: "parent-machine",
+      label: "Parent machine",
+      platform: "darwin",
+      last_seen: now,
+      is_remote: true,
+    });
     const parent = await ctx.db.insert("conversations", {
       user_id: jason,
       team_id: team,
       is_private: false,
       agent_type: "claude_code",
       session_id: "parent-session",
+      owner_device_id: "parent-machine",
       project_path: "/Users/jasonbenn",
       started_at: now,
       updated_at: now,

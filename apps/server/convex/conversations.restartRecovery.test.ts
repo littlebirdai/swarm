@@ -43,11 +43,7 @@ describe("resolveRestartTarget", () => {
     expect(ctx.db._patched.length).toBe(0);
   });
 
-  // Restart is the sanctioned revival, so it wakes the row in the SAME
-  // transaction that enqueues the resume — otherwise the daemon gets "restart
-  // me" for a conversation that still reads as killed and its hide gate refuses
-  // to bring it back. Mirrors the send path's wake-up rules.
-  test("restarting a KILLED conversation clears the kill/hide stamps and re-activates it", async () => {
+  test("resolving a killed target returns a revive patch and leaves it killed", async () => {
     const ctx = ctxWith({
       conversations: [
         {
@@ -62,19 +58,22 @@ describe("resolveRestartTarget", () => {
         },
       ],
     });
-    const { conv, restored } = await resolveRestartTarget(
+    const { conv, restored, revive } = await resolveRestartTarget(
       ctx,
       USER,
       "conversations_1" as any,
       {},
     );
-    expect(restored).toBe(false); // the row survived — this is not ghost recovery
-    // The returned doc is re-read, so callers act on the woken row.
-    expect(conv.status).toBe("active");
-    expect(conv.inbox_killed_at).toBeUndefined();
-    expect(conv.inbox_dismissed_at).toBeUndefined();
-    expect(conv.inbox_stashed_at).toBeUndefined();
-    expect(ctx.db._tables.conversations[0].inbox_killed_at).toBeUndefined();
+    expect(restored).toBe(false);
+    expect(conv.status).toBe("completed");
+    expect(conv.inbox_killed_at).toBe(222);
+    expect(revive).toEqual({
+      status: "active",
+      inbox_killed_at: undefined,
+      inbox_dismissed_at: undefined,
+      inbox_stashed_at: undefined,
+    });
+    expect(ctx.db._patched).toEqual([]);
   });
 
   // A revival is a revival: undismiss re-arms the schedules the kill canceled,
@@ -112,7 +111,13 @@ describe("resolveRestartTarget", () => {
         },
       ],
     });
-    await resolveRestartTarget(ctx, USER, "conversations_1" as any, {});
+    const target = await resolveRestartTarget(
+      ctx,
+      USER,
+      "conversations_1" as any,
+      {},
+    );
+    await enqueueKillAndResume(ctx, USER, target.conv, target);
     const task = (id: string) =>
       ctx.db._tables.agent_tasks.find((t: any) => t._id === id)!;
     expect(task("t_killed").status).not.toBe("completed");
@@ -120,7 +125,7 @@ describe("resolveRestartTarget", () => {
     expect(task("t_natural").status).toBe("completed");
   });
 
-  test("restart wakes a merely STASHED session without touching its status", async () => {
+  test("resolving a stashed session returns only the unstash patch", async () => {
     const ctx = ctxWith({
       conversations: [
         {
@@ -132,13 +137,14 @@ describe("resolveRestartTarget", () => {
         },
       ],
     });
-    const { conv } = await resolveRestartTarget(
+    const { conv, revive } = await resolveRestartTarget(
       ctx,
       USER,
       "conversations_1" as any,
       {},
     );
-    expect(conv.inbox_stashed_at).toBeUndefined();
+    expect(conv.inbox_stashed_at).toBe(111);
+    expect(revive).toEqual({ inbox_stashed_at: undefined });
     expect(conv.status).toBe("active");
   });
 
@@ -250,7 +256,7 @@ describe("resolveRestartTarget", () => {
     expect(String(conv._id)).toBe("conversations_twin");
   });
 
-  test("restoring stamps the tombstone on the twin so stale links can heal", async () => {
+  test("the twin revive patch carries a tombstone for stale links", async () => {
     const ctx = ctxWith({
       conversations: [
         {
@@ -261,13 +267,14 @@ describe("resolveRestartTarget", () => {
         },
       ],
     });
-    const { conv } = await resolveRestartTarget(
+    const { conv, revive } = await resolveRestartTarget(
       ctx,
       USER,
       "conversations_gone" as any,
       { session_id: "s1" },
     );
-    expect(conv.restored_from_conversation_id).toBe("conversations_gone");
+    expect(conv.restored_from_conversation_id).toBeUndefined();
+    expect(revive.restored_from_conversation_id).toBe("conversations_gone");
   });
 
   test("recreating stamps the tombstone on the new row too", async () => {
@@ -294,7 +301,7 @@ describe("resolveRestartTarget", () => {
         },
       ],
     });
-    const { conv, restored } = await resolveRestartTarget(
+    const { conv, restored, revive } = await resolveRestartTarget(
       ctx,
       USER,
       "conversations_gone" as any,
@@ -302,8 +309,12 @@ describe("resolveRestartTarget", () => {
     );
     expect(String(conv._id)).toBe("conversations_twin");
     expect(restored).toBe(true);
-    expect(conv.status).toBe("active");
-    expect(conv.inbox_dismissed_at).toBeUndefined();
+    expect(conv.status).toBe("completed");
+    expect(conv.inbox_dismissed_at).toBe(123);
+    expect(revive).toMatchObject({
+      status: "active",
+      inbox_dismissed_at: undefined,
+    });
   });
 
   test("multiple twins: picks the NEWEST by updated_at, never creation order", async () => {
@@ -417,6 +428,7 @@ describe("resolveRestartTarget", () => {
 describe("enqueueKillAndResume", () => {
   const conv = {
     _id: "conversations_1" as any,
+    user_id: USER,
     session_id: "sess-uuid",
     project_path: undefined as string | undefined,
     git_root: "/Users/me/src/proj",
@@ -424,7 +436,11 @@ describe("enqueueKillAndResume", () => {
   };
 
   test("enqueues kill (with session_id) then resume (with agent_type + git_root fallback)", async () => {
-    const ctx = ctxWith({ daemon_commands: [], pending_messages: [] });
+    const ctx = ctxWith({
+      conversations: [{ ...conv }],
+      daemon_commands: [],
+      pending_messages: [],
+    });
     const res = await enqueueKillAndResume(ctx, USER, conv);
     expect(res.deduplicated).toBe(false);
     const cmds = ctx.db._inserted
@@ -452,7 +468,11 @@ describe("enqueueKillAndResume", () => {
       "gemini",
       "codex",
     ] as const) {
-      const ctx = ctxWith({ daemon_commands: [], pending_messages: [] });
+      const ctx = ctxWith({
+        conversations: [{ ...conv }],
+        daemon_commands: [],
+        pending_messages: [],
+      });
       await enqueueKillAndResume(ctx, USER, { ...conv, agent_type: agent });
       const cmds = ctx.db._inserted
         .filter((i: any) => i.table === "daemon_commands")
@@ -461,7 +481,11 @@ describe("enqueueKillAndResume", () => {
     }
     // claude_code / cowork / unknown resume as claude
     for (const agent of ["claude_code", "cowork", undefined]) {
-      const ctx = ctxWith({ daemon_commands: [], pending_messages: [] });
+      const ctx = ctxWith({
+        conversations: [{ ...conv }],
+        daemon_commands: [],
+        pending_messages: [],
+      });
       await enqueueKillAndResume(ctx, USER, {
         ...conv,
         agent_type: agent as any,
@@ -474,7 +498,11 @@ describe("enqueueKillAndResume", () => {
   });
 
   test("repair variant stamps force_reconstitute", async () => {
-    const ctx = ctxWith({ daemon_commands: [], pending_messages: [] });
+    const ctx = ctxWith({
+      conversations: [{ ...conv }],
+      daemon_commands: [],
+      pending_messages: [],
+    });
     await enqueueKillAndResume(ctx, USER, conv, { forceReconstitute: true });
     const cmds = ctx.db._inserted
       .filter((i: any) => i.table === "daemon_commands")
@@ -483,7 +511,11 @@ describe("enqueueKillAndResume", () => {
   });
 
   test("an agent switch stamps switch_agent on the kill as well as the resume", async () => {
-    const ctx = ctxWith({ daemon_commands: [], pending_messages: [] });
+    const ctx = ctxWith({
+      conversations: [{ ...conv }],
+      daemon_commands: [],
+      pending_messages: [],
+    });
     await enqueueKillAndResume(ctx, USER, conv, { switchAgent: true });
     const cmds = ctx.db._inserted
       .filter((i: any) => i.table === "daemon_commands")
@@ -493,7 +525,11 @@ describe("enqueueKillAndResume", () => {
   });
 
   test("an ordinary restart kill is not a switch", async () => {
-    const ctx = ctxWith({ daemon_commands: [], pending_messages: [] });
+    const ctx = ctxWith({
+      conversations: [{ ...conv }],
+      daemon_commands: [],
+      pending_messages: [],
+    });
     await enqueueKillAndResume(ctx, USER, conv);
     const cmds = ctx.db._inserted
       .filter((i: any) => i.table === "daemon_commands")
@@ -503,6 +539,7 @@ describe("enqueueKillAndResume", () => {
 
   test("dedupes against an already-pending resume for the same conversation", async () => {
     const ctx = ctxWith({
+      conversations: [{ ...conv }],
       daemon_commands: [
         {
           _id: "daemon_commands_0",

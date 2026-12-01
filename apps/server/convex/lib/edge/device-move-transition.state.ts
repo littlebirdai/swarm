@@ -165,6 +165,7 @@ export async function authorizeMoveBinding(
     daemonBootId: string;
   },
   starting: boolean,
+  stopped = false,
 ) {
   if (!head.device_move) {
     if (args.moveId) throw new ConvexError("The move is no longer active");
@@ -193,7 +194,8 @@ export async function authorizeMoveBinding(
     binding.owner_device_id,
   );
   if (
-    state.move.phase !== "preparing" ||
+    (state.move.phase !== "preparing" &&
+      !(stopped && state.move.phase === "aborting")) ||
     args.epoch !== binding.epoch ||
     runner !== binding.owner_user_id ||
     args.ownerDeviceId !== binding.owner_device_id ||

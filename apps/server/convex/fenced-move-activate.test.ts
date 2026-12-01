@@ -141,7 +141,9 @@ test("a destination finishing startup after an owned stop receives a clean stop 
     accepted: false,
     reason: "conversation-stopped",
   });
-  expect((await f.read()).destination).toBeNull();
+  expect((await f.read()).destination).toMatchObject({ state: "quarantined" });
+  expect((await f.read()).head?.device_move?.phase).toBe("aborting");
+  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   expect((await f.read()).head).toMatchObject({
     current_epoch: 1,
     admission_epoch: 1,

@@ -8983,7 +8983,7 @@
     "swarm/no-comments": 7
   },
   "apps/server/convex/conversations.restartRecovery.test.ts": {
-    "swarm/no-comments": 26
+    "swarm/no-comments": 20
   },
   "apps/server/convex/conversations.retire.test.ts": {
     "swarm/no-comments": 3

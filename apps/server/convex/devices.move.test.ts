@@ -314,12 +314,14 @@ describe("a run-it-there move of a closed session ends the close", () => {
     expect(conv(db).inbox_dismissed_at).toBeUndefined();
   });
 
-  test("a killed session's dismissal is not touched: a kill is not a close", async () => {
+  test("a killed session cannot move and keeps its dismissal", async () => {
     const db = fixtures({ inbox_dismissed_at: 50, inbox_killed_at: 50 });
-    await performReassignToDevice({ db }, ME as any, {
-      conversation_id: "conv1" as any,
-      device_id: BOX,
-    });
+    await expect(
+      performReassignToDevice({ db }, ME as any, {
+        conversation_id: "conv1" as any,
+        device_id: BOX,
+      }),
+    ).rejects.toThrow("SESSION_NESTING_NO_DEVICE");
     expect(conv(db).inbox_dismissed_at).toBe(50);
   });
 });

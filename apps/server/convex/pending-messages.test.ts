@@ -226,6 +226,9 @@ const createOwnerCtx = (records: Record<string, any>) => {
           withIndex(_index: string, builder: (q: any) => unknown) {
             builder({ eq: () => ({ eq: () => {} }) });
             return {
+              filter() {
+                return this;
+              },
               async first() {
                 return null;
               },

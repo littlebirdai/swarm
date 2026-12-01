@@ -171,10 +171,11 @@ test("moving a session clears its Type rung behind many other participant rows",
   await f.report(1);
   expect(await f.grant()).toBe(true);
   await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "typing claim neighbors");
     for (let i = 0; i < 70; i++)
       await db.insert("session_participants", {
         conversation_id: f.ids.conversation_id,
-        sender_conversation_id: f.ids.conversation_id,
+        sender_conversation_id: await rows.conversation(f.ids.owner),
         rung: "drive",
         granted_by: f.ids.owner,
         revision: 1,

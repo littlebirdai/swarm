@@ -557,7 +557,12 @@ export async function abortOwnedMoveOnStop(
         .eq("epoch", move.next_epoch),
     )
     .unique();
-  if (binding?.state === "ready") {
+  if (
+    binding &&
+    (binding.state === "ready" ||
+      binding.state === "starting" ||
+      binding.state === "start-ambiguous")
+  ) {
     await ctx.db.patch(binding._id, {
       state: "quarantined",
       stopped_reason: "session stopped during device move",

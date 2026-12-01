@@ -117,7 +117,7 @@ test("duplicate schedule tickets and a superseded move leave the current move un
 });
 
 test.each(["requested", "preparing"] as const)(
-  "an abort stops the scheduled driver while %s",
+  "an abort keeps the source and restores delivery while %s",
   async (phase) => {
     const f = await fixture();
     const move_id = await f.force();
@@ -128,16 +128,15 @@ test.each(["requested", "preparing"] as const)(
       bearer: f.bearer,
     });
     const snapshot = await f.readHead();
-    await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
-    expect(await f.readHead()).toEqual(snapshot);
-    if (phase === "requested") {
-      expect(await f.nextBinding()).toBeNull();
-      expect(snapshot?.device_move).toBeUndefined();
-    } else {
-      expect(await f.nextBinding()).toMatchObject({ state: "requested" });
+    if (phase === "preparing")
       expect(snapshot?.device_move?.phase).toBe("aborting");
-    }
-    expect(snapshot?.current_epoch).toBe(1);
+    else expect(snapshot?.device_move).toBeUndefined();
+    await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+    const complete = await f.readHead();
+    expect(complete?.device_move).toBeUndefined();
+    expect(complete?.current_epoch).toBe(1);
+    expect(complete?.admission_epoch).toBe(1);
+    expect(await f.nextBinding()).toBeNull();
   },
 );
 

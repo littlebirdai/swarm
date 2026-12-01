@@ -478,7 +478,15 @@ export async function publishReadyBindingInDb(
   if (!current || (args.moveId && !head?.device_move))
     return { accepted: false, reason: "conversation-stopped" };
   const move =
-    head && (await authorizeMoveBinding(ctx, head, userId, args, false));
+    head &&
+    (await authorizeMoveBinding(
+      ctx,
+      head,
+      userId,
+      args,
+      false,
+      isConversationExecutionStopped(current),
+    ));
   const conversation =
     move?.conversation ??
     (await requireOwnedConversation(ctx, args.conversationId, userId));

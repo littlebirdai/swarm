@@ -160,6 +160,12 @@ test("a device acknowledges reconciliation only for its current boot", async () 
 
 test("Codex launch pins reach the owned work feed and unpinned launches stay unpinned", async () => {
   const f = await device();
+  await f.t.run(({ db }) =>
+    db.patch(f.conversation, {
+      status: "completed",
+      live_device_id: undefined,
+    }),
+  );
   await f.register(boot, ["codex"]);
   const launch = (codexAccount?: string) =>
     asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {

@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
@@ -14,6 +15,7 @@ const PARENT = {
   user_id: OWNER,
   session_id: "parent-uuid",
   short_id: "parent-",
+  owner_device_id: "nesting-machine",
 };
 const FOREIGN = {
   _id: "foreign-conversation",
@@ -23,6 +25,7 @@ const FOREIGN = {
 
 async function spawn(args: Record<string, unknown>) {
   const db = makeFakeDb({
+    devices: [remoteLaunchDevice(OWNER, "nesting-machine")],
     users: [{ _id: OWNER }],
     conversations: [PARENT, FOREIGN],
     managed_sessions: [

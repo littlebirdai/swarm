@@ -326,10 +326,9 @@ test("preparing a device move requires the destination boot to offer owned Codex
       required_capabilities,
       capabilities: required_capabilities,
     });
-    const tokenId = await fixtureRows(db, "move destination").token(
-      f.owner,
-      destinationSecret,
-    );
+    const rows = fixtureRows(db, "move destination");
+    await rows.device(f.owner, { device_id: destinationDevice });
+    const tokenId = await rows.token(f.owner, destinationSecret);
     await db.patch(tokenId, { device_id: destinationDevice });
   });
   const destinationBearer = presentToken(destinationSecret, destinationDevice);

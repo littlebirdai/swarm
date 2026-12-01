@@ -105,7 +105,11 @@ test("regulated team deletion retains claims between passes until the conversati
     }),
   ).toEqual({ done: false });
   expect(await t.run(({ db }) => db.get(conversation))).not.toBeNull();
-  expect(await t.run(({ db }) => db.query("claims").collect())).toEqual(claims);
+  const retained = await t.run(({ db }) => db.query("claims").collect());
+  expect(retained.map(({ _id, token }) => [_id, token])).toEqual(
+    claims.map(({ _id, token }) => [_id, token]),
+  );
+  expect(retained.every((claim) => claim.holder === undefined)).toBe(true);
   expect(
     await t.run(async ({ db }) => {
       const deletion = await db.get(deletion_id);
