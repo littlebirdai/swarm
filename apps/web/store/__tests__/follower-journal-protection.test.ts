@@ -86,6 +86,7 @@ test("follower writes rows named only by the durable journal or its retry queue"
   } finally {
     writes.mockRestore();
     db.dispatchOutbox.hook("creating").unsubscribe(refuse);
+    journal.setRetryEligible?.(true);
     await journal.retryWrites?.();
     db.close();
   }
