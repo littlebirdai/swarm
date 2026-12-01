@@ -80,9 +80,12 @@ export function installBrowserSqliteWorker(rootDir: string): {
     string,
     unknown
   >;
+  const target = typeof window === "undefined" ? undefined : window;
   const previous = {
     Worker: globalThis.Worker,
     BroadcastChannel: globalThis.BroadcastChannel,
+    channel:
+      target && Object.getOwnPropertyDescriptor(target, "BroadcastChannel"),
     locks: Object.getOwnPropertyDescriptor(navigatorObject, "locks"),
     storage: Object.getOwnPropertyDescriptor(navigatorObject, "storage"),
   };
@@ -90,6 +93,11 @@ export function installBrowserSqliteWorker(rootDir: string): {
     Worker: InProcessSqliteWorker,
     BroadcastChannel: InProcessBroadcastChannel,
   });
+  if (target)
+    Object.defineProperty(target, "BroadcastChannel", {
+      configurable: true,
+      value: InProcessBroadcastChannel,
+    });
   Object.defineProperty(navigatorObject, "locks", {
     configurable: true,
     value: {
@@ -156,6 +164,9 @@ export function installBrowserSqliteWorker(rootDir: string): {
         Worker: previous.Worker,
         BroadcastChannel: previous.BroadcastChannel,
       });
+      if (target && previous.channel)
+        Object.defineProperty(target, "BroadcastChannel", previous.channel);
+      else if (target) Reflect.deleteProperty(target, "BroadcastChannel");
       restoreProperty("locks", previous.locks);
       restoreProperty("storage", previous.storage);
     },

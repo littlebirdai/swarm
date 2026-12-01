@@ -4,7 +4,7 @@ import { useInboxStore } from "./inboxStore";
 import type { ReplicationChannel } from "@platform/engine";
 import type { Patch } from "mutative";
 import { CACHE_SCHEMA_VERSION, writePatchesToIDB } from "./idb-cache";
-import { createFollowerPersistenceWriter } from "./followerPersistence";
+import { createFollowerPersistenceWriter } from "./follower-persistence-writer";
 
 // Election and transport are scoped to the account the window acts for: a
 // host and its followers share one principal by construction, so a window

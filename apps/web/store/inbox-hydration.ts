@@ -1,6 +1,6 @@
 import { sqliteStorageHealth } from "./persistence/sqlite/storage-health";
 import { desktopWindowKeys } from "./desktop-panel-keys";
-import { createFollowerPersistenceWriter } from "./followerPersistence";
+import { createFollowerPersistenceWriter } from "./follower-persistence-writer";
 import { HYDRATION_EAGER_DEFERRED_KEYS } from "./deferred-cache-policy";
 import { canHydrateDetail } from "./doc-detail-cache";
 import type { StoreApi } from "zustand";

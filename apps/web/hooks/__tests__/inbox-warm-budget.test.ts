@@ -58,13 +58,17 @@ function seed(indexes: number[], owner = me) {
   }));
 }
 
-function resetFixture() {
+function resetFixture(diskMiss = true) {
+  const lookup = diskMiss
+    ? spyOn(cacheStorage, "loadConversationMessages").mockResolvedValue(null)
+    : undefined;
   const original = useInboxStore.getState();
   const restoreGlobals = replaceGlobals({ localStorage: mapStorage() });
   clearProtectedInboxMemory();
   return () => {
     clearProtectedInboxMemory();
     useInboxStore.setState(original);
+    lookup?.mockRestore();
     restoreGlobals();
   };
 }
@@ -584,7 +588,7 @@ test("an account reset retries a delta for the same server count", async () => {
 test.each(["hit", "miss"] as const)(
   "a pending disk %s after account reset does not warm the old transcript",
   async (result) => {
-    const restore = resetFixture();
+    const restore = resetFixture(false);
     const response = Promise.withResolvers<CachedConversation | null>();
     const load = spyOn(
       cacheStorage,
@@ -658,7 +662,7 @@ test("deleting a session while its cold snapshot is pending drops the response",
 test.each(["hit", "miss"] as const)(
   "deleting a session before a disk %s prevents its cold warm from continuing",
   async (result) => {
-    const restore = resetFixture();
+    const restore = resetFixture(false);
     const response = Promise.withResolvers<CachedConversation | null>();
     const load = spyOn(
       cacheStorage,
@@ -701,7 +705,7 @@ test.each(["hit", "miss"] as const)(
 );
 
 test("an inline-only warm is tried once until the transcript changes", async () => {
-  const restore = resetFixture();
+  const restore = resetFixture(false);
   const clock = startTestClock();
   const disk = spyOn(
     cacheStorage,

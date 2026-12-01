@@ -116,6 +116,7 @@ import {
 } from "./inbox-overlay-facts";
 import { syncTransaction } from "./syncTransaction";
 import { installStoreListenerCensus } from "./storeListenerCensus";
+import { installStoreWakeDiagnostics } from "./store-wake-diagnostics";
 import {
   desktopPanelKind,
   isWindowStoreActive,
@@ -14960,44 +14961,11 @@ export function useTrackedStore(
   );
 }
 const _depChanges = new Map<string, number>();
-if (process.env.NODE_ENV !== "production" && typeof window !== "undefined") {
-  (window as any).__depChanges = (reset?: boolean) => {
-    const out = [..._depChanges.entries()].sort((a, b) => b[1] - a[1]);
-    if (reset) _depChanges.clear();
-    return out;
-  };
-  // Which sessions' STRUCTURAL signature changed since the last call, and how
-  // (the sig parts that differ). Names the field behind a sessionsWakeSig wake.
-  let _sigSnap: Record<string, string> = {};
-  (window as any).__sessionSigDiff = () => {
-    const sessions = useInboxStore.getState().sessions;
-    const next: Record<string, string> = {};
-    const changed: Array<{
-      id: string;
-      title?: string;
-      diff: Array<[number, string, string]>;
-    }> = [];
-    for (const id in sessions) {
-      const sig = sessionStructuralSig(sessions[id]);
-      next[id] = sig;
-      const prev = _sigSnap[id];
-      if (prev !== undefined && prev !== sig) {
-        const a = prev.split(","),
-          b = sig.split(",");
-        const diff: Array<[number, string, string]> = [];
-        for (let i = 0; i < Math.max(a.length, b.length); i++)
-          if (a[i] !== b[i]) diff.push([i, a[i], b[i]]);
-        changed.push({
-          id: id.slice(0, 7),
-          title: sessions[id].title?.slice(0, 40),
-          diff,
-        });
-      }
-    }
-    _sigSnap = next;
-    return changed;
-  };
-}
+installStoreWakeDiagnostics(
+  () => useInboxStore.getState().sessions,
+  sessionStructuralSig,
+  _depChanges,
+);
 
 // -- Per-conversation IDB hydration (idempotent, no hooks) --
 // Tracks in-flight hydrations (not "ever hydrated") so evicted conversations

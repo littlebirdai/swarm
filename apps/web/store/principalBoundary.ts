@@ -33,7 +33,20 @@ export function onAuthPrincipalChange({
   previous,
   next,
 }: AuthPrincipalChange): void {
-  if (!isWindowStoreActive() || sqliteHandlesAccountChanges()) return;
+  if (!isWindowStoreActive()) return;
+  if (sqliteHandlesAccountChanges()) {
+    if (
+      source === "own" &&
+      previous === null &&
+      next !== null &&
+      authPrincipal.tokenState() === "named" &&
+      !reboot
+    ) {
+      clearAccount(false);
+      reboot = { keepDispatch: false };
+    }
+    return;
+  }
   clearAccount(false);
   if (source === "own" && previous !== null) {
     void purgeLocalCache({

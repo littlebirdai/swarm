@@ -28,10 +28,12 @@ import {
 } from "./worker-client";
 
 function createBrowserChannelTransport(): ChannelTransport | null {
-  if (typeof BroadcastChannel === "undefined") return null;
+  const Channel =
+    typeof window === "undefined" ? undefined : window.BroadcastChannel;
+  if (!Channel) return null;
   return {
     open(channelName, onMessage) {
-      const channel = new BroadcastChannel(channelName);
+      const channel = new Channel(channelName);
       const handler = (event: MessageEvent) => onMessage(event.data);
       channel.addEventListener("message", handler);
       return {
@@ -52,7 +54,7 @@ function browserOpfsSupported(): boolean {
     typeof window !== "undefined" &&
     !DOCS_SHOTS &&
     typeof Worker !== "undefined" &&
-    typeof BroadcastChannel !== "undefined" &&
+    typeof window.BroadcastChannel !== "undefined" &&
     typeof navigator !== "undefined" &&
     typeof (navigator as { locks?: { request?: unknown } }).locks?.request ===
       "function" &&

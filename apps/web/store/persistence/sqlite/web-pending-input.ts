@@ -23,15 +23,22 @@ export function writeWebPendingInput(
   owner: string | undefined,
   storage: () => Storage = () => localStorage,
 ): string[] {
+  const writes = pendingMessageWrites(before, after);
+  if (!owner) {
+    if (writes.some((write) => !write.removed))
+      throw new Error(
+        "Sign in before sending a message so it can be saved safely.",
+      );
+    return [];
+  }
   const failed: string[] = [];
   const known = new Set(
     Object.values(before).flatMap((rows) =>
       rows.map((row) => row._clientId || row._id),
     ),
   );
-  for (const write of pendingMessageWrites(before, after)) {
+  for (const write of writes) {
     try {
-      if (!owner) throw new Error("A pending message must have an owner");
       const target = storage();
       const key = keyFor(owner, write.id);
       if (write.removed) target.removeItem(key);
