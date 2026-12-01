@@ -1,10 +1,3 @@
-export {
-  loadScopeRecords,
-  loadScopeReplica,
-  writeScopeCommit,
-} from "./persistence/dexie-scope-commit";
-export { loadOutboxStrict } from "./persistence/outbox";
-
 import { authPrincipal } from "../lib/authPrincipal";
 import { setHydrating as setPersistenceHydrating } from "./persistence/hydration";
 import { outboxAccountId as readOutboxAccountId } from "./persistence/outbox";
@@ -95,3 +88,12 @@ export const {
   writeConversationUserMessages,
   writePatches: writePatchesToIDB,
 } = forwardCacheStorage(() => cacheStorage);
+
+export const loadOutboxStrict = cacheStorage.loadOutboxStrict!;
+export const {
+  loadRecords: loadScopeRecords,
+  loadReplica: loadScopeReplica,
+  commit: writeScopeCommit,
+} = cacheStorage.scopeStorage!;
+
+export const scopePersistenceAccount = authPrincipal;

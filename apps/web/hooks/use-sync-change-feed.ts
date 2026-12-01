@@ -2,11 +2,12 @@ import { useRemovedScopeProbes } from "./use-removed-scope-probes";
 import { openScopeRows } from "../store/removed-rows";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { PlatformStoreInternals } from "@platform/engine";
-import { authPrincipal } from "../lib/authPrincipal";
 import { admitUnheldSessions } from "../store/cacheRetention";
 import { useInboxStore, syncLogScopeMetaKey } from "../store/inboxStore";
 import {
+  scopePersistenceAccount,
   loadOutboxStrict,
+  cacheStorage,
   loadScopeRecords,
   writeScopeCommit,
   PERSISTENCE_AVAILABLE,
@@ -160,13 +161,15 @@ function createReplaySession(
   const store = () =>
     useInboxStore.getState() as ReturnType<typeof useInboxStore.getState> &
       PlatformStoreInternals;
+  const epoch = scopePersistenceAccount.epoch();
   const current = () =>
     !signal.aborted &&
+    epoch === scopePersistenceAccount.epoch() &&
     store().currentUser?._id === viewer &&
     store().syncRole !== "follower";
   const canPersist = () =>
     PERSISTENCE_AVAILABLE &&
-    authPrincipal.current() === viewer &&
+    scopePersistenceAccount.current() === viewer &&
     canWriteSharedDocDetails(viewer);
   const readProtection = (
     rows: Parameters<typeof scopeProtectedKeys>[1],
@@ -219,12 +222,13 @@ function createReplaySession(
           );
       },
     },
-    authPrincipal.epoch(),
+    epoch,
   );
   const replay = createScopeReplay(
     convex,
     {
       ...replica,
+      current,
       held: () => store() as unknown as HeldScopeRows,
       viewer: () => viewer,
       authReady: () =>
@@ -258,6 +262,16 @@ function createReplaySession(
     },
     signal,
   );
+  const stopRotation = cacheStorage.scopeStorage?.onRotation?.(() => {
+    if (!current()) return;
+    for (const scope of replica.subscribed()) {
+      replica.transition(scope, {
+        type: "SQLITE_ROTATED",
+        attempt: replica.nextAttempt(),
+      });
+      replay.wake(scope);
+    }
+  });
   const stop = useInboxStore.subscribe((next, previous) => {
     if (!current()) return;
     if (
@@ -276,6 +290,7 @@ function createReplaySession(
     "abort",
     () => {
       stop();
+      stopRotation?.();
       store()._setProtectionReleased?.(null);
     },
     { once: true },
@@ -307,7 +322,7 @@ function replaySession(convex: object, signal: AbortSignal) {
   const viewer = String(useInboxStore.getState().currentUser?._id ?? "");
   if (!viewer) return;
   let session = sessions.get(convex);
-  if (!session || session.signal !== signal || session.viewer !== viewer) {
+  if (!session || session.signal !== signal || session.viewer !== viewer || !session.current()) {
     session = createReplaySession(convex, signal, viewer);
     sessions.set(convex, session);
   }

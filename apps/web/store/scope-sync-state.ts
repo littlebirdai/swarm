@@ -1,3 +1,4 @@
+import type { ScopeRecords } from "./scope-commit";
 export type ScopeState =
   | "not_subscribed"
   | "subscribing"
@@ -112,6 +113,24 @@ export const initialScope: ScopeEntry = {
   tombstoned: false,
   denyUntil: null,
 };
+
+export function scopeMachineFromDisk(
+  records: ScopeRecords,
+): Record<string, ScopeEntry> {
+  const scopes = new Set([
+    ...Object.keys(records.cursors),
+    ...Object.keys(records.tombstones),
+  ]);
+  return Object.fromEntries(
+    [...scopes].map((scope) => [
+      scope,
+      transitionScope(initialScope, {
+        type: "HYDRATED_FROM_DISK",
+        tombstone: records.tombstones[scope],
+      }),
+    ]),
+  );
+}
 
 export function isSubscribed(entry: ScopeEntry | undefined): boolean {
   return (

@@ -4,9 +4,7 @@ import type {
   CacheError,
   JournalError,
 } from "./persistence/sqlite/storage-health";
-import {
-  type ScopeReplicaDisk,
-} from "./scope-replica-hydrate";
+import type { ScopeReplicaDisk } from "./scope-replica-hydrate";
 import {
   removedRowsWindowId,
   writeRefusal,

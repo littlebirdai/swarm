@@ -950,6 +950,23 @@ export const { loadScopeRecords, writeScopeCommit } = nativeScopeCommitStorage(
   lastPersisted,
 );
 
+let scopeAccountPrincipal: string | null = null;
+let scopeAccountEpoch = 0;
+export const scopePersistenceAccount = {
+  current() {
+    const principal = nativeOutboxAccountId();
+    if (scopeAccountPrincipal !== principal) {
+      scopeAccountPrincipal = principal;
+      scopeAccountEpoch++;
+    }
+    return principal;
+  },
+  epoch() {
+    scopePersistenceAccount.current();
+    return scopeAccountEpoch;
+  },
+};
+
 export async function loadScopeReplica(fence: () => boolean) {
   return { records: await loadScopeRecords(fence), rows: {} };
 }
@@ -1131,6 +1148,12 @@ export function setUpgradeBlockedListener(
 export const CACHE_SCHEMA_VERSION = 0;
 
 export const cacheStorage: CacheStorage = {
+  loadOutboxStrict,
+  scopeStorage: {
+    loadRecords: loadScopeRecords,
+    loadReplica: loadScopeReplica,
+    commit: writeScopeCommit,
+  },
   loadCache: loadNativeCache,
   loadPaintCache: async () => cacheStorage.loadPaintCacheSync?.() ?? null,
   loadPaintCacheSync: readPaintCacheSync,

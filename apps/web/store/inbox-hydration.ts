@@ -8,6 +8,7 @@ import {
   sqlitePruneIncludeLocks,
 } from "./persistence/sqlite/store-runtime";
 import { sqliteStorageHealth } from "./persistence/sqlite/storage-health";
+import { scopeMachineFromDisk } from "./scope-sync-state";
 import { dropRevokedRowMap } from "./scope-revocation-gate";
 import { revokedOnDisk } from "./scope-revocation-disk";
 import { desktopWindowKeys } from "./desktop-panel-keys";
@@ -33,6 +34,7 @@ import {
   cacheStorage,
   enqueueDispatch,
   loadOutbox,
+  loadScopeRecords,
   removeDispatch,
   writePatchesToIDB,
   setUpgradeBlockedListener,
@@ -571,6 +573,18 @@ async function hydrateInboxCacheFromIDB(
   // hydrate and persist. setTimeout fires (throttled) even when hidden.
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
   if (superseded()) return false;
+  const scopeRecords = await loadScopeRecords(() => !superseded()).catch(
+    () => null,
+  );
+  if (superseded()) return false;
+  if (scopeRecords) {
+    const state = useInboxStore.getState();
+    if (Object.keys(state.scopeMachine).length === 0)
+      state.restoreScopeReplay(
+        scopeRecords,
+        scopeMachineFromDisk(scopeRecords),
+      );
+  }
   bootPhase = transitionBoot(bootPhase, { type: "begin-deferred" });
   const deferred =
     bootPhase.kind === "hydrating-deferred"

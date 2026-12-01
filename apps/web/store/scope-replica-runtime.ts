@@ -16,6 +16,7 @@ import {
 import { scopeRemovalRows } from "./scope-removals";
 import {
   initialScope,
+  scopeMachineFromDisk,
   isSubscribed,
   transitionScope,
   type ScopeEntry,
@@ -97,13 +98,22 @@ export function createScopeReplicaRuntime(
   function transition(scope: string, event: ScopeEvent) {
     const previous = entry(scope);
     const next = transitionScope(previous, event);
-    if (next !== previous)
+    if (next !== previous) {
+      const clearCursor =
+        event.type === "SQLITE_ROTATED" ||
+        (event.type === "COMMIT_FAILED" && event.reason === "delta_refused");
       ports.apply({
         scope,
         next,
-        disk: { scope, mode: "metadata", rows: [] },
+        disk: {
+          scope,
+          mode: "metadata",
+          rows: [],
+          ...(clearCursor ? { cursor: null } : {}),
+        },
         changes: { rows: [], deferrals: {} },
       });
+    }
   }
 
   function subscribed() {
@@ -223,20 +233,7 @@ export function createScopeReplicaRuntime(
     const outbox = await ports.loadOutboxStrict();
     if (!ports.current()) return;
     ports.reconcileOutbox(outbox);
-    const scopes = new Set([
-      ...Object.keys(records.cursors),
-      ...Object.keys(records.tombstones),
-    ]);
-    const machine = Object.fromEntries(
-      [...scopes].map((scope) => [
-        scope,
-        transitionScope(initialScope, {
-          type: "HYDRATED_FROM_DISK",
-          tombstone: records.tombstones[scope],
-        }),
-      ]),
-    );
-    ports.restore(records, machine);
+    ports.restore(records, scopeMachineFromDisk(records));
   }
 
   async function releaseDeferrals(keys: readonly string[]) {

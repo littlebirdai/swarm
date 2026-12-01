@@ -1,4 +1,6 @@
 import type { SqliteWorkerClientDeps } from "./worker-client-deps";
+import { workerScopeStorage } from "./worker-scope-storage";
+import { patchesOutsideScopeRows } from "../../scope-write-context";
 import { recordCacheEvent } from "../../cache-events";
 import {
   cacheEvictionsFor,
@@ -295,6 +297,7 @@ export function createSqliteWorkerClient(
     return reservation;
   };
   const cacheAuth = browserCacheAuth(auth);
+  const rotations = new Set<() => void>();
   const connection = createWorkerConnection({
     clientId: createId(),
     auth: cacheAuth,
@@ -367,7 +370,10 @@ export function createSqliteWorkerClient(
       if (change === "copied" && cursorFile?.copyLineage === epoch.copyLineage)
         cursorFile = epoch;
       else if (change !== "same") cursorFile = null;
-      if (change === "refill") deps.onGenerationRotated?.(epoch);
+      if (change === "refill") {
+        deps.onGenerationRotated?.(epoch);
+        for (const notify of rotations) notify();
+      }
       buffer.followEpoch(epoch);
       if (epoch.principal && buffer.current(epoch.principal)) scheduleFlush();
     },
@@ -400,7 +406,30 @@ export function createSqliteWorkerClient(
     detached ||
     isClientClosed(clientState) ||
     connection.snapshot().kind === "warmSpare";
+  const scope = workerScopeStorage({
+    auth,
+    connection,
+    requests,
+    journal,
+    inactive,
+    stillCurrent,
+    inMemory: () => isClientMemoryFallback(clientState),
+    flush: flushBatchNow,
+    rotations,
+    reserve(run) {
+      const reservation = run.then(
+        () => {},
+        () => {},
+      );
+      activeWrite = reservation;
+      trackWrite(reservation);
+      return () => {
+        if (activeWrite === reservation) activeWrite = null;
+      };
+    },
+  });
   return {
+    ...scope,
     enqueueDispatch(entry) {
       if (inactive()) return;
       void connection.ensureActiveEpoch();
@@ -523,6 +552,7 @@ export function createSqliteWorkerClient(
     },
     loadPaintCache: () => Promise.resolve(null),
     writePatches(patches, state: Record<string, any>) {
+      patches = patchesOutsideScopeRows(patches);
       if (inactive() || isClientHydrating(clientState)) return;
       const principal = auth.current();
       const stateOwner = state.currentUser?._id;

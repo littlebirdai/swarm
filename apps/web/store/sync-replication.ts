@@ -3,10 +3,12 @@ import {
   sqliteAdoptCursor,
   sqliteInvalidateCursor,
 } from "./persistence/sqlite/store-runtime";
-import { promoteScopeReplica, scopeSnapshotOptions } from "./scope-replication-lifecycle";
+import {
+  applyReplicatedScopeUpdate,
+  promoteScopeReplica,
+  scopeSnapshotOptions,
+} from "./scope-replication-lifecycle";
 
-import type { ScopeCursor } from "./scope-commit";
-import type { ScopeEntry } from "./scope-sync-state";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { scopeViewTransportFor } from "./scope-view-transport";
 import { isReplicatedEphemeralKey } from "./replicated-ephemeral-keys";
@@ -38,24 +40,6 @@ import {
   collectCompleteDocCrawlAbsences,
   type DetailAuthorityReader,
 } from "./doc-detail-authority";
-// Cross-window replication wiring: election, transport, and the store hookup
-// for the sync-host design (docs/architecture/sync-host.md).
-//
-// Exactly one window per origin is the elected sync host — it mounts the
-// global feeders (gated on `syncRole` in the store), owns IndexedDB
-// write-through, and broadcasts every write to the replicated slice. Every
-// other window is a follower: feeders skipped, no state write-through, shared
-// slice applied from the host's broadcasts, its own optimistic writes offered
-// back as muts.
-//
-// Active windows start with host behavior and demote to follower after a
-// snapshot from a living host. An unclaimed warm spare has no transport. A
-// follower that loses its host falls back to host behavior ("solo") until a
-// host answers again, so no window can be starved by a dead or absent host.
-// Election uses the Web Locks API: the lock holder is the one elected host;
-// the lock releasing (window closed, crashed) promotes the next eligible
-// window automatically.
-
 import { overlayReplicatedPullRequests } from "../lib/cardPullRequestRows";
 import {
   createReplicationFollower,
@@ -421,10 +405,8 @@ function applyUpdatesToStoreInner(
   const state = useInboxStore.getState();
   for (const original of updates) {
     if (original.kind === "authoritativeRemoval") continue;
-    if (original.kind === "scopeRemoval") {
-      if (!opts?.optimistic) state.applyReplicatedScopeRemoval(original);
+    if (applyReplicatedScopeUpdate(state, original, opts?.optimistic ?? false))
       continue;
-    }
     if (opts?.optimistic && isReplicatedEphemeralKey(original.key)) continue;
     const u =
       original.key === "docDetails" && original.upserts
@@ -450,25 +432,6 @@ function applyUpdatesToStoreInner(
         state.applyReplicatedProjection(u.value as any);
         continue;
       }
-      if (u.key === "scopeCursors") {
-        if (!opts?.optimistic) {
-          const cursors = u.value as Record<string, ScopeCursor | null>;
-          state.applyReplicatedScopeCursors(cursors);
-          for (const [scope, cursor] of Object.entries(cursors))
-            if (cursor)
-              state.retireAckedPending(scope, cursor.position, {
-                restore: true,
-              });
-        }
-        continue;
-      }
-      if (u.key === "scopeMachine") {
-        state.applyReplicatedScopeMachine(
-          u.value as Record<string, ScopeEntry>,
-        );
-        continue;
-      }
-
       // Twin keys: the persisted value has an in-memory Set companion the
       // ordinary sync path derives elsewhere — use their dedicated setters.
       if (u.key === "liveInboxIdList") {
@@ -731,7 +694,9 @@ export function startSyncReplication(opts: {
       principal: opts.principalId,
       current: () => !stopped && lock.held(),
       finish: finishPromotion,
-      retry: () => { promotionRetry = setTimeout(becomeElectedHost, 1000); },
+      retry: () => {
+        promotionRetry = setTimeout(becomeElectedHost, 1000);
+      },
     });
   };
 

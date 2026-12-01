@@ -1,3 +1,9 @@
+import type {
+  ScopeCommitResult,
+  ScopeDiskCommit,
+  ScopeRecords,
+} from "../scope-commit";
+import type { ScopeReplicaDisk } from "../scope-replica-hydrate";
 import type { OutboxEnqueueFn, OutboxEntry } from "@platform/engine";
 import type { Patch } from "mutative";
 import type { PendingMessages } from "../pendingMessageJournal";
@@ -16,7 +22,21 @@ export type CachedDocDetailRef = {
   cachedAt?: number | null;
 };
 
+export type ScopeStorage = {
+  onRotation?(callback: () => void): () => void;
+  loadRecords(fence: () => boolean): Promise<ScopeRecords>;
+  loadReplica(fence: () => boolean): Promise<ScopeReplicaDisk>;
+  commit(
+    input: ScopeDiskCommit,
+    fence: () => boolean,
+    rowKeys: (entry: OutboxEntry) => Iterable<string>,
+    memoryProtected: () => ReadonlySet<string>,
+  ): Promise<ScopeCommitResult>;
+};
+
 export type CacheStorage = {
+  scopeStorage?: ScopeStorage;
+  loadOutboxStrict?(): Promise<OutboxEntry[]>;
   loadCache(
     keys?: readonly string[],
     context?: Record<string, unknown>,

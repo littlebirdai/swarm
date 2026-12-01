@@ -46,6 +46,7 @@ type ReplayCommit = {
 };
 
 type ScopeReplayPorts = {
+  current?(): boolean;
   entry(scope: string): ScopeEntry | undefined;
   cursor(scope: string): number | null;
   transition(scope: string, event: ScopeEvent): void;
@@ -101,6 +102,7 @@ export function createScopeReplay(
     const entry = ports.entry(scope);
     return (
       !active.aborted &&
+      ports.current?.() !== false &&
       entry?.attempt === attempt &&
       entry.request === request &&
       !entry.tombstoned
@@ -380,11 +382,14 @@ export function createScopeReplay(
       });
       return;
     }
-    ports.transition(scope, { type: "REPLY_OK", attempt });
     if ("pages" in reply) {
       const anchor = reply.snapshotPosition ?? entry.anchor;
       if (anchor === null || (!reply.done && !reply.next))
         throw new Error("Invalid scope snapshot page");
+      if (request.kind === "page" && request.after && reply.next &&
+          JSON.stringify(request.after) === JSON.stringify(reply.next))
+        throw new Error("Scope snapshot did not advance");
+      ports.transition(scope, { type: "REPLY_OK", attempt });
       const seen = attemptRows(scope, attempt).seen;
       const additions: ScopeSeen = new Map();
       const rows: ScopeRowChange[] = [];
@@ -435,6 +440,7 @@ export function createScopeReplay(
       });
       return;
     }
+    ports.transition(scope, { type: "REPLY_OK", attempt });
     await bufferedStep(
       scope,
       attempt,
@@ -444,7 +450,7 @@ export function createScopeReplay(
   }
 
   function wake(scope: string, edge = false) {
-    if (signal.aborted) return;
+    if (signal.aborted || ports.current?.() === false) return;
     let entry = ports.entry(scope);
     const now = Date.now();
     if (entry?.state === "breaker") {

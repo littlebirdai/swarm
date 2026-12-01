@@ -1,3 +1,4 @@
+import { decodeOutboxRow } from "./outbox-row";
 import { scopeCollections, type HeldScopeRows } from "../scope-replay-rows";
 import { authPrincipal } from "../../lib/authPrincipal";
 import {
@@ -83,7 +84,9 @@ export async function writeScopeCommit(
     [db.meta, db.dispatchOutbox, ...tables.values()],
     async () => {
       ensureScopeFence(current);
-      const diskOutbox = await db.dispatchOutbox.toArray();
+      const diskOutbox = (await db.dispatchOutbox.toArray()).map(
+        decodeOutboxRow,
+      );
       ensureScopeFence(current);
       const protectedRows = new Set(memoryProtected());
       for (const entry of [...outbox, ...diskOutbox]) {

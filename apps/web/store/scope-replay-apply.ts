@@ -18,6 +18,7 @@ import {
   mergeScopeRecords,
   splitProtectedRemovals,
   type ScopeDiskCommit,
+  type ScopeCursor,
   type ScopedCommitRow,
   type ScopeRecords,
 } from "./scope-commit";
@@ -88,9 +89,7 @@ export function applyScopeReplay(
   }
   state.scopeMachine[scope] = next;
   if (disk.cursor !== undefined) {
-    state.scopeRecords.cursors = mergeScopeRecords(state.scopeRecords.cursors, {
-      [scope]: disk.cursor,
-    });
+    applyScopeCursors(state, { [scope]: disk.cursor });
     if (disk.cursor === null) delete state.syncLogScopeStamps[scope];
     else if (next.state === "live")
       state.syncLogScopeStamps[scope] ??= Date.now();
@@ -100,6 +99,16 @@ export function applyScopeReplay(
       state.scopeRecords.deferred,
       changes.deferrals,
     );
+}
+
+export function applyScopeCursors(
+  state: { scopeRecords: ActiveScopeRecords },
+  changes: Record<string, ScopeCursor | null>,
+) {
+  state.scopeRecords.cursors = mergeScopeRecords(
+    state.scopeRecords.cursors,
+    changes,
+  );
 }
 
 export function restoreScopeReplay(

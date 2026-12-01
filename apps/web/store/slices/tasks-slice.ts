@@ -1,4 +1,8 @@
-import { resolveRowTargets, taskWriteTargets } from "../removed-rows";
+import {
+  removedRowsWindowId,
+  resolveRowTargets,
+  type TargetRows,
+} from "../removed-rows";
 import type { GraphRefStatus, TaskWait } from "@codecast/tasks/graph";
 import type { TaskCommentsRow } from "../../lib/detail-rows";
 import { action, asyncAction, sync } from "../mutativeMiddleware";
@@ -293,6 +297,36 @@ export type TasksSliceActions = {
 };
 
 export type TasksSlice = TasksSliceState & TasksSliceActions;
+
+function taskWriteTargets(
+  state: TargetRows,
+  ref: string,
+  options?: { cascade?: boolean; parent?: string },
+) {
+  const taskKeys = resolveRowTargets(state, "tasks", ref);
+  const result = new Set([
+    ...taskKeys,
+    ...resolveRowTargets(state, "tasks", options?.parent),
+  ]);
+  if (!options?.cascade) return [...result];
+  const prefix = `${removedRowsWindowId()}:tasks:`;
+  const tasks = [
+    ...Object.values(state.tasks ?? {}),
+    ...Object.values(state.removedRows ?? {})
+      .filter((entry) => entry._id.startsWith(prefix))
+      .map((entry) => entry.row),
+  ];
+  const byParent = Map.groupBy(tasks, (row) => row.parent_id);
+  for (const parent of taskKeys) {
+    for (const child of byParent.get(parent.slice(6)) ?? []) {
+      const childKey = `tasks:${child._id}`;
+      if (result.has(childKey)) continue;
+      result.add(childKey);
+      taskKeys.push(childKey);
+    }
+  }
+  return [...result];
+}
 
 export function createTasksSlice(set: any): TasksSlice {
   return {

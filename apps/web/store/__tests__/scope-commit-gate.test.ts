@@ -1,3 +1,4 @@
+import { initialScope } from "../scope-sync-state";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   getUndoHistory,
@@ -19,6 +20,17 @@ const cid = (label: string) =>
 const T = "teamgate";
 const P = cid("projectgate");
 const held = cid("tasknowrevoked");
+const revoked = (denyUntil: number) => ({
+  ...initialScope,
+  state: "revoked" as const,
+  tombstoned: true,
+  denyUntil,
+});
+
+function deny(scope: string, time: number) {
+  const s = useInboxStore.getState();
+  s.applyReplicatedScopeMachine({ ...s.scopeMachine, [scope]: revoked(time) });
+}
 
 beforeEach(() => {
   _resetUndoStacks();
@@ -41,11 +53,10 @@ beforeEach(() => {
     feedConversations: {},
     mentionIndex: { tasks: {}, docs: {}, plans: {} },
     scopeSubscriptions: initialScopeSubscriptionState(),
-    scopeRevocations: {},
+    scopeMachine: {},
   } as any);
-  useInboxStore
-    .getState()
-    .applyReplicatedScopeRevocations({ [`dir:${T}`]: 5, [`project:${P}`]: 6 });
+  deny(`dir:${T}`, 5);
+  deny(`project:${P}`, 6);
 });
 
 afterEach(() => {
@@ -92,11 +103,7 @@ describe("the commit gate drops rows of a revoked scope on every write", () => {
   });
 
   test("a chat send painted into a revoked channel", () => {
-    state().applyReplicatedScopeRevocations({
-      [`dir:${T}`]: 5,
-      [`project:${P}`]: 6,
-      "channel:c1": 7,
-    });
+    deny("channel:c1", 7);
     state().paintChatSend("c1", "hello", "client-gate-1", {});
     state().paintChatSend("c2", "kept", "client-gate-2", {});
     const contents = Object.values(state().chatMessages).map(
@@ -121,7 +128,7 @@ describe("the commit gate drops rows of a revoked scope on every write", () => {
       [held]: { workspace: `team:${T}` },
     });
     expect(state().tasks[held]).toBeUndefined();
-    expect(state().pending[`tasks:${held}`]).toMatchObject({ type: "exclude" });
+    expect(state().pending[`tasks:${held}`]).toBeUndefined();
   });
 
   test("a cargo patch that moves a held row into the revoked project", () => {
@@ -173,7 +180,7 @@ describe("the commit gate drops rows of a revoked scope on every write", () => {
     state()._setDispatch(async () => null, { owner });
     try {
       useInboxStore.setState({
-        scopeRevocations: {},
+        scopeMachine: {},
         scopeSubscriptions: initialScopeSubscriptionState(),
         tasks: {
           [held]: {
@@ -191,7 +198,7 @@ describe("the commit gate drops rows of a revoked scope on every write", () => {
         team_id: undefined,
       });
       expect(state().tasks[held]?.workspace).toBe("user:u1");
-      state().applyReplicatedScopeRevocations({ [`dir:${T}`]: 9 });
+      deny(`dir:${T}`, 9);
       expect(state().tasks[held]).toBeDefined();
       performUndo();
       expect(state().tasks[held]).toBeUndefined();
@@ -202,7 +209,7 @@ describe("the commit gate drops rows of a revoked scope on every write", () => {
 
   test("a revocation forgets the undo entries of its rows", () => {
     useInboxStore.setState({
-      scopeRevocations: {},
+      scopeMachine: {},
       tasks: {
         [held]: { _id: held, workspace: `team:${T}`, title: "t" },
       },
@@ -226,30 +233,54 @@ describe("the commit gate drops rows of a revoked scope on every write", () => {
       ],
     } as any);
     expect(getUndoHistory().items.length).toBe(1);
-    state().applyReplicatedScopeRevocations({ [`dir:${T}`]: 9 });
+    deny(`dir:${T}`, 9);
+    state().applyReplicatedScopeRemoval({
+      key: "tasks",
+      kind: "scopeRemoval",
+      reason: "revoked",
+      ids: [held],
+      scope: `dir:${T}`,
+      cursor: null,
+    });
     expect(state().tasks[held]).toBeUndefined();
     expect(getUndoHistory().items.length).toBe(0);
   });
 });
 
 test("the gate costs nothing without a revocation", () => {
-  useInboxStore.setState({ scopeRevocations: {}, scopeMachine: {} } as any);
+  useInboxStore.setState({ scopeMachine: {} } as any);
   state().syncMentionIndex("tasks", [
     { _id: cid("free"), workspace: `team:${T}`, title: "m" },
   ]);
   expect(Object.keys(state().mentionIndex.tasks)).toEqual([cid("free")]);
 });
 
-test("an eviction removes the detail rows with their parents", () => {
+test("an eviction removes the detail rows with their parents", async () => {
+  await state()._seedOutboxProtection(async () => []);
   const id = cid("evictedparent");
   useInboxStore.setState({
-    scopeRevocations: {},
+    scopeMachine: {},
     tasks: { [id]: { _id: id, workspace: "team:other", project_id: "pz" } },
     taskComments: {
       [id]: { _id: id, workspace: "team:other", comments: [] },
     },
   } as any);
-  state().purgeUnheldScopeRows(new Set(["user:u1"]));
+  state().applyReplicatedScopeRemoval({
+    key: "tasks",
+    kind: "scopeRemoval",
+    reason: "evicted",
+    ids: [id],
+    scope: "project:pz",
+    cursor: null,
+  });
+  state().applyReplicatedScopeRemoval({
+    key: "taskComments",
+    kind: "scopeRemoval",
+    reason: "evicted",
+    ids: [id],
+    scope: "project:pz",
+    cursor: null,
+  });
   expect(state().tasks[id]).toBeUndefined();
   expect(state().taskComments[id]).toBeUndefined();
 });
