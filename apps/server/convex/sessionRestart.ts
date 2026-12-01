@@ -249,7 +249,7 @@ export const restartSession = mutation({
     const replay = await replayedRestart(ctx, userId, args.request_id);
     if (replay) return replay;
     noteWriteCause(ctx, "restart");
-    const { conv, restored } = await resolveRestartTarget(
+    const { conv, restored, revive, wasRetired } = await resolveRestartTarget(
       ctx,
       userId,
       args.conversation_id,
@@ -267,16 +267,14 @@ export const restartSession = mutation({
     // Daemon commands are polled by the RUNNER's daemon — for a second-party
     // owner restarting a session run by another account, address the commands
     // to the runner, not the caller (same routing as dispatch.resumeSession).
-    const owned = await requestOwnedResume(ctx, conv, {
-      restart: true,
-      requestId: args.request_id,
+    const result = await enqueueKillAndResume(ctx, conv.user_id, conv, {
+      revive,
+      wasRetired,
       restored,
-    });
-    if (owned) return owned;
-    await enqueueKillAndResume(ctx, conv.user_id, conv, {
       requestId: args.request_id,
       cause: "restart",
     });
+    if (result.owned) return result.owned;
     return { conversation_id: conv._id, restored };
   },
 });
@@ -294,7 +292,7 @@ export const repairSession = mutation({
     const replay = await replayedRestart(ctx, userId, args.request_id);
     if (replay) return replay;
     noteWriteCause(ctx, "repair");
-    const { conv, restored } = await resolveRestartTarget(
+    const { conv, restored, revive, wasRetired } = await resolveRestartTarget(
       ctx,
       userId,
       args.conversation_id,
@@ -304,18 +302,15 @@ export const repairSession = mutation({
       throw new Error("No session to repair");
 
     // Runner-routed for the same reason as restartSession above.
-    const owned = await requestOwnedResume(ctx, conv, {
-      restart: true,
-      repair: true,
-      requestId: args.request_id,
+    const result = await enqueueKillAndResume(ctx, conv.user_id, conv, {
+      revive,
+      wasRetired,
       restored,
-    });
-    if (owned) return owned;
-    await enqueueKillAndResume(ctx, conv.user_id, conv, {
-      forceReconstitute: true,
       requestId: args.request_id,
       cause: "repair",
+      forceReconstitute: true,
     });
+    if (result.owned) return result.owned;
     return { conversation_id: conv._id, restored };
   },
 });

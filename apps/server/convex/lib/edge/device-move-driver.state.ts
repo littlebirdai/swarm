@@ -1,3 +1,4 @@
+import { isAdmissionRefusal } from "../session-admission.state";
 import { ConvexError } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
@@ -41,7 +42,6 @@ async function driverHead(ctx: MutationCtx, args: RecordedMoveAddress) {
     !head ||
     !move ||
     move.move_id !== args.move_id ||
-    (move.phase === "aborting" && !move.replacement) ||
     head.protocol_state !== "fenced" ||
     head.current_epoch !== move.source_epoch
   )
@@ -108,13 +108,9 @@ export async function runDeviceMoveStep(
   const state = await loadRecordedDeviceMove(ctx, args);
   const { move } = state;
   const driver = move.driver;
-  if (
-    !driver ||
-    driver.revision !== args.revision ||
-    (move.phase === "aborting" && !move.replacement)
-  )
+  if (!driver || driver.revision !== args.revision)
     throw new ConvexError("The device move changed");
-  await assertSourceEnded(ctx, state);
+  if (move.phase !== "aborting") await assertSourceEnded(ctx, state);
   const now = Date.now();
   switch (driver.step) {
     case "prepare": {
@@ -137,7 +133,7 @@ export async function runDeviceMoveStep(
       return { kind: "prepared" };
     }
     case "restore": {
-      if (!move.replacement)
+      if (move.phase !== "aborting")
         throw new ConvexError("The device move replacement changed");
       const { done } = await retargetRecordedDeviceMove(ctx, state, now);
       return { kind: "restored", done };
@@ -156,16 +152,21 @@ export async function runDeviceMoveStep(
         throw new ConvexError(
           "Waiting for the destination runtime to be ready",
         );
-      await activateRecordedDeviceMove(
-        ctx,
-        state,
-        {
-          daemon_boot_id: binding.daemon_boot_id,
-          runtime_id: binding.runtime_id,
-          operation_id: binding.operation_id,
-        },
-        now,
-      );
+      try {
+        await activateRecordedDeviceMove(
+          ctx,
+          state,
+          {
+            daemon_boot_id: binding.daemon_boot_id,
+            runtime_id: binding.runtime_id,
+            operation_id: binding.operation_id,
+          },
+          now,
+        );
+      } catch (error) {
+        if (!isAdmissionRefusal(error)) throw error;
+        return { kind: "failed", reason: String(error) };
+      }
       return { kind: "activated" };
     }
     case "failed":

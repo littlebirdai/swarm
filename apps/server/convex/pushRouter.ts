@@ -1,3 +1,4 @@
+import { viewingAccessFields } from "./lib/presence-access.state";
 // Presence-aware mobile push routing.
 //
 // Every mobile push used to fire the moment its notification row was written —
@@ -34,7 +35,6 @@ import {
 } from "./presencePolicy";
 import {
   canAccessConversation,
-  viewingAccessStamp,
   workspaceGrantsAccess,
   workspaceKey,
 } from "./lib/access";
@@ -642,33 +642,30 @@ async function viewingFieldsPatch(
   userId: Id<"users">,
   existing: {
     viewing_conversation_id?: Id<"conversations">;
-    viewing_access?: unknown;
   } | null,
   reported: Id<"conversations"> | undefined,
   now: number,
 ): Promise<{
   viewing_conversation_id?: Id<"conversations">;
   viewing_since?: number;
-  viewing_access?: ReturnType<typeof viewingAccessStamp>;
+  viewing_access?: Awaited<
+    ReturnType<typeof viewingAccessFields>
+  >["viewing_access"];
+  viewing_root_id?: Id<"conversations">;
 }> {
   const current = existing?.viewing_conversation_id;
-  // A row written before viewing_access existed gets its copy on the next
-  // report; the roster shows no viewed id until it has one.
-  if (reported === current && (!current || existing?.viewing_access)) return {};
+  if (reported === current) return {};
   if (reported) {
     const conversation = await ctx.db.get(reported);
     if (
       conversation &&
       (await canAccessConversation(ctx as any, userId, conversation))
     ) {
-      const access = viewingAccessStamp(conversation);
-      return reported === current
-        ? { viewing_access: access }
-        : {
-            viewing_conversation_id: reported,
-            viewing_since: now,
-            viewing_access: access,
-          };
+      return {
+        viewing_conversation_id: reported,
+        viewing_since: now,
+        ...(await viewingAccessFields(ctx.db, conversation)),
+      };
     }
   }
   if (current === undefined) return {};
@@ -676,5 +673,6 @@ async function viewingFieldsPatch(
     viewing_conversation_id: undefined,
     viewing_since: undefined,
     viewing_access: undefined,
+    viewing_root_id: undefined,
   };
 }

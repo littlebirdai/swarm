@@ -1,8 +1,5 @@
-import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
-import {
-  assertCanSpawnChild,
-  resolveSpawnParent,
-} from "./lib/session-nesting.rules";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
+import { resolveSpawnParent } from "./lib/session-nesting.rules";
 export { resolveSpawnParent };
 import { mutation } from "./functions";
 import { v } from "convex/values";
@@ -293,19 +290,9 @@ export async function spawnSessionCore(
   const parent = opts.subagentFields
     ? await ctx.db.get(opts.subagentFields.parent_conversation_id)
     : null;
-  const spawnDevice =
-    opts.targetDeviceId ??
-    opts.fleet?.device ??
-    parent?.owner_device_id ??
-    null;
-  const nestingRoot = parent
-    ? (
-        await assertCanSpawnChild(ctx, parent, {
-          userId: runnerUserId,
-          deviceId: spawnDevice,
-        })
-      ).root
-    : null;
+  const requestedDevice =
+    opts.targetDeviceId ?? opts.fleet?.device ?? opts.cloudPark?.deviceId;
+  const seatOwner = runnerUserId !== userId ? userId : parent?.seat_owner_id;
   const privacy =
     inheritedChildPrivacy(parent, runnerUserId) ??
     (await resolveCreationPrivacy(
@@ -332,62 +319,59 @@ export async function spawnSessionCore(
       );
   }
 
-  const conversationId = await insertConversationWithStatus(ctx, {
-    user_id: runnerUserId,
-    ...(runnerUserId !== userId ? { author_user_id: userId } : {}),
-    agent_type: agentType,
-    session_id: sessionId,
-    project_path: opts.projectPath,
-    git_root: opts.gitRoot,
-    ...(opts.title
-      ? {
-          title: opts.title,
-          title_is_custom: true,
-          skip_title_generation: true,
-        }
-      : {}),
-    started_at: now,
-    updated_at: now,
-    message_count: 0,
-    ...privacy,
-    ...(opts.subagentFields ?? {}),
-    unattended: opts.unattended ?? parent?.unattended,
-    ...(opts.spawnerConversationId
-      ? { spawned_by_conversation_id: opts.spawnerConversationId }
-      : {}),
-    ...(opts.handoffFrom ? handoffChildFields(opts.handoffFrom) : {}),
-    ...(opts.ccAccount ? { cc_account: opts.ccAccount } : {}),
-    ...(opts.mergeBackOnDone ? { merge_back_on_done: true } : {}),
-    ...(opts.worktree
-      ? {
-          worktree_name: opts.worktree.name,
-          worktree_branch: opts.worktree.branch,
-          worktree_path: opts.worktree.path,
-          worktree_status: "active" as const,
-          cloud_workspace: "isolated" as const,
-          ...(opts.worktree.seed
-            ? { cloud_seed: { ...opts.worktree.seed, at: now } }
-            : {}),
-        }
-      : {}),
-    ...(opts.cloudPark
-      ? {
-          owner_device_id: opts.cloudPark.deviceId,
-          cloud_placement: "pending" as const,
-          cloud_workspace: opts.cloudPark.workspace,
-          cloud_checkout_path: opts.cloudPark.checkoutPath,
-        }
-      : spawnDevice
-        ? { owner_device_id: spawnDevice }
+  const admission = await admitLiveOnDevice(ctx, null, {
+    kind: parent ? "spawn" : "place",
+    target: requestedDevice ?? undefined,
+    fields: {
+      seat_owner_id: seatOwner,
+      user_id: runnerUserId,
+      ...(runnerUserId !== userId ? { author_user_id: userId } : {}),
+      agent_type: agentType,
+      session_id: sessionId,
+      project_path: opts.projectPath,
+      git_root: opts.gitRoot,
+      ...(opts.title
+        ? {
+            title: opts.title,
+            title_is_custom: true,
+            skip_title_generation: true,
+          }
         : {}),
-    status: "active",
+      started_at: now,
+      updated_at: now,
+      message_count: 0,
+      ...privacy,
+      ...(opts.subagentFields ?? {}),
+      unattended: opts.unattended ?? parent?.unattended,
+      ...(opts.spawnerConversationId
+        ? { spawned_by_conversation_id: opts.spawnerConversationId }
+        : {}),
+      ...(opts.handoffFrom ? handoffChildFields(opts.handoffFrom) : {}),
+      ...(opts.ccAccount ? { cc_account: opts.ccAccount } : {}),
+      ...(opts.mergeBackOnDone ? { merge_back_on_done: true } : {}),
+      ...(opts.worktree
+        ? {
+            worktree_name: opts.worktree.name,
+            worktree_branch: opts.worktree.branch,
+            worktree_path: opts.worktree.path,
+            worktree_status: "active" as const,
+            cloud_workspace: "isolated" as const,
+            ...(opts.worktree.seed
+              ? { cloud_seed: { ...opts.worktree.seed, at: now } }
+              : {}),
+          }
+        : {}),
+      ...(opts.cloudPark
+        ? {
+            cloud_placement: "pending" as const,
+            cloud_workspace: opts.cloudPark.workspace,
+            cloud_checkout_path: opts.cloudPark.checkoutPath,
+          }
+        : {}),
+      status: "active",
+    },
   });
-
-  if (nestingRoot) {
-    await ctx.db.patch(nestingRoot._id, {
-      updated_at: Math.max((nestingRoot as any).updated_at ?? 0, now),
-    });
-  }
+  const conversationId = admission.conversationId;
 
   const shortId = conversationId.toString().slice(0, 7);
   await ctx.db.patch(conversationId, { short_id: shortId });
@@ -425,7 +409,7 @@ export async function spawnSessionCore(
     effort: opts.effort,
     ccAccount: opts.ccAccount,
     createdAt: now,
-    targetDeviceId: opts.targetDeviceId ?? null,
+    targetDeviceId: admission.device ?? null,
     definition: opts.definition,
     // The cloud upgrade fires only when the spawner runs its own session
     // (runnerUserId === userId); a team agent box target keeps a plain start.
@@ -437,7 +421,7 @@ export async function spawnSessionCore(
   // for a slot (subagentFleet.ts); every other spawn starts now.
   if (opts.fleet && opts.subagentFields) {
     const { queued } = await admitSubagent(ctx, conversationId, runnerUserId, {
-      device: opts.targetDeviceId ?? opts.fleet.device,
+      device: admission.device ?? null,
       caps: opts.fleet.caps,
       start,
     });

@@ -37,7 +37,11 @@ import {
   type SubagentOutcome,
 } from "@codecast/agent-clients/subagentFleet";
 import { ACTIVE_AGENT_STATUSES } from "@codecast/sessions/agentStatus";
-import { canPromoteQueuedSubagent } from "./lib/session-nesting.rules";
+import { isCounted } from "./lib/session-nesting.rules";
+import {
+  admitLiveOnDevice,
+  isAdmissionRefusal,
+} from "./lib/session-admission.state";
 
 /** Everything a queued row needs to start later exactly as it would have now. */
 export interface QueuedStart {
@@ -196,6 +200,22 @@ export async function drainFleet(
   const now = Date.now();
   const docs: any[] = [];
   for (const doc of await fleetRowsOf(ctx, userId)) {
+    const missingDevice =
+      doc.subagent_slot === "queued" &&
+      doc.owner_device_id &&
+      !(await ctx.db
+        .query("devices")
+        .withIndex("by_device_id", (q: any) =>
+          q.eq("device_id", doc.owner_device_id),
+        )
+        .first());
+    if (!isCounted(doc) || missingDevice) {
+      await ctx.db.patch(doc._id, {
+        subagent_slot: undefined,
+        subagent_queued_start: undefined,
+      });
+      continue;
+    }
     if (doc.subagent_slot === "running" && (await atRest(ctx, doc, now))) {
       await ctx.db.patch(doc._id, { subagent_slot: undefined });
       continue;
@@ -207,7 +227,25 @@ export async function drainFleet(
   const promoted: string[] = [];
   for (const id of started) {
     const doc = byId.get(id)!;
-    if (!(await canPromoteQueuedSubagent(ctx, doc))) continue;
+    let target = doc.owner_device_id;
+    if (doc.parent_conversation_id && !doc.parent_message_uuid) {
+      try {
+        target = (await admitLiveOnDevice(ctx, doc, { kind: "promotion" }))
+          .device;
+      } catch (error) {
+        if (!isAdmissionRefusal(error)) throw error;
+        const parent = await ctx.db.get(doc.parent_conversation_id);
+        if (parent && doc.subagent_queued_start) {
+          const ref = doc.short_id ?? String(doc._id).slice(0, 7);
+          await enqueuePendingMessage(ctx, parent, parent.user_id, {
+            content: `Child session ${ref} could not start: ${String(error)}`,
+            from_conversation_id: doc._id,
+            client_id: `nesting-refusal:${doc._id}:${doc.subagent_queued_start.createdAt}`,
+          });
+        }
+        continue;
+      }
+    }
     const start = doc.subagent_queued_start as QueuedStart | undefined;
     await ctx.db.patch(doc._id, {
       subagent_slot: "running",
@@ -218,7 +256,10 @@ export async function drainFleet(
     // A row queued before this code knew how to start it has nothing to run;
     // it still takes the slot it was given, and its owner sees it idle.
     if (start) {
-      const ok = await startSpawnedSession(ctx, doc.user_id, doc._id, start);
+      const ok = await startSpawnedSession(ctx, doc.user_id, doc._id, {
+        ...start,
+        targetDeviceId: target ?? null,
+      });
       if (!ok) {
         await ctx.db.patch(doc._id, { subagent_slot: undefined });
       }

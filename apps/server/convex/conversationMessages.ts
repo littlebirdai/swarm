@@ -369,7 +369,12 @@ export const getConversationMessages = query({
       map: childConversationMap,
       agentNameEntries,
     } = messages.length > 0
-      ? await findChildConversations(ctx, args.conversation_id, messages)
+      ? await findChildConversations(
+          ctx,
+          args.conversation_id,
+          messages,
+          authUserId,
+        )
       : { children: [], map: {}, agentNameEntries: [] };
 
     return {

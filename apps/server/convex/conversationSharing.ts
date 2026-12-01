@@ -38,7 +38,7 @@ export const generateShareLink = mutation({
     if (!isOwner) {
       throw new Error("Unauthorized: can only share your own conversations");
     }
-    if (await shareLinkLive(ctx.db, conversation)) {
+    if (shareLinkLive(conversation)) {
       return conversation.share_token!;
     }
     const shareToken = generateShareToken();
@@ -162,6 +162,7 @@ export const redeemShareToken = mutation({
       )
       .first();
     const use = { token: args.share_token, used_at: Date.now() };
+    await ctx.db.patch(conversation._id, { share_token_at: use.used_at });
     if (existing) await ctx.db.patch(existing._id, use);
     else
       await ctx.db.insert("share_redemptions", {
@@ -269,7 +270,7 @@ export const publishToDirectory = mutation({
       throw new Error("Unauthorized: can only publish your own conversations");
     }
 
-    if (!(await shareLinkLive(ctx.db, conversation))) {
+    if (!shareLinkLive(conversation)) {
       throw new Error(
         "Conversation must be shared before publishing to directory",
       );

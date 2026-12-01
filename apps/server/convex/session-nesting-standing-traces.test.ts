@@ -55,24 +55,18 @@ describe("write paths use the owner standing", () => {
     });
   }
 
-  test.failing(
-    "W-01 the first of two co-owners of a root, added through sessionOwnership, may kill it",
-    async () => {
-      const { t, ids, dave, target, add } = await owners("w01", false);
-      await add(ids.bob);
-      await add(dave);
-      expect(await tryKill(t, ids.bob, target)).toBe("killed");
-    },
-  );
+  test("W-01 the first of two co-owners of a root, added through sessionOwnership, may kill it", async () => {
+    const { t, ids, dave, target, add } = await owners("w01", false);
+    await add(ids.bob);
+    await add(dave);
+    expect(await tryKill(t, ids.bob, target)).toBe("killed");
+  });
 
-  test.failing(
-    "W-02 a co-owner of a child with no standing on the parent may not kill it",
-    async () => {
-      const { t, ids, target, add } = await owners("w02", true);
-      await add(ids.bob);
-      expect(await tryKill(t, ids.bob, target)).toContain("Not authorized");
-    },
-  );
+  test("W-02 a co-owner of a child with no standing on the parent may not kill it", async () => {
+    const { t, ids, target, add } = await owners("w02", true);
+    await add(ids.bob);
+    expect(await tryKill(t, ids.bob, target)).toContain("Not authorized");
+  });
 });
 
 describe("lease teardown and lapse", () => {
@@ -118,72 +112,60 @@ describe("lease teardown and lapse", () => {
     expect(state.access).toBe("team");
   });
 
-  test.failing(
-    "T-01 unlinking the child ends the steer lease the root lent",
-    async () => {
-      const { t, child, claim, token } = await steerOnChild("t01");
-      const sessionId = await t.run(
-        async (ctx) => (await ctx.db.get(child))!.session_id,
-      );
-      await t.mutation(api.sessionHierarchy.adminUnlinkSession, {
-        session_id: sessionId,
-        api_token: token,
-      });
-      expect(await t.run((ctx) => ctx.db.get(claim))).toBeNull();
-    },
-  );
+  test("T-01 unlinking the child ends the steer lease the root lent", async () => {
+    const { t, child, claim, token } = await steerOnChild("t01");
+    const sessionId = await t.run(
+      async (ctx) => (await ctx.db.get(child))!.session_id,
+    );
+    await t.mutation(api.sessionHierarchy.adminUnlinkSession, {
+      session_id: sessionId,
+      api_token: token,
+    });
+    expect((await t.run((ctx) => ctx.db.get(claim)))?.holder).toBeUndefined();
+  });
 
-  test.failing(
-    "T-02 making the root private ends the steer lease on its child",
-    async () => {
-      const { t, ids, root, claim } = await steerOnChild("t02");
-      await asUser(t, ids.alice).mutation(api.conversationPrivacy.setPrivacy, {
+  test("T-02 making the root private ends the steer lease on its child", async () => {
+    const { t, ids, root, claim } = await steerOnChild("t02");
+    await asUser(t, ids.alice).mutation(api.conversationPrivacy.setPrivacy, {
+      conversation_id: root,
+      is_private: true,
+    });
+    expect((await t.run((ctx) => ctx.db.get(claim)))?.holder).toBeUndefined();
+  });
+
+  test("T-03 re-parenting the child under a private root ends the steer lease", async () => {
+    const { t, other, child, claim, token } = await steerOnChild("t03");
+    const sessions = await t.run(async (ctx) => ({
+      parent: (await ctx.db.get(other))!.session_id,
+      child: (await ctx.db.get(child))!.session_id,
+    }));
+    await t.mutation(api.sessionHierarchy.adminLinkChildrenBySessionId, {
+      parent_session_id: sessions.parent,
+      child_session_ids: [sessions.child],
+      api_token: token,
+    });
+    expect((await t.run((ctx) => ctx.db.get(claim)))?.holder).toBeUndefined();
+  });
+
+  test("T-04 a steer lease on a child keeps the idle root rung from lapsing", async () => {
+    const { t, ids, root } = await steerOnChild("t04");
+    const rung = await t.run(async (ctx) => {
+      const now = Date.now();
+      const row = await ctx.db.insert("session_participants", {
         conversation_id: root,
-        is_private: true,
+        user_id: ids.bob,
+        rung: "drive",
+        granted_by: ids.alice,
+        granted_at: now - 3 * 60 * 60 * 1000,
+        active_at: now - 3 * 60 * 60 * 1000,
+        revision: 1,
+        updated_at: now - 3 * 60 * 60 * 1000,
       });
-      expect(await t.run((ctx) => ctx.db.get(claim))).toBeNull();
-    },
-  );
-
-  test.failing(
-    "T-03 re-parenting the child under a private root ends the steer lease",
-    async () => {
-      const { t, other, child, claim, token } = await steerOnChild("t03");
-      const sessions = await t.run(async (ctx) => ({
-        parent: (await ctx.db.get(other))!.session_id,
-        child: (await ctx.db.get(child))!.session_id,
-      }));
-      await t.mutation(api.sessionHierarchy.adminLinkChildrenBySessionId, {
-        parent_session_id: sessions.parent,
-        child_session_ids: [sessions.child],
-        api_token: token,
-      });
-      expect(await t.run((ctx) => ctx.db.get(claim))).toBeNull();
-    },
-  );
-
-  test.failing(
-    "T-04 a steer lease on a child keeps the idle root rung from lapsing",
-    async () => {
-      const { t, ids, root } = await steerOnChild("t04");
-      const rung = await t.run(async (ctx) => {
-        const now = Date.now();
-        const row = await ctx.db.insert("session_participants", {
-          conversation_id: root,
-          user_id: ids.bob,
-          rung: "drive",
-          granted_by: ids.alice,
-          granted_at: now - 3 * 60 * 60 * 1000,
-          active_at: now - 3 * 60 * 60 * 1000,
-          revision: 1,
-          updated_at: now - 3 * 60 * 60 * 1000,
-        });
-        await lapseIdleRungs(ctx.db, "drive", now);
-        return (await ctx.db.get(row))?.rung;
-      });
-      expect(rung).toBe("drive");
-    },
-  );
+      await lapseIdleRungs(ctx, "drive", now);
+      return (await ctx.db.get(row))?.rung;
+    });
+    expect(rung).toBe("drive");
+  });
 });
 
 describe("observed read costs", () => {
@@ -258,22 +240,19 @@ describe("observed read costs", () => {
     expect(reads.close).toBeLessThanOrEqual(65);
   });
 
-  test.failing(
-    "O-02 close-aside on a finished root with eight counted descendants stays inside 65 reads",
-    async () => {
-      const { t, root } = await fullTree("o02", true);
-      const reads = await t.run(async (ctx) => {
-        const close = countDatabaseReads(ctx.db);
-        await closeSetsAsideOnServer(
-          { db: close.db },
-          (await ctx.db.get(root))!,
-          Date.now(),
-        );
-        return close.reads.length;
-      });
-      expect(reads).toBeLessThanOrEqual(65);
-    },
-  );
+  test("O-02 close-aside on a finished root with eight counted descendants stays inside 65 reads", async () => {
+    const { t, root } = await fullTree("o02", true);
+    const reads = await t.run(async (ctx) => {
+      const close = countDatabaseReads(ctx.db);
+      await closeSetsAsideOnServer(
+        { db: close.db },
+        (await ctx.db.get(root))!,
+        Date.now(),
+      );
+      return close.reads.length;
+    });
+    expect(reads).toBeLessThanOrEqual(65);
+  });
 
   test("O-03 a co-owner on the root with redeemed links on the child and grandchild stays inside 13 and 29 reads", async () => {
     const t = serverTest();
@@ -319,50 +298,43 @@ describe("observed read costs", () => {
     expect(reads.standing).toBeLessThanOrEqual(29);
   });
 
-  test.failing(
-    "O-04 a human root with bot-run children and redeemed links at all three levels stays inside 12 and 15 reads",
-    async () => {
-      const t = serverTest();
-      const ids = await world(t, "o04");
-      const made = await t.run(async (ctx) => {
-        const rows = fixtureRows(ctx.db, "o04-rows");
-        const root = await rows.conversation(ids.alice, {
-          team_id: ids.teamA,
-          share_token: "root-token",
-        });
-        const child = await rows.conversation(ids.bot, {
-          team_id: ids.teamA,
-          parent_conversation_id: root,
-          is_subagent: true,
-          share_token: "child-token",
-        });
-        const grandchild = await rows.conversation(ids.bot, {
-          team_id: ids.teamA,
-          parent_conversation_id: child,
-          is_subagent: true,
-          share_token: "grandchild-token",
-        });
-        return { child, grandchild };
+  test("O-04 a human root with bot-run children and redeemed links at all three levels stays inside 12 and 15 reads", async () => {
+    const t = serverTest();
+    const ids = await world(t, "o04");
+    const made = await t.run(async (ctx) => {
+      const rows = fixtureRows(ctx.db, "o04-rows");
+      const root = await rows.conversation(ids.alice, {
+        team_id: ids.teamA,
+        share_token: "root-token",
       });
-      const bob = asUser(t, ids.bob);
-      for (const share_token of [
-        "root-token",
-        "child-token",
-        "grandchild-token",
-      ])
-        await bob.mutation(api.conversationSharing.redeemShareToken, {
-          share_token,
-        });
-      const reads = await t.run(async (ctx) => {
-        const doc = (await ctx.db.get(made.grandchild))!;
-        const access = countDatabaseReads(ctx.db);
-        await checkConversationAccess({ db: access.db }, ids.bob, doc);
-        const standing = countDatabaseReads(ctx.db);
-        await participantStanding({ db: standing.db }, ids.bob, doc);
-        return { access: access.reads.length, standing: standing.reads.length };
+      const child = await rows.conversation(ids.bot, {
+        team_id: ids.teamA,
+        parent_conversation_id: root,
+        is_subagent: true,
+        share_token: "child-token",
       });
-      expect(reads.access).toBeLessThanOrEqual(12);
-      expect(reads.standing).toBeLessThanOrEqual(15);
-    },
-  );
+      const grandchild = await rows.conversation(ids.bot, {
+        team_id: ids.teamA,
+        parent_conversation_id: child,
+        is_subagent: true,
+        share_token: "grandchild-token",
+      });
+      return { child, grandchild };
+    });
+    const bob = asUser(t, ids.bob);
+    for (const share_token of ["root-token", "child-token", "grandchild-token"])
+      await bob.mutation(api.conversationSharing.redeemShareToken, {
+        share_token,
+      });
+    const reads = await t.run(async (ctx) => {
+      const doc = (await ctx.db.get(made.grandchild))!;
+      const access = countDatabaseReads(ctx.db);
+      await checkConversationAccess({ db: access.db }, ids.bob, doc);
+      const standing = countDatabaseReads(ctx.db);
+      await participantStanding({ db: standing.db }, ids.bob, doc);
+      return { access: access.reads.length, standing: standing.reads.length };
+    });
+    expect(reads.access).toBeLessThanOrEqual(12);
+    expect(reads.standing).toBeLessThanOrEqual(15);
+  });
 });

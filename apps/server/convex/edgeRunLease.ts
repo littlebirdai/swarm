@@ -1,3 +1,4 @@
+import { abortDeviceMove } from "./lib/edge/device-move-abort.state";
 import { moveSourceEnded } from "./lib/edge/device-move-proof.rules";
 import type { Doc } from "./_generated/dataModel";
 import type { MigrationStatus } from "./lib/sessionMigrationPlan";
@@ -22,7 +23,6 @@ import {
   recordDeviceMove,
 } from "./lib/edge/device-move.state";
 import {
-  abortDeviceMove,
   cancelUnprovenMove,
   activateDeviceMove,
   confirmMoveSourceBoot,

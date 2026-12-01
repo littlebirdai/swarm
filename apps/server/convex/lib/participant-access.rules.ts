@@ -1,3 +1,4 @@
+import { conversationAccessReader } from "./conversation-access.rules";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader } from "../_generated/server";
@@ -70,36 +71,48 @@ export async function participantStanding(
   ctx: ReadCtx,
   userId: Id<"users">,
   conversation: SessionConversation,
-  depth = 0,
 ): Promise<ParticipantStanding | null> {
-  const access = await checkConversationAccess(ctx, userId, conversation);
-  if (access === "denied") return null;
-  if (access === "owner") return { access, rung: "owner", row: null };
-  const row = await participantRow(ctx.db, conversation._id, userId);
-  const rung = row?.rung ?? defaultRung(access);
-  let capped: Rung =
-    isHostedAgentType(conversation.agent_type) && atLeast(rung, "drive")
-      ? "suggest"
-      : rung;
-  if (
-    depth < MAX_SESSION_NESTING_DEPTH &&
-    isNestingChild(conversation) &&
-    conversation.parent_conversation_id
-  ) {
-    const parent = await ctx.db.get(conversation.parent_conversation_id);
-    if (parent) {
-      const parentStanding = await participantStanding(
-        ctx,
-        userId,
-        parent,
-        depth + 1,
-      );
-      if (!parentStanding) return null;
-      if (rungRank(capped) > rungRank(parentStanding.rung))
-        capped = parentStanding.rung;
+  const reader = conversationAccessReader(ctx, userId);
+  async function standing(
+    node: SessionConversation,
+    depth: number,
+  ): Promise<ParticipantStanding | null> {
+    const access = await reader.read(node);
+    if (access === "denied") return null;
+    if (node.user_id === userId) return { access, rung: "owner", row: null };
+    const row = await participantRow(ctx.db, node._id, userId);
+    let rung =
+      (row?.rung as Rung | undefined) ??
+      (access === "owner" ? "owner" : defaultRung(access));
+    if (isHostedAgentType(node.agent_type) && atLeast(rung, "drive"))
+      rung = "suggest";
+    if (isNestingChild(node)) {
+      if (depth >= MAX_SESSION_NESTING_DEPTH || !node.parent_conversation_id)
+        return null;
+      const parent = await reader.get(node.parent_conversation_id);
+      const cap = parent ? await standing(parent, depth + 1) : null;
+      if (!cap) return null;
+      if (rungRank(cap.rung) < rungRank(rung)) rung = cap.rung;
     }
+    return { access, rung, row };
   }
-  return { access, rung: capped, row };
+  return standing(conversation, 0);
+}
+
+export async function hasOwnerStanding(
+  ctx: ReadCtx,
+  viewer: Id<"users">,
+  conversation: SessionConversation,
+) {
+  return isNestingChild(conversation)
+    ? (await participantStanding(ctx, viewer, conversation))?.rung === "owner"
+    : (await checkConversationAccess(
+        ctx,
+        viewer,
+        conversation,
+        undefined,
+        false,
+      )) === "owner";
 }
 
 export async function sessionRung(
@@ -124,14 +137,24 @@ export async function mayActInSession(
 
 export async function senderSteerRevision(
   ctx: ReadCtx,
-  conversation: Pick<Doc<"conversations">, "_id" | "user_id" | "owner_user_id">,
+  conversation: Pick<
+    Doc<"conversations">,
+    "_id" | "parent_conversation_id" | "parent_message_uuid"
+  >,
   senderId: Id<"conversations">,
 ): Promise<number | undefined> {
-  const row = await senderParticipantRow(ctx.db, conversation._id, senderId);
-  return row?.rung === "drive" &&
-    row.granted_by === sessionOwnerOf(conversation)
-    ? row.revision
-    : undefined;
+  let node = conversation;
+  let revision: number | undefined;
+  for (let depth = 0; depth <= MAX_SESSION_NESTING_DEPTH; depth++) {
+    const row = await senderParticipantRow(ctx.db, node._id, senderId);
+    if (row?.rung !== "drive") return undefined;
+    revision ??= row.revision;
+    if (!isNestingChild(node) || !node.parent_conversation_id) return revision;
+    const parent = await ctx.db.get(node.parent_conversation_id);
+    if (!parent) return undefined;
+    node = parent;
+  }
+  return undefined;
 }
 
 type OpenTurn = NonNullable<Doc<"run_turn_projections">["open_turn"]>;

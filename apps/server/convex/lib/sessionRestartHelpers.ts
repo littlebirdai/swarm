@@ -1,3 +1,9 @@
+import { releaseHeldSessionMessages } from "./pending-session-admission.state";
+import {
+  admitLiveOnDevice,
+  insertAdmittedStartCommand,
+} from "./session-admission.state";
+import { hasOwnerStanding } from "./participant-access.rules";
 import { currentOwnedBinding } from "./owned-live-turn.rules";
 import { requestOwnedRunStop } from "./execution-binding.state";
 import { endApprovalRun } from "./approval-run.state";
@@ -117,7 +123,7 @@ export async function resolveRestartTarget(
     // sendMessage/resumeSession. An owned session (Mr-Bot-run, assigned to this
     // user) restarts from the owner's inbox exactly like their own; the daemon
     // commands are routed to the runner by the callers.
-    if (conv.user_id !== userId && conv.owner_user_id !== userId)
+    if (!(await hasOwnerStanding(ctx, userId, conv)))
       throw new Error("Not authorized");
     // An explicit Restart IS the sanctioned revival — the same gesture class as
     // a human send, so it gets the send path's wake-up rules
@@ -136,23 +142,7 @@ export async function resolveRestartTarget(
     if (conv.inbox_dismissed_at) revive.inbox_dismissed_at = undefined;
     if (conv.inbox_stashed_at) revive.inbox_stashed_at = undefined;
     if (conv.execution_stopped) revive.execution_stopped = undefined;
-    if (Object.keys(revive).length > 0) {
-      await patchConversationLifecycle(ctx, conv._id, revive);
-      // A revival is a revival: undismiss re-arms the schedules the kill
-      // canceled (reactivateTasksCanceledOnKill), so Restart must too — without
-      // this, `cast undismiss X` brings a session's standing loops back but
-      // Restart leaves them dead forever, which is the more common gesture.
-      // Same two scans as the kill that canceled them: the RUNNER's schedules,
-      // plus the caller's when a second-party owner is restarting.
-      if (wasRetired) {
-        await reactivateTasksCanceledOnKill(ctx, conv.user_id, conv._id);
-        if (conv.user_id.toString() !== userId.toString()) {
-          await reactivateTasksCanceledOnKill(ctx, userId, conv._id);
-        }
-      }
-      return { conv: (await ctx.db.get(conv._id))!, restored: false };
-    }
-    return { conv, restored: false };
+    return { conv, restored: false, revive, wasRetired };
   }
   let sessionId = ghost.session_id;
   if (!sessionId) {
@@ -211,14 +201,18 @@ export async function resolveRestartTarget(
     );
     // Restarting is an explicit "bring this back" — resurface it in the inbox,
     // and tombstone the dead id so stale links resolve here from now on.
-    await patchConversationLifecycle(ctx, twin._id, {
-      status: "active",
-      inbox_dismissed_at: undefined,
-      inbox_killed_at: undefined,
-      restored_from_conversation_id: conversationId.toString(),
-      updated_at: Date.now(),
-    });
-    return { conv: (await ctx.db.get(twin._id))!, restored: true };
+    return {
+      conv: twin,
+      restored: true,
+      wasRetired: !!(twin.inbox_dismissed_at || twin.inbox_killed_at),
+      revive: {
+        status: "active" as const,
+        inbox_dismissed_at: undefined,
+        inbox_killed_at: undefined,
+        restored_from_conversation_id: conversationId.toString(),
+        updated_at: Date.now(),
+      },
+    };
   }
   // No surviving row anywhere: recreate a minimal one (same in-file creation
   // idiom as createQuickSession — team/privacy resolution + short_id).
@@ -249,7 +243,12 @@ export async function resolveRestartTarget(
     restored_from_conversation_id: conversationId.toString(),
   });
   await ctx.db.patch(newId, { short_id: newId.toString().slice(0, 7) });
-  return { conv: (await ctx.db.get(newId))!, restored: true };
+  return {
+    conv: (await ctx.db.get(newId))!,
+    restored: true,
+    revive: {},
+    wasRetired: false,
+  };
 }
 
 // Enqueue the kill→resume daemon command pair for a conversation, deduped
@@ -277,11 +276,32 @@ export async function enqueueKillAndResume(
     switchAgent?: boolean;
     model?: string;
     effort?: string;
+    revive?: Partial<Doc<"conversations">>;
+    wasRetired?: boolean;
+    restored?: boolean;
     requestId?: string;
     cause?: string;
   } = {},
 ) {
   if (opts.cause) noteWriteCause(ctx, opts.cause);
+  const fresh = await ctx.db.get(conv._id);
+  if (!fresh) throw new Error("Session not found");
+  const grant = await admitLiveOnDevice(ctx, fresh, {
+    kind: "revive",
+    broadcast: !fresh.execution_protocol_state,
+    patch: {
+      ...(fresh.status === "completed" ? { status: "active" } : {}),
+      ...(fresh.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+      ...(fresh.inbox_dismissed_at ? { inbox_dismissed_at: undefined } : {}),
+      ...(fresh.fork_status !== "copying" && fresh.fork_daemon_args
+        ? { fork_daemon_args: undefined }
+        : {}),
+      ...opts.revive,
+    },
+  });
+  if (opts.wasRetired)
+    await reactivateTasksCanceledOnKill(ctx, fresh.user_id, fresh._id);
+  await releaseHeldSessionMessages(ctx, fresh);
   if (conv.execution_protocol_state === "fenced") {
     const head = await executionHead(ctx, conv._id);
     const binding =
@@ -298,15 +318,13 @@ export async function enqueueKillAndResume(
           "Fenced owned sessions do not support legacy switchAgent, model, or effort restart options",
         );
       }
-      await requestOwnedResume(
-        ctx,
-        {
-          _id: conv._id,
-          execution_protocol_state: "fenced",
-        },
-        { restart: true },
-      );
-      return { deduplicated: false, fenced: true as const };
+      const owned = await requestOwnedResume(ctx, conv, {
+        restart: true,
+        repair: opts.forceReconstitute,
+        requestId: opts.requestId,
+        restored: opts.restored,
+      });
+      return { deduplicated: false, fenced: true as const, owned };
     }
   }
   const now = Date.now();
@@ -410,6 +428,7 @@ export async function enqueueKillAndResume(
   await ctx.db.insert("daemon_commands", {
     user_id: userId,
     command: "kill_session",
+    target_device_id: grant.device,
     args: JSON.stringify({
       conversation_id: conv._id,
       session_id: conv.session_id,
@@ -423,8 +442,9 @@ export async function enqueueKillAndResume(
     created_at: now,
   });
 
-  await ctx.db.insert("daemon_commands", {
+  await insertAdmittedStartCommand(ctx, grant, {
     user_id: userId,
+    conversation_id: conv._id,
     command: "resume_session",
     request_id: opts.requestId,
     args: JSON.stringify(resumeArgs),
@@ -453,8 +473,9 @@ export async function killConversation(
   // The runner, or the session's second-party owner — same rule as
   // restartSession/dispatch.sendMessage. An owned session kills from the
   // owner's inbox exactly like their own.
-  if (conv && conv.user_id !== userId && conv.owner_user_id !== userId)
+  if (conv && !(await hasOwnerStanding(ctx, userId, conv))) {
     throw new Error("Not authorized");
+  }
   if (!opts?.retiring) await refuseSeatKill(ctx, conv);
 
   // Enqueue even when the row is gone: the daemon tears backends down from the

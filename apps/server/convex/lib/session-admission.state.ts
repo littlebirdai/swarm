@@ -1,0 +1,350 @@
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
+import {
+  assertCanLinkChild,
+  assertMachineRoom,
+  assertTreeRoom,
+  countedTreeRows,
+  isCounted,
+  isNestingChild,
+  nestingOwnerOf,
+  sessionTreeLineage,
+  SESSION_NESTING_MACHINE_LIMIT,
+  SESSION_NESTING_DEPTH_LIMIT,
+  SESSION_NESTING_NO_DEVICE,
+  SESSION_NESTING_OWNER,
+  SESSION_NESTING_TREE_BUSY,
+  SESSION_NESTING_TREE_LIMIT,
+} from "./session-nesting.rules";
+
+type WriteCtx = Pick<MutationCtx, "db">;
+type ConversationFields = Omit<Doc<"conversations">, "_id" | "_creationTime">;
+type ConversationPatch = Partial<ConversationFields>;
+
+type Intent =
+  | { kind: "patch"; patch: ConversationPatch }
+  | { kind: "link"; parent: Doc<"conversations">; patch: ConversationPatch }
+  | {
+      kind: "spawn" | "place" | "report";
+      fields: ConversationFields;
+      target?: string;
+    }
+  | {
+      kind:
+        | "start"
+        | "revive"
+        | "unpark"
+        | "promotion"
+        | "validate"
+        | "claim"
+        | "report"
+        | "place"
+        | "move";
+      target?: string;
+      patch?: ConversationPatch;
+      checkOnly?: boolean;
+      broadcast?: boolean;
+    };
+
+export const admissionScope = Symbol("sessionAdmissionScope");
+
+export type AdmissionScope = <Result>(
+  write: "insert" | Id<"conversations">,
+  perform: () => Promise<Result>,
+) => Promise<Result>;
+
+function admittedWrite<Result>(
+  ctx: WriteCtx,
+  write: "insert" | Id<"conversations">,
+  perform: () => Promise<Result>,
+): Promise<Result> {
+  const scope = (
+    ctx.db as WriteCtx["db"] & { [admissionScope]?: AdmissionScope }
+  )[admissionScope];
+  return scope ? scope(write, perform) : perform();
+}
+
+const admissionNonce: unique symbol = Symbol("admission");
+export type AdmissionGrant = {
+  readonly conversationId: Id<"conversations">;
+  readonly device: string | undefined;
+  readonly [admissionNonce]: () => void;
+};
+
+function grantFor(
+  conversationId: Id<"conversations">,
+  device: string | undefined,
+): AdmissionGrant {
+  let consumed = false;
+  return {
+    conversationId,
+    device,
+    [admissionNonce]() {
+      if (consumed) throw new Error("Session admission grant was already used");
+      consumed = true;
+    },
+  };
+}
+
+type StartCommand = Omit<
+  Doc<"daemon_commands">,
+  "_id" | "_creationTime" | "command" | "target_device_id"
+> & {
+  conversation_id: Id<"conversations">;
+  command: "start_session" | "resume_session" | "fork_session";
+};
+
+export function insertAdmittedStartCommand(
+  ctx: WriteCtx,
+  grant: AdmissionGrant,
+  command: StartCommand,
+) {
+  const { conversation_id, ...fields } = command;
+  if (
+    conversation_id !== grant.conversationId ||
+    !fields.args ||
+    JSON.parse(fields.args).conversation_id !== grant.conversationId
+  ) {
+    throw new Error("Session admission grant belongs to another conversation");
+  }
+  grant[admissionNonce]();
+  return ctx.db.insert("daemon_commands", {
+    ...fields,
+    target_device_id: grant.device,
+  });
+}
+
+export function patchConversationAdmission(
+  ctx: WriteCtx,
+  id: Id<"conversations">,
+  patch: ConversationPatch,
+) {
+  return admittedWrite(ctx, id, () => ctx.db.patch(id, patch));
+}
+
+function insertAdmittedConversation(ctx: WriteCtx, fields: ConversationFields) {
+  return admittedWrite(ctx, "insert", () =>
+    ctx.db.insert("conversations", fields),
+  );
+}
+
+export function isAdmissionRefusal(error: unknown) {
+  return (
+    error instanceof Error &&
+    [
+      SESSION_NESTING_MACHINE_LIMIT,
+      SESSION_NESTING_DEPTH_LIMIT,
+      SESSION_NESTING_NO_DEVICE,
+      SESSION_NESTING_OWNER,
+      SESSION_NESTING_TREE_BUSY,
+      SESSION_NESTING_TREE_LIMIT,
+    ].some((code) => error.message.startsWith(code))
+  );
+}
+
+function noDevice(message: string): never {
+  throw new Error(`${SESSION_NESTING_NO_DEVICE}: ${message}`);
+}
+
+export async function admitLiveOnDevice(
+  ctx: WriteCtx,
+  row: Pick<Doc<"conversations">, "_id"> | null,
+  intent: Intent,
+): Promise<AdmissionGrant> {
+  if ("fields" in intent) {
+    const fields = intent.fields;
+    const parent =
+      isNestingChild(fields) && fields.parent_conversation_id
+        ? await ctx.db.get(fields.parent_conversation_id)
+        : null;
+    let device = intent.target;
+    if (parent) {
+      if (nestingOwnerOf(fields) !== nestingOwnerOf(parent)) {
+        throw new Error(
+          `${SESSION_NESTING_OWNER}: Parent and child have different nesting owners`,
+        );
+      }
+      const { root } = await assertCanLinkChild(ctx, parent);
+      const pin = root.owner_device_id;
+      if (intent.kind !== "report") {
+        if (!pin || (device && device !== pin))
+          noDevice("The tree has no matching device");
+        const registered = await ctx.db
+          .query("devices")
+          .withIndex("by_device_id", (q) => q.eq("device_id", pin))
+          .first();
+        if (!registered) noDevice("The tree's device was removed");
+        device = pin;
+      } else {
+        device = pin;
+      }
+    } else if (isNestingChild(fields) && intent.kind !== "report") {
+      noDevice("The nesting parent is missing");
+    }
+    if (device && intent.kind === "spawn" && isCounted(fields)) {
+      await assertMachineRoom(ctx, device);
+    }
+    const id = await insertAdmittedConversation(ctx, {
+      ...fields,
+      ...(device ? { owner_device_id: device } : {}),
+    });
+    return grantFor(id, device);
+  }
+
+  const fresh = row && (await ctx.db.get(row._id));
+  if (!fresh) throw new Error("Session not found");
+  if (intent.kind === "patch") {
+    if ("owner_device_id" in intent.patch)
+      throw new Error("A placement intent is required");
+
+    if (
+      (!isCounted(fresh) && isCounted({ ...fresh, ...intent.patch })) ||
+      (fresh.cloud_placement === "pending" &&
+        "cloud_placement" in intent.patch &&
+        intent.patch.cloud_placement === undefined)
+    ) {
+      return admitLiveOnDevice(ctx, fresh, {
+        kind: fresh.cloud_placement === "pending" ? "unpark" : "revive",
+        patch: intent.patch,
+        broadcast: !fresh.execution_protocol_state,
+      });
+    }
+    await patchConversationAdmission(ctx, fresh._id, intent.patch);
+    return grantFor(fresh._id, fresh.owner_device_id);
+  }
+  if (intent.kind === "link") {
+    const { root } = await assertCanLinkChild(ctx, intent.parent, fresh);
+    const currentRoot = (await sessionTreeLineage(ctx.db, fresh)).root;
+    const tree = await countedTreeRows(ctx.db, currentRoot._id);
+    const device = root.owner_device_id;
+    await patchConversationAdmission(ctx, fresh._id, {
+      ...intent.patch,
+      parent_conversation_id: intent.parent._id,
+      parent_message_uuid: undefined,
+      ...(isCounted({
+        ...fresh,
+        ...intent.patch,
+        parent_conversation_id: intent.parent._id,
+        parent_message_uuid: undefined,
+      })
+        ? { owner_device_id: device }
+        : {}),
+    });
+    for (const child of tree) {
+      if (
+        child.parent_conversation_id === fresh._id &&
+        child.owner_device_id !== device
+      ) {
+        await patchConversationAdmission(ctx, child._id, {
+          owner_device_id: device,
+        });
+      }
+    }
+    return grantFor(fresh._id, device);
+  }
+  const patch: ConversationPatch =
+    intent.kind === "start" &&
+    !isCounted(fresh) &&
+    fresh.cloud_placement !== "pending"
+      ? {
+          status: "active",
+          inbox_dismissed_at: undefined,
+          inbox_killed_at: undefined,
+          ...intent.patch,
+        }
+      : (intent.patch ?? {});
+  const nested = isNestingChild(fresh);
+  const hasNestingChild = () =>
+    ctx.db
+      .query("conversations")
+      .withIndex("by_parent_conversation_id", (q) =>
+        q.eq("parent_conversation_id", fresh._id),
+      )
+      .filter((q) => q.eq(q.field("parent_message_uuid"), undefined))
+      .first();
+  if (intent.kind === "claim" || intent.kind === "report") {
+    if (fresh.owner_device_id && fresh.owner_device_id !== intent.target)
+      noDevice("The session is pinned to another device");
+    if (!fresh.owner_device_id && (nested || (await hasNestingChild())))
+      noDevice("A nesting child cannot be adopted");
+    if (!fresh.owner_device_id && intent.target) {
+      await patchConversationAdmission(ctx, fresh._id, {
+        ...patch,
+        owner_device_id: intent.target,
+      });
+    } else if (Object.keys(patch).length > 0) {
+      await patchConversationAdmission(ctx, fresh._id, patch);
+    }
+    return grantFor(fresh._id, fresh.owner_device_id ?? intent.target);
+  }
+
+  const { root } = await sessionTreeLineage(ctx.db, fresh);
+  const descendants = await countedTreeRows(ctx.db, root._id);
+  const device = nested
+    ? root.owner_device_id
+    : intent.kind === "move" ||
+        intent.kind === "start" ||
+        intent.kind === "place" ||
+        intent.kind === "unpark"
+      ? (intent.target ?? fresh.owner_device_id)
+      : fresh.owner_device_id;
+  if (intent.kind === "move") {
+    if (
+      nested ||
+      (patch.user_id &&
+        patch.user_id !== fresh.user_id &&
+        (await hasNestingChild()))
+    ) {
+      noDevice("A nesting session cannot move to that device");
+    }
+    if (descendants.length) {
+      throw new Error(
+        `${SESSION_NESTING_TREE_BUSY}: Stop the live descendants before moving the root`,
+      );
+    }
+    if (fresh.inbox_killed_at !== undefined)
+      noDevice("A killed session cannot move");
+  }
+  if (!device && (nested || descendants.length || !intent.broadcast))
+    noDevice("The session has no device");
+  if (nested && intent.target && intent.target !== device)
+    noDevice("The tree is pinned to another device");
+
+  if (
+    device &&
+    (nested || intent.kind === "move" || intent.kind === "unpark")
+  ) {
+    const registered = await ctx.db
+      .query("devices")
+      .withIndex("by_device_id", (q) => q.eq("device_id", device))
+      .first();
+    if (!registered) noDevice("The session's device was removed");
+  }
+  const next = { ...fresh, ...patch, owner_device_id: device };
+  if (intent.kind !== "place" && intent.kind !== "validate") {
+    if (intent.kind !== "move" && !isCounted(fresh) && isCounted(next)) {
+      assertTreeRoom(root, descendants, 1);
+    }
+    if (
+      device &&
+      (isCounted(next) || intent.kind === "move" || intent.kind === "start")
+    ) {
+      await assertMachineRoom(
+        ctx,
+        device,
+        fresh._id,
+        intent.kind === "promotion",
+      );
+    }
+  }
+  if (
+    !intent.checkOnly &&
+    (fresh.owner_device_id !== device || Object.keys(patch).length)
+  ) {
+    await patchConversationAdmission(ctx, fresh._id, {
+      ...patch,
+      owner_device_id: device,
+    });
+  }
+  return grantFor(fresh._id, device);
+}

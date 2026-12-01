@@ -4,6 +4,7 @@ import {
   findConversationBySessionReference,
   resolveConversationRefRanked,
   findConversationByAnyRef,
+  findConversationByAnyRefWhere,
 } from "./conversationSessionLookup";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { identityFieldsOf } from "./lib/sessionIdentityFields";
@@ -21,7 +22,6 @@ import { generateShareToken } from "./lib/conversationBasics";
 import {
   conversationAuthorForAccess,
   getAuthenticatedUserId,
-  isSharedChildOf,
   resolveActingAuthor,
 } from "./lib/conversationHelpers";
 import { liveShareToken } from "./lib/share-link-life.rules";
@@ -39,33 +39,31 @@ export const webGet = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
-    const sharedChild = (c: Doc<"conversations">) =>
-      isSharedChildOf(ctx, userId, c, args.in_conversation, args.share_token);
-
+    const ranks = { owner: 0, team: 1, shared: 2, denied: 3 } as const;
+    const levels = new Map<Id<"conversations">, Promise<AccessLevel>>();
+    const readAccess = (row: Doc<"conversations">) => {
+      let level = levels.get(row._id);
+      if (!level) {
+        level = checkConversationAccess(ctx, userId, row, args.share_token);
+        levels.set(row._id, level);
+      }
+      return level;
+    };
     let conv: Doc<"conversations"> | null = null;
     if (args.short_id) {
-      conv = (await resolveConversationRefRanked(
+      conv = (await findConversationByAnyRefWhere(
         ctx,
         args.short_id,
-        userId,
-        async (c) =>
-          (await canTeamMemberAccess(ctx, userId, c as Doc<"conversations">)) ||
-          (await sharedChild(c as Doc<"conversations">)),
+        async (c) => (await readAccess(c as Doc<"conversations">)) !== "denied",
+        async (c) => ranks[await readAccess(c as Doc<"conversations">)],
       )) as Doc<"conversations"> | null;
     } else if (args.id) {
       const id = ctx.db.normalizeId("conversations", args.id);
       conv = id ? await ctx.db.get(id) : null;
     }
-
     if (!conv) return null;
-    const isOwner = conv.user_id.toString() === userId.toString();
-    const access: AccessLevel = (await canOwnerOrTeamAccess(ctx, userId, conv))
-      ? isOwner
-        ? "owner"
-        : "team"
-      : (await sharedChild(conv))
-        ? "shared"
-        : "denied";
+    const access = await readAccess(conv);
+    const isOwner = conv.user_id === userId;
     if (access === "denied") return null;
 
     // Author identity, only for teammates' sessions (own sessions skip the read).
@@ -83,6 +81,7 @@ export const webGet = query({
         ? { share_token: (await liveShareToken(ctx.db, conv)) ?? undefined }
         : {}),
       _id: conv._id,
+      access,
       short_id: conv.short_id,
       title: conv.title,
       short_title: conv.short_title,

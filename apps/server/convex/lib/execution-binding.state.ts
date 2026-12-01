@@ -33,7 +33,7 @@ export async function setCurrentExecutionEpoch(
   ctx: DbCtx,
   head: Pick<
     Doc<"conversation_execution_heads">,
-    "_id" | "conversation_id" | "current_epoch"
+    "_id" | "conversation_id" | "current_epoch" | "successor_intent"
   >,
   epoch: number | undefined,
 ) {
@@ -45,7 +45,10 @@ export async function setCurrentExecutionEpoch(
   }
   await ctx.db.patch(head._id, {
     current_epoch: epoch,
-    successor_intent: undefined,
+    ...(head.successor_intent?.status !== "activated" &&
+    head.successor_intent?.expected_current_epoch !== epoch
+      ? { successor_intent: undefined }
+      : {}),
   });
 }
 
@@ -469,7 +472,7 @@ export async function requestOwnedRunStop(
   if (!head || head.protocol_state !== "fenced") return false;
   const conversation = retireWorktree ? await ctx.db.get(conversationId) : null;
   let owned = false;
-  if (head.successor_intent)
+  if (head.successor_intent && head.successor_intent.status !== "activated")
     await ctx.db.patch(head._id, { successor_intent: undefined });
   for (const epoch of [head.current_epoch, head.pending_epoch]) {
     if (epoch === undefined) continue;

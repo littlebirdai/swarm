@@ -1,3 +1,5 @@
+import { isCounted, isNestingChild } from "./lib/session-nesting.rules";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
 import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
@@ -64,18 +66,36 @@ async function resurfaceHiddenSession(
   if (!wasHidden) return { wasHidden: false, rearmed: 0 };
 
   const wasStopped = !!(conv.inbox_killed_at || isClosedSession(conv));
-  await patchConversationLifecycle(ctx, conv._id, {
+  const patch = {
     inbox_dismissed_at: undefined,
     inbox_stashed_at: undefined,
     inbox_killed_at: undefined,
-    ...(opts?.keepStopped && wasStopped
-      ? conv.persistent
-        ? { execution_stopped: true }
-        : conv.status !== "completed"
-          ? { status: "completed" as const }
-          : {}
-      : {}),
-  });
+  };
+  if (
+    isNestingChild(conv) &&
+    !isCounted(conv) &&
+    isCounted({
+      ...conv,
+      ...patch,
+      status: opts?.keepStopped ? conv.status : "active",
+    })
+  ) {
+    await admitLiveOnDevice(ctx, conv, {
+      kind: "revive",
+      patch: opts?.keepStopped ? patch : { ...patch, status: "active" },
+    });
+  } else {
+    await patchConversationLifecycle(ctx, conv._id, {
+      ...patch,
+      ...(opts?.keepStopped && wasStopped
+        ? conv.persistent
+          ? { execution_stopped: true }
+          : conv.status !== "completed"
+            ? { status: "completed" }
+            : {}
+        : {}),
+    });
+  }
   // The un-kill mirror (same as the web restore path in dispatch): bring back
   // the schedules the kill canceled, stamped tasks only. Scan the runner's,
   // plus the caller's when a second-party owner is restoring.

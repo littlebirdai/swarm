@@ -1,3 +1,4 @@
+import { patchConversationAdmission } from "./lib/session-admission.state";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { SendAdmission } from "./lib/pending-message-enqueue.rules";
 import {
@@ -214,7 +215,7 @@ export async function reviveConversationOnDelivery(
   if (conversation.execution_stopped) revive.execution_stopped = undefined;
   if (conversation.status === "completed") revive.status = "active";
   if (Object.keys(revive).length === 0) return false;
-  await patchConversationLifecycle(ctx, conversationId, revive);
+  await patchConversationAdmission(ctx, conversationId, revive);
   return true;
 }
 

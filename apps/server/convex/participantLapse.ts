@@ -9,7 +9,7 @@ export const sweep = internalMutation({
     const now = Date.now();
     let more = false;
     for (const rung of LAPSING_RUNGS)
-      if (await lapseIdleRungs(ctx.db, rung, now)) more = true;
+      if (await lapseIdleRungs(ctx, rung, now)) more = true;
     if (more)
       await ctx.scheduler.runAfter(0, internal.participantLapse.sweep, {});
   },

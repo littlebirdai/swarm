@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { launchFencedSuccessor } from "./lib/fenced-session-launch.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import {
@@ -197,7 +198,6 @@ const reconfigureSessionDefinition = {
       const unparkFields = await unparkForMove(ctx, conv, target);
       if (Object.keys(unparkFields).length > 0)
         Object.assign(patch, unparkFields, {
-          owner_device_id: undefined,
           session_error: undefined,
         });
       else if (target && target.device_id === conv.owner_device_id)
@@ -267,7 +267,15 @@ const reconfigureSessionDefinition = {
       if (unparkToHost)
         Object.assign(patch, CLOUD_UNPARK_PATCH, { session_error: undefined });
     }
-    await ctx.db.patch(args.conversation_id, patch);
+    if ("cloud_placement" in patch && patch.cloud_placement === undefined) {
+      await admitLiveOnDevice(ctx, conv, {
+        kind: targetChanged ? "move" : "unpark",
+        target: args.target_device_id ?? hostTarget?.device_id,
+        patch,
+      });
+    } else {
+      await ctx.db.patch(args.conversation_id, patch);
+    }
     // A project-path change re-resolves team/privacy; if the access inputs
     // actually moved, advance the comment view head (matrix SRV-02). Guarded
     // because reconfigure runs on every relaunch with unchanged access.
@@ -358,17 +366,6 @@ const reconfigureSessionDefinition = {
       isolated: args.isolated,
       targetDeviceId: args.target_device_id ?? null,
     });
-    if (
-      args.project_path === undefined &&
-      targetChanged &&
-      !syncLogDisabled() &&
-      !syncAckReceipts(ctx).some(
-        (receipt: { entity_type: string; entity_id: string }) =>
-          receipt.entity_type === "conversations" &&
-          receipt.entity_id === conv._id,
-      )
-    )
-      await ctx.db.patch(conv._id, { owner_device_id: conv.owner_device_id });
   },
 };
 

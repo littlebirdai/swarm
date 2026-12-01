@@ -1,3 +1,4 @@
+import { hasOwnerStanding } from "./lib/participant-access.rules";
 import { mutation, query, internalMutation } from "./functions";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -25,7 +26,7 @@ export const setPrivacy = mutation({
     if (!conversation) {
       throw new Error("Conversation not found");
     }
-    const isOwner = conversation.user_id.toString() === authUserId.toString();
+    const isOwner = await hasOwnerStanding(ctx, authUserId, conversation);
     if (!isOwner) {
       throw new Error(
         "Unauthorized: can only change privacy of your own conversations",
@@ -62,7 +63,7 @@ export const setTeamVisibility = mutation({
     if (!conversation) {
       throw new Error("Conversation not found");
     }
-    const isOwner = conversation.user_id.toString() === authUserId.toString();
+    const isOwner = await hasOwnerStanding(ctx, authUserId, conversation);
     if (!isOwner) {
       throw new Error(
         "Unauthorized: can only change visibility of your own conversations",
@@ -98,7 +99,10 @@ export const setPrivacyBySessionId = mutation({
       .filter((q) => q.eq(q.field("user_id"), authUserId))
       .first();
 
-    if (!conversation) {
+    if (
+      !conversation ||
+      !(await hasOwnerStanding(ctx, authUserId, conversation))
+    ) {
       throw new Error(
         `Conversation not found with session_id: ${args.session_id}`,
       );
@@ -129,12 +133,15 @@ export const makeAllPrivate = mutation({
     const conversations = await ctx.db
       .query("conversations")
       .withIndex("by_user_id", (q) => q.eq("user_id", authUserId))
-      .filter((q) => q.neq(q.field("is_private"), true))
+      .filter((q) => q.neq(q.field("team_visibility"), "private"))
       .collect();
 
     let updated = 0;
     for (const conv of conversations) {
-      await patchConversationVisibility(ctx, conv, { is_private: true });
+      await patchConversationVisibility(ctx, conv, {
+        is_private: true,
+        team_visibility: "private",
+      });
       updated++;
     }
 

@@ -338,7 +338,7 @@ describe("subtree sharing and rung cap", () => {
     ).toBe("denied");
   });
 
-  test("inherited ancestor access never elevates to owner", async () => {
+  test("a root co-owner inherits the team tier", async () => {
     const now = Date.now();
     const db = makeTreeDb({
       session_owners: [
@@ -352,7 +352,7 @@ describe("subtree sharing and rung cap", () => {
     });
     const child = await db.get("child");
     expect(await checkConversationAccess(makeCtx(db, BOB), BOB, child)).toBe(
-      "shared",
+      "team",
     );
   });
 

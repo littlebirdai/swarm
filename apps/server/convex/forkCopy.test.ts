@@ -71,10 +71,6 @@ function makeHarness(
         insertedMessagesByFork.set(row.conversation_id, list);
         return `msg_${list.length}`;
       },
-      insertDaemonCommand: async (row) => {
-        daemonCommands.push(row);
-        return `daemon_${daemonCommands.length}`;
-      },
       patchConv: async (id: string, patch: Record<string, unknown>) => {
         const existing = conversations.get(id);
         if (!existing) throw new Error(`patchConv: missing ${id}`);
@@ -86,6 +82,11 @@ function makeHarness(
         }
         conversations.set(id, next as ForkConvRow & Record<string, unknown>);
       },
+    },
+    startFork: async (row) => {
+      if (!row.fork_daemon_args) return;
+      daemonCommands.push({ args: row.fork_daemon_args });
+      await ctx.db.patchConv(row._id, { fork_daemon_args: undefined });
     },
     scheduleContinue: async (forkId: string) => {
       pendingContinuations.push(forkId);
@@ -392,57 +393,6 @@ describe("advanceForkCopy", () => {
       (h.conversations.get("fork10") as { message_count?: number })
         .message_count,
     ).toBe(1500 + live);
-  });
-
-  test("emitForkDaemonCommand lifts _target_device_id onto the command row", async () => {
-    const source = { _id: "src11", messages: makeMessages(10) };
-    const h = makeHarness(source, {
-      _id: "fork11",
-      user_id: "u1",
-      forked_from: "src11",
-      fork_cutoff_timestamp: 9_999_999,
-      fork_daemon_args: JSON.stringify({
-        fork: true,
-        session_id: "sess11",
-        _target_device_id: "device-abc",
-      }),
-    });
-
-    await advanceForkCopy(h.ctx, "fork11");
-    expect(h.daemonCommands.length).toBe(1);
-    expect(h.daemonCommands[0].target_device_id).toBe("device-abc");
-    const args = JSON.parse(h.daemonCommands[0].args as string);
-    expect(args._target_device_id).toBeUndefined();
-    expect(args.session_id).toBe("sess11");
-  });
-
-  // Forking a cursor conversation: forkFromMessage derives daemonAgentType via
-  // fromConvexAgentType (conversations.ts) and stashes it in fork_daemon_args;
-  // the emit must carry that agent_type through verbatim so the deferred resume
-  // launches cursor-agent, not claude. (The derivation itself lives in the
-  // forkFromMessage mutation, which has no makeFakeDb seam — the
-  // fromConvexAgentType unit test covers cursor -> cursor there; this covers the
-  // args -> daemon-command passthrough.)
-  test("the fork resume command preserves a cursor agent_type end to end", async () => {
-    const source = { _id: "src_cursor", messages: makeMessages(10) };
-    const h = makeHarness(source, {
-      _id: "fork_cursor",
-      user_id: "u1",
-      forked_from: "src_cursor",
-      fork_cutoff_timestamp: 9_999_999,
-      fork_daemon_args: JSON.stringify({
-        fork: true,
-        session_id: "sess_cursor",
-        agent_type: "cursor",
-      }),
-    });
-
-    await advanceForkCopy(h.ctx, "fork_cursor");
-    expect(h.daemonCommands.length).toBe(1);
-    expect(h.daemonCommands[0].command).toBe("resume_session");
-    expect(JSON.parse(h.daemonCommands[0].args as string).agent_type).toBe(
-      "cursor",
-    );
   });
 
   test("messages added to source after cutoff are not picked up by later batches", async () => {

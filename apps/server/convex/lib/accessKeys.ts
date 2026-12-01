@@ -1,3 +1,4 @@
+import { inheritsThrough, sessionTreeLineage } from "./session-nesting.rules";
 // The access KEYS: the stamp a row carries, the workspace key it is filed
 // under, and the pure evaluators over them. This is the leaf every module may
 // import at load: the change log and the sync log build stamps from here on
@@ -6,7 +7,7 @@
 // (sessionOwnership, pendingMessages, anything importing ./functions). The
 // grants that read these keys, and the visibility patch that writes them,
 // live in access.ts, which re-exports this file so callers see one layer.
-import { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { isTeamMember, teamVisibleConvTeam } from "../privacy";
 import { listSessionOwnerIds } from "../sessionOwners";
 
@@ -240,6 +241,23 @@ export function computeWorkspaceKey(
   return record.team_id ? `team:${record.team_id}` : `user:${record.user_id}`;
 }
 
+export function computeWorkspaceKeyFromChain(
+  record: Parameters<typeof computeWorkspaceKey>[0],
+  chain: readonly Doc<"conversations">[],
+): WorkspaceKey {
+  const first = chain[0];
+  if (!first) return computeWorkspaceKey(record, null);
+  let node = first;
+  for (let index = 0; index < chain.length; index++) {
+    const ancestor = chain[index];
+    if (index > 0 && !inheritsThrough(node, ancestor)) break;
+    const team = teamVisibleConvTeam(ancestor);
+    if (team) return `team:${team}`;
+    node = ancestor;
+  }
+  return `user:${record.user_id}`;
+}
+
 export type HomeScopeKey = string;
 
 export function computeHomeScope(
@@ -296,7 +314,9 @@ export async function computeWorkspaceKeyDb(
 ): Promise<WorkspaceKey> {
   const cid = linkedConversationId(record);
   const conv = cid ? await ctx.db.get(cid) : null;
-  return computeWorkspaceKey(record, conv);
+  if (!conv) return computeWorkspaceKey(record, null);
+  const { ancestors } = await sessionTreeLineage(ctx.db, conv);
+  return computeWorkspaceKeyFromChain(record, [conv, ...ancestors]);
 }
 
 /**

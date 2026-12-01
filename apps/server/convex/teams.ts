@@ -644,13 +644,15 @@ export const getTeamMembers = query({
         // streaming rate (ct-92571). Owners are still read live.
         let viewingConversationId: Id<"conversations"> | undefined;
         const viewingId = presenceRow?.viewing_conversation_id;
-        if (surfaceAlive && viewingId && presenceRow.viewing_access) {
-          if (
-            await canAccessConversation(ctx, authUserId, {
-              _id: viewingId,
-              ...presenceRow.viewing_access,
-            })
-          ) {
+        const stamps = presenceRow?.viewing_access;
+        const viewed = stamps?.[0];
+        if (surfaceAlive && viewingId && viewed && stamps) {
+          const db = {
+            query: ctx.db.query.bind(ctx.db),
+            get: (id: Id<"conversations">) =>
+              stamps.find((stamp) => stamp._id === id) ?? ctx.db.get(id),
+          };
+          if (await canAccessConversation({ db }, authUserId, viewed)) {
             viewingConversationId = viewingId;
           }
         }

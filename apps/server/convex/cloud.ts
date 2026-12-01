@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 /**
  * Sessions on the cloud host: placement, wake requests, and the web's handoff
  * to a local daemon.
@@ -122,14 +123,7 @@ export const placeConversation = mutation({
     // laptops perform.
     expect_token: v.optional(v.string()),
     // Where the session runs on the host. Absent: the row's own stamp, else
-    // isolated when a worktree is named. A SHARED placement must follow a
-    // claim (claimSharedCheckout) on the same path and is re-checked here
-    // against every other alive row (exclude-self), so a placement that lost
-    // the race is refused before the start is queued.
     cloud_workspace: v.optional(cloudWorkspaceValidator),
-    // What the worktree started from (the laptop checkout's branch/HEAD/dirty
-    // state, or origin/main with the reason for an automatic downgrade).
-    // Stamped as cloud_seed with the placement time; absent from old CLIs.
     seed: v.optional(cloudSeedArg),
   },
   handler: async (ctx, args) => {
@@ -185,35 +179,36 @@ export const placeConversation = mutation({
       if (occupant)
         throw new Error(checkoutInUseMessage(args.project_path, occupant));
     }
-    await ctx.db.patch(args.conversation_id, {
-      owner_device_id: args.device_id,
-      project_path: args.project_path,
-      git_root: args.git_root ?? args.project_path,
-      ...(args.worktree_name ? { worktree_name: args.worktree_name } : {}),
-      ...(args.worktree_branch
-        ? { worktree_branch: args.worktree_branch }
-        : {}),
-      ...(args.worktree_path
-        ? {
-            worktree_path: args.worktree_path,
-            worktree_status: "active" as const,
-          }
-        : {}),
-      ...(mode ? { cloud_workspace: mode } : {}),
-      // Only a shared row holds the checkout; an isolated placement after a
-      // failed shared attempt must not keep attributing the root to itself.
-      ...(mode && mode !== "shared" ? { cloud_checkout_path: undefined } : {}),
-      ...(args.seed ? { cloud_seed: { ...args.seed, at: Date.now() } } : {}),
-      cloud_placement: undefined,
-      cloud_placement_token: undefined,
-      cloud_placement_failed_at: undefined,
-      cloud_context_too_large: undefined,
-      cloud_placement_progress: undefined,
-      session_error: undefined,
-      updated_at: Date.now(),
+    await admitLiveOnDevice(ctx, conv, {
+      kind: "unpark",
+      target: args.device_id,
+      patch: {
+        project_path: args.project_path,
+        git_root: args.git_root ?? args.project_path,
+        ...(args.worktree_name ? { worktree_name: args.worktree_name } : {}),
+        ...(args.worktree_branch
+          ? { worktree_branch: args.worktree_branch }
+          : {}),
+        ...(args.worktree_path
+          ? {
+              worktree_path: args.worktree_path,
+              worktree_status: "active" as const,
+            }
+          : {}),
+        ...(mode ? { cloud_workspace: mode } : {}),
+        ...(mode && mode !== "shared"
+          ? { cloud_checkout_path: undefined }
+          : {}),
+        ...(args.seed ? { cloud_seed: { ...args.seed, at: Date.now() } } : {}),
+        cloud_placement: undefined,
+        cloud_placement_token: undefined,
+        cloud_placement_failed_at: undefined,
+        cloud_context_too_large: undefined,
+        cloud_placement_progress: undefined,
+        session_error: undefined,
+        updated_at: Date.now(),
+      },
     });
-    // The row was owned by another machine before the park (a laptop-owned
-    // eager row toggled to the cloud): tell it to tear its copy down.
     if (priorOwner && priorOwner !== args.device_id) {
       await releasePreviousOwner(ctx, {
         queueUserId: userId,
@@ -297,12 +292,15 @@ export const claimSharedCheckout = mutation({
     );
     if (occupant)
       throw new Error(checkoutInUseMessage(args.project_path, occupant));
-    await ctx.db.patch(args.conversation_id, {
-      cloud_workspace: "shared" as const,
-      cloud_checkout_path: args.project_path,
-      owner_device_id: args.device_id,
-      session_error: undefined,
-      updated_at: Date.now(),
+    await admitLiveOnDevice(ctx, conv, {
+      kind: "place",
+      target: args.device_id,
+      patch: {
+        cloud_workspace: "shared" as const,
+        cloud_checkout_path: args.project_path,
+        session_error: undefined,
+        updated_at: Date.now(),
+      },
     });
     return { claimed: true as const };
   },

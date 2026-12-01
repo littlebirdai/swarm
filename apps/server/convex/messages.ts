@@ -3169,7 +3169,7 @@ export const generateMessageShareLink = mutation({
     // consent); a team member can link it only if it is already public.
     let includeConversationLink = false;
     if (args.include_conversation_link) {
-      if (await shareLinkLive(ctx.db, conversation)) {
+      if (shareLinkLive(conversation)) {
         includeConversationLink = true;
       } else if (isOwner) {
         await claimShareToken(

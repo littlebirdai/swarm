@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./session-admission.state";
 import { loadRunLeaseClaim, remainingLease } from "./edge/runLease";
 import { isConversationSafetyBlocked } from "../conversationSafety";
 import { hasOwnedDisposalProof, mintExecutionEpoch } from "./owned-epoch.state";
@@ -7,7 +8,6 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { executionBinding, executionHead } from "./execution-binding.state";
 import { isConversationExecutionStopped } from "./sessionStarts";
-import { patchConversationLifecycle } from "./sessionStatusWriter";
 
 type RestartResult = NonNullable<
   Doc<"conversation_execution_heads">["restart_request_ids"]
@@ -102,12 +102,15 @@ export async function requestOwnedResume(
     .collect();
   for (const retirement of retirements) await ctx.db.delete(retirement._id);
   if (wasStopped)
-    await patchConversationLifecycle(ctx, current._id, {
-      ...(current.status === "completed" ? { status: "active" } : {}),
-      inbox_killed_at: undefined,
-      inbox_dismissed_at: undefined,
-      inbox_closed_at: undefined,
-      execution_stopped: undefined,
+    await admitLiveOnDevice(ctx, current, {
+      kind: "patch",
+      patch: {
+        ...(current.status === "completed" ? { status: "active" } : {}),
+        inbox_killed_at: undefined,
+        inbox_dismissed_at: undefined,
+        inbox_closed_at: undefined,
+        execution_stopped: undefined,
+      },
     });
   if (opts.requestId) {
     await ctx.db.patch(head._id, {

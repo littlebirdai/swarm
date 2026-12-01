@@ -65,10 +65,9 @@ export type ForkCopyCtx = {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     insertMessage(row: any): Promise<string>;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    insertDaemonCommand(row: any): Promise<string>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     patchConv(id: string, patch: Record<string, any>): Promise<void>;
   };
+  startFork(fork: ForkConvRow): Promise<void>;
   scheduleContinue(forkId: string): Promise<void>;
 };
 
@@ -87,48 +86,6 @@ export function estimateMsgBytes(m: {
     (m.images ? JSON.stringify(m.images).length : 0) +
     256
   );
-}
-
-async function emitForkDaemonCommand(
-  ctx: ForkCopyCtx,
-  fork: ForkConvRow,
-): Promise<void> {
-  if (!fork.fork_daemon_args) return;
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = JSON.parse(fork.fork_daemon_args);
-  } catch {
-    return;
-  }
-  // Routing hint stashed in the args by forkFromMessage (this emit runs in the
-  // copy-chain ctx, which can't query devices) — lift it onto the command row.
-  const targetDeviceId =
-    typeof parsed._target_device_id === "string"
-      ? parsed._target_device_id
-      : undefined;
-  delete parsed._target_device_id;
-  const now = Date.now();
-  if (parsed.switch_agent === true) {
-    await ctx.db.insertDaemonCommand({
-      user_id: fork.user_id,
-      command: "kill_session",
-      args: JSON.stringify({
-        conversation_id: fork._id,
-        session_id: parsed.session_id,
-        cause: "switch_agent",
-      }),
-      created_at: now,
-      target_device_id: targetDeviceId,
-    });
-  }
-  await ctx.db.insertDaemonCommand({
-    user_id: fork.user_id,
-    command: "resume_session",
-    args: JSON.stringify(parsed),
-    created_at: now + (parsed.switch_agent === true ? 1 : 0),
-    target_device_id: targetDeviceId,
-  });
-  await ctx.db.patchConv(fork._id, { fork_daemon_args: undefined });
 }
 
 export async function advanceForkCopy(
@@ -161,7 +118,7 @@ export async function advanceForkCopy(
     // mid-copy — live messages landed their own increments that an absolute
     // set would erase.
     await ctx.db.patchConv(forkId, { fork_status: "complete" });
-    await emitForkDaemonCommand(ctx, fork);
+    await ctx.startFork(fork);
     return { done: true, copied: 0 };
   }
 
@@ -215,6 +172,6 @@ export async function advanceForkCopy(
   }
 
   await ctx.db.patchConv(forkId, { fork_status: "complete" });
-  await emitForkDaemonCommand(ctx, { ...fork, fork_copied: newCopied });
+  await ctx.startFork({ ...fork, fork_copied: newCopied });
   return { done: true, copied };
 }

@@ -1,3 +1,5 @@
+import { admitLiveOnDevice } from "./session-admission.state";
+import { isCounted, isNestingChild } from "./session-nesting.rules";
 import {
   deviceWakesOnUse,
   isReservedDevice,
@@ -107,12 +109,25 @@ export async function enrollFreshOwnedRuntime(
   now: number,
 ): Promise<OwnedEnrollmentOutcome> {
   if (!launch.project_path?.trim()) return "skipped";
-  const target = await resolveOwnerDevice(ctx, userId, {
-    projectPath: launch.project_path,
-    gitRoot: launch.git_root,
-    targetDeviceId: launch.target_device_id,
-    ownerDeviceId: launch.owner_device_id,
-  });
+  const row = await ctx.db.get(conversationId);
+  if (!row) return "skipped";
+  const requested =
+    row.owner_device_id ??
+    (await resolveOwnerDevice(ctx, userId, {
+      projectPath: launch.project_path,
+      gitRoot: launch.git_root,
+      targetDeviceId: launch.target_device_id,
+      ownerDeviceId: launch.owner_device_id,
+    }));
+  const target = isNestingChild(row)
+    ? (
+        await admitLiveOnDevice(ctx, row, {
+          kind: "start",
+          checkOnly: true,
+          target: launch.target_device_id,
+        })
+      ).device
+    : requested;
   const device = target ? await ownDevice(ctx, userId, target) : null;
   const boot = target ? await registeredDaemonBoot(ctx, userId, target) : null;
   const decision = launchTarget(device, agent, boot, now);
@@ -166,8 +181,7 @@ export async function enrollFreshOwnedRuntime(
             : {}),
         }
       : undefined;
-  if (launch.owner_device_id && launch.owner_device_id !== target)
-    await ctx.db.patch(conversationId, { owner_device_id: target });
+  await admitLiveOnDevice(ctx, row, { kind: "start", target });
   await initializeFencedExecutionInDb(ctx, userId, {
     conversationId,
     now,
@@ -366,13 +380,38 @@ export async function launchFencedSuccessor(
   }
   if (
     head.pending_epoch !== undefined ||
-    (head.successor_intent && head.successor_intent.status !== "activated")
+    (head.successor_intent?.expected_current_epoch === head.current_epoch &&
+      head.successor_intent &&
+      head.successor_intent.status !== "activated")
   ) {
     await ctx.db.patch(start.conversationId, {
       session_error: "A previous run change is still in progress",
     });
     return "failed";
   }
+  if (!isCounted(conversation)) {
+    await admitLiveOnDevice(ctx, conversation, {
+      kind: "revive",
+      target,
+      patch: {
+        status: "active",
+        inbox_killed_at: undefined,
+        inbox_dismissed_at: undefined,
+        execution_stopped: undefined,
+      },
+    });
+  } else if (conversation.execution_stopped) {
+    await patchConversationLifecycle(ctx, conversation._id, {
+      execution_stopped: undefined,
+    });
+  }
+  const retirements = await ctx.db
+    .query("pending_worktree_retirements")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", conversation._id),
+    )
+    .collect();
+  for (const retirement of retirements) await ctx.db.delete(retirement._id);
   const isolation = {
     isolated: start.isolated ?? current.isolation?.isolated,
     worktreeName: start.worktreeName ?? current.isolation?.worktree_name,
@@ -387,6 +426,7 @@ export async function launchFencedSuccessor(
   await ctx.db.patch(head._id, {
     successor_intent: {
       intent_id: `launch:${start.conversationId}:${current.configuration_revision + 1}`,
+      request_id: start.requestId,
       requested_by_user_id: start.callerUserId ?? runner,
       expected_current_epoch: head.current_epoch,
       kind: "restart",

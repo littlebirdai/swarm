@@ -1,3 +1,5 @@
+import { isNestingChild } from "./lib/session-nesting.rules";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { enqueueFreshLocalSession } from "./lib/fenced-session-launch.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { isClaudeSubagentSessionId } from "./lib/claudeSubagentSession";
@@ -15,10 +17,7 @@ import {
   posixRepoBasename,
 } from "@codecast/cloud-hosts/cloudWorkspace";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import {
-  insertConversationWithStatus,
-  patchConversationLifecycle,
-} from "./lib/sessionStatusWriter";
+import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { HISTORY_IMPORT_INBOX_MS } from "@codecast/inbox/inboxProjection";
 import { Doc, Id } from "./_generated/dataModel";
 import { checkRateLimit } from "./rateLimit";
@@ -243,16 +242,28 @@ export const createConversation = mutation({
         if (args.agent_name && !existing.agent_name)
           patch.agent_name = args.agent_name;
       }
-      // Adopt an unowned conversation; never steal one another device owns
-      // (explicit ownership transfers go through sessionOwnership).
-      if (
+      const parent =
+        patch.parent_conversation_id &&
+        !existing.parent_message_uuid &&
+        !patch.parent_message_uuid
+          ? await ctx.db.get(
+              patch.parent_conversation_id as Id<"conversations">,
+            )
+          : null;
+      if (parent) {
+        await admitLiveOnDevice(ctx, existing, { kind: "link", parent, patch });
+      } else if (
         args.owner_device_id &&
         !existing.owner_device_id &&
+        !isNestingChild(existing) &&
         !fencedMoveRefusal(existing)
       ) {
-        patch.owner_device_id = args.owner_device_id;
-      }
-      if (Object.keys(patch).length > 0) {
+        await admitLiveOnDevice(ctx, existing, {
+          kind: "report",
+          target: args.owner_device_id,
+          patch,
+        });
+      } else if (Object.keys(patch).length > 0) {
         await ctx.db.patch(existing._id, patch);
       }
       // A run whose row a hook registered before its transcript synced is
@@ -316,54 +327,58 @@ export const createConversation = mutation({
       args.git_remote_url,
     ));
 
-    const conversationId = await insertConversationWithStatus(ctx, {
-      user_id: args.user_id,
-      team_id: resolvedTeamId,
-      agent_type: args.agent_type,
-      session_id: args.session_id,
-      slug: args.slug,
-      title,
-      ...(title && args.title_is_custom ? { title_is_custom: true } : {}),
-      project_hash: args.project_hash,
-      project_path: args.project_path,
-      owner_device_id: args.owner_device_id,
-      started_at: startedAt,
-      updated_at: startedAt,
-      ...(startedAt < now - HISTORY_IMPORT_INBOX_MS
-        ? { history_import: true }
-        : {}),
-      message_count: 0,
-      is_private: isPrivate,
-      auto_shared: autoShared || undefined,
-      ...(inheritedTeamVisibility
-        ? { team_visibility: inheritedTeamVisibility }
-        : {}),
-      status: "active",
-      parent_message_uuid: args.parent_message_uuid ?? args.fork?.at_uuid,
-      parent_conversation_id: parentConversationId,
-      unattended: args.agent_task_id ? true : subagentParent?.unattended,
-      ...(args.fork && forkOrigin
-        ? daemonForkFields(forkOrigin, args.fork, now)
-        : {}),
-      is_subagent:
-        (args.is_subagent === true && !args.parent_message_uuid) ||
-        (!!parentConversationId && !args.parent_message_uuid) ||
-        (args.agent_type === "claude_code" &&
-          !args.parent_message_uuid &&
-          isClaudeSubagentSessionId(args.session_id)) ||
-        undefined,
-      agent_team_name: args.agent_team_name,
-      agent_name: args.agent_name,
-      git_commit_hash: args.git_commit_hash,
-      git_branch: args.git_branch,
-      git_remote_url: args.git_remote_url,
-      git_root: args.git_root,
-      cli_flags: args.cli_flags,
-      worktree_name: args.worktree_name,
-      worktree_branch: args.worktree_branch,
-      worktree_path: args.worktree_path,
-      worktree_status: args.worktree_status,
-      subagent_description: args.subagent_description,
+    const { conversationId } = await admitLiveOnDevice(ctx, null, {
+      kind: "report",
+      target: args.owner_device_id,
+      fields: {
+        seat_owner_id: subagentParent?.seat_owner_id,
+        user_id: args.user_id,
+        team_id: resolvedTeamId,
+        agent_type: args.agent_type,
+        session_id: args.session_id,
+        slug: args.slug,
+        title,
+        ...(title && args.title_is_custom ? { title_is_custom: true } : {}),
+        project_hash: args.project_hash,
+        project_path: args.project_path,
+        started_at: startedAt,
+        updated_at: startedAt,
+        ...(startedAt < now - HISTORY_IMPORT_INBOX_MS
+          ? { history_import: true }
+          : {}),
+        message_count: 0,
+        is_private: isPrivate,
+        auto_shared: autoShared || undefined,
+        ...(inheritedTeamVisibility
+          ? { team_visibility: inheritedTeamVisibility }
+          : {}),
+        status: "active",
+        parent_message_uuid: args.parent_message_uuid ?? args.fork?.at_uuid,
+        parent_conversation_id: parentConversationId,
+        unattended: args.agent_task_id ? true : subagentParent?.unattended,
+        ...(args.fork && forkOrigin
+          ? daemonForkFields(forkOrigin, args.fork, now)
+          : {}),
+        is_subagent:
+          (args.is_subagent === true && !args.parent_message_uuid) ||
+          (!!parentConversationId && !args.parent_message_uuid) ||
+          (args.agent_type === "claude_code" &&
+            !args.parent_message_uuid &&
+            isClaudeSubagentSessionId(args.session_id)) ||
+          undefined,
+        agent_team_name: args.agent_team_name,
+        agent_name: args.agent_name,
+        git_commit_hash: args.git_commit_hash,
+        git_branch: args.git_branch,
+        git_remote_url: args.git_remote_url,
+        git_root: args.git_root,
+        cli_flags: args.cli_flags,
+        worktree_name: args.worktree_name,
+        worktree_branch: args.worktree_branch,
+        worktree_path: args.worktree_path,
+        worktree_status: args.worktree_status,
+        subagent_description: args.subagent_description,
+      },
     });
     // Set short_id for O(1) lookup by truncated ID
     await ctx.db.patch(conversationId, {
@@ -492,7 +507,18 @@ export async function insertStartedConversation(
     started_at: number;
     project_path?: string;
     git_root?: string;
-    extra?: Partial<Omit<Doc<"conversations">, "_id" | "_creationTime">>;
+    extra?: Partial<
+      Omit<
+        Doc<"conversations">,
+        | "_id"
+        | "_creationTime"
+        | "owner_device_id"
+        | "cloud_placement"
+        | "parent_conversation_id"
+        | "parent_message_uuid"
+      >
+    >;
+    cloudDeviceId?: string;
   },
 ): Promise<Id<"conversations">> {
   const privacy = await resolveCreationPrivacy(
@@ -500,18 +526,23 @@ export async function insertStartedConversation(
     userId,
     fields.git_root || fields.project_path,
   );
-  const conversationId = await insertConversationWithStatus(ctx, {
-    user_id: userId,
-    agent_type: fields.agent_type,
-    session_id: fields.session_id,
-    project_path: fields.project_path,
-    git_root: fields.git_root,
-    started_at: fields.started_at,
-    updated_at: fields.started_at,
-    message_count: 0,
-    ...privacy,
-    status: "active",
-    ...fields.extra,
+  const { conversationId } = await admitLiveOnDevice(ctx, null, {
+    kind: "place",
+    target: fields.cloudDeviceId,
+    fields: {
+      user_id: userId,
+      agent_type: fields.agent_type,
+      session_id: fields.session_id,
+      project_path: fields.project_path,
+      git_root: fields.git_root,
+      started_at: fields.started_at,
+      updated_at: fields.started_at,
+      message_count: 0,
+      ...privacy,
+      status: "active",
+      ...fields.extra,
+      ...(fields.cloudDeviceId ? { cloud_placement: "pending" } : {}),
+    },
   });
   await ctx.db.patch(conversationId, {
     short_id: conversationId.toString().slice(0, 7),
@@ -593,10 +624,9 @@ export const createQuickSession = mutation({
       started_at: now,
       project_path: args.project_path,
       git_root: args.git_root,
+      cloudDeviceId: args.cloud_device_id,
       extra: args.cloud_device_id
         ? {
-            owner_device_id: args.cloud_device_id,
-            cloud_placement: "pending" as const,
             cloud_workspace: cloudWorkspace,
             cloud_start_from: cloudStartFrom,
           }

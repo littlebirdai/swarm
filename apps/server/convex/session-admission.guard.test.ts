@@ -52,13 +52,6 @@ type Exemption = {
 
 const EXEMPT: Exemption[] = [
   {
-    file: "conversationStatus.ts",
-    fn: "markSessionActive.handler",
-    field: "status active",
-    table:
-      "the conversation row: the D17 reality report of a process the daemon already runs",
-  },
-  {
     file: "managedDevices.ts",
     fn: "completeEnrollment.handler",
     field: "status active",
@@ -99,67 +92,6 @@ const EXEMPT: Exemption[] = [
     also: "execution_epoch",
     table: "the delivery attempt row",
   },
-];
-
-const DOCUMENTED: string[] = [
-  "cliSessionActions.ts resurfaceHiddenSession inbox_dismissed_at clear",
-  "cliSessionActions.ts resurfaceHiddenSession inbox_killed_at clear",
-  "cloud.ts claimSharedCheckout.handler owner_device_id",
-  "cloud.ts placeConversation.handler owner_device_id",
-  "cloudPlacement.ts parkOnCloudHost owner_device_id",
-  "conversationForks.ts forkFromMessage.handler fork_session insert",
-  "conversationForks.ts forkFromMessage.handler owner_device_id",
-  "conversationLifecycle.ts createConversation.handler owner_device_id",
-  "conversationLifecycle.ts createQuickSession.handler owner_device_id",
-  "daemonCommandUtils.ts enqueueResumeSession resume_session insert",
-  "daemonCommandUtils.ts resumeConversationSession inbox_dismissed_at clear",
-  "debugTmp.ts unnestSelfParented.handler inbox_dismissed_at clear",
-  "devices.ts claimConversation.handler owner_device_id",
-  "devices.ts claimConversationForStart.handler owner_device_id",
-  "devices.ts enqueueLegacyStartSession owner_device_id",
-  "devices.ts enqueueLegacyStartSession start_session insert",
-  "devices.ts enqueueTargetedResume resume_session insert",
-  "devices.ts performMoveSessionToDevice inbox_dismissed_at clear",
-  "devices.ts performMoveSessionToDevice owner_device_id",
-  "devices.ts performMoveSessionToDevice status active",
-  "devices.ts performReassignToDevice inbox_dismissed_at clear",
-  "devices.ts performReassignToDevice owner_device_id",
-  "devices.ts performReassignToDevice resume_session insert",
-  "devices.ts performReassignToDevice status active",
-  "devices.ts performReparentSessionToDevice resume_session insert",
-  "devices.ts setConversationOwner.handler owner_device_id",
-  "dispatch.ts createSession owner_device_id",
-  "executionBindings.ts abandonAmbiguousAndResendInDb inbox_dismissed_at clear",
-  "executionBindings.ts abandonAmbiguousAndResendInDb inbox_killed_at clear",
-  "executionBindings.ts abandonAmbiguousAndResendInDb status active",
-  "executionBindings.ts activateAfterLegacyQuiescenceInDb owner_device_id",
-  "executionBindings.ts activateExecutionSuccessorInDb owner_device_id",
-  "executionBindings.ts beginLegacyQuiescenceInDb owner_device_id",
-  "executionBindings.ts initializeFencedExecutionInDb owner_device_id",
-  "forkCopy.ts emitForkDaemonCommand resume_session insert",
-  "inboxFilters.ts restoreToInbox inbox_dismissed_at clear",
-  "lib/edge/device-move-transition.state.ts activateRecordedDeviceMove owner_device_id",
-  "lib/fenced-session-launch.state.ts enrollFreshOwnedRuntime owner_device_id",
-  "lib/fenced-session-resume.state.ts requestOwnedResume inbox_closed_at clear",
-  "lib/fenced-session-resume.state.ts requestOwnedResume inbox_dismissed_at clear",
-  "lib/fenced-session-resume.state.ts requestOwnedResume inbox_killed_at clear",
-  "lib/fenced-session-resume.state.ts requestOwnedResume status active",
-  "lib/sessionRestartHelpers.ts enqueueKillAndResume resume_session insert",
-  "lib/sessionRestartHelpers.ts resolveRestartTarget inbox_dismissed_at clear",
-  "lib/sessionRestartHelpers.ts resolveRestartTarget inbox_killed_at clear",
-  "lib/sessionRestartHelpers.ts resolveRestartTarget status active",
-  "managedSessions.ts performRegisterManagedSession owner_device_id",
-  "pendingMessages.ts claimPendingMessageForDaemon owner_device_id",
-  "pendingMessages.ts daemonCanMutateConversation owner_device_id",
-  "pendingMessages.ts daemonCanMutatePendingMessage owner_device_id",
-  "pendingMessages.ts enqueuePendingMessage inbox_dismissed_at clear",
-  "pendingMessages.ts enqueuePendingMessage inbox_killed_at clear",
-  "pendingMessages.ts enqueuePendingMessage status active",
-  "sessionControl.ts reconfigureSessionDefinition.handler owner_device_id",
-  "sessionHierarchy.ts adminUnlinkSession.handler inbox_dismissed_at clear",
-  "sessionThreadState.ts performSetThreadState inbox_dismissed_at clear",
-  "spawn.ts spawnSessionCore owner_device_id",
-  "taskSpawn.ts spawnSessionForTask as any",
 ];
 
 function stringLiteralText(node: ts.Expression): string | null {
@@ -334,7 +266,8 @@ function scan(): Scan {
         if (
           name === "insert" &&
           literalTable === "conversations" &&
-          !inStatusWriter
+          !inStatusWriter &&
+          file !== GATE
         )
           record(node, "raw conversations insert");
         if (
@@ -404,7 +337,7 @@ function scan(): Scan {
             literalTable === "daemon_commands"
               ? node.arguments[1]
               : node.arguments[0];
-          if (payload) {
+          if (file !== GATE && payload) {
             const list = entries(payload);
             const command = list.find(([k]) => k === "command")?.[1];
             if (
@@ -423,13 +356,20 @@ function scan(): Scan {
       } else if (ts.isImportDeclaration(node)) {
         const module = stringLiteralText(node.moduleSpecifier);
         const gateModule = module !== null && module.endsWith(GATE_MODULE);
-        if (gateModule && file !== GATE)
-          found.add(`${file} imports ${GATE_MODULE}`);
         const clause = node.importClause?.namedBindings;
+        if (
+          gateModule &&
+          file !== GATE &&
+          clause &&
+          ts.isNamespaceImport(clause)
+        )
+          found.add(`${file} imports ${GATE_MODULE}`);
         if (clause && ts.isNamedImports(clause))
           for (const element of clause.elements)
             if (
-              ADMISSION_WRITERS.includes(element.name.text) &&
+              ADMISSION_WRITERS.includes(
+                (element.propertyName ?? element.name).text,
+              ) &&
               !ADMISSION_IMPORTERS.includes(file)
             )
               found.add(`${file} imports ${element.name.text}`);
@@ -461,7 +401,6 @@ describe("the session admission guard", () => {
     const start = Bun.nanoseconds();
     const result = violations();
     const ms = (Bun.nanoseconds() - start) / 1e6;
-    expect(result.found.size).toBeGreaterThan(0);
     expect(ms).toBeLessThan(4500);
     expect(violations()).toBe(result);
   });
@@ -477,15 +416,7 @@ describe("the session admission guard", () => {
     expect(result.exempted.size).toBe(EXEMPT.length);
   });
 
-  test("the documented census is exactly what the guard finds", () => {
-    const result = violations();
-    expect([...result.found].sort()).toEqual([...DOCUMENTED].sort());
+  test("the placement and revive facts are written only through the gate", () => {
+    expect([...violations().found].sort()).toEqual([]);
   });
-
-  test.failing(
-    "the placement and revive facts are written only through the gate",
-    () => {
-      expect([...violations().found].sort()).toEqual([]);
-    },
-  );
 });

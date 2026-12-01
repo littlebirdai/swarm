@@ -1,12 +1,15 @@
+import { releaseHeldSessionMessages } from "./lib/pending-session-admission.state";
+import {
+  admitLiveOnDevice,
+  insertAdmittedStartCommand,
+} from "./lib/session-admission.state";
 import {
   currentOwnedBinding,
   ownedLiveTurn,
 } from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import type { Doc, Id } from "./_generated/dataModel";
 import { commandsSession } from "@codecast/inbox/inboxProjection";
-import { isClosedSession } from "@codecast/inbox/closedSession";
 import { localAgentTypeOf } from "@codecast/agent-clients/agentClients";
 import {
   ACTIVE_AGENT_STATUSES,
@@ -189,11 +192,25 @@ export async function enqueueResumeSession(
     | "owner_device_id"
     | "execution_protocol_state"
   >,
+  revive: Partial<Doc<"conversations">> = {},
 ): Promise<{
   deduplicated: boolean;
   command_id?: Id<"daemon_commands">;
   fenced?: true;
 }> {
+  const fresh = await ctx.db.get(conv._id);
+  if (!fresh) throw new Error("Session not found");
+  const grant = await admitLiveOnDevice(ctx, fresh, {
+    kind: "revive",
+    broadcast: !fresh.execution_protocol_state,
+    patch: {
+      ...(fresh.status === "completed" ? { status: "active" } : {}),
+      ...(fresh.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+      ...(fresh.inbox_dismissed_at ? { inbox_dismissed_at: undefined } : {}),
+      ...revive,
+    },
+  });
+  await releaseHeldSessionMessages(ctx, fresh);
   if (await requestOwnedResume(ctx, conv))
     return { deduplicated: true, fenced: true };
   // Throws for a hosted conversation: no daemon resumes it.
@@ -215,10 +232,10 @@ export async function enqueueResumeSession(
   );
   if (existing) return { deduplicated: true, command_id: existing._id };
 
-  const command_id = await ctx.db.insert("daemon_commands", {
+  const command_id = await insertAdmittedStartCommand(ctx, grant, {
+    conversation_id: conv._id,
     user_id: conv.user_id,
     command: "resume_session" as const,
-    target_device_id: conv.owner_device_id,
     args: JSON.stringify({
       session_id: conv.session_id,
       agent_type: agentType,
@@ -496,14 +513,6 @@ export async function resumeConversationSession(
     return { reparked: true };
   }
 
-  if (await requestOwnedResume(ctx, conversation)) {
-    if (isClosedSession(conversation))
-      await patchConversationLifecycle(ctx, conversationId, {
-        inbox_dismissed_at: undefined,
-      });
-    return { deduplicated: true };
-  }
-
   if (!conversation.session_id) {
     throw new Error("No session ID on this conversation");
   }
@@ -519,14 +528,6 @@ export async function resumeConversationSession(
   if ((conversation.message_count ?? 0) === 0) {
     return { skipped: true, reason: "fresh_session_no_messages" };
   }
-
-  // A person's resume is a wake: a closed session it runs is not closed any
-  // more (every machine reader would otherwise treat the live session as torn
-  // down). Ending the dismissal ends the close (shared isClosedSession).
-  if (isClosedSession(conversation))
-    await patchConversationLifecycle(ctx, conversation._id, {
-      inbox_dismissed_at: undefined,
-    });
 
   const { deduplicated, command_id } = await enqueueResumeSession(
     ctx,

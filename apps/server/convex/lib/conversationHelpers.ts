@@ -392,33 +392,6 @@ export async function resolveConversationRef(
   );
 }
 
-/**
- * A session spawned by `scopeId` that its owner link-shared, read by a viewer
- * who can open `scopeId` (with `scopeToken` presented, or a redemption). This
- * is how a shared parent's page names and opens its shared workers: the
- * child's own link is the grant, and the viewer receives it only from inside
- * the parent, so an unshared child stays private and rotating the child's
- * link revokes it here too.
- */
-export async function isSharedChildOf(
-  ctx: QueryCtx,
-  viewerId: Id<"users"> | null,
-  conv: Doc<"conversations">,
-  scopeId: string | undefined,
-  scopeToken: string | undefined,
-): Promise<boolean> {
-  if (!scopeId || !(await shareLinkLive(ctx.db, conv))) return false;
-  const parentId =
-    conv.parent_conversation_id ?? conv.spawned_by_conversation_id;
-  if (!parentId || parentId.toString() !== scopeId) return false;
-  const parent = await ctx.db.get(parentId);
-  return (
-    !!parent &&
-    (await checkConversationAccess(ctx, viewerId, parent, scopeToken)) !==
-      "denied"
-  );
-}
-
 // The conversation reads a transcript view subscribes to take their id as
 // v.string, not v.id: it arrives raw from a URL (the inbox `?s=` deep link, a
 // pane path) and the client's isConvexId guard is format-only. A 32-char id

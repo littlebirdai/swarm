@@ -1,9 +1,14 @@
+import {
+  admitLiveOnDevice,
+  insertAdmittedStartCommand,
+  isAdmissionRefusal,
+} from "./lib/session-admission.state";
+import { nestingOwnerOf } from "./lib/session-nesting.rules";
 import { mutation, query, internalMutation } from "./functions";
 import { v } from "convex/values";
 import { resolveOwnerDevice } from "./devices";
 import { cloudSeedArg } from "./cloudPlacement";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
 import { forkSeedClientId } from "@codecast/sessions/forkSeed";
 import { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -57,8 +62,59 @@ function makeForkCtx(ctx: any): ForkCopyCtx {
         return builder.order("asc").take(limit);
       },
       insertMessage: (row) => ctx.db.insert("messages", row),
-      insertDaemonCommand: (row) => ctx.db.insert("daemon_commands", row),
+
       patchConv: (id, patch) => ctx.db.patch(id as Id<"conversations">, patch),
+    },
+    async startFork(fork) {
+      const id = fork._id as Id<"conversations">;
+      if (!fork.fork_daemon_args) return;
+      let args: Record<string, unknown>;
+      try {
+        args = JSON.parse(fork.fork_daemon_args);
+      } catch {
+        return;
+      }
+      let grant;
+      try {
+        grant = await admitLiveOnDevice(
+          ctx,
+          { _id: id },
+          {
+            kind: "revive",
+            patch: {
+              status: "active",
+              inbox_killed_at: undefined,
+              inbox_dismissed_at: undefined,
+            },
+          },
+        );
+      } catch (error) {
+        if (!isAdmissionRefusal(error)) throw error;
+        await ctx.db.patch(id, { session_error: String(error) });
+        return;
+      }
+      const now = Date.now();
+      if (args.switch_agent === true) {
+        await ctx.db.insert("daemon_commands", {
+          user_id: fork.user_id,
+          command: "kill_session",
+          args: JSON.stringify({
+            conversation_id: id,
+            session_id: args.session_id,
+            cause: "switch_agent",
+          }),
+          created_at: now,
+          target_device_id: grant.device,
+        });
+      }
+      await insertAdmittedStartCommand(ctx, grant, {
+        user_id: fork.user_id as Id<"users">,
+        conversation_id: id,
+        command: "resume_session",
+        args: JSON.stringify(args),
+        created_at: now + Number(args.switch_agent === true),
+      });
+      await ctx.db.patch(id, { fork_daemon_args: undefined });
     },
     scheduleContinue: async (forkId) => {
       await ctx.scheduler.runAfter(
@@ -118,33 +174,40 @@ export const forkConversation = mutation({
     // driven by advanceForkCopy walking the source by timestamp cursor and
     // does not need an exact precomputed total.
     const now = Date.now();
-    const newConversationId = await insertConversationWithStatus(ctx, {
-      user_id: authUserId,
-      team_id: forkTeamId,
-      agent_type: original.agent_type,
-      session_id: `forked-${original.session_id}-${crypto.randomUUID()}`,
-      slug: original.slug,
-      title: original.title,
-      subtitle: original.subtitle,
-      project_hash: original.project_hash,
-      project_path: original.project_path,
-      model: original.model,
-      started_at: now,
-      updated_at: now,
-      message_count: 0,
-      is_private: true,
-      status: "completed",
-      forked_from: original._id,
-      fork_status: "copying",
-      fork_copy_total: original.message_count ?? 0,
-      fork_copied: 0,
-      fork_copy_cursor: 0,
-      // Snapshot the source at fork time — new messages added to the source
-      // after this point are NOT pulled into the fork. Without this, batches
-      // run across separate transactions could accidentally track the
-      // source's ongoing activity.
-      fork_cutoff_timestamp: now,
-    });
+    const { conversationId: newConversationId } = await admitLiveOnDevice(
+      ctx,
+      null,
+      {
+        kind: "place",
+        fields: {
+          user_id: authUserId,
+          team_id: forkTeamId,
+          agent_type: original.agent_type,
+          session_id: `forked-${original.session_id}-${crypto.randomUUID()}`,
+          slug: original.slug,
+          title: original.title,
+          subtitle: original.subtitle,
+          project_hash: original.project_hash,
+          project_path: original.project_path,
+          model: original.model,
+          started_at: now,
+          updated_at: now,
+          message_count: 0,
+          is_private: true,
+          status: "completed",
+          forked_from: original._id,
+          fork_status: "copying",
+          fork_copy_total: original.message_count ?? 0,
+          fork_copied: 0,
+          fork_copy_cursor: 0,
+          // Snapshot the source at fork time — new messages added to the source
+          // after this point are NOT pulled into the fork. Without this, batches
+          // run across separate transactions could accidentally track the
+          // source's ongoing activity.
+          fork_cutoff_timestamp: now,
+        },
+      },
+    );
     await ctx.db.patch(newConversationId, {
       short_id: newConversationId.toString().slice(0, 7),
     });
@@ -162,6 +225,7 @@ export const forkConversation = mutation({
 
 export const forkFromMessage = mutation({
   args: {
+    comment_reply: v.optional(v.boolean()),
     conversation_id: v.string(),
     message_uuid: v.optional(v.string()),
     api_token: v.optional(v.string()),
@@ -437,59 +501,75 @@ export const forkFromMessage = mutation({
       forkMessageId: opencodeForkMessageId,
     });
 
-    const newConversationId = await insertConversationWithStatus(ctx, {
-      user_id: userId,
-      team_id: isAgentSwitch ? original.team_id : forkTeamId,
-      agent_type: agentType,
-      session_id: forkSessionId,
-      slug: original.slug,
-      // A direction-seeded branch is titled by what IT will do, not by its
-      // parent — otherwise N sibling branches all render as identical
-      // "Fork: <parent>" cards. previewText compresses the prompt to one line.
-      title: (() => {
-        const directionSnippet = previewText(args.direction);
-        if (directionSnippet) return `${titlePrefix}${directionSnippet}`;
-        return original.title ? `${titlePrefix}${original.title}` : undefined;
-      })(),
-      subtitle: original.subtitle,
-      project_hash: original.project_hash,
-      project_path: forkProjectPath,
-      model: isAgentSwitch ? undefined : original.model,
-      started_at: now,
-      updated_at: now,
-      message_count: 0,
-      is_private: isAgentSwitch ? original.is_private : forkIsPrivate,
-      auto_shared: isAgentSwitch ? original.auto_shared : forkAutoShared,
-      status: "active",
-      forked_from: isAgentSwitch ? undefined : original._id,
-      parent_message_uuid: isAgentSwitch ? "agent-switch" : args.message_uuid,
-      parent_conversation_id: isAgentSwitch ? original._id : undefined,
-      git_commit_hash: original.git_commit_hash,
-      git_branch: original.git_branch,
-      git_remote_url: original.git_remote_url,
-      git_root: original.git_root,
-      cli_flags: original.cli_flags,
-      worktree_name: args.cloud_worktree?.name ?? original.worktree_name,
-      worktree_branch: args.cloud_worktree
-        ? args.cloud_worktree.branch
-        : original.worktree_branch,
-      worktree_path: args.cloud_worktree
-        ? args.cloud_worktree.path
-        : original.worktree_path,
-      worktree_status: args.cloud_worktree
-        ? ("active" as const)
-        : original.worktree_status,
-      ...(args.cloud_worktree ? { cloud_workspace: "isolated" as const } : {}),
-      ...(args.cloud_seed
-        ? { cloud_seed: { ...args.cloud_seed, at: now } }
-        : {}),
-      fork_status: "copying",
-      fork_copy_total: totalToCopy,
-      fork_copied: 0,
-      fork_copy_cursor: 0,
-      fork_cutoff_timestamp: cutoffTimestamp,
-      owner_device_id: ownerTarget ?? undefined,
+    const nestedReply =
+      args.comment_reply && nestingOwnerOf(original) === userId;
+    const grant = await admitLiveOnDevice(ctx, null, {
+      kind: nestedReply ? "spawn" : "place",
+      target: nestedReply ? undefined : (ownerTarget ?? undefined),
+      fields: {
+        user_id: userId,
+        team_id: isAgentSwitch || nestedReply ? original.team_id : forkTeamId,
+        agent_type: agentType,
+        session_id: forkSessionId,
+        slug: original.slug,
+        // A direction-seeded branch is titled by what IT will do, not by its
+        // parent — otherwise N sibling branches all render as identical
+        // "Fork: <parent>" cards. previewText compresses the prompt to one line.
+        title: (() => {
+          const directionSnippet = previewText(args.direction);
+          if (directionSnippet) return `${titlePrefix}${directionSnippet}`;
+          return original.title ? `${titlePrefix}${original.title}` : undefined;
+        })(),
+        subtitle: original.subtitle,
+        project_hash: original.project_hash,
+        project_path: forkProjectPath,
+        model: isAgentSwitch ? undefined : original.model,
+        started_at: now,
+        updated_at: now,
+        message_count: 0,
+        is_private: isAgentSwitch ? original.is_private : forkIsPrivate,
+        auto_shared: isAgentSwitch ? original.auto_shared : forkAutoShared,
+        status: "active",
+        forked_from: isAgentSwitch ? undefined : original._id,
+        parent_message_uuid: nestedReply
+          ? undefined
+          : args.comment_reply
+            ? "comment-thread"
+            : isAgentSwitch
+              ? "agent-switch"
+              : args.message_uuid,
+        parent_conversation_id:
+          isAgentSwitch || args.comment_reply ? original._id : undefined,
+        is_subagent: nestedReply || undefined,
+        git_commit_hash: original.git_commit_hash,
+        git_branch: original.git_branch,
+        git_remote_url: original.git_remote_url,
+        git_root: original.git_root,
+        cli_flags: original.cli_flags,
+        worktree_name: args.cloud_worktree?.name ?? original.worktree_name,
+        worktree_branch: args.cloud_worktree
+          ? args.cloud_worktree.branch
+          : original.worktree_branch,
+        worktree_path: args.cloud_worktree
+          ? args.cloud_worktree.path
+          : original.worktree_path,
+        worktree_status: args.cloud_worktree
+          ? ("active" as const)
+          : original.worktree_status,
+        ...(args.cloud_worktree
+          ? { cloud_workspace: "isolated" as const }
+          : {}),
+        ...(args.cloud_seed
+          ? { cloud_seed: { ...args.cloud_seed, at: now } }
+          : {}),
+        fork_status: "copying",
+        fork_copy_total: totalToCopy,
+        fork_copied: 0,
+        fork_copy_cursor: 0,
+        fork_cutoff_timestamp: cutoffTimestamp,
+      },
     });
+    const newConversationId = grant.conversationId;
 
     const forkDaemonArgs = {
       fork: true,
@@ -517,7 +597,6 @@ export const forkFromMessage = mutation({
               : {}),
           }
         : {}),
-      _target_device_id: ownerTarget ?? undefined,
     };
     await ctx.db.patch(newConversationId, {
       short_id: newConversationId.toString().slice(0, 7),
@@ -543,16 +622,15 @@ export const forkFromMessage = mutation({
     // state — so it launches immediately the same way, and it is the fork's
     // only daemon command (see fork_daemon_args above).
     if (fastPathEligible || isNativeFork) {
-      await ctx.db.insert("daemon_commands", {
+      await insertAdmittedStartCommand(ctx, grant, {
+        conversation_id: newConversationId,
         user_id: userId,
         command: "fork_session",
         args: JSON.stringify({
           ...forkDaemonArgs,
-          _target_device_id: undefined,
           fork_fast_path_strict: true,
         }),
         created_at: now,
-        target_device_id: ownerTarget ?? undefined,
       });
     }
 

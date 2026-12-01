@@ -1,3 +1,4 @@
+import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
 import { describe, expect, test } from "bun:test";
 import { mutation, syncAckReceipts } from "./functions";
 import { makeFakeDb, schemaIndexes } from "./testDb";
@@ -57,7 +58,7 @@ const save = (
     handler: async (ctx: any, args: any) => {
       if (args.id) await ctx.db.patch(args.id, args.fields);
       else
-        args.id = await ctx.db.insert("conversations", {
+        args.id = await insertConversationWithStatus(ctx, {
           user_id: "owner",
           title: "Initial",
           ...args.fields,

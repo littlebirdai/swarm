@@ -3,7 +3,7 @@ import { presentToken } from "@platform/auth/tokenFormat";
 import { asUser } from "./database.testkit";
 import { filesCopied } from "./move-files.testkit";
 import { fixtureRows } from "./rows.testkit";
-import { boot, setupRunLease } from "./run-lease.testkit";
+import { boot, setupRunLease, start } from "./run-lease.testkit";
 import { api, internal } from "../convex/_generated/api";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "../convex/executionBindings";
 
@@ -21,6 +21,10 @@ export async function moveActivationFixture() {
   const destination = await f.t.run(async ({ db }) => {
     const rows = fixtureRows(db, "move destination credentials");
     const destination = await rows.user();
+    await rows.device(destination, {
+      device_id: destinationDevice,
+      last_seen: start,
+    });
     for (const [owner, token, targetDevice] of [
       [destination, secret, destinationDevice],
       [destination, wrongDeviceSecret, "other"],

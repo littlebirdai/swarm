@@ -1447,12 +1447,11 @@ async function executeAskAgentInThread(
             api.conversationForks.forkFromMessage,
             {
               conversation_id: args.conversation_id,
+              comment_reply: true,
             },
           );
           forkId = fork.conversation_id as Id<"conversations">;
           await ctx.db.patch(forkId, {
-            is_subagent: true,
-            parent_conversation_id: args.conversation_id,
             comment_fork_parent: args.conversation_id,
             comment_fork_message_id: args.message_id?.toString(),
             comment_fork_comment_id: commentId,

@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import {
@@ -25,7 +26,6 @@ import {
   launchPromptId,
 } from "./lib/fenced-session-launch.state";
 import { assertCanLinkChild } from "./lib/session-nesting.rules";
-import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
 import { webBaseUrl } from "./lib/slackOAuth";
 import { insertTaskComment } from "./lib/taskComments";
 import {
@@ -141,28 +141,32 @@ export async function spawnSessionForTask(
     const parentDoc = await ctx.db.get(parentConversationId);
     if (parentDoc) await assertCanLinkChild(ctx, parentDoc, null);
   }
-  const conversationId = await insertConversationWithStatus(ctx, {
-    user_id: userId,
-    agent_type,
-    session_id: sessionId,
-    project_path,
-    git_root,
-    ...(git_remote_url ? { git_remote_url } : {}),
-    started_at: now,
-    updated_at: now,
-    message_count: 0,
-    status: "active",
-    team_id: teamId,
-    is_private: isPrivate,
-    auto_shared: autoShared || undefined,
-    title: task.title.slice(0, 80),
-    // Stamp the plan so the inbox can group plan workers even when there's no
-    // viable parent session to nest under (the grouping fallback).
-    ...(workerPlanId ? { active_plan_id: workerPlanId } : {}),
-    ...(parentConversationId
-      ? { parent_conversation_id: parentConversationId, is_subagent: true }
-      : {}),
-  } as any);
+  const { conversationId } = await admitLiveOnDevice(ctx, null, {
+    kind: parentConversationId ? "spawn" : "place",
+    target: undefined,
+    fields: {
+      user_id: userId,
+      agent_type,
+      session_id: sessionId,
+      project_path,
+      git_root,
+      ...(git_remote_url ? { git_remote_url } : {}),
+      started_at: now,
+      updated_at: now,
+      message_count: 0,
+      status: "active",
+      team_id: teamId,
+      is_private: isPrivate,
+      auto_shared: autoShared || undefined,
+      title: task.title.slice(0, 80),
+      // Stamp the plan so the inbox can group plan workers even when there's no
+      // viable parent session to nest under (the grouping fallback).
+      ...(workerPlanId ? { active_plan_id: workerPlanId } : {}),
+      ...(parentConversationId
+        ? { parent_conversation_id: parentConversationId, is_subagent: true }
+        : {}),
+    },
+  });
   const shortId = conversationId.toString().slice(0, 7);
   await ctx.db.patch(conversationId, { short_id: shortId } as any);
 

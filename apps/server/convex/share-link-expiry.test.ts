@@ -32,10 +32,17 @@ async function world() {
   });
   const as = (user: Id<"users">) => asUser(t, user);
   const at = (ms: number) => jest.setSystemTime(START + ms);
-  const meta = () =>
-    as(ids.owner).query(api.conversationReads.getConversationWithMeta, {
-      conversation_id: ids.conversation,
-    });
+  const meta = async () => {
+    const row = await as(ids.owner).query(
+      api.conversationReads.getConversationWithMeta,
+      {
+        conversation_id: ids.conversation,
+      },
+    );
+    if (!row || !("share_token" in row))
+      throw new Error("Expected accessible conversation metadata");
+    return row;
+  };
   const stored = () => t.run(({ db }) => db.get(ids.conversation));
   return { t, ids, as, at, meta, stored };
 }

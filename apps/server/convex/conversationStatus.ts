@@ -1,3 +1,4 @@
+import { patchConversationAdmission } from "./lib/session-admission.state";
 import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
 import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
@@ -206,7 +207,7 @@ export const markSessionActive = mutation({
     if (!conv || conv.user_id !== userId) return;
     if (await currentOwnedBinding(ctx, conv)) return;
     if (conv.status === "completed") {
-      await patchConversationLifecycle(ctx, convId, { status: "active" });
+      await patchConversationAdmission(ctx, convId, { status: "active" });
     }
   },
 });

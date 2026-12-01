@@ -340,6 +340,9 @@ export const conversationTables = {
     // only manages sessions whose owner_device_id matches its own device id.
     // "Move to remote" flips this from the local device to the Mac's device.
     owner_device_id: v.optional(v.string()),
+    nesting_live_root_id: v.optional(v.id("conversations")),
+    live_device_id: v.optional(v.string()),
+    seat_owner_id: v.optional(v.id("users")),
     // DENORMALIZED CACHE of the PRIMARY (first-added, still-present) owner. The
     // canonical owner store is the session_owners join table — a session may have
     // SEVERAL owners and this single field cannot express that, so never branch
@@ -500,6 +503,8 @@ export const conversationTables = {
     .index("by_short_id", ["short_id"])
     .index("by_forked_from", ["forked_from"])
     .index("by_git_branch", ["git_branch"])
+    .index("by_nesting_live_root", ["nesting_live_root_id"])
+    .index("by_live_device", ["live_device_id"])
     .index("by_parent_conversation_id", ["parent_conversation_id"])
     // Sparse and STATIC key (spawned_by never changes after creation, so no
     // write amplification — the cost that killed by_user_updated_at above).

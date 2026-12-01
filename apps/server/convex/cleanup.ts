@@ -559,7 +559,12 @@ export async function cascadeHideToNestedChildren(
   if (!stamp) return 0;
   // The same group a close's aside check reads (lib/closeAside nestedGroupOf).
   const childIds: string[] = [];
-  for (const child of await nestedGroupForHide(ctx, lead, field)) {
+  for (const child of await nestedGroupForHide(
+    ctx,
+    lead,
+    field,
+    opts?.close === true,
+  )) {
     const idStr = child._id.toString();
     // The one per-child rule the close's aside check scans by (lib/closeAside).
     if (!cascadeTakesDown(child, field, opts)) continue;

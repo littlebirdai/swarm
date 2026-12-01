@@ -295,7 +295,9 @@ describe("getConversationWithMeta", () => {
       api.conversationReads.getConversationWithMeta,
       { conversation_id: conv },
     );
-    expect(mine?.peer_transfer).toMatchObject({ phase: "failed" });
+    expect(
+      mine && "peer_transfer" in mine ? mine.peer_transfer : undefined,
+    ).toMatchObject({ phase: "failed" });
   });
 
   test("conversationForAccess drops the transfer row for team access and keeps it for the owner", () => {
@@ -324,7 +326,7 @@ describe("getConversationWithMeta", () => {
         strip_volatile: true,
       });
     await report({ phase: "receiving", bytes: 1, total: 10 });
-    expect((await meta())?.peer_transfer).toMatchObject({ phase: "receiving" });
+    expect(await meta()).toHaveProperty("peer_transfer.phase", "receiving");
     await report({ phase: "done" });
     const done = await meta();
     expect(done).toHaveProperty("peer_transfer", null);

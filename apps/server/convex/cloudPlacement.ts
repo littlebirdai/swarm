@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { isClosedSession } from "@codecast/inbox/closedSession";
 /**
@@ -452,16 +453,19 @@ export async function parkOnCloudHost(
   };
   if (!projectPath && !gitRoot) {
     await supersedeCloudSpawns(ctx, userId, conv._id);
-    await ctx.db.patch(conv._id, {
-      owner_device_id: cloudDeviceId,
-      cloud_placement: "pending" as const,
-      cloud_placement_token: undefined,
-      cloud_placement_failed_at: undefined,
-      cloud_context_too_large: undefined,
-      cloud_placement_progress: undefined,
-      ...(opts.startFrom ? { cloud_start_from: startFrom } : {}),
-      session_error: undefined,
-      updated_at: Date.now(),
+    await admitLiveOnDevice(ctx, conv, {
+      kind: "place",
+      target: cloudDeviceId,
+      patch: {
+        cloud_placement: "pending" as const,
+        cloud_placement_token: undefined,
+        cloud_placement_failed_at: undefined,
+        cloud_context_too_large: undefined,
+        cloud_placement_progress: undefined,
+        ...(opts.startFrom ? { cloud_start_from: startFrom } : {}),
+        session_error: undefined,
+        updated_at: Date.now(),
+      },
     });
     await releasePrior();
     return null;
@@ -505,23 +509,26 @@ export async function parkOnCloudHost(
       leaveOut: opts.leaveOut,
     },
   );
-  await ctx.db.patch(conv._id, {
-    owner_device_id: cloudDeviceId,
-    cloud_placement: "pending" as const,
-    cloud_placement_token: token,
-    // A fresh pick is the retry: whatever the last park failed at is history.
-    cloud_placement_failed_at: undefined,
-    cloud_context_too_large: undefined,
-    cloud_placement_progress: undefined,
-    ...(workspace ? { cloud_workspace: workspace } : {}),
-    cloud_start_from: startFrom,
-    // An isolated park never holds the root: drop a claim a failed shared
-    // attempt left behind, so `cast hosts ls` does not attribute it by path.
-    ...(workspace === "isolated" ? { cloud_checkout_path: undefined } : {}),
-    session_error: preparerOnline
-      ? undefined
-      : waitingForPreparerError(preparer),
-    updated_at: Date.now(),
+  await admitLiveOnDevice(ctx, conv, {
+    kind: "place",
+    target: cloudDeviceId,
+    patch: {
+      cloud_placement: "pending" as const,
+      cloud_placement_token: token,
+      // A fresh pick is the retry: whatever the last park failed at is history.
+      cloud_placement_failed_at: undefined,
+      cloud_context_too_large: undefined,
+      cloud_placement_progress: undefined,
+      ...(workspace ? { cloud_workspace: workspace } : {}),
+      cloud_start_from: startFrom,
+      // An isolated park never holds the root: drop a claim a failed shared
+      // attempt left behind, so `cast hosts ls` does not attribute it by path.
+      ...(workspace === "isolated" ? { cloud_checkout_path: undefined } : {}),
+      session_error: preparerOnline
+        ? undefined
+        : waitingForPreparerError(preparer),
+      updated_at: Date.now(),
+    },
   });
   await releasePrior();
   return commandId;

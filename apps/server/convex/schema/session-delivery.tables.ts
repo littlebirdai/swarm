@@ -337,6 +337,7 @@ export const sessionDeliveryTables = {
     successor_intent: v.optional(
       v.object({
         intent_id: v.string(),
+        request_id: v.optional(v.string()),
         requested_by_user_id: v.id("users"),
         expected_current_epoch: v.number(),
         kind: v.union(v.literal("restart"), v.literal("reconfigure")),
@@ -730,7 +731,9 @@ export const sessionDeliveryTables = {
       }),
     ),
     received_at: v.number(),
+    open_turn_person_starter: v.optional(v.string()),
   })
+    .index("by_open_turn_person_starter", ["open_turn_person_starter"])
     .index("by_conversation_run", ["conversation_id", "run"])
     .index("by_owner", ["owner_user_id"]),
 

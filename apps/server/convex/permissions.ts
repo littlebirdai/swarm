@@ -142,10 +142,14 @@ export const getPendingPermissions = query({
       args.as_proposer &&
       !(await ctx.db.get(conversation.user_id))?.is_bot &&
       (await viewerSeesDetail(ctx, userId, conversation));
+    const fencedAccess =
+      conversation.execution_protocol_state === "fenced"
+        ? await checkConversationAccess(ctx, userId, conversation)
+        : undefined;
     const sharedFenced =
       !runner &&
       conversation.execution_protocol_state === "fenced" &&
-      (await checkConversationAccess(ctx, userId, conversation)) !== "denied";
+      (fencedAccess === "team" || fencedAccess === "owner");
     if (!runner && !proposer && !sharedFenced) return [];
 
     const permissions = await ctx.db

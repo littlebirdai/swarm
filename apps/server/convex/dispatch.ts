@@ -1,3 +1,8 @@
+import type { Doc } from "./_generated/dataModel";
+import {
+  admitLiveOnDevice,
+  isAdmissionRefusal,
+} from "./lib/session-admission.state";
 import {
   launchDispatchedSession,
   launchFencedSuccessor,
@@ -15,10 +20,7 @@ import {
   forceSessionMove,
   moveSessionToDevice,
 } from "./lib/device-move-dispatch.effects";
-import {
-  insertConversationWithStatus,
-  patchConversationLifecycle,
-} from "./lib/sessionStatusWriter";
+import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { internalMutation, mutation, type MutationCtx } from "./functions";
 import { requestDeployCore } from "./deploys";
 import { requestTargetDeployCore } from "./deployTargetRequest";
@@ -826,19 +828,36 @@ export async function applyPatches(
           table === "conversations" && !!(doc as any).inbox_killed_at;
         const wasClosed =
           table === "conversations" && isClosedSession(doc as any);
-        if (table === "conversations" && "is_favorite" in finalSafe) {
-          await patchConversationThroughFavoriteView(
-            ctx as any,
-            doc as any,
-            finalSafe as any,
-            "advance",
-          );
-        } else if (table === "conversations") {
-          await patchConversationLifecycle(
-            ctx,
-            documentId as Id<"conversations">,
-            finalSafe,
-          );
+        if (table === "conversations") {
+          const conversation = doc as Doc<"conversations">;
+          const applyConversationPatch = async () => {
+            if ("is_favorite" in finalSafe) {
+              await patchConversationThroughFavoriteView(
+                ctx as any,
+                conversation,
+                finalSafe,
+                "advance",
+              );
+            } else {
+              await admitLiveOnDevice(ctx, conversation, {
+                kind: "patch",
+                patch: finalSafe,
+              });
+            }
+          };
+          try {
+            await applyConversationPatch();
+          } catch (error) {
+            if (!isAdmissionRefusal(error)) throw error;
+            for (const field of [
+              "inbox_killed_at",
+              "inbox_dismissed_at",
+              "inbox_closed_at",
+            ] as const) {
+              if (finalSafe[field] === undefined) delete finalSafe[field];
+            }
+            if (Object.keys(finalSafe).length) await applyConversationPatch();
+          }
         } else {
           await ctx.db.patch(documentId, finalSafe);
         }
@@ -2168,43 +2187,49 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       const parentDoc = await ctx.db.get(parentConversationId);
       if (parentDoc) await assertCanLinkChild(ctx, parentDoc, null);
     }
-    const conversationId = await insertConversationWithStatus(ctx, {
-      user_id: runnerUserId,
-      ...(runnerUserId !== userId ? { author_user_id: userId } : {}),
-      team_id: resolvedTeamId,
-      ...(projectId ? { project_id: projectId } : {}),
-      agent_type: agentType,
-      session_id: sessionId,
-      project_path: resolvedProjectPath,
-      git_root: resolvedGitRoot,
-      ...(resolvedGitRemoteUrl ? { git_remote_url: resolvedGitRemoteUrl } : {}),
-      started_at: now,
-      updated_at: now,
-      message_count: 0,
-      // A session about the person's own settings (the sharing agent) is kept
-      // private from its first write, the way setPrivacy keeps one private:
-      // no folder rule can share it.
-      ...(opts.private
-        ? { is_private: true, team_visibility: "private" as const }
-        : { is_private: isPrivate, auto_shared: autoShared || undefined }),
-      status: "active" as const,
-      // Stamp the plan so the inbox can group plan workers even without a viable
-      // parent session to nest under (the grouping fallback).
-      ...(workerPlanId ? { active_plan_id: workerPlanId } : {}),
-      ...(parentConversationId
-        ? { parent_conversation_id: parentConversationId, is_subagent: true }
-        : {}),
-      // "Run in the cloud": park the row on the host before anything is queued.
-      // The same pair createQuickSession stamps — the web's deferred create just
-      // reaches this side effect instead of that mutation.
-      ...(opts.cloud_device_id
-        ? {
-            owner_device_id: opts.cloud_device_id,
-            cloud_placement: "pending" as const,
-            cloud_workspace: cloudWorkspace,
-            cloud_start_from: cloudStartFrom,
-          }
-        : {}),
+    const { conversationId } = await admitLiveOnDevice(ctx, null, {
+      kind: parentConversationId ? "spawn" : "place",
+      target: opts.cloud_device_id ?? opts.target_device_id,
+      fields: {
+        ...(runnerUserId !== userId ? { seat_owner_id: userId } : {}),
+        user_id: runnerUserId,
+        ...(runnerUserId !== userId ? { author_user_id: userId } : {}),
+        team_id: resolvedTeamId,
+        ...(projectId ? { project_id: projectId } : {}),
+        agent_type: agentType,
+        session_id: sessionId,
+        project_path: resolvedProjectPath,
+        git_root: resolvedGitRoot,
+        ...(resolvedGitRemoteUrl
+          ? { git_remote_url: resolvedGitRemoteUrl }
+          : {}),
+        started_at: now,
+        updated_at: now,
+        message_count: 0,
+        // A session about the person's own settings (the sharing agent) is kept
+        // private from its first write, the way setPrivacy keeps one private:
+        // no folder rule can share it.
+        ...(opts.private
+          ? { is_private: true, team_visibility: "private" as const }
+          : { is_private: isPrivate, auto_shared: autoShared || undefined }),
+        status: "active" as const,
+        // Stamp the plan so the inbox can group plan workers even without a viable
+        // parent session to nest under (the grouping fallback).
+        ...(workerPlanId ? { active_plan_id: workerPlanId } : {}),
+        ...(parentConversationId
+          ? { parent_conversation_id: parentConversationId, is_subagent: true }
+          : {}),
+        // "Run in the cloud": park the row on the host before anything is queued.
+        // The same pair createQuickSession stamps — the web's deferred create just
+        // reaches this side effect instead of that mutation.
+        ...(opts.cloud_device_id
+          ? {
+              cloud_placement: "pending" as const,
+              cloud_workspace: cloudWorkspace,
+              cloud_start_from: cloudStartFrom,
+            }
+          : {}),
+      },
     });
 
     await ctx.db.patch(conversationId, {

@@ -1,13 +1,16 @@
-import { mutation, query } from "./functions";
+import { applyHideTransition } from "./cleanup";
+import { internal } from "./_generated/api";
+import { recomputeWorkspaceForConversation } from "./lib/access";
+import { advanceCommentsAccessRevision } from "./commentViewWrites";
+import { deleteDepartedShareRedemptions } from "./lib/teamMembershipEnd";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
+import { internalMutation, mutation, query } from "./functions";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { isConversationOwner } from "./privacy";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
-import {
-  assertCanLinkChild,
-  isNestingChild,
-} from "./lib/session-nesting.rules";
+import { isNestingChild } from "./lib/session-nesting.rules";
 import { findConversationByAnyRef } from "./conversationSessionLookup";
 import { enqueuePendingMessage, formatSessionMessage } from "./pendingMessages";
 
@@ -15,6 +18,7 @@ export const reportNestingRefusal = mutation({
   args: {
     api_token: v.optional(v.string()),
     child_session: v.string(),
+    attempted_parent_session: v.optional(v.string()),
     reason: v.string(),
     requested_prompt: v.optional(v.string()),
   },
@@ -26,13 +30,19 @@ export const reportNestingRefusal = mutation({
       args.child_session,
       userId,
     );
-    if (!child || !isNestingChild(child) || !child.parent_conversation_id)
-      return { reported: false };
-    const parentId = ctx.db.normalizeId(
-      "conversations",
-      String(child.parent_conversation_id),
-    );
-    const parent = parentId ? await ctx.db.get(parentId) : null;
+    if (!child) return { reported: false };
+    const parentId = isNestingChild(child)
+      ? child.parent_conversation_id
+      : undefined;
+    const parent = args.attempted_parent_session
+      ? await findConversationByAnyRef(
+          ctx,
+          args.attempted_parent_session,
+          userId,
+        )
+      : parentId
+        ? await ctx.db.get(parentId)
+        : null;
     if (
       !parent ||
       parent.user_id !== userId ||
@@ -78,7 +88,12 @@ export const clearParentMessageUuid = mutation({
       if (!parent || parent.user_id.toString() !== authUserId.toString()) {
         throw new Error("Parent not found");
       }
-      await assertCanLinkChild(ctx, parent, conversation);
+      await admitLiveOnDevice(ctx, conversation, {
+        kind: "link",
+        parent,
+        patch: {},
+      });
+      return true;
     }
     await ctx.db.patch(args.conversation_id, {
       parent_message_uuid: undefined,
@@ -105,7 +120,14 @@ export const setParentConversation = mutation({
     if (!parent || !(await isConversationOwner(ctx, userId, parent)))
       throw new Error("Not found");
     const isSubagent = !conv.parent_message_uuid;
-    if (isSubagent) await assertCanLinkChild(ctx, parent, conv);
+    if (isSubagent) {
+      await admitLiveOnDevice(ctx, conv, {
+        kind: "link",
+        parent,
+        patch: { is_subagent: true },
+      });
+      return;
+    }
     await ctx.db.patch(args.conversation_id, {
       parent_conversation_id: args.parent_conversation_id,
       is_subagent: isSubagent || undefined,
@@ -165,15 +187,16 @@ export const linkSessions = mutation({
     if (!child || child.user_id !== userId) throw new Error("Child not found");
 
     if (child.parent_conversation_id) return;
-    await assertCanLinkChild(ctx, parent, child);
-
-    await patchConversationLifecycle(ctx, args.child_conversation_id, {
-      parent_conversation_id: args.parent_conversation_id,
-      is_subagent: true,
-      inbox_dismissed_at: Date.now(),
-      ...(args.subagent_description && !child.subagent_description
-        ? { subagent_description: args.subagent_description }
-        : {}),
+    await admitLiveOnDevice(ctx, child, {
+      kind: "link",
+      parent,
+      patch: {
+        is_subagent: true,
+        inbox_dismissed_at: Date.now(),
+        ...(args.subagent_description && !child.subagent_description
+          ? { subagent_description: args.subagent_description }
+          : {}),
+      },
     });
   },
 });
@@ -364,11 +387,13 @@ export const adminLinkChildrenBySessionId = mutation({
         });
         continue;
       }
-      await assertCanLinkChild(ctx, parent, child);
-      await patchConversationLifecycle(ctx, child._id, {
-        parent_conversation_id: parent._id,
-        is_subagent: true,
-        inbox_dismissed_at: Date.now(),
+      await admitLiveOnDevice(ctx, child, {
+        kind: "link",
+        parent,
+        patch: {
+          is_subagent: true,
+          inbox_dismissed_at: Date.now(),
+        },
       });
       results.push({
         session_id: childSessionId,
@@ -401,8 +426,118 @@ export const adminUnlinkSession = mutation({
     await patchConversationLifecycle(ctx, conv._id, {
       parent_conversation_id: undefined,
       is_subagent: undefined,
-      inbox_dismissed_at: undefined,
     });
     return { unlinked: conv._id };
+  },
+});
+
+export const purgeDepartedShareRedemptions = internalMutation({
+  args: {
+    user_id: v.id("users"),
+    team_id: v.id("teams"),
+    cursor: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await deleteDepartedShareRedemptions(
+      ctx,
+      args.user_id,
+      args.team_id,
+      args.cursor,
+    );
+  },
+});
+
+export const recomputeTreeWorkspaces = internalMutation({
+  args: {
+    conversation_id: v.id("conversations"),
+    depth: v.optional(v.number()),
+    cursor: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const depth = args.depth ?? 0;
+    const row = await ctx.db.get(args.conversation_id);
+    if (row && !args.cursor) {
+      await recomputeWorkspaceForConversation(ctx, row);
+      if (depth > 0) await advanceCommentsAccessRevision(ctx, row);
+    }
+    if (!row || depth >= 2) return;
+    const children = await ctx.db
+      .query("conversations")
+      .withIndex("by_parent_conversation_id", (q) =>
+        q.eq("parent_conversation_id", row._id),
+      )
+      .paginate({ cursor: args.cursor ?? null, numItems: 100 });
+    for (const child of children.page) {
+      if (!isNestingChild(child)) continue;
+      await ctx.scheduler.runAfter(
+        0,
+        internal.sessionHierarchy.recomputeTreeWorkspaces,
+        {
+          conversation_id: child._id,
+          depth: depth + 1,
+        },
+      );
+    }
+    if (!children.isDone) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.sessionHierarchy.recomputeTreeWorkspaces,
+        {
+          conversation_id: row._id,
+          depth,
+          cursor: children.continueCursor,
+        },
+      );
+    }
+  },
+});
+
+export const clearPresence = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const presence = await ctx.db.query("user_presence").take(500);
+    for (const row of presence) await ctx.db.delete(row._id);
+    if (presence.length === 500)
+      return {
+        presence: presence.length,
+        ended: 0,
+        done: false,
+        cursor: args.cursor,
+      };
+    const page = await ctx.db.query("conversations").paginate({
+      cursor: args.cursor ?? null,
+      numItems: 16,
+      maximumBytesRead: 512 * 1024,
+    });
+    let ended = 0;
+    for (const row of page.page) {
+      if (
+        !row.parent_conversation_id ||
+        row.parent_message_uuid ||
+        row.status === "completed"
+      )
+        continue;
+      const at = Date.now();
+      await patchConversationLifecycle(ctx, row._id, {
+        inbox_dismissed_at: at,
+      });
+      await applyHideTransition(
+        ctx,
+        row,
+        { inbox_dismissed_at: at },
+        {
+          cascade: false,
+          forceKill: true,
+          cause: "session-nesting-reset",
+        },
+      );
+      ended++;
+    }
+    return {
+      presence: presence.length,
+      ended,
+      done: page.isDone,
+      cursor: page.continueCursor,
+    };
   },
 });

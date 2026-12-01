@@ -42,9 +42,35 @@ function makeWorld(
   conversations: Record<string, unknown>[],
   machineResources: Record<string, unknown>[] = [],
 ) {
+  const byId = new Map(conversations.map((row) => [row._id, row]));
+  const indexed = conversations.map((row) => {
+    let root = row;
+    for (
+      let hop = 0;
+      hop < 2 && root.parent_conversation_id && !root.parent_message_uuid;
+      hop++
+    ) {
+      root = byId.get(root.parent_conversation_id) ?? root;
+    }
+    return {
+      ...row,
+      live_device_id:
+        row.status !== "completed" ? row.owner_device_id : undefined,
+      nesting_live_root_id:
+        row.status !== "completed" && root !== row ? root._id : undefined,
+    };
+  });
   const db = makeFakeDb({
     users: [{ _id: OWNER }],
-    conversations,
+    conversations: indexed,
+    devices: [
+      {
+        _id: "device-row",
+        user_id: OWNER,
+        device_id: "mac-1",
+        last_seen: Date.now(),
+      },
+    ],
     machine_resources: machineResources,
   });
   const ctx = {
@@ -87,6 +113,7 @@ afterEach(() => {
 
 describe("session nesting depth limit", () => {
   test("allows parent -> child -> grandchild and refuses a fourth level", async () => {
+    setEnv("SESSION_MACHINE_LIVE_LIMIT", "8");
     const w = makeWorld([makeConv("root")]);
     const child = await w.spawnUnder("sid-root", "work on child");
     const childDoc = await w.db.get(child.conversation_id);
@@ -249,7 +276,12 @@ describe("session nesting live agent limits", () => {
       SESSION_NESTING_TREE_LIMIT,
     );
 
-    await w.db.patch("g3", { status: "completed" });
+    setEnv("SESSION_MACHINE_LIVE_LIMIT", "8");
+    await w.db.patch("g3", {
+      status: "completed",
+      nesting_live_root_id: undefined,
+      live_device_id: undefined,
+    });
     const ok = await w.spawnUnder("sid-root", "eighth live agent");
     expect(ok.conversation_id).toBeTruthy();
   });

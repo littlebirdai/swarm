@@ -1,3 +1,5 @@
+import { isNestingChild } from "./lib/session-nesting.rules";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { heartbeatOf, managedHeartbeatPage } from "./lib/sessionHeartbeat";
 import {
@@ -213,6 +215,13 @@ export async function performRegisterManagedSession(
     args.device_id && effectiveConversationId
       ? await ctx.db.get(effectiveConversationId)
       : null;
+  if (
+    conversation &&
+    isNestingChild(conversation) &&
+    conversation.owner_device_id !== args.device_id
+  ) {
+    return { notOwner: true as const };
+  }
   const refusal = conversation && fencedMoveRefusal(conversation);
   if (refusal && args.device_id !== conversation.owner_device_id)
     return {
@@ -278,10 +287,15 @@ export async function performRegisterManagedSession(
         // before the session came up. Piggyback the clear on the ownership patch
         // we already write (no extra read/write). setSessionError handles the
         // reverse: refusing to WRITE such a banner while the session is live.
-        await ctx.db.patch(effectiveConversationId, {
-          owner_device_id: stampDeviceId,
-          session_error: undefined,
-        });
+        await admitLiveOnDevice(
+          ctx,
+          { _id: effectiveConversationId },
+          {
+            kind: "claim",
+            target: stampDeviceId,
+            patch: { session_error: undefined },
+          },
+        );
       }
       return existing._id;
     }
@@ -332,10 +346,15 @@ export async function performRegisterManagedSession(
   // any stale "no local checkout" banner — a fresh local process disproves it
   // (see the matching patch on the re-registration path above).
   if (stampDeviceId && effectiveConversationId) {
-    await ctx.db.patch(effectiveConversationId, {
-      owner_device_id: stampDeviceId,
-      session_error: undefined,
-    });
+    await admitLiveOnDevice(
+      ctx,
+      { _id: effectiveConversationId },
+      {
+        kind: "claim",
+        target: stampDeviceId,
+        patch: { session_error: undefined },
+      },
+    );
   }
 
   return id;

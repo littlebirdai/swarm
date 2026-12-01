@@ -362,3 +362,67 @@ export async function releaseGrantsBy(
   }
   return rows.length;
 }
+
+export async function recheckLeases(
+  ctx: WriteCtx,
+  conversation: Doc<"conversations">,
+) {
+  const claims = await ctx.db
+    .query("claims")
+    .withIndex("by_conversation_kind", (q) =>
+      q.eq("conversation_id", conversation._id),
+    )
+    .collect();
+  const standing = new Map<
+    Id<"users">,
+    ReturnType<typeof participantStanding>
+  >();
+  function holderStanding(user: Id<"users">) {
+    let result = standing.get(user);
+    if (!result) {
+      result = participantStanding(ctx, user, conversation);
+      standing.set(user, result);
+    }
+    return result;
+  }
+  for (const claim of claims) {
+    if (!claim.holder || claim.kind === "task") continue;
+    const holder = await holderStanding(claim.holder);
+    if (!atLeast(holder?.rung, claim.kind === "steer" ? "drive" : "type")) {
+      await clearClaim(ctx, claim);
+    }
+  }
+  const share = await ctx.db
+    .query("terminal_watch_shares")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", conversation._id),
+    )
+    .unique();
+  if (share) {
+    const viewers = await ctx.db
+      .query("terminal_watch_viewers")
+      .withIndex("by_share_user", (q) => q.eq("share", share._id))
+      .collect();
+    for (const viewer of viewers) {
+      if (!atLeast((await holderStanding(viewer.user_id))?.rung, "type")) {
+        await deleteTerminalViewer(ctx.db, viewer);
+      }
+    }
+  }
+  const turns = await ctx.db
+    .query("run_turn_projections")
+    .withIndex("by_conversation_run", (q) =>
+      q.eq("conversation_id", conversation._id),
+    )
+    .collect();
+  for (const projection of turns) {
+    const turn = projection.open_turn;
+    if (turn?.starter?.kind !== "person" || turn.baton_converted) continue;
+    const user = ctx.db.normalizeId("users", turn.starter.id);
+    if (!user || !atLeast((await holderStanding(user))?.rung, "drive")) {
+      await ctx.db.patch(projection._id, {
+        open_turn: { ...turn, baton_converted: true },
+      });
+    }
+  }
+}

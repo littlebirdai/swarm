@@ -1,3 +1,9 @@
+import {
+  releaseHeldSessionMessages,
+  shouldHoldRefusedSessionSend,
+} from "./lib/pending-session-admission.state";
+import { isNestingChild } from "./lib/session-nesting.rules";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { admitAgentSend } from "./lib/execution-steer-admission.rules";
 import { writePendingStatus } from "./lib/sessionStatusWriter";
@@ -384,7 +390,11 @@ export async function claimPendingMessageForDaemon(
   }
   if (!conversation.owner_device_id) {
     if (await reservedAdopter(ctx, userId, deviceId)) return null;
-    await ctx.db.patch(message.conversation_id, { owner_device_id: deviceId });
+    if (isNestingChild(conversation)) return null;
+    await admitLiveOnDevice(ctx, conversation, {
+      kind: "claim",
+      target: deviceId,
+    });
   }
   return message;
 }
@@ -415,7 +425,11 @@ async function daemonCanMutatePendingMessage(
   if (owner && owner !== deviceId) return false;
   if (!owner) {
     if (await reservedAdopter(ctx, userId, deviceId)) return false;
-    await ctx.db.patch(message.conversation_id, { owner_device_id: deviceId });
+    if (isNestingChild(conversation)) return false;
+    await admitLiveOnDevice(ctx, conversation, {
+      kind: "claim",
+      target: deviceId,
+    });
   }
   return true;
 }
@@ -439,7 +453,11 @@ async function daemonCanMutateConversation(
   if (owner && owner !== deviceId) return false;
   if (!owner) {
     if (await reservedAdopter(ctx, userId, deviceId)) return false;
-    await ctx.db.patch(conversationId, { owner_device_id: deviceId });
+    if (isNestingChild(conversation)) return false;
+    await admitLiveOnDevice(ctx, conversation, {
+      kind: "claim",
+      target: deviceId,
+    });
   }
   return true;
 }
@@ -519,6 +537,7 @@ export async function enqueuePendingMessage(
   fromUserId: Id<"users">,
   fields: PendingMessageEnqueueFields,
 ): Promise<Id<"pending_messages">> {
+  conversation = (await ctx.db.get(conversation._id)) ?? conversation;
   // Every producer reaches this point, not only the ones that check
   // canSendProductMessage (session-to-session sends, role messages), so the
   // owner-only rule for hosted input is enforced here as well.
@@ -613,23 +632,18 @@ export async function enqueuePendingMessage(
     }
   }
 
-  // A screen recording rides this send: from now on it is sent, and kept.
-  await noteScreenRecordingSent(
-    ctx,
-    conversation._id,
-    fromUserId,
-    fields.content,
-  );
-
   // A run's own log has no agent: a turn there would only start a fresh one
   // that asks what it is for (jx73gnf, 2026-10-23). Whatever is sent stays on
   // its record and wakes nothing. The run's gates are answered by their own
   // mutation (respondToGate), never through here.
-  const held =
+  let held =
     !fields.queue &&
     (fields.hold ||
       (fields.defer && !conversation.standing_role_id) ||
       isWorkflowRunLog(conversation));
+  if (!fields.queue && !held) {
+    held = await shouldHoldRefusedSessionSend(ctx, conversation, fields);
+  }
   const admission =
     !held &&
     conversation.execution_protocol_state === "fenced" &&
@@ -684,6 +698,14 @@ export async function enqueuePendingMessage(
     });
   }
 
+  // A screen recording rides this send: from now on it is sent, and kept.
+  await noteScreenRecordingSent(
+    ctx,
+    conversation._id,
+    fromUserId,
+    fields.content,
+  );
+
   // Sending into a thread you were HANDED is the acknowledgment — retire the
   // sender's unacked "assigned to you" ping so it can't outlive their reply.
   // Machine-initiated injections (the trigger scheduler) don't count: nobody
@@ -727,15 +749,7 @@ export async function enqueuePendingMessage(
 
   // Deferred notes ride this turn (see `defer`). Rows queued for the end of
   // the turn wait for it (releaseQueuedForUser), whoever sends meanwhile.
-  const deferred: any[] = await ctx.db
-    .query("pending_messages")
-    .withIndex("by_conversation_status", (q: any) =>
-      q.eq("conversation_id", conversation._id).eq("status", "held"),
-    )
-    .collect();
-  for (const row of deferred)
-    if (!row.queued)
-      await writePendingStatus(ctx, row._id, { status: "pending" });
+  await releaseHeldSessionMessages(ctx, conversation);
   // Work for a cloud host that is asleep: ask a local daemon to boot it.
   if (!isConversationSafetyBlocked(conversation))
     await requestRemoteWake(ctx, conversation);
@@ -749,51 +763,35 @@ export async function enqueuePendingMessage(
     fields.wake_cause ??
       (fields.origin === "scheduler" ? "routine" : "message"),
   );
-  // Wake-up rules. A human send resurfaces the session everywhere: dismissed,
-  // stashed, and killed flags all clear ("I messaged it, show it to me").
-  // A scheduler injection (a trigger firing) inherits all of that, with one
-  // exception: a stash the user marked HIDDEN (`cast stash --hide`, "Stash and
-  // hide") survives machine wakes — that is the state a user puts a looping
-  // session into when they want it working out of sight. A plain stash pops
-  // back on the wake: something happened to the session, show it. Dismissed
-  // and killed always clear, so a scheduled follow-up on a session the user
-  // closed out does come back (and a killed one is resurrected for delivery) —
-  // that revival is deliberate and is surfaced by the schedule strip in the
-  // conversation header. Predicate shared with the risk-resend twin
-  // (executionBindings) and the web: isStashHidden.
   const machineWake = fields.origin === "scheduler";
-  // The pinned thread state (`cast state`) is the agent's declaration of who
-  // acts next. A message from a person IS that person acting, so the
-  // declaration has been answered and comes down with the send: a "Complete"
-  // or "Needs you" pin standing over a thread the human just wrote into
-  // would be the stale claim the whole feature exists to avoid. The agent
-  // declares again when it ends the turn. A station's report stays: its run
-  // may not have read it yet. A session's relay and a trigger's wake leave the
-  // pin standing — nobody answered anything. The web store clears the same
-  // four fields on its draft so the panel drops before this lands.
   const answersThreadState =
     fields.human === true && hasThreadState(conversation);
-  await patchConversationLifecycle(ctx, conversation._id, {
-    updated_at: Date.now(),
-    has_pending_messages: true,
-    ...(conversation.status === "completed" ? { status: "active" } : {}),
-    ...(conversation.inbox_dismissed_at
-      ? { inbox_dismissed_at: undefined }
-      : {}),
-    ...(conversation.inbox_stashed_at &&
-    !((machineWake || fields.quiet) && isStashHidden(conversation))
-      ? { inbox_stashed_at: undefined }
-      : {}),
-    ...(conversation.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
-    ...(conversation.execution_stopped ? { execution_stopped: undefined } : {}),
-    ...(!machineWake && !fields.quiet && conversation.inbox_snoozed_until
-      ? { inbox_snoozed_until: undefined }
-      : {}),
-    ...(answersThreadState ? answeredThreadStateFields() : {}),
-    // New input opens a new turn, which owes its own report (workerSettle.ts).
-    ...(conversation.reported_to_parent_at
-      ? { reported_to_parent_at: undefined }
-      : {}),
+  await admitLiveOnDevice(ctx, conversation, {
+    kind: "patch",
+    patch: {
+      updated_at: Date.now(),
+      has_pending_messages: true,
+      ...(conversation.status === "completed" ? { status: "active" } : {}),
+      ...(conversation.inbox_dismissed_at
+        ? { inbox_dismissed_at: undefined }
+        : {}),
+      ...(conversation.inbox_stashed_at &&
+      !((machineWake || fields.quiet) && isStashHidden(conversation))
+        ? { inbox_stashed_at: undefined }
+        : {}),
+      ...(conversation.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+      ...(conversation.execution_stopped
+        ? { execution_stopped: undefined }
+        : {}),
+      ...(!machineWake && !fields.quiet && conversation.inbox_snoozed_until
+        ? { inbox_snoozed_until: undefined }
+        : {}),
+      ...(answersThreadState ? answeredThreadStateFields() : {}),
+      // New input opens a new turn, which owes its own report (workerSettle.ts).
+      ...(conversation.reported_to_parent_at
+        ? { reported_to_parent_at: undefined }
+        : {}),
+    },
   });
   // "I messaged it, show it to me": a nested session through its parent, or
   // adopted on its own when that parent is never listed (a flow station).

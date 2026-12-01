@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./session-admission.state";
 // Pure heartbeat rules for managed_sessions rows: no reads, no writes.
 import {
   ACTIVE_AGENT_STATUSES,
@@ -419,6 +420,24 @@ export function clearThreadState(
 }
 
 type ConversationFields = Omit<Doc<"conversations">, "_id" | "_creationTime">;
+type HideStamp = "inbox_killed_at" | "inbox_dismissed_at" | "inbox_closed_at";
+type LifecyclePatch = Omit<
+  Partial<ConversationFields>,
+  "owner_device_id" | "cloud_placement" | "status" | HideStamp
+> & {
+  owner_device_id?: never;
+  cloud_placement?: never;
+  status?: Exclude<ConversationFields["status"], "active">;
+} & Partial<Record<HideStamp, number>>;
+
+export function stampConversationHide(
+  ctx: Pick<MutationCtx, "db">,
+  id: Id<"conversations">,
+  field: HideStamp,
+  at: number,
+) {
+  return patchConversationLifecycle(ctx, id, { [field]: at });
+}
 
 export function patchConversationLifecycle(
   ctx: {
@@ -430,7 +449,7 @@ export function patchConversationLifecycle(
     };
   },
   id: Id<"conversations">,
-  fields: Partial<ConversationFields>,
+  fields: LifecyclePatch,
   probe?: ConversationFields["agent_status_probe"],
 ) {
   return ctx.db.patch(
@@ -439,11 +458,23 @@ export function patchConversationLifecycle(
   );
 }
 
-export function insertConversationWithStatus(
+export type PlainConversationFields = Omit<
+  ConversationFields,
+  | "owner_device_id"
+  | "cloud_placement"
+  | "inbox_killed_at"
+  | "inbox_dismissed_at"
+  | "inbox_closed_at"
+  | "parent_conversation_id"
+  | "parent_message_uuid"
+>;
+
+export async function insertConversationWithStatus(
   ctx: Pick<MutationCtx, "db">,
-  fields: ConversationFields,
+  fields: PlainConversationFields,
 ) {
-  return ctx.db.insert("conversations", fields);
+  return (await admitLiveOnDevice(ctx, null, { kind: "place", fields }))
+    .conversationId;
 }
 
 type PendingMessageFields = Omit<

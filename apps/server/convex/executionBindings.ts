@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
 import { isConversationExecutionStopped } from "./lib/sessionStarts";
 import { endExecutionRun } from "./lib/edge/runEvents";
@@ -296,11 +297,18 @@ export async function beginLegacyQuiescenceInDb(
     created_at: args.now,
     updated_at: args.now,
   });
-  await ctx.db.patch(args.conversationId, {
-    owner_device_id: args.ownerDeviceId,
-    execution_protocol_state: "legacy-quiescing" as const,
-    execution_protocol_version: args.protocolVersion,
-  });
+  await admitLiveOnDevice(
+    ctx,
+    { _id: args.conversationId },
+    {
+      kind: "report",
+      target: args.ownerDeviceId,
+      patch: {
+        execution_protocol_state: "legacy-quiescing" as const,
+        execution_protocol_version: args.protocolVersion,
+      },
+    },
+  );
   return { state: "legacy-quiescing" };
 }
 
@@ -381,11 +389,18 @@ export async function initializeFencedExecutionInDb(
     args.now,
   );
   await seedEventRun(ctx, binding, conversation, 1, args.now);
-  await ctx.db.patch(args.conversationId, {
-    owner_device_id: args.target.ownerDeviceId,
-    execution_protocol_state: "fenced" as const,
-    execution_protocol_version: args.target.protocolVersion,
-  });
+  await admitLiveOnDevice(
+    ctx,
+    { _id: args.conversationId },
+    {
+      kind: "report",
+      target: args.target.ownerDeviceId,
+      patch: {
+        execution_protocol_state: "fenced" as const,
+        execution_protocol_version: args.target.protocolVersion,
+      },
+    },
+  );
   return { state: "fenced", epoch: 1 };
 }
 
@@ -535,11 +550,18 @@ export async function activateAfterLegacyQuiescenceInDb(
     termination_evidence: args.terminationEvidence,
     updated_at: args.now,
   });
-  await ctx.db.patch(args.conversationId, {
-    execution_protocol_state: "fenced" as const,
-    execution_protocol_version: args.target.protocolVersion,
-    owner_device_id: args.target.ownerDeviceId,
-  });
+  await admitLiveOnDevice(
+    ctx,
+    { _id: args.conversationId },
+    {
+      kind: "report",
+      target: args.target.ownerDeviceId,
+      patch: {
+        execution_protocol_state: "fenced" as const,
+        execution_protocol_version: args.target.protocolVersion,
+      },
+    },
+  );
   return { state: "fenced", epoch: 1, migratedMessages: legacyInFlight.length };
 }
 
@@ -1094,21 +1116,26 @@ export async function abandonAmbiguousAndResendInDb(
   await ctx.db.patch(messageId, { delivery_intent: "queue" });
   // The same stash rule as the send it resends (enqueuePendingMessage): a hidden stash survives a machine wake and a quiet handover.
   const machineWake = message.origin === "scheduler";
-  await patchConversationLifecycle(ctx, fence.conversationId, {
-    updated_at: fence.now,
-    has_pending_messages: true,
-    ...(conversation.status === "completed"
-      ? { status: "active" as const }
-      : {}),
-    ...(conversation.inbox_dismissed_at
-      ? { inbox_dismissed_at: undefined }
-      : {}),
-    ...(conversation.inbox_stashed_at &&
-    !((machineWake || message.quiet) && isStashHidden(conversation))
-      ? { inbox_stashed_at: undefined }
-      : {}),
-    ...(conversation.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
-    ...(conversation.execution_stopped ? { execution_stopped: undefined } : {}),
+  await admitLiveOnDevice(ctx, conversation, {
+    kind: "revive",
+    patch: {
+      updated_at: fence.now,
+      has_pending_messages: true,
+      ...(conversation.status === "completed"
+        ? { status: "active" as const }
+        : {}),
+      ...(conversation.inbox_dismissed_at
+        ? { inbox_dismissed_at: undefined }
+        : {}),
+      ...(conversation.inbox_stashed_at &&
+      !((machineWake || message.quiet) && isStashHidden(conversation))
+        ? { inbox_stashed_at: undefined }
+        : {}),
+      ...(conversation.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+      ...(conversation.execution_stopped
+        ? { execution_stopped: undefined }
+        : {}),
+    },
   });
   return {
     originalDeliveryId: fence.deliveryId,
@@ -1447,6 +1474,22 @@ export async function activateExecutionSuccessorInDb(
     cancelled_through_sequence: undefined,
     active_delivery_attempt_id: undefined,
     active_delivery_state: undefined,
+    ...(successorIntent.request_id
+      ? {
+          restart_request_ids: [
+            ...(head.restart_request_ids ?? []),
+            {
+              request_id: successorIntent.request_id,
+              result: {
+                conversation_id: args.conversationId,
+                restored: false,
+                outcome: "minted" as const,
+                epoch: args.successorEpoch,
+              },
+            },
+          ].slice(-16),
+        }
+      : {}),
     successor_intent: {
       ...successorIntent,
       status: "activated" as const,
@@ -1455,12 +1498,21 @@ export async function activateExecutionSuccessorInDb(
     updated_at: args.now,
   });
   await advanceNonterminalHead(ctx, head, args.now);
-  await patchConversationLifecycle(ctx, args.conversationId, {
-    owner_device_id: args.successorOwnerDeviceId,
-    agent_type: toConvexAgentType(successor.requested_agent as AgentClientId),
-    project_path: successor.project_path,
-    git_root: successor.project_path,
-  });
+  await admitLiveOnDevice(
+    ctx,
+    { _id: args.conversationId },
+    {
+      kind: "report",
+      target: args.successorOwnerDeviceId,
+      patch: {
+        agent_type: toConvexAgentType(
+          successor.requested_agent as AgentClientId,
+        ),
+        project_path: successor.project_path,
+        git_root: successor.project_path,
+      },
+    },
+  );
   if (successor.transport === "tmux" && !successor.requires_run_lease)
     await startApprovalRun(ctx, successor);
   await clearPendingFlagIfQuiet(ctx, args.conversationId);

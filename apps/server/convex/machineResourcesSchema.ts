@@ -93,6 +93,7 @@ export const machineResourceTables = {
     // the daemon with every report answer; it lowers each process they own.
     background_sessions: v.optional(v.array(v.string())),
   })
+    .index("by_device_received", ["device_id", "received_at"])
     .index("by_user", ["user_id"])
     .index("by_user_device", ["user_id", "device_id"]),
 };

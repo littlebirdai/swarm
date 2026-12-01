@@ -1,11 +1,10 @@
+import { conversationAccessReader } from "./lib/conversation-access.rules";
 import { matchDirectoryMapping } from "@codecast/team/directoryRules";
 import { isRunLog, type RunLogIdentity } from "@codecast/inbox/inboxMembership";
 import { teamVisibleConvTeam as sharedTeamVisibleConvTeam } from "@codecast/policy/managedPolicy";
 import { repositoryKeyOfRemote } from "@codecast/capabilities/capabilityScopes";
 import { Doc, Id } from "./_generated/dataModel";
 import { isSessionOwner } from "./sessionOwners";
-import { shareLinkLive } from "./lib/share-link-life.rules";
-import { inheritedAncestorAccess } from "./lib/session-nesting.rules";
 import {
   currentMembershipVisibility,
   effectiveMembershipVisibility,
@@ -15,8 +14,10 @@ import {
 
 type DbCtx = { db: any };
 
-type ConversationForAccess = {
+export type ConversationForAccess = {
   _id?: Id<"conversations">;
+  owner_user_id?: Id<"users">;
+  seat_owner_id?: Id<"users">;
   user_id: Id<"users">;
   team_id?: Id<"teams">;
   is_private: boolean;
@@ -190,7 +191,12 @@ export async function teamReadLevel(
   ctx: DbCtx,
   conversation: ConversationForAccess,
 ): Promise<TeamReadLevel> {
-  if (!conversation.team_id) return "none";
+  if (
+    !conversation.team_id ||
+    conversation.team_visibility === "private" ||
+    (conversation.is_private !== false && !conversation.team_visibility)
+  )
+    return "none";
   const membership = await getOwnerMembership(
     ctx,
     conversation.user_id,
@@ -254,8 +260,8 @@ export async function canOwnerOrTeamAccess(
   viewerId: Id<"users">,
   conversation: ConversationForAccess,
 ): Promise<boolean> {
-  if (await isConversationOwner(ctx, viewerId, conversation)) return true;
-  return canTeamMemberAccess(ctx, viewerId, conversation);
+  const access = await checkConversationAccess(ctx, viewerId, conversation);
+  return access === "owner" || access === "team";
 }
 
 // The owner @mentioned this viewer in a comment, which lets them read the
@@ -268,85 +274,29 @@ export async function hasMentionReadGrant(
   conversation: ConversationForAccess,
 ): Promise<boolean> {
   if (!conversation._id || !conversation.team_id) return false;
+  if (!(await isTeamMember(ctx, viewerId, conversation.team_id))) return false;
   const grant = await ctx.db
     .query("conversation_read_grants")
     .withIndex("by_conversation_user", (q: any) =>
       q.eq("conversation_id", conversation._id).eq("user_id", viewerId),
     )
     .first();
-  if (!grant) return false;
-  return isTeamMember(ctx, viewerId, conversation.team_id);
+  return !!grant;
 }
 
 export async function checkConversationAccess(
   ctx: DbCtx,
-  viewerId: Id<"users"> | null,
+  viewer: Id<"users"> | null,
   conversation: ConversationForAccess,
   presentedShareToken?: string | null,
   inheritParent = true,
 ): Promise<AccessLevel> {
-  if (viewerId) {
-    if (conversation.user_id.toString() === viewerId.toString()) return "owner";
-    // An OWNER (a member of the session's owner set — the humans ASSIGNED to
-    // steer a session run by another account, e.g. a Mr Bot fix session parked
-    // on a founder) steers with full owner rights: assignment is an explicit
-    // grant made by someone who already had runner-or-team access. owner_user_id
-    // is the denormalized primary-owner fast path; the session_owners lookup
-    // covers secondary owners (a session may have several).
-    if ((conversation as any).owner_user_id?.toString() === viewerId.toString())
-      return "owner";
-    if (
-      conversation._id &&
-      (await isSessionOwner(ctx, conversation._id, viewerId))
-    )
-      return "owner";
-    if (await canTeamMemberAccess(ctx, viewerId, conversation)) return "team";
-    if (
-      conversation._id &&
-      (await hasMentionReadGrant(ctx, viewerId, conversation))
-    )
-      return "shared";
-  }
-  // "shared" means the viewer PRESENTED the share link — the token itself on
-  // this call, or (signed in) a prior redemption of it recorded when they
-  // opened /share/<token>. The token's mere existence grants nothing: a
-  // conversation id circulates far more freely than its share link, and this
-  // branch once made every conversation that ever minted a link readable to
-  // anyone holding its id (issue #27). A redemption counts only while its
-  // stored token matches the current one, so rotation revokes past redeemers.
-  if (
-    viewerId &&
-    conversation.share_token &&
-    (await shareLinkLive(ctx.db, conversation))
-  ) {
-    if (presentedShareToken && presentedShareToken === conversation.share_token)
-      return "shared";
-    if (conversation._id) {
-      const redemption = await ctx.db
-        .query("share_redemptions")
-        .withIndex("by_conversation_user", (q: any) =>
-          q.eq("conversation_id", conversation._id).eq("user_id", viewerId),
-        )
-        .first();
-      if (redemption?.token === conversation.share_token) return "shared";
-    }
-  }
-  if (inheritParent && viewerId)
-    return inheritedAncestorAccess(
-      ctx.db,
-      conversation,
-      (ancestor) =>
-        checkConversationAccess(
-          ctx,
-          viewerId,
-          ancestor,
-          presentedShareToken,
-          false,
-        ),
-      "denied",
-      (access) => (access === "owner" ? "shared" : access),
-    );
-  return "denied";
+  return viewer
+    ? conversationAccessReader(ctx, viewer, presentedShareToken).read(
+        conversation,
+        inheritParent,
+      )
+    : "denied";
 }
 
 // ── Team feed filter ──

@@ -37,6 +37,7 @@ export async function setupRunLease(limits?: Parameters<typeof serverTest>[0]) {
       const rows = fixtureRows(db, "edge run lease");
       const owner = await rows.user();
       const other = await rows.user();
+      await rows.device(owner, { device_id: "destination", last_seen: start });
       for (const [index, { device }] of tokens.entries()) {
         await db.insert("api_tokens", {
           user_id: index === 2 ? other : owner,

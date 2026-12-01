@@ -3,7 +3,7 @@ import { makeFakeDb } from "./testDb";
 import { getTeamMembers } from "./teams";
 import { reportPresence } from "./pushRouter";
 import { PRESENCE_BUCKET_MS, PRESENCE_FRESH_MS } from "./presenceState";
-import { viewingAccessStamp } from "./lib/access";
+import { viewingAccessStamp } from "./lib/presence-access.state";
 import { patchConversationVisibility } from "./lib/conversationVisibility";
 
 // Who is viewing what, as the roster tells it. The stored id is a fact about
@@ -102,7 +102,7 @@ function presence(user: string, viewing: string | undefined, lastSeenAgo = 0) {
 // The copy reportPresence writes beside the id.
 function stampOf(id: string) {
   const conv = tables().conversations.find((c) => c._id === id);
-  return conv ? viewingAccessStamp(conv as any) : undefined;
+  return conv ? [viewingAccessStamp(conv as any)] : undefined;
 }
 
 describe("getTeamMembers viewing_conversation_id", () => {
@@ -269,7 +269,7 @@ describe("the roster gates the viewed id on the presence row's access copy (ct-9
     await patchConversationVisibility({ db } as any, conv, {
       is_private: true,
     });
-    expect(rows.user_presence[0].viewing_access.is_private).toBe(true);
+    expect(rows.user_presence[0].viewing_access[0].is_private).toBe(true);
     expect(
       (await rosterRow(rows, CY, ANN)).viewing_conversation_id,
     ).toBeUndefined();

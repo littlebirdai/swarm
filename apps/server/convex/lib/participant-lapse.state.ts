@@ -1,3 +1,4 @@
+import { countedTreeRows, sessionTreeLineage } from "./session-nesting.rules";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 import { findClaim } from "./claims";
@@ -124,17 +125,30 @@ export async function lastRungActivity(
   since: number,
   now: number,
 ) {
-  const lease = await heldLeaseUntil(
-    db,
-    row.conversation_id,
-    row.user_id,
-    rung,
-  );
-  const used =
-    rung === "drive"
-      ? await driveActivity(db, row.conversation_id, row.user_id, since, now)
-      : await watchLeaseUntil(db, row.conversation_id, row.user_id);
-  return Math.max(row.active_at ?? 0, lease, used);
+  const conversation = await db.get(row.conversation_id);
+  const descendants = [];
+  if (conversation) {
+    const { root } = await sessionTreeLineage(db, conversation);
+    for (const candidate of await countedTreeRows(db, root._id)) {
+      if (candidate._id === row.conversation_id) continue;
+      if (
+        root._id === row.conversation_id ||
+        candidate.parent_conversation_id === row.conversation_id
+      )
+        descendants.push(candidate._id);
+    }
+  }
+  let latest = row.active_at ?? 0;
+  for (const id of [row.conversation_id, ...descendants]) {
+    const lease = await heldLeaseUntil(db, id, row.user_id, rung);
+    const used =
+      rung === "drive"
+        ? await driveActivity(db, id, row.user_id, since, now)
+        : await watchLeaseUntil(db, id, row.user_id);
+    latest = Math.max(latest, lease, used);
+    if (latest >= now) break;
+  }
+  return latest;
 }
 
 async function lapseRung(
@@ -167,7 +181,7 @@ async function lapseRung(
 }
 
 export async function lapseIdleRungs(
-  db: DatabaseWriter,
+  { db }: { db: DatabaseWriter },
   rung: LapsingRung,
   now: number,
 ): Promise<boolean> {
