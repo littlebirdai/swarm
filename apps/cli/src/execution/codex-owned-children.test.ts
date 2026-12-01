@@ -23,9 +23,14 @@ async function started() {
 test("a session that leaves the feed closes its owned child", async () => {
   const f = await started();
   try {
+    expect(f.pilot.ownsThread(f.deliveryThread)).toBe(true);
     f.workSubscription().onUpdate([]);
-    await until(() => f.pilot.getProcessIds().length === 0, "the child closes");
-    expect(f.pilot.ownsThread(f.deliveryThread)).toBe(false);
+    await until(
+      () =>
+        f.pilot.getProcessIds().length === 0 &&
+        !f.pilot.ownsThread(f.deliveryThread),
+      "the child closes and releases thread ownership",
+    );
   } finally {
     await f.dispose();
   }
