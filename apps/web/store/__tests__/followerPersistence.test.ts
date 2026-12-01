@@ -4,6 +4,18 @@ import {
   withReplicatedApply,
 } from "../followerPersistence";
 
+test("a follower saves a synthetic row named by its own field lock", () => {
+  const id = "repo:branch";
+  const row = { _id: id };
+  const patch = { op: "add" as const, path: ["shipTargets", id], value: row };
+  expect(
+    followerPersistencePatches([patch], {
+      shipTargets: { [id]: row },
+      pending: { [`shipTargets:${id}:status`]: { type: "field" } },
+    }),
+  ).toEqual([patch]);
+});
+
 test("followers skip authoritative shared rows and local UI state", () => {
   const patches = [
     "repoBrowse",

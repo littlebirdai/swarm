@@ -5,7 +5,10 @@ import {
   REPLICATION_CLASSIFICATION,
   WEB_COLLECTION_ID_KINDS,
 } from "./clientSyncRegistry";
-import { isProtectedRow } from "./persistence/sqlite/protected-rows";
+import {
+  isProtectedRow,
+  pendingRowKey,
+} from "./persistence/sqlite/protected-rows";
 
 let replicated = false;
 
@@ -27,8 +30,8 @@ export function followerPersistencePatches(
   if (replicated) return [];
   const data = state as Record<string, Record<string, unknown> | undefined>;
   const journal = new Set(
-    Object.keys(data.pending ?? {}).map((key) =>
-      key.split(":").slice(0, 2).join(":"),
+    Object.entries(data.pending ?? {}).map(([key, value]) =>
+      pendingRowKey(key, (value as { type?: string } | undefined)?.type),
     ),
   );
   const result: Patch[] = [];
