@@ -1,7 +1,11 @@
 import { afterEach, expect, jest, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  asUser,
+  scheduledJobs,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { canSendProductMessage } from "./pendingMessages";
 import {
@@ -699,18 +703,18 @@ test("deleting a former co-owner keeps their lowerings and ends their grants", a
   expect(state.claim?.holder).toBeUndefined();
 });
 
-test("leaving the team ends steer claims behind a full page of task claims", async () => {
+test("leaving the team ends steer claims behind two pages of task claims", async () => {
   jest.useFakeTimers();
   const w = await world();
-  await w.t.run(async ({ db }) => {
-    for (let i = 0; i < 100; i++)
+  const steerClaim = await w.t.run(async ({ db }) => {
+    for (let i = 0; i < 200; i++)
       await db.insert("claims", {
         kind: "task",
         holder: w.ids.teammate,
         token: 1,
         lease_until: Date.now() + 60_000,
       });
-    await db.insert("claims", {
+    return db.insert("claims", {
       conversation_id: w.ids.conversation,
       kind: "steer",
       holder: w.ids.teammate,
@@ -722,10 +726,29 @@ test("leaving the team ends steer claims behind a full page of task claims", asy
     team_id: w.ids.team,
     user_id: w.ids.teammate,
   });
-  await w.t.finishAllScheduledFunctions(() => jest.runAllTimers());
-  jest.useRealTimers();
-  const steer = await w.t.run(async ({ db }) =>
-    (await db.query("claims").collect()).find((row) => row.kind === "steer"),
+  const cleanup = internal.participants.endTeamMemberClaims;
+  const initialJobs = await scheduledJobs(w.t, cleanup);
+  expect(initialJobs.map((job) => job.state.kind)).toEqual(["pending"]);
+
+  jest.runOnlyPendingTimers();
+  await w.t.finishInProgressScheduledFunctions();
+  const jobsAfterFirstPage = await scheduledJobs(w.t, cleanup);
+  expect(jobsAfterFirstPage.map((job) => job.state.kind)).toEqual([
+    "success",
+    "pending",
+  ]);
+  expect(jobsAfterFirstPage[1]!.args[0].after).toBeGreaterThan(
+    initialJobs[0]!.args[0].after,
   );
+
+  jest.runOnlyPendingTimers();
+  await w.t.finishInProgressScheduledFunctions();
+  const finalJobs = await scheduledJobs(w.t, cleanup);
+  expect(finalJobs.map((job) => job.state.kind)).toEqual([
+    "success",
+    "success",
+  ]);
+  const steer = await w.t.run(({ db }) => db.get(steerClaim));
+  expect(steer).toMatchObject({ lease_until: 0 });
   expect(steer?.holder).toBeUndefined();
 });
