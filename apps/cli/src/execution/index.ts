@@ -1,3 +1,5 @@
+import { ownedShutdownDrainMs } from "./codex-pilot-cleanup.js";
+import type { OwnedInterruptRequest } from "./codex-owned-children.js";
 import {
   DaemonExecutionRuntime,
   type DaemonExecutionRuntimeOptions,
@@ -30,4 +32,32 @@ export async function forgetProcessExecutionConversation(
   conversationId: string,
 ): Promise<void> {
   await processRuntime?.forgetConversation(conversationId);
+}
+
+export const interruptProcessExecutionConversation = (
+  id: string,
+  req: OwnedInterruptRequest,
+) => processRuntime?.interruptConversation(id, req) ?? Promise.resolve(null);
+
+export function processExecutionHasWorkInFlight() {
+  return [...(processRuntime?.ownedPilot?.children.values() ?? [])].some(
+    (child) => child.hasWorkInFlight,
+  );
+}
+
+export function stopProcessExecutionForUpgrade() {
+  if (!processRuntime) return;
+  return Promise.race([processRuntime.stop(), Bun.sleep(ownedShutdownDrainMs)]);
+}
+
+export function parkProcessExecutionConversation(id: string) {
+  return processRuntime?.parkOwnedConversation(id);
+}
+
+export function ownsProcessExecutionConversation(id: string) {
+  const pilot = processRuntime?.ownedPilot;
+  return Boolean(
+    pilot?.children.activeForConversation(id) ||
+    pilot?.registry.hasConversation(id),
+  );
 }

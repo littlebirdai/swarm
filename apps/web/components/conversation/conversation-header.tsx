@@ -1,3 +1,4 @@
+import { OwnedRecoveryWarning } from "./owned-recovery-warning";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft, Split, Workflow } from "lucide-react";
@@ -694,6 +695,9 @@ export function ConversationHeader({
         end={headerEnd}
         strips={
           <>
+            {conversation?._id && isOwner && (
+              <OwnedRecoveryWarning conversationId={String(conversation._id)} />
+            )}
             {conversation?._id && (
               <ConversationTaskProgress conversationId={conversation._id} />
             )}

@@ -33,6 +33,10 @@ import { type Config } from "../config/types.js";
 import { MintFlowControl } from "../mintFlowControl.js";
 import { type ProviderKeyVerifier } from "../providerKeyCrypto.js";
 import { type TitleCache } from "../titleCache.js";
+import type {
+  OwnedInterruptOutcome,
+  OwnedInterruptRequest,
+} from "../execution/codex-owned-children.js";
 
 export interface ConversationCache {
   [sessionId: string]: string;
@@ -752,4 +756,8 @@ export interface DaemonCommandDeps {
     finalPath: string,
     sessionId: string,
   ) => Promise<void>;
+  readonly interruptOwnedSession?: (
+    conversationId: string,
+    request: OwnedInterruptRequest,
+  ) => Promise<OwnedInterruptOutcome | null>;
 }

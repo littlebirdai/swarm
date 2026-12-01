@@ -187,9 +187,10 @@ export function reopenSpec(
   scope: StartSpec,
   inDoubtDeliveryIds: readonly string[],
 ): StartSpec | ResumeSpec {
+  const floored = { ...scope, turnFloor: scope.afterSeq };
   return reopen.resume
-    ? { ...scope, checkpoint: reopen.checkpoint, inDoubtDeliveryIds }
-    : scope;
+    ? { ...floored, checkpoint: reopen.checkpoint, inDoubtDeliveryIds }
+    : floored;
 }
 
 export function isOwnedBinding(binding: ReadyBinding): boolean {
@@ -503,4 +504,11 @@ export class OwnedProfileSet {
     });
     return gate.checking;
   }
+}
+
+export function requireOwnedProfile(
+  profile: OwnedRuntimeProfile | undefined,
+): OwnedRuntimeProfile {
+  if (!profile) throw new Error("Owned pilot has no runtime profile");
+  return profile;
 }

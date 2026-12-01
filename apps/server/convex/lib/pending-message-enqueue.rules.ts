@@ -1,3 +1,4 @@
+import { isConversationExecutionStopped } from "./sessionStarts";
 import { bindingHasBatonCapability } from "./edge/baton-capabilities.rules";
 import type { WakeCause } from "@codecast/hosted-assistant/assistant";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
@@ -132,6 +133,9 @@ export async function admitFencedHumanSend(
   if (!binding || !bindingHasBatonCapability(binding, STEER_BATON_CAPABILITY))
     return;
   if (!observed) return queue;
+  const conversation = await ctx.db.get(conversationId);
+  if (!conversation || isConversationExecutionStopped(conversation))
+    throw staleTurn();
 
   const claimId = binding.claim_id;
   const [projection, lease] = await Promise.all([

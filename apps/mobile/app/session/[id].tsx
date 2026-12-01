@@ -1,3 +1,4 @@
+import { OwnedRecoveryWarning } from "@/components/session/owned-recovery-warning";
 import { captureError } from "@/lib/analytics";
 import { ChangesProvider } from "@codecast/web/components/changes/ChangesContext";
 import { sessionRepository } from "@codecast/web/lib/repoNavigation";
@@ -7697,6 +7698,9 @@ export function SessionScreen({
               handleFloatingHeaderLayout(event.nativeEvent.layout.height)
             }
           >
+            {conversation.is_own && (
+              <OwnedRecoveryWarning conversationId={String(conversation._id)} />
+            )}
             <RNView style={styles.floatingSessionCard}>
               <RNView style={styles.metaRow}>
                 <ScrollView

@@ -1,11 +1,10 @@
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
-import {
-  endApprovalRun,
-  fencedApprovalRunId,
-  startApprovalRun,
-} from "./lib/approval-run.state";
+import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
+import { isConversationExecutionStopped } from "./lib/sessionStarts";
+import { endExecutionRun } from "./lib/edge/runEvents";
+import { startApprovalRun } from "./lib/approval-run.state";
 import { approvalLaunch } from "./lib/approval-run.validators";
 import { executionWorkFor } from "./lib/execution-work.feed";
+import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 /**
  * Convex authority for fenced runtime selection and ordered delivery.
  *
@@ -16,7 +15,6 @@ import { executionWorkFor } from "./lib/execution-work.feed";
  */
 import { mutation, query } from "./functions";
 import { seedEventRun } from "./lib/edge/runEvents";
-import { isTerminalDeliveryState } from "./lib/executionQueue";
 import { hasNonterminalAtEpoch } from "./lib/execution-queue.reads";
 import {
   allocateLegacyQueuedRows,
@@ -85,6 +83,7 @@ import {
   requireOwnedConversation,
   bindingTargetMatches,
   insertRequestedBinding,
+  nextExecutionEpoch,
   fencedMessages,
   cancelUnstartedOldEpoch,
   advanceNonterminalHead,
@@ -875,7 +874,7 @@ export async function requestExecutionSuccessorInDb(
 
   await requireOwnedRuntimeBoot(ctx, userId, args.target);
   await assertActiveRunLease(ctx, current, args.fencingToken, args.now);
-  const epoch = args.expectedCurrentEpoch + 1;
+  const epoch = await nextExecutionEpoch(ctx, conversation._id);
   const admissionBoundary = head.next_conversation_sequence;
   await insertRequestedBinding(
     ctx,
@@ -1003,6 +1002,11 @@ export async function abandonAmbiguousAndResendInDb(
     fence.conversationId,
     userId,
   );
+  if (
+    isConversationExecutionStopped(conversation) &&
+    (await currentOwnedBinding(ctx, conversation))
+  )
+    fail("EXECUTION_CONVERSATION_STOPPED", "conversation execution is stopped");
   const existingRows = await ctx.db
     .query("pending_messages")
     .withIndex("by_conversation_client_id", (q: any) =>
@@ -1047,6 +1051,7 @@ export async function abandonAmbiguousAndResendInDb(
     userId,
     fence,
     ["ambiguous"],
+    "resolve",
   );
   if (
     head.active_delivery_state !== "ambiguous" ||
@@ -1089,7 +1094,7 @@ export async function abandonAmbiguousAndResendInDb(
   await ctx.db.patch(messageId, { delivery_intent: "queue" });
   // The same stash rule as the send it resends (enqueuePendingMessage): a hidden stash survives a machine wake and a quiet handover.
   const machineWake = message.origin === "scheduler";
-  await ctx.db.patch(fence.conversationId, {
+  await patchConversationLifecycle(ctx, fence.conversationId, {
     updated_at: fence.now,
     has_pending_messages: true,
     ...(conversation.status === "completed"
@@ -1103,6 +1108,7 @@ export async function abandonAmbiguousAndResendInDb(
       ? { inbox_stashed_at: undefined }
       : {}),
     ...(conversation.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+    ...(conversation.execution_stopped ? { execution_stopped: undefined } : {}),
   });
   return {
     originalDeliveryId: fence.deliveryId,
@@ -1135,7 +1141,9 @@ export async function publishRuntimeDispositionInDb(
   if (
     !head ||
     !binding ||
-    (head.current_epoch !== args.epoch && head.pending_epoch !== args.epoch)
+    (head.current_epoch !== args.epoch &&
+      head.pending_epoch !== args.epoch &&
+      head.orphan_warning_epoch !== args.epoch)
   ) {
     return { accepted: false };
   }
@@ -1198,124 +1206,22 @@ export async function publishRuntimeDispositionInDb(
     stopped_reason: args.reason,
     updated_at: args.now,
   });
-  await endApprovalRun(ctx, args.conversationId, args.reason, {
-    runId: fencedApprovalRunId(args.epoch),
-  });
+  await endExecutionRun(
+    ctx,
+    args.conversationId,
+    args.epoch,
+    args.reason,
+    args.now,
+  );
+  if (
+    args.disposition === "stopped" &&
+    head.orphan_warning_epoch === args.epoch
+  )
+    await ctx.db.patch(head._id, { orphan_warning_epoch: undefined });
   return { accepted: true };
 }
 
-/**
- * Kill teardown for a FENCED conversation: cancel every delivery that has not
- * started, preserving the delivery-slot invariants.
- *
- * The legacy cancel path (pendingMessages.cancelQueuedMessagesOnKill) refuses
- * fenced rows on purpose — patching one to "cancelled" behind the epoch
- * machinery's back would strand its delivery_attempts row and the head's active
- * slot. So on a fenced conversation a kill used to cancel NOTHING, and the
- * queue simply outlived it. This is the sanctioned version of that cancel,
- * modeled on cancelUnstartedOldEpoch: a `pending` message is terminalized
- * outright; a `claimed` one also cancels its attempt and releases the head slot
- * it holds.
- *
- * A `delivery-started` or `ambiguous` message is LEFT ALONE and only counted:
- * its effect may already be in the pane, and only the delivery machinery may
- * resolve it. Unlike the epoch path this never throws — a kill must not be
- * abortable by whatever the delivery state happens to be.
- */
-export async function cancelFencedDeliveriesOnKill(
-  ctx: DbCtx,
-  conversationId: Id<"conversations">,
-  now: number = Date.now(),
-  limit: number = 300,
-  maxKillGeneration?: number,
-): Promise<{ cancelled: number; inFlight: number; more: boolean }> {
-  const head = await executionHead(ctx, conversationId);
-  // Read the NON-TERMINAL queue through the status index, never the whole
-  // by_conversation_id history: pending_messages is dominated by terminal
-  // delivered rows, and collecting them all is what turns a kill on a busy
-  // session into a transaction that throws (the documented anti-pattern behind
-  // collectOldLegacyPendingMessages). Capped for the same reason — the caller
-  // schedules a continuation for anything left over.
-  const messages: any[] = [];
-  let scanned = 0;
-  for (const status of [
-    "pending",
-    "injected",
-    "failed",
-    "undeliverable",
-    "held",
-  ] as const) {
-    if (scanned >= limit) break;
-    const query = ctx.db.query("pending_messages");
-    const rows = await (
-      maxKillGeneration === undefined
-        ? query.withIndex("by_conversation_status", (q: any) =>
-            q.eq("conversation_id", conversationId).eq("status", status),
-          )
-        : query.withIndex("by_conversation_status_kill_generation", (q: any) =>
-            q
-              .eq("conversation_id", conversationId)
-              .eq("status", status)
-              .lte("kill_generation", maxKillGeneration),
-          )
-    ).take(limit - scanned);
-    scanned += rows.length;
-    for (const row of rows) {
-      if (row.delivery_protocol_version !== undefined) messages.push(row);
-    }
-  }
-  let cancelled = 0;
-  let inFlight = 0;
-  let releasedHeadSlot = false;
-  for (const message of messages) {
-    if (isTerminalDeliveryState(message.delivery_status)) continue;
-    if (
-      message.delivery_status === "delivery-started" ||
-      message.delivery_status === "ambiguous"
-    ) {
-      inFlight += 1;
-      continue;
-    }
-    if (message.delivery_status === "claimed") {
-      const attempt = message.active_delivery_attempt_id
-        ? await ctx.db.get(message.active_delivery_attempt_id)
-        : null;
-      // A claimed message whose attempt disagrees is not ours to unwind.
-      if (!attempt || attempt.state !== "claimed") {
-        inFlight += 1;
-        continue;
-      }
-      await ctx.db.patch(attempt._id, {
-        state: "cancelled-by-supersession" as const,
-        completed_at: now,
-      });
-      if (
-        head &&
-        String(head.active_delivery_attempt_id) === String(attempt._id)
-      ) {
-        releasedHeadSlot = true;
-      }
-    } else if (message.delivery_status !== "pending") {
-      inFlight += 1;
-      continue;
-    }
-    await ctx.db.patch(message._id, {
-      delivery_status: "cancelled-by-supersession" as const,
-      active_delivery_attempt_id: undefined,
-      status: "cancelled" as const,
-    });
-    cancelled += 1;
-  }
-  if (releasedHeadSlot && head) {
-    await ctx.db.patch(head._id, {
-      active_delivery_attempt_id: undefined,
-      active_delivery_state: undefined,
-      updated_at: now,
-    });
-  }
-  if (head && cancelled) await advanceNonterminalHead(ctx, head, now);
-  return { cancelled, inFlight, more: scanned >= limit };
-}
+export { cancelFencedDeliveriesOnKill } from "./lib/owned-epoch.state";
 
 export async function activateExecutionSuccessorInDb(
   ctx: DbCtx,
@@ -1363,7 +1269,7 @@ export async function activateExecutionSuccessorInDb(
   if (
     head.current_epoch !== args.expectedCurrentEpoch ||
     head.pending_epoch !== args.successorEpoch ||
-    args.successorEpoch !== args.expectedCurrentEpoch + 1
+    args.successorEpoch <= args.expectedCurrentEpoch
   ) {
     fail(
       "EXECUTION_EPOCH_FENCE_MISMATCH",

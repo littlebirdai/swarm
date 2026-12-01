@@ -1,9 +1,11 @@
-import { requestOwnedResume } from "./fenced-session-resume.state";
+import { currentOwnedBinding } from "./owned-live-turn.rules";
 import { requestOwnedRunStop } from "./execution-binding.state";
 import { endApprovalRun } from "./approval-run.state";
 import { heartbeatsFor } from "./sessionHeartbeat";
 import { refuseSeatKill } from "./seatKill";
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { noteWriteCause } from "../lifecycleEvents";
+import { executionBinding, executionHead } from "./execution-binding.state";
 import { type MutationCtx } from "../functions";
 import { v } from "convex/values";
 import { subagentEnded } from "../subagentFleet";
@@ -34,6 +36,7 @@ import {
 } from "@codecast/agent-clients/agentClients";
 import { scheduleLiveActivityRefresh } from "./liveActivityRefresh";
 import { resolveTeamForPath } from "../privacy";
+import { requestOwnedResume } from "./fenced-session-resume.state";
 
 /**
  * Resolve a session the caller may command, for the CLI's session-scoped verbs
@@ -60,7 +63,7 @@ export async function resolveCommandableSession(
       `No session found for "${session}" (you can only ${verb} sessions you run or own)`,
     );
   }
-  if (!conv.session_id) {
+  if (!conv.session_id && conv.execution_protocol_state !== "fenced") {
     const shortId = conv.short_id ?? conv._id.toString().slice(0, 7);
     throw new Error(
       `Session ${shortId} has no agent transcript yet — nothing to ${verb}`,
@@ -132,6 +135,7 @@ export async function resolveRestartTarget(
     if (conv.inbox_killed_at) revive.inbox_killed_at = undefined;
     if (conv.inbox_dismissed_at) revive.inbox_dismissed_at = undefined;
     if (conv.inbox_stashed_at) revive.inbox_stashed_at = undefined;
+    if (conv.execution_stopped) revive.execution_stopped = undefined;
     if (Object.keys(revive).length > 0) {
       await patchConversationLifecycle(ctx, conv._id, revive);
       // A revival is a revival: undismiss re-arms the schedules the kill
@@ -278,6 +282,33 @@ export async function enqueueKillAndResume(
   } = {},
 ) {
   if (opts.cause) noteWriteCause(ctx, opts.cause);
+  if (conv.execution_protocol_state === "fenced") {
+    const head = await executionHead(ctx, conv._id);
+    const binding =
+      head?.current_epoch !== undefined
+        ? await executionBinding(ctx, conv._id, head.current_epoch)
+        : null;
+    if (binding?.required_capabilities.includes(STEER_BATON_CAPABILITY)) {
+      if (
+        opts.switchAgent ||
+        opts.model !== undefined ||
+        opts.effort !== undefined
+      ) {
+        throw new Error(
+          "Fenced owned sessions do not support legacy switchAgent, model, or effort restart options",
+        );
+      }
+      await requestOwnedResume(
+        ctx,
+        {
+          _id: conv._id,
+          execution_protocol_state: "fenced",
+        },
+        { restart: true },
+      );
+      return { deduplicated: false, fenced: true as const };
+    }
+  }
   const now = Date.now();
   // Throws for a hosted conversation: no daemon kills or resumes it.
   const agentType = localAgentTypeOf(conv.agent_type);
@@ -431,6 +462,12 @@ export async function killConversation(
   // session_id the client passes along. Address the command to the RUNNER's
   // daemon (conv.user_id) — an owner's kill must reach the machine actually
   // running the session; ghost rows fall back to the caller.
+  if (
+    conv?.execution_stopped &&
+    conv.inbox_killed_at !== undefined &&
+    (await currentOwnedBinding(ctx, conv))
+  )
+    return { existed: true, canceled_schedules: 0, canceled_messages: 0 };
   const owned =
     conv?.execution_protocol_state &&
     (await requestOwnedRunStop(

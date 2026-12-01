@@ -1,9 +1,6 @@
 import { bootOwnsAgent } from "../execution-daemon.state";
-import {
-  endApprovalRun,
-  fencedApprovalRunId,
-  startApprovalRun,
-} from "../approval-run.state";
+import { hasOwnedDisposalProof } from "../owned-epoch.state";
+import { startApprovalRun } from "../approval-run.state";
 import { isOwnedAgent } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
@@ -12,6 +9,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import {
   insertRequestedBinding,
+  nextExecutionEpoch,
   setCurrentExecutionEpoch,
 } from "../execution-binding.state";
 import {
@@ -29,7 +27,7 @@ import {
   registeredBoot,
 } from "./device-move.state";
 import { moveSourceEnded } from "./device-move-proof.rules";
-import { activateEventRun, clearEventTurn } from "./runEvents";
+import { activateEventRun, endExecutionRun } from "./runEvents";
 import { moveNeedsFiles } from "./device-move-files.state";
 
 type DbCtx = Pick<MutationCtx, "db">;
@@ -304,43 +302,75 @@ export async function confirmMoveSourceStopped(
   ctx: DbCtx,
   args: MoveAddress & {
     run: number;
-    fencing_token: string;
+    fencing_token?: string;
     daemon_boot_id: string;
-    runtime_id: string;
+    runtime_id?: string;
+    parked?: boolean;
   },
   now: number,
 ): Promise<"recorded" | "duplicate"> {
   const { head, source, move, auth } = await moveContext(ctx, args);
-  const lease =
-    move.source_lease_id && (await ctx.db.get(move.source_lease_id));
   if (
     auth.userId !== source.owner_user_id ||
     auth.deviceId !== source.owner_device_id ||
     move.phase === "aborting" ||
     source.state !== "ready" ||
-    source.daemon_boot_id !== args.daemon_boot_id ||
-    source.runtime_id !== args.runtime_id ||
+    (!args.parked && source.daemon_boot_id !== args.daemon_boot_id) ||
+    args.run !== source.epoch
+  )
+    throw new ConvexError(
+      "Stopping proof must name the source device, boot and run",
+    );
+  const lease =
+    move.source_lease_id && (await ctx.db.get(move.source_lease_id));
+  if (args.parked) {
+    const registration = await registeredBoot(
+      ctx,
+      source.owner_user_id,
+      source.owner_device_id,
+    );
+    if (
+      registration?.daemon_boot_id !== args.daemon_boot_id ||
+      registration.reconciled_at === undefined ||
+      (source.daemon_boot_id !== args.daemon_boot_id &&
+        !(
+          source.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
+          (await hasOwnedDisposalProof(ctx, source))
+        )) ||
+      (lease && lease.released_at === undefined && lease.expires_at > now)
+    )
+      throw new ConvexError(
+        "A parked source must have a reconciled boot and no live lease",
+      );
+  } else if (
     !lease ||
     lease.binding_id !== source._id ||
     lease.boot !== source.daemon_boot_id ||
     lease.fencing_token !== args.fencing_token ||
-    args.run !== source.epoch
-  )
+    source.runtime_id !== args.runtime_id
+  ) {
     throw new ConvexError(
-      "Stopping proof must name the source device, runtime, boot and recorded lease",
+      "Stopping proof must name the source runtime and recorded lease",
     );
+  }
   if (move.source_stopped_at !== undefined) return "duplicate";
   if (head.active_delivery_attempt_id !== undefined)
     throw new ConvexError("The source must finish its turn before it stops");
-  if (lease.released_at !== undefined || lease.expires_at <= now)
-    throw new ConvexError(
-      "A released or expired lease cannot prove a source stop",
-    );
-  await ctx.db.patch(lease._id, { released_at: now });
-  await clearEventTurn(ctx, source, now, true);
-  await endApprovalRun(ctx, source.conversation_id, "device_move", {
-    runId: fencedApprovalRunId(source.epoch),
-  });
+  if (!args.parked && lease) {
+    if (lease.released_at !== undefined || lease.expires_at <= now)
+      throw new ConvexError(
+        "A released or expired lease cannot prove a source stop",
+      );
+    await ctx.db.patch(lease._id, { released_at: now });
+  }
+  await endExecutionRun(
+    ctx,
+    source.conversation_id,
+    source.epoch,
+    "device_move",
+    now,
+    true,
+  );
   await ctx.db.patch(head._id, {
     device_move: {
       ...move,
@@ -499,7 +529,7 @@ export async function retargetRecordedDeviceMove(
             destination_runner_id: move.replacement.destination_runner_id,
             phase: undefined,
             replacement: undefined,
-            next_epoch: binding.epoch + 1,
+            next_epoch: await nextExecutionEpoch(ctx, head.conversation_id),
           }
         : undefined,
       pending_epoch: undefined,
@@ -549,10 +579,14 @@ export async function abortDeviceMove(
   if (lease && lease.released_at === undefined)
     await ctx.db.patch(lease._id, { released_at: now });
   await ctx.db.patch(source._id, { requires_run_lease: true });
-  await clearEventTurn(ctx, source, now, true);
-  await endApprovalRun(ctx, source.conversation_id, "device_move_aborted", {
-    runId: fencedApprovalRunId(source.epoch),
-  });
+  await endExecutionRun(
+    ctx,
+    source.conversation_id,
+    source.epoch,
+    "device_move_aborted",
+    now,
+    true,
+  );
   await expireMoveSettlement(ctx, head._id, source.epoch, now);
   const done = move.phase === undefined;
   await ctx.db.patch(head._id, {
@@ -660,10 +694,14 @@ export async function activateRecordedDeviceMove(
     move.source_lease_id && (await ctx.db.get(move.source_lease_id));
   if (lease && lease.released_at === undefined)
     await ctx.db.patch(lease._id, { released_at: now });
-  await clearEventTurn(ctx, source, now, true);
-  await endApprovalRun(ctx, source.conversation_id, "device_move", {
-    runId: fencedApprovalRunId(source.epoch),
-  });
+  await endExecutionRun(
+    ctx,
+    source.conversation_id,
+    source.epoch,
+    "device_move",
+    now,
+    true,
+  );
   await ctx.db.patch(source._id, {
     ...(move.forced
       ? {

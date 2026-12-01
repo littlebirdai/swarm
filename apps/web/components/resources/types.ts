@@ -229,4 +229,5 @@ export type ResourceMonitorProps = {
   sampleNotice?: string;
   /** A machine whose offload review opens on arrival (a notification's link). */
   openOffload?: string;
+  openMachine?: string;
 };

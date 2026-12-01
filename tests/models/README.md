@@ -75,6 +75,17 @@ counterexamples from the original bounded checks.
 - **OutboxMove** models unsent work across a storage migration, a crash, a
   rollback, and sign-out. It checks that each action reaches the server at most
   once, under its own account, and eventually arrives or is discarded at sign-out.
+- **OwnedSessionLifecycle** models one owned session across startup, ready
+  publication, kill, close, persistent-anchor kill, resume, restart, repair
+  and restart replay, Escape, prompts, takeovers, idle and memory-pressure
+  parks, crashes, upgrades, boot reconciliation, the stop ladder, device moves,
+  account switches and legacy status writers. It tracks the epoch, the
+  admission epoch, the provider processes the daemon tracks and one orphan
+  process. It checks that no pilot opens while stopped, that two provider
+  processes never run without a warning, that stops settle messages as
+  specified, that no message is stranded on an old epoch, that no prompt or
+  takeover outlives its turn, and that recovery and moves finish
+  (`RecoverableToReady`, `MoveCompletes`).
 - **PromptAnswer** models the path from an answer on a prompt card to the agent.
   It checks that one eligible person can settle the current prompt and that a
   stale answer cannot reach a later prompt.
@@ -166,6 +177,16 @@ checks for the margin and a stale response to a raw renew after reclaim.
 `Renew` requires `~live` in TLC, so the model cannot express renewal during
 live work. The replays do not cover extension of the in-scope deadline or
 suppression of release after an in-scope stale response.
+
+### OwnedSessionLifecycle
+
+Twenty-three traces cover 40 of 40 model actions, and 37 actions drive code.
+Every trace comes from a configuration with every guard on.
+`apps/server/convex/owned-lifecycle-replay.test.ts` replays them on the Convex
+testkit, with a second device for the move, and compares the stop state, the
+epochs, the binding, the lease, the message, the open turn, the prompt, the
+takeover, the restart generation and boot reconciliation after each step.
+Daemon-only actions are listed in `modelOnlyActions`.
 
 ### Delivery
 

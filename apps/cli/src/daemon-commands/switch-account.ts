@@ -1,3 +1,4 @@
+import { ownsProcessExecutionConversation } from "../execution/index.js";
 import { switchFleetTo, fleetStoreDir } from "../ccAccounts.js";
 import { shortId } from "../sessionProcessMatcher.js";
 import { followsCredentialStore } from "../processEnv.js";
@@ -121,6 +122,17 @@ export async function switchAccount(
     const teardownErrors: string[] = [];
     for (const convId of conversationIds) {
       try {
+        if (
+          await daemon.syncServiceRef?.restartOwnedSessionForAccount(
+            convId,
+            sendContinue,
+          )
+        ) {
+          killed++;
+          continue;
+        }
+        if (ownsProcessExecutionConversation(convId))
+          throw new Error("The server could not restart the owned session");
         const out = await killConversationBackends(convId, sessionIds[convId]);
         if (out.error) {
           failedConvIds.add(convId);

@@ -7,6 +7,7 @@ import {
   bindingEvidenceWire,
   executionBinding,
   executionRequestWire,
+  nextExecutionEpoch,
   watchesOwnedInbox,
 } from "./execution-binding.state";
 import {
@@ -24,8 +25,12 @@ function sourceMoveFor(
   bindings: {
     state: string;
     daemonBootMatch: boolean;
-    request: { target: { epoch: number } };
+    request: {
+      target: { epoch: number };
+      requiredCapabilities: readonly string[];
+    };
   }[],
+  reconciledBoot: boolean,
 ) {
   const move = head.device_move;
   if (
@@ -42,7 +47,15 @@ function sourceMoveFor(
   const current = bindings.find(
     ({ request }) => request.target.epoch === move.source_epoch,
   );
-  if (!current?.daemonBootMatch || current.state !== "ready") return undefined;
+  if (
+    current?.state !== "ready" ||
+    (!current.daemonBootMatch &&
+      !(
+        reconciledBoot &&
+        current.request.requiredCapabilities.includes(STEER_BATON_CAPABILITY)
+      ))
+  )
+    return undefined;
   return { moveId: move.move_id, epoch: move.source_epoch };
 }
 
@@ -121,17 +134,11 @@ export async function executionWorkFor(
   ]) {
     const conversationId = head.conversation_id as Id<"conversations">;
     const card = await sessionStartOf(ctx.db, conversationId);
-    if (card?.execution_stopped) continue;
-    if (card?.execution_safety_blocked === undefined) {
-      const conversation = await ctx.db.get(conversationId);
-      if (
-        !conversation ||
-        conversation.execution_stopped ||
-        isConversationSafetyBlocked(conversation)
-      )
-        continue;
-    } else if (card.execution_safety_blocked) {
+    if (!card || card.execution_stopped || card.execution_safety_blocked)
       continue;
+    if (card.execution_safety_blocked === undefined) {
+      const conversation = await ctx.db.get(conversationId);
+      if (!conversation || isConversationSafetyBlocked(conversation)) continue;
     }
     if (head.protocol_version !== args.protocol_version) {
       fail(
@@ -144,9 +151,11 @@ export async function executionWorkFor(
       ? [move.next_epoch]
       : [
           ...new Set(
-            [head.current_epoch, head.pending_epoch].filter(
-              Number.isSafeInteger,
-            ),
+            [
+              head.current_epoch,
+              head.pending_epoch,
+              head.orphan_warning_epoch,
+            ].filter(Number.isSafeInteger),
           ),
         ];
     const bindings = [];
@@ -191,16 +200,50 @@ export async function executionWorkFor(
         binding.state === "ready" ||
         binding.state === "stopped" ||
         binding.state === "quarantined";
+      const needsProof =
+        binding.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
+        currentBoot &&
+        binding.daemon_boot_id === args.daemon_boot_id &&
+        (binding.epoch === head.orphan_warning_epoch ||
+          (binding.epoch === head.current_epoch &&
+            (head.pending_recovery_mint ||
+              (await ctx.db
+                .query("pending_messages")
+                .withIndex("by_conversation_epoch_delivery", (q) =>
+                  q
+                    .eq("conversation_id", conversationId)
+                    .eq("execution_epoch", binding.epoch)
+                    .eq("delivery_status", "pending"),
+                )
+                .filter((q) => q.eq(q.field("status"), "pending"))
+                .first()) !== null))) &&
+        (binding.state === "start-ambiguous" ||
+          (binding.state === "quarantined" &&
+            !binding.pre_ready_disposition &&
+            binding.quarantine_stopped_at === undefined));
+      if (binding.epoch === head.orphan_warning_epoch && !needsProof) continue;
       bindings.push({
         state: binding.state,
         daemonBootMatch: binding.daemon_boot_id === args.daemon_boot_id,
         request: executionRequestWire(binding),
+        ...(needsProof
+          ? {
+              disposal: "needs-proof" as const,
+              operationId: binding.operation_id,
+              suspectedRuntimeId:
+                binding.suspected_runtime_id ?? binding.runtime_id,
+            }
+          : {}),
         ...(hasRuntimeEvidence && !binding.pre_ready_disposition
           ? { binding: bindingEvidenceWire(binding) }
           : {}),
       });
     }
-    const intent = move ? undefined : head.successor_intent;
+    const intent =
+      move ||
+      head.successor_intent?.expected_current_epoch !== head.current_epoch
+        ? undefined
+        : head.successor_intent;
     const pendingIntent =
       intent?.status === "pending" &&
       intent.owner_device_id === device &&
@@ -213,7 +256,7 @@ export async function executionWorkFor(
             request: {
               target: {
                 conversationId: String(head.conversation_id),
-                epoch: intent.expected_current_epoch + 1,
+                epoch: await nextExecutionEpoch(ctx, head.conversation_id),
                 requestedAgent: intent.requested_agent,
                 transport: intent.transport,
                 projectPath: intent.project_path,
@@ -233,7 +276,13 @@ export async function executionWorkFor(
           }
         : undefined;
     const moveSource =
-      move || !boundToDevice ? undefined : sourceMoveFor(head, bindings);
+      move || !boundToDevice
+        ? undefined
+        : sourceMoveFor(
+            head,
+            bindings,
+            currentBoot && boot?.reconciled_at !== undefined,
+          );
     if (bindings.length > 0 || pendingIntent) {
       const watchesInbox = watchesOwnedInbox(
         head,
@@ -273,6 +322,9 @@ export async function executionWorkFor(
                 String(head.conversation_id),
               ),
             }
+          : {}),
+        ...(watchesInbox && head.restart_generation !== undefined
+          ? { restartGeneration: head.restart_generation }
           : {}),
       });
     }

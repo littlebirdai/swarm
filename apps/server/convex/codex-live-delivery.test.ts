@@ -145,13 +145,8 @@ test("the projected execution work feed ignores transcript writes and still trac
         message_uuid: `work-feed-${i}`,
         timestamp: Date.now() + i,
       });
-    const unbackfilled = await recordDocuments(() => listWork(f));
-    expect(unbackfilled.result).toHaveLength(1);
-    expect(unbackfilled.reads.has(f.conversation)).toBe(true);
-
-    await f.t.run(({ db }) => syncSessionStart(db, f.conversation));
     const scoped = await recordDocuments(() => listWork(f));
-    expect(scoped.result).toEqual(unbackfilled.result);
+    expect(scoped.result).toHaveLength(1);
     expect(scoped.reads.has(f.conversation)).toBe(false);
     for (let i = 0; i < 4; i++) {
       const ingest = await recordDocuments(() => insert(i));
@@ -178,7 +173,7 @@ test("the projected execution work feed ignores transcript writes and still trac
           session_error: undefined,
         }),
       );
-      expect(await listWork(f)).toEqual(unbackfilled.result);
+      expect(await listWork(f)).toEqual(scoped.result);
     }
   } finally {
     jest.clearAllTimers();
@@ -186,38 +181,29 @@ test("the projected execution work feed ignores transcript writes and still trac
   }
 });
 
-test.each([
-  ["a missing card", false],
-  ["a legacy card without a safety verdict", true],
-] as const)(
-  "execution work checks conversation safety with %s",
-  async (_label, legacyCard) => {
-    const f = await setupRunLease();
-    if (legacyCard) {
-      await f.t.run(async ({ db }) => {
-        await syncSessionStart(db, f.conversation);
-        const card = await sessionStartOf(db, f.conversation);
-        if (!card) throw new Error("Expected a session card");
-        await db.patch(card._id, { execution_safety_blocked: undefined });
-      });
-    }
-    expect(await listWork(f)).toHaveLength(1);
+test("execution work checks conversation safety with a legacy card without a safety verdict", async () => {
+  const f = await setupRunLease();
+  await f.t.run(async ({ db }) => {
+    const card = await sessionStartOf(db, f.conversation);
+    if (!card) throw new Error("Expected a session card");
+    await db.patch(card._id, { execution_safety_blocked: undefined });
+  });
+  expect(await listWork(f)).toHaveLength(1);
 
-    for (const block of [
-      { pending_api_error_kind: "safety" as const, session_error: undefined },
-      {
-        pending_api_error_kind: undefined,
-        session_error:
-          "Safety stop: This request was blocked by our safety systems.",
-      },
-    ]) {
-      await f.t.run(({ db }) => db.patch(f.conversation, block));
-      const work = await recordDocuments(() => listWork(f));
-      expect(work.result).toEqual([]);
-      expect(work.reads.has(f.conversation)).toBe(true);
-    }
-  },
-);
+  for (const block of [
+    { pending_api_error_kind: "safety" as const, session_error: undefined },
+    {
+      pending_api_error_kind: undefined,
+      session_error:
+        "Safety stop: This request was blocked by our safety systems.",
+    },
+  ]) {
+    await f.t.run(({ db }) => db.patch(f.conversation, block));
+    const work = await recordDocuments(() => listWork(f));
+    expect(work.result).toEqual([]);
+    expect(work.reads.has(f.conversation)).toBe(true);
+  }
+});
 
 async function nextEpochOwnedBinding(
   f: Awaited<ReturnType<typeof setupRunLease>>,

@@ -40,3 +40,21 @@ test("a source stop names the move, the run lease, the boot and the runtime", ()
     edge.parseMoveSourceStoppedResponse({ v: 1, status: "released" }).ok,
   ).toBe(false);
 });
+
+test("a parked source stop omits the runtime and lease", () => {
+  const { runtime, fencing_token, ...scope } = stopped.request;
+  const parked = { ...scope, v: 1, parked: true } as const;
+  expect(edge.parseMoveSourceStoppedRequest(parked)).toEqual({
+    ok: true,
+    value: parked,
+  });
+  for (const mixed of [
+    { ...parked, runtime },
+    { ...parked, fencing_token },
+  ])
+    expectParseError(
+      edge.parseMoveSourceStoppedRequest(mixed),
+      "invalid_value",
+      "$",
+    );
+});

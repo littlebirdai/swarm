@@ -22,7 +22,8 @@ import type {
 } from "@codecast/provider-contract";
 import { CodexPilotDisplay } from "./codex-pilot-display.js";
 import {
-  buildSessionStartedEvent,
+  prepareOwnedPilotEvents,
+  openPilotAdapter,
   ownedProfiles,
   reportOwnedOpenFailure,
   resumeOwnedProvider,
@@ -34,6 +35,7 @@ import {
   OwnedProfileSet,
   ownedOnlyDriver,
   profileOwns,
+  requireOwnedProfile,
   type OwnedRuntimeProfile,
   type RuntimeDriver,
 } from "./driver.js";
@@ -41,6 +43,7 @@ import {
   CodexPilotApprovalHookRefusal,
   CodexPilotDelivery,
   CodexPilotLeaseLost,
+  CodexPilotLeaseBusy,
   deliveryFence,
   readEdge,
 } from "./codex-pilot-delivery.js";
@@ -48,22 +51,24 @@ import { CodexPilotEvents } from "./codex-pilot-events.js";
 import { CodexPilotPromptCards } from "./codex-pilot-prompt-cards.js";
 import {
   PilotErrorClearer,
-  claimOwnedPilotRun,
+  claimPilotWithDeadline,
   closeOwnedPilotSession,
   closePilots,
   createOwnedPilotDriver,
   postOwnedEdgeResponse,
   proveStopOrRelease,
   OwnedPilotLeaseRenewal,
+  makeOwnedLeaseRenewal,
   reportPilotFailure,
   startOwnedPilotSession,
-  writeOwnedPilotEvents,
+  startPilotEventWriter,
   watchStuckOwnedProcess,
 } from "./codex-pilot-cleanup.js";
 import {
   CodexOwnedChildren,
+  createCodexOwnedPilot,
+  OwnedPilotExecution,
   ParkedPilotRegistry,
-  type ParkRecord,
 } from "./codex-owned-children.js";
 import type { ExecutionCoordinator } from "./coordinator.js";
 import type {
@@ -72,21 +77,7 @@ import type {
   RuntimeStartResult,
 } from "./types.js";
 
-export class CodexPilotLeaseBusy extends Error {
-  constructor(readonly retryAfterMs: number) {
-    super("The owned pilot could not claim the run: busy");
-  }
-}
-
-export function createCodexOwnedPilot(
-  options: PilotOptions,
-): CodexOwnedPilot | undefined {
-  if (!options.bearer) {
-    options.log("[owned-codex] pilot requires daemon auth");
-    return;
-  }
-  return new CodexOwnedPilot(undefined, options);
-}
+export { CodexPilotLeaseBusy, createCodexOwnedPilot };
 
 export class CodexOwnedPilot {
   private readonly display = new CodexPilotDisplay();
@@ -117,7 +108,7 @@ export class CodexOwnedPilot {
   );
   private claim?: ClaimGrant;
   private claiming?: Promise<ClaimGrant>;
-  private stopping = false;
+  readonly execution = new OwnedPilotExecution();
   private stopped = false;
   private leases = new OwnedPilotLeaseRenewal();
   private stuckTimer?: ReturnType<typeof setTimeout>;
@@ -125,6 +116,7 @@ export class CodexOwnedPilot {
   private shutDown = false;
   private onConfirmedStop?: (token: string | undefined) => Promise<void>;
   private resumeGeneration = 0;
+  restartGeneration = 0;
   private deliverySequence = 0;
   private parkFailure?: { retryAfterMs?: number };
   private singleClaimOnly = false;
@@ -145,9 +137,9 @@ export class CodexOwnedPilot {
   constructor(
     readonly conversationId: string | undefined,
     private readonly options: PilotOptions,
-    private readonly epoch = 1,
+    readonly epoch = 1,
     private readonly onClose?: (pilot: CodexOwnedPilot) => void,
-    private readonly registry = new ParkedPilotRegistry(),
+    readonly registry = new ParkedPilotRegistry(),
     private readonly isCurrent: () => boolean = () => true,
     private readonly profile?: OwnedRuntimeProfile,
   ) {
@@ -195,30 +187,20 @@ export class CodexOwnedPilot {
   markParkFailure(retryAfterMs?: number): void {
     this.parkFailure = { retryAfterMs };
   }
-  forgetConversation(conversationId: string): void {
-    this.registry.forgetConversation(conversationId);
-  }
-  pruneParkedEpochs(conversationId: string, currentEpoch: number): void {
-    this.registry.pruneOlderEpochs(conversationId, currentEpoch);
-  }
-  parkedRecord(conversationId: string, epoch: number): ParkRecord | undefined {
-    return this.registry.get(conversationId, epoch);
-  }
-  parkedCount(): number {
-    return this.registry.size;
-  }
+  parkedRecord = (id: string, epoch: number) => this.registry.get(id, epoch);
+  parkedCount = () => this.registry.size;
   selects(conversationId: string, epoch = 1): boolean {
     return conversationId === this.conversationId && epoch === this.epoch;
   }
-  get closed(): boolean {
-    return this.stopping;
+  get closed() {
+    return this.execution.closed;
   }
   get claimed(): boolean {
     return this.claim !== undefined;
   }
 
   promptState() {
-    if (this.stopping || !this.claim || !this.session) return;
+    if (this.execution.closed || !this.claim || !this.session) return;
     return { claim: this.claim, session: this.session };
   }
   edgeOptions() {
@@ -241,9 +223,7 @@ export class CodexOwnedPilot {
     );
   }
 
-  ownedAgents(): OwnedAgent[] {
-    return this.profiles.ownedAgents();
-  }
+  ownedAgents = (): OwnedAgent[] => this.profiles.ownedAgents();
 
   gateState(agent: OwnedAgent) {
     return this.profiles.gateState(agent);
@@ -268,37 +248,31 @@ export class CodexOwnedPilot {
     return this.children.acquire(conversationId, epoch, profile);
   }
 
-  private wakePilot(
-    pilot: CodexOwnedPilot,
-    generation: number,
-    deliverySequence: number,
-    singleClaimAttempt?: boolean,
-  ) {
-    if (singleClaimAttempt !== undefined)
-      pilot.singleClaimOnly = singleClaimAttempt;
-    else if (generation > pilot.resumeGeneration) pilot.singleClaimOnly = false;
-    pilot.resumeGeneration = Math.max(pilot.resumeGeneration, generation);
-    pilot.deliverySequence = Math.max(pilot.deliverySequence, deliverySequence);
-    return {
-      kind: "wake" as const,
-      pilot,
-      singleClaimAttempt: pilot.singleClaimOnly,
-    };
+  recordWake(gen: number, seq: number, restart: number, single?: boolean) {
+    if (single !== undefined) this.singleClaimOnly = single;
+    else if (gen > this.resumeGeneration) this.singleClaimOnly = false;
+    this.resumeGeneration = Math.max(this.resumeGeneration, gen);
+    this.restartGeneration = Math.max(this.restartGeneration, restart);
+    this.deliverySequence = Math.max(this.deliverySequence, seq);
+    return this.singleClaimOnly;
   }
 
   resumePilotFor(
     request: EnsureBindingRequest,
     generation = 0,
     deliverySequence = 0,
+    restartGeneration = 0,
   ) {
-    return this.children.resume({
-      request,
+    if (this.stopped || !this.profiles.select(request))
+      return Promise.resolve({ kind: "parked" as const });
+    return this.children.resolveResume(
+      request.target.conversationId,
+      request.target.epoch,
       generation,
       deliverySequence,
-      wake: (pilot, attempt) =>
-        this.wakePilot(pilot, generation, deliverySequence, attempt),
-      acquire: () => this.pilotFor(request),
-    });
+      restartGeneration,
+      () => this.pilotFor(request),
+    );
   }
 
   private pilotOwning(binding: ReadyBinding): CodexOwnedPilot | undefined {
@@ -315,14 +289,23 @@ export class CodexOwnedPilot {
     pilot.sourceMove = { moveId, binding };
     await pilot.close();
   }
+
+  interruptTarget() {
+    return {
+      session: this.session,
+      claim: this.claim,
+      stopping: this.execution.closed,
+      currentTurn: this.delivery.currentTurn(),
+      signal: this.controller.signal,
+    };
+  }
+
+  parkingCandidates = () => this.children.parkingCandidates();
+
   getProcessId(): number | undefined {
     return this.session?.getProcessId?.();
   }
-  getProcessIds(): number[] {
-    const pid = this.session?.getProcessId?.();
-    const children = this.children.processIds();
-    return pid === undefined ? children : [pid, ...children];
-  }
+  getProcessIds = () => this.children.processIds(this.getProcessId());
   owns(binding: ReadyBinding): boolean {
     return (
       this.selects(binding.conversationId, binding.epoch) &&
@@ -332,8 +315,7 @@ export class CodexOwnedPilot {
   }
 
   private get runtime(): OwnedRuntimeProfile {
-    if (!this.profile) throw new Error("Owned pilot has no runtime profile");
-    return this.profile;
+    return requireOwnedProfile(this.profile);
   }
   useReceiptJournal(
     journal: DeliveryReceiptJournal | undefined,
@@ -366,29 +348,24 @@ export class CodexOwnedPilot {
     spec: StartSpec | ResumeSpec,
     env?: Readonly<Record<string, string | undefined>>,
     account?: OwnedAccount,
-  ): Promise<ProviderOwnedSession> {
-    const open = import("./owned-provider.js").then(
-      ({ openOwnedPilotProvider }) =>
-        openOwnedPilotProvider({
-          spec,
-          env,
-          account,
-          runtime: this.runtime,
-          sync: this.options.display.syncService,
-          promptCards: this.promptCards,
-          approval: this.approval,
-          checkpoint: () => this.session?.getCheckpoint(),
-          token: () => this.claim?.fencing_token,
-          retain: (frame) => this.display.retain(frame),
-          receiptJournal: this.delivery.receiptJournal,
-          signal: this.controller.signal,
-        }),
-    );
-    return (this.opening = open.then(({ adapter, session, launch }) => {
+  ) {
+    return (this.opening = openPilotAdapter({
+      spec,
+      env,
+      account,
+      runtime: this.runtime,
+      options: this.options,
+      promptCards: this.promptCards,
+      approval: this.approval,
+      checkpoint: () => this.session?.getCheckpoint(),
+      token: () => this.claim?.fencing_token,
+      retain: (frame) => this.display.retain(frame),
+      receiptJournal: this.delivery.receiptJournal,
+      signal: this.controller.signal,
+    }).then(({ adapter, session, launch }) => {
       this.launch = launch;
       this.adapter = adapter;
-      this.session = session;
-      return session;
+      return (this.session = session);
     }));
   }
   private async start(
@@ -408,7 +385,7 @@ export class CodexOwnedPilot {
     return started.result;
   }
   private resetUnclaimed(): void {
-    if (this.stopping) return;
+    if (this.execution.closed) return;
     this.claiming = undefined;
     this.controller = new AbortController();
     this.leases = new OwnedPilotLeaseRenewal();
@@ -419,11 +396,11 @@ export class CodexOwnedPilot {
     binding: ReadyBinding,
     request: EnsureBindingRequest,
   ): Promise<void> {
-    if (this.stopping || !this.owns(binding)) return Promise.resolve();
+    if (this.execution.closed || !this.owns(binding)) return Promise.resolve();
     return (this.activation ??= this.claimAndRead(binding, request).catch(
       async (error) => {
-        if (this.claim || this.stopping) {
-          if (!this.stopping) {
+        if (this.claim || this.execution.closed) {
+          if (!this.execution.closed) {
             this.markParkFailure(
               error instanceof CodexPilotLeaseBusy
                 ? error.retryAfterMs
@@ -462,22 +439,46 @@ export class CodexOwnedPilot {
     request: EnsureBindingRequest,
   ): Promise<void> {
     const previousClaim = this.claim;
-    const started = performance.now();
-    this.claiming ??= claimOwnedPilotRun(
+    this.claiming ??= claimPilotWithDeadline(
       binding,
-      (op, req, parse) => this.edge(op, req, parse),
-      (retryAfterMs) => new CodexPilotLeaseBusy(retryAfterMs),
-    ).then((claim) => {
-      this.claim = claim;
-      this.leaseDeadline = started + claim.lease_ms;
-      return claim;
-    });
+      this.edge.bind(this),
+      (claim, deadline) => {
+        this.claim = claim;
+        this.leaseDeadline = deadline;
+      },
+    );
     const claim = await this.claiming;
     this.controller.signal.throwIfAborted();
     if (claim.session !== binding.conversationId || claim.run !== binding.epoch)
       throw new Error("Owned Codex lease does not match the binding");
-    if (!previousClaim) this.scheduleRenewal(claim, claim.lease_ms);
+    if (!previousClaim)
+      this.leases.schedule(
+        makeOwnedLeaseRenewal({
+          claim,
+          stopping: () => this.execution.closed,
+          progress: () => this.streamProgress,
+          session: () =>
+            this.deliveryReady && !this.execution.closed
+              ? this.session
+              : undefined,
+          options: this.options,
+          edge: this.edge.bind(this),
+          renewed: (deadline) => {
+            this.leaseDeadline = deadline;
+            this.relay?.update([{ ...deliveryFence(claim), deadline }]);
+          },
+          close: () => {
+            if (!this.deliveryReady && !this.execution.closed)
+              this.markParkFailure();
+            return this.close();
+          },
+        }),
+      );
     const previous = claim.last_event_seq ?? 0;
+    const releaseAccount =
+      await this.options.accountLifecycleGate?.acquireResume(
+        this.runtime.agent,
+      );
     const session = await resumeOwnedProvider({
       runtime: this.runtime,
       binding,
@@ -492,59 +493,54 @@ export class CodexOwnedPilot {
       delivery: this.delivery,
       signal: this.controller.signal,
       open: (spec, env, account) => this.open(spec, env, account),
-    });
+    }).finally(releaseAccount);
     this.provisionalWorktree = undefined;
     if (!session) {
       this.activation = undefined;
       return;
     }
     this.session = session;
-    this.events.prepare(claim);
-    if (previous === 0)
-      await this.events.appendEvent(
-        claim,
-        buildSessionStartedEvent(claim, binding, this.runtime.provider.agent),
-      );
-    await this.events.startWatching();
-    if (previous > 0 && this.options.bearer && session.getPendingPrompts)
-      await this.promptCards.recover(
-        claim.session,
-        this.options.bearer,
-        this.options.display.syncService,
-        session.getPendingPrompts,
-        this.controller.signal,
-      );
+    await prepareOwnedPilotEvents({
+      claim,
+      binding,
+      session,
+      events: this.events,
+      cards: this.promptCards,
+      options: this.options,
+      provider: this.runtime.provider.agent,
+      signal: this.controller.signal,
+    });
     this.controller.signal.throwIfAborted();
     this.promptListener?.();
     const clearError = this.reportedOpenError;
     await this.errorClearer.clear(
       claim.session,
       this.controller.signal,
-      () => !this.stopping && this.isCurrent(),
+      () => !this.execution.closed && this.isCurrent(),
       clearError,
     );
     if (this.reportedOpenError === clearError)
       this.reportedOpenError = undefined;
     this.controller.signal.throwIfAborted();
-    this.eventWriter = writeOwnedPilotEvents({
-      claim,
-      session,
-      binding,
-      model: request.configuration.model,
-      signal: this.controller.signal,
-      options: this.options,
-      events: this.events,
-      delivery: this.delivery,
-      promptCards: this.promptCards,
-      display: this.display,
-      profile: this.runtime,
-      publishDelta: () => this.relay?.publishDelta,
-      onProgress: () => (this.streamProgress += 1),
-      onPromptChange: () => this.promptListener?.(),
-    }).catch((error) => {
-      this.options.log(`[owned-codex] event writer stopped: ${String(error)}`);
-    });
-    void this.eventWriter.then(() => this.close()).catch(() => {});
+    this.eventWriter = startPilotEventWriter(
+      {
+        claim,
+        session,
+        binding,
+        model: request.configuration.model,
+        signal: this.controller.signal,
+        options: this.options,
+        events: this.events,
+        delivery: this.delivery,
+        promptCards: this.promptCards,
+        display: this.display,
+        profile: this.runtime,
+        publishDelta: () => this.relay?.publishDelta,
+        onProgress: () => (this.streamProgress += 1),
+        onPromptChange: () => this.promptListener?.(),
+      },
+      () => this.close(),
+    );
     this.deliveryReady = true;
     this.registry.clear(claim.session, claim.run);
     startOwnedRelayContact(
@@ -557,6 +553,26 @@ export class CodexOwnedPilot {
       () => this.leaseDeadline,
       (relay) => (this.relay = relay),
     );
+  }
+
+  get hasWorkInFlight() {
+    return Boolean(
+      this.draining ||
+      this.delivery.currentTurn() ||
+      this.session?.getPendingPrompts?.().length,
+    );
+  }
+
+  parkIfIdle() {
+    if (
+      !this.claim ||
+      !this.session ||
+      this.execution.closed ||
+      this.sourceMove ||
+      this.hasWorkInFlight
+    )
+      return Promise.resolve(false);
+    return this.close().then(() => true);
   }
 
   deliveryRetryDelayMs(): number | undefined {
@@ -572,7 +588,7 @@ export class CodexOwnedPilot {
     const { session, claim } = this;
     if (
       !this.deliveryReady ||
-      this.stopping ||
+      this.execution.closed ||
       this.sourceMove ||
       !session ||
       !claim ||
@@ -588,9 +604,11 @@ export class CodexOwnedPilot {
         prepareText,
         this.controller.signal,
         sendNew,
+        () => this.execution.restarting || Boolean(this.sourceMove),
       );
       return await this.draining;
     } catch (error) {
+      this.draining = undefined;
       if (error instanceof CodexPilotApprovalHookRefusal) {
         const { publishForeignHookStop } = await import("./owned-provider.js");
         await publishForeignHookStop(
@@ -605,35 +623,9 @@ export class CodexOwnedPilot {
       }
       if (error instanceof CodexPilotLeaseLost) await this.close();
       throw error;
+    } finally {
+      this.draining = undefined;
     }
-  }
-
-  private scheduleRenewal(claim: ClaimGrant, duration: number): void {
-    this.leases.schedule({
-      claim,
-      duration,
-      stopping: () => this.stopping,
-      log: this.options.log,
-      snapshot: () => ({
-        session:
-          this.deliveryReady && !this.stopping ? this.session : undefined,
-        streamProgress: this.streamProgress,
-        display: this.options.display,
-        currentProgress: () => this.streamProgress,
-        edge: (op, req, parse, sig) => this.edge(op, req, parse, sig),
-      }),
-      renewed: (deadline) => {
-        this.leaseDeadline = deadline;
-        this.relay?.update([{ ...deliveryFence(claim), deadline }]);
-      },
-      failed: (error) => {
-        this.options.log(
-          `[owned-codex] lease renewal failed: ${String(error)}`,
-        );
-        if (!this.deliveryReady && !this.stopping) this.markParkFailure();
-        void this.close().catch(() => {});
-      },
-    });
   }
 
   async failResume(
@@ -675,7 +667,7 @@ export class CodexOwnedPilot {
     return this.close();
   }
 
-  close(): Promise<void> {
+  close(reason: "stop" | "restart" = "stop"): Promise<void> {
     if (
       this.stuckMessage &&
       this.session?.processGone &&
@@ -684,15 +676,17 @@ export class CodexOwnedPilot {
       return Promise.reject(
         new Error("Owned session cleanup could not be confirmed"),
       );
-    this.stopping = true;
+    this.execution.apply({ phase: "closing", reason });
     return this.cleanup();
   }
 
   private cleanup(): Promise<void> {
     return (this.closing ??= this.closeOwned().then(
       () => {
-        if (this.stopping) this.onClose?.(this);
-        else this.closing = undefined;
+        if (this.execution.closed) {
+          this.execution.apply({ phase: "closed" });
+          this.onClose?.(this);
+        } else this.closing = undefined;
       },
       (error) => {
         this.closing = undefined;
@@ -712,8 +706,11 @@ export class CodexOwnedPilot {
     this.registry.clearAll();
   }
   private async closeOwned(): Promise<void> {
-    if (this.sourceMove) await this.draining?.catch(() => {});
-    this.controller.abort();
+    if (this.sourceMove || this.execution.restarting) {
+      this.deliveryReady = false;
+      await this.draining?.catch(() => {});
+    }
+    if (!this.execution.restarting) this.controller.abort();
     this.promptListener?.();
     clearTimeout(this.stuckTimer);
     this.errorClearer.cancel();
@@ -737,6 +734,7 @@ export class CodexOwnedPilot {
       promptCards: this.promptCards,
       syncService: this.options.display.syncService,
       delivery: this.delivery,
+      onEventsDrained: () => this.controller.abort(),
       releaseLease: claim
         ? () =>
             proveStopOrRelease({
@@ -759,7 +757,8 @@ export class CodexOwnedPilot {
     }
     if (!stopped) {
       this.session = session;
-      this.stopping = true;
+      this.execution.apply({ phase: "stuck" });
+      this.controller.abort();
       if (this.shutDown) {
         this.leases.stop();
       } else if (

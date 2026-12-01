@@ -34,15 +34,19 @@ import { PILOT_RESUME_BUSY_ERROR } from "./codex-pilot-cleanup.js";
 import {
   OWNED_CODEX_CHILD_SWEEP_MS,
   activeChildKeys,
+  type OwnedInterruptRequest,
 } from "./codex-owned-children.js";
 import {
   drainFencedRuntimeWork,
   handOffToSuccessor,
   prepareOwnedHandoff,
+  DeferredExecutionWakes,
+  proveStoppedRuntime,
   prepareFencedText,
   processExecutionItems,
   readyWorkBindings,
   retireOwnedWorktrees,
+  stopOwnedMoveSource,
   type OwnedLaunchEdge,
 } from "./fenced-handoff.js";
 import { defaultConfigDir } from "../config/configDir.js";
@@ -51,7 +55,6 @@ import {
   parseWork,
   type ExecutionWorkItem,
 } from "./work-feed-parser.js";
-
 export interface DaemonExecutionRuntimeOptions {
   transport: ExecutionConvexTransport;
   ownerDeviceId: string;
@@ -68,17 +71,15 @@ export interface DaemonExecutionRuntimeOptions {
   ownedEdge?: OwnedLaunchEdge;
   reportStuck?: import("./boot-registration.js").OwnedBootRegistrationOptions["reportStuck"];
 }
-
 const maxPilotLeaseRetries = 8;
 const maxPilotLeaseRetryDelayMs = 30_000;
-
 export class DaemonExecutionRuntime {
   readonly daemonBootId: string;
   readonly controlPlane: ConvexExecutionControlPlane;
   readonly coordinator: ExecutionCoordinator;
   readonly drivers: RuntimeDriverRegistry;
   private readonly ownerDeviceId: string;
-  private readonly ownedPilot?: CodexOwnedPilot;
+  readonly ownedPilot?: CodexOwnedPilot;
   private readonly resolveImage?: DaemonExecutionRuntimeOptions["resolveImage"];
   private readonly resolveFile?: DaemonExecutionRuntimeOptions["resolveFile"];
   private readonly onLog: (message: string) => void;
@@ -95,14 +96,13 @@ export class DaemonExecutionRuntime {
   private childSweep?: ReturnType<typeof setInterval>;
   private retirementRetry?: ReturnType<typeof setTimeout>;
   private promptPump?: LazyOwnedPromptPump;
-  private readonly deferredWakes = new Map<
-    string,
-    {
-      timer: ReturnType<typeof setTimeout>;
-      notBeforeMs: number;
-      item: ExecutionWorkItem;
-    }
-  >();
+  private readonly deferredWakes = new DeferredExecutionWakes(
+    () => this.stopped,
+    (item) => {
+      const next = this.workChain.then(() => this.processItems([item]));
+      this.workChain = next.catch((error) => this.onLog(String(error)));
+    },
+  );
   private readonly pilotPolls = new Map<
     string,
     {
@@ -246,6 +246,15 @@ export class DaemonExecutionRuntime {
     }
   }
 
+  parkOwnedConversation(id: string) {
+    const pilot = this.ownedPilot?.children.activeForConversation(id);
+    if (!pilot) return;
+    const poll = this.pilotPolls.get(id);
+    return poll?.awaitingSuccessor
+      ? Promise.resolve(false)
+      : pilot.parkIfIdle();
+  }
+
   async stop(): Promise<void> {
     this.stopped = true;
     this.bootRegistration?.stop();
@@ -263,9 +272,13 @@ export class DaemonExecutionRuntime {
 
   async forgetConversation(conversationId: string): Promise<void> {
     this.stopPilotPoll(conversationId);
-    this.cancelDeferredWake(conversationId);
-    await this.ownedPilot?.children.closeConversation(conversationId);
-    this.ownedPilot?.forgetConversation(conversationId);
+    this.ownedPilot?.registry.forgetConversation(conversationId);
+  }
+
+  interruptConversation(id: string, req: OwnedInterruptRequest) {
+    return (
+      this.ownedPilot?.children.interrupt(id, req) ?? Promise.resolve(null)
+    );
   }
 
   private async applyWorkFeed(value: unknown): Promise<void> {
@@ -275,11 +288,8 @@ export class DaemonExecutionRuntime {
       ?.checkVersions()
       .catch((error) => this.onLog(String(error)));
     const next = this.workChain.then(async () => {
-      await this.processItems(work);
+      await this.syncWork(work);
       if (this.stopped) return;
-      await this.reconcileWork(work).catch((error) =>
-        this.onLog(String(error)),
-      );
       clearTimeout(this.retirementRetry);
       const retired = await retireOwnedWorktrees({
         retirements: pendingWorktreeRetirements,
@@ -300,14 +310,19 @@ export class DaemonExecutionRuntime {
     return next;
   }
 
+  private async syncWork(work: ExecutionWorkItem[]) {
+    await this.reconcileWork(work).catch((error) => this.onLog(String(error)));
+    await this.processItems(work);
+  }
+
   private async reconcileWork(work: ExecutionWorkItem[]): Promise<void> {
     this.activeChildren = activeChildKeys(work);
     const present = new Set(work.map((item) => item.conversationId));
     for (const id of [...this.pilotPolls.keys()])
       if (!present.has(id)) this.stopPilotPoll(id);
     for (const id of [...this.deferredWakes.keys()])
-      if (!present.has(id)) this.cancelDeferredWake(id);
-    await this.ownedPilot?.children.retain(this.activeChildren);
+      if (!present.has(id)) this.deferredWakes.cancel(id);
+    await this.ownedPilot?.children.retain(this.activeChildren, present);
   }
 
   private clearAllTimers(): void {
@@ -315,7 +330,7 @@ export class DaemonExecutionRuntime {
     clearTimeout(this.retirementRetry);
     for (const id of [...this.pilotPolls.keys()]) this.stopPilotPoll(id);
     for (const id of [...this.deferredWakes.keys()])
-      this.cancelDeferredWake(id);
+      this.deferredWakes.cancel(id);
   }
 
   processWorkUpdate(value: unknown): Promise<void> {
@@ -329,7 +344,6 @@ export class DaemonExecutionRuntime {
     this.workChain = next.catch(() => {});
     return next;
   }
-
   private processItems(work: ExecutionWorkItem[]): Promise<void> {
     return processExecutionItems(
       work,
@@ -369,21 +383,45 @@ export class DaemonExecutionRuntime {
 
   private async processItem(item: ExecutionWorkItem): Promise<void> {
     if (this.stopped) return;
-    this.ownedPilot?.pruneParkedEpochs(item.conversationId, item.currentEpoch);
-    const moveSource = item.moveSource;
-    if (moveSource) {
+    this.ownedPilot?.registry.pruneOlderEpochs(
+      item.conversationId,
+      item.currentEpoch,
+    );
+    const proof = item.bindings.find(
+      ({ disposal }) => disposal === "needs-proof",
+    );
+    if (proof) {
+      const confirmed = await proveStoppedRuntime({
+        work: proof,
+        pilot: this.ownedPilot,
+        controlPlane: this.controlPlane,
+        edge: this.bootOptions.ownedEdge,
+      });
+      if (!confirmed) this.deferredWakes.schedule(item, Date.now() + 1_000);
+      return;
+    }
+    if (item.moveSource) {
       this.stopPilotPoll(item.conversationId);
-      this.cancelDeferredWake(item.conversationId);
-      const source = item.bindings.find(
-        ({ binding }) => binding?.epoch === moveSource.epoch,
-      )?.binding;
-      if (source)
-        await this.ownedPilot?.stopSourceForMove(source, moveSource.moveId);
+      await stopOwnedMoveSource(
+        item,
+        this.ownedPilot,
+        this.bootOptions.ownedEdge,
+        this.daemonBootId,
+      );
       return;
     }
     const deferred = this.deferredWakes.get(item.conversationId);
     if (deferred && deferred.item.currentEpoch < item.currentEpoch) {
-      this.cancelDeferredWake(item.conversationId);
+      this.deferredWakes.cancel(item.conversationId);
+    }
+    if (
+      this.ownedPilot?.children.hasOlderChild(
+        item.conversationId,
+        item.currentEpoch,
+      )
+    ) {
+      this.deferredWakes.schedule(item, Date.now() + 1_000);
+      return;
     }
     const handoff = await prepareOwnedHandoff({
       item,
@@ -395,10 +433,9 @@ export class DaemonExecutionRuntime {
       stopPolling: () => this.stopPilotPoll(item.conversationId),
     });
     if (handoff?.kind === "wait") {
-      this.scheduleDeferredWake(item, Date.now() + 1_000);
+      this.deferredWakes.schedule(item, Date.now() + 1_000);
       return;
     }
-    const stoppedPredecessor = handoff?.binding;
     const successorFromIntent = item.pendingIntent
       ? await this.coordinator.ensureBinding(item.pendingIntent.request)
       : undefined;
@@ -408,7 +445,7 @@ export class DaemonExecutionRuntime {
       item,
       coordinator: this.coordinator,
       bootId: this.daemonBootId,
-      stoppedPredecessor,
+      stoppedPredecessor: handoff?.binding,
       stopped: () => this.stopped,
       log: this.onLog,
     });
@@ -422,6 +459,11 @@ export class DaemonExecutionRuntime {
     }
 
     const current = ready.get(item.currentEpoch);
+    if (current?.state === "ready" && current.binding.epoch > 1)
+      await this.journal.pruneSteerRuns(
+        item.conversationId,
+        current.binding.epoch,
+      );
     const currentOwned =
       current !== undefined && isOwnedBinding(current.binding);
     const pendingEpoch =
@@ -433,7 +475,7 @@ export class DaemonExecutionRuntime {
     if (current?.state !== "ready") {
       this.stopPilotPoll(item.conversationId);
       if (!(current && successor && policy)) {
-        this.ownedPilot?.forgetConversation(item.conversationId);
+        this.ownedPilot?.registry.forgetConversation(item.conversationId);
       }
     }
 
@@ -443,16 +485,17 @@ export class DaemonExecutionRuntime {
             current.request,
             item.resumeGeneration,
             item.nextDeliverySequence,
+            item.restartGeneration,
           )
         : undefined;
     if (this.stopped) return;
     if (wake?.kind === "defer") {
-      this.scheduleDeferredWake(item, wake.notBeforeMs);
+      this.deferredWakes.schedule(item, wake.notBeforeMs);
     }
     const pilot = wake?.kind === "wake" ? wake.pilot : undefined;
     if (current?.state === "ready" && pilot?.owns(current.binding)) {
       const { conversationId } = current.binding;
-      this.cancelDeferredWake(conversationId);
+      this.deferredWakes.cancel(conversationId);
       const awaitingSuccessor = Boolean(successor && policy);
       const sendNew = !awaitingSuccessor || policy === "drain-current";
       const generation = item.resumeGeneration ?? 0;
@@ -562,7 +605,7 @@ export class DaemonExecutionRuntime {
         );
         throw error;
       }
-      this.ownedPilot?.pruneParkedEpochs(
+      this.ownedPilot?.registry.pruneOlderEpochs(
         item.conversationId,
         successor.binding.epoch,
       );
@@ -571,7 +614,7 @@ export class DaemonExecutionRuntime {
         staleDeferred &&
         staleDeferred.item.currentEpoch < successor.binding.epoch
       ) {
-        this.cancelDeferredWake(item.conversationId);
+        this.deferredWakes.cancel(item.conversationId);
       }
       if (successor.state === "ready" && !isOwnedBinding(successor.binding)) {
         await this.drainLegacy(successor.binding, successor.request);
@@ -581,50 +624,6 @@ export class DaemonExecutionRuntime {
     if (current?.state !== "ready") return;
     if (currentOwned) return;
     await this.drainLegacy(current.binding, current.request);
-  }
-
-  private cancelDeferredWake(conversationId: string): void {
-    const wake = this.deferredWakes.get(conversationId);
-    if (!wake) return;
-    clearTimeout(wake.timer);
-    this.deferredWakes.delete(conversationId);
-  }
-
-  private scheduleDeferredWake(
-    item: ExecutionWorkItem,
-    notBeforeMs: number,
-  ): void {
-    if (this.stopped) return;
-    const existing = this.deferredWakes.get(item.conversationId);
-    if (existing) {
-      existing.item = item;
-      if (existing.notBeforeMs === notBeforeMs) return;
-      clearTimeout(existing.timer);
-      this.deferredWakes.delete(item.conversationId);
-    }
-    const delayMs = Math.max(0, notBeforeMs - Date.now());
-    const entry = {
-      notBeforeMs,
-      item,
-      timer: setTimeout(() => {
-        if (this.stopped) return;
-        if (this.deferredWakes.get(item.conversationId) !== entry) return;
-        this.deferredWakes.delete(item.conversationId);
-        const next = this.workChain.then(async () => {
-          if (this.stopped) return;
-          try {
-            await this.processItem(entry.item);
-          } catch (error) {
-            this.onLog(
-              `[owned-codex] work failed for ${entry.item.conversationId}: ${String(error)}`,
-            );
-          }
-        });
-        this.workChain = next.catch(() => {});
-      }, delayMs),
-    };
-    entry.timer.unref();
-    this.deferredWakes.set(item.conversationId, entry);
   }
 
   private clearPilotPollTimer(
@@ -639,7 +638,7 @@ export class DaemonExecutionRuntime {
     const poll = this.pilotPolls.get(conversationId);
     if (poll) this.clearPilotPollTimer(poll);
     this.pilotPolls.delete(conversationId);
-    this.cancelDeferredWake(conversationId);
+    this.deferredWakes.cancel(conversationId);
   }
 
   private schedulePilotLeaseRetry(

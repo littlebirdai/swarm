@@ -109,6 +109,7 @@ export function fixture(
   let failOpen = false;
   let claimStartPause: { started(): void; resume: Promise<void> } | undefined;
   let renewal: Promise<void> | undefined;
+  const renewalRequests: Array<{ stopping?: boolean }> = [];
   const statuses: string[] = [];
   const currentSessionErrors = new Map<string, string>();
   const setSessionErrorCalls: Array<{
@@ -467,6 +468,7 @@ export function fixture(
           );
         }
         if (operation === "renew") {
+          renewalRequests.push(body);
           if (renewal) {
             await renewal;
             return Response.json({ v: 1, status: "stale" });
@@ -649,6 +651,7 @@ export function fixture(
     currentSessionError: (conversationId: string) =>
       currentSessionErrors.get(conversationId),
     setSessionErrorCalls,
+    renewalRequests,
     setResumedTurn: (turnId?: string) => {
       resumedTurn = turnId;
     },

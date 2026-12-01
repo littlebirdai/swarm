@@ -33,14 +33,14 @@ const baseline = {
   status: "active",
 };
 const legacy = {
-  complete: { counts: [8, 5, 10], state: { status: "completed" } },
-  activate: { counts: [8, 5, 9] },
+  complete: { counts: [9, 6, 12], state: { status: "completed" } },
+  activate: { counts: [9, 6, 11] },
   kill: {
-    counts: [26, 12, 38],
+    counts: [27, 13, 40],
     state: { commands: ["kill_session"], killed: true, status: "completed" },
   },
   "hide kill": {
-    counts: [35, 16, 46],
+    counts: [39, 18, 50],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -49,17 +49,17 @@ const legacy = {
     },
   },
   close: {
-    counts: [17, 9, 26],
+    counts: [21, 11, 30],
     state: { closed: true, dismissed: true, commands: ["kill_session"] },
   },
   stash: { counts: [16, 9, 21], state: { stashed: true, childStashed: true } },
-  restore: { counts: [8, 5, 12], state: { status: "completed" } },
+  restore: { counts: [9, 6, 14], state: { status: "completed" } },
   "web restore": {
-    counts: [17, 9, 18],
+    counts: [20, 10, 22],
     state: { stashed: true, status: "completed" },
   },
   retire: {
-    counts: [35, 16, 53],
+    counts: [39, 18, 57],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -67,13 +67,13 @@ const legacy = {
       status: "completed",
     },
   },
-  "blocked pin": { counts: [16, 8, 17] },
+  "blocked pin": { counts: [17, 9, 19] },
   restart: {
-    counts: [9, 7, 13],
+    counts: [10, 8, 15],
     state: { commands: ["kill_session", "resume_session"] },
   },
   "restart twin": {
-    counts: [9, 7, 13],
+    counts: [10, 8, 15],
     state: { commands: ["kill_session", "resume_session"] },
   },
   "restart ghost": {

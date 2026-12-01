@@ -297,6 +297,20 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     throw new Error("Invalid boot registration reply");
   }
 
+  async confirmAmbiguousStartStopped(
+    request: EnsureBindingRequest,
+    operationId: string,
+  ) {
+    return this.transport.executionControlMutation("disposePreReadyBinding", {
+      ...startFenceWire(request),
+      operation_id: operationId,
+      expected_state: "start-ambiguous",
+      inspection: "proven-no-effect",
+      evidence:
+        "Owned process and worktree records have no live runtime for this epoch",
+    });
+  }
+
   async claimStart(request: ClaimStartRequest): Promise<StartClaimResult> {
     return parseStartClaim(
       await this.transport.executionControlMutation("claimExecutionStart", {
@@ -308,7 +322,9 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
     );
   }
 
-  async publishReady(binding: ReadyBinding): Promise<{ accepted: boolean }> {
+  async publishReady(
+    binding: ReadyBinding,
+  ): Promise<{ accepted: boolean; reason?: string }> {
     const result = record(
       await this.transport.executionControlMutation("publishReadyBinding", {
         conversation_id: binding.conversationId,
@@ -334,7 +350,10 @@ export class ConvexExecutionControlPlane implements ExecutionControlPlane {
       );
     }
     if (result.binding !== undefined) parseReadyBinding(result.binding);
-    return { accepted: result.accepted };
+    return {
+      accepted: result.accepted,
+      ...(typeof result.reason === "string" ? { reason: result.reason } : {}),
+    };
   }
 
   async publishStartFailedBeforeEffect(input: {

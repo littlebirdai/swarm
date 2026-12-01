@@ -15,6 +15,16 @@ function parseState(label: string): ModelState {
         const match = /^\/\\ (\w+) = (.+)$/.exec(line);
         if (!match) throw new Error(`Unexpected TLC state field: ${line}`);
         const [, key, value] = match;
+        if (/^\{[\d, ]*\}$/.test(value)) {
+          return [
+            key,
+            value
+              .slice(1, -1)
+              .split(",")
+              .filter((item) => item.trim() !== "")
+              .map(Number),
+          ];
+        }
         if (key === "mine") {
           const workers = /^\[w1 \|-> (\d+), w2 \|-> (\d+)\]$/.exec(value);
           if (!workers) throw new Error(`Unexpected Lease workers: ${value}`);

@@ -1,3 +1,4 @@
+import { isConversationExecutionStopped } from "./lib/sessionStarts";
 import { findClaim } from "./lib/claims";
 import { bindingHasBatonCapability } from "./lib/edge/baton-capabilities.rules";
 import { TAKEOVER_FENCE_CAPABILITY } from "@codecast/edge-contract";
@@ -35,13 +36,17 @@ export const steerClaimState = query({
     if (!standing) return null;
     const now = Date.now();
     const run = await readBrowserSteerContext(ctx, conversation, now);
-    if (!run || isConversationSafetyBlocked(conversation)) return null;
+    if (
+      isConversationSafetyBlocked(conversation) ||
+      (!run && !isConversationExecutionStopped(conversation))
+    )
+      return null;
     const owner = steerOwner(conversation) === viewer;
     const canSend = atLeast(standing.rung, "drive");
-    const takeover = run.takeover?.state === "pending" ? run.takeover : null;
-    const holder = run.holder ?? takeover?.previous_holder;
+    const takeover = run?.takeover?.state === "pending" ? run.takeover : null;
+    const holder = run?.holder ?? takeover?.previous_holder;
     const person = holder ? await ctx.db.get(holder) : null;
-    const active = run.head.active_delivery_attempt_id
+    const active = run?.head.active_delivery_attempt_id
       ? await ctx.db.get(run.head.active_delivery_attempt_id)
       : null;
     const activeMessage = active ? await ctx.db.get(active.message_id) : null;
@@ -54,34 +59,38 @@ export const steerClaimState = query({
       _id: conversation_id,
       viewer,
       owner,
-      turn: run.address,
+      turn: run?.address ?? null,
       holder: holder
         ? { id: holder, name: person?.name?.trim() || "Collaborator" }
         : null,
-      baton_token: run.batonToken,
+      baton_token: run?.batonToken ?? null,
       delivery,
       takeover_pending: !!takeover,
       fence_id: owner && !takeover?.handed_out ? (takeover?.id ?? null) : null,
       can_take_over:
         owner &&
-        !!run.address &&
+        !!run?.address &&
         bindingHasBatonCapability(run.binding, TAKEOVER_FENCE_CAPABILITY) ===
           true,
       can_send: canSend,
       can_steer:
         canSend &&
-        !!run.address &&
+        !!run?.address &&
         !!run.projection.open_turn?.starter &&
         !takeover &&
         (holder === viewer || (!holder && !active)),
-      fresh_for_ms: Math.max(
-        0,
-        Math.min(
-          run.lease.expires_at,
-          run.holderExpiresAt ?? run.lease.expires_at,
-        ) - now,
-      ),
-      queue: await steerQueue(ctx, run, viewer),
+      fresh_for_ms: run
+        ? Math.max(
+            0,
+            Math.min(
+              run.lease.expires_at,
+              run.holderExpiresAt ?? run.lease.expires_at,
+            ) - now,
+          )
+        : 0,
+      queue: run
+        ? await steerQueue(ctx, run, viewer)
+        : { items: [], more: false, others_waiting: false },
     };
   },
 });

@@ -189,6 +189,7 @@ export const DATA_SCOPE = {
   forcedMoveOptions: "entity",
   managedSessions: "viewer",
   machineResources: "viewer",
+  ownedRecoveryWarnings: "entity",
   migrationCandidates: "viewer",
   migrationBatches: "viewer",
   moveRehearsals: "viewer",

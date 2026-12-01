@@ -1,3 +1,4 @@
+import { conversationEventTables } from "./schema/conversation-events.tables";
 import { defineSchema } from "convex/server";
 import { authTables } from "@convex-dev/auth/server";
 import { capabilityTables, teamKitTables } from "./capabilitiesSchema";
@@ -89,10 +90,7 @@ import {
   clientStateTables,
   counterAndSyncLogTables,
 } from "./schema/sync.tables";
-import {
-  sessionDeliveryTables,
-  conversationEventTables,
-} from "./schema/session-delivery.tables";
+import { sessionDeliveryTables } from "./schema/session-delivery.tables";
 import {
   managedSessionTables,
   sessionStartTables,

@@ -173,8 +173,14 @@ export function createEffectAdapter(
         Effect.flatMap(ProviderAdapter, (adapter) => adapter.observe(spec)),
         signal,
       ),
-    start: ({ session, run, afterSeq, cwd, fencing_token, options }, signal) =>
-      open({ session, run, afterSeq, cwd, fencing_token, options }, signal),
+    start: (
+      { session, run, afterSeq, cwd, fencing_token, options, turnFloor },
+      signal,
+    ) =>
+      open(
+        { session, run, afterSeq, cwd, fencing_token, options, turnFloor },
+        signal,
+      ),
     resume: open,
     dispose: () => (disposing ??= facade.dispose()),
   };

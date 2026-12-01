@@ -17,6 +17,7 @@ const flag = process.argv.find((arg) => /^--(session-id|resume)=/u.test(arg));
 if (!directory || !flag) process.exit(2);
 const [mode, launched] = flag.slice(2).split("=") as [string, string];
 let sessionId = launched;
+let openTurnUuid: string | null = null;
 
 appendFileSync(
   join(directory, "launches"),
@@ -68,8 +69,22 @@ createInterface({ input: process.stdin }).on("line", (line) => {
           process.env.FAKE_CLAUDE_VERSION ??
           "2.1.319",
       });
-    if (frame.request.subtype === "interrupt")
-      return reply(frame.request_id, { still_queued: [] });
+    if (frame.request.subtype === "interrupt") {
+      appendFileSync(join(directory!, "interrupts"), line + "\n");
+      reply(frame.request_id, { still_queued: [] });
+      if (openTurnUuid) {
+        const uuid = openTurnUuid;
+        openTurnUuid = null;
+        scoped({
+          type: "result",
+          subtype: "error_during_execution",
+          is_error: true,
+          result: "interrupted",
+          user_message_uuids: [uuid],
+        });
+      }
+      return;
+    }
     return reply(frame.request_id, {});
   }
   if (frame.type === "control_response") {
@@ -110,6 +125,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     return;
   }
   if (text.startsWith("ask:")) {
+    openTurnUuid = frame.uuid;
     send({
       type: "control_request",
       request_id: "ask-1",

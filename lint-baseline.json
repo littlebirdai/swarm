@@ -8707,7 +8707,7 @@
     "swarm/no-comments": 14
   },
   "apps/server/convex/cleanup.ts": {
-    "swarm/no-comments": 211
+    "swarm/no-comments": 209
   },
   "apps/server/convex/cliAuth.registration.test.ts": {
     "swarm/no-comments": 11
@@ -9373,7 +9373,7 @@
     "swarm/no-comments": 24
   },
   "apps/server/convex/executionBindings.ts": {
-    "swarm/no-comments": 18
+    "swarm/no-comments": 10
   },
   "apps/server/convex/expectations.test.ts": {
     "swarm/no-comments": 18
@@ -9963,6 +9963,9 @@
   "apps/server/convex/lib/decisionVerdict.ts": {
     "swarm/no-comments": 12
   },
+  "apps/server/convex/lib/delete-conversation.state.ts": {
+    "swarm/no-comments": 2
+  },
   "apps/server/convex/lib/deletedSessions.ts": {
     "swarm/no-comments": 3
   },
@@ -10021,10 +10024,10 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/lib/execution-daemon.state.ts": {
-    "swarm/no-comments": 15
+    "swarm/no-comments": 9
   },
   "apps/server/convex/lib/execution-delivery.attempts.ts": {
-    "swarm/no-comments": 10
+    "swarm/no-comments": 8
   },
   "apps/server/convex/lib/expectationsApply.ts": {
     "swarm/no-comments": 11
@@ -10352,6 +10355,9 @@
   },
   "apps/server/convex/lib/originatorChain.ts": {
     "swarm/no-comments": 25
+  },
+  "apps/server/convex/lib/owned-epoch.state.ts": {
+    "swarm/no-comments": 10
   },
   "apps/server/convex/lib/ownerDevice.ts": {
     "swarm/no-comments": 1
@@ -11982,6 +11988,9 @@
   "apps/server/convex/schema/chat.tables.ts": {
     "swarm/no-comments": 271
   },
+  "apps/server/convex/schema/conversation-events.tables.ts": {
+    "swarm/no-comments": 5
+  },
   "apps/server/convex/schema/conversation-fields.tables.ts": {
     "swarm/no-comments": 205
   },
@@ -12040,7 +12049,7 @@
     "swarm/no-comments": 157
   },
   "apps/server/convex/schema/session-delivery.tables.ts": {
-    "swarm/no-comments": 105
+    "swarm/no-comments": 100
   },
   "apps/server/convex/schema/session-inbox.tables.ts": {
     "swarm/no-comments": 68

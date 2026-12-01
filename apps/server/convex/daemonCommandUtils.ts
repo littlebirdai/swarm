@@ -1,3 +1,7 @@
+import {
+  currentOwnedBinding,
+  ownedLiveTurn,
+} from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -242,25 +246,31 @@ export async function enqueueHibernateSession(
   ctx: DbCtx,
   conv: Pick<
     Doc<"conversations">,
-    "_id" | "user_id" | "session_id" | "owner_device_id"
+    | "_id"
+    | "user_id"
+    | "session_id"
+    | "owner_device_id"
+    | "execution_protocol_state"
   >,
   requestId?: string,
 ): Promise<{ deduplicated: boolean; command_id: Id<"daemon_commands"> }> {
   if (requestId !== undefined) validateSessionCommandRequestId(requestId);
-  if (!conv.session_id || !conv.owner_device_id)
+  const owned = await currentOwnedBinding(ctx, conv);
+  if (!conv.owner_device_id || (!owned && !conv.session_id))
     throw new Error("Session has no confirmed owning device");
-  const managed = await ctx.db
-    .query("managed_sessions")
-    .withIndex("by_conversation_id", (q: any) =>
-      q.eq("conversation_id", conv._id),
+  if (!owned) {
+    const managed = await ctx.db
+      .query("managed_sessions")
+      .withIndex("by_conversation_id", (q: any) =>
+        q.eq("conversation_id", conv._id),
+      )
+      .first();
+    if (
+      !managed ||
+      managed.session_id !== conv.session_id ||
+      managed.user_id !== conv.user_id
     )
-    .first();
-  if (
-    !managed ||
-    managed.session_id !== conv.session_id ||
-    managed.user_id !== conv.user_id
-  ) {
-    throw new Error("Managed session identity changed or is unavailable");
+      throw new Error("Managed session identity changed or is unavailable");
   }
   if (requestId !== undefined) {
     const existing = await findSessionCommandByRequest(
@@ -345,6 +355,7 @@ export async function insertEscapeCommand(
   conv: Doc<"conversations">,
   args: { pressed_at?: number; request_id?: string; release_queued?: boolean },
 ): Promise<void> {
+  const owned = await ownedLiveTurn(ctx, conv, Date.now());
   await ctx.db.insert("daemon_commands", {
     user_id: conv.user_id,
     command: "escape",
@@ -354,6 +365,13 @@ export async function insertEscapeCommand(
       conversation_id: conv._id,
       ...(args.pressed_at !== undefined ? { pressed_at: args.pressed_at } : {}),
       ...(args.release_queued ? { release_queued: true } : {}),
+      ...(owned
+        ? {
+            run: owned.run,
+            fencing_token: owned.fencingToken,
+            turn: owned.turn?.id ?? null,
+          }
+        : {}),
     }),
     created_at: Date.now(),
   });
@@ -374,6 +392,22 @@ export async function stopAndSendForUser(
   requestId?: string,
 ): Promise<{ interrupted: boolean }> {
   const conv = await requireSessionCommandTarget(ctx, userId, conversationId);
+  const owned = await ownedLiveTurn(ctx, conv, Date.now());
+  if (owned) {
+    await enqueuePendingMessage(ctx, conv, userId, {
+      content,
+      client_id: clientId,
+      human: true,
+      queue: owned.turn !== null,
+    });
+    if (!owned.turn) return { interrupted: false };
+    await insertEscapeCommand(ctx, conv, {
+      pressed_at: pressedAt,
+      request_id: requestId,
+      release_queued: true,
+    });
+    return { interrupted: true };
+  }
   await enqueuePendingMessage(ctx, conv, userId, {
     content,
     client_id: clientId,
@@ -462,16 +496,16 @@ export async function resumeConversationSession(
     return { reparked: true };
   }
 
-  if (!conversation.session_id) {
-    throw new Error("No session ID on this conversation");
-  }
-
   if (await requestOwnedResume(ctx, conversation)) {
     if (isClosedSession(conversation))
       await patchConversationLifecycle(ctx, conversationId, {
         inbox_dismissed_at: undefined,
       });
     return { deduplicated: true };
+  }
+
+  if (!conversation.session_id) {
+    throw new Error("No session ID on this conversation");
   }
 
   // Skip resume for fresh 0-message sessions. The inline new-session flow

@@ -1,3 +1,7 @@
+import { currentOwnedBinding } from "./owned-live-turn.rules";
+import { assertActiveRunLease, loadRunLeaseClaim } from "./edge/runLease";
+import { assertReadyFence, verifyAttemptFence } from "./delivery-fence.rules";
+import { isConversationExecutionStopped } from "./sessionStarts";
 import {
   type DbCtx,
   requireOwnedConversation,
@@ -18,11 +22,7 @@ import {
   blockDeliveryAsAmbiguous,
 } from "./delivery-slot.state";
 import { fail, requireNonEmpty } from "./execution-binding.validators";
-import {
-  assertMoveSettlement,
-  requireNoDeviceMove,
-} from "./edge/device-move.state";
-import { assertActiveRunLease } from "./edge/runLease";
+import { requireNoDeviceMove } from "./edge/device-move.state";
 import type { Doc, Id } from "../_generated/dataModel";
 import { isConversationSafetyBlocked } from "../conversationSafety";
 import { findClaim } from "./claims";
@@ -37,37 +37,7 @@ import {
   type FinalDeliveryReceipt,
   finalDeliveryReceipt,
 } from "./edge/final-delivery.receipt";
-
-export async function assertReadyFence(
-  ctx: DbCtx,
-  head: any,
-  binding: any,
-  fence: ReadyBindingFence & { now: number },
-): Promise<void> {
-  if (
-    head.protocol_state !== "fenced" ||
-    head.current_epoch !== fence.executionEpoch
-  ) {
-    fail("EXECUTION_EPOCH_FENCE_MISMATCH", "delivery epoch is not current");
-  }
-  if (
-    !binding ||
-    binding.state !== "ready" ||
-    binding.epoch !== fence.executionEpoch ||
-    binding.configuration_revision !== fence.configurationRevision ||
-    binding.applied_configuration_revision !== fence.configurationRevision ||
-    binding.owner_device_id !== fence.ownerDeviceId ||
-    binding.daemon_boot_id !== fence.daemonBootId ||
-    binding.runtime_id !== fence.runtimeId ||
-    binding.requested_agent !== binding.actual_agent
-  ) {
-    fail(
-      "DELIVERY_BINDING_FENCE_MISMATCH",
-      "ready binding does not match epoch, configuration, owner device, daemon boot, runtime, or agent",
-    );
-  }
-  await assertActiveRunLease(ctx, binding, fence.fencingToken, fence.now);
-}
+import { settleBeforeEffectOrCancel } from "./execution-delivery-kill.state";
 
 async function claimedSteerRefusal(
   ctx: DbCtx,
@@ -132,6 +102,15 @@ export async function claimNextDeliveryInDb(
   if (!head)
     fail("EXECUTION_HEAD_MISSING", "conversation has no execution head");
   await assertReadyFence(ctx, head, binding, args);
+  if (binding.claim_id) {
+    const lease = await loadRunLeaseClaim(
+      ctx,
+      args.conversationId,
+      binding.claim_id,
+    );
+    if ((lease?.restart_generation ?? 0) !== (head.restart_generation ?? 0))
+      return { state: "busy", reason: "restarting" };
+  }
 
   if (head.active_delivery_attempt_id !== undefined) {
     const activeAttempt = await ctx.db.get(head.active_delivery_attempt_id);
@@ -189,6 +168,13 @@ export async function claimNextDeliveryInDb(
       state: "busy" as const,
       attemptId: String(head.active_delivery_attempt_id),
       activeState: head.active_delivery_state,
+      ...(activeAttempt?.state === "ambiguous" &&
+      activeAttempt.execution_epoch < args.executionEpoch
+        ? {
+            reason: "ambiguous-predecessor",
+            messageId: String(activeAttempt.message_id),
+          }
+        : {}),
     };
   }
 
@@ -354,60 +340,21 @@ export async function rejectHeadDeliveryInDb(
   return { rejected: true };
 }
 
-export async function verifyAttemptFence(
-  ctx: DbCtx,
-  userId: Id<"users">,
-  fence: PermitFence & { now: number },
-  expectedAttemptStates: readonly string[],
-  mode?: "settle",
-): Promise<{
-  conversation: any;
-  head: any;
-  binding: any;
-  message: any;
-  attempt: any;
-}> {
-  const conversation = await requireOwnedConversation(
-    ctx,
-    fence.conversationId,
-    userId,
-  );
-  const [head, binding, message, attempt] = await Promise.all([
-    executionHead(ctx, fence.conversationId),
-    executionBinding(ctx, fence.conversationId, fence.executionEpoch),
-    ctx.db.get(fence.messageId),
-    ctx.db.get(fence.attemptId),
-  ]);
-  if (!head || !message || !attempt) {
-    fail("DELIVERY_PERMIT_NOT_FOUND", "head, message, or attempt is missing");
-  }
-  if (mode === "settle") await assertMoveSettlement(ctx, head, attempt, fence);
-  else requireNoDeviceMove(head);
-  await assertReadyFence(ctx, head, binding, fence);
-  const exact =
-    attemptMatchesFence(attempt, fence, userId) &&
-    String(head.active_delivery_attempt_id) === String(fence.attemptId) &&
-    String(message.active_delivery_attempt_id) === String(fence.attemptId) &&
-    message.delivery_id === fence.deliveryId &&
-    message.client_id === fence.deliveryId &&
-    message.conversation_sequence === fence.conversationSequence &&
-    message.execution_epoch === fence.executionEpoch;
-  if (!exact)
-    fail(
-      "DELIVERY_PERMIT_FENCE_MISMATCH",
-      "permit no longer owns the exact durable slot",
-    );
-  if (!expectedAttemptStates.includes(attempt.state)) {
-    fail("DELIVERY_ATTEMPT_STATE_MISMATCH", `attempt is ${attempt.state}`);
-  }
-  return { conversation, head, binding, message, attempt };
-}
-
 export async function startDeliveryInDb(
   ctx: DbCtx,
   userId: Id<"users">,
   fence: PermitFence & { now: number },
 ): Promise<any> {
+  const target = await requireOwnedConversation(
+    ctx,
+    fence.conversationId,
+    userId,
+  );
+  if (
+    isConversationExecutionStopped(target) &&
+    (await currentOwnedBinding(ctx, target))
+  )
+    fail("EXECUTION_CONVERSATION_STOPPED", "conversation execution is stopped");
   const { conversation, head, binding, message, attempt } =
     await verifyAttemptFence(ctx, userId, fence, [
       "claimed",
@@ -491,7 +438,7 @@ export async function releaseClaimBeforeEffectInDb(
     requireNoDeviceMove(await executionHead(ctx, fence.conversationId));
     return { retryable: true, deliveryId: existingAttempt.delivery_id };
   }
-  const { head, message, attempt } = await verifyAttemptFence(
+  const { conversation, head, message, attempt } = await verifyAttemptFence(
     ctx,
     userId,
     fence,
@@ -506,12 +453,22 @@ export async function releaseClaimBeforeEffectInDb(
       "only a claim that never crossed delivery-started can be safely released",
     );
   }
-  await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
-    failure_code: "CLAIM_RELEASED_BEFORE_EFFECT",
-    failure_message: fence.reason,
-    resolution_evidence: fence.evidence,
-    completed_at: fence.now,
-  });
+  const result = await settleBeforeEffectOrCancel(
+    ctx,
+    { conversation, head, message, attempt },
+    {
+      failure_code: "CLAIM_RELEASED_BEFORE_EFFECT",
+      failure_message: fence.reason,
+      resolution_evidence: fence.evidence,
+      completed_at: fence.now,
+    },
+  );
+  if (result === "cancelled")
+    return {
+      retryable: false,
+      deliveryId: message.delivery_id,
+      outcome: "failed",
+    };
   return { retryable: true, deliveryId: message.delivery_id };
 }
 
@@ -647,7 +604,7 @@ export async function failDeliveryBeforeEffectInDb(
     requireNoDeviceMove(await executionHead(ctx, fence.conversationId));
     return { retryable: true, deliveryId: existingAttempt.delivery_id };
   }
-  const { head, message, attempt } = await verifyAttemptFence(
+  const { conversation, head, message, attempt } = await verifyAttemptFence(
     ctx,
     userId,
     fence,
@@ -660,13 +617,21 @@ export async function failDeliveryBeforeEffectInDb(
   ) {
     fail("DELIVERY_ATTEMPT_STATE_MISMATCH", "delivery was not durably started");
   }
-  await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
-    failure_code: fence.failureCode,
-    failure_message: fence.failureMessage,
-    completed_at: fence.now,
-  });
-  // Deliberately do not advance next_nonterminal_sequence: the same deliveryId
-  // and sequence are retryable only because the driver proved no effect.
+  const result = await settleBeforeEffectOrCancel(
+    ctx,
+    { conversation, head, message, attempt },
+    {
+      failure_code: fence.failureCode,
+      failure_message: fence.failureMessage,
+      completed_at: fence.now,
+    },
+  );
+  if (result === "cancelled")
+    return {
+      retryable: false,
+      deliveryId: message.delivery_id,
+      outcome: "failed",
+    };
   return { retryable: true, deliveryId: message.delivery_id };
 }
 
@@ -734,12 +699,12 @@ export async function resolveAmbiguousDeliveryInDb(
     fence.resolution !== "abandoned-ambiguous"
       ? ["ambiguous", "delivery-started"]
       : ["ambiguous"];
-  const { head, message, attempt } = await verifyAttemptFence(
+  const { conversation, head, message, attempt } = await verifyAttemptFence(
     ctx,
     userId,
     fence,
     states,
-    "settle",
+    fence.fencingToken === undefined ? "resolve" : "settle",
   );
   if (
     head.active_delivery_state !== attempt.state ||
@@ -756,11 +721,17 @@ export async function resolveAmbiguousDeliveryInDb(
         "DELIVERY_ATTEMPT_STATE_MISMATCH",
         "An ambiguous steer requires an explicit resend",
       );
-    await requeueDeliveryBeforeEffect(ctx, head._id, message, attempt._id, {
-      resolution_evidence: fence.resolutionEvidence,
-      completed_at: fence.now,
-    });
-    return { state: "pending" };
+    const result = await settleBeforeEffectOrCancel(
+      ctx,
+      { conversation, head, message, attempt },
+      {
+        resolution_evidence: fence.resolutionEvidence,
+        completed_at: fence.now,
+      },
+    );
+    if (result === "requeued" && head.current_epoch > fence.executionEpoch)
+      await ctx.db.patch(message._id, { execution_epoch: head.current_epoch });
+    return { state: result === "cancelled" ? "rejected" : "pending" };
   }
   const state = fence.resolution;
   await finishTerminalDelivery(ctx, head, message, attempt, {
@@ -771,3 +742,5 @@ export async function resolveAmbiguousDeliveryInDb(
   });
   return { state };
 }
+
+export { assertReadyFence, verifyAttemptFence };

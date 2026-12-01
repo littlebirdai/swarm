@@ -30,6 +30,7 @@ import {
 
 export type FencedRuntimeHost = {
   transport: ExecutionConvexTransport;
+  accountLifecycleGate?: PilotOptions["accountLifecycleGate"];
   ownerDeviceId: string;
   configDir: string;
   siteUrl: string;
@@ -77,6 +78,7 @@ export async function startFencedExecutionRuntime(
 }> {
   const ownedPilot = createCodexOwnedPilot({
     siteUrl: host.siteUrl,
+    accountLifecycleGate: host.accountLifecycleGate,
     bearer: host.bearer,
     command: host.codexCommand,
     permissions: host.codexPermissions,
@@ -210,7 +212,10 @@ export async function startFencedExecutionRuntime(
         AbortSignal.timeout(10_000),
       );
       const result = (await response.json()) as { status?: string };
-      if (!response.ok || result.status !== "recorded")
+      if (
+        !response.ok ||
+        (result.status !== "recorded" && result.status !== "duplicate")
+      )
         throw new Error(`Edge ${operation} did not confirm the request`);
     },
     processLockDirectory: path.join(host.configDir, "execution-processes"),

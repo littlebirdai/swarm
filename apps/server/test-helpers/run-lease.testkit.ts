@@ -5,6 +5,7 @@ import {
   claimNextDeliveryInDb,
   EXECUTION_PROTOCOL_CAPABILITIES,
 } from "../convex/executionBindings";
+import { syncSessionStart } from "../convex/lib/sessionStarts";
 import { serverTest } from "./database.testkit";
 import { fixtureRows } from "./rows.testkit";
 
@@ -45,6 +46,7 @@ export async function setupRunLease(limits?: Parameters<typeof serverTest>[0]) {
         execution_protocol_state: "fenced",
         owner_device_id: machine,
       });
+      await syncSessionStart(db, conversation);
       const head = await db.insert("conversation_execution_heads", {
         conversation_id: conversation,
         owner_user_id: owner,

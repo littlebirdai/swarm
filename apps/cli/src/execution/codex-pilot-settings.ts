@@ -76,6 +76,7 @@ export type CodexPilotInstructions = (
 ) => Promise<{ text: string } | undefined>;
 
 export type PilotOptions = {
+  accountLifecycleGate?: import("../accountLifecycleGate.js").AccountLifecycleGate;
   siteUrl: string;
   bearer: string | undefined;
   command: () => readonly [string, ...string[]];
@@ -636,7 +637,7 @@ export async function syncOwnedWorktreeLocation(
 }
 
 export function buildSessionStartedEvent(
-  claim: Pick<ClaimGrant, "session" | "run">,
+  claim: Pick<ClaimGrant, "session" | "run" | "base_event_seq">,
   binding: Pick<ReadyBinding, "ownerDeviceId">,
   provider: string,
 ): CanonicalEvent {
@@ -644,7 +645,7 @@ export function buildSessionStartedEvent(
     v: EDGE_PROTOCOL_VERSION,
     session: claim.session,
     run: claim.run,
-    seq: 1,
+    seq: (claim.base_event_seq ?? 0) + 1,
     at: Date.now(),
     source: "provider",
     turn: null,
@@ -689,6 +690,7 @@ export async function resumeOwnedProvider(input: {
 }): Promise<ProviderOwnedSession | undefined> {
   const { runtime, binding, request, claim, previous, delivery, signal } =
     input;
+  signal.throwIfAborted();
   const reopen = await runtime.reopen(
     binding,
     request,
@@ -718,7 +720,7 @@ export async function resumeOwnedProvider(input: {
       "Owned Codex requires durable delivery receipt and steer journals",
     );
   if (input.provisionalSession) {
-    if (previous !== 0)
+    if (previous !== (claim.base_event_seq ?? 0))
       throw new Error("Fresh owned Codex binding already has events");
     if ((await input.provisionalSession.close()).status !== "closed")
       throw new Error("Could not close the provisional owned Codex session");
@@ -738,7 +740,7 @@ export async function resumeOwnedProvider(input: {
         run: claim.run,
         fencing_token: claim.fencing_token,
         cwd: reopen.cwd ?? request.target.projectPath,
-        afterSeq: Math.max(previous, 1),
+        afterSeq: Math.max(previous, (claim.base_event_seq ?? 0) + 1),
         options: reopen.options,
       },
       inDoubtDeliveryIds,
@@ -749,3 +751,46 @@ export async function resumeOwnedProvider(input: {
 }
 
 type OwnedReopenEnv = Awaited<ReturnType<OwnedRuntimeProfile["reopen"]>>["env"];
+
+export async function prepareOwnedPilotEvents(input: {
+  claim: ClaimGrant;
+  binding: ReadyBinding;
+  session: ProviderOwnedSession;
+  events: import("./codex-pilot-events.js").CodexPilotEvents;
+  cards: import("./codex-pilot-prompt-cards.js").CodexPilotPromptCards;
+  options: PilotOptions;
+  provider: string;
+  signal: AbortSignal;
+}) {
+  const { claim, binding, session, events, cards, options, provider, signal } =
+    input;
+  const fresh = (claim.last_event_seq ?? 0) === (claim.base_event_seq ?? 0);
+  events.prepare(claim);
+  if (fresh)
+    await events.appendEvent(
+      claim,
+      buildSessionStartedEvent(claim, binding, provider),
+    );
+  await events.startWatching();
+  if (!fresh && options.bearer && session.getPendingPrompts)
+    await cards.recover(
+      claim.session,
+      options.bearer,
+      options.display.syncService,
+      session.getPendingPrompts,
+      signal,
+    );
+}
+
+export async function openPilotAdapter(
+  input: Omit<
+    Parameters<typeof import("./owned-provider.js").openOwnedPilotProvider>[0],
+    "sync"
+  > & { options: PilotOptions },
+) {
+  const { openOwnedPilotProvider } = await import("./owned-provider.js");
+  return openOwnedPilotProvider({
+    ...input,
+    sync: input.options.display.syncService,
+  });
+}

@@ -1,3 +1,5 @@
+import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
+import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { hasDeliverableMessage } from "./lib/closeAside";
 import { noteWriteCause } from "./lifecycleEvents";
@@ -155,6 +157,7 @@ export const markSessionCompleted = mutation({
     if (!convId) return;
     const conv = await ctx.db.get(convId);
     if (!conv || conv.user_id !== userId) return;
+    if (await currentOwnedBinding(ctx, conv)) return;
     // Anchors never auto-complete. This guard covers every reaping path that
     // routes through markSessionCompleted (the daemon watchdog, the SessionEnd
     // hook, daemon kill teardown). The direct-patch kill paths carry their own
@@ -201,6 +204,7 @@ export const markSessionActive = mutation({
     if (!convId) return;
     const conv = await ctx.db.get(convId);
     if (!conv || conv.user_id !== userId) return;
+    if (await currentOwnedBinding(ctx, conv)) return;
     if (conv.status === "completed") {
       await patchConversationLifecycle(ctx, convId, { status: "active" });
     }
@@ -259,7 +263,17 @@ export const getConversationLifecycle = query({
           : null;
     }
     if (!conv || conv.user_id !== userId) return null;
+    const head =
+      conv.execution_protocol_state === "fenced"
+        ? await executionHead(ctx, conv._id)
+        : null;
+    const warned =
+      head?.orphan_warning_epoch === undefined
+        ? null
+        : await executionBinding(ctx, conv._id, head.orphan_warning_epoch);
     return {
+      orphan_warning_epoch: head?.orphan_warning_epoch as number | undefined,
+      orphan_warning_device_id: warned?.owner_device_id as string | undefined,
       status: conv.status,
       inbox_killed_at: conv.inbox_killed_at ?? null,
       inbox_stashed_at: conv.inbox_stashed_at ?? null,

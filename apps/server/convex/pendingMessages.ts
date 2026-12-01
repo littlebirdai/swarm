@@ -695,13 +695,16 @@ export async function enqueuePendingMessage(
   // This is the sole insertion choke point for every producer. Legacy rows are
   // unchanged. Fenced rows require a caller-stable client_id, receive their
   // server sequence/epoch here, and use that same id as delivery_id end-to-end.
+  if (
+    conversation.execution_protocol_state === "fenced" &&
+    !fields.observed_turn
+  )
+    await requestOwnedResume(ctx, conversation, { send: true });
   const fenced = await allocateFencedDeliveryMetadata(
     ctx,
     conversation,
     fields.client_id,
   );
-
-  if (fenced) await requestOwnedResume(ctx, conversation, true);
 
   const messageId = await insertEnqueuedPendingMessage(ctx, {
     conversationId: conversation._id,
@@ -782,6 +785,7 @@ export async function enqueuePendingMessage(
       ? { inbox_stashed_at: undefined }
       : {}),
     ...(conversation.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+    ...(conversation.execution_stopped ? { execution_stopped: undefined } : {}),
     ...(!machineWake && !fields.quiet && conversation.inbox_snoozed_until
       ? { inbox_snoozed_until: undefined }
       : {}),

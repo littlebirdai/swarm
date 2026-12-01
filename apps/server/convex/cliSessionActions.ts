@@ -1,4 +1,8 @@
+import { verifyDeviceApiToken } from "@platform/auth/convex";
+import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
+import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
+import { isClosedSession } from "@codecast/inbox/closedSession";
 import { noteWriteCause } from "./lifecycleEvents";
 import { mutation, query, type MutationCtx } from "./functions";
 import { v } from "convex/values";
@@ -26,6 +30,7 @@ import { checkConversationAccess } from "./privacy";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
 import {
   enqueueKillAndResume,
+  killConversation,
   resolveCommandableSession,
   sessionCommandResult,
 } from "./lib/sessionRestartHelpers";
@@ -49,6 +54,7 @@ async function resurfaceHiddenSession(
   ctx: MutationCtx,
   conv: Doc<"conversations">,
   userId: Id<"users">,
+  opts?: { keepStopped?: boolean },
 ): Promise<{ wasHidden: boolean; rearmed: number }> {
   const wasHidden = !!(
     conv.inbox_dismissed_at ||
@@ -57,10 +63,18 @@ async function resurfaceHiddenSession(
   );
   if (!wasHidden) return { wasHidden: false, rearmed: 0 };
 
+  const wasStopped = !!(conv.inbox_killed_at || isClosedSession(conv));
   await patchConversationLifecycle(ctx, conv._id, {
     inbox_dismissed_at: undefined,
     inbox_stashed_at: undefined,
     inbox_killed_at: undefined,
+    ...(opts?.keepStopped && wasStopped
+      ? conv.persistent
+        ? { execution_stopped: true }
+        : conv.status !== "completed"
+          ? { status: "completed" as const }
+          : {}
+      : {}),
   });
   // The un-kill mirror (same as the web restore path in dispatch): bring back
   // the schedules the kill canceled, stamped tasks only. Scan the runner's,
@@ -173,6 +187,7 @@ export const cliSetSessionVisibility = mutation({
         ctx,
         conv,
         userId,
+        { keepStopped: true },
       );
       return {
         ok: true as const,
@@ -542,5 +557,35 @@ export const cliRenameSession = mutation({
       title,
       previous_title: previous,
     };
+  },
+});
+
+export const restartOwnedSessionForAccount = mutation({
+  args: {
+    conversation_id: v.id("conversations"),
+    api_token: v.string(),
+    send_continue: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const auth = await verifyDeviceApiToken(ctx, args.api_token);
+    const conversation = await ctx.db.get(args.conversation_id);
+    if (
+      !auth ||
+      !conversation ||
+      conversation.user_id !== auth.userId ||
+      conversation.owner_device_id !== auth.deviceId
+    )
+      return false;
+    const owned = await currentOwnedBinding(ctx, conversation);
+    if (owned?.binding.requested_agent !== "claude") return false;
+    if (args.send_continue)
+      await killConversation(
+        ctx,
+        auth.userId,
+        { conversation_id: conversation._id },
+        { keepWorkspace: true, cause: "switch_account" },
+      );
+    else await requestOwnedResume(ctx, conversation, { restart: true });
+    return true;
   },
 });

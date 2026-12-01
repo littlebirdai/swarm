@@ -90,7 +90,7 @@ export const openAcp = Effect.fn("acp.open")(function* (
   let checkpoint = "checkpoint" in spec ? spec.checkpoint : undefined;
   let seq = spec.afterSeq;
   const { retain, getUnknownPayloadCount } = rawFrames(options, spec);
-  let turnNumber = 0;
+  let turnNumber = spec.turnFloor ?? ("checkpoint" in spec ? spec.afterSeq : 0);
   let turn: Turn | undefined;
   let sessionClosed = false;
   let runtimeEnded = false;

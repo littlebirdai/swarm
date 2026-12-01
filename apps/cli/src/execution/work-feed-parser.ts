@@ -167,6 +167,9 @@ function parseEnsureRequest(value: unknown): EnsureBindingRequest {
 
 export interface BindingWork {
   state: string;
+  disposal?: "needs-proof";
+  operationId?: string;
+  suspectedRuntimeId?: string;
   daemonBootMatch: boolean;
   request: EnsureBindingRequest;
   binding?: ReadyBinding;
@@ -176,6 +179,7 @@ export interface ExecutionWorkItem {
   conversationId: string;
   currentEpoch: number;
   resumeGeneration?: number;
+  restartGeneration?: number;
   nextDeliverySequence?: number;
   pendingPromptAnswerId?: string;
   pendingEpoch?: number;
@@ -208,6 +212,12 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
       const state = string(binding.state, "binding state");
       return {
         state,
+        disposal: optionalEnum(binding.disposal, "disposal", ["needs-proof"]),
+        operationId: optionalString(binding.operationId, "operation id"),
+        suspectedRuntimeId: optionalString(
+          binding.suspectedRuntimeId,
+          "suspected runtime id",
+        ),
         daemonBootMatch: binding.daemonBootMatch,
         request: parseEnsureRequest(binding.request),
         ...(binding.binding === undefined
@@ -259,6 +269,14 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
             resumeGeneration: integer(
               item.resumeGeneration,
               "resume generation",
+            ),
+          }),
+      ...(item.restartGeneration === undefined
+        ? {}
+        : {
+            restartGeneration: integer(
+              item.restartGeneration,
+              "restart generation",
             ),
           }),
       ...(item.nextDeliverySequence === undefined

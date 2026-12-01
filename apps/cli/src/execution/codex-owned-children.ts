@@ -1,8 +1,87 @@
+import type { PilotOptions } from "./codex-pilot-settings.js";
+import type { ClaimGrant } from "@codecast/edge-client";
+import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+import { decideEscape, type EscapeSkipReason } from "../escapeInterrupt.js";
 import { OwnedOpenError } from "./codex-pilot-settings.js";
-import type { EnsureBindingRequest } from "./types.js";
-import type { CodexOwnedPilot } from "./codex-owned-pilot.js";
+import { CodexOwnedPilot } from "./codex-owned-pilot.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
 import type { ExecutionWorkItem } from "./work-feed-parser.js";
+
+export type OwnedInterruptRequest = {
+  readonly pressedAt?: number | null;
+  readonly lastInjectedAt?: number | null;
+  readonly run?: number;
+  readonly fencingToken?: string | null;
+  readonly turn?: string | null;
+};
+
+export type OwnedInterruptOutcome =
+  | { readonly status: "interrupted"; readonly turn: string }
+  | { readonly status: "no_active_turn" }
+  | { readonly status: "stale_turn" }
+  | { readonly status: "skip"; readonly reason: EscapeSkipReason }
+  | { readonly status: "error"; readonly message: string };
+
+export async function interruptOwnedPilotSession(
+  target: {
+    readonly session?: ProviderOwnedSession;
+    readonly claim?: ClaimGrant;
+    readonly stopping: boolean;
+    readonly currentTurn: {
+      readonly turn: string;
+      readonly startedAt: number;
+    } | null;
+    readonly signal: AbortSignal;
+  },
+  request: OwnedInterruptRequest,
+): Promise<OwnedInterruptOutcome> {
+  const { session, claim, stopping, currentTurn, signal } = target;
+  if (request.turn === null) return { status: "no_active_turn" };
+  if (!session || !claim || stopping) return { status: "no_active_turn" };
+  if (request.run !== undefined && request.run !== claim.run)
+    return { status: "stale_turn" };
+  if (
+    request.fencingToken !== undefined &&
+    request.fencingToken !== claim.fencing_token
+  )
+    return { status: "stale_turn" };
+  const now = Date.now();
+  if (request.turn !== undefined) {
+    const ageVerdict = decideEscape({
+      pressedAt: request.pressedAt,
+      now,
+      lastInjectedAt: null,
+      turnActive: true,
+    });
+    if (ageVerdict.action === "skip")
+      return { status: "skip", reason: ageVerdict.reason };
+    if (!currentTurn || currentTurn.turn !== request.turn)
+      return { status: "stale_turn" };
+  } else {
+    return { status: "no_active_turn" };
+  }
+  const targetTurn = request.turn;
+  const outcome = await session.interrupt(
+    {
+      expected: {
+        run: claim.run,
+        fencing_token: claim.fencing_token,
+        turn: targetTurn,
+      },
+    },
+    signal,
+  );
+  if (outcome.status === "applied")
+    return { status: "interrupted", turn: targetTurn };
+  if (outcome.status === "stale") return { status: "stale_turn" };
+  if (outcome.status === "closed") return { status: "no_active_turn" };
+  if (outcome.status === "unsupported")
+    return {
+      status: "error",
+      message: `Owned session does not support interrupt (${outcome.requires})`,
+    };
+  return { status: "error", message: outcome.message };
+}
 
 export const OWNED_CODEX_CHILD_SWEEP_MS = 5 * 60_000;
 export const ownedChildKey = (conversationId: string, epoch: number) =>
@@ -16,7 +95,7 @@ export function activeChildKeys(
   const keys = new Set<string>();
   for (const item of work) {
     for (const work of item.bindings)
-      if (!ENDED_BINDING_STATES.has(work.state))
+      if (!work.disposal && !ENDED_BINDING_STATES.has(work.state))
         keys.add(ownedChildKey(item.conversationId, work.request.target.epoch));
     if (item.pendingIntent)
       keys.add(
@@ -48,6 +127,98 @@ export class CodexOwnedChildren {
 
   get(conversationId: string, epoch: number): CodexOwnedPilot | undefined {
     return this.children.get(ownedChildKey(conversationId, epoch));
+  }
+
+  activeForConversation(conversationId: string): CodexOwnedPilot | undefined {
+    let best: CodexOwnedPilot | undefined;
+    for (const child of this.children.values()) {
+      if (child.conversationId !== conversationId || child.closed) continue;
+      if (!best || child.epoch > best.epoch) best = child;
+    }
+    return best;
+  }
+
+  interrupt(
+    conversationId: string,
+    request: OwnedInterruptRequest,
+  ): Promise<OwnedInterruptOutcome | null> {
+    const child = this.activeForConversation(conversationId);
+    return child
+      ? interruptOwnedPilotSession(child.interruptTarget(), request)
+      : Promise.resolve(null);
+  }
+
+  async resolveResume(
+    conversationId: string,
+    epoch: number,
+    generation: number,
+    deliverySequence: number,
+    restartGeneration: number,
+    spawn: () => CodexOwnedPilot | undefined,
+  ): Promise<
+    | { kind: "parked" }
+    | { kind: "defer"; notBeforeMs: number }
+    | { kind: "wake"; pilot: CodexOwnedPilot; singleClaimAttempt: boolean }
+  > {
+    const existing = this.get(conversationId, epoch);
+    let singleClaimAttempt: boolean | undefined;
+    let pilot: CodexOwnedPilot | undefined;
+    if (existing) {
+      if (
+        !existing.closed &&
+        (!existing.claimed || restartGeneration <= existing.restartGeneration)
+      ) {
+        pilot = existing;
+      } else if (
+        existing.closed &&
+        generation <= existing.parkState.resumeGeneration &&
+        deliverySequence <= existing.parkState.deliverySequence
+      ) {
+        return { kind: "parked" };
+      } else {
+        const restarting =
+          !existing.closed && restartGeneration > existing.restartGeneration;
+        try {
+          await existing.close(restarting ? "restart" : "stop");
+        } catch (error) {
+          if (!existing.execution.stuck) throw error;
+          return { kind: "defer", notBeforeMs: Date.now() + 1_000 };
+        }
+        if (this.isStopped()) return { kind: "parked" };
+        if (restarting) singleClaimAttempt = false;
+      }
+    }
+    if (!pilot) {
+      if (singleClaimAttempt === undefined) {
+        const decision = this.registry.wakeDecision(
+          conversationId,
+          epoch,
+          generation,
+          deliverySequence,
+          Date.now(),
+        );
+        if (decision.kind !== "wake") return decision;
+        singleClaimAttempt = decision.singleClaimAttempt;
+      }
+      pilot = spawn();
+      if (!pilot) return { kind: "parked" };
+    }
+    return {
+      kind: "wake",
+      pilot,
+      singleClaimAttempt: pilot.recordWake(
+        generation,
+        deliverySequence,
+        restartGeneration,
+        singleClaimAttempt,
+      ),
+    };
+  }
+
+  hasOlderChild(id: string, epoch: number) {
+    return [...this.children.values()].some(
+      (child) => child.conversationId === id && child.epoch < epoch,
+    );
   }
 
   values(): IterableIterator<CodexOwnedPilot> {
@@ -103,12 +274,19 @@ export class CodexOwnedChildren {
     return child;
   }
 
-  async retain(active: ReadonlySet<string>): Promise<void> {
-    await Promise.all(
-      [...this.children]
-        .filter(([key]) => !active.has(key))
-        .map(([, child]) => child.close()),
-    );
+  async retain(
+    active: ReadonlySet<string>,
+    present?: ReadonlySet<string>,
+  ): Promise<void> {
+    try {
+      await Promise.all(
+        [...this.children]
+          .filter(([key]) => !active.has(key))
+          .map(([, child]) => child.close()),
+      );
+    } finally {
+      if (present) this.registry.retainConversations(present);
+    }
   }
 
   async closeConversation(conversationId: string): Promise<void> {
@@ -125,50 +303,26 @@ export class CodexOwnedChildren {
     if (child && !child.claimed) await child.close();
   }
 
-  async resume<T>(input: {
-    request: EnsureBindingRequest;
-    generation: number;
-    deliverySequence: number;
-    wake: (pilot: CodexOwnedPilot, singleClaim?: boolean) => T;
-    acquire: () => CodexOwnedPilot | undefined;
-  }): Promise<{ kind: "parked" } | { kind: "defer"; notBeforeMs: number } | T> {
-    if (this.isStopped()) return { kind: "parked" };
-    const { conversationId, epoch } = input.request.target;
-    const existing = this.get(conversationId, epoch);
-    if (existing) {
-      if (!existing.closed) return input.wake(existing);
-      if (
-        input.generation <= existing.parkState.resumeGeneration &&
-        input.deliverySequence <= existing.parkState.deliverySequence
-      )
-        return { kind: "parked" };
-      await existing.close();
-      if (this.isStopped()) return { kind: "parked" };
-    }
-    const decision = this.registry.wakeDecision(
-      conversationId,
-      epoch,
-      input.generation,
-      input.deliverySequence,
-      Date.now(),
-    );
-    if (decision.kind !== "wake") return decision;
-    const pilot = input.acquire();
-    return pilot
-      ? input.wake(pilot, decision.singleClaimAttempt)
-      : { kind: "parked" };
-  }
-
   ownsThread(threadId: string): boolean {
     return [...this.children.values()].some((pilot) =>
       pilot.ownsThread(threadId),
     );
   }
 
-  processIds(): number[] {
-    return [...this.children.values()].flatMap((pilot) =>
+  parkingCandidates() {
+    return [...this.children.values()].flatMap((child) => {
+      const pid = child.getProcessId();
+      return child.conversationId && pid
+        ? [{ id: child.conversationId, pid, park: () => child.parkIfIdle() }]
+        : [];
+    });
+  }
+
+  processIds(parentPid?: number): number[] {
+    const childPids = [...this.children.values()].flatMap((pilot) =>
       pilot.getProcessIds(),
     );
+    return parentPid === undefined ? childPids : [parentPid, ...childPids];
   }
 }
 
@@ -208,6 +362,17 @@ export class ParkedPilotRegistry {
 
   get(conversationId: string, epoch: number): ParkRecord | undefined {
     return this.parked.get(parkKey(conversationId, epoch));
+  }
+
+  hasConversation(id: string) {
+    return [...this.parked.values()].some(
+      (record) => record.conversationId === id,
+    );
+  }
+
+  retainConversations(present: ReadonlySet<string>) {
+    for (const [key, record] of this.parked)
+      if (!present.has(record.conversationId)) this.parked.delete(key);
   }
 
   private put(key: string, record: ParkRecord): void {
@@ -337,3 +502,51 @@ const defaultMaxParkEntries = 1024;
 const maxParkBackoffMs = 5 * 60_000;
 
 const baseParkBackoffMs = 2_000;
+
+export function createCodexOwnedPilot(
+  options: PilotOptions,
+): CodexOwnedPilot | undefined {
+  if (!options.bearer) {
+    options.log("[owned-codex] pilot requires daemon auth");
+    return;
+  }
+  return new CodexOwnedPilot(undefined, options);
+}
+
+export type OwnedPilotExecutionState =
+  | { phase: "open" }
+  | { phase: "closing" | "stuck" | "closed"; reason: "stop" | "restart" };
+
+export type OwnedPilotExecutionEvent =
+  | { phase: "closing"; reason: "stop" | "restart" }
+  | { phase: "stuck" | "closed" };
+
+export function transitionOwnedPilotExecution(
+  state: OwnedPilotExecutionState,
+  event: OwnedPilotExecutionEvent,
+): OwnedPilotExecutionState {
+  if (state.phase === "closed") return state;
+  if (state.phase === "open") {
+    if (event.phase === "closing") return event;
+    return event.phase === "stuck" ? { phase: "stuck", reason: "stop" } : state;
+  }
+  return event.phase === "closing"
+    ? state
+    : { phase: event.phase, reason: state.reason };
+}
+
+export class OwnedPilotExecution {
+  private state: OwnedPilotExecutionState = { phase: "open" };
+  get closed() {
+    return this.state.phase !== "open";
+  }
+  get stuck() {
+    return this.state.phase === "stuck";
+  }
+  get restarting() {
+    return this.state.phase !== "open" && this.state.reason === "restart";
+  }
+  apply(event: OwnedPilotExecutionEvent) {
+    this.state = transitionOwnedPilotExecution(this.state, event);
+  }
+}

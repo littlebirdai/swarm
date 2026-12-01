@@ -14,6 +14,8 @@ import {
   destinationDevice as device,
   moveActivationFixture as fixture,
 } from "../test-helpers/move-activation.testkit";
+import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
+import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { api, internal } from "./_generated/api";
 
 beforeEach(() => {
@@ -95,9 +97,7 @@ test("killing an owned conversation during a device move queues its source workt
     conversation_id: f.conversation,
     mark_completed: true,
   });
-  expect((await f.read()).head?.device_move?.move_id).toBe(
-    move.address.move_id,
-  );
+  expect((await f.read()).head?.device_move).toBeUndefined();
   await f.t.run(async ({ db }) => {
     expect(await db.get(f.conversation)).toMatchObject({
       execution_stopped: true,
@@ -112,6 +112,39 @@ test("killing an owned conversation during a device move queues its source workt
       }),
     ]);
     expect(await db.query("daemon_commands").collect()).toEqual([]);
+  });
+});
+
+test("a destination finishing startup after an owned stop receives a clean stop refusal", async () => {
+  const f = await fixture();
+  const token = await f.lease();
+  const move = await f.record();
+  await move.prepare();
+  await move.stop(token);
+  expect(await move.begin()).toMatchObject({ state: "claimed" });
+  expect((await f.read()).destination?.state).toBe("starting");
+  await f.t.run(async ({ db }) => {
+    const binding = (await db.get(f.binding))!;
+    await db.patch(f.binding, {
+      required_capabilities: [
+        ...binding.required_capabilities,
+        STEER_BATON_CAPABILITY,
+      ],
+    });
+  });
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+
+  expect(await move.ready()).toEqual({
+    accepted: false,
+    reason: "conversation-stopped",
+  });
+  expect((await f.read()).destination).toBeNull();
+  expect((await f.read()).head).toMatchObject({
+    current_epoch: 1,
+    admission_epoch: 1,
   });
 });
 
@@ -520,4 +553,52 @@ test("a recorded step-one move can acquire its identity without resetting settle
   });
   expect((await f.record()).address.move_id).toBe(upgraded.address.move_id);
   expect(await upgraded.prepare()).toEqual({ epoch: 2 });
+});
+
+test("a reconciled replacement daemon can prove an owned parked move source", async () => {
+  const f = await fixture();
+  const registerSource = (bootId: string) =>
+    registerFixtureBoot(f.t, {
+      api_token: f.sourceBearer,
+      owner_device_id: machine,
+      daemon_boot_id: bootId,
+      owned_agents: ["codex"],
+    });
+  await registerSource(boot);
+  await f.t.run(async ({ db }) => {
+    const binding = (await db.get(f.binding))!;
+    await db.patch(f.binding, {
+      required_capabilities: [
+        ...binding.required_capabilities,
+        STEER_BATON_CAPABILITY,
+      ],
+    });
+  });
+  const move = await f.record();
+  const nextBoot = "reconciled-source-boot";
+  const stop = {
+    ...move.sourceAddress,
+    run: 1,
+    daemon_boot_id: nextBoot,
+    parked: true,
+  } as const;
+  await expect(
+    f.t.mutation(internal.edgeRunLease.confirmMoveSourceStop, stop),
+  ).rejects.toThrow("reconciled boot");
+  await registerSource(nextBoot);
+  const { work } = await f.t.query(api.executionBindings.listExecutionWork, {
+    api_token: f.sourceBearer,
+    owner_device_id: machine,
+    daemon_boot_id: nextBoot,
+    protocol_version: 1,
+    capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY],
+  });
+  expect(work[0]?.moveSource).toEqual({
+    moveId: move.address.move_id,
+    epoch: 1,
+  });
+  expect(
+    await f.t.mutation(internal.edgeRunLease.confirmMoveSourceStop, stop),
+  ).toEqual("recorded");
+  expect((await f.read()).head?.device_move?.source_stopped_at).toBe(start);
 });

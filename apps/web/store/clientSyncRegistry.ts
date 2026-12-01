@@ -1286,6 +1286,10 @@ export const CLIENT_SYNC_REGISTRY = {
     sync: { isDelta: true },
     feeds: ["artifacts.embedInfo"],
   },
+  ownedRecoveryWarnings: {
+    sync: { isDelta: true },
+    feeds: ["conversationStatus.getConversationLifecycle"],
+  },
   // The pages a conversation published (conversationPages.list), one
   // row per conversation viewed, keyed by its Convex id: `pages` is the slugs
   // and when each joined. The pages themselves live in pageEmbeds. Delta:
@@ -2705,6 +2709,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   changeStorySessions: "shared",
   managedSessions: "shared",
   machineResources: "shared",
+  ownedRecoveryWarnings: "local",
   migrationCandidates: "shared",
   migrationBatches: "shared",
   moveRehearsals: "shared",

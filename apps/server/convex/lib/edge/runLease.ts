@@ -1,20 +1,21 @@
-import {
-  endApprovalRun,
-  fencedApprovalRunId,
-  startApprovalRun,
-} from "../approval-run.state";
+import { startApprovalRun } from "../approval-run.state";
 import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import { applyHeartbeat } from "../sessionStatusWriter";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isConversationSafetyBlocked } from "../../conversationSafety";
+import { isConversationExecutionStopped } from "../sessionStarts";
 import {
   TURN_PROJECTION_VERSION,
   TURN_STARTER_PROJECTION_VERSION,
 } from "@codecast/session-contract/turn-projection";
-import type { CanonicalEvent } from "@codecast/edge-contract";
+import {
+  STEER_BATON_CAPABILITY,
+  type CanonicalEvent,
+} from "@codecast/edge-contract";
 import {
   activateEventRun,
   appendRunEvents,
-  clearEventTurn,
+  endExecutionRun,
   type AppendResult,
 } from "./runEvents";
 import { ConvexError } from "convex/values";
@@ -54,7 +55,7 @@ export function loadRunLeaseClaim(
     .unique();
 }
 
-function remainingLease(
+export function remainingLease(
   binding: Binding,
   lease: Doc<"run_leases"> | null,
   now: number,
@@ -169,7 +170,8 @@ export async function runForDeliverySettlement(
     head,
     binding,
     conversationDeviceId: conversation.owner_device_id,
-    executionStopped: conversation.execution_stopped,
+    executionStopped: isConversationExecutionStopped(conversation),
+    safetyBlocked: isConversationSafetyBlocked(conversation),
   };
 }
 
@@ -228,6 +230,7 @@ export async function claimRunLease(
   const owned = await ownedRun(ctx, args, auth);
   if (!owned || owned.binding.daemon_boot_id !== args.boot) return stale;
   const { binding, head } = owned;
+  const restartGeneration = head.restart_generation ?? 0;
   const now = Date.now();
   const requested = await loadRunLeaseClaim(
     ctx,
@@ -237,7 +240,8 @@ export async function claimRunLease(
   let leaseMs = LEASE_MS;
   let fencingToken: string;
   if (binding.claim_id === args.claim_id) {
-    if (!requested) return stale;
+    if (!requested || (requested.restart_generation ?? 0) !== restartGeneration)
+      return stale;
     leaseMs = remainingLease(binding, requested, now);
     if (leaseMs === 0) return stale;
     fencingToken = requested.fencing_token;
@@ -263,16 +267,20 @@ export async function claimRunLease(
       owner_user_id: binding.owner_user_id,
       binding_id: binding._id,
       claim_id: args.claim_id,
+      restart_generation: restartGeneration,
       boot: args.boot,
       fencing_token: fencingToken,
       expires_at: now + LEASE_MS,
       retain_until: now + LEASE_MS + RECEIPT_MS,
     });
     if (binding.claim_id !== undefined) {
-      await clearEventTurn(ctx, binding, now);
-      await endApprovalRun(ctx, binding.conversation_id, "lease_replaced", {
-        runId: fencedApprovalRunId(binding.epoch),
-      });
+      await endExecutionRun(
+        ctx,
+        binding.conversation_id,
+        binding.epoch,
+        "lease_replaced",
+        now,
+      );
     }
     await ctx.db.patch(binding._id, { claim_id: args.claim_id });
   }
@@ -285,6 +293,7 @@ export async function claimRunLease(
       await ctx.db.patch(binding._id, { edge_capabilities: capabilities });
   }
   await startApprovalRun(ctx, binding);
+  const cursor = await activateEventRun(ctx, binding, now);
   return {
     v: RUN_LEASE_VERSION,
     status: "granted",
@@ -293,7 +302,11 @@ export async function claimRunLease(
     fencing_token: fencingToken,
     lease_ms: leaseMs,
     last_pane_instance: head.last_pane_instance ?? 0,
-    last_event_seq: await activateEventRun(ctx, binding, now),
+    last_event_seq: cursor.last_event_seq,
+    ...(binding.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
+    cursor.base_event_seq !== undefined
+      ? { base_event_seq: cursor.base_event_seq }
+      : {}),
   } as const;
 }
 
@@ -305,6 +318,7 @@ export async function currentClaim(
     ctx: MutationCtx,
     args: Fence,
   ) => ReturnType<typeof ownedRun> = ownedRun,
+  allowPriorRestart = false,
 ) {
   const owned = await loadRun(ctx, args);
   if (
@@ -319,7 +333,9 @@ export async function currentClaim(
     owned.binding.claim_id,
   );
   return lease?.fencing_token === args.fencing_token &&
-    remainingLease(owned.binding, lease, now) > 0
+    remainingLease(owned.binding, lease, now) > 0 &&
+    (allowPriorRestart ||
+      (lease.restart_generation ?? 0) === (owned.head.restart_generation ?? 0))
     ? { binding: owned.binding, lease }
     : null;
 }
@@ -329,7 +345,13 @@ export async function renewRunLease(
   args: Fence & { stopping?: boolean },
 ) {
   const now = Date.now();
-  const current = await currentClaim(ctx, args, now, renewableRun);
+  const current = await currentClaim(
+    ctx,
+    args,
+    now,
+    renewableRun,
+    args.stopping,
+  );
   if (!current) return stale;
   const { binding, lease } = current;
   const expiresAt = now + LEASE_MS;
@@ -360,14 +382,23 @@ export async function renewRunLease(
 
 export async function releaseRunLease(ctx: MutationCtx, args: Fence) {
   const now = Date.now();
-  const current = await currentClaim(ctx, args, now, runForDeliverySettlement);
+  const current = await currentClaim(
+    ctx,
+    args,
+    now,
+    runForDeliverySettlement,
+    true,
+  );
   if (!current) return stale;
   const { binding, lease } = current;
   await ctx.db.patch(lease._id, { released_at: now });
-  await clearEventTurn(ctx, binding, now);
-  await endApprovalRun(ctx, binding.conversation_id, "lease_released", {
-    runId: fencedApprovalRunId(binding.epoch),
-  });
+  await endExecutionRun(
+    ctx,
+    binding.conversation_id,
+    binding.epoch,
+    "lease_released",
+    now,
+  );
   return { v: RUN_LEASE_VERSION, status: "released" } as const;
 }
 
@@ -376,7 +407,7 @@ export async function appendClaimedEvents(
   args: Fence & { events_json: string; abandon_terminal_seq?: number },
 ): Promise<AppendResult> {
   const now = Date.now();
-  const current = await currentClaim(ctx, args, now);
+  const current = await currentClaim(ctx, args, now, ownedRun, true);
   if (!current) return { session: args.conversation_id, status: "stale" };
   const events = JSON.parse(args.events_json) as readonly CanonicalEvent[];
   return appendRunEvents(

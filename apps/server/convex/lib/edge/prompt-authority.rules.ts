@@ -1,3 +1,4 @@
+import { isConversationExecutionStopped } from "../sessionStarts";
 import type { Doc } from "../../_generated/dataModel";
 import type { QueryCtx } from "../../_generated/server";
 import { isConversationSafetyBlocked } from "../../conversationSafety";
@@ -11,6 +12,7 @@ export async function currentPromptBinding(
   if (
     conversation.execution_protocol_state !== "fenced" ||
     !conversation.owner_device_id ||
+    isConversationExecutionStopped(conversation) ||
     isConversationSafetyBlocked(conversation)
   )
     return null;

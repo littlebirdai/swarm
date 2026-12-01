@@ -169,37 +169,63 @@ function isNonConversationDispatchFallback(
   );
 }
 
-function directPatches(file: string, fields: RegExp) {
-  const source = ts.createSourceFile(
-    file,
-    readFileSync(join(import.meta.dir, file), "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
-  );
-  const sites: string[] = [];
+type PatchSite = {
+  readonly scope: string;
+  readonly target: string;
+  readonly keys: readonly string[];
+};
+
+const parsedPatchSites = new Map<string, readonly PatchSite[]>();
+
+function scanFilePatchSites(file: string): readonly PatchSite[] {
+  const cached = parsedPatchSites.get(file);
+  if (cached) return cached;
+  const text = readFileSync(join(import.meta.dir, file), "utf8");
+  if (!text.includes(".patch(")) {
+    parsedPatchSites.set(file, []);
+    return [];
+  }
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const sites: PatchSite[] = [];
   const visit = (node: ts.Node) => {
     if (
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       node.expression.name.text === "patch" &&
-      ts.isPropertyAccessExpression(node.expression.expression) &&
-      node.expression.expression.name.text === "db" &&
+      ((ts.isPropertyAccessExpression(node.expression.expression) &&
+        node.expression.expression.name.text === "db") ||
+        (ts.isIdentifier(node.expression.expression) &&
+          node.expression.expression.text === "db")) &&
       !isNonConversationDispatchFallback(file, node)
     ) {
       const payload = node.arguments.at(-1);
       if (payload) {
-        const matched = [...new Set(patchKeys(payload))].filter(
-          (name) => name.startsWith("dynamic(") || fields.test(name),
-        );
-        if (matched.length)
-          sites.push(
-            `${file} ${patchScope(node)} ${node.arguments[0].getText(source)}: ${matched.sort().join(", ")}`,
-          );
+        sites.push({
+          scope: patchScope(node),
+          target: node.arguments[0].getText(source),
+          keys: [...new Set(patchKeys(payload))],
+        });
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
+  parsedPatchSites.set(file, sites);
+  return sites;
+}
+
+function directPatches(file: string, fields: RegExp, includeDynamic = true) {
+  const sites: string[] = [];
+  for (const site of scanFilePatchSites(file)) {
+    const matched = site.keys.filter(
+      (name) =>
+        (includeDynamic && name.startsWith("dynamic(")) || fields.test(name),
+    );
+    if (matched.length)
+      sites.push(
+        `${file} ${site.scope} ${site.target}: ${matched.sort().join(", ")}`,
+      );
+  }
   return sites;
 }
 
@@ -226,6 +252,62 @@ test("moved pending status patches go through the status writer", () => {
   ]);
 });
 
+test("no Convex source file directly patches conversation lifecycle placement fields", () => {
+  const fields =
+    /^(?:execution_stopped|inbox_(?:closed_at|stash_hidden|dismissed_at|stashed_at|pinned_at|adopted_at|snoozed_until|deferred_at|killed_at)|thread_state(?:_\w+)?)$/;
+  const files = [...new Bun.Glob("**/*.ts").scanSync(import.meta.dir)]
+    .filter(
+      (file) =>
+        !file.startsWith("_generated/") &&
+        !/\.(test|testkit|d)\.ts$/.test(file) &&
+        file !== "lib/sessionStatusWriter.ts" &&
+        file !== "lib/sessionStarts.ts",
+    )
+    .sort();
+  expect(
+    files.flatMap((file) => directPatches(file, fields, false)).sort(),
+  ).toEqual([]);
+});
+
+test("conversation db.patch calls never write status or unexpected dynamic payloads", () => {
+  const fields = /^(?:status|execution_stopped)$/;
+  const files = [...new Bun.Glob("**/*.ts").scanSync(import.meta.dir)]
+    .filter(
+      (file) =>
+        !file.startsWith("_generated/") &&
+        !/\.(test|testkit|d)\.ts$/.test(file) &&
+        file !== "lib/sessionStatusWriter.ts",
+    )
+    .sort();
+  const sites = files
+    .flatMap((file) => directPatches(file, fields, true))
+    .filter((entry) => {
+      const target = entry.split(": ")[0]?.split(" ").slice(2).join(" ") ?? "";
+      return /(?:conv|conversation|Id<"conversations">)/i.test(target);
+    })
+    .sort();
+  expect(sites).toEqual([
+    "accountSwitch.ts acknowledgeBlocked convId: dynamic(BLOCKED_FLAG_CLEAR)",
+    "accountSwitch.ts dismissSkippedWorkers conv._id: dynamic(BLOCKED_FLAG_CLEAR)",
+    "anchors.ts provisionStandingAgent conversationId: dynamic(markers)",
+    "approvalDecisions.ts registerRun conversationId: dynamic(launchFields)",
+    'conversationForks.ts makeForkCtx id as Id<"conversations">: dynamic(patch)',
+    "conversationMetadata.ts setConversationIcon args.conversation_id: dynamic(patch)",
+    "conversationMetadata.ts updateProjectPath conversation._id: dynamic(patch)",
+    "conversationMetadata.ts updateSessionId args.conversation_id: dynamic(patch)",
+    "conversationStatus.ts updateGitState convId: dynamic(next)",
+    "devices.ts claimConversation convId: dynamic(await unparkForMove(ctx, conv, device))",
+    "devices.ts setConversationOwner args.conversation_id: dynamic(await unparkForMove(ctx, conv, device))",
+    "idleSummary.ts performSetIdleSummary args.conversation_id: dynamic(patch)",
+    "lib/conversationVisibility.ts patchConversationVisibility conversation._id: dynamic(drop.patch), dynamic(updates)",
+    "messages.ts addMessage args.conversation_id: dynamic(convPatch)",
+    "messages.ts writeMessageBatch args.conversation_id: dynamic(convPatch)",
+    "sessionControl.ts reconfigureSessionDefinition args.conversation_id: dynamic(patch)",
+    "sessionControl.ts switchSessionAgent conv._id: dynamic(patch)",
+    "titleGeneration.ts setTitleAndSubtitle args.conversation_id: dynamic(patch)",
+  ]);
+});
+
 test("moved inbox placement and thread pin patches go through the status writer", () => {
   const fields =
     /^(?:inbox_(?:closed_at|stash_hidden|dismissed_at|stashed_at|pinned_at|adopted_at|snoozed_until|deferred_at|killed_at)|thread_state(?:_\w+)?)$/;
@@ -240,6 +322,7 @@ test("moved inbox placement and thread pin patches go through the status writer"
     "daemonCommandUtils.ts",
     "debugTmp.ts",
     "dispatch.ts",
+    "executionBindings.ts",
     "favoriteViewWrites.ts",
     "inboxFilters.ts",
     "lib/agentTaskRows.ts",
@@ -264,10 +347,28 @@ test("moved inbox placement and thread pin patches go through the status writer"
     "conversationStatus.ts updateGitState convId: dynamic(next)",
     "dispatch.ts SIDE_EFFECTS doc._id: dynamic(updates)",
     "dispatch.ts applyPatches existing._id: dynamic(merged)",
+    "executionBindings.ts requestExecutionSuccessorInDb head._id: dynamic(headPatch)",
     "lib/agentTaskRows.ts patchTask task._id: dynamic(patch)",
     "migrations.ts canonicalizeRepositoryNames row._id: dynamic([field])",
     "sessionControl.ts reconfigureSessionDefinition args.conversation_id: dynamic(patch)",
     "sessionControl.ts switchSessionAgent conv._id: dynamic(patch)",
     "sessionGoals.ts performGoalControl goal._id: dynamic(GOAL_RESUME_RESET)",
+  ]);
+});
+
+test("epoch and recovery writers are confined to their transitions", () => {
+  const files = [...new Bun.Glob("**/*.ts").scanSync(import.meta.dir)].filter(
+    (file) =>
+      !file.startsWith("_generated/") && !/\.(test|testkit|d)\.ts$/u.test(file),
+  );
+  const fields =
+    /^(?:current_epoch|pending_recovery_mint|restart_request_ids)$/u;
+  expect(
+    files.flatMap((file) => directPatches(file, fields, false)).sort(),
+  ).toEqual([
+    "lib/execution-binding.state.ts setCurrentExecutionEpoch head._id: current_epoch",
+    "lib/fenced-session-resume.state.ts requestOwnedResume head._id: pending_recovery_mint",
+    "lib/fenced-session-resume.state.ts requestOwnedResume head._id: restart_request_ids",
+    "lib/owned-epoch.state.ts mintExecutionEpoch head._id: pending_recovery_mint",
   ]);
 });

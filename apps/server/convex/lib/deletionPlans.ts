@@ -1,4 +1,7 @@
-import { setCurrentExecutionEpoch } from "./execution-binding.state";
+import {
+  requestOwnedRunStop,
+  setCurrentExecutionEpoch,
+} from "./execution-binding.state";
 // What a permanent delete reaches, as purge trees (lib/purgeTree.ts): a
 // conversation, a published page, a call, and a whole team. Built on first
 // use rather than at module load, so the modules they import may import this
@@ -168,15 +171,20 @@ function plans() {
         .query("conversation_execution_heads")
         .withIndex("by_conversation", (q) => q.eq("conversation_id", row._id))
         .unique();
-      if (head?.current_epoch !== undefined)
+      if (head?.current_epoch !== undefined) {
+        await requestOwnedRunStop(ctx, row._id, true);
         await setCurrentExecutionEpoch(ctx, head, undefined);
+      }
     },
     before: async (
       ctx: MutationCtx,
       row: Doc<"conversations">,
       counts: PurgeCounts,
     ) => {
-      if (row.status === "active") {
+      if (
+        row.status === "active" &&
+        row.execution_protocol_state !== "fenced"
+      ) {
         await killConversation(
           ctx,
           row.user_id,

@@ -248,9 +248,25 @@ export async function finishPromptAnswer(
     bearer: args.bearer,
     conversation_id: args.claim.session,
   });
+  if (!run) {
+    const auth = await verifyDeviceApiToken(ctx, args.bearer);
+    if (auth?.userId !== row.owner_user_id || auth.deviceId !== row.device_id)
+      return stale;
+    const conversation = await ctx.db.get(row.conversation_id);
+    if (
+      !conversation ||
+      isConversationExecutionStopped(conversation) ||
+      (await executionHead(ctx, row.conversation_id))?.device_move
+    )
+      await transitionPromptAnswer(ctx, {
+        kind: "finish",
+        answer: row,
+        now: Date.now(),
+      });
+    return stale;
+  }
   const lease = await ctx.db.get(row.lease_id);
   if (
-    !run ||
     run.binding.owner_user_id !== row.owner_user_id ||
     run.binding.owner_device_id !== args.machine ||
     run.binding.daemon_boot_id !== args.boot ||
@@ -271,4 +287,6 @@ export async function finishPromptAnswer(
   });
   return { v: v1, status: finished ? "recorded" : "duplicate" };
 }
+import { executionHead } from "../execution-binding.state";
+import { isConversationExecutionStopped } from "../sessionStarts";
 import { transitionPromptAnswer } from "./prompt-answer.state";

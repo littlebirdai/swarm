@@ -1,21 +1,21 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T05:12:54.133Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T02:38:27.283Z |
-| files | 1053 |
-| functions | 3259 |
-| public | 1892 |
-| internal | 1367 |
-| byKind | {"query":756,"mutation":942,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1281,"token":40,"mixed":234,"anonymous":337} |
-| unresolved | 737 |
-| unresolvedByRisk | {"high":480,"medium":257,"low":0} |
-| publicWithoutTests | 1102 |
+| generatedAt | 2026-12-01T05:12:54.133Z |
+| files | 1059 |
+| functions | 3261 |
+| public | 1893 |
+| internal | 1368 |
+| byKind | {"query":756,"mutation":943,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1281,"token":40,"mixed":234,"anonymous":338} |
+| unresolved | 738 |
+| unresolvedByRisk | {"high":481,"medium":257,"low":0} |
+| publicWithoutTests | 1096 |
 | httpRoutes | 99 |
-| openCells | 3349 |
+| openCells | 3329 |
 
 ## Unresolved public rows, highest risk first
 
@@ -40,8 +40,8 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | agentTasks.webRunNow | mutation | authenticated | agent_tasks | authenticated caller, takes ids for agent_tasks with no visible resource judge | 1 |
 | high | anchors.setCleanChat | mutation | authenticated | anchors | authenticated caller, takes ids for anchors with no visible resource judge | 0 |
 | high | anchors.setWorkspaceAgent | mutation | authenticated | teams,org_roles | authenticated caller, takes ids for teams,org_roles with no visible resource judge | 0 |
-| high | approvalDecisions.answer | mutation | authenticated | pending_permissions | authenticated caller, takes ids for pending_permissions with no visible resource judge | 4 |
-| high | approvalDecisions.decide | mutation | anonymous |  | no authentication or token check visible in the handler | 5 |
+| high | approvalDecisions.answer | mutation | authenticated | pending_permissions | authenticated caller, takes ids for pending_permissions with no visible resource judge | 6 |
+| high | approvalDecisions.decide | mutation | anonymous |  | no authentication or token check visible in the handler | 6 |
 | high | approvalDecisions.endRun | mutation | anonymous | conversations | no authentication or token check visible in the handler | 1 |
 | high | approvalDecisions.registerRun | mutation | anonymous | conversations,teams | no authentication or token check visible in the handler | 1 |
 | high | artifacts.submitComments | mutation | authenticated | artifacts | authenticated caller, takes ids for artifacts with no visible resource judge | 4 |
@@ -86,7 +86,7 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | chat.markRead | mutation | authenticated | chat_channels,chat_messages | authenticated caller, takes ids for chat_channels,chat_messages with no visible resource judge | 0 |
 | high | chat.removeChannelMember | mutation | authenticated | chat_channels,users | authenticated caller, takes ids for chat_channels,users with no visible resource judge | 0 |
 | high | chat.replyAsAnchor | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
-| high | chat.sendMessage | mutation | authenticated | chat_channels,chat_messages,conversations | authenticated caller, takes ids for chat_channels,chat_messages,conversations with no visible resource judge | 2 |
+| high | chat.sendMessage | mutation | authenticated | chat_channels,chat_messages,conversations | authenticated caller, takes ids for chat_channels,chat_messages,conversations with no visible resource judge | 3 |
 | high | chat.setAnchorFollow | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
 | high | chat.setNotifyLevel | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chat.setThreadMuted | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
@@ -102,6 +102,7 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | chatTyping.set | mutation | authenticated | chat_channels,chat_messages | authenticated caller, takes ids for chat_channels,chat_messages with no visible resource judge | 0 |
 | high | cliAuth.deposit | mutation | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | cliAuthHttp.cliAuthRequest | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
+| high | cliSessionActions.restartOwnedSessionForAccount | mutation | anonymous | conversations | no authentication or token check visible in the handler | 1 |
 | high | cloud.claimSharedCheckout | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | cloud.hostGitCredential | action | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | cloud.placeConversation | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
@@ -113,7 +114,7 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | codeComments.resolve | mutation | authenticated | review_comments | authenticated caller, takes ids for review_comments with no visible resource judge | 0 |
 | high | codeComments.unresolve | mutation | authenticated | review_comments | authenticated caller, takes ids for review_comments with no visible resource judge | 0 |
 | high | collab.cancelSteerTakeover | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
-| high | collab.takeOverSteer | mutation | authenticated | conversations,users | authenticated caller, takes ids for conversations,users with no visible resource judge | 4 |
+| high | collab.takeOverSteer | mutation | authenticated | conversations,users | authenticated caller, takes ids for conversations,users with no visible resource judge | 8 |
 | high | comments.resolveThread | mutation | authenticated | conversations,messages | authenticated caller, takes ids for conversations,messages with no visible resource judge | 0 |
 | high | composerSuggestions.recordSuggestionOutcome | mutation | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | conversationFavorites.setFavoriteV2 | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
@@ -125,7 +126,7 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | conversationMetadata.setConversationIcon | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | conversationMetadata.updateSessionId | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | conversationMetadata.updateSlug | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
-| high | conversationPrivacy.setPrivacy | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
+| high | conversationPrivacy.setPrivacy | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
 | high | conversationPrivacy.setTeamVisibility | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | conversationSharing.generateShareLink | mutation | mixed | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | conversationSharing.pinToProfile | mutation | mixed | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
@@ -159,12 +160,12 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | executionBindings.activateAfterLegacyQuiescence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | executionBindings.activateExecutionSuccessor | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | executionBindings.beginLegacyQuiescence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
-| high | executionBindings.claimExecutionStart | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 10 |
+| high | executionBindings.claimExecutionStart | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 18 |
 | high | executionBindings.claimNextDelivery | mutation | authenticated | conversations,pending_messages | authenticated caller, takes ids for conversations,pending_messages with no visible resource judge | 2 |
-| high | executionBindings.disposePreReadyBinding | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
+| high | executionBindings.disposePreReadyBinding | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
 | high | executionBindings.initializeFencedExecution | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
-| high | executionBindings.publishReadyBinding | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 6 |
-| high | executionBindings.publishRuntimeDisposition | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
+| high | executionBindings.publishReadyBinding | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 13 |
+| high | executionBindings.publishRuntimeDisposition | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 6 |
 | high | executionBindings.rejectHeadDelivery | mutation | authenticated | conversations,pending_messages | authenticated caller, takes ids for conversations,pending_messages with no visible resource judge | 3 |
 | high | executionBindings.requestExecutionSuccessor | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | executionBindings.requestExecutionSuccessorIntent | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
@@ -322,7 +323,7 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | pendingMessages.releaseQueued | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | pendingMessages.reorderQueued | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | pendingMessages.resetInjectedMessages | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
-| high | pendingMessages.sendMessageToSession | mutation | authenticated | conversations,_storage | authenticated caller, takes ids for conversations,_storage with no visible resource judge | 6 |
+| high | pendingMessages.sendMessageToSession | mutation | authenticated | conversations,_storage | authenticated caller, takes ids for conversations,_storage with no visible resource judge | 10 |
 | high | pendingMessages.sendMessageV2 | mutation | authenticated | conversations,_storage | authenticated caller, takes ids for conversations,_storage with no visible resource judge | 11 |
 | high | permissionRules.remove | mutation | authenticated | permission_rules | authenticated caller, takes ids for permission_rules with no visible resource judge | 1 |
 | high | permissions.cancelPermissionRequest | mutation | anonymous | pending_permissions | no authentication or token check visible in the handler | 2 |
@@ -359,7 +360,7 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | sessionDecisions.reopen | mutation | authenticated | session_decisions | authenticated caller, takes ids for session_decisions with no visible resource judge | 0 |
 | high | sessionDecisions.reportCommandRun | mutation | mixed | session_decisions | authenticated caller, takes ids for session_decisions with no visible resource judge | 1 |
 | high | sessionDecisions.revoke | mutation | authenticated | decision_grants | authenticated caller, takes ids for decision_grants with no visible resource judge | 0 |
-| high | sessionDelete.deleteSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 8 |
+| high | sessionDelete.deleteSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 10 |
 | high | sessionGoals.cliControl | mutation | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | sessionGoals.cliSet | mutation | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | sessionHierarchy.adminFindChildren | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
@@ -371,10 +372,10 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | sessionMigrations.failSession | mutation | authenticated | session_migrations | authenticated caller, takes ids for session_migrations with no visible resource judge | 1 |
 | high | sessionMigrations.finishSession | mutation | authenticated | session_migrations | authenticated caller, takes ids for session_migrations with no visible resource judge | 0 |
 | high | sessionMigrations.reportSession | mutation | authenticated | session_migrations | authenticated caller, takes ids for session_migrations with no visible resource judge | 0 |
-| high | sessionRestart.killSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 6 |
-| high | sessionRestart.repairSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
-| high | sessionRestart.restartSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
-| high | sessionRestart.stopAndSendToSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
+| high | sessionRestart.killSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 14 |
+| high | sessionRestart.repairSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
+| high | sessionRestart.restartSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 10 |
+| high | sessionRestart.stopAndSendToSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
 | high | sessionTransfer.discardSessionBundle | mutation | anonymous | daemon_commands | no authentication or token check visible in the handler | 1 |
 | high | sessionTransfer.requestSessionExport | mutation | anonymous | conversations | no authentication or token check visible in the handler | 1 |
 | high | sheetQueries.refresh | mutation | mixed | docs | authenticated caller, takes ids for docs with no visible resource judge | 1 |
@@ -489,7 +490,7 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | high | transcripts.stop | mutation | authenticated | transcripts | authenticated caller, takes ids for transcripts with no visible resource judge | 1 |
 | high | treeSnapshots.reportRewindStaged | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | users.deleteAccount | mutation | anonymous |  | no authentication or token check visible in the handler | 0 |
-| high | users.resumeSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
+| high | users.resumeSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | users.sendDaemonCommandToAll | mutation | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | users.syncFolder | mutation | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | users.updateDirectoryTeamMapping | mutation | authenticated | teams,conversations | authenticated caller, takes ids for teams,conversations with no visible resource judge | 1 |
@@ -583,7 +584,7 @@ Generated 2026-12-01T02:38:27.283Z by apps/server/scripts/security-inventory.ts.
 | medium | envs.list | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | envs.standings | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | envs.workspaceStandings | query | anonymous |  | no authentication or token check visible in the handler | 0 |
-| medium | executionBindings.listExecutionWork | query | anonymous |  | no authentication or token check visible in the handler | 2 |
+| medium | executionBindings.listExecutionWork | query | anonymous |  | no authentication or token check visible in the handler | 7 |
 | medium | flowLibrary.sessionFlows | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
 | medium | flowVersions.webVersions | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | folderSync.folderExportOutcomes | query | anonymous | daemon_commands | no authentication or token check visible in the handler | 2 |

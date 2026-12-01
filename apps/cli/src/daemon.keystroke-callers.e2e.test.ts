@@ -209,6 +209,7 @@ test("guarded Escape observes only a successful send or signal", async () => {
   const deps = {
     Date: { now: () => clock },
     claudeSdkBackend: null,
+    interruptOwnedSession: async () => null,
     // A cloud agent's Escape cancels its turn through its API: no pane, nothing observed.
     cloudAgents: { interrupt: async () => cloudEscape },
     appServerConversations: new Map(),
@@ -284,6 +285,7 @@ test("a stop-and-send Escape releases its queued message only when there is no t
   const deps = {
     Date: { now: () => clock },
     claudeSdkBackend: null,
+    interruptOwnedSession: async () => null,
     cloudAgents: { interrupt: async () => null },
     appServerConversations: new Map(),
     persistedAppServerThreads: new Map(),

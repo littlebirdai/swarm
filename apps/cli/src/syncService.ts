@@ -870,6 +870,19 @@ export class SyncService {
     );
   }
 
+  async restartOwnedSessionForAccount(
+    conversationId: string,
+    sendContinue: boolean,
+  ): Promise<boolean> {
+    return this.guarded(() =>
+      this.mutate("cliSessionActions:restartOwnedSessionForAccount", {
+        conversation_id: conversationId,
+        api_token: this.executionApiToken(),
+        send_continue: sendContinue,
+      }),
+    );
+  }
+
   // Enqueue a user-authored message onto a conversation's delivery rail (the
   // same pending_messages path the web composer uses). The daemon calls this
   // after switch_account recycles a blocked session: the pending message is

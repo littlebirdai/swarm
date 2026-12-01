@@ -9,6 +9,7 @@ import { mountWeb } from "../../../test-helpers/mountWeb";
 import { pending } from "../../../test-helpers/testConvex";
 import { ShareControl } from "../../ShareControl";
 import { ConversationView } from "../../conversation-view";
+import { OwnedRecoveryWarning } from "../owned-recovery-warning";
 import type { ConversationData } from "../types";
 
 const conversationId = "h".repeat(32) as Id<"conversations">;
@@ -434,4 +435,48 @@ test("ConversationHeader handles IME-safe inline rename via Enter and blur and l
   } finally {
     restoreCss();
   }
+});
+
+test("the owned recovery warning opens the earlier machine and clears when proof arrives", async () => {
+  const lifecycle = {
+    status: "active" as const,
+    inbox_killed_at: null,
+    inbox_stashed_at: null,
+    inbox_dismissed_at: null,
+    inbox_closed_at: null,
+    inbox_pinned_at: null,
+    has_pending_messages: false,
+    agent_type: "claude_code" as const,
+    closed: false,
+    orphan_warning_epoch: 3,
+    orphan_warning_device_id: "previous-device",
+  };
+  const query = api.conversationStatus.getConversationLifecycle;
+  const ui = await mountWeb(
+    <OwnedRecoveryWarning conversationId={conversationId} />,
+    {
+      authenticated: true,
+      setup(backend, store) {
+        store.syncTable("conversations", [
+          {
+            ...makeConversation(),
+            execution_protocol_state: "fenced",
+          },
+        ]);
+        backend.set(query, lifecycle);
+      },
+    },
+  );
+  const href = 'a[href="/resources?machine=previous-device"]';
+  expect(ui.container.querySelector(href)?.textContent).toContain(
+    "An earlier agent process may still be running",
+  );
+  await act(async () => {
+    ui.backend.set(query, {
+      ...lifecycle,
+      orphan_warning_epoch: undefined,
+      orphan_warning_device_id: undefined,
+    });
+  });
+  expect(ui.container.querySelector(href)).toBeNull();
 });

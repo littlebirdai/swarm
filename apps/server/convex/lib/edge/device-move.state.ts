@@ -1,3 +1,4 @@
+import { nextExecutionEpoch } from "../execution-binding.state";
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
@@ -421,7 +422,7 @@ export async function recordDeviceMove(
     attempt_id: head.active_delivery_attempt_id,
     destination_device_id: args.destination_device_id,
     destination_runner_id: destinationRunnerId,
-    next_epoch: binding.epoch + 1,
+    next_epoch: await nextExecutionEpoch(ctx, head.conversation_id),
     ...(forcedBy !== undefined && {
       forced: { by_user_id: forcedBy, at: now },
     }),
@@ -513,4 +514,44 @@ export async function expireMoveSettlement(
 
 export function assertMoveAdmissionOpen(head: Pick<Head, "device_move">) {
   if (head.device_move?.phase === "aborting") requireNoDeviceMove(head);
+}
+
+export async function abortOwnedMoveOnStop(
+  ctx: Pick<MutationCtx, "db">,
+  head: Doc<"conversation_execution_heads">,
+  now: number,
+) {
+  const move = head.device_move;
+  if (!move) return;
+  if (move.next_epoch !== undefined && move.phase !== undefined) {
+    const epoch = move.next_epoch;
+    const destination = await ctx.db
+      .query("execution_bindings")
+      .withIndex("by_conversation_epoch", (q) =>
+        q.eq("conversation_id", head.conversation_id).eq("epoch", epoch),
+      )
+      .unique();
+    if (destination) {
+      const rows = await ctx.db
+        .query("pending_messages")
+        .withIndex("by_conversation_epoch_delivery", (q) =>
+          q
+            .eq("conversation_id", head.conversation_id)
+            .eq("execution_epoch", epoch),
+        )
+        .collect();
+      for (const row of rows)
+        await ctx.db.patch(row._id, {
+          execution_epoch: move.source_epoch,
+          owner_user_id: head.owner_user_id,
+        });
+      await ctx.db.delete(destination._id);
+    }
+  }
+  await ctx.db.patch(head._id, {
+    device_move: undefined,
+    pending_epoch: undefined,
+    admission_epoch: move.source_epoch,
+    updated_at: now,
+  });
 }

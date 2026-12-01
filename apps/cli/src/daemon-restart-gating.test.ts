@@ -3,6 +3,7 @@ import fs from "fs";
 import os from "node:os";
 import path from "path";
 import { daemonBuildUnchanged } from "./daemonBuildGate.js";
+import { decideSourceRestart } from "./sourceRestart.js";
 import { resolveSiteUrl } from "./config/types.js";
 
 // The build id is a VETO on a restart, never a trigger for one. Getting that
@@ -170,12 +171,13 @@ describe("daemon restart gating", () => {
 
   test.each([
     { version: "1.1.125", build: "def456def456", restarts: 1 },
+    { version: "1.1.125", build: "def456def456", restarts: 0, ownedBusy: true },
     { version: "1.1.124", build: "def456def456", restarts: 0 },
     { version: "1.1.125", build: "abc123abc123", restarts: 0 },
     { version: "invalid", build: null, restarts: 0 },
   ])(
     "disk update poll uses the installed package version: %j",
-    async ({ version, build, restarts }) => {
+    async ({ version, build, restarts, ownedBusy = false }) => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), "cast-disk-version-"));
       const moduleDir = path.join(root, "src");
       const restarted: string[] = [];
@@ -194,6 +196,7 @@ describe("daemon restart gating", () => {
           daemonBuildUnchanged,
           DAEMON_BUILD_ID: "abc123abc123",
           readDiskBuildId: async () => build,
+          processExecutionHasWorkInFlight: () => ownedBusy,
           vetoedDiskVersion: null,
           log: () => {},
           logLifecycle: () => {},
@@ -496,4 +499,54 @@ describe("daemon restart gating", () => {
     expect(guardAt).toBeGreaterThan(-1);
     expect(logAt).toBeGreaterThan(guardAt);
   });
+});
+
+test("T34: a settled source upgrade waits for the owned turn before building and restarting", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cast-source-restart-"));
+  let ownedBusy = true;
+  const actions: string[] = [];
+  try {
+    fs.mkdirSync(path.join(root, "scripts"));
+    fs.writeFileSync(
+      path.join(root, "scripts", "stamp-daemon-build-id.ts"),
+      "",
+    );
+    const deps = {
+      fs,
+      path,
+      os: { loadavg: () => [0], cpus: () => [{}] },
+      CLI_ROOT: root,
+      CONFIG_DIR: root,
+      BOOT_LOAD_RATIO_CAUTIOUS: 0.9,
+      SOURCE_RESTART_FILE: path.join(root, "restart.json"),
+      isDevMode: () => true,
+      sourceBuildIdOnDisk: async () => "updated",
+      decideSourceRestart,
+      processExecutionHasWorkInFlight: () => ownedBusy,
+      _execFileAsync: async () => {
+        actions.push("build");
+      },
+      log: () => {},
+      logLifecycle: () => {},
+      flushRemoteLogs: async () => {},
+      restartDaemonProcess: () => {
+        actions.push("restart");
+      },
+    };
+    const code = new Bun.Transpiler({ loader: "ts" }).transformSync(
+      `let sourceCheckInFlight = false;
+      let sourceRestartState = { bootId: "original", pendingId: "updated", pendingSince: 1 };
+      async function poll() ${functionBody(src("daemon.ts"), "checkSourceChanged")}`,
+    );
+    const poll = new Function(...Object.keys(deps), `${code}\nreturn poll;`)(
+      ...Object.values(deps),
+    );
+    await poll();
+    expect(actions).toEqual([]);
+    ownedBusy = false;
+    await poll();
+    expect(actions).toEqual(["build", "restart"]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

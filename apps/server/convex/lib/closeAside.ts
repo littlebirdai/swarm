@@ -1,3 +1,4 @@
+import { ownedLiveTurn } from "./owned-live-turn.rules";
 import { heartbeatOf } from "./sessionHeartbeat";
 // Close is dormancy, not retirement: it may stop an agent only when nothing is
 // in flight. The web decides at the click (lib/sessionClose); this is the
@@ -161,6 +162,18 @@ export async function inFlightFactsOnServer(
       run?.run_kind === "workflow" &&
       (run.status === "running" || run.status === "pending");
   }
+  const owned = await ownedLiveTurn(ctx, conv, now);
+  if (owned)
+    return {
+      queued: queued || owned.deliveryInFlight,
+      loopFresh,
+      inProcessRun,
+      turnLive: owned.turn !== null,
+      awaitingInput: Boolean(owned.turn?.prompt_ids.length),
+      limitParked,
+      openBackgroundWork: false,
+      fleetQueued,
+    };
   let turnLive = false;
   let awaitingInput = false;
   let openBackgroundWork = false;

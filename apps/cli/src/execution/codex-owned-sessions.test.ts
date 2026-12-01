@@ -85,7 +85,7 @@ test("a lease loss on the original pilot leaves the second Codex session able to
   }
 });
 
-test("memory parking counts every live owned Codex child process without marking them parkable", async () => {
+test("memory parking attributes live owned Codex processes to their conversations", async () => {
   const f = fixture("receipt");
   try {
     f.initial([item(f.pilotRequest), item(f.newRequest)]);
@@ -113,7 +113,13 @@ test("memory parking counts every live owned Codex child process without marking
       async () => `${firstPid} 1 45\n${secondPid} 1 50\n${legacyPid} 1 20`,
     );
     expect(memory?.usedBytes).toBe(115 * 1024);
-    expect([...(memory?.rssBySession ?? [])]).toEqual([["legacy", 20 * 1024]]);
+    expect(memory?.rssBySession).toEqual(
+      new Map([
+        ["legacy", 20 * 1024],
+        ["pilot", 45 * 1024],
+        ["new", 50 * 1024],
+      ]),
+    );
 
     await f.driver.stop(first);
     expect(f.pilot.getProcessIds()).toEqual([secondPid!]);
@@ -242,7 +248,7 @@ test("an unconfirmed child stays quarantined until its provider process is gone"
         "cleanup could not be confirmed",
       );
       expect(attemptedDisposal).not.toHaveBeenCalled();
-      expect(terminate).toHaveBeenCalledTimes(2);
+      expect(terminate).toHaveBeenCalledTimes(3);
       expect(images).toHaveBeenCalledTimes(1);
       const stuck = f.setSessionErrorCalls.find(
         ({ conversationId, error }) =>
