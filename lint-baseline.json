@@ -10864,7 +10864,7 @@
     "swarm/no-comments": 24
   },
   "apps/server/convex/lib/workDomain.ts": {
-    "swarm/no-comments": 7
+    "swarm/no-comments": 6
   },
   "apps/server/convex/lib/workerSettleTrigger.ts": {
     "swarm/no-comments": 8

@@ -85,9 +85,14 @@ export const list = query({
       .filter((r) => !args.kind || r.kind === args.kind)
       .sort((a, b) => b.created_at - a.created_at)
       .slice(0, limit);
-    const names = new Map<string, string | null>();
-    for (const id of new Set(page.map((r) => String(r.actor_user_id))))
-      names.set(id, (await ctx.db.get(id as Id<"users">))?.name ?? null);
+    const names = new Map<string, string | null>(
+      await Promise.all(
+        [...new Set(page.map((r) => String(r.actor_user_id)))].map(
+          async (id) =>
+            [id, (await ctx.db.get(id as Id<"users">))?.name ?? null] as const,
+        ),
+      ),
+    );
     return page.map((r) => ({
       ...r,
       actor_name: names.get(String(r.actor_user_id)) ?? null,

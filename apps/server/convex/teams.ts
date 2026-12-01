@@ -51,6 +51,7 @@ import {
 import { readLocalViewRevision } from "./localFirstCommands";
 import { bumpWindow } from "./ipRateLimit";
 import { emailProven, workDomain } from "./lib/workDomain";
+import { assertSsoRecoveryAdminRemains } from "./lib/teamSsoConfig";
 import { retireTeam } from "./lib/teamRetire";
 import { checkSeat, scheduleSeatSync, type SeatLimit } from "./lib/teamSeats";
 import {
@@ -1260,6 +1261,8 @@ export const setMemberRole = mutation({
         throw new Error("Cannot demote the last admin");
       }
     }
+    if (args.role === "member" && memberMembership.role === "admin")
+      await assertSsoRecoveryAdminRemains(ctx, teamId, args.member_user_id);
     await ctx.db.patch(memberMembership._id, { role: args.role });
     await recordAuthorityEvent(ctx, {
       kind: "team_member_role_changed",

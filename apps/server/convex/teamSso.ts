@@ -5,16 +5,24 @@ import {
   effectiveSsoPhase,
   evaluateSsoAdmission,
   initialTeamSsoState,
+  normalizeSsoDomains,
   ssoGovernsEmail,
   transitionTeamSso,
   type SsoEvent,
   type SsoEventType,
+  type SsoPhase,
   type TeamSsoState,
 } from "@codecast/policy/sso-state";
-import { mutation, query } from "./functions";
+import { internalQuery, mutation, query } from "./functions";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTeamAdmin } from "./lib/access";
 import { computeWorkspaceKey } from "./lib/accessKeys";
+import {
+  liveTeamAdminIds,
+  ssoIsEnforced,
+  teamSsoConfig,
+  teamSsoStateOf,
+} from "./lib/teamSsoConfig";
 import {
   recordAuthorityEvent,
   type AuthorityEventKind,
@@ -48,41 +56,17 @@ const authMethodValidator = v.union(
 
 type ConfigRow = Doc<"team_sso_configs">;
 
-function configOf(ctx: any, teamId: Id<"teams">): Promise<ConfigRow | null> {
-  return ctx.db
-    .query("team_sso_configs")
-    .withIndex("by_team_id", (q: any) => q.eq("team_id", teamId))
-    .first();
-}
+const CLAIMING_PHASES: SsoPhase[] = [
+  "draft",
+  "verified",
+  "optional",
+  "enforced",
+  "recovery_bypass",
+];
 
-function stateOf(row: ConfigRow | null): TeamSsoState {
-  if (!row) return initialTeamSsoState(0);
-  return {
-    phase: row.phase,
-    protocol: row.protocol,
-    issuerUrl: row.issuer_url,
-    domains: row.domains,
-    recoveryAdminIds: row.recovery_admin_ids.map(String),
-    verifiedAt: row.verified_at ?? null,
-    bypassUntil: row.bypass_until ?? null,
-    updatedAt: row.updated_at,
-  };
-}
-
-async function liveAdminIds(
-  ctx: any,
-  teamId: Id<"teams">,
-): Promise<Set<string>> {
-  const memberships = await ctx.db
-    .query("team_memberships")
-    .withIndex("by_team_id", (q: any) => q.eq("team_id", teamId))
-    .collect();
-  return new Set(
-    memberships
-      .filter((m: Doc<"team_memberships">) => m.role === "admin")
-      .map((m: Doc<"team_memberships">) => String(m.user_id)),
-  );
-}
+const configOf = teamSsoConfig;
+const stateOf = teamSsoStateOf;
+const liveAdminIds = liveTeamAdminIds;
 
 async function withLiveRecoveryAdmins(
   ctx: any,
@@ -94,6 +78,54 @@ async function withLiveRecoveryAdmins(
     ...state,
     recoveryAdminIds: state.recoveryAdminIds.filter((id) => admins.has(id)),
   };
+}
+
+async function claimsByPhase(
+  ctx: any,
+  phases: readonly SsoPhase[],
+): Promise<ConfigRow[]> {
+  const sets = await Promise.all(
+    phases.map((phase) =>
+      ctx.db
+        .query("team_sso_configs")
+        .withIndex("by_phase", (q: any) => q.eq("phase", phase))
+        .collect(),
+    ),
+  );
+  return sets.flat();
+}
+
+async function refuseClaimedDomains(
+  ctx: any,
+  teamId: Id<"teams">,
+  domains: readonly string[],
+): Promise<void> {
+  if (domains.length === 0) return;
+  for (const row of await claimsByPhase(ctx, CLAIMING_PHASES)) {
+    if (row.team_id === teamId) continue;
+    const taken = domains.find((d) => row.domains.includes(d));
+    if (taken)
+      throw new ConvexError({
+        code: "domain_claimed_by_other_team",
+        message: `${taken} is claimed by another team`,
+      });
+  }
+}
+
+async function requireRecoveryStanding(
+  ctx: any,
+  teamId: Id<"teams">,
+  actor: Id<"users">,
+): Promise<void> {
+  const state = stateOf(await configOf(ctx, teamId));
+  if (!ssoIsEnforced(state, Date.now())) return;
+  const live = await withLiveRecoveryAdmins(ctx, teamId, state);
+  if (live.recoveryAdminIds.length === 0) return;
+  if (!live.recoveryAdminIds.includes(String(actor)))
+    throw new ConvexError({
+      code: "not_recovery_admin",
+      message: "only a recovery admin can relax enforced SSO",
+    });
 }
 
 async function requireAdmin(
@@ -121,9 +153,16 @@ function summary(state: TeamSsoState, hasClientSecret: boolean) {
   };
 }
 
-type RowExtras = Partial<
-  Pick<ConfigRow, "client_id" | "client_secret_enc" | "metadata_xml_sha256">
->;
+type RowExtras = {
+  client_id?: string | null;
+  client_secret_enc?: string | null;
+  metadata_xml_sha256?: string | null;
+};
+
+const keepOrSet = (
+  next: string | null | undefined,
+  current: string | undefined,
+): string | undefined => (next === null ? undefined : (next ?? current));
 
 async function applyEvent(
   ctx: any,
@@ -152,13 +191,15 @@ async function applyEvent(
     recovery_admin_ids: after.recoveryAdminIds as Id<"users">[],
     verified_at: after.verifiedAt ?? undefined,
     bypass_until: after.bypassUntil ?? undefined,
-    client_id: cleared ? undefined : (extras.client_id ?? row?.client_id),
+    client_id: cleared
+      ? undefined
+      : keepOrSet(extras.client_id, row?.client_id),
     client_secret_enc: cleared
       ? undefined
-      : (extras.client_secret_enc ?? row?.client_secret_enc),
+      : keepOrSet(extras.client_secret_enc, row?.client_secret_enc),
     metadata_xml_sha256: cleared
       ? undefined
-      : (extras.metadata_xml_sha256 ?? row?.metadata_xml_sha256),
+      : keepOrSet(extras.metadata_xml_sha256, row?.metadata_xml_sha256),
     updated_by: actor,
     updated_at: after.updatedAt,
   };
@@ -196,9 +237,15 @@ export const getTeamSsoConfig = query({
       )
       .first();
     if (!membership) return null;
+    const now = Date.now();
     const row = await configOf(ctx, args.team_id);
-    const state = await withLiveRecoveryAdmins(ctx, args.team_id, stateOf(row));
     const admins = await liveAdminIds(ctx, args.team_id);
+    const stored = stateOf(row);
+    const state = {
+      ...stored,
+      recoveryAdminIds: stored.recoveryAdminIds.filter((id) => admins.has(id)),
+    };
+    const phase = effectiveSsoPhase(state, now);
     const people = async (ids: Iterable<string>) =>
       Promise.all(
         [...ids].map(async (id) => ({
@@ -209,7 +256,7 @@ export const getTeamSsoConfig = query({
     const viewerIsAdmin = membership.role === "admin";
     return {
       team_id: args.team_id,
-      phase: effectiveSsoPhase(state, Date.now()),
+      phase,
       protocol: state.protocol,
       issuer_url: state.issuerUrl,
       client_id: row?.client_id ?? null,
@@ -218,10 +265,7 @@ export const getTeamSsoConfig = query({
       domains: state.domains,
       recovery_admins: await people(state.recoveryAdminIds),
       verified_at: state.verifiedAt,
-      bypass_until:
-        effectiveSsoPhase(state, Date.now()) === "recovery_bypass"
-          ? state.bypassUntil
-          : null,
+      bypass_until: phase === "recovery_bypass" ? state.bypassUntil : null,
       updated_at: row?.updated_at ?? null,
       viewer_is_admin: viewerIsAdmin,
       viewer_is_recovery_admin: state.recoveryAdminIds.includes(String(userId)),
@@ -230,40 +274,45 @@ export const getTeamSsoConfig = query({
   },
 });
 
-export const evaluateSignIn = query({
-  args: { email: v.string(), auth_method: authMethodValidator },
+export const evaluateSignIn = internalQuery({
+  args: {
+    email: v.string(),
+    auth_method: authMethodValidator,
+    user_id: v.optional(v.id("users")),
+  },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
     const now = Date.now();
-    const rows = [
-      ...(await ctx.db
-        .query("team_sso_configs")
-        .withIndex("by_phase", (q) => q.eq("phase", "enforced"))
-        .collect()),
-      ...(await ctx.db
-        .query("team_sso_configs")
-        .withIndex("by_phase", (q) => q.eq("phase", "recovery_bypass"))
-        .collect()),
-    ];
-    let decision = evaluateSsoAdmission({
-      state: initialTeamSsoState(0),
+    const claims = (
+      await claimsByPhase(ctx, ["enforced", "recovery_bypass"])
+    ).filter((row) => ssoGovernsEmail(stateOf(row), args.email));
+    let governing: ConfigRow | null = null;
+    if (args.user_id) {
+      for (const row of claims.sort((x, y) => x.created_at - y.created_at)) {
+        const membership = await ctx.db
+          .query("team_memberships")
+          .withIndex("by_user_team", (q) =>
+            q.eq("user_id", args.user_id!).eq("team_id", row.team_id),
+          )
+          .first();
+        if (membership) {
+          governing = row;
+          break;
+        }
+      }
+    }
+    const decision = evaluateSsoAdmission({
+      state: governing
+        ? await withLiveRecoveryAdmins(
+            ctx,
+            governing.team_id,
+            stateOf(governing),
+          )
+        : initialTeamSsoState(0),
       email: args.email,
-      userId: userId ? String(userId) : null,
+      userId: args.user_id ? String(args.user_id) : null,
       authMethod: args.auth_method,
       now,
     });
-    for (const row of rows) {
-      const state = stateOf(row);
-      if (!ssoGovernsEmail(state, args.email)) continue;
-      decision = evaluateSsoAdmission({
-        state: await withLiveRecoveryAdmins(ctx, row.team_id, state),
-        email: args.email,
-        userId: userId ? String(userId) : null,
-        authMethod: args.auth_method,
-        now,
-      });
-      if (decision.decision === "require_sso") break;
-    }
     return {
       decision: decision.decision,
       effective_phase: decision.effectivePhase,
@@ -315,6 +364,32 @@ export const saveDraft = mutation({
         code: "invalid_config",
         message: "metadata too large",
       });
+    const normalized = normalizeSsoDomains(args.domains);
+    if (normalized.ok)
+      await refuseClaimedDomains(ctx, args.team_id, normalized.domains);
+    const current = await configOf(ctx, args.team_id);
+    const protocolChanged =
+      !!current?.protocol && current.protocol !== args.protocol;
+    const clientId =
+      args.client_id !== undefined
+        ? args.client_id.trim() || null
+        : protocolChanged
+          ? null
+          : undefined;
+    const clientSecretEnc = secret
+      ? await encryptRefreshToken(
+          secret,
+          connectionKey("Enterprise SSO"),
+          CLIENT_SECRET_HKDF_INFO,
+        )
+      : args.client_secret !== undefined || protocolChanged
+        ? null
+        : undefined;
+    const metadataSha = args.metadata_xml
+      ? await sha256Hex(args.metadata_xml)
+      : protocolChanged
+        ? null
+        : undefined;
     const state = await applyEvent(
       ctx,
       args.team_id,
@@ -328,17 +403,9 @@ export const saveDraft = mutation({
         recoveryAdminIds: args.recovery_admin_ids.map(String),
       },
       {
-        client_id: args.client_id?.trim() || undefined,
-        client_secret_enc: secret
-          ? await encryptRefreshToken(
-              secret,
-              connectionKey("Enterprise SSO"),
-              CLIENT_SECRET_HKDF_INFO,
-            )
-          : undefined,
-        metadata_xml_sha256: args.metadata_xml
-          ? await sha256Hex(args.metadata_xml)
-          : undefined,
+        client_id: clientId,
+        client_secret_enc: clientSecretEnc,
+        metadata_xml_sha256: metadataSha,
       },
     );
     return { phase: state.phase };
@@ -364,6 +431,13 @@ export const setEnforcementMode = mutation({
   },
   handler: async (ctx, args) => {
     const actor = await requireAdmin(ctx, args.team_id);
+    if (args.mode === "enforced")
+      await refuseClaimedDomains(
+        ctx,
+        args.team_id,
+        stateOf(await configOf(ctx, args.team_id)).domains,
+      );
+    else await requireRecoveryStanding(ctx, args.team_id, actor);
     const state = await applyEvent(ctx, args.team_id, actor, {
       type: args.mode === "enforced" ? "enforce" : "enable_optional",
       now: Date.now(),
@@ -407,6 +481,9 @@ export const disableSso = mutation({
   args: { team_id: v.id("teams") },
   handler: async (ctx, args) => {
     const actor = await requireAdmin(ctx, args.team_id);
+    if (!(await configOf(ctx, args.team_id)))
+      return { phase: "unconfigured" as const };
+    await requireRecoveryStanding(ctx, args.team_id, actor);
     const state = await applyEvent(ctx, args.team_id, actor, {
       type: "disable",
       now: Date.now(),
