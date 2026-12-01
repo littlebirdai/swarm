@@ -89,13 +89,11 @@ function isActiveScopeState(state: ScopeLifecycleState): boolean {
 }
 
 export function resolveChunkAuthState(
-  response: { a?: number; authenticated?: boolean } | undefined | null,
+  response: { a?: number } | undefined | null,
 ): ChunkAuthState {
   if (!response) return "unknown";
-  if (response.a === 1 || response.authenticated === true)
-    return "authenticated";
-  if (response.a === 0 || response.authenticated === false)
-    return "unauthenticated";
+  if (response.a === 1) return "authenticated";
+  if (response.a === 0) return "unauthenticated";
   return "unknown";
 }
 

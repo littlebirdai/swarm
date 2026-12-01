@@ -16,13 +16,14 @@ import {
   withInboxReplayLane,
   withReplayTimeout,
 } from "./inbox-replay-lane";
-import { resolveChunkAuthState } from "../store/scope-subscriptions";
 import { beginSyncInflight } from "../store/syncActivity";
 import {
   applyScopeLifecycleEvent,
   buildCatchUpRunner,
   handleUnauthorizedScope,
   isPurgedTeamHead,
+  readScopeHeads,
+  type ScopeHead,
   resetTeamResyncCaches,
   scopedCatchUpScopes,
   stampCatchUpScope,
@@ -171,9 +172,9 @@ export async function applyEntityIds(
     // Lift any prior exclude so a re-shared / restored entity isn't skipped by
     // the delta merge, THEN overlay current state.
     checkReplaySignal(opts.signal);
-    store.clearFeedExcludes(coll, ids);
     const rows = await batchGet(convex, coll, ids, opts.signal);
     checkReplaySignal(opts.signal);
+    store.clearFeedExcludes(coll, ids);
     const state = useInboxStore.getState();
     let admitted = rows;
     if (coll === "sessions" && opts.fromLog) {
@@ -430,8 +431,6 @@ if (
   });
 }
 
-type ScopeHead = { scope_key: string; position: number; floor: number };
-
 function prepareResyncCaches(
   head: ScopeHead,
   opts: { recutFloors?: boolean; clearedCrawls?: Set<string> } = {},
@@ -588,7 +587,7 @@ export async function catchUpScope(
       ),
     );
     checkReplaySignal(account);
-    if (!res) return;
+    if (!res || res.status === "unauthenticated") return;
     if (res.authorized === false) {
       useInboxStore.getState().transitionScope(head.scope_key, {
         type: "RANGE_APPLIED",
@@ -656,8 +655,7 @@ export async function catchUp(
   );
   checkReplaySignal(account);
   if (!res) return;
-  const authState = resolveChunkAuthState(res);
-  const heads: ScopeHead[] = res.heads ?? [];
+  const { authState, heads } = readScopeHeads(scopeList, res);
   if (authState !== "authenticated") {
     sweepAfterHeads(useInboxStore.getState(), heads, scopeList, authState);
     return;

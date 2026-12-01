@@ -168,12 +168,12 @@ describe("heads answers", () => {
       syncMeta: { [scopeMetaKey(`project:${P}`)]: { cursor: 4 } },
     } as any);
     await catchUp(
-      heads(() => ({ heads: [], authenticated: false })),
+      heads(() => ({ h: [], v: 1, a: 0 })),
       undefined,
       { scopes: [`project:${P}`] },
     );
     await catchUp(
-      heads(() => ({ heads: [] })),
+      heads(() => ({ h: [null], v: 0, a: 1 })),
       undefined,
       { scopes: [`project:${P}`] },
     );
@@ -190,7 +190,7 @@ describe("heads answers", () => {
       syncMeta: { [scopeMetaKey(`project:${P}`)]: { cursor: 4 } },
     } as any);
     await catchUp(
-      heads(() => ({ heads: [], authenticated: true })),
+      heads(() => ({ h: [null], v: 1, a: 1 })),
       undefined,
       { scopes: [`project:${P}`] },
     );
@@ -253,11 +253,11 @@ describe("a scope with no cursor", () => {
     const convex = heads(
       (scopes) => ({
         a: 1,
-        heads: scopes.map((scope_key) => ({
-          scope_key,
-          position: scope_key === `project:${P}` ? 12 : 9,
-          floor: 0,
-        })),
+        v: 1,
+        h: scopes.map((scope_key): [number, number] => [
+          scope_key === `project:${P}` ? 12 : 9,
+          0,
+        ]),
       }),
       (args) =>
         args.scope_key === `project:${P}`
@@ -329,7 +329,7 @@ describe("a scope with no cursor", () => {
         order.push("cursor");
     });
     const convex = heads(
-      () => ({ a: 1, heads: [] }),
+      () => ({ a: 1, v: 1, h: [null] }),
       () => ({ actions: [], nextFrom: 6, hasMore: false }),
     );
     await catchUpScope(
@@ -361,11 +361,8 @@ describe("a scope with no cursor", () => {
     const convex = heads(
       (scopes) => ({
         a: 1,
-        heads: scopes.map((scope_key) => ({
-          scope_key,
-          position: 3,
-          floor: 0,
-        })),
+        v: 1,
+        h: scopes.map((): [number, number] => [3, 0]),
       }),
       (args) => ({ actions: [], nextFrom: 3, hasMore: false }),
     );
@@ -475,16 +472,15 @@ describe("a scope with no cursor", () => {
       const convex = heads(
         (scopes) => ({
           a: 1,
-          heads: scopes.map((scope_key) => ({
-            scope_key,
-            position:
-              scope_key === `project:${P}`
-                ? 10
-                : scope_key === `channel:${chId}`
-                  ? 7
-                  : 2,
-            floor: scope_key === `channel:${chId}` ? 3 : 0,
-          })),
+          v: 1,
+          h: scopes.map((scope_key): [number, number] => [
+            scope_key === `project:${P}`
+              ? 10
+              : scope_key === `channel:${chId}`
+                ? 7
+                : 2,
+            scope_key === `channel:${chId}` ? 3 : 0,
+          ]),
         }),
         (args) => {
           if (args.scope_key === `project:${P}`) {

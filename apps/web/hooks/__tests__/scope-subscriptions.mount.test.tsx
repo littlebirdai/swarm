@@ -1,3 +1,4 @@
+import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type { ReplicationChannel, ReplicationMessage } from "@platform/engine";
@@ -79,17 +80,11 @@ test("useSyncChangeFeed always runs scoped without flag and revokes unauthorized
         scopeSubscriptions: initialScopeSubscriptionState(),
       });
       state.syncTable("currentUser", { _id: "viewer" });
-      backend.set(
-        api.syncLog.getHeads,
-        ({ scopes }: { scopes?: string[] }) => ({
-          a: 1 as const,
-          heads: (scopes ?? []).map((scope_key) => ({
-            scope_key,
-            position: 1,
-            floor: 0,
-          })),
-        }),
-      );
+      backend.set(api.syncLog.getHeads, ({ scopes }) => ({
+        a: 1 as const,
+        v: 1,
+        h: scopes.map((): [number, number] => [1, 0]),
+      }));
       backend.set(api.syncLog.getRange, {
         actions: [],
         nextFrom: 1,
@@ -142,7 +137,7 @@ test("follower window opens no head subscriptions", async () => {
       });
       state.syncTable("currentUser", { _id: "viewer" });
       state.syncTable("teams", [{ _id: "team1" }]);
-      backend.set(api.syncLog.getHeads, { heads: [], a: 1 as const });
+      backend.set(api.syncLog.getHeads, { h: [], v: 1, a: 1 });
     },
   });
   expect(container.textContent).toBe("");
@@ -168,17 +163,11 @@ test("team bootstrap floor opens when dir:<teamId> is stamped", async () => {
         } as any);
         state.syncTable("currentUser", { _id: "viewer" });
         state.syncTable("teams", [{ _id: "team1" }]);
-        backend.set(
-          api.syncLog.getHeads,
-          ({ scopes }: { scopes?: string[] }) => ({
-            a: 1 as const,
-            heads: (scopes ?? []).map((scope_key) => ({
-              scope_key,
-              position: 1,
-              floor: 0,
-            })),
-          }),
-        );
+        backend.set(api.syncLog.getHeads, ({ scopes }) => ({
+          a: 1 as const,
+          v: 1,
+          h: scopes.map((): [number, number] => [1, 0]),
+        }));
         backend.set(api.taskWebList.webList, {
           items: [{ _id: tBoot, title: "Boot task", workspace: "team:team1" }],
           hasMore: false,
@@ -241,17 +230,14 @@ test("chunks head subscriptions by 16, wakes dirty chunk, and sweeps chunk with 
       for (const scope of Object.keys(positions)) {
         state.recordSyncMeta(`synclog:v1:${scope}`, { cursor: 1 });
       }
-      backend.set(
-        api.syncLog.getHeads,
-        ({ scopes }: { scopes?: string[] }) => ({
-          a: 1 as const,
-          heads: (scopes ?? []).map((scope_key) => ({
-            scope_key,
-            position: positions[scope_key] ?? 0,
-            floor: 0,
-          })),
-        }),
-      );
+      backend.set(api.syncLog.getHeads, ({ scopes }) => ({
+        a: 1 as const,
+        v: 1,
+        h: scopes.map((scope_key): [number, number] => [
+          positions[scope_key] ?? 0,
+          0,
+        ]),
+      }));
       backend.set(
         api.syncLog.getRange,
         ({ scope_key }: { scope_key: string }) => ({
@@ -272,9 +258,18 @@ test("chunks head subscriptions by 16, wakes dirty chunk, and sweeps chunk with 
         }),
       );
       backend.set(api.taskWebList.webGetByIds, {
+        status: "ok",
         items: [
           {
-            _id: t15,
+            _id: t15 as Id<"tasks">,
+            _creationTime: 1,
+            created_at: 1,
+            updated_at: 1,
+            user_id: "viewer" as Id<"users">,
+            status: "open",
+            source: "human",
+            task_type: "task",
+            priority: "medium",
             short_id: "ct-15",
             title: "Updated in chunk 1",
             workspace: "team:team1",
@@ -307,13 +302,13 @@ test("chunks head subscriptions by 16, wakes dirty chunk, and sweeps chunk with 
   const reqBefore = backend.queryRequests.length;
   await act(async () => {
     positions = { ...positions, "project:p15": 2 };
-    backend.set(api.syncLog.getHeads, ({ scopes }: { scopes?: string[] }) => ({
+    backend.set(api.syncLog.getHeads, ({ scopes }) => ({
       a: 1 as const,
-      heads: (scopes ?? []).map((scope_key) => ({
-        scope_key,
-        position: positions[scope_key] ?? 0,
-        floor: 0,
-      })),
+      v: 1,
+      h: scopes.map((scope_key): [number, number] => [
+        positions[scope_key] ?? 0,
+        0,
+      ]),
     }));
   });
   await clock!.advance(1600);
@@ -333,11 +328,12 @@ test("chunks head subscriptions by 16, wakes dirty chunk, and sweeps chunk with 
   const chunk1 = [...useInboxStore.getState().scopeSubscriptions.chunks[1]];
   expect(chunk1.length).toBeGreaterThan(0);
   await act(async () => {
-    backend.set(api.syncLog.getHeads, ({ scopes }: { scopes?: string[] }) => ({
+    backend.set(api.syncLog.getHeads, ({ scopes }) => ({
       a: 1 as const,
-      heads: (scopes ?? [])
-        .filter((s) => !chunk1.includes(s))
-        .map((scope_key) => ({ scope_key, position: 1, floor: 0 })),
+      v: 1,
+      h: scopes.map((scope): [number, number] | null =>
+        chunk1.includes(scope) ? null : [1, 0],
+      ),
     }));
   });
   await act(async () => {
@@ -392,17 +388,11 @@ test("grace expires on visible window after 60 s, evicts without excludes, and h
         } as any,
       });
       state.syncTable("currentUser", { _id: "viewer" });
-      backend.set(
-        api.syncLog.getHeads,
-        ({ scopes }: { scopes?: string[] }) => ({
-          a: 1 as const,
-          heads: (scopes ?? []).map((scope_key) => ({
-            scope_key,
-            position: 1,
-            floor: 0,
-          })),
-        }),
-      );
+      backend.set(api.syncLog.getHeads, ({ scopes }) => ({
+        a: 1 as const,
+        v: 1,
+        h: scopes.map((): [number, number] => [1, 0]),
+      }));
     },
   });
 

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef } from "react";
 import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
+import type { FunctionReturnType } from "convex/server";
+import { api } from "@codecast/convex/convex/_generated/api";
 import { whileWindowVisible } from "../lib/windowVisibleWork";
 import {
   activeTabPaths,
@@ -21,9 +22,24 @@ import { useIsSyncHost } from "./use-sync-role";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { useWatchEffect } from "./useWatchEffect";
 
-const api = _api as any;
-
 export type ScopeHead = { scope_key: string; position: number; floor: number };
+
+type HeadsReply = FunctionReturnType<typeof api.syncLog.getHeads>;
+
+export function readScopeHeads(
+  scopes: readonly string[],
+  reply: HeadsReply | null | undefined,
+): { authState: ChunkAuthState; heads: ScopeHead[] } {
+  if (reply?.v !== 1) return { authState: "unknown", heads: [] };
+  const authState = resolveChunkAuthState(reply);
+  if (authState !== "authenticated") return { authState, heads: [] };
+  if (!Array.isArray(reply.h) || reply.h.length !== scopes.length)
+    return { authState: "unknown", heads: [] };
+  const heads = reply.h.flatMap((head, i) =>
+    head ? [{ scope_key: scopes[i], position: head[0], floor: head[1] }] : [],
+  );
+  return { authState, heads };
+}
 
 function fnvMix(hash: number, str: string): number {
   for (let i = 0; i < str.length; i++) {
@@ -389,7 +405,7 @@ export function useScopeSubscriptions(opts?: {
   active: boolean;
   activeScopes: string[];
   chunks: string[][];
-  chunkHeads: Array<{ heads: ScopeHead[] } | undefined>;
+  chunkHeads: Array<HeadsReply | undefined>;
 } {
   const enabled = opts?.enabled ?? true;
   const isSyncHost = useIsSyncHost();
@@ -414,7 +430,9 @@ export function useScopeSubscriptions(opts?: {
   );
 
   const subArgs = (chunk: readonly string[] | undefined) =>
-    active && chunk && chunk.length > 0 ? { scopes: [...chunk] } : "skip";
+    active && chunk && chunk.length > 0
+      ? { scopes: [...chunk] }
+      : ("skip" as const);
 
   const h0 = useQueryNoThrow(api.syncLog.getHeads, subArgs(chunks[0]));
   const h1 = useQueryNoThrow(api.syncLog.getHeads, subArgs(chunks[1]));
@@ -439,13 +457,15 @@ export function useScopeSubscriptions(opts?: {
       return;
     }
     for (let i = 0; i < SCOPE_HEADS_CHUNK_COUNT; i++) {
-      const nextData = chunkHeads[i] as { heads?: ScopeHead[] } | undefined;
+      const nextData = chunkHeads[i];
       if (nextData !== undefined && nextData !== prevChunkDataRef.current[i]) {
         prevChunkDataRef.current[i] = nextData;
         const chunkScopes = chunks[i];
-        const heads = nextData.heads ?? [];
         if (chunkScopes?.length) {
-          onChunkWake?.(chunkScopes, heads);
+          onChunkWake?.(
+            chunkScopes,
+            readScopeHeads(chunkScopes, nextData).heads,
+          );
         }
       } else if (nextData === undefined) {
         prevChunkDataRef.current[i] = undefined;

@@ -108,17 +108,11 @@ test("account switch reconciles before runAll, scopeInputsSig stays compact, and
         } as any,
       });
       state.syncTable("currentUser", { _id: "viewer" });
-      backend.set(
-        api.syncLog.getHeads,
-        ({ scopes }: { scopes?: string[] }) => ({
-          a: 1 as const,
-          heads: (scopes ?? []).map((scope_key) => ({
-            scope_key,
-            position: 1,
-            floor: 0,
-          })),
-        }),
-      );
+      backend.set(api.syncLog.getHeads, ({ scopes }) => ({
+        a: 1 as const,
+        v: 1,
+        h: scopes.map((): [number, number] => [1, 0]),
+      }));
       backend.set(api.syncLog.getRange, {
         actions: [],
         nextFrom: 1,
@@ -238,17 +232,11 @@ test("whileWindowVisible pauses grace timer when hidden and handles project/dir 
         },
       });
       state.syncTable("currentUser", { _id: "viewer" });
-      backend.set(
-        api.syncLog.getHeads,
-        ({ scopes }: { scopes?: string[] }) => ({
-          a: 1 as const,
-          heads: (scopes ?? []).map((scope_key) => ({
-            scope_key,
-            position: 1,
-            floor: 0,
-          })),
-        }),
-      );
+      backend.set(api.syncLog.getHeads, ({ scopes }) => ({
+        a: 1 as const,
+        v: 1,
+        h: scopes.map((): [number, number] => [1, 0]),
+      }));
     },
   });
 
@@ -370,17 +358,11 @@ test("unpin evicts immediately and hidden host reconciles follower peerViews", a
       });
       state.syncTable("currentUser", { _id: "viewer" });
       state.syncTable("teams", [{ _id: "team1" }]);
-      backend.set(
-        api.syncLog.getHeads,
-        ({ scopes }: { scopes?: string[] }) => ({
-          a: 1 as const,
-          heads: (scopes ?? []).map((scope_key) => ({
-            scope_key,
-            position: 1,
-            floor: 0,
-          })),
-        }),
-      );
+      backend.set(api.syncLog.getHeads, ({ scopes }) => ({
+        a: 1 as const,
+        v: 1,
+        h: scopes.map((): [number, number] => [1, 0]),
+      }));
     },
   });
 

@@ -11163,7 +11163,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     }
   }),
 
-  // Scope revocation (design D5): the log said this user left a team. Purge the
   // A `member`/`scope_removed` row in the team's scope: the departed user's
   // rows leave the team feed cache for that team. Keyed by the runner
   // (user_id), the same key the server's team scan uses, so a role's seat row
@@ -11185,11 +11184,11 @@ const inboxStoreConfig = (set: any, get: any) => ({
     dropTeamFeedCacheIn(this, teamId);
   }),
 
+  ...createScopeSubscriptionSlice(sync, get),
+
   // Drop a syncMeta key outright (recordSyncMeta only advances). Used for log
   // cursor resets: scope revocation and retention resync. A scope cursor's
   // page-session stamp goes with it: the floors must wait for the restamp.
-  ...createScopeSubscriptionSlice(sync, get),
-
   clearSyncMeta: sync(function (this: Draft, key: string) {
     delete this.syncMeta[key];
     if (key.startsWith(SYNC_LOG_META_PREFIX))

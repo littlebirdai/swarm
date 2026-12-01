@@ -157,13 +157,54 @@ describe("floor-above-0 refill, machine single writer, and guards", () => {
     } as any);
     const convex = mockConvex({
       "syncLog:getHeads": () => ({
-        heads: [{ scope_key: `project:${P}`, position: 4, floor: 0 }],
+        h: [],
+        v: 1,
+        a: 0,
       }),
     });
     await catchUp(convex, undefined, { scopes: [`project:${P}`] });
     expect(
       useInboxStore.getState().syncLogScopeStamps[`project:${P}`],
     ).toBeUndefined();
+  });
+
+  test("an unauthenticated by-ID read preserves the row and range cursor", async () => {
+    const scope = `project:${P}`;
+    const task = cid("heldtask");
+    useInboxStore.setState({
+      tasks: { [task]: { _id: task, title: "Held", workspace: `team:${T}` } },
+      syncMeta: { [scopeMetaKey(scope)]: { cursor: 1 } },
+    } as any);
+    let authenticated = false;
+    const convex = mockConvex({
+      "syncLog:getRange": () => ({
+        actions: [
+          { entity_type: "tasks", entity_id: task, position: 2, op: "delete" },
+        ],
+        nextFrom: 2,
+        hasMore: false,
+      }),
+      "taskWebList:webGetByIds": () =>
+        authenticated
+          ? { status: "ok", items: [] }
+          : { status: "unauthenticated" },
+    });
+    const head = { scope_key: scope, position: 2, floor: 0 };
+
+    await expect(catchUpScope(convex, head, new Set())).rejects.toThrow(
+      "No authorized tasks by-ID result",
+    );
+    expect(useInboxStore.getState().tasks[task]?.title).toBe("Held");
+    expect(useInboxStore.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(
+      1,
+    );
+
+    authenticated = true;
+    await catchUpScope(convex, head, new Set());
+    expect(useInboxStore.getState().tasks[task]).toBeUndefined();
+    expect(useInboxStore.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(
+      2,
+    );
   });
 
   test("eviction, replicated revocation, team purge, and sweep all delete syncMeta cursor", () => {

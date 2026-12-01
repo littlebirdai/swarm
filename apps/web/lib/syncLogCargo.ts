@@ -9,7 +9,7 @@
 import {
   cargoDerivesHomeScope,
   derivedHomeScope,
-} from "@codecast/convex/convex/lib/home-scope-derivation";
+} from "@codecast/convex/convex/lib/homeScopeDerivation";
 import {
   INBOX_FACT_FIELDS,
   isInboxRowField,

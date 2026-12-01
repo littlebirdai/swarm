@@ -769,13 +769,13 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       syncLogScopeStamps: {},
       syncLogLag: {},
     } as any);
-    await catchUp(scripted([{ a: 1, heads: [] }]), undefined, {
+    await catchUp(scripted([{ a: 1, v: 1, h: [null] }]), undefined, {
       scopes: ["user:u1"],
     });
     expect(useInboxStore.getState().syncLogScopeStamps).toEqual({});
     await catchUp(
       scripted([
-        { a: 1, heads: [{ scope_key: "user:u1", position: 7, floor: 0 }] },
+        { a: 1, v: 1, h: [[7, 0]] },
         { actions: [], nextFrom: 7, hasMore: false },
       ]),
       undefined,
@@ -804,9 +804,10 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       scripted([
         {
           a: 1,
-          heads: [
-            { scope_key: "dir:T", position: 9, floor: 0 },
-            { scope_key: "user:u1", position: 7, floor: 0 },
+          v: 1,
+          h: [
+            [9, 0],
+            [7, 0],
           ],
         },
         new Error("too many system operations"), // dir:T's getRange
