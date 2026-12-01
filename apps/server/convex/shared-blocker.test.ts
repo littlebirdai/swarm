@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import { makeFakeDb } from "./testDb";
 import { createSessionFromCli } from "./spawn";
-import { performSetThreadState } from "./sessionThreadState";
+import { performSetThreadState, setThreadState } from "./sessionThreadState";
 import { finalizeAnswer } from "./sessionDecisions";
 import { subagentEnded } from "./subagentFleet";
 import {
@@ -474,5 +474,20 @@ describe("the shared blocker card", () => {
       (m: any) => String(m.client_id ?? "").startsWith(`resume:${id}:`),
     );
     expect(wakes).toHaveLength(1);
+  });
+
+  test("clearing thread state with empty text detaches the worker and closes an empty card", async () => {
+    const { w, ids } = await sharedCauseRun(1);
+    const [card] = await w.cards();
+    const res = await (setThreadState as any)._handler(w.ctx, {
+      session: ids[0]!,
+      text: "",
+    });
+    expect(res.cleared).toBe(true);
+    const row = await w.db.get(ids[0]!);
+    expect(row.shared_blocker_id).toBeUndefined();
+    expect(row.thread_state).toBeUndefined();
+    expect(row.thread_state_status).toBeUndefined();
+    expect((await w.db.get(card._id)).status).toBe("withdrawn");
   });
 });

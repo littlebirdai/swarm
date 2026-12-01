@@ -143,6 +143,8 @@ export const setThreadState = mutation({
     const text = normalizeThreadState(args.text ?? "");
 
     if (!text) {
+      if (conv.shared_blocker_id)
+        await detachSharedBlocker(ctx, conv, Date.now());
       await clearThreadState(ctx, conv._id);
       await scheduleLiveActivityRefresh(ctx, conv.user_id, {});
       return {
