@@ -22,7 +22,6 @@ import {
 } from "../inboxStore";
 import { _reopenForTests, db } from "../persistence/db";
 import * as hydration from "../persistence/hydration";
-import { writeOwnerStamp } from "../persistence/ownership";
 import { session } from "./bucketFixtures";
 
 const queries = [
@@ -108,7 +107,7 @@ test("an agent dock window paints only after its scoped critical cache loads", a
 
     await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
     await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
-    await writeOwnerStamp(TEST_PRINCIPAL, "test-fixture");
+
     const seeded = {
       currentUser: { _id: TEST_PRINCIPAL },
       sessions: { [sessionId]: cachedSession },

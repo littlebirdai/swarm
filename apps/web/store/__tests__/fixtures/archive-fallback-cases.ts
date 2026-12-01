@@ -39,17 +39,19 @@ export async function registerArchiveFallbackCases({
   };
   const archived = { ...detail, ...archivedDoc };
 
-  function prepareFallback() {
-    const restoreGlobals = replaceGlobals({ navigator: {} });
+  function prepareFallback(standalone: boolean) {
+    const restoreGlobals = standalone
+      ? replaceGlobals({ navigator: {} })
+      : undefined;
     resetDetailInvalidations();
     return () => {
-      restoreGlobals();
+      restoreGlobals?.();
       resetDetailInvalidations();
     };
   }
 
   test("archive replay removes the cached body before retiring the outbox entry", async () => {
-    const restore = prepareFallback();
+    const restore = prepareFallback(true);
     try {
       setDetailInvalidationReporter(undefined, async () => archived);
       await seedCollection("docDetails", [detail]);
@@ -91,7 +93,7 @@ export async function registerArchiveFallbackCases({
   test.each(["before election", "after election"] as const)(
     "an archive replay before the lock is granted is cleaned by the host (%s)",
     async (when) => {
-      const restore = prepareFallback();
+      const restore = prepareFallback(false);
       const grantLock = holdHostLock();
       const peer = replicationTransport(
         replicationChannelName(TEST_PRINCIPAL),

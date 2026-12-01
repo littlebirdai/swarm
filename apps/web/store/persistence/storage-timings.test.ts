@@ -1,7 +1,4 @@
-import {
-  installSignedInPrincipal,
-  TEST_PRINCIPAL,
-} from "../__tests__/fixtures/signedInPrincipal";
+import { installSignedInPrincipal } from "../__tests__/fixtures/signedInPrincipal";
 import { CODECAST_EVENTS } from "@codecast/analytics";
 import { validateEvent } from "@platform/analytics/catalog";
 import { expect, spyOn, test } from "bun:test";
@@ -14,15 +11,13 @@ import {
 } from "../clientSyncRegistry";
 import { _reopenForTests, db } from "./db";
 import { setHydrating } from "./hydration";
-import { loadOutbox } from "./outbox";
-import { writeOwnerStamp } from "./ownership";
 import { storageTimings, timeBootRead } from "./storage-timings";
 
 test("reports slow critical and deferred reads and a slow synchronous write", async () => {
   installSignedInPrincipal();
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
-  await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
-  await writeOwnerStamp(TEST_PRINCIPAL, "test-fixture");
+  await cacheStorage.loadCache(["sessions"]);
+
   storageTimings.take();
 
   const bulkGetMeta = db.meta.bulkGet.bind(db.meta);
@@ -59,7 +54,7 @@ test("reports slow critical and deferred reads and a slow synchronous write", as
     await timeBootRead("critical", "meta", () =>
       db.meta.bulkGet(["cacheOwner"]),
     );
-    await loadOutbox();
+    await cacheStorage.loadOutbox();
     await cacheStorage.enqueueDispatch({
       id: "timing-outbox",
       action: "sendMessage",
@@ -108,24 +103,24 @@ test("untimed reads return the original promise", async () => {
 test("records the first outbox scan per boot", async () => {
   installSignedInPrincipal();
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
-  await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
-  await writeOwnerStamp(TEST_PRINCIPAL, "test-fixture");
+  await cacheStorage.loadCache(["sessions"]);
+
   storageTimings.take();
   setHydrating(true);
   try {
     await cacheStorage.loadCache(HYDRATION_CRITICAL_READ_KEYS);
     storageTimings.take();
     setHydrating(false);
-    await loadOutbox();
+    await cacheStorage.loadOutbox();
     expect(storageTimings.take().deferredBootMs).toHaveProperty(
       "dispatchOutbox",
     );
-    await loadOutbox();
+    await cacheStorage.loadOutbox();
     expect(storageTimings.take()).toEqual({});
 
     setHydrating(true);
     await cacheStorage.loadCache(HYDRATION_DEFERRED_KEYS);
-    await loadOutbox();
+    await cacheStorage.loadOutbox();
     expect(storageTimings.take().deferredBootMs).toHaveProperty(
       "dispatchOutbox",
     );

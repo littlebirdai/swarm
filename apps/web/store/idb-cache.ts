@@ -1,6 +1,5 @@
 import { authPrincipal } from "../lib/authPrincipal";
 import { setHydrating as setPersistenceHydrating } from "./persistence/hydration";
-import { outboxAccountId as readOutboxAccountId } from "./persistence/outbox";
 import { writeWebPendingInput } from "./persistence/sqlite/web-pending-input";
 import {
   createLazySqliteStorage,
@@ -24,12 +23,11 @@ export {
   _reopenForTests,
   setUpgradeBlockedListener,
 } from "./persistence/db";
-export { _cacheOwnerForTests } from "./persistence/ownership";
 export {
   deleteInBatches,
   RETENTION_DELETE_BATCH,
 } from "./persistence/retention";
-export type { OutboxEntry } from "./persistence/outbox";
+export type { OutboxEntry } from "@platform/engine";
 export type { CachedConversation } from "./persistence/storage";
 
 export async function readJournalProtectedRows(principal: string) {
@@ -49,7 +47,7 @@ export async function saveComposerRetry(
 const lazySqliteStorage = createLazySqliteStorage(
   () => import("./persistence/sqlite/storage"),
   {
-    outboxAccountId: readOutboxAccountId,
+    outboxAccountId: () => authPrincipal.current() ?? authPrincipal.snapshot(),
     persistPendingMessageChanges: writeWebPendingInput,
     setHydrating: setPersistenceHydrating,
   },

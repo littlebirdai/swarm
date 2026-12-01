@@ -1,3 +1,5 @@
+import { applyWarmSpareRole } from "../../lib/windowRole";
+import { replaceGlobals } from "../../test-helpers/globals";
 import "fake-indexeddb/auto";
 import {
   installSignedInPrincipal,
@@ -66,37 +68,61 @@ test("the journal resets older unpacked rows before opening and retains new rows
     prior: "Old title",
     hadPrior: true,
   };
+  const packedKey = "sessions:kept:title";
+  const kept = {
+    id: "packed",
+    action: "renameSession",
+    args: [],
+    patches: null,
+    result: null,
+    ts: 1,
+    accountId: TEST_PRINCIPAL,
+    locks: [{ ...lock, key: packedKey, recordId: "kept" }],
+  };
+  const lockless = {
+    ...kept,
+    id: "lockless",
+    action: "sendMessage",
+    locks: undefined,
+  };
+  const packed = encodeOutboxRow(kept);
+  const owner = {
+    key: "cacheOwner",
+    value: { principal: TEST_PRINCIPAL, accountEpoch: 1 },
+  };
+  const pending = (key: string) => ({
+    key,
+    accountId: TEST_PRINCIPAL,
+    value: { type: "field" },
+  });
   try {
-    await old.table("dispatchOutbox").put({
-      id: "old",
-      accountId: TEST_PRINCIPAL,
-      locks: [lock],
-    });
-    await old.table("pendingEntries").put({ key, value: { type: "field" } });
-    await old.table("meta").put({
-      key: "cacheOwner",
-      value: { principal: TEST_PRINCIPAL, accountEpoch: 1 },
-    });
+    await old
+      .table("dispatchOutbox")
+      .bulkPut([
+        { ...kept, id: "old", locks: [lock], pendingKeys: [packedKey] },
+        packed,
+        encodeOutboxRow(lockless),
+      ]);
+    await old
+      .table("pendingEntries")
+      .bulkPut([pending(key), pending(packedKey)]);
+    await old.table("meta").put(owner);
     old.close();
 
     await _reopenForTests({ indexedDB, IDBKeyRange });
-    for (const table of db.tables) expect(await table.count()).toBe(0);
-    const kept = {
-      id: "new",
-      action: "renameSession",
-      args: [],
-      patches: null,
-      result: null,
-      ts: 1,
-      accountId: TEST_PRINCIPAL,
-      locks: [lock],
-    };
-    const packed = encodeOutboxRow(kept);
-    await db.dispatchOutbox.put(packed);
+    expect(await db.dispatchOutbox.get("old")).toBeUndefined();
+    expect(await db.pendingEntries.toArray()).toEqual([pending(packedKey)]);
+    expect(await db.meta.get("cacheOwner")).toEqual(owner);
+    expect((await db.dispatchOutbox.toArray()).map(decodeOutboxRow)).toEqual([
+      encodeOutboxRow(lockless),
+      kept,
+    ]);
+
     await _reopenForTests({ indexedDB, IDBKeyRange });
-    const rows = await db.dispatchOutbox.toArray();
-    expect(rows).toEqual([packed]);
-    expect(rows.map(decodeOutboxRow)).toEqual([kept]);
+    expect(await db.dispatchOutbox.get(kept.id)).toEqual(packed);
+    expect(await db.dispatchOutbox.get(lockless.id)).toEqual(
+      encodeOutboxRow(lockless),
+    );
   } finally {
     old.close();
     db.close();
@@ -191,5 +217,43 @@ test("a second account purges pending locks left by a stale window after sign-ou
     authPrincipal.check();
     await cacheStorage.loadCache(["pending"]);
     db.close();
+  }
+});
+
+test("a claimed warm spare removes the retired cache even while its preload flag is set", async () => {
+  const indexedDB = new IDBFactory();
+  const window = Object.assign(new EventTarget(), {
+    __CODECAST_ELECTRON__: { isWarmSpare: true },
+  });
+  const restore = replaceGlobals({ window });
+  const legacy = new Dexie("codecast-store", { indexedDB, IDBKeyRange });
+  legacy.version(115).stores({ sessions: "_id" });
+  try {
+    await legacy.table("sessions").put({ _id: "legacy" });
+    legacy.close();
+    await _reopenForTests({ indexedDB, IDBKeyRange });
+    expect((await indexedDB.databases()).map(({ name }) => name)).toContain(
+      "codecast-store",
+    );
+
+    const deleted = Promise.withResolvers<void>();
+    const deleteDatabase = indexedDB.deleteDatabase.bind(indexedDB);
+    indexedDB.deleteDatabase = (name) => {
+      const request = deleteDatabase(name);
+      if (name === "codecast-store")
+        request.addEventListener("success", () => deleted.resolve());
+      return request;
+    };
+    applyWarmSpareRole(false);
+    db.close();
+    await db.open();
+    await deleted.promise;
+    expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(
+      "codecast-store",
+    );
+  } finally {
+    legacy.close();
+    db.close();
+    restore();
   }
 });

@@ -1,3 +1,4 @@
+import { waitUntil } from "../../persistence/sqlite/__tests__/worker-testkit";
 import type { CacheStorage } from "../../persistence/storage";
 import { expect, spyOn, test } from "bun:test";
 import type { JSDOM } from "jsdom";
@@ -8,8 +9,6 @@ import { TEST_PRINCIPAL } from "./signedInPrincipal";
 
 export function registerScopeBootTests({
   bootCache,
-  db,
-  COLLECTION_TABLES,
   seedCollection,
   readCollection,
   origWritePatches,
@@ -22,8 +21,6 @@ export function registerScopeBootTests({
   state,
 }: {
   bootCache: () => Promise<void>;
-  db: typeof import("../../persistence/db").db;
-  COLLECTION_TABLES: typeof import("../../persistence/db").COLLECTION_TABLES;
   seedCollection(
     key: string,
     rows: Array<{ _id: string } & Record<string, unknown>>,
@@ -42,10 +39,19 @@ export function registerScopeBootTests({
     const { removedRowsWindowId } = await import("../../removed-rows");
     const scope = "dir:former-team";
     const id = `${removedRowsWindowId()}:tasks:closed`;
-    await db.meta.put({
-      key: "scopeTombstones",
-      value: { [scope]: { teamId: "former-team", denyUntil: null } },
-    });
+    const { cacheStorage } = await import("../../idb-cache");
+    await cacheStorage.scopeStorage!.commit(
+      {
+        scope,
+        mode: "revoked",
+        cursor: null,
+        tombstone: { teamId: "former-team", denyUntil: null },
+        rows: [],
+      },
+      () => true,
+      () => [],
+      () => new Set(),
+    );
     await origWritePatches(
       [
         {
@@ -97,13 +103,15 @@ export function registerScopeBootTests({
     );
     writer.persistSkipped();
     await drainWrites();
-    expect(await COLLECTION_TABLES.sessions.get(row._id)).toBeUndefined();
+    expect((await readCollection("sessions"))[row._id]).toBeUndefined();
   });
 
   test("SQLite rotation invalidates a backed cursor only in the window that can persist", async () => {
     const { cacheStorage } = await import("../../idb-cache");
     const { createCatchUpRunner } =
       await import("../../../hooks/use-sync-change-feed");
+    const { stopSyncReplication, scopeWriterStatus } =
+      await import("../../sync-replication");
     const scope = `user:${TEST_PRINCIPAL}`;
     const scopeStorage = cacheStorage.scopeStorage!;
     const original = scopeStorage.onRotation;
@@ -118,6 +126,8 @@ export function registerScopeBootTests({
     try {
       await bootCache();
       state().syncTable("currentUser", { _id: TEST_PRINCIPAL });
+      startSyncReplication({ eligible: true, principalId: TEST_PRINCIPAL });
+      await waitUntil(() => scopeWriterStatus(TEST_PRINCIPAL) === "owner");
       const seed = () =>
         state().restoreScopeReplay(
           {
@@ -132,6 +142,7 @@ export function registerScopeBootTests({
       rotate!();
       expect(state().scopeRecords.cursors[scope]).toBeUndefined();
       owner.cancel();
+      stopSyncReplication();
 
       holdHostLock();
       startSyncReplication({ eligible: true, principalId: TEST_PRINCIPAL });

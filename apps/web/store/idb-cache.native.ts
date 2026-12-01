@@ -1000,7 +1000,6 @@ export const nativeCachedRows = {
   principal: () => readCachePrincipal().principal,
 };
 
-
 // -- Cache ownership --
 //
 // The disk cache belongs to the account whose user row it holds

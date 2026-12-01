@@ -1,3 +1,4 @@
+import { durableAuthStorage } from "../../../lib/durableAuthStorage";
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -139,16 +140,21 @@ test("sign-out, then sign-in again", async () => {
     await c1.enqueueDispatch(outboxEntry("o1", "userA"));
     await c1.flushPersistence();
   });
-  await step(origin, w1, "signOut", () => signIn(origin!, null));
-  await step(origin, w1, "purge(keep=null)", () =>
-    c1.purgeLocalCache({ reason: "left-account" }),
-  );
-  await step(origin, w1, "boot(signedOut)", () => boot(c1));
+  const signedOut = await step(origin, w1, "signOut(own)", async () => {
+    await durableAuthStorage.removeItem(AUTH_JWT_STORAGE_KEY);
+    await waitFor(() => !c1.currentEpoch()?.principal, 1000);
+  });
+  expect(signedOut.idbOwner).toBe("null");
+  expect(signedOut.idbOutbox).toBe(0);
+  await step(origin, w1, "boot(signedOut)", async () => {
+    expect(await boot(c1)).toBeNull();
+  });
   await step(origin, w1, "signIn(userA)", () => signIn(origin!, "userA"));
   let loaded: Record<string, any> | null = null;
   await step(origin, w1, "boot", async () => {
     loaded = await boot(c1);
   });
+  expect(loaded).toBeNull();
   record("sign-out-sign-in", { loadedAfterSignIn: loaded });
 });
 

@@ -55,7 +55,7 @@ export const CHAT_SYNC_COLLECTIONS = {
     persistence: {
       kind: "collection",
       key: "chatThreadSummaries",
-      idKind: "synthetic",
+      idKind: "convex",
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },

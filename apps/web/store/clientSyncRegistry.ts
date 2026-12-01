@@ -623,7 +623,7 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: {
       kind: "collection",
       key: "projectOutputs",
-      idKind: "convex",
+      idKind: "synthetic",
     },
     hydration: { phase: "deferred" },
     sync: {
@@ -1060,7 +1060,11 @@ export const CLIENT_SYNC_REGISTRY = {
   // no value is ever in either answer. Delta: each panel feeds its own rows and
   // must not evict another secret's.
   secretHistory: {
-    persistence: { kind: "collection", key: "secretHistory", idKind: "convex" },
+    persistence: {
+      kind: "collection",
+      key: "secretHistory",
+      idKind: "synthetic",
+    },
     hydration: { phase: "deferred" },
     sync: { isDelta: true, deepFields: ["rows"] },
     feeds: ["secrets.events", "secrets.versions"],
@@ -1736,7 +1740,7 @@ export const CLIENT_SYNC_REGISTRY = {
   // (COLLECTION_RETENTION), so the cache is contiguous from the top and
   // paging resumes below the oldest held row.
   mySends: {
-    persistence: { kind: "collection", key: "mySends", idKind: "convex" },
+    persistence: { kind: "collection", key: "mySends", idKind: "synthetic" },
     hydration: { phase: "deferred", onRead: true },
     sync: { isDelta: true },
     feeds: ["userSends.mine"],

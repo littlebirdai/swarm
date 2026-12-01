@@ -1,3 +1,7 @@
+import {
+  isWindowStoreActive,
+  subscribeWindowStoreStart,
+} from "../../lib/windowRole";
 import Dexie from "dexie";
 import type { PendingEntry } from "@platform/engine";
 import { DOCS_SHOTS } from "../../lib/docsShots/flag";
@@ -22,14 +26,6 @@ type LegacyDeleteLock = {
   ): Promise<T>;
 };
 
-function isWarmSpareWindow(): boolean {
-  if (typeof window === "undefined") return false;
-  return Boolean(
-    (window as { __CODECAST_ELECTRON__?: { isWarmSpare?: boolean } })
-      .__CODECAST_ELECTRON__?.isWarmSpare,
-  );
-}
-
 class CacheDB extends Dexie {
   meta!: Dexie.Table<{ key: string; value: any }, string>;
   pendingEntries!: Dexie.Table<
@@ -43,9 +39,32 @@ class CacheDB extends Dexie {
     this.version(JOURNAL_DB_VERSION)
       .stores(SYSTEM_TABLES)
       .upgrade(async (tx) => {
-        await Promise.all(
-          Object.keys(SYSTEM_TABLES).map((name) => tx.table(name).clear()),
-        );
+        const outbox = tx.table<OutboxRow, string>("dispatchOutbox");
+        const discarded: string[] = [];
+        const obsoleteKeys = new Set<string>();
+        const survivingKeys = new Set<string>();
+        for (const row of await outbox.toArray()) {
+          const locks: readonly unknown[] = row.locks ?? [];
+          if (locks.some((lock) => !Array.isArray(lock))) {
+            discarded.push(row.id);
+            for (const key of row.pendingKeys ?? []) obsoleteKeys.add(key);
+            for (const lock of locks) {
+              const key = Array.isArray(lock)
+                ? lock[0]
+                : (lock as { key?: unknown } | null)?.key;
+              if (typeof key === "string") obsoleteKeys.add(key);
+            }
+          } else {
+            for (const key of row.pendingKeys ?? []) survivingKeys.add(key);
+            for (const lock of row.locks ?? []) survivingKeys.add(lock[0]);
+          }
+        }
+        await outbox.bulkDelete(discarded);
+        await tx
+          .table("pendingEntries")
+          .bulkDelete(
+            [...obsoleteKeys].filter((key) => !survivingKeys.has(key)),
+          );
       });
   }
 
@@ -165,7 +184,6 @@ let upgradeBlockedListener: ((blocked: boolean) => void) | null = null;
 // Event bookkeeping for the hooks below: a close this window caused, whether
 // it has read a populated cache, and whether its own purge is running.
 let closeExpected: "versionchange" | null = null;
-let cacheServed = false;
 export function setUpgradeBlockedListener(
   fn: ((blocked: boolean) => void) | null,
 ) {
@@ -175,6 +193,8 @@ let dbEventsAttached = false;
 function attachDbEvents(): void {
   if (!PERSISTENCE_AVAILABLE || dbEventsAttached) return;
   dbEventsAttached = true;
+  if (!isWindowStoreActive())
+    subscribeWindowStoreStart(() => void db.deleteLegacyStoreOnce());
   db.on("blocked", (ev: any) => {
     console.warn(
       `[idbCache] ${JOURNAL_DB_NAME} upgrade to schema v${JOURNAL_DB_VERSION} is blocked by another Codecast tab still on schema v${Math.ceil((ev?.oldVersion ?? 0) / 10)} — close or reload other tabs`,
@@ -187,7 +207,7 @@ function attachDbEvents(): void {
     "ready",
     () => {
       upgradeBlockedListener?.(false);
-      if (PERSISTENCE_AVAILABLE && !isWarmSpareWindow()) {
+      if (PERSISTENCE_AVAILABLE && isWindowStoreActive()) {
         queueMicrotask(() => {
           void db.deleteLegacyStoreOnce();
         });
@@ -214,14 +234,10 @@ function attachDbEvents(): void {
     const expected = closeExpected;
     closeExpected = null;
     if (expected) return;
-    recordCacheEvent("db-closed", { servedCache: cacheServed });
+    recordCacheEvent("db-closed", { servedCache: false });
   });
   db.on("populate", () => {
-    recordCacheEvent(
-      "db-created",
-      { servedCache: cacheServed },
-      { report: cacheServed },
-    );
+    recordCacheEvent("db-created", { servedCache: false }, { report: false });
   });
 }
 attachDbEvents();
@@ -283,15 +299,10 @@ export async function _reopenForTests(deps: {
   PERSISTENCE_AVAILABLE = typeof window !== "undefined" && !DOCS_SHOTS;
   attachDbEvents();
   closeExpected = null;
-  cacheServed = false;
   for (const listener of testReopenListeners) listener();
   Object.assign((db as any)._deps, deps);
   db.close();
   const opened = await db.open();
-  await db.deleteLegacyStoreOnce(deps.indexedDB);
+  if (isWindowStoreActive()) await db.deleteLegacyStoreOnce(deps.indexedDB);
   return opened;
-}
-
-export function markCacheServed() {
-  cacheServed = true;
 }

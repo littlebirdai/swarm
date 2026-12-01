@@ -17,10 +17,6 @@ import {
 import { cacheStorage, _reopenForTests } from "../idb-cache";
 import { db } from "../persistence/db";
 import {
-  ensureCacheOwnership,
-  writeOwnerStamp,
-} from "../persistence/ownership";
-import {
   MESSAGE_CACHE_BUDGET_BYTES,
   MESSAGE_CACHE_PAGE_OVERHEAD,
   messageRowBytes,
@@ -224,8 +220,7 @@ test("rehydrates an evicted transcript and navigator from disk without resetting
   try {
     await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
     await db.meta.put({ key: "currentUser", value: { _id: principal } });
-    await writeOwnerStamp(principal, "test-fixture");
-    expect(await ensureCacheOwnership()).toBe(principal);
+
     useInboxStore.getState().setMessages(id, [message], { initialized: true });
     useInboxStore.getState().setUserMessages(id, [message]);
     await cacheStorage.flushPersistence();

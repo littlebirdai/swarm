@@ -1,5 +1,9 @@
 import { registerScopeBootTests } from "./fixtures/scope-boot-tests";
-import { scopeCollections, type HeldScopeRows } from "../scope-replay-rows";
+import { installBrowserSqliteWorker } from "../persistence/sqlite/__tests__/browser-worker-globals";
+import {
+  removeTempDirs,
+  tempDir,
+} from "../persistence/sqlite/__tests__/client-harness";
 import { initialScope } from "../scope-sync-state";
 import { registerTimedDocReplicationCases } from "./fixtures/timed-doc-replication-cases";
 import { registerArchiveFallbackCases } from "./fixtures/archive-fallback-cases";
@@ -39,11 +43,9 @@ const savedGlobals = {
 globals.window = dom.window;
 globals.document = dom.window.document;
 
+const worker = installBrowserSqliteWorker(tempDir("scope-boot-"));
 const { authPrincipal } = await import("../../lib/authPrincipal");
-const { _reopenForTests, COLLECTION_TABLES, db } =
-  await import("../persistence/db");
-const { writeOwnerStamp } = await import("../persistence/ownership");
-const { loadScopeRecords } = await import("../persistence/dexie-scope-commit");
+const { _reopenForTests, db } = await import("../persistence/db");
 const hydration = await import("../persistence/hydration");
 const { cacheStorage, writePatchesToIDB } = await import("../idb-cache");
 
@@ -53,8 +55,6 @@ const probe = createSyncBootCacheProbe({
   installSignedInPrincipal,
   principal: TEST_PRINCIPAL,
   reopenDb: _reopenForTests,
-  metaPut: (entry) => db.meta.put(entry),
-  writeOwnerStamp,
 });
 const {
   origWritePatches,
@@ -102,20 +102,29 @@ function holdHostLock() {
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  globals.navigator = {
-    locks: {
+  const navigator = globalThis.navigator;
+  const locks = Object.getOwnPropertyDescriptor(navigator, "locks");
+  const existing = navigator.locks;
+  Object.defineProperty(navigator, "locks", {
+    configurable: true,
+    value: {
       async request(
         requestedName: string,
-        { signal }: { signal: AbortSignal },
+        options: { signal: AbortSignal },
         grant: () => Promise<void>,
       ) {
-        expect(requestedName).toBe(name);
+        if (requestedName !== name)
+          return existing.request(requestedName, options, grant);
         await held;
-        if (!signal.aborted) await grant();
+        if (!options.signal.aborted) await grant();
       },
     },
-  };
-  cleanups.push(release);
+  });
+  cleanups.push(() => {
+    release();
+    if (locks) Object.defineProperty(navigator, "locks", locks);
+    else Reflect.deleteProperty(navigator, "locks");
+  });
   return release;
 }
 
@@ -124,24 +133,6 @@ const cleanups: Array<() => void> = [];
 beforeEach(async () => {
   useInboxStore.setState(useInboxStore.getInitialState(), true);
   await openCache();
-  const scopeStorage = cacheStorage.scopeStorage!;
-  const records = spyOn(scopeStorage, "loadRecords").mockImplementation(
-    loadScopeRecords,
-  );
-  const replica = spyOn(scopeStorage, "loadReplica").mockImplementation(
-    async (fence) => {
-      const records = await loadScopeRecords(fence);
-      const cached = await cacheStorage.loadCache(scopeCollections);
-      const rows = Object.fromEntries(
-        scopeCollections.map((key) => [key, cached?.[key] ?? {}]),
-      ) as HeldScopeRows;
-      return { records, rows };
-    },
-  );
-  cleanups.push(() => {
-    records.mockRestore();
-    replica.mockRestore();
-  });
 });
 
 afterEach(async () => {
@@ -153,6 +144,9 @@ afterEach(async () => {
 
 afterAll(() => {
   db.close();
+  worker.restore();
+  for (const sqlite of worker.databases) sqlite.close();
+  removeTempDirs();
   closeDomWindow(dom);
   for (const [key, value] of Object.entries(savedGlobals)) {
     if (value === undefined) delete globals[key];
@@ -161,11 +155,10 @@ afterAll(() => {
 });
 
 test("durable outbox writes broadcast without a scope watcher or hydration", async () => {
-  const { enqueueDispatch, removeDispatch } =
-    await import("../persistence/outbox");
+  const { enqueueDispatch, removeDispatch } = await import("../idb-cache");
   const peer = new BroadcastChannel(`codecast-outbox-v1:${TEST_PRINCIPAL}`);
   const received: unknown[] = [];
-  peer.onmessage = ({ data }) => received.push(data);
+  peer.addEventListener("message", ({ data }) => received.push(data));
   try {
     const id = "outbox-early";
     const docId = "document";
@@ -182,7 +175,7 @@ test("durable outbox writes broadcast without a scope watcher or hydration", asy
       id,
       rowKeys: [`docs:${docId}`],
     });
-    await removeDispatch(id);
+    await removeDispatch(id, TEST_PRINCIPAL);
     await waitFor(() => received.length === 2);
     expect(received[1]).toEqual({ type: "outboxRetired", id });
   } finally {
@@ -192,8 +185,6 @@ test("durable outbox writes broadcast without a scope watcher or hydration", asy
 
 registerScopeBootTests({
   bootCache,
-  db,
-  COLLECTION_TABLES,
   seedCollection,
   readCollection,
   origWritePatches,
@@ -243,17 +234,14 @@ test("a joining follower applies the host snapshot without writing to cache stor
     tombstoned: true,
     teamId: "archived-team",
   };
-  connectHost(hostRows, { "dir:archived-team": tombstone });
-
-  setMutations([]);
   expect(inboxAuthoritativeFor()).toBeNull();
-  startSyncReplication({ eligible: true, principalId: TEST_PRINCIPAL });
+  const engine = state() as unknown as PlatformStoreInternals;
+  engine._setIDBWrite(null);
   state().syncTable(
     "sessions",
     [{ ...rows[0], title: "Early feeder result" }],
     { isDelta: true },
   );
-  const engine = state() as unknown as PlatformStoreInternals;
   expect(await engine._seedOutboxProtection?.(async () => [])).toBe(true);
   const solo = sessionId(100);
   const protectedRow = { _id: sessionId(102), updated_at: Date.now() };
@@ -266,6 +254,9 @@ test("a joining follower applies the host snapshot without writing to cache stor
     },
   );
   expect(state().sessions[solo]).toBeDefined();
+  connectHost(hostRows, { "dir:archived-team": tombstone });
+  setMutations([]);
+  startSyncReplication({ eligible: true, principalId: TEST_PRINCIPAL });
   await waitFor(() => state().syncRole === "follower");
   expect(state().sessions[solo]).toBeUndefined();
   expect(state().sessions[protectedRow._id]).toMatchObject(protectedRow);

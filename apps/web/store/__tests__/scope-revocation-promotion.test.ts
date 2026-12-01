@@ -5,22 +5,23 @@ import {
 } from "../idb-collection-diff";
 
 import { promoteScopeReplica } from "../scope-replication-lifecycle";
-import { beforeEach, expect, test } from "bun:test";
-import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { PlatformStoreInternals } from "@platform/engine";
-import { authPrincipal } from "../../lib/authPrincipal";
 import { useInboxStore } from "../inboxStore";
 import { scopeRecordFixture } from "../../test-helpers/scope-replay-fixtures";
-import { COLLECTION_TABLES, db, _reopenForTests } from "../persistence/db";
+import { createSqliteWorkerClient } from "../persistence/sqlite/worker-client";
 import {
-  loadScopeReplica,
-  writeScopeCommit,
-} from "../persistence/dexie-scope-commit";
+  clientOptions,
+  removeTempDirs,
+  tempDir,
+} from "../persistence/sqlite/__tests__/client-harness";
+import {
+  createDiskWorkerSpawner,
+  createFakeJournal,
+} from "../persistence/sqlite/__tests__/worker-testkit";
+import { epochId } from "../persistence/sqlite/protocol";
 import { initialScope } from "../scope-sync-state";
-import {
-  installSignedInPrincipal,
-  TEST_PRINCIPAL,
-} from "./fixtures/signedInPrincipal";
+import { TEST_PRINCIPAL } from "./fixtures/signedInPrincipal";
 
 const scope = "project:project1";
 const revokedScope = "dir:team2";
@@ -32,10 +33,17 @@ const state = () =>
   useInboxStore.getState() as ReturnType<typeof useInboxStore.getState> &
     PlatformStoreInternals;
 
+let client: ReturnType<typeof createSqliteWorkerClient>;
+let disk: ReturnType<typeof createDiskWorkerSpawner>;
+
 beforeEach(async () => {
-  installSignedInPrincipal();
-  authPrincipal.check();
-  await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
+  const dir = tempDir("scope-promote-");
+  const journal = createFakeJournal();
+  journal.loadOutboxStrict = journal.loadOutbox;
+  const options = clientOptions(dir, { journal });
+  disk = createDiskWorkerSpawner(dir, options.channelTransport);
+  client = createSqliteWorkerClient({ ...options, spawnWorker: disk.spawner });
+  await client.loadCache(["tasks"]);
   state()._setOutbox(null, null, null);
   state()._setIDBWrite(null);
   await state()._seedOutboxProtection?.(async () => []);
@@ -54,17 +62,54 @@ beforeEach(async () => {
   } as any);
 });
 
+afterEach(async () => {
+  await client.close();
+  removeTempDirs();
+});
+
+function seedRows(
+  collection: string,
+  rows: ({ _id: string } & Record<string, unknown>)[],
+) {
+  const insert = disk.openDbs[0]!.query(
+    "INSERT INTO collection_rows VALUES (?, ?, NULL, ?)",
+  );
+  for (const row of rows) insert.run(collection, row._id, JSON.stringify(row));
+}
+
+function seedMeta(key: string, value: unknown) {
+  disk.openDbs[0]!.query("INSERT INTO meta VALUES (?, ?)").run(
+    key,
+    JSON.stringify(value),
+  );
+}
+
+function rowsOnDisk(collection: string) {
+  return disk.openDbs[0]!.query<{ value: string }, [string]>(
+    "SELECT value FROM collection_rows WHERE collection = ? ORDER BY id",
+  )
+    .all(collection)
+    .map(({ value }) => JSON.parse(value));
+}
+
+const loadScopeReplica = (current: () => boolean) =>
+  client.scopeStorage!.loadReplica(current);
+const writeScopeCommit = (
+  ...args: Parameters<NonNullable<typeof client.scopeStorage>["commit"]>
+) => client.scopeStorage!.commit(...args);
+
 test("promotion uses disk cursors and applies a persisted tombstone before admitting rows", async () => {
-  await db.meta.bulkPut([
-    { key: "synclog:v1:" + scope, value: { position: 8, v: 1 } },
-    {
-      key: "scopeTombstones",
-      value: { [revokedScope]: { teamId: "team2", denyUntil: 50 } },
-    },
-  ]);
-  await COLLECTION_TABLES.tasks.bulkPut([
-    { _id: diskOnly, home_scope: scope },
-    { _id: revoked, workspace: "team:team2" },
+  seedMeta("synclog:v1:" + scope, {
+    position: 8,
+    v: 1,
+    generationId: epochId(client.currentEpoch()!),
+  });
+  seedMeta("scopeTombstones", {
+    [revokedScope]: { teamId: "team2", denyUntil: 50 },
+  });
+  seedRows("tasks", [
+    { _id: diskOnly, home_scope: scope, short_id: "ct-1" },
+    { _id: revoked, workspace: "team:team2", short_id: "ct-2" },
   ]);
   useInboxStore.setState({
     scopeMachine: {
@@ -78,7 +123,7 @@ test("promotion uses disk cursors and applies a persisted tombstone before admit
     tasks: {
       [retained]: { _id: retained, home_scope: scope, title: "Offline edit" },
       [stale]: { _id: stale, home_scope: "project:evicted" },
-      [revoked]: { _id: revoked, workspace: "team:team2" },
+      [revoked]: { _id: revoked, workspace: "team:team2", short_id: "ct-2" },
     },
     pending: {
       [`tasks:${retained}:title`]: {
@@ -91,7 +136,11 @@ test("promotion uses disk cursors and applies a persisted tombstone before admit
   state().adoptScopeReplica(await loadScopeReplica(() => true));
 
   expect(state().scopeRecords.cursors).toEqual({
-    [scope]: { position: 8, v: 1 },
+    [scope]: {
+      position: 8,
+      v: 1,
+      generationId: epochId(client.currentEpoch()!),
+    },
   });
   expect(state().scopeMachine[revokedScope]).toMatchObject({
     state: "revoked",
@@ -104,15 +153,17 @@ test("promotion uses disk cursors and applies a persisted tombstone before admit
   expect(state().tasks[retained]?.title).toBe("Offline edit");
   expect(state().tasks[diskOnly]).toBeDefined();
   expect(state().scopeRecords.deferred[`tasks:${retained}`]?.scope).toBe(scope);
-  expect(await COLLECTION_TABLES.tasks.get(retained)).toBeUndefined();
+  expect(
+    rowsOnDisk("tasks").find((row) => row._id === retained),
+  ).toBeUndefined();
 });
 
 test("a revocation removes matching disk-only detail rows and every window's mark", async () => {
-  await COLLECTION_TABLES.docDetails.bulkPut([
-    { _id: revoked, workspace: "team:team2" },
+  seedRows("docDetails", [
+    { _id: revoked, workspace: "team:team2", short_id: "ct-2" },
     { _id: retained, workspace: "team:team1" },
   ]);
-  await COLLECTION_TABLES.removedRows.bulkPut([
+  seedRows("removedRows", [
     { _id: "window1:docs:" + revoked, scope: revokedScope },
     { _id: "window2:docs:" + revoked, scope: revokedScope },
     { _id: "window2:docs:" + retained, scope },
@@ -130,15 +181,19 @@ test("a revocation removes matching disk-only detail rows and every window's mar
     () => [],
     () => new Set(),
   );
-  expect(await COLLECTION_TABLES.docDetails.get(revoked)).toBeUndefined();
-  expect(await COLLECTION_TABLES.docDetails.get(retained)).toBeDefined();
-  expect(await COLLECTION_TABLES.removedRows.toArray()).toEqual([
+  expect(
+    rowsOnDisk("docDetails").find((row) => row._id === revoked),
+  ).toBeUndefined();
+  expect(
+    rowsOnDisk("docDetails").find((row) => row._id === retained),
+  ).toBeDefined();
+  expect(rowsOnDisk("removedRows")).toEqual([
     { _id: "window2:docs:" + retained, scope },
   ]);
 });
 
 test("promotion retries a rotated generation and a failed strict outbox read before adopting", async () => {
-  await COLLECTION_TABLES.tasks.put({ _id: diskOnly, home_scope: scope });
+  seedRows("tasks", [{ _id: diskOnly, home_scope: scope, short_id: "ct-1" }]);
   let generation = 0;
   let attempts = 0;
   let retries = 0;
@@ -193,20 +248,18 @@ test("an authorized delete reaches disk once and does not authorize a later remo
   expect(deleteAllowed("tasks", id, {})).toBe(false);
 });
 
-test("Dexie erases legacy team cursors while reading current scope records", async () => {
-  const { loadScopeRecords } =
-    await import("../persistence/dexie-scope-commit");
+test("SQLite erases legacy team cursors while reading current scope records", async () => {
+  const generationId = epochId(client.currentEpoch()!);
   const retired = "synclog:v1:team:legacy";
   const current = "synclog:v1:dir:active";
-  await db.meta.bulkPut([
-    { key: retired, value: { position: 7, v: 1 } },
-    { key: current, value: { position: 8, v: 1 } },
-  ]);
-  expect((await loadScopeRecords(() => true)).cursors).toEqual({
-    "dir:active": { position: 8, v: 1 },
+  seedMeta(retired, { position: 7, v: 1, generationId });
+  seedMeta(current, { position: 8, v: 1, generationId });
+  expect((await client.scopeStorage!.loadRecords(() => true)).cursors).toEqual({
+    "dir:active": expect.objectContaining({ position: 8, v: 1 }),
   });
-  expect(await db.meta.get(retired)).toBeUndefined();
-  expect(await db.meta.get(current)).toBeDefined();
+  const meta = disk.openDbs[0]!.query("SELECT key FROM meta WHERE key = ?");
+  expect(meta.get(retired)).toBeNull();
+  expect(meta.get(current)).toBeDefined();
 });
 
 test("promotion without a viewer cannot match a fabricated user scope", () => {

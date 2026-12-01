@@ -1,4 +1,5 @@
-import { OutboxReadError } from "../outbox";
+import { takeBootReadPhase } from "../hydration";
+import { timeBootRead } from "../storage-timings";
 import { broadcastOutboxPut, broadcastOutboxRetire } from "../shared-outbox";
 import type { CacheOwnerJournal, OwnerRecord } from "./epoch-ownership";
 import { createOwnerJournal } from "./owner-journal";
@@ -21,6 +22,13 @@ import {
   writeWebPendingInput,
 } from "./web-pending-input";
 import type { CacheStorage } from "../storage";
+
+class OutboxReadError extends Error {
+  constructor(cause?: unknown) {
+    super("Cannot read the active account outbox", { cause });
+    this.name = "OutboxReadError";
+  }
+}
 
 export type JournalBridge = Pick<
   CacheStorage,
@@ -93,16 +101,25 @@ export function createIdbJournalBridge(
     checkAuth(principal, authEpoch);
   };
   async function loadCurrentOutbox() {
-    const principal = await authPrincipal.resolve();
-    if (!principal) throw new OutboxReadError();
-    const authEpoch = authPrincipal.epoch();
-    return db.transaction("r", db.meta, db.dispatchOutbox, async () => {
-      const rows = await db.dispatchOutbox.toArray();
-      await checkOwner(principal, authEpoch);
-      return rows
-        .filter((row) => row.accountId === principal)
-        .map(decodeOutboxRow);
-    });
+    try {
+      const principal = await authPrincipal.resolve();
+      if (!principal) throw new OutboxReadError();
+      const authEpoch = authPrincipal.epoch();
+      return await db.transaction("r", db.meta, db.dispatchOutbox, async () => {
+        const rows = await timeBootRead(
+          takeBootReadPhase("outbox"),
+          "dispatchOutbox",
+          () => db.dispatchOutbox.toArray(),
+        );
+        await checkOwner(principal, authEpoch);
+        return rows
+          .filter((row) => row.accountId === principal)
+          .map(decodeOutboxRow);
+      });
+    } catch (error) {
+      if (error instanceof OutboxReadError) throw error;
+      throw new OutboxReadError(error);
+    }
   }
 
   return {
