@@ -6,7 +6,7 @@ import {
   isLifecycleEntity,
   makeSyncAckCollector,
   syncLogDisabled,
-} from "./syncLog";
+} from "./syncLogState";
 import type { Id } from "./_generated/dataModel";
 import { heldKeysFor } from "./lib/accessKeys";
 import { canReadSyncScope } from "./lib/interestScopes";
@@ -55,6 +55,7 @@ export async function drainSyncOutbox(ctx: any, id: string) {
         row.op,
         {
           cargo: row.cargo,
+          parent_id: row.parent_id,
           access: async () => row.access ?? null,
         },
       );

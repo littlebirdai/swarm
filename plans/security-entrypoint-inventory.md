@@ -1,21 +1,21 @@
 # Public entrypoint inventory
 
-Generated 2026-11-30T12:47:25.409Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T02:09:36.916Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-11-30T12:47:25.409Z |
-| files | 1035 |
-| functions | 3250 |
-| public | 1888 |
-| internal | 1362 |
-| byKind | {"query":755,"mutation":939,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1286,"token":40,"mixed":234,"anonymous":328} |
-| unresolved | 733 |
-| unresolvedByRisk | {"high":478,"medium":255,"low":0} |
-| publicWithoutTests | 1101 |
+| generatedAt | 2026-12-01T02:09:36.916Z |
+| files | 1052 |
+| functions | 3257 |
+| public | 1893 |
+| internal | 1364 |
+| byKind | {"query":759,"mutation":940,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1290,"token":40,"mixed":234,"anonymous":329} |
+| unresolved | 734 |
+| unresolvedByRisk | {"high":479,"medium":255,"low":0} |
+| publicWithoutTests | 1099 |
 | httpRoutes | 99 |
-| openCells | 3307 |
+| openCells | 3303 |
 
 ## Unresolved public rows, highest risk first
 
@@ -81,14 +81,14 @@ Generated 2026-11-30T12:47:25.409Z by apps/server/scripts/security-inventory.ts.
 | high | chat.finalizeVoiceBurst | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
 | high | chat.markRead | mutation | authenticated | chat_channels,chat_messages | authenticated caller, takes ids for chat_channels,chat_messages with no visible resource judge | 0 |
 | high | chat.removeChannelMember | mutation | authenticated | chat_channels,users | authenticated caller, takes ids for chat_channels,users with no visible resource judge | 0 |
-| high | chat.replyAsAnchor | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
-| high | chat.sendMessage | mutation | authenticated | chat_channels,chat_messages,conversations | authenticated caller, takes ids for chat_channels,chat_messages,conversations with no visible resource judge | 2 |
+| high | chat.replyAsAnchor | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
+| high | chat.sendMessage | mutation | authenticated | chat_channels,chat_messages,conversations | authenticated caller, takes ids for chat_channels,chat_messages,conversations with no visible resource judge | 5 |
 | high | chat.setAnchorFollow | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
 | high | chat.setNotifyLevel | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chat.setThreadMuted | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
 | high | chat.startVoiceBurst | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 1 |
 | high | chat.stopAnchorReply | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
-| high | chat.toggleReaction | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
+| high | chat.toggleReaction | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
 | high | chat.updateChannel | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chatAgents.addChannelAgents | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chatAgents.removeChannelAgent | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
@@ -155,15 +155,14 @@ Generated 2026-11-30T12:47:25.409Z by apps/server/scripts/security-inventory.ts.
 | high | executionBindings.activateAfterLegacyQuiescence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | executionBindings.activateExecutionSuccessor | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | executionBindings.beginLegacyQuiescence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
-| high | executionBindings.claimExecutionStart | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 9 |
+| high | executionBindings.claimExecutionStart | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 10 |
 | high | executionBindings.claimNextDelivery | mutation | authenticated | conversations,pending_messages | authenticated caller, takes ids for conversations,pending_messages with no visible resource judge | 2 |
 | high | executionBindings.disposePreReadyBinding | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | executionBindings.initializeFencedExecution | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | executionBindings.publishReadyBinding | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 6 |
 | high | executionBindings.publishRuntimeDisposition | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
-| high | executionBindings.registerExecutionDaemonBoot | mutation | anonymous |  | no authentication or token check visible in the handler | 15 |
 | high | executionBindings.rejectHeadDelivery | mutation | authenticated | conversations,pending_messages | authenticated caller, takes ids for conversations,pending_messages with no visible resource judge | 3 |
-| high | executionBindings.requestExecutionSuccessor | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
+| high | executionBindings.requestExecutionSuccessor | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | executionBindings.requestExecutionSuccessorIntent | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
 | high | failedRunResume.resumeFromCli | mutation | mixed | workflow_runs | authenticated caller, takes ids for workflow_runs with no visible resource judge | 0 |
 | high | flowLibrary.save | mutation | authenticated | session_flows | authenticated caller, takes ids for session_flows with no visible resource judge | 1 |
@@ -215,6 +214,8 @@ Generated 2026-11-30T12:47:25.409Z by apps/server/scripts/security-inventory.ts.
 | high | judgeReview.diagnosisForCli | mutation | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | lib/emailUnsubscribeHttp.emailUnsubscribe | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | lib/enrollHttp.enrollHttp | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
+| high | lib/execution-boot.functions.registerExecutionDaemonBoot | mutation | anonymous |  | no authentication or token check visible in the handler | 0 |
+| high | lib/execution-boot.functions.startExecutionDaemonBoot | mutation | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | lib/sentryHttp.sentryWebhook | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | lib/slackHttp.slackWebhook | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | lib/teamReadKeyHttp.teamSessionsHttp | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
@@ -351,7 +352,7 @@ Generated 2026-11-30T12:47:25.409Z by apps/server/scripts/security-inventory.ts.
 | high | secrets.fulfill | action | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | secrets.refresh | action | anonymous |  | no authentication or token check visible in the handler | 1 |
 | high | secrets.rotate | action | anonymous |  | no authentication or token check visible in the handler | 3 |
-| high | sessionControl.reconfigureSession | mutation | anonymous |  | no authentication or token check visible in the handler | 2 |
+| high | sessionControl.reconfigureSession | mutation | anonymous |  | no authentication or token check visible in the handler | 3 |
 | high | sessionDecisions.ask | mutation | mixed | workflow_runs | authenticated caller, takes ids for workflow_runs with no visible resource judge | 2 |
 | high | sessionDecisions.grant | mutation | authenticated | org_roles,session_decisions | authenticated caller, takes ids for org_roles,session_decisions with no visible resource judge | 0 |
 | high | sessionDecisions.reopen | mutation | authenticated | session_decisions | authenticated caller, takes ids for session_decisions with no visible resource judge | 0 |
@@ -369,9 +370,9 @@ Generated 2026-11-30T12:47:25.409Z by apps/server/scripts/security-inventory.ts.
 | high | sessionMigrations.failSession | mutation | authenticated | session_migrations | authenticated caller, takes ids for session_migrations with no visible resource judge | 1 |
 | high | sessionMigrations.finishSession | mutation | authenticated | session_migrations | authenticated caller, takes ids for session_migrations with no visible resource judge | 0 |
 | high | sessionMigrations.reportSession | mutation | authenticated | session_migrations | authenticated caller, takes ids for session_migrations with no visible resource judge | 0 |
-| high | sessionRestart.killSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 4 |
+| high | sessionRestart.killSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 6 |
 | high | sessionRestart.repairSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
-| high | sessionRestart.restartSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
+| high | sessionRestart.restartSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | sessionRestart.stopAndSendToSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | sessionTransfer.discardSessionBundle | mutation | anonymous | daemon_commands | no authentication or token check visible in the handler | 1 |
 | high | sessionTransfer.requestSessionExport | mutation | anonymous | conversations | no authentication or token check visible in the handler | 1 |
@@ -577,7 +578,7 @@ Generated 2026-11-30T12:47:25.409Z by apps/server/scripts/security-inventory.ts.
 | medium | envs.list | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | envs.standings | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | envs.workspaceStandings | query | anonymous |  | no authentication or token check visible in the handler | 0 |
-| medium | executionBindings.listExecutionWork | query | anonymous |  | no authentication or token check visible in the handler | 8 |
+| medium | executionBindings.listExecutionWork | query | anonymous |  | no authentication or token check visible in the handler | 2 |
 | medium | flowLibrary.sessionFlows | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
 | medium | flowVersions.webVersions | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | folderSync.folderExportOutcomes | query | anonymous | daemon_commands | no authentication or token check visible in the handler | 2 |

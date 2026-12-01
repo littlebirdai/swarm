@@ -23,7 +23,11 @@ import schema from "./schema";
 import { api } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
 import { makeChangeTrackedDb } from "./changeLog";
-import { makeSyncAckCollector, teamScopeKey, userScopeKey } from "./syncLog";
+import {
+  makeSyncAckCollector,
+  teamScopeKey,
+  userScopeKey,
+} from "./syncLogState";
 import {
   CLIENT_SYNC_REGISTRY,
   WORKSPACE_SCOPED_KEYS,

@@ -1,17 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { makeChangeTrackedDb } from "./changeLog";
 import {
-  readRangePage,
   accessStampFromDoc,
   authorizedFor,
-  projectAction,
   CARGO_MAX_BYTES,
   cargoBytes,
-  RANGE_PAGE_MAX_BYTES,
   makeSyncAckCollector,
   teamScopeKey,
   userScopeKey,
-} from "./syncLog";
+} from "./syncLogState";
+import {
+  readRangePage,
+  projectAction,
+  RANGE_PAGE_MAX_BYTES,
+} from "./syncRange";
 import { canAccessTask, heldKeysFor } from "./lib/access";
 
 import { withSyncStore } from "../test-helpers/syncLog.testkit";

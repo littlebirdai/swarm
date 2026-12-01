@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { LIVE_INBOX_LEASE_END } from "@codecast/inbox/inboxProjection";
 import { HEARTBEAT_ALIVE_MS } from "@codecast/sessions/agentStatus";
@@ -21,6 +22,7 @@ afterEach(() => {
 type AsyncSyscall = (op: string, args: string) => Promise<string>;
 
 async function measureReads<T>(run: () => Promise<T>) {
+  const measured = new AsyncLocalStorage<boolean>();
   const runtime = (globalThis as unknown as { Convex: object }).Convex;
   const original = Object.getOwnPropertyDescriptor(runtime, "asyncSyscall")!;
   let bytes = 0;
@@ -43,6 +45,7 @@ async function measureReads<T>(run: () => Promise<T>) {
       const call: AsyncSyscall = original.get!.call(runtime);
       return async (op: string, args: string) => {
         const result = await call(op, args);
+        if (!measured.getStore()) return result;
         if (op === "1.0/get") {
           dbCalls++;
           count(JSON.parse(result));
@@ -61,7 +64,7 @@ async function measureReads<T>(run: () => Promise<T>) {
   });
   try {
     return {
-      result: await run(),
+      result: await measured.run(true, run),
       documents,
       managed,
       heartbeats,

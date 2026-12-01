@@ -34,15 +34,15 @@ test("only the authenticated snapshot opt-in returns the caller's log checkpoint
   const slot = await t.run(({ db }) => db.query("sync_outbox").first());
   expect(slot).not.toBeNull();
   await t.mutation(internal.syncOutbox.drain, { id: slot!._id });
-  const heads = await owner.query(api.syncLog.getHeads, {});
-  const head = heads.heads.find(
-    ({ scope_key }) => scope_key === `user:${viewer}`,
-  );
-  expect(head?.position).toBeGreaterThan(0);
+  const { h } = await owner.query(api.syncLog.getHeads, {
+    scopes: [`user:${viewer}`],
+  });
+  const position = h[0]?.[0];
+  expect(position).toBeGreaterThan(0);
   expect(await owner.query(query, { ...args, checkpoint: true })).toMatchObject(
     {
       sessions: [expect.objectContaining({ _id: id, title: "After" })],
-      checkpoint: { scope: `user:${viewer}`, position: head?.position },
+      checkpoint: { scope: `user:${viewer}`, position },
     },
   );
 });

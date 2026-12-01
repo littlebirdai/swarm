@@ -1,3 +1,4 @@
+import { scopedFetchByIds } from "./data";
 import {
   cleanMetrics,
   metricArgValidator,
@@ -338,17 +339,9 @@ export const webGetByIds = query({
   args: { ids: v.array(v.string()) },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return [];
-    const rows = [];
-    for (const raw of args.ids.slice(0, 300)) {
-      const id = ctx.db.normalizeId("projects", raw);
-      if (!id) continue;
-      const project = await ctx.db.get(id);
-      if (!project) continue;
-      if (!(await canAccessProject(ctx, userId, project))) continue;
-      rows.push(project);
-    }
-    return rows;
+    if (!userId) return { status: "unauthenticated" } as const;
+    const rows = await scopedFetchByIds(ctx, "projects", userId, args.ids);
+    return { status: "ok", projects: rows } as const;
   },
 });
 

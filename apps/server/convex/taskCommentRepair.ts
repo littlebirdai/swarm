@@ -30,8 +30,6 @@ export const restoreSessionAuthor = internalMutation({
     if (args.dry_run !== false || comment.conversation_id === conversation._id)
       return result;
     await ctx.db.patch(comment._id, { conversation_id: conversation._id });
-    const now = Date.now();
-    await ctx.db.patch(task._id, { updated_at: now, last_comment_at: now });
     return result;
   },
 });

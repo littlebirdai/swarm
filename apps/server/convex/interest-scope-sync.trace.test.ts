@@ -1,115 +1,22 @@
+import {
+  request,
+  scopeOf,
+  seed,
+  type Fixture,
+} from "../test-helpers/interest-scope.testkit";
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { convexToJson } from "convex/values";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { recomputeWorkspaceForConversation } from "./lib/access";
-import { projectAction } from "./syncLog";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import { makeChangeTrackedDb } from "./changeLog";
+import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
-const PREVIOUS_FLAG = process.env.SWARM_INTEREST_SCOPES;
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
 
-beforeEach(() => {
-  process.env.SWARM_INTEREST_SCOPES = "1";
-  jest.useFakeTimers();
-});
-
-afterEach(() => {
-  jest.useRealTimers();
-  if (PREVIOUS_FLAG === undefined) delete process.env.SWARM_INTEREST_SCOPES;
-  else process.env.SWARM_INTEREST_SCOPES = PREVIOUS_FLAG;
-});
-
-type Fixture = Awaited<ReturnType<typeof seed>>;
 type HomeTable = "tasks" | "docs";
-type Viewer = { userId: string; heldKeys: ReadonlySet<string> };
-
-async function seed() {
-  const t = serverTest();
-  const ids = await t.run(async (ctx) => {
-    const rows = fixtureRows(ctx.db, "interest-scope-sync-trace");
-    const owner = await rows.user({ name: "Owner" });
-    const teammate = await rows.user({ name: "Teammate" });
-    const outsider = await rows.user({ name: "Outsider" });
-    const team = await rows.team({ name: "Team", features: { chat: true } });
-    await rows.membership(owner, team, { role: "admin" });
-    await rows.membership(teammate, team);
-    const workspace = `team:${team}`;
-    const project = (title: string) =>
-      ctx.db.insert("projects", {
-        user_id: owner,
-        team_id: team,
-        workspace,
-        title,
-        status: "active",
-        created_at: 1,
-        updated_at: 1,
-      });
-    const other = await project("Other");
-    const main = await project("Main");
-    const home = (pid: Id<"projects">) => ({
-      team_id: team,
-      workspace,
-      project_id: pid,
-      home_scope: `project:${pid}`,
-    });
-    const early = await rows.task(owner, home(other));
-    const tasks = [];
-    for (let i = 0; i < 6; i++) tasks.push(await rows.task(owner, home(main)));
-    const docs = [];
-    for (let i = 0; i < 130; i++) docs.push(await rows.doc(owner, home(main)));
-    const plans = [];
-    for (let i = 0; i < 5; i++) plans.push(await rows.plan(owner, home(main)));
-    const conversation = await rows.conversation(owner);
-    const personalTask = await rows.task(owner, {
-      workspace: `user:${owner}`,
-      home_scope: `user:${owner}`,
-    });
-    const teammateTask = await rows.task(teammate, home(main));
-    const dirDoc = await rows.doc(owner, {
-      team_id: team,
-      workspace,
-      home_scope: `dir:${team}`,
-    });
-    const channel = await ctx.db.insert("chat_channels", {
-      team_id: team,
-      name: "general",
-      kind: "public",
-      workspace,
-      created_by: owner,
-      created_at: 1,
-      updated_at: 1,
-    });
-    const token = "trace-token";
-    await rows.token(owner, token);
-    return {
-      owner,
-      teammate,
-      outsider,
-      team,
-      main,
-      other,
-      early,
-      tasks,
-      docs,
-      plans,
-      conversation,
-      personalTask,
-      teammateTask,
-      dirDoc,
-      channel,
-      token,
-    };
-  });
-  return {
-    t,
-    ...ids,
-    as: asUser(t, ids.owner),
-    asTeammate: asUser(t, ids.teammate),
-  };
-}
-
-const scopeOf = (f: Fixture) => `project:${f.main}`;
 
 async function shortId(f: Fixture, id: Id<"tasks">) {
   return f.t.run(async (ctx) => (await ctx.db.get(id))!.short_id);
@@ -117,7 +24,7 @@ async function shortId(f: Fixture, id: Id<"tasks">) {
 
 async function head(f: Fixture, scope: string) {
   const reply = await f.as.query(api.syncLog.getHeads, { scopes: [scope] });
-  return reply.heads.find((h) => h.scope_key === scope)?.position ?? 0;
+  return reply.h[0]?.[0] ?? 0;
 }
 
 async function pendingSlots(f: Fixture, scope?: string) {
@@ -141,157 +48,59 @@ async function drainAll(f: Fixture, scope?: string) {
     await f.t.mutation(internal.syncOutbox.drain, { id: slot._id });
 }
 
-type KeysetCursor = { creationTime: number; skipIds: string[] } | null;
-
-async function keysetPage(
-  f: Fixture,
-  table: HomeTable,
-  homeScope: string,
-  cursor: KeysetCursor,
-  maxRows: number,
-  maxBytes: number,
-) {
-  return f.t.run(async (ctx) => {
-    const from = cursor?.creationTime ?? 0;
-    const skip = new Set(cursor?.skipIds ?? []);
-    const ids: string[] = [];
-    let bytes = 0;
-    let largest = 0;
-    let last: { creationTime: number; skipIds: string[] } | null = null;
-    let done = true;
-    const query = ctx.db
-      .query(table)
-      .withIndex("by_creation_time", (q) => q.gte("_creationTime", from))
-      .filter((q) => q.eq(q.field("home_scope"), homeScope));
-    for await (const row of query) {
-      const id = String(row._id);
-      if (row._creationTime === from && skip.has(id)) continue;
-      const size = JSON.stringify(row).length;
-      if (
-        ids.length >= maxRows ||
-        (ids.length > 0 && bytes + size > maxBytes)
-      ) {
-        done = false;
-        break;
-      }
-      ids.push(id);
-      bytes += size;
-      largest = Math.max(largest, bytes);
-      last =
-        last && last.creationTime === row._creationTime
-          ? { creationTime: row._creationTime, skipIds: [...last.skipIds, id] }
-          : { creationTime: row._creationTime, skipIds: [id] };
-      if (last.creationTime === from)
-        last.skipIds = [...new Set([...skip, ...last.skipIds])];
-    }
-    return { ids, cursor: done ? null : last, done, bytes: largest };
-  });
-}
-
 async function readScope(
   f: Fixture,
-  table: HomeTable,
-  homeScope: string,
-  maxRows: number,
-  maxBytes: number,
+  table: string,
+  scope: string,
   between?: (page: number) => Promise<void>,
 ) {
   const seen: string[] = [];
   const pageBytes: number[] = [];
-  let cursor: KeysetCursor = null;
+  let after: unknown = null;
   let pages = 0;
-  for (let done = false; !done; pages++) {
-    const next = await keysetPage(
-      f,
-      table,
-      homeScope,
-      cursor,
-      maxRows,
-      maxBytes,
+  do {
+    const reply = await f.as.query(api.syncLog.scopeSnapshot, {
+      ...request(scope),
+      after,
+    });
+    if (reply.status !== "ok") throw new Error(JSON.stringify(reply));
+    seen.push(
+      ...reply.pages
+        .filter((page) => page.table === table)
+        .flatMap((page) => page.rows.map((row) => String(row._id))),
     );
-    seen.push(...next.ids);
-    pageBytes.push(next.bytes);
-    cursor = next.cursor;
-    done = next.done;
+    pageBytes.push(JSON.stringify(convexToJson(reply)).length);
+    after = reply.next;
     if (between) await between(pages);
-  }
+    pages++;
+    if (pages > 150) throw new Error("Snapshot did not advance");
+  } while (after);
   return { seen, pages, pageBytes };
 }
 
-type Op = "upsert" | "delete";
-
-async function settle(
-  f: Fixture,
-  scope: string,
-  anchor: number,
-  viewer: Viewer,
-  pageSize = 2,
-) {
-  const ops = new Map<string, Op>();
-  const rangeOnly = new Map<string, Op>();
+async function settle(f: Fixture, scope: string, anchor: number) {
+  const ops = new Map<string, string>();
+  const rangeOnly = new Map<string, string>();
   const cargo = new Map<string, boolean>();
   let from = anchor;
-  let pages = 0;
   for (;;) {
-    pages++;
-    const page = await f.t.run(async (ctx) => {
-      const rows = await ctx.db
-        .query("sync_actions")
-        .withIndex("by_scope_position", (q) =>
-          q.eq("scope_key", scope).gt("position", from),
-        )
-        .take(pageSize + 1);
-      const actions = rows
-        .slice(0, pageSize)
-        .filter((row) => row.op === "upsert" || row.op === "delete")
-        .map((row) => {
-          const projected = projectAction(row, viewer, true);
-          return [
-            projected.entity_id,
-            projected.op,
-            row.position,
-            projected.patch !== undefined,
-          ] as const;
-        });
-      const last = rows.length <= pageSize;
-      const slots = last
-        ? await ctx.db
-            .query("sync_outbox")
-            .withIndex("by_scope_pending", (q) =>
-              q.eq("scope_key", scope).eq("pending", true),
-            )
-            .collect()
-        : [];
-      const pending = slots
-        .filter((slot) => slot.op === "upsert" || slot.op === "delete")
-        .map((slot) => {
-          const projected = projectAction(
-            {
-              entity_type: slot.entity_type,
-              entity_id: slot.entity_id,
-              position: 0,
-              op: slot.op,
-              access_owner: slot.access?.access_owner,
-              access_key: slot.access?.access_key,
-              access_grants: slot.access?.access_grants,
-            },
-            viewer,
-            false,
-          );
-          return [projected.entity_id, projected.op] as const;
-        });
-      return { actions, pending, last };
+    const reply = await f.as.query(api.syncLog.scopeSettle, {
+      ...request(scope),
+      anchor,
+      from,
     });
-    for (const [id, op, position, hasCargo] of page.actions) {
-      cargo.set(id, hasCargo);
-      ops.set(id, op as Op);
-      rangeOnly.set(id, op as Op);
-      from = position;
+    if (reply.status !== "ok") throw new Error(JSON.stringify(reply));
+    for (const action of reply.actions) {
+      ops.set(action.entity_id, action.op);
+      rangeOnly.set(action.entity_id, action.op);
+      cargo.set(action.entity_id, !!action.patch);
     }
-    if (page.last) {
-      for (const [id, op] of page.pending) ops.set(id, op as Op);
-      return { ops, rangeOnly, pages, cargo };
+    if (reply.last) {
+      for (const slot of reply.pending) ops.set(slot.entity_id, slot.op);
+      return { ops, rangeOnly, cargo };
     }
+    expect(reply.nextFrom).toBeGreaterThan(from);
+    from = reply.nextFrom;
   }
 }
 
@@ -329,15 +138,6 @@ async function logUpserts(f: Fixture, scope: string) {
 }
 
 const sorted = (s: Iterable<string>) => [...s].sort();
-const ownerViewer = (f: Fixture): Viewer => ({
-  userId: String(f.owner),
-  heldKeys: new Set([`user:${f.owner}`, `team:${f.team}`]),
-});
-const outsiderViewer = (f: Fixture): Viewer => ({
-  userId: String(f.outsider),
-  heldKeys: new Set([`user:${f.outsider}`]),
-});
-
 describe("interest-scope sync observed traces", () => {
   test("a save opens an outbox slot at position 0; the head moves only when the drain runs", async () => {
     const f = await seed();
@@ -361,7 +161,17 @@ describe("interest-scope sync observed traces", () => {
     const f = await seed();
     const scope = scopeOf(f);
     const anchor = await head(f, scope);
-    const { seen } = await readScope(f, "tasks", scope, 3, 1 << 20, (page) =>
+    await f.t.run(async ({ db }) => {
+      const rows = fixtureRows(db, "task-pagination");
+      for (let i = 0; i < 101; i++) {
+        await rows.task(f.owner, {
+          project_id: f.main,
+          workspace: `team:${f.team}`,
+          home_scope: scope,
+        });
+      }
+    });
+    const { seen } = await readScope(f, "tasks", scope, (page) =>
       page === 0
         ? (async () => {
             await f.as.mutation(api.taskWebUpdate.webUpdate, {
@@ -380,7 +190,7 @@ describe("interest-scope sync observed traces", () => {
     expect(seen).not.toContain(String(f.early));
     expect(sorted(seen)).not.toEqual(sorted(expected));
 
-    const beforeDrain = await settle(f, scope, anchor, ownerViewer(f));
+    const beforeDrain = await settle(f, scope, anchor);
     expect(await head(f, scope)).toBe(anchor);
     expect(sorted(compose(seen, beforeDrain.rangeOnly))).not.toEqual(
       sorted(expected),
@@ -388,8 +198,7 @@ describe("interest-scope sync observed traces", () => {
     expect(sorted(compose(seen, beforeDrain.ops))).toEqual(sorted(expected));
 
     await drainAll(f);
-    const afterDrain = await settle(f, scope, anchor, ownerViewer(f), 1);
-    expect(afterDrain.pages).toBeGreaterThan(1);
+    const afterDrain = await settle(f, scope, anchor);
     expect(sorted(compose(seen, afterDrain.rangeOnly))).toEqual(
       sorted(expected),
     );
@@ -399,27 +208,20 @@ describe("interest-scope sync observed traces", () => {
     const f = await seed();
     const scope = scopeOf(f);
     const anchor = await head(f, scope);
-    const { seen, pages } = await readScope(
-      f,
-      "docs",
-      scope,
-      12,
-      1 << 20,
-      async (page) => {
-        if (page === 0)
-          await f.as.mutation(api.docs.remove, {
-            api_token: f.token,
-            id: f.docs[0],
-          });
-      },
-    );
+    const { seen, pages } = await readScope(f, "docs", scope, async (page) => {
+      if (page === 0)
+        await f.as.mutation(api.docs.remove, {
+          api_token: f.token,
+          id: f.docs[0],
+        });
+    });
     expect(pages).toBe(11);
     expect(seen).toHaveLength(130);
     expect(seen).toContain(String(f.docs[0]));
 
     const expected = await truth(f, "docs", scope);
     expect(expected.size).toBe(129);
-    const read = await settle(f, scope, anchor, ownerViewer(f));
+    const read = await settle(f, scope, anchor);
     expect(read.rangeOnly.size).toBe(0);
     expect(sorted(compose(seen, read.ops))).toEqual(sorted(expected));
   });
@@ -427,15 +229,13 @@ describe("interest-scope sync observed traces", () => {
   test("keyset pages that close at a byte cap resume without skipping or repeating a row", async () => {
     const f = await seed();
     const scope = scopeOf(f);
-    const { seen, pages, pageBytes } = await readScope(
-      f,
-      "docs",
-      scope,
-      12,
-      2000,
-    );
+    await f.t.run(async ({ db }) => {
+      for (const id of f.docs.slice(0, 13))
+        await db.patch(id, { title: "é".repeat(28_000) });
+    });
+    const { seen, pages, pageBytes } = await readScope(f, "docs", scope);
     expect(pages).toBeGreaterThan(11);
-    expect(pageBytes.every((bytes) => bytes <= 2000)).toBe(true);
+    expect(pageBytes.every((bytes) => bytes <= 512 * 1024)).toBe(true);
     expect(new Set(seen).size).toBe(seen.length);
     expect(sorted(seen)).toEqual(sorted(await truth(f, "docs", scope)));
   });
@@ -457,18 +257,17 @@ describe("interest-scope sync observed traces", () => {
       short_id: await shortId(f, f.tasks[3]),
       title: "Renamed",
     });
-    const owner = await settle(f, scope, anchor, ownerViewer(f), 1);
-    const outsider = await settle(f, scope, anchor, outsiderViewer(f), 1);
+    const owner = await settle(f, scope, anchor);
+    const outsider = await asUser(f.t, f.outsider).query(
+      api.syncLog.scopeSettle,
+      { ...request(scope), anchor, from: anchor },
+    );
     const changed = [f.tasks[1], f.tasks[2], f.tasks[3]].map(String);
     expect(sorted(owner.ops.keys())).toEqual(sorted(changed));
     expect([...owner.ops.values()].every((op) => op === "upsert")).toBe(true);
-    expect(sorted(outsider.ops.keys())).toEqual(sorted(changed));
-    expect([...outsider.ops.values()].every((op) => op === "delete")).toBe(
-      true,
-    );
+    expect(outsider).toEqual({ status: "revoked", attempt: "test.1" });
     const drained = [f.tasks[1], f.tasks[2]].map(String);
     expect(drained.every((id) => owner.cargo.get(id) === true)).toBe(true);
-    expect(drained.every((id) => outsider.cargo.get(id) === false)).toBe(true);
   });
 
   test("the user scope log holds owned rows in every workspace and tasks assigned by others", async () => {
@@ -497,34 +296,20 @@ describe("interest-scope sync observed traces", () => {
     );
     expect(sorted(await logUpserts(f, userScope))).toEqual(sorted(written));
 
-    const snapshot = await f.t.run(async (ctx) => {
-      const owned = [
-        ...(await ctx.db
-          .query("tasks")
-          .withIndex("by_user_id", (q) => q.eq("user_id", f.owner))
-          .collect()),
-        ...(await ctx.db
-          .query("docs")
-          .withIndex("by_user_id", (q) => q.eq("user_id", f.owner))
-          .collect()),
-      ].map((row) => String(row._id));
-      const assigned = (
-        await ctx.db
-          .query("tasks")
-          .withIndex("by_assignee_status", (q) =>
-            q.eq("assignee", String(f.owner)),
-          )
-          .collect()
-      ).map((row) => String(row._id));
-      return { owned, assigned };
-    });
-    expect(snapshot.owned).not.toContain(String(f.teammateTask));
-    expect(snapshot.assigned).toEqual([String(f.teammateTask)]);
-    const covered = new Set([...snapshot.owned, ...snapshot.assigned]);
+    const owned = await readScope(f, "tasks", userScope);
+    const assigned = await readScope(f, "assigned_tasks", userScope);
+    const projectedDocs = await readScope(f, "docs", userScope);
+    expect(owned.seen).not.toContain(String(f.teammateTask));
+    expect(assigned.seen).toEqual([String(f.teammateTask)]);
+    const covered = new Set([
+      ...owned.seen,
+      ...assigned.seen,
+      ...projectedDocs.seen,
+    ]);
     expect(written.every((id) => covered.has(id))).toBe(true);
   });
 
-  test("a team row without a project fans to its dir scope, and projects carry no home scope", async () => {
+  test("a team row without a project fans to its dir scope, and projects carry that home scope", async () => {
     const f = await seed();
     const dirScope = `dir:${f.team}`;
     await f.as.mutation(api.docs.webUpdate, {
@@ -533,13 +318,14 @@ describe("interest-scope sync observed traces", () => {
     });
     await drainAll(f);
     expect(sorted(await logUpserts(f, dirScope))).toEqual([String(f.dirDoc)]);
-    const { seen } = await readScope(f, "docs", dirScope, 12, 1 << 20);
+    const { seen } = await readScope(f, "docs", dirScope);
     expect(seen).toEqual([String(f.dirDoc)]);
     const projects = await f.t.run((ctx) => ctx.db.query("projects").collect());
-    expect(projects.every((p) => !("home_scope" in p))).toBe(true);
+    expect(projects.every((p) => p.home_scope === dirScope)).toBe(true);
+    expect((await readScope(f, "projects", dirScope)).seen).toHaveLength(2);
   });
 
-  test("chat messages never reach the change log, so channel scopes have no positions", async () => {
+  test("chat messages advance the channel head only when their slots drain", async () => {
     const f = await seed();
     for (let i = 0; i < 9; i++)
       await f.as.mutation(api.chat.sendMessage, {
@@ -564,8 +350,11 @@ describe("interest-scope sync observed traces", () => {
     expect(messages).toHaveLength(9);
     expect(messages.every((m) => m.home_scope === scope)).toBe(true);
     expect(actions).toEqual([]);
-    expect(slots).toEqual([]);
+    expect(slots).toHaveLength(9);
     expect(await head(f, scope)).toBe(0);
+    await drainAll(f, scope);
+    expect(await head(f, scope)).toBe(9);
+    expect((await readScope(f, "chat_timeline", scope)).seen).toHaveLength(9);
   });
 
   test("the heads reply grows with the digits of its positions", async () => {
@@ -590,38 +379,40 @@ describe("interest-scope sync observed traces", () => {
       return JSON.stringify(convexToJson(reply)).length;
     };
     const small = await bytes(1, 0);
-    expect(small).toBe(88);
+    expect(small).toBe(25);
     expect(await bytes(1234, 0)).toBe(small + 3);
     expect(await bytes(1234567, 1200000)).toBe(small + 12);
+    expect(await bytes(1_000_000_000, 999_000_000)).toBeLessThanOrEqual(96);
   });
 
-  test("every byIds query answers an empty list when there is no user", async () => {
+  test("byIds distinguishes unauthenticated from authorized absence", async () => {
     const f = await seed();
     const signedOut = await f.t.query(api.taskWebList.webGetByIds, {
       ids: [String(f.tasks[0])],
     });
-    expect(signedOut).toEqual({ items: [] });
+    expect(signedOut).toEqual({ status: "unauthenticated" });
     expect(
       await f.t.query(api.docs.webGetByIds, { ids: [String(f.docs[0])] }),
-    ).toEqual({ docs: [] });
+    ).toEqual({ status: "unauthenticated" });
     expect(
       await f.t.query(api.plans.webGetByIds, { ids: [String(f.plans[0])] }),
-    ).toEqual([]);
+    ).toEqual({ status: "unauthenticated" });
     expect(
       await f.t.query(api.projects.webGetByIds, { ids: [String(f.main)] }),
-    ).toEqual([]);
+    ).toEqual({ status: "unauthenticated" });
     expect(
       await f.t.query(api.inboxShelves.getInboxSessionsByIds, {
         ids: [String(f.conversation)],
       }),
-    ).toEqual({ sessions: [] });
+    ).toEqual({ status: "unauthenticated" });
     const signedIn = await f.as.query(api.taskWebList.webGetByIds, {
       ids: [String(f.tasks[0])],
     });
+    expect(signedIn.status).toBe("ok");
     expect(signedIn.items).toHaveLength(1);
   });
 
-  test("two server paths write the task's comment stamps and home_scope themselves", async () => {
+  test("comment repair and workspace recompute use the interceptor for derived fields", async () => {
     const f = await seed();
     const scope = scopeOf(f);
     const stamps = (id: Id<"tasks">) =>
@@ -687,7 +478,7 @@ describe("interest-scope sync observed traces", () => {
         home_scope: `user:${f.owner}`,
       });
       const moved = await recomputeWorkspaceForConversation(
-        ctx as any,
+        { ...ctx, db: makeChangeTrackedDb(ctx.db) },
         (await ctx.db.get(conversation))!,
       );
       const task = (await ctx.db.get(f.tasks[1]))!;

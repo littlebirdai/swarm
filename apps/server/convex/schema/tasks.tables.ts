@@ -24,6 +24,7 @@ export const taskTables = {
     // recomputed only when a linked conversation's visibility changes.
     workspace: v.optional(v.string()),
     home_scope: v.optional(v.string()),
+    comment_count: v.optional(v.number()),
     project_id: v.optional(v.id("projects")),
     parent_id: v.optional(v.id("tasks")),
     plan_id: v.optional(v.id("plans")),
@@ -363,6 +364,7 @@ export const taskTables = {
     predicted: v.optional(predictedValidator),
     realised: v.optional(realisedValidator),
   })
+    .index("by_home_scope", ["home_scope"])
     .index("by_user_id", ["user_id"])
     .index("by_user_status", ["user_id", "status"])
     .index("by_user_updated", ["user_id", "updated_at"])
@@ -444,6 +446,7 @@ export const taskTables = {
     .index("by_created_from_conversation", ["created_from_conversation"])
     .index("by_first_linked_conversation", ["first_linked_conversation"])
     .index("by_from_call", ["from_call"])
+    .index("by_assignee", ["assignee"])
     .index("by_assignee_status", ["assignee", "status"])
     .index("by_assignee_updated", ["assignee", "updated_at"])
     // The provider twin lookup: every inbound issue event resolves its task

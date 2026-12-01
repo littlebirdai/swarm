@@ -1,3 +1,10 @@
+import {
+  channelFields,
+  channelTableFor,
+  patchedChannelFields,
+  transitionChannelRow,
+  transitionTaskComment,
+} from "./derivedSyncWrites";
 // Cross-entity change feed — emission side.
 //
 // The write interceptor in functions.ts calls into here on every insert / patch
@@ -20,13 +27,12 @@ import {
   userScopeKey,
   type ActionExtra,
   type SyncAckCollector,
-} from "./syncLog";
+} from "./syncLogState";
 import {
   accessStampFor,
   computeHomeScopeDb,
   computeWorkspaceKeyDb,
   firstLinkedConversationStamp,
-  interestScopesEnabled,
   type AccessStamp,
 } from "./lib/accessKeys";
 import {
@@ -76,7 +82,7 @@ function syncScopeFromStamp(stamp: AccessStamp | null, doc?: any): ChangeScope {
     owner_user_id: stamp?.access_owner,
     workspace: stamp?.access_key,
     grants: stamp?.access_grants ?? [],
-    ...(interestScopesEnabled() && typeof doc?.home_scope === "string"
+    ...(typeof doc?.home_scope === "string"
       ? { home_scope: doc.home_scope }
       : {}),
   };
@@ -92,7 +98,7 @@ const SCOPE_FIELDS = new Set([
   "assignee",
   "home_scope",
 ]);
-const HOME_SCOPE_WORK_TABLES = new Set(["tasks", "plans", "docs"]);
+const HOME_SCOPE_WORK_TABLES = new Set(["tasks", "plans", "docs", "projects"]);
 const HOME_SCOPE_FIELDS = new Set([
   "user_id",
   "team_id",
@@ -111,7 +117,9 @@ export type ChangeEntity =
   | "tasks"
   | "docs"
   | "plans"
-  | "projects";
+  | "projects"
+  | "chat_messages"
+  | "chat_reactions";
 
 // The tables whose writes feed the change log. A table is tracked iff its rows
 // carry the uniform { user_id, team_id? } scope shape every catch-up query relies
@@ -281,22 +289,38 @@ export function makeChangeTrackedDb(
   // lacks it is returned untouched, so the interceptor never changes a mock's
   // behaviour. In production ctx.db always has normalizeId, so this always wraps.
   if (typeof rawDb.normalizeId !== "function") return rawDb;
-  return {
+  const writer = {
     get: (...args: any[]) => rawDb.get(...args),
     query: (...args: any[]) => rawDb.query(...args),
     normalizeId: (...args: any[]) => rawDb.normalizeId(...args),
     system: rawDb.system,
 
     async insert(table: string, doc: any) {
+      if (table === "chat_messages" || table === "chat_reactions") {
+        if (table === "chat_messages") doc = { ...doc, ...channelFields(doc) };
+        const id = await rawDb.insert(table, doc);
+        await transitionChannelRow(
+          rawDb,
+          collector,
+          table,
+          null,
+          await rawDb.get(id),
+        );
+        return id;
+      }
+      if (table === "task_comments") {
+        const id = await rawDb.insert(table, doc);
+        await transitionTaskComment(rawDb, writer.patch, null, doc);
+        return id;
+      }
+      if (table === "tasks") doc = { ...doc, comment_count: 0 };
       const link = firstLinkedConversationStamp(table, doc);
       if (link) doc = { ...doc, ...link };
       if (
-        interestScopesEnabled() &&
         HOME_SCOPE_WORK_TABLES.has(table) &&
         doc?.user_id &&
         typeof doc.workspace === "string" &&
-        doc.workspace &&
-        !(typeof doc.home_scope === "string" && doc.home_scope)
+        doc.workspace
       ) {
         doc = {
           ...doc,
@@ -324,7 +348,6 @@ export function makeChangeTrackedDb(
             typeof doc.workspace === "string" && doc.workspace
           );
           const needsHome =
-            interestScopesEnabled() &&
             HOME_SCOPE_WORK_TABLES.has(table) &&
             !(typeof doc.home_scope === "string" && doc.home_scope);
           if (needsWorkspace || needsHome) {
@@ -390,16 +413,43 @@ export function makeChangeTrackedDb(
     },
 
     async patch(id: any, fields: any) {
+      const channelTable = channelTableFor(rawDb, id);
+      if (channelTable) {
+        const before = await rawDb.get(id);
+        if (channelTable === "chat_messages")
+          fields = patchedChannelFields(before, fields);
+        const result = await rawDb.patch(id, fields);
+        await transitionChannelRow(
+          rawDb,
+          collector,
+          channelTable,
+          before,
+          await rawDb.get(id),
+          fields,
+        );
+        return result;
+      }
+      if (rawDb.normalizeId("task_comments", id)) {
+        const before = await rawDb.get(id);
+        const result = await rawDb.patch(id, fields);
+        await transitionTaskComment(
+          rawDb,
+          writer.patch,
+          before,
+          await rawDb.get(id),
+        );
+        return result;
+      }
       const table = trackedTableOf(rawDb, id);
       const link = table && firstLinkedConversationStamp(table, fields);
       if (link) fields = { ...fields, ...link };
       // A patch that touches scope fields can MOVE the entity between scopes; the
       // departed scope needs a revocation action, which requires the pre-write doc.
       const updatesHome =
-        interestScopesEnabled() &&
         !!table &&
         HOME_SCOPE_WORK_TABLES.has(table) &&
-        Object.keys(fields).some((k) => HOME_SCOPE_FIELDS.has(k));
+        ("home_scope" in fields ||
+          Object.keys(fields).some((k) => HOME_SCOPE_FIELDS.has(k)));
       const movesScope =
         !!table &&
         (Object.keys(fields).some((k) => SCOPE_FIELDS.has(k)) || updatesHome);
@@ -417,12 +467,12 @@ export function makeChangeTrackedDb(
               preDoc,
             )
           : null;
-      if (updatesHome && preDoc && !("home_scope" in fields)) {
+      if (updatesHome && preDoc) {
         const nextHome = await computeHomeScopeDb(
           { db: rawDb },
           { ...preDoc, ...fields },
         );
-        if (nextHome !== preDoc.home_scope) {
+        if ("home_scope" in fields || nextHome !== preDoc.home_scope) {
           fields = { ...fields, home_scope: nextHome };
         }
       }
@@ -466,7 +516,6 @@ export function makeChangeTrackedDb(
           if (stamp) {
             let fullDoc = await extra.fullDoc!();
             if (
-              interestScopesEnabled() &&
               HOME_SCOPE_WORK_TABLES.has(table) &&
               fullDoc?.user_id &&
               !(typeof fullDoc.home_scope === "string" && fullDoc.home_scope)
@@ -517,6 +566,32 @@ export function makeChangeTrackedDb(
     },
 
     async replace(id: any, doc: any) {
+      const channelTable = channelTableFor(rawDb, id);
+      if (channelTable) {
+        const before = await rawDb.get(id);
+        if (channelTable === "chat_messages")
+          doc = { ...doc, ...channelFields(doc) };
+        const result = await rawDb.replace(id, doc);
+        await transitionChannelRow(
+          rawDb,
+          collector,
+          channelTable,
+          before,
+          await rawDb.get(id),
+        );
+        return result;
+      }
+      if (rawDb.normalizeId("task_comments", id)) {
+        const before = await rawDb.get(id);
+        const result = await rawDb.replace(id, doc);
+        await transitionTaskComment(
+          rawDb,
+          writer.patch,
+          before,
+          await rawDb.get(id),
+        );
+        return result;
+      }
       const table = trackedTableOf(rawDb, id);
       const link = table && firstLinkedConversationStamp(table, doc);
       if (link) doc = { ...doc, ...link };
@@ -530,17 +605,18 @@ export function makeChangeTrackedDb(
               preDoc,
             )
           : null;
-      if (
-        interestScopesEnabled() &&
-        table &&
-        HOME_SCOPE_WORK_TABLES.has(table) &&
-        doc?.user_id
-      ) {
+      if (table && HOME_SCOPE_WORK_TABLES.has(table) && doc?.user_id) {
         doc = {
           ...doc,
           home_scope: await computeHomeScopeDb({ db: rawDb }, doc),
         };
       }
+      if (table === "tasks" && preDoc)
+        doc = {
+          ...doc,
+          comment_count: preDoc.comment_count ?? 0,
+          last_comment_at: preDoc.last_comment_at,
+        };
       const res = await rawDb.replace(id, doc);
       if (table === "tasks")
         await moveProjectCount({ db: rawDb }, preDoc, await rawDb.get(id));
@@ -572,6 +648,25 @@ export function makeChangeTrackedDb(
     },
 
     async delete(id: any) {
+      const channelTable = channelTableFor(rawDb, id);
+      if (channelTable) {
+        const before = await rawDb.get(id);
+        const result = await rawDb.delete(id);
+        await transitionChannelRow(
+          rawDb,
+          collector,
+          channelTable,
+          before,
+          null,
+        );
+        return result;
+      }
+      if (rawDb.normalizeId("task_comments", id)) {
+        const before = await rawDb.get(id);
+        const result = await rawDb.delete(id);
+        await transitionTaskComment(rawDb, writer.patch, before, null);
+        return result;
+      }
       const table = trackedTableOf(rawDb, id);
       const membershipDoc =
         !table &&
@@ -649,6 +744,7 @@ export function makeChangeTrackedDb(
       return res;
     },
   };
+  return writer;
 }
 
 async function withdrawScopeCargo(
