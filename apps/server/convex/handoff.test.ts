@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { serverTest } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -11,7 +13,9 @@ import {
   HANDOFF_TAIL_MESSAGES,
 } from "./handoff";
 
-const USER = "u_runner";
+const USER = await serverTest().run(({ db }) =>
+  fixtureRows(db, "handoff runner").user(),
+);
 
 function source(extra: Record<string, any> = {}) {
   return {

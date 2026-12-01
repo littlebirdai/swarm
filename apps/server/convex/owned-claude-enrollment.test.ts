@@ -14,6 +14,7 @@ import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import { api } from "./_generated/api";
@@ -24,10 +25,7 @@ import { enqueuePendingMessage } from "./pendingMessages";
 import { enrollLocalOwnedLaunch } from "./lib/fenced-session-launch.state";
 import { unownedRuntimeError } from "./lib/unowned-boot.state";
 
-const ownedCapabilities = [
-  ...EXECUTION_PROTOCOL_CAPABILITIES,
-  STEER_BATON_CAPABILITY,
-];
+const ownedCapabilities = ownedRuntimeCapabilities();
 
 async function launch(
   agent_type: "claude_code" | "codex",

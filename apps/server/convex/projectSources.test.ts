@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../test-helpers/database.testkit";
 import {
   afterEach,
   describe,
@@ -363,7 +364,9 @@ describe("project sources", () => {
     expect(started).toBeTruthy();
     const p = await t.run((ctx) => ctx.db.get(project));
     expect(String(p!.default_session_id)).toBe(String(started));
-    const conv = await t.run((ctx) => ctx.db.get(started));
+    const conv = await t.run((ctx) =>
+      ctx.db.get(requireFixtureId(ctx.db, "conversations", started)),
+    );
     expect(String(conv!.project_id)).toBe(String(project));
     expect((await pendingIn(t, started))[0].content).toContain("hello project");
   });

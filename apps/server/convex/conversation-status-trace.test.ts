@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import { sessionMachine } from "@codecast/session-contract";
 import { spawnSessionCore } from "./spawn";
 import { api } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
 import {
   asUser,
   scheduledJobs,
@@ -30,7 +31,7 @@ const baseline = {
   ownerDeviceId: null,
   stashHidden: null,
   stashed: false,
-  status: "active",
+  status: "active" as const,
 };
 const legacy = {
   complete: { counts: [9, 6, 12], state: { status: "completed" } },
@@ -121,7 +122,11 @@ const legacy = {
   {
     counts: [number, number, number];
     jobs?: string[];
-    state?: Partial<Record<keyof typeof baseline, unknown>>;
+    state?: Partial<Record<keyof typeof baseline, unknown>> & {
+      status?: "active" | "completed";
+      originalStatus?: "active" | "completed" | null;
+      commands?: Doc<"daemon_commands">["command"][];
+    };
   }
 >;
 type Scenario = keyof typeof legacy;
@@ -423,20 +428,26 @@ test("conversation replay reports only the known lifecycle gaps", async () => {
   }
   console.log("Conversation replay divergences", JSON.stringify(gaps));
   expect(gaps).toEqual([
-    ...["kill", "hide kill", "retire"].map((step) => ({
+    ...(["kill", "hide kill", "retire"] as const).map((step) => ({
       step,
-      legacy: "completed",
-      contract: "active",
+      legacy: "completed" as const,
+      contract: "active" as const,
     })),
-    ...[
-      "activate",
-      "restart",
-      "restart twin",
-      "restart ghost",
-      "move",
-      "reassign",
-      "reparent",
-    ].map((step) => ({ step, legacy: "active", contract: "completed" })),
+    ...(
+      [
+        "activate",
+        "restart",
+        "restart twin",
+        "restart ghost",
+        "move",
+        "reassign",
+        "reparent",
+      ] as const
+    ).map((step) => ({
+      step,
+      legacy: "active" as const,
+      contract: "completed" as const,
+    })),
     { step: "shared fork", legacy: "completed", contract: "active" },
   ]);
 });

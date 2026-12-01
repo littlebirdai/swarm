@@ -12,11 +12,12 @@ import {
   STEER_BATON_CAPABILITY,
   TAKEOVER_FENCE_CAPABILITY,
 } from "@codecast/edge-contract";
-import { asUser } from "../test-helpers/database.testkit";
+import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import { edgePromptFixture } from "../test-helpers/edge-prompt.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
   start,
 } from "../test-helpers/run-lease.testkit";
@@ -54,7 +55,10 @@ async function setupOwnedSession() {
     const binding = (await db.get(f.binding))!;
     await db.patch(f.binding, {
       handle: ownedHandle,
-      capabilities: [...binding.capabilities, STEER_BATON_CAPABILITY],
+      capabilities: [
+        ...requireFixture(binding.capabilities, "binding capabilities"),
+        STEER_BATON_CAPABILITY,
+      ],
       required_capabilities: [
         ...binding.required_capabilities,
         STEER_BATON_CAPABILITY,
@@ -176,7 +180,9 @@ test("T03 observed: Escape on a parked or killed owned session stamps a null fen
   });
   let escapes = await commands(f, "escape");
   expect(escapes).toHaveLength(1);
-  expect(JSON.parse(escapes[0]!.args)).toMatchObject({
+  expect(
+    JSON.parse(requireFixture(escapes[0]?.args, "escape command arguments")),
+  ).toMatchObject({
     conversation_id: f.conversation,
     run: 1,
     fencing_token: null,
@@ -193,7 +199,9 @@ test("T03 observed: Escape on a parked or killed owned session stamps a null fen
   });
   escapes = await commands(k, "escape");
   expect(escapes).toHaveLength(1);
-  expect(JSON.parse(escapes[0]!.args)).toMatchObject({
+  expect(
+    JSON.parse(requireFixture(escapes[0]?.args, "escape command arguments")),
+  ).toMatchObject({
     conversation_id: k.conversation,
     run: 1,
     fencing_token: null,
@@ -467,7 +475,10 @@ describe("prompt and takeover traces", () => {
     await f.t.run(async ({ db }) => {
       const binding = (await db.get(f.binding))!;
       await db.patch(f.binding, {
-        capabilities: [...binding.capabilities, TAKEOVER_FENCE_CAPABILITY],
+        capabilities: [
+          ...requireFixture(binding.capabilities, "binding capabilities"),
+          TAKEOVER_FENCE_CAPABILITY,
+        ],
       });
     });
     const taken = await asUser(f.t, f.other).mutation(
@@ -610,7 +621,7 @@ test("T14 observed: deleting a session while its binding is starting refuses the
       applied_configuration_revision: undefined,
     }),
   );
-  const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+  const caps = ownedRuntimeCapabilities();
   const daemon = {
     conversation_id: f.conversation,
     epoch: 1,

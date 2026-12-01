@@ -1,3 +1,7 @@
+import {
+  requireFixture,
+  requireResultWith,
+} from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import {
   REPO,
@@ -24,7 +28,7 @@ describe("decision waits", () => {
     ]);
 
     await c.answer(4, { status: "answered", answer_index: 0 });
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "met",
       note: "answered: Ship it",
     });
@@ -34,7 +38,7 @@ describe("decision waits", () => {
 
     await c.roleAnswer(4);
     expect((await c.reopen(4)).reopened).toBe(true);
-    const wait = (await c.row("ct-1")).waits[0];
+    const wait = (await c.waits("ct-1"))[0];
     expect(wait.state).toBe("waiting");
     expect("note" in wait || "settled_at" in wait).toBe(false);
     expect((await c.row("ct-1")).waiting_since).toBeNumber();
@@ -51,7 +55,7 @@ describe("decision waits", () => {
     await c.add({ short_id: "ct-1", ref: "sd-4" });
     await c.withdraw(4);
     await c.drain();
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "failed",
       note: "withdrawn",
     });
@@ -85,7 +89,8 @@ describe("time waits", () => {
     const c = await setup({
       tasks: [task("ct-1"), task("ct-2")],
     });
-    const { wait } = await c.add({ short_id: "ct-1", ref: "2h" });
+    const result = await c.add({ short_id: "ct-1", ref: "2h" });
+    const wait = requireResultWith(result.wait, "at");
     expect(await c.timed()).toEqual([
       {
         at: wait.at,
@@ -96,7 +101,7 @@ describe("time waits", () => {
       internal.taskWaits.settleTimeWait,
       (await c.timed())[0].args,
     );
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "met",
       note: "passed",
     });
@@ -125,7 +130,9 @@ describe("time waits", () => {
       ref: "2099-01-15T09:00",
       time_zone: "America/New_York",
     });
-    expect(new Date(wait.at).toISOString()).toBe("2099-01-15T14:00:00.000Z");
+    expect(new Date(requireResultWith(wait, "at").at).toISOString()).toBe(
+      "2099-01-15T14:00:00.000Z",
+    );
   });
 });
 
@@ -197,7 +204,10 @@ describe("blocker tasks closing", () => {
     ]);
     await c.update({ short_id: "ct-1", blocks: [] });
     expect(
-      (await c.read("tasks")).find((t) => t.short_id === "ct-3").blocked_by,
+      requireFixture(
+        (await c.read("tasks")).find((t) => t.short_id === "ct-3"),
+        "task ct-3",
+      ).blocked_by,
     ).toEqual([]);
     expect(await c.comments("ct-3")).toEqual([
       "note: Unblocked: the blocker ct-1 was removed",

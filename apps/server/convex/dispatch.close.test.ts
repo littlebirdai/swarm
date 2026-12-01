@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 // The web's Close (inboxStore closeSession / closeSessions) against its Kill.
 // Close is dormancy, not retirement: it stops an agent only when nothing is in
 // flight (the server rechecks, lib/closeAside), keeps its triggers and queue,
@@ -1068,7 +1069,7 @@ describe("nothing retires a closed session after the fact", () => {
     });
     await s.send("closeSession", [String(s.ids.conv)]);
     await s.as.mutation(api.conversationStatus.markSessionCompleted, {
-      conversation_id: String(s.ids.conv),
+      conversation_id: s.ids.conv,
     });
     expect((await s.read()).conv.status).toBe("active");
     const out = await s.t.run(async (ctx) =>
@@ -1091,7 +1092,7 @@ describe("nothing retires a closed session after the fact", () => {
       ctx.db.patch(s.ids.conv, { status: "active" } as any),
     );
     await s.as.mutation(api.conversationStatus.markSessionCompleted, {
-      conversation_id: String(s.ids.conv),
+      conversation_id: s.ids.conv,
     });
     expect((await s.read()).conv.status).toBe("completed");
   });
@@ -1145,7 +1146,7 @@ describe("nothing retires a closed session after the fact", () => {
 describe("the daemon's lifecycle read", () => {
   const lifecycle = (s: Awaited<ReturnType<typeof setup>>) =>
     s.as.query(api.conversationStatus.getConversationLifecycle, {
-      conversation_id: String(s.ids.conv),
+      conversation_id: s.ids.conv,
     }) as Promise<any>;
 
   test("a closed session reads closed, so the daemon does not bring it back on its own", async () => {
@@ -1232,7 +1233,10 @@ describe("killSession is still retirement", () => {
     expect(task.status).not.toBe("scheduled");
     expect(task.canceled_on_kill_at).toBeGreaterThan(0);
     expect(queued.status).not.toBe("pending");
-    expect(JSON.parse(kills[0].args).keep_workspace).toBeUndefined();
+    expect(
+      JSON.parse(requireFixture(kills[0].args, "the kill command arguments"))
+        .keep_workspace,
+    ).toBeUndefined();
   });
 
   test("a kill of a role's own session is refused", async () => {

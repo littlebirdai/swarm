@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { withUnplaced } from "./lib/orgCoverage";
 import { readUnplaced } from "./orgUnplaced";
@@ -809,7 +810,6 @@ describe("org.analysisInputs", () => {
           content: "Working pr-1 now; the billing task waits.",
           timestamp: NOW - H,
         },
-        // A tool result naming the project is not a word anyone wrote.
         {
           _id: "messages_3",
           conversation_id: "conversations_old",
@@ -820,7 +820,9 @@ describe("org.analysisInputs", () => {
       ],
     });
     const r = await computeAnalysisInputs(ctxOf(db), ME as any, TEAM, NOW);
-    expect(r.sessions.long_running.rows[0].projects).toEqual([
+    const projects = r.sessions.long_running.rows[0].projects;
+    expect(projects.some((project) => project.id !== undefined)).toBe(false);
+    expect(projects.map(({ id: _id, ...project }) => project)).toEqual([
       {
         short_id: "pr-1",
         title: "Growth",
@@ -901,7 +903,8 @@ describe("org.analysisInputs", () => {
       ],
     });
     const r = await computeAnalysisInputs(ctxOf(db), ME as any, TEAM, NOW);
-    expect(r.activity.stale.tasks).toEqual([
+    const activity = requireFixture(r.activity, "organization activity");
+    expect(activity.stale.tasks).toEqual([
       expect.objectContaining({
         short_id: "ct-1",
         reason: "open, untouched 45d",
@@ -914,7 +917,9 @@ describe("org.analysisInputs", () => {
         ],
       }),
     ]);
-    expect(r.activity.landing).toEqual({
+    if (!("landing" in activity))
+      throw new Error("Expected the landing search details");
+    expect(activity.landing).toEqual({
       window_days: 90,
       commits_searched: 2,
       truncated: false,
@@ -1577,7 +1582,7 @@ describe("org.analysisInputs", () => {
       ],
     });
     const r = await computeAnalysisInputs(ctxOf(db), ME as any, TEAM, NOW);
-    expect(r.org.roles.find((x: any) => x.handle === "growth").seat).toEqual({
+    expect(r.org.roles.find((x) => x.handle === "growth")?.seat).toEqual({
       session: "jxseat",
       title: "Market growth mandate",
     });
@@ -1629,7 +1634,6 @@ describe("org.analysisInputs", () => {
           started_at: NOW - 44 * D,
           message_count: 2800,
         },
-        // Another team's routine session: never ours.
         {
           ...base,
           _id: "conversations_other",
@@ -1804,6 +1808,8 @@ describe("org.analysisInputs", () => {
     // The internal id served only the read; a seat is named by its short id.
     expect(rows.every((s: any) => s.id === undefined)).toBe(true);
     const old = rows.find((s: any) => s.short_id === "jxold");
+    if (!old || !("use_7d" in old))
+      throw new Error("Expected measured use for the older session");
     expect(old.use_7d).toEqual({
       days: 7,
       tokens: 660,
@@ -1814,6 +1820,8 @@ describe("org.analysisInputs", () => {
       truncated: false,
     });
     const codex = rows.find((s: any) => s.short_id === "jxcodex");
+    if (!codex || !("use_7d" in codex))
+      throw new Error("Expected measured use for the Codex session");
     expect(codex.use_7d).toEqual({
       days: 7,
       tokens: 0,
@@ -2235,13 +2243,11 @@ describe("org.analysisInputs", () => {
       "tasks",
       "templates",
     ]);
-    // The activity block is its own slice (S9): areas, people and stale lists.
-    expect(whole.activity).toBeDefined();
-    expect(Object.keys(whole.activity.stale).sort()).toEqual([
-      "plans",
-      "projects",
-      "tasks",
-    ]);
+    expect(
+      Object.keys(
+        requireFixture(whole.activity, "organization activity").stale,
+      ).sort(),
+    ).toEqual(["plans", "projects", "tasks"]);
   });
 
   test("every list at its cap still answers, and each floor is reported", async () => {
@@ -2651,11 +2657,12 @@ describe("cast org apply", () => {
       status: "applied",
       role: { handle: "codecast-line" },
     });
+    if (applied.status !== "applied" || !applied.role)
+      throw new Error("Expected an applied hire");
+    const shortId = applied.role.short_id;
     const role = await db
       .query("org_roles")
-      .withIndex("by_short_id", (q: any) =>
-        q.eq("short_id", applied.role!.short_id),
-      )
+      .withIndex("by_short_id", (q: any) => q.eq("short_id", shortId))
       .first();
     expect(role).toMatchObject({
       line_workflow_slug: "feature",

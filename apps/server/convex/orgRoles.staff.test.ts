@@ -398,14 +398,14 @@ describe("orgRoles.staff", () => {
       "@anchor hello",
       ME as any,
     );
-    expect(plain.users).toEqual([BOT]);
+    expect(plain.users.map(String)).toEqual([BOT]);
     expect(plain.roles).toEqual([]);
 
     const out = await performStaff(ctx, ME as any, {
       team_id: TEAM,
       adopt_conversation_id: "jxmine1",
     });
-    expect(out.standing?.conversation_id).toBe("mine");
+    expect(out.standing?.conversation_id?.toString()).toBe("mine");
     // The workspace anchor is untouched and still the workspace anchor.
     expect(
       tables.anchors.find((a) => a._id === "anchor-t")!.org_role_id,
@@ -1147,7 +1147,7 @@ describe("orgRoles.staff", () => {
     });
     expect(refilled.already_existed).toBe(false);
     expect(String(refilled.role._id)).toBe(String(out.role._id));
-    expect(refilled.standing?.conversation_id).toBe("mine");
+    expect(refilled.standing?.conversation_id?.toString()).toBe("mine");
     const seat = tables.anchors.find(
       (a) => a._id === tables.org_roles[0].anchor_id,
     )!;

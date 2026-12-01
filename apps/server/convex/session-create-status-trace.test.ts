@@ -3,7 +3,11 @@ import { sessionMachine } from "@codecast/session-contract";
 import { api } from "./_generated/api";
 import { provisionStandingAgent } from "./anchors";
 import { reviveConversationOnDelivery } from "./pendingMessageWrites";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  requireFixture,
+  asUser,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
 const now = 1_750_000_000_000;
@@ -257,7 +261,7 @@ for (const human of [true, false]) {
     expect(writes).toEqual([
       {
         table: "pending_messages",
-        id: result,
+        id: requireFixture(result, "the queued message ID"),
         operation: "insert",
         fields: expect.objectContaining({
           conversation_id: id,
@@ -348,7 +352,7 @@ for (const ownerDevice of [true, false]) {
             {
               table: "conversations",
               id,
-              operation: "patch",
+              operation: "patch" as const,
               fields: {
                 status: "active",
                 inbox_killed_at: unset,

@@ -15,16 +15,22 @@ const env = {
   ),
 };
 
+function analyticsFetch(
+  run: (...args: Parameters<typeof fetch>) => Promise<Response>,
+): typeof fetch {
+  return Object.assign(run, { preconnect: globalThis.fetch.preconnect });
+}
+
 test("samples the oldest pending age as a personless event and reports an empty queue", async () => {
   const restoreEnv = patchEnv(env);
   const payloads: unknown[] = [];
   const fetch = spyOn(globalThis, "fetch").mockImplementation(
-    async (url, init) => {
+    analyticsFetch(async (url, init) => {
       if (String(url) !== "https://metrics.invalid/i/v0/e/")
         throw new Error("Unexpected analytics URL");
       payloads.push(JSON.parse(String(init?.body)));
       return new Response(null, { status: 200 });
-    },
+    }),
   );
   try {
     const t = serverTest({ bytesRead: 1_024 });
@@ -79,9 +85,11 @@ test.each([
   "skips the status read and analytics with %s",
   async (_, overrides) => {
     const restoreEnv = patchEnv({ ...env, ...overrides });
-    const fetch = spyOn(globalThis, "fetch").mockImplementation(async () => {
-      throw new Error("Unexpected analytics request");
-    });
+    const fetch = spyOn(globalThis, "fetch").mockImplementation(
+      analyticsFetch(async () => {
+        throw new Error("Unexpected analytics request");
+      }),
+    );
     try {
       const t = serverTest({ bytesRead: 1 });
       await t.run(({ db }) =>

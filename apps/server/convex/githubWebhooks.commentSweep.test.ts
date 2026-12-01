@@ -1,10 +1,10 @@
+import { internal } from "./_generated/api";
 // The comment sweep finishes every comment delivery it handles, so deliveries
 // that change nothing cannot fill the head of its queue and starve the
 // comments behind them (a bot editing comments codecast never stored, 2026-10-16).
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
-import { processCommentWebhooks } from "./githubWebhooks";
 
 const modules = {
   "./_generated/api.ts": () => import("./_generated/api"),
@@ -69,7 +69,7 @@ test("edits to unknown comments are finished, so a later comment still lands", a
   });
 
   const sweep = () =>
-    t.run((ctx) => (processCommentWebhooks as any)._handler(ctx, { limit: 3 }));
+    t.mutation(internal.githubWebhooks.processCommentWebhooks, { limit: 3 });
   expect((await sweep()).results.map((r: any) => r.status)).toEqual([
     "no-op",
     "no-op",

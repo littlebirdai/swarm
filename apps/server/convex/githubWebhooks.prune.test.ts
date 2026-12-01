@@ -1,11 +1,9 @@
+import { internal } from "./_generated/api";
 // Stored GitHub deliveries leave once they are past any use (ct-60898).
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { convexTest } from "convex-test";
 import schema from "./schema";
-import {
-  WEBHOOK_EVENT_RETENTION_MS,
-  pruneWebhookEvents,
-} from "./githubWebhooks";
+import { WEBHOOK_EVENT_RETENTION_MS } from "./githubWebhooks";
 
 const modules = {
   "./_generated/api.ts": () => import("./_generated/api"),
@@ -39,8 +37,9 @@ test("deliveries older than the retention window are deleted, newer ones stay", 
     await ctx.db.insert("github_webhook_events", delivery("fresh", false));
   });
 
-  const deleted = await t.run((ctx) =>
-    (pruneWebhookEvents as any)._handler(ctx, {}),
+  const deleted = await t.mutation(
+    internal.githubWebhooks.pruneWebhookEvents,
+    {},
   );
   expect(deleted).toBe(2);
   const left = await t.run((ctx) =>
@@ -73,9 +72,9 @@ test("a page resumes after the last row it deleted, and a cron start waits for a
 
   // A continuation page skips everything at or before its cursor.
   expect(
-    await t.run((ctx) =>
-      (pruneWebhookEvents as any)._handler(ctx, { after: firstAt }),
-    ),
+    await t.mutation(internal.githubWebhooks.pruneWebhookEvents, {
+      after: firstAt,
+    }),
   ).toBe(1);
   expect(
     (await t.run((ctx) => ctx.db.query("github_webhook_events").collect())).map(
@@ -91,9 +90,9 @@ test("a page resumes after the last row it deleted, and a cron start waits for a
       scheduled_at: Date.now(),
     }),
   );
-  expect(
-    await t.run((ctx) => (pruneWebhookEvents as any)._handler(ctx, {})),
-  ).toBe(0);
+  expect(await t.mutation(internal.githubWebhooks.pruneWebhookEvents, {})).toBe(
+    0,
+  );
   expect(
     await t.run((ctx) => ctx.db.query("github_webhook_events").collect()),
   ).toHaveLength(1);

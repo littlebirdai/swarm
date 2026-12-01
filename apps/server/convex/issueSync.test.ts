@@ -821,9 +821,13 @@ describe("LinearGraphqlError", () => {
 
 describe("push errors survive inbound", () => {
   test("a pull that finds the same issue keeps the last push's error and still writes nothing", async () => {
-    const parked = structuredClone(TASK);
-    parked.external.last_error =
-      "Linear kept these labels off LIN-482: personal";
+    const parked = {
+      ...structuredClone(TASK),
+      external: {
+        ...TASK.external,
+        last_error: "Linear kept these labels off LIN-482: personal",
+      },
+    };
     const { ctx, db, tables } = engineCtx({
       tasks: [parked],
       issue_sync_sources: [SOURCE],
@@ -941,8 +945,14 @@ describe("applyRemote parent linking", () => {
   });
 
   test("a local reparent newer than the event wins", async () => {
-    const child = { ...structuredClone(TASK), parent_id: "task_parent" };
-    child.external.field_ts = { parent_id: 9_999_999_999_999 };
+    const child = {
+      ...structuredClone(TASK),
+      parent_id: "task_parent",
+      external: {
+        ...TASK.external,
+        field_ts: { parent_id: 9_999_999_999_999 },
+      },
+    };
     const { ctx, tables } = seed([structuredClone(PARENT), child]);
     await apply(ctx, {
       source_id: "src_1",

@@ -755,6 +755,34 @@ describe("a week of Littlebird-sized days", () => {
     });
     expect(written).toBeGreaterThan(1000);
 
+    const storyPage = (result: unknown) => {
+      if (
+        !result ||
+        typeof result !== "object" ||
+        !("complete" in result) ||
+        typeof result.complete !== "boolean" ||
+        !("covered_from" in result) ||
+        !("stories" in result) ||
+        !Array.isArray(result.stories)
+      ) {
+        throw new Error("Expected a story page");
+      }
+      const stories: unknown[] = result.stories;
+      return {
+        complete: result.complete,
+        coveredFrom: result.covered_from,
+        dates: stories.map((story) => {
+          if (
+            !story ||
+            typeof story !== "object" ||
+            !("date" in story) ||
+            typeof story.date !== "string"
+          )
+            throw new Error("Expected a story date");
+          return story.date;
+        }),
+      };
+    };
     const MiB = 1024 * 1024;
     const measure = async (fn: any, args: any) => {
       const tally = { bytes: 0 };
@@ -773,17 +801,17 @@ describe("a week of Littlebird-sized days", () => {
     });
     expect(week.bytes).toBeLessThan(MiB);
     // The week does not fit one call: the newest days come back whole and say where they stop.
-    expect(week.out.complete).toBe(false);
-    expect(week.out.covered_from > dates[6]).toBe(true);
-    const whole = week.out.stories.filter(
-      (x: any) => x.date >= week.out.covered_from,
-    ).length;
+    const page = storyPage(week.out);
+    expect(page.complete).toBe(false);
+    const from = page.coveredFrom;
+    if (typeof from !== "string")
+      throw new Error("Expected the start of the covered range");
+    expect(from > dates[6]).toBe(true);
+    const whole = page.dates.filter((date) => date >= from).length;
     const stored = await t.run((ctx) =>
       ctx.db.query("change_stories").collect(),
     );
-    expect(whole).toBe(
-      stored.filter((x) => x.date >= week.out.covered_from).length,
-    );
+    expect(whole).toBe(stored.filter((x) => x.date >= from).length);
 
     const one = await measure(listStories, {
       team_id: ids.team,
@@ -791,7 +819,7 @@ describe("a week of Littlebird-sized days", () => {
       from_date: TODAY,
       to_date: TODAY,
     });
-    expect(one.out.complete).toBe(true);
+    expect(storyPage(one.out).complete).toBe(true);
     expect(one.bytes).toBeLessThan(MiB);
 
     for (const [fn, args] of [

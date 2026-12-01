@@ -2,7 +2,7 @@
 // share-link viewer resolves a worker reference through the parent it is drawn in, and
 // gets the worker's own link only when the owner shared that worker too.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import schema from "./schema";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -62,7 +62,7 @@ async function setup(
   return { t, ...ids };
 }
 
-const signedIn = (t: ReturnType<typeof convexTest>, user: Id<"users">) =>
+const signedIn = (t: TestConvex<typeof schema>, user: Id<"users">) =>
   t.withIdentity({ subject: `${user}|session` });
 
 const scoped = (parent: Id<"conversations">, token?: string) => ({

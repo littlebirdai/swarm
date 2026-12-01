@@ -18,9 +18,10 @@
 // NOT_YET_COVERED, a list that may only shrink. Registering a new feed fails
 // this test until it is covered.
 import { describe, expect, test } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import schema from "./schema";
 import { api } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
 import { allModules } from "./testModules.testkit";
 import { makeChangeTrackedDb } from "./changeLog";
 import { makeSyncAckCollector, teamScopeKey, userScopeKey } from "./syncLog";
@@ -226,7 +227,7 @@ function registeredFeeds(): Map<string, string> {
   return out;
 }
 
-async function seed(t: ReturnType<typeof convexTest>) {
+async function seed(t: TestConvex<typeof schema>) {
   return await t.run(async (raw) => {
     const db = makeChangeTrackedDb(raw.db, makeSyncAckCollector());
     const now = Date.now();
@@ -246,7 +247,11 @@ async function seed(t: ReturnType<typeof convexTest>) {
       created_at: now,
       invite_code: "o",
     });
-    const join = (user_id: any, team_id: any, role = "member") =>
+    const join = (
+      user_id: Id<"users">,
+      team_id: Id<"teams">,
+      role: Doc<"team_memberships">["role"] = "member",
+    ) =>
       db.insert("team_memberships", { user_id, team_id, role, joined_at: now });
     await join(owner, T, "admin");
     await join(teammate, T);
@@ -254,7 +259,10 @@ async function seed(t: ReturnType<typeof convexTest>) {
     await db.delete(await join(removed, T));
 
     // One row per placement, per table.
-    const placements = {
+    const placements: Record<
+      "team" | "private" | "personal" | "other",
+      { user_id: Id<"users">; team_id?: Id<"teams">; workspace: string }
+    > = {
       team: { user_id: owner, team_id: T, workspace: `team:${T}` },
       private: { user_id: owner, team_id: T, workspace: `user:${owner}` },
       personal: { user_id: owner, workspace: `user:${owner}` },

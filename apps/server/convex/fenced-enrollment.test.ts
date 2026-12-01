@@ -1,17 +1,16 @@
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { expect, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 
 const createArgs = {
   action: "createSession",
@@ -95,7 +94,7 @@ async function openTurn(
   f: Awaited<ReturnType<typeof launch>>,
   withStarter = true,
 ) {
-  const cap = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+  const cap = ownedRuntimeCapabilities();
   const bindingFence = {
     conversation_id: f.conversation,
     owner_device_id: machine,

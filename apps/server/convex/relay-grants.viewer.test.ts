@@ -9,7 +9,7 @@ const viewerSession = (id: string) => ({
   kind: "session" as const,
   id: `viewer:${id}`,
 });
-const refused = (id: string) => ({ id, reason: "inaccessible" });
+const refused = (id: string) => ({ id, reason: "inaccessible" }) as const;
 const mint = api.relayGrants.mint;
 const env = {
   RELAY_HMAC_KEY: process.env.RELAY_HMAC_KEY,
@@ -115,6 +115,7 @@ test("viewerIdentities masks email addresses, ignores non-present probes, and ma
       user_id: presentTeammate,
       user_name: "Present Member",
       user_color: expect.any(String),
+      user_image: undefined,
     },
   ]);
 
@@ -130,6 +131,7 @@ test("viewerIdentities masks email addresses, ignores non-present probes, and ma
       user_id: emailOnlyGuest,
       user_name: "hidden.person",
       user_color: expect.any(String),
+      user_image: undefined,
     },
   ]);
 
@@ -145,6 +147,7 @@ test("viewerIdentities masks email addresses, ignores non-present probes, and ma
       user_id: owner,
       user_name: "Owner",
       user_color: expect.any(String),
+      user_image: undefined,
     },
   ]);
 

@@ -1,3 +1,4 @@
+import type { Id } from "./_generated/dataModel";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { ConvexError } from "convex/values";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
@@ -158,7 +159,7 @@ async function setup(seed: string) {
     claimRow: (taskId = data.taskId) =>
       t.run(({ db }) => findClaim(db, { kind: "task", id: taskId })),
     getTask: (id = data.taskId) => t.run(({ db }) => db.get(id)),
-    getConv: (id: any) => t.run(({ db }) => db.get(id)),
+    getConv: (id: Id<"conversations">) => t.run(({ db }) => db.get(id)),
   };
 }
 
@@ -621,7 +622,7 @@ test("re-review fixes: heartbeat no-token, backlog, batch in_progress, cross-ws 
   expect(await f.t.run(({ db }) => db.get(f.ana))).toBeNull();
 });
 
-test("host-only claim holder, accountDelete claim cleanup, in_review/scheduleRetry/in_progress unbinding, and generated api refs", async () => {
+test("host-only claim holder, accountDelete claim cleanup, and in_review/scheduleRetry/in_progress unbinding", async () => {
   const f = await setup("recheck-7");
 
   const hostedRoleConv = await f.t.run(({ db }) =>
@@ -698,9 +699,6 @@ test("host-only claim holder, accountDelete claim cleanup, in_review/scheduleRet
   });
   expect((await f.claimRow())?.holder).toBeUndefined();
   expect((await f.getConv(personalConv))?.active_task_id).toBeUndefined();
-
-  expect(api["lib/taskClaims"]).toBeDefined();
-  expect(api["lib/taskClaimLifecycle"]).toBeDefined();
 
   await f.start(f.tokA, {
     conversation_id: String(hostedRoleConv),

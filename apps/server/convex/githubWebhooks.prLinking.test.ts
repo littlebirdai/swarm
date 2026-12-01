@@ -117,7 +117,9 @@ describe("pull request session linking", () => {
     ]);
     const result = await f.open("fix-thing");
     expect(f.pr().linked_session_ids).toEqual(["conv_author"]);
-    expect(result.matched_conversation_id).toBe("conv_author");
+    expect(result.matched_conversation_id).toEqual(
+      expect.stringMatching(/^conv_author$/),
+    );
     expect(result.github_access_token).toBe("tok_author");
   });
 
@@ -173,7 +175,7 @@ describe("pull request session linking", () => {
         userId: "author" as any,
         teamId: "team_1" as any,
       }),
-    ).toBe("conv_author");
+    ).toEqual(expect.stringMatching(/^conv_author$/));
     expect(
       await conversationForCommit(g.ctx, "abc1234", "fix-thing", {
         userId: null,

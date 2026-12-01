@@ -2171,7 +2171,7 @@ describe("a decision goes up the reporting line", () => {
       "org_roles_lead" as any,
       NOW + LEAD_ACT_DEADLINE_MS,
     );
-    expect(next).toBe("org_roles_head");
+    expect(next).toEqual(expect.stringMatching(/^org_roles_head$/));
     expect(linesIn(tables, "conversations_head").length).toBe(1);
     // The next lead reads whose session it is, so it never refiles one that
     // was filed all along (sd-3125, 2026-11-13).

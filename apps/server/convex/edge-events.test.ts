@@ -86,7 +86,8 @@ async function fixture() {
     const response = await post("events.append", { v: 1, batches });
     expect(response.status).toBe(200);
     const parsed = parseEventsAppendResponse(await response.json());
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed));
+    if (!parsed.ok || !("results" in parsed.value))
+      throw new Error(JSON.stringify(parsed));
     return parsed.value.results;
   };
   const rows = () =>
@@ -243,7 +244,7 @@ test("HTTP checks owner, device, boot, token and expiry before acknowledging a r
   const valid = { v: 1, batches: [f.batch(fencing_token, [turn])] };
   const stale = {
     v: 1,
-    results: [{ session: f.conversation, status: "stale" }],
+    results: [{ session: f.conversation, status: "stale" as const }],
   };
   for (const bearer of [f.wrongDevice, f.wrongUser])
     expect(await (await f.post("events.append", valid, bearer)).json()).toEqual(

@@ -1,19 +1,16 @@
 import { expect, test } from "bun:test";
-import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 
-const capabilities = [
-  ...EXECUTION_PROTOCOL_CAPABILITIES,
-  STEER_BATON_CAPABILITY,
-];
+const capabilities = ownedRuntimeCapabilities();
 
 async function recoverable(state: "start-ambiguous" | "quarantined" | "ready") {
   const fixture = await setupRunLease();

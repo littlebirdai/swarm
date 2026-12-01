@@ -162,7 +162,7 @@ function collectCiRequiredFiles(): string[] {
   for (const file of scanTsFiles(
     "apps/server/convex",
     "**/*.{ts,tsx}",
-    (full) => !isTestPath(full),
+    () => true,
   )) {
     files.add(file);
   }

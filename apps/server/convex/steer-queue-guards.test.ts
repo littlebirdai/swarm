@@ -167,7 +167,7 @@ async function startQueue(
       sender,
     }),
   ).toMatchObject({ status: "started", intent: "queue" });
-  const id = await f.t.run(({ db }) =>
+  const id = await f.t.run(async ({ db }) =>
     db.normalizeId("delivery_attempts", attempt_id),
   );
   if (!id) throw new Error("Expected delivery attempt ID");

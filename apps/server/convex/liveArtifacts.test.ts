@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../test-helpers/database.testkit";
 // Live artifacts under convex-test: a person (web identity) and an agent
 // session (CLI token + session id) write the same board; both converge on the
 // server's order, the agent's writes carry its session identity and cursor,
@@ -17,7 +18,6 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { allModules } from "./testModules.testkit";
 import { hashToken } from "./apiTokens";
-import { presentToken } from "@platform/auth/convex";
 
 setDefaultTimeout(120_000);
 
@@ -111,7 +111,7 @@ async function setup() {
   const as = (user: Id<"users">) =>
     t.withIdentity({ subject: `${user}|session` });
   const agent = {
-    api_token: presentToken("dev_clisecret"),
+    api_token: "dev_clisecret",
     session_id: "sess-agent-1",
   };
   return { t, ...ids, as, agent };
@@ -511,7 +511,7 @@ describe("live artifacts", () => {
   test("comments notify who they name, the thread, and the owner; an agent's reply answers an ask", async () => {
     const { t, doc, rosa, dev, as, agent, conv } = await setup();
     const bell = async (user: Id<"users">) =>
-      (await t.run((ctx: any) => ctx.db.query("notifications").collect()))
+      (await t.run((ctx) => ctx.db.query("notifications").collect()))
         .filter((n: any) => String(n.recipient_user_id) === String(user))
         .map((n: any) => `${n.type}: ${n.message}`);
 
@@ -551,7 +551,7 @@ describe("live artifacts", () => {
         },
       ],
     });
-    const sent = await t.run((ctx: any) =>
+    const sent = await t.run((ctx) =>
       ctx.db.query("pending_messages").collect(),
     );
     expect(
@@ -691,7 +691,7 @@ describe("live artifacts", () => {
 
   test("a whole-range rewrite owns its tab until its last batch", async () => {
     const { t, rosa, dev, team, as } = await setup();
-    const sheet = await t.run((ctx: any) =>
+    const sheet = await t.run((ctx) =>
       ctx.db.insert("docs", {
         user_id: rosa,
         team_id: team,
@@ -825,16 +825,17 @@ describe("live artifacts", () => {
       workspace: "personal",
       client_key: stub,
     });
-    const id = (made as any).id;
-    expect((await t.run((ctx: any) => ctx.db.get(id))).client_key).toBe(stub);
+    const id = await t.run(async ({ db }) =>
+      requireFixtureId(db, "docs", made.id),
+    );
+    const read = () => t.run(({ db }) => db.get(id));
+    expect((await read())?.client_key).toBe(stub);
     // A rename made before the create answered went out under the placeholder.
     await as(rosa).mutation(api.dispatch.dispatch, {
       action: "updateDoc",
       args: [stub, { title: "Launch plan" }],
     });
-    expect((await t.run((ctx: any) => ctx.db.get(id))).title).toBe(
-      "Launch plan",
-    );
+    expect((await read())?.title).toBe("Launch plan");
     await as(rosa).mutation(api.dispatch.dispatch, {
       action: "liveCheckpoint",
       args: [stub, "first"],
@@ -868,7 +869,7 @@ describe("live artifacts", () => {
 
   test("a new artifact is found by its title before anything is written to it", async () => {
     const { t, dev, as } = await setup();
-    const token = presentToken("dev_clisecret");
+    const token = "dev_clisecret";
     await t.mutation(api.docs.create, {
       api_token: token,
       title: "Quokka planning",
@@ -919,7 +920,7 @@ describe("live artifacts", () => {
 
   test("create from a team session: --personal keeps it the creator's, no flag follows the session", async () => {
     const { t, dev, team } = await setup();
-    const token = presentToken("dev_clisecret");
+    const token = "dev_clisecret";
     const base = {
       api_token: token,
       title: "Forecast",
@@ -937,8 +938,9 @@ describe("live artifacts", () => {
       workspace: "team",
       team_id: team,
     });
-    const ws = async (id: any) =>
-      (await t.run((ctx: any) => ctx.db.get(id))).workspace;
+    const ws = async (id: unknown) =>
+      (await t.run(({ db }) => db.get(requireFixtureId(db, "docs", id))))
+        ?.workspace;
     expect(await ws(personal.id)).toBe(`user:${dev}`);
     expect(await ws(followed.id)).toBe(`team:${team}`);
     expect(await ws(explicit.id)).toBe(`team:${team}`);
@@ -982,10 +984,10 @@ describe("live artifacts", () => {
       }))!.total;
     const live = async () =>
       (
-        await t.run((ctx: any) =>
+        await t.run((ctx) =>
           ctx.db
             .query("live_elements")
-            .withIndex("by_doc_rev", (q: any) => q.eq("doc_id", doc))
+            .withIndex("by_doc_rev", (q) => q.eq("doc_id", doc))
             .collect(),
         )
       ).filter((r: any) => !r.dead);
@@ -1151,7 +1153,7 @@ describe("live artifacts", () => {
       ...agent,
     });
     const devBell = (
-      await t.run((ctx: any) => ctx.db.query("notifications").collect())
+      await t.run((ctx) => ctx.db.query("notifications").collect())
     ).filter((n: any) => String(n.recipient_user_id) === String(dev));
     expect(devBell.map((n: any) => n.type)).toContain("needs_you");
     await as(rosa).mutation(api.liveArtifacts.apply, {
@@ -1216,7 +1218,7 @@ describe("live artifacts", () => {
     // A viewer can ask the owner to let them edit; the owner hears it.
     await as(dev).mutation(api.liveArtifacts.askToEdit, { doc_id: doc });
     const rosaBell = (
-      await t.run((ctx: any) => ctx.db.query("notifications").collect())
+      await t.run((ctx) => ctx.db.query("notifications").collect())
     ).filter((n: any) => String(n.recipient_user_id) === String(rosa));
     expect(rosaBell.some((n: any) => /asks to edit/.test(n.message))).toBe(
       true,
@@ -1466,9 +1468,7 @@ describe("live artifacts", () => {
       doc_id: doc,
     });
     expect(people!.map((p: any) => p.name)).toEqual(["Dev"]);
-    const left = await t.run((ctx: any) =>
-      ctx.db.query("live_presence").collect(),
-    );
+    const left = await t.run((ctx) => ctx.db.query("live_presence").collect());
     expect(left.length).toBeLessThan(121);
   });
 
@@ -1749,7 +1749,7 @@ describe("live artifacts", () => {
           last_used_at: 1,
         } as any);
       });
-      return presentToken("rosa_clisecret");
+      return "rosa_clisecret";
     };
 
     test("an archived artifact still reads, marked archived, and refuses writes naming the way back", async () => {
@@ -1798,9 +1798,7 @@ describe("live artifacts", () => {
         title: "Launch plan",
         api_token: agent.api_token,
       });
-      expect((await t.run((ctx: any) => ctx.db.get(doc))).title).toBe(
-        "Launch plan",
-      );
+      expect((await t.run(({ db }) => db.get(doc)))?.title).toBe("Launch plan");
       await expect(
         t.mutation(api.docs.update, {
           id: doc,

@@ -2,7 +2,7 @@
 // account can read in the app, and the OAuth path (register, consent, code,
 // token, refresh, disconnect) holds its rules. docs/architecture/agent-mcp.md.
 import { beforeAll, describe, expect, test } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import schema from "./schema";
 import { api, internal } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
@@ -33,7 +33,7 @@ beforeAll(() => {
 const OWNER_TOKEN = "owner-cast-token-" + "x".repeat(20);
 const TEAMMATE_TOKEN = "teammate-cast-token-" + "y".repeat(20);
 
-async function seed(t: ReturnType<typeof convexTest>) {
+async function seed(t: TestConvex<typeof schema>) {
   return await t.run(async (ctx) => {
     const now = Date.now();
     const owner = await ctx.db.insert("users", {
@@ -213,7 +213,7 @@ async function seed(t: ReturnType<typeof convexTest>) {
 }
 
 async function rpc(
-  t: ReturnType<typeof convexTest>,
+  t: TestConvex<typeof schema>,
   token: string | null,
   method: string,
   params?: unknown,
@@ -234,7 +234,7 @@ async function rpc(
 }
 
 async function tool(
-  t: ReturnType<typeof convexTest>,
+  t: TestConvex<typeof schema>,
   token: string,
   name: string,
   args: Record<string, unknown> = {},
@@ -591,7 +591,7 @@ describe("mcp oauth", () => {
   const REDIRECT = "http://127.0.0.1:43123/callback";
   const VERIFIER = "v".repeat(50);
 
-  async function connect(t: ReturnType<typeof convexTest>, owner: any) {
+  async function connect(t: TestConvex<typeof schema>, owner: any) {
     const reg = await t.fetch("/cli/oauth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -622,7 +622,7 @@ describe("mcp oauth", () => {
   }
 
   const tokenCall = (
-    t: ReturnType<typeof convexTest>,
+    t: TestConvex<typeof schema>,
     params: Record<string, string>,
   ) =>
     t.fetch("/cli/oauth/token", {

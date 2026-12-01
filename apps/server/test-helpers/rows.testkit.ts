@@ -97,6 +97,37 @@ export function fixtureRows(db: DatabaseWriter, seed: string) {
         ...fields,
       });
     },
+    project(user: Id<"users">, fields: Partial<NewRow<"projects">> = {}) {
+      return db.insert("projects", {
+        user_id: user,
+        short_id: shortId("pr"),
+        title: faker.lorem.sentence(),
+        status: "active",
+        workspace: `user:${user}`,
+        ...timestamps,
+        ...fields,
+      });
+    },
+    templateInstance(
+      user: Id<"users">,
+      project: Id<"projects">,
+      fields: Partial<NewRow<"org_template_instances">> = {},
+    ) {
+      return db.insert("org_template_instances", {
+        instance_key: faker.string.uuid(),
+        instance: "acme-growth",
+        workspace: `user:${user}`,
+        template_id: "growth",
+        version: "2.0.0",
+        digest: faker.string.hexadecimal({ length: 64, prefix: "" }),
+        project_id: project,
+        phase: "ready",
+        update_policy: "stable",
+        created_by: user,
+        ...timestamps,
+        ...fields,
+      });
+    },
     doc(user: Id<"users">, fields: Partial<NewRow<"docs">> = {}) {
       return db.insert("docs", {
         user_id: user,

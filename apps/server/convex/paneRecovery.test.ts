@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 // A pane that never shows a message (2026-11-11: Union's roles on a laptop at
 // load 170-200) must not leave an unattended seat deaf: it restarts once and
 // gets the message again; a second refusal inside the window marks the
@@ -160,7 +161,10 @@ describe("reportPaneRefused", () => {
     expect(
       (await commands(t)).filter((c: any) => c.command === "kill_session"),
     ).toHaveLength(1);
-    const conv = await t.run((ctx: any) => ctx.db.get(target));
+    const conv = requireFixture(
+      await t.run(({ db }) => db.get(target)),
+      "the conversation",
+    );
     expect(conv.session_error).toBe(PANE_REFUSED_ERROR);
     const receipts = await rows(t, sender);
     expect(receipts).toHaveLength(1);
@@ -176,7 +180,10 @@ describe("reportPaneRefused", () => {
       status: "delivered",
       api_token: TOKEN,
     });
-    const cleared = await t.run((ctx: any) => ctx.db.get(target));
+    const cleared = requireFixture(
+      await t.run(({ db }) => db.get(target)),
+      "the conversation",
+    );
     expect(cleared.session_error).toBeUndefined();
     expect(cleared.pane_refused_at).toBeUndefined();
   });

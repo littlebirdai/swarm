@@ -95,7 +95,7 @@ describe("nextMembershipVisibility", () => {
 
   test("the current level going forward is a no-op; the current level for everything lifts the pinned past", () => {
     const m = {
-      visibility: "full",
+      visibility: "full" as const,
       visibility_history: [{ before: T1, visibility: "summary" as const }],
     };
     expect(nextMembershipVisibility(m, "full", "going_forward", T2)).toEqual(m);
@@ -108,7 +108,7 @@ describe("nextMembershipVisibility", () => {
 
   test("lowering applies to everything: every segment drops to at most the new level", () => {
     const m = {
-      visibility: "full",
+      visibility: "full" as const,
       visibility_history: [{ before: T1, visibility: "summary" as const }],
     };
     // full -> hidden: the pinned summary segment must not keep showing titles.
@@ -125,7 +125,7 @@ describe("nextMembershipVisibility", () => {
 
   test("lowering to the pinned level makes the split redundant and drops it", () => {
     const m = {
-      visibility: "full",
+      visibility: "full" as const,
       visibility_history: [{ before: T1, visibility: "summary" as const }],
     };
     expect(nextMembershipVisibility(m, "summary", "everything", T2)).toEqual({
@@ -136,7 +136,7 @@ describe("nextMembershipVisibility", () => {
 
   test("lowering above a pinned level keeps that pin", () => {
     const m = {
-      visibility: "full",
+      visibility: "full" as const,
       visibility_history: [{ before: T1, visibility: "hidden" as const }],
     };
     expect(nextMembershipVisibility(m, "summary", "everything", T2)).toEqual({

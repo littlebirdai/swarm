@@ -7762,7 +7762,7 @@ describe("session thinking rows", () => {
       "session:conv-bob",
     ]);
     expect(room.name).toBe(
-      seed().conversations.find((c: any) => c._id === "conv-bob").title,
+      seed().conversations.find((c: any) => c._id === "conv-bob")?.title,
     );
     // Opening it again finds the same room.
     const again = await call(openDm, ctx, {

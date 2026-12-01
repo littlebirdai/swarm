@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../test-helpers/database.testkit";
 // A session's project (docs/architecture/session-projects.md): a person puts a
 // session in a project, its workers follow without a copy, a bound task names
 // one, and neither side the caller cannot see can be joined.
@@ -81,7 +82,10 @@ async function setup() {
   });
   const effective = (id: any) =>
     t.run(async (ctx) =>
-      effectiveSessionProjectId(ctx as any, (await ctx.db.get(id))!),
+      effectiveSessionProjectId(
+        ctx as any,
+        (await ctx.db.get(requireFixtureId(ctx.db, "conversations", id)))!,
+      ),
     );
   const set = (conversation_id: any, project_id: any, api_token = TOKEN) =>
     t.mutation(api.sessionProjects.setSessionProject, {

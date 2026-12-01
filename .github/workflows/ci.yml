@@ -241,6 +241,7 @@ jobs:
             cli-e2e convex convex-schema,
             cli cli-tests evals playground packages,
             web-mount relay,
+            convex-tests,
           ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

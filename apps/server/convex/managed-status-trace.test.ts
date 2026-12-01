@@ -190,7 +190,7 @@ for (const scenario of cases) {
     });
     const stale = "stale" in scenario;
     const ended = "turnEnd" in scenario;
-    expect(trace.counts).toEqual(scenario.counts);
+    expect(trace.counts).toEqual([...scenario.counts]);
     expect(trace.result).toEqual(
       stale ? { applied: false, reason: "stale_status" } : { applied: true },
     );

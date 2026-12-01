@@ -170,7 +170,24 @@ describe("reorderQueuedForUser", () => {
         beforeId: "a",
       }),
     ).toBe("moved");
-    expect(headOfEachQueue(tables.pending_messages)[0]._id).toBe("c");
+    const queued = tables.pending_messages.map(
+      ({
+        _id,
+        conversation_id,
+        content,
+        created_at,
+        queue_at,
+        _creationTime,
+      }) => ({
+        _id,
+        conversation_id,
+        content,
+        created_at,
+        queue_at,
+        _creationTime,
+      }),
+    );
+    expect(headOfEachQueue(queued)[0]._id).toBe("c");
   });
 
   test("a message being delivered does not move", async () => {

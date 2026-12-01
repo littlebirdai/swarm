@@ -15,7 +15,7 @@ import {
   TAKEOVER_FENCE_CAPABILITY,
 } from "@codecast/edge-contract";
 import traces from "./owned-lifecycle-traces.fixture.json";
-import { asUser } from "../test-helpers/database.testkit";
+import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import {
   device,
   moveDriverFixture,
@@ -27,20 +27,17 @@ import {
   boot,
   leaseMs,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
   start,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { MOVE_FILES_POLL_MS } from "./lib/edge/device-move-files.state";
 import { sessionStartOf, syncSessionStart } from "./lib/sessionStarts";
 
-type TraceState = Record<string, unknown>;
-type Trace = {
-  initial: TraceState;
-  steps: { action: string; state: TraceState }[];
-};
+type Trace = (typeof traces)[keyof typeof traces];
+type TraceState = Trace["initial"] | Trace["steps"][number]["state"];
 type Fixture = Awaited<ReturnType<typeof setupRunLease>>;
 type MoveFixture = Awaited<ReturnType<typeof moveDriverFixture>>;
 
@@ -51,7 +48,7 @@ const ownedHandle =
     sandbox: "read-only",
     approvalPolicy: "on-request",
   });
-const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+const caps = ownedRuntimeCapabilities();
 const observationSteps = new Set(["OrphanExit", "ReapOldChild", "SwitchBegin"]);
 const promptId = "replay-prompt";
 
@@ -83,7 +80,10 @@ async function prepare(f: Fixture) {
       handle: undefined,
       operation_id: undefined,
       applied_configuration_revision: undefined,
-      capabilities: [...binding.capabilities, STEER_BATON_CAPABILITY],
+      capabilities: [
+        ...requireFixture(binding.capabilities, "binding capabilities"),
+        STEER_BATON_CAPABILITY,
+      ],
       required_capabilities: [
         ...binding.required_capabilities,
         STEER_BATON_CAPABILITY,
@@ -121,10 +121,11 @@ function project(f: Fixture) {
   return f.t.run(async ({ db }) => {
     const card = await sessionStartOf(db, f.conversation);
     const head = (await db.get(f.head))!;
+    const epoch = requireFixture(head.current_epoch, "current execution epoch");
     const binding = await db
       .query("execution_bindings")
       .withIndex("by_conversation_epoch", (q) =>
-        q.eq("conversation_id", f.conversation).eq("epoch", head.current_epoch),
+        q.eq("conversation_id", f.conversation).eq("epoch", epoch),
       )
       .unique();
     const leases = binding
@@ -146,7 +147,7 @@ function project(f: Fixture) {
     const projection = await db
       .query("run_turn_projections")
       .withIndex("by_conversation_run", (q) =>
-        q.eq("conversation_id", f.conversation).eq("run", head.current_epoch),
+        q.eq("conversation_id", f.conversation).eq("run", epoch),
       )
       .unique();
     const turn = projection?.open_turn ?? null;
@@ -166,7 +167,7 @@ function project(f: Fixture) {
       .unique();
     return {
       conv: card?.execution_stopped ? "stopped" : "active",
-      epoch: head.current_epoch,
+      epoch,
       admission: head.admission_epoch,
       bstate: bindingState(binding),
       leaseHolder: leases.length > 0 ? "pilot" : "none",
@@ -380,7 +381,10 @@ function replay(trace: Trace, moving: boolean) {
       ((before: TraceState, after: TraceState) => Promise<unknown>) | null
     > = {
       ClaimStart: async (before) => {
-        claimedEpoch = (await head())!.current_epoch;
+        claimedEpoch = requireFixture(
+          (await head())?.current_epoch,
+          "current execution epoch",
+        );
         if (
           before.bstate !== "failed-retryable" &&
           before.bstate !== "starting"
@@ -564,17 +568,22 @@ function replay(trace: Trace, moving: boolean) {
         other = await f.t.run(async ({ db }) => {
           const id = await fixtureRows(db, "replay takeover").user();
           await db.patch(f.conversation, { owner_user_id: id });
-          const head = (await db.get(f.head))!;
+          const head = await db.get(f.head);
+          const epoch = requireFixture(
+            head?.current_epoch,
+            "current execution epoch",
+          );
           const binding = (await db
             .query("execution_bindings")
             .withIndex("by_conversation_epoch", (q) =>
-              q
-                .eq("conversation_id", f.conversation)
-                .eq("epoch", head.current_epoch),
+              q.eq("conversation_id", f.conversation).eq("epoch", epoch),
             )
             .unique())!;
           await db.patch(binding._id, {
-            capabilities: [...binding.capabilities, TAKEOVER_FENCE_CAPABILITY],
+            capabilities: [
+              ...requireFixture(binding.capabilities, "binding capabilities"),
+              TAKEOVER_FENCE_CAPABILITY,
+            ],
           });
           return id;
         });
@@ -723,7 +732,7 @@ function replay(trace: Trace, moving: boolean) {
     };
 
     expect(await project(f), "Init").toEqual(expected(trace.initial));
-    let before = trace.initial;
+    let before: TraceState = trace.initial;
     for (const [index, { action, state }] of trace.steps.entries()) {
       const step = transitions[action];
       expect(observationSteps.has(action), action).toBe(step === undefined);
@@ -736,7 +745,7 @@ function replay(trace: Trace, moving: boolean) {
   };
 }
 
-for (const [name, trace] of Object.entries(traces as Record<string, Trace>)) {
+for (const [name, trace] of Object.entries(traces)) {
   const run = replay(trace, name === "device-move");
   test(`OwnedSessionLifecycle/${name}`, run);
 }

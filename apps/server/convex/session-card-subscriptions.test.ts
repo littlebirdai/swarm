@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { api } from "./_generated/api";
 import type { Doc, Id, TableNames } from "./_generated/dataModel";
 import {
+  requireFixtureHandler,
   asUser,
   serverTest,
   type ServerTest,
@@ -53,7 +54,7 @@ async function readWithoutConversation(
   t: ServerTest,
   viewer: Id<"users">,
   conversation: Id<"conversations">,
-  fn: unknown,
+  fn: object,
   args: object,
 ) {
   return asUser(t, viewer).run((ctx) => {
@@ -68,7 +69,7 @@ async function readWithoutConversation(
         return ctx.db.get(id);
       },
     };
-    return (fn as any)._handler({ ...ctx, db }, args);
+    return requireFixtureHandler(fn)({ ...ctx, db }, args);
   });
 }
 
@@ -165,15 +166,15 @@ test("decision queue and Line subscriptions follow card edits without reading st
     const row = (await sessionStartOf(db, conversation))!;
     await db.patch(row._id, { card: undefined });
   });
-  expect(
+  expect(renamedQueue).toEqual(
     await asUser(t, owner).query(api.sessionDecisions.listForUser, {}),
-  ).toEqual(renamedQueue);
-  expect(
+  );
+  expect(renamedLine).toEqual(
     await asUser(t, teammate).query(
       api.sessionDecisions.listOpenForLines,
       workspace,
     ),
-  ).toEqual(renamedLine);
+  );
 });
 
 test("team decisions take labels from cards and retain their access checks", async () => {
@@ -304,7 +305,8 @@ test("collaboration requests follow the runner without subscribing to the transc
       user_id: guest,
       name: "A teammate",
       rung: null,
-      requested_rung: "drive",
+      image: undefined,
+      requested_rung: "drive" as const,
       requested_at: 3,
       updated_at: 3,
     },

@@ -6,7 +6,7 @@ import {
   scheduledJobs,
   serverTest,
 } from "../test-helpers/database.testkit";
-import { fixtureRows } from "../test-helpers/rows.testkit";
+import { fixtureRows, type NewRow } from "../test-helpers/rows.testkit";
 import { canSendProductMessage } from "./pendingMessages";
 import {
   ACTION_RUNG,
@@ -24,7 +24,9 @@ afterEach(() => {
   for (const name of LAPSE_VARIABLES) delete process.env[name];
 });
 
-async function world(fields: { agent_type?: string } = {}) {
+async function world(
+  fields: Partial<Pick<NewRow<"conversations">, "agent_type">> = {},
+) {
   const t = serverTest();
   const ids = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "participants");

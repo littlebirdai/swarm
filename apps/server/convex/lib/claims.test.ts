@@ -49,7 +49,7 @@ async function setup() {
       holder = ana,
       requestId = "first",
       expectedToken = 0,
-      paneInstance = pane.paneInstance,
+      paneInstance: number = pane.paneInstance,
     ) =>
       t.run((ctx) =>
         claim(ctx, { ...pane, holder, requestId, expectedToken, paneInstance }),

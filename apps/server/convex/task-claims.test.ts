@@ -1,3 +1,4 @@
+import type { Id } from "./_generated/dataModel";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { ConvexError } from "convex/values";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
@@ -161,7 +162,7 @@ async function setup(seed = "task-claims") {
     claimRow: (taskId = data.taskId) =>
       t.run(({ db }) => findClaim(db, { kind: "task", id: taskId })),
     getTask: (id = data.taskId) => t.run(({ db }) => db.get(id)),
-    getConv: (id: any) => t.run(({ db }) => db.get(id)),
+    getConv: (id: Id<"conversations">) => t.run(({ db }) => db.get(id)),
   };
 }
 

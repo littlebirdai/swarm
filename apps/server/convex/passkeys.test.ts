@@ -1,3 +1,7 @@
+import {
+  requireFixtureId,
+  requireFixture,
+} from "../test-helpers/database.testkit";
 // Passkeys and presence grants (vault.md "Touch ID"), driven by a software
 // authenticator that produces real registration and assertion responses: the
 // first passkey enrolls freely and confirms at once, a second spends a grant,
@@ -231,7 +235,9 @@ test("a grant is spent only with the string its beginner holds: another caller o
     challenge_id: begun.challenge_id,
   });
   expect(watched.status).toBe("granted");
-  expect(JSON.stringify(watched)).not.toContain(grant.split(".")[1]);
+  expect(JSON.stringify(watched)).not.toContain(
+    requireFixture(grant, "the presence grant").split(".")[1],
+  );
   // A guessed secret, or the id alone, is refused, and the grant survives for its holder.
   expect(
     isPresenceRequired(
@@ -555,7 +561,6 @@ test("an assertion grants exactly one action on one target, once", async () => {
       await as(ana).action(api.secrets.reveal, { ref: live, grant }),
     ),
   ).toBe(true);
-  // The passkey records its use.
   expect(
     (await as(ana).query(api.passkeys.list, {}))[0].last_used_at,
   ).toBeGreaterThan(0);
@@ -651,15 +656,14 @@ test("an expired challenge and an expired grant are refused", async () => {
       }),
     ),
   ).toBe(true);
-  // The purge takes both.
   expect(await t.mutation(api.passkeys.purgeExpiredChallenges, {})).toEqual({
     deleted: 2,
   });
   // Left: the enrollment's own challenge, used and not yet past its deadline.
   expect(
-    (
-      await t.run((ctx: any) => ctx.db.query("passkey_challenges").collect())
-    ).map((r: any) => r.purpose),
+    (await t.run((ctx) => ctx.db.query("passkey_challenges").collect())).map(
+      (r: any) => r.purpose,
+    ),
   ).toEqual(["register"]);
 });
 
@@ -730,7 +734,6 @@ test("with no passkey, a presence challenge asks for enrollment", async () => {
       origin: ORIGIN,
     }),
   ).toMatchObject({ needs_passkey: true });
-  // A signed-out caller cannot begin one at all.
   expect(
     (
       await t.action(api.passkeys.presenceBegin, {
@@ -758,7 +761,6 @@ test("reveal of an Ask first secret takes a grant; an ordinary secret's does not
   expect(
     isPresenceRequired(await as(ana).action(api.secrets.reveal, { ref: live })),
   ).toBe(true);
-  // A refused reveal records nothing.
   expect(
     (await as(ana).query(api.secrets.events, { ref: live })).map(
       (e: any) => e.kind,
@@ -827,16 +829,12 @@ test("approving an Ask first read takes a grant for that decision; Deny takes no
       conversation: "jx7ana1",
       purpose: "get",
     });
-  const decisionId = async () =>
-    String(
-      (
-        await t.run((ctx: any) =>
-          ctx.db.query("session_decisions").order("desc").first(),
-        )
-      )._id,
-    );
-  const approval = () =>
-    t.run((ctx: any) => ctx.db.query("secret_approvals").first());
+  const decisionId = async () => String((await newestDecision(t))._id);
+  const approvalStatus = async () =>
+    requireFixture(
+      await t.run(({ db }) => db.query("secret_approvals").first()),
+      "the secret approval",
+    ).status;
 
   expect((await read()).needs_approval).toBeDefined();
   const first = await decisionId();
@@ -850,13 +848,12 @@ test("approving an Ask first read takes a grant for that decision; Deny takes no
       })
     ).label,
   ).toBe("stripe-live for jx7ana1");
-  // Deny is one press.
   await as(ana).mutation(api.sessionDecisions.resolve, {
     decision_id: first,
     status: "answered",
     answer_index: 1,
   });
-  expect((await approval()).status).toBe("denied");
+  expect(await approvalStatus()).toBe("denied");
 
   expect((await read()).needs_approval).toBeDefined();
   const second = await decisionId();
@@ -884,8 +881,7 @@ test("approving an Ask first read takes a grant for that decision; Deny takes no
       patches: patch,
     }),
   ).rejects.toThrow(/presence_required/);
-  expect((await approval()).status).toBe("pending");
-  // A grant for another decision does not stand in.
+  expect(await approvalStatus()).toBe("pending");
   await expect(
     as(ana).mutation(api.sessionDecisions.resolve, {
       decision_id: second,
@@ -896,18 +892,24 @@ test("approving an Ask first read takes a grant for that decision; Deny takes no
   ).rejects.toThrow(/presence_required/);
 
   const { grant } = await confirm(t, as(ana), auth, "approve", second);
-  // The answer carries the grant string beside it on the dispatch rail; it never lands on the row.
   await as(ana).mutation(api.dispatch.dispatch, {
     action: "answerDecision",
     args: [second, { index: 0, presence: grant }],
     patches: patch,
   });
-  expect((await approval()).status).toBe("approved");
+  expect(await approvalStatus()).toBe("approved");
   expect(
     JSON.stringify(await t.run((ctx: any) => ctx.db.get(second))),
   ).not.toContain(grant);
   expect((await read()).secrets[0].payload).toEqual({ value: STRIPE });
 });
+
+async function newestDecision(t: Awaited<ReturnType<typeof seed>>["t"]) {
+  const row = await t.run(({ db }) =>
+    db.query("session_decisions").order("desc").first(),
+  );
+  return requireFixture(row, "the newest decision");
+}
 
 test("an Ask first decision cannot be edited by its asker, and only such a decision opens an approve challenge", async () => {
   const { t, as, ana, acme } = await seed();
@@ -920,16 +922,14 @@ test("an Ask first decision cannot be edited by its asker, and only such a decis
     conversation: "jx7ana1",
     purpose: "get",
   });
-  const row = await t.run((ctx: any) =>
-    ctx.db.query("session_decisions").order("desc").first(),
-  );
+  const row = await newestDecision(t);
   const edited = await t.mutation(api.sessionDecisions.edit, {
     api_token: ANA_TOKEN,
     decision_id: String(row._id),
     question: "Approve the staging deploy?",
   });
   expect(edited.error).toMatch(/filed by the Vault/);
-  expect((await t.run((ctx: any) => ctx.db.get(row._id))).question).toBe(
+  expect((await t.run(({ db }) => db.get(row._id)))?.question).toBe(
     row.question,
   );
   // An ordinary decision of Ana's mints no approve grant.
@@ -1021,9 +1021,14 @@ test("pressing Run on a run card opens a Touch ID challenge naming the command, 
     answer_index: 0,
     grant,
   });
-  const row = await t.run((ctx: any) => ctx.db.get(id));
+  const row = requireFixture(
+    await t.run(({ db }) =>
+      db.get(requireFixtureId(db, "session_decisions", id)),
+    ),
+    "the decision",
+  );
   expect(row.status).toBe("answered");
-  expect(row.run.state).not.toBe("waiting");
+  expect(requireFixture(row.run, "the decision run").state).not.toBe("waiting");
   // Another person cannot open a challenge for it.
   await enroll(as(ben), await softAuthenticator());
   const asked2 = await t.mutation(api.sessionDecisions.ask, {

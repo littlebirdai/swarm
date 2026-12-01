@@ -23,6 +23,9 @@ describe("multi-program directory resolution and tsconfig matching", () => {
     fs.mkdirSync(path.join(tree, "apps/server/convex/schema"), {
       recursive: true,
     });
+    fs.mkdirSync(path.join(tree, "apps/server/test-helpers"), {
+      recursive: true,
+    });
     fs.mkdirSync(path.join(tree, "packages/edge-client/src"), {
       recursive: true,
     });
@@ -40,6 +43,7 @@ describe("multi-program directory resolution and tsconfig matching", () => {
         'web = "apps/web/tsconfig.json"',
         'convex-schema = "apps/server/convex/tsconfig.schema.json"',
         'convex = "apps/server/convex/tsconfig.json"',
+        'convex-tests = "apps/server/convex/tsconfig.tests.json"',
         'packages = "packages/tsconfig.json"',
       ].join("\n") + "\n",
     );
@@ -77,7 +81,18 @@ describe("multi-program directory resolution and tsconfig matching", () => {
     );
     fs.writeFileSync(
       path.join(tree, "apps/server/convex/tsconfig.json"),
-      JSON.stringify({ include: ["./**/*"] }),
+      JSON.stringify({
+        include: ["./**/*", "../test-helpers/**/*"],
+        exclude: ["./_generated", "./**/*.test.ts"],
+      }),
+    );
+    fs.writeFileSync(
+      path.join(tree, "apps/server/convex/tsconfig.tests.json"),
+      JSON.stringify({
+        extends: "./tsconfig.json",
+        include: ["./**/*.test.ts", "../test-helpers/**/*"],
+        exclude: ["./_generated"],
+      }),
     );
     fs.writeFileSync(
       path.join(tree, "packages/tsconfig.json"),
@@ -109,6 +124,14 @@ describe("multi-program directory resolution and tsconfig matching", () => {
       "export {};\n",
     );
     fs.writeFileSync(
+      path.join(tree, "apps/server/convex/functions.test.ts"),
+      "export {};\n",
+    );
+    fs.writeFileSync(
+      path.join(tree, "apps/server/test-helpers/rows.testkit.ts"),
+      "export {};\n",
+    );
+    fs.writeFileSync(
       path.join(tree, "packages/edge-client/src/client.ts"),
       "export {};\n",
     );
@@ -136,6 +159,7 @@ describe("multi-program directory resolution and tsconfig matching", () => {
       "web",
       "convex-schema",
       "convex",
+      "convex-tests",
       "packages",
     ]);
     expect(
@@ -170,11 +194,25 @@ describe("multi-program directory resolution and tsconfig matching", () => {
         (p) => p.name,
       ),
     ).toEqual(["cli-e2e"]);
+  });
+
+  test("selects only the Convex test program for a server test edit", () => {
+    const projects = resolveProjects(tree, [], tree);
+    expect(
+      projectsTouching(tree, projects, [
+        "apps/server/convex/functions.test.ts",
+      ]).map((p) => p.name),
+    ).toEqual(["convex-tests"]);
+    expect(
+      projectsTouching(tree, projects, [
+        "apps/server/test-helpers/rows.testkit.ts",
+      ]).map((p) => p.name),
+    ).toEqual(["convex", "convex-tests"]);
     expect(
       projectsTouching(tree, projects, ["apps/server/convex/functions.ts"]).map(
         (p) => p.name,
       ),
-    ).toEqual(["convex"]);
+    ).toEqual(["convex", "convex-tests"]);
   });
 
   test("maps deleted files to their enclosing programs instead of returning empty", () => {
@@ -198,6 +236,6 @@ describe("multi-program directory resolution and tsconfig matching", () => {
       projectsTouching(tree, projects, [
         "apps/server/convex/schema/deleted.ts",
       ]).map((p) => p.name),
-    ).toEqual(["convex-schema", "convex"]);
+    ).toEqual(["convex-schema", "convex", "convex-tests"]);
   });
 });

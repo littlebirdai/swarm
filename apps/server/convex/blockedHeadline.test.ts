@@ -102,7 +102,7 @@ describe("blockedIncidentNotice", () => {
       message: "2 signed out. Sign in to revive them.",
       newestPark: 20,
     });
-    expect(notice!.anchor._id).toBe("b");
+    expect(notice?.anchor).toMatchObject({ _id: "b" });
   });
 
   test("a fleet of parked workers alone raises no push", () => {

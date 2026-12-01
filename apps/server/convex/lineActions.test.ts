@@ -97,9 +97,10 @@ async function seed() {
     await insertDevice(ctx.db, {
       user_id: ana,
       device_id: "dev-ana",
-      created_at: now,
+      label: "Ana's Mac",
+      platform: "darwin",
       last_seen: now,
-    } as any);
+    });
     const project = await ctx.db.insert("projects", {
       title: "Agent Quality",
       user_id: ana,
@@ -280,11 +281,12 @@ describe("saving a step", () => {
   test("a teammate's own push stands in only when it is the same graph file; a graph that only shares the name is refused", async () => {
     const s = await seed();
     const { id } = await s.push("tok-ana", "i1");
-    await s.t.run((ctx: any) =>
+    await s.t.run((ctx) =>
       insertDevice(ctx.db, {
         user_id: s.bo,
         device_id: "dev-bo",
-        created_at: Date.now(),
+        label: "Bo's Mac",
+        platform: "darwin",
         last_seen: Date.now(),
       }),
     );

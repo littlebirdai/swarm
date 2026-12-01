@@ -12,6 +12,7 @@ import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
@@ -24,10 +25,7 @@ test("a device-bound boot negotiates and publishes the owned Codex steer capabil
       agent_type: "codex",
     }),
   );
-  const required_capabilities = [
-    ...EXECUTION_PROTOCOL_CAPABILITIES,
-    STEER_BATON_CAPABILITY,
-  ];
+  const required_capabilities = ownedRuntimeCapabilities();
   const device = { owner_device_id: machine, daemon_boot_id: boot };
   const register = (api_token: string, ownsCodex?: boolean) =>
     registerFixtureBoot(f.t, {
@@ -252,10 +250,7 @@ test("legacy quiescence activation requires the current boot to offer owned Code
 
 test("only the opted-in daemon boot can consume an owned Codex successor intent", async () => {
   const f = await setupRunLease();
-  const required_capabilities = [
-    ...EXECUTION_PROTOCOL_CAPABILITIES,
-    STEER_BATON_CAPABILITY,
-  ];
+  const required_capabilities = ownedRuntimeCapabilities();
   await f.t.run(({ db }) =>
     db.patch(f.binding, {
       required_capabilities,
@@ -322,10 +317,7 @@ test("only the opted-in daemon boot can consume an owned Codex successor intent"
 
 test("preparing a device move requires the destination boot to offer owned Codex sessions", async () => {
   const f = await setupRunLease();
-  const required_capabilities = [
-    ...EXECUTION_PROTOCOL_CAPABILITIES,
-    STEER_BATON_CAPABILITY,
-  ];
+  const required_capabilities = ownedRuntimeCapabilities();
   const destinationDevice = "move-destination";
   const destinationBoot = "destination-boot";
   const destinationSecret = "destination-token";

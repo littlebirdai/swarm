@@ -1,3 +1,4 @@
+import { requireResultWith } from "../../test-helpers/database.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import schema from "../schema";
@@ -1117,7 +1118,9 @@ describe("watches", () => {
       w.fetchImpl,
       now,
     );
-    expect(out.error).toMatch(/refused the connection's secret \(401\)/);
+    expect(requireResultWith(out, "error").error).toMatch(
+      /refused the connection's secret \(401\)/,
+    );
     const row = () => w.db._tables.event_sources[0];
     expect(row()).toMatchObject({ status: "error" });
     expect(row().last_error).toMatch(/reconnect the app/);

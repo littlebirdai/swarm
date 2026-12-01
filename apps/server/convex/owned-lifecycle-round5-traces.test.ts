@@ -2,16 +2,16 @@ import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
-import { asUser } from "../test-helpers/database.testkit";
+import { asUser, requireFixture } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
   start,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
-import { EXECUTION_PROTOCOL_CAPABILITIES } from "./executionBindings";
 import { syncSessionStart } from "./lib/sessionStarts";
 
 beforeEach(() => {
@@ -28,7 +28,7 @@ const ownedHandle =
     sandbox: "read-only",
     approvalPolicy: "on-request",
   });
-const caps = [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+const caps = ownedRuntimeCapabilities();
 
 async function setupOwnedSession() {
   const f = await setupRunLease();
@@ -42,7 +42,10 @@ async function setupOwnedSession() {
     const binding = (await db.get(f.binding))!;
     await db.patch(f.binding, {
       handle: ownedHandle,
-      capabilities: [...binding.capabilities, STEER_BATON_CAPABILITY],
+      capabilities: [
+        ...requireFixture(binding.capabilities, "binding capabilities"),
+        STEER_BATON_CAPABILITY,
+      ],
       required_capabilities: [
         ...binding.required_capabilities,
         STEER_BATON_CAPABILITY,

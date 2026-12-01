@@ -47,7 +47,12 @@ function observedFact(step: Observation, seq: number, at: number): SessionFact {
     case "session.started":
       return {
         kind: "provider.event",
-        event: { ...envelope, kind: step.event, turn: step.turn, body: {} },
+        event: {
+          ...envelope,
+          kind: step.event,
+          turn: step.turn,
+          body: { machine: "mac", provider: "claude_code" },
+        },
       };
     case "turn.started":
       return {

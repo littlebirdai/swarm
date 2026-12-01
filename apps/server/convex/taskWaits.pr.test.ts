@@ -31,7 +31,7 @@ describe("PR events", () => {
     ]);
     await c.movePr(42, { state: "merged" });
 
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "met",
       note: "merged",
     });
@@ -64,7 +64,7 @@ describe("PR events", () => {
         state: "merged",
       }),
     );
-    expect((await c.row("ct-1")).waits[0].state).toBe("waiting");
+    expect((await c.waits("ct-1"))[0].state).toBe("waiting");
   });
 
   test("a close without merging fails the wait, which keeps blocking and asks the owner to re-plan", async () => {
@@ -76,7 +76,7 @@ describe("PR events", () => {
     await c.add({ short_id: "ct-1", ref: `${REPO}#42` });
     await c.movePr(42, { state: "closed" });
 
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "failed",
       note: "closed without merging",
     });
@@ -105,9 +105,7 @@ describe("PR events", () => {
     await c.movePr(42, { state: "closed" });
     await c.movePr(42, { state: "open" });
     await c.add({ short_id: "ct-1", ref: "#42" });
-    expect((await c.row("ct-1")).waits.map((w: any) => w.state)).toEqual([
-      "waiting",
-    ]);
+    expect((await c.waits("ct-1")).map((w) => w.state)).toEqual(["waiting"]);
     await c.movePr(42, { state: "merged" });
     expect((await c.comments("ct-1")).at(-1)).toBe(
       "note: Unblocked: PR #42 merged",
@@ -126,7 +124,7 @@ describe("PR events", () => {
     await c.movePr(42, { state: "open", checks_state: "success" });
     await c.add({ short_id: "ct-1", ref: `${REPO}#42:checks` });
     expect((await c.row("ct-1")).waits).toHaveLength(1);
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "met",
       note: "already green",
     });
@@ -155,15 +153,13 @@ describe("PR events", () => {
     });
     expect(res).toMatchObject({ met: false, wait: { state: "waiting" } });
     expect(res.existing).toBeUndefined();
-    expect((await c.row("ct-1")).waits.map((w: any) => w.state)).toEqual([
-      "waiting",
-    ]);
+    expect((await c.waits("ct-1")).map((w) => w.state)).toEqual(["waiting"]);
     expect((await c.row("ct-1")).waiting_since).toBeNumber();
     expect((await c.read("pull_requests"))[0].waiting_task_ids).toEqual([
       c.id("ct-1"),
     ]);
     await c.movePr(42, { checks_state: "success" });
-    expect((await c.row("ct-1")).waits[0].state).toBe("met");
+    expect((await c.waits("ct-1"))[0].state).toBe("met");
   });
 
   test("a wait follows its PR when the repository is renamed", async () => {
@@ -176,7 +172,7 @@ describe("PR events", () => {
       db.patch(c.pullRequests.pr_42, { repository: "acme/renamed" }),
     );
     await c.movePr(42, { state: "merged" });
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "met",
       note: "merged",
     });
@@ -192,7 +188,7 @@ describe("PR events", () => {
     await c.add({ short_id: "ct-1", ref: `${REPO}#42` });
     await c.movePr(42, { checks_state: "success" });
 
-    const [checks, merge] = (await c.row("ct-1")).waits;
+    const [checks, merge] = await c.waits("ct-1");
     expect(checks).toMatchObject({ kind: "pr_checks_green", state: "met" });
     expect(merge).toMatchObject({ kind: "pr_merged", state: "waiting" });
     expect(await c.comments("ct-1")).toEqual([]);
@@ -223,7 +219,7 @@ describe("PR events", () => {
       linked: 0,
     });
     await c.movePr(42, { state: "merged" });
-    expect((await c.row("ct-1")).waits[0].state).toBe("met");
+    expect((await c.waits("ct-1"))[0].state).toBe("met");
   });
 
   test("a checks wait fails when its PR merges before going green", async () => {
@@ -233,7 +229,7 @@ describe("PR events", () => {
     });
     await c.add({ short_id: "ct-1", ref: `${REPO}#42:checks` });
     await c.movePr(42, { state: "merged" });
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "failed",
       note: "merged before its checks went green",
     });
@@ -258,7 +254,7 @@ describe("PR events", () => {
     await c.t.mutation(internal.taskWaits.settlePr, {
       pr_id: c.pullRequests.pr_other,
     });
-    expect((await c.row("ct-1")).waits[0].state).toBe("waiting");
+    expect((await c.waits("ct-1"))[0].state).toBe("waiting");
   });
 
   test("a PR its task no longer reaches fails the wait instead of holding it forever", async () => {
@@ -271,7 +267,7 @@ describe("PR events", () => {
       db.patch(c.pullRequests.pr_42, { team_id: c.otherTeam }),
     );
     await c.movePr(42, { state: "merged" });
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({
+    expect((await c.waits("ct-1"))[0]).toMatchObject({
       state: "failed",
       note: "belongs to a team the task left",
     });
@@ -323,7 +319,7 @@ describe("an owner that refuses messages", () => {
     });
     await c.add({ short_id: "ct-1", ref: `${REPO}#42` });
     await c.movePr(42, { state: "merged" });
-    expect((await c.row("ct-1")).waits[0]).toMatchObject({ state: "met" });
+    expect((await c.waits("ct-1"))[0]).toMatchObject({ state: "met" });
     expect(await c.comments("ct-1")).toEqual([
       "note: Unblocked: PR #42 merged",
     ]);

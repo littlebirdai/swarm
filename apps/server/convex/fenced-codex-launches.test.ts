@@ -1,3 +1,4 @@
+import { approvalCardId } from "../test-helpers/approval-policy.testkit";
 import {
   fixtureExecutionWork,
   registerFixtureBoot,
@@ -13,6 +14,7 @@ import { fixtureRows } from "../test-helpers/rows.testkit";
 import {
   boot,
   machine,
+  ownedRuntimeCapabilities,
   setupRunLease,
 } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
@@ -119,7 +121,7 @@ async function fixture(path: (typeof paths)[number], optedIn = true) {
   return { ...f, viewer, conversation, register };
 }
 
-test.each(paths)(
+test.each([...paths])(
   "%s starts fenced and preserves its attempt and prompt replay after reconnect",
   async (path) => {
     const f = await fixture(path);
@@ -164,10 +166,7 @@ test.each(paths)(
     });
     expect(first!.delivery_id).toBe(first!.client_id);
 
-    const capabilities = [
-      ...EXECUTION_PROTOCOL_CAPABILITIES,
-      STEER_BATON_CAPABILITY,
-    ];
+    const capabilities = ownedRuntimeCapabilities();
     const context = {
       conversation_id: f.conversation,
       api_token: f.bearer,
@@ -332,10 +331,10 @@ test.each(paths)(
       fenced_prompt_id: "permission",
       fenced_prompt_turn_id: "turn",
     });
-    if (!result.card_id) throw Error("Expected an approval card");
+    const cardId = approvalCardId(result);
     expect(
       await f.viewer.mutation(api.approvalDecisions.answer, {
-        card_id: result.card_id,
+        card_id: cardId,
         remember: false,
         answer: { type: "allow" },
       }),
@@ -379,7 +378,7 @@ test.each(paths)(
   },
 );
 
-test.each(paths)(
+test.each([...paths])(
   "%s fails visibly when the boot does not accept owned Codex sessions",
   async (path) => {
     const f = await fixture(path, false);

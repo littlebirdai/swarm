@@ -1,5 +1,5 @@
 import { expect, jest, test } from "bun:test";
-import { asUser } from "../test-helpers/database.testkit";
+import { requireFixture, asUser } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { machine, setupRunLease } from "../test-helpers/run-lease.testkit";
 import { api, internal } from "./_generated/api";
@@ -100,7 +100,11 @@ test("a failure notice replays once and revised evidence does not rewrite a fenc
 
   await notify("gone");
   expect(await rows()).toHaveLength(3);
-  expect(await f.t.run(({ db }) => db.get(first!._id))).toEqual(first);
+  expect(
+    await f.t.run(({ db }) =>
+      db.get(requireFixture(first, "the first notice")._id),
+    ),
+  ).toEqual(requireFixture(first, "the first notice"));
 });
 
 test("queued dispatch falls back to the receipt when the client ID is blank", async () => {

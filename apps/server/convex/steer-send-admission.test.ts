@@ -31,7 +31,7 @@ async function setup({
     await db.patch(f.binding, {
       capabilities: [
         ...(binding.capabilities ?? []),
-        ...(capable ? [STEER_BATON_CAPABILITY] : []),
+        ...(capable ? ([STEER_BATON_CAPABILITY] as const) : []),
       ],
       claim_id: "turn-lease",
     });

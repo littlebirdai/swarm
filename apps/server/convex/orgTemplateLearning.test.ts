@@ -1,3 +1,5 @@
+import { serverTest } from "../test-helpers/database.testkit";
+import { fixtureRows } from "../test-helpers/rows.testkit";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import schema from "./schema";
 import { makeFakeDb, schemaIndexes } from "./testDb";
@@ -30,10 +32,15 @@ const WS = `team:${ACME}`;
 const P = "projects_p",
   ROLE = "org_roles_cmo",
   STANDING = "conversations_standing",
-  HAND = "conversations_hand",
-  INSTANCE = "org_template_instances_acme";
+  HAND = "conversations_hand";
 const D1 = "a".repeat(64),
   D2 = "b".repeat(64);
+
+const INSTANCE = await serverTest().run(async ({ db }) => {
+  const rows = fixtureRows(db, "learning template instance");
+  const user = await rows.user({ name: "Dana" });
+  return rows.templateInstance(user, await rows.project(user), { digest: D1 });
+});
 
 const manifest = (version = "2.0.0"): any => ({
   schemaVersion: 2,

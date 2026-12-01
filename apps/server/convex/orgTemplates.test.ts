@@ -1504,7 +1504,6 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       ...key,
       id: "publora",
       status: "skipped",
-      from_agent: false,
     });
     expect(
       (
@@ -1517,7 +1516,6 @@ describe("setup guides on the record, and the role hearing about a bind (org-hir
       ...key,
       id: "search-console",
       status: "open",
-      from_agent: false,
     });
     expect(
       (

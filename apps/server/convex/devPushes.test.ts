@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import {
   HOUR,
@@ -131,7 +132,9 @@ describe("a dev watcher's push is a dev push, never a deploy", () => {
     await save("ana", { adds: ["fn:a:one"] });
     await pause();
     const shipped = await ship("ben", { sha: SHA2 });
-    expect(await live()).toBe(shipped.deploy);
+    expect(await live()).toBe(
+      requireFixture(shipped.deploy, "the shipped deploy"),
+    );
     await pause();
     await save("ana", { adds: ["fn:a:two"] });
     const rows = await devPushes();

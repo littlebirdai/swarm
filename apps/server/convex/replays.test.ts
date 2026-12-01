@@ -761,7 +761,9 @@ describe("chunks", () => {
         "",
       );
       const body = objects[path];
-      return body ? new Response(body) : new Response("no", { status: 404 });
+      return body
+        ? new Response(Uint8Array.from(body))
+        : new Response("no", { status: 404 });
     }) as any;
     const keys = [
       ...Object.keys(objects),
@@ -796,7 +798,7 @@ describe("chunks this backend stored", () => {
     const key = `replays/s/r/0000-${await sha256Hex(gz)}.json.gz`;
     // What fetch hands back for an object stored with Content-Encoding gzip.
     globalThis.fetch = (async () =>
-      new Response(strToU8(JSON.stringify(ev(3))), {
+      new Response(Uint8Array.from(strToU8(JSON.stringify(ev(3)))), {
         headers: { "content-encoding": "gzip" },
       })) as any;
     expect(
@@ -856,7 +858,7 @@ describe("untrusted chunk bytes", () => {
       strToU8("[" + " ".repeat(REPLAY_CHUNK_MAX_INFLATED_BYTES + 10) + "]"),
     );
     const bombKey = `replays/s/r/0000-${await sha256Hex(bomb)}.json.gz`;
-    globalThis.fetch = (async () => new Response(bomb)) as any;
+    globalThis.fetch = (async () => new Response(Uint8Array.from(bomb))) as any;
     expect(await readReplayChunks(bucket, [bombKey])).toEqual({
       events: [],
       skipped: 1,

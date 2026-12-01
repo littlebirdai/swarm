@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../test-helpers/database.testkit";
 // A watch made, edited and removed from the web (store/opsSlice.ts
 // createOpsWatch, updateOpsWatch, removeOpsWatch): each rides a dispatch side
 // effect into the metrics functions the CLI calls, in the source's own
@@ -74,7 +75,10 @@ describe("watch dispatch side effects", () => {
       },
     ]);
     expect(made.short_id).toMatch(/^mw-/);
-    const row = () => t.run((ctx) => ctx.db.get(made.watch_id));
+    const row = () =>
+      t.run((ctx) =>
+        ctx.db.get(requireFixtureId(ctx.db, "metric_watches", made.watch_id)),
+      );
     expect(await row()).toMatchObject({
       workspace: `team:${team}`,
       name: "Exceptions",
@@ -149,8 +153,10 @@ describe("watch dispatch side effects", () => {
         { threshold: 99 },
       ]),
     ).rejects.toThrow();
-    expect((await t.run((ctx) => ctx.db.get(made.watch_id)))!.threshold).toBe(
-      1,
-    );
+    expect(
+      (await t.run((ctx) =>
+        ctx.db.get(requireFixtureId(ctx.db, "metric_watches", made.watch_id)),
+      ))!.threshold,
+    ).toBe(1);
   });
 });

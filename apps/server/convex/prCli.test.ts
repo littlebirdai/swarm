@@ -369,7 +369,9 @@ describe("show", () => {
         },
       ],
     });
-    base.pull_requests[0].task_ids = ["task_ours", "task_theirs"];
+    Object.assign(base.pull_requests[0], {
+      task_ids: ["task_ours", "task_theirs"],
+    });
     const result = await call(show, { db: makeFakeDb(base) } as any, {
       api_token: TOKEN,
       number: 42,

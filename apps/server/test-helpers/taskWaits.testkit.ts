@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, jest } from "bun:test";
 import type { FunctionArgs } from "convex/server";
-import { asUser, scheduledJobs, serverTest } from "./database.testkit";
+import {
+  asUser,
+  requireFixture,
+  scheduledJobs,
+  serverTest,
+} from "./database.testkit";
 import { fixtureRows, type NewRow } from "./rows.testkit";
 import { api, internal } from "../convex/_generated/api";
 import type { Id, TableNames } from "../convex/_generated/dataModel";
@@ -300,6 +305,8 @@ export async function setup(seeds: Seeds) {
     decisionId,
     read,
     row,
+    waits: async (shortId: string) =>
+      requireFixture((await row(shortId)).waits, `waits for ${shortId}`),
     drain,
     answer,
     add: (

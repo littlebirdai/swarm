@@ -1,3 +1,5 @@
+import { fixtureRows } from "../../test-helpers/rows.testkit";
+import { serverTest } from "../../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import {
   commentIdOf,
@@ -56,17 +58,20 @@ describe("conversation comment rows", () => {
       _creationTime: 2,
       ...rowFromComment({ ...comment, content: "Because." }, "rc_old" as any),
     } as any;
-    expect(commentIdOf(legacy)).toBe("c_old");
-    expect(commentIdOf(reply)).toBe("rc_new");
+    expect(String(commentIdOf(legacy))).toBe("c_old");
+    expect(String(commentIdOf(reply))).toBe("rc_new");
     const [first, second] = commentsFromRows([legacy, reply]);
-    expect(first._id).toBe("c_old");
+    expect(String(first._id)).toBe("c_old");
     expect(second).toMatchObject({ _id: "rc_new", parent_comment_id: "c_old" });
   });
 
-  test("resolved follows resolved_at, and the parent cannot be patched", () => {
+  test("resolved follows resolved_at, and the parent cannot be patched", async () => {
+    const resolver = await serverTest().run(({ db }) =>
+      fixtureRows(db, "comment resolver").user(),
+    );
     expect(
-      rowPatchFromComment({ resolved_at: 5, resolved_by: "u" as any }),
-    ).toEqual({ resolved_at: 5, resolved_by: "u", resolved: true });
+      rowPatchFromComment({ resolved_at: 5, resolved_by: resolver }),
+    ).toEqual({ resolved_at: 5, resolved_by: resolver, resolved: true });
     expect(
       rowPatchFromComment({ resolved_at: undefined, resolved_by: undefined }),
     ).toEqual({
@@ -96,6 +101,9 @@ describe("conversation comment rows", () => {
       "code",
       "decision",
     ]);
-    expect(commentsFromRows(rows).map((c) => c._id)).toEqual(["new", "c_old"]);
+    expect(commentsFromRows(rows).map((c) => String(c._id))).toEqual([
+      "new",
+      "c_old",
+    ]);
   });
 });

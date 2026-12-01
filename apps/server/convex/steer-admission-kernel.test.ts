@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../test-helpers/database.testkit";
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import {
   boot,
@@ -115,12 +116,15 @@ test("a leased ambiguous steer can be resent only with its run fence", async () 
     (row) => row.delivery_id === delivery_id,
   );
   if (!message) throw new Error("Expected steer message");
+  const attemptId = await f.t.run(async ({ db }) =>
+    requireFixtureId(db, "delivery_attempts", attempt_id),
+  );
   const request = {
     permit: {
       conversation_id: f.conversation,
       message_id: message._id,
       delivery_id,
-      attempt_id,
+      attempt_id: attemptId,
       conversation_sequence: String(seq),
       execution_epoch: 1,
       configuration_revision: 1,

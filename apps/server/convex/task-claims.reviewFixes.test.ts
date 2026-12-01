@@ -1,6 +1,11 @@
+import type { Id } from "./_generated/dataModel";
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { ConvexError } from "convex/values";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  requireFixture,
+  asUser,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { api, internal } from "./_generated/api";
 import { findClaim } from "./lib/claims";
@@ -78,7 +83,7 @@ async function setup(seed: string) {
     claimRow: () =>
       t.run(({ db }) => findClaim(db, { kind: "task", id: data.taskId })),
     getTask: () => t.run(({ db }) => db.get(data.taskId)),
-    getConv: (id: any) => t.run(({ db }) => db.get(id)),
+    getConv: (id: Id<"conversations">) => t.run(({ db }) => db.get(id)),
   };
 }
 
@@ -227,7 +232,7 @@ test("tokenless free/unresolved refusals, orgInit/issueSync release, unheld rebi
   await f.t.mutation(api.taskWaits.removeWait, {
     api_token: f.tokB,
     short_id: "ct-101",
-    wait_id: timerWait.id,
+    wait_id: requireFixture(timerWait, "a timer wait").id,
   });
   const wokeMsgs = await f.t.run(({ db }) =>
     db.query("pending_messages").collect(),
@@ -480,6 +485,6 @@ test("workflowRunTaskTransition revokes live hand claim across open, in_review, 
       .collect(),
   );
   expect(
-    msgs.some((m) => m.content.includes("409 CONFLICT (wrong_holder)")),
+    msgs.some((m) => m.content?.includes("409 CONFLICT (wrong_holder)")),
   ).toBe(true);
 });

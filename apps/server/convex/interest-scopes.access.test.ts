@@ -7,7 +7,11 @@ import {
   MAX_HEADS_SCOPES,
   resolveHeadsScopes,
 } from "./lib/interestScopes";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  requireResultWith,
+  asUser,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
 const PREVIOUS_FLAG = process.env.SWARM_INTEREST_SCOPES;
@@ -22,7 +26,7 @@ async function assertDenied(client: any, scope_key: string) {
     cargo: true,
     limit: 50,
   });
-  expect(range.authorized).toBe(false);
+  expect("authorized" in range ? range.authorized : undefined).toBe(false);
   expect(range.actions).toEqual([]);
 }
 
@@ -169,7 +173,7 @@ describe("interest scopes never widen workspace access", () => {
       cargo: true,
       limit: 50,
     });
-    expect(offRange.authorized).toBe(false);
+    expect(requireResultWith(offRange, "authorized").authorized).toBe(false);
     expect(offRange.actions).toEqual([]);
   });
 
@@ -264,7 +268,9 @@ describe("interest scopes never widen workspace access", () => {
       cargo: true,
       limit: 50,
     });
-    expect(range.authorized).not.toBe(false);
+    expect("authorized" in range ? range.authorized : undefined).not.toBe(
+      false,
+    );
     expect(range.actions).toHaveLength(2);
     for (const action of range.actions) {
       expect(action.op).toBe("delete");
@@ -523,7 +529,9 @@ describe("interest scopes never widen workspace access", () => {
       from: 0,
       limit: 10,
     });
-    expect(joinedRange.authorized).not.toBe(false);
+    expect(
+      "authorized" in joinedRange ? joinedRange.authorized : undefined,
+    ).not.toBe(false);
 
     await t.run(async (ctx) => {
       await ctx.db.delete(membershipId);

@@ -46,13 +46,12 @@ describe("publicSessionRef", () => {
   const owner = { name: "Ashot Petrosian", image: "https://avatars/ashot.png" };
 
   test("a pinned, tokened session keeps its title, short id and share token", () => {
-    expect(
-      publicSessionRef(
-        conv({ profile_pinned_at: NOW, share_token: "tok" }),
-        owner,
-        NOW,
-      ),
-    ).toEqual({
+    const ref = publicSessionRef(
+      conv({ profile_pinned_at: NOW, share_token: "tok" }),
+      owner,
+      NOW,
+    );
+    expect({ ...ref, conversation_id: String(ref.conversation_id) }).toEqual({
       conversation_id: "c1",
       title: "Fix the auth race",
       public: true,
@@ -65,7 +64,7 @@ describe("publicSessionRef", () => {
 
   test("a session that is not public is reduced to who and when, and carries no token or short id", () => {
     const ref = publicSessionRef(conv({ share_token: "tok" }), owner, NOW);
-    expect(ref).toEqual({
+    expect({ ...ref, conversation_id: String(ref.conversation_id) }).toEqual({
       conversation_id: privateSessionKey("c1"),
       title: "Ashot's session on Sep 20",
       public: false,

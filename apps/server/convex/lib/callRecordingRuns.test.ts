@@ -155,38 +155,26 @@ describe("screen files", () => {
     expect(
       screenStartRetryable({ ...failed, updated_at: now - 1_000 }, now),
     ).toBe(false);
-    expect(
-      screenStartRetryable(
-        {
-          ...failed,
-          error: RECORDING_MINUTES_SPENT_MESSAGE,
-          error_kind: "minutes_spent" as const,
-        },
-        now,
-      ),
-    ).toBe(false);
+    const spent = {
+      ...failed,
+      error: RECORDING_MINUTES_SPENT_MESSAGE,
+      error_kind: "minutes_spent" as const,
+    };
+    expect(screenStartRetryable(spent, now)).toBe(false);
     // The kind decides, never the words: copy edits to either message leave
     // the retry rule where it was.
-    expect(
-      screenStartRetryable(
-        {
-          ...failed,
-          error: "Reworded: no minutes left.",
-          error_kind: "minutes_spent" as const,
-        },
-        now,
-      ),
-    ).toBe(false);
-    expect(
-      screenStartRetryable(
-        {
-          ...failed,
-          error: RECORDING_MINUTES_SPENT_MESSAGE,
-          error_kind: "busy" as const,
-        },
-        now,
-      ),
-    ).toBe(true);
+    const reworded = {
+      ...failed,
+      error: "Reworded: no minutes left.",
+      error_kind: "minutes_spent" as const,
+    };
+    expect(screenStartRetryable(reworded, now)).toBe(false);
+    const busy = {
+      ...failed,
+      error: RECORDING_MINUTES_SPENT_MESSAGE,
+      error_kind: "busy" as const,
+    };
+    expect(screenStartRetryable(busy, now)).toBe(true);
     expect(
       screenStartRetryable({ ...failed, started_at: now - 60_000 }, now),
     ).toBe(false);

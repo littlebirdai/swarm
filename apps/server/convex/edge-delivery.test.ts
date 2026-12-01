@@ -1,37 +1,12 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import {
-  parseClaimResponse,
-  parseDeliverySettleResponse,
-  parseDeliveryStartResponse,
-  parsePermitsNextResponse,
-  parseReleaseResponse,
-  parseRenewResponse,
-  type ClaimRequest,
-  type DeliveryStartRequest,
-  type PermitsNextRequest,
-} from "@codecast/edge-contract";
 import { api } from "./_generated/api";
 import http from "./http";
 import { asUser } from "../test-helpers/database.testkit";
-import {
-  boot,
-  leaseMs,
-  machine,
-  setupRunLease,
-  start,
-} from "../test-helpers/run-lease.testkit";
+import { edgeDeliveryFixture } from "../test-helpers/edge-delivery.testkit";
+import { leaseMs, start } from "../test-helpers/run-lease.testkit";
 
-const stale = { v: 1, status: "stale" };
-const rejected = { v: 1, status: "rejected", reason: "stale" };
-const parsers = {
-  claim: parseClaimResponse,
-  renew: parseRenewResponse,
-  release: parseReleaseResponse,
-  "permits.next": parsePermitsNextResponse,
-  "delivery.start": parseDeliveryStartResponse,
-  "delivery.settle": parseDeliverySettleResponse,
-};
-type Verb = keyof typeof parsers;
+const stale = { v: 1, status: "stale" } as const;
+const rejected = { v: 1, status: "rejected", reason: "stale" } as const;
 beforeEach(() => {
   setSystemTime(new Date(start));
 });
@@ -40,55 +15,8 @@ afterEach(() => {
   setSystemTime();
 });
 
-async function fixture() {
-  const setup = await setupRunLease();
-  const post = (verb: Verb, body: unknown, token = setup.bearer) =>
-    setup.t.fetch(`/edge/v1/${verb}`, {
-      method: "POST",
-      headers: token ? { authorization: `Bearer ${token}` } : {},
-      body: JSON.stringify(body),
-    });
-  const call = async <V extends Verb>(
-    verb: V,
-    body: unknown,
-    token?: string,
-  ) => {
-    const response = await post(verb, body, token);
-    const json: unknown = await response.json();
-    const parsed = parsers[verb](json) as ReturnType<(typeof parsers)[V]>;
-    if (!parsed.ok) throw parsed.error;
-    return parsed.value;
-  };
-  const claimBody: ClaimRequest = {
-    v: 1,
-    session: setup.conversation,
-    machine,
-    boot,
-    claim_id: "http-claim",
-  };
-  const grant = async () => {
-    const response = await call("claim", claimBody);
-    if (response.status !== "granted") throw new Error("Expected a grant");
-    return {
-      v: response.v,
-      session: response.session,
-      run: response.run,
-      fencing_token: response.fencing_token,
-    };
-  };
-  const permit = async (
-    fence: PermitsNextRequest,
-  ): Promise<DeliveryStartRequest> => {
-    const response = await call("permits.next", fence);
-    if (response.status !== "permit") throw new Error("Expected a permit");
-    const { delivery_id, attempt_id, seq, intent, sender } = response;
-    return { ...fence, delivery_id, attempt_id, seq, intent, sender };
-  };
-  return { ...setup, post, call, claimBody, grant, permit };
-}
-
 test("claim and permit replay preserve authority, start and settle replay preserve effects", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   expect(fence).toEqual({
     v: 1,
@@ -121,6 +49,7 @@ test("claim and permit replay preserve authority, start and settle replay preser
   expect(await f.call("permits.next", fence)).toEqual({
     ...permit,
     status: "permit",
+    intent: "queue",
     state: "new",
     input: [{ type: "text", text: "queued" }],
   });
@@ -165,7 +94,7 @@ test("claim and permit replay preserve authority, start and settle replay preser
 });
 
 test("renew replays the active token and release revokes it", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   setSystemTime(new Date(start + leaseMs - 1));
   for (let index = 0; index < 2; index++) {
@@ -186,7 +115,7 @@ test("renew replays the active token and release revokes it", async () => {
 });
 
 test("claim rejects another device, owner, boot, and an invalid session ID", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   expect(
     await f.call(
       "claim",
@@ -217,7 +146,7 @@ test("claim rejects another device, owner, boot, and an invalid session ID", asy
 });
 
 test("all work verbs require a device-bound bearer", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   const permit = await f.permit(fence);
   const requests = [
@@ -245,7 +174,7 @@ test("all work verbs require a device-bound bearer", async () => {
 });
 
 test("work refuses a missing lease, a stale token, an expired token, and another device", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   expect(
     await f.call("permits.next", {
       v: 1,
@@ -293,7 +222,7 @@ test("work refuses a missing lease, a stale token, an expired token, and another
 
 test("boot transfer and an epoch change both revoke old delivery authority", async () => {
   for (const transfer of ["boot", "epoch"] as const) {
-    const f = await fixture();
+    const f = await edgeDeliveryFixture();
     const fence = await f.grant();
     const permit = await f.permit(fence);
     await f.t.run(({ db }) =>
@@ -313,7 +242,7 @@ test("boot transfer and an epoch change both revoke old delivery authority", asy
 });
 
 test("held delivery can only be started or settled with the exact permit", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   const permit = await f.permit(fence);
   const invalid = [
@@ -346,7 +275,7 @@ test("held delivery can only be started or settled with the exact permit", async
 });
 
 test("in-doubt settlement holds the same attempt until evidence resolves it", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   const permit = await f.permit(fence);
   await f.call("delivery.start", permit);
@@ -392,7 +321,7 @@ test("in-doubt settlement holds the same attempt until evidence resolves it", as
 });
 
 test("retryable no-effect settlement keeps the delivery ID and sequence and replaces only the attempt", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   const permit = await f.permit(fence);
   await f.call("delivery.start", permit);
@@ -413,7 +342,7 @@ test("retryable no-effect settlement keeps the delivery ID and sequence and repl
 });
 
 test("unsupported image rejection advances the queue head", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const image = await f.t.run(({ storage }) =>
     storage.store(new Blob(["attachment"])),
   );
@@ -434,7 +363,7 @@ test("unsupported image rejection advances the queue head", async () => {
 });
 
 test("start terminally rejects an unsupported image on a legacy attempt", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const legacy = await f.deliver();
   const image = await f.t.run(({ storage }) =>
     storage.store(new Blob(["attachment"])),
@@ -460,7 +389,7 @@ test("start terminally rejects an unsupported image on a legacy attempt", async 
 });
 
 test("an internal delivery error returns a redacted retry response", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   await f.t.run(({ db }) => db.patch(f.head, { next_nonterminal_sequence: 0 }));
   const fence = await f.grant();
   const refused = await f.post("permits.next", fence);
@@ -479,7 +408,7 @@ test("an internal delivery error returns a redacted retry response", async () =>
 });
 
 test("an unleased daemon can claim as before, but only the run holder can start its slot after lease acquisition", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const legacy = await f.deliver();
   expect(legacy.state).toBe("claimed");
   const fence = await f.grant();
@@ -511,7 +440,7 @@ test("an unleased daemon can claim as before, but only the run holder can start 
 });
 
 test("work enforces the body size and strict contract parsing before DB admission", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const oversized = await f.post("claim", {
     ...f.claimBody,
     claim_id: "🎉".repeat(20_000),
@@ -534,7 +463,7 @@ test("work enforces the body size and strict contract parsing before DB admissio
 });
 
 test("delivery bursts do not spend the budget for 60 renewing sessions", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   for (let index = 0; index < 119; index++)
     expect(await f.call("claim", f.claimBody)).toMatchObject({
@@ -564,29 +493,36 @@ test("delivery bursts do not spend the budget for 60 renewing sessions", async (
 });
 
 test("unauthenticated delivery never enters a mutation", async () => {
-  const f = await fixture();
-  const [action] = http.lookup("/edge/v1/claim", "POST")!;
-  const writes: string[] = [];
-  const response = await action._handler(
-    {
-      runQuery: f.t.query,
-      runMutation: async () => {
-        writes.push("mutation");
-        return { status: "unauthorized" };
-      },
-    } as Parameters<typeof action._handler>[0],
-    new Request("https://test.example/edge/v1/claim", {
-      method: "POST",
-      headers: { authorization: "Bearer unknown-bearer" },
-      body: JSON.stringify(f.claimBody),
-    }),
-  );
-  expect(response.status).toBe(401);
-  expect(writes).toEqual([]);
+  const f = await edgeDeliveryFixture();
+  const action = http.lookup("/edge/v1/claim", "POST")?.[0];
+  if (
+    !action ||
+    !("_handler" in action) ||
+    typeof action._handler !== "function"
+  )
+    throw new Error("Expected the claim HTTP handler");
+  const handler = action._handler;
+  await f.t.action(async (ctx) => {
+    const response: unknown = await handler(
+      {
+        ...ctx,
+        runMutation: async () => {
+          throw new Error("An unauthenticated claim entered a mutation");
+        },
+      } satisfies typeof ctx,
+      new Request("https://test.example/edge/v1/claim", {
+        method: "POST",
+        headers: { authorization: "Bearer unknown-bearer" },
+        body: JSON.stringify(f.claimBody),
+      }),
+    );
+    if (!(response instanceof Response)) throw new Error("Expected a response");
+    expect(response.status).toBe(401);
+  });
 });
 
 test("permits wait for the successor without moving the head", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   await f.t.run(async ({ db }) => {
     await db.patch(f.head, {
       pending_epoch: 2,
@@ -605,7 +541,7 @@ test("permits wait for the successor without moving the head", async () => {
 });
 
 test("recovery evidence settles a started attempt without an intermediate report", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const permit = await f.permit(await f.grant());
   await f.call("delivery.start", permit);
   const settlement = {
@@ -625,7 +561,7 @@ test("recovery evidence settles a started attempt without an intermediate report
 });
 
 test("proven no effect requeues the message and a replay needs the same evidence", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   const permit = await f.permit(fence);
   await f.call("delivery.start", permit);
@@ -653,7 +589,7 @@ test("proven no effect requeues the message and a replay needs the same evidence
 
 for (const scenario of ["rejected", "failed", "recovered failure"] as const) {
   test(`terminal settlement advances the queue and shows the reason (${scenario})`, async () => {
-    const f = await fixture();
+    const f = await edgeDeliveryFixture();
     await f.t.run(async ({ db }) => {
       const row = await db.get(f.message);
       if (!row) throw new Error("Expected first message");
@@ -728,7 +664,7 @@ for (const scenario of ["rejected", "failed", "recovered failure"] as const) {
 }
 
 test("a stale daemon report is refused without settling the attempt", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const permit = await f.permit(await f.grant());
   await f.call("delivery.start", permit);
   const response = await f.post("delivery.settle", {
@@ -744,7 +680,7 @@ test("a stale daemon report is refused without settling the attempt", async () =
 
 for (const outcome of ["applied", "duplicate"] as const) {
   test(`settle replays only the same success outcome (${outcome})`, async () => {
-    const f = await fixture();
+    const f = await edgeDeliveryFixture();
     const permit = await f.permit(await f.grant());
     await f.call("delivery.start", permit);
     const settlement = { ...permit, outcome };
@@ -764,7 +700,7 @@ for (const outcome of ["applied", "duplicate"] as const) {
 }
 
 test("safety makes the permit feed stale and refuses delivery start", async () => {
-  const f = await fixture();
+  const f = await edgeDeliveryFixture();
   const fence = await f.grant();
   const permit = await f.permit(fence);
   await f.t.run(({ db }) =>

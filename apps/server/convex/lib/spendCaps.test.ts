@@ -98,9 +98,18 @@ describe("weeklyLimitUntil — a weekly park names the week that is already spen
   });
 });
 
+type Profile = {
+  name: string;
+  usage: {
+    weekly?: { resets_at: number };
+    session?: { percent: number };
+    blocked_until?: number;
+  };
+};
+
 describe("withSpendCap — the printed reset marks that account", () => {
   const until = Date.UTC(2026, 10, 19, 19);
-  const profiles = [
+  const profiles: Profile[] = [
     { name: "claude7", usage: { weekly: { resets_at: until } } },
     {
       name: "mike",
@@ -120,7 +129,7 @@ describe("withSpendCap — the printed reset marks that account", () => {
   test("blocks only the nearest account when weeks reset close together", () => {
     const nine = Date.UTC(2026, 10, 21, 9);
     const ten = Date.UTC(2026, 10, 21, 10);
-    const pool = [
+    const pool: Profile[] = [
       { name: "mike", usage: { weekly: { resets_at: nine } } },
       { name: "claude3", usage: { weekly: { resets_at: nine } } },
       { name: "claude2", usage: { weekly: { resets_at: ten } } },
@@ -135,7 +144,7 @@ describe("withSpendCap — the printed reset marks that account", () => {
 
   test("blocks neither account when two weeks reset at the banner's time", () => {
     const nine = Date.UTC(2026, 10, 21, 9);
-    const pool = [
+    const pool: Profile[] = [
       { name: "mike", usage: { weekly: { resets_at: nine } } },
       { name: "claude3", usage: { weekly: { resets_at: nine } } },
     ];

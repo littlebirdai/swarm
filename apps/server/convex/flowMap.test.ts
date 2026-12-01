@@ -13,6 +13,7 @@ import {
   sourceState,
   utcDayKey,
   windowDays,
+  type OutcomeTask,
 } from "@codecast/line/flowMap";
 
 // The flow map (flowMap.ts): the hourly rollup of a workspace's sources and
@@ -267,45 +268,50 @@ const problem = (id: string, over: Record<string, any> = {}) => ({
 });
 
 describe("a problem's outcome", () => {
+  const task = (fields: Partial<OutcomeTask> = {}): OutcomeTask => ({
+    status: "open",
+    readiness: "ready",
+    ...fields,
+  });
   const run = (status: string, nodes: string[] = []) => ({
     status,
     node_statuses: nodes.map((node_id) => ({ node_id, status: "completed" })),
   });
   test("reads the task and its newest run", () => {
-    expect(problemOutcome(problem("a"), null)).toBe("queued");
-    expect(
-      problemOutcome(problem("a", { readiness: "needs_context" }), null),
-    ).toBe("notReady");
-    expect(
-      problemOutcome(problem("a", { workflow_run_id: "r" }), run("running")),
-    ).toBe("running");
+    expect(problemOutcome(task(), null)).toBe("queued");
+    expect(problemOutcome(task({ readiness: "needs_context" }), null)).toBe(
+      "notReady",
+    );
+    expect(problemOutcome(task({ workflow_run_id: "r" }), run("running"))).toBe(
+      "running",
+    );
     expect(
       problemOutcome(
-        problem("a", { status: "in_review", workflow_run_id: "r" }),
+        task({ status: "in_review", workflow_run_id: "r" }),
         run("paused"),
       ),
     ).toBe("waiting");
     expect(
       problemOutcome(
-        problem("a", { status: "in_review", workflow_run_id: "r" }),
+        task({ status: "in_review", workflow_run_id: "r" }),
         run("completed", ["build", "ship", "watch", "exit"]),
       ),
     ).toBe("shipped");
     expect(
       problemOutcome(
-        problem("a", { status: "done", workflow_run_id: "r" }),
+        task({ status: "done", workflow_run_id: "r" }),
         run("completed", ["dissolved_at_investigate", "exit"]),
       ),
     ).toBe("closed");
     expect(
       problemOutcome(
-        problem("a", { status: "in_review", workflow_run_id: "r" }),
+        task({ status: "in_review", workflow_run_id: "r" }),
         run("completed", ["failed_at_refine", "exit"]),
       ),
     ).toBe("failed");
     expect(
       problemOutcome(
-        problem("a", { workflow_run_id: "r" }),
+        task({ workflow_run_id: "r" }),
         run("completed", ["park", "exit"]),
       ),
     ).toBe("parked");
@@ -313,7 +319,7 @@ describe("a problem's outcome", () => {
   test("a merged problem counts on the one it merged into", () => {
     expect(
       problemOutcome(
-        problem("a", { status: "dropped", cause: { merged_into: "tasks_b" } }),
+        task({ status: "dropped", cause: { merged_into: "tasks_b" } }),
         null,
       ),
     ).toBeNull();
@@ -426,10 +432,13 @@ describe("the rollup's fold", () => {
         escapes: 0,
       },
     ]);
-    expect(out.reopened.map((r) => r.task_id).sort()).toEqual([
-      "tasks_kept",
-      "tasks_new",
-    ]);
+    expect(out.reopened).toHaveLength(2);
+    expect(out.reopened).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ task_id: "tasks_kept" }),
+        expect.objectContaining({ task_id: "tasks_new" }),
+      ]),
+    );
   });
 });
 
@@ -688,22 +697,25 @@ describe("rollup then forTeam", () => {
     Date.now = () => NOW;
     try {
       await h(flowMap.rollup)(actionCtx(db), { workspace: WS });
-      return await h(flowMap.forTeam)(
-        {
-          db,
-          auth: {
-            getUserIdentity: async () => ({ subject: `${viewer}|sess` }),
-          },
-        },
-        { workspace: WS },
-      );
+      return await flowMap.flowMapView({ db }, WS, viewer);
     } finally {
       Date.now = realNow;
     }
   }
 
   test("an outsider reads nothing", async () => {
-    expect(await rolledMap("users_outsider")).toBeNull();
+    const { db } = union();
+    expect(
+      await h(flowMap.forTeam)(
+        {
+          db,
+          auth: {
+            getUserIdentity: async () => ({ subject: "users_outsider|sess" }),
+          },
+        },
+        { workspace: WS },
+      ),
+    ).toBeNull();
   });
 
   test("the live flow, its lanes, and runs at the step they stand at", async () => {
@@ -1127,15 +1139,7 @@ describe("rollup then forTeam", () => {
     Date.now = () => NOW;
     try {
       await h(flowMap.rollup)(actionCtx(db), {});
-      const map = await h(flowMap.forTeam)(
-        {
-          db,
-          auth: {
-            getUserIdentity: async () => ({ subject: `${VIEWER}|sess` }),
-          },
-        },
-        { workspace: WS },
-      );
+      const map = await flowMap.flowMapView({ db }, WS, VIEWER);
       expect(
         map.sources.find((s: any) => s.key === "union.desk"),
       ).toMatchObject({

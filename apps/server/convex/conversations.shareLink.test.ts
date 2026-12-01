@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { serverTest } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { writeShareLink } from "./conversationSharing";
 import { checkConversationAccess } from "./privacy";
@@ -52,8 +54,11 @@ const conv = () => ({
   share_token: OLD,
   profile_pinned_at: 5,
 });
+const stranger = await serverTest().run(({ db }) =>
+  fixtureRows(db, "share link visitor").user(),
+);
 const access = (ctx: any, token: string) =>
-  checkConversationAccess(ctx, "stranger", ctx.byId.get("c1"), token);
+  checkConversationAccess(ctx, stranger, ctx.byId.get("c1"), token);
 
 describe("writeShareLink", () => {
   test("off clears the token and the profile pin, so the old link stops working", async () => {

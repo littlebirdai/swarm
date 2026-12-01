@@ -68,6 +68,8 @@ async function setup() {
       }),
     );
     if (!parsed.ok) throw parsed.error;
+    if (!("results" in parsed.value))
+      throw new Error(JSON.stringify(parsed.value));
     return parsed.value.results[0];
   };
   const stamp = {

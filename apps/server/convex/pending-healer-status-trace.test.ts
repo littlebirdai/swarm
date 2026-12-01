@@ -4,7 +4,11 @@ import { UNCONFIRMED_DELIVERY_REASON } from "@codecast/sessions/pendingStatus";
 import { api, internal } from "./_generated/api";
 import { PANE_REFUSED_ERROR } from "./lib/paneRefusal";
 import { resetConversationPendingMessages } from "./pendingMessages";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  requireFixture,
+  asUser,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows, type NewRow } from "../test-helpers/rows.testkit";
 
 const now = 1_750_000_000_000;
@@ -195,7 +199,7 @@ for (const readiness of ["idle", "offline"] as const) {
       },
       { id: conversation, fields: { has_pending_messages: false } },
       {
-        id: receipt,
+        id: requireFixture(receipt, "the queued message ID"),
         fields: {
           content: expect.stringContaining("arrival was never confirmed"),
         },
@@ -586,6 +590,6 @@ test("delivery facts preserve the known healer replay gaps", async () => {
     expect(
       [(await readMessage())?.status, model.inbox[0]?.status],
       name,
-    ).toEqual(expected);
+    ).toEqual([...expected]);
   }
 });

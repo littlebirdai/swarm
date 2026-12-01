@@ -11374,7 +11374,7 @@
     "swarm/no-comments": 48
   },
   "apps/server/convex/orgInit.test.ts": {
-    "swarm/no-comments": 78
+    "swarm/no-comments": 75
   },
   "apps/server/convex/orgInit.ts": {
     "swarm/no-comments": 314
@@ -11539,7 +11539,7 @@
     "swarm/no-comments": 1
   },
   "apps/server/convex/passkeys.test.ts": {
-    "swarm/no-comments": 38
+    "swarm/no-comments": 31
   },
   "apps/server/convex/passkeys.testkit.ts": {
     "swarm/no-comments": 12
@@ -11614,7 +11614,7 @@
     "swarm/no-comments": 8
   },
   "apps/server/convex/pendingMessages.teamSend.test.ts": {
-    "swarm/no-comments": 48
+    "swarm/no-comments": 35
   },
   "apps/server/convex/pendingMessages.ts": {
     "swarm/no-comments": 541

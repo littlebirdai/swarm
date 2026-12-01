@@ -1,6 +1,7 @@
+import type { QueryCtx } from "../convex/_generated/server";
 import { convexTest } from "convex-test";
 import schema from "../convex/schema";
-import type { Id } from "../convex/_generated/dataModel";
+import type { Doc, Id } from "../convex/_generated/dataModel";
 import { allModules } from "../convex/testModules.testkit";
 import type { PurgeNode } from "../convex/lib/purgeTree";
 
@@ -189,10 +190,9 @@ export async function drain(
   throw new Error("delete did not finish");
 }
 
-export const deletionOf = (kind: string, target: string) => (ctx: any) =>
-  ctx.db
-    .query("data_deletions")
-    .withIndex("by_target", (q: any) =>
-      q.eq("kind", kind).eq("target_id", target),
-    )
-    .first();
+export const deletionOf =
+  (kind: Doc<"data_deletions">["kind"], target: string) => (ctx: QueryCtx) =>
+    ctx.db
+      .query("data_deletions")
+      .withIndex("by_target", (q) => q.eq("kind", kind).eq("target_id", target))
+      .first();

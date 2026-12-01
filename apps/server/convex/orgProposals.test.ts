@@ -2737,6 +2737,8 @@ describe("orgProposals asks (S19)", () => {
 
   test("a spec whose asks leave a change out is refused at create, naming the change", async () => {
     const bad = asked();
+    if (!("asks" in bad) || !Array.isArray(bad.asks))
+      throw new Error("Expected the proposal asks");
     bad.asks.pop();
     await expect(
       performCreateProposal(ctxOf(fixtures()), ME as any, {

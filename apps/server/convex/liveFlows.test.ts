@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+import { serverTest } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { LINE_RUNS_PER_RUNNER, requeueCore, sweepCore } from "./orgLine";
@@ -22,8 +24,10 @@ import { hashToken } from "./apiTokens";
 // lead, admitted onto each problem's area lead's machines, while the leads
 // admit nothing on their own.
 
-const HOST = "u".repeat(31) + "h";
-const MATE = "u".repeat(31) + "t";
+const [HOST, MATE] = await serverTest().run(async ({ db }) => {
+  const rows = fixtureRows(db, "live flow owners");
+  return Promise.all([rows.user(), rows.user()]);
+});
 const TEAM = "teams_acme" as any;
 const NOW = Date.now();
 

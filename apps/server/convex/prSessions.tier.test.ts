@@ -149,12 +149,13 @@ describe("pull request link tiers", () => {
       git_remote_url: `git@github.com:${REPO}.git`,
     } as any;
     const committed = { _id: "b", updated_at: 1 } as any;
-    expect(chooseShepherdConversation([onBranch], REPO, "fix-test")?._id).toBe(
-      "a",
-    );
     expect(
-      chooseShepherdConversation([onBranch], REPO, "fix-test", [committed])
-        ?._id,
+      chooseShepherdConversation([onBranch], REPO, "fix-test")?._id?.toString(),
+    ).toBe("a");
+    expect(
+      chooseShepherdConversation([onBranch], REPO, "fix-test", [
+        committed,
+      ])?._id?.toString(),
     ).toBe("b");
   });
 });

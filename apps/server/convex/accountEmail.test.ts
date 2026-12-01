@@ -4,7 +4,7 @@
 // that stays counted, the old address stays findable, a password sign-in
 // follows, and an address another account signs in with is never taken.
 import { describe, expect, test } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import { getFunctionName } from "convex/server";
 import schema from "./schema";
 import { api, internal } from "./_generated/api";
@@ -12,7 +12,7 @@ import type { Id } from "./_generated/dataModel";
 import { allModules as modules } from "./testModules.testkit";
 import { sha256Hex } from "./lib/hash";
 
-type T = ReturnType<typeof convexTest>;
+type T = TestConvex<typeof schema>;
 
 const OLD = "alex@oldco.dev";
 const NEW = "alex@newco.dev";

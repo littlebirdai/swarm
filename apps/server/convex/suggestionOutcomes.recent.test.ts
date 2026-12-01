@@ -191,7 +191,7 @@ describe("the name released phones still call", () => {
       shown: ["ship it to staging"],
       typed_length: 12,
     });
-    const rows = await t.run((ctx: any) =>
+    const rows = await t.run((ctx) =>
       ctx.db.query("suggestion_outcomes").collect(),
     );
     expect(

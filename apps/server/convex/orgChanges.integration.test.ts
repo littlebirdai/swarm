@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../test-helpers/database.testkit";
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
 import { anyApi } from "convex/server";
@@ -53,7 +54,9 @@ test("authenticated history API applies, previews, undoes, redoes, and enforces 
     team_id: seed.team,
     provision: false,
   });
-  const roleId = role._id;
+  const roleId = await t.run(async ({ db }) =>
+    requireFixtureId(db, "org_roles", role._id),
+  );
   const before = await t.run((ctx) => ctx.db.get(roleId));
   await owner.mutation(anyApi.orgRoles.setCaps, { role_id: roleId, hands: 8 });
   const log = await owner.query(anyApi.orgChanges.list, { team_id: seed.team });
@@ -65,7 +68,7 @@ test("authenticated history API applies, previews, undoes, redoes, and enforces 
   const preview = await owner.query(anyApi.orgChanges.previewUndo, { batch });
   expect(preview.will_change).toHaveLength(1);
   expect(preview.refused).toBeUndefined();
-  expect((await t.run((ctx) => ctx.db.get(roleId)))?.caps.hands_per_day).toBe(
+  expect((await t.run((ctx) => ctx.db.get(roleId)))?.caps?.hands_per_day).toBe(
     8,
   );
   await expect(
@@ -103,7 +106,7 @@ test("authenticated history API applies, previews, undoes, redoes, and enforces 
   expect(
     redoLog.entries.find((e: any) => e._id === batch).undone_by,
   ).toBeUndefined();
-  expect((await t.run((ctx) => ctx.db.get(roleId)))?.caps.hands_per_day).toBe(
+  expect((await t.run((ctx) => ctx.db.get(roleId)))?.caps?.hands_per_day).toBe(
     8,
   );
   await owner.mutation(anyApi.orgChanges.undo, { batch });

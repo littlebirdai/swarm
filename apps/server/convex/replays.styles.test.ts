@@ -52,7 +52,7 @@ describe("a stylesheet the capture names", () => {
       replay_id: "r1",
       sha256: SHA("a"),
       size: 100,
-      kind: "style",
+      kind: "style" as const,
       href: "https://app.test/a.css",
     };
     expect(validateReplaySign(ok)).toEqual(ok);

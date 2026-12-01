@@ -213,7 +213,7 @@ function entries(node: ts.Expression): Array<[string, ts.Expression, boolean]> {
     const name = property.name;
     if (!name) continue;
     if (ts.isShorthandPropertyAssignment(property)) {
-      out.push([name.text, property.name, false]);
+      out.push([property.name.text, property.name, false]);
       continue;
     }
     if (

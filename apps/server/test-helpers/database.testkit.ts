@@ -16,6 +16,37 @@ const testSchema = defineSchema(schema.tables);
 
 const fixtureSeeds = new AsyncLocalStorage<Set<string>>();
 
+export function requireFixture<Value>(
+  value: Value,
+  name: string,
+): NonNullable<Value> {
+  if (value == null) throw new Error(`Expected ${name}`);
+  return value;
+}
+
+export function requireResultWith<
+  Result extends object,
+  Key extends PropertyKey,
+>(result: Result, key: Key): Extract<Result, Record<Key, unknown>> {
+  function hasField(
+    value: Result,
+  ): value is Extract<Result, Record<Key, unknown>> {
+    return key in value;
+  }
+  if (!hasField(result))
+    throw new Error(`Expected a result with ${String(key)}`);
+  return result;
+}
+
+export function requireFixtureId<Table extends TableNames>(
+  db: DatabaseReader,
+  table: Table,
+  value: unknown,
+): Id<Table> {
+  if (typeof value !== "string") throw new Error(`Expected a ${table} ID`);
+  return requireFixture(db.normalizeId(table, value), `a ${table} ID`);
+}
+
 export function claimFixtureSeed(seed: string) {
   const seeds = fixtureSeeds.getStore();
   if (!seeds) throw new Error("Create fixtures inside serverTest.run");
@@ -23,10 +54,19 @@ export function claimFixtureSeed(seed: string) {
   seeds.add(seed);
 }
 
-export function serverTest(transactionLimits?: TransactionLimits) {
+export function requireFixtureHandler(fn: object) {
+  if (!("_handler" in fn) || typeof fn._handler !== "function")
+    throw new Error("Expected a Convex function handler");
+  return fn._handler;
+}
+
+export function serverTest(
+  transactionLimits?: TransactionLimits,
+  modules = allModules,
+) {
   const t = convexTest({
     schema: testSchema,
-    modules: allModules,
+    modules,
     transactionLimits,
   });
   const seeds = new Set<string>();

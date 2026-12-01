@@ -9,6 +9,7 @@ import {
   STEER_BATON_CAPABILITY,
 } from "@codecast/edge-contract";
 import { asUser } from "../test-helpers/database.testkit";
+import type { NewRow } from "../test-helpers/rows.testkit";
 import {
   boot,
   machine,
@@ -48,7 +49,8 @@ async function acceptOwnedCodex(f: Awaited<ReturnType<typeof setupRunLease>>) {
     owned_agents: ["codex"],
   });
   await f.t.run(async ({ db }) => {
-    const binding = (await db.get(f.binding))!;
+    const binding = await db.get(f.binding);
+    if (!binding?.capabilities) throw new Error("Expected a ready binding");
     await db.patch(f.binding, {
       capabilities: [...binding.capabilities, STEER_BATON_CAPABILITY],
     });
@@ -70,7 +72,7 @@ test.each([
       handle: ownedHandle,
     },
   ],
-] as const)(
+] satisfies [string, Partial<NewRow<"execution_bindings">>][])(
   "%s stays on normal execution work without a pilot wake",
   async (_label, binding) => {
     const f = await setupRunLease();

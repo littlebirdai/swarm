@@ -370,7 +370,7 @@ describe("orgRootSeat", () => {
     const out = await performSeatRootRoles(ctx, false, new Set(["anchor-t"]));
     expect(out.seated).toBe(1);
     expect(
-      out.rows.map((r) => [r.anchor_id, r.action, r.held ?? false]),
+      out.rows.map((r) => [String(r.anchor_id), r.action, r.held ?? false]),
     ).toEqual([
       ["anchor-t", "seated", false],
       ["anchor-p", "seat", true],

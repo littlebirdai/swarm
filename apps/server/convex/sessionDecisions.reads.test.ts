@@ -120,7 +120,7 @@ describe("listForUser reads", () => {
       makeFakeDb(fixture(), { indexes: schemaIndexes(schema as any) }),
     );
     const rows = await listForUserCore({ db } as any, ME, NOW);
-    expect(rows.map((r) => r._id).sort()).toEqual([
+    expect(rows.map((r) => String(r._id)).sort()).toEqual([
       "session_decisions_owned_pending",
       "session_decisions_owned_recent",
       "session_decisions_pending",

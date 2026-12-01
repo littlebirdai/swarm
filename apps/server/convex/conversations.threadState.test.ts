@@ -326,7 +326,8 @@ describe("getThreadState", () => {
     // ct-74240 and ct-61100: a presenter pinned its report, the founder's
     // answer landed before the run read it and took the pin down whole, and
     // the run waited 90 minutes for a report the presenter knew it had given.
-    const tables = { ...tablesWith(), pending_messages: [] };
+    const tables = tablesWith();
+    tables.pending_messages = [];
     const db = makeFakeDb(tables);
     const result = JSON.stringify({ recommend: "revise", settled: false });
     await (setThreadState as any)._handler(ctxAs(db, RUNNER), {

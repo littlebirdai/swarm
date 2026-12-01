@@ -354,11 +354,15 @@ describe("one access function on every surface", () => {
         api.conversationReads.getConversationWithMeta,
         { conversation_id: root },
       );
-      const titles = (meta?.child_conversations ?? []).map(
-        (child: { title: string }) => child.title,
+      if (
+        !meta ||
+        !("child_conversations" in meta) ||
+        !Array.isArray(meta.child_conversations)
+      )
+        throw new Error("Expected the root's child listing");
+      expect(meta.child_conversations).not.toContainEqual(
+        expect.objectContaining({ title: "secret child" }),
       );
-      expect(meta).not.toBeNull();
-      expect(titles).not.toContain("secret child");
     },
   );
 

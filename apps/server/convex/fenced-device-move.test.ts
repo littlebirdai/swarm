@@ -505,9 +505,10 @@ test("migration quiesce and restore refuse a session that starts quiescing after
       conversation_ids: [f.conversation],
       to_device_id: destination,
     });
-    const migration_id = await f.t.run(({ db }) =>
-      db.normalizeId("session_migrations", plan.rows[0].migration_id)!,
+    const migration_id = await f.t.run(async ({ db }) =>
+      db.normalizeId("session_migrations", plan.rows[0].migration_id),
     );
+    if (!migration_id) throw new Error("Expected a session migration ID");
     await expect(
       f.caller.mutation(api.sessionMigrations.beginSession, {
         migration_id,

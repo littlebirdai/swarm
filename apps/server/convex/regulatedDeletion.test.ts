@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 // Permanent deletion for regulated teams under convex-test. Every plan node
 // gets a row generated from the schema's own validators, so "every covered
 // table" is checked against the plans themselves, not a hand-kept list.
@@ -117,22 +118,20 @@ describe("regulated session delete", () => {
       actor_user_id: admin,
       roots: [],
     });
-    const log = await t.run((ctx: any) =>
+    const log = await t.run((ctx) =>
       ctx.db
         .query("access_log")
-        .withIndex("by_team_at", (q: any) => q.eq("team_id", teamA))
+        .withIndex("by_team_at", (q) => q.eq("team_id", teamA))
         .collect(),
     );
     expect(
       log
-        .filter(
-          (r: any) => r.action === "delete" && r.object_id === String(conv),
-        )
-        .map((r: any) => r.detail.split(":")[0])
+        .filter((r) => r.action === "delete" && r.object_id === String(conv))
+        .map((r) => r.detail?.split(":")[0])
         .sort(),
     ).toEqual(["deleted", "requested"]);
     // The owner's daemon will not upload it again.
-    const tomb = await t.run((ctx: any) =>
+    const tomb = await t.run((ctx) =>
       ctx.db.query("deleted_sessions").collect(),
     );
     expect(tomb.map((r: any) => r.conversation_id)).toContain(String(conv));
@@ -175,7 +174,7 @@ describe("regulated session delete", () => {
       await t.finishInProgressScheduledFunctions();
     }
     expect(
-      await t.run((ctx: any) => ctx.db.query("data_deletions").collect()),
+      await t.run((ctx) => ctx.db.query("data_deletions").collect()),
     ).toEqual([]);
     const alive = await left(t, seeded);
     expect(alive).not.toContain("messages");
@@ -322,10 +321,10 @@ describe("whole-team destroy", () => {
     });
     // Access ends at once, before the data is gone.
     expect(
-      await t.run((ctx: any) =>
+      await t.run((ctx) =>
         ctx.db
           .query("team_memberships")
-          .withIndex("by_team_id", (q: any) => q.eq("team_id", teamA))
+          .withIndex("by_team_id", (q) => q.eq("team_id", teamA))
           .collect(),
       ),
     ).toEqual([]);
@@ -339,14 +338,14 @@ describe("whole-team destroy", () => {
     expect(d.counts.messages).toBeGreaterThanOrEqual(bulk * perConv);
     expect(await t.run((ctx: any) => ctx.db.get(other))).not.toBeNull();
     // The request was logged while the team was still live.
-    const log = await t.run((ctx: any) =>
+    const log = await t.run((ctx) =>
       ctx.db
         .query("access_log")
-        .withIndex("by_team_at", (q: any) => q.eq("team_id", teamA))
+        .withIndex("by_team_at", (q) => q.eq("team_id", teamA))
         .collect(),
     );
     expect(
-      log.some((r: any) => r.action === "delete" && r.object_table === "teams"),
+      log.some((r) => r.action === "delete" && r.object_table === "teams"),
     ).toBe(true);
     await expect(
       t.mutation(internal.teams.restoreTeam, { team_id: teamA }),
@@ -374,7 +373,7 @@ describe("whole-team destroy", () => {
       }),
     ).rejects.toThrow(/regulated/);
     expect(
-      await t.run((ctx: any) => ctx.db.query("data_deletions").collect()),
+      await t.run((ctx) => ctx.db.query("data_deletions").collect()),
     ).toEqual([]);
     expect(await t.run((ctx: any) => ctx.db.get(teamA))).toMatchObject({
       name: "Acme Health",
@@ -397,16 +396,22 @@ describe("whole-team destroy", () => {
     });
     // The chain is lost: bump its generation so the scheduled pass ends, and age it.
     await t.run(async (ctx: any) => {
-      const d = await deletionOf("team", String(teamA))(ctx);
+      const d = requireFixture(
+        await deletionOf("team", String(teamA))(ctx),
+        "the stalled deletion",
+      );
       await ctx.db.patch(d._id, { gen: d.gen + 7, updated_at: 0 });
     });
     for (let i = 0; i < 5; i++) {
       await new Promise((r) => setTimeout(r, 15));
       await t.finishInProgressScheduledFunctions();
     }
-    expect((await t.run(deletionOf("team", String(teamA)))).status).toBe(
-      "running",
-    );
+    expect(
+      requireFixture(
+        await t.run(deletionOf("team", String(teamA))),
+        "the deletion",
+      ).status,
+    ).toBe("running");
     expect(
       await t.mutation(internal.regulatedDeletion.resumeStalledDeletions, {}),
     ).toEqual({ resumed: 1 });

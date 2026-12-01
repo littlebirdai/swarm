@@ -1,3 +1,4 @@
+import { requireFixtureId } from "../test-helpers/database.testkit";
 // A station's hand ends with its station (workflow_runs.stopStationHands).
 // AgentWatch trial, 2026-10-16: 39 hand processes were alive for 10 active
 // runs, some for 12 hours, because a hand that settled was never stopped and
@@ -193,8 +194,12 @@ describe("a station's hand ends with its station", () => {
       cancelCore({ db: ctx.db }, await ctx.db.get(ids.run), T0 + 10),
     );
     expect((await state(t, ids.propose)).killed).toBe(true);
-    expect((await t.run((ctx: any) => ctx.db.get(ids.run))).status).toBe(
-      "failed",
-    );
+    expect(
+      (
+        await t.run(({ db }) =>
+          db.get(requireFixtureId(db, "workflow_runs", ids.run)),
+        )
+      )?.status,
+    ).toBe("failed");
   });
 });

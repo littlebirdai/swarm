@@ -1,3 +1,4 @@
+import { requireFixture } from "../test-helpers/database.testkit";
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { api, internal } from "./_generated/api";
 import { projectDeployViews, recordDeployMarker } from "./deploys";
@@ -205,7 +206,9 @@ describe("a deploy.sh push", () => {
     expect(back.deploy).toBeTruthy();
     expect(back.deploy).not.toBe(first.deploy);
     expect(await deploys()).toHaveLength(2);
-    expect(await live()).toBe(back.deploy);
+    expect(await live()).toBe(
+      requireFixture(back.deploy, "the recorded deploy"),
+    );
   });
 
   test("a clean redeploy of a sha after another deploy of it went live is a deploy of its own, and the target runs it", async () => {
@@ -216,7 +219,9 @@ describe("a deploy.sh push", () => {
     await pause();
     const again = await ship("ana", { sha: SHA2 });
     expect([one.deploy, dirty.deploy]).not.toContain(again.deploy);
-    expect(await live()).toBe(again.deploy);
+    expect(await live()).toBe(
+      requireFixture(again.deploy, "the recorded deploy"),
+    );
     expect(await deploys()).toHaveLength(3);
   });
 
@@ -242,7 +247,9 @@ describe("a deploy.sh push", () => {
     const again = await ship("ana");
     expect([first.deploy, rollback]).not.toContain(again.deploy);
     expect(await deploys()).toHaveLength(3);
-    expect(await live()).toBe(again.deploy);
+    expect(await live()).toBe(
+      requireFixture(again.deploy, "the recorded deploy"),
+    );
   });
 
   test("a status re-sent for an earlier deploy's sha lands on that deploy, and fires no trigger again", async () => {
@@ -292,7 +299,7 @@ describe("a deploy.sh push", () => {
     expect(
       (await t.run(async (ctx) => latestLiveDeploy(ctx, ws, "web", REPO)))
         ?.short_id,
-    ).toBe(b);
+    ).toBe(requireFixture(b, "the second deploy"));
   });
 
   test("a report of a deploy already made lands on the live deploy of its sha, clean or dirty", async () => {
@@ -312,7 +319,7 @@ describe("a deploy.sh push", () => {
           at: Date.now(),
         }),
       );
-      expect(landed).toBe(dirty.deploy);
+      expect(landed).toBe(requireFixture(dirty.deploy, "the recorded deploy"));
     }
     expect(
       await t.mutation(internal.deployTargets.recordPastDeploy, {
@@ -322,9 +329,11 @@ describe("a deploy.sh push", () => {
         at: Date.now() - HOUR,
         source: "release history",
       }),
-    ).toBe(dirty.deploy);
+    ).toBe(requireFixture(dirty.deploy, "the recorded deploy"));
     expect(await deploys()).toHaveLength(1);
-    expect(await live()).toBe(dirty.deploy);
+    expect(await live()).toBe(
+      requireFixture(dirty.deploy, "the recorded deploy"),
+    );
   });
 
   test("a backfilled codecast marker of a sha live earlier is a report, not a fresh push: it lands on that deploy and fires nothing", async () => {
@@ -374,10 +383,12 @@ describe("a deploy.sh push", () => {
       await t.mutation(internal.deploysBackfill.backfill, { repository: REPO }),
     ).toMatchObject({ recorded: 1 });
     expect((await deploys()).map((d) => d.short_id)).toEqual([
-      one.deploy,
-      two.deploy,
+      requireFixture(one.deploy, "the first deploy"),
+      requireFixture(two.deploy, "the second deploy"),
     ]);
-    expect(await live()).toBe(two.deploy);
+    expect(await live()).toBe(
+      requireFixture(two.deploy, "the recorded deploy"),
+    );
     expect(await triggers()).toBe(2);
   });
 
@@ -417,7 +428,9 @@ describe("a deploy.sh push", () => {
     });
     await settle();
     const [row] = await deploys();
-    expect(row.short_id).toBe(pass.deploys[0].deploy);
+    expect(row.short_id).toBe(
+      requireFixture(pass.deploys[0].deploy, "the pass deploy"),
+    );
     expect(row.live_at).toBe(pushed);
     const shown = await view();
     expect(shown.live).toMatchObject({ short_id: row.short_id });

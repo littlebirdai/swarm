@@ -8,12 +8,14 @@ import {
   slackUserIdsIn,
 } from "./slackText";
 
-const users: Record<string, { handle?: string | null; name?: string | null }> =
-  {
-    U1: { handle: "ashot", name: "Ashot Petrosian" },
-    U2: { name: "Jordan Belman" },
-    U3: { name: "Aivery", href: "/chat?with=kd7" },
-  };
+const users: Record<
+  string,
+  { handle?: string | null; name?: string | null; href?: string }
+> = {
+  U1: { handle: "ashot", name: "Ashot Petrosian" },
+  U2: { name: "Jordan Belman" },
+  U3: { name: "Aivery", href: "/chat?with=kd7" },
+};
 const resolve = {
   user: (id: string) => users[id] ?? null,
   channel: (id: string) => (id === "C9" ? "general" : null),

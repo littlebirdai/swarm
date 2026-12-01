@@ -320,7 +320,7 @@ describe("observed read costs", () => {
   });
 
   test.failing(
-    "O-04 a human root with bot-run children, the seat naming the lineage, no owner row for the viewer, live links redeemed on every row: a full walk of 3 levels stays inside 12 and 15 reads",
+    "O-04 a human root with bot-run children and redeemed links at all three levels stays inside 12 and 15 reads",
     async () => {
       const t = serverTest();
       const ids = await world(t, "o04");
@@ -334,14 +334,12 @@ describe("observed read costs", () => {
           team_id: ids.teamA,
           parent_conversation_id: root,
           is_subagent: true,
-          seat_owner_id: ids.alice,
           share_token: "child-token",
         });
         const grandchild = await rows.conversation(ids.bot, {
           team_id: ids.teamA,
           parent_conversation_id: child,
           is_subagent: true,
-          seat_owner_id: ids.alice,
           share_token: "grandchild-token",
         });
         return { child, grandchild };

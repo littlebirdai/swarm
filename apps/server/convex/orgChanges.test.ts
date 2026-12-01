@@ -1,3 +1,4 @@
+import { requireResultWith } from "../test-helpers/database.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { getEntry, listEntries, performUndo, planUndo } from "./orgChanges";
@@ -947,7 +948,10 @@ describe("org history remaining change kinds", () => {
       owner: "@growth",
     };
     expect(
-      (await accept(owner, [link, { label: "Ashot said so in chat" }])).note,
+      requireResultWith(
+        await accept(owner, [link, { label: "Ashot said so in chat" }]),
+        "note",
+      ).note,
     ).toContain("its record names 2 sources for it");
     expect(await sources()).toEqual([
       said,
@@ -966,7 +970,12 @@ describe("org history remaining change kinds", () => {
       ["initiative_shape", ["sources"]],
     ]);
     // A change that moves nothing else still says where the review read it, and a second run adds nothing.
-    expect((await accept(owner, [{ label: "another line" }])).note).toBe(
+    expect(
+      requireResultWith(
+        await accept(owner, [{ label: "another line" }]),
+        "note",
+      ).note,
+    ).toBe(
       '@growth already owns in-1 "Campaign"; its record names 1 source for it',
     );
     expect((await sources()).at(-1)).toEqual({
@@ -974,9 +983,12 @@ describe("org history remaining change kinds", () => {
       quote: "another line",
     });
     const writes = writeCount(f.db);
-    expect((await accept(owner, [{ label: "another line" }])).note).toBe(
-      '@growth already owns in-1 "Campaign"',
-    );
+    expect(
+      requireResultWith(
+        await accept(owner, [{ label: "another line" }]),
+        "note",
+      ).note,
+    ).toBe('@growth already owns in-1 "Campaign"');
     expect(writeCount(f.db)).toBe(writes);
     // A source the goal already holds is skipped. A path reads as the object it opens, with no words when the label only repeats it, and a path that opens no object leaves the label as a note.
     await accept(
@@ -1006,9 +1018,10 @@ describe("org history remaining change kinds", () => {
       "pl-1",
     ]);
     const again = writeCount(f.db);
-    expect((await accept(shape, [link, { label: "pl-1" }])).note).toContain(
-      "already reads that way",
-    );
+    expect(
+      requireResultWith(await accept(shape, [link, { label: "pl-1" }]), "note")
+        .note,
+    ).toContain("already reads that way");
     expect(writeCount(f.db)).toBe(again);
     expect((await f.db.get("initiatives_i")).questions).toHaveLength(1);
     // The sources a change brought go back with it, and the ones earlier changes brought stay.
@@ -1020,11 +1033,12 @@ describe("org history remaining change kinds", () => {
     ]).toEqual([undefined, undefined]);
     // A shape change that moves nothing says only what its evidence added.
     expect(
-      (
+      requireResultWith(
         await accept(
           { kind: "initiative_shape", initiative: "in-1", parent: null },
           [{ label: "said at standup" }],
-        )
+        ),
+        "note",
       ).note,
     ).toBe('the goal "Campaign" (in-1) gained 1 source');
     // A new goal carries its record from the start: the named sources, then the change's own lines, then the row's links, and the questions and decisions the card showed.
@@ -1050,7 +1064,9 @@ describe("org history remaining change kinds", () => {
       made.decisions.map((d: any) => d.text),
     ]).toEqual([["Who pays?"], ["Ship to brokers first"]]);
     // A goal of that title already exists: nothing is set twice, and evidence it does not hold still joins.
-    expect((await accept(create, [{ label: "pl-1" }])).note).toBe(
+    expect(
+      requireResultWith(await accept(create, [{ label: "pl-1" }]), "note").note,
+    ).toBe(
       `the goal "Reach 1k teams" already exists (${made.short_id}); its record names 1 source for it`,
     );
     expect(f.db._tables.initiatives.at(-1)._id).toBe(made._id);

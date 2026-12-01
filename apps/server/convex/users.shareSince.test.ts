@@ -386,7 +386,7 @@ describe("summarizeConversationsForPath and listConversationsForPath", () => {
       3,
     );
     expect(r.truncated).toBe(true);
-    expect(r.rows.map((x) => x._id)).toEqual(["c3", "c2", "c1"]);
+    expect(r.rows.map((x) => String(x._id))).toEqual(["c3", "c2", "c1"]);
     expect(r.rows[0]).toMatchObject({
       title: "hid",
       is_private: true,

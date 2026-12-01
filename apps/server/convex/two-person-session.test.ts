@@ -431,7 +431,8 @@ async function ownerTakesOverAndReleases(
   ).toEqual({ status: "refused" });
   expect(await takeover(s.teammateId, 1)).toEqual({ status: "stale" });
   const taken = await takeover(s.teammateId, 2);
-  expect(taken.status).toBe("granted");
+  if (taken.status !== "granted")
+    throw new Error("Expected a granted takeover");
   expect(await takeover(s.teammateId, 2)).toEqual(taken);
   expect(await s.steerState("teammate")).toMatchObject({
     holder: { id: s.ownerId },

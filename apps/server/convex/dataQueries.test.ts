@@ -1,3 +1,7 @@
+import {
+  requireFixture,
+  requireFixtureId,
+} from "../test-helpers/database.testkit";
 // Data dashboards under convex-test, end to end through the sheet source: a
 // dashboard binds a KPI to a sheet range; `want` records the query and runs
 // it; the answer lands for the dashboard; the check behind the number re-runs
@@ -341,8 +345,14 @@ describe("data dashboards", () => {
       at: Date.now(),
     });
     expect(stale).toBe(false);
+    const stored = requireFixture(
+      await t.run(({ db }) =>
+        db.get(requireFixtureId(db, "data_queries", row._id)),
+      ),
+      "the stored query",
+    );
     expect(
-      JSON.parse((await t.run((ctx: any) => ctx.db.get(row._id))).result_json)
+      JSON.parse(requireFixture(stored.result_json, "stored query JSON"))
         .columns,
     ).toEqual(["flavor", "orders"]);
 

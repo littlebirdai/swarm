@@ -4,12 +4,12 @@
 // "teammates see what each session was about, not the conversation itself",
 // and the server used to hand every Summary-level teammate the transcript.
 import { expect, test } from "bun:test";
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import schema from "./schema";
 import { api } from "./_generated/api";
 import { allModules } from "./testModules.testkit";
 
-async function seed(t: ReturnType<typeof convexTest>) {
+async function seed(t: TestConvex<typeof schema>) {
   return await t.run(async (ctx) => {
     const now = Date.now();
     const viewer = await ctx.db.insert("users", { name: "Viewer" });

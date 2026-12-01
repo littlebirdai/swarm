@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { FunctionArgs } from "convex/server";
-import { serverTest } from "../test-helpers/database.testkit";
+import {
+  requireResultWith,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows, type NewRow } from "../test-helpers/rows.testkit";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -364,6 +367,7 @@ describe("version rows (historyBySlug / ownerPanel)", () => {
         published_at: 1200,
         edited_by: null,
         storage_id: c.second,
+        source_storage_id: undefined,
         kind: "html",
       },
       {
@@ -496,11 +500,14 @@ describe("comment discussion gating", () => {
     const noKey = await c.t.mutation(api.artifacts.deliverPendingComments, {
       slug: SLUG,
     });
-    expect(noKey.error).toContain("owner");
-    const wrongKey = await c.t.mutation(api.artifacts.deliverPendingComments, {
-      slug: SLUG,
-      owner_key: "wrong",
-    });
+    expect(requireResultWith(noKey, "error").error).toContain("owner");
+    const wrongKey = requireResultWith(
+      await c.t.mutation(api.artifacts.deliverPendingComments, {
+        slug: SLUG,
+        owner_key: "wrong",
+      }),
+      "error",
+    );
     expect(wrongKey.error).toContain("owner");
     expect(wrongKey.outcome).toEqual({
       kind: "failed",

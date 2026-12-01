@@ -1,10 +1,12 @@
 import { presentToken } from "@platform/auth/tokenFormat";
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { internal } from "../convex/_generated/api";
 import { hashToken } from "../convex/apiTokens";
 import {
   claimNextDeliveryInDb,
   EXECUTION_PROTOCOL_CAPABILITIES,
 } from "../convex/executionBindings";
+import type { RuntimeCapability } from "../convex/lib/execution-binding.validators";
 import { syncSessionStart } from "../convex/lib/sessionStarts";
 import { serverTest } from "./database.testkit";
 import { fixtureRows } from "./rows.testkit";
@@ -14,6 +16,10 @@ export const leaseMs = 30_000;
 export const machine = "run-machine";
 export const boot = "run-boot";
 const claimFn = internal.edgeRunLease.claim;
+
+export function ownedRuntimeCapabilities(): RuntimeCapability[] {
+  return [...EXECUTION_PROTOCOL_CAPABILITIES, STEER_BATON_CAPABILITY];
+}
 
 export async function setupRunLease(limits?: Parameters<typeof serverTest>[0]) {
   const t = serverTest(limits);

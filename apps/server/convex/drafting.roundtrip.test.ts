@@ -13,6 +13,10 @@ import { labPrompt, parseLabReply } from "./docLab";
 // Drafting markup (alternatives, ghosts, Lab flags) crosses both server
 // converters: a CLI write opens in the editor as live marks (markdownToDoc),
 // and the editor's save writes the same spans back (toMarkdown).
+function marks(node: ReturnType<typeof markdownToDoc>): readonly unknown[] {
+  return "marks" in node && Array.isArray(node.marks) ? node.marks : [];
+}
+
 describe("drafting markup round-trip", () => {
   const md0 =
     "# The Obvious\n\nMuch of the tension in product design comes from trying to balance things.\n\nLike a paperclip, for example.";
@@ -29,7 +33,7 @@ describe("drafting markup round-trip", () => {
     const doc = markdownToDoc(md);
     const para = doc.content![1];
     const marked = para.content!.find((n) => n.text === "struggle")!;
-    expect(marked.marks![0]).toMatchObject({
+    expect(marks(marked)[0]).toMatchObject({
       type: "draftAlts",
       attrs: { at: 2, ai: true },
     });
@@ -74,12 +78,20 @@ describe("inline markdown from a CLI write", () => {
       "- **Why it leads:** a *real* note, ~~old~~ `cast doc` [deck](https://x.co/d)\n\n**To:** someone with **[a link](https://y.co)** inside";
     const doc = markdownToDoc(md);
     const item = doc.content![0].content![0].content![0].content!;
-    expect(item[0]).toEqual({
+    const first = {
       type: "text",
       text: "Why it leads:",
       marks: [{ type: "bold" }],
-    });
-    expect(item.map((n) => n.marks?.[0]?.type ?? null)).toEqual([
+    };
+    expect(item[0]).toEqual(first);
+    expect(
+      item.map((node) => {
+        const mark = marks(node)[0];
+        return mark && typeof mark === "object" && "type" in mark
+          ? mark.type
+          : null;
+      }),
+    ).toEqual([
       "bold",
       null,
       "italic",

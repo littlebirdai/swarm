@@ -1,4 +1,8 @@
 import { insertDevice } from "../test-helpers/device.testkit";
+import {
+  requireFixtureId,
+  requireFixture,
+} from "../test-helpers/database.testkit";
 // A standing session fails over on its own when its host goes quiet with work
 // waiting (ct-93807). The incident: a role's standing session ran on a
 // teammate's Mac, the Mac went quiet, four wakes sat undelivered until a
@@ -16,7 +20,7 @@ import { insertDevice } from "../test-helpers/device.testkit";
 // Run: bun test convex/roleFailover.test.ts
 import { expect, test } from "bun:test";
 import { convexTest } from "convex-test";
-import { anyApi } from "convex/server";
+import { api } from "./_generated/api";
 import schema from "./schema";
 import { hashToken } from "./apiTokens";
 import { allModules } from "./testModules.testkit";
@@ -105,13 +109,14 @@ async function world(
     return { ashot, jason, team };
   });
   const asAshot = t.withIdentity({ subject: `${seed.ashot}|test` });
-  const role = await asAshot.mutation(anyApi.orgRoles.create, {
+  const createdRole = await asAshot.mutation(api.orgRoles.create, {
     name: "Agent Quality",
     handle: "agent-quality",
     team_id: seed.team,
     provision: false,
   });
-  const conv = await t.run(async (ctx) => {
+  const { conv, roleId } = await t.run(async (ctx) => {
+    const roleId = requireFixtureId(ctx.db, "org_roles", createdRole._id);
     const bot = await ctx.db.insert("users", {
       name: "Agent Quality",
       is_bot: true,
@@ -139,10 +144,10 @@ async function world(
       conversation_id: conv,
       name: "Agent Quality",
       status: "active",
-      org_role_id: role._id,
+      org_role_id: roleId,
       created_at: now,
     });
-    await ctx.db.patch(role._id, { anchor_id: anchor });
+    await ctx.db.patch(roleId, { anchor_id: anchor });
     if (opts.queued !== false) {
       await ctx.db.insert("pending_messages", {
         conversation_id: conv,
@@ -155,13 +160,13 @@ async function world(
         retry_count: 0,
       } as any);
     }
-    return conv;
+    return { conv, roleId };
   });
-  return { t, now, seed, role, conv, asAshot };
+  return { t, now, seed, roleId, conv, asAshot };
 }
 
 test("the CLI moves the role's standing session to the requested device", async () => {
-  const { t, now, seed, role, conv } = await world(
+  const { t, now, seed, roleId, conv } = await world(
     { macQuietMs: 0, queued: false },
     allModules,
   );
@@ -180,7 +185,7 @@ test("the CLI moves the role's standing session to the requested device", async 
     method: "POST",
     body: JSON.stringify({
       api_token: apiToken,
-      role_id: String(role._id),
+      role_id: String(roleId),
       device_id: deviceId,
     }),
   });
@@ -217,7 +222,7 @@ test("a host quiet past the threshold with a queued wake moves to the cloud host
 
   const after = await w.t.run(async (ctx: any) => ({
     conv: await ctx.db.get(w.conv),
-    role: await ctx.db.get(w.role._id),
+    role: await ctx.db.get(w.roleId),
     wakes: await ctx.db.query("pending_messages").collect(),
     resume: (await ctx.db.query("daemon_commands").collect()).find(
       (c: any) => c.command === "resume_session",
@@ -247,7 +252,10 @@ test("a host quiet past the threshold with a queued wake moves to the cloud host
 test("a host that recovers within the threshold does not move", async () => {
   const w = await world({ macQuietMs: ROLE_FAILOVER_QUIET_MS - 2 * MIN });
   expect((await sweep(w.t, w.now)).outcomes).toEqual([]);
-  const conv = await w.t.run((ctx: any) => ctx.db.get(w.conv));
+  const conv = requireFixture(
+    await w.t.run(({ db }) => db.get(w.conv)),
+    "the persisted row",
+  );
   expect(conv.owner_device_id).toBe("jason-mac");
   expect(await notices(w.t, w.seed.ashot)).toHaveLength(0);
 });
@@ -261,7 +269,10 @@ test("with no cloud host nothing moves, and the owner gets one line, once", asyn
   expect(out.outcomes).toEqual([
     expect.objectContaining({ reason: "offline", moved: false }),
   ]);
-  const conv = await w.t.run((ctx: any) => ctx.db.get(w.conv));
+  const conv = requireFixture(
+    await w.t.run(({ db }) => db.get(w.conv)),
+    "the persisted row",
+  );
   expect(conv.owner_device_id).toBe("jason-mac");
   const lines = await notices(w.t, w.seed.ashot);
   expect(lines).toHaveLength(1);
@@ -281,12 +292,18 @@ test("a stuck line clears once the host serves again", async () => {
   });
   await sweep(w.t, w.now);
   expect(
-    (await w.t.run((ctx: any) => ctx.db.get(w.role._id))).failover,
+    requireFixture(
+      await w.t.run(({ db }) => db.get(w.roleId)),
+      "the persisted row",
+    ).failover,
   ).toMatchObject({ reason: "offline" });
   await macBack(w);
   expect((await sweep(w.t, Date.now())).outcomes).toEqual([]);
   expect(
-    (await w.t.run((ctx: any) => ctx.db.get(w.role._id))).failover,
+    requireFixture(
+      await w.t.run(({ db }) => db.get(w.roleId)),
+      "the persisted row",
+    ).failover,
   ).toBeUndefined();
 });
 
@@ -304,7 +321,7 @@ const failedOver = async (w: Awaited<ReturnType<typeof world>>) => {
   await sweep(w.t, w.now);
   return w.t.run(async (ctx: any) => ({
     conv: await ctx.db.get(w.conv),
-    role: await ctx.db.get(w.role._id),
+    role: await ctx.db.get(w.roleId),
   }));
 };
 const shareMac = (w: Awaited<ReturnType<typeof world>>) =>
@@ -329,13 +346,13 @@ test("move back to a teammate's unshared machine is refused, naming who can", as
   const before = await failedOver(w);
   await macBack(w);
   await expect(
-    w.asAshot.mutation(anyApi.roleFailover.moveBack, {
-      role_id: String(w.role._id),
+    w.asAshot.mutation(api.roleFailover.moveBack, {
+      role_id: String(w.roleId),
     }),
   ).rejects.toThrow("Only Jason can move it back to Jason's MacBook");
   const after = await w.t.run(async (ctx: any) => ({
     conv: await ctx.db.get(w.conv),
-    role: await ctx.db.get(w.role._id),
+    role: await ctx.db.get(w.roleId),
   }));
   expect(after.conv.owner_device_id).toBe("cloud-1");
   expect(String(after.conv.user_id)).toBe(String(w.seed.ashot));
@@ -347,11 +364,14 @@ test("move back onto a host still past the quiet threshold is refused", async ()
   await failedOver(w);
   await shareMac(w);
   await expect(
-    w.asAshot.mutation(anyApi.roleFailover.moveBack, {
-      role_id: String(w.role._id),
+    w.asAshot.mutation(api.roleFailover.moveBack, {
+      role_id: String(w.roleId),
     }),
   ).rejects.toThrow("Jason's MacBook is still offline");
-  const conv = await w.t.run((ctx: any) => ctx.db.get(w.conv));
+  const conv = requireFixture(
+    await w.t.run(({ db }) => db.get(w.conv)),
+    "the persisted row",
+  );
   expect(conv.owner_device_id).toBe("cloud-1");
 });
 
@@ -360,20 +380,20 @@ test("move back is one action once the host is back and the caller may use it", 
   await failedOver(w);
   await shareMac(w);
   await macBack(w);
-  await w.asAshot.mutation(anyApi.roleFailover.moveBack, {
-    role_id: String(w.role._id),
+  await w.asAshot.mutation(api.roleFailover.moveBack, {
+    role_id: String(w.roleId),
   });
   const after = await w.t.run(async (ctx: any) => ({
     conv: await ctx.db.get(w.conv),
-    role: await ctx.db.get(w.role._id),
+    role: await ctx.db.get(w.roleId),
   }));
   expect(after.conv.owner_device_id).toBe("jason-mac");
   // Account follows device: on a shared machine it runs under the machine's account again.
   expect(String(after.conv.user_id)).toBe(String(w.seed.jason));
   expect(after.role.failover).toBeUndefined();
   await expect(
-    w.asAshot.mutation(anyApi.roleFailover.moveBack, {
-      role_id: String(w.role._id),
+    w.asAshot.mutation(api.roleFailover.moveBack, {
+      role_id: String(w.roleId),
     }),
   ).rejects.toThrow(/no failover/);
 });
@@ -385,17 +405,17 @@ test("the prior runner, not an admin, moves it back onto their own Mac", async (
   const asJason = w.t.withIdentity({ subject: `${w.seed.jason}|test` });
   // Jason is a plain member: the role's other moves stay closed to him.
   await expect(
-    asJason.mutation(anyApi.orgRoles.move, {
-      role_id: String(w.role._id),
+    asJason.mutation(api.orgRoles.move, {
+      role_id: String(w.roleId),
       device_id: "jason-mac",
     }),
   ).rejects.toThrow(/Only an admin/);
-  await asJason.mutation(anyApi.roleFailover.moveBack, {
-    role_id: String(w.role._id),
+  await asJason.mutation(api.roleFailover.moveBack, {
+    role_id: String(w.roleId),
   });
   const after = await w.t.run(async (ctx: any) => ({
     conv: await ctx.db.get(w.conv),
-    role: await ctx.db.get(w.role._id),
+    role: await ctx.db.get(w.roleId),
   }));
   expect(after.conv.owner_device_id).toBe("jason-mac");
   expect(String(after.conv.user_id)).toBe(String(w.seed.jason));
@@ -406,18 +426,18 @@ test("keep here leaves the session where the move put it and clears the line", a
   const w = await world({ macQuietMs: ROLE_FAILOVER_QUIET_MS + MIN });
   await failedOver(w);
   const asJason = w.t.withIdentity({ subject: `${w.seed.jason}|test` });
-  await asJason.mutation(anyApi.roleFailover.keepHere, {
-    role_id: String(w.role._id),
+  await asJason.mutation(api.roleFailover.keepHere, {
+    role_id: String(w.roleId),
   });
   const after = await w.t.run(async (ctx: any) => ({
     conv: await ctx.db.get(w.conv),
-    role: await ctx.db.get(w.role._id),
+    role: await ctx.db.get(w.roleId),
   }));
   expect(after.conv.owner_device_id).toBe("cloud-1");
   expect(after.role.failover).toBeUndefined();
   await expect(
-    w.asAshot.mutation(anyApi.roleFailover.keepHere, {
-      role_id: String(w.role._id),
+    w.asAshot.mutation(api.roleFailover.keepHere, {
+      role_id: String(w.roleId),
     }),
   ).rejects.toThrow(/no failover/);
 });
