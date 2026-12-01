@@ -4,6 +4,7 @@ import { authTables } from "@convex-dev/auth/server";
 import { capabilityTables, teamKitTables } from "./capabilitiesSchema";
 import { googleOAuthTables } from "./googleOAuthSchema";
 import { mcpTables } from "./mcpSchema";
+import { mcpBrokerTables } from "./mcpBrokerSchema";
 import { assistantTables } from "./assistantSchema";
 import { castMachineTables } from "./castMachinesSchema";
 import { dataSyncTables } from "./dataSyncSchema";
@@ -153,6 +154,7 @@ export default defineSchema(
     ...managedDeviceTables,
     ...googleOAuthTables,
     ...mcpTables,
+    ...mcpBrokerTables,
     ...oauthConnectorTables,
     // External data: sources, groups, samples, replays, metric watches, app calls (external-data.md).
     ...ingestTables,
