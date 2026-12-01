@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
 // The real conversation pane the inbox uses — same component, same data hooks,
 // so the queue IS the session view: the decision card renders inside it
 // (SessionDecisionCard, mounted by ConversationView), and the queue only adds
@@ -9,8 +8,8 @@ import { InboxConversation } from "../app/inbox/QueuePageClient";
 import {
   useDecisionQueue,
   DecisionStepperContext,
-  type DecisionStepper,
 } from "../hooks/useDecisionQueue";
+import { useQueueStepper } from "../hooks/use-queue-stepper";
 import { useInboxStore } from "../store/inboxStore";
 import { KeyCap } from "./KeyboardShortcutsHelp";
 import { PreloadPublishedPage } from "./PublishedPageEmbed";
@@ -39,64 +38,16 @@ export function DecisionQueue({
   initialKey?: string | null;
 }) {
   const queue = useDecisionQueue();
-  const [anchorKey, setAnchorKey] = useState<string | null>(null);
-  // How many were resolved in this visit — only for the empty screen's copy.
-  const [resolvedCount, setResolvedCount] = useState(0);
-
-  // Entering from a specific card (the rail's Questions section) starts on
-  // THAT session's question; answering then walks the rest of the queue.
-  // Only a fallback: the moment the user answers or skips, anchorKey owns
-  // the position, so a resolved entry question can't drag us back to it.
-  const anchorIdx = anchorKey
-    ? queue.findIndex((i) => i.key === anchorKey)
-    : initialKey && queue.some((i) => i.key === initialKey)
-      ? queue.findIndex((i) => i.key === initialKey)
-      : initialConversationId
-        ? queue.findIndex((i) => i.conversationId === initialConversationId)
-        : -1;
-  const position = anchorIdx >= 0 ? anchorIdx : 0;
-  const current = queue[position];
-
-  // Called with the key of an item that is LEAVING (answered/dismissed/evicted):
-  // re-anchor on whatever follows it, before the store removal re-renders us.
-  const advance = useCallback(
-    (leavingKey: string) => {
-      setResolvedCount((n) => n + 1);
-      const i = queue.findIndex((it) => it.key === leavingKey);
-      const next =
-        queue.find((it, j) => j > i && it.key !== leavingKey) ?? null;
-      setAnchorKey(next?.key ?? null);
-    },
-    [queue],
-  );
-
-  const onSkip = useCallback(() => {
-    if (queue.length === 0) return;
-    setAnchorKey(queue[(position + 1) % queue.length]?.key ?? null);
-  }, [queue, position]);
-
-  const onPrev = useCallback(() => {
-    if (queue.length === 0) return;
-    setAnchorKey(
-      queue[(position - 1 + queue.length) % queue.length]?.key ?? null,
-    );
-  }, [queue, position]);
-
-  const stepper = useMemo<DecisionStepper | null>(
-    () =>
-      current
-        ? {
-            position: position + 1,
-            total: queue.length,
-            onDone: () => advance(current.key),
-            onSkip,
-            onPrev,
-            onExit,
-            item: current,
-          }
-        : null,
-    [current, position, queue.length, advance, onSkip, onPrev, onExit],
-  );
+  const {
+    current,
+    position,
+    stepper,
+    resolvedCount: resolved,
+  } = useQueueStepper(queue, {
+    initialKey,
+    initialConversationId,
+    onExit,
+  });
 
   // Keep the rail's highlight on the question you are reading. Off the inbox
   // the rail highlights sidePanelSessionId (sessionFocusKind → "panel"), and
@@ -123,7 +74,7 @@ export function DecisionQueue({
   }, [currentId]);
 
   if (!current || !stepper)
-    return <QueueEmpty resolved={resolvedCount} onExit={onExit} />;
+    return <QueueEmpty resolved={resolved} onExit={onExit} />;
   // The decision answering or skipping lands on: its page loads ahead, so it shows at once.
   const next = queue.length > 1 ? queue[(position + 1) % queue.length] : null;
 

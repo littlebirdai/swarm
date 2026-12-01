@@ -10,6 +10,7 @@ export type ShortcutAction =
   | "session.jumpIdle"
   | "session.jumpPinned"
   | "session.jumpDecision"
+  | "inbox.triage"
   | "session.jumpDone"
   | "session.pin"
   | "session.markUnread"
@@ -217,6 +218,13 @@ export const SHORTCUTS: ShortcutDef[] = [
     action: "session.jumpDecision",
     skipInputCheck: true,
     description: "Jump to the top decision",
+  },
+  {
+    key: "alt+shift+t",
+    mac: "ctrl+shift+t",
+    action: "inbox.triage",
+    skipInputCheck: true,
+    description: "Triage waiting cards one at a time",
   },
   {
     key: "ctrl+shift+o",

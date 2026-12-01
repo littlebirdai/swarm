@@ -46,6 +46,8 @@ import { agentStatusAt } from "./liveness";
 
 export type QueueItemSource = "decide" | "ask" | "permission";
 
+export const TRIAGE_HREF = "/decisions?mode=step";
+
 export type QueueItem = {
   key: string;
   source: QueueItemSource;
@@ -192,7 +194,8 @@ export function routeQueueKey(
   // Dismiss = "I am not going to answer this": the card leaves the queue for
   // good (a `cast decide` row resolves as dismissed), the session is not told.
   if (e.key === "x" || e.key === "X") return { kind: "dismiss" };
-  if (e.key === "t" || e.key === "T") return { kind: "open-free-text" };
+  if (e.key === "r" || e.key === "R" || e.key === "t" || e.key === "T")
+    return { kind: "open-free-text" };
   // Pass = "someone else should answer this": a teammate or a role.
   if (e.key === "p" || e.key === "P") return { kind: "pass" };
   // Up moves into the thread, down brings the question back. Escape leaves the

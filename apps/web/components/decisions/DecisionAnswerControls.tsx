@@ -219,7 +219,10 @@ function GenericAnswerControls({
         submit();
         return;
       }
-      if ((e.key === "t" || e.key === "T") && kind === "single") {
+      if (
+        (e.key === "r" || e.key === "R" || e.key === "t" || e.key === "T") &&
+        kind === "single"
+      ) {
         e.preventDefault();
         e.stopImmediatePropagation();
         setOtherOpen(true);
