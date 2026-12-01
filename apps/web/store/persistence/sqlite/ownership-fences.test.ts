@@ -448,3 +448,111 @@ test("a follower reports refill when the host replaces an unreadable file with n
     },
   ]);
 });
+
+test.each([
+  { kind: "reset", fault: "listing" },
+  { kind: "reset", fault: "quota" },
+  { kind: "reset", fault: "missing OPFS" },
+  { kind: "signOut", fault: "listing" },
+] as const)(
+  "post-commit $kind resolves the new principal after $fault fails",
+  async ({ kind, fault }) => {
+    const clears: boolean[] = [];
+    const states: string[] = [];
+    const commits: string[] = [];
+    const client = h.join("window", {
+      onAccountClear: (keep) => clears.push(keep),
+      onStateChange: ({ kind }) => states.push(kind),
+      onPurgeCommitted: ({ kind }) => commits.push(kind),
+      ...(fault !== "listing"
+        ? {
+            prepareReset: async () => ({
+              capture,
+              convexCollections: [],
+              protectedRows: [],
+            }),
+          }
+        : {}),
+    });
+    await client.ensureActiveEpoch();
+    await until(() => client.holdsLock());
+    if (kind === "signOut") h.setToken({ state: "absent", principal: null });
+    const committed = {
+      principal: kind === "reset" ? "A" : null,
+      accountEpoch: 2,
+    };
+    const changePrincipal = () => {
+      expect(h.owned()).toEqual(committed);
+      expect(client.snapshot()).toMatchObject({
+        kind: "purging",
+        phase: "locked",
+      });
+      h.setToken(
+        { state: "named", principal: "B" },
+        "tokenChanged",
+        kind === "reset" ? "sibling" : "own",
+      );
+    };
+    if (fault === "listing") {
+      h.hooks.beforeList = async () => {
+        h.hooks.beforeList = undefined;
+        changePrincipal();
+        throw new Error("Directory listing failed");
+      };
+    } else {
+      h.hooks.beforeCopy = async () => {
+        changePrincipal();
+        throw new DOMException(
+          "Preparing the copy failed",
+          fault === "quota" ? "QuotaExceededError" : "SecurityError",
+        );
+      };
+    }
+    states.length = 0;
+    await client.purge({ kind, principal: committed.principal });
+    expect(states).toContain("ownerRead");
+    expect(states).not.toContain("memoryOnly");
+    await until(() => client.holdsLock());
+    expect(commits).toEqual([kind]);
+    expect(h.owned()).toEqual({ principal: "B", accountEpoch: 3 });
+    expect(client.snapshot()).toMatchObject({
+      attachedAccount: { principal: "B", accountEpoch: 3 },
+      clearPending: false,
+    });
+    expect(clears).toEqual([kind === "reset", false]);
+    h.epochChanged(client.activeEpoch()!);
+    expect(clears).toEqual([kind === "reset", false]);
+  },
+);
+
+test.each(["resume", "storage"] as const)(
+  "a newer-schema reset clears an older tab's memory once on %s",
+  async (notice) => {
+    const initial = { ...epoch(), schemaVersion: 117 };
+    h.seed({ principal: "A", accountEpoch: 1 }, initial);
+    const clears: boolean[] = [];
+    const client = h.join("window", {
+      onAccountClear: (keep) => clears.push(keep),
+    });
+    await client.ensureActiveEpoch();
+    expect(client.snapshot()).toMatchObject({
+      kind: "memoryOnly",
+      reason: "schemaNewer",
+      attachedAccount: initial,
+    });
+    const reset = { ...initial, accountEpoch: 2 };
+    h.seed({ principal: "A", accountEpoch: 2 }, reset);
+    if (notice === "storage") h.epochChanged(reset);
+    else client.resume();
+    expect(client.snapshot().kind).toBe("ownerRead");
+    await until(() => client.snapshot().kind === "memoryOnly");
+    expect(client.snapshot()).toMatchObject({
+      reason: "schemaNewer",
+      attachedAccount: reset,
+    });
+    expect(h.published()).toEqual(reset);
+    expect(h.files.size).toBe(0);
+    client.resume();
+    expect(clears).toEqual([true]);
+  },
+);

@@ -101,6 +101,8 @@ export function purgeExit(
       ? token.state
       : null;
   const hold = Boolean(held && (!waiting || !permitsPurge(waiting, held)));
+  if (!hold && !waiting && committed && committed.principal !== token.principal)
+    return { result: "reboot" as const, retry: false };
   const retry =
     !committed &&
     error instanceof OwnershipError &&

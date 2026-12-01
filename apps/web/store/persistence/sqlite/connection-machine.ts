@@ -288,8 +288,8 @@ export function transitionConnection(
         return state;
       if (state.kind === "memoryOnly") {
         if (state.reason === "panelNoOwner") return move({ kind: "ownerRead" });
-        return event.epoch.schemaVersion === event.schemaVersion &&
-          event.epoch.accountEpoch > (state.attachedAccount?.accountEpoch ?? 0)
+        return event.epoch.accountEpoch >
+          (state.attachedAccount?.accountEpoch ?? 0)
           ? move({ kind: "ownerRead" }, state.attachedAccount, 0, true)
           : state;
       }
