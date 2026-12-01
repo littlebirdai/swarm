@@ -6,6 +6,7 @@ export type WriteBuffer = {
   current(principal: string): PendingWriteBatch | null;
   ensure(principal: string): PendingWriteBatch;
   take(): PendingWriteBatch | null;
+  requeue(failed: PendingWriteBatch): void;
   clear(): void;
   followEpoch(epoch: CacheEpoch | null): void;
   purge(): void;
@@ -42,6 +43,29 @@ export function createWriteBuffer(activeKey: () => string | null): WriteBuffer {
       const taken = batch;
       batch = null;
       return taken;
+    },
+    requeue(failed) {
+      if (
+        failed.scope !== scope ||
+        (batch && batch.accountKey !== failed.accountKey)
+      )
+        return;
+      if (!batch) {
+        batch = failed;
+        return;
+      }
+      batch.patches = [...failed.patches, ...batch.patches];
+      batch.state = { ...failed.state, ...batch.state };
+      for (const [key, ids] of failed.evictions)
+        batch.evictions.set(
+          key,
+          new Set([...ids, ...(batch.evictions.get(key) ?? [])]),
+        );
+      for (const [id, value] of failed.conversations)
+        batch.conversations.set(id, {
+          ...value,
+          ...batch.conversations.get(id),
+        });
     },
     clear() {
       batch = null;

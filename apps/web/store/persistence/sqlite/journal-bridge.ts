@@ -1,3 +1,6 @@
+import type { CacheOwnerJournal, OwnerRecord } from "./epoch-ownership";
+import { createOwnerJournal } from "./owner-journal";
+import { COMPOSER_RETRY_PREFIX } from "../schema";
 import type { Patch } from "mutative";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
@@ -27,6 +30,7 @@ export type JournalBridge = Pick<
   | "outboxAccountId"
   | "persistPendingMessageChanges"
 > & {
+  owner: CacheOwnerJournal;
   loadJournalKeys(
     keys: readonly string[] | undefined,
     context: Record<string, unknown>,
@@ -47,6 +51,54 @@ async function ownerStampMatches(principal: string): Promise<boolean> {
 
 export function createIdbJournalBridge(): JournalBridge {
   return {
+    owner: createOwnerJournal({
+      async open() {
+        await db.open();
+        return db.backendDB();
+      },
+      ownerStore: "meta",
+      readOwnerKey: "cacheOwner",
+      decodeOwner(value) {
+        const row = (value as { value?: Partial<OwnerRecord> } | undefined)
+          ?.value;
+        if (
+          !row ||
+          typeof row.accountEpoch !== "number" ||
+          (typeof row.principal !== "string" && row.principal !== null)
+        )
+          return null;
+        return { principal: row.principal, accountEpoch: row.accountEpoch };
+      },
+      encodeOwner: (value) => ({ key: "cacheOwner", value }),
+      journalStores: {
+        dispatchOutbox(value, key) {
+          return {
+            key,
+            accountId: (value as { accountId?: string }).accountId ?? null,
+          };
+        },
+        pendingEntries(value, key, previousOwner) {
+          return {
+            key,
+            accountId:
+              (value as { accountId?: string }).accountId ??
+              previousOwner?.principal ??
+              null,
+          };
+        },
+        meta(_value, key) {
+          const name = String(key);
+          return name.startsWith(COMPOSER_RETRY_PREFIX)
+            ? {
+                key,
+                accountId:
+                  name.slice(COMPOSER_RETRY_PREFIX.length).split(":")[0] ??
+                  null,
+              }
+            : null;
+        },
+      },
+    }),
     enqueueDispatch,
     removeDispatch,
     loadOutbox,

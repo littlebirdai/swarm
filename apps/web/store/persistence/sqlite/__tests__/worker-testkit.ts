@@ -1,7 +1,10 @@
+import type { OwnerRecord } from "../epoch-ownership";
+import { prepareCopiedDatabase, UnreadableCopy } from "../opfs-copy";
+import type { SqliteOwnerCommand } from "../protocol";
 import { Database } from "bun:sqlite";
 import type { AuthTokenState } from "@platform/auth/web";
 import type { Patch } from "mutative";
-import { mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { JournalBridge } from "../journal-bridge";
 import {
@@ -137,9 +140,31 @@ export function createFakeJournal(): JournalBridge & {
   outbox: any[];
   pending: Record<string, any>;
 } {
+  let owner: OwnerRecord | null = null;
   const outbox: any[] = [];
   const pending: Record<string, any> = {};
   return {
+    owner: {
+      async read(signal) {
+        signal.throwIfAborted();
+        return owner;
+      },
+      async update(signal, decide) {
+        signal.throwIfAborted();
+        const mutation = decide(owner);
+        if (!mutation) return owner;
+        const keep = mutation.record.principal;
+        if (mutation.removeOtherAccounts) {
+          for (let i = outbox.length - 1; i >= 0; i--)
+            if (outbox[i]?.accountId !== keep || keep === null)
+              outbox.splice(i, 1);
+          if (owner?.principal !== keep || keep === null)
+            for (const key of Object.keys(pending)) delete pending[key];
+        }
+        owner = mutation.record;
+        return owner;
+      },
+    },
     outbox,
     pending,
     enqueueDispatch: async (entry) => {
@@ -275,7 +300,7 @@ export function createDiskWorkerSpawner(
     const handle: WorkerHandle = {
       postMessage(msg: unknown) {
         if (terminated) return;
-        const cmd = msg as { type?: string; epoch?: CacheEpoch };
+        const cmd = msg as SqliteOwnerCommand;
         if (cmd.type === "close") {
           if (host) void host.close();
           return;
@@ -287,6 +312,7 @@ export function createDiskWorkerSpawner(
           host = createSqliteWorkerHost({
             workerId,
             epoch,
+            unpublished: cmd.unpublished,
             channelTransport: workerTransport,
             openDatabase: async (_ep, onWriteError) => {
               if (opts?.failOpenError) {
@@ -297,12 +323,33 @@ export function createDiskWorkerSpawner(
                 throw new Error("Missing required OPFS APIs.");
               }
               mkdirSync(dbDir, { recursive: true });
+              if (cmd.copyFrom) {
+                const source = join(
+                  rootDir,
+                  epochDirectory(cmd.copyFrom).slice(1),
+                  "cache.sqlite3",
+                );
+                try {
+                  copyFileSync(source, file);
+                } catch (error) {
+                  throw new UnreadableCopy("SQLite source file missing", {
+                    cause: error,
+                  });
+                }
+              }
               const db = new Database(file);
               workerDb = db;
               openDbs.push(db);
               opts?.beforeOpen?.(db, epoch);
+              const driver = wrapBunSqliteDriver(
+                db,
+                onWriteError,
+                opts?.onRead,
+              );
+              if (cmd.copyFrom || cmd.reset)
+                prepareCopiedDatabase(driver, cmd.copyFrom, epoch, cmd.reset);
               return {
-                driver: wrapBunSqliteDriver(db, onWriteError, opts?.onRead),
+                driver,
                 close: () => {
                   try {
                     db.close();
@@ -366,4 +413,20 @@ export async function waitUntil(
     }
     await new Promise((r) => setTimeout(r, 5));
   }
+}
+
+export function diskEpochDirectories(rootDir: string) {
+  return {
+    async list() {
+      return readdirSync(rootDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name);
+    },
+    async remove(epoch: CacheEpoch) {
+      rmSync(join(rootDir, epochDirectory(epoch).slice(1)), {
+        recursive: true,
+        force: true,
+      });
+    },
+  };
 }

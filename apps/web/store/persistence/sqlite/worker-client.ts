@@ -1,11 +1,16 @@
-import type { AuthPrincipalTracker } from "@platform/auth/web";
 import { recordCacheEvent } from "../../cache-events";
 import {
   cacheEvictionsFor,
   withoutEvictionPatches,
 } from "../../cache-eviction";
 import { clearSnapshotDrops } from "../../idb-collection-diff";
-import { bindWindowFlush } from "../db";
+import {
+  bindCacheLifecycle,
+  browserCacheAuth,
+  browserEpochDirectories,
+  type BrowserCacheTracker,
+} from "./browser-transport";
+import type { EpochDirectories } from "./epoch-ownership";
 import { setHydrating as setPersistenceHydrating } from "../hydration";
 import type { CacheStorage, CachedConversation } from "../storage";
 import type { JournalBridge } from "./journal-bridge";
@@ -20,7 +25,6 @@ import {
   accountKeyOf,
   hydratedEpochAfterLoad,
   rotatedEpochToRetry,
-  sameAccountEpoch,
 } from "./hydrated-epoch";
 import { createWriteBuffer } from "./write-buffer";
 import {
@@ -57,10 +61,8 @@ import {
 } from "./client-machine";
 
 export type SqliteWorkerClientDeps = {
-  auth: Pick<
-    AuthPrincipalTracker,
-    "current" | "resolve" | "tokenState" | "epoch"
-  >;
+  auth: BrowserCacheTracker;
+  directories?: EpochDirectories | null;
   schemaVersion: number;
   epochStore: EpochStore;
   locks: LockAdapter | null;
@@ -83,7 +85,6 @@ export type SqliteWorkerCacheClient = CacheStorage & {
 };
 
 const BUFFER_FLUSH_MS = 250;
-const BEST_EFFORT_FLUSH_MS = 150;
 
 export function createSqliteWorkerClient(
   deps: SqliteWorkerClientDeps,
@@ -98,7 +99,6 @@ export function createSqliteWorkerClient(
     opfsSupported,
     journal,
     workerTimeoutMs = SQLITE_WORKER_TIMEOUT_MS,
-    drainTimeoutMs,
     now = () => Date.now(),
     createId = () => crypto.randomUUID(),
     onFallbackToMemory,
@@ -121,20 +121,15 @@ export function createSqliteWorkerClient(
   let flushPendingAfterWrite = false;
   let purgeCount = 0;
 
-  let clientState: ClientState = initialClientState(
-    opfsSupported() && Boolean(locks) && Boolean(channelTransport),
-  );
+  let clientState: ClientState = initialClientState(true);
   const dispatchClient = (event: ClientEvent) => {
     clientState = transitionClient(clientState, event);
   };
-  if (isClientMemoryFallback(clientState))
-    onFallbackToMemory?.("opfs-unsupported");
 
   const stillCurrent = (authEpoch: number, principal: string | null) =>
     !isClientClosed(clientState) &&
     authEpoch === auth.epoch() &&
     auth.current() === principal;
-
   const syncDocDetailWorkspacesFromShadow = () => {
     const shadow = lastPersistedRows.get("docDetails");
     if (!shadow) return;
@@ -159,7 +154,6 @@ export function createSqliteWorkerClient(
     buffer.clear();
     dispatchClient({ type: "buffer-cleared" });
   };
-
   const trackWrite = (promise: Promise<void>) => {
     inFlightWrites.add(promise);
     void promise.finally(() => inFlightWrites.delete(promise));
@@ -174,15 +168,11 @@ export function createSqliteWorkerClient(
           epoch.principal !== null &&
           epoch.principal === auth.current()))
     ) {
-      connection.handleEpochFailure(epoch, error.message);
+      connection.handleEpochFailure(epoch);
     }
   };
 
-  const rotateAfterLostWrite = (
-    epoch: CacheEpoch,
-    principal: string,
-    code: string,
-  ) => {
+  const rotateAfterLostWrite = (epoch: CacheEpoch, principal: string) => {
     const active = connection.activeEpoch();
     if (
       isClientClosed(clientState) ||
@@ -190,7 +180,7 @@ export function createSqliteWorkerClient(
       !sameEpoch(active, epoch)
     )
       return;
-    connection.handleEpochFailure(epoch, `flush-${code}`);
+    connection.handleEpochFailure(epoch);
   };
 
   const writeBatchToMemory = (batch: PendingWriteBatch) => {
@@ -204,7 +194,7 @@ export function createSqliteWorkerClient(
     replayBatchToMemory(memory, batch);
   };
 
-  const flushBatchNow = (closingEpoch?: CacheEpoch): Promise<void> => {
+  const flushBatchNow = async (closingEpoch?: CacheEpoch): Promise<void> => {
     if (flushTimer) {
       clearTimeout(flushTimer);
       flushTimer = null;
@@ -223,14 +213,10 @@ export function createSqliteWorkerClient(
       flushPendingAfterWrite = true;
       return activeWrite.then(() => flushBatchNow());
     }
-    const epoch = closingEpoch ?? connection.ensureActiveEpoch(principal, true);
+    const epoch = closingEpoch ?? (await connection.ensureActiveEpoch());
+    if (!epoch || auth.current() !== principal) return;
     const batch = buffer.take();
     if (!batch || batch.principal !== principal) {
-      dispatchClient({ type: "buffer-cleared" });
-      return Promise.resolve();
-    }
-    if (!epoch) {
-      if (isClientMemoryFallback(clientState)) writeBatchToMemory(batch);
       dispatchClient({ type: "buffer-cleared" });
       return Promise.resolve();
     }
@@ -258,15 +244,14 @@ export function createSqliteWorkerClient(
       })
       .catch((error) => {
         if (sameEpoch(connection.activeEpoch(), epoch)) resetShadowState();
-        if (isClientMemoryFallback(clientState)) {
-          writeBatchToMemory(batch);
-          return;
-        }
+        if (isClientMemoryFallback(clientState)) return;
+        if (auth.current() === principal && buffer.holds(batch))
+          buffer.requeue(batch);
         if (
           error instanceof WorkerRpcError &&
           (error.code === "closed" || error.code === "timeout")
         ) {
-          rotateAfterLostWrite(epoch, principal, error.code);
+          rotateAfterLostWrite(epoch, principal);
           return;
         }
         handleWorkerError(epoch, error);
@@ -292,45 +277,57 @@ export function createSqliteWorkerClient(
     return promise;
   };
 
+  const cacheAuth = browserCacheAuth(auth);
   const connection = createWorkerConnection({
     clientId: createId(),
-    auth,
+    auth: cacheAuth,
     schemaVersion,
-    epochStore: isClientMemoryFallback(clientState)
-      ? { read: () => epochStore.read(), write: (e) => epochStore.write(e) }
-      : epochStore,
+    epochStore,
     locks,
     channelTransport,
     spawnWorker,
     workerTimeoutMs,
-    drainTimeoutMs,
     now,
-    createId,
-    onOpfsMissing: (reason) => {
-      if (!isClientMemoryFallback(clientState)) {
-        dispatchClient({ type: "enter-memory-fallback", reason });
-        onFallbackToMemory?.(reason);
+    journal: journal.owner,
+    directories: opfsSupported()
+      ? (deps.directories ?? browserEpochDirectories())
+      : null,
+    onStateChange(state) {
+      if (state.kind === "memoryOnly") {
+        if (isClientMemoryFallback(clientState)) return;
+        dispatchClient({ type: "enter-memory-fallback", reason: state.reason });
+        onFallbackToMemory?.(state.reason);
+        if (activeFlushBatch) writeBatchToMemory(activeFlushBatch);
+        const buffered = buffer.take();
+        if (buffered) writeBatchToMemory(buffered);
+      } else if (
+        state.kind === "ready" &&
+        isClientMemoryFallback(clientState)
+      ) {
+        dispatchClient({ type: "recover-sqlite" });
       }
-      const inFlight = activeFlushBatch;
-      activeFlushBatch = null;
-      if (inFlight) writeBatchToMemory(inFlight);
-      const buffered = buffer.take();
-      if (buffered) writeBatchToMemory(buffered);
     },
-    onSqliteRecovered: () => {
-      dispatchClient({ type: "recover-sqlite" });
-    },
-    onEpochChange: (epoch) => {
+    onAccountClear() {
+      clearPendingBatch();
+      buffer.purge();
       resetShadowState();
-      if (hydratedEpoch && epoch && !sameAccountEpoch(hydratedEpoch, epoch))
-        hydratedEpoch = null;
+      hydratedEpoch = null;
+      void memory.purgeLocalCache();
+    },
+    onAttachment(change, epoch) {
+      resetShadowState();
+      hydratedEpoch =
+        change === "copied" && hydratedEpoch
+          ? epoch
+          : change === "same"
+            ? hydratedEpoch
+            : null;
       buffer.followEpoch(epoch);
+      if (epoch.principal && buffer.current(epoch.principal)) scheduleFlush();
     },
-    onBeforeClose: (epoch) => {
-      void flushBatchNow(epoch);
-    },
+    flushBeforeDetach: () =>
+      flushBatchNow(connection.activeEpoch() ?? undefined),
   });
-
   const requests = createEpochRequests({
     connection,
     auth,
@@ -346,14 +343,10 @@ export function createSqliteWorkerClient(
     }
   };
 
-  const unbindWindowFlush = bindWindowFlush(() => {
-    if (isClientClosed(clientState)) return;
-    const promise = flushBatchNow();
-    void Promise.race([
-      promise,
-      new Promise<void>((resolve) => setTimeout(resolve, BEST_EFFORT_FLUSH_MS)),
-    ]);
-  });
+  const unbindWindowFlush =
+    typeof window === "undefined"
+      ? () => {}
+      : bindCacheLifecycle(connection, cacheAuth);
 
   return {
     enqueueDispatch: journal.enqueueDispatch,
@@ -393,12 +386,12 @@ export function createSqliteWorkerClient(
       }
 
       if (principal === null) {
-        connection.ensureActiveEpoch(null, false);
+        await connection.ensureActiveEpoch();
         await journal.loadJournalKeys(keys, context, null);
         return null;
       }
 
-      const epoch = connection.ensureActiveEpoch(principal, true);
+      const epoch = await connection.ensureActiveEpoch();
       const [journalResult, pendingArchives] = await Promise.all([
         journal.loadJournalKeys(keys, context, principal),
         wantsPendingArchives ? findPendingArchives(journal, principal) : null,
@@ -543,7 +536,7 @@ export function createSqliteWorkerClient(
         return stillCurrent(authEpoch, principal) ? result : null;
       }
       if (principal === null) {
-        connection.ensureActiveEpoch(null, false);
+        await connection.ensureActiveEpoch();
         return null;
       }
 
@@ -561,7 +554,7 @@ export function createSqliteWorkerClient(
         } satisfies CachedConversation;
       }
 
-      const epoch = connection.ensureActiveEpoch(principal, true);
+      const epoch = await connection.ensureActiveEpoch();
       if (!epoch) return null;
       try {
         const result = await requests.send(
@@ -647,7 +640,7 @@ export function createSqliteWorkerClient(
       if (isClientMemoryFallback(clientState)) {
         return memory.deleteInvalidatedDocDetails?.(confirmed, current) ?? [];
       }
-      const epoch = connection.ensureActiveEpoch(owner, true);
+      const epoch = await connection.ensureActiveEpoch();
       if (!epoch) return [];
       let releaseActive!: () => void;
       const writeSlot = new Promise<void>((resolve) => {
@@ -680,7 +673,7 @@ export function createSqliteWorkerClient(
           error instanceof WorkerRpcError &&
           (error.code === "closed" || error.code === "timeout")
         ) {
-          rotateAfterLostWrite(epoch, owner, error.code);
+          rotateAfterLostWrite(epoch, owner);
           return [];
         }
         handleWorkerError(epoch, error);
@@ -701,10 +694,10 @@ export function createSqliteWorkerClient(
         return stillCurrent(authEpoch, principal) ? refs : [];
       }
       if (principal === null) {
-        connection.ensureActiveEpoch(null, false);
+        await connection.ensureActiveEpoch();
         return [];
       }
-      const epoch = connection.ensureActiveEpoch(principal, true);
+      const epoch = await connection.ensureActiveEpoch();
       if (!epoch) return [];
       try {
         const refs = await requests.send(
@@ -777,8 +770,16 @@ export function createSqliteWorkerClient(
       resetShadowState();
       hydratedEpoch = null;
       await memory.purgeLocalCache(options);
-      connection.rotateForPurge(keep);
-      await journal.purgeJournal(keep);
+      const principal = auth.current();
+      await connection.purge({
+        kind:
+          principal === null
+            ? "signOut"
+            : options?.reason === "left-account"
+              ? "switch"
+              : "reset",
+        principal,
+      });
     },
 
     close() {

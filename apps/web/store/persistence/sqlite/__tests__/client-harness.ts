@@ -10,6 +10,7 @@ import {
   createFakeJournal,
   createFakeLockAdapter,
   createTestAuth,
+  diskEpochDirectories,
 } from "./worker-testkit";
 
 const tempDirs: string[] = [];
@@ -128,6 +129,7 @@ export function clientOptions(
     locks: createFakeLockAdapter(),
     channelTransport,
     spawnWorker: createDiskWorkerSpawner(dir, channelTransport).spawner,
+    directories: diskEpochDirectories(dir),
     opfsSupported: () => true,
     journal: createFakeJournal(),
     workerTimeoutMs: 2000,
