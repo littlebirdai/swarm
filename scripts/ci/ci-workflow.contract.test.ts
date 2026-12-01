@@ -402,7 +402,7 @@ describe("matrices", () => {
         "e2e",
       ],
     },
-    "test-models": { shard: [1, 2, 3, 4] },
+    "test-models": { shard: [1, 2, 3, 4, 5, 6] },
     "computer-macos": { shard: [1, 2, 3] },
   };
   const STEPS: Record<string, Array<[string | undefined, string]>> = {
