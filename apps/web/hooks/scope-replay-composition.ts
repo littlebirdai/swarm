@@ -4,6 +4,7 @@ import { planCargoApply } from "../lib/syncLogCargo";
 import type { createScopeLogFreshness } from "../store/scope-log-freshness";
 import {
   missingScopeRows,
+  scopeRowsByCollection,
   rowScopes,
   scopeLogIdentity,
   scopeRowKey,
@@ -143,7 +144,7 @@ async function readRows(
   signal: AbortSignal,
   held: HeldScopeRows,
 ): Promise<ScopeRowChange[]> {
-  const byCollection = Map.groupBy(changes, (row) => row.collection);
+  const byCollection = scopeRowsByCollection(changes);
   const found: ScopeRowChange[] = [];
   for (const [collection, targets] of byCollection) {
     const ids = targets.map(({ id }) => id);

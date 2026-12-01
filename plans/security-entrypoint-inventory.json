@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T10:15:59.219Z",
+    "generatedAt": "2026-12-01T11:39:23.132Z",
     "files": 1086,
     "functions": 3273,
     "public": 1900,
@@ -72766,7 +72766,10 @@
         "apps/server/convex/interest-scopes.access.test.ts",
         "apps/server/convex/simBackend.test.ts",
         "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
-        "apps/web/lib/__tests__/analytics-config.test.ts"
+        "apps/web/hooks/__tests__/scope-subscriptions-lifecycle.mount.test.tsx",
+        "apps/web/hooks/__tests__/scope-subscriptions.mount.test.tsx",
+        "apps/web/lib/__tests__/analytics-config.test.ts",
+        "apps/web/store/__tests__/scope-floor-and-guards.test.ts"
       ],
       "routes": [],
       "line": 12
@@ -72803,7 +72806,11 @@
         "apps/server/convex/interest-scopes.access.test.ts",
         "apps/server/convex/simBackend.test.ts",
         "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
-        "apps/web/lib/__tests__/analytics-config.test.ts"
+        "apps/web/hooks/__tests__/scope-subscriptions-lifecycle.mount.test.tsx",
+        "apps/web/hooks/__tests__/scope-subscriptions.mount.test.tsx",
+        "apps/web/hooks/scope-replay.test.ts",
+        "apps/web/lib/__tests__/analytics-config.test.ts",
+        "apps/web/store/__tests__/scope-floor-and-guards.test.ts"
       ],
       "routes": [],
       "line": 35
@@ -72833,7 +72840,12 @@
       "testedBy": [
         "apps/server/convex/interest-scope-conformance.test.ts",
         "apps/server/convex/interest-scope-server.test.ts",
-        "apps/server/convex/interest-scope-sync.trace.test.ts"
+        "apps/server/convex/interest-scope-sync.trace.test.ts",
+        "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
+        "apps/web/hooks/scope-replay.test.ts",
+        "apps/web/lib/__tests__/analytics-config.test.ts",
+        "apps/web/store/__tests__/scope-floor-and-guards.test.ts",
+        "apps/web/store/__tests__/syncLogClient.test.ts"
       ],
       "routes": [],
       "line": 75
@@ -72863,7 +72875,12 @@
       "testedBy": [
         "apps/server/convex/interest-scope-conformance.test.ts",
         "apps/server/convex/interest-scope-server.test.ts",
-        "apps/server/convex/interest-scope-sync.trace.test.ts"
+        "apps/server/convex/interest-scope-sync.trace.test.ts",
+        "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
+        "apps/web/hooks/scope-replay.test.ts",
+        "apps/web/lib/__tests__/analytics-config.test.ts",
+        "apps/web/store/__tests__/scope-floor-and-guards.test.ts",
+        "apps/web/store/__tests__/syncLogClient.test.ts"
       ],
       "routes": [],
       "line": 70
@@ -74648,7 +74665,8 @@
         "apps/server/convex/interest-scope-server.test.ts",
         "apps/server/convex/interest-scope-sync.trace.test.ts",
         "apps/server/convex/interest-scopes.access.test.ts",
-        "apps/server/convex/task-comments-by-ids.test.ts"
+        "apps/server/convex/task-comments-by-ids.test.ts",
+        "apps/web/hooks/__tests__/scope-subscriptions.mount.test.tsx"
       ],
       "routes": [],
       "line": 298
@@ -74688,7 +74706,8 @@
         "apps/server/convex/tasks.graph.test.ts",
         "apps/web/app/projects/[id]/ProjectHeader.mount.test.tsx",
         "apps/web/components/line/settings/__tests__/LineSettingsPage.mount.test.tsx",
-        "apps/web/components/org/scope/ScopePage.mount.test.tsx"
+        "apps/web/components/org/scope/ScopePage.mount.test.tsx",
+        "apps/web/hooks/__tests__/scope-subscriptions.mount.test.tsx"
       ],
       "routes": [],
       "line": 27

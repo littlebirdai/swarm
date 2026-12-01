@@ -3,7 +3,11 @@ import {
   scopeRemovalCollections,
 } from "../scope-removals";
 import { decodeOutboxRow } from "./outbox-row";
-import { scopeCollections, type HeldScopeRows } from "../scope-replay-rows";
+import {
+  scopeCollections,
+  scopeRowsByCollection,
+  type HeldScopeRows,
+} from "../scope-replay-rows";
 import { authPrincipal } from "../../lib/authPrincipal";
 import {
   decodeScopeRecords,
@@ -117,7 +121,7 @@ export async function writeScopeCommit(
         removeDiskScopeRows(commit, disk),
         protectedRows,
       );
-      const grouped = Map.groupBy(result.rows, (row) => row.collection);
+      const grouped = scopeRowsByCollection(result.rows);
       for (const [key, changes] of grouped) {
         const table = tables.get(key)!;
         const writes = changes.flatMap(({ row }) => (row ? [row] : []));

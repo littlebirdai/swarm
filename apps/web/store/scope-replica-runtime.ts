@@ -10,6 +10,7 @@ import {
 import { createScopeLogFreshness } from "./scope-log-freshness";
 import {
   scopeRowKey,
+  scopeRowsByCollection,
   type HeldScopeRows,
   type ScopeRowChange,
 } from "./scope-replay-rows";
@@ -61,9 +62,8 @@ type ScopeReplicaPorts = {
 };
 
 function scopeRemovedUpdates(commit: ScopeDiskCommit): ReplicationUpdate[] {
-  const removals = Map.groupBy(
+  const removals = scopeRowsByCollection(
     commit.rows.filter((row) => row.row === null),
-    (row) => row.collection,
   );
   return [...removals].map(([key, rows]) => ({
     key,

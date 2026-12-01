@@ -758,9 +758,9 @@ test("a machine-only fallback settles the optimistic owner through its durable r
   expect(store.getState().sessions[conversation].owner_device_id).toBe(
     pick.owner_device_id,
   );
-  store
-    .getState()
-    .applyReplicatedScopeCursors({ [scope]: { position: nextFrom, v: 1 } });
+  store.getState().applyReplicatedScopeCursors({
+    [scope]: { position: requireFixture(nextFrom, "range cursor"), v: 1 },
+  });
   settleDeliveryReceipts(store.getState(), deliveries);
   expect(store.getState().pending[field]).toBeUndefined();
   expect(store.getState().sessions[conversation].owner_device_id).toBe(

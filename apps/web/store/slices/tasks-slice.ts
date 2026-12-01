@@ -316,7 +316,13 @@ function taskWriteTargets(
       .filter((entry) => entry._id.startsWith(prefix))
       .map((entry) => entry.row),
   ];
-  const byParent = Map.groupBy(tasks, (row) => row.parent_id);
+  const byParent = new Map<string, typeof tasks>();
+  for (const row of tasks) {
+    if (typeof row.parent_id !== "string") continue;
+    const siblings = byParent.get(row.parent_id);
+    if (siblings) siblings.push(row);
+    else byParent.set(row.parent_id, [row]);
+  }
   for (const parent of taskKeys) {
     for (const child of byParent.get(parent.slice(6)) ?? []) {
       const childKey = `tasks:${child._id}`;

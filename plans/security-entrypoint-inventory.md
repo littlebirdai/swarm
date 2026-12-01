@@ -1,10 +1,10 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T10:15:59.219Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T11:39:23.132Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T10:15:59.219Z |
+| generatedAt | 2026-12-01T11:39:23.132Z |
 | files | 1086 |
 | functions | 3273 |
 | public | 1900 |

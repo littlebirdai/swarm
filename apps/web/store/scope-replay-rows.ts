@@ -83,6 +83,18 @@ export type HeldScopeRows = {
   messages?: Record<string, unknown>;
 } & Partial<Record<ScopeCollection, Record<string, ScopeRow>>>;
 
+export function scopeRowsByCollection<Row extends { collection: string }>(
+  rows: Iterable<Row>,
+): Map<Row["collection"], Row[]> {
+  const groups = new Map<Row["collection"], Row[]>();
+  for (const row of rows) {
+    const group = groups.get(row.collection);
+    if (group) group.push(row);
+    else groups.set(row.collection, [row]);
+  }
+  return groups;
+}
+
 export function scopeRowKey(change: {
   collection: string;
   id: string;

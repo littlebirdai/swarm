@@ -15,7 +15,11 @@ import {
 } from "@platform/engine";
 import { initialScope, isSubscribed } from "./scope-sync-state";
 import { scopeProtectedKeys, scopeRemovalRows } from "./scope-removals";
-import { scopeCollections, type HeldScopeRows } from "./scope-replay-rows";
+import {
+  scopeCollections,
+  scopeRowsByCollection,
+  type HeldScopeRows,
+} from "./scope-replay-rows";
 import {
   mergeScopeRecords,
   splitProtectedRemovals,
@@ -65,10 +69,7 @@ export function applyScopeReplay(
           delete state.feedConversations[key];
     }
   }
-  for (const [collection, rows] of Map.groupBy(
-    changes.rows,
-    (row) => row.collection,
-  )) {
+  for (const [collection, rows] of scopeRowsByCollection(changes.rows)) {
     const upserts = rows.flatMap(({ row }) => (row === null ? [] : [row]));
     if (upserts.length && applyRows) {
       applyRows(collection, upserts);
