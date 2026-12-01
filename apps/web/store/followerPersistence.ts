@@ -14,7 +14,6 @@ import {
 } from "./persistence/sqlite/protected-rows";
 
 type CollectionState = Record<string, Record<string, unknown> | undefined>;
-const noJournalRows = new Set<string>();
 let replicated = false;
 
 export function withReplicatedApply<T>(apply: () => T): T {
@@ -31,13 +30,13 @@ export function followerPersistencePatches(
   patches: Patch[],
   state: object = {},
   remembered: Set<string> = new Set(),
-  durable: ReadonlySet<string> = noJournalRows,
+  durable?: ReadonlySet<string>,
   unresolved?: Patch[],
 ): Patch[] {
   if (replicated) return [];
   const data = state as CollectionState;
   const journal = new Set([
-    ...durable,
+    ...(durable ?? []),
     ...Object.entries(data.pending ?? {}).map(([key, value]) =>
       pendingRowKey(key, (value as { type?: string } | undefined)?.type),
     ),
@@ -103,7 +102,7 @@ export function createFollowerPersistenceWriter(getState: () => object) {
       patches,
       state,
       remembered,
-      noJournalRows,
+      undefined,
       principal ? unresolved : undefined,
     );
     const immediate = local.length
