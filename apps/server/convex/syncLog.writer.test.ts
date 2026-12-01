@@ -6,7 +6,7 @@ import {
   buildCargo,
   isChurnOnlyPatch,
   makeSyncAckCollector,
-  teamScopeKey,
+  dirScopeKey,
   userScopeKey,
 } from "./lib/sync-log.state";
 import { rollUpUsage } from "./messages";
@@ -14,8 +14,8 @@ import { rollUpUsage } from "./messages";
 import { withSyncStore } from "../test-helpers/syncLog.testkit";
 import type { Id } from "./_generated/dataModel";
 
-describe("makeChangeTrackedDb — dual emission through the interceptor", () => {
-  test("tracked insert dual-writes change_log and the sync log with a collected position", async () => {
+describe("makeChangeTrackedDb — scoped emission through the interceptor", () => {
+  test("tracked insert emits scoped actions and collects their positions", async () => {
     await withSyncStore(async ({ db, actions, users, teams, rowsFor }) => {
       const collector = makeSyncAckCollector();
       const tdb = makeChangeTrackedDb(db, collector);
@@ -26,16 +26,13 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
       expect(
         (await actions(userScopeKey(users.one))).map((r) => r.entity_id),
       ).toEqual([String(id)]);
-      expect(
-        (await actions(teamScopeKey(teams.shared))).map((r) => r.entity_id),
-      ).toEqual([String(id)]);
-      const dirScope = `dir:${teams.shared}`;
+      const dirScope = dirScopeKey(teams.shared);
       expect((await actions(dirScope)).map((r) => r.entity_id)).toEqual([
         String(id),
       ]);
+      expect(await actions(`team:${teams.shared}`)).toEqual([]);
       expect(collector.positions).toEqual([
         { scope_key: `user:${users.one}`, position: 1 },
-        { scope_key: `team:${teams.shared}`, position: 1 },
         { scope_key: dirScope, position: 1 },
       ]);
     });
@@ -57,38 +54,7 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
     });
   });
 
-  test("a stale routing-era upsert in a team scope the row no longer fans to is flipped to a delete on the next write", async () => {
-    await withSyncStore(async ({ db, actions, users, teams, rowsFor }) => {
-      const tdb = makeChangeTrackedDb(db, makeSyncAckCollector());
-      const id = await rowsFor(tdb).task(users.one, {
-        team_id: teams.routed,
-        workspace: `user:${users.one}`,
-        title: "t",
-      });
-      expect(await actions(teamScopeKey(teams.routed))).toHaveLength(0);
-      await db.insert("sync_actions", {
-        scope_key: `team:${teams.routed}`,
-        position: 1,
-        entity_type: "tasks",
-        entity_id: String(id),
-        op: "upsert",
-        ts: 1,
-      });
-      const tdb2 = makeChangeTrackedDb(db, makeSyncAckCollector());
-      await tdb2.patch(id, { title: "t2" });
-      const stale = await actions(teamScopeKey(teams.routed));
-      expect(stale).toHaveLength(1);
-      expect(stale[0].op).toBe("delete");
-      expect(stale[0].patch).toBeUndefined();
-      const tdb3 = makeChangeTrackedDb(db, makeSyncAckCollector());
-      await tdb3.patch(id, { title: "t3" });
-      expect(
-        (await actions(teamScopeKey(teams.routed))).map((r) => r.op),
-      ).toEqual(["delete"]);
-    });
-  });
-
-  test("a current team scope's upsert is never flipped", async () => {
+  test("a current dir scope's upsert is never flipped", async () => {
     await withSyncStore(async ({ db, actions, users, teams, rowsFor }) => {
       const tdb = makeChangeTrackedDb(db, makeSyncAckCollector());
       const id = await rowsFor(tdb).task(users.one, {
@@ -99,12 +65,12 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
       const tdb2 = makeChangeTrackedDb(db, makeSyncAckCollector());
       await tdb2.patch(id, { title: "t2" });
       expect(
-        (await actions(teamScopeKey(teams.routed))).map((r) => r.op),
+        (await actions(dirScopeKey(teams.routed))).map((r) => r.op),
       ).toEqual(["upsert"]);
     });
   });
 
-  test("patch that moves team emits revocation in the departed team scope", async () => {
+  test("patch that moves team emits revocation in the departed dir scope", async () => {
     await withSyncStore(async ({ db, actions, users, teams, rowsFor }) => {
       const tdb = makeChangeTrackedDb(db, makeSyncAckCollector());
       const id = await rowsFor(tdb).task(users.one, {
@@ -113,10 +79,10 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
       });
       const tdb2 = makeChangeTrackedDb(db, makeSyncAckCollector());
       await tdb2.patch(id, { team_id: teams.b, workspace: `team:${teams.b}` });
-      const departed = await actions(teamScopeKey(teams.a));
+      const departed = await actions(dirScopeKey(teams.a));
       expect(departed).toHaveLength(1);
       expect(departed[0].op).toBe("delete");
-      expect((await actions(teamScopeKey(teams.b))).map((r) => r.op)).toEqual([
+      expect((await actions(dirScopeKey(teams.b))).map((r) => r.op)).toEqual([
         "upsert",
       ]);
     });
@@ -181,7 +147,7 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
         ["delete"],
       );
       expect(
-        (await actions(teamScopeKey(teams.shared))).map((r) => r.op),
+        (await actions(dirScopeKey(teams.shared))).map((r) => r.op),
       ).toEqual(["delete"]);
     });
   });
@@ -204,7 +170,7 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
         ["scope", "scope_removed"],
       ]);
       expect(
-        (await actions(teamScopeKey(teams.shared))).map((r) => [
+        (await actions(dirScopeKey(teams.shared))).map((r) => [
           r.entity_type,
           r.entity_id,
           r.op,
@@ -213,12 +179,12 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
     });
   });
 
-  test("a member removal row never coalesces with the team's entity rows or a repeat", async () => {
+  test("a member removal row never coalesces with the dir's entity rows or a repeat", async () => {
     await withSyncStore(async ({ db, actions, users, teams }) => {
       await appendSyncAction(
         db,
         null,
-        `team:${teams.shared}`,
+        `dir:${teams.shared}`,
         "tasks",
         users.seven,
         "upsert",
@@ -226,7 +192,7 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
       await appendSyncAction(
         db,
         null,
-        `team:${teams.shared}`,
+        `dir:${teams.shared}`,
         "member",
         users.seven,
         "scope_removed",
@@ -234,13 +200,13 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
       await appendSyncAction(
         db,
         null,
-        `team:${teams.shared}`,
+        `dir:${teams.shared}`,
         "member",
         users.seven,
         "scope_removed",
       );
       expect(
-        (await actions(`team:${teams.shared}`)).map((r) => [
+        (await actions(`dir:${teams.shared}`)).map((r) => [
           r.entity_type,
           r.op,
         ]),
@@ -252,14 +218,15 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
     });
   });
 
-  test("conversations never emit into the team scope", async () => {
+  test("conversations never emit into the dir or team scope", async () => {
     await withSyncStore(async ({ db, actions, users, teams, rowsFor }) => {
       const tdb = makeChangeTrackedDb(db, makeSyncAckCollector());
       await rowsFor(tdb).conversation(users.one, {
         team_id: teams.shared,
         team_visibility: "full",
       });
-      expect(await actions(teamScopeKey(teams.shared))).toHaveLength(0);
+      expect(await actions(dirScopeKey(teams.shared))).toHaveLength(0);
+      expect(await actions(`team:${teams.shared}`)).toHaveLength(0);
       expect(await actions(userScopeKey(users.one))).toHaveLength(1);
     });
   });
@@ -402,17 +369,14 @@ describe("churn exemption (design D1)", () => {
 });
 
 describe("kill switch", () => {
-  test("SYNC_LOG_DISABLED=1 stops emission without touching change_log", async () => {
+  test("SYNC_LOG_DISABLED=1 stops scoped emission", async () => {
     const prev = process.env.SYNC_LOG_DISABLED;
     process.env.SYNC_LOG_DISABLED = "1";
     try {
       await withSyncStore(async ({ db, actions, rowsFor, users }) => {
         const tdb = makeChangeTrackedDb(db, makeSyncAckCollector());
-        const task = await rowsFor(tdb).task(users.one);
+        await rowsFor(tdb).task(users.one);
         expect(await actions()).toEqual([]);
-        expect(await db.query("change_log").collect()).toEqual([
-          expect.objectContaining({ entity_id: task, op: "upsert" }),
-        ]);
       });
     } finally {
       if (prev === undefined) delete process.env.SYNC_LOG_DISABLED;
@@ -432,10 +396,10 @@ describe("scope-move sequences (review majors)", () => {
       const tdb2 = makeChangeTrackedDb(db, makeSyncAckCollector());
       await tdb2.patch(id, { team_id: teams.b, workspace: `team:${teams.b}` });
       await tdb2.patch(id, { title: "renamed" });
-      expect((await actions(teamScopeKey(teams.a))).map((r) => r.op)).toEqual([
+      expect((await actions(dirScopeKey(teams.a))).map((r) => r.op)).toEqual([
         "delete",
       ]);
-      expect((await actions(teamScopeKey(teams.b))).map((r) => r.op)).toEqual([
+      expect((await actions(dirScopeKey(teams.b))).map((r) => r.op)).toEqual([
         "upsert",
       ]);
       expect((await actions(userScopeKey(users.one))).map((r) => r.op)).toEqual(
@@ -455,13 +419,13 @@ describe("scope-move sequences (review majors)", () => {
       await tdb2.patch(id, { team_id: teams.b, workspace: `team:${teams.b}` });
       const tdb3 = makeChangeTrackedDb(db, makeSyncAckCollector());
       await tdb3.patch(id, { team_id: teams.c, workspace: `team:${teams.c}` });
-      expect((await actions(teamScopeKey(teams.a))).map((r) => r.op)).toEqual([
+      expect((await actions(dirScopeKey(teams.a))).map((r) => r.op)).toEqual([
         "delete",
       ]);
-      expect((await actions(teamScopeKey(teams.b))).map((r) => r.op)).toEqual([
+      expect((await actions(dirScopeKey(teams.b))).map((r) => r.op)).toEqual([
         "delete",
       ]);
-      expect((await actions(teamScopeKey(teams.c))).map((r) => r.op)).toEqual([
+      expect((await actions(dirScopeKey(teams.c))).map((r) => r.op)).toEqual([
         "upsert",
       ]);
     });

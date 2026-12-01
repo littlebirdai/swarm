@@ -101,7 +101,6 @@
     "convex/castCloudEnv.test.ts": 57,
     "convex/castMachines.test.ts": 40,
     "convex/ccAccountsShared.test.ts": 31,
-    "convex/changeFeed.test.ts": 30,
     "convex/changeLog.test.ts": 33,
     "convex/changesAccess.guard.test.ts": 33,
     "convex/changesBuild.test.ts": 126,

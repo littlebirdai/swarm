@@ -1,20 +1,4 @@
 import { flushAccessChanges } from "./lib/nesting-access-flush.state";
-// Change-feed write interceptor.
-//
-// Drop-in replacements for `mutation` / `internalMutation` from
-// `./_generated/server`. They behave identically EXCEPT that every insert /
-// patch / replace / delete to a tracked table (conversations/tasks/docs/plans)
-// also upserts that entity's row in `change_log` — see changeLog.ts. Completeness
-// comes from this ONE interception point: any mutation that imports its builder
-// from here emits automatically, no matter how it writes (direct ctx.db,
-// createDataContext — all bottom out at the wrapped ctx.db). The guard test
-// (functions.guard.test.ts) fails CI if a file
-// that writes a tracked table imports the raw builders instead, so the discipline
-// requirement is machine-checked rather than remembered.
-//
-// No external dependency: we wrap the handler ourselves and swap ctx.db for a
-// proxy. The interceptor's own change_log writes go through the RAW db, so they
-// never re-enter the proxy (no recursion; change_log is untracked anyway).
 import {
   mutation as rawMutation,
   internalMutation as rawInternalMutation,

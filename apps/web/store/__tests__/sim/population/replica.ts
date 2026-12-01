@@ -5,17 +5,16 @@ import type {
   SimBackend,
   SimClient,
 } from "@codecast/convex/convex/simBackend.testing";
-import { readScopeHeads } from "../../../../hooks/sync-heads";
 import {
-  batchGet,
-  catchUpScope,
-  planFeedApply,
-} from "../../../../hooks/use-sync-change-feed";
+  MAX_SYNC_HEAD_SCOPES,
+  readScopeHeads,
+} from "../../../../hooks/sync-heads";
+import { catchUpScope, chunkIds } from "../../../../hooks/use-sync-change-feed";
 import { createWindowStore, runInWindow } from "../realm";
 import type { Person } from "./model";
 import { fixtureId } from "./workload";
 
-export type PopulationMode = "team" | "interest";
+export type PopulationMode = "all-projects" | "interest";
 
 export function interestScopesForPerson(person: Person): string[] {
   return [
@@ -31,11 +30,20 @@ export function populationReplica(
   person: Person,
   options:
     | PopulationMode
-    | { mode?: PopulationMode; extraDeniedScopes?: string[] } = "team",
+    | {
+        mode?: PopulationMode;
+        allProjectIndices?: readonly number[];
+        teamId?: string;
+        extraDeniedScopes?: string[];
+      } = "interest",
 ) {
-  const mode = typeof options === "string" ? options : (options.mode ?? "team");
+  const mode =
+    typeof options === "string" ? options : (options.mode ?? "interest");
   const extraDeniedScopes =
     typeof options === "string" ? [] : (options.extraDeniedScopes ?? []);
+  const allProjectIndices =
+    typeof options === "string" ? [] : (options.allProjectIndices ?? []);
+  const teamId = typeof options === "string" ? undefined : options.teamId;
   const name = `population-${person.id}`;
   const window = { name, store: createWindowStore(name) };
   const client = backend.clientFor({
@@ -47,15 +55,16 @@ export function populationReplica(
       ? [...interestScopesForPerson(person), ...extraDeniedScopes]
       : [
           `user:${fixtureId("users", person.id)}`,
-          `team:${fixtureId("teams", 0)}`,
+          ...(teamId ? [`dir:${teamId}`] : []),
+          ...allProjectIndices.map(
+            (project) => `project:${fixtureId("projects", project)}`,
+          ),
         ];
-  const viewer = fixtureId("users", person.id);
   window.store.setState({
-    currentUser: { _id: viewer },
+    currentUser: { _id: fixtureId("users", person.id) },
     clientStateInitialized: true,
     syncRole: "host",
   } as Parameters<typeof window.store.setState>[0]);
-  const baselineCursors = new Map<string, number>();
   const encoder = new TextEncoder();
   const refused = new Set<string>();
   const totals = {
@@ -98,47 +107,26 @@ export function populationReplica(
 
   return {
     async poll() {
-      const reply = await meter.query(api.syncLog.getHeads, {
-        scopes: subscribedScopes,
-      });
-      const { authState, heads } = readScopeHeads(subscribedScopes, reply);
-      if (authState !== "authenticated")
-        throw new Error("Expected authenticated population heads");
-      const returned = new Set(heads.map((h) => h.scope_key));
-      for (const requested of subscribedScopes) {
-        if (!returned.has(requested)) refused.add(requested);
-      }
-      await runInWindow(window, async () => {
-        const store = window.store.getState() as ReturnType<
-          typeof window.store.getState
-        > &
-          PlatformStoreInternals;
-        await store._seedOutboxProtection?.(async () => []);
-        const purgedTeams = new Set<string>();
-        for (const head of heads) {
-          if (mode === "interest") {
-            await catchUpScope(meter, head, purgedTeams);
-            continue;
-          }
-          const scope = head.scope_key;
-          let from = baselineCursors.get(scope) ?? 0;
-          while (from < head.position) {
-            const page = await meter.query(api.syncLog.getRange, {
-              scope_key: scope,
-              from,
-            });
-            if (!page.actions || page.nextFrom <= from) break;
-            const plan = planFeedApply(page.actions);
-            for (const key of Object.keys(plan) as (keyof typeof plan)[]) {
-              const rows = await batchGet(meter, key, plan[key]);
-              const state = window.store.getState();
-              if (rows.length) state.syncTable(key, rows, { isDelta: true });
-            }
-            from = page.nextFrom;
-            baselineCursors.set(scope, from);
-          }
+      for (const scopes of chunkIds(subscribedScopes, MAX_SYNC_HEAD_SCOPES)) {
+        const reply = await meter.query(api.syncLog.getHeads, { scopes });
+        const { authState, heads } = readScopeHeads(scopes, reply);
+        if (authState !== "authenticated")
+          throw new Error("Expected authenticated population heads");
+        const returned = new Set(heads.map((h) => h.scope_key));
+        for (const requested of scopes) {
+          if (!returned.has(requested)) refused.add(requested);
         }
-      });
+        await runInWindow(window, async () => {
+          const store = window.store.getState() as ReturnType<
+            typeof window.store.getState
+          > &
+            PlatformStoreInternals;
+          await store._seedOutboxProtection?.(async () => []);
+          const purgedTeams = new Set<string>();
+          for (const head of heads)
+            await catchUpScope(meter, head, purgedTeams);
+        });
+      }
     },
     result(
       expectedTitles: ReadonlyMap<string, string>,

@@ -77,7 +77,7 @@ export function createTrialSlice(): TrialSliceActions {
         row.fresh_branch = true;
         row.updated_at = Date.now();
       },
-      { targets: (_state, id) => [`trialRuns:${id}`] },
+      { targets: (_state, id) => [`trialRuns:${id}`, `tasks:${id}`] },
     ) as TrialSliceActions["trialRerun"],
     // The problem reads closed at once, in the pane and on its task; the server's row drops out of Stopped.
     trialClose: action(
@@ -105,7 +105,7 @@ export function createTrialSlice(): TrialSliceActions {
           if (card.task_id === taskId && card.status === "waiting")
             card.reask_at = now;
       },
-      { targets: (_state, id) => [`trialRuns:${id}`] },
+      { targets: (_state, id) => [`trialRuns:${id}`, `tasks:${id}`] },
     ) as TrialSliceActions["trialReask"],
     // The header reads the new limits at once, and no hold: the one recorded named the old limits (lineTrial.raiseLimits).
     trialRaiseLimits: action(function (

@@ -26,7 +26,7 @@ import { allModules } from "./testModules.testkit";
 import { makeChangeTrackedDb } from "./changeLog";
 import {
   makeSyncAckCollector,
-  teamScopeKey,
+  dirScopeKey,
   userScopeKey,
 } from "./lib/sync-log.state";
 import {
@@ -769,8 +769,8 @@ describe("access matrix", () => {
     const t = convexTest(schema, allModules);
     const ids = await seed(t);
     const scopes = [
-      teamScopeKey(ids.T),
-      teamScopeKey(ids.O),
+      dirScopeKey(ids.T),
+      dirScopeKey(ids.O),
       ...WHO.map((w) => userScopeKey(ids[w])),
     ];
     for (const table of MATRIX_KEYS) {

@@ -432,7 +432,6 @@ describe("shared checkout occupancy — claim, place, create (ct-49428)", () => 
       pending_messages: [],
       rate_limits: [],
       directory_team_mappings: [],
-      change_log: [],
       local_view_heads: [],
     });
   }
@@ -818,7 +817,6 @@ describe("where a cloud session starts: cloud_start_from, cloud_seed, the prepar
       pending_messages: [],
       rate_limits: [],
       directory_team_mappings: [],
-      change_log: [],
       local_view_heads: [],
     });
   }

@@ -55,7 +55,6 @@ describe("forkFromMessage visibility for a teammate's session", () => {
       })),
       session_owners: [],
       label_assignments: [],
-      change_log: [],
       local_view_heads: [],
       rate_limits: [],
     });

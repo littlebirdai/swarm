@@ -89,7 +89,6 @@ function context(
     execution_bindings: [],
     local_view_heads: [],
     local_command_receipts: [],
-    change_log: [],
     ...seed,
   });
   return {

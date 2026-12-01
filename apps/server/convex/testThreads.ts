@@ -135,7 +135,6 @@ export async function context(
     ],
     task_comments: [],
     task_history: [],
-    change_log: [],
     ...seed,
   });
   const emitted: Array<{ reference: unknown; args: any }> = [];

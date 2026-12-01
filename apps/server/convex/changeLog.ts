@@ -5,23 +5,12 @@ import {
   transitionChannelRow,
   transitionTaskComment,
 } from "./lib/derived-sync.writes";
-// Cross-entity change feed — emission side.
-//
-// The write interceptor in functions.ts calls into here on every insert / patch
-// / replace / delete to a tracked table. We keep ONE row per entity in
-// `change_log` (keyed by entity_id) and bump its `seq` to now on each change, so
-// the table is bounded by entity count, not change volume — a conversation
-// touched on every message batch updates a single row in place.
-//
-// The pure helpers (scopeFromDoc / decidePatchScope) are unit-tested without a
-// db; the db-touching emit/lookup are thin shells around them.
 import {
   appendSyncAction,
   buildCargo,
   emitScopeAction,
   emitSyncActions,
   isChurnOnlyPatch,
-  revokeStaleScope,
   scopesForChange,
   syncLogDisabled,
   userScopeKey,
@@ -121,9 +110,6 @@ export type ChangeEntity =
   | "chat_messages"
   | "chat_reactions";
 
-// The tables whose writes feed the change log. A table is tracked iff its rows
-// carry the uniform { user_id, team_id? } scope shape every catch-up query relies
-// on. Keep in sync with the change_log.entity_type union in schema.ts.
 export const TRACKED_TABLES: ReadonlySet<ChangeEntity> = new Set([
   "conversations",
   "tasks",
@@ -135,9 +121,6 @@ export const TRACKED_TABLES: ReadonlySet<ChangeEntity> = new Set([
 export type ChangeScope = {
   owner_user_id: string | undefined;
   team_id?: string | undefined;
-  // Access facts the sync log fans out on (sync-log-cargo): the stored
-  // workspace key and the explicit per-user grants (a task's assignee, a
-  // conversation's session owners). change_log ignores them.
   workspace?: string;
   grants?: string[];
   home_scope?: string;
@@ -153,81 +136,11 @@ export function scopeFromDoc(doc: any): ChangeScope {
   };
 }
 
-// Whether a patch needs a fresh document read to resolve scope, or can reuse the
-// scope already recorded on the entity's change_log row. A read is needed when
-// the patch could MOVE the entity between scopes (touches user_id/team_id) or
-// when there's no prior row to reuse. Pure — unit-tested. Keeps the hot path
-// (e.g. a message batch bumping a conversation) to one indexed lookup, no extra
-// document get, in the common "ordinary field changed" case.
-export function patchNeedsDocRead(
-  patchFields: Record<string, any>,
-  hasExistingRow: boolean,
-): boolean {
-  return (
-    !hasExistingRow || "user_id" in patchFields || "team_id" in patchFields
-  );
-}
-
-// Identify which tracked table an id belongs to. `db.normalizeId(table, id)` is a
-// pure string check (no document read) that returns the id iff it belongs to
-// that table's id space, so this costs at most one cheap check per tracked table
-// and never a query. Returns null for untracked ids (the interceptor then skips
-// emission).
 export function trackedTableOf(db: any, id: any): ChangeEntity | null {
   for (const table of TRACKED_TABLES) {
     if (db.normalizeId(table, id)) return table;
   }
   return null;
-}
-
-// The single existing change_log row for an entity (or null). first() not
-// unique(): a rare concurrent double-insert leaves a duplicate that is harmless
-// (catch-up dedups by entity id) rather than throwing on read.
-export async function lookupChangeRow(
-  db: any,
-  entityId: string,
-): Promise<any | null> {
-  return db
-    .query("change_log")
-    .withIndex("by_entity", (q: any) => q.eq("entity_id", entityId))
-    .first();
-}
-
-// Upsert the entity's change_log row to { op, seq=now, scope }. `db` MUST be the
-// raw (un-wrapped) writer so this never re-enters the interceptor. Skips silently
-// if the scope has no owner — a tracked row always has user_id, so a missing one
-// means the document was already gone (e.g. delete of an absent id).
-export async function emitChange(
-  db: any,
-  entityType: ChangeEntity,
-  entityId: string,
-  op: "upsert" | "delete",
-  scope: ChangeScope,
-  existing?: any | null,
-): Promise<void> {
-  if (!scope.owner_user_id) return;
-  const seq = Date.now();
-  const row =
-    existing !== undefined ? existing : await lookupChangeRow(db, entityId);
-  const fields = {
-    entity_type: entityType,
-    entity_id: entityId,
-    op,
-    owner_user_id: scope.owner_user_id as any,
-    team_id: scope.team_id as any,
-    seq,
-  };
-  if (row) {
-    await db.patch(row._id, {
-      op,
-      seq,
-      owner_user_id: fields.owner_user_id,
-      team_id: fields.team_id,
-      entity_type: entityType,
-    });
-  } else {
-    await db.insert("change_log", fields);
-  }
 }
 
 // A new session owner gets the conversation in their own user scope, whichever
@@ -260,19 +173,6 @@ async function emitOwnerAdded(
   );
 }
 
-// Wrap a raw Convex DatabaseWriter so every insert/patch/replace/delete to a
-// tracked table also upserts the entity's change_log row AND appends the entity's
-// sync-log actions (syncLog.ts — the ordered per-scope log that supersedes this
-// table's Date.now() heuristic for new clients; both are written until deployed
-// bundles roll off getChangesSince). Reads and id helpers pass straight through.
-// The interceptor's own change_log/sync_log writes go through the RAW db handed in
-// here, so they never re-enter the wrapper (no recursion; both tables are
-// untracked regardless). functions.ts builds the custom mutation ctx from this;
-// tests drive it with a fake in-memory db. Pure factory — it loads without the
-// Convex runtime.
-//
-// `collector` (optional) accumulates the sync positions this transaction appended;
-// dispatch returns them to an opting-in client as its write acknowledgement.
 function assertAgentTypeKept(preDoc: any, next: string | undefined) {
   const refusal = preDoc
     ? agentTypeChangeRefusal(preDoc.agent_type, next)
@@ -329,15 +229,6 @@ export function makeChangeTrackedDb(
       }
       const id = await rawDb.insert(table, doc);
       if (TRACKED_TABLES.has(table as any)) {
-        const scope = scopeFromDoc(doc);
-        await emitChange(
-          rawDb,
-          table as ChangeEntity,
-          String(id),
-          "upsert",
-          scope,
-          null,
-        );
         // Stamp the stored ACCESS key at the one chokepoint every tracked insert
         // passes through (review): raw insert sites (doc/project/template task
         // creates) still mint rows without `workspace`, and every such row would
@@ -481,31 +372,11 @@ export function makeChangeTrackedDb(
         await moveProjectCount({ db: rawDb }, preDoc, await rawDb.get(id));
       if (table) {
         const entityId = String(id);
-        const existing = await lookupChangeRow(rawDb, entityId);
-        let scope: ChangeScope;
-        if (patchNeedsDocRead(fields, !!existing)) {
-          const doc = await rawDb.get(id);
-          scope = doc
-            ? scopeFromDoc(doc)
-            : {
-                owner_user_id: existing?.owner_user_id,
-                team_id: existing?.team_id,
-              };
-        } else {
-          scope = {
-            owner_user_id: existing.owner_user_id,
-            team_id: existing.team_id,
-          };
-        }
-        await emitChange(rawDb, table, entityId, "upsert", scope, existing);
         // Churn exemption (design D1): counter/liveness-only patches never touch
         // the sync log — emitting them would serialize every streaming session of
         // a user on one head row and wake every online client per message flush.
         // The live snapshot floor re-delivers these fields on reconnect.
         if (!isChurnOnlyPatch(table, fields) && !syncLogDisabled()) {
-          // The sync log's scopes and stamp come from the POST-write document
-          // (one memoized read; the D1 cost note anticipated it) — never from
-          // the change_log row, which knows only owner/team_id.
           let extra = syncExtra(
             rawDb,
             table,
@@ -548,17 +419,6 @@ export function makeChangeTrackedDb(
               preScope,
               extra,
             );
-            // Routing-era row in the change_log's team scope? Flip it (review).
-            if (existing?.team_id) {
-              await revokeStaleScope(
-                rawDb,
-                collector,
-                table,
-                entityId,
-                `team:${String(existing.team_id)}`,
-                scopesForChange(table, syncScope),
-              );
-            }
           }
         }
       }
@@ -621,9 +481,6 @@ export function makeChangeTrackedDb(
       if (table === "tasks")
         await moveProjectCount({ db: rawDb }, preDoc, await rawDb.get(id));
       if (table) {
-        // `undefined` (not null): a replaced entity usually already has a
-        // change_log row from its insert — look it up and flip it, don't add one.
-        await emitChange(rawDb, table, String(id), "upsert", scopeFromDoc(doc));
         if (!syncLogDisabled()) {
           const full = { _id: id, ...doc };
           const extra = syncExtra(
@@ -698,9 +555,6 @@ export function makeChangeTrackedDb(
       if (table === "conversations")
         await withdrawDeletedConversation({ db: rawDb }, id);
       if (table && scope) {
-        // `undefined`: find the entity's existing upsert row and flip it to a
-        // delete tombstone, rather than inserting a duplicate.
-        await emitChange(rawDb, table, String(id), "delete", scope);
         if (syncScope)
           await emitSyncActions(
             rawDb,

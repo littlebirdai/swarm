@@ -8583,14 +8583,8 @@
   "apps/server/convex/ccSwitchAhead.ts": {
     "swarm/no-comments": 33
   },
-  "apps/server/convex/changeFeed.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/server/convex/changeFeed.ts": {
-    "swarm/no-comments": 39
-  },
   "apps/server/convex/changeLog.ts": {
-    "swarm/no-comments": 95
+    "swarm/no-comments": 40
   },
   "apps/server/convex/changes.ts": {
     "swarm/no-comments": 70
@@ -9316,7 +9310,7 @@
     "swarm/no-comments": 27
   },
   "apps/server/convex/docs.ts": {
-    "swarm/no-comments": 254
+    "swarm/no-comments": 252
   },
   "apps/server/convex/docs.webPatchAccess.test.ts": {
     "swarm/no-comments": 2
@@ -9484,7 +9478,7 @@
     "swarm/no-comments": 42
   },
   "apps/server/convex/functions.ts": {
-    "swarm/no-comments": 32
+    "swarm/no-comments": 16
   },
   "apps/server/convex/gitActivity.test.ts": {
     "swarm/no-comments": 4
@@ -9640,7 +9634,7 @@
     "swarm/no-comments": 18
   },
   "apps/server/convex/inboxShelves.ts": {
-    "swarm/no-comments": 123
+    "swarm/no-comments": 121
   },
   "apps/server/convex/ingest.door.test.ts": {
     "swarm/no-comments": 5
@@ -10726,7 +10720,7 @@
     "swarm/no-comments": 78
   },
   "apps/server/convex/lib/sync-log.state.ts": {
-    "swarm/no-comments": 159
+    "swarm/no-comments": 119
   },
   "apps/server/convex/lib/sync-range.reads.ts": {
     "swarm/no-comments": 10
@@ -11671,7 +11665,7 @@
     "swarm/no-comments": 2
   },
   "apps/server/convex/plans.ts": {
-    "swarm/no-comments": 104
+    "swarm/no-comments": 102
   },
   "apps/server/convex/pr-shepherd.merge-state-batch.test.ts": {
     "swarm/no-comments": 5
@@ -12073,7 +12067,7 @@
     "swarm/no-comments": 65
   },
   "apps/server/convex/schema/sync.tables.ts": {
-    "swarm/no-comments": 58
+    "swarm/no-comments": 39
   },
   "apps/server/convex/schema/tasks.tables.ts": {
     "swarm/no-comments": 151
@@ -12586,7 +12580,7 @@
     "swarm/no-comments": 98
   },
   "apps/server/convex/taskWebList.ts": {
-    "swarm/no-comments": 146
+    "swarm/no-comments": 145
   },
   "apps/server/convex/taskWebUpdate.ts": {
     "swarm/no-comments": 36

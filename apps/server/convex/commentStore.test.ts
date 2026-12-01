@@ -134,7 +134,6 @@ function context(
     directory_team_mappings: [],
     session_owners: [],
     session_participants: [],
-    change_log: [],
     ...seed,
   });
   const scheduled: Array<{ reference: unknown; args: any }> = [];

@@ -40,7 +40,6 @@ function setup(extra: Record<string, any[]> = {}) {
     directory_team_mappings: [],
     conversations: [],
     daemon_commands: [],
-    change_log: [],
     local_view_heads: [],
     docs: [],
     plans: [],

@@ -6,7 +6,7 @@ import {
   prepareCopiedDatabase,
   type PoolDirectory,
 } from "./opfs-copy";
-import { epochDirectory } from "./protocol";
+import { epochDirectory, epochId } from "./protocol";
 import { openSchema } from "./schema";
 
 function file(contents: number[]) {
@@ -173,6 +173,62 @@ test("reset prunes parents with only settled comments and retains parents with a
       { collection: "pageThreads", id: unsent },
       { collection: "projectUpdates", id: unsent },
       { collection: "taskComments", id: unsent },
+    ]);
+  } finally {
+    db.close();
+  }
+});
+
+test("a copied generation keeps scoped rows and metadata and rewrites only backed cursors", () => {
+  const db = new Database(":memory:");
+  try {
+    const driver = driverFor(db);
+    const source = epoch();
+    const target = epoch(2);
+    openSchema(driver, false, source.schemaVersion);
+    db.run(
+      "INSERT INTO collection_rows VALUES ('tasks', 'held', NULL, '{}'), ('removedRows', 'window:tasks:held', NULL, '{}')",
+    );
+    const put = db.query("INSERT INTO meta VALUES (?, ?)");
+    put.run(
+      "synclog:v1:project:one",
+      JSON.stringify({ position: 7, v: 1, generationId: epochId(source) }),
+    );
+    put.run(
+      "synclog:v1:project:stale",
+      JSON.stringify({ position: 6, v: 1, generationId: "foreign" }),
+    );
+    put.run(
+      "scopeTombstones",
+      '{"project:revoked":{"denyUntil":null,"teamId":"team"}}',
+    );
+    put.run(
+      "scopeDeferredRemovals",
+      '{"tasks:held":{"id":"held","scope":"project:one","reason":"pruned","collection":"tasks"}}',
+    );
+    const rows = db
+      .query("SELECT * FROM collection_rows ORDER BY collection, id")
+      .all();
+    const metadata = db.query<{ key: string; value: string }, []>(
+      "SELECT * FROM meta ORDER BY key",
+    );
+    const keep = metadata.all().filter(({ key }) => key.startsWith("scope"));
+
+    prepareCopiedDatabase(driver, source, target);
+
+    expect(
+      db.query("SELECT * FROM collection_rows ORDER BY collection, id").all(),
+    ).toEqual(rows);
+    expect(metadata.all()).toEqual([
+      ...keep,
+      {
+        key: "synclog:v1:project:one",
+        value: JSON.stringify({
+          position: 7,
+          v: 1,
+          generationId: epochId(target),
+        }),
+      },
     ]);
   } finally {
     db.close();

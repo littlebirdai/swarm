@@ -655,10 +655,9 @@ describe("interest scopes never widen workspace access", () => {
       actionsAfterLock.some(
         (a) =>
           a.scope_key === `team:${setup.team}` &&
-          a.entity_id === String(task.id) &&
-          a.op === "delete",
+          a.entity_id === String(task.id),
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       actionsAfterLock.some((a) => a.scope_key === `session:${setup.conv}`),
     ).toBe(false);

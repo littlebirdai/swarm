@@ -1,15 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import {
-  scopeFromDoc,
-  patchNeedsDocRead,
-  trackedTableOf,
-  makeChangeTrackedDb,
-} from "./changeLog";
+import { scopeFromDoc, trackedTableOf, makeChangeTrackedDb } from "./changeLog";
 import { makeSyncAckCollector } from "./lib/sync-log.state";
 import { projectAction } from "./lib/sync-range.reads";
+import { drainSyncOutbox } from "./syncOutbox";
 import { enqueueSyncAction } from "./syncOutboxWriter";
-import { serverTest } from "../test-helpers/database.testkit";
+import {
+  asUser,
+  requireFixture,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
+import { api } from "./_generated/api";
+import schema from "./schema";
 
 describe("scopeFromDoc", () => {
   test("extracts owner + team, stringified", () => {
@@ -32,38 +34,21 @@ describe("scopeFromDoc", () => {
   });
 });
 
-describe("patchNeedsDocRead", () => {
-  test("needs a read when no prior row exists (first sight)", () => {
-    expect(patchNeedsDocRead({ title: "x" }, false)).toBe(true);
-  });
-  test("needs a read when the patch could move scope", () => {
-    expect(patchNeedsDocRead({ team_id: "teams:2" }, true)).toBe(true);
-    expect(patchNeedsDocRead({ user_id: "users:2" }, true)).toBe(true);
-  });
-  test("reuses the existing row's scope for an ordinary field change (hot path)", () => {
-    expect(patchNeedsDocRead({ inbox_dismissed_at: 123 }, true)).toBe(false);
-    expect(patchNeedsDocRead({ message_count: 5 }, true)).toBe(false);
-  });
-});
-
 async function setup() {
   const t = serverTest();
   const people = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "change log accounts");
     const user = await rows.user();
     const peer = await rows.user();
-    const team = await rows.team();
-    const otherTeam = await rows.team();
-    return { user, peer, team, otherTeam };
+    return { user, peer };
   });
-  const readChanges = () => t.run(({ db }) => db.query("change_log").collect());
   const readSync = (scope?: string) =>
     t.run(async ({ db }) =>
       (await db.query("sync_actions").collect())
         .filter((row) => !scope || row.scope_key === scope)
         .sort((a, b) => a.position - b.position),
     );
-  return { t, ...people, readChanges, readSync };
+  return { t, ...people, readSync };
 }
 
 describe("trackedTableOf", () => {
@@ -96,125 +81,6 @@ describe("trackedTableOf", () => {
       expect(trackedTableOf(db, await rows.message(conversation))).toBeNull();
       expect(trackedTableOf(db, c.user)).toBeNull();
     });
-  });
-});
-
-describe("makeChangeTrackedDb — emission", () => {
-  test("insert into a tracked table emits one upsert row with scope", async () => {
-    const c = await setup();
-    const id = await c.t.run(({ db }) =>
-      fixtureRows(makeChangeTrackedDb(db), "tracked conversation").conversation(
-        c.user,
-        { team_id: c.team },
-      ),
-    );
-    const rows = await c.readChanges();
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      entity_type: "conversations",
-      entity_id: id,
-      op: "upsert",
-      owner_user_id: c.user,
-      team_id: c.team,
-    });
-    expect(typeof rows[0].seq).toBe("number");
-  });
-
-  test("insert into an UNtracked table emits nothing", async () => {
-    const c = await setup();
-    await c.t.run(async ({ db }) => {
-      const conversation = await fixtureRows(
-        db,
-        "message conversation",
-      ).conversation(c.user);
-      await fixtureRows(
-        makeChangeTrackedDb(db),
-        "tracked writer message",
-      ).message(conversation, { content: "hi" });
-    });
-    expect(await c.readChanges()).toHaveLength(0);
-  });
-
-  test("repeated writes to one entity upsert a SINGLE row (bounded by entity count)", async () => {
-    const c = await setup();
-    const id = await c.t.run(async ({ db }) => {
-      const writer = makeChangeTrackedDb(db);
-      const task = await fixtureRows(writer, "task writes").task(c.user);
-      await writer.patch(task, { status: "in_progress" });
-      await writer.patch(task, { status: "done" });
-      return task;
-    });
-    const rows = await c.readChanges();
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ entity_id: id, op: "upsert" });
-  });
-
-  test("a dismiss-style patch (no scope fields) still emits — the gap the feed closes", async () => {
-    const c = await setup();
-    const id = await c.t.run(({ db }) =>
-      fixtureRows(db, "raw dismissed conversation").conversation(c.user, {
-        updated_at: 1,
-      }),
-    );
-    await c.t.run(({ db }) =>
-      makeChangeTrackedDb(db).patch(id, { inbox_dismissed_at: 123456 }),
-    );
-    const rows = await c.readChanges();
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      op: "upsert",
-      entity_id: id,
-      owner_user_id: c.user,
-    });
-    expect((await c.t.run(({ db }) => db.get(id)))?.updated_at).toBe(1);
-  });
-
-  test("delete emits an op:delete tombstone with the pre-delete scope", async () => {
-    const c = await setup();
-    const id = await c.t.run(async ({ db }) => {
-      const writer = makeChangeTrackedDb(db);
-      const doc = await fixtureRows(writer, "deleted document").doc(c.user, {
-        team_id: c.team,
-      });
-      await writer.delete(doc);
-      return doc;
-    });
-    const rows = await c.readChanges();
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      entity_type: "docs",
-      entity_id: id,
-      op: "delete",
-      owner_user_id: c.user,
-      team_id: c.team,
-    });
-    expect(await c.t.run(({ db }) => db.get(id))).toBeNull();
-  });
-
-  test("a team reassignment patch refreshes the recorded team scope", async () => {
-    const c = await setup();
-    await c.t.run(async ({ db }) => {
-      const writer = makeChangeTrackedDb(db);
-      const task = await fixtureRows(writer, "reassigned task").task(c.user, {
-        team_id: c.team,
-      });
-      await writer.patch(task, { team_id: c.otherTeam });
-    });
-    const rows = await c.readChanges();
-    expect(rows).toHaveLength(1);
-    expect(rows[0].team_id).toBe(c.otherTeam);
-  });
-
-  test("untracked patch/delete never touch the change log", async () => {
-    const c = await setup();
-    await c.t.run(async ({ db }) => {
-      const rows = fixtureRows(db, "untracked writes");
-      const message = await rows.message(await rows.conversation(c.user));
-      const writer = makeChangeTrackedDb(db);
-      await writer.patch(message, { content: "x" });
-      await writer.delete(message);
-    });
-    expect(await c.readChanges()).toHaveLength(0);
   });
 });
 
@@ -329,20 +195,69 @@ describe("makeChangeTrackedDb: session owners fan-out", () => {
         last_message_preview: "Rotate the signing key",
       }),
     );
-    const [held] = await c.readSync(`user:${c.peer}`);
-    const reader = { userId: String(c.peer), heldKeys: new Set<string>() };
-    expect(projectAction(held, reader).patch).toMatchObject({
-      last_message_preview: "Rotate the signing key",
+    const scope = `user:${c.peer}`;
+    const accessKey = `user:${c.user}`;
+    const receipt = await c.t.run(({ db }) =>
+      enqueueSyncAction(
+        { db },
+        scope,
+        "conversations",
+        String(c.conv),
+        "upsert",
+        {
+          cargo: { patch: { last_message_preview: "Rotate the signing key" } },
+          access: async () => ({
+            access_owner: String(c.user),
+            access_key: accessKey,
+            access_grants: [String(c.peer)],
+          }),
+        },
+      ),
+    );
+    await c.t.run((ctx) => drainSyncOutbox(ctx, receipt.id));
+    const [stamped] = await c.readSync(scope);
+    expect(stamped).toMatchObject({
+      patch: { last_message_preview: "Rotate the signing key" },
+      access_owner: c.user,
+      access_key: accessKey,
+      access_grants: [c.peer],
     });
+    const readRange = () =>
+      asUser(c.t, c.peer).query(api.syncLog.getRange, {
+        scope_key: scope,
+        from: 0,
+        limit: 50,
+        cargo: true,
+      });
+    const reader = { userId: String(c.peer), heldKeys: new Set<string>() };
+    expect(await readRange()).toMatchObject({
+      actions: [projectAction(stamped, reader)],
+    });
+
     await c.t.run(({ db }) => makeChangeTrackedDb(db).delete(row));
-    const [after] = await c.readSync(`user:${c.peer}`);
-    expect(after.patch).toBeUndefined();
-    expect(after.access_owner).toBeUndefined();
+    const [after] = await c.readSync(scope);
+    for (const field of [
+      "patch",
+      "access_owner",
+      "access_key",
+      "access_grants",
+    ] as const) {
+      expect(after[field]).toBeUndefined();
+    }
     expect(projectAction(after, reader)).toEqual({
       position: after.position,
       entity_type: "conversations",
       entity_id: c.conv,
       op: "upsert",
+    });
+    expect(await readRange()).toMatchObject({
+      actions: [
+        projectAction(after, reader),
+        expect.objectContaining({
+          entity_type: "session_owner",
+          op: "scope_removed",
+        }),
+      ],
     });
     expect(
       (await c.readSync(`user:${c.user}`))[0].patch?.last_message_preview,
@@ -375,4 +290,40 @@ describe("makeChangeTrackedDb: session owners fan-out", () => {
     expect(slot?.cargo).toBeUndefined();
     expect(slot?.access).toBeUndefined();
   });
+});
+
+test("tracked insert, patch, replace and delete emit through the scoped log", async () => {
+  expect(Object.hasOwn(schema.tables, "change_log")).toBe(false);
+  const c = await setup();
+  const scope = `user:${c.user}`;
+  const id = await c.t.run(({ db }) =>
+    fixtureRows(makeChangeTrackedDb(db), "scoped writer").task(c.user, {
+      title: "Inserted",
+    }),
+  );
+  const expectUpsert = async (position: number, title: string) => {
+    expect(await c.readSync(scope)).toMatchObject([
+      { entity_id: id, op: "upsert", position, patch: { title } },
+    ]);
+  };
+  await expectUpsert(1, "Inserted");
+
+  await c.t.run(({ db }) =>
+    makeChangeTrackedDb(db).patch(id, { title: "Patched" }),
+  );
+  await expectUpsert(2, "Patched");
+
+  await c.t.run(async ({ db }) => {
+    const { _id, _creationTime, ...task } = requireFixture(
+      await db.get(id),
+      "task before replace",
+    );
+    await makeChangeTrackedDb(db).replace(id, { ...task, title: "Replaced" });
+  });
+  await expectUpsert(3, "Replaced");
+
+  await c.t.run(({ db }) => makeChangeTrackedDb(db).delete(id));
+  const rows = await c.readSync(scope);
+  expect(rows).toMatchObject([{ entity_id: id, op: "delete", position: 4 }]);
+  expect(rows[0].patch).toBeUndefined();
 });

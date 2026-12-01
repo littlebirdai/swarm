@@ -163,14 +163,14 @@ describe("computeHomeScope", () => {
 });
 
 describe("scopesForChange", () => {
-  test("writes home_scope alongside team scope unconditionally", () => {
+  test("writes home_scope without team fan-out", () => {
     expect(
       scopesForChange("tasks", {
         owner_user_id: U1,
         workspace: `team:${T1}`,
         home_scope: `project:${P1}`,
       }),
-    ).toEqual([`user:${U1}`, `team:${T1}`, `project:${P1}`]);
+    ).toEqual([`user:${U1}`, `project:${P1}`]);
 
     expect(
       scopesForChange("docs", {
@@ -178,7 +178,7 @@ describe("scopesForChange", () => {
         workspace: `team:${T1}`,
         home_scope: `dir:${T1}`,
       }),
-    ).toEqual([`user:${U2}`, `team:${T1}`, `dir:${T1}`]);
+    ).toEqual([`user:${U2}`, `dir:${T1}`]);
 
     expect(
       scopesForChange("plans", {
@@ -186,7 +186,7 @@ describe("scopesForChange", () => {
         workspace: `team:${T1}`,
         home_scope: `project:${P1}`,
       }),
-    ).toEqual([`user:${U1}`, `team:${T1}`, `project:${P1}`]);
+    ).toEqual([`user:${U1}`, `project:${P1}`]);
 
     expect(
       scopesForChange("docs", {
@@ -194,7 +194,7 @@ describe("scopesForChange", () => {
         workspace: `team:${T1}`,
         home_scope: `channel:${CH1}`,
       }),
-    ).toEqual([`user:${U1}`, `team:${T1}`, `channel:${CH1}`]);
+    ).toEqual([`user:${U1}`, `channel:${CH1}`]);
   });
 
   test("never fans a personal workspace row into shared home scopes", () => {
@@ -363,7 +363,7 @@ describe("write-time home_scope and dual-write", () => {
       );
       expect(taskP1.some((a) => a.op === "delete")).toBe(true);
       expect(taskP2.some((a) => a.op === "upsert")).toBe(true);
-      expect(taskTeam.some((a) => a.op === "upsert")).toBe(true);
+      expect(taskTeam).toEqual([]);
 
       expect(
         actions.some(

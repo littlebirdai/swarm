@@ -226,7 +226,6 @@ describe("a project's default session", () => {
       conversations: [],
       devices: [],
       daemon_commands: [],
-      change_log: [],
       local_view_heads: [],
       docs: [],
       plans: [],

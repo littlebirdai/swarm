@@ -32,7 +32,7 @@ const drain = "syncOutbox:drain";
 const runJobs = ["assistant/turns:expire", "assistant/turns:run"];
 const legacy = {
   "hosted start": {
-    counts: [12, 11, 17],
+    counts: [10, 9, 16],
     jobs: [drain],
     state: { agent: "idle" },
   },
@@ -42,7 +42,7 @@ const legacy = {
     state: { agent: "waiting", turns: ["queued"] },
   },
   "start turn": {
-    counts: [21, 14, 33],
+    counts: [20, 13, 31],
     jobs: [...runJobs, drain],
     state: { agent: "working", turns: ["running"] },
   },
@@ -52,7 +52,7 @@ const legacy = {
     state: { agent: "working", turns: ["running"] },
   },
   "budget stop": {
-    counts: [45, 23, 52],
+    counts: [38, 19, 47],
     jobs: [drain, "titleGeneration:generateTitle"],
     state: { agent: "idle", stop: "budget", turns: ["done"] },
   },
@@ -67,7 +67,7 @@ const legacy = {
     state: { pin: "blocked", result: '{"ready":true}' },
   },
   "replace pin": {
-    counts: [7, 4, 10],
+    counts: [6, 3, 8],
     jobs: [drain],
     state: { pin: "done", stashed: true },
   },
