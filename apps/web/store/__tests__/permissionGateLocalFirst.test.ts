@@ -7,8 +7,10 @@ const P1 = "jx7perm00000000000000000000000p1";
 const P2 = "jx7perm00000000000000000000000p2";
 const RUN = "jx7run000000000000000000000000r1";
 
+const digest = (id: string) => `sha256:${id.padEnd(64, "0").slice(-64)}`;
 const perm = (id: string) => ({
   _id: id,
+  prompt_digest: digest(id),
   conversation_id: CONV,
   tool_name: "Bash",
   kind: "permission",
@@ -63,7 +65,10 @@ describe("permission and gate answers are local-first", () => {
       submitApprovalAnswer(useInboxStore.getState(), P1, { type: "allow" }),
     ).toBe(false);
     expect(calls).toEqual([
-      { action: "answerApprovalCard", args: [P1, { type: "allow" }, false] },
+      {
+        action: "answerApprovalCard",
+        args: [P1, { type: "allow" }, false, digest(P1)],
+      },
     ]);
     store.finishApprovalCard(P1, true);
     expect(useInboxStore.getState().pendingPermissions[P1]).toBeUndefined();
@@ -85,9 +90,17 @@ describe("permission and gate answers are local-first", () => {
     expect(calls).toEqual([
       {
         action: "answerApprovalCard",
-        args: [P1, { type: "deny", message: "run one file" }, false],
+        args: [
+          P1,
+          { type: "deny", message: "run one file" },
+          false,
+          digest(P1),
+        ],
       },
-      { action: "answerApprovalCard", args: [P2, { type: "allow" }, true] },
+      {
+        action: "answerApprovalCard",
+        args: [P2, { type: "allow" }, true, digest(P2)],
+      },
     ]);
   });
 

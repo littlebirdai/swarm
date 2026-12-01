@@ -3,7 +3,10 @@ import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { act } from "react";
 import { mountWeb } from "../../../test-helpers/mountWeb";
-import { pendingApprovalCard } from "../../../test-helpers/pending-approval-card";
+import {
+  pendingApprovalCard,
+  pendingApprovalCardDigest,
+} from "../../../test-helpers/pending-approval-card";
 import {
   AskUserQuestionBlock,
   PlanModeBlock,
@@ -69,6 +72,7 @@ test("a Claude transcript question uses the card's question IDs for its answers"
         cardId,
         { type: "answers", answers: { "0": ["Full"], "1": ["Warm"] } },
         false,
+        pendingApprovalCardDigest(cardId),
       ],
     });
   } finally {
@@ -103,7 +107,7 @@ test.each([
     await act(async () => button(web.container, String(label)).click());
     expect(web.backend.mutations[0]?.args).toMatchObject({
       action: "answerApprovalCard",
-      args: [cardId, answer, false],
+      args: [cardId, answer, false, pendingApprovalCardDigest(cardId)],
     });
   } finally {
     await web.close();

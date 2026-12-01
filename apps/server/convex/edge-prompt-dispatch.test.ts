@@ -10,9 +10,12 @@ installEdgePromptTestClock();
 test("web dispatch answers by card ID and returns the first answer on a repeat", async () => {
   const f = await edgePromptFixture("permission");
   const answer = { type: "deny", message: "Use a different command." } as const;
+  const [card] = await f.browser.query(api.permissions.getPendingPermissions, {
+    conversation_id: f.conversation,
+  });
   const action = {
     action: "answerApprovalCard",
-    args: [f.cardId, answer, false],
+    args: [f.cardId, answer, false, card!.prompt_digest],
   };
   expect(await f.browser.mutation(api.dispatch.dispatch, action)).toMatchObject(
     {

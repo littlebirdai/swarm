@@ -258,6 +258,7 @@ export async function twoPersonSession() {
       card_id: card._id,
       answer,
       remember: false,
+      prompt_digest: card.prompt_digest,
     });
   };
   const nextPromptAnswer = () =>

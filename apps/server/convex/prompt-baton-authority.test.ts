@@ -1,3 +1,4 @@
+import { cardPromptDigest } from "../test-helpers/approval-card-digest.testkit";
 import { approvalCardId } from "../test-helpers/approval-policy.testkit";
 import { expect, setSystemTime, test } from "bun:test";
 import {
@@ -155,12 +156,13 @@ async function setup(sharedOnly = false) {
       });
     return {
       feed,
-      answer: (
+      answer: async (
         card_id: Id<"pending_permissions">,
         answer: typeof routine | typeof allow,
       ) =>
         browser.mutation(api.approvalDecisions.answer, {
           card_id,
+          prompt_digest: await cardPromptDigest(f.t, card_id),
           answer,
           remember: false,
         }),

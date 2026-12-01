@@ -1,3 +1,4 @@
+import { cardPromptDigest } from "../test-helpers/approval-card-digest.testkit";
 import { approvalCardId } from "../test-helpers/approval-policy.testkit";
 import {
   fixtureExecutionWork,
@@ -335,6 +336,7 @@ test.each([...paths])(
     expect(
       await f.viewer.mutation(api.approvalDecisions.answer, {
         card_id: cardId,
+        prompt_digest: await cardPromptDigest(f.t, cardId),
         remember: false,
         answer: { type: "allow" },
       }),

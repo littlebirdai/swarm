@@ -534,6 +534,7 @@ export const answer = mutation({
     card_id: v.id("pending_permissions"),
     answer: approvalCardAnswer,
     remember: v.boolean(),
+    prompt_digest: v.string(),
   },
   handler: async (ctx, args) => {
     const actor = await getAuthUserId(ctx);

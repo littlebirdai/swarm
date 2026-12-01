@@ -345,6 +345,7 @@ test("an answer to a routine prompt counts as Drive activity", async () => {
       turn_id: "turn-1",
       prompt_id: "prompt-1",
       request_key: "prompt-1",
+      prompt_digest: `sha256:${"0".repeat(64)}`,
       answer: { type: "option", option_id: "yes" },
     }),
   );
@@ -431,6 +432,7 @@ test("the newest prompt answer counts, whatever its turn and prompt ids", async 
         turn_id: turn,
         prompt_id: "prompt",
         request_key: turn,
+        prompt_digest: `sha256:${"0".repeat(64)}`,
         answer: { type: "option", option_id: "yes" },
       }),
     );

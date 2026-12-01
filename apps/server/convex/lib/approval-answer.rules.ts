@@ -10,6 +10,7 @@ import {
 } from "./approval-authority.rules";
 import { approvalRun, approvalRunLease } from "./approval-run.state";
 import { settleCard } from "./approval-card.state";
+import { approvalCardPromptDigest } from "./approval-card-digest.rules";
 import {
   approvalSessionStopped,
   liveApprovalPolicy,
@@ -142,6 +143,7 @@ export async function answerApproval(
     card_id: Id<"pending_permissions">;
     answer: Answer;
     remember: boolean;
+    prompt_digest: string;
   },
 ) {
   const card = await ctx.db.get(args.card_id);
@@ -192,6 +194,11 @@ export async function answerApproval(
       answer: card.answer,
     };
   }
+  if (args.prompt_digest !== approvalCardPromptDigest(card))
+    return typedRefusal(
+      "PROMPT_CHANGED",
+      "This prompt changed. Review it again before you answer.",
+    );
   const run = await approvalRun(ctx, conversation._id, card.run_id);
   if (
     run?.status !== "live" ||

@@ -4393,11 +4393,16 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       { id },
     );
   },
-  answerApprovalCard: async (ctx, _userId, [cardId, answer, remember]) =>
+  answerApprovalCard: async (
+    ctx,
+    _userId,
+    [cardId, answer, remember, promptDigest],
+  ) =>
     await ctx.runMutation!(api.approvalDecisions.answer, {
       card_id: cardId as Id<"pending_permissions">,
       answer,
       remember,
+      prompt_digest: promptDigest,
     }),
   // The client already shows the stub (store addPermissionRule).
   addPermissionRule: async (

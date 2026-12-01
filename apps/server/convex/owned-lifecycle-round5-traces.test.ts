@@ -148,6 +148,7 @@ test("T65 observed: a fast turn started and ended in one append batch finishes t
       device_id: machine,
       boot,
       request_key: "t65-request",
+      prompt_digest: `sha256:${"0".repeat(64)}`,
       answer: { type: "allow" },
     });
     const claim = await db.insert("claims", {

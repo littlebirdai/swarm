@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import { act } from "react";
-import { pendingApprovalCard } from "../../../test-helpers/pending-approval-card";
+import {
+  pendingApprovalCard,
+  pendingApprovalCardDigest,
+} from "../../../test-helpers/pending-approval-card";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { PermissionStack, PermissionStackView } from "../../permission-card";
 import { ModernPermissionStack } from "../ModernPermissionStack";
@@ -85,7 +88,7 @@ test("A10 approving all submits one answer per open card and skips a settled car
     expect(calls).toEqual(
       keys.slice(0, 2).map((id) => ({
         action: "answerApprovalCard",
-        args: [id, { type: "allow" }, false],
+        args: [id, { type: "allow" }, false, pendingApprovalCardDigest(id)],
       })),
     );
   } finally {
