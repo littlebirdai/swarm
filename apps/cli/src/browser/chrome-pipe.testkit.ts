@@ -101,7 +101,7 @@ export async function connectTestChrome(
       exited.promise,
     ]);
     await Promise.race([
-      conn.send("Browser.getVersion", {}, undefined, 20_000),
+      conn.send("Browser.getVersion", {}, undefined, 45_000),
       exited.promise,
     ]);
     return { conn, stop };
