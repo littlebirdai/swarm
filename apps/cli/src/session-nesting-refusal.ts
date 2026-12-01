@@ -1,4 +1,10 @@
-export type NestingRefusalKind = "depth" | "tree" | "machine";
+export type NestingRefusalKind =
+  | "depth"
+  | "tree"
+  | "machine"
+  | "device"
+  | "tree-busy"
+  | "owner";
 
 export type FetchLike = (
   input: string,
@@ -12,6 +18,9 @@ export function isNestingRefusalError(
   if (message.includes("SESSION_NESTING_DEPTH_LIMIT")) return "depth";
   if (message.includes("SESSION_NESTING_TREE_LIMIT")) return "tree";
   if (message.includes("SESSION_NESTING_MACHINE_LIMIT")) return "machine";
+  if (message.includes("SESSION_NESTING_NO_DEVICE")) return "device";
+  if (message.includes("SESSION_NESTING_TREE_BUSY")) return "tree-busy";
+  if (message.includes("SESSION_NESTING_OWNER")) return "owner";
   return null;
 }
 
