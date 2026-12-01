@@ -74,3 +74,21 @@ export function childPromptIndex(
   childPrompts = { key, index };
   return index;
 }
+
+export function createChildPromptSelector(cardId: string) {
+  type Entry = ReturnType<ReturnType<typeof childPromptIndex>["get"]>;
+  let last: Entry;
+  let lastSignature: string | undefined;
+  return (state: InboxStoreState): Entry => {
+    const entry = childPromptIndex(state, state.currentUser?._id ?? null).get(
+      cardId,
+    );
+    if (entry === last) return last;
+    const signature = JSON.stringify(entry);
+    if (signature !== lastSignature) {
+      last = entry;
+      lastSignature = signature;
+    }
+    return last;
+  };
+}

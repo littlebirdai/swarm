@@ -615,3 +615,29 @@ test("SQLite state for another current user does not enter the cache", async () 
   expect(db.query("SELECT key FROM meta").all()).toEqual([]);
   expect(await store.loadCache(["sessions"])).toBeNull();
 });
+
+test("transcript deletion rolls back the tail when the metadata delete fails", async () => {
+  const db = new Database(":memory:");
+  try {
+    const cache = createSqliteCache(db, authPrincipal);
+    const message = { _id: "delete-test", timestamp: 1 };
+    const pagination = { oldestLoadedTimestamp: 1, hasOlder: false };
+    cache.writeConversationMessages(id, [message], pagination);
+    cache.writeConversationUserMessages(id, [message]);
+    db.exec(`CREATE TRIGGER prevent_metadata_delete
+      BEFORE DELETE ON conversation_meta
+      BEGIN SELECT RAISE(ABORT, 'metadata delete refused'); END;`);
+    await expect(cache.deleteConversationMessages([id])).rejects.toThrow(
+      "metadata delete refused",
+    );
+    expect(await cache.loadConversationMessages(id)).toMatchObject({
+      messages: [message],
+      userMessages: [message],
+    });
+    db.exec("DROP TRIGGER prevent_metadata_delete");
+    await cache.deleteConversationMessages([id]);
+    expect(await cache.loadConversationMessages(id)).toBeNull();
+  } finally {
+    db.close();
+  }
+});

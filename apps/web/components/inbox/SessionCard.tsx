@@ -1,4 +1,4 @@
-import { childPromptIndex } from "../../store/child-prompt-index";
+import { createChildPromptSelector } from "../../store/child-prompt-index";
 import { awaitingOkIds } from "../../lib/decisionQueue";
 import { childAskingAt } from "@codecast/inbox/inboxProjection";
 import React, { useCallback, useMemo, useRef, memo } from "react";
@@ -294,10 +294,6 @@ export const SessionCard = memo(function SessionCard({
     // Decisions says Needs you. Constant (false) in Classic and Minimal.
     (s) =>
       modern && !hosted ? awaitingOkIds(s.sessionDecisions).has(cardId) : false,
-    (s) =>
-      JSON.stringify(
-        childPromptIndex(s, s.currentUser?._id ?? null).get(cardId),
-      ),
   ]);
   const liveTitle = liveCardTitle(st, cardId, hosted, session);
   const prSig = sessionPullRequestsSig(st as any, cardId);
@@ -305,7 +301,11 @@ export const SessionCard = memo(function SessionCard({
   // oxfmt-ignore
   const linkedPrs = useMemo(() => titledSessionPullRequests(st as any, cardId), [prSig, cardId]); // eslint-disable-line react-hooks/exhaustive-deps
   const meId = st.currentUser?._id?.toString?.() ?? null;
-  const childEntry = childPromptIndex(st, meId).get(cardId);
+  const selectChildPrompt = useMemo(
+    () => createChildPromptSelector(cardId),
+    [cardId],
+  );
+  const childEntry = useInboxStore(selectChildPrompt);
   const childPrompt = childEntry && {
     ...childEntry.prompt,
     expiresAt: childEntry.expiresAt,
