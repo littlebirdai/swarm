@@ -17,6 +17,8 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { pendingQueueRelinkOwner } from "./pending-queue-relink.state";
+import type { StartHold } from "@codecast/sessions/crash-loop-hold";
+import { isSharedBlockerWaitText } from "@codecast/sessions/shared-blocker";
 import { statusWriteIsStale, type StatusStamps } from "./heartbeatPatch";
 import { heartbeatRow, resolveHeartbeat } from "./sessionHeartbeat";
 
@@ -255,6 +257,7 @@ export async function writeAgentStatus(
   ctx: MutationCtx,
   session: Doc<"managed_sessions">,
   args: AgentStatusWrite,
+  conversation?: Doc<"conversations"> | null,
 ) {
   if (statusWriteIsStale(session, args.agent_status, args.client_ts))
     return null;
@@ -293,6 +296,13 @@ export async function writeAgentStatus(
   if (args.agent_status !== session.agent_status) {
     patch.agent_status_updated_at = args.client_ts ?? Date.now();
   }
+  if (
+    conversation?.start_hold &&
+    !session.hosted &&
+    args.turn_completed_at !== undefined &&
+    args.turn_completed_at > (session.turn_completed_at ?? 0)
+  )
+    await clearStartHold(ctx, conversation);
 
   const at = active ? now : resolveHeartbeat(session, row?.heartbeat_at);
   const writeAt = args.client_ts ?? now;
@@ -410,6 +420,74 @@ export async function writeThreadState(
     thread_state_result_at: result ? at : undefined,
   });
   return at;
+}
+
+export async function writeStartHold(
+  ctx: Pick<MutationCtx, "db">,
+  conv: Pick<Doc<"conversations">, "_id" | "message_count">,
+  hold: StartHold,
+  needsInput?: { text: string; at: number },
+): Promise<StartHold> {
+  if (!needsInput) {
+    await ctx.db.patch(conv._id, { start_hold: hold });
+    return hold;
+  }
+  const next = { ...hold, needs_input_at: needsInput.at };
+  await ctx.db.patch(conv._id, {
+    start_hold: next,
+    thread_state: needsInput.text,
+    thread_state_at: needsInput.at,
+    thread_state_msg_count: conv.message_count ?? 0,
+    thread_state_status: "blocked",
+    thread_state_result: undefined,
+    thread_state_result_at: undefined,
+  });
+  return next;
+}
+
+export async function clearStartHold(
+  ctx: Pick<MutationCtx, "db">,
+  target: Id<"conversations"> | Doc<"conversations">,
+): Promise<boolean> {
+  const conv = typeof target === "string" ? await ctx.db.get(target) : target;
+  const hold = conv?.start_hold;
+  if (!conv || !hold) return false;
+  const ownsThreadState =
+    hold.needs_input_at !== undefined &&
+    conv.thread_state_at === hold.needs_input_at;
+  await ctx.db.patch(conv._id, {
+    start_hold: undefined,
+    ...(ownsThreadState ? clearedThreadStateFields() : {}),
+  });
+  return true;
+}
+
+export async function releaseStartHold(
+  ctx: Pick<MutationCtx, "db">,
+  conv: Doc<"conversations">,
+): Promise<void> {
+  const hold = conv.start_hold;
+  if (!hold) return;
+  const ownsThreadState =
+    hold.needs_input_at !== undefined &&
+    conv.thread_state_at === hold.needs_input_at;
+  await ctx.db.patch(conv._id, {
+    start_hold: { ...hold, recheck_at: undefined, needs_input_at: undefined },
+    ...(ownsThreadState ? clearedThreadStateFields() : {}),
+  });
+}
+
+export async function clearSharedBlockerWait(
+  ctx: Pick<MutationCtx, "db">,
+  conv: Doc<"conversations">,
+): Promise<boolean> {
+  if (
+    conv.thread_state_status !== "dormant" ||
+    !isSharedBlockerWaitText(conv.thread_state)
+  )
+    return false;
+  await ctx.db.patch(conv._id, clearedThreadStateFields());
+  return true;
 }
 
 export function clearThreadState(

@@ -231,6 +231,19 @@ export const conversationTables = {
     subagent_queued_start: v.optional(v.any()),
     subagent_held_since: v.optional(v.number()),
     subagent_recheck_at: v.optional(v.number()),
+    subagent_resume_note: v.optional(v.string()),
+    start_hold: v.optional(
+      v.object({
+        failures: v.array(v.number()),
+        level: v.number(),
+        held_until: v.optional(v.number()),
+        stopped: v.optional(v.boolean()),
+        reason: v.optional(v.string()),
+        recheck_at: v.optional(v.number()),
+        needs_input_at: v.optional(v.number()),
+      }),
+    ),
+    shared_blocker_id: v.optional(v.id("session_decisions")),
     start_priority: v.optional(v.literal("background")),
     // Bring this isolated worker's changes into its parent's checkout when it
     // finishes done (agent definition merge_back, or cast spawn --merge-back).
@@ -592,6 +605,7 @@ export const conversationTables = {
       "subagent_slot",
       "subagent_slot_at",
     ])
+    .index("by_shared_blocker", ["shared_blocker_id"])
     .index("by_restored_from", ["restored_from_conversation_id"])
     // `persistent` and `anchor_id` are plain fields with no index: anchors
     // resolve their conversation via anchors.conversation_id, and no query

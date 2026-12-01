@@ -135,7 +135,12 @@ export async function executionWorkFor(
   ]) {
     const conversationId = head.conversation_id as Id<"conversations">;
     const card = await sessionStartOf(ctx.db, conversationId);
-    if (!card || card.execution_stopped || card.execution_safety_blocked)
+    if (
+      !card ||
+      card.execution_stopped ||
+      card.execution_safety_blocked ||
+      card.execution_held
+    )
       continue;
     if (card.execution_safety_blocked === undefined) {
       const conversation = await ctx.db.get(conversationId);

@@ -49,6 +49,8 @@ const DERIVED_FROM = [
   "inbox_dismissed_at",
   "execution_stopped",
   "status",
+  "start_hold",
+  "shared_blocker_id",
 ] satisfies (keyof Doc<"conversations">)[];
 
 export function isConversationExecutionStopped(conversation: {
@@ -99,7 +101,19 @@ export function sessionStartFields(conv: Doc<"conversations">) {
     daemon_delivery: daemonDeliveryStateOf(conv),
     execution_safety_blocked: isConversationSafetyBlocked(conv),
     execution_stopped: isConversationExecutionStopped(conv),
+    ...(isConversationExecutionHeld(conv) ? { execution_held: true } : {}),
   };
+}
+
+export function isConversationExecutionHeld(conv: {
+  shared_blocker_id?: unknown;
+  start_hold?: { stopped?: boolean; recheck_at?: number } | null;
+}): boolean {
+  return (
+    !!conv.shared_blocker_id ||
+    !!conv.start_hold?.stopped ||
+    conv.start_hold?.recheck_at !== undefined
+  );
 }
 
 // The card holds only the fields the conversation has set, so a row compares
@@ -132,6 +146,7 @@ const same = (row: any, next: ReturnType<typeof sessionStartFields>) =>
     next.daemon_delivery.owner_device_id &&
   row.execution_safety_blocked === next.execution_safety_blocked &&
   row.execution_stopped === next.execution_stopped &&
+  !!row.execution_held === !!next.execution_held &&
   sameCard(row.card, next.card);
 
 /** Re-derive one conversation's row from what it is now: write it, rewrite it, or drop it with the conversation. */

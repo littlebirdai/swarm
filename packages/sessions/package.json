@@ -11,6 +11,7 @@
   "exports": {
     "./agentStatus": "./src/agentStatus.ts",
     "./conversationFields": "./src/conversationFields.ts",
+    "./crash-loop-hold": "./src/crash-loop-hold.ts",
     "./deliveryFailed": "./src/deliveryFailed.ts",
     "./deliveryHold": "./src/deliveryHold.ts",
     "./follow": "./src/follow.ts",
@@ -26,6 +27,7 @@
     "./sessionProject": "./src/sessionProject.ts",
     "./sessionRead": "./src/sessionRead.ts",
     "./sessionSnooze": "./src/sessionSnooze.ts",
+    "./shared-blocker": "./src/shared-blocker.ts",
     "./taskStats": "./src/taskStats.ts",
     "./threadState": "./src/threadState.ts",
     "./unattended": "./src/unattended.ts",

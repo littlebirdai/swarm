@@ -1,3 +1,4 @@
+import { recordStartFailure, startHoldRefusal } from "./crash-loop-hold.state";
 import { isConversationSafetyBlocked } from "../conversationSafety";
 import { mintExecutionEpoch } from "./owned-epoch.state";
 import { isConversationExecutionStopped } from "./sessionStarts";
@@ -132,6 +133,18 @@ export async function claimExecutionStartInDb(
       },
     };
   }
+  const held = startHoldRefusal(conversation, args.now);
+  if (held) return held;
+  if (conversation.shared_blocker_id)
+    return {
+      state: "busy" as const,
+      reason: "shared_blocker",
+      failure: {
+        code: "SHARED_BLOCKER",
+        message: "Conversation waits on a shared blocker card",
+        retryable: false,
+      },
+    };
   if (isConversationExecutionStopped(conversation)) {
     return {
       state: "rejected" as const,
@@ -608,6 +621,7 @@ export async function publishStartOutcomeInDb(
     suspectedRuntimeId?: string;
     outcome: "start-failed-before-effect" | "start-ambiguous";
     now: number;
+    onRecorded?: () => Promise<unknown>;
   },
 ): Promise<{ accepted: boolean }> {
   const head = await executionHead(ctx, args.conversationId);
@@ -676,6 +690,13 @@ export async function publishStartOutcomeInDb(
     await patchConversationLifecycle(ctx, args.conversationId, {
       session_error: args.failureMessage,
     });
+  await recordStartFailure(
+    ctx,
+    args.conversationId,
+    args.now,
+    `${args.failureCode}: ${args.failureMessage}`,
+  );
+  await args.onRecorded?.();
   return { accepted: true };
 }
 

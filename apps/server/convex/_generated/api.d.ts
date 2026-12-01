@@ -228,6 +228,7 @@ import type * as fileTouches from "../fileTouches.js";
 import type * as findingGroups from "../findingGroups.js";
 import type * as findingKeyMerge from "../findingKeyMerge.js";
 import type * as findingRegroup from "../findingRegroup.js";
+import type * as fleetBlockers from "../fleetBlockers.js";
 import type * as flowLibrary from "../flowLibrary.js";
 import type * as flowMap from "../flowMap.js";
 import type * as flowMapSchema from "../flowMapSchema.js";
@@ -1154,6 +1155,7 @@ declare const fullApi: ApiFromModules<{
   findingGroups: typeof findingGroups;
   findingKeyMerge: typeof findingKeyMerge;
   findingRegroup: typeof findingRegroup;
+  fleetBlockers: typeof fleetBlockers;
   flowLibrary: typeof flowLibrary;
   flowMap: typeof flowMap;
   flowMapSchema: typeof flowMapSchema;

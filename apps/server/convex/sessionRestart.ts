@@ -1,3 +1,4 @@
+import { clearStartHold } from "./lib/sessionStatusWriter";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { hasPendingApproval } from "./lib/approval-input.rules";
 import { noteWriteCause } from "./lifecycleEvents";
@@ -265,6 +266,7 @@ export const restartSession = mutation({
         "The assistant runs here, so there is nothing to restart",
       );
 
+    await clearStartHold(ctx, conv);
     // Daemon commands are polled by the RUNNER's daemon — for a second-party
     // owner restarting a session run by another account, address the commands
     // to the runner, not the caller (same routing as dispatch.resumeSession).
@@ -302,6 +304,7 @@ export const repairSession = mutation({
     if (!conv.session_id && conv.execution_protocol_state !== "fenced")
       throw new Error("No session to repair");
 
+    await clearStartHold(ctx, conv);
     // Runner-routed for the same reason as restartSession above.
     const result = await enqueueKillAndResume(ctx, conv.user_id, conv, {
       revive,

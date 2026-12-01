@@ -327,6 +327,15 @@ export const sessionDecisionTables = {
     resolved_by: v.optional(v.id("users")),
     // Public sharing: "anyone with the link" (publicShare.ts).
     share_token: v.optional(v.string()),
+    shared_blocker: v.optional(
+      v.object({
+        key: v.string(),
+        kind: v.string(),
+        label: v.string(),
+        workspace: v.string(),
+      }),
+    ),
+    shared_blocker_key: v.optional(v.string()),
     // What people said to the session that owns the decision, from the
     // decision's own surface (decisionDiscussion.ts): each ask and the session
     // it went to. The owner's replies are read from that session's transcript.
@@ -357,7 +366,8 @@ export const sessionDecisionTables = {
     .index("by_user_status_created", ["user_id", "status", "created_at"])
     .index("by_user_status_resolved", ["user_id", "status", "resolved_at"])
     // A team's Decisions page and its Flows' decisions: one team's rows, never the deployment's.
-    .index("by_team_status_created", ["team_id", "status", "created_at"]),
+    .index("by_team_status_created", ["team_id", "status", "created_at"])
+    .index("by_shared_blocker_status", ["shared_blocker_key", "status"]),
 
   // One row per person a decision is visible to (D2): the queue reads
   // (user, pending) here and joins the decision. `done` once the decision is

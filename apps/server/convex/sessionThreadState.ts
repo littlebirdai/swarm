@@ -2,6 +2,8 @@ import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { mutation, query, type MutationCtx } from "./functions";
 import { v } from "convex/values";
 import { outcomeOfDeclaration, subagentEnded } from "./subagentFleet";
+import { routeDeclaredBlocker } from "./fleetBlockers";
+import { detachSharedBlocker } from "./lib/shared-blocker.state";
 import {
   resolveConversationRefRanked,
   findConversationByAnyRefWhere,
@@ -55,6 +57,10 @@ export async function performSetThreadState(
   status: ThreadStateStatus,
   result?: string | null,
 ): Promise<{ at: number; resurfaced: boolean }> {
+  const routed =
+    status === "blocked" ? await routeDeclaredBlocker(ctx, conv, text) : null;
+  if (routed) return { at: routed.at, resurfaced: false };
+  if (conv.shared_blocker_id) await detachSharedBlocker(ctx, conv, Date.now());
   const at = await writeThreadState(ctx, conv, text, status, result);
   // A `blocked` declaration from a HIDDEN session is a claim on the user's
   // eyes — the same claim `cast trigger complete --needs-attention` makes,

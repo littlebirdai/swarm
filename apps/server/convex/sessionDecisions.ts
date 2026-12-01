@@ -1,3 +1,4 @@
+import { settleSharedBlocker } from "./fleetBlockers";
 import { mayActInSession } from "./lib/participant-access.rules";
 // The decision queue's backend: explicit questions agents hand to their people.
 //
@@ -1306,6 +1307,7 @@ async function settleResolution(
   now: number,
 ): Promise<boolean> {
   await setInboxStatus(ctx, row._id, "done");
+  await settleSharedBlocker(ctx, row, verdict, now);
   await scoreOverride(ctx, row, verdict, by, now);
   await closeStackIfDone(ctx, row.stack_id, row._id, now);
   // An answered card gate is recorded and learned from (LE12); a trial's answer only records what the person would have done.
