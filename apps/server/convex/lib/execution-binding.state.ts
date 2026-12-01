@@ -123,6 +123,20 @@ export async function executionBinding(
   return rows[0] ?? null;
 }
 
+export async function nextExecutionEpoch(
+  ctx: DbCtx,
+  conversationId: Id<"conversations">,
+) {
+  const last = await ctx.db
+    .query("execution_bindings")
+    .withIndex("by_conversation_epoch", (q: any) =>
+      q.eq("conversation_id", conversationId),
+    )
+    .order("desc")
+    .first();
+  return (last?.epoch ?? 0) + 1;
+}
+
 export async function requireOwnedConversation(
   ctx: DbCtx,
   conversationId: Id<"conversations">,

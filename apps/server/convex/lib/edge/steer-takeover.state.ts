@@ -41,6 +41,7 @@ export async function readSteerContext(
     .unique();
   if (
     !lease ||
+    (lease.restart_generation ?? 0) !== (head.restart_generation ?? 0) ||
     !projection ||
     !isFreshTurnProjection(binding, lease, projection, now)
   )

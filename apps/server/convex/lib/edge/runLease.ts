@@ -2,6 +2,7 @@ import { startApprovalRun } from "../approval-run.state";
 import { ownedRuntimeHandle } from "@codecast/agent-clients/executionBinding";
 import { applyHeartbeat } from "../sessionStatusWriter";
 import { isHostedAgentType } from "@codecast/agent-clients/agentClients";
+import { isConversationSafetyBlocked } from "../../conversationSafety";
 import { isConversationExecutionStopped } from "../sessionStarts";
 import {
   TURN_PROJECTION_VERSION,
@@ -170,6 +171,7 @@ export async function runForDeliverySettlement(
     binding,
     conversationDeviceId: conversation.owner_device_id,
     executionStopped: isConversationExecutionStopped(conversation),
+    safetyBlocked: isConversationSafetyBlocked(conversation),
   };
 }
 
@@ -405,7 +407,7 @@ export async function appendClaimedEvents(
   args: Fence & { events_json: string; abandon_terminal_seq?: number },
 ): Promise<AppendResult> {
   const now = Date.now();
-  const current = await currentClaim(ctx, args, now);
+  const current = await currentClaim(ctx, args, now, ownedRun, true);
   if (!current) return { session: args.conversation_id, status: "stale" };
   const events = JSON.parse(args.events_json) as readonly CanonicalEvent[];
   return appendRunEvents(

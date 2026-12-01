@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { pruneSteerJournal } from "./daemon-steer-journal.js";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -273,3 +274,53 @@ test.each(["file", "memory"] as const)(
     ).toMatchObject(receipt);
   },
 );
+
+test("T38: pruning removes old epoch files and leaves current and unrelated files on disk", async () => {
+  const journal = new FileExecutionOperationJournal(directory);
+  const signal = new AbortController().signal;
+  for (const scope of [
+    { session: "owned", run: 1 },
+    { session: "owned", run: 2 },
+    { session: "owned", run: 3 },
+    { session: "other", run: 1 },
+  ]) {
+    await journal.steerJournal.save(
+      scope,
+      {
+        fences: [
+          {
+            v: 1,
+            status: "takeover_fence",
+            ...scope,
+            fencing_token: "lease",
+            fence_id: "fence",
+            turn: "turn",
+            baton_token: null,
+            new_baton_token: 1,
+          },
+        ],
+        handovers: [],
+      },
+      signal,
+    );
+  }
+  const files = () =>
+    fs.readdirSync(directory).filter((file) => file.endsWith(".steer"));
+  expect(files()).toHaveLength(4);
+  pruneSteerJournal(directory, "owned", 2);
+  expect(files()).toHaveLength(3);
+  expect(
+    await journal.steerJournal.load({ session: "owned", run: 1 }, signal),
+  ).toBeUndefined();
+  await journal.pruneSteerRuns("owned", 3);
+  expect(files()).toHaveLength(2);
+  expect(
+    await journal.steerJournal.load({ session: "owned", run: 2 }, signal),
+  ).toBeUndefined();
+  expect(
+    await journal.steerJournal.load({ session: "owned", run: 3 }, signal),
+  ).toBeDefined();
+  expect(
+    await journal.steerJournal.load({ session: "other", run: 1 }, signal),
+  ).toBeDefined();
+});

@@ -128,7 +128,14 @@ async function runContext(
   const moved =
     !!owned.conversationDeviceId &&
     owned.conversationDeviceId !== binding.owner_device_id;
-  return { head, binding, fence, owner: binding.owner_user_id, moved };
+  return {
+    head,
+    binding,
+    fence,
+    owner: binding.owner_user_id,
+    moved,
+    safetyBlocked: owned.safetyBlocked,
+  };
 }
 
 function deliveryFields(
@@ -234,7 +241,7 @@ export const next = internalMutation({
   handler: (ctx, args): Promise<PermitsNextResponse> =>
     withFence<PermitsNextResponse>(stale, async () => {
       const run = await runContext(ctx, args);
-      if (!run) return stale;
+      if (!run || run.safetyBlocked) return stale;
       const takeover = await takeoverPermit(
         ctx,
         await readSteerContext(ctx, run, run.fence.now),
@@ -245,6 +252,12 @@ export const next = internalMutation({
       if (result.state === "empty" || result.state === "waiting-for-successor")
         return { v: v1, status: "empty" };
 
+      if (
+        result.state === "busy" &&
+        (result.reason === "safety" || result.reason === "restarting")
+      )
+        return stale;
+
       const attemptId =
         result.state === "claimed"
           ? ctx.db.normalizeId("delivery_attempts", result.permit.attemptId)
@@ -253,9 +266,8 @@ export const next = internalMutation({
       if (
         !attempt ||
         (result.state !== "claimed" &&
-          (result.reason === "safety" ||
-            (attempt.state !== "delivery-started" &&
-              attempt.state !== "ambiguous")))
+          attempt.state !== "delivery-started" &&
+          attempt.state !== "ambiguous")
       )
         throw new ConvexError("edge-delivery-unavailable");
       const fence = {

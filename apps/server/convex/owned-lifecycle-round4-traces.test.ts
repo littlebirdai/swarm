@@ -310,3 +310,48 @@ test("T59 observed: stashing an owned session with no work reaps it and clears t
   expect(state.kills).toHaveLength(0);
   expect(state.projection?.open_turn).toBeNull();
 });
+
+test("a stopped conversation retires a planned successor that finishes startup late", async () => {
+  const f = await setupOwnedSession();
+  const successor = await f.t.run(async ({ db }) => {
+    const { _id, _creationTime, ...current } = (await db.get(f.binding))!;
+    await db.patch(f.head, {
+      pending_epoch: 2,
+      admission_epoch: 2,
+      pending_policy: "drain-current",
+      pending_requested_at_sequence: 2,
+    });
+    return db.insert("execution_bindings", {
+      ...current,
+      epoch: 2,
+      state: "starting",
+      operation_id: "successor-caught-by-stop",
+    });
+  });
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.killSession, {
+    conversation_id: f.conversation,
+    mark_completed: true,
+  });
+  expect(await publishReady(f, 2, "successor-caught-by-stop")).toEqual({
+    accepted: false,
+    reason: "conversation-stopped",
+  });
+  expect(await f.t.run(({ db }) => db.get(successor))).toMatchObject({
+    state: "stopped",
+  });
+  const head = await f.t.run(({ db }) => db.get(f.head));
+  expect(head).toMatchObject({ current_epoch: 1, admission_epoch: 1 });
+  expect(head?.pending_epoch).toBeUndefined();
+  expect(
+    await f.t.run(({ db }) => db.query("execution_bindings").collect()),
+  ).toHaveLength(2);
+  await f.t.run(({ db }) => db.patch(f.binding, { state: "stopped" }));
+  expect(
+    await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+      conversation_id: f.conversation,
+    }),
+  ).toMatchObject({ outcome: "minted", epoch: 3 });
+  expect(await f.t.run(({ db }) => db.get(successor))).toMatchObject({
+    state: "stopped",
+  });
+});

@@ -311,7 +311,7 @@ test("T05 observed: a late retryable settle after killing a persistent anchor re
 });
 
 for (const openPrompt of [false, true]) {
-  test(`T05 observed: a close with a delivered message, a live lease and an open turn${openPrompt ? " holding a prompt" : ""} stops the session`, async () => {
+  test(`T05 observed: a close with a delivered message, a live lease and an open turn${openPrompt ? " holding a prompt" : ""} stashes the session`, async () => {
     const f = await setupOwnedSession();
     const grant = await f.claim(`t05-open-turn-${openPrompt}`);
     if (grant.status !== "granted") throw new Error("Expected a grant");
@@ -565,7 +565,7 @@ test("T16 observed: stop-and-send on a killed owned session revives the session 
   expect(await listWork(f)).toHaveLength(1);
 });
 
-test("T19 observed: a safety-blocked owned session leaves work and claimNextDeliveryInDb answers busy safety", async () => {
+test("T19: safety drops owned work and reports stale to an existing lease", async () => {
   const f = await setupOwnedSession();
   const grant = await f.claim("t19-claim");
   if (grant.status !== "granted") throw new Error("Expected a grant");
@@ -595,7 +595,7 @@ test("T19 observed: a safety-blocked owned session leaves work and claimNextDeli
       run: grant.run,
       fencing_token: grant.fencing_token,
     }),
-  ).rejects.toThrow("edge-delivery-unavailable");
+  ).resolves.toEqual({ v: 1, status: "stale" });
 });
 
 test("T14 observed: deleting a session while its binding is starting refuses the ready report as conversation-stopped", async () => {
@@ -646,4 +646,52 @@ test("T14 observed: deleting a session while its binding is starting refuses the
   expect((await f.t.run(({ db }) => db.get(f.binding)))?.state).toBe(
     "starting",
   );
+});
+
+test("a restart drain allows the lease holder to flush events and fences new delivery", async () => {
+  const f = await setupOwnedSession();
+  const grant = await f.claim("restart-drain");
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+  const fence = f.requestFence(grant.fencing_token);
+  const append = (seq: number, kind: "turn.started" | "turn.ended") =>
+    f.t.mutation(internal.edgeRunLease.append, {
+      ...fence,
+      events_json: JSON.stringify([
+        {
+          v: 1,
+          session: f.conversation,
+          run: grant.run,
+          seq,
+          kind,
+          turn: "draining",
+          at: start,
+          source: "provider",
+          body: kind === "turn.ended" ? { reason: "interrupted" } : {},
+        },
+      ]),
+    });
+  expect(await append(1, "turn.started")).toMatchObject({ status: "appended" });
+  await asUser(f.t, f.owner).mutation(api.sessionRestart.restartSession, {
+    conversation_id: f.conversation,
+  });
+  expect((await f.t.run(({ db }) => db.get(f.head)))?.restart_generation).toBe(
+    1,
+  );
+  expect(
+    await f.t.mutation(internal.edgeDelivery.next, {
+      v: 1,
+      bearer: f.bearer,
+      session: f.conversation,
+      run: grant.run,
+      fencing_token: grant.fencing_token,
+    }),
+  ).toEqual({ v: 1, status: "stale" });
+  expect(await append(2, "turn.ended")).toMatchObject({
+    status: "appended",
+    through_seq: 2,
+  });
+  expect(
+    await f.t.mutation(internal.edgeRunLease.release, fence),
+  ).toMatchObject({ status: "released" });
+  expect(await append(3, "turn.ended")).toMatchObject({ status: "stale" });
 });

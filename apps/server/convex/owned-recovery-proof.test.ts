@@ -260,3 +260,148 @@ test.each([true, false])(
     ).toEqual([]);
   },
 );
+
+test.each(["disposal", "reconciliation"] as const)(
+  "non-owned ambiguous bindings get no recovery proof or epoch mint during %s",
+  async (operation) => {
+    const f = await recoverable("start-ambiguous");
+    await f.t.run(({ db }) =>
+      db.patch(f.binding, {
+        transport: "tmux",
+        required_capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+        capabilities: [...EXECUTION_PROTOCOL_CAPABILITIES],
+      }),
+    );
+    await asUser(f.t, f.owner).mutation(
+      api.pendingMessages.sendMessageToSession,
+      {
+        conversation_id: f.conversation,
+        content: "A pending delivery",
+        client_id: "non-owned-recovery",
+        human: true,
+      },
+    );
+    expect((await f.work())[0]?.bindings[0]).toMatchObject({
+      state: "start-ambiguous",
+    });
+    expect((await f.work())[0]?.bindings[0]?.disposal).toBeUndefined();
+    if (operation === "disposal") {
+      expect(
+        await f.t.mutation(api.executionBindings.disposePreReadyBinding, {
+          conversation_id: f.conversation,
+          epoch: 1,
+          expected_state: "start-ambiguous",
+          configuration_revision: 1,
+          operation_id: "operation",
+          owner_device_id: machine,
+          daemon_boot_id: boot,
+          inspection: "proven-no-effect",
+          evidence: "No tmux runtime after inspection",
+          api_token: f.bearer,
+        }),
+      ).toEqual({ state: "stopped" });
+    } else {
+      expect(
+        await registerFixtureBoot(f.t, {
+          owner_device_id: machine,
+          daemon_boot_id: "next-boot",
+          api_token: f.bearer,
+          owned_agents: ["codex"],
+        }),
+      ).toMatchObject({ status: "accepted" });
+    }
+    expect(await f.stateOf()).toMatchObject({
+      current_epoch: 1,
+      admission_epoch: 1,
+    });
+    expect(
+      await f.t.run(({ db }) => db.query("execution_bindings").collect()),
+    ).toHaveLength(1);
+  },
+);
+
+test("a newer boot clears an orphan warning on the old binding's device after a move", async () => {
+  const f = await recoverable("quarantined");
+  expect(await f.repair("repair-before-move")).toMatchObject({
+    outcome: "minted",
+    epoch: 2,
+  });
+  expect((await f.stateOf())?.orphan_warning_epoch).toBe(1);
+  await f.t.run(({ db }) =>
+    db.patch(f.conversation, { owner_device_id: "new-host" }),
+  );
+  expect(
+    await registerFixtureBoot(f.t, {
+      owner_device_id: machine,
+      daemon_boot_id: "reconciled-old-host",
+      api_token: f.bearer,
+      owned_agents: ["codex"],
+    }),
+  ).toMatchObject({ status: "accepted" });
+  expect((await f.stateOf())?.orphan_warning_epoch).toBeUndefined();
+  expect((await f.stateOf())?.current_epoch).toBe(2);
+});
+
+test("a stopped owned recovery retargets held work instead of cancelling it", async () => {
+  const f = await recoverable("ready");
+  const held = await f.t.run(async ({ db }) => {
+    await db.patch(f.binding, { state: "stopped" });
+    await db.patch(f.conversation, {
+      execution_stopped: true,
+      inbox_killed_at: Date.now(),
+    });
+    return db.insert("pending_messages", {
+      conversation_id: f.conversation,
+      from_user_id: f.owner,
+      owner_user_id: f.owner,
+      content: "Held work",
+      status: "held",
+      created_at: Date.now(),
+      retry_count: 0,
+      client_id: "held",
+      delivery_id: "held",
+      delivery_protocol_version: 1,
+      conversation_sequence: 1,
+      execution_epoch: 1,
+      delivery_status: "pending",
+    });
+  });
+  expect(await f.restart("recover-held")).toMatchObject({
+    outcome: "minted",
+    epoch: 2,
+  });
+  expect(await f.t.run(({ db }) => db.get(held))).toMatchObject({
+    execution_epoch: 2,
+    status: "held",
+    delivery_status: "pending",
+  });
+});
+
+test("a safety block prevents disposal proof from minting a requested recovery", async () => {
+  const f = await recoverable("start-ambiguous");
+  expect(await f.restart("queued-proof")).toMatchObject({
+    outcome: "needs_proof",
+    epoch: 1,
+  });
+  await f.t.run(({ db }) =>
+    db.patch(f.conversation, { pending_api_error_kind: "safety" }),
+  );
+  expect(
+    await f.t.mutation(api.executionBindings.disposePreReadyBinding, {
+      conversation_id: f.conversation,
+      epoch: 1,
+      expected_state: "start-ambiguous",
+      configuration_revision: 1,
+      operation_id: "operation",
+      owner_device_id: machine,
+      daemon_boot_id: boot,
+      inspection: "proven-no-effect",
+      evidence: "Process exited",
+      api_token: f.bearer,
+    }),
+  ).toEqual({ state: "stopped" });
+  expect(await f.stateOf()).toMatchObject({
+    current_epoch: 1,
+    pending_recovery_mint: true,
+  });
+});

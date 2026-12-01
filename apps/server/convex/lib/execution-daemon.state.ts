@@ -459,7 +459,8 @@ export async function publishReadyBindingInDb(
       !move &&
       head &&
       binding &&
-      head.current_epoch === args.epoch &&
+      (head.current_epoch === args.epoch ||
+        head.pending_epoch === args.epoch) &&
       binding.state === "starting" &&
       binding.owner_device_id === args.ownerDeviceId &&
       binding.daemon_boot_id === args.daemonBootId &&
@@ -471,7 +472,37 @@ export async function publishReadyBindingInDb(
         failure_message: "conversation execution was stopped during startup",
         updated_at: args.now,
       });
-      await mintExecutionEpoch(ctx, conversation, head, binding, args.now);
+      if (head.pending_epoch === args.epoch) {
+        const pending = await ctx.db
+          .query("pending_messages")
+          .withIndex("by_conversation_epoch_delivery", (q: any) =>
+            q
+              .eq("conversation_id", conversation._id)
+              .eq("execution_epoch", binding.epoch)
+              .eq("delivery_status", "pending"),
+          )
+          .collect();
+        for (const row of pending)
+          await ctx.db.patch(row._id, { execution_epoch: head.current_epoch });
+        await ctx.db.patch(head._id, {
+          pending_epoch: undefined,
+          admission_epoch: head.current_epoch,
+          pending_policy: undefined,
+          pending_requested_at_sequence: undefined,
+          cancelled_through_sequence: undefined,
+          successor_intent: undefined,
+          updated_at: args.now,
+        });
+      } else {
+        await mintExecutionEpoch(
+          ctx,
+          conversation,
+          head,
+          binding,
+          args.now,
+          "stop",
+        );
+      }
     }
     return { accepted: false, reason: "conversation-stopped" };
   }
@@ -620,7 +651,14 @@ export async function publishStartOutcomeInDb(
       stopped_reason: args.failureMessage,
       updated_at: args.now,
     });
-    await mintExecutionEpoch(ctx, conversation, head, binding, args.now);
+    await mintExecutionEpoch(
+      ctx,
+      conversation,
+      head,
+      binding,
+      args.now,
+      "stop",
+    );
     return { accepted: true };
   }
   await ctx.db.patch(binding._id, {

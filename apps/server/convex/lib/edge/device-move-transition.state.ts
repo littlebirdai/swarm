@@ -1,4 +1,5 @@
 import { bootOwnsAgent } from "../execution-daemon.state";
+import { hasOwnedDisposalProof } from "../owned-epoch.state";
 import { startApprovalRun } from "../approval-run.state";
 import { isOwnedAgent } from "@codecast/agent-clients/executionBinding";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
@@ -8,6 +9,7 @@ import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 import {
   insertRequestedBinding,
+  nextExecutionEpoch,
   setCurrentExecutionEpoch,
 } from "../execution-binding.state";
 import {
@@ -313,7 +315,7 @@ export async function confirmMoveSourceStopped(
     auth.deviceId !== source.owner_device_id ||
     move.phase === "aborting" ||
     source.state !== "ready" ||
-    source.daemon_boot_id !== args.daemon_boot_id ||
+    (!args.parked && source.daemon_boot_id !== args.daemon_boot_id) ||
     args.run !== source.epoch
   )
     throw new ConvexError(
@@ -330,6 +332,11 @@ export async function confirmMoveSourceStopped(
     if (
       registration?.daemon_boot_id !== args.daemon_boot_id ||
       registration.reconciled_at === undefined ||
+      (source.daemon_boot_id !== args.daemon_boot_id &&
+        !(
+          source.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
+          (await hasOwnedDisposalProof(ctx, source))
+        )) ||
       (lease && lease.released_at === undefined && lease.expires_at > now)
     )
       throw new ConvexError(
@@ -522,7 +529,7 @@ export async function retargetRecordedDeviceMove(
             destination_runner_id: move.replacement.destination_runner_id,
             phase: undefined,
             replacement: undefined,
-            next_epoch: binding.epoch + 1,
+            next_epoch: await nextExecutionEpoch(ctx, head.conversation_id),
           }
         : undefined,
       pending_epoch: undefined,

@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T04:06:34.034Z",
+    "generatedAt": "2026-12-01T04:47:07.871Z",
     "files": 1059,
     "functions": 3261,
     "public": 1893,
@@ -4479,6 +4479,7 @@
         "apps/server/convex/approval-decisions.test.ts",
         "apps/server/convex/edge-prompt-answers.test.ts",
         "apps/server/convex/fenced-codex-launches.test.ts",
+        "apps/server/convex/owned-lifecycle-edge-traces.test.ts",
         "apps/server/convex/owned-lifecycle-replay.test.ts",
         "apps/server/convex/prompt-baton-authority.test.ts"
       ],
@@ -16468,7 +16469,7 @@
         "apps/server/convex/steer-takeover.test.ts"
       ],
       "routes": [],
-      "line": 122
+      "line": 131
     },
     {
       "id": "collab.steerClaimState",
@@ -16498,11 +16499,12 @@
       "risk": "none",
       "reason": "judged by participantStanding",
       "testedBy": [
+        "apps/server/convex/owned-lifecycle-edge-traces.test.ts",
         "apps/server/convex/steer-takeover.test.ts",
         "apps/web/components/conversation/live-composer-control.mount.test.tsx"
       ],
       "routes": [],
-      "line": 23
+      "line": 24
     },
     {
       "id": "collab.takeOverSteer",
@@ -16529,6 +16531,7 @@
       "reason": "authenticated caller, takes ids for conversations,users with no visible resource judge",
       "testedBy": [
         "apps/server/convex/approval-decisions.test.ts",
+        "apps/server/convex/owned-lifecycle-edge-traces.test.ts",
         "apps/server/convex/owned-lifecycle-gap-traces.test.ts",
         "apps/server/convex/owned-lifecycle-replay.test.ts",
         "apps/server/convex/owned-lifecycle-stop-traces.test.ts",
@@ -16537,7 +16540,7 @@
         "apps/server/convex/two-person-session.test.ts"
       ],
       "routes": [],
-      "line": 89
+      "line": 98
     },
     {
       "id": "comments.addComment",
@@ -19270,6 +19273,7 @@
       "risk": "high",
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [
+        "apps/server/convex/owned-lifecycle-edge-traces.test.ts",
         "apps/server/convex/owned-lifecycle-stop-traces.test.ts",
         "apps/server/convex/teamReadKeys.test.ts"
       ],
@@ -20019,7 +20023,8 @@
       "testedBy": [
         "apps/server/convex/conversation-status-trace.test.ts",
         "apps/server/convex/conversations.markCompleted.test.ts",
-        "apps/server/convex/dispatch.close.test.ts"
+        "apps/server/convex/dispatch.close.test.ts",
+        "apps/server/convex/owned-lifecycle-recovery-traces.test.ts"
       ],
       "routes": [],
       "line": 147
@@ -23960,6 +23965,7 @@
         "apps/server/convex/originator.test.ts",
         "apps/server/convex/owned-claude-enrollment.test.ts",
         "apps/server/convex/owned-launch-faults.test.ts",
+        "apps/server/convex/owned-lifecycle-edge-traces.test.ts",
         "apps/server/convex/owned-lifecycle-recovery-traces.test.ts",
         "apps/server/convex/owned-lifecycle-replay.test.ts",
         "apps/server/convex/owned-lifecycle-round4-traces.test.ts",
@@ -25346,7 +25352,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 382
+      "line": 394
     },
     {
       "id": "edgeDelivery.next",
@@ -25368,7 +25374,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 232
+      "line": 239
     },
     {
       "id": "edgeDelivery.settle",
@@ -25390,7 +25396,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 468
+      "line": 480
     },
     {
       "id": "edgeDelivery.start",
@@ -25412,7 +25418,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 334
+      "line": 346
     },
     {
       "id": "edgeDelivery.takeoverAck",
@@ -25434,7 +25440,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 313
+      "line": 325
     },
     {
       "id": "edgeLink.admit",
@@ -26735,7 +26741,7 @@
         "apps/server/convex/steer-admission-kernel.test.ts"
       ],
       "routes": [],
-      "line": 2012
+      "line": 2013
     },
     {
       "id": "executionBindings.activateAfterLegacyQuiescence",
@@ -26763,7 +26769,7 @@
         "apps/server/convex/owned-codex-capability.test.ts"
       ],
       "routes": [],
-      "line": 1572
+      "line": 1573
     },
     {
       "id": "executionBindings.activateExecutionSuccessor",
@@ -26791,7 +26797,7 @@
         "apps/server/convex/steer-delivery.test.ts"
       ],
       "routes": [],
-      "line": 2066
+      "line": 2067
     },
     {
       "id": "executionBindings.beginLegacyQuiescence",
@@ -26819,7 +26825,7 @@
         "apps/server/convex/owned-codex-capability.test.ts"
       ],
       "routes": [],
-      "line": 1532
+      "line": 1533
     },
     {
       "id": "executionBindings.claimExecutionStart",
@@ -26864,7 +26870,7 @@
         "apps/server/convex/steer-queue-guards.test.ts"
       ],
       "routes": [],
-      "line": 1664
+      "line": 1665
     },
     {
       "id": "executionBindings.claimNextDelivery",
@@ -26894,7 +26900,7 @@
         "apps/server/convex/fenced-move-record.test.ts"
       ],
       "routes": [],
-      "line": 1841
+      "line": 1842
     },
     {
       "id": "executionBindings.completeDelivery",
@@ -26918,7 +26924,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1930
+      "line": 1931
     },
     {
       "id": "executionBindings.disposePreReadyBinding",
@@ -26948,7 +26954,7 @@
         "apps/server/convex/owned-recovery-proof.test.ts"
       ],
       "routes": [],
-      "line": 1795
+      "line": 1796
     },
     {
       "id": "executionBindings.failDeliveryBeforeEffect",
@@ -26974,7 +26980,7 @@
         "apps/server/convex/delivery-reserved-codes.test.ts"
       ],
       "routes": [],
-      "line": 1948
+      "line": 1949
     },
     {
       "id": "executionBindings.getExecutionAuthority",
@@ -27004,7 +27010,7 @@
         "apps/server/convex/run-lease.test.ts"
       ],
       "routes": [],
-      "line": 2104
+      "line": 2105
     },
     {
       "id": "executionBindings.initializeFencedExecution",
@@ -27033,7 +27039,7 @@
         "apps/server/convex/owned-codex-capability.test.ts"
       ],
       "routes": [],
-      "line": 1554
+      "line": 1555
     },
     {
       "id": "executionBindings.listExecutionWork",
@@ -27054,6 +27060,7 @@
       "risk": "medium",
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [
+        "apps/server/convex/fenced-move-activate.test.ts",
         "apps/server/convex/owned-launch-faults.test.ts",
         "apps/server/convex/owned-lifecycle-recovery-traces.test.ts",
         "apps/server/convex/owned-lifecycle-stop-traces.test.ts",
@@ -27062,7 +27069,7 @@
         "apps/server/convex/run-lease.test.ts"
       ],
       "routes": [],
-      "line": 2136
+      "line": 2137
     },
     {
       "id": "executionBindings.markDeliveryAmbiguous",
@@ -27088,7 +27095,7 @@
         "apps/server/convex/steer-admission-kernel.test.ts"
       ],
       "routes": [],
-      "line": 1968
+      "line": 1969
     },
     {
       "id": "executionBindings.publishReadyBinding",
@@ -27128,7 +27135,7 @@
         "apps/server/convex/owned-session-lifecycle.test.ts"
       ],
       "routes": [],
-      "line": 1697
+      "line": 1698
     },
     {
       "id": "executionBindings.publishRuntimeDisposition",
@@ -27161,7 +27168,7 @@
         "apps/server/convex/steer-queue-guards.test.ts"
       ],
       "routes": [],
-      "line": 2034
+      "line": 2035
     },
     {
       "id": "executionBindings.publishStartAmbiguous",
@@ -27188,7 +27195,7 @@
         "apps/server/convex/owned-lifecycle-replay.test.ts"
       ],
       "routes": [],
-      "line": 1766
+      "line": 1767
     },
     {
       "id": "executionBindings.publishStartFailedBeforeEffect",
@@ -27217,7 +27224,7 @@
         "apps/server/convex/owned-lifecycle-round5-traces.test.ts"
       ],
       "routes": [],
-      "line": 1742
+      "line": 1743
     },
     {
       "id": "executionBindings.rejectHeadDelivery",
@@ -27248,7 +27255,7 @@
         "apps/server/convex/steer-delivery.test.ts"
       ],
       "routes": [],
-      "line": 1869
+      "line": 1870
     },
     {
       "id": "executionBindings.releaseClaimBeforeEffect",
@@ -27275,7 +27282,7 @@
         "apps/server/convex/fenced-move-record.test.ts"
       ],
       "routes": [],
-      "line": 1910
+      "line": 1911
     },
     {
       "id": "executionBindings.requestExecutionSuccessor",
@@ -27304,7 +27311,7 @@
         "apps/server/convex/owned-launch-faults.test.ts"
       ],
       "routes": [],
-      "line": 1633
+      "line": 1634
     },
     {
       "id": "executionBindings.requestExecutionSuccessorIntent",
@@ -27332,7 +27339,7 @@
         "apps/server/convex/owned-codex-capability.test.ts"
       ],
       "routes": [],
-      "line": 1603
+      "line": 1604
     },
     {
       "id": "executionBindings.resolveAmbiguousDelivery",
@@ -27359,7 +27366,7 @@
         "apps/server/convex/fenced-move-record.test.ts"
       ],
       "routes": [],
-      "line": 1988
+      "line": 1989
     },
     {
       "id": "executionBindings.startDelivery",
@@ -27388,7 +27395,7 @@
         "apps/server/convex/steer-admission-kernel.test.ts"
       ],
       "routes": [],
-      "line": 1897
+      "line": 1898
     },
     {
       "id": "expectations.brief",
@@ -66281,6 +66288,7 @@
         "apps/server/convex/owned-lifecycle-recovery-traces.test.ts",
         "apps/server/convex/owned-lifecycle-replay.test.ts",
         "apps/server/convex/owned-lifecycle-round4-traces.test.ts",
+        "apps/server/convex/owned-lifecycle-stop-traces.test.ts",
         "apps/server/convex/owned-recovery-proof.test.ts",
         "apps/server/convex/owned-session-lifecycle.test.ts"
       ],
@@ -66435,6 +66443,7 @@
       "risk": "high",
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [
+        "apps/server/convex/owned-lifecycle-edge-traces.test.ts",
         "apps/server/convex/owned-lifecycle-round4-traces.test.ts",
         "apps/server/convex/owned-lifecycle-stop-traces.test.ts"
       ],

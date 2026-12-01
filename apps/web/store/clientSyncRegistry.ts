@@ -1287,8 +1287,6 @@ export const CLIENT_SYNC_REGISTRY = {
     feeds: ["artifacts.embedInfo"],
   },
   ownedRecoveryWarnings: {
-    persistence: { kind: "collection", key: "ownedRecoveryWarnings" },
-    hydration: { phase: "deferred" },
     sync: { isDelta: true },
     feeds: ["conversationStatus.getConversationLifecycle"],
   },

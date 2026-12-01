@@ -1,7 +1,11 @@
 import { expect, spyOn, test } from "bun:test";
 import { until } from "../../../../tests/codex-driver-parity/peers.js";
 import { strictStub } from "../test-helpers/strictStub.js";
-import { startOwnedPilotSession } from "./codex-pilot-cleanup.js";
+import type { ProviderOwnedSession } from "@codecast/provider-adapter";
+import {
+  closeOwnedProvider,
+  startOwnedPilotSession,
+} from "./codex-pilot-cleanup.js";
 import type { OwnedRuntimeProfile } from "./driver.js";
 import type { PilotOptions } from "./codex-pilot-settings.js";
 import { fixture, item } from "./codex-owned-pilot-fixture.js";
@@ -57,7 +61,7 @@ function unconfirmedCleanup() {
 }
 
 test(
-  "T61 observed: a restart whose old child close is unconfirmed fails the work item, spawns no new pilot, and keeps the old child in the map",
+  "T61: a stuck restart reports the process and retries until it can reopen",
   async () => {
     const trace = unconfirmedCleanup();
     const { f } = trace;
@@ -87,6 +91,7 @@ test(
         {
           ...item(f.pilotRequest, f.ready(f.pilotRequest)),
           restartGeneration: 1,
+          resumeGeneration: 1,
         },
       ]);
 
@@ -95,6 +100,23 @@ test(
       expect(old.closed).toBe(true);
       expect(f.pilot.getProcessIds()).toEqual([launchedPid]);
       expect(f.actions).not.toContain("edge:release");
+      expect(f.setSessionErrorCalls).toContainEqual(
+        expect.objectContaining({
+          conversationId: "pilot",
+          error: expect.stringContaining("did not exit"),
+        }),
+      );
+      time.mockRestore();
+      close.mockRestore();
+      terminate.mockRestore();
+      gone.mockRestore();
+      await session.close();
+      expect(session.processGone?.()).toBe(true);
+      await until(() => {
+        const child = f.pilot.children.get("pilot", 1);
+        return child !== old && child?.claimed === true;
+      }, "the deferred restart opens a successor only after exit");
+      expect(f.actions).toContain("edge:release");
     } finally {
       await trace.dispose();
     }
@@ -103,27 +125,18 @@ test(
 );
 
 test(
-  "T62 observed: an unconfirmed close clears the lease renewal timer and schedules no new renewal",
+  "T62: the stuck child renews as stopping until it exits",
   async () => {
     const trace = unconfirmedCleanup();
     const { f } = trace;
-    const renewalTimers: unknown[] = [];
-    const cleared: unknown[] = [];
     const schedule = globalThis.setTimeout;
-    const unschedule = globalThis.clearTimeout;
-    const setSpy = spyOn(globalThis, "setTimeout").mockImplementation(((
+    let renew: (() => void) | undefined;
+    using timer = spyOn(globalThis, "setTimeout").mockImplementation(((
       ...args: Parameters<typeof setTimeout>
     ) => {
-      const timer = Reflect.apply(schedule, globalThis, args);
-      if (args[1] === traceLeaseMs / 2) renewalTimers.push(timer);
-      return timer;
+      if (args[1] === traceLeaseMs / 2) renew = args[0] as () => void;
+      return Reflect.apply(schedule, globalThis, args);
     }) as typeof setTimeout);
-    const clearSpy = spyOn(globalThis, "clearTimeout").mockImplementation(((
-      timer: Parameters<typeof clearTimeout>[0],
-    ) => {
-      cleared.push(timer);
-      return Reflect.apply(unschedule, globalThis, [timer]);
-    }) as typeof clearTimeout);
     try {
       f.claimResponses.push(
         Response.json({
@@ -138,25 +151,40 @@ test(
         }),
       );
       await f.runtime.processWorkUpdate([item(f.pilotRequest)]);
-      expect(renewalTimers).toHaveLength(1);
-
-      const session = f.pilot.children.get("pilot", 1)!.promptState()!.session;
-      using close = spyOn(session, "close").mockResolvedValue({
+      const child = f.pilot.children.get("pilot", 1)!;
+      const session = child.promptState()!.session;
+      const failed = {
         status: "failed",
         code: "FIXTURE_STUCK",
         message: "Process did not exit",
-      });
+      } as const;
+      using close = spyOn(session, "close").mockResolvedValue(failed);
       using gone = spyOn(session, "processGone").mockReturnValue(false);
-      await f.runtime.stop();
-
-      expect(f.logs.join("\n")).toContain("cleanup could not be confirmed");
-      expect(cleared).toContain(renewalTimers[0]);
-      expect(renewalTimers).toHaveLength(1);
-      expect(f.actions).not.toContain("edge:renew");
+      using terminate = spyOn(session, "terminate").mockReturnValue(failed);
+      let now = performance.now();
+      using time = spyOn(performance, "now").mockImplementation(
+        () => (now += 31_000),
+      );
+      await expect(child.close()).rejects.toThrow(
+        "cleanup could not be confirmed",
+      );
+      time.mockRestore();
+      expect(child.execution.stuck).toBe(true);
+      expect(renew).toBeDefined();
+      renew!();
+      await until(
+        () => f.renewalRequests.length === 1,
+        "the stuck child renews",
+      );
+      expect(f.renewalRequests).toMatchObject([{ stopping: true }]);
       expect(f.actions).not.toContain("edge:release");
+      close.mockRestore();
+      gone.mockRestore();
+      terminate.mockRestore();
+      await session.close();
+      await child.close();
+      expect(f.actions).toContain("edge:release");
     } finally {
-      setSpy.mockRestore();
-      clearSpy.mockRestore();
       await trace.dispose();
     }
   },
@@ -196,4 +224,24 @@ test("a failed startup with unconfirmed cleanup records ambiguity and preserves 
   } finally {
     await f.dispose();
   }
+});
+
+test("shutdown terminates an unclosed provider within the drain", async () => {
+  let terminated = false;
+  const session = strictStub<ProviderOwnedSession>("provider", {
+    close: async () => ({
+      status: "failed",
+      code: "STUCK",
+      message: "Close failed",
+    }),
+    processGone: () => terminated,
+    terminate() {
+      terminated = true;
+      return { status: "closed" };
+    },
+  });
+  expect(
+    await closeOwnedProvider(() => {}, session, undefined, true),
+  ).toMatchObject({ stopped: true });
+  expect(terminated).toBe(true);
 });

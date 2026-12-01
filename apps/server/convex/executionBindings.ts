@@ -83,6 +83,7 @@ import {
   requireOwnedConversation,
   bindingTargetMatches,
   insertRequestedBinding,
+  nextExecutionEpoch,
   fencedMessages,
   cancelUnstartedOldEpoch,
   advanceNonterminalHead,
@@ -873,7 +874,7 @@ export async function requestExecutionSuccessorInDb(
 
   await requireOwnedRuntimeBoot(ctx, userId, args.target);
   await assertActiveRunLease(ctx, current, args.fencingToken, args.now);
-  const epoch = args.expectedCurrentEpoch + 1;
+  const epoch = await nextExecutionEpoch(ctx, conversation._id);
   const admissionBoundary = head.next_conversation_sequence;
   await insertRequestedBinding(
     ctx,
@@ -1268,7 +1269,7 @@ export async function activateExecutionSuccessorInDb(
   if (
     head.current_epoch !== args.expectedCurrentEpoch ||
     head.pending_epoch !== args.successorEpoch ||
-    args.successorEpoch !== args.expectedCurrentEpoch + 1
+    args.successorEpoch <= args.expectedCurrentEpoch
   ) {
     fail(
       "EXECUTION_EPOCH_FENCE_MISMATCH",

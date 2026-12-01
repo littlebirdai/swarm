@@ -187,7 +187,6 @@ export function makeJournalStore(options: DeliveryOptions) {
     const { turn } = observedTurn(run);
     const fences = journal.fences.filter(
       (fence) =>
-        !fence.acknowledged ||
         fence.turn === turn ||
         journal.handovers.some((hand) => covers(fence, hand)),
     );

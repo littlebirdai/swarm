@@ -643,3 +643,23 @@ test("T20 observed: disposing a requested binding with no operation as proven-no
     failure: { code: "EXECUTION_EPOCH_FENCE_MISMATCH" },
   });
 });
+
+test("T10: markSessionCompleted leaves an owned session active and its work available", async () => {
+  const f = await setupOwnedSession();
+  await f.t.run(async ({ db }) => {
+    await db.delete(f.message);
+    await db.patch(f.conversation, {
+      status: "active",
+      has_pending_messages: false,
+    });
+    await syncSessionStart(db, f.conversation);
+  });
+  expect(await listWork(f)).toHaveLength(1);
+  await f.t.mutation(api.conversationStatus.markSessionCompleted, {
+    conversation_id: String(f.conversation),
+    api_token: f.bearer,
+  });
+  const conv = await f.t.run(({ db }) => db.get(f.conversation));
+  expect(conv?.status).toBe("active");
+  expect(await listWork(f)).toHaveLength(1);
+});

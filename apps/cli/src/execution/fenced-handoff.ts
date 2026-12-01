@@ -227,25 +227,26 @@ export async function stopOwnedMoveSource(
   item: ExecutionWorkItem,
   pilot: CodexOwnedPilot | undefined,
   edge: OwnedLaunchEdge | undefined,
+  bootId: string,
 ) {
   if (!item.moveSource || !pilot) return;
   const { moveId, epoch } = item.moveSource;
-  const binding = item.bindings.find(
-    ({ binding }) => binding?.epoch === epoch,
-  )?.binding;
+  const work = item.bindings.find(({ binding }) => binding?.epoch === epoch);
+  const binding = work?.binding;
   if (!binding) return;
   if (pilot.children.get(item.conversationId, epoch)) {
     await pilot.stopSourceForMove(binding, moveId);
     return;
   }
-  const park = pilot.registry.get(item.conversationId, epoch);
-  if (!edge || park?.failures !== 0) return;
+  if (!edge || !work) return;
+  const { stopUntrackedOwnedEpoch } = await import("./owned-worktree.js");
+  if (!(await stopUntrackedOwnedEpoch(work.request))) return;
   await edge("move.source-stopped", {
     v: 1,
     session: item.conversationId,
     run: epoch,
     move_id: moveId,
-    boot: binding.daemonBootId,
+    boot: bootId,
     parked: true,
   });
 }
@@ -360,7 +361,11 @@ export async function proveStoppedRuntime(input: {
   const { request, operationId, suspectedRuntimeId } = work;
   if (!work.daemonBootMatch) return false;
   const { conversationId, epoch } = request.target;
-  await pilot?.children.get(conversationId, epoch)?.close();
+  try {
+    await pilot?.children.get(conversationId, epoch)?.close();
+  } catch {
+    return false;
+  }
   const { stopUntrackedOwnedEpoch } = await import("./owned-worktree.js");
   if (!(await stopUntrackedOwnedEpoch(request))) return false;
   if (work.state === "start-ambiguous" && operationId) {

@@ -34,15 +34,13 @@ async function firstTurn(
   }
 }
 
-it.effect(
-  "T39 observed: start drops turnFloor, so the first turn numbers from one, not above the floor",
-  () =>
-    Effect.promise(async () => {
-      const turn = await firstTurn((client, spec) =>
-        client.start({ ...spec, turnFloor }),
-      );
-      expect(turn).toBe("claude-sdk:1:1");
-    }),
+it.effect("T39: start numbers the first turn above the supplied floor", () =>
+  Effect.promise(async () => {
+    const turn = await firstTurn((client, spec) =>
+      client.start({ ...spec, turnFloor }),
+    );
+    expect(turn).toBe(`claude-sdk:1:${turnFloor + 1}`);
+  }),
 );
 
 it.effect(

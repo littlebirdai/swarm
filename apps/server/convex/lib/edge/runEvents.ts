@@ -1,3 +1,4 @@
+import { isConversationExecutionStopped } from "../sessionStarts";
 import { releaseQueuedRows } from "../../pendingMessageWrites";
 import { settleCard } from "../approval-card.state";
 import { endApprovalRun, fencedApprovalRunId } from "../approval-run.state";
@@ -375,7 +376,11 @@ async function finishApprovalTurn(
   if (turns.size === 0 && prompts.size === 0) return;
   if (turns.size) {
     await clearRunTakeover(ctx, binding.conversation_id, binding.epoch, turns);
-    await releaseQueuedRows(ctx, binding.conversation_id);
+    if (binding.required_capabilities.includes(STEER_BATON_CAPABILITY)) {
+      const conversation = await ctx.db.get(binding.conversation_id);
+      if (conversation && !isConversationExecutionStopped(conversation))
+        await releaseQueuedRows(ctx, binding.conversation_id);
+    }
   }
 
   const runId = fencedApprovalRunId(binding.epoch);

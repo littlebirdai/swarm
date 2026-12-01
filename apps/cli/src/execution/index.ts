@@ -1,3 +1,4 @@
+import { ownedShutdownDrainMs } from "./codex-pilot-cleanup.js";
 import type { OwnedInterruptRequest } from "./codex-owned-children.js";
 import {
   DaemonExecutionRuntime,
@@ -46,7 +47,7 @@ export function processExecutionHasWorkInFlight() {
 
 export function stopProcessExecutionForUpgrade() {
   if (!processRuntime) return;
-  return Promise.race([processRuntime.stop(), Bun.sleep(5_000)]);
+  return Promise.race([processRuntime.stop(), Bun.sleep(ownedShutdownDrainMs)]);
 }
 
 export function parkProcessExecutionConversation(id: string) {

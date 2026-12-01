@@ -763,7 +763,7 @@ for (const outcome of ["applied", "duplicate"] as const) {
   });
 }
 
-test("safety blocks permits and starts with the same typed response", async () => {
+test("safety makes the permit feed stale and refuses delivery start", async () => {
   const f = await fixture();
   const fence = await f.grant();
   const permit = await f.permit(fence);
@@ -772,9 +772,13 @@ test("safety blocks permits and starts with the same typed response", async () =
   );
   const next = await f.post("permits.next", fence);
   const begin = await f.post("delivery.start", permit);
-  expect(next.status).toBe(503);
-  expect(begin.status).toBe(next.status);
-  expect(await begin.json()).toEqual(await next.json());
+  expect(next.status).toBe(200);
+  expect(await next.json()).toEqual({ v: 1, status: "stale" });
+  expect(begin.status).toBe(503);
+  expect(await begin.json()).toMatchObject({
+    status: "error",
+    code: "unavailable",
+  });
   expect((await f.t.run(({ db }) => db.get(f.message)))?.delivery_status).toBe(
     "claimed",
   );

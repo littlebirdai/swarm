@@ -20,7 +20,7 @@ const fence = (fenceId: string, turn: string) => ({
 });
 
 it.effect(
-  "T38 observed: an unacknowledged takeover fence survives pruning after the observed turn moves on, while an acknowledged one from the old turn is dropped",
+  "T38: pruning keeps the live turn fence and drops both old fences",
   () =>
     Effect.gen(function* () {
       const open = fence("fence-open", "turn-before-restart");
@@ -28,8 +28,9 @@ it.effect(
         ...fence("fence-acked", "turn-before-restart"),
         acknowledged: true as const,
       };
+      const live = fence("fence-live", "turn-after-restart");
       const seed: DeliverySteerJournal = {
-        fences: [open, closed],
+        fences: [open, closed, live],
         handovers: [],
       };
       const journal = makeMemorySteerJournal(seed);
@@ -40,18 +41,35 @@ it.effect(
 
       const pruned = yield* store.loadPrunedSteer(scope);
 
-      expect(pruned.fences).toEqual([open]);
-      expect(journal.state()?.fences).toEqual([open]);
+      expect(pruned.fences).toEqual([live]);
+      expect(journal.state()?.fences).toEqual([live]);
       expect(store.withoutClosedFences(scope, pruned)).toBe(pruned);
     }),
 );
 
 it.effect(
-  "T38 observed: with no running turn an unacknowledged fence is still kept on every prune",
+  "T38: with no live turn, pruning keeps only the fence covering a handover",
   () =>
     Effect.gen(function* () {
       const open = fence("fence-open", "turn-before-restart");
-      const journal = makeMemorySteerJournal({ fences: [open], handovers: [] });
+      const covered = fence("fence-handover", "turn-being-handed-over");
+      const journal = makeMemorySteerJournal({
+        fences: [open, covered],
+        handovers: [
+          {
+            ...scope,
+            v: 1,
+            fencing_token: "lease-1",
+            delivery_id: "delivery",
+            attempt_id: "attempt",
+            seq: 1,
+            intent: "steer",
+            sender: { kind: "person", id: "sender" },
+            expected: { kind: "turn", turn: covered.turn },
+            baton_token: covered.baton_token,
+          },
+        ],
+      });
       const store = makeJournalStore({
         steerJournal: journal,
         runningTurn: () => null,
@@ -60,7 +78,7 @@ it.effect(
       const first = yield* store.loadPrunedSteer(scope);
       const second = yield* store.loadPrunedSteer(scope);
 
-      expect(first.fences).toEqual([open]);
-      expect(second.fences).toEqual([open]);
+      expect(first.fences).toEqual([covered]);
+      expect(second.fences).toEqual([covered]);
     }),
 );

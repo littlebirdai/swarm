@@ -84,6 +84,7 @@ export async function requestOwnedResume(
           head,
           binding,
           now,
+          "recovery",
           !proof,
         );
         result.outcome = "minted";

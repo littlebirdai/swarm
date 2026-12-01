@@ -1,3 +1,5 @@
+import { fixtureRows } from "../test-helpers/rows.testkit";
+
 import { registerFixtureBoot } from "../test-helpers/execution-boot.testkit";
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { OWNED_RUNTIMES } from "@codecast/agent-clients/executionBinding";
@@ -289,4 +291,232 @@ test("T55b observed: claiming a run lease after a kill answers stale", async () 
   );
   await kill(f);
   expect((await f.claim("t55b-after-kill")).status).toBe("stale");
+});
+
+test("T45: a kill with the lease held disables takeover", async () => {
+  const f = await takeoverFixture();
+  const before = await asUser(f.t, f.other).query(api.collab.steerClaimState, {
+    conversation_id: f.conversation,
+  });
+  expect(before.can_take_over).toBe(true);
+  await kill(f);
+  const after = await asUser(f.t, f.other).query(api.collab.steerClaimState, {
+    conversation_id: f.conversation,
+  });
+  expect(after).toMatchObject({
+    can_take_over: false,
+    takeover_pending: false,
+  });
+  expect(
+    await asUser(f.t, f.other).mutation(api.collab.takeOverSteer, {
+      conversation_id: f.conversation,
+      expected: observed,
+      expected_holder: f.owner,
+      expected_token: before!.baton_token,
+    }),
+  ).toMatchObject({ status: "refused" });
+});
+
+test("T47: a steer with a previously valid turn is stale after a kill", async () => {
+  const f = await steerDeliveryFixture();
+  await kill(f);
+  expect(await stopMarkers(f)).toMatchObject({ killed: true, stopped: true });
+  await expect(f.send("t47-steer", observed)).rejects.toThrow("STALE_TURN");
+  const rows = await f.rows();
+  const sent = rows.messages.find((row) => row.client_id === "t47-steer");
+  expect(sent).toBeUndefined();
+  expect(await stopMarkers(f)).toMatchObject({
+    killed: true,
+    stopped: true,
+  });
+});
+
+test("T48: a web close after an owned kill records the close without queueing a kill command", async () => {
+  const f = await setupOwnedSession();
+  await kill(f, false);
+  const closedAt = Date.now();
+  await asUser(f.t, f.owner).mutation(api.dispatch.dispatch, {
+    action: "closeSession",
+    args: [f.conversation],
+    patches: {
+      conversations: { [f.conversation]: { inbox_dismissed_at: closedAt } },
+    },
+  });
+  const state = await f.t.run(async ({ db }) => ({
+    conv: await db.get(f.conversation),
+    kills: (await db.query("daemon_commands").collect()).filter(
+      (cmd) => cmd.command === "kill_session",
+    ),
+  }));
+  expect(state.kills).toHaveLength(0);
+  expect(state.conv).toMatchObject({
+    inbox_closed_at: closedAt,
+    inbox_dismissed_at: closedAt,
+    status: "active",
+  });
+  expect(state.conv?.inbox_killed_at).toBeGreaterThan(0);
+});
+
+test("T51: a stopped owned session refuses a risk resend", async () => {
+  const { f, permit } = await ambiguousAfterKill();
+  expect(await stopMarkers(f)).toMatchObject({ killed: true, stopped: true });
+  await expect(
+    f.t.run((ctx) =>
+      abandonAmbiguousAndResendInDb(ctx, f.owner, {
+        ...permit,
+        newClientId: "t51-resend",
+        resolutionEvidence: "the operator accepted the risk",
+      }),
+    ),
+  ).rejects.toThrow("EXECUTION_CONVERSATION_STOPPED");
+  expect(await stopMarkers(f)).toEqual({
+    killed: true,
+    dismissed: false,
+    stopped: true,
+    status: "completed",
+  });
+});
+
+test("T53: a live owned turn receives stop-and-send without a managed session", async () => {
+  const f = await setupOwnedSession();
+  const grant = await f.claim("t53-claim");
+  if (grant.status !== "granted") throw new Error("Expected a grant");
+  await f.t.run(async ({ db }) => {
+    const projection = await db
+      .query("run_turn_projections")
+      .withIndex("by_conversation_run", (q) =>
+        q.eq("conversation_id", f.conversation).eq("run", 1),
+      )
+      .unique();
+    if (!projection) throw new Error("Expected a turn projection");
+    await db.patch(projection._id, {
+      turn_ids: ["turn-live"],
+      open_turn: { id: "turn-live", prompt_ids: [] },
+    });
+  });
+  expect(
+    await f.t.run(({ db }) => db.query("managed_sessions").collect()),
+  ).toEqual([]);
+  const result = await asUser(f.t, f.owner).mutation(
+    api.sessionRestart.stopAndSendToSession,
+    {
+      conversation_id: f.conversation,
+      content: "stop and send",
+      client_id: "t53-stop-send",
+      pressed_at: start,
+    },
+  );
+  expect(result).toEqual({ interrupted: true });
+  const escapes = await f.t.run(async ({ db }) =>
+    (await db.query("daemon_commands").collect()).filter(
+      (cmd) => cmd.command === "escape",
+    ),
+  );
+  expect(escapes).toHaveLength(1);
+  expect(JSON.parse(escapes[0]!.args!)).toMatchObject({
+    run: 1,
+    turn: "turn-live",
+    fencing_token: grant.fencing_token,
+  });
+});
+
+test("T43: a killed owned session refuses an approval answer while its lease is held", async () => {
+  const f = await ownedPrompt();
+  await kill(f);
+  const lease = await f.t.run(({ db }) => db.get(f.address.lease_id));
+  expect(lease?.released_at).toBeUndefined();
+  expect(lease?.expires_at).toBeGreaterThan(Date.now());
+  expect(
+    await f.browser.mutation(api.approvalDecisions.answer, {
+      card_id: f.cardId,
+      answer: { type: "deny" },
+      remember: false,
+    }),
+  ).toMatchObject({ status: "refused" });
+  expect(await f.rows()).toEqual([]);
+});
+
+test.each(["stopped", "deleted", "moving"] as const)(
+  "finishing an in-flight prompt answer for a %s conversation settles the row",
+  async (state) => {
+    const f = await ownedPrompt();
+    const id = await f.answer();
+    expect(await f.next()).toMatchObject({ status: "command", command_id: id });
+    await f.t.run(async ({ db }) => {
+      if (state === "stopped")
+        await db.patch(f.conversation, { execution_stopped: true });
+      if (state === "deleted") await db.delete(f.conversation);
+      if (state === "moving")
+        await db.patch(f.head, {
+          device_move: {
+            source_epoch: 1,
+            destination_device_id: "destination",
+            destination_runner_id: f.owner,
+            next_epoch: 2,
+            settlement_deadline: start + 5_000,
+          },
+        });
+    });
+    const report = (bearer: string) =>
+      f
+        .post(
+          "commands.result",
+          {
+            v: 1,
+            machine,
+            boot,
+            command_id: id,
+            claim: {
+              session: f.conversation,
+              run: 1,
+              fencing_token: f.lease.fencing_token,
+            },
+            outcome: "completed",
+            output: null,
+          },
+          bearer,
+        )
+        .then((response) => response.json());
+    for (const bearer of [f.wrongDevice, f.wrongUser]) {
+      expect(await report(bearer)).toEqual({ v: 1, status: "stale" });
+      expect((await f.rows())[0]?.finished_at).toBeUndefined();
+    }
+    expect(await report(f.bearer)).toEqual({ v: 1, status: "stale" });
+    expect((await f.rows())[0]?.finished_at).toBe(start);
+  },
+);
+
+test("T50: making a shared session private finishes the former driver's pending answer", async () => {
+  const f = await ownedPrompt();
+  const id = await f.answer();
+  const driver = await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "owned visibility trace");
+    const driver = await rows.user();
+    const team = await rows.team();
+    await rows.membership(f.owner, team);
+    await rows.membership(driver, team);
+    await db.patch(f.conversation, {
+      team_id: team,
+      is_private: false,
+      team_visibility: "full",
+    });
+    await db.insert("session_participants", {
+      conversation_id: f.conversation,
+      user_id: driver,
+      rung: "drive",
+      granted_by: f.owner,
+      revision: 1,
+      updated_at: start,
+    });
+    await db.patch(id, { actor_user_id: driver });
+    return driver;
+  });
+  expect((await f.rows())[0]).toMatchObject({ _id: id, actor_user_id: driver });
+  expect(await f.next()).toMatchObject({ status: "command", command_id: id });
+  await f.browser.mutation(api.conversationPrivacy.setPrivacy, {
+    conversation_id: f.conversation,
+    is_private: true,
+  });
+  expect((await f.rows())[0]?.finished_at).toBe(start);
+  expect(await f.next()).toMatchObject({ status: "empty" });
 });

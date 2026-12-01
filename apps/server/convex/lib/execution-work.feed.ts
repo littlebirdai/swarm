@@ -7,6 +7,7 @@ import {
   bindingEvidenceWire,
   executionBinding,
   executionRequestWire,
+  nextExecutionEpoch,
   watchesOwnedInbox,
 } from "./execution-binding.state";
 import {
@@ -24,8 +25,12 @@ function sourceMoveFor(
   bindings: {
     state: string;
     daemonBootMatch: boolean;
-    request: { target: { epoch: number } };
+    request: {
+      target: { epoch: number };
+      requiredCapabilities: readonly string[];
+    };
   }[],
+  reconciledBoot: boolean,
 ) {
   const move = head.device_move;
   if (
@@ -42,7 +47,15 @@ function sourceMoveFor(
   const current = bindings.find(
     ({ request }) => request.target.epoch === move.source_epoch,
   );
-  if (!current?.daemonBootMatch || current.state !== "ready") return undefined;
+  if (
+    current?.state !== "ready" ||
+    (!current.daemonBootMatch &&
+      !(
+        reconciledBoot &&
+        current.request.requiredCapabilities.includes(STEER_BATON_CAPABILITY)
+      ))
+  )
+    return undefined;
   return { moveId: move.move_id, epoch: move.source_epoch };
 }
 
@@ -188,6 +201,7 @@ export async function executionWorkFor(
         binding.state === "stopped" ||
         binding.state === "quarantined";
       const needsProof =
+        binding.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
         currentBoot &&
         binding.daemon_boot_id === args.daemon_boot_id &&
         (binding.epoch === head.orphan_warning_epoch ||
@@ -242,7 +256,7 @@ export async function executionWorkFor(
             request: {
               target: {
                 conversationId: String(head.conversation_id),
-                epoch: intent.expected_current_epoch + 1,
+                epoch: await nextExecutionEpoch(ctx, head.conversation_id),
                 requestedAgent: intent.requested_agent,
                 transport: intent.transport,
                 projectPath: intent.project_path,
@@ -262,7 +276,13 @@ export async function executionWorkFor(
           }
         : undefined;
     const moveSource =
-      move || !boundToDevice ? undefined : sourceMoveFor(head, bindings);
+      move || !boundToDevice
+        ? undefined
+        : sourceMoveFor(
+            head,
+            bindings,
+            currentBoot && boot?.reconciled_at !== undefined,
+          );
     if (bindings.length > 0 || pendingIntent) {
       const watchesInbox = watchesOwnedInbox(
         head,

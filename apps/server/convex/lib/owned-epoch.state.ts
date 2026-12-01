@@ -1,3 +1,5 @@
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
+import { isConversationSafetyBlocked } from "../conversationSafety";
 import {
   authorizeMoveBinding,
   type MoveBindingCredential,
@@ -12,6 +14,7 @@ import {
   executionHead,
   executionRequestWire,
   insertRequestedBinding,
+  nextExecutionEpoch,
   pendingRowsByStatus,
   executionBinding,
   requireOwnedConversation,
@@ -62,9 +65,10 @@ export async function mintExecutionEpoch(
   head: Head,
   binding: Binding,
   now: number,
+  cause: "stop" | "recovery",
   warn = false,
 ) {
-  const epoch = binding.epoch + 1;
+  const epoch = await nextExecutionEpoch(ctx, conversation._id);
   const request = executionRequestWire(binding);
   const newBinding = await insertRequestedBinding(
     ctx,
@@ -85,7 +89,11 @@ export async function mintExecutionEpoch(
     },
     now,
   );
-  if (conversation.inbox_killed_at !== undefined && !conversation.persistent) {
+  if (
+    cause === "stop" &&
+    conversation.inbox_killed_at !== undefined &&
+    !conversation.persistent
+  ) {
     await cancelFencedDeliveriesOnKill(ctx, conversation._id, now);
   } else {
     const rows = await pendingRowsByStatus(ctx, conversation._id);
@@ -131,13 +139,15 @@ export async function applyOwnedDisposalProof(
   binding: Binding,
   now: number,
 ) {
+  if (!binding.required_capabilities.includes(STEER_BATON_CAPABILITY)) return;
   if (head.orphan_warning_epoch === binding.epoch)
     await ctx.db.patch(head._id, { orphan_warning_epoch: undefined });
   if (
     head.current_epoch !== binding.epoch ||
     head.device_move ||
     head.pending_epoch ||
-    isConversationExecutionStopped(conversation)
+    isConversationExecutionStopped(conversation) ||
+    isConversationSafetyBlocked(conversation)
   )
     return;
   if (
@@ -162,7 +172,8 @@ export async function applyOwnedDisposalProof(
       )
       .filter((q: any) => q.eq(q.field("status"), "pending"))
       .first());
-  if (pending) await mintExecutionEpoch(ctx, conversation, head, binding, now);
+  if (pending)
+    await mintExecutionEpoch(ctx, conversation, head, binding, now, "recovery");
 }
 
 /**

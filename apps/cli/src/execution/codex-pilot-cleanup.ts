@@ -59,7 +59,6 @@ import {
 } from "./types.js";
 
 export { PILOT_RESUME_BUSY_ERROR, PilotErrorClearer };
-
 export type SessionErrorOptions = {
   force?: boolean;
   failed?: boolean;
@@ -212,6 +211,7 @@ export async function reportPilotFailure(
     });
 }
 
+export const ownedShutdownDrainMs = 5_000;
 export async function closeOwnedProvider(
   log: (message: string) => void,
   session: ProviderOwnedSession | undefined,
@@ -225,7 +225,14 @@ export async function closeOwnedProvider(
       log(`[owned-codex] ${name} failed: ${String(error)}`);
     }
   }
-  const outcome = await cleanup("provider close", () => session?.close());
+  const drainDeadline = shutdown
+    ? performance.now() + ownedShutdownDrainMs
+    : Infinity;
+  const close = cleanup("provider close", () => session?.close());
+  const outcome =
+    shutdown && session
+      ? await Promise.race([close, Bun.sleep(1_000)])
+      : await close;
   const confirmed = async () =>
     session?.processGone
       ? Boolean(
@@ -235,16 +242,16 @@ export async function closeOwnedProvider(
         )
       : outcome?.status === "closed";
   let stopped = !session || (await confirmed());
-  if (!stopped && session?.terminate && !shutdown) {
+  if (!stopped && session?.terminate) {
     for (const wait of [1_000, 5_000, 30_000]) {
       await cleanup("process group termination", () => session.terminate());
-      const deadline = performance.now() + wait;
+      const deadline = Math.min(performance.now() + wait, drainDeadline);
       while (!(stopped = await confirmed()) && performance.now() < deadline) {
         await Bun.sleep(
           Math.min(100, Math.max(0, deadline - performance.now())),
         );
       }
-      if (stopped) break;
+      if (stopped || performance.now() >= drainDeadline) break;
     }
   }
   const disposed =
@@ -675,7 +682,6 @@ export async function watchStuckOwnedProcess(input: {
   input.setTimer(setTimeout(poll, 30_000).unref());
   return message;
 }
-
 export class OwnedPilotLeaseRenewal {
   private readonly signal = new AbortController();
   private timer?: ReturnType<typeof setTimeout>;

@@ -344,7 +344,6 @@ export class DaemonExecutionRuntime {
     this.workChain = next.catch(() => {});
     return next;
   }
-
   private processItems(work: ExecutionWorkItem[]): Promise<void> {
     return processExecutionItems(
       work,
@@ -407,6 +406,7 @@ export class DaemonExecutionRuntime {
         item,
         this.ownedPilot,
         this.bootOptions.ownedEdge,
+        this.daemonBootId,
       );
       return;
     }

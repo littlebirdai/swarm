@@ -1,3 +1,4 @@
+import { nextExecutionEpoch } from "../execution-binding.state";
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
@@ -421,7 +422,7 @@ export async function recordDeviceMove(
     attempt_id: head.active_delivery_attempt_id,
     destination_device_id: args.destination_device_id,
     destination_runner_id: destinationRunnerId,
-    next_epoch: binding.epoch + 1,
+    next_epoch: await nextExecutionEpoch(ctx, head.conversation_id),
     ...(forcedBy !== undefined && {
       forced: { by_user_id: forcedBy, at: now },
     }),

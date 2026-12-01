@@ -178,7 +178,12 @@ export class CodexOwnedChildren {
       } else {
         const restarting =
           !existing.closed && restartGeneration > existing.restartGeneration;
-        await existing.close(restarting ? "restart" : "stop");
+        try {
+          await existing.close(restarting ? "restart" : "stop");
+        } catch (error) {
+          if (!existing.execution.stuck) throw error;
+          return { kind: "defer", notBeforeMs: Date.now() + 1_000 };
+        }
         if (this.isStopped()) return { kind: "parked" };
         if (restarting) singleClaimAttempt = false;
       }
@@ -534,6 +539,9 @@ export class OwnedPilotExecution {
   private state: OwnedPilotExecutionState = { phase: "open" };
   get closed() {
     return this.state.phase !== "open";
+  }
+  get stuck() {
+    return this.state.phase === "stuck";
   }
   get restarting() {
     return this.state.phase !== "open" && this.state.reason === "restart";

@@ -1,3 +1,4 @@
+import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import {
   applyOwnedDisposalProof,
   hasOwnedDisposalProof,
@@ -180,7 +181,7 @@ export async function markDaemonReconciled(
     .collect();
   for (const head of heads) {
     const conversation = await ctx.db.get(head.conversation_id);
-    if (conversation?.owner_device_id !== device) continue;
+    if (!conversation) continue;
     for (const epoch of new Set([
       head.current_epoch,
       head.orphan_warning_epoch,
@@ -189,6 +190,9 @@ export async function markDaemonReconciled(
       const binding = await executionBinding(ctx, head.conversation_id, epoch);
       if (
         binding?.owner_device_id === device &&
+        binding.required_capabilities.includes(STEER_BATON_CAPABILITY) &&
+        (epoch === head.orphan_warning_epoch ||
+          conversation.owner_device_id === device) &&
         binding.daemon_boot_id !== bootId &&
         (await hasOwnedDisposalProof(ctx, binding))
       )
