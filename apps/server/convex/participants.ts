@@ -11,6 +11,7 @@ import { sessionRunnerOf, sessionStartOf } from "./lib/sessionStarts";
 import { isSessionOwner } from "./sessionOwners";
 import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import {
+  hasOwnerStanding,
   participantStanding,
   sessionOwnerOf,
   type ParticipantStanding,
@@ -18,6 +19,7 @@ import {
 import {
   clearRungRequest,
   endTeamLeases,
+  endTeamMemberBatonsPage,
   purgeTeamParticipantRows,
   type TypePins,
   writeParticipantRung,
@@ -78,16 +80,21 @@ async function parentRungCap(
   ctx: Pick<QueryCtx, "db">,
   userId: Id<"users">,
   conversation: Doc<"conversations">,
-): Promise<Rung | null> {
+): Promise<Rung | "none" | "uncapped"> {
   if (!isNestingChild(conversation) || !conversation.parent_conversation_id)
-    return null;
+    return "uncapped";
   const parent = await ctx.db.get(conversation.parent_conversation_id);
-  if (!parent) return null;
-  return (await participantStanding(ctx, userId, parent))?.rung ?? null;
+  if (!parent) return "none";
+  return (await participantStanding(ctx, userId, parent))?.rung ?? "none";
 }
 
-function withinParentCap(rung: GrantedRung, cap: Rung | null): boolean {
-  return cap === null || rungRank(rung) <= rungRank(cap);
+function withinParentCap(
+  rung: GrantedRung,
+  cap: Rung | "none" | "uncapped",
+): boolean {
+  return (
+    cap === "uncapped" || (cap !== "none" && rungRank(rung) <= rungRank(cap))
+  );
 }
 
 function mayGrantRung(
@@ -177,12 +184,20 @@ export const requests = query({
       args.conversation_id,
     );
     if (!user || !conversationId) return [];
-    const runner = await sessionRunnerOf(ctx.db, conversationId);
-    if (runner !== user && !(await isSessionOwner(ctx, conversationId, user)))
-      return [];
     const start = await sessionStartOf(ctx.db, conversationId);
+    const runner =
+      start?.user_id ?? (await sessionRunnerOf(ctx.db, conversationId));
+    const owner = runner === user;
+    if (!owner && !(await isSessionOwner(ctx, conversationId, user))) return [];
     const conversation =
-      start && !start.subagent ? null : await ctx.db.get(conversationId);
+      start && !start.subagent && owner
+        ? null
+        : await ctx.db.get(conversationId);
+    if (
+      !owner &&
+      (!conversation || !(await hasOwnerStanding(ctx, user, conversation)))
+    )
+      return [];
     const rows = await ctx.db
       .query("session_participants")
       .withIndex("by_conversation_user", (q) =>
@@ -195,11 +210,15 @@ export const requests = query({
         const person = await ctx.db.get(row.user_id);
         const cap = conversation
           ? await parentRungCap(ctx, row.user_id, conversation)
-          : null;
+          : "uncapped";
         const cappedRung =
-          row.rung && cap && rungRank(row.rung) > rungRank(cap)
-            ? cap
-            : (row.rung ?? null);
+          cap === "none"
+            ? null
+            : row.rung &&
+                cap !== "uncapped" &&
+                rungRank(row.rung) > rungRank(cap)
+              ? cap
+              : (row.rung ?? null);
         return {
           participant_id: row._id,
           user_id: row.user_id,
@@ -377,7 +396,8 @@ export const setSenderSteer = mutation({
     if (
       !caller ||
       !conversation ||
-      sessionOwnerOf(conversation) !== caller ||
+      (await participantStanding(ctx, caller, conversation))?.rung !==
+        "owner" ||
       args.sender_conversation_id === conversation._id
     )
       return forbidden;
@@ -450,6 +470,31 @@ export const endTeamMemberClaims = internalMutation({
         0,
         internal.participants.endTeamMemberClaims,
         { ...args, after: next },
+      );
+  },
+});
+
+export const endTeamMemberBatons = internalMutation({
+  args: {
+    team_id: v.id("teams"),
+    user_id: v.id("users"),
+    after: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const after = await endTeamMemberBatonsPage(
+      ctx,
+      args.user_id,
+      args.team_id,
+      args.after,
+    );
+    if (after !== null)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.participants.endTeamMemberBatons,
+        {
+          ...args,
+          after,
+        },
       );
   },
 });

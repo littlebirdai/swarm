@@ -1145,15 +1145,10 @@ async function deleteOwnedKeys(keepPrefix: string | null): Promise<void> {
   }
 }
 
-// Mobile runs one process on one connection, so a schema upgrade is never
-// blocked by another window. Present so the store wires one code path.
 export function setUpgradeBlockedListener(
   _fn: ((blocked: boolean) => void) | null,
 ) {}
 
-// Names the web's cross-window sync lock and channel (sync-replication.ts).
-// Mobile has one process and no other window to elect against, so any value
-// does; the real one lives in persistence/schema.ts beside the Dexie schema.
 export const CACHE_SCHEMA_VERSION = 0;
 
 export const cacheStorage: CacheStorage = {
@@ -1163,6 +1158,13 @@ export const cacheStorage: CacheStorage = {
   setHydrating: setNativeHydrating,
   writePatches: writeNativePatches,
   flushPersistence: flushNativePersistence,
+  async deleteConversationMessages(ids) {
+    for (const id of ids) {
+      scheduleRemove(CONVMSG_PREFIX + id);
+      scheduleRemove(CONVUSERMSG_PREFIX + id);
+    }
+    await flushNativePersistence();
+  },
   loadConversationMessages: loadNativeConversationMessages,
   writeConversationMessages: writeNativeConversationMessages,
   writeConversationUserMessages: writeNativeConversationUserMessages,
@@ -1178,6 +1180,7 @@ export const {
   enqueueDispatch,
   flushPersistence,
   loadCache,
+  deleteConversationMessages,
   loadConversationMessages,
   loadOutbox,
   outboxAccountId,

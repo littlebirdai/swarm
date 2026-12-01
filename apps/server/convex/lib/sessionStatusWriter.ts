@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./session-admission.state";
 // Pure heartbeat rules for managed_sessions rows: no reads, no writes.
 import {
   ACTIVE_AGENT_STATUSES,
@@ -419,8 +420,32 @@ export function clearThreadState(
 }
 
 type ConversationFields = Omit<Doc<"conversations">, "_id" | "_creationTime">;
+type HideStamp = "inbox_killed_at" | "inbox_dismissed_at" | "inbox_closed_at";
+type LifecycleAdmissionField =
+  | HideStamp
+  | "owner_device_id"
+  | "cloud_placement"
+  | "seat_owner_id";
+type LifecyclePatch = Omit<
+  Partial<ConversationFields>,
+  LifecycleAdmissionField | "status"
+> & {
+  status?: Exclude<ConversationFields["status"], "active">;
+};
 
-export function patchConversationLifecycle(
+type HideFields = Pick<LifecyclePatch, "status" | "execution_stopped">;
+
+export function stampConversationHide<Fields extends HideFields>(
+  ctx: Pick<MutationCtx, "db">,
+  id: Id<"conversations">,
+  field: HideStamp,
+  at: number,
+  fields?: Fields & Record<Exclude<keyof Fields, keyof HideFields>, never>,
+) {
+  return ctx.db.patch(id, { ...fields, [field]: at });
+}
+
+export function patchConversationLifecycle<Fields extends LifecyclePatch>(
   ctx: {
     db: {
       patch(
@@ -430,7 +455,8 @@ export function patchConversationLifecycle(
     };
   },
   id: Id<"conversations">,
-  fields: Partial<ConversationFields>,
+  fields: Fields &
+    Record<Extract<keyof Fields, LifecycleAdmissionField>, never>,
   probe?: ConversationFields["agent_status_probe"],
 ) {
   return ctx.db.patch(
@@ -439,11 +465,26 @@ export function patchConversationLifecycle(
   );
 }
 
-export function insertConversationWithStatus(
+export type PlainConversationFields = Omit<
+  ConversationFields,
+  | "owner_device_id"
+  | "seat_owner_id"
+  | "cloud_placement"
+  | "inbox_killed_at"
+  | "inbox_dismissed_at"
+  | "inbox_closed_at"
+  | "parent_conversation_id"
+  | "parent_message_uuid"
+>;
+
+export async function insertConversationWithStatus<
+  Fields extends PlainConversationFields,
+>(
   ctx: Pick<MutationCtx, "db">,
-  fields: ConversationFields,
+  fields: Fields & Record<Extract<"seat_owner_id", keyof Fields>, never>,
 ) {
-  return ctx.db.insert("conversations", fields);
+  return (await admitLiveOnDevice(ctx, null, { kind: "place", fields }))
+    .conversationId;
 }
 
 type PendingMessageFields = Omit<

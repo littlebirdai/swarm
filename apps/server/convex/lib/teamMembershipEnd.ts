@@ -15,6 +15,7 @@ import { removeFromTeamHosts } from "../teamHosts";
 import { deleteTerminalShare, deleteTerminalViewer } from "./terminalWatchRows";
 import {
   endTeamLeases,
+  endTeamMemberBatonsPage,
   purgeTeamParticipantRows,
 } from "./participant-rung.state";
 import { scheduleSeatSync } from "./teamSeats";
@@ -94,6 +95,38 @@ async function releaseStrandedSessionOwnership(
 // path that ends a membership goes through here: admin removal, self leave,
 // team deletion and test cleanup, so none of them can diverge on what "gone"
 // means.
+export async function deleteDepartedShareRedemptions(
+  ctx: { db: any; scheduler?: MutationCtx["scheduler"] },
+  userId: Id<"users">,
+  teamId: Id<"teams">,
+  cursor?: string,
+) {
+  const rows = await ctx.db
+    .query("share_redemptions")
+    .withIndex("by_user", (q: any) => {
+      const userRows = q.eq("user_id", userId);
+      return cursor === undefined
+        ? userRows
+        : userRows.gt("_creationTime", Number(cursor));
+    })
+    .take(100);
+  for (const row of rows) {
+    const conversation = await ctx.db.get(row.conversation_id);
+    if (conversation?.team_id === teamId) await ctx.db.delete(row._id);
+  }
+  if (rows.length === 100) {
+    await ctx.scheduler?.runAfter(
+      0,
+      internal.sessionHierarchy.purgeDepartedShareRedemptions,
+      {
+        user_id: userId,
+        team_id: teamId,
+        cursor: String(rows.at(-1)._creationTime),
+      },
+    );
+  }
+}
+
 export async function endMembership(
   ctx: { db: any; scheduler?: MutationCtx["scheduler"] },
   userId: Id<"users">,
@@ -121,7 +154,15 @@ export async function endMembership(
       },
     });
   }
-  if (retireScope === "member") {
+  await deleteDepartedShareRedemptions(ctx, userId, teamId);
+  {
+    const batonAfter = await endTeamMemberBatonsPage(ctx, userId, teamId, null);
+    if (batonAfter !== null)
+      await ctx.scheduler?.runAfter(
+        0,
+        internal.participants.endTeamMemberBatons,
+        { team_id: teamId, user_id: userId, after: batonAfter },
+      );
     const claimsAfter = await endTeamLeases(ctx, userId, teamId, null);
     if (claimsAfter !== null)
       await ctx.scheduler?.runAfter(

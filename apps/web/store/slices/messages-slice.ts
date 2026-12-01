@@ -8,6 +8,7 @@ import {
 } from "../idb-cache";
 import { isInterruptControlMessage } from "../inboxOverlays";
 import { action, sync } from "../mutativeMiddleware";
+import type { InboxStoreState } from "../inboxStore";
 import {
   MESSAGE_CACHE_PAGE_OVERHEAD,
   adjustMessageCacheBytes,
@@ -74,7 +75,10 @@ export type MessagesSliceDeps = {
   holdInNew: (draft: any, convId: string) => void;
 };
 
-export type MessagesDraft = {
+export type MessagesDraft = Pick<
+  InboxStoreState,
+  "pending" | "conversations"
+> & {
   messages: Record<string, Message[]>;
   pendingMessages: Record<string, Message[]>;
   pagination: Record<string, PaginationState>;
@@ -93,6 +97,13 @@ export type MessagesDraft = {
   pendingNavigateId: string | null;
   _lastViewedAt: Record<string, number>;
 };
+
+function canCacheMessages(draft: MessagesDraft, id: string) {
+  return (
+    draft.pending[`conversations:${id}`]?.value !== "access-denied" &&
+    draft.conversations[id]?.content_access !== "summary"
+  );
+}
 
 export type MessagesSliceState = {
   messages: Record<string, Message[]>;
@@ -380,6 +391,7 @@ export function createMessagesSlice(deps: MessagesSliceDeps): MessagesSlice {
       meta?: Partial<PaginationState>,
       source?: "cache",
     ) {
+      if (!canCacheMessages(this, convId)) return;
       msgs = dedupeReplayedMessages(omitRedundantInlineImages(msgs));
       prunePendingEchoes(this, convId, msgs);
       const existing = this.messages[convId] || [];
@@ -414,6 +426,7 @@ export function createMessagesSlice(deps: MessagesSliceDeps): MessagesSlice {
       msgs: Message[],
       lastTimestamp: number | null,
     ) {
+      if (!canCacheMessages(this, convId)) return;
       const existing = this.messages[convId] || [];
       if (anchorTs > 0 && existing.length === 0) return;
       msgs = dedupeReplayedMessages(omitRedundantInlineImages(msgs));
@@ -451,6 +464,7 @@ export function createMessagesSlice(deps: MessagesSliceDeps): MessagesSlice {
       direction: "prepend" | "append",
       meta?: Partial<PaginationState>,
     ) {
+      if (!canCacheMessages(this, convId)) return;
       msgs = dedupeReplayedMessages(omitRedundantInlineImages(msgs));
       prunePendingEchoes(this, convId, msgs);
       const incomingById = new Map(msgs.map((m: Message) => [m._id, m]));
@@ -496,6 +510,7 @@ export function createMessagesSlice(deps: MessagesSliceDeps): MessagesSlice {
       msgs: UserMessage[],
       source?: "cache",
     ) {
+      if (!canCacheMessages(this, convId)) return;
       msgs = omitRedundantInlineImages(msgs);
       const prev = this.userMessages[convId];
       if (

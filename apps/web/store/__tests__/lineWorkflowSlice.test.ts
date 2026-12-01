@@ -40,6 +40,17 @@ const settle = async () => {
   for (let i = 0; i < 100 && calls.length === 0; i++) await Bun.sleep(2);
 };
 
+it("waits for dispatch when launching a workflow with its selected context", async () => {
+  const launch = {
+    workflow_id: SERVER,
+    existing_conversation_id: "c".repeat(32),
+    goal_override: "Check release",
+    project_path: "/work/repo",
+  };
+  await useInboxStore.getState().createWorkflowRun(launch);
+  expect(calls).toEqual([["createWorkflowRun", [launch]]]);
+});
+
 describe("saveLineWorkflow", () => {
   it("a fork paints a stub at once, sends the whole workflow, and the server row supersedes it by slug", async () => {
     const fork = forkShippedLine(SHIPPED_LINE, project);

@@ -1,3 +1,5 @@
+import { internal } from "../../_generated/api";
+import { admitLiveOnDevice } from "../session-admission.state";
 import { nextExecutionEpoch } from "../execution-binding.state";
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../../_generated/dataModel";
@@ -187,6 +189,16 @@ export async function recordDeviceMove(
       );
     destinationRunnerId = device.user_id as Id<"users">;
   }
+  await admitLiveOnDevice(
+    ctx,
+    { _id: args.conversation_id },
+    {
+      kind: "move",
+      target: args.destination_device_id,
+      patch: { user_id: destinationRunnerId },
+      checkOnly: true,
+    },
+  );
   await requireDeviceNotForceFenced(
     ctx,
     args.conversation_id,
@@ -369,7 +381,8 @@ export async function recordDeviceMove(
     head.current_epoch !== args.expected_source_epoch ||
     !Number.isSafeInteger(args.expected_source_epoch + 1) ||
     head.pending_epoch !== undefined ||
-    head.successor_intent?.status === "pending" ||
+    (head.successor_intent?.status === "pending" &&
+      head.successor_intent.expected_current_epoch === head.current_epoch) ||
     !args.destination_device_id.trim()
   )
     throw new ConvexError("Cannot record a move for this execution head");
@@ -517,41 +530,60 @@ export function assertMoveAdmissionOpen(head: Pick<Head, "device_move">) {
 }
 
 export async function abortOwnedMoveOnStop(
-  ctx: Pick<MutationCtx, "db">,
+  ctx: Pick<MutationCtx, "db"> & Partial<Pick<MutationCtx, "scheduler">>,
   head: Doc<"conversation_execution_heads">,
   now: number,
 ) {
   const move = head.device_move;
-  if (!move) return;
-  if (move.next_epoch !== undefined && move.phase !== undefined) {
-    const epoch = move.next_epoch;
-    const destination = await ctx.db
-      .query("execution_bindings")
-      .withIndex("by_conversation_epoch", (q) =>
-        q.eq("conversation_id", head.conversation_id).eq("epoch", epoch),
-      )
-      .unique();
-    if (destination) {
-      const rows = await ctx.db
-        .query("pending_messages")
-        .withIndex("by_conversation_epoch_delivery", (q) =>
-          q
-            .eq("conversation_id", head.conversation_id)
-            .eq("execution_epoch", epoch),
-        )
-        .collect();
-      for (const row of rows)
-        await ctx.db.patch(row._id, {
-          execution_epoch: move.source_epoch,
-          owner_user_id: head.owner_user_id,
-        });
-      await ctx.db.delete(destination._id);
-    }
+  if (!move || move.phase === "aborting") return;
+  if (move.source_lease_id) {
+    const lease = await ctx.db.get(move.source_lease_id);
+    if (lease?.released_at === undefined && lease)
+      await ctx.db.patch(lease._id, { released_at: now });
   }
+  if (move.phase === undefined) {
+    await ctx.db.patch(head._id, {
+      device_move: undefined,
+      admission_epoch: head.current_epoch,
+      updated_at: now,
+    });
+    return;
+  }
+  const binding = await ctx.db
+    .query("execution_bindings")
+    .withIndex("by_conversation_epoch", (q) =>
+      q
+        .eq("conversation_id", head.conversation_id)
+        .eq("epoch", move.next_epoch),
+    )
+    .unique();
+  if (
+    binding &&
+    (binding.state === "ready" ||
+      binding.state === "starting" ||
+      binding.state === "start-ambiguous")
+  ) {
+    await ctx.db.patch(binding._id, {
+      state: "quarantined",
+      stopped_reason: "session stopped during device move",
+      updated_at: now,
+    });
+  }
+  const revision = (move.driver?.revision ?? 0) + 1;
   await ctx.db.patch(head._id, {
-    device_move: undefined,
-    pending_epoch: undefined,
-    admission_epoch: move.source_epoch,
+    device_move: {
+      ...move,
+      phase: "aborting",
+      replacement: undefined,
+      driver: { revision, step: "restore", retries: 0, moved: 0 },
+    },
     updated_at: now,
   });
+  if (move.move_id && ctx.scheduler) {
+    await ctx.scheduler.runAfter(0, internal.edgeRunLease.driveMove, {
+      conversation_id: head.conversation_id,
+      move_id: move.move_id,
+      revision,
+    });
+  }
 }

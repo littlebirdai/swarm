@@ -84,6 +84,7 @@ describe("stash wake rules at enqueue", () => {
       inbox_stash_hidden: true,
       inbox_dismissed_at: 50,
       inbox_killed_at: 60,
+      owner_device_id: "routine-machine",
       status: "completed",
     });
     await enqueuePendingMessage(ctx as any, conv, "u1" as any, {

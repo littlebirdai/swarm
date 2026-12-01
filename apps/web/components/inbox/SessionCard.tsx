@@ -1,8 +1,5 @@
+import { createChildPromptSelector } from "../../store/child-prompt-index";
 import { awaitingOkIds } from "../../lib/decisionQueue";
-import {
-  childPromptSigForParent,
-  resolveChildPromptForParent,
-} from "../../lib/child-prompt";
 import { childAskingAt } from "@codecast/inbox/inboxProjection";
 import React, { useCallback, useMemo, useRef, memo } from "react";
 import { useMutation } from "convex/react";
@@ -238,6 +235,10 @@ export const SessionCard = memo(function SessionCard({
   const hasDraft = !!session._hasDraft;
   const cardId = session._id;
   const hosted = isHostedAgentType(session.agent_type);
+  const selectChildPrompt = useMemo(
+    () => createChildPromptSelector(cardId),
+    [cardId],
+  );
   // ONE subscription for the whole card (ct-49746). Every value below used to be
   // its own useInboxStore/hook subscription — 13 of them, so a sidebar showing 75
   // rows held ~1000 subscriptions and zustand ran ~1000 selectors on every
@@ -245,6 +246,7 @@ export const SessionCard = memo(function SessionCard({
   // still wakes on exactly the fields it draws and on nothing else; only the
   // number of subscribers changed. Same pattern as SessionListPanel.
   const st = useTrackedStore([
+    selectChildPrompt,
     (s) => s.blockedReviveRequestedAt[cardId],
     (s) => convHasPendingSend(s.pendingMessages[cardId]),
     // This row's restart, from the one sessionCommands home (small: one row
@@ -297,12 +299,6 @@ export const SessionCard = memo(function SessionCard({
     // Decisions says Needs you. Constant (false) in Classic and Minimal.
     (s) =>
       modern && !hosted ? awaitingOkIds(s.sessionDecisions).has(cardId) : false,
-    (s) =>
-      childPromptSigForParent(
-        s,
-        cardId,
-        s.currentUser?._id?.toString?.() ?? null,
-      ),
   ]);
   const liveTitle = liveCardTitle(st, cardId, hosted, session);
   const prSig = sessionPullRequestsSig(st as any, cardId);
@@ -310,6 +306,11 @@ export const SessionCard = memo(function SessionCard({
   // oxfmt-ignore
   const linkedPrs = useMemo(() => titledSessionPullRequests(st as any, cardId), [prSig, cardId]); // eslint-disable-line react-hooks/exhaustive-deps
   const meId = st.currentUser?._id?.toString?.() ?? null;
+  const childEntry = selectChildPrompt(st);
+  const childPrompt = childEntry && {
+    ...childEntry.prompt,
+    expiresAt: childEntry.expiresAt,
+  };
   const viewers = viewersOf(teamMembersOf(st), cardId, meId);
   const stoppedKind = hosted
     ? hostedStopOf(st.sessions[cardId] ?? session, st.messages[cardId])
@@ -333,7 +334,7 @@ export const SessionCard = memo(function SessionCard({
       `${showsBlockedBadge(session.pending_api_error, false, reviveRequestedAtRef.current, t) ? 1 : 0}|` +
       `${threadStateView(session, session.message_count, t)?.cardLine ?? ""}|` +
       `${restartPending(restartRowRef.current, t) ? 1 : 0}|` +
-      `${childAskingAt(session, t) ? 1 : 0}` +
+      `${childAskingAt(session, t) ? 1 : 0}|${childPrompt?.expiresAt !== undefined && t >= childPrompt.expiresAt ? 1 : 0}` +
       // Modern reads the row's placement where no section decides its word.
       (modern ? `|${modernPlacementSig(session, t)}` : ""),
     30_000,
@@ -545,14 +546,12 @@ export const SessionCard = memo(function SessionCard({
         asking: modern
           ? !hosted && awaitingOkIds(st.sessionDecisions).has(cardId)
           : undefined,
-        childPrompt: resolveChildPromptForParent(
-          session,
-          st.sessions,
-          st.sessionDecisions,
-          st.questionResolutions,
-          coarseNow,
-          meId,
-        ),
+        childPrompt:
+          childPrompt &&
+          (childPrompt.expiresAt === undefined ||
+            coarseNow < childPrompt.expiresAt)
+            ? childPrompt
+            : null,
       }}
       viewerId={meId}
       author={author}

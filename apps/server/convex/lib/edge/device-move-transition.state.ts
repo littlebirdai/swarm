@@ -1,3 +1,5 @@
+import { DEVICE_ONLINE_MS } from "../../deviceRouting";
+import { admitLiveOnDevice } from "../session-admission.state";
 import { bootOwnsAgent } from "../execution-daemon.state";
 import { hasOwnedDisposalProof } from "../owned-epoch.state";
 import { startApprovalRun } from "../approval-run.state";
@@ -77,7 +79,10 @@ export async function loadRecordedDeviceMove(
 
 type RecordedMove = Awaited<ReturnType<typeof loadRecordedDeviceMove>>;
 
-async function moveContext(ctx: DbCtx, address: MoveAddress) {
+export async function authenticatedMoveContext(
+  ctx: DbCtx,
+  address: MoveAddress,
+) {
   const [state, auth] = await Promise.all([
     loadRecordedDeviceMove(ctx, address),
     verifyDeviceApiToken(ctx, address.bearer),
@@ -87,7 +92,7 @@ async function moveContext(ctx: DbCtx, address: MoveAddress) {
   return { ...state, auth };
 }
 
-type MoveContext = Awaited<ReturnType<typeof moveContext>>;
+type MoveContext = Awaited<ReturnType<typeof authenticatedMoveContext>>;
 
 function moveBinding(
   ctx: DbCtx,
@@ -161,6 +166,7 @@ export async function authorizeMoveBinding(
     daemonBootId: string;
   },
   starting: boolean,
+  stopped = false,
 ) {
   if (!head.device_move) {
     if (args.moveId) throw new ConvexError("The move is no longer active");
@@ -176,7 +182,7 @@ export async function authorizeMoveBinding(
       code: DEVICE_MOVE_FENCE,
       message: "Execution is fenced by a device move",
     });
-  const state = await moveContext(ctx, {
+  const state = await authenticatedMoveContext(ctx, {
     conversation_id: args.conversationId,
     move_id: moveId,
     bearer: args.moveBearer,
@@ -189,7 +195,8 @@ export async function authorizeMoveBinding(
     binding.owner_device_id,
   );
   if (
-    state.move.phase !== "preparing" ||
+    (state.move.phase !== "preparing" &&
+      !(stopped && state.move.phase === "aborting")) ||
     args.epoch !== binding.epoch ||
     runner !== binding.owner_user_id ||
     args.ownerDeviceId !== binding.owner_device_id ||
@@ -212,7 +219,7 @@ export async function prepareDeviceMove(
   args: MoveAddress & { daemon_boot_id: string },
   now: number,
 ) {
-  const state = await moveContext(ctx, args);
+  const state = await authenticatedMoveContext(ctx, args);
   assertDestination(state);
   if (state.move.driver?.step === "failed")
     throw new ConvexError(
@@ -309,7 +316,10 @@ export async function confirmMoveSourceStopped(
   },
   now: number,
 ): Promise<"recorded" | "duplicate"> {
-  const { head, source, move, auth } = await moveContext(ctx, args);
+  const { head, source, move, auth } = await authenticatedMoveContext(
+    ctx,
+    args,
+  );
   if (
     auth.userId !== source.owner_user_id ||
     auth.deviceId !== source.owner_device_id ||
@@ -421,7 +431,10 @@ export async function confirmMoveSourceBoot(
   args: MoveAddress & { daemon_boot_id: string },
   now: number,
 ) {
-  const { head, source, move, auth } = await moveContext(ctx, args);
+  const { head, source, move, auth } = await authenticatedMoveContext(
+    ctx,
+    args,
+  );
   const registered = await registeredBoot(
     ctx,
     source.owner_user_id,
@@ -474,7 +487,7 @@ export async function retargetDeviceMove(
   args: MoveAddress,
   now: number,
 ) {
-  const state = await moveContext(ctx, args);
+  const state = await authenticatedMoveContext(ctx, args);
   const { move, source } = state;
   if (move.driver?.step === "failed" && move.phase !== "aborting")
     throw new ConvexError(
@@ -520,7 +533,13 @@ export async function retargetRecordedDeviceMove(
       owner_user_id: to.owner_user_id,
     });
   if (aborting && isDone) {
-    if (!move.replacement) await ctx.db.delete(binding._id);
+    if (
+      !move.replacement &&
+      (binding.state === "requested" ||
+        binding.state === "start-failed-before-effect")
+    ) {
+      await ctx.db.delete(binding._id);
+    }
     await ctx.db.patch(head._id, {
       device_move: move.replacement
         ? {
@@ -540,63 +559,6 @@ export async function retargetRecordedDeviceMove(
   return { moved: page.length, done: isDone };
 }
 
-export async function abortDeviceMove(
-  ctx: DbCtx,
-  args: MoveAddress,
-  now: number,
-) {
-  const state = await moveContext(ctx, args);
-  const { head, move, source, auth } = state;
-  if (
-    auth.userId !== source.owner_user_id ||
-    auth.deviceId !== source.owner_device_id
-  )
-    throw new ConvexError("Only the source device can abort a move");
-  if (
-    (move.forced !== undefined || moveSourceEnded(move)) &&
-    (move.driver?.step === "failed" || move.driver?.owner_retried)
-  )
-    throw new ConvexError(
-      "Only the session owner can choose where the failed move resumes",
-    );
-  if (move.phase === "aborting") return { done: false };
-  if (move.source_stopped_at !== undefined || source.state !== "ready")
-    throw new ConvexError("A stopped source cannot resume this binding");
-  if (move.phase === "preparing") {
-    const binding = await destinationBinding(ctx, state);
-    if (
-      binding.state !== "requested" &&
-      binding.state !== "start-failed-before-effect" &&
-      binding.state !== "stopped" &&
-      binding.state !== "quarantined"
-    )
-      throw new ConvexError(
-        "The destination runtime must be disposed before abort",
-      );
-  }
-  const lease =
-    move.source_lease_id && (await ctx.db.get(move.source_lease_id));
-  if (lease && lease.released_at === undefined)
-    await ctx.db.patch(lease._id, { released_at: now });
-  await ctx.db.patch(source._id, { requires_run_lease: true });
-  await endExecutionRun(
-    ctx,
-    source.conversation_id,
-    source.epoch,
-    "device_move_aborted",
-    now,
-    true,
-  );
-  await expireMoveSettlement(ctx, head._id, source.epoch, now);
-  const done = move.phase === undefined;
-  await ctx.db.patch(head._id, {
-    device_move: done ? undefined : { ...move, phase: "aborting" },
-    admission_epoch: done ? source.epoch : head.admission_epoch,
-    updated_at: now,
-  });
-  return { done };
-}
-
 export async function activateDeviceMove(
   ctx: DbCtx,
   args: MoveAddress & {
@@ -606,7 +568,7 @@ export async function activateDeviceMove(
   },
   now: number,
 ) {
-  const state = await moveContext(ctx, args);
+  const state = await authenticatedMoveContext(ctx, args);
   assertDestination(state);
   if (state.move.driver?.step === "failed")
     throw new ConvexError(
@@ -614,6 +576,8 @@ export async function activateDeviceMove(
     );
   return activateRecordedDeviceMove(ctx, state, args, now);
 }
+
+export class DeviceMoveActivationRefusal extends ConvexError<string> {}
 
 export async function activateRecordedDeviceMove(
   ctx: DbCtx,
@@ -624,6 +588,12 @@ export async function activateRecordedDeviceMove(
   const { head, move, conversation, source } = state;
   if (move.phase !== "preparing")
     throw new ConvexError("The move cannot activate in this phase");
+  if (
+    conversation.execution_stopped ||
+    conversation.inbox_killed_at !== undefined
+  ) {
+    throw new DeviceMoveActivationRefusal("The stopped session cannot move");
+  }
   const binding = await destinationBinding(ctx, state);
   const boot = await registeredBoot(
     ctx,
@@ -633,7 +603,6 @@ export async function activateRecordedDeviceMove(
   if (
     binding.state !== "ready" ||
     binding.daemon_boot_id !== args.daemon_boot_id ||
-    boot?.daemon_boot_id !== args.daemon_boot_id ||
     binding.runtime_id !== args.runtime_id ||
     binding.operation_id !== args.operation_id ||
     !binding.handle ||
@@ -645,6 +614,33 @@ export async function activateRecordedDeviceMove(
     )
   )
     throw new ConvexError("The exact destination binding must be ready");
+  const device = await ctx.db
+    .query("devices")
+    .withIndex("by_user_device", (q) =>
+      q
+        .eq("user_id", binding.owner_user_id)
+        .eq("device_id", binding.owner_device_id),
+    )
+    .first();
+  if (
+    !device ||
+    now - Math.max(device.last_seen, binding.updated_at) >= DEVICE_ONLINE_MS ||
+    boot?.daemon_boot_id !== binding.daemon_boot_id
+  ) {
+    throw new DeviceMoveActivationRefusal("The destination daemon is offline");
+  }
+  const moveAdmission = {
+    kind: "move" as const,
+    target: binding.owner_device_id,
+    patch: {
+      user_id: binding.owner_user_id,
+      author_user_id: conversation.author_user_id ?? conversation.user_id,
+    },
+  };
+  await admitLiveOnDevice(ctx, conversation, {
+    ...moveAdmission,
+    checkOnly: true,
+  });
   await assertSourceEnded(ctx, state);
   const attempt = move.attempt_id && (await ctx.db.get(move.attempt_id));
   if (move.forced && head.active_delivery_state === "ambiguous") {
@@ -741,11 +737,7 @@ export async function activateRecordedDeviceMove(
   if (cursor || turn)
     throw new ConvexError("The destination event run already exists");
   await activateEventRun(ctx, binding, now);
-  await ctx.db.patch(conversation._id, {
-    user_id: binding.owner_user_id,
-    author_user_id: conversation.author_user_id ?? conversation.user_id,
-    owner_device_id: binding.owner_device_id,
-  });
+  await admitLiveOnDevice(ctx, conversation, moveAdmission);
   if (move.driver) {
     const { page, isDone } = await ctx.db
       .query("agent_tasks")

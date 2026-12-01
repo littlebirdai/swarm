@@ -1,3 +1,4 @@
+import { patchConversationAdmission } from "./lib/session-admission.state";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { SendAdmission } from "./lib/pending-message-enqueue.rules";
 import {
@@ -35,6 +36,7 @@ export type PendingMessageInsertFields = {
   // Park the row as "held" (a standing session's turn, released by the wake
   // rail's flush) instead of "pending".
   held?: boolean;
+  admissionHeld?: boolean;
   // Held for the end of the agent's turn (schema pending_messages.queued).
   queued?: boolean;
   // Handed over out of sight (schema pending_messages.quiet).
@@ -115,6 +117,10 @@ async function insertPendingMessageRow(
   fields: PendingMessageInsertFields,
   delivery?: PendingMessageDeliveryAllocation,
   resendOfDeliveryId?: string,
+  currentConversation?: Pick<
+    Doc<"conversations">,
+    "_id" | "pending_kill_generation"
+  >,
 ): Promise<Id<"pending_messages">> {
   if (delivery) validateDelivery(fields.clientId, delivery);
   if (resendOfDeliveryId !== undefined) {
@@ -137,10 +143,14 @@ async function insertPendingMessageRow(
     }
   }
 
-  const conversation = await ctx.db.get(fields.conversationId);
+  const conversation =
+    currentConversation?._id === fields.conversationId
+      ? currentConversation
+      : await ctx.db.get(fields.conversationId);
+  const killGeneration = conversation?.pending_kill_generation ?? 0;
   return await ctx.db.insert("pending_messages", {
     conversation_id: fields.conversationId,
-    kill_generation: conversation?.pending_kill_generation ?? 0,
+    kill_generation: killGeneration,
     from_user_id: fields.fromUserId,
     owner_user_id: delivery?.moveOwnerUserId ?? fields.ownerUserId,
     from_conversation_id: fields.fromConversationId,
@@ -159,6 +169,7 @@ async function insertPendingMessageRow(
     status:
       fields.held || fields.queued ? ("held" as const) : ("pending" as const),
     ...(fields.queued ? { queued: true } : {}),
+    ...(fields.admissionHeld ? { admission_held: true as const } : {}),
     ...(fields.quiet ? { quiet: true } : {}),
     created_at: fields.createdAt,
     retry_count: 0,
@@ -214,7 +225,7 @@ export async function reviveConversationOnDelivery(
   if (conversation.execution_stopped) revive.execution_stopped = undefined;
   if (conversation.status === "completed") revive.status = "active";
   if (Object.keys(revive).length === 0) return false;
-  await patchConversationLifecycle(ctx, conversationId, revive);
+  await patchConversationAdmission(ctx, conversationId, revive);
   return true;
 }
 
@@ -224,8 +235,18 @@ export async function insertEnqueuedPendingMessage(
   fields: PendingMessageInsertFields & {
     delivery?: PendingMessageDeliveryAllocation;
   },
+  currentConversation?: Pick<
+    Doc<"conversations">,
+    "_id" | "pending_kill_generation"
+  >,
 ): Promise<Id<"pending_messages">> {
-  return await insertPendingMessageRow(ctx, fields, fields.delivery);
+  return await insertPendingMessageRow(
+    ctx,
+    fields,
+    fields.delivery,
+    undefined,
+    currentConversation,
+  );
 }
 
 /** The sole raw insertion path for an explicitly accepted ambiguity-risk resend. */

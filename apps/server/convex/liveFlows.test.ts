@@ -20,10 +20,6 @@ import {
 } from "./liveFlows";
 import { hashToken } from "./apiTokens";
 
-// A team's live flow (liveFlows.ts): one queue in start order across every
-// lead, admitted onto each problem's area lead's machines, while the leads
-// admit nothing on their own.
-
 const [HOST, MATE] = await serverTest().run(async ({ db }) => {
   const rows = fixtureRows(db, "live flow owners");
   return Promise.all([rows.user(), rows.user()]);
@@ -31,8 +27,6 @@ const [HOST, MATE] = await serverTest().run(async ({ db }) => {
 const TEAM = "teams_acme" as any;
 const NOW = Date.now();
 
-// Two leads, each over its own project, with its own standing session.
-// Deals runs on MATE's machine, so its runs count there.
 const lead = (key: string, runner: string) => ({
   role: {
     _id: `org_roles_${key}`,
@@ -142,6 +136,12 @@ function fixtures(o: {
       { _id: HOST, name: "Host", email: "host@x.ai" },
       { _id: MATE, name: "Mate", email: "mate@x.ai" },
     ],
+    devices: [HOST, MATE].map((user_id) => ({
+      _id: `devices_${user_id}`,
+      user_id,
+      device_id: `flow-mac-${user_id}`,
+      last_seen: Date.now(),
+    })),
     team_memberships: [
       { _id: "m1", user_id: HOST, team_id: TEAM, role: "admin", joined_at: 1 },
       { _id: "m2", user_id: MATE, team_id: TEAM, role: "member", joined_at: 1 },

@@ -165,13 +165,54 @@ const second = transcriptRow("Snapshot tail", 200);
 const live = transcriptRow("Live reply", 300);
 
 function LiveTranscript() {
-  const { conversation } = useConversationMessages(liveSession._id);
+  const { conversation, accessDenied } = useConversationMessages(
+    liveSession._id,
+  );
+  if (accessDenied) return <div>Session access denied</div>;
   return (
     <div>
       {conversation?.messages.map((row: Message) => row.content).join(" ")}
     </div>
   );
 }
+
+test("a denied open transcript drops cached descendants and ignores late messages", async () => {
+  const id = liveSession._id;
+  const child = cacheBuilders.session.build({ parent_conversation_id: id });
+  const mounted = await mountWeb(<LiveTranscript />, {
+    authenticated: true,
+    clock: true,
+    setup(backend, store) {
+      configureTranscript(backend);
+      store.seedSession(liveSession);
+      store.seedSession(child);
+      store.setMessages(id, [first], {}, "cache");
+      store.setMessages(child._id, [second], {}, "cache");
+    },
+  });
+  try {
+    expect(mounted.container.textContent).toContain(first.content);
+    await act(async () => {
+      mounted.backend.set(api.conversationReads.getConversationWithMeta, {
+        _id: id as Id<"conversations">,
+        access: "denied",
+      });
+    });
+    await mounted.clock!.advance(0);
+    expect(mounted.container.textContent).toBe("Session access denied");
+    await act(async () => {
+      mounted.store.getState().setMessages(id, [live]);
+      mounted.store.getState().setMessages(child._id, [live]);
+    });
+    const state = mounted.store.getState();
+    expect(state.sessions[id]).toBeUndefined();
+    expect(state.sessions[child._id]).toBeUndefined();
+    expect(state.messages[id]).toBeUndefined();
+    expect(state.messages[child._id]).toBeUndefined();
+  } finally {
+    await mounted.close();
+  }
+});
 
 function snapshot(...page: (typeof first)[]) {
   return { isDone: true, continueCursor: "", page };

@@ -1,3 +1,4 @@
+import { conversationTeamTier } from "./lib/conversation-access.rules";
 // Live query tabs: a sheet tab whose cells are a query over codecast data
 // (tasks, sessions, pull requests or metric watches), refreshed on demand.
 //
@@ -16,7 +17,6 @@ import {
   resolveWorkspaceKey,
 } from "./lib/access";
 import { createDataContext } from "./data";
-import { isConversationTeamVisible, teamVisibleConvTeam } from "./privacy";
 import { assigneeNamesFor } from "./lib/taskAssignees";
 import { readLiveElements } from "./liveArtifacts";
 import { applyBatchCore } from "./lib/liveArtifactWrite";
@@ -204,8 +204,8 @@ async function sessionsGrid(
     // the TEAM's view of each session, never the refreshing person's own access
     // (an owner may see a session they keep hidden from the team).
     for (const c of candidates) {
-      if (String(teamVisibleConvTeam(c) ?? "") !== String(teamId)) continue;
-      if (await isConversationTeamVisible(ctx, c)) convs.push(c);
+      if (String(c.team_id ?? "") !== String(teamId)) continue;
+      if ((await conversationTeamTier(ctx, c)) === "team") convs.push(c);
     }
   }
   convs = stableOrder(

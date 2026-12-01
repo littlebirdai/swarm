@@ -127,6 +127,7 @@ describe("subtree stop", () => {
           parent_conversation_id: "child",
           is_subagent: true,
           has_pending_messages: true,
+          nesting_live_root_id: "parent",
           updated_at: now,
         }),
       ],

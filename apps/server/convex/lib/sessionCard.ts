@@ -1,17 +1,8 @@
-// A session as its card shows it to one viewer, for readers outside the app
-// (the MCP read tools). The level is the app's: the owner sees the whole card;
-// a teammate sees it only when the session is shared with the team at all
-// (teamReadLevelSync), and then only the fields its visibility mode shows in
-// the team feed (resolveVisibilityMode): "minimal" is the project alone,
-// "summary" adds the title, "detailed" and "full" add what the session is
-// doing now. Text goes through the server's secret pass on the way out.
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   getOwnerMembership,
-  isConversationOwner,
-  isTeamMember,
+  checkConversationAccess,
   resolveVisibilityMode,
-  teamReadLevelSync,
   type VisibilityMode,
 } from "../privacy";
 import { effectiveMembershipVisibility } from "../teamVisibility";
@@ -38,13 +29,14 @@ export async function sessionVisibilityFor(
   viewerId: Id<"users">,
   conv: Doc<"conversations">,
 ): Promise<VisibilityMode | null> {
-  if (await isConversationOwner(ctx, viewerId, conv as any)) return "full";
-  if (!conv.team_id || !(await isTeamMember(ctx, viewerId, conv.team_id)))
-    return null;
+  const tier = await checkConversationAccess(ctx, viewerId, conv);
+  if (tier === "owner") return "full";
+  if (tier !== "team" || !conv.team_id) return null;
   const membership = await getOwnerMembership(ctx, conv.user_id, conv.team_id);
   const ownerLevel = effectiveMembershipVisibility(membership, conv.started_at);
-  if (teamReadLevelSync(conv as any, ownerLevel) === "none") return null;
-  return resolveVisibilityMode(conv.team_visibility, ownerLevel, true);
+  return conv.is_private && !conv.team_visibility
+    ? "full"
+    : resolveVisibilityMode(conv.team_visibility, ownerLevel, true);
 }
 
 const clean = (s: string | undefined | null): string | undefined =>

@@ -46,6 +46,7 @@ export const {
   enqueueDispatch,
   flushPersistence,
   loadCache,
+  deleteConversationMessages,
   loadConversationMessages,
   loadOutbox,
   outboxAccountId,

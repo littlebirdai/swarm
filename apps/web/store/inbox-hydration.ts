@@ -63,7 +63,10 @@ export function hydrateConversation(
       _idbHydrating.delete(convId);
       if (epoch !== currentHydrationEpoch()) return false;
       const s = useInboxStore.getState();
-      if (hadConversation && !s.sessions[convId] && !s.conversations[convId])
+      if (
+        s.conversations[convId]?.content_access === "summary" ||
+        (hadConversation && !s.sessions[convId] && !s.conversations[convId])
+      )
         return false;
       if (cached?.userMessages && !s.userMessages[convId])
         s.setUserMessages(convId, cached.userMessages, "cache");

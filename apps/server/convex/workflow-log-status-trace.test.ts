@@ -90,6 +90,10 @@ async function seed() {
     const rows = fixtureRows(db, "workflow log status replay");
     const user = await rows.user();
     await rows.token(user, token);
+    await rows.device(user, {
+      device_id: "workflow-trace-device",
+      last_seen: Date.now(),
+    });
     const task = await rows.task(user, { workspace: `user:${user}` });
     const taskRow = (await db.get(task))!;
     const workflow = await db.insert("workflows", {
@@ -125,6 +129,32 @@ function conversationWrite(
 ) {
   return { target: "conversations", operation, id, ...fields };
 }
+
+test("the workflow launch store action creates the run through dispatch", async () => {
+  const { t, viewer, workflow, host } = await seed();
+  await viewer.mutation(api.dispatch.dispatch, {
+    action: "createWorkflowRun",
+    args: [
+      {
+        workflow_id: workflow,
+        existing_conversation_id: host,
+        goal_override: "Run from the selected session",
+        project_path: "/work/repo",
+      },
+    ],
+  });
+
+  await t.run(async ({ db }) => {
+    const run = await db.query("workflow_runs").unique();
+    expect(run).toMatchObject({
+      workflow_id: workflow,
+      primary_conversation_id: host,
+      goal_override: "Run from the selected session",
+      project_path: "/work/repo",
+    });
+    expect((await db.get(host))?.workflow_run_id).toBe(run?._id);
+  });
+});
 
 for (const path of [
   "web",

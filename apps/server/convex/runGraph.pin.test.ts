@@ -125,6 +125,13 @@ async function setup() {
       created_at: T0,
       last_used_at: T0,
     } as any);
+    await insertDevice(ctx.db, {
+      user_id: u,
+      device_id: "laptop",
+      label: "Laptop",
+      platform: "darwin",
+      last_seen: Date.now(),
+    });
     return u;
   });
   const push = (body: Record<string, any>) => {
@@ -233,19 +240,18 @@ describe("two checkouts push the same slug, interleaved", () => {
   });
 
   test("the run's agents are its graph's, even when another checkout pushes between its push and its start", async () => {
-    const { t, owner, start } = await setup();
-    await t.run((ctx) =>
-      insertDevice(ctx.db, {
-        user_id: owner,
-        device_id: "laptop",
-        label: "laptop",
-        platform: "darwin",
-        last_seen: T0,
+    const { t, start } = await setup();
+    await t.run(async (ctx) => {
+      const device = await ctx.db
+        .query("devices")
+        .withIndex("by_device_id", (q) => q.eq("device_id", "laptop"))
+        .unique();
+      await ctx.db.patch(device!._id, {
         cloud_agent_blocks: [
           { provider: "codex", kind: "key_missing", cli_signed_out: true },
         ],
-      } as any),
-    );
+      });
+    });
     // Union's Codex station would refuse this machine; the Codecast graph the run starts on has none.
     const runId = await start(
       codecastPush,

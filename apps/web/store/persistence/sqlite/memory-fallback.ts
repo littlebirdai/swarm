@@ -286,6 +286,11 @@ export function createMemoryCacheFallback(
       if (auth.current() !== batch.principal) return;
       applyPatches(batch.patches, batch.state, batch.evictions);
       for (const [id, entry] of batch.conversations) {
+        if (
+          entry.deleteAtAuthEpoch === auth.epoch() &&
+          boundOwner === batch.principal
+        )
+          conversations.delete(id);
         if (entry.messages)
           applyConversationMessages(
             id,
@@ -311,6 +316,11 @@ export function createMemoryCacheFallback(
       if (!hydrating) applyPatches(patches, state);
     },
     flushPersistence: () => Promise.resolve(),
+    async deleteConversationMessages(ids) {
+      const principal = auth.current();
+      if (principal === null || principal !== boundOwner) return;
+      for (const id of ids) conversations.delete(id);
+    },
     async loadConversationMessages(conversationId) {
       const principal = await auth.resolve();
       const authEpoch = auth.epoch();

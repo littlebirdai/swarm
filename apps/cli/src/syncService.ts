@@ -1,3 +1,4 @@
+import { isNestingRefusalError } from "./session-nesting-refusal";
 import type { ExecutionBootMutationName } from "./execution/boot-registration.js";
 import {
   ADD_MESSAGES_BATCH_SIZE,
@@ -1457,59 +1458,83 @@ export class SyncService {
       : undefined;
     const gitInfo = params.gitInfo;
     return this.guarded(async () => {
-      const result = await this.mutate(
-        "conversationLifecycle:createConversation" as any,
-        {
-          user_id: params.userId,
-          team_id: params.teamId,
-          agent_type: params.agentType,
-          session_id: params.sessionId,
-          project_hash: projectHash,
-          project_path: params.projectPath,
-          slug: params.slug,
-          title: params.title,
-          ...(params.titleIsCustom ? { title_is_custom: true } : {}),
-          started_at: params.startedAt,
-          parent_message_uuid: params.parentMessageUuid,
-          parent_conversation_id: params.parentConversationId,
-          git_commit_hash: gitInfo?.commitHash || params.gitCommitHash,
-          git_branch: gitInfo?.branch,
-          git_remote_url: gitInfo?.remoteUrl,
-          git_status: gitInfo?.status,
-          git_diff: gitInfo?.diff,
-          git_diff_staged: gitInfo?.diffStaged,
-          git_root: gitInfo?.repoRoot || gitInfo?.root,
-          cli_flags: params.cliFlags,
-          worktree_name: gitInfo?.worktreeName,
-          worktree_branch: gitInfo?.worktreeBranch,
-          worktree_path: gitInfo?.worktreePath,
-          worktree_status: gitInfo?.worktreeName ? "active" : undefined,
-          subagent_description: params.subagentDescription,
-          is_subagent: params.isSubagent || undefined,
-          agent_task_id: params.agentTaskId,
-          agent_team_name: params.agentTeamName,
-          agent_name: params.agentName,
-          ...(params.fork
-            ? {
-                fork: {
-                  from: params.fork.from,
-                  at_uuid: params.fork.atUuid,
-                  copied: params.fork.copied,
-                  ...(params.fork.cutoff !== undefined
-                    ? { cutoff: params.fork.cutoff }
-                    : {}),
-                },
-              }
-            : {}),
-          // The transcript this conversation is created from lives on THIS
-          // machine — stamp ownership up front so message delivery routes here
-          // instead of racing every daemon's first-claim (a remote daemon that
-          // won that race black-holed injects for freshly synced sessions).
-          owner_device_id: deviceId(),
-          api_token: this.apiToken,
-        },
-      );
-      return result as string;
+      const fields = {
+        user_id: params.userId,
+        team_id: params.teamId,
+        agent_type: params.agentType,
+        session_id: params.sessionId,
+        project_hash: projectHash,
+        project_path: params.projectPath,
+        slug: params.slug,
+        title: params.title,
+        ...(params.titleIsCustom ? { title_is_custom: true } : {}),
+        started_at: params.startedAt,
+        parent_message_uuid: params.parentMessageUuid,
+        parent_conversation_id: params.parentConversationId,
+        git_commit_hash: gitInfo?.commitHash || params.gitCommitHash,
+        git_branch: gitInfo?.branch,
+        git_remote_url: gitInfo?.remoteUrl,
+        git_status: gitInfo?.status,
+        git_diff: gitInfo?.diff,
+        git_diff_staged: gitInfo?.diffStaged,
+        git_root: gitInfo?.repoRoot || gitInfo?.root,
+        cli_flags: params.cliFlags,
+        worktree_name: gitInfo?.worktreeName,
+        worktree_branch: gitInfo?.worktreeBranch,
+        worktree_path: gitInfo?.worktreePath,
+        worktree_status: gitInfo?.worktreeName ? "active" : undefined,
+        subagent_description: params.subagentDescription,
+        is_subagent: params.isSubagent || undefined,
+        agent_task_id: params.agentTaskId,
+        agent_team_name: params.agentTeamName,
+        agent_name: params.agentName,
+        ...(params.fork
+          ? {
+              fork: {
+                from: params.fork.from,
+                at_uuid: params.fork.atUuid,
+                copied: params.fork.copied,
+                ...(params.fork.cutoff !== undefined
+                  ? { cutoff: params.fork.cutoff }
+                  : {}),
+              },
+            }
+          : {}),
+        // The transcript this conversation is created from lives on THIS
+        // machine — stamp ownership up front so message delivery routes here
+        // instead of racing every daemon's first-claim (a remote daemon that
+        // won that race black-holed injects for freshly synced sessions).
+        owner_device_id: deviceId(),
+        api_token: this.apiToken,
+      };
+      try {
+        return (await this.mutate(
+          "conversationLifecycle:createConversation" as any,
+          fields,
+        )) as string;
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        if (
+          !params.parentConversationId ||
+          params.parentMessageUuid ||
+          !isNestingRefusalError(reason)
+        )
+          throw error;
+        const conversationId = (await this.mutate(
+          "conversationLifecycle:createConversation" as any,
+          {
+            ...fields,
+            parent_conversation_id: undefined,
+            is_subagent: undefined,
+          },
+        )) as string;
+        await this.reportFailedNesting(
+          params.parentConversationId,
+          conversationId,
+          reason,
+        );
+        return conversationId;
+      }
     });
   }
 
@@ -1531,12 +1556,35 @@ export class SyncService {
   ): Promise<void> {
     await this.throttle();
     return this.guarded(async () => {
-      await this.mutate("sessionHierarchy:linkSessions" as any, {
-        parent_conversation_id: parentConversationId,
-        child_conversation_id: childConversationId,
-        subagent_description: subagentDescription,
-        api_token: this.apiToken,
-      });
+      try {
+        await this.mutate("sessionHierarchy:linkSessions" as any, {
+          parent_conversation_id: parentConversationId,
+          child_conversation_id: childConversationId,
+          subagent_description: subagentDescription,
+          api_token: this.apiToken,
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        if (!isNestingRefusalError(reason)) throw error;
+        await this.reportFailedNesting(
+          parentConversationId,
+          childConversationId,
+          reason,
+        );
+      }
+    });
+  }
+
+  private async reportFailedNesting(
+    parent: string,
+    child: string,
+    reason: string,
+  ) {
+    await this.mutate("sessionHierarchy:reportNestingRefusal" as any, {
+      api_token: this.apiToken,
+      child_session: child,
+      attempted_parent_session: parent,
+      reason,
     });
   }
 

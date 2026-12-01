@@ -3182,6 +3182,7 @@ async function queueTrialRun(
   now: number,
 ): Promise<Id<"workflow_runs">> {
   const { run_id } = await createRunCore(ctx as any, userId, {
+    device,
     workflow_name: like.workflow_name ?? "workflow",
     ...(like.workflow_id ? { workflow_id: like.workflow_id } : {}),
     task,
@@ -3199,7 +3200,7 @@ async function queueTrialRun(
       execution_status: undefined,
       execution_concerns: undefined,
     });
-  await queueRunOnDaemon(ctx as any, userId, run_id, { device, now });
+  await queueRunOnDaemon(ctx as any, userId, run_id, { now });
   return run_id;
 }
 

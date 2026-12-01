@@ -1,3 +1,4 @@
+import { abortDeviceMove } from "./lib/edge/device-move-abort.state";
 import { moveSourceEnded } from "./lib/edge/device-move-proof.rules";
 import type { Doc } from "./_generated/dataModel";
 import type { MigrationStatus } from "./lib/sessionMigrationPlan";
@@ -22,7 +23,6 @@ import {
   recordDeviceMove,
 } from "./lib/edge/device-move.state";
 import {
-  abortDeviceMove,
   cancelUnprovenMove,
   activateDeviceMove,
   confirmMoveSourceBoot,
@@ -183,7 +183,8 @@ export const forcedMoveOptions = query({
     if (
       !move &&
       (head.pending_epoch !== undefined ||
-        head.successor_intent?.status === "pending")
+        (head.successor_intent?.status === "pending" &&
+          head.successor_intent.expected_current_epoch === head.current_epoch))
     )
       return [];
     const own = await ctx.db

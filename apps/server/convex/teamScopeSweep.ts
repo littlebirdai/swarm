@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internalMutation, internalAction } from "./functions";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { computeWorkspaceKey, linkedConversationId } from "./lib/access";
+import { computeWorkspaceKeyDb, linkedConversationId } from "./lib/access";
 
 // Workspace reconciler + backfill for the stored ACCESS key on work items.
 //
@@ -41,20 +41,12 @@ export const sweepPage = internalMutation({
       numItems: 200,
     });
 
-    const convCache = new Map<string, any>();
-    const convOf = async (id: string | undefined) => {
-      if (!id) return null;
-      if (!convCache.has(id)) convCache.set(id, await ctx.db.get(id as any));
-      return convCache.get(id) ?? null;
-    };
-
     const findings: any[] = [];
     let missing = 0;
     let stale = 0;
     const movedTasks: Id<"tasks">[] = [];
     for (const row of page.page as any[]) {
-      const conv = await convOf(linkedConversationId(row));
-      const expected = computeWorkspaceKey(row, conv);
+      const expected = await computeWorkspaceKeyDb(ctx, row);
       const stored =
         typeof row.workspace === "string" && row.workspace
           ? row.workspace
@@ -69,7 +61,7 @@ export const sweepPage = internalMutation({
           title: row.title,
           stored,
           expected,
-          reason: conv
+          reason: linkedConversationId(row)
             ? "linked conversation visibility"
             : "raw team tag / owner",
         });

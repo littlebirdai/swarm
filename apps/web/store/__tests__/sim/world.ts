@@ -477,6 +477,14 @@ export class SimWorld implements SimWindowWorld {
 
     const tables: Record<string, any[]> = {
       users: gen.users,
+      devices: this.users.map((name) => ({
+        _id: convexIdFor(`daemon-device:${name}`),
+        user_id: userIdFor(name),
+        device_id: `sim-machine-${name}`,
+        label: name,
+        platform: "darwin",
+        last_seen: this.epoch,
+      })),
       teams: gen.teams,
       team_memberships: [],
       api_tokens: tokens,

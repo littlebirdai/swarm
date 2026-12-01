@@ -6,10 +6,19 @@
 // The fork goes as a create: the server refuses it when the slug already has
 // a row, so a page that has not seen the fork can never write the shipped
 // stations over it. removeLineWorkflow drops the fork (stop customizing).
-import { action } from "./mutativeMiddleware";
+import { action, asyncAction } from "./mutativeMiddleware";
 import type { LineWorkflow } from "../lib/line/lineStations";
 
+type WorkflowRunLaunch = {
+  workflow_id: string;
+  plan_id?: string;
+  goal_override?: string;
+  project_path?: string;
+  existing_conversation_id?: string;
+};
+
 export type LineWorkflowSliceActions = {
+  createWorkflowRun: (launch: WorkflowRunLaunch) => Promise<void>;
   saveLineWorkflow: (wf: LineWorkflow, opts?: { create?: boolean }) => void;
   removeLineWorkflow: (slug: string) => void;
 };
@@ -44,6 +53,10 @@ const idOfSlug = (draft: LineWorkflowDraft, slug: string) =>
 
 export function createLineWorkflowSlice(): LineWorkflowSliceActions {
   return {
+    createWorkflowRun: asyncAction(function (
+      _launch: WorkflowRunLaunch,
+    ) {}) as unknown as LineWorkflowSliceActions["createWorkflowRun"],
+
     saveLineWorkflow: action(function (
       this: LineWorkflowDraft,
       wf: LineWorkflow,

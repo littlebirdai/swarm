@@ -1,3 +1,4 @@
+import { conversationTeamTier } from "./lib/conversation-access.rules";
 import {
   action,
   internalAction,
@@ -9,7 +10,6 @@ import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { api, internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
-import { isConversationTeamVisible, teamVisibleConvTeam } from "./privacy";
 import { canAccessConversation } from "./lib/access";
 import { markInsightDirty } from "./lib/changesDirty";
 import { pullRequestsLinkedToConversation } from "./lib/prSessions";
@@ -30,12 +30,7 @@ type InsightGenStatus = {
 type ConversationInsightContext = {
   conversation: {
     _id: Id<"conversations">;
-    team_id?: Id<"teams">;
-    // Privacy fields carried so the visible-team stamp on the insight row (and
-    // its downstream mining call) is honest — team_id alone is routing.
-    is_private?: boolean;
-    auto_shared?: boolean;
-    team_visibility?: string;
+    visible_team_id?: Id<"teams">;
     actor_user_id: Id<"users">;
     title?: string;
     subtitle?: string;
@@ -467,10 +462,10 @@ export const getConversationContextForInsight = internalQuery({
     return {
       conversation: {
         _id: conversation._id,
-        team_id: conversation.team_id,
-        is_private: conversation.is_private,
-        auto_shared: conversation.auto_shared,
-        team_visibility: conversation.team_visibility,
+        visible_team_id:
+          (await conversationTeamTier(ctx, conversation)) === "team"
+            ? conversation.team_id
+            : undefined,
         actor_user_id: conversation.user_id,
         title: conversation.title,
         subtitle: conversation.subtitle,
@@ -603,7 +598,8 @@ export const getBackfillCandidates = internalQuery({
     }> = [];
 
     for (const conversation of visible) {
-      if (!(await isConversationTeamVisible(ctx, conversation))) continue;
+      if (!((await conversationTeamTier(ctx, conversation)) === "team"))
+        continue;
       const existing = await ctx.db
         .query("session_insights")
         .withIndex("by_conversation_id", (q) =>
@@ -841,7 +837,7 @@ export const generateSessionInsight = internalAction({
       // The insight and any mined task/doc inherit only the conversation's
       // VISIBLE team. A private session's routing team_id is not a read grant,
       // so it must not ride onto these downstream rows.
-      const visibleTeam = teamVisibleConvTeam(context.conversation);
+      const visibleTeam = context.conversation.visible_team_id;
 
       const insightId = (await ctx.runMutation(
         internal.sessionInsights.upsertSessionInsight,

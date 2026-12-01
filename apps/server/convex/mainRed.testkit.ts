@@ -57,7 +57,7 @@ export async function world(opts: { personal?: boolean } = {}) {
         team_id: team,
         role: "member",
         joined_at: 1,
-        visibility: "summary",
+        visibility: "full",
       } as any);
     const conv = (user: any, title: string) =>
       ctx.db.insert("conversations", {

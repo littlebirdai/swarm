@@ -1,9 +1,14 @@
+import { hasOwnerStanding } from "./lib/participant-access.rules";
+import type { Doc } from "./_generated/dataModel";
+import {
+  admitLiveOnDevice,
+  isAdmissionRefusal,
+} from "./lib/session-admission.state";
 import {
   launchDispatchedSession,
   launchFencedSuccessor,
 } from "./lib/fenced-session-launch.state";
 import { isClosedSession } from "@codecast/inbox/closedSession";
-import { assertCanLinkChild } from "./lib/session-nesting.rules";
 import {
   dispatchParticipant,
   dispatchSteerComposer,
@@ -15,10 +20,6 @@ import {
   forceSessionMove,
   moveSessionToDevice,
 } from "./lib/device-move-dispatch.effects";
-import {
-  insertConversationWithStatus,
-  patchConversationLifecycle,
-} from "./lib/sessionStatusWriter";
 import { internalMutation, mutation, type MutationCtx } from "./functions";
 import { requestDeployCore } from "./deploys";
 import { requestTargetDeployCore } from "./deployTargetRequest";
@@ -30,10 +31,9 @@ import type { CodeAnchorText } from "@codecast/comments";
 import {
   answerRefusal,
   guardClientResolution,
-  personMayResolve,
+  personMayAnswerDecision,
   reopenCore,
   settleClientResolution,
-  userMayRead,
 } from "./sessionDecisions";
 import {
   escalateCore,
@@ -226,7 +226,6 @@ import {
   validatedCreateContinuation,
 } from "./dispatchReceipts";
 import { deleteRecordingRun } from "./callRecordings";
-import { isSessionOwner } from "./sessionOwners";
 import {
   hideConversationForViewer,
   unhideConversationForViewer,
@@ -699,27 +698,17 @@ export async function applyPatches(
         // an assigned session from their inbox exactly like the runner would.
         // owner_user_id itself is immutable here — assignment goes through the
         // validated setSessionOwner mutation only.
-        let permitted =
-          !!doc &&
-          ((doc as any)[config.ownerField] === userId ||
-            (table === "conversations" &&
-              (doc as any).owner_user_id?.toString() === userId.toString()) ||
-            // A decision is answerable by every person it was asked of
-            // (docs/architecture/decisions-as-documents.md D6), and by anyone
-            // else who may read it (the people then hear who answered).
-            (table === "session_decisions" &&
-              (personMayResolve(doc as any, userId) ||
-                (await userMayRead(ctx as any, userId, doc as any)))));
-        // owner_user_id caches only the PRIMARY (first-added) owner; a SECONDARY
-        // owner's triage patch must resolve through the canonical owner set or
-        // it silently drops and the reconcile resurrects their dismiss forever.
-        if (!permitted && doc && table === "conversations") {
-          permitted = await isSessionOwner(
-            ctx,
-            doc._id as Id<"conversations">,
-            userId,
-          );
-        }
+        const permitted =
+          doc &&
+          (table === "conversations"
+            ? await hasOwnerStanding(ctx, userId, doc as Doc<"conversations">)
+            : table === "session_decisions"
+              ? await personMayAnswerDecision(
+                  ctx,
+                  userId,
+                  doc as Doc<"session_decisions">,
+                )
+              : (doc as any)[config.ownerField] === userId);
         if (!permitted) continue;
         if (
           table === "session_decisions" &&
@@ -826,19 +815,36 @@ export async function applyPatches(
           table === "conversations" && !!(doc as any).inbox_killed_at;
         const wasClosed =
           table === "conversations" && isClosedSession(doc as any);
-        if (table === "conversations" && "is_favorite" in finalSafe) {
-          await patchConversationThroughFavoriteView(
-            ctx as any,
-            doc as any,
-            finalSafe as any,
-            "advance",
-          );
-        } else if (table === "conversations") {
-          await patchConversationLifecycle(
-            ctx,
-            documentId as Id<"conversations">,
-            finalSafe,
-          );
+        if (table === "conversations") {
+          const conversation = doc as Doc<"conversations">;
+          const applyConversationPatch = async () => {
+            if ("is_favorite" in finalSafe) {
+              await patchConversationThroughFavoriteView(
+                ctx as any,
+                conversation,
+                finalSafe,
+                "advance",
+              );
+            } else {
+              await admitLiveOnDevice(ctx, conversation, {
+                kind: "patch",
+                patch: finalSafe,
+              });
+            }
+          };
+          try {
+            await applyConversationPatch();
+          } catch (error) {
+            if (!isAdmissionRefusal(error)) throw error;
+            for (const field of [
+              "inbox_killed_at",
+              "inbox_dismissed_at",
+              "inbox_closed_at",
+            ] as const) {
+              if (finalSafe[field] === undefined) delete finalSafe[field];
+            }
+            if (Object.keys(finalSafe).length) await applyConversationPatch();
+          }
         } else {
           await ctx.db.patch(documentId, finalSafe);
         }
@@ -921,10 +927,13 @@ export async function applyPatches(
                   : {}),
             };
             if (Object.keys(stopPatch).length > 0) {
-              await patchConversationLifecycle(
+              await admitLiveOnDevice(
                 ctx,
-                doc._id as Id<"conversations">,
-                stopPatch,
+                { _id: doc._id as Id<"conversations"> },
+                {
+                  kind: "patch",
+                  patch: stopPatch,
+                },
               );
             }
           }
@@ -2164,49 +2173,52 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       String(resolvedTeamId ?? "") !== String(handChannel.team_id)
     )
       opts = { ...opts, private: true };
-    if (parentConversationId) {
-      const parentDoc = await ctx.db.get(parentConversationId);
-      if (parentDoc) await assertCanLinkChild(ctx, parentDoc, null);
-    }
-    const conversationId = await insertConversationWithStatus(ctx, {
-      user_id: runnerUserId,
-      ...(runnerUserId !== userId ? { author_user_id: userId } : {}),
-      team_id: resolvedTeamId,
-      ...(projectId ? { project_id: projectId } : {}),
-      agent_type: agentType,
-      session_id: sessionId,
-      project_path: resolvedProjectPath,
-      git_root: resolvedGitRoot,
-      ...(resolvedGitRemoteUrl ? { git_remote_url: resolvedGitRemoteUrl } : {}),
-      started_at: now,
-      updated_at: now,
-      message_count: 0,
-      // A session about the person's own settings (the sharing agent) is kept
-      // private from its first write, the way setPrivacy keeps one private:
-      // no folder rule can share it.
-      ...(opts.private
-        ? { is_private: true, team_visibility: "private" as const }
-        : { is_private: isPrivate, auto_shared: autoShared || undefined }),
-      status: "active" as const,
-      // Stamp the plan so the inbox can group plan workers even without a viable
-      // parent session to nest under (the grouping fallback).
-      ...(workerPlanId ? { active_plan_id: workerPlanId } : {}),
-      ...(parentConversationId
-        ? { parent_conversation_id: parentConversationId, is_subagent: true }
-        : {}),
-      // "Run in the cloud": park the row on the host before anything is queued.
-      // The same pair createQuickSession stamps — the web's deferred create just
-      // reaches this side effect instead of that mutation.
-      ...(opts.cloud_device_id
-        ? {
-            owner_device_id: opts.cloud_device_id,
-            cloud_placement: "pending" as const,
-            cloud_workspace: cloudWorkspace,
-            cloud_start_from: cloudStartFrom,
-          }
-        : {}),
+    const freshPlacement = await admitLiveOnDevice(ctx, null, {
+      kind: parentConversationId ? "spawn" : "place",
+      target: opts.cloud_device_id ?? opts.target_device_id,
+      fields: {
+        ...(runnerUserId !== userId ? { seat_owner_id: userId } : {}),
+        user_id: runnerUserId,
+        ...(runnerUserId !== userId ? { author_user_id: userId } : {}),
+        team_id: resolvedTeamId,
+        ...(projectId ? { project_id: projectId } : {}),
+        agent_type: agentType,
+        session_id: sessionId,
+        project_path: resolvedProjectPath,
+        git_root: resolvedGitRoot,
+        ...(resolvedGitRemoteUrl
+          ? { git_remote_url: resolvedGitRemoteUrl }
+          : {}),
+        started_at: now,
+        updated_at: now,
+        message_count: 0,
+        // A session about the person's own settings (the sharing agent) is kept
+        // private from its first write, the way setPrivacy keeps one private:
+        // no folder rule can share it.
+        ...(opts.private
+          ? { is_private: true, team_visibility: "private" as const }
+          : { is_private: isPrivate, auto_shared: autoShared || undefined }),
+        status: "active" as const,
+        // Stamp the plan so the inbox can group plan workers even without a viable
+        // parent session to nest under (the grouping fallback).
+        ...(workerPlanId ? { active_plan_id: workerPlanId } : {}),
+        ...(parentConversationId
+          ? { parent_conversation_id: parentConversationId, is_subagent: true }
+          : {}),
+        // "Run in the cloud": park the row on the host before anything is queued.
+        // The same pair createQuickSession stamps — the web's deferred create just
+        // reaches this side effect instead of that mutation.
+        ...(opts.cloud_device_id
+          ? {
+              cloud_placement: "pending" as const,
+              cloud_workspace: cloudWorkspace,
+              cloud_start_from: cloudStartFrom,
+            }
+          : {}),
+      },
     });
 
+    const { conversationId } = freshPlacement;
     await ctx.db.patch(conversationId, {
       short_id: conversationId.toString().slice(0, 7),
     });
@@ -2330,6 +2342,7 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       userId,
       runnerUserId,
       conversationId,
+      freshPlacement,
       daemonType,
       projectPath: resolvedProjectPath || resolvedGitRoot,
       gitRoot: resolvedGitRoot,
@@ -4441,6 +4454,10 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       });
     }
   },
+  createWorkflowRun: async (ctx, _userId, [launch]) => {
+    await ctx.runMutation(api.workflow_runs.create, launch);
+  },
+
   // The client already shows the run as running (store respondToGate).
   respondToGate: async (ctx, _userId, [runId, response]: [string, string]) => {
     await (ctx as any).runMutation(api.workflow_runs.respondToGate, {

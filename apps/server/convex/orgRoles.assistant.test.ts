@@ -39,6 +39,14 @@ const NOW = 1_800_000_000_000;
 
 function world(extra: Record<string, any[]> = {}) {
   const tables: Record<string, any[]> = {
+    devices: [
+      {
+        _id: "devices_host-mac",
+        user_id: ME,
+        device_id: "host-mac",
+        last_seen: Date.now(),
+      },
+    ],
     users: [{ _id: ME, name: "Me", email: "me@x.ai" }],
     team_memberships: [
       { _id: "m1", user_id: ME, team_id: TEAM, role: "admin", joined_at: 1 },
@@ -79,7 +87,6 @@ function world(extra: Record<string, any[]> = {}) {
     session_owners: [],
     messages: [],
     user_presence: [],
-    devices: [],
     docs: [],
     projects: [],
     plans: [],

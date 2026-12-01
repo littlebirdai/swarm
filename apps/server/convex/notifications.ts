@@ -28,7 +28,6 @@ import {
   canAccessPlan,
   canAccessTask,
 } from "./lib/access";
-import { teamReadLevel } from "./privacy";
 import { ENTITY_TYPE, NOTIFICATION_TYPE } from "./lib/notificationTypes";
 import {
   isAgentSpawnedConversation,

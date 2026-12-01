@@ -280,10 +280,6 @@ async function applyLogPage(
       continue;
     }
     if (a.entity_type === "member") {
-      // A teammate left this team (the row rides the TEAM's scope, entity_id
-      // is the departed user): their rows leave the team feed cache, which
-      // only grows and hears of removals from nowhere else. Conversations
-      // never fan out to a team scope, so no per row delete will follow.
       if (a.op === "scope_removed" && scopeKey.startsWith("team:")) {
         store.purgeMemberTeamRows(scopeKey.slice(5), a.entity_id);
       }
@@ -412,7 +408,10 @@ async function applyLogPage(
     checkReplaySignal(signal);
     if (rows.length) store.syncTable("sessions", rows, { isDelta: true });
   }
-  if (disowned.size) await settleDisownClaims(convex, [...disowned], signal);
+  if (disowned.size) {
+    store.dropRevokedConversations([...disowned], true);
+    await settleDisownClaims(convex, [...disowned], signal);
+  }
   checkReplaySignal(signal);
   store.recordSyncMeta(scopeMetaKey(scopeKey), { cursor: upTo });
   retireInboxSnapshot(convex, scopeKey, upTo);

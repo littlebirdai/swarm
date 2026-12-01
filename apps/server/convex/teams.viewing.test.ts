@@ -3,8 +3,10 @@ import { makeFakeDb } from "./testDb";
 import { getTeamMembers } from "./teams";
 import { reportPresence } from "./pushRouter";
 import { PRESENCE_BUCKET_MS, PRESENCE_FRESH_MS } from "./presenceState";
-import { viewingAccessStamp } from "./lib/access";
+import { viewingAccessStamp } from "./lib/presence-access.state";
 import { patchConversationVisibility } from "./lib/conversationVisibility";
+import { flushAccessChanges } from "./lib/nesting-access-flush.state";
+import { makeLifecycleEventDb } from "./lifecycleEvents";
 
 // Who is viewing what, as the roster tells it. The stored id is a fact about
 // the viewed session, so it reaches only callers who could open that session
@@ -94,6 +96,7 @@ function presence(user: string, viewing: string | undefined, lastSeenAgo = 0) {
     focused: true,
     updated_at: NOW - lastSeenAgo,
     viewing_conversation_id: viewing,
+    viewing_root_id: viewing,
     viewing_since: viewing ? NOW - 5 * 60_000 - 1234 : undefined,
     viewing_access: viewing ? stampOf(viewing) : undefined,
   };
@@ -102,7 +105,7 @@ function presence(user: string, viewing: string | undefined, lastSeenAgo = 0) {
 // The copy reportPresence writes beside the id.
 function stampOf(id: string) {
   const conv = tables().conversations.find((c) => c._id === id);
-  return conv ? viewingAccessStamp(conv as any) : undefined;
+  return conv ? [viewingAccessStamp(conv as any)] : undefined;
 }
 
 describe("getTeamMembers viewing_conversation_id", () => {
@@ -244,6 +247,7 @@ describe("the roster gates the viewed id on the presence row's access copy (ct-9
     rows.user_presence.push({
       ...presence(ANN, SHARED),
       viewing_access: undefined,
+      viewing_root_id: undefined,
       viewing_since: 1000,
     });
     expect(
@@ -266,10 +270,12 @@ describe("the roster gates the viewed id on the presence row's access copy (ct-9
     rows.user_presence.push(presence(ANN, SHARED));
     const db = makeFakeDb(rows as any);
     const conv = await db.get(SHARED as any);
-    await patchConversationVisibility({ db } as any, conv, {
+    const ctx = { db: makeLifecycleEventDb(db, db) } as any;
+    await patchConversationVisibility(ctx, conv, {
       is_private: true,
     });
-    expect(rows.user_presence[0].viewing_access.is_private).toBe(true);
+    await flushAccessChanges(ctx);
+    expect(rows.user_presence[0].viewing_access[0].is_private).toBe(true);
     expect(
       (await rosterRow(rows, CY, ANN)).viewing_conversation_id,
     ).toBeUndefined();

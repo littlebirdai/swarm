@@ -32,10 +32,17 @@ async function world() {
   });
   const as = (user: Id<"users">) => asUser(t, user);
   const at = (ms: number) => jest.setSystemTime(START + ms);
-  const meta = () =>
-    as(ids.owner).query(api.conversationReads.getConversationWithMeta, {
-      conversation_id: ids.conversation,
-    });
+  const meta = async () => {
+    const row = await as(ids.owner).query(
+      api.conversationReads.getConversationWithMeta,
+      {
+        conversation_id: ids.conversation,
+      },
+    );
+    if (!row || !("share_token" in row))
+      throw new Error("Expected accessible conversation metadata");
+    return row;
+  };
   const stored = () => t.run(({ db }) => db.get(ids.conversation));
   return { t, ids, as, at, meta, stored };
 }
@@ -58,12 +65,11 @@ test("an expired link reads as off, and every way to share again mints a new tok
   expect((await w.meta())?.share_token).toBe(fresh);
 });
 
-test("a worker whose own link expired is not named through its parent's link", async () => {
+test("a worker with inherited access does not disclose its expired link", async () => {
   const w = await world();
   const lookup = () =>
     w.as(w.ids.viewer).query(api.conversationLookup.webGet, {
       id: String(w.ids.worker),
-      in_conversation: String(w.ids.conversation),
       share_token: LINK,
     });
   expect((await lookup())?.share_token).toBe(WORKER_LINK);
@@ -71,7 +77,8 @@ test("a worker whose own link expired is not named through its parent's link", a
     db.patch(w.ids.conversation, { share_token_at: START + 8 * DAY }),
   );
   w.at(8 * DAY);
-  expect(await lookup()).toBeNull();
+  expect(await lookup()).toMatchObject({ _id: w.ids.worker, access: "shared" });
+  expect((await lookup())?.share_token).toBeUndefined();
 });
 
 test("pinning an expired link mints a new one, and unpinning starts a fresh lifetime", async () => {

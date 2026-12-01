@@ -1,6 +1,7 @@
 // Helpers the dispatch rail's side effects share: id checks for local stub ids,
 // wire shapes, refusal handling and linking a conversation to a work item.
 
+import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { claimTaskOwnership } from "./lib/taskOwner";
 import { addConversationToWorkItem } from "./conversationLinks";
@@ -8,6 +9,7 @@ import { addConversationToWorkItem } from "./conversationLinks";
 export type HandlerCtx = {
   db: any;
   storage?: any;
+  scheduler?: MutationCtx["scheduler"];
   runMutation?: any;
   runQuery?: any;
 };

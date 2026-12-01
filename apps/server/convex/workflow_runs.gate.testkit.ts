@@ -29,6 +29,26 @@ export async function seed(extra: Record<string, any[]> = {}) {
       { _id: MATE, name: "Mate" },
       { _id: STRANGER, name: "Stranger" },
     ],
+    devices: [
+      {
+        _id: "devices_dev-box",
+        user_id: HOST,
+        device_id: "dev-box",
+        last_seen: Date.now(),
+      },
+      {
+        _id: "devices_mate-mac",
+        user_id: MATE,
+        device_id: "mate-mac",
+        last_seen: Date.now(),
+      },
+    ],
+    machine_resources: [
+      {
+        device_id: "dev-box",
+        snapshot: { sample: { memoryTotal: 64 * 1024 ** 3 } },
+      },
+    ],
     teams: [{ _id: TEAM, name: "Acme" }],
     team_memberships: [
       { _id: "m1", user_id: HOST, team_id: TEAM, role: "admin" },

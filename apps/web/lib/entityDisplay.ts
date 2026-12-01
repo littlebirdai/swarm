@@ -306,11 +306,10 @@ export function useEntityResolution(
   const scope = useContext(ReferenceScopeContext);
   const sessionArgs =
     isSession && queryArgs
-      ? scope
+      ? scope?.shareToken
         ? {
             ...queryArgs,
-            in_conversation: scope.conversationId,
-            ...(scope.shareToken ? { share_token: scope.shareToken } : {}),
+            share_token: scope.shareToken,
           }
         : queryArgs
       : null;

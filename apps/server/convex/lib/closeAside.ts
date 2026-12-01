@@ -23,7 +23,12 @@ import {
   isCurrentBlock,
   nestParentIdOf,
 } from "../ccAccountsShared";
-import { MAX_SESSION_NESTING_DEPTH } from "./session-nesting.rules";
+import {
+  countedTreeRows,
+  isCounted,
+  sessionTreeLineage,
+  MAX_SESSION_NESTING_DEPTH,
+} from "./session-nesting.rules";
 
 // The nested group a hide of `lead` takes down with it (cleanup.ts
 // cascadeHideToNestedChildren reads exactly this): Task subagents and
@@ -96,13 +101,63 @@ export async function nestedSubtreeOf(
   return out;
 }
 
+export async function lifecycleDescendantsOf(ctx: { db: any }, lead: any) {
+  const { root, depth } = await sessionTreeLineage(ctx.db, lead);
+  const [subtree, counted] = await Promise.all([
+    nestedSubtreeOf(ctx, lead),
+    countedTreeRows(ctx.db, root._id),
+  ]);
+  const known = new Set(subtree.map((row) => row._id));
+  const rows = new Map();
+  for (const row of counted) {
+    if (row._id === lead._id) continue;
+    if (
+      depth === 0 ||
+      known.has(row._id) ||
+      row.parent_conversation_id === lead._id ||
+      (depth === 1 &&
+        row.parent_conversation_id &&
+        (await ctx.db.get(row.parent_conversation_id))
+          ?.parent_conversation_id === lead._id)
+    )
+      rows.set(row._id, row);
+  }
+  for (const row of subtree) {
+    if (!rows.has(row._id)) rows.set(row._id, row);
+  }
+  return [...rows.values()];
+}
+
+async function closeGroup(ctx: { db: any }, lead: any) {
+  const { root } = await sessionTreeLineage(ctx.db, lead);
+  const immediate = await nestedGroupOf(ctx, lead);
+  const tree = await countedTreeRows(ctx.db, root._id);
+  const children = new Set(immediate.map((row) => row._id));
+  const descendants =
+    root._id === lead._id
+      ? tree
+      : tree.filter(
+          (row) =>
+            row.parent_conversation_id === lead._id ||
+            children.has(row.parent_conversation_id),
+        );
+  return [
+    ...new Map(
+      [...descendants, ...immediate].map((row) => [row._id, row]),
+    ).values(),
+  ];
+}
+
 export function nestedGroupForHide(
   ctx: { db: any },
   lead: any,
   field: "inbox_dismissed_at" | "inbox_stashed_at",
+  close = false,
 ): Promise<any[]> {
   return field === "inbox_dismissed_at"
-    ? nestedSubtreeOf(ctx, lead)
+    ? close
+      ? closeGroup(ctx, lead)
+      : lifecycleDescendantsOf(ctx, lead)
     : nestedGroupOf(ctx, lead);
 }
 
@@ -133,11 +188,18 @@ export async function closeSetsAsideOnServer(
   now: number,
   opts?: { forceKill?: boolean },
 ): Promise<string | null> {
-  const own = closeInFlightReason(await inFlightFactsOnServer(ctx, conv, now));
+  const row = rowInFlightFacts(conv, now);
+  const own = isCounted(conv)
+    ? closeInFlightReason(await inFlightFactsOnServer(ctx, conv, now))
+    : closeInFlightReason({
+        ...row,
+        inProcessRun: false,
+        turnLive: false,
+        awaitingInput: false,
+        openBackgroundWork: false,
+      });
   if (own) return own;
-  for (const child of await nestedSubtreeOf(ctx, conv, {
-    runningParentsOnly: true,
-  })) {
+  for (const child of await closeGroup(ctx, conv)) {
     if (
       !cascadeTakesDown(child, "inbox_dismissed_at", {
         forceKill: opts?.forceKill,
@@ -149,7 +211,7 @@ export async function closeSetsAsideOnServer(
     if (row.queued || row.loopFresh || row.limitParked || row.fleetQueued)
       return "nested";
     // Finished, nothing queued, no loop: no process, no wake, nothing to read.
-    if (child.status === "completed") continue;
+    if (!isCounted(child)) continue;
     if (closeInFlightReason(await inFlightFactsOnServer(ctx, child, now)))
       return "nested";
   }

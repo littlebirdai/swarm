@@ -73,6 +73,12 @@ export type GestureMessage =
       >;
       ts: number;
     }
+  | {
+      kind: "revoke";
+      ids: string[];
+      scope?: "messages" | "descendants";
+      ts: number;
+    }
   | { kind: "restore"; ids: string[]; ts: number }
   /** Follow mode changed in one window (started, or stopped with null): the
    *  siblings mirror the state so a face in the huddle window and the pill in
@@ -277,6 +283,14 @@ function isGestureMessage(data: unknown): data is Envelope {
       return false;
     return Array.isArray(e.ids);
   }
+  if (e.kind === "revoke")
+    return (
+      Array.isArray(e.ids) &&
+      e.ids.every((id) => typeof id === "string") &&
+      (e.scope === undefined ||
+        e.scope === "messages" ||
+        e.scope === "descendants")
+    );
   if (e.kind === "restore") return Array.isArray(e.ids);
   if (e.kind === "unforget") {
     return (

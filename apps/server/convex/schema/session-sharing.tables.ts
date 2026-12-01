@@ -59,6 +59,7 @@ export const sessionSharingTables = {
   })
     .index("by_conversation_kind", ["conversation_id", "kind"])
     .index("by_task_kind", ["task_id", "kind"])
+    .index("by_kind_lease_until", ["kind", "lease_until"])
     .index("by_holder", ["holder"])
     .index("by_request_holder", ["request_holder"])
     .index("by_takeover_owner", ["takeover.owner"])
@@ -76,7 +77,7 @@ export const sessionSharingTables = {
     used_at: v.number(),
   })
     .index("by_conversation_user", ["conversation_id", "user_id"])
-    .index("by_conversation_used", ["conversation_id", "used_at"]),
+    .index("by_user", ["user_id"]),
 
   // One teammate the session's owner let read it by @mentioning them in a
   // comment (Alex, 2026-11-14: "the mention shares it"). Read access only, the

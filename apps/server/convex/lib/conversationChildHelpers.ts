@@ -287,6 +287,7 @@ export async function findChildConversations(
     message_uuid?: string;
     tool_calls?: Array<{ name: string; input: string }>;
   }>,
+  viewer: Id<"users"> | null,
 ): Promise<{
   children: Array<{
     _id: string;
@@ -300,13 +301,20 @@ export async function findChildConversations(
   const map: Record<string, string> = {};
 
   const CHILDREN_LIMIT = 2000;
-  const allChildren = await ctx.db
+  const candidates: Doc<"conversations">[] = await ctx.db
     .query("conversations")
     .withIndex("by_parent_conversation_id", (q: any) =>
       q.eq("parent_conversation_id", conversationId),
     )
     .order("desc")
     .take(CHILDREN_LIMIT);
+
+  const access = await Promise.all(
+    candidates.map((row) => checkConversationAccess(ctx, viewer, row)),
+  );
+  const allChildren = candidates.filter(
+    (_, index) => access[index] !== "denied",
+  );
 
   const subagentChildren = allChildren.filter(
     (c: any) => c.is_subagent || !c.parent_message_uuid,

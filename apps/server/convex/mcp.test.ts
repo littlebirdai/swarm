@@ -359,9 +359,7 @@ describe("mcp read tools", () => {
     const summary = (
       await tool(t, TEAMMATE_TOKEN, "read_session", { id: "jxsumm1" })
     ).data;
-    expect(summary.title).toBe("jxsumm1 title");
-    expect(summary.summary).toBeUndefined();
-    expect(summary.state).toBeUndefined();
+    expect(summary).toEqual({ found: false });
     const minimal = (
       await tool(t, TEAMMATE_TOKEN, "read_session", { id: "jxmini1" })
     ).data;
@@ -380,7 +378,7 @@ describe("mcp read tools", () => {
     ).data.sessions
       .map((s: any) => s.id)
       .sort();
-    expect(listed).toEqual(["jxfull1", "jxmini1", "jxsumm1"]);
+    expect(listed).toEqual(["jxfull1", "jxmini1"]);
   });
 
   test("pages open as far as they open to the account in a browser", async () => {

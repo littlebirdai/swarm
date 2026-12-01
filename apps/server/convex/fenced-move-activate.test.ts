@@ -141,7 +141,9 @@ test("a destination finishing startup after an owned stop receives a clean stop 
     accepted: false,
     reason: "conversation-stopped",
   });
-  expect((await f.read()).destination).toBeNull();
+  expect((await f.read()).destination).toMatchObject({ state: "quarantined" });
+  expect((await f.read()).head?.device_move?.phase).toBe("aborting");
+  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   expect((await f.read()).head).toMatchObject({
     current_epoch: 1,
     admission_epoch: 1,
@@ -187,6 +189,32 @@ test.each(["ready", "failed", "ambiguous", "dispose"] as const)(
   },
 );
 
+test.each(["stopped", "killed"] as const)(
+  "a ready destination cannot activate directly in the %s case",
+  async (reason) => {
+    const f = await fixture();
+    const token = await f.lease();
+    const move = await f.record();
+    await move.prepare();
+    await move.stop(token);
+    await move.begin();
+    await move.ready();
+    expect(await move.retarget()).toMatchObject({ done: true });
+    await f.t.run(({ db }) =>
+      db.patch(
+        f.conversation,
+        reason === "stopped"
+          ? { execution_stopped: true }
+          : { inbox_killed_at: Date.now() },
+      ),
+    );
+    await expect(move.activate()).rejects.toThrow(
+      "The stopped session cannot move",
+    );
+    expect((await f.read()).head?.current_epoch).toBe(1);
+  },
+);
+
 test("a replaced destination boot cannot activate or register again", async () => {
   const f = await fixture();
   const token = await f.lease();
@@ -197,7 +225,9 @@ test("a replaced destination boot cannot activate or register again", async () =
   await move.ready();
   expect(await move.retarget()).toMatchObject({ done: true });
   await f.register(f.bearer, device, "replaced-destination-boot");
-  await expect(move.activate()).rejects.toThrow("must be ready");
+  await expect(move.activate()).rejects.toThrow(
+    "destination daemon is offline",
+  );
   await expect(f.register(f.bearer, device, destinationBoot)).rejects.toThrow(
     "stale_boot",
   );
@@ -601,4 +631,29 @@ test("a reconciled replacement daemon can prove an owned parked move source", as
     await f.t.mutation(internal.edgeRunLease.confirmMoveSourceStop, stop),
   ).toEqual("recorded");
   expect((await f.read()).head?.device_move?.source_stopped_at).toBe(start);
+});
+
+test("activation rechecks the destination machine before changing the source fence", async () => {
+  const f = await fixture();
+  const token = await f.lease();
+  const move = await f.record();
+  await move.prepare();
+  await move.stop(token);
+  await move.begin();
+  await move.ready();
+  await move.retarget();
+  await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "destination filled during move");
+    for (const owner of [f.owner, f.destination]) {
+      await rows.conversation(owner, {
+        owner_device_id: device,
+        live_device_id: device,
+      });
+    }
+  });
+  const before = await f.read();
+  await expect(move.activate()).rejects.toThrow(
+    "SESSION_NESTING_MACHINE_LIMIT",
+  );
+  expect(await f.read()).toEqual(before);
 });

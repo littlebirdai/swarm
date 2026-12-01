@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { mutation, query, type MutationCtx } from "./functions";
 import { v } from "convex/values";
 import { outcomeOfDeclaration, subagentEnded } from "./subagentFleet";
@@ -6,11 +7,7 @@ import {
   findConversationByAnyRefWhere,
 } from "./conversationSessionLookup";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import {
-  clearThreadState,
-  patchConversationLifecycle,
-  writeThreadState,
-} from "./lib/sessionStatusWriter";
+import { clearThreadState, writeThreadState } from "./lib/sessionStatusWriter";
 import type { ThreadStateStatus } from "@codecast/sessions/threadState";
 import { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -73,9 +70,12 @@ export async function performSetThreadState(
     (conv.inbox_stashed_at || conv.inbox_dismissed_at) &&
     !conv.inbox_killed_at
   ) {
-    await patchConversationLifecycle(ctx, conv._id, {
-      inbox_stashed_at: undefined,
-      inbox_dismissed_at: undefined,
+    await admitLiveOnDevice(ctx, conv, {
+      kind: "patch",
+      patch: {
+        inbox_stashed_at: undefined,
+        ...(conv.inbox_dismissed_at ? { inbox_dismissed_at: undefined } : {}),
+      },
     });
     resurfaced = true;
   }

@@ -1,3 +1,4 @@
+import { isCounted } from "./session-nesting.rules";
 import { STEER_BATON_CAPABILITY } from "@codecast/edge-contract";
 import { ownedAgentsOf, registeredDaemonBoot } from "./execution-daemon.state";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -240,10 +241,12 @@ export async function executionWorkFor(
       });
     }
     const intent =
-      move ||
-      head.successor_intent?.expected_current_epoch !== head.current_epoch
-        ? undefined
-        : head.successor_intent;
+      !move &&
+      head.successor_intent?.status === "pending" &&
+      head.successor_intent.expected_current_epoch === head.current_epoch &&
+      isCounted(await ctx.db.get(conversationId))
+        ? head.successor_intent
+        : undefined;
     const pendingIntent =
       intent?.status === "pending" &&
       intent.owner_device_id === device &&

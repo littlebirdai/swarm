@@ -17,20 +17,35 @@ export function createLazySqliteStorage(
   type QueuedCall = {
     owner: { principal: string; authEpoch: number } | null;
     run: (storage: CacheStorage) => void;
+    discard?: () => void;
   };
   let instance: CacheStorage | null = null;
   let loaded: CacheStorage | null = null;
   let loading: Promise<CacheStorage> | null = null;
   const queuedSync: QueuedCall[] = [];
 
-  const queueForOwner = (run: QueuedCall["run"]) => {
+  const queueForOwner = (
+    run: QueuedCall["run"],
+    discard?: QueuedCall["discard"],
+    onLoadError?: (error: unknown) => void,
+  ) => {
     const principal = auth.current();
-    if (principal === null) return;
-    queuedSync.push({
+    if (principal === null) {
+      discard?.();
+      return;
+    }
+    const call: QueuedCall = {
       owner: { principal, authEpoch: auth.epoch() },
       run,
+      discard,
+    };
+    queuedSync.push(call);
+    void ensureLoaded().catch((error: unknown) => {
+      if (!onLoadError) return;
+      const index = queuedSync.indexOf(call);
+      if (index !== -1) queuedSync.splice(index, 1);
+      onLoadError(error);
     });
-    void ensureLoaded().catch(() => {});
   };
 
   const stillOwned = ({ owner }: QueuedCall) =>
@@ -46,6 +61,7 @@ export function createLazySqliteStorage(
           const pending = queuedSync.splice(0, queuedSync.length);
           for (const call of pending) {
             if (stillOwned(call)) call.run(storage);
+            else call.discard?.();
           }
           loaded = storage;
           return storage;
@@ -94,6 +110,20 @@ export function createLazySqliteStorage(
         },
         loadConversationMessages: async (conversationId) =>
           (await ensureLoaded()).loadConversationMessages(conversationId),
+        deleteConversationMessages(ids) {
+          if (loaded) return loaded.deleteConversationMessages(ids);
+          const completion = Promise.withResolvers<void>();
+          queueForOwner(
+            (storage) => {
+              void storage
+                .deleteConversationMessages(ids)
+                .then(completion.resolve, completion.reject);
+            },
+            completion.resolve,
+            completion.reject,
+          );
+          return completion.promise;
+        },
         writeConversationMessages(conversationId, messages, pagination) {
           if (loaded) {
             loaded.writeConversationMessages(
@@ -140,6 +170,8 @@ export function createLazySqliteStorage(
         async purgeLocalCache(options) {
           if (!loaded) {
             const kept = queuedSync.filter(({ owner }) => owner === null);
+            for (const call of queuedSync)
+              if (call.owner !== null) call.discard?.();
             queuedSync.splice(0, queuedSync.length, ...kept);
           }
           return (await ensureLoaded()).purgeLocalCache(options);
@@ -188,6 +220,9 @@ export function forwardCacheStorage(
     enqueueDispatch: forward((storage) => storage.enqueueDispatch),
     flushPersistence: forward((storage) => storage.flushPersistence),
     loadCache: forward((storage) => storage.loadCache),
+    deleteConversationMessages: forward(
+      (storage) => storage.deleteConversationMessages,
+    ),
     loadConversationMessages: forward(
       (storage) => storage.loadConversationMessages,
     ),

@@ -98,6 +98,7 @@ function seed(
             _id: "conversations_lead",
             short_id: "jxlead1",
             session_id: "sess-lead",
+            owner_device_id: "dev1",
             user_id: HOST,
             team_id: TEAM,
             title: "lead",

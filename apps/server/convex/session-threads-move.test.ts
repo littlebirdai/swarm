@@ -10,6 +10,7 @@ test("thread links fill the limit past a staged row and retain a legacy ghost", 
   const ids = await f.t.run(async ({ db }) => {
     const rows = fixtureRows(db, "staged thread links");
     const receiver = await rows.user();
+    await rows.device(receiver, { device_id: "staged-thread-device" });
     const sender = await rows.user();
     const target = await rows.conversation(receiver);
     const deleted = await rows.conversation(receiver);

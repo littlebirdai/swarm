@@ -19,11 +19,10 @@ app/settings/sync/page.tsx 3
 app/settings/team/join/page.tsx 1
 app/team/activity/page.tsx 1
 app/triggers/[id]/page.tsx 1
-app/workflows/page.tsx 3
+app/workflows/page.tsx 2
 components/collab-composer.tsx 1
 components/conversation-view.tsx 2
 components/GlobalSessionPanel.tsx 1
-components/PlanDetailPanel.tsx 1
 components/TriggerContextPanel.tsx 1
 components/WatchButton.tsx 1
 components/artifacts/ArtifactCard.tsx 1
@@ -39,7 +38,6 @@ hooks/useCallSync.ts 1
 hooks/useLineComments.ts 1
 hooks/useSessionImages.ts 1
 hooks/useTemplateHire.ts 1
-hooks/useWorkflowLaunch.ts 1
 lib/calls/callManager.ts 11
 lib/calls/guestDoorActions.ts 2
 lib/calls/recorder.ts 2

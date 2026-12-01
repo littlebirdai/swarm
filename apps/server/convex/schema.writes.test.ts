@@ -4,6 +4,7 @@ import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
 import { hashToken } from "./apiTokens";
 import schema from "./schema";
+import { insertDevice } from "../test-helpers/device.testkit";
 import { allModules } from "./testModules.testkit";
 
 const strictSchema = defineSchema(schema.tables);
@@ -52,7 +53,16 @@ async function enableOrg({ t, user }: Awaited<ReturnType<typeof setup>>) {
 test("provisioning a role stores a role bot", async () => {
   const fixture = await setup();
   await enableOrg(fixture);
-  const { t } = fixture;
+  const { t, user } = fixture;
+  await t.run(({ db }) =>
+    insertDevice(db, {
+      user_id: user,
+      device_id: "role-mac",
+      label: "Role Mac",
+      platform: "darwin",
+      last_seen: Date.now(),
+    }),
+  );
   await t.mutation(api.orgRoles.create, {
     api_token: apiToken,
     name: "Incident lead",
@@ -67,6 +77,14 @@ test("provisioning a role stores a role bot", async () => {
   );
   expect(bots).toHaveLength(1);
   expect(bots[0]?.bot_kind).toBe("role");
+  const seats = await t.run(({ db }) => db.query("conversations").collect());
+  expect(seats).toMatchObject([
+    {
+      seat_owner_id: user,
+      owner_device_id: "role-mac",
+      live_device_id: "role-mac",
+    },
+  ]);
 });
 
 test("routing a request stores the route source on the task", async () => {

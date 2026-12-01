@@ -56,6 +56,7 @@ async function recordMove(f: Awaited<ReturnType<typeof setupRunLease>>) {
   const destination = await f.t.run(async ({ db }) => {
     const rows = fixtureRows(db, "replay move destination");
     const user = await rows.user();
+    await rows.device(user, { device_id: device });
     const token = await rows.token(user, secret);
     await db.patch(token, { device_id: device });
     return user;

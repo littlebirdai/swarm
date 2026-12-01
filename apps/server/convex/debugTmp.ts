@@ -183,7 +183,6 @@ export const unnestSelfParented = internalMutation({
           is_subagent: undefined,
           subagent_description: undefined,
           cli_flags: undefined,
-          inbox_dismissed_at: undefined,
         });
       }
     }

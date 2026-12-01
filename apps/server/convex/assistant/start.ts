@@ -58,7 +58,7 @@ export async function startHostedConversationFor(
   // With no title, the first message names the conversation until the title
   // pass replaces it, so one whose first turn fails is never untitled.
   const named = title || promptTitle(args.firstMessage);
-  const conversationId = await insertStartedConversation(ctx, userId, {
+  const { conversationId } = await insertStartedConversation(ctx, userId, {
     agent_type: HOSTED_AGENT_TYPE,
     session_id: sessionId,
     started_at: Date.now(),

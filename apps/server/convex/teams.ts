@@ -6,6 +6,7 @@ import {
   action,
   internalMutation,
   internalQuery,
+  type MutationCtx,
 } from "./functions";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -24,10 +25,15 @@ import {
 } from "./lib/teamInvites";
 import {
   currentMembershipVisibility,
+  TEAM_VISIBILITY_RANK,
   nextMembershipVisibility,
   type TeamVisibilityLevel,
   type VisibilityChangeMode,
 } from "./teamVisibility";
+import {
+  membershipLeaseScan,
+  recheckMembershipLeases,
+} from "./lib/membership-nesting-access.state";
 import { canAccessConversation } from "./lib/access";
 import { invalidateForMember } from "./lib/changesDirty";
 import {
@@ -644,13 +650,15 @@ export const getTeamMembers = query({
         // streaming rate (ct-92571). Owners are still read live.
         let viewingConversationId: Id<"conversations"> | undefined;
         const viewingId = presenceRow?.viewing_conversation_id;
-        if (surfaceAlive && viewingId && presenceRow.viewing_access) {
-          if (
-            await canAccessConversation(ctx, authUserId, {
-              _id: viewingId,
-              ...presenceRow.viewing_access,
-            })
-          ) {
+        const stamps = presenceRow?.viewing_access;
+        const viewed = stamps?.[0];
+        if (surfaceAlive && viewingId && viewed && stamps) {
+          const db = {
+            query: ctx.db.query.bind(ctx.db),
+            get: (id: Id<"conversations">) =>
+              stamps.find((stamp) => stamp._id === id) ?? ctx.db.get(id),
+          };
+          if (await canAccessConversation({ db }, authUserId, viewed)) {
             viewingConversationId = viewingId;
           }
         }
@@ -1647,7 +1655,7 @@ export const setActiveTeam = mutation({
 // lowering always applies to everything. Called by the mutation below and by
 // the dispatch side effect of the web store's setTeamMembershipVisibility.
 export async function applyMembershipVisibilityChange(
-  ctx: { db: any },
+  ctx: Pick<MutationCtx, "db"> & Partial<Pick<MutationCtx, "scheduler">>,
   userId: Id<"users">,
   teamId: Id<"teams">,
   visibility: TeamVisibilityLevel,
@@ -1680,8 +1688,24 @@ export async function applyMembershipVisibilityChange(
     },
   });
   await invalidateForMember(ctx, userId, teamId);
+  if (
+    TEAM_VISIBILITY_RANK[visibility] <
+    TEAM_VISIBILITY_RANK[currentMembershipVisibility(membership)]
+  ) {
+    await recheckMembershipLeases(ctx, {
+      userId,
+      teamId,
+      phase: "runner",
+      cursor: null,
+    });
+  }
   return next;
 }
+
+export const recheckMembershipLeasePage = internalMutation({
+  args: { scan: membershipLeaseScan },
+  handler: (ctx, { scan }) => recheckMembershipLeases(ctx, scan),
+});
 
 const teamVisibilityLevelArg = v.union(
   v.literal("hidden"),

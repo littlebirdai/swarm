@@ -30,9 +30,10 @@ import {
   query,
   type MutationCtx,
 } from "./functions";
-import { insertStartedConversation } from "./conversationLifecycle";
+import { isAdmissionRefusal } from "./lib/session-admission.state";
 import { inheritedChildPrivacy, resolveCreationPrivacy } from "./privacy";
 import {
+  admitApprovalRunConversation,
   approvalRun,
   approvalRunLease,
   endApprovalRun,
@@ -194,26 +195,26 @@ export const registerRun = mutation({
       ? parent.unattended === true
       : (current?.unattended ?? args.unattended);
     const launchFields = {
-      owner_device_id: auth.deviceId,
       unattended,
       tool_fence: args.tool_fence ?? current?.tool_fence,
     };
-    let conversationId = current?._id;
-    if (conversationId) await ctx.db.patch(conversationId, launchFields);
-    else {
-      conversationId = await insertStartedConversation(ctx, auth.userId, {
+    let conversationId: Id<"conversations">;
+    try {
+      conversationId = await admitApprovalRunConversation(ctx, current, {
+        ...launchFields,
+        user_id: auth.userId,
+        device: auth.deviceId,
         agent_type: args.agent === "claude" ? "claude_code" : args.agent,
         session_id: args.session_id,
         project_path: args.cwd,
-        started_at: Date.now(),
-        extra: {
-          ...launchFields,
-          team_id: privacy.team_id,
-          is_private: privacy.is_private,
-          auto_shared: privacy.auto_shared,
-          ...(parent && { parent_conversation_id: parent._id }),
-        },
+        is_private: privacy.is_private,
+        team_id: privacy.team_id,
+        auto_shared: privacy.auto_shared,
+        parent_conversation_id: parent?._id,
       });
+    } catch (error) {
+      if (!isAdmissionRefusal(error)) throw error;
+      return { status: "refused" as const, message: String(error) };
     }
     const runId = await startUnfencedApprovalRun(ctx, {
       owner_device_id: auth.deviceId,

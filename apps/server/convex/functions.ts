@@ -1,3 +1,4 @@
+import { flushAccessChanges } from "./lib/nesting-access-flush.state";
 // Change-feed write interceptor.
 //
 // Drop-in replacements for `mutation` / `internalMutation` from
@@ -70,17 +71,14 @@ export function syncAckReceipts(ctx: any) {
 }
 
 function wrapDefinition(def: any): any {
-  if (typeof def === "function") {
-    return (ctx: any, args: any) => {
-      return def(withChangeLog(ctx), args);
-    };
-  }
-  return {
-    ...def,
-    handler: (ctx: any, args: any) => {
-      return def.handler(withChangeLog(ctx), args);
-    },
+  const handler = typeof def === "function" ? def : def.handler;
+  const wrapped = async (ctx: any, args: any) => {
+    const tracked = withChangeLog(ctx);
+    const result = await handler(tracked, args);
+    await flushAccessChanges(tracked);
+    return result;
   };
+  return typeof def === "function" ? wrapped : { ...def, handler: wrapped };
 }
 
 // Same call signatures as the generated builders (cast preserves the rich

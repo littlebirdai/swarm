@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import {
@@ -24,8 +25,6 @@ import {
   enrollLocalOwnedLaunch,
   launchPromptId,
 } from "./lib/fenced-session-launch.state";
-import { assertCanLinkChild } from "./lib/session-nesting.rules";
-import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
 import { webBaseUrl } from "./lib/slackOAuth";
 import { insertTaskComment } from "./lib/taskComments";
 import {
@@ -137,32 +136,36 @@ export async function spawnSessionForTask(
     task.team_id,
   );
 
-  if (parentConversationId) {
-    const parentDoc = await ctx.db.get(parentConversationId);
-    if (parentDoc) await assertCanLinkChild(ctx, parentDoc, null);
-  }
-  const conversationId = await insertConversationWithStatus(ctx, {
-    user_id: userId,
-    agent_type,
-    session_id: sessionId,
-    project_path,
-    git_root,
-    ...(git_remote_url ? { git_remote_url } : {}),
-    started_at: now,
-    updated_at: now,
-    message_count: 0,
-    status: "active",
-    team_id: teamId,
-    is_private: isPrivate,
-    auto_shared: autoShared || undefined,
-    title: task.title.slice(0, 80),
-    // Stamp the plan so the inbox can group plan workers even when there's no
-    // viable parent session to nest under (the grouping fallback).
-    ...(workerPlanId ? { active_plan_id: workerPlanId } : {}),
-    ...(parentConversationId
-      ? { parent_conversation_id: parentConversationId, is_subagent: true }
-      : {}),
-  } as any);
+  const parent =
+    parentConversationId && (await ctx.db.get(parentConversationId));
+  const freshPlacement = await admitLiveOnDevice(ctx, null, {
+    kind: parentConversationId ? "spawn" : "place",
+    target: opts.target_device_id,
+    fields: {
+      user_id: userId,
+      seat_owner_id: parent?.seat_owner_id,
+      agent_type,
+      session_id: sessionId,
+      project_path,
+      git_root,
+      ...(git_remote_url ? { git_remote_url } : {}),
+      started_at: now,
+      updated_at: now,
+      message_count: 0,
+      status: "active",
+      team_id: teamId,
+      is_private: isPrivate,
+      auto_shared: autoShared || undefined,
+      title: task.title.slice(0, 80),
+      // Stamp the plan so the inbox can group plan workers even when there's no
+      // viable parent session to nest under (the grouping fallback).
+      ...(workerPlanId ? { active_plan_id: workerPlanId } : {}),
+      ...(parentConversationId
+        ? { parent_conversation_id: parentConversationId, is_subagent: true }
+        : {}),
+    },
+  });
+  const { conversationId } = freshPlacement;
   const shortId = conversationId.toString().slice(0, 7);
   await ctx.db.patch(conversationId, { short_id: shortId } as any);
 
@@ -199,6 +202,7 @@ export async function spawnSessionForTask(
 
   const start = {
     conversationId,
+    freshPlacement,
     agentType: daemonAgentType,
     projectPath: project_path || git_root,
     gitRoot: git_root,
@@ -214,7 +218,11 @@ export async function spawnSessionForTask(
     callerUserId: opts.caller_user_id,
   };
 
-  const enrollment = await enrollLocalOwnedLaunch(ctx, userId, start);
+  const { outcome: enrollment, route } = await enrollLocalOwnedLaunch(
+    ctx,
+    userId,
+    start,
+  );
   if (enrollment === "failed") {
     return {
       conversationId,
@@ -233,7 +241,12 @@ export async function spawnSessionForTask(
   });
 
   if (enrollment === "skipped")
-    await enqueueLegacyStartSession(ctx, userId, start, taskConversation);
+    await enqueueLegacyStartSession(
+      ctx,
+      userId,
+      { ...start, route },
+      taskConversation,
+    );
 
   // S7: tell the provider issue that a session took it, exactly once per
   // spawn. Written as a normal task comment and pushed outward by the same

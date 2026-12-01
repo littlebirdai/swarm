@@ -7,7 +7,7 @@ import { Doc, Id } from "../_generated/dataModel";
 import { verifyApiToken } from "../apiTokens";
 import {
   isTeamMember,
-  canTeamMemberAccess,
+  canOwnerOrTeamAccess,
   canTeamMemberReadSummary,
   checkConversationAccess,
   isConversationOwner,
@@ -15,6 +15,7 @@ import {
 } from "../privacy";
 import { activeTeamMembershipFor } from "./access";
 import { formatSlugAsTitle } from "./conversationBasics";
+import { inheritedAncestorAccess } from "./session-nesting.rules";
 import { shareLinkLive } from "./share-link-life.rules";
 
 // Hard cap on per-field diff size stored on conversation rows. Daemon already
@@ -277,11 +278,20 @@ export async function summaryOnlyConversation(
   viewerId: Id<"users"> | null,
   conversation: Doc<"conversations">,
 ) {
+  if (!viewerId) return null;
+  const direct = (row: Doc<"conversations">) =>
+    canTeamMemberReadSummary(ctx, viewerId, row);
   if (
-    !viewerId ||
-    !(await canTeamMemberReadSummary(ctx, viewerId, conversation))
-  )
+    !(await direct(conversation)) &&
+    (await inheritedAncestorAccess(
+      ctx.db,
+      conversation,
+      async (ancestor) => ((await direct(ancestor)) ? "summary" : "denied"),
+      "denied",
+    )) === "denied"
+  ) {
     return null;
+  }
   const owner = await ctx.db.get(conversation.user_id);
   return sanitizeConvexObjectKeys({
     ...conversationForAccess(conversation, "summary"),
@@ -388,34 +398,7 @@ export async function resolveConversationRef(
   userId: Id<"users">,
 ): Promise<Doc<"conversations"> | null> {
   return resolveConversationRefRanked(ctx, ref, userId, (conversation) =>
-    canTeamMemberAccess(ctx, userId, conversation),
-  );
-}
-
-/**
- * A session spawned by `scopeId` that its owner link-shared, read by a viewer
- * who can open `scopeId` (with `scopeToken` presented, or a redemption). This
- * is how a shared parent's page names and opens its shared workers: the
- * child's own link is the grant, and the viewer receives it only from inside
- * the parent, so an unshared child stays private and rotating the child's
- * link revokes it here too.
- */
-export async function isSharedChildOf(
-  ctx: QueryCtx,
-  viewerId: Id<"users"> | null,
-  conv: Doc<"conversations">,
-  scopeId: string | undefined,
-  scopeToken: string | undefined,
-): Promise<boolean> {
-  if (!scopeId || !(await shareLinkLive(ctx.db, conv))) return false;
-  const parentId =
-    conv.parent_conversation_id ?? conv.spawned_by_conversation_id;
-  if (!parentId || parentId.toString() !== scopeId) return false;
-  const parent = await ctx.db.get(parentId);
-  return (
-    !!parent &&
-    (await checkConversationAccess(ctx, viewerId, parent, scopeToken)) !==
-      "denied"
+    canOwnerOrTeamAccess(ctx, userId, conversation),
   );
 }
 

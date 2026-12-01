@@ -1,10 +1,10 @@
+import { cloudPlacementNeeded } from "./lib/owner-device-routing.rules";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import {
   CLOUD_SPAWN_RUN_MS,
   COMMAND_TTL_MS,
-  cloudPlacementNeeded,
   cloudSpawnLive,
   enqueueCloudSpawn,
   liveCloudSpawnFor,

@@ -61,6 +61,15 @@ function createDb(seed: Record<string, Rec[]>) {
         withIndex(_name: string, builder: (q: any) => unknown) {
           builder(q);
           const chain = {
+            filter(
+              build: (filter: {
+                eq: (field: string, value: unknown) => void;
+                field: (field: string) => string;
+              }) => unknown,
+            ) {
+              build({ eq: q.eq, field: (field) => field });
+              return chain;
+            },
             async collect() {
               return run();
             },

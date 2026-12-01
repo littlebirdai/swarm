@@ -130,6 +130,9 @@ export function createSqliteCache(
       );
     },
     flushPersistence: () => purging ?? Promise.resolve(),
+    async deleteConversationMessages(ids) {
+      return write("transcript", () => messages.delete(ids));
+    },
     loadConversationMessages: (id) => read(() => messages.load(id)),
     writeConversationMessages(id, rows, pagination) {
       write("transcript", () => messages.write(id, rows, pagination));
@@ -153,6 +156,7 @@ export function createSqliteCache(
           }
           if (batch.conversations?.length) {
             for (const item of batch.conversations) {
+              if (item.deleteFirst) messages.delete([item.conversationId]);
               if (item.messages) {
                 messages.write(
                   item.conversationId,

@@ -19,6 +19,14 @@ const ADMISSION_CALLERS: Array<[string, string]> = [
   ["conversationStatus.ts", "markSessionActive.handler"],
   ["pendingMessageWrites.ts", "reviveConversationOnDelivery"],
 ];
+const SEAT_INSERT_FILES = new Set([
+  "anchors.ts",
+  "spawn.ts",
+  "dispatch.ts",
+  "taskSpawn.ts",
+  "workflow_runs.ts",
+  "conversationLifecycle.ts",
+]);
 const START_COMMANDS = ["start_session", "resume_session", "fork_session"];
 const GATE_MODULE = "session-admission.state";
 const SOURCE_OPTIONS: ts.CreateSourceFileOptions = {
@@ -26,9 +34,15 @@ const SOURCE_OPTIONS: ts.CreateSourceFileOptions = {
   jsDocParsingMode: ts.JSDocParsingMode.ParseNone,
 };
 const CLEARABLE = new Set([
+  "cloud_placement",
   "inbox_killed_at",
   "inbox_dismissed_at",
   "inbox_closed_at",
+]);
+const DERIVED_KEYS = new Map([
+  ["nesting_live_root_id", "lib/nesting-keys.state.ts"],
+  ["live_device_id", "lib/nesting-keys.state.ts"],
+  ["open_turn_person_starter", "lifecycleEvents.ts"],
 ]);
 const FIXTURE_DB_IMPORT = /from "\.\/testDb"/;
 const INSERT_HELPERS = new Set([
@@ -37,6 +51,7 @@ const INSERT_HELPERS = new Set([
 ]);
 const CHOKEPOINTS = new Set([
   "patchConversationLifecycle",
+  "stampConversationHide",
   "insertConversationWithStatus",
   "insertStartedConversation",
   "insertAdmittedStartCommand",
@@ -51,13 +66,6 @@ type Exemption = {
 };
 
 const EXEMPT: Exemption[] = [
-  {
-    file: "conversationStatus.ts",
-    fn: "markSessionActive.handler",
-    field: "status active",
-    table:
-      "the conversation row: the D17 reality report of a process the daemon already runs",
-  },
   {
     file: "managedDevices.ts",
     fn: "completeEnrollment.handler",
@@ -99,67 +107,6 @@ const EXEMPT: Exemption[] = [
     also: "execution_epoch",
     table: "the delivery attempt row",
   },
-];
-
-const DOCUMENTED: string[] = [
-  "cliSessionActions.ts resurfaceHiddenSession inbox_dismissed_at clear",
-  "cliSessionActions.ts resurfaceHiddenSession inbox_killed_at clear",
-  "cloud.ts claimSharedCheckout.handler owner_device_id",
-  "cloud.ts placeConversation.handler owner_device_id",
-  "cloudPlacement.ts parkOnCloudHost owner_device_id",
-  "conversationForks.ts forkFromMessage.handler fork_session insert",
-  "conversationForks.ts forkFromMessage.handler owner_device_id",
-  "conversationLifecycle.ts createConversation.handler owner_device_id",
-  "conversationLifecycle.ts createQuickSession.handler owner_device_id",
-  "daemonCommandUtils.ts enqueueResumeSession resume_session insert",
-  "daemonCommandUtils.ts resumeConversationSession inbox_dismissed_at clear",
-  "debugTmp.ts unnestSelfParented.handler inbox_dismissed_at clear",
-  "devices.ts claimConversation.handler owner_device_id",
-  "devices.ts claimConversationForStart.handler owner_device_id",
-  "devices.ts enqueueLegacyStartSession owner_device_id",
-  "devices.ts enqueueLegacyStartSession start_session insert",
-  "devices.ts enqueueTargetedResume resume_session insert",
-  "devices.ts performMoveSessionToDevice inbox_dismissed_at clear",
-  "devices.ts performMoveSessionToDevice owner_device_id",
-  "devices.ts performMoveSessionToDevice status active",
-  "devices.ts performReassignToDevice inbox_dismissed_at clear",
-  "devices.ts performReassignToDevice owner_device_id",
-  "devices.ts performReassignToDevice resume_session insert",
-  "devices.ts performReassignToDevice status active",
-  "devices.ts performReparentSessionToDevice resume_session insert",
-  "devices.ts setConversationOwner.handler owner_device_id",
-  "dispatch.ts createSession owner_device_id",
-  "executionBindings.ts abandonAmbiguousAndResendInDb inbox_dismissed_at clear",
-  "executionBindings.ts abandonAmbiguousAndResendInDb inbox_killed_at clear",
-  "executionBindings.ts abandonAmbiguousAndResendInDb status active",
-  "executionBindings.ts activateAfterLegacyQuiescenceInDb owner_device_id",
-  "executionBindings.ts activateExecutionSuccessorInDb owner_device_id",
-  "executionBindings.ts beginLegacyQuiescenceInDb owner_device_id",
-  "executionBindings.ts initializeFencedExecutionInDb owner_device_id",
-  "forkCopy.ts emitForkDaemonCommand resume_session insert",
-  "inboxFilters.ts restoreToInbox inbox_dismissed_at clear",
-  "lib/edge/device-move-transition.state.ts activateRecordedDeviceMove owner_device_id",
-  "lib/fenced-session-launch.state.ts enrollFreshOwnedRuntime owner_device_id",
-  "lib/fenced-session-resume.state.ts requestOwnedResume inbox_closed_at clear",
-  "lib/fenced-session-resume.state.ts requestOwnedResume inbox_dismissed_at clear",
-  "lib/fenced-session-resume.state.ts requestOwnedResume inbox_killed_at clear",
-  "lib/fenced-session-resume.state.ts requestOwnedResume status active",
-  "lib/sessionRestartHelpers.ts enqueueKillAndResume resume_session insert",
-  "lib/sessionRestartHelpers.ts resolveRestartTarget inbox_dismissed_at clear",
-  "lib/sessionRestartHelpers.ts resolveRestartTarget inbox_killed_at clear",
-  "lib/sessionRestartHelpers.ts resolveRestartTarget status active",
-  "managedSessions.ts performRegisterManagedSession owner_device_id",
-  "pendingMessages.ts claimPendingMessageForDaemon owner_device_id",
-  "pendingMessages.ts daemonCanMutateConversation owner_device_id",
-  "pendingMessages.ts daemonCanMutatePendingMessage owner_device_id",
-  "pendingMessages.ts enqueuePendingMessage inbox_dismissed_at clear",
-  "pendingMessages.ts enqueuePendingMessage inbox_killed_at clear",
-  "pendingMessages.ts enqueuePendingMessage status active",
-  "sessionControl.ts reconfigureSessionDefinition.handler owner_device_id",
-  "sessionHierarchy.ts adminUnlinkSession.handler inbox_dismissed_at clear",
-  "sessionThreadState.ts performSetThreadState inbox_dismissed_at clear",
-  "spawn.ts spawnSessionCore owner_device_id",
-  "taskSpawn.ts spawnSessionForTask as any",
 ];
 
 function stringLiteralText(node: ts.Expression): string | null {
@@ -288,10 +235,7 @@ function enclosingFunction(node: ts.Node): string {
 
 type Scan = { found: Set<string>; exempted: Set<string> };
 
-function scan(): Scan {
-  const found = new Set<string>();
-  const exempted = new Set<string>();
-  const files: string[] = [];
+function* productionSources(): Generator<[string, string]> {
   for (const file of new Bun.Glob("**/*.ts").scanSync(DIR)) {
     if (
       file.startsWith("_generated/") ||
@@ -299,10 +243,14 @@ function scan(): Scan {
       /\.(test|testkit|d)\.ts$/.test(file)
     )
       continue;
-    files.push(file);
+    yield [file, readFileSync(join(DIR, file), "utf8")];
   }
-  for (const file of files) {
-    const source = readFileSync(join(DIR, file), "utf8");
+}
+
+function scan(sources: Iterable<[string, string]> = productionSources()): Scan {
+  const found = new Set<string>();
+  const exempted = new Set<string>();
+  for (const [file, source] of sources) {
     if (FIXTURE_DB_IMPORT.test(source)) continue;
     const sf = ts.createSourceFile(file, source, SOURCE_OPTIONS, true);
     const record = (
@@ -334,9 +282,19 @@ function scan(): Scan {
         if (
           name === "insert" &&
           literalTable === "conversations" &&
-          !inStatusWriter
+          !inStatusWriter &&
+          file !== GATE
         )
           record(node, "raw conversations insert");
+        if (
+          (name === "insert" || name === "patch" || name === "replace") &&
+          node.arguments[1]
+        ) {
+          for (const [key] of entries(node.arguments[1])) {
+            const writer = DERIVED_KEYS.get(key);
+            if (writer && writer !== file) record(node, `derived key ${key}`);
+          }
+        }
         if (
           (name === "patch" || name === "replace") &&
           !inStatusWriter &&
@@ -346,6 +304,7 @@ function scan(): Scan {
           const payloadKeys = new Set(list.map(([k]) => k));
           for (const [key, value] of list) {
             if (key === "<dynamic>") continue;
+            if (key === "seat_owner_id") record(node, "seat owner write");
             if (key === "owner_device_id")
               record(node, "owner_device_id", payloadKeys);
             if (key === "status" && isStatusActive(value))
@@ -354,12 +313,23 @@ function scan(): Scan {
               record(node, `${key} clear`, payloadKeys);
           }
         }
+        if (
+          name === "admitLiveOnDevice" &&
+          node.arguments[2] &&
+          entries(node.arguments[2]).some(
+            ([key, value]) =>
+              (key === "fields" || key === "patch") &&
+              entries(value).some(([inner]) => inner === "seat_owner_id") &&
+              (key !== "fields" || !SEAT_INSERT_FILES.has(file)),
+          )
+        )
+          record(node, "seat owner write");
         if (CHOKEPOINTS.has(name) && !inStatusWriter) {
           const payloadArgument = INSERT_HELPERS.has(name)
             ? name === "insertStartedConversation"
               ? node.arguments[2]
               : node.arguments[1]
-            : node.arguments[2];
+            : node.arguments[name === "stampConversationHide" ? 4 : 2];
           if (payloadArgument !== undefined) {
             for (const [key, value] of entries(payloadArgument)) {
               if (key === "<dynamic>") continue;
@@ -369,6 +339,11 @@ function scan(): Scan {
                   : [[key, value, false] as [string, ts.Expression, boolean]];
               for (const [innerKey, innerValue] of inner) {
                 if (innerKey === "<dynamic>") continue;
+                if (
+                  innerKey === "seat_owner_id" &&
+                  (!INSERT_HELPERS.has(name) || !SEAT_INSERT_FILES.has(file))
+                )
+                  record(node, "seat owner write");
                 if (innerKey === "owner_device_id")
                   record(node, "owner_device_id");
                 if (
@@ -404,7 +379,7 @@ function scan(): Scan {
             literalTable === "daemon_commands"
               ? node.arguments[1]
               : node.arguments[0];
-          if (payload) {
+          if (file !== GATE && payload) {
             const list = entries(payload);
             const command = list.find(([k]) => k === "command")?.[1];
             if (
@@ -423,13 +398,20 @@ function scan(): Scan {
       } else if (ts.isImportDeclaration(node)) {
         const module = stringLiteralText(node.moduleSpecifier);
         const gateModule = module !== null && module.endsWith(GATE_MODULE);
-        if (gateModule && file !== GATE)
-          found.add(`${file} imports ${GATE_MODULE}`);
         const clause = node.importClause?.namedBindings;
+        if (
+          gateModule &&
+          file !== GATE &&
+          clause &&
+          ts.isNamespaceImport(clause)
+        )
+          found.add(`${file} imports ${GATE_MODULE}`);
         if (clause && ts.isNamedImports(clause))
           for (const element of clause.elements)
             if (
-              ADMISSION_WRITERS.includes(element.name.text) &&
+              ADMISSION_WRITERS.includes(
+                (element.propertyName ?? element.name).text,
+              ) &&
               !ADMISSION_IMPORTERS.includes(file)
             )
               found.add(`${file} imports ${element.name.text}`);
@@ -461,7 +443,6 @@ describe("the session admission guard", () => {
     const start = Bun.nanoseconds();
     const result = violations();
     const ms = (Bun.nanoseconds() - start) / 1e6;
-    expect(result.found.size).toBeGreaterThan(0);
     expect(ms).toBeLessThan(4500);
     expect(violations()).toBe(result);
   });
@@ -477,15 +458,27 @@ describe("the session admission guard", () => {
     expect(result.exempted.size).toBe(EXEMPT.length);
   });
 
-  test("the documented census is exactly what the guard finds", () => {
-    const result = violations();
-    expect([...result.found].sort()).toEqual([...DOCUMENTED].sort());
+  test("the placement and revive facts are written only through the gate", () => {
+    expect([...violations().found].sort()).toEqual([]);
   });
 
-  test.failing(
-    "the placement and revive facts are written only through the gate",
-    () => {
-      expect([...violations().found].sort()).toEqual([]);
-    },
-  );
+  test.each([
+    [
+      "insertConversationWithStatus(ctx, { seat_owner_id: owner })",
+      "seat owner write",
+    ],
+    [
+      "insertStartedConversation(ctx, owner, { extra: { seat_owner_id: owner } })",
+      "seat owner write",
+    ],
+    [
+      'stampConversationHide(ctx, id, "inbox_killed_at", at, { cloud_placement: undefined })',
+      "cloud_placement clear",
+    ],
+  ])("the guard rejects %s", (payload, violation) => {
+    const file = "unapproved-writer.ts";
+    expect([
+      ...scan([[file, `function write() { ${payload}; }`]]).found,
+    ]).toEqual([`${file} write ${violation}`]);
+  });
 });

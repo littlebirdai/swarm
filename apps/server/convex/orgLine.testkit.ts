@@ -45,6 +45,20 @@ export function fixtures(o: Overrides = {}) {
       { _id: HOST, name: "Host", email: "host@x.ai" },
       { _id: MATE, name: "Mate", email: "mate@x.ai" },
     ],
+    devices: [
+      {
+        _id: "devices_growth-mac",
+        user_id: HOST,
+        device_id: "growth-mac",
+        last_seen: Date.now(),
+      },
+      {
+        _id: "devices_mate-mac",
+        user_id: MATE,
+        device_id: "mate-mac",
+        last_seen: Date.now(),
+      },
+    ],
     team_memberships: [
       { _id: "m1", user_id: HOST, team_id: TEAM, role: "admin", joined_at: 1 },
       { _id: "m2", user_id: MATE, team_id: TEAM, role: "member", joined_at: 1 },

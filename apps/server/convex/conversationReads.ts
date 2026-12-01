@@ -179,7 +179,17 @@ export const getConversationWithMeta = query({
       args.share_token,
     );
     if (access === "denied") {
-      return await summaryOnlyConversation(ctx, authUserId, conversation);
+      const summary = await summaryOnlyConversation(
+        ctx,
+        authUserId,
+        conversation,
+      );
+      return (
+        summary ??
+        (authUserId
+          ? { _id: conversation._id, access: "denied" as const }
+          : null)
+      );
     }
     const isOwner = access === "owner";
 
@@ -194,7 +204,7 @@ export const getConversationWithMeta = query({
       children: childConversations,
       map: childByParentUuid,
       agentNameEntries,
-    } = await findChildConversations(ctx, conversation._id, []);
+    } = await findChildConversations(ctx, conversation._id, [], authUserId);
 
     let forkedFromDetails = null;
     if (conversation.forked_from) {
@@ -320,6 +330,7 @@ export const getConversationWithMeta = query({
 
     return sanitizeConvexObjectKeys({
       ...conversationLight,
+      content_access: "full" as const,
       stable_context:
         (conversationLight as any).stable_context ??
         sideStableContext ??
@@ -544,5 +555,24 @@ export const getTranscriptWatermark = query({
       message_count: conversation.message_count ?? 0,
       transcript_revision: conversation.transcript_revision ?? 0,
     };
+  },
+});
+
+export const cachedAccess = query({
+  args: { ids: v.array(v.id("conversations")) },
+  handler: async (ctx, { ids }) => {
+    const viewer = await getAuthUserId(ctx);
+    if (!viewer) return { denied: [], summary: [] };
+    const denied: Id<"conversations">[] = [];
+    const summary: Id<"conversations">[] = [];
+    for (const id of ids.slice(0, 100)) {
+      const row = await ctx.db.get(id);
+      if (!row) denied.push(id);
+      else if ((await checkConversationAccess(ctx, viewer, row)) === "denied") {
+        if (await summaryOnlyConversation(ctx, viewer, row)) summary.push(id);
+        else denied.push(id);
+      }
+    }
+    return { denied, summary };
   },
 });

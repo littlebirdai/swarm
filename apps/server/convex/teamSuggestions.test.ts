@@ -1226,7 +1226,7 @@ test("nobody is offered a proposal on a bot-run session's prompts", async () => 
 
 test("a share link's grantee is never held: no roster tells them the owner is here", async () => {
   const w = world();
-  await w.db.patch("c1", { share_token: "tok" });
+  await w.db.patch("c1", { share_token: "tok", share_token_at: Date.now() });
   await w.db.insert("share_redemptions", {
     conversation_id: "c1",
     user_id: "uSam",

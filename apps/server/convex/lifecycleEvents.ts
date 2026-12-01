@@ -1,3 +1,12 @@
+import {
+  admissionScope,
+  type AdmissionScope,
+} from "./lib/session-admission.state";
+import {
+  accessChanges,
+  NESTING_ACCESS_FIELDS,
+  type AccessChanges,
+} from "./lib/nesting-access-flush.state";
 // The durable trail of what happened to a session, and who did it.
 //
 // Convex function logs reach back minutes and the sync log keeps one coalesced
@@ -15,6 +24,14 @@
 // `cron:<name>`). A write with no cause keeps the top of its stack instead,
 // which names the writing function.
 
+import {
+  NESTING_KEY_FIELDS,
+  nestingKeyUpdates,
+  nestingKeysFor,
+  openTurnPersonStarter,
+  rekeyNestingDescendants,
+} from "./lib/nesting-keys.state";
+import { isCounted, sessionTreeLineage } from "./lib/session-nesting.rules";
 import { closeTerminalPane } from "./lib/claims";
 import { endSessionTyping } from "./lib/participant-type-rungs.state";
 import { deleteSessionHeartbeat } from "./lib/sessionHeartbeat";
@@ -61,6 +78,54 @@ function writerStack(): string {
 
 export function makeLifecycleEventDb(db: any, rawDb: any): any {
   if (typeof rawDb?.normalizeId !== "function") return db;
+  const access: AccessChanges = {
+    conversations: new Set(),
+    roots: new Set(),
+    moved: new Set(),
+  };
+  const accessTables = [
+    "session_owners",
+    "session_participants",
+    "share_redemptions",
+    "conversation_read_grants",
+  ];
+  const admissionWrites = new Map<string, symbol>();
+
+  const withAdmission: AdmissionScope = async (key, perform) => {
+    if (admissionWrites.has(key))
+      throw new Error("Overlapping session admission");
+    const token = Symbol();
+    admissionWrites.set(key, token);
+    try {
+      return await perform();
+    } finally {
+      if (admissionWrites.get(key) === token) admissionWrites.delete(key);
+    }
+  };
+
+  function assertAdmission(key: string, pre: any, next: any) {
+    if (pre && pre.seat_owner_id !== next.seat_owner_id) {
+      throw new Error(
+        `A conversation's nesting owner seat is immutable (${key})`,
+      );
+    }
+    if (admissionWrites.delete(key)) return;
+    if (
+      pre?.owner_device_id !== next.owner_device_id ||
+      (!isCounted(pre) && isCounted(next)) ||
+      pre?.cloud_placement !== next.cloud_placement
+    ) {
+      throw new Error(
+        `Conversation placement or revival bypassed session admission (${key})`,
+      );
+    }
+  }
+
+  function assertNoDerivedNestingFields(fields: object) {
+    if ("nesting_live_root_id" in fields || "live_device_id" in fields)
+      throw new Error("Derived nesting key was written directly");
+  }
+
   const tableOf = (id: any, table: string) =>
     !!rawDb.normalizeId(table, String(id));
 
@@ -103,6 +168,13 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
     next: any,
     replace: boolean,
   ) => {
+    if (
+      pre?.owner_device_id !== undefined &&
+      (replace || "owner_device_id" in next) &&
+      pre.owner_device_id !== next.owner_device_id
+    ) {
+      access.moved.add(id);
+    }
     if (killed || placementChanged(pre, next ?? {}, replace))
       await endSessionTyping(db, id);
   };
@@ -110,19 +182,85 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
   const wrapper: any = {
     ...db,
     [CAUSE]: undefined as string | undefined,
+    [accessChanges]: access,
+    [admissionScope]: withAdmission,
     get: (...args: any[]) => db.get(...args),
     query: (...args: any[]) => db.query(...args),
     normalizeId: (...args: any[]) => db.normalizeId(...args),
-    insert: (...args: any[]) => db.insert(...args),
+    async insert(table: string, fields: any) {
+      if (table === "run_turn_projections") {
+        return db.insert(table, {
+          ...fields,
+          open_turn_person_starter: openTurnPersonStarter(fields),
+        });
+      }
+      if (table === "conversations") {
+        assertNoDerivedNestingFields(fields);
+        assertAdmission("insert", null, fields);
+        return db.insert(table, {
+          ...fields,
+          ...(await nestingKeysFor(rawDb, fields)),
+        });
+      }
+      const id = await db.insert(table, fields);
+      if (table === "session_owners")
+        access.conversations.add(fields.conversation_id);
+      return id;
+    },
     system: db.system,
 
     async patch(id: any, fields: any) {
       if (
-        tableOf(id, "conversations") &&
-        [...LIFECYCLE_FIELDS, ...PLACEMENT_FIELDS].some((f) => f in fields)
+        tableOf(id, "run_turn_projections") &&
+        ("open_turn" in fields || "open_turn_person_starter" in fields)
       ) {
+        if (!("open_turn" in fields))
+          throw new Error("Derived open turn key was written directly");
+        return db.patch(id, {
+          ...fields,
+          open_turn_person_starter: openTurnPersonStarter(fields),
+        });
+      }
+      if (
+        tableOf(id, "conversations") &&
+        [
+          ...LIFECYCLE_FIELDS,
+          ...NESTING_KEY_FIELDS,
+          ...NESTING_ACCESS_FIELDS,
+          "nesting_live_root_id",
+          "live_device_id",
+        ].some((f) => f in fields)
+      ) {
+        assertNoDerivedNestingFields(fields);
         const pre = await db.get(id);
-        const res = await db.patch(id, fields);
+        const next = { ...pre, ...fields };
+        assertAdmission(id, pre, next);
+        const linked =
+          pre &&
+          (pre.parent_conversation_id !== next.parent_conversation_id ||
+            pre.parent_message_uuid !== next.parent_message_uuid);
+        const oldRoot = linked
+          ? (await sessionTreeLineage(rawDb, pre)).root._id
+          : undefined;
+        const accessChanged =
+          pre &&
+          NESTING_ACCESS_FIELDS.some(
+            (field) => field in fields && pre[field] !== next[field],
+          );
+        if (accessChanged) {
+          access.conversations.add(id);
+          if (oldRoot) access.roots.add(oldRoot);
+        }
+        const keysChanged = NESTING_KEY_FIELDS.some(
+          (field) => field in fields && pre?.[field] !== next[field],
+        );
+        const res = await db.patch(
+          id,
+          keysChanged
+            ? { ...fields, ...(await nestingKeyUpdates(rawDb, next)) }
+            : fields,
+        );
+        if (oldRoot) await rekeyNestingDescendants(rawDb, id, oldRoot);
         const changes = conversationChanges(pre, fields, false);
         await endTypingOnChange(
           id,
@@ -157,13 +295,52 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
         }
         return res;
       }
+      if (
+        (tableOf(id, "session_participants") && "rung" in fields) ||
+        (tableOf(id, "session_owners") && "user_id" in fields)
+      ) {
+        const prior = await db.get(id);
+        if (
+          prior?.conversation_id &&
+          (prior.rung !== fields.rung || prior.user_id !== fields.user_id)
+        ) {
+          access.conversations.add(prior.conversation_id);
+        }
+      }
       return db.patch(id, fields);
     },
 
     async replace(id: any, doc: any) {
+      if (tableOf(id, "run_turn_projections")) {
+        return db.replace(id, {
+          ...doc,
+          open_turn_person_starter: openTurnPersonStarter(doc),
+        });
+      }
       if (!tableOf(id, "conversations")) return db.replace(id, doc);
+      assertNoDerivedNestingFields(doc);
       const pre = await db.get(id);
-      const res = await db.replace(id, doc);
+      const linked =
+        pre &&
+        (pre.parent_conversation_id !== doc.parent_conversation_id ||
+          pre.parent_message_uuid !== doc.parent_message_uuid);
+      const oldRoot = linked
+        ? (await sessionTreeLineage(rawDb, pre)).root._id
+        : undefined;
+      assertAdmission(id, pre, doc);
+      const res = await db.replace(id, {
+        ...doc,
+        ...(await nestingKeysFor(rawDb, { ...doc, _id: id })),
+      });
+      if (oldRoot) {
+        await rekeyNestingDescendants(rawDb, id, oldRoot);
+        access.roots.add(oldRoot);
+      }
+      if (
+        pre &&
+        NESTING_ACCESS_FIELDS.some((field) => pre[field] !== doc[field])
+      )
+        access.conversations.add(id);
       const changes = conversationChanges(pre, doc ?? {}, true);
       await endTypingOnChange(
         id,
@@ -184,15 +361,29 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
     async delete(id: any) {
       const conversation = tableOf(id, "conversations");
       const managed = !conversation && tableOf(id, "managed_sessions");
-      if (!conversation && !managed) return db.delete(id);
+      if (!conversation && !managed) {
+        if (accessTables.some((table) => tableOf(id, table))) {
+          const prior = await db.get(id);
+          if (prior?.conversation_id)
+            access.conversations.add(prior.conversation_id);
+        }
+        return db.delete(id);
+      }
       const pre = await db.get(id);
+      const oldRoot =
+        conversation && pre
+          ? (await sessionTreeLineage(rawDb, pre)).root._id
+          : undefined;
       const res = await db.delete(id);
+      if (oldRoot) await rekeyNestingDescendants(rawDb, id, oldRoot);
       if (managed) {
         await deleteSessionHeartbeat({ db }, id);
         if (pre?.conversation_id)
           await closeTerminalPane(db, pre.conversation_id, id);
       }
       if (conversation) {
+        access.conversations.add(id);
+        if (oldRoot) access.roots.add(oldRoot);
         await closeTerminalPane(db, id);
         await record({
           conversation_id: String(id),

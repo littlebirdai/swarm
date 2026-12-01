@@ -146,11 +146,11 @@ test("claimConversationForStart refuses a fenced claim with a reason", async () 
       },
     );
     expect(result).toEqual(
-      state ? { won: false, owner: source, reason: refusal } : { won: true },
+      state
+        ? { won: false, owner: source, reason: refusal }
+        : { won: false, owner: source },
     );
-    expect((await f.read())?.owner_device_id).toBe(
-      state ? source : destination,
-    );
+    expect((await f.read())?.owner_device_id).toBe(source);
   }
 });
 
@@ -166,24 +166,16 @@ test("registerManagedSession refuses a different device on a fenced row", async 
         device_id: destination,
       },
     );
-    expect((await f.read())?.owner_device_id).toBe(
-      state ? source : destination,
-    );
+    expect((await f.read())?.owner_device_id).toBe(source);
     const sessions = await f.t.run(({ db }) =>
       db.query("managed_sessions").collect(),
     );
-    if (state) {
-      expect(result).toEqual({
-        notOwner: true,
-        owner: source,
-        reason: refusal,
-      });
-      expect(sessions).toEqual([]);
-    } else {
-      expect(sessions).toMatchObject([
-        { conversation_id: f.conversation, pid: 123 },
-      ]);
-    }
+    expect(result).toEqual({
+      notOwner: true,
+      owner: source,
+      ...(state ? { reason: refusal } : {}),
+    });
+    expect(sessions).toEqual([]);
   }
 });
 

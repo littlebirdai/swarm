@@ -7,7 +7,7 @@ import {
   enrollLocalOwnedLaunch,
   launchPromptId,
 } from "./lib/fenced-session-launch.state";
-import { insertConversationWithStatus } from "./lib/sessionStatusWriter";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { lineSlotsValidator } from "./lib/lineSlotsValidator";
 import { currentMembershipVisibility } from "./teamVisibility";
 import {
@@ -38,7 +38,7 @@ import type {
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
-  enqueueStartSession,
+  enqueueLegacyStartSession,
   getDeviceLocalRoots,
   getOnlineLocalRoots,
   ownDevice,
@@ -4512,30 +4512,39 @@ export const startSession = mutation({
       args.project_path,
     );
 
-    const conversationId = await insertConversationWithStatus(ctx, {
-      user_id: userId,
-      agent_type:
-        args.agent_type === "claude" ? "claude_code" : args.agent_type,
-      session_id: sessionId,
-      project_path: args.project_path,
-      started_at: now,
-      updated_at: now,
-      message_count: 0,
-      team_id: privacy.team_id,
-      is_private: privacy.is_private,
-      auto_shared: privacy.auto_shared,
-      status: "active" as const,
+    const freshPlacement = await admitLiveOnDevice(ctx, null, {
+      kind: "place",
+      fields: {
+        user_id: userId,
+        agent_type:
+          args.agent_type === "claude" ? "claude_code" : args.agent_type,
+        session_id: sessionId,
+        project_path: args.project_path,
+        started_at: now,
+        updated_at: now,
+        message_count: 0,
+        team_id: privacy.team_id,
+        is_private: privacy.is_private,
+        auto_shared: privacy.auto_shared,
+        status: "active" as const,
+      },
     });
+    const { conversationId } = freshPlacement;
 
     await ctx.db.patch(conversationId, {
       short_id: conversationId.toString().slice(0, 7),
     });
 
-    const enrollment = await enrollLocalOwnedLaunch(ctx, userId, {
-      conversationId,
-      agentType: fromConvexAgentType(args.agent_type),
-      projectPath: args.project_path,
-    });
+    const { outcome: enrollment, route } = await enrollLocalOwnedLaunch(
+      ctx,
+      userId,
+      {
+        conversationId,
+        freshPlacement,
+        agentType: fromConvexAgentType(args.agent_type),
+        projectPath: args.project_path,
+      },
+    );
     if (enrollment === "failed") {
       return { command_id: null, conversation_id: conversationId };
     }
@@ -4550,7 +4559,9 @@ export const startSession = mutation({
       }
       return { command_id: null, conversation_id: conversationId };
     }
-    const commandId = await enqueueStartSession(ctx, userId, {
+    const commandId = await enqueueLegacyStartSession(ctx, userId, {
+      route,
+      freshPlacement,
       conversationId,
       // opencode/pi are first-class daemon clients; fromConvexAgentType maps each
       // convex spelling to its daemon client id (opencode/pi to themselves) and falls

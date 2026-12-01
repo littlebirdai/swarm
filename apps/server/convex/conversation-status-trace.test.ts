@@ -29,19 +29,24 @@ const baseline = {
   killed: false,
   originalStatus: null,
   ownerDeviceId: null,
+  liveDeviceId: null,
   stashHidden: null,
   stashed: false,
   status: "active" as const,
 };
+const movedJobs = [
+  "sessionHierarchy:recomputeTreeWorkspaces",
+  "syncOutbox:drain",
+];
 const legacy = {
   complete: { counts: [9, 6, 12], state: { status: "completed" } },
   activate: { counts: [9, 6, 11] },
   kill: {
-    counts: [27, 13, 40],
+    counts: [27, 13, 43],
     state: { commands: ["kill_session"], killed: true, status: "completed" },
   },
   "hide kill": {
-    counts: [39, 18, 50],
+    counts: [39, 18, 53],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -50,17 +55,17 @@ const legacy = {
     },
   },
   close: {
-    counts: [21, 11, 30],
+    counts: [22, 11, 35],
     state: { closed: true, dismissed: true, commands: ["kill_session"] },
   },
   stash: { counts: [16, 9, 21], state: { stashed: true, childStashed: true } },
-  restore: { counts: [9, 6, 14], state: { status: "completed" } },
+  restore: { counts: [10, 6, 15], state: { status: "completed" } },
   "web restore": {
-    counts: [20, 10, 22],
+    counts: [22, 10, 24],
     state: { stashed: true, status: "completed" },
   },
   retire: {
-    counts: [39, 18, 57],
+    counts: [39, 18, 61],
     state: {
       commands: ["kill_session"],
       dismissed: true,
@@ -68,48 +73,83 @@ const legacy = {
       status: "completed",
     },
   },
-  "blocked pin": { counts: [17, 9, 19] },
+  "blocked pin": {
+    counts: [18, 9, 23],
+    state: { ownerDeviceId: "restart-device", liveDeviceId: "restart-device" },
+  },
   restart: {
-    counts: [10, 8, 15],
-    state: { commands: ["kill_session", "resume_session"] },
+    counts: [13, 9, 33],
+    jobs: movedJobs,
+    state: {
+      commands: ["kill_session", "resume_session"],
+      ownerDeviceId: "restart-device",
+      liveDeviceId: "restart-device",
+    },
   },
   "restart twin": {
-    counts: [10, 8, 15],
-    state: { commands: ["kill_session", "resume_session"] },
+    counts: [13, 9, 34],
+    jobs: movedJobs,
+    state: {
+      commands: ["kill_session", "resume_session"],
+      ownerDeviceId: "restart-device",
+      liveDeviceId: "restart-device",
+    },
   },
   "restart ghost": {
-    counts: [11, 10, 16],
-    state: { commands: ["kill_session", "resume_session"] },
+    counts: [27, 15, 44],
+    jobs: movedJobs,
+    state: {
+      commands: ["kill_session", "resume_session"],
+      ownerDeviceId: "restart-device",
+      liveDeviceId: "restart-device",
+    },
   },
   "message fork": {
-    counts: [33, 19, 38],
+    counts: [50, 22, 54],
     state: {
       commands: ["fork_session", "resume_session"],
+      ownerDeviceId: "fork-device",
+      liveDeviceId: "fork-device",
       originalStatus: "active",
     },
   },
   move: {
-    counts: [10, 7, 13],
-    state: { commands: ["resume_session"], ownerDeviceId: "target" },
+    counts: [13, 8, 27],
+    jobs: movedJobs,
+    state: {
+      commands: ["resume_session"],
+      ownerDeviceId: "target",
+      liveDeviceId: "target",
+    },
   },
   reassign: {
-    counts: [11, 7, 13],
-    state: { commands: ["resume_session"], ownerDeviceId: "target" },
+    counts: [14, 8, 27],
+    jobs: movedJobs,
+    state: {
+      commands: ["resume_session"],
+      ownerDeviceId: "target",
+      liveDeviceId: "target",
+    },
   },
   reparent: {
-    counts: [16, 10, 20],
-    state: { commands: ["resume_session"], ownerDeviceId: "target" },
+    counts: [19, 11, 34],
+    jobs: movedJobs,
+    state: {
+      commands: ["resume_session"],
+      ownerDeviceId: "target",
+      liveDeviceId: "target",
+    },
   },
   "quick start": {
-    counts: [12, 10, 15],
+    counts: [13, 10, 18],
     state: { commands: ["start_session"], originalStatus: "active" },
   },
   "web start": {
-    counts: [13, 10, 19],
+    counts: [14, 10, 22],
     state: { commands: ["start_session"], originalStatus: "active" },
   },
   spawn: {
-    counts: [3, 3, 4],
+    counts: [4, 3, 7],
     jobs: [],
     state: { commands: ["start_session"], originalStatus: "active" },
   },
@@ -130,15 +170,6 @@ const legacy = {
   }
 >;
 type Scenario = keyof typeof legacy;
-const approvalCleanupQueries: Partial<Record<Scenario, number>> = {
-  kill: 2,
-  "hide kill": 2,
-  close: 2,
-  retire: 2,
-  restart: 3,
-  "restart twin": 3,
-  "restart ghost": 3,
-};
 const session = "status-trace";
 
 async function observe(scenario: Scenario) {
@@ -147,6 +178,14 @@ async function observe(scenario: Scenario) {
   const { user, id, child, twin } = await t.run(async ({ db }) => {
     const rows = fixtureRows(db, "conversation status trace");
     const user = await rows.user();
+    const restart = ["restart", "restart twin", "restart ghost"].includes(
+      scenario,
+    );
+    if (restart || scenario === "blocked pin")
+      await rows.device(user, {
+        device_id: "restart-device",
+        last_seen: Date.now(),
+      });
     const revive = [
       "restore",
       "web restore",
@@ -159,6 +198,9 @@ async function observe(scenario: Scenario) {
       message_count: 3,
       ...(scenario === "activate" ? { status: "completed" as const } : {}),
       ...(scenario === "shared fork" ? { share_token: "share-status" } : {}),
+      ...(scenario === "message fork"
+        ? { owner_device_id: "fork-device" }
+        : {}),
       ...(revive
         ? {
             status: "completed" as const,
@@ -168,7 +210,11 @@ async function observe(scenario: Scenario) {
           }
         : {}),
       ...(scenario === "blocked pin"
-        ? { inbox_stashed_at: at, inbox_dismissed_at: at }
+        ? {
+            inbox_stashed_at: at,
+            inbox_dismissed_at: at,
+            owner_device_id: "restart-device",
+          }
         : {}),
       ...(scenario === "stash" ? { inbox_stash_hidden: true } : {}),
       ...(["move", "reassign", "reparent"].includes(scenario)
@@ -201,6 +247,9 @@ async function observe(scenario: Scenario) {
         : null;
     if (scenario === "restart twin" || scenario === "restart ghost")
       await db.delete(id);
+    if (scenario === "message fork") {
+      await rows.device(user, { device_id: "fork-device", last_seen: at });
+    }
     if (["move", "reassign", "reparent"].includes(scenario)) {
       await rows.device(user, { device_id: "target", last_seen: at });
     }
@@ -349,6 +398,7 @@ async function observe(scenario: Scenario) {
       closed: !!row.inbox_closed_at,
       dismissed: !!row.inbox_dismissed_at,
       ownerDeviceId: row.owner_device_id ?? null,
+      liveDeviceId: row.live_device_id ?? null,
       stashHidden: row.inbox_stash_hidden ?? null,
       stashed: !!row.inbox_stashed_at,
       childStashed: child ? !!(await db.get(child))?.inbox_stashed_at : false,
@@ -365,12 +415,7 @@ for (const scenario of Object.keys(legacy) as Scenario[]) {
   test(`${scenario} matches its conversation status trace`, async () => {
     const observed = await observe(scenario);
     const expected = legacy[scenario];
-    const [reads, writes, queries] = expected.counts;
-    expect(observed.counts).toEqual([
-      reads,
-      writes,
-      queries + (approvalCleanupQueries[scenario] ?? 0),
-    ]);
+    expect(observed.counts).toEqual(expected.counts);
     expect(observed.jobs).toEqual(
       "jobs" in expected ? expected.jobs : ["syncOutbox:drain"],
     );

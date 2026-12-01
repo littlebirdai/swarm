@@ -79,6 +79,14 @@ const cardChoices = [
 function seed(project = TRIAL) {
   const tables: Record<string, any[]> = {
     users: [{ _id: HOST, name: "Host" }],
+    devices: [
+      {
+        _id: "devices_dev-mac",
+        user_id: HOST,
+        device_id: "dev-mac",
+        last_seen: Date.now(),
+      },
+    ],
     teams: [{ _id: TEAM, name: "Acme" }],
     team_memberships: [
       { _id: "m1", user_id: HOST, team_id: TEAM, role: "admin" },

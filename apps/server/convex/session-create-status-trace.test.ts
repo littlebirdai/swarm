@@ -116,13 +116,13 @@ const creationOrder = {
     "patch conversations active_task_id",
     "insert pending_messages pending",
     "patch conversations has_pending_messages,updated_at",
-    "patch conversations owner_device_id",
+    "patch conversations live_device_id,owner_device_id",
     "insert daemon_commands start_session",
   ],
   user: [
     "insert conversations active",
     "patch conversations short_id",
-    "patch conversations owner_device_id",
+    "patch conversations live_device_id,owner_device_id",
     "insert daemon_commands start_session",
   ],
 };
@@ -249,7 +249,7 @@ function endedSession(session: string) {
 }
 
 for (const human of [true, false]) {
-  test(`${human ? "human enqueue" : "scheduler enqueue"} revives in the original write order`, async () => {
+  test(`${human ? "human enqueue" : "scheduler enqueue"} revives and stamps the live device in the lifecycle write`, async () => {
     const { t, viewer, user, id } = await seedRevival();
     const { result, writes } = await recordWrites(() =>
       viewer.mutation(api.pendingMessages.sendMessageToSession, {
@@ -277,6 +277,7 @@ for (const human of [true, false]) {
         fields: {
           updated_at: now,
           status: "active",
+          live_device_id: "trace-machine",
           has_pending_messages: true,
           inbox_dismissed_at: unset,
           inbox_killed_at: unset,
@@ -355,6 +356,7 @@ for (const ownerDevice of [true, false]) {
               operation: "patch" as const,
               fields: {
                 status: "active",
+                live_device_id: "trace-machine",
                 inbox_killed_at: unset,
                 inbox_dismissed_at: unset,
               },

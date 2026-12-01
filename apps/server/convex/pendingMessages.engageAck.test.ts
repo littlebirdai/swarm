@@ -63,6 +63,9 @@ function createDb(seed: Record<string, Rec[]>) {
         async collect() {
           return run();
         },
+        async unique() {
+          return run()[0] ?? null;
+        },
         async first() {
           return run()[0] ?? null;
         },

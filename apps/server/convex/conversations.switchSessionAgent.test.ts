@@ -24,6 +24,7 @@ function seedConv(extra: Record<string, unknown> = {}) {
         _id: CONV,
         user_id: USER,
         session_id: "sess-claude-1",
+        owner_device_id: "switch-device",
         agent_type: "claude_code",
         project_path: "/repo",
         git_root: "/repo",
@@ -36,7 +37,9 @@ function seedConv(extra: Record<string, unknown> = {}) {
     messages: [],
     pending_messages: [],
     daemon_commands: [],
-    devices: [],
+    devices: [
+      { device_id: "switch-device", user_id: USER, last_seen: Date.now() },
+    ],
     ...extra,
   });
 }
@@ -126,6 +129,7 @@ describe("switchSessionAgent", () => {
     async (messageCount) => {
       const db = seedConv();
       Object.assign(db._tables.conversations[0], {
+        owner_device_id: "mac",
         message_count: messageCount,
         fork_status: "copying",
         forked_from: "conversations_parent",
@@ -134,7 +138,6 @@ describe("switchSessionAgent", () => {
           conversation_id: CONV,
           agent_type: "claude",
           fork: true,
-          _target_device_id: "mac",
         }),
       });
       await db.insert("messages", {

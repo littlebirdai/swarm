@@ -1,3 +1,4 @@
+import { restoreFailedMoveSession } from "./lib/legacy-move-restore.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { ownerMove } from "./lib/edge/device-move-entry.state";
 import type { ResourceOffloadIntent } from "@codecast/machines/resourceOffloadIntent";
@@ -53,7 +54,6 @@ import { verifyApiToken } from "./apiTokens";
 import { Id } from "./_generated/dataModel";
 import { DEVICE_ONLINE_MS } from "./deviceRouting";
 import {
-  enqueueTargetedResume,
   findPullableConversation,
   performMoveSessionToDevice,
   performReassignToDevice,
@@ -1338,19 +1338,8 @@ export async function performFailSession(
   if (TERMINAL_STATUSES.has(row.status))
     return { ok: false, status: row.status };
   await clearFence(ctx, row);
-  // The runner stopped a running session for a move that then failed: it
-  // starts again where it is, so a failed move leaves nothing interrupted.
-  if (args.restore) {
-    const conv = await ctx.db.get(row.conversation_id);
-    if (conv?.owner_device_id && !fencedMoveRefusal(conv))
-      await enqueueTargetedResume(
-        ctx,
-        userId,
-        conv,
-        conv.owner_device_id,
-        conv.project_path,
-      );
-  }
+  if (args.restore)
+    await restoreFailedMoveSession(ctx, userId, row.conversation_id);
   const status = args.cancelled ? ("cancelled" as const) : ("failed" as const);
   await ctx.db.patch(row._id, {
     status,

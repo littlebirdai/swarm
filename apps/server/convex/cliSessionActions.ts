@@ -1,22 +1,25 @@
+import { hasOwnerStanding } from "./lib/participant-access.rules";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { verifyDeviceApiToken } from "@platform/auth/convex";
 import { currentOwnedBinding } from "./lib/owned-live-turn.rules";
 import { requestOwnedResume } from "./lib/fenced-session-resume.state";
 import { heartbeatsFor } from "./lib/sessionHeartbeat";
 import { isClosedSession } from "@codecast/inbox/closedSession";
-import { nestedSubtreeOf } from "./lib/closeAside";
+import { lifecycleDescendantsOf } from "./lib/closeAside";
 import { noteWriteCause } from "./lifecycleEvents";
 import { mutation, query, type MutationCtx } from "./functions";
 import { v } from "convex/values";
 import { findConversationByAnyRefWhere } from "./conversationSessionLookup";
 import { applyHideTransition } from "./cleanup";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
+import {
+  patchConversationLifecycle,
+  stampConversationHide,
+} from "./lib/sessionStatusWriter";
 import { Doc, Id } from "./_generated/dataModel";
 import { resetConversationPendingMessages } from "./pendingMessages";
-import {
-  reactivateTasksCanceledOnKill,
-  tasksOriginatedBy,
-} from "./lib/agentTaskRows";
+import { tasksOriginatedBy } from "./lib/agentTaskRows";
+import { rearmResurfacedSession } from "./lib/resurfaced-session.state";
 import {
   enqueueResumeSession,
   enqueueHibernateSession,
@@ -35,58 +38,13 @@ import {
   sessionCommandResult,
 } from "./lib/sessionRestartHelpers";
 
-/**
- * Bring a hidden card back to the inbox and rearm what its kill canceled.
- * Shared by `cast undismiss` (whose whole job this is) and `cast restart`
- * (which would otherwise revive an agent nobody can see).
- *
- * inbox_killed_at clears too, or the restore can't do what it advertises: a
- * killed row is hidden by shouldShowInInbox on that flag alone, so clearing
- * only the hide stamps left it invisible and `cast kill`'s own "cast undismiss
- * <id> to resurface" hint was a false promise. (It used to work by accident —
- * the web's pin gesture wiped the flag through the patch rail, which is exactly
- * the hole the dispatch guard sealed.)
- *
- * `status` deliberately stays: this resurfaces the CARD, it does not restart
- * the agent — that's what enqueueKillAndResume is for.
- */
-async function resurfaceHiddenSession(
-  ctx: MutationCtx,
-  conv: Doc<"conversations">,
-  userId: Id<"users">,
-  opts?: { keepStopped?: boolean },
-): Promise<{ wasHidden: boolean; rearmed: number }> {
-  const wasHidden = !!(
-    conv.inbox_dismissed_at ||
-    conv.inbox_stashed_at ||
-    conv.inbox_killed_at
-  );
-  if (!wasHidden) return { wasHidden: false, rearmed: 0 };
-
-  const wasStopped = !!(conv.inbox_killed_at || isClosedSession(conv));
-  await patchConversationLifecycle(ctx, conv._id, {
-    inbox_dismissed_at: undefined,
-    inbox_stashed_at: undefined,
-    inbox_killed_at: undefined,
-    ...(opts?.keepStopped && wasStopped
-      ? conv.persistent
-        ? { execution_stopped: true }
-        : conv.status !== "completed"
-          ? { status: "completed" as const }
-          : {}
-      : {}),
-  });
-  // The un-kill mirror (same as the web restore path in dispatch): bring back
-  // the schedules the kill canceled, stamped tasks only. Scan the runner's,
-  // plus the caller's when a second-party owner is restoring.
-  let rearmed = 0;
-  if (conv.inbox_dismissed_at) {
-    rearmed = await reactivateTasksCanceledOnKill(ctx, conv.user_id, conv._id);
-    if (conv.user_id.toString() !== userId.toString()) {
-      rearmed += await reactivateTasksCanceledOnKill(ctx, userId, conv._id);
-    }
-  }
-  return { wasHidden, rearmed };
+function resurfaceHiddenSession(conv: Doc<"conversations">) {
+  const patch = {
+    ...(conv.inbox_dismissed_at ? { inbox_dismissed_at: undefined } : {}),
+    ...(conv.inbox_stashed_at ? { inbox_stashed_at: undefined } : {}),
+    ...(conv.inbox_killed_at ? { inbox_killed_at: undefined } : {}),
+  };
+  return { wasHidden: Object.keys(patch).length > 0, patch };
 }
 
 // Agent-facing inbox visibility (cast dismiss / undismiss / kill via
@@ -121,12 +79,8 @@ export const cliSetSessionVisibility = mutation({
       : await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    const conv = await findConversationByAnyRefWhere(
-      ctx,
-      args.session,
-      (c) =>
-        c.user_id?.toString() === userId.toString() ||
-        c.owner_user_id?.toString() === userId.toString(),
+    const conv = await findConversationByAnyRefWhere(ctx, args.session, (c) =>
+      hasOwnerStanding(ctx, userId, c),
     );
     if (!conv) {
       // Not the runner or an owner: a teammate's session on the team board.
@@ -183,12 +137,28 @@ export const cliSetSessionVisibility = mutation({
       // A restore clears the caller's viewer hide too, in case the row was hidden
       // before they became an owner of it.
       await unhideConversationForViewer(ctx, userId, conv._id);
-      const { wasHidden, rearmed } = await resurfaceHiddenSession(
-        ctx,
-        conv,
-        userId,
-        { keepStopped: true },
-      );
+      const { wasHidden, patch } = resurfaceHiddenSession(conv);
+      if (wasHidden) {
+        await admitLiveOnDevice(ctx, conv, {
+          kind: "patch",
+          requireDevice: true,
+          patch: {
+            ...patch,
+            ...(conv.inbox_killed_at && conv.execution_protocol_state
+              ? { execution_stopped: true }
+              : {}),
+          },
+        });
+        if (
+          conv.inbox_killed_at &&
+          conv.execution_protocol_state &&
+          !conv.persistent
+        )
+          await patchConversationLifecycle(ctx, conv._id, {
+            status: "completed",
+          });
+      }
+      const rearmed = await rearmResurfacedSession(ctx, conv, userId);
       return {
         ok: true as const,
         short_id: shortId,
@@ -209,7 +179,17 @@ export const cliSetSessionVisibility = mutation({
             inbox_stashed_at: Date.now(),
             inbox_stash_hidden: args.hidden ? true : undefined,
           };
-    await patchConversationLifecycle(ctx, conv._id, patch);
+    if (patch.inbox_dismissed_at !== undefined) {
+      await stampConversationHide(
+        ctx,
+        conv._id,
+        "inbox_dismissed_at",
+        patch.inbox_dismissed_at,
+      );
+    } else {
+      const { inbox_dismissed_at: _dismissedAt, ...stash } = patch;
+      await patchConversationLifecycle(ctx, conv._id, stash);
+    }
     // `conv` is the pre-patch row — applyHideTransition gates on the transition.
     // The nested group (Task subagents + agent-team teammates) comes down with
     // the card via its built-in cascade — see cascadeHideToNestedChildren.
@@ -284,7 +264,7 @@ export async function retireRefusal(
     )
   )
     return "it is working";
-  for (const child of await nestedSubtreeOf(ctx, conv)) {
+  for (const child of await lifecycleDescendantsOf(ctx, conv)) {
     if (child.inbox_killed_at) continue;
     const name = child.short_id ?? String(child._id).slice(0, 7);
     if ((await liveAgent(child._id)).length)
@@ -334,12 +314,8 @@ export const cliRetireSession = mutation({
       ? await getAuthenticatedUserId(ctx, args.api_token)
       : await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
-    const conv = await findConversationByAnyRefWhere(
-      ctx,
-      args.session,
-      (c) =>
-        c.user_id?.toString() === userId.toString() ||
-        c.owner_user_id?.toString() === userId.toString(),
+    const conv = await findConversationByAnyRefWhere(ctx, args.session, (c) =>
+      hasOwnerStanding(ctx, userId, c),
     );
     if (!conv)
       throw new Error(
@@ -354,7 +330,12 @@ export const cliRetireSession = mutation({
     );
     if (reason) return { retired: false as const, short_id: shortId, reason };
     const patch = { inbox_dismissed_at: Date.now() };
-    await patchConversationLifecycle(ctx, conv._id, patch);
+    await stampConversationHide(
+      ctx,
+      conv._id,
+      "inbox_dismissed_at",
+      patch.inbox_dismissed_at,
+    );
     await applyHideTransition(ctx, conv, patch, {
       forceKill: true,
       cause: "cli:retire",
@@ -392,12 +373,8 @@ export const cliResumeSession = mutation({
     );
     // A pane nobody can see is the same problem here as on restart: the card
     // comes back to the inbox before its agent does.
-    const { wasHidden, rearmed } = await resurfaceHiddenSession(
-      ctx,
-      conv,
-      userId,
-    );
-    const resume = await enqueueResumeSession(ctx, conv);
+    const { wasHidden, patch } = resurfaceHiddenSession(conv);
+    const resume = await enqueueResumeSession(ctx, conv, patch, userId);
     if (!resume.fenced) await resetConversationPendingMessages(ctx, conv._id);
 
     return {
@@ -405,7 +382,7 @@ export const cliResumeSession = mutation({
       deduplicated: resume.deduplicated,
       command_id: resume.command_id,
       was_hidden: wasHidden,
-      rearmed_schedules: rearmed,
+      rearmed_schedules: resume.rearmed ?? 0,
     };
   },
 });
@@ -474,17 +451,15 @@ export const cliRestartSession = mutation({
       args.session,
       "restart",
     );
-    const { wasHidden, rearmed } = await resurfaceHiddenSession(
-      ctx,
-      conv,
-      userId,
-    );
-    const { deduplicated } = await enqueueKillAndResume(
+    const { wasHidden, patch } = resurfaceHiddenSession(conv);
+    const { deduplicated, rearmed } = await enqueueKillAndResume(
       ctx,
       conv.user_id,
       conv,
       {
         forceReconstitute: !!args.repair,
+        revive: patch,
+        resurfacedBy: userId,
       },
     );
 
@@ -493,7 +468,7 @@ export const cliRestartSession = mutation({
       repaired: !!args.repair,
       deduplicated: !!deduplicated,
       was_hidden: wasHidden,
-      rearmed_schedules: rearmed,
+      rearmed_schedules: rearmed ?? 0,
     };
   },
 });

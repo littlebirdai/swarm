@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 // The line's review station (the-line.md L3, final product review): spawned
 // with review_for_task, the new session is stamped review_of_task_id and
 // filed under no role, while the role doing the task's work pays for it
@@ -12,6 +13,7 @@ const ROLE = "org_roles_r";
 
 function fixture(roleExtra: Record<string, any> = {}) {
   const tables: Record<string, any[]> = {
+    devices: [remoteLaunchDevice(OWNER, "nesting-machine")],
     users: [{ _id: OWNER, name: "Owner" }],
     org_roles: [
       {
@@ -42,6 +44,7 @@ function fixture(roleExtra: Record<string, any> = {}) {
         _id: "conversations_hand",
         user_id: OWNER,
         session_id: "hand-uuid",
+        owner_device_id: "nesting-machine",
         status: "active",
         org_role_id: ROLE,
         active_task_id: "tasks_1",

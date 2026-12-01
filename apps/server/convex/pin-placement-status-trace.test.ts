@@ -153,7 +153,7 @@ test("timestamp repair keeps its rewind and dismissal in one patch", async () =>
 });
 
 for (const admin of [false, true]) {
-  test(`${admin ? "admin" : "owner"} linking dismisses the child in the same patch`, async () => {
+  test(`${admin ? "admin" : "owner"} linking sets the child’s root key and dismissal in one patch`, async () => {
     const { viewer, id, parent } = await seed();
     const { patches } = await conversationPatches(async () => {
       if (admin) {
@@ -176,6 +176,7 @@ for (const admin of [false, true]) {
         id,
         fields: {
           parent_conversation_id: parent,
+          nesting_live_root_id: parent,
           is_subagent: true,
           inbox_dismissed_at: now,
         },
@@ -185,7 +186,7 @@ for (const admin of [false, true]) {
 }
 
 for (const selfParented of [false, true]) {
-  test(`${selfParented ? "self-parent repair" : "admin unlink"} clears nesting and dismissal together`, async () => {
+  test(`${selfParented ? "self-parent repair" : "admin unlink"} clears the link and preserves dismissal`, async () => {
     const { viewer, t, id, parent } = await seed({
       inbox_dismissed_at: old,
       is_subagent: true,
@@ -210,13 +211,13 @@ for (const selfParented of [false, true]) {
         fields: {
           parent_conversation_id: unset,
           is_subagent: unset,
-          inbox_dismissed_at: unset,
           ...(selfParented
             ? { subagent_description: unset, cli_flags: unset }
             : {}),
         },
       },
     ]);
+    expect((await t.run(({ db }) => db.get(id)))?.inbox_dismissed_at).toBe(old);
   });
 }
 
@@ -242,6 +243,7 @@ test("restore clears placement without writes for a killed row", async () => {
 
 test("resume removes dismissal and leaves the close stamp", async () => {
   const { t, id, user } = await seed({
+    owner_device_id: "resume-device",
     inbox_closed_at: old,
     inbox_dismissed_at: old,
   });
@@ -318,9 +320,6 @@ test("giving a session an owner clears its triage before caching the owner", asy
       id,
       fields: {
         has_pending_messages: true,
-        inbox_dismissed_at: unset,
-        inbox_snoozed_until: unset,
-        inbox_stashed_at: unset,
         updated_at: now,
       },
     },

@@ -10,6 +10,7 @@
 // already carry the gesture.
 import type { Id } from "./_generated/dataModel";
 import { canAccessConversation } from "./lib/access";
+import { canTeamMemberReadSummary } from "./privacy";
 import { isSessionOwner } from "./sessionOwners";
 
 type Ctx = { db: any };
@@ -67,7 +68,11 @@ export async function hideConversationForViewer(
   at: number = Date.now(),
 ): Promise<boolean> {
   if (!conv || (await isRunnerOrOwner(ctx, conv, userId))) return false;
-  if (!(await canAccessConversation(ctx, userId, conv))) return false;
+  if (
+    !(await canAccessConversation(ctx, userId, conv)) &&
+    !(await canTeamMemberReadSummary(ctx, userId, conv))
+  )
+    return false;
   const existing = await findHide(ctx, userId, conv._id);
   if (existing) await ctx.db.patch(existing._id, { kind, at });
   else

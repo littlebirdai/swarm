@@ -1,4 +1,6 @@
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
+import { isNestingChild } from "./lib/session-nesting.rules";
+import { hasOwnerStanding } from "./lib/participant-access.rules";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { mutation, query, internalMutation, internalAction } from "./functions";
 import { roleRunner } from "./lib/seatPlace";
 import { v } from "convex/values";
@@ -382,7 +384,10 @@ async function unhide(ctx: { db: any }, conversation: any): Promise<void> {
   }
   if (conversation.inbox_snoozed_until) hidden.inbox_snoozed_until = undefined;
   if (Object.keys(hidden).length > 0)
-    await patchConversationLifecycle(ctx, conversation._id, hidden);
+    await admitLiveOnDevice(ctx, conversation, {
+      kind: "patch",
+      patch: hidden,
+    });
 }
 
 // What many reparents to ONE role resolve once (the takeover moves up to 100
@@ -421,7 +426,7 @@ export async function prepareReparentBatch(
     canReshape: await userCanAdminRole(ctx, authUserId, role),
     actor: await read(authUserId),
     sender: fromRef
-      ? await findOwnableConversation(ctx, authUserId, fromRef)
+      ? await findOwnableConversation(ctx, authUserId, fromRef, "read")
       : null,
     read,
   };
@@ -482,6 +487,7 @@ async function reparentSessionCore(
   // teammate who can see the session); a role target is an owner, or a team
   // viewer who may reshape the role. A session the caller cannot see, never.
   const mayFileUnderRole = async (c: any) => {
+    if (isNestingChild(c)) return hasOwnerStanding(ctx, authUserId, c);
     const access = await checkConversationAccess(ctx, authUserId, c);
     return access === "owner" || (access === "team" && canReshapeTarget);
   };
@@ -1167,6 +1173,7 @@ export async function performListOwners(
     ctx,
     authUserId,
     sessionId,
+    "read",
   );
   if (!conversation) return null;
   const owners = await listOwnerInfos(ctx, conversation._id);
@@ -1225,6 +1232,7 @@ export async function performListOwnerCandidates(
     ctx,
     authUserId,
     sessionId,
+    "read",
   );
   if (!conversation) return null;
   return {

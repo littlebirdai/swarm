@@ -7,7 +7,11 @@ import {
   WEB_COLLECTION_ID_KINDS,
   WEB_COLLECTION_INDEXES,
 } from "../../clientSyncRegistry";
-import { createFakeJournal, patch } from "./__tests__/worker-testkit";
+import {
+  createFakeJournal,
+  createTestAuth,
+  patch,
+} from "./__tests__/worker-testkit";
 import { createMemoryCacheFallback } from "./memory-fallback";
 import { buildFlushPayload } from "./patch-payload";
 import { isProtectedRow } from "./protected-rows";
@@ -21,6 +25,25 @@ import { createWriteBuffer, stagePatches } from "./write-buffer";
 
 const empty = new Set<string>();
 const convexId = "c".repeat(32);
+
+test("a memory transcript deletion cannot touch another account's cache", async () => {
+  const auth = createTestAuth("userA");
+  const memory = createMemoryCacheFallback(auth);
+  const message = { _id: "message", timestamp: Date.now() };
+  memory.writeConversationMessages("conversation", [message], {});
+  memory.writeConversationUserMessages("conversation", [message]);
+
+  auth.setPrincipal("userB");
+  await memory.deleteConversationMessages(["conversation"]);
+  auth.setPrincipal("userA");
+  expect(await memory.loadConversationMessages("conversation")).toMatchObject({
+    messages: [message],
+    userMessages: [message],
+  });
+
+  await memory.deleteConversationMessages(["conversation"]);
+  expect(await memory.loadConversationMessages("conversation")).toBeNull();
+});
 
 test("the registry identifies every persisted key and classifies only protected rows", () => {
   expect([...WEB_COLLECTION_ID_KINDS.keys()].sort()).toEqual(
@@ -117,6 +140,7 @@ test("the window payload and memory map strip scope cursors from shared syncMeta
     batch,
     knownIds: new Map(),
     writeSyncMeta: true,
+    authEpoch: 0,
   });
   expect(JSON.stringify(flush?.payload)).not.toContain("synclog:v1:");
   expect(JSON.stringify(flush?.payload)).toContain("cursor");

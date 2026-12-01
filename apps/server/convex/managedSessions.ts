@@ -1,3 +1,7 @@
+import {
+  admitLiveOnDevice,
+  isAdmissionRefusal,
+} from "./lib/session-admission.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
 import { heartbeatOf, managedHeartbeatPage } from "./lib/sessionHeartbeat";
 import {
@@ -230,23 +234,17 @@ export async function performRegisterManagedSession(
     : null;
   const stampDeviceId = ownedDevice && !refusal ? args.device_id : undefined;
 
-  if (stampDeviceId && effectiveConversationId) {
-    const owner = conversation?.owner_device_id as string | undefined;
-    if (owner && owner !== args.device_id) {
-      const ownerDevice = await ctx.db
-        .query("devices")
-        .withIndex("by_user_device", (q: any) =>
-          q.eq("user_id", authUserId).eq("device_id", owner),
-        )
-        .first();
-      const ownerOnline =
-        ownerDevice &&
-        !ownerDevice.is_remote &&
-        Date.now() - ownerDevice.last_seen < 2 * 60 * 1000;
-      if (ownerOnline) {
-        return { notOwner: true as const, owner } as any;
-      }
-      // Owner offline, or owner is a remote box → fall through and reclaim (stamp below).
+  if (conversation && !refusal && args.device_id) {
+    try {
+      await admitLiveOnDevice(ctx, conversation, {
+        kind: "claim",
+        target: args.device_id,
+        checkOnly: !stampDeviceId,
+        patch: stampDeviceId ? { session_error: undefined } : undefined,
+      });
+    } catch (error) {
+      if (!isAdmissionRefusal(error)) throw error;
+      return { notOwner: true as const, owner: conversation.owner_device_id };
     }
   }
 
@@ -272,17 +270,6 @@ export async function performRegisterManagedSession(
           : {}),
       });
       await writeSessionHeartbeat(ctx, existing._id, authUserId, now);
-      if (stampDeviceId && effectiveConversationId) {
-        // Registering a live local process for this conversation disproves any
-        // "couldn't start / no local checkout - clone it first" banner stamped
-        // before the session came up. Piggyback the clear on the ownership patch
-        // we already write (no extra read/write). setSessionError handles the
-        // reverse: refusing to WRITE such a banner while the session is live.
-        await ctx.db.patch(effectiveConversationId, {
-          owner_device_id: stampDeviceId,
-          session_error: undefined,
-        });
-      }
       return existing._id;
     }
   }
@@ -327,16 +314,6 @@ export async function performRegisterManagedSession(
   await writeSessionHeartbeat(ctx, id, authUserId, now);
   const lease = await startInboxLease(ctx, { _id: id }, now, now);
   if (lease) await ctx.db.patch(id, lease);
-
-  // Claim ownership: stamp this device as the conversation's owner. Also clear
-  // any stale "no local checkout" banner — a fresh local process disproves it
-  // (see the matching patch on the re-registration path above).
-  if (stampDeviceId && effectiveConversationId) {
-    await ctx.db.patch(effectiveConversationId, {
-      owner_device_id: stampDeviceId,
-      session_error: undefined,
-    });
-  }
 
   return id;
 }

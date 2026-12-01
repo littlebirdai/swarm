@@ -61,7 +61,9 @@ test("a forced move drives preparation, bounded queue pages and activation from 
       retargeted_at: expect.any(Number),
     },
   });
-  expect((await f.readHead())?.device_move).toBeUndefined();
+  const completed = await f.readHead();
+  expect(completed?.device_move).toBeUndefined();
+  jest.setSystemTime(completed!.last_device_move!.activated_at + 1);
   expect(await f.next(f.runner)).toMatchObject([
     { progress: "done", requestedDestination: "Studio" },
   ]);
@@ -117,7 +119,7 @@ test("duplicate schedule tickets and a superseded move leave the current move un
 });
 
 test.each(["requested", "preparing"] as const)(
-  "an abort stops the scheduled driver while %s",
+  "an abort keeps the source and restores delivery while %s",
   async (phase) => {
     const f = await fixture();
     const move_id = await f.force();
@@ -128,16 +130,15 @@ test.each(["requested", "preparing"] as const)(
       bearer: f.bearer,
     });
     const snapshot = await f.readHead();
-    await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
-    expect(await f.readHead()).toEqual(snapshot);
-    if (phase === "requested") {
-      expect(await f.nextBinding()).toBeNull();
-      expect(snapshot?.device_move).toBeUndefined();
-    } else {
-      expect(await f.nextBinding()).toMatchObject({ state: "requested" });
+    if (phase === "preparing")
       expect(snapshot?.device_move?.phase).toBe("aborting");
-    }
-    expect(snapshot?.current_epoch).toBe(1);
+    else expect(snapshot?.device_move).toBeUndefined();
+    await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+    const complete = await f.readHead();
+    expect(complete?.device_move).toBeUndefined();
+    expect(complete?.current_epoch).toBe(1);
+    expect(complete?.admission_epoch).toBe(1);
+    expect(await f.nextBinding()).toBeNull();
   },
 );
 
@@ -201,6 +202,61 @@ test("a normal recorded move starts driving only after source stop proof", async
   expect((await f.readHead())?.current_epoch).toBe(2);
 });
 
+async function finishWithOnlineDestination(
+  f: Awaited<ReturnType<typeof fixture>>,
+) {
+  await f.pulse(10);
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if ((await f.readHead())?.device_move?.driver?.step === "failed") return;
+    await heartbeatDestination(f);
+    await f.pulse(30_010);
+  }
+}
+
+async function heartbeatDestination(f: Awaited<ReturnType<typeof fixture>>) {
+  await f.t.run(async ({ db }) => {
+    const machine = await db
+      .query("devices")
+      .withIndex("by_user_device", (q) =>
+        q.eq("user_id", f.runner).eq("device_id", device),
+      )
+      .unique();
+    if (!machine) throw new Error("Expected the destination device");
+    await db.patch(machine._id, { last_seen: Date.now() });
+  });
+}
+
+test.each(["offline", "stopped", "killed"] as const)(
+  "an activation in the %s case fails without retrying",
+  async (reason) => {
+    const f = await fixture();
+    await f.force();
+    await f.pulse();
+    await f.announceReady();
+    await f.t.run(async ({ db }) => {
+      if (reason === "stopped")
+        await db.patch(f.conversation, { execution_stopped: true });
+      if (reason === "killed")
+        await db.patch(f.conversation, { inbox_killed_at: Date.now() });
+    });
+    await f.pulse(reason === "offline" ? 121_000 : 10);
+    await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+    expect(await f.readHead()).toMatchObject({
+      current_epoch: 1,
+      device_move: {
+        driver: {
+          step: "failed",
+          retries: 0,
+          last_error:
+            reason === "offline"
+              ? "The destination daemon is offline"
+              : "The stopped session cannot move",
+        },
+      },
+    });
+  },
+);
+
 test("a failing activation rolls back work from the step before persisting its retry", async () => {
   const f = await fixture();
   await f.force();
@@ -222,7 +278,7 @@ test("a failing activation rolls back work from the step before persisting its r
       last_event_seq: 0,
     });
   });
-  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+  await finishWithOnlineDestination(f);
   expect(await f.readHead()).toMatchObject({
     current_epoch: 1,
     owner_user_id: f.owner,
@@ -271,6 +327,7 @@ test("a failing activation rolls back work from the step before persisting its r
     retries: 0,
   });
   expect((await f.readHead())?.device_move?.driver?.last_error).toBeUndefined();
+  await heartbeatDestination(f);
   await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
   expect((await f.readHead())?.current_epoch).toBe(2);
 });
@@ -295,7 +352,7 @@ test("an oversized trigger handoff fails without transferring the conversation",
   await f.force();
   await f.pulse();
   await f.announceReady();
-  await f.t.finishAllScheduledFunctions(() => jest.runOnlyPendingTimers());
+  await finishWithOnlineDestination(f);
   expect(await f.next()).toMatchObject([
     {
       progress: "failed",

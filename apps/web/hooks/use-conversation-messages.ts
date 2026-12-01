@@ -519,19 +519,20 @@ export function useConversationMessages(
     remoteMeta,
     useCallback(
       (meta: any) => {
-        // getConversationWithMeta returns null for missing or access-denied — feeding
-        // that into syncRecord trips Object.keys(null) when an existing cache entry
-        // is present (inboxStore.ts merge branch). Skip the sync; the cached entry
-        // stays put through transient auth blips, and a truly-deleted conversation
-        // just stops receiving updates.
         if (!meta) return;
-        useInboxStore
-          .getState()
-          .syncRecord(
-            "conversations",
-            conversationId,
-            withClearedInboxStamps(meta),
-          );
+        const store = useInboxStore.getState();
+        if (meta.access === "denied") {
+          store.dropRevokedConversations([conversationId]);
+          return;
+        }
+        if (meta.content_access === "summary") {
+          store.dropCachedMessagesDurably(conversationId);
+        }
+        store.syncRecord(
+          "conversations",
+          conversationId,
+          withClearedInboxStamps(meta),
+        );
       },
       [conversationId],
     ),
@@ -714,6 +715,7 @@ export function useConversationMessages(
     // rows are still read live from `s` below; these deps just gate re-renders.
     (s) => metaWakeSig(s.conversations[conversationId]),
     (s) => metaWakeSig(s.sessions[conversationId]),
+    (s) => s.pending[`conversations:${conversationId}`]?.value,
     (s) => s.pagination[conversationId],
   ]);
   const storeMessages = s.messages[conversationId] ?? EMPTY_MESSAGES;
@@ -1232,6 +1234,8 @@ export function useConversationMessages(
   // Build conversation object FROM STORE (never null if store has pending)
   // =============================================
   const hasPending = storePending.length > 0;
+  const accessDenied =
+    s.pending[`conversations:${conversationId}`]?.value === "access-denied";
   const rawConversation: Record<string, any> | null = useMemo(() => {
     if (!storeMeta && !hasPending) return null;
     if (
@@ -1390,6 +1394,7 @@ export function useConversationMessages(
 
   return {
     conversation,
+    accessDenied,
     hasMoreAbove,
     hasMoreBelow,
     isLoadingOlder,

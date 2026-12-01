@@ -298,6 +298,7 @@ export const deviceTables = {
     folder_export_at: v.optional(v.array(v.number())),
   })
     .index("by_user_id", ["user_id"])
+    .index("by_device_id", ["device_id"])
     .index("by_user_device", ["user_id", "device_id"]),
 
   // The last transfer outcome per ordered pair of one owner's machines

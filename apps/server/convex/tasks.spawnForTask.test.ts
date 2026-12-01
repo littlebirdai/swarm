@@ -514,3 +514,91 @@ describe("cliUpdateSource spawn defaults", () => {
     });
   });
 });
+
+test("a fresh standalone task counts on a full selected machine without being refused", async () => {
+  const { t, task, owner } = await setup();
+  await t.run(async ({ db }) => {
+    for (let index = 0; index < 2; index++)
+      await db.insert("conversations", {
+        user_id: owner,
+        session_id: `busy-${index}`,
+        agent_type: "opencode",
+        started_at: T0,
+        updated_at: T0,
+        status: "active",
+        is_private: true,
+        message_count: 0,
+        owner_device_id: "dev_mac",
+        live_device_id: "dev_mac",
+      });
+  });
+  await t.mutation(internal.taskSpawn.spawnSessionForTaskInternal, {
+    task_id: task,
+    user_id: owner,
+    target_device_id: "dev_mac",
+    agent_type: "opencode",
+  });
+  expect(await startRows(t)).toMatchObject([{ target_device_id: "dev_mac" }]);
+});
+
+test("a plan's task inherits its parent seat and refuses a different machine", async () => {
+  const { t, task, owner } = await setup();
+  const { seat, parent, occupant } = await t.run(async ({ db }) => {
+    const seat = await db.insert("users", { name: "Plan seat" });
+    const { team_id, workspace } = (await db.get(task))!;
+    const parent = await db.insert("conversations", {
+      user_id: owner,
+      session_id: "orchestrator",
+      agent_type: "opencode",
+      started_at: T0,
+      updated_at: T0,
+      status: "active",
+      is_private: false,
+      message_count: 1,
+      team_id,
+      seat_owner_id: seat,
+      owner_device_id: "dev_mac",
+      live_device_id: "dev_mac",
+    });
+    const parentRow = (await db.get(parent))!;
+    const { _id, _creationTime, ...fields } = parentRow;
+    const occupant = await db.insert("conversations", {
+      ...fields,
+      session_id: "other-work",
+    });
+    const plan = await db.insert("plans", {
+      user_id: owner,
+      title: "Release plan",
+      short_id: "pl-1",
+      status: "active",
+      source: "human",
+      created_at: T0,
+      updated_at: T0,
+      team_id,
+      workspace,
+      created_from_conversation_id: parent,
+    });
+    await db.patch(task, { plan_id: plan });
+    return { seat, parent, occupant };
+  });
+  const spawn = (target_device_id: string) =>
+    t.mutation(internal.taskSpawn.spawnSessionForTaskInternal, {
+      task_id: task,
+      user_id: owner,
+      target_device_id,
+      agent_type: "opencode",
+    });
+  await expect(spawn("dev_linux")).rejects.toThrow("SESSION_NESTING_NO_DEVICE");
+  expect(await startRows(t)).toEqual([]);
+  await t.run(({ db }) => db.delete(occupant));
+  await spawn("dev_mac");
+  const [command] = await startRows(t);
+  expect(command.target_device_id).toBe("dev_mac");
+  expect(
+    await t.run(({ db }) => db.get(command.args.conversation_id)),
+  ).toMatchObject({
+    parent_conversation_id: parent,
+    seat_owner_id: seat,
+    owner_device_id: "dev_mac",
+  });
+});

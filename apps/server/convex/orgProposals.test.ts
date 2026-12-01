@@ -1517,7 +1517,14 @@ describe("orgProposals.acceptAll seats a role through its adopt, never beside it
       bot_users: [],
       managed_sessions: [],
       daemon_commands: [],
-      devices: [],
+      devices: [
+        {
+          _id: "devices_proposer",
+          user_id: ME,
+          device_id: "proposer-mac",
+          last_seen: Date.now(),
+        },
+      ],
       messages: [],
       pending_messages: [],
     });

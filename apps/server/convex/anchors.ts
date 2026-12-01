@@ -1,15 +1,11 @@
-import {
-  insertConversationWithStatus,
-  patchConversationLifecycle,
-} from "./lib/sessionStatusWriter";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
+import { nestingSeatOwner } from "./lib/nesting-seat.rules";
+import { conversationTeamTier } from "./lib/conversation-access.rules";
+import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { internalMutation, mutation, query } from "./functions";
 import { v } from "convex/values";
 import { Id } from "./_generated/dataModel";
-import {
-  buildShareUpdate,
-  isConversationTeamVisible,
-  resolveCreationPrivacy,
-} from "./privacy";
+import { buildShareUpdate, resolveCreationPrivacy } from "./privacy";
 import { activeTeamMembershipFor } from "./lib/access";
 import { patchConversationVisibility } from "./lib/conversationVisibility";
 import { enqueueFreshLocalSession } from "./lib/fenced-session-launch.state";
@@ -99,7 +95,7 @@ async function sharedTeamOf(
   if (
     scopeType !== "user" ||
     !conversation ||
-    !(await isConversationTeamVisible(ctx, conversation))
+    !((await conversationTeamTier(ctx, conversation)) === "team")
   )
     return undefined;
   const team = await ctx.db.get(conversation.team_id);
@@ -536,30 +532,32 @@ export async function provisionStandingAgent(
         : { team_id: teamId, is_private: false, auto_shared: undefined };
 
     const agentType = args.agent_type ?? "claude_code";
-    const conversationId = await insertConversationWithStatus(ctx, {
-      user_id: hostUserId,
-      acting_user_id: botUserId,
-      anchor_id: anchorId,
-      unattended: true,
-      // The row IS the role's session (T1); inbox placement treats it as an
-      // anchor's. org_role_id is the role's parent role when it has one (S28).
-      standing_role_id: args.role?._id,
-      ...seat,
-      agent_type: agentType,
-      session_id: sessionId,
-      title: name,
-      title_is_custom: true,
-      project_path: args.project_path,
-      git_root: args.project_path,
-      model: args.model,
-      started_at: now,
-      updated_at: now,
-      message_count: 0,
-      ...privacy,
-      status: "active",
-      persistent: true,
-      // Not pinned in the inbox — the anchor lives in its dedicated /anchor space
-      // and only surfaces in the inbox when it's waiting on the user.
+    const { conversationId, device } = await admitLiveOnDevice(ctx, null, {
+      kind: "spawn",
+      target: args.target_device_id,
+      fields: {
+        user_id: hostUserId,
+        seat_owner_id:
+          (await nestingSeatOwner(ctx.db, seatRole?.reports_to)) ?? scopeUserId,
+        acting_user_id: botUserId,
+        anchor_id: anchorId,
+        unattended: true,
+        standing_role_id: args.role?._id,
+        ...seat,
+        agent_type: agentType,
+        session_id: sessionId,
+        title: name,
+        title_is_custom: true,
+        project_path: args.project_path,
+        git_root: args.project_path,
+        model: args.model,
+        started_at: now,
+        updated_at: now,
+        message_count: 0,
+        ...privacy,
+        status: "active",
+        persistent: true,
+      },
     });
     await ctx.db.patch(conversationId, {
       short_id: conversationId.toString().slice(0, 7),
@@ -569,7 +567,7 @@ export async function provisionStandingAgent(
       conversationId,
       agentType: fromConvexAgentType(agentType),
       projectPath: args.project_path,
-      targetDeviceId: args.target_device_id,
+      targetDeviceId: device,
       sessionId,
       model: args.model,
       createdAt: now,

@@ -5,6 +5,7 @@ import { createLazySqliteStorage } from "./storage-bindings";
 import type { CacheStorage } from "./storage";
 
 const aliases = [
+  ["deleteConversationMessages", "deleteConversationMessages"],
   ["enqueueDispatch", "enqueueDispatch"],
   ["flushPersistence", "flushPersistence"],
   ["loadCache", "loadCache"],
@@ -73,6 +74,9 @@ function deferredSqliteModule() {
     },
     writeConversationUserMessages: () => {
       writes.push("userMessages");
+    },
+    deleteConversationMessages: async (ids: readonly string[]) => {
+      writes.push(`delete:${ids.join(",")}`);
     },
     purgeLocalCache: async () => {
       purges.push(writes.length);
@@ -180,4 +184,37 @@ test("lazy SQLite removal forwards its explicit account after loading", async ()
   )();
   await storage.removeDispatch("dispatch", "owning-account");
   expect(remove).toHaveBeenCalledWith("dispatch", "owning-account");
+});
+
+test("lazy transcript deletion replays in order only for its auth epoch", async () => {
+  const sqlite = deferredSqliteModule();
+  const auth = switchableAuth(null);
+  const storage = createLazySqliteStorage(sqlite.load, syncFallback, auth)();
+  await storage.deleteConversationMessages(["signed-out"]);
+  auth.switchTo("userA");
+  const stale = storage.deleteConversationMessages(["stale"]);
+  auth.switchTo(null);
+  auth.switchTo("userA");
+  storage.writeConversationMessages("current", [], {});
+  const deletion = storage.deleteConversationMessages(["current"]);
+  storage.writeConversationUserMessages("current", []);
+  sqlite.resolve();
+  await Promise.all([stale, deletion]);
+
+  expect(sqlite.writes).toEqual(["messages", "delete:current", "userMessages"]);
+});
+
+test("purging lazy SQLite settles and discards pending transcript deletion", async () => {
+  const sqlite = deferredSqliteModule();
+  const storage = createLazySqliteStorage(
+    sqlite.load,
+    syncFallback,
+    switchableAuth("userA"),
+  )();
+  const deletion = storage.deleteConversationMessages(["pending"]);
+  const purge = storage.purgeLocalCache({ reason: "sign-out" });
+  await deletion;
+  sqlite.resolve();
+  await purge;
+  expect(sqlite.writes).toEqual([]);
 });

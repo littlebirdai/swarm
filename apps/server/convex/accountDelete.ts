@@ -11,7 +11,7 @@ import {
 } from "./lib/terminalWatchRows";
 import { deleteBookmarkWithRevision } from "./bookmarkViewWrites";
 import { nextTerminalControl } from "./lib/claims";
-import { releaseGrantsBy } from "./lib/participant-rung.state";
+import { endPersonBatons, releaseGrantsBy } from "./lib/participant-rung.state";
 import {
   releaseClearedTaskClaim,
   releaseSessionTaskClaim,
@@ -134,6 +134,8 @@ export async function purgeAccountPass(
     });
   }
   budget -= receipts.length;
+  if (budget <= 0) return true;
+  budget -= (await endPersonBatons(ctx, userId, budget)).length;
   if (budget <= 0) return true;
   for (const [index, field] of [
     ["by_takeover_owner", "takeover.owner"],

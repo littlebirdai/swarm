@@ -1003,7 +1003,7 @@ describe("close carries through the deferred paths", () => {
 
 describe("a closed session is not retired", () => {
   test("a message reaching it brings it back", async () => {
-    const s = await setup();
+    const s = await setup({ conv: { owner_device_id: "close-machine" } });
     await s.send("closeSession", [String(s.ids.conv)]);
     await s.t.run(async (ctx) => {
       const conv = await ctx.db.get(s.ids.conv);
@@ -1019,7 +1019,7 @@ describe("a closed session is not retired", () => {
   });
 
   test("another session's `cast send` (wake: false) is accepted, queues, and revives it", async () => {
-    const s = await setup();
+    const s = await setup({ conv: { owner_device_id: "close-machine" } });
     await s.t.run(async (ctx) => {
       await ctx.db.insert("conversations", {
         user_id: s.ids.user,
@@ -1053,7 +1053,7 @@ describe("a closed session is not retired", () => {
 
 describe("nothing retires a closed session after the fact", () => {
   test("the daemon's markSessionCompleted leaves it open, and a `cast send` with wake off is accepted and queued", async () => {
-    const s = await setup();
+    const s = await setup({ conv: { owner_device_id: "close-machine" } });
     await s.t.run(async (ctx) => {
       await ctx.db.insert("conversations", {
         user_id: s.ids.user,

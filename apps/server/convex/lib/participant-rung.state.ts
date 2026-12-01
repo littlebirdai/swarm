@@ -6,6 +6,7 @@ import {
   participantRow,
   participantStanding,
   senderParticipantRow,
+  senderSteerRevision,
   sessionOwnerOf,
 } from "./participant-access.rules";
 import { atLeast, rungRank, type GrantedRung } from "./participant-rungs.rules";
@@ -209,6 +210,7 @@ export async function writeSenderSteer(
 }
 
 const PURGE_PAGE = 100;
+const PARTICIPANT_PURGE_PAGE = 16;
 
 async function dropTypeGrant(ctx: WriteCtx, row: Doc<"session_participants">) {
   if (row.user_id)
@@ -253,23 +255,76 @@ export async function endTeamLeases(
   return held.length === PURGE_PAGE ? held.at(-1)!._creationTime : null;
 }
 
+export async function endPersonBatons(
+  ctx: WriteCtx,
+  userId: Id<"users">,
+  limit: number,
+  scope?: { teamId: Id<"teams">; after: number | null },
+) {
+  const rows = await ctx.db
+    .query("run_turn_projections")
+    .withIndex("by_open_turn_person_starter", (q) => {
+      const starter = q.eq("open_turn_person_starter", userId);
+      return scope?.after == null
+        ? starter
+        : starter.gt("_creationTime", scope.after);
+    })
+    .take(limit);
+  for (const { _id, open_turn, conversation_id } of rows) {
+    if (open_turn?.starter?.id !== userId || open_turn.baton_converted)
+      continue;
+    if (scope) {
+      const conversation = await ctx.db.get(conversation_id);
+      if (conversation && conversation.team_id !== scope.teamId) continue;
+    }
+    await ctx.db.patch(_id, {
+      open_turn: { ...open_turn, baton_converted: true },
+    });
+  }
+  return rows;
+}
+
+export async function endTeamMemberBatonsPage(
+  ctx: WriteCtx,
+  userId: Id<"users">,
+  teamId: Id<"teams">,
+  after: number | null,
+) {
+  const rows = await endPersonBatons(ctx, userId, PURGE_PAGE, {
+    teamId,
+    after,
+  });
+  return rows.length === PURGE_PAGE ? rows.at(-1)!._creationTime : null;
+}
+
 export async function purgeTeamParticipantRows(
   ctx: WriteCtx,
   userId: Id<"users">,
   teamId: Id<"teams">,
   step: PurgeStep,
 ): Promise<PurgeStep | null> {
-  const rows =
+  const page =
     step.phase === "granted"
-      ? grantedTypeRows(ctx, userId)
-      : ctx.db
+      ? await grantedTypeRows(ctx, userId).paginate({
+          cursor: step.cursor,
+          numItems: PARTICIPANT_PURGE_PAGE,
+          maximumRowsRead: PARTICIPANT_PURGE_PAGE,
+        })
+      : await ctx.db
           .query("session_participants")
-          .withIndex("by_user", (q) => q.eq("user_id", userId));
-  const page = await rows.paginate({
-    cursor: step.cursor,
-    numItems: PURGE_PAGE,
-    maximumRowsRead: PURGE_PAGE,
-  });
+          .withIndex("by_user", (q) =>
+            step.cursor === null
+              ? q.eq("user_id", userId)
+              : q
+                  .eq("user_id", userId)
+                  .gt("_creationTime", Number(step.cursor)),
+          )
+          .take(PARTICIPANT_PURGE_PAGE)
+          .then((rows) => ({
+            page: rows,
+            isDone: rows.length < PARTICIPANT_PURGE_PAGE,
+            continueCursor: String(rows.at(-1)?._creationTime ?? ""),
+          }));
   for (const row of page.page) {
     if (row.updated_at > step.cutoff) continue;
     const conversation = await ctx.db.get(row.conversation_id);
@@ -294,6 +349,8 @@ export async function mergeParticipantGrantor(
 ) {
   if (row.rung === "type") await dropTypeGrant(ctx, row);
   else await ctx.db.patch(row._id, { granted_by: toUserId });
+  const conversation = await ctx.db.get(row.conversation_id);
+  if (conversation) await recheckLeases(ctx, conversation);
 }
 
 export async function mergeParticipantRow(
@@ -361,4 +418,108 @@ export async function releaseGrantsBy(
       );
   }
   return rows.length;
+}
+
+export async function recheckLeases(
+  ctx: WriteCtx,
+  conversation: Doc<"conversations">,
+) {
+  const claims = await ctx.db
+    .query("claims")
+    .withIndex("by_conversation_kind", (q) =>
+      q.eq("conversation_id", conversation._id),
+    )
+    .collect();
+  const standing = new Map<
+    Id<"users">,
+    ReturnType<typeof participantStanding>
+  >();
+  function holderStanding(user: Id<"users">) {
+    let result = standing.get(user);
+    if (!result) {
+      result = participantStanding(ctx, user, conversation);
+      standing.set(user, result);
+    }
+    return result;
+  }
+  const typeGrants = await ctx.db
+    .query("session_participants")
+    .withIndex("by_conversation_rung", (q) =>
+      q.eq("conversation_id", conversation._id).eq("rung", "type"),
+    )
+    .collect();
+  for (const grant of typeGrants) {
+    if (!grant.user_id) continue;
+    const holder = await holderStanding(grant.user_id);
+    if (
+      holder?.access !== "shared" &&
+      atLeast(holder?.rung, "type") &&
+      grant.device_id === conversation.owner_device_id
+    )
+      continue;
+    await dropTypeGrant(ctx, grant);
+    standing.delete(grant.user_id);
+  }
+  const driveGrants = await ctx.db
+    .query("session_participants")
+    .withIndex("by_conversation_rung", (q) =>
+      q.eq("conversation_id", conversation._id).eq("rung", "drive"),
+    )
+    .collect();
+  for (const grant of driveGrants) {
+    const sender = grant.sender_conversation_id;
+    if (
+      !sender ||
+      (await senderSteerRevision(ctx, conversation, sender)) !== undefined
+    )
+      continue;
+    await writeSenderSteer(
+      ctx,
+      conversation._id,
+      sender,
+      false,
+      grant.granted_by ?? conversation.user_id,
+      Date.now(),
+    );
+  }
+  for (const claim of claims) {
+    if (!claim.holder || claim.kind === "task") continue;
+    const holder = await holderStanding(claim.holder);
+    if (!atLeast(holder?.rung, claim.kind === "steer" ? "drive" : "type")) {
+      await clearClaim(ctx, claim);
+    }
+  }
+  const share = await ctx.db
+    .query("terminal_watch_shares")
+    .withIndex("by_conversation", (q) =>
+      q.eq("conversation_id", conversation._id),
+    )
+    .unique();
+  if (share) {
+    const viewers = await ctx.db
+      .query("terminal_watch_viewers")
+      .withIndex("by_share_user", (q) => q.eq("share", share._id))
+      .collect();
+    for (const viewer of viewers) {
+      if (!atLeast((await holderStanding(viewer.user_id))?.rung, "type")) {
+        await deleteTerminalViewer(ctx.db, viewer);
+      }
+    }
+  }
+  const turns = await ctx.db
+    .query("run_turn_projections")
+    .withIndex("by_conversation_run", (q) =>
+      q.eq("conversation_id", conversation._id),
+    )
+    .collect();
+  for (const projection of turns) {
+    const turn = projection.open_turn;
+    if (turn?.starter?.kind !== "person" || turn.baton_converted) continue;
+    const user = ctx.db.normalizeId("users", turn.starter.id);
+    if (!user || !atLeast((await holderStanding(user))?.rung, "drive")) {
+      await ctx.db.patch(projection._id, {
+        open_turn: { ...turn, baton_converted: true },
+      });
+    }
+  }
 }

@@ -6,6 +6,7 @@ export {
 export { setHydrating } from "./hydration";
 export { loadCache } from "./boot-loader";
 export {
+  deleteConversationMessages,
   loadConversationMessages,
   writeConversationMessages,
   writeConversationUserMessages,

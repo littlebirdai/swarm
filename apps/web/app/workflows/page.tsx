@@ -293,7 +293,7 @@ function RunDialog({
       return "";
     }
   });
-  const createRun = useMutation(api.workflow_runs.create);
+  const createRun = useInboxStore((s) => s.createWorkflowRun);
   const [running, setRunning] = useState(false);
   // Run starts paid agent sessions: it opens the shared review first.
   const [reviewing, setReviewing] = useState(false);

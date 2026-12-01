@@ -1,3 +1,4 @@
+import { remoteLaunchDevice } from "../test-helpers/execution-boot.testkit";
 // A role's hand is a worker of the session that started it: nested under that
 // session (so its settle wakes it), started on the brief exactly as written,
 // filed under the role and marked unattended. A workflow station keeps its
@@ -11,6 +12,7 @@ const ROLE = "org_roles_r";
 
 function fixture() {
   const tables: Record<string, any[]> = {
+    devices: [remoteLaunchDevice(OWNER, "nesting-machine")],
     users: [{ _id: OWNER, name: "Owner" }],
     org_roles: [
       {
@@ -46,6 +48,7 @@ function fixture() {
         _id: "conversations_lead",
         user_id: OWNER,
         session_id: "lead-uuid",
+        owner_device_id: "nesting-machine",
         status: "active",
         org_role_id: ROLE,
         active_task_id: "tasks_lead",
@@ -54,6 +57,7 @@ function fixture() {
         _id: "conversations_run",
         user_id: OWNER,
         session_id: "wf-run",
+        owner_device_id: "nesting-machine",
         status: "active",
         workflow_run_id: "workflow_runs_1",
         is_workflow_primary: true,
@@ -62,6 +66,7 @@ function fixture() {
         _id: "conversations_plain",
         user_id: OWNER,
         session_id: "plain-uuid",
+        owner_device_id: "nesting-machine",
         status: "active",
       },
     ],

@@ -81,6 +81,7 @@ const {
   flushPersistence,
   setHydrating,
   _resetPersistedShadow,
+  cacheStorage,
 } = (await import(
   "../idb-cache.native?sqlite" as string
 )) as typeof import("../idb-cache.native");
@@ -112,6 +113,22 @@ describe("the phone cache on a real SQLite table", () => {
     perKeyWrites.length = 0;
     _resetPersistedShadow();
     setHydrating(false);
+  });
+
+  it("awaits durable removal of both the transcript and its navigator", async () => {
+    const id = "revoked-session";
+    const row = { _id: "message", timestamp: 1 };
+    cacheStorage.writeConversationMessages(id, [row], {
+      oldestLoadedTimestamp: 1,
+      hasOlder: false,
+    });
+    cacheStorage.writeConversationUserMessages(id, [row]);
+    await flushPersistence();
+    const before = allKeys().filter((key) => key.endsWith(id));
+    expect(before).toHaveLength(2);
+    await cacheStorage.deleteConversationMessages([id]);
+    expect(allKeys().filter((key) => key.endsWith(id))).toEqual([]);
+    expect(await cacheStorage.loadConversationMessages(id)).toBeNull();
   });
 
   it("a flush of many rows is a few statements, and a relaunch reads every row back", async () => {

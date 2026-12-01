@@ -1,3 +1,4 @@
+import { mayActInSession } from "./lib/participant-access.rules";
 import { isConversationExecutionStopped } from "./lib/sessionStarts";
 import { findClaim } from "./lib/claims";
 import { bindingHasBatonCapability } from "./lib/edge/baton-capabilities.rules";
@@ -15,10 +16,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { api } from "./_generated/api";
-import {
-  participantStanding,
-  sessionOwnerOf as steerOwner,
-} from "./lib/participant-access.rules";
+import { participantStanding } from "./lib/participant-access.rules";
 import { atLeast, type GrantedRung } from "./lib/participant-rungs.rules";
 
 export const steerClaimState = query({
@@ -41,10 +39,15 @@ export const steerClaimState = query({
       (!run && !isConversationExecutionStopped(conversation))
     )
       return null;
-    const owner = steerOwner(conversation) === viewer;
+    const owner = standing.rung === "owner";
     const canSend = atLeast(standing.rung, "drive");
     const takeover = run?.takeover?.state === "pending" ? run.takeover : null;
-    const holder = run?.holder ?? takeover?.previous_holder;
+    const candidate = run?.holder ?? takeover?.previous_holder;
+    const holder =
+      candidate &&
+      (await mayActInSession(ctx, candidate, conversation, "steer"))
+        ? candidate
+        : undefined;
     const person = holder ? await ctx.db.get(holder) : null;
     const active = run?.head.active_delivery_attempt_id
       ? await ctx.db.get(run.head.active_delivery_attempt_id)
@@ -109,7 +112,8 @@ export const takeOverSteer = mutation({
     if (
       !viewer ||
       !conversation ||
-      steerOwner(conversation) !== viewer ||
+      (await participantStanding(ctx, viewer, conversation))?.rung !==
+        "owner" ||
       isConversationSafetyBlocked(conversation)
     )
       return refused;
@@ -134,7 +138,11 @@ export const cancelSteerTakeover = mutation({
     const refused = { status: "refused" } as const;
     const viewer = await getAuthUserId(ctx);
     const conversation = viewer ? await ctx.db.get(args.conversation_id) : null;
-    if (!viewer || !conversation || steerOwner(conversation) !== viewer)
+    if (
+      !viewer ||
+      !conversation ||
+      (await participantStanding(ctx, viewer, conversation))?.rung !== "owner"
+    )
       return refused;
     const row = await findClaim(ctx.db, {
       kind: "steer",

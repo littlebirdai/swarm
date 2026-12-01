@@ -22,11 +22,20 @@ const TRACKED = [
   "chat_messages",
   "chat_reactions",
 ];
+const SOURCE_FILES = readdirSync(DIR, { recursive: true })
+  .map(String)
+  .filter(
+    (file) =>
+      file.endsWith(".ts") &&
+      !file.endsWith(".test.ts") &&
+      !file.startsWith("_generated/") &&
+      file !== "functions.ts",
+  );
 
 function importsRawBuilder(src: string): boolean {
   const blocks = [
     ...src.matchAll(
-      /import\s*\{([^}]*)\}\s*from\s*["']\.\/_generated\/server["']/g,
+      /import\s*\{([^}]*)\}\s*from\s*["'][.\/]+_generated\/server["']/g,
     ),
   ];
   return blocks.some((m) => /\b(mutation|internalMutation)\b/.test(m[1]));
@@ -39,9 +48,7 @@ function insertsTrackedTable(src: string): boolean {
 describe("change-feed write interceptor coverage", () => {
   test("no file that inserts a tracked table imports raw mutation builders", () => {
     const offenders: string[] = [];
-    for (const f of readdirSync(DIR)) {
-      if (!f.endsWith(".ts") || f.endsWith(".test.ts") || f === "functions.ts")
-        continue;
+    for (const f of SOURCE_FILES) {
       const src = readFileSync(join(DIR, f), "utf8");
       if (insertsTrackedTable(src) && importsRawBuilder(src)) offenders.push(f);
     }
@@ -69,9 +76,7 @@ describe("change-feed write interceptor coverage", () => {
   test("only allowlisted files import raw mutation builders, and none of them writes a tracked table", () => {
     const offenders: string[] = [];
     const trackedWriters: string[] = [];
-    for (const f of readdirSync(DIR)) {
-      if (!f.endsWith(".ts") || f.endsWith(".test.ts") || f === "functions.ts")
-        continue;
+    for (const f of SOURCE_FILES) {
       const src = readFileSync(join(DIR, f), "utf8");
       if (!importsRawBuilder(src)) continue;
       if (!(f in RAW_BUILDER_ALLOWLIST)) offenders.push(f);
@@ -373,8 +378,8 @@ describe("small principal-view write chokes", () => {
     );
 
     const dispatch = readFileSync(join(DIR, "dispatch.ts"), "utf8");
-    expect(dispatch).toContain(
-      'table === "conversations" && "is_favorite" in finalSafe',
+    expect(dispatch).toMatch(
+      /if \(table === "conversations"\) \{\s+const conversation[^\n]+\n\s+const applyConversationPatch[^\n]+\n\s+if \("is_favorite" in finalSafe\) \{\s+await patchConversationThroughFavoriteView\(/,
     );
     expect(dispatch).toContain("patchConversationThroughFavoriteView");
     expect(dispatch).toContain("delete finalSafe.is_favorite");

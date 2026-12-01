@@ -32,6 +32,7 @@ export type PendingWriteBatch = {
   conversations: Map<
     string,
     {
+      deleteAtAuthEpoch?: number;
       messages?: { rows: unknown[]; pagination: unknown };
       userMessages?: unknown[];
     }
@@ -69,6 +70,7 @@ export function buildFlushPayload(params: {
   batch: PendingWriteBatch;
   knownIds: Map<string, Set<string>>;
   writeSyncMeta: boolean;
+  authEpoch: number;
 }): {
   payload: SqliteFlushBatchPayload;
   dropKeys: string[];
@@ -195,9 +197,13 @@ export function buildFlushPayload(params: {
 
   const conversations: SqliteFlushConversation[] = [];
   for (const [conversationId, entry] of batch.conversations) {
-    if (!entry.messages && !entry.userMessages) continue;
+    const deleteFirst =
+      entry.deleteAtAuthEpoch !== undefined &&
+      entry.deleteAtAuthEpoch === params.authEpoch;
+    if (!deleteFirst && !entry.messages && !entry.userMessages) continue;
     conversations.push({
       conversationId,
+      ...(deleteFirst ? { deleteFirst } : {}),
       ...(entry.messages ? { messages: entry.messages } : {}),
       ...(entry.userMessages ? { userMessages: entry.userMessages } : {}),
     });

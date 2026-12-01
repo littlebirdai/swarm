@@ -153,21 +153,31 @@ function isNonConversationDispatchFallback(
     !ts.isBlock(branch.thenStatement)
   )
     return false;
-  const write = branch.thenStatement.statements[0];
-  if (
-    branch.thenStatement.statements.length !== 1 ||
-    !ts.isExpressionStatement(write) ||
-    !ts.isAwaitExpression(write.expression)
-  )
-    return false;
-  const writer = write.expression.expression;
-  return (
-    ts.isCallExpression(writer) &&
-    writer.expression.getText() === "patchConversationLifecycle" &&
-    writer.arguments[0]?.getText() === "ctx" &&
-    writer.arguments[1]?.getText() === 'documentId as Id<"conversations">' &&
-    writer.arguments[2]?.getText() === "finalSafe"
-  );
+  const writers = new Set<string>();
+  let rawWrite = false;
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) {
+      const name = node.expression.getText();
+      if (
+        name === "admitLiveOnDevice" ||
+        name === "patchConversationThroughFavoriteView"
+      ) {
+        if (
+          node.arguments[0]?.getText().startsWith("ctx") &&
+          node.arguments[1]?.getText() === "conversation"
+        )
+          writers.add(name);
+      }
+      if (
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === "patch"
+      )
+        rawWrite = true;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(branch.thenStatement);
+  return writers.size === 2 && !rawWrite;
 }
 
 type PatchSite = {
@@ -291,14 +301,11 @@ test("conversation db.patch calls never write status or unexpected dynamic paylo
     "accountSwitch.ts acknowledgeBlocked convId: dynamic(BLOCKED_FLAG_CLEAR)",
     "accountSwitch.ts dismissSkippedWorkers conv._id: dynamic(BLOCKED_FLAG_CLEAR)",
     "anchors.ts provisionStandingAgent conversationId: dynamic(markers)",
-    "approvalDecisions.ts registerRun conversationId: dynamic(launchFields)",
     'conversationForks.ts makeForkCtx id as Id<"conversations">: dynamic(patch)',
     "conversationMetadata.ts setConversationIcon args.conversation_id: dynamic(patch)",
     "conversationMetadata.ts updateProjectPath conversation._id: dynamic(patch)",
     "conversationMetadata.ts updateSessionId args.conversation_id: dynamic(patch)",
     "conversationStatus.ts updateGitState convId: dynamic(next)",
-    "devices.ts claimConversation convId: dynamic(await unparkForMove(ctx, conv, device))",
-    "devices.ts setConversationOwner args.conversation_id: dynamic(await unparkForMove(ctx, conv, device))",
     "idleSummary.ts performSetIdleSummary args.conversation_id: dynamic(patch)",
     "lib/conversationVisibility.ts patchConversationVisibility conversation._id: dynamic(drop.patch), dynamic(updates)",
     "messages.ts addMessage args.conversation_id: dynamic(convPatch)",
@@ -367,9 +374,9 @@ test("epoch and recovery writers are confined to their transitions", () => {
   expect(
     files.flatMap((file) => directPatches(file, fields, false)).sort(),
   ).toEqual([
+    "lib/execution-binding.state.ts recordOwnedRestartReceipt head._id: restart_request_ids",
     "lib/execution-binding.state.ts setCurrentExecutionEpoch head._id: current_epoch",
     "lib/fenced-session-resume.state.ts requestOwnedResume head._id: pending_recovery_mint",
-    "lib/fenced-session-resume.state.ts requestOwnedResume head._id: restart_request_ids",
     "lib/owned-epoch.state.ts mintExecutionEpoch head._id: pending_recovery_mint",
   ]);
 });

@@ -1,3 +1,4 @@
+import { isClosedSession } from "@codecast/inbox/closedSession";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { DatabaseReader } from "../_generated/server";
 import { findConversationByAnyRef } from "../conversationSessionLookup";
@@ -12,11 +13,14 @@ export const SESSION_NESTING_TREE_LIMIT = "SESSION_NESTING_TREE_LIMIT";
 export const SESSION_NESTING_MACHINE_LIMIT = "SESSION_NESTING_MACHINE_LIMIT";
 
 const SUBTREE_SCAN_LIMIT = 200;
-const MACHINE_SCAN_LIMIT = 500;
+export const SESSION_NESTING_NO_DEVICE = "SESSION_NESTING_NO_DEVICE";
+export const SESSION_NESTING_TREE_BUSY = "SESSION_NESTING_TREE_BUSY";
+export const SESSION_NESTING_OWNER = "SESSION_NESTING_OWNER";
 
 type NestingNode = {
   _id: Id<"conversations">;
   user_id?: Id<"users">;
+  seat_owner_id?: Id<"users">;
   parent_conversation_id?: Id<"conversations">;
   parent_message_uuid?: string;
   status?: string;
@@ -25,7 +29,7 @@ type NestingNode = {
   inbox_closed_at?: number;
   owner_device_id?: string;
   subagent_slot?: string;
-  subagent_slot_device?: string;
+  cloud_placement?: string;
 };
 
 type ReadCtx = { db: Pick<DatabaseReader, "get" | "query"> };
@@ -53,32 +57,52 @@ export function isNestingChild(
   return !!conv?.parent_conversation_id && !conv.parent_message_uuid;
 }
 
-export function isLiveNestedAgent(
-  conv:
-    | Pick<
-        NestingNode,
-        | "status"
-        | "inbox_killed_at"
-        | "inbox_dismissed_at"
-        | "inbox_closed_at"
-        | "subagent_slot"
-        | "parent_conversation_id"
-        | "parent_message_uuid"
-      >
-    | null
-    | undefined,
+export function nestingOwnerOf<T>(row: {
+  seat_owner_id?: T;
+  user_id?: T;
+}): T | undefined {
+  return row.seat_owner_id ?? row.user_id;
+}
+
+export function isCounted(
+  row: Omit<NestingNode, "_id"> | null | undefined,
 ): boolean {
-  if (!conv) return false;
+  return (
+    !!row &&
+    row.status !== "completed" &&
+    row.inbox_killed_at === undefined &&
+    !isClosedSession(row) &&
+    row.cloud_placement !== "pending" &&
+    (isNestingChild(row) || row.inbox_dismissed_at === undefined)
+  );
+}
+
+export function countedTreeRows(
+  db: ReadCtx["db"],
+  rootId: Id<"conversations">,
+) {
+  return db
+    .query("conversations")
+    .withIndex("by_nesting_live_root", (q) =>
+      q.eq("nesting_live_root_id", rootId),
+    )
+    .collect();
+}
+
+export function assertTreeRoom(
+  root: NestingNode,
+  descendants: Doc<"conversations">[],
+  attached: number,
+) {
+  const limit = configuredTreeLiveLimit();
   if (
-    conv.status === "completed" ||
-    conv.inbox_killed_at ||
-    conv.inbox_closed_at ||
-    conv.subagent_slot === "queued"
+    attached > 0 &&
+    descendants.length + Number(isCounted(root)) + attached > limit
   ) {
-    return false;
+    throw new Error(
+      `${SESSION_NESTING_TREE_LIMIT}: Session tree would exceed ${limit} live agents`,
+    );
   }
-  if (!isNestingChild(conv) && conv.inbox_dismissed_at) return false;
-  return true;
 }
 
 export async function resolveSpawnParent(
@@ -96,8 +120,10 @@ export async function resolveSpawnParent(
 }
 
 export function configuredTreeLiveLimit(override?: number | null): number {
-  const serverLimit =
-    configuredPositiveInt("SESSION_TREE_LIVE_LIMIT") ?? DEFAULT_TREE_LIVE_LIMIT;
+  const serverLimit = Math.min(
+    configuredPositiveInt("SESSION_TREE_LIVE_LIMIT") ?? DEFAULT_TREE_LIVE_LIMIT,
+    DEFAULT_TREE_LIVE_LIMIT,
+  );
   if (
     typeof override === "number" &&
     Number.isInteger(override) &&
@@ -151,7 +177,7 @@ export async function sessionTreeLineage<T extends NestingNode>(
   let root: Doc<"conversations"> | T = conversation;
   while (
     isNestingChild(current) &&
-    ancestors.length <= MAX_SESSION_NESTING_DEPTH + 1
+    ancestors.length < MAX_SESSION_NESTING_DEPTH
   ) {
     const parentId = current.parent_conversation_id!;
     const key = String(parentId);
@@ -232,9 +258,15 @@ export async function assertCanLinkChild(
   ctx: ReadCtx,
   parent: NestingNode,
   child?: NestingNode | null,
+  insertingCounted = true,
 ): Promise<{ depth: number; root: Doc<"conversations"> | NestingNode }> {
   const lineage = await sessionTreeLineage(ctx.db, parent);
   if (child) {
+    if (nestingOwnerOf(child) !== nestingOwnerOf(parent)) {
+      throw new Error(
+        `${SESSION_NESTING_OWNER}: Parent and child have different nesting owners`,
+      );
+    }
     const childId = String(child._id);
     if (
       String(parent._id) === childId ||
@@ -259,37 +291,50 @@ export async function assertCanLinkChild(
       `${SESSION_NESTING_DEPTH_LIMIT}: Cannot start a child session beyond ${MAX_SESSION_NESTING_DEPTH} nesting levels (parent, child, grandchild)`,
     );
   }
-  if (child && isLiveNestedAgent(child)) {
-    const parentTree = await subtreeConversations(ctx.db, lineage.root._id);
-    const parentTreeIds = new Set(parentTree.map((n) => String(n._id)));
-    if (!parentTreeIds.has(String(child._id))) {
-      const childTree = await subtreeConversations(ctx.db, child._id);
-      const addedLive = childTree.filter(
-        (n) => !parentTreeIds.has(String(n._id)) && isLiveNestedAgent(n),
-      ).length;
-      const liveInParent = parentTree.filter(isLiveNestedAgent).length;
-      const treeLimit = configuredTreeLiveLimit();
-      if (liveInParent + addedLive > treeLimit) {
-        throw new Error(
-          `${SESSION_NESTING_TREE_LIMIT}: Cannot link child subtree: session tree would have ${liveInParent + addedLive} live agents (limit ${treeLimit})`,
-        );
-      }
-    }
+  const rows = await countedTreeRows(ctx.db, lineage.root._id);
+  if (!child) {
+    assertTreeRoom(lineage.root, rows, Number(insertingCounted));
+  } else {
+    const oldRoot = (await sessionTreeLineage(ctx.db, child)).root;
+    const attachedRows =
+      oldRoot._id === lineage.root._id
+        ? rows
+        : await countedTreeRows(ctx.db, oldRoot._id);
+    const attached =
+      Number(
+        isCounted({
+          ...child,
+          parent_conversation_id: parent._id,
+          parent_message_uuid: undefined,
+        }) && !rows.some((row) => row._id === child._id),
+      ) +
+      (oldRoot._id === lineage.root._id
+        ? 0
+        : attachedRows.filter(
+            (row) =>
+              row.parent_conversation_id === child._id ||
+              attachedRows.some(
+                (mid) =>
+                  mid._id === row.parent_conversation_id &&
+                  mid.parent_conversation_id === child._id,
+              ),
+          ).length);
+    assertTreeRoom(lineage.root, rows, attached);
   }
   return { depth: lineage.depth, root: lineage.root };
 }
 
 export async function canNestRunUnder(
   ctx: ReadCtx,
-  parent: Id<"conversations"> | null | undefined,
+  parent: NestingNode,
   conv: NestingNode,
-  userId: Id<"users">,
 ): Promise<boolean> {
-  if (!parent || String(parent) === String(conv._id)) return false;
-  const parentConv = await ctx.db.get(parent);
-  if (!parentConv || String(parentConv.user_id) !== String(userId))
+  if (
+    parent._id === conv._id ||
+    nestingOwnerOf(parent) !== nestingOwnerOf(conv)
+  )
     return false;
-  return canLinkChild(ctx, parentConv, conv);
+  return canLinkChild(ctx, parent, conv);
 }
 
 export async function canLinkChild(
@@ -305,48 +350,39 @@ export async function canLinkChild(
   }
 }
 
-async function machineMemoryTotalBytes(
+export async function assertMachineRoom(
   ctx: ReadCtx,
-  userId: Id<"users">,
-  deviceId: string,
-): Promise<number | null> {
-  const row = await ctx.db
+  device: string,
+  exclude?: Id<"conversations">,
+  promoting = false,
+) {
+  const resources = await ctx.db
     .query("machine_resources")
-    .withIndex("by_user_device", (q) =>
-      q.eq("user_id", userId).eq("device_id", deviceId),
-    )
-    .first();
-  const total = row?.snapshot?.sample?.memoryTotal;
-  return typeof total === "number" && Number.isFinite(total) && total > 0
-    ? total
-    : null;
-}
-
-async function liveAgentsOnMachine(
-  ctx: ReadCtx,
-  userId: Id<"users">,
-  deviceId: string,
-): Promise<number> {
-  const rows = await ctx.db
-    .query("conversations")
-    .withIndex("by_user_status_updated", (q) =>
-      q.eq("user_id", userId).eq("status", "active"),
-    )
+    .withIndex("by_device_received", (q) => q.eq("device_id", device))
     .order("desc")
-    .take(MACHINE_SCAN_LIMIT);
-  let count = 0;
-  for (const row of rows) {
-    if (!isLiveNestedAgent(row)) continue;
-    const rowDevice = row.owner_device_id ?? row.subagent_slot_device;
-    if (rowDevice === deviceId) count++;
+    .first();
+  const limit =
+    machineLiveLimitFromMemory(resources?.snapshot?.sample?.memoryTotal) ??
+    MIN_MACHINE_LIVE_LIMIT;
+  const deviceRows = ctx.db
+    .query("conversations")
+    .withIndex("by_live_device", (q) => q.eq("live_device_id", device));
+  const activeRows = promoting
+    ? deviceRows.filter((q) => q.neq(q.field("subagent_slot"), "queued"))
+    : deviceRows;
+  const rows = await activeRows.take(limit + Number(exclude !== undefined));
+  if (rows.filter((row) => row._id !== exclude).length >= limit) {
+    throw new Error(
+      `${SESSION_NESTING_MACHINE_LIMIT}: Machine has reached its limit of ${limit} live agents`,
+    );
   }
-  return count;
 }
 
 export function inheritedChildPrivacy(
   parent:
     | {
         user_id?: Id<"users">;
+        seat_owner_id?: Id<"users">;
         team_id?: Id<"teams">;
         is_private?: boolean;
         auto_shared?: boolean;
@@ -361,7 +397,7 @@ export function inheritedChildPrivacy(
   auto_shared: true | undefined;
   team_visibility?: "summary" | "full" | "private";
 } | null {
-  if (!parent || parent.user_id?.toString() !== ownerId.toString()) return null;
+  if (!parent || nestingOwnerOf(parent) !== ownerId) return null;
   const isPrivate = parent.is_private !== false || !parent.team_id;
   return {
     team_id: parent.team_id,
@@ -373,113 +409,45 @@ export function inheritedChildPrivacy(
   };
 }
 
+type AccessNode = Pick<
+  NestingNode,
+  "user_id" | "seat_owner_id" | "parent_conversation_id" | "parent_message_uuid"
+> & {
+  _id?: Id<"conversations">;
+  team_id?: Id<"teams">;
+  team_visibility?: string;
+};
+
+export function inheritsThrough(node: AccessNode, parent: AccessNode) {
+  return (
+    isNestingChild(node) &&
+    node.team_visibility !== "private" &&
+    nestingOwnerOf(node) === nestingOwnerOf(parent) &&
+    node.team_id === parent.team_id
+  );
+}
+
 export async function inheritedAncestorAccess<T extends string>(
   db: Pick<DatabaseReader, "get">,
-  conversation: {
-    _id?: Id<"conversations">;
-    user_id?: Id<"users">;
-    team_id?: Id<"teams">;
-    team_visibility?: string;
-    parent_conversation_id?: Id<"conversations">;
-    parent_message_uuid?: string;
-  },
+  conversation: AccessNode,
   evaluateDirect: (ancestor: Doc<"conversations">) => Promise<T>,
   denied: T,
-  cap?: (access: T) => T,
+  choose: (left: T, right: T) => T = (left, right) =>
+    left === denied ? right : left,
 ): Promise<T> {
-  if (!isNestingChild(conversation)) return denied;
-  const seen = new Set<string>(
-    conversation._id ? [String(conversation._id)] : [],
-  );
-  let current: {
-    user_id?: Id<"users">;
-    team_id?: Id<"teams">;
-    team_visibility?: string;
-    parent_conversation_id?: Id<"conversations">;
-    parent_message_uuid?: string;
-  } = conversation;
-  let parentId: Id<"conversations"> | undefined =
-    conversation.parent_conversation_id;
-  for (let hop = 0; hop < MAX_SESSION_NESTING_DEPTH && parentId; hop++) {
-    if (current.team_visibility === "private") return denied;
-    const key = String(parentId);
-    if (seen.has(key)) break;
-    seen.add(key);
-    const parent = await db.get(parentId);
-    if (!parent) break;
+  let node = conversation;
+  let result = denied;
+  for (let hop = 0; hop < MAX_SESSION_NESTING_DEPTH; hop++) {
     if (
-      !current.user_id ||
-      String(current.user_id) !== String(parent.user_id)
-    ) {
-      return denied;
-    }
-    if (
-      current.team_id &&
-      parent.team_id &&
-      String(current.team_id) !== String(parent.team_id)
-    ) {
-      return denied;
-    }
-    const access = await evaluateDirect(parent);
-    if (access !== denied) return cap ? cap(access) : access;
-    current = parent;
-    parentId = isNestingChild(parent)
-      ? parent.parent_conversation_id
-      : undefined;
+      !isNestingChild(node) ||
+      !node.parent_conversation_id ||
+      node.team_visibility === "private"
+    )
+      break;
+    const parent = await db.get(node.parent_conversation_id);
+    if (!parent || !inheritsThrough(node, parent)) break;
+    result = choose(result, await evaluateDirect(parent));
+    node = parent;
   }
-  return denied;
-}
-
-export async function assertCanSpawnChild(
-  ctx: ReadCtx,
-  parent: NestingNode,
-  opts: {
-    userId: Id<"users">;
-    deviceId?: string | null;
-    treeLimitOverride?: number | null;
-    machineLimitOverride?: number | null;
-  },
-): Promise<{ root: Doc<"conversations"> | NestingNode }> {
-  const { root } = await assertCanLinkChild(ctx, parent, null);
-  const treeLimit = configuredTreeLiveLimit(opts.treeLimitOverride);
-  const treeNodes = await subtreeConversations(ctx.db, root._id);
-  const liveInTree = treeNodes.filter(isLiveNestedAgent).length;
-  if (liveInTree >= treeLimit) {
-    throw new Error(
-      `${SESSION_NESTING_TREE_LIMIT}: Cannot start a child session: session tree already has ${liveInTree} live agents (limit ${treeLimit})`,
-    );
-  }
-  const deviceId = opts.deviceId ?? parent.owner_device_id ?? null;
-  if (!deviceId) return { root };
-  const memoryBytes = await machineMemoryTotalBytes(ctx, opts.userId, deviceId);
-  const machineLimit = machineLiveLimitFromMemory(
-    memoryBytes,
-    opts.machineLimitOverride,
-  );
-  if (machineLimit === null) return { root };
-  const liveOnMachine = await liveAgentsOnMachine(ctx, opts.userId, deviceId);
-  if (liveOnMachine >= machineLimit) {
-    throw new Error(
-      `${SESSION_NESTING_MACHINE_LIMIT}: Cannot start a child session: machine already has ${liveOnMachine} live agents (limit ${machineLimit})`,
-    );
-  }
-  return { root };
-}
-
-export async function canPromoteQueuedSubagent(
-  ctx: ReadCtx,
-  doc: NestingNode,
-): Promise<boolean> {
-  if (!doc.parent_conversation_id || !doc.user_id) return true;
-  const parent = await ctx.db.get(doc.parent_conversation_id);
-  if (!parent) return true;
-  try {
-    await assertCanSpawnChild(ctx, parent, {
-      userId: doc.user_id,
-      deviceId: doc.owner_device_id ?? doc.subagent_slot_device ?? null,
-    });
-    return true;
-  } catch {
-    return false;
-  }
+  return result;
 }

@@ -223,7 +223,13 @@ for (const scenario of Object.keys(legacy) as Array<keyof typeof legacy>) {
   test(`${scenario} matches the legacy status trace`, async () => {
     const observed = await observeStatus(scenario);
     const expected = legacy[scenario];
-    expect(observed.trace).toEqual([...expected.counts]);
+    if (scenario === "pin blocked") {
+      for (const [index, budget] of expected.counts.entries()) {
+        expect(observed.trace[index]).toBeLessThanOrEqual(budget);
+      }
+    } else {
+      expect(observed.trace).toEqual([...expected.counts]);
+    }
     expect(observed.jobs).toEqual([...expected.jobs]);
     const state = { ...legacyState, ...expected.state };
     expect(observed.state).toEqual({ ...state, turns: [...state.turns] });

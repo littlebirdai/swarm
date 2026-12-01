@@ -1,12 +1,8 @@
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
-import { useMutation } from "convex/react";
-import { api as _typedApi } from "@codecast/convex/convex/_generated/api";
 import { useWorkflows } from "./useSyncWorkflows";
 import { useInboxStore } from "../store/inboxStore";
 import type { ConversationData } from "../components/conversation/types";
-
-const api = _typedApi as any;
 
 export function useWorkflowLaunch({
   workflowRun,
@@ -38,7 +34,7 @@ export function useWorkflowLaunch({
   const [showWorkflow, setShowWorkflow] = useState(false);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState("");
   const { workflows } = useWorkflows();
-  const createWorkflowRun = useMutation(api.workflow_runs.create);
+  const createWorkflowRun = useInboxStore((s) => s.createWorkflowRun);
   const handleWorkflowLaunch = useCallback(
     async (goal: string) => {
       if (!selectedWorkflowId) return;
@@ -47,7 +43,7 @@ export function useWorkflowLaunch({
           workflow_id: selectedWorkflowId,
           goal_override: goal || undefined,
           project_path: conversation?.project_path || undefined,
-          existing_conversation_id: conversation?._id as any,
+          existing_conversation_id: conversation?._id,
         });
         toast.success("Workflow started");
         setShowWorkflow(false);

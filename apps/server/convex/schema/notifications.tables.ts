@@ -97,17 +97,26 @@ export const notificationTables = {
     // mutable ones), so the roster gates the id without reading the
     // conversation: a read there re-ran getTeamMembers for every subscriber
     // at the viewed session's streaming rate (ct-92571).
+    viewing_root_id: v.optional(v.id("conversations")),
     viewing_access: v.optional(
-      v.object({
-        user_id: v.id("users"),
-        team_id: v.optional(v.id("teams")),
-        is_private: v.boolean(),
-        team_visibility: v.optional(v.string()),
-        started_at: v.optional(v.number()),
-      }),
+      v.array(
+        v.object({
+          _id: v.id("conversations"),
+          user_id: v.id("users"),
+          seat_owner_id: v.optional(v.id("users")),
+          owner_user_id: v.optional(v.id("users")),
+          team_id: v.optional(v.id("teams")),
+          is_private: v.boolean(),
+          team_visibility: v.optional(v.string()),
+          parent_conversation_id: v.optional(v.id("conversations")),
+          parent_message_uuid: v.optional(v.string()),
+          started_at: v.optional(v.number()),
+        }),
+      ),
     ),
   })
     .index("by_user", ["user_id"])
+    .index("by_viewing_root", ["viewing_root_id"])
     .index("by_viewing_conversation", ["viewing_conversation_id"]),
 
   dispatch_outbox_receipts: defineTable({

@@ -1,3 +1,4 @@
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import type { Doc } from "./_generated/dataModel";
 // Single source of truth for the "agent is actively producing" set and the
@@ -101,7 +102,7 @@ export function classifyRetirement(
 // tore the agent down, and a straggling write must not resurrect it.
 export async function restoreToInbox(
   ctx: {
-    db: { patch: (id: any, patch: Record<string, unknown>) => Promise<void> };
+    db: any;
   },
   conv: Pick<
     ConversationDoc,
@@ -113,10 +114,17 @@ export async function restoreToInbox(
     !(conv.inbox_stashed_at || conv.inbox_dismissed_at)
   )
     return false;
-  await patchConversationLifecycle(ctx, conv._id, {
-    inbox_stashed_at: undefined,
-    inbox_dismissed_at: undefined,
-  });
+  await admitLiveOnDevice(
+    ctx,
+    { _id: conv._id },
+    {
+      kind: "patch",
+      patch: {
+        inbox_stashed_at: undefined,
+        inbox_dismissed_at: undefined,
+      },
+    },
+  );
   return true;
 }
 
@@ -128,12 +136,7 @@ export async function restoreToInbox(
 // missing parent shows nothing, so there the session itself is adopted
 // (inbox_adopted_at): it stands alone in their inbox from now on.
 export async function bringNestedThreadToInbox(
-  ctx: {
-    db: {
-      get: (id: any) => Promise<any>;
-      patch: (id: any, patch: Record<string, unknown>) => Promise<void>;
-    };
-  },
+  ctx: { db: any },
   conv: Pick<
     ConversationDoc,
     | "_id"

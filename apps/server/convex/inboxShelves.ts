@@ -3,7 +3,7 @@ import { mutation, query, internalMutation } from "./functions";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
+import { stampConversationHide } from "./lib/sessionStatusWriter";
 import { inboxEpoch } from "@codecast/inbox/inboxProjection";
 import { isClosedSession } from "@codecast/inbox/closedSession";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -546,9 +546,12 @@ export const dismissFromInbox = mutation({
     if (!userId) throw new Error("Not authenticated");
     const conv = await ctx.db.get(args.conversation_id);
     if (!conv || conv.user_id !== userId) throw new Error("Not found");
-    await patchConversationLifecycle(ctx, args.conversation_id, {
-      inbox_dismissed_at: Date.now(),
-    });
+    await stampConversationHide(
+      ctx,
+      args.conversation_id,
+      "inbox_dismissed_at",
+      Date.now(),
+    );
   },
 });
 
@@ -611,9 +614,7 @@ export const drainStaleDismiss = internalMutation({
       for (const conv of result.page) {
         if (conv.inbox_dismissed_at) continue;
         if (conv.inbox_pinned_at || conv.inbox_snoozed_until) continue;
-        await patchConversationLifecycle(ctx, conv._id, {
-          inbox_dismissed_at: now,
-        });
+        await stampConversationHide(ctx, conv._id, "inbox_dismissed_at", now);
       }
 
       if (!result.isDone) {

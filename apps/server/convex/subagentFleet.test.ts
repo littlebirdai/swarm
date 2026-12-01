@@ -16,15 +16,23 @@ const PARENT = {
   git_root: "/repo",
   project_path: "/repo",
   owner_device_id: "mac",
+  live_device_id: "mac",
   status: "active",
   message_count: 3,
 };
 
-function world() {
+function world(memoryTotal = 16 * 1024 ** 3) {
   const db = makeFakeDb({
     users: [{ _id: OWNER }],
     conversations: [PARENT],
     devices: [remoteLaunchDevice(OWNER, "mac")],
+    machine_resources: [
+      {
+        device_id: "mac",
+        received_at: 1,
+        snapshot: { sample: { memoryTotal } },
+      },
+    ],
   });
   const ctx = {
     db,
@@ -69,45 +77,21 @@ function world() {
 }
 
 describe("the fleet cap", () => {
-  test("a workflow station's hand under its run starts at once, even with the machine full: its run paces it", async () => {
-    const prevTree = process.env.SESSION_TREE_LIVE_LIMIT;
-    process.env.SESSION_TREE_LIVE_LIMIT = "50";
-    try {
-      const w = world();
-      for (let i = 0; i < 24; i++)
-        await w.spawn(`worker ${i}`, {
-          subagent_caps: { per_session: 50, per_machine: 24 },
-        });
-      const full = await w.spawn("one more worker", {
-        subagent_caps: { per_session: 50, per_machine: 24 },
-      });
-      expect(full.queued).toBe(true);
-      const { _id: _omit, ...parentBase } = PARENT;
-      const runParent = await w.db.insert("conversations", {
-        ...parentBase,
-        session_id: "run-parent-uuid",
-        short_id: "runpar0",
-      });
-      const hand = await w.spawn("Prove line", {
-        parent_session: "run-parent-uuid",
-        spawner_session: "run-parent-uuid",
+  test("a full machine refuses a station hand without queuing it", async () => {
+    const w = world(4 * 1024 ** 3);
+    await w.spawn("first worker");
+    await expect(
+      w.spawn("station hand", {
         subagent_caps: undefined,
         spawn_device_id: undefined,
-        device: undefined,
         merge_back: undefined,
-      });
-      expect(runParent).toBeTruthy();
-      expect(hand.queued).toBeUndefined();
-      expect(
-        (await w.db.get(hand.conversation_id)).subagent_slot,
-      ).toBeUndefined();
-      expect(
-        w.pendingFor(hand.conversation_id).map((m: any) => m.content),
-      ).toEqual(["Prove line"]);
-    } finally {
-      if (prevTree === undefined) delete process.env.SESSION_TREE_LIVE_LIMIT;
-      else process.env.SESSION_TREE_LIVE_LIMIT = prevTree;
-    }
+      }),
+    ).rejects.toThrow("SESSION_NESTING_MACHINE_LIMIT");
+    expect(w.commands("start_session")).toHaveLength(1);
+    const insertedWorkers = w.db._inserted.filter(
+      (event: { table: string }) => event.table === "conversations",
+    );
+    expect(insertedWorkers).toHaveLength(1);
   });
 
   test("a spawn past the session's limit queues without starting, and starts when a worker ends done", async () => {

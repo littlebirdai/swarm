@@ -444,20 +444,24 @@ test("a hosted session takes input from its owner only", async () => {
   );
 });
 
-test("interrupt is an Owner action", async () => {
+test("interrupt needs steer standing", async () => {
   const w = await world();
-  expect(await w.change(w.ids.owner, "grant", w.ids.teammate, "type")).toEqual({
-    status: "granted",
-    rung: "type",
-  });
+  await w.change(w.ids.owner, "lower", w.ids.teammate, "view");
   await expect(
     w
       .as(w.ids.teammate)
       .mutation(api.sessionRestart.sendEscapeToSession, w.target),
   ).rejects.toThrow("Not authorized");
+  await w.change(w.ids.owner, "grant", w.ids.teammate, "drive");
   await w
-    .as(w.ids.owner)
+    .as(w.ids.teammate)
     .mutation(api.sessionRestart.sendEscapeToSession, w.target);
+  await expect(
+    w.as(w.ids.teammate).mutation(api.sessionRestart.sendKeysToSession, {
+      ...w.target,
+      keys: "text",
+    }),
+  ).rejects.toThrow("Not authorized");
   const commands = await w.t.run(({ db }) =>
     db.query("daemon_commands").collect(),
   );
@@ -753,4 +757,24 @@ test("leaving the team ends steer claims behind two pages of task claims", async
   const steer = await w.t.run(({ db }) => db.get(steerClaim));
   expect(steer).toMatchObject({ lease_until: 0 });
   expect(steer?.holder).toBeUndefined();
+});
+
+test("lowering a runner's membership visibility revokes a teammate's steer claim", async () => {
+  const w = await world();
+  const claim = await w.t.run(({ db }) =>
+    db.insert("claims", {
+      conversation_id: w.ids.conversation,
+      kind: "steer",
+      holder: w.ids.teammate,
+      token: 1,
+      lease_until: Date.now() + 30_000,
+    }),
+  );
+  expect(await w.mine(w.ids.teammate)).toMatchObject({ rung: "drive" });
+  await w.as(w.ids.owner).mutation(api.teams.setTeamVisibility, {
+    team_id: w.ids.team,
+    visibility: "summary",
+  });
+  expect(await w.mine(w.ids.teammate)).toMatchObject({ rung: null });
+  expect((await w.t.run(({ db }) => db.get(claim)))?.holder).toBeUndefined();
 });
