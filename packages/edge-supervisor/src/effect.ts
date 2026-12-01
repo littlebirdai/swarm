@@ -53,6 +53,7 @@ export {
   type WatchdogClocks,
   type WatchdogOptions,
 } from "./watchdog";
+export { StartBrake, type StartBrakeOptions } from "./start-brake";
 export {
   WorkerPool,
   WorkerPoolError,

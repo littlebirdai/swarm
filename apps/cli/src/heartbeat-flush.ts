@@ -1,6 +1,9 @@
 import type {
   MachineConnection,
   MachineSupervisor,
+  MemoryBrakeSample,
+  StartDecision,
+  StartRequest,
 } from "@codecast/edge-supervisor";
 
 const START_RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 15_000];
@@ -210,6 +213,16 @@ export function createEdgeMachineCoordinator(deps: {
       stopped || !machine
         ? undefined
         : machine.memoryParkingBudget().catch(() => undefined),
+    observeHostMemory: (sample: MemoryBrakeSample): void => {
+      if (stopped || !machine) return;
+      void machine.observeHostMemory(sample).catch(() => {});
+    },
+    decideStart: async (
+      request: StartRequest,
+    ): Promise<StartDecision | undefined> => {
+      if (stopped) throw new Error("the machine supervisor is closed");
+      return machine ? machine.decideStart(request) : undefined;
+    },
     close: async (): Promise<void> => {
       stopped = true;
       pending.clear();

@@ -13,6 +13,7 @@
     "./dataSync": "./src/dataSync.ts",
     "./deviceName": "./src/deviceName.ts",
     "./machineSwitch": "./src/machineSwitch.ts",
+    "./memory-brake": "./src/memory-brake.ts",
     "./moveRehearsal": "./src/moveRehearsal.ts",
     "./peerTransport": "./src/peerTransport.ts",
     "./resourceOffloadIntent": "./src/resourceOffloadIntent.ts",

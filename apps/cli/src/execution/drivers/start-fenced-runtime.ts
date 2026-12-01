@@ -27,9 +27,11 @@ import {
   DaemonExecutionRuntime,
   getProcessExecutionRuntime,
 } from "../index.js";
+import type { FencedStartGate } from "../fenced-start-gate.js";
 
 export type FencedRuntimeHost = {
   transport: ExecutionConvexTransport;
+  startGate?: FencedStartGate;
   accountLifecycleGate?: PilotOptions["accountLifecycleGate"];
   ownerDeviceId: string;
   configDir: string;
@@ -229,6 +231,7 @@ export async function startFencedExecutionRuntime(
     resolveImage: host.resolveImage,
     resolveFile: host.resolveFile,
     onLog: host.log,
+    startGate: host.startGate,
   });
 
   host.log(

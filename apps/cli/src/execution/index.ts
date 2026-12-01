@@ -39,6 +39,10 @@ export const interruptProcessExecutionConversation = (
   req: OwnedInterruptRequest,
 ) => processRuntime?.interruptConversation(id, req) ?? Promise.resolve(null);
 
+export function processExecutionOwnedChildren() {
+  return processRuntime?.ownedPilot?.children.values() ?? [];
+}
+
 export function processExecutionHasWorkInFlight() {
   return [...(processRuntime?.ownedPilot?.children.values() ?? [])].some(
     (child) => child.hasWorkInFlight,

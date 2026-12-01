@@ -17163,6 +17163,10 @@ program
   )
   .option("--no-merge-back", "Leave each worker's changes in its worktree")
   .option(
+    "--urgent",
+    "Start now even while this machine is under memory pressure",
+  )
+  .option(
     "--device <name>",
     "Machine to start on (label or device id, e.g. nose); an offline machine queues the start until it is back",
   )
@@ -17675,6 +17679,7 @@ program
           parent_session: parentSession,
           spawner_session: spawnerSession,
           unattended: options.unattended || undefined,
+          urgent: options.urgent || undefined,
           ...(parentSession
             ? { subagent_caps: fleetCaps, spawn_device_id: fleetDevice }
             : {}),

@@ -10,18 +10,12 @@ import {
 } from "@codecast/agent-clients/executionBinding";
 import { ConvexExecutionControlPlane } from "./convexControlPlane.js";
 import { ExecutionCoordinator } from "./coordinator.js";
-import {
-  isOwnedBinding,
-  RuntimeDriverRegistry,
-  type RuntimeDriver,
-} from "./driver.js";
+import { isOwnedBinding, RuntimeDriverRegistry } from "./driver.js";
 import {
   FileExecutionOperationJournal,
   type ExecutionOperationJournal,
 } from "./local-journal.js";
 import type { EnsureBindingRequest } from "./types.js";
-import { type AttachedFileRef } from "@codecast/daemon/fileAttachment";
-import type { ExecutionConvexTransport } from "./convexControlPlane.js";
 import {
   CodexPilotLeaseBusy,
   type CodexOwnedPilot,
@@ -47,30 +41,16 @@ import {
   readyWorkBindings,
   retireOwnedWorktrees,
   stopOwnedMoveSource,
-  type OwnedLaunchEdge,
 } from "./fenced-handoff.js";
 import { defaultConfigDir } from "../config/configDir.js";
+import type { FencedStartGate } from "./fenced-start-gate.js";
+import type { DaemonExecutionRuntimeOptions } from "./runtime-rail-options.js";
+export type { DaemonExecutionRuntimeOptions } from "./runtime-rail-options.js";
 import {
   parseExecutionFeed,
   parseWork,
   type ExecutionWorkItem,
 } from "./work-feed-parser.js";
-export interface DaemonExecutionRuntimeOptions {
-  transport: ExecutionConvexTransport;
-  ownerDeviceId: string;
-  ownedPilot?: CodexOwnedPilot;
-  drivers: RuntimeDriverRegistry | readonly RuntimeDriver[];
-  journal?: ExecutionOperationJournal;
-  journalDirectory?: string;
-  daemonBootId?: string;
-  resolveImage?: (storageId: string) => Promise<string | null>;
-  resolveFile?: (ref: AttachedFileRef) => Promise<string | null>;
-  onLog?: (message: string) => void;
-  projectRoots?: () => Promise<readonly string[]>;
-  processLockDirectory?: string;
-  ownedEdge?: OwnedLaunchEdge;
-  reportStuck?: import("./boot-registration.js").OwnedBootRegistrationOptions["reportStuck"];
-}
 const maxPilotLeaseRetries = 8;
 const maxPilotLeaseRetryDelayMs = 30_000;
 export class DaemonExecutionRuntime {
@@ -83,6 +63,7 @@ export class DaemonExecutionRuntime {
   private readonly resolveImage?: DaemonExecutionRuntimeOptions["resolveImage"];
   private readonly resolveFile?: DaemonExecutionRuntimeOptions["resolveFile"];
   private readonly onLog: (message: string) => void;
+  private readonly startGate?: FencedStartGate;
   private unsubscribe?: () => void;
   private stopped = false;
   private bootRegistration?: import("./boot-registration.js").OwnedBootRegistration;
@@ -126,6 +107,7 @@ export class DaemonExecutionRuntime {
     this.resolveImage = options.resolveImage;
     this.resolveFile = options.resolveFile;
     this.onLog = options.onLog ?? (() => {});
+    this.startGate = options.startGate;
     this.controlPlane = new ConvexExecutionControlPlane(options.transport);
     this.drivers =
       options.drivers instanceof RuntimeDriverRegistry
@@ -257,6 +239,7 @@ export class DaemonExecutionRuntime {
 
   async stop(): Promise<void> {
     this.stopped = true;
+    this.startGate?.close();
     this.bootRegistration?.stop();
     this.ownedPilot?.markStopped();
     this.unsubscribe?.();
@@ -322,6 +305,7 @@ export class DaemonExecutionRuntime {
       if (!present.has(id)) this.stopPilotPoll(id);
     for (const id of [...this.deferredWakes.keys()])
       if (!present.has(id)) this.deferredWakes.cancel(id);
+    this.startGate?.retain(present);
     await this.ownedPilot?.children.retain(this.activeChildren, present);
   }
 
@@ -352,6 +336,7 @@ export class DaemonExecutionRuntime {
         return this.processItem(item);
       },
       async (item, error) => {
+        this.startGate?.release(item.conversationId);
         this.onLog(
           `[owned-codex] work failed for ${item.conversationId}: ${String(error)}`,
         );
@@ -422,6 +407,14 @@ export class DaemonExecutionRuntime {
     ) {
       this.deferredWakes.schedule(item, Date.now() + 1_000);
       return;
+    }
+    if (item.startPriority === "background" && this.startGate) {
+      const gate = await this.startGate.admit(item.conversationId);
+      if (this.stopped || gate.kind === "cancelled") return;
+      if (gate.kind === "hold") {
+        this.deferredWakes.schedule(item, gate.notBeforeMs);
+        return;
+      }
     }
     const handoff = await prepareOwnedHandoff({
       item,

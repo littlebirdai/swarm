@@ -275,6 +275,7 @@ export async function enqueueLegacyStartSession(
     callerUserId?: Id<"users"> | null;
     freshPlacement?: AdmissionGrant;
     route?: AdmissionRoute;
+    background?: boolean;
   },
   conv?: Doc<"conversations"> | null,
 ): Promise<Id<"daemon_commands"> | null> {

@@ -90,6 +90,23 @@ describe("machine resource attribution", () => {
     expect(rows.map((p) => p.kind)).toEqual(["agent", "tool"]);
     expect(rows.map((p) => p.sessionId)).toEqual(["session", "session"]);
   });
+  test("swap-in counters are read as cumulative bytes on Mac and Linux", () => {
+    expect(
+      parseMacMemory(
+        "page size of 16384 bytes\nSwapins:                                     3.\n",
+        "",
+        "",
+        1e9,
+      ).swapInBytes,
+    ).toBe(3 * 16384);
+    expect(
+      parseLinuxMemory("MemAvailable: 200 kB", "", "pswpin 5\npswpout 9\n")
+        .swapInBytes,
+    ).toBe(5 * 4096);
+    expect(
+      parseLinuxMemory("MemAvailable: 200 kB").swapInBytes,
+    ).toBeUndefined();
+  });
   test("Mac page size and OS pressure do not equate low free memory with pressure", () => {
     const vm =
       "page size of 16384 bytes\nPages free: 1.\nPages inactive: 2.\nPages speculative: 3.\nPages occupied by compressor: 4.";

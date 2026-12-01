@@ -182,6 +182,7 @@ export interface ExecutionWorkItem {
   restartGeneration?: number;
   nextDeliverySequence?: number;
   pendingPromptAnswerId?: string;
+  startPriority?: "background";
   pendingEpoch?: number;
   pendingPolicy?: "drain-current" | "cancel-unstarted";
   bindings: BindingWork[];
@@ -295,6 +296,9 @@ export function parseWork(value: unknown): ExecutionWorkItem[] {
               "pending prompt answer id",
             ),
           }),
+      ...(item.startPriority === "background"
+        ? { startPriority: "background" as const }
+        : {}),
       ...(item.pendingEpoch === undefined
         ? {}
         : { pendingEpoch: integer(item.pendingEpoch, "pending epoch") }),

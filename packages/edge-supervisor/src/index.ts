@@ -2,6 +2,11 @@ import { freemem, totalmem } from "node:os";
 import { EDGE_PROTOCOL_VERSION } from "@codecast/edge-contract";
 import { makeFacade } from "@codecast/effect-kit/effect";
 import * as Effect from "effect/Effect";
+import type {
+  MemoryBrakeSample,
+  StartDecision,
+  StartRequest,
+} from "@codecast/machines/memory-brake";
 import { Machine, MachineLive, type MachineOptions } from "./machine";
 
 export type {
@@ -26,6 +31,11 @@ export type {
 } from "./heartbeat-flush";
 export type { MachineOptions, SupervisionLimits } from "./machine";
 export type { RestartLimit } from "./service-supervision";
+export type {
+  MemoryBrakeSample,
+  StartDecision,
+  StartRequest,
+} from "@codecast/machines/memory-brake";
 export {
   DEFAULT_WORKER_POOL_CONFIG,
   startWorkerPool,
@@ -65,6 +75,8 @@ export interface MachineSupervisor {
   flushHeartbeats(): Promise<void>;
   memoryParkingBudget(): Promise<number | undefined>;
   armWatchdog(): Promise<void>;
+  observeHostMemory(sample: MemoryBrakeSample): Promise<void>;
+  decideStart(request: StartRequest): Promise<StartDecision>;
   close(): Promise<void>;
 }
 
@@ -146,6 +158,16 @@ export async function startMachine(
     armWatchdog: () =>
       facade.run(
         Effect.flatMap(Machine, (service) => service.armWatchdog()),
+        lifetime.signal,
+      ),
+    observeHostMemory: (sample) =>
+      facade.run(
+        Effect.flatMap(Machine, (service) => service.observeHostMemory(sample)),
+        lifetime.signal,
+      ),
+    decideStart: (request) =>
+      facade.run(
+        Effect.flatMap(Machine, (service) => service.decideStart(request)),
         lifetime.signal,
       ),
     close: () => {

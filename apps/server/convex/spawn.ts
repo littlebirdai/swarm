@@ -269,6 +269,7 @@ export async function spawnSessionCore(
     // A worker under a parent (`cast spawn --subagent`): the machine it counts
     // against and the limits from the spawner's config (subagentFleet.ts).
     fleet?: { device: string | null; caps: SubagentCaps };
+    urgent?: boolean;
     // Merge this isolated worker's changes into its parent's checkout when it
     // finishes done.
     mergeBackOnDone?: boolean;
@@ -417,6 +418,7 @@ export async function spawnSessionCore(
     callerUserId: String(userId),
     prompt: opts.prompt,
     ...(briefFrom !== userId ? { briefFromUserId: String(briefFrom) } : {}),
+    ...(opts.urgent ? { urgent: true } : {}),
   };
   // A worker under a parent counts against the fleet's limits and may wait
   // for a slot (subagentFleet.ts); every other spawn starts now.
@@ -432,7 +434,10 @@ export async function spawnSessionCore(
     ctx,
     runnerUserId,
     conversationId,
-    start,
+    {
+      ...start,
+      ...(spawnerRow && !opts.urgent ? { background: true } : {}),
+    },
     admission,
   );
 
@@ -574,6 +579,7 @@ export const createSessionFromCli = mutation({
     spawn_device_id: v.optional(v.string()),
     // `--merge-back` / `--no-merge-back`; absent = the definition decides.
     merge_back: v.optional(v.boolean()),
+    urgent: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthenticatedUserId(ctx, args.api_token);
@@ -729,6 +735,7 @@ export const createSessionFromCli = mutation({
                 caps: normalizeSubagentCaps(args.subagent_caps),
               }
             : undefined,
+        urgent: args.urgent,
         mergeBackOnDone:
           !!subagentFields &&
           !!asDef.isolated &&

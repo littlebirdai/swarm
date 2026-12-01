@@ -229,6 +229,9 @@ export const conversationTables = {
       v.object({ per_session: v.number(), per_machine: v.number() }),
     ),
     subagent_queued_start: v.optional(v.any()),
+    subagent_held_since: v.optional(v.number()),
+    subagent_recheck_at: v.optional(v.number()),
+    start_priority: v.optional(v.literal("background")),
     // Bring this isolated worker's changes into its parent's checkout when it
     // finishes done (agent definition merge_back, or cast spawn --merge-back).
     merge_back_on_done: v.optional(v.boolean()),

@@ -216,6 +216,11 @@ import type {
   HeartbeatSessionPayload,
 } from "@codecast/edge-supervisor";
 import { createEdgeMachineCoordinator } from "./heartbeat-flush.js";
+import { brakeSampleOf } from "./host-memory-brake.js";
+import {
+  FencedStartGate,
+  hostLiveRuns,
+} from "./execution/fenced-start-gate.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
@@ -1178,6 +1183,7 @@ import {
   type createCodexOwnedPilot,
   forgetProcessExecutionConversation,
   processExecutionHasWorkInFlight,
+  processExecutionOwnedChildren,
   stopProcessExecutionForUpgrade,
 } from "./execution/index.js";
 import { startFencedExecutionRuntime } from "./execution/drivers/start-fenced-runtime.js";
@@ -24215,6 +24221,16 @@ function createHeartbeatFlushHost() {
 
 const heartbeatSupervisor = createEdgeMachineCoordinator({ log });
 
+const fencedStartGate = new FencedStartGate({
+  decide: (request) => heartbeatSupervisor.decideStart(request),
+  liveRuns: () =>
+    hostLiveRuns(
+      managedHeartbeatSessions.size,
+      processExecutionOwnedChildren(),
+    ),
+  log,
+});
+
 let daemonShutdown: ((exitCode: number) => Promise<void>) | undefined;
 
 function exitAfterSupervisorFailure(): void {
@@ -28710,6 +28726,7 @@ async function collectResourceSnapshotNow(): Promise<void> {
     );
     machine.collectionDurationMs = Date.now() - collectionStartedAt;
     machine.sample.governor = governor.level;
+    heartbeatSupervisor.observeHostMemory(brakeSampleOf(machine.sample));
     const machineReport = syncServiceRef
       ? syncServiceRef
           .reportMachineResources(machine)
@@ -37258,6 +37275,7 @@ async function main(): Promise<void> {
       process.exit(1);
     }, 15_000);
     hardExitTimer.unref();
+    fencedStartGate.close();
     await heartbeatSupervisor.close();
     if (terminalTypingStopped) await terminalTypingStopped;
 
@@ -40200,6 +40218,7 @@ async function main(): Promise<void> {
   }
   const startedFenced = await startFencedExecutionRuntime({
     transport: syncService,
+    startGate: fencedStartGate,
     accountLifecycleGate,
     ownerDeviceId: deviceId(),
     configDir: CONFIG_DIR,

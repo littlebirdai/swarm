@@ -17,6 +17,7 @@ export const resourcePoint = v.object({
   memoryAvailableIsEstimate: v.boolean(),
   compressedBytes: v.optional(v.number()),
   swapUsedBytes: v.optional(v.number()),
+  swapInBytes: v.optional(v.number()),
   pressure: v.union(
     v.literal("normal"),
     v.literal("elevated"),
