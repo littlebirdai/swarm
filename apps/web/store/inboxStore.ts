@@ -5,30 +5,21 @@ import type {
   JournalError,
 } from "./persistence/sqlite/storage-health";
 import {
-  adoptScopeReplica,
   type ScopeReplicaDisk,
 } from "./scope-replica-hydrate";
-import { applyingScopeRows } from "./scope-write-context";
-import { withCacheEvictions } from "./cache-eviction";
 import {
   removedRowsWindowId,
   writeRefusal,
   type RemovedRows,
   type RemovedRow,
   applyProbeAnswer,
-  closeRemoved,
 } from "./removed-rows";
 import type { ReplicationUpdate } from "@platform/engine";
 import { noteAuthorizedDeletes } from "./idb-collection-diff";
-import {
-  applyReplicatedScopeRemoval,
-  applyScopeReplay,
-  createScopeRecords,
-  type ActiveScopeRecords,
-  restoreScopeReplay,
-} from "./scope-replay-apply";
+import type { ActiveScopeRecords } from "./scope-replay-apply";
+import { createScopeReplayActions } from "./scope-replay-actions";
 import type { ScopeReplicaWrite } from "./scope-replica-runtime";
-import { mergeScopeRecords, type ScopeCursor } from "./scope-commit";
+import type { ScopeCursor } from "./scope-commit";
 import type { ScopeEntry } from "./scope-sync-state";
 import {
   createRelayInboxSlice,
@@ -11215,68 +11206,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     dropTeamFeedCacheIn(this, teamId);
   }),
 
-  scopeMachine: {},
-  removedRows: {},
-  scopeRecords: createScopeRecords(),
-  applyRemovedRowProbe: sync(function (
-    this: Draft,
-    entry: RemovedRow,
-    answer: Parameters<typeof applyProbeAnswer>[2],
-  ) {
-    if (get().removedRows[entry._id] !== entry) return;
-    applyProbeAnswer(this.removedRows, this.removedRows[entry._id], answer);
-  }),
-  closeRemovedScopeRow: sync(function (this: Draft, key: string) {
-    closeRemoved(this.removedRows, removedRowsWindowId(), key);
-  }),
-  adoptScopeReplica: sync(function (this: Draft, disk: ScopeReplicaDisk) {
-    const replica = adoptScopeReplica(this, disk, get() as any);
-    restoreScopeReplay(this, replica.records, replica.machine);
-  }),
-  applyReplicatedScopeCursors: sync(function (
-    this: Draft,
-    changes: Record<string, ScopeCursor | null>,
-  ) {
-    this.scopeRecords.cursors = mergeScopeRecords(
-      this.scopeRecords.cursors,
-      changes,
-    );
-  }),
-  applyReplicatedScopeRemoval: sync(function (
-    this: Draft,
-    update: ReplicationUpdate,
-  ) {
-    applyReplicatedScopeRemoval(this, update, get() as any);
-  }),
-  applyReplicatedScopeMachine: sync(function (
-    this: Draft,
-    machine: Record<string, ScopeEntry>,
-  ) {
-    restoreScopeReplay(this, this.scopeRecords, machine);
-  }),
-  _commitScopeReplay: sync(function (this: Draft, write: ScopeReplicaWrite) {
-    applyScopeReplay(this, write);
-  }),
-  applyScopeReplay(write: ScopeReplicaWrite) {
-    const state = get();
-    const keys = new Set(write.changes.rows.map((row) => row.collection));
-    const removals = write.changes.rows.flatMap(({ collection, id, row }) => {
-      const before = (state as any)[collection]?.[id];
-      return row === null && before
-        ? [{ key: collection, id, observed: before }]
-        : [];
-    });
-    applyingScopeRows(keys, () =>
-      withCacheEvictions(removals, () => state._commitScopeReplay(write)),
-    );
-  },
-  restoreScopeReplay: sync(function (
-    this: Draft,
-    records: ActiveScopeRecords,
-    machine: Record<string, ScopeEntry>,
-  ) {
-    restoreScopeReplay(this, records, machine);
-  }),
+  ...createScopeReplayActions(get),
   ...createScopeSubscriptionSlice(sync),
 
   // Drop a syncMeta key outright (recordSyncMeta only advances). Used for log
