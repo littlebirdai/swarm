@@ -2,16 +2,6 @@ import { headFor, transitionSyncHead } from "./sync-head.state";
 // Append-only per-scope sync action log — emission and read side.
 // Design: docs/architecture/sync-log-migration.md (pl-399).
 //
-// Coalescing keeps the table bounded like change_log: an entity's active upsert row is
-// MOVED to the new head instead of appended again (patch position, not insert), so a
-// streaming conversation contributes one row per scope, not one per counter bump. Moves
-// preserve correctness because merge patches are idempotent (E1/E2): a reader that sees
-// only the coalesced row gets a patch merged from every write since its base; a reader
-// that sees both applies the same assignments twice; a thin (no cargo) reader refetches
-// through byIds. Revocations (delete in a departed scope) land as their own ordered action.
-//
-// Cargo (docs/architecture/sync-log-cargo.md): rows carry the changed fields as
-// a merge patch plus an access stamp; getRange projects each row per caller.
 import type { ChangeEntity, ChangeScope } from "../changeLog";
 import {
   accessStampFromDoc,
@@ -28,9 +18,6 @@ export type SyncOp = "upsert" | "delete" | "scope_added" | "scope_removed";
 export type SyncAckPosition = { scope_key: SyncScopeKey; position: number };
 
 // Emergency kill switch (no redeploy needed: `npx convex env set SYNC_LOG_DISABLED 1`).
-// Emission is the only thing gated — reads keep serving whatever exists, and
-// change_log dual-writes continue, so flipping this parks the log without
-// breaking either client generation.
 export function syncLogDisabled(): boolean {
   try {
     return process.env.SYNC_LOG_DISABLED === "1";
@@ -70,13 +57,6 @@ export function makeSyncAckCollector(): SyncAckCollector {
   return { positions: [], seen: new Set(), heads: new Map() };
 }
 
-// Patches that touch ONLY these fields do not emit sync actions (change_log still
-// updates for old clients). These are the counter/liveness bumps the daemon writes
-// on every message flush and heartbeat; emitting them would put every streaming
-// session's flush into contention on the owner's single head row (design D1) while
-// buying an away client nothing — the live snapshot floor re-delivers these fields
-// on reconnect anyway. Semantic fields (title, status, dismiss stamps, work_state…)
-// are never listed here.
 export const CHURN_ONLY_FIELDS: Record<string, ReadonlySet<string>> = {
   conversations: new Set([
     "updated_at",
@@ -556,9 +536,6 @@ function stripUndefined(o: Record<string, any>): Record<string, any> {
   return out;
 }
 
-// Emit the sync-log twin of a change_log emission: one action per scope the entity is
-// visible in. `previousScope` (when the write moved the entity between scopes) gets a
-// revocation `delete` in each departed scope — the piece change_log's mutable row loses.
 export async function emitSyncActions(
   db: any,
   collector: SyncAckCollector | null,
@@ -594,39 +571,6 @@ export async function emitSyncActions(
       entityId,
       op,
       extra,
-    );
-  }
-}
-
-// Transitional revocation (review): before cargo the log fanned on team_id, so
-// an entity can still hold an `upsert` row in a routing team scope that its
-// access-derived scopes no longer include. Any write to the entity flips that
-// stale row to a delete, so readers who cached it under the old fan-out drop
-// it. Cheap: one indexed lookup, only when the change_log row names a team the
-// current scopes do not.
-export async function revokeStaleScope(
-  db: any,
-  collector: SyncAckCollector | null,
-  entityType: ChangeEntity,
-  entityId: string,
-  staleScope: SyncScopeKey,
-  currentScopes: readonly SyncScopeKey[],
-): Promise<void> {
-  if (currentScopes.includes(staleScope)) return;
-  const row = await db
-    .query("sync_actions")
-    .withIndex("by_scope_entity", (q: any) =>
-      q.eq("scope_key", staleScope).eq("entity_id", entityId),
-    )
-    .first();
-  if (row && row.op === "upsert") {
-    await appendSyncAction(
-      db,
-      collector,
-      staleScope,
-      entityType,
-      entityId,
-      "delete",
     );
   }
 }

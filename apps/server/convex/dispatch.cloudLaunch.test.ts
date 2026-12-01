@@ -20,7 +20,6 @@ describe("createSession — dropdown-targeted cloud host launches (ct-49427)", (
       directory_team_mappings: [],
       conversations: [],
       daemon_commands: [],
-      change_log: [],
       local_view_heads: [],
       docs: [],
       plans: [],

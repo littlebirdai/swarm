@@ -478,9 +478,7 @@ export const existingConversationIds = query({
 // the same syncTable("sessions") path. Reuses enrichInboxSessionRow — no
 // presentation filter, so a dismissed/stashed session comes back WITH its flag
 // (the client re-buckets it). Ids that are gone or foreign are simply omitted;
-// callers prune ids the response omits (authorized absence). Consumers: the
-// sync-log applier (syncLog.ts / web useSyncChangeFeed.ts) and, for deployed
-// old bundles, changeFeed.ts.
+// callers prune ids the response omits (authorized absence).
 export const getInboxSessionsByIds = query({
   args: { ids: v.array(v.string()) },
   handler: async (ctx, args) => {

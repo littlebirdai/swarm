@@ -1,19 +1,19 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T15:54:20.477Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T15:56:02.723Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T15:54:20.477Z |
-| files | 1086 |
-| functions | 3273 |
-| public | 1900 |
+| generatedAt | 2026-12-01T15:56:02.723Z |
+| files | 1085 |
+| functions | 3272 |
+| public | 1899 |
 | internal | 1373 |
-| byKind | {"query":762,"mutation":944,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1284,"token":40,"mixed":238,"anonymous":338} |
+| byKind | {"query":761,"mutation":944,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1283,"token":40,"mixed":238,"anonymous":338} |
 | unresolved | 738 |
 | unresolvedByRisk | {"high":481,"medium":257,"low":0} |
-| publicWithoutTests | 1082 |
+| publicWithoutTests | 1081 |
 | httpRoutes | 99 |
 | openCells | 3297 |
 

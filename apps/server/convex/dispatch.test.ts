@@ -642,7 +642,6 @@ describe("createSession side effect", () => {
       conversations: [],
       devices: [],
       daemon_commands: [],
-      change_log: [],
       local_view_heads: [],
       docs: [],
       plans: [],
@@ -1287,7 +1286,6 @@ describe("reconfigureSession stable-context forwarding", () => {
       devices: [remoteLaunchDevice(userId)],
       daemon_commands: [],
       directory_team_mappings: [],
-      change_log: [],
       local_view_heads: [],
     });
 

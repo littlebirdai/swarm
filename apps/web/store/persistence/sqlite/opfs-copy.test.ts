@@ -6,7 +6,7 @@ import {
   prepareCopiedDatabase,
   type PoolDirectory,
 } from "./opfs-copy";
-import { epochDirectory } from "./protocol";
+import { epochDirectory, epochId } from "./protocol";
 import { openSchema } from "./schema";
 
 function file(contents: number[]) {

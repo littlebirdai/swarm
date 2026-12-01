@@ -397,7 +397,6 @@ function plans() {
     byTeam("change_dirty", "by_key"),
     byTeam("saved_views", "by_team_id"),
     byTeam("plan_templates", "by_team_id"),
-    byTeam("change_log", "by_team_seq"),
     byTeam("user_sends", "by_team_timestamp"),
     byTeam("mods", "by_team_id", { children: modRows }),
     byWorkspace("mod_objects", "by_workspace_updated"),

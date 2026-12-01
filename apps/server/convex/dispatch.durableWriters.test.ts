@@ -7,7 +7,6 @@ const CONVERSATION = "conversations_owned";
 
 function context(tables: Record<string, any[]>) {
   const db = makeFakeDb({
-    change_log: [],
     local_view_heads: [],
     ...tables,
   });

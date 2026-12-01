@@ -86,7 +86,6 @@ import type * as castMachines from "../castMachines.js";
 import type * as castMachinesSchema from "../castMachinesSchema.js";
 import type * as ccAccountsShared from "../ccAccountsShared.js";
 import type * as ccSwitchAhead from "../ccSwitchAhead.js";
-import type * as changeFeed from "../changeFeed.js";
 import type * as changeLog from "../changeLog.js";
 import type * as changes from "../changes.js";
 import type * as changesAblation from "../changesAblation.js";
@@ -1013,7 +1012,6 @@ declare const fullApi: ApiFromModules<{
   castMachinesSchema: typeof castMachinesSchema;
   ccAccountsShared: typeof ccAccountsShared;
   ccSwitchAhead: typeof ccSwitchAhead;
-  changeFeed: typeof changeFeed;
   changeLog: typeof changeLog;
   changes: typeof changes;
   changesAblation: typeof changesAblation;

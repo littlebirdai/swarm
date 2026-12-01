@@ -14,8 +14,8 @@ import { rollUpUsage } from "./messages";
 import { withSyncStore } from "../test-helpers/syncLog.testkit";
 import type { Id } from "./_generated/dataModel";
 
-describe("makeChangeTrackedDb — dual emission through the interceptor", () => {
-  test("tracked insert dual-writes change_log and the sync log with a collected position", async () => {
+describe("makeChangeTrackedDb — scoped emission through the interceptor", () => {
+  test("tracked insert emits scoped actions and collects their positions", async () => {
     await withSyncStore(async ({ db, actions, users, teams, rowsFor }) => {
       const collector = makeSyncAckCollector();
       const tdb = makeChangeTrackedDb(db, collector);
@@ -369,7 +369,7 @@ describe("churn exemption (design D1)", () => {
 });
 
 describe("kill switch", () => {
-  test("SYNC_LOG_DISABLED=1 stops emission and writes no change_log rows", async () => {
+  test("SYNC_LOG_DISABLED=1 stops scoped emission", async () => {
     const prev = process.env.SYNC_LOG_DISABLED;
     process.env.SYNC_LOG_DISABLED = "1";
     try {
@@ -377,7 +377,6 @@ describe("kill switch", () => {
         const tdb = makeChangeTrackedDb(db, makeSyncAckCollector());
         await rowsFor(tdb).task(users.one);
         expect(await actions()).toEqual([]);
-        expect(await db.query("change_log").collect()).toEqual([]);
       });
     } finally {
       if (prev === undefined) delete process.env.SYNC_LOG_DISABLED;

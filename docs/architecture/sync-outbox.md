@@ -12,7 +12,7 @@ exhausting retries against another conversation's save.
 `functions.ts` installs an outbox collector on every tracked mutation. A domain
 write and its pending `sync_outbox` slot commit atomically. The slot is keyed by
 (scope, entity), not just scope: unrelated entities never read or write the same
-sync head in their application transaction. Legacy `change_log` emission continues.
+sync head in their application transaction.
 
 A slot has a monotonically increasing revision. Entity updates coalesce into the
 latest complete cargo snapshot, preserving unsets and omitted-field signals. A

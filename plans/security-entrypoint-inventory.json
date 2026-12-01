@@ -1,18 +1,18 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T15:54:20.477Z",
-    "files": 1086,
-    "functions": 3273,
-    "public": 1900,
+    "generatedAt": "2026-12-01T15:56:02.723Z",
+    "files": 1085,
+    "functions": 3272,
+    "public": 1899,
     "internal": 1373,
     "byKind": {
-      "query": 762,
+      "query": 761,
       "mutation": 944,
       "action": 128,
       "httpAction": 66
     },
     "byAuthClass": {
-      "authenticated": 1284,
+      "authenticated": 1283,
       "token": 40,
       "mixed": 238,
       "anonymous": 338
@@ -23,7 +23,7 @@
       "medium": 257,
       "low": 0
     },
-    "publicWithoutTests": 1082,
+    "publicWithoutTests": 1081,
     "httpRoutes": 99,
     "openCells": 3297
   },
@@ -11803,32 +11803,6 @@
       "testedBy": [],
       "routes": [],
       "line": 377
-    },
-    {
-      "id": "changeFeed.getChangesSince",
-      "module": "changeFeed",
-      "name": "getChangesSince",
-      "ctor": "query",
-      "kind": "query",
-      "exposure": "public",
-      "authClass": "authenticated",
-      "auth": [
-        "getAuthUserId"
-      ],
-      "judges": [],
-      "tokens": [],
-      "quota": [
-        "limit"
-      ],
-      "revocation": [],
-      "takesIds": [],
-      "readsCtxAuth": false,
-      "status": "resolved",
-      "risk": "low",
-      "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
-      "testedBy": [],
-      "routes": [],
-      "line": 95
     },
     {
       "id": "changes.buildDay",
@@ -24378,7 +24352,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 1765
+      "line": 1763
     },
     {
       "id": "docs.create",
@@ -24443,7 +24417,7 @@
       "reason": "judged by canAccessConversation, canAccessDoc, canAccessPlan, canAccessTask",
       "testedBy": [],
       "routes": [],
-      "line": 2311
+      "line": 2309
     },
     {
       "id": "docs.generateShareLink",
@@ -24475,7 +24449,7 @@
       "reason": "judged by requireAccessibleDoc",
       "testedBy": [],
       "routes": [],
-      "line": 2988
+      "line": 2986
     },
     {
       "id": "docs.get",
@@ -24531,7 +24505,7 @@
       "reason": "token authenticated",
       "testedBy": [],
       "routes": [],
-      "line": 3070
+      "line": 3068
     },
     {
       "id": "docs.list",
@@ -24594,7 +24568,7 @@
         "apps/server/convex/accessMatrix.access.test.ts"
       ],
       "routes": [],
-      "line": 1931
+      "line": 1929
     },
     {
       "id": "docs.patch",
@@ -24659,7 +24633,7 @@
         "apps/server/convex/liveArtifacts.test.ts"
       ],
       "routes": [],
-      "line": 3024
+      "line": 3022
     },
     {
       "id": "docs.resetSync",
@@ -24753,7 +24727,7 @@
       "reason": "judged by requireAccessibleDoc",
       "testedBy": [],
       "routes": [],
-      "line": 3005
+      "line": 3003
     },
     {
       "id": "docs.update",
@@ -24816,7 +24790,7 @@
         "apps/server/convex/liveArtifacts.test.ts"
       ],
       "routes": [],
-      "line": 2699
+      "line": 2697
     },
     {
       "id": "docs.webGet",
@@ -24850,7 +24824,7 @@
         "apps/web/lib/remarkEntityIds.test.tsx"
       ],
       "routes": [],
-      "line": 1565
+      "line": 1563
     },
     {
       "id": "docs.webGetBodies",
@@ -24879,7 +24853,7 @@
         "apps/web/hooks/__tests__/doc-detail-invalidation.mount.test.tsx"
       ],
       "routes": [],
-      "line": 1385
+      "line": 1383
     },
     {
       "id": "docs.webGetByIds",
@@ -24909,7 +24883,7 @@
         "apps/server/convex/interest-scopes.access.test.ts"
       ],
       "routes": [],
-      "line": 1282
+      "line": 1280
     },
     {
       "id": "docs.webList",
@@ -24976,7 +24950,7 @@
         "apps/web/hooks/__tests__/doc-detail-invalidation.mount.test.tsx"
       ],
       "routes": [],
-      "line": 1412
+      "line": 1410
     },
     {
       "id": "docs.webMentionList",
@@ -25011,7 +24985,7 @@
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
-      "line": 1828
+      "line": 1826
     },
     {
       "id": "docs.webMoveDoc",
@@ -25041,7 +25015,7 @@
       "reason": "judged by canAccessDoc, requireAccessibleDoc, requireSameWorkspace",
       "testedBy": [],
       "routes": [],
-      "line": 2763
+      "line": 2761
     },
     {
       "id": "docs.webPatch",
@@ -25069,7 +25043,7 @@
       "reason": "judged by canAccessDoc",
       "testedBy": [],
       "routes": [],
-      "line": 1794
+      "line": 1792
     },
     {
       "id": "docs.webPromoteToPlan",
@@ -25099,7 +25073,7 @@
       "reason": "judged by canAccessPlan, requireTeamMembership",
       "testedBy": [],
       "routes": [],
-      "line": 2926
+      "line": 2924
     },
     {
       "id": "docs.webReorderDocs",
@@ -25127,7 +25101,7 @@
       "reason": "judged by (inline ownership comparison)",
       "testedBy": [],
       "routes": [],
-      "line": 2804
+      "line": 2802
     },
     {
       "id": "docs.webSearch",
@@ -25153,7 +25127,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 1634
+      "line": 1632
     },
     {
       "id": "docs.webToggleDocLink",
@@ -25182,7 +25156,7 @@
       "reason": "judged by requireAccessibleDoc, requireSameWorkspace",
       "testedBy": [],
       "routes": [],
-      "line": 2827
+      "line": 2825
     },
     {
       "id": "docs.webUpdate",
@@ -25210,7 +25184,7 @@
         "apps/server/convex/liveArtifacts.test.ts"
       ],
       "routes": [],
-      "line": 1706
+      "line": 1704
     },
     {
       "id": "docSync.claimDrafts",
@@ -33091,7 +33065,7 @@
         "apps/server/convex/pin-placement-status-trace.test.ts"
       ],
       "routes": [],
-      "line": 539
+      "line": 537
     },
     {
       "id": "inboxShelves.dismissStaleInboxSessions",
@@ -33115,7 +33089,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [],
       "routes": [],
-      "line": 567
+      "line": 565
     },
     {
       "id": "inboxShelves.drainStaleDismiss",
@@ -33139,7 +33113,7 @@
       "reason": "internal: reachable only from other functions",
       "testedBy": [],
       "routes": [],
-      "line": 596
+      "line": 594
     },
     {
       "id": "inboxShelves.existingConversationIds",
@@ -33196,7 +33170,7 @@
         "apps/web/hooks/scope-replay.test.ts"
       ],
       "routes": [],
-      "line": 484
+      "line": 482
     },
     {
       "id": "inboxShelves.listClosedSessions",
@@ -53519,7 +53493,7 @@
       "reason": "judged by canAccessPlan",
       "testedBy": [],
       "routes": [],
-      "line": 2134
+      "line": 2132
     },
     {
       "id": "plans.get",
@@ -53602,7 +53576,7 @@
       "reason": "token authenticated",
       "testedBy": [],
       "routes": [],
-      "line": 2169
+      "line": 2167
     },
     {
       "id": "plans.list",
@@ -53748,7 +53722,7 @@
       "reason": "judged by canAccessPlan",
       "testedBy": [],
       "routes": [],
-      "line": 2090
+      "line": 2088
     },
     {
       "id": "plans.snippet",
@@ -53832,7 +53806,7 @@
       "reason": "judged by canAccessPlan",
       "testedBy": [],
       "routes": [],
-      "line": 2152
+      "line": 2150
     },
     {
       "id": "plans.update",
@@ -54024,7 +53998,7 @@
         "apps/server/convex/interest-scopes.access.test.ts"
       ],
       "routes": [],
-      "line": 1898
+      "line": 1896
     },
     {
       "id": "plans.webList",
@@ -54091,7 +54065,7 @@
       "reason": "judged by canAccessPlan, requireTeamMembership",
       "testedBy": [],
       "routes": [],
-      "line": 1911
+      "line": 1909
     },
     {
       "id": "plans.webPlanContext",
@@ -54119,7 +54093,7 @@
       "reason": "judged by canAccessPlan",
       "testedBy": [],
       "routes": [],
-      "line": 2039
+      "line": 2037
     },
     {
       "id": "plans.webTeamList",
@@ -54150,7 +54124,7 @@
       "reason": "judged by createDataContext",
       "testedBy": [],
       "routes": [],
-      "line": 2006
+      "line": 2004
     },
     {
       "id": "plans.webUpdate",
@@ -72817,6 +72791,7 @@
       "reason": "judged by canReadSyncScope",
       "testedBy": [
         "apps/server/convex/accessMatrix.access.test.ts",
+        "apps/server/convex/changeLog.test.ts",
         "apps/server/convex/dispatch-outbox.test.ts",
         "apps/server/convex/inbox-log-snapshot.test.ts",
         "apps/server/convex/interest-scope-server.test.ts",
@@ -74657,7 +74632,7 @@
         "apps/web/components/org/scope/ScopePage.mount.test.tsx"
       ],
       "routes": [],
-      "line": 483
+      "line": 482
     },
     {
       "id": "taskWebList.webGetByIds",
@@ -74691,7 +74666,7 @@
         "apps/web/hooks/__tests__/scope-subscriptions.mount.test.tsx"
       ],
       "routes": [],
-      "line": 298
+      "line": 297
     },
     {
       "id": "taskWebList.webList",
@@ -74767,7 +74742,7 @@
         "apps/web/components/org/scope/ScopePage.mount.test.tsx"
       ],
       "routes": [],
-      "line": 331
+      "line": 330
     },
     {
       "id": "taskWebList.webMentionList",
@@ -74800,7 +74775,7 @@
         "apps/web/components/__tests__/tasks.degrade.test.tsx"
       ],
       "routes": [],
-      "line": 578
+      "line": 577
     },
     {
       "id": "taskWebList.webTaskOrigins",
@@ -74826,7 +74801,7 @@
       "reason": "judged by canAccessConversation",
       "testedBy": [],
       "routes": [],
-      "line": 436
+      "line": 435
     },
     {
       "id": "taskWebList.webTeamList",
@@ -74859,7 +74834,7 @@
         "apps/server/convex/task-claims.test.ts"
       ],
       "routes": [],
-      "line": 676
+      "line": 675
     },
     {
       "id": "taskWebUpdate.adminDeleteTask",
@@ -88590,22 +88565,6 @@
     },
     {
       "id": "castMachines.mine",
-      "cells": {
-        "anonymous": "judged",
-        "owner": "judged",
-        "teammate": "n/a",
-        "admin": "n/a",
-        "other_team": "n/a",
-        "revoked_member": "n/a",
-        "share_guest": "n/a",
-        "wrong_table_id": "n/a",
-        "expired_or_wrong_purpose_token": "n/a",
-        "missing_device": "n/a",
-        "stale_runner": "n/a"
-      }
-    },
-    {
-      "id": "changeFeed.getChangesSince",
       "cells": {
         "anonymous": "judged",
         "owner": "judged",

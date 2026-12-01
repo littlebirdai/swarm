@@ -107,7 +107,6 @@ function context(user: string | null, seed: Record<string, any[]> = {}) {
     execution_bindings: [],
     local_view_heads: [],
     local_command_receipts: [],
-    change_log: [],
     ...seed,
   });
   return {

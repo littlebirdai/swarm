@@ -5,16 +5,6 @@ import {
   transitionChannelRow,
   transitionTaskComment,
 } from "./lib/derived-sync.writes";
-// Cross-entity change feed — emission side.
-//
-// The write interceptor in functions.ts calls into here on every insert / patch
-// / replace / delete to a tracked table. We keep ONE row per entity in
-// `change_log` (keyed by entity_id) and bump its `seq` to now on each change, so
-// the table is bounded by entity count, not change volume — a conversation
-// touched on every message batch updates a single row in place.
-//
-// The pure helpers (scopeFromDoc / decidePatchScope) are unit-tested without a
-// db; the db-touching emit/lookup are thin shells around them.
 import {
   appendSyncAction,
   buildCargo,
@@ -120,9 +110,6 @@ export type ChangeEntity =
   | "chat_messages"
   | "chat_reactions";
 
-// The tables whose writes feed the change log. A table is tracked iff its rows
-// carry the uniform { user_id, team_id? } scope shape every catch-up query relies
-// on. Keep in sync with the change_log.entity_type union in schema.ts.
 export const TRACKED_TABLES: ReadonlySet<ChangeEntity> = new Set([
   "conversations",
   "tasks",
@@ -134,9 +121,6 @@ export const TRACKED_TABLES: ReadonlySet<ChangeEntity> = new Set([
 export type ChangeScope = {
   owner_user_id: string | undefined;
   team_id?: string | undefined;
-  // Access facts the sync log fans out on (sync-log-cargo): the stored
-  // workspace key and the explicit per-user grants (a task's assignee, a
-  // conversation's session owners). change_log ignores them.
   workspace?: string;
   grants?: string[];
   home_scope?: string;
@@ -189,19 +173,6 @@ async function emitOwnerAdded(
   );
 }
 
-// Wrap a raw Convex DatabaseWriter so every insert/patch/replace/delete to a
-// tracked table also upserts the entity's change_log row AND appends the entity's
-// sync-log actions (syncLog.ts — the ordered per-scope log that supersedes this
-// table's Date.now() heuristic for new clients; both are written until deployed
-// bundles roll off getChangesSince). Reads and id helpers pass straight through.
-// The interceptor's own change_log/sync_log writes go through the RAW db handed in
-// here, so they never re-enter the wrapper (no recursion; both tables are
-// untracked regardless). functions.ts builds the custom mutation ctx from this;
-// tests drive it with a fake in-memory db. Pure factory — it loads without the
-// Convex runtime.
-//
-// `collector` (optional) accumulates the sync positions this transaction appended;
-// dispatch returns them to an opting-in client as its write acknowledgement.
 function assertAgentTypeKept(preDoc: any, next: string | undefined) {
   const refusal = preDoc
     ? agentTypeChangeRefusal(preDoc.agent_type, next)
@@ -406,9 +377,6 @@ export function makeChangeTrackedDb(
         // a user on one head row and wake every online client per message flush.
         // The live snapshot floor re-delivers these fields on reconnect.
         if (!isChurnOnlyPatch(table, fields) && !syncLogDisabled()) {
-          // The sync log's scopes and stamp come from the POST-write document
-          // (one memoized read; the D1 cost note anticipated it) — never from
-          // the change_log row, which knows only owner/team_id.
           let extra = syncExtra(
             rawDb,
             table,
