@@ -18,7 +18,7 @@
  *  12. Return Workspace
  */
 
-import { execFileAsync, execSync } from "../proc.js";
+import { execFileAsync } from "../proc.js";
 import { execFileSync } from "../proc.js";
 import { execFileSyncToFile, execFileToFile } from "../worktreeLegacy.js";
 import { randomUUID } from "node:crypto";
@@ -381,11 +381,15 @@ export interface RootCheckoutOptions {
 
 /** `git rev-parse --abbrev-ref HEAD` in a checkout ("HEAD" when detached). */
 function currentBranchOf(repoRoot: string): string {
-  return execSync("git rev-parse --abbrev-ref HEAD", {
-    cwd: repoRoot,
-    encoding: "utf-8",
-    stdio: ["ignore", "pipe", "ignore"],
-  }).trim();
+  return execFileSync(
+    "git",
+    daemonGitArgs(["rev-parse", "--abbrev-ref", "HEAD"]),
+    {
+      cwd: repoRoot,
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+    },
+  ).trim();
 }
 
 /**

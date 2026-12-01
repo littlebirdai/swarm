@@ -46,6 +46,7 @@ import {
   transcriptFromStream,
   type ReviewTranscript,
 } from "@codecast/judges/agentJudges";
+import { daemonGitArgs } from "./daemon-git.js";
 
 /** What `cast line reviews run` sets on this machine. */
 export type ReviewsConfig = {
@@ -269,7 +270,7 @@ const git = (
   cwd: string,
   args: string[],
 ): Promise<{ status: number; stdout: string; stderr: string }> =>
-  execFileAsync("git", ["-C", cwd, ...args], {
+  execFileAsync("git", daemonGitArgs(["-C", cwd, ...args]), {
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
   }).then(
@@ -302,16 +303,19 @@ export async function checkoutFor(
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(checkoutsDir(), { recursive: true });
     // Not through git(): a post-checkout hook's background job would hold its pipes.
-    await execFileToFile("git", [
-      "-C",
-      root,
-      "worktree",
-      "add",
-      "--detach",
-      "--quiet",
-      dir,
-      head,
-    ]).catch((err: { stderr?: string }) => {
+    await execFileToFile(
+      "git",
+      daemonGitArgs([
+        "-C",
+        root,
+        "worktree",
+        "add",
+        "--detach",
+        "--quiet",
+        dir,
+        head,
+      ]),
+    ).catch((err: { stderr?: string }) => {
       throw new Error(
         `could not check out ${head.slice(0, 10)} of ${root}: ${(err.stderr ?? String(err)).trim().slice(0, 300)}`,
       );

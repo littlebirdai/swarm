@@ -43,7 +43,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
-import { daemonGitArgs } from "./daemon-git.js";
+import { DAEMON_GIT_SHELL, daemonGitArgs } from "./daemon-git.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -590,10 +590,10 @@ export function snapshotTreeShell(
   const q = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
   const spec = [":/", ...exclude.map((p) => q(`:(top,exclude)${p}`))].join(" ");
   const env = `GIT_INDEX_FILE="${index}"`;
-  // An empty list must add nothing: `git add --pathspec-from-file` given no paths adds everything.
+  // An empty list must add nothing: `${DAEMON_GIT_SHELL} add --pathspec-from-file` given no paths adds everything.
   return (
-    `${env} git read-tree HEAD && ${env} git add -u -- ${spec} && L=$(mktemp) && ${env} git ls-files -z --others --exclude-standard -- ${spec} > "$L"` +
-    ` && { [ ! -s "$L" ] || ${env} git --literal-pathspecs add --pathspec-from-file="$L" --pathspec-file-nul; } && rm -f "$L" && ${env} git write-tree`
+    `${env} ${DAEMON_GIT_SHELL} read-tree HEAD && ${env} ${DAEMON_GIT_SHELL} add -u -- ${spec} && L=$(mktemp) && ${env} ${DAEMON_GIT_SHELL} ls-files -z --others --exclude-standard -- ${spec} > "$L"` +
+    ` && { [ ! -s "$L" ] || ${env} ${DAEMON_GIT_SHELL} --literal-pathspecs add --pathspec-from-file="$L" --pathspec-file-nul; } && rm -f "$L" && ${env} ${DAEMON_GIT_SHELL} write-tree`
   );
 }
 
@@ -607,15 +607,15 @@ export function remoteSnapshotScript(opts: {
     `cd ${q(opts.cwd)}`,
     `IDX=$(mktemp)`,
     `TREE=$(${snapshotTreeShell("$IDX", opts.exclude)})`,
-    `BR=$(git rev-parse --abbrev-ref HEAD)`,
+    `BR=$(${DAEMON_GIT_SHELL} rev-parse --abbrev-ref HEAD)`,
     // Same date pinning as createWipSnapshot, for the same reason: the commit
     // must be a pure function of tree + parent, not of the second it ran in.
-    `DT=$(git log -1 --format=%cI HEAD)`,
+    `DT=$(${DAEMON_GIT_SHELL} log -1 --format=%cI HEAD)`,
     `SNAP=$(GIT_AUTHOR_DATE="$DT" GIT_COMMITTER_DATE="$DT" ` +
-      `git -c user.email=codecast@local -c user.name=codecast commit-tree "$TREE" -p HEAD ` +
+      `${DAEMON_GIT_SHELL} -c user.email=codecast@local -c user.name=codecast commit-tree "$TREE" -p HEAD ` +
       `-m ${q("codecast wip snapshot")} -m "${BRANCH_TRAILER}: $BR")`,
     `rm -f "$IDX"`,
-    `git update-ref ${q(opts.ref)} "$SNAP"`,
+    `${DAEMON_GIT_SHELL} update-ref ${q(opts.ref)} "$SNAP"`,
     `echo "$SNAP"`,
   ].join(" && ");
 }

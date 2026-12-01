@@ -18,6 +18,7 @@ import { locateWorktree } from "../worktreeEnv.js";
 import { moveToTrash } from "../workspace/trash.js";
 import { deleteInBackground } from "../worktreeGc.js";
 import { withWorkingIndex, type FileVerdict, type TreeReport } from "./scan.js";
+import { daemonGitArgs } from "../daemon-git.js";
 
 export const ARCHIVE_REF_PREFIX = "refs/codecast/land-archive/";
 
@@ -30,12 +31,16 @@ async function git(
   args: string[],
   env: NodeJS.ProcessEnv = {},
 ): Promise<string> {
-  const { stdout } = await execFileAsync("git", ["-C", cwd, ...args], {
-    encoding: "utf-8",
-    timeout: 300_000,
-    maxBuffer: 1024 * 1024 * 1024,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...env },
-  });
+  const { stdout } = await execFileAsync(
+    "git",
+    daemonGitArgs(["-C", cwd, ...args]),
+    {
+      encoding: "utf-8",
+      timeout: 300_000,
+      maxBuffer: 1024 * 1024 * 1024,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...env },
+    },
+  );
   return String(stdout);
 }
 

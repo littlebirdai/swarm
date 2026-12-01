@@ -6,6 +6,7 @@ import { atomicWriteFile } from "../atomicWrite.js";
 import { spawnSync } from "../proc.js";
 import { listStates, type PersistedWorkspaceState } from "./contract.js";
 import { defaultConfigDir } from "../config/configDir.js";
+import { daemonGitArgs } from "../daemon-git.js";
 
 export interface PortReservation {
   repoRoot: string;
@@ -37,7 +38,11 @@ export function partitionReservations(reservations: PortReservation[]): {
       if (!branches.has(repoRoot)) {
         const result = spawnSync(
           "git",
-          ["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+          daemonGitArgs([
+            "for-each-ref",
+            "--format=%(refname:short)",
+            "refs/heads",
+          ]),
           {
             cwd: repoRoot,
             encoding: "utf8",

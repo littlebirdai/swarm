@@ -40,6 +40,7 @@ import {
 import { newGrantSecret, openGrant, type GrantOutcome } from "./peer/grant.js";
 import { pullGrantInto } from "./peer/pull.js";
 import { sanitizeExtractedTree } from "./folderSanitize.js";
+import { daemonGitArgs } from "./daemon-git.js";
 
 export { sanitizeExtractedTree };
 
@@ -123,10 +124,14 @@ export type FolderPlan =
   | { ok: false; reason: string; missing?: boolean };
 
 async function gitOut(dir: string, args: string[]): Promise<string> {
-  const out: unknown = await execFileAsync("git", ["-C", dir, ...args], {
-    encoding: "utf-8",
-    maxBuffer: 256 * 1024 * 1024,
-  });
+  const out: unknown = await execFileAsync(
+    "git",
+    daemonGitArgs(["-C", dir, ...args]),
+    {
+      encoding: "utf-8",
+      maxBuffer: 256 * 1024 * 1024,
+    },
+  );
   return typeof out === "string"
     ? out
     : String((out as { stdout: string }).stdout);

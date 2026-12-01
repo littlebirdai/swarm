@@ -1808,7 +1808,7 @@ export async function cloneCheckout(
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   log(`${tag} cloning ${remote} → ${dest}`);
   try {
-    await _execFileAsync("git", ["clone", remote, dest], {
+    await _execFileAsync("git", daemonGitArgs(["clone", remote, dest]), {
       timeout: 10 * 60_000,
       maxBuffer: 64 * 1024 * 1024,
       env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
@@ -10049,7 +10049,7 @@ function execGitIn(
   return new Promise((resolve) => {
     execFile(
       "git",
-      args.split(" "),
+      daemonGitArgs(args.split(" ")),
       {
         cwd: projectPath,
         encoding: "utf-8",
@@ -16556,6 +16556,7 @@ import {
   usageLimitMenuBanner,
   type InteractivePrompt,
 } from "./interactivePrompt.js";
+import { DAEMON_GIT_SHELL, daemonGitArgs } from "./daemon-git.js";
 export {
   autoDenyDeadline,
   extractAssistantProseAbovePrompt,
@@ -25225,11 +25226,15 @@ async function gitOut(
   args: string[],
 ): Promise<string | undefined> {
   try {
-    const { stdout } = await _execFileAsync("git", ["-C", cwd, ...args], {
-      encoding: "utf-8",
-      timeout: 15_000,
-      maxBuffer: 1024 * 1024,
-    });
+    const { stdout } = await _execFileAsync(
+      "git",
+      daemonGitArgs(["-C", cwd, ...args]),
+      {
+        encoding: "utf-8",
+        timeout: 15_000,
+        maxBuffer: 1024 * 1024,
+      },
+    );
     return stdout.trim() || undefined;
   } catch {
     return undefined;
@@ -33387,7 +33392,7 @@ export async function repairProjectPaths(
   type RepoIdentity = { root?: string; remote?: string };
   const repoRootCache = new Map<string, RepoIdentity>();
   const gitOut = (cmd: string, cwd: string): Promise<string | undefined> =>
-    execAsync(`git ${cmd}`, { cwd }).then(
+    execAsync(`${DAEMON_GIT_SHELL} ${cmd}`, { cwd }).then(
       ({ stdout }) => stdout.trim() || undefined,
       () => undefined,
     );

@@ -11,3 +11,5 @@ export function daemonWorktreeAddArgs(...args: string[]): string[] {
 export function daemonGitArgsAt(cwd: string, args: readonly string[]) {
   return daemonGitArgs(["-C", cwd, ...args]);
 }
+
+export const DAEMON_GIT_SHELL = `git ${DAEMON_GIT_CONFIG.join(" ")}`;

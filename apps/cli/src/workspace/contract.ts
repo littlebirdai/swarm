@@ -13,7 +13,8 @@
  * CLI (`cast workspace status`) and the daemon (for crash recovery).
  */
 
-import { execSync } from "../proc.js";
+import { execFileSync } from "../proc.js";
+import { daemonGitArgs } from "../daemon-git.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { isPortFree } from "./ports.js";
@@ -219,11 +220,15 @@ export async function validateContract(ws: Workspace): Promise<ContractResult> {
         return "no .git in worktree (not a git working tree)";
       }
       try {
-        const actual = execSync("git rev-parse --abbrev-ref HEAD", {
-          cwd: ws.path,
-          encoding: "utf-8",
-          stdio: ["pipe", "pipe", "pipe"],
-        }).trim();
+        const actual = execFileSync(
+          "git",
+          daemonGitArgs(["rev-parse", "--abbrev-ref", "HEAD"]),
+          {
+            cwd: ws.path,
+            encoding: "utf-8",
+            stdio: ["pipe", "pipe", "pipe"],
+          },
+        ).trim();
         if (actual !== ws.branch) {
           return `branch is '${actual}', expected '${ws.branch}'`;
         }
