@@ -9480,14 +9480,7 @@ function announceHide(
 // a pending field lock still carries the timestamp of a newer restore/unpin.
 function applyGestureInDraft(draft: any, msg: GestureMessage) {
   if (msg.kind === "revoke") {
-    revokeCachedAccess(
-      draft,
-      dropRowFieldLocks,
-      msg.ids,
-      msg.ts,
-      msg.scope === "messages",
-      msg.scope === "descendants",
-    );
+    revokeCachedAccess(draft, dropRowFieldLocks, msg.ids, msg.ts, msg.scope);
     return;
   }
   // Follow state is ephemeral window state, routed to setFollowLeader by the
@@ -10923,28 +10916,14 @@ const inboxStoreConfig = (set: any, get: any) => ({
     descendantsOnly = false,
   ) {
     const ts = Date.now();
-    revokeCachedAccess(
-      this,
-      dropRowFieldLocks,
-      ids,
-      ts,
-      false,
-      descendantsOnly,
-    );
-    broadcastGesture(
-      {
-        kind: "revoke",
-        ids,
-        ts,
-        scope: descendantsOnly ? "descendants" : undefined,
-      },
-      bridgeUserId(this),
-    );
+    const scope = descendantsOnly ? "descendants" : undefined;
+    revokeCachedAccess(this, dropRowFieldLocks, ids, ts, scope);
+    broadcastGesture({ kind: "revoke", ids, ts, scope }, bridgeUserId(this));
   }),
 
   dropCachedMessagesDurably: sync(function (this: Draft, id: string) {
     const ts = Date.now();
-    revokeCachedAccess(this, dropRowFieldLocks, [id], ts, true);
+    revokeCachedAccess(this, dropRowFieldLocks, [id], ts, "messages");
     broadcastGesture(
       { kind: "revoke", ids: [id], scope: "messages", ts },
       bridgeUserId(this),

@@ -11,9 +11,9 @@ import {
   browserEpochDirectories,
 } from "./browser-transport";
 import { setHydrating as setPersistenceHydrating } from "../hydration";
-import type { CacheStorage, CachedConversation } from "../storage";
+import type { CacheStorage } from "../storage";
+import { loadWorkerConversation } from "./load-worker-conversation";
 import {
-  computeLatestTimestamp,
   createMemoryCacheFallback,
   type MemoryCacheStorage,
 } from "./memory-fallback";
@@ -560,65 +560,18 @@ export function createSqliteWorkerClient(
       scheduleFlush();
       await flushBatchNow();
     },
-    async loadConversationMessages(conversationId) {
-      if (inactive()) return null;
-      const principal = await auth.resolve();
-      const authEpoch = auth.epoch();
-      if (!stillCurrent(authEpoch, principal)) return null;
-      if (isClientMemoryFallback(clientState)) {
-        const result = await memory.loadConversationMessages(conversationId);
-        return stillCurrent(authEpoch, principal) ? result : null;
-      }
-      if (principal === null) {
-        await connection.ensureActiveEpoch();
-        return null;
-      }
-      const buffered = buffer
-        .current(principal)
-        ?.conversations.get(conversationId);
-      if (buffered?.messages || buffered?.deleteAtAuthEpoch === authEpoch) {
-        if (!buffered.messages && !buffered.userMessages) return null;
-        const messages = buffered.messages?.rows ?? [];
-        return {
-          messages: [...messages],
-          pagination: buffered.messages?.pagination,
-          latestTimestamp: computeLatestTimestamp(messages),
-          userMessages: buffered.userMessages
-            ? [...buffered.userMessages]
-            : undefined,
-        } satisfies CachedConversation;
-      }
-      const epoch = await connection.ensureActiveEpoch();
-      if (!epoch && isClientMemoryFallback(clientState)) {
-        const result = await memory.loadConversationMessages(conversationId);
-        return stillCurrent(authEpoch, principal) ? result : null;
-      }
-      if (!epoch) return null;
-      try {
-        const result = await requests.send(
-          epoch,
-          principal,
-          "loadConversationMessages",
-          { conversationId },
-        );
-        if (!stillCurrent(authEpoch, principal)) return null;
-        if (buffered?.userMessages) {
-          return {
-            messages: result?.messages ?? [],
-            pagination: result?.pagination,
-            latestTimestamp: result?.latestTimestamp ?? 0,
-            userMessages: [...buffered.userMessages],
-          };
-        }
-        return result;
-      } catch (error) {
-        if (isClientMemoryFallback(clientState)) {
-          const result = await memory.loadConversationMessages(conversationId);
-          return stillCurrent(authEpoch, principal) ? result : null;
-        }
-        handleWorkerError(epoch, error);
-        return null;
-      }
+    loadConversationMessages(conversationId) {
+      return loadWorkerConversation(conversationId, {
+        auth,
+        buffer,
+        connection,
+        memory,
+        requests,
+        inactive,
+        inMemory: () => isClientMemoryFallback(clientState),
+        stillCurrent,
+        handleWorkerError,
+      });
     },
     writeConversationMessages(conversationId, messages, pagination) {
       if (inactive() || isClientHydrating(clientState)) return;

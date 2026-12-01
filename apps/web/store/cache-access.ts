@@ -1,5 +1,6 @@
 import { afterCommit } from "@platform/engine";
 import { captureError } from "../lib/analytics";
+import type { GestureMessage } from "./gestureBridge";
 import { deleteConversationMessages } from "./idb-cache";
 import type { InboxStoreState } from "./inboxStore";
 import { dropCachedMessages } from "./store-eviction";
@@ -9,10 +10,10 @@ export function revokeCachedAccess(
   dropRowFieldLocks: (draft: InboxStoreState, id: string) => void,
   ids: string[],
   ts: number,
-  messagesOnly: boolean,
-  descendantsOnly = false,
+  scope?: Extract<GestureMessage, { kind: "revoke" }>["scope"],
 ) {
-  const revoked = new Set(descendantsOnly ? [] : ids);
+  const messagesOnly = scope === "messages";
+  const revoked = new Set(scope === "descendants" ? [] : ids);
   if (!messagesOnly) {
     const rows = { ...draft.sessions, ...draft.conversations };
     for (const [id, row] of Object.entries(rows)) {
