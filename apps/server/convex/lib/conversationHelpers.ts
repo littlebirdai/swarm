@@ -15,6 +15,7 @@ import {
 } from "../privacy";
 import { activeTeamMembershipFor } from "./access";
 import { formatSlugAsTitle } from "./conversationBasics";
+import { inheritedAncestorAccess } from "./session-nesting.rules";
 import { shareLinkLive } from "./share-link-life.rules";
 
 // Hard cap on per-field diff size stored on conversation rows. Daemon already
@@ -277,11 +278,20 @@ export async function summaryOnlyConversation(
   viewerId: Id<"users"> | null,
   conversation: Doc<"conversations">,
 ) {
+  if (!viewerId) return null;
+  const direct = (row: Doc<"conversations">) =>
+    canTeamMemberReadSummary(ctx, viewerId, row);
   if (
-    !viewerId ||
-    !(await canTeamMemberReadSummary(ctx, viewerId, conversation))
-  )
+    !(await direct(conversation)) &&
+    (await inheritedAncestorAccess(
+      ctx.db,
+      conversation,
+      async (ancestor) => ((await direct(ancestor)) ? "summary" : "denied"),
+      "denied",
+    )) === "denied"
+  ) {
     return null;
+  }
   const owner = await ctx.db.get(conversation.user_id);
   return sanitizeConvexObjectKeys({
     ...conversationForAccess(conversation, "summary"),

@@ -2,6 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { advanceCommentsAccessRevision } from "../commentViewWrites";
+import { endSessionTyping } from "./participant-type-rungs.state";
 import { recheckLeases } from "./participant-rung.state";
 import { refreshViewingAccess } from "./presence-access.state";
 import { isNestingChild, sessionTreeLineage } from "./session-nesting.rules";
@@ -10,6 +11,7 @@ export const accessChanges = Symbol("nestingAccessChanges");
 export type AccessChanges = {
   conversations: Set<Id<"conversations">>;
   roots: Set<Id<"conversations">>;
+  moved: Set<Id<"conversations">>;
 };
 
 export const NESTING_ACCESS_FIELDS = [
@@ -31,6 +33,7 @@ export async function flushAccessChanges(ctx: MutationCtx) {
   )[accessChanges];
   if (!changes?.conversations.size && !changes?.roots.size) return;
   const rows = new Map<Id<"conversations">, Doc<"conversations">>();
+  const movedDescendants = new Set<Id<"conversations">>();
   for (const id of changes.conversations) {
     const direct = await ctx.db.get(id);
     if (direct) {
@@ -50,6 +53,7 @@ export async function flushAccessChanges(ctx: MutationCtx) {
         for (const child of children) {
           if (!isNestingChild(child)) continue;
           rows.set(child._id, child);
+          if (changes.moved.has(id)) movedDescendants.add(child._id);
           queue.push(child._id);
         }
       }
@@ -63,6 +67,7 @@ export async function flushAccessChanges(ctx: MutationCtx) {
   );
   ranked.sort((left, right) => left.depth - right.depth);
   for (const { row } of ranked) {
+    if (movedDescendants.has(row._id)) await endSessionTyping(ctx.db, row._id);
     await recheckLeases(ctx, row);
     await advanceCommentsAccessRevision(ctx, row);
   }

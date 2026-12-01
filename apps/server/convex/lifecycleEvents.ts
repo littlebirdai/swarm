@@ -78,7 +78,11 @@ function writerStack(): string {
 
 export function makeLifecycleEventDb(db: any, rawDb: any): any {
   if (typeof rawDb?.normalizeId !== "function") return db;
-  const access: AccessChanges = { conversations: new Set(), roots: new Set() };
+  const access: AccessChanges = {
+    conversations: new Set(),
+    roots: new Set(),
+    moved: new Set(),
+  };
   const accessTables = [
     "session_owners",
     "session_participants",
@@ -164,6 +168,13 @@ export function makeLifecycleEventDb(db: any, rawDb: any): any {
     next: any,
     replace: boolean,
   ) => {
+    if (
+      pre?.owner_device_id !== undefined &&
+      (replace || "owner_device_id" in next) &&
+      pre.owner_device_id !== next.owner_device_id
+    ) {
+      access.moved.add(id);
+    }
     if (killed || placementChanged(pre, next ?? {}, replace))
       await endSessionTyping(db, id);
   };
