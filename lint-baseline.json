@@ -30332,7 +30332,7 @@
     "swarm/no-comments": 22
   },
   "scripts/ci/changed-path-scope.ts": {
-    "swarm/no-comments": 79
+    "swarm/no-comments": 78
   },
   "scripts/ci/ci-workflow.contract.test.ts": {
     "swarm/no-comments": 40

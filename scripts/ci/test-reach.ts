@@ -43,7 +43,6 @@ export const JOB_TEST_ROOTS: Record<string, string[]> = {
   ],
   "test-mobile": ["apps/mobile"],
   "test-electron": ["apps/desktop"],
-  "test-models": ["tests/models"],
   "test-cli-worker-windows": [
     "apps/cli/src/daemon-pool-worker-host-trace.test.ts",
     "apps/cli/src/workers/probe-parent-exit.test.ts",

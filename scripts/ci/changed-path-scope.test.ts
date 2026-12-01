@@ -193,7 +193,7 @@ describe("classifyChangedPaths", () => {
     expect(result.platform).toBe(true);
     expect(result.packages).toBe(false);
     expect(ran(["platform/packages/engine/src/store.ts"])).toEqual(
-      GATED_JOBS.filter((job) => job !== "test-models").sort(),
+      GATED_JOBS.toSorted(),
     );
   });
 
@@ -284,33 +284,6 @@ describe("classifyChangedPaths", () => {
     ).toBe(false);
   });
 
-  test("a model, its expectations, or its runner starts the model job", () => {
-    expect(ran(["tests/models/SwarmFlow.tla"])).toEqual(["test-models"]);
-    expect(ran(["tests/models/expectations.json"])).toEqual(["test-models"]);
-    expect(ran(["tests/models/run-models.ts"])).toEqual([
-      "lint",
-      "test-models",
-    ]);
-    expect(ran(["docs/architecture/sync-host.md"])).not.toContain(
-      "test-models",
-    );
-  });
-
-  test("model flags agree for changes to models, the workflow, and Bun setup", () => {
-    for (const file of [
-      "tests/models/expectations.json",
-      ".github/workflows/ci.yml",
-      ".github/actions/setup-bun/action.yml",
-    ]) {
-      expect(flags([file]).models, file).toBe(true);
-      expect(flags([file]).run_test_models, file).toBe(true);
-    }
-    for (const file of ["apps/web/components/DiffView.tsx", "bun.lock"]) {
-      expect(flags([file]).models, file).toBe(false);
-      expect(flags([file]).run_test_models, file).toBe(false);
-    }
-  });
-
   test("an empty diff runs everything", () => {
     const result = flags([]);
     for (const area of AREAS) expect(result[area]).toBe(true);
@@ -324,9 +297,7 @@ describe("classifyChangedPaths", () => {
 
   test("an unrecognised path runs the dependency jobs and names itself", () => {
     const scope = classifyChangedPaths(["tools/railway/web.toml"]);
-    for (const job of GATED_JOBS.filter((job) => job !== "test-models"))
-      expect(scope.flags[jobFlag(job)]).toBe(true);
-    expect(scope.flags.run_test_models).toBe(false);
+    for (const job of GATED_JOBS) expect(scope.flags[jobFlag(job)]).toBe(true);
     expect(scope.forcedBy).toEqual(["tools/railway/web.toml"]);
   });
 

@@ -4,14 +4,15 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import { join, type Fiber } from "effect/Fiber";
 import { adjust } from "effect/testing/TestClock";
-import traces from "../../../tests/models/fixtures/lease-traces.json";
-import { modelOnlyActions } from "../../../tests/models/trace-cases";
+import traces from "./lease-traces.json";
 import claimFixture from "../../edge-contract/test/fixtures/claim.json";
 import { EdgeClient, type EdgeError } from "../src/effect";
 import type { EdgeRequests, EdgeTransport } from "../src";
 import { reply, type Step } from "./scripted-transport";
 
 type Worker = "w1" | "w2";
+const observationSteps = new Set(["Finished", "OutOfTokens"]);
+
 type State = typeof traces.complete.initial;
 type Client = EdgeClient["Service"];
 const workers: Worker[] = ["w1", "w2"];
@@ -201,7 +202,7 @@ for (const [name, trace] of Object.entries(traces)) {
             "w1";
           const exchangeCount = exchanges.length;
           const shouldDriveCode =
-            !modelOnlyActions.Lease.includes(action) &&
+            !observationSteps.has(action) &&
             (action !== "Complete" ||
               (before.live && before.mine[worker] === before.token));
           yield* handler(before, state, worker);
@@ -209,15 +210,15 @@ for (const [name, trace] of Object.entries(traces)) {
           expect(exchanges.length > exchangeCount, action).toBe(
             shouldDriveCode,
           );
-          const modelWorker = workers.find(
+          const expectedWorker = workers.find(
             (candidate) =>
               state.live &&
               state.item === "held" &&
               state.mine[candidate] === state.token,
           );
           const expected: [Worker, string][] =
-            modelWorker && action !== "Renew"
-              ? [[modelWorker, fence(state.token).fencing_token]]
+            expectedWorker && action !== "Renew"
+              ? [[expectedWorker, fence(state.token).fencing_token]]
               : [];
           expect([...active]).toEqual(expected);
           expect(script).toHaveLength(0);
