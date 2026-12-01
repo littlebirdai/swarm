@@ -1,5 +1,5 @@
 import type { Patch } from "mutative";
-import { WEB_COLLECTION_INDEXES } from "../../clientSyncRegistry";
+import { WEB_COLLECTION_KEYS } from "../../clientSyncRegistry";
 import { patchedIds } from "../../idb-collection-diff";
 import { accountKeyOf } from "./cursor-backing";
 import type { PendingWriteBatch } from "./patch-payload";
@@ -34,12 +34,7 @@ function mergePatchedState(
 ) {
   const state = { ...previous, ...next };
   for (const key of Object.keys(next)) {
-    if (
-      !Object.hasOwn(WEB_COLLECTION_INDEXES, key) ||
-      !previous[key] ||
-      !next[key]
-    )
-      continue;
+    if (!WEB_COLLECTION_KEYS.has(key) || !previous[key] || !next[key]) continue;
     const changed = patchedIds(patches, key);
     if (!changed) continue;
     const merged = { ...previous[key], ...next[key] };

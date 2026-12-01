@@ -17,7 +17,6 @@ export const LINE_SYNC_COLLECTIONS = {
     persistence: { kind: "collection", key: "lineLabels", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, run_id",
     sync: { altKey: "key" },
     unprotectedFields: ["at"],
     feeds: ["lineWorkspace.labels"],
@@ -42,7 +41,6 @@ export const LINE_SYNC_COLLECTIONS = {
       idKind: "convex",
     },
     hydration: { phase: "deferred" },
-    indexes: "_id, project_id",
     sync: { isDelta: true, deepFields: ["observed", "reopened", "sources"] },
     feeds: ["lineWorkspace.occurrences"],
   },
@@ -53,7 +51,6 @@ export const LINE_SYNC_COLLECTIONS = {
   lineCards: {
     persistence: { kind: "collection", key: "lineCards", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, project_id",
     sync: { isDelta: true, deepFields: ["card", "options"] },
     feeds: ["lineWorkspace.cards"],
   },
@@ -63,7 +60,6 @@ export const LINE_SYNC_COLLECTIONS = {
   lineDeploys: {
     persistence: { kind: "collection", key: "lineDeploys", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, project_id",
     sync: {
       isDelta: true,
       altKey: "client_key",
@@ -81,7 +77,6 @@ export const LINE_SYNC_COLLECTIONS = {
       idKind: "synthetic",
     },
     hydration: { phase: "deferred" },
-    indexes: "_id, workspace",
     sync: {
       isDelta: true,
       deepFields: ["queue", "paths", "live_reader", "last_read"],
@@ -95,7 +90,6 @@ export const LINE_SYNC_COLLECTIONS = {
   teamDeploys: {
     persistence: { kind: "collection", key: "teamDeploys", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, workspace",
     sync: {
       isDelta: true,
       altKey: "client_key",
@@ -110,7 +104,6 @@ export const LINE_SYNC_COLLECTIONS = {
   pipelines: {
     persistence: { kind: "collection", key: "pipelines", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, workspace",
     sync: { isDelta: true, deepFields: ["change", "release"] },
     feeds: ["pipelines.forTeam"],
   },
@@ -121,7 +114,6 @@ export const LINE_SYNC_COLLECTIONS = {
   checkouts: {
     persistence: { kind: "collection", key: "checkouts", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, workspace",
     sync: { isDelta: true, deepFields: ["uncommitted", "level"] },
     feeds: ["checkouts.forTeam"],
     // A person's ask on a stuck checkout (lineSlice askCheckout) paints its told until the server's row carries it.
@@ -168,7 +160,6 @@ export const LINE_SYNC_COLLECTIONS = {
       idKind: "synthetic",
     },
     hydration: { phase: "deferred" },
-    indexes: "_id, at",
     sync: { isDelta: true },
     feeds: ["lineTimeline.page"],
   },
@@ -192,7 +183,6 @@ export const LINE_SYNC_COLLECTIONS = {
     persistence: { kind: "collection", key: "lineTries", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, project_id",
     sync: {
       isDelta: true,
       altKey: "key",
@@ -210,7 +200,6 @@ export const LINE_SYNC_COLLECTIONS = {
       idKind: "convex",
     },
     hydration: { phase: "deferred" },
-    indexes: "_id, workflow_id",
     sync: { isDelta: true, deepFields: ["nodes", "changed"] },
     feeds: ["lineActions.versions"],
   },

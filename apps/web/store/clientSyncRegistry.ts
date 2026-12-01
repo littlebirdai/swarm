@@ -59,7 +59,7 @@ export type ClientSyncRegistryEntry = {
     perWindow?: boolean;
     idKind?: "convex" | "synthetic";
     // Web stores this meta key as rows. Native still uses the meta namespace.
-    webTable?: boolean;
+    webRows?: boolean;
     // A collection's liveness fields: server-derived counters and clocks
     // that move on every message, model call or heartbeat. A row whose
     // change touches only these reaches disk on the slow liveness flush
@@ -73,11 +73,6 @@ export type ClientSyncRegistryEntry = {
   };
   // How the collection syncs (see RegistrySyncOpts). Omit for meta keys.
   sync?: RegistrySyncOpts;
-  // Dexie index spec for a persisted collection. Default "_id". Secondary
-  // indexes ("_id, channel_id") let a slice be read off disk without a scan.
-  // The on-disk schema is DERIVED from these — adding a collection or an index
-  // here is the whole schema change (then bump CACHE_SCHEMA_VERSION).
-  indexes?: string;
   // The Convex queries that FEED this key ("agentTasks.webList"). Registering
   // one is a promise that components render from the store, not from the
   // query: a source-level test fails any component/app file that subscribes
@@ -157,7 +152,6 @@ export const CLIENT_SYNC_REGISTRY = {
       idKind: "synthetic",
       perWindow: true,
     },
-    indexes: "_id, scope, repository",
     sync: { isDelta: true, deepFields: ["value"] },
     feeds: [
       "repos.listRepositories",
@@ -183,7 +177,6 @@ export const CLIENT_SYNC_REGISTRY = {
       idKind: "synthetic",
       perWindow: true,
     },
-    indexes: "_id, scope, repository",
     sync: { isDelta: true },
     feeds: ["repos.canBrowse"],
   },
@@ -369,7 +362,6 @@ export const CLIENT_SYNC_REGISTRY = {
   // a paint cache the live detail query reconciles.
   docDetails: {
     persistence: { kind: "collection", key: "docDetails", idKind: "convex" },
-    indexes: "_id, _cachedAt, [workspace+_id]",
     hydration: { phase: "deferred", onRead: true },
     localFirst: false,
     feeds: ["taskMining.webGetDocDetail"],
@@ -547,7 +539,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     // Edit, delete and resolve paint here first and are held until the echo.
     localFirst: true,
-    indexes: "_id, decision_id, created_at",
     feeds: ["decisionThread.thread"],
   },
   // Side answers (`/btw` in a conversation's composer, convex/sideAnswers.ts):
@@ -560,7 +551,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "sideAnswers", idKind: "convex" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true, altKey: "client_id" },
-    indexes: "_id, conversation_id",
     feeds: ["sideAnswers.listForConversation"],
   },
   // Task evidence (the-line.md L6): the one object taskEvidence.get computes
@@ -672,7 +662,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "trialCards", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, project_id",
     // evidence, cited, rule, coverage and overlaps are joined live (lineTrial.cardView) and change while the card row does not.
     sync: {
       deepFields: [
@@ -708,7 +697,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "trialRuns", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, project_id",
     // stopped (lineTrial.stopOf) is derived from the run's stations and the problem's comments and findings, which change while the run row does not.
     sync: { deepFields: ["stopped", "superseded"] },
     feeds: ["lineTrial.runs"],
@@ -822,7 +810,6 @@ export const CLIENT_SYNC_REGISTRY = {
   // server row that carries the same key supersedes it.
   initiatives: {
     persistence: { kind: "collection", key: "initiatives", idKind: "convex" },
-    indexes: "_id, short_id",
     hydration: { phase: "deferred" },
     localFirst: true,
     sync: { altKey: "client_key" },
@@ -878,7 +865,6 @@ export const CLIENT_SYNC_REGISTRY = {
       key: "initiativeUpdates",
       idKind: "convex",
     },
-    indexes: "_id, initiative_id",
     hydration: { phase: "deferred" },
     sync: { isDelta: true, altKey: "client_key" },
     feeds: ["initiatives.webUpdates"],
@@ -922,7 +908,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "sessionReads", idKind: "convex" },
     localFirst: true,
     sync: { isDelta: true, altKey: "conversation_id" },
-    indexes: "_id, conversation_id",
     feeds: ["sessionReads.listMine"],
   },
   // The server's own per-channel unread numbers (chat.listChannels' rail). A
@@ -945,7 +930,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, kind, team_id, channel_id, conversation_id, task_id",
     // decisionThread.myThreads: the viewer's decision threads, so a decision's row shows its unread.
     feeds: ["threads.listMine", "decisionThread.myThreads"],
   },
@@ -1055,7 +1039,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, name",
     sync: { altKey: "client_key" },
     feeds: ["agentDefinitions.list"],
   },
@@ -1068,7 +1051,6 @@ export const CLIENT_SYNC_REGISTRY = {
   secrets: {
     persistence: { kind: "collection", key: "secrets", idKind: "convex" },
     localFirst: true,
-    indexes: "_id, name",
     sync: { altKey: "short_id" },
     feeds: ["secrets.list"],
   },
@@ -1087,7 +1069,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "agentChains", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, name",
     sync: { altKey: "client_key" },
     feeds: ["agentDefinitions.listChains"],
   },
@@ -1099,7 +1080,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, project_id",
     sync: {},
     feeds: ["issueSync.listSources"],
   },
@@ -1110,7 +1090,6 @@ export const CLIENT_SYNC_REGISTRY = {
   agentTaskRuns: {
     persistence: { kind: "collection", key: "agentTaskRuns", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, task_id",
     sync: { isDelta: true },
     feeds: ["agentTasks.webListRuns"],
   },
@@ -1157,7 +1136,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "workflowRuns", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, workflow_id",
     // A node's session is a join that moves no scalar on the row (a feed with
     // budget attaches it where another had none), so the nodes compare by content.
     sync: { isDelta: true, deepFields: ["node_statuses", "superseded"] },
@@ -1351,7 +1329,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, proposal_id",
     feeds: ["orgProposals.get"],
   },
   // The org record (org-staffing.md S21): one entry per gesture for the
@@ -1368,7 +1345,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "orgLogRows", idKind: "synthetic" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, batch",
     feeds: ["orgChanges.get"],
   },
   // Timeline lanes. Both queries are windows (commits: 2×limit newest,
@@ -1455,7 +1431,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, conversation_id",
     feeds: ["pull_requests.sessionCardPRs"],
   },
   // Code comments (review_comments): a comment on a file and line in a repo,
@@ -1472,7 +1447,6 @@ export const CLIENT_SYNC_REGISTRY = {
     // Resolve, reopen, edit and delete paint here first (resolveCodeCommentThread,
     // editCodeComment, deleteCodeComment) and are held until the echo.
     localFirst: true,
-    indexes: "_id, pull_request_id, repository, file_path, created_at",
     feeds: [
       "codeComments.listForPR",
       "codeComments.listForRef",
@@ -1487,7 +1461,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "quoteDrafts", idKind: "convex" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, conversation_id, client_id",
     feeds: ["quoteDrafts.listForConversation"],
   },
   // A project's update posts, each with its comment thread embedded, fed for
@@ -1512,7 +1485,6 @@ export const CLIENT_SYNC_REGISTRY = {
       "created_at",
       "short_id",
     ],
-    indexes: "_id, project_id",
     feeds: ["projectUpdates.webList"],
   },
   // Git activity as first class events (git_events): one row per commit,
@@ -1529,8 +1501,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes:
-      "_id, team_id, conversation_id, pr_id, task_id, repository, created_at",
     feeds: [
       "externalEvents.listForTeam",
       "externalEvents.listForConversation",
@@ -1553,7 +1523,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, team_id, date",
     feeds: ["userSends.teamDay"],
   },
   // The Changes page (docs/proposals/changes-page.md 8.3). Team-only rows
@@ -1570,7 +1539,6 @@ export const CLIENT_SYNC_REGISTRY = {
     persistence: { kind: "collection", key: "changeStories", idKind: "convex" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, team_id, repository, date, area",
     feeds: ["changesQueries.listStories"],
   },
   changeEditions: {
@@ -1581,14 +1549,12 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, team_id, repository, scope, date",
     feeds: ["changesQueries.listEditions"],
   },
   changeLive: {
     persistence: { kind: "collection", key: "changeLive", idKind: "synthetic" },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, team_id, repository, surface",
     feeds: ["changesQueries.liveStatus"],
   },
   changeWorks: {
@@ -1599,7 +1565,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true },
-    indexes: "_id, team_id, kind",
     feeds: ["changesQueries.inTheWorks"],
   },
   // The sessions behind one story, for its evidence drawer: each session's
@@ -1616,7 +1581,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     sync: { isDelta: true, deepFields: ["turns"] },
-    indexes: "_id, team_id, story_id",
     feeds: ["changesQueries.storySessions"],
   },
   // The daemon-side fleet (managed_sessions). listActiveSessions is the
@@ -1733,7 +1697,6 @@ export const CLIENT_SYNC_REGISTRY = {
     },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, conversation_id",
     sync: { isDelta: true, altKey: "client_key" },
     feeds: ["guestSuggestions.listPending", "teamSuggestions.listMine"],
   },
@@ -1762,7 +1725,6 @@ export const CLIENT_SYNC_REGISTRY = {
   messageFeed: {
     persistence: { kind: "collection", key: "messageFeed", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, timestamp",
     sync: { isDelta: true },
     listed: (row: any) => !!row?.workspace,
     feeds: ["conversationFeeds.getMessageFeed"],
@@ -1776,7 +1738,6 @@ export const CLIENT_SYNC_REGISTRY = {
   mySends: {
     persistence: { kind: "collection", key: "mySends", idKind: "convex" },
     hydration: { phase: "deferred", onRead: true },
-    indexes: "_id, timestamp",
     sync: { isDelta: true },
     feeds: ["userSends.mine"],
   },
@@ -2378,22 +2339,12 @@ export const REGISTRY_SYNC_OPTS: Record<string, RegistrySyncOpts> =
     ),
   );
 
-/** Dexie `stores()` spec for every persisted collection: `{ key: indexes }`. */
-export const COLLECTION_INDEXES: Record<string, string> = Object.fromEntries(
-  COLLECTION_STORE_KEYS.map((key) => [
-    key,
-    (CLIENT_SYNC_REGISTRY[key] as ClientSyncRegistryEntry).indexes ?? "_id",
-  ]),
-);
-
-export const WEB_COLLECTION_INDEXES: Record<string, string> = {
-  ...COLLECTION_INDEXES,
-  ...Object.fromEntries(
-    registryEntries
-      .filter(([, entry]) => entry.persistence?.webTable)
-      .map(([key, entry]) => [key, entry.indexes ?? "_id"]),
-  ),
-};
+export const WEB_COLLECTION_KEYS: ReadonlySet<string> = new Set([
+  ...COLLECTION_STORE_KEYS,
+  ...registryEntries
+    .filter(([, entry]) => entry.persistence?.webRows)
+    .map(([key]) => key),
+]);
 
 export const WEB_COLLECTION_ID_KINDS = new Map(
   registryEntries.flatMap(([, entry]) =>

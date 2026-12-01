@@ -1,10 +1,5 @@
-// Incremental persistence diff for the IDB collection caches (web Dexie +
-// native kv-store). The generic algorithm lives in @platform/engine
-// (idbCollectionDiff there) and is re-exported here; what this module adds is
-// codecast's rule for which of the diff's deletes may reach disk, shared by
-// both persistence engines.
 import { isConvexId } from "../lib/entityLinks";
-import { WEB_COLLECTION_INDEXES } from "./clientSyncRegistry";
+import { WEB_COLLECTION_KEYS } from "./clientSyncRegistry";
 
 export {
   diffCollection,
@@ -18,7 +13,7 @@ export {
 // A row leaving the in-memory store is NOT, by itself, a reason to delete it
 // from disk: a windowed payload, a paused hydration or a bug all shrink the
 // store while the row is healthy on the server. Three things do authorize the
-// delete, and both persistence engines (web Dexie, native kv-store) apply this
+// delete, and the web and native caches apply this
 // one rule:
 //   • an exclude in `pending` — an explicit local removal (kill, archive);
 //   • a client-minted stub id — no server window or paused hydration explains
@@ -41,9 +36,6 @@ const snapshotDrops = new Map<string, Set<string>>();
 const landedSnapshots = new Set<string>();
 // Only a collection with a disk table ever spends a drop; recording the rest
 // would grow the ledger for the life of the page.
-const persistedCollections: ReadonlySet<string> = new Set(
-  Object.keys(WEB_COLLECTION_INDEXES),
-);
 
 /** A non-delta sync landed for `key`: `incomingIds` is the server's complete set. */
 export function noteSnapshotSync(
@@ -51,7 +43,7 @@ export function noteSnapshotSync(
   incomingIds: Iterable<string>,
   droppedIds: Iterable<string>,
 ): void {
-  if (!persistedCollections.has(key)) return;
+  if (!WEB_COLLECTION_KEYS.has(key)) return;
   landedSnapshots.add(key);
   let drops = snapshotDrops.get(key);
   // A row the server sends again is no longer dropped.

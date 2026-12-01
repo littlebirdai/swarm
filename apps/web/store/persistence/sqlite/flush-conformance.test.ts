@@ -6,7 +6,7 @@ import {
 } from "./doc-detail-archives";
 import {
   WEB_COLLECTION_ID_KINDS,
-  WEB_COLLECTION_INDEXES,
+  WEB_COLLECTION_KEYS,
 } from "../../clientSyncRegistry";
 import {
   createFakeJournal,
@@ -46,10 +46,49 @@ test("a memory transcript deletion cannot touch another account's cache", async 
   expect(await memory.loadConversationMessages("conversation")).toBeNull();
 });
 
-test("the registry identifies every persisted key and classifies only protected rows", () => {
+test("the registry ID census covers every SQLite collection and the audited synthetic keys", () => {
   expect([...WEB_COLLECTION_ID_KINDS.keys()].sort()).toEqual(
-    Object.keys(WEB_COLLECTION_INDEXES).sort(),
+    [...WEB_COLLECTION_KEYS].sort(),
   );
+  const synthetic = [...WEB_COLLECTION_ID_KINDS]
+    .filter(([, kind]) => kind === "synthetic")
+    .map(([key]) => key)
+    .sort();
+  expect(synthetic).toEqual([
+    "anchorSpaces",
+    "artifacts",
+    "changeLive",
+    "changeStorySessions",
+    "changeWorks",
+    "chatSlackPeople",
+    "chatThreadSummaries",
+    "dataResults",
+    "decisionThreads",
+    "deployReach",
+    "deployTargets",
+    "envStandings",
+    "flowMaps",
+    "lineReviews",
+    "lineStages",
+    "lineTimeline",
+    "liveElements",
+    "meetingBotSettings",
+    "opsReplayTallies",
+    "opsWatchSeries",
+    "orgLogRows",
+    "pageEmbeds",
+    "pageThreads",
+    "removedRows",
+    "repoBrowse",
+    "repoBrowseAccess",
+    "settingsData",
+    "shipTargets",
+    "teamPrompts",
+    "threadInbox",
+  ]);
+});
+
+test("row protection distinguishes synthetic IDs, unsent rows and removals", () => {
   expect(isProtectedRow("tasks", "draft", {}, empty)).toBe(true);
   expect(isProtectedRow("tasks", convexId, {}, empty)).toBe(false);
   expect(isProtectedRow("shipTargets", "team:branch", {}, empty)).toBe(false);

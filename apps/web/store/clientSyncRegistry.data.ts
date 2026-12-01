@@ -14,7 +14,6 @@ export const DATA_SYNC_COLLECTIONS = {
       idKind: "synthetic",
     },
     hydration: { phase: "deferred" },
-    indexes: "_id, doc_id",
     sync: { isDelta: true },
     feeds: ["dataQueries.results"],
   },

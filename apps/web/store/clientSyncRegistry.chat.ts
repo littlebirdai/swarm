@@ -29,7 +29,6 @@ export const CHAT_SYNC_COLLECTIONS = {
     hydration: { phase: "deferred" },
     // A channel (or a thread) reads off disk without scanning every message
     // the client ever cached.
-    indexes: "_id, channel_id, thread_root_id",
     // A row must know which channel it belongs to; anything else is a foreign
     // document that would render as a message with no home.
     validRow: (row: any) =>
@@ -51,7 +50,6 @@ export const CHAT_SYNC_COLLECTIONS = {
   chatReactions: {
     persistence: { kind: "collection", key: "chatReactions", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, message_id",
   },
   chatThreadSummaries: {
     persistence: {
@@ -66,7 +64,6 @@ export const CHAT_SYNC_COLLECTIONS = {
   chatReads: {
     persistence: { kind: "collection", key: "chatReads", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, channel_id",
   },
   // Slack mirrors (slack_channel_links): which chat channels mirror a Slack
   // channel, which way, and with what controls. Rides chat.listChannels, whose
@@ -79,7 +76,6 @@ export const CHAT_SYNC_COLLECTIONS = {
       idKind: "convex",
     },
     hydration: { phase: "deferred" },
-    indexes: "_id, chat_channel_id, team_id",
   },
   // The team's Slack people (slack_users via slackSync.listSlackPeople): the
   // composer offers the unmatched ones as @mention targets, the People popup
@@ -91,7 +87,6 @@ export const CHAT_SYNC_COLLECTIONS = {
       idKind: "synthetic",
     },
     hydration: { phase: "deferred" },
-    indexes: "_id, team_id, codecast_user_id",
     feeds: ["slackSync.listSlackPeople"],
   },
   // Who wrote each line, for a reader whose roster does not hold the author:

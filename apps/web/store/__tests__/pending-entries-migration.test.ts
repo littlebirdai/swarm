@@ -11,6 +11,7 @@ import { expect, test } from "bun:test";
 import Dexie from "dexie";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { db, _reopenForTests } from "../persistence/db";
+import { decodeOutboxRow, encodeOutboxRow } from "../persistence/outbox-row";
 import { SYSTEM_TABLES } from "../persistence/schema";
 
 test("the journal uses codecast-durable-v1 at fixed version 2 and deletes legacy codecast-store once without writing meta", async () => {
@@ -55,11 +56,21 @@ test("the journal resets older unpacked rows before opening and retains new rows
   const old = new Dexie("codecast-durable-v1", { indexedDB, IDBKeyRange });
   old.version(1).stores(SYSTEM_TABLES);
   const key = "sessions:old:title";
+  const lock = {
+    key,
+    storeKey: "sessions",
+    recordId: "old",
+    field: "title",
+    ts: 1,
+    value: "New title",
+    prior: "Old title",
+    hadPrior: true,
+  };
   try {
     await old.table("dispatchOutbox").put({
       id: "old",
       accountId: TEST_PRINCIPAL,
-      locks: [{ key, storeKey: "sessions", recordId: "old", field: "title" }],
+      locks: [lock],
     });
     await old.table("pendingEntries").put({ key, value: { type: "field" } });
     await old.table("meta").put({
@@ -77,10 +88,15 @@ test("the journal resets older unpacked rows before opening and retains new rows
       patches: null,
       result: null,
       ts: 1,
+      accountId: TEST_PRINCIPAL,
+      locks: [lock],
     };
-    await db.dispatchOutbox.put(kept);
+    const packed = encodeOutboxRow(kept);
+    await db.dispatchOutbox.put(packed);
     await _reopenForTests({ indexedDB, IDBKeyRange });
-    expect(await db.dispatchOutbox.toArray()).toEqual([kept]);
+    const rows = await db.dispatchOutbox.toArray();
+    expect(rows).toEqual([packed]);
+    expect(rows.map(decodeOutboxRow)).toEqual([kept]);
   } finally {
     old.close();
     db.close();

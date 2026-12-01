@@ -13,7 +13,7 @@ import { isDetailPinned } from "../../../lib/detail-rows";
 import {
   collectionRowHydrator,
   collectionRowValidator,
-  WEB_COLLECTION_INDEXES,
+  WEB_COLLECTION_KEYS,
 } from "../../clientSyncRegistry";
 import {
   clearAuthorizedDeletes,
@@ -119,8 +119,8 @@ export function createMemoryCacheFallback(
     const focus = (
       rawFocus === undefined ? context.lastFocusedConversationId : rawFocus
     ) as string | undefined;
-    for (const key of keys ?? Object.keys(WEB_COLLECTION_INDEXES)) {
-      if (!Object.hasOwn(WEB_COLLECTION_INDEXES, key)) continue;
+    for (const key of keys ?? WEB_COLLECTION_KEYS) {
+      if (!WEB_COLLECTION_KEYS.has(key)) continue;
       const map = collections.get(key);
       if (!map || map.size === 0) continue;
       const valid = collectionRowValidator(key);
@@ -190,7 +190,7 @@ export function createMemoryCacheFallback(
       patches.flatMap(({ path }) => (path.length ? [String(path[0])] : [])),
     );
     for (const key of keys) {
-      if (Object.hasOwn(WEB_COLLECTION_INDEXES, key)) {
+      if (WEB_COLLECTION_KEYS.has(key)) {
         const data = state[key];
         if (!data || typeof data !== "object") continue;
         let map = collections.get(key);

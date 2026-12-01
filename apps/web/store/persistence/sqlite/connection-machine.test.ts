@@ -228,6 +228,67 @@ for (const [from, event, to] of cases)
     expect(transitionConnection(states[from], event).kind).toBe(to);
   });
 
+const standbyEvents = {
+  claim: { type: "claim" },
+  boot: { type: "boot" },
+  resume: { type: "resume" },
+  pageshow: { type: "pageshow" },
+  close: { type: "close" },
+  pagehide: { type: "pagehide" },
+  freeze: { type: "freeze" },
+  visibilityHidden: { type: "visibilityHidden" },
+  tokenHeld: { type: "tokenHeld", source: "sibling" },
+  tokenReleased: { type: "tokenReleased", source: "sibling" },
+  tokenChanged: {
+    type: "tokenChanged",
+    source: "own",
+    change: { previous: "A", next: "B" },
+  },
+  signedOut: { type: "signedOut" },
+  readOwner: { type: "readOwner", epoch: file },
+  ready: { type: "ready", epoch: file, role: "owner", workerId: "owner" },
+  peerClosing: { type: "peerClosing" },
+  lockGranted: { type: "lockGranted", epoch: file },
+  storageCleared: { type: "storageCleared" },
+  retryOwner: { type: "retryOwner" },
+  ownerReady: { type: "ownerReady" },
+  quiesceEnded: { type: "quiesceEnded" },
+  epochChanged: {
+    type: "epochChanged",
+    epoch: file,
+    schemaVersion: file.schemaVersion,
+  },
+  cacheCleared: { type: "cacheCleared", accountEpoch: file.accountEpoch },
+  opfsQuota: { type: "opfsQuota", epochId: "v116-a1-g1" },
+  memory: { type: "memory", reason: "opfs" },
+  unhealthy: { type: "unhealthy", epoch: file },
+  healthy: { type: "healthy", epoch: file },
+  quiesce: { type: "quiesce", epoch: file },
+  rotationPhase: { type: "rotationPhase", phase: "copy" },
+  awaitRotation: { type: "awaitRotation", epoch: file },
+  copyFail: { type: "copyFail" },
+  drain: { type: "drain", exit: "closed" },
+  drainDone: { type: "drainDone" },
+  lockLost: { type: "lockLost" },
+  purge: { type: "purge", request, token: "readable" },
+  purgeLocked: { type: "purgeLocked" },
+  purgeFinished: { type: "purgeFinished", result: "reboot", retry: false },
+} satisfies Record<ConnectionEvent["type"], ConnectionEvent>;
+
+test("closed absorbs every cache connection event", () => {
+  for (const event of Object.values(standbyEvents))
+    expect(transitionConnection(states.closed, event)).toBe(states.closed);
+});
+
+test("a warm spare ignores every event except claim and close", () => {
+  for (const event of Object.values(standbyEvents)) {
+    if (event.type === "claim" || event.type === "close") continue;
+    expect(transitionConnection(states.warmSpare, event)).toBe(
+      states.warmSpare,
+    );
+  }
+});
+
 test("an aborted purge cannot replace a newer waiting request", () => {
   expect(
     transitionConnection(states.purging, {

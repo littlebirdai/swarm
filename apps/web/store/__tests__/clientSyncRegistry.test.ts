@@ -4,7 +4,6 @@ import {
   DATA_SCOPE,
   REPLICATED_STORE_KEYS,
   REPLICATION_CLASSIFICATION,
-  COLLECTION_INDEXES,
   COLLECTION_STORE_KEYS,
   DISPATCH_FIELD_TABLE_MAP,
   DISPATCH_TABLE_MAP,
@@ -292,20 +291,8 @@ describe("client sync registry", () => {
   // snapshot sync pruning the cache. These pin the derivations that replaced
   // the hand-written lines.
   describe("derived registration", () => {
-    it("the on-disk schema signature matches the pinned one (bump CACHE_SCHEMA_VERSION when it changes)", () => {
-      // If this fails you added/removed a persisted collection or changed an
-      // index: bump CACHE_SCHEMA_VERSION and paste the new signature. That
-      // bump is what makes IndexedDB run the upgrade on users' machines.
+    it("the SQLite collection census matches the cache schema signature", () => {
       expect(cacheSchemaSignature()).toBe(CACHE_SCHEMA_SIGNATURE);
-    });
-
-    it("every persisted collection defaults to _id and carries its own indexes", () => {
-      expect(COLLECTION_INDEXES.tasks).toBe("_id");
-      expect(COLLECTION_INDEXES.chatMessages).toBe(
-        "_id, channel_id, thread_root_id",
-      );
-      for (const key of COLLECTION_STORE_KEYS)
-        expect(COLLECTION_INDEXES[key]).toBeTruthy();
     });
 
     it("every registered collection starts as an empty record in the store", () => {

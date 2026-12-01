@@ -4,10 +4,7 @@ import { useSyncArtifacts } from "../../hooks/useSyncArtifacts";
 import { useSyncDeployTargets } from "../../hooks/useSyncDeployTargets";
 import { isConvexId } from "../../lib/entityLinks";
 import { mountWeb } from "../../test-helpers/mountWeb";
-import {
-  WEB_COLLECTION_ID_KINDS,
-  WEB_COLLECTION_INDEXES,
-} from "../clientSyncRegistry";
+import { WEB_COLLECTION_ID_KINDS } from "../clientSyncRegistry";
 
 const team = "t".repeat(32);
 const deploy = "d".repeat(32);
@@ -44,9 +41,6 @@ test("the persisted ID census matches rows emitted by the artifact and deploy fe
     },
   });
 
-  expect([...WEB_COLLECTION_ID_KINDS.keys()].sort()).toEqual(
-    Object.keys(WEB_COLLECTION_INDEXES).sort(),
-  );
   const state = store.getState() as unknown as Record<
     string,
     Record<string, { _id: string }>

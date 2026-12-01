@@ -373,19 +373,6 @@ export const CAPABILITY_CLIENT_SYNC_REGISTRY = {
   },
 } as const;
 
-/**
- * The Dexie object stores this slice needs, for the next `store/idb-cache.ts`
- * version block. A registered collection with no table is not a partial
- * failure — `MISSING_COLLECTION_TABLES` catches it, and until someone reads that
- * log the whole cache degrades for the key.
- *
- * The secondary index on `device_id` is what lets a machine's pane read its own
- * rows off disk without scanning every row the client has ever cached.
- */
-export const CAPABILITY_IDB_STORES = {
-  capabilityState: "_id, device_id",
-} as const;
-
 /* ---------------------------------------------------------------------------
  * Wake signatures
  * ------------------------------------------------------------------------- */

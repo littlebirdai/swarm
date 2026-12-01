@@ -18,7 +18,6 @@ export const LIVE_SYNC_COLLECTIONS = {
     },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, doc_id",
     sync: { isDelta: true },
     // The server stamps these on every write; a local edit never knows them.
     unprotectedFields: ["rev", "by", "at"],
@@ -45,7 +44,6 @@ export const LIVE_SYNC_COLLECTIONS = {
   liveVersions: {
     persistence: { kind: "collection", key: "liveVersions", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, doc_id",
     sync: { isDelta: true },
     feeds: ["liveArtifacts.versions"],
   },
