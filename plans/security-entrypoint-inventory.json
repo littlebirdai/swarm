@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T11:39:23.132Z",
+    "generatedAt": "2026-12-01T13:06:21.289Z",
     "files": 1086,
     "functions": 3273,
     "public": 1900,
@@ -33182,7 +33182,8 @@
         "apps/server/convex/interest-scope-server.test.ts",
         "apps/server/convex/interest-scope-sync.trace.test.ts",
         "apps/web/hooks/__tests__/floorProbe.test.ts",
-        "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx"
+        "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
+        "apps/web/hooks/scope-replay.test.ts"
       ],
       "routes": [],
       "line": 484
@@ -74666,6 +74667,7 @@
         "apps/server/convex/interest-scope-sync.trace.test.ts",
         "apps/server/convex/interest-scopes.access.test.ts",
         "apps/server/convex/task-comments-by-ids.test.ts",
+        "apps/web/hooks/__tests__/removed-scope-probes.mount.test.tsx",
         "apps/web/hooks/__tests__/scope-subscriptions.mount.test.tsx"
       ],
       "routes": [],

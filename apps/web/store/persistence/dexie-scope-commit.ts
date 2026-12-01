@@ -27,34 +27,39 @@ import { COLLECTION_TABLES, db } from "./db";
 import { forgetLivenessRows } from "./idb-liveness-lane";
 import { loadOutboxStrict, type OutboxEntry } from "./outbox";
 
-export async function loadScopeRecords(fence: () => boolean) {
+async function readScopeRecords(fence: () => boolean, forReplica: boolean) {
   ensureScopeFence(fence);
   const principal = authPrincipal.current();
   ensureScopeFence(() => principal !== null && fence());
   const rows = await db.transaction("rw", db.meta, async () => {
-    const owner = await db.meta.get("cacheOwner");
-    ensureScopeFence(
-      () =>
-        fence() &&
-        authPrincipal.current() === principal &&
-        (!owner || owner.value?.principal === principal),
-    );
-
     const values = await db.meta
       .where("key")
       .startsWith(scopeCursorPrefix)
       .toArray();
     ensureScopeFence(fence);
+    const other = await db.meta.bulkGet([scopeTombstoneKey, scopeDeferralsKey]);
+    ensureScopeFence(fence);
+    if (forReplica || values.length || other.some((row) => row !== undefined)) {
+      const owner = await db.meta.get("cacheOwner");
+      ensureScopeFence(
+        () =>
+          fence() &&
+          authPrincipal.current() === principal &&
+          (!owner || owner.value?.principal === principal),
+      );
+    }
     const retired = values.filter(({ key }) =>
       key.startsWith(legacyTeamCursorPrefix),
     );
     if (retired.length) await db.meta.bulkDelete(retired.map(({ key }) => key));
-    const other = await db.meta.bulkGet([scopeTombstoneKey, scopeDeferralsKey]);
-    ensureScopeFence(fence);
     return [...values, ...other.filter((row) => row !== undefined)];
   });
   ensureScopeFence(fence);
   return decodeScopeRecords(rows);
+}
+
+export function loadScopeRecords(fence: () => boolean) {
+  return readScopeRecords(fence, false);
 }
 
 export async function loadScopeReplica(fence: () => boolean) {
@@ -63,7 +68,7 @@ export async function loadScopeReplica(fence: () => boolean) {
     "rw",
     [db.meta, ...scopeCollections.map((key) => COLLECTION_TABLES[key])],
     async () => {
-      const records = await loadScopeRecords(fence);
+      const records = await readScopeRecords(fence, true);
       const entries = await Promise.all(
         scopeCollections.map(async (key) => {
           const rows = await COLLECTION_TABLES[key].toArray();
