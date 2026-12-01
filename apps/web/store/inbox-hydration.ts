@@ -599,10 +599,10 @@ export function bootInboxPersistence(
     ui: InboxStoreState["clientState"]["ui"],
   ) => "board" | "feed",
   ensureHydrated: (convId: string) => Promise<boolean>,
-): void {
+): Promise<boolean | void> | undefined {
   if (PERSISTENCE_AVAILABLE) {
     const epoch = currentHydrationEpoch();
-    void hydrateInboxCacheFromIDB(
+    return hydrateInboxCacheFromIDB(
       useInboxStore,
       currentHydrationEpoch,
       epoch,

@@ -20,7 +20,7 @@ import {
 import { registerTestReopen } from "./persistence/db";
 import { stopSyncReplication } from "./sync-replication";
 
-let needsReboot = false;
+let reboot: { keepDispatch: boolean } | undefined;
 
 function clearAccount(keepDispatch: boolean) {
   stopSyncReplication();
@@ -51,7 +51,7 @@ function bindCacheRuntime() {
     clear(keepDispatch) {
       if (!isWindowStoreActive()) return;
       clearAccount(keepDispatch);
-      needsReboot = true;
+      reboot = { keepDispatch };
     },
     state(kind) {
       const state = useInboxStore.getState();
@@ -63,13 +63,26 @@ function bindCacheRuntime() {
         useInboxStore.setState({ cacheMemoryOnly: notify });
       (state as any)._setOutboxPaused?.(
         kind === "purging" ||
-          (needsReboot && kind !== "ready" && kind !== "memoryOnly"),
+          (Boolean(reboot) && kind !== "ready" && kind !== "memoryOnly"),
       );
-      if (kind === "signedOut") needsReboot = false;
-      if (!needsReboot || (kind !== "ready" && kind !== "memoryOnly")) return;
-      needsReboot = false;
-      queueMicrotask(() => {
-        if (authPrincipal.current()) rebootPersistence();
+      if (kind === "signedOut") reboot = undefined;
+      if (!reboot || (kind !== "ready" && kind !== "memoryOnly")) return;
+      const { keepDispatch } = reboot;
+      const epoch = authPrincipal.epoch();
+      const floorEpoch = state.syncLogFloorEpoch;
+      reboot = undefined;
+      queueMicrotask(async () => {
+        if (!authPrincipal.current() || authPrincipal.epoch() !== epoch) return;
+        await rebootPersistence();
+        const current = useInboxStore.getState();
+        if (
+          keepDispatch &&
+          authPrincipal.epoch() === epoch &&
+          current.syncLogFloorEpoch === floorEpoch
+        )
+          (
+            current as typeof current & { _drainOutbox?(): void }
+          )._drainOutbox?.();
       });
     },
     generationRotated() {

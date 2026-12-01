@@ -15045,8 +15045,8 @@ export function feedPagePersistence(page: {
   return { cursor: undefined, hasMore: false };
 }
 
-function bootPersistence(): void {
-  bootInboxPersistence(
+function bootPersistence() {
+  return bootInboxPersistence(
     useInboxStore,
     currentHydrationEpoch,
     resolveInboxHome,
@@ -15059,8 +15059,8 @@ function bootPersistence(): void {
  * unbound it: write-through and the outbox rebound, then hydration, which
  * serves the disk cache only to the account that owns it (idbCache).
  */
-export function rebootPersistence(): void {
-  if (isWindowStoreActive()) bootPersistence();
+export function rebootPersistence() {
+  if (isWindowStoreActive()) return bootPersistence();
 }
 
 // Once per store, not once per module evaluation: after a dev hot swap the
