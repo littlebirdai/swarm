@@ -61,8 +61,19 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
   };
 
   const readOwner = (signal: AbortSignal) =>
-    within(signal, ownerTimeout, new OwnershipError("idbBlocked"), (attempt) =>
-      journal.read(attempt),
+    within(
+      signal,
+      ownerTimeout,
+      new OwnershipError("idbBlocked"),
+      async (attempt) => {
+        try {
+          return await journal.read(attempt);
+        } catch (error) {
+          attempt.throwIfAborted();
+          if (error instanceof OwnershipError) throw error;
+          throw new OwnershipError("idbUnavailable", { cause: error });
+        }
+      },
     );
 
   const resolveToken = async (signal: AbortSignal) => {
@@ -143,9 +154,10 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
           signal: AbortSignal,
         ): Promise<CacheEpoch | null>;
         onFallback(account: AttachedAccount): void;
+        publishRestarts?: number;
       },
     ): Promise<CacheEpoch | null> {
-      for (let retry = 0; retry < 3; retry++) {
+      for (let retry = hooks.publishRestarts ?? 0; retry < 3; retry++) {
         const principal = await resolveToken(signal);
         if (!principal) return null;
         try {
@@ -197,9 +209,10 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
             } catch (error) {
               if (
                 error instanceof OwnershipError &&
-                ["opfs", "epochStore", "schemaNewer", "panelNoOwner"].includes(
+                (["opfs", "epochStore", "schemaNewer", "panelNoOwner"].includes(
                   error.reason,
-                )
+                ) ||
+                  (error.reason === "restart" && retry === 2))
               )
                 hooks.onFallback(attachment);
               throw error;

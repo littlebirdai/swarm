@@ -1,10 +1,10 @@
 import {
   acquireCacheLock,
   CACHE_OWNER_LOCK,
-  within,
   type LockLease,
 } from "./cache-locks";
 import {
+  bindResetPublishPolicy,
   connectionEpoch,
   initialConnectionState,
   transitionConnection,
@@ -44,6 +44,7 @@ import {
 import {
   CACHE_CONTROL_CHANNEL,
   rotateEpoch,
+  waitForRotationFallback,
   recoverEpoch,
   quotaMessage,
   type CacheControlMessage,
@@ -66,6 +67,7 @@ export type WorkerConnectionDeps = OwnershipDeps & {
   workerTimeoutMs?: number;
   quiesceTimeoutMs?: number;
   copyTimeoutMs?: number;
+  fallbackTimeoutMs?: number;
   warmSpare?: boolean;
   panel?: boolean;
   prepareReset?(
@@ -158,7 +160,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
     epochChannels = undefined;
     if (epoch) deps.onStopServing?.(reason, epoch);
   }
-
   function dispatch(event: ConnectionEvent) {
     const previous = state;
     state = transitionConnection(state, event);
@@ -204,6 +205,14 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       deps.onPurgeStart?.(event.request);
       deps.onAccountClear?.(event.request.kind === "reset");
     }
+    if (
+      previous.kind === "ownerRead" &&
+      previous.releasedToken &&
+      event.type === "signedOut" &&
+      next.kind === "signedOut" &&
+      !previous.clearPending
+    )
+      deps.onAccountClear?.(false);
     if (event.type === "cacheCleared") deps.onAccountClear?.(true);
     if (
       event.type === "epochChanged" &&
@@ -242,7 +251,7 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
     if (sameWork) return;
     switch (next.kind) {
       case "ownerRead":
-        startOwnerRead();
+        startOwnerRead(next);
         break;
       case "workerOpening":
         startOpening(next.epoch);
@@ -262,7 +271,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
         break;
     }
   }
-
   const failure = (error: unknown, attachment?: AttachedAccount) => {
     const reason =
       error instanceof OwnershipError ? error.reason : "idbUnavailable";
@@ -273,13 +281,28 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       dispatch({ type: "tokenChanged", source: "sibling" });
     else dispatch({ type: "memory", reason, attachment });
   };
-
-  function startOwnerRead() {
+  function startOwnerRead(
+    next: Extract<ConnectionState, { kind: "ownerRead" }>,
+  ) {
     const attempt = new AbortController();
     work = attempt;
+    if (next.waitingFor) {
+      const published = peekEpoch(epochStore);
+      if (published)
+        dispatch({ type: "epochChanged", epoch: published, schemaVersion });
+      if (!attempt.signal.aborted)
+        void waitForRotationFallback(
+          attempt.signal,
+          deps.fallbackTimeoutMs,
+        ).catch((error) => {
+          if (!attempt.signal.aborted) failure(error);
+        });
+      return;
+    }
     let attachment: AttachedAccount | undefined;
     const boot = operations
       .resolveEpoch(attempt.signal, {
+        publishRestarts: next.publishRestarts,
         recover: (owner, stored, signal) =>
           recoverEpoch(
             rotationDeps,
@@ -314,7 +337,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       if (pendingBoot === boot) pendingBoot = undefined;
     });
   }
-
   function openChannels(epoch: CacheEpoch, receive: (data: unknown) => void) {
     if (!channelTransport) throw new OwnershipError("opfs");
     const base = epochChannelName(epoch);
@@ -332,7 +354,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       throw error;
     }
   }
-
   function ready(epoch: CacheEpoch, role: "owner" | "peer", workerId: string) {
     dispatch({ type: "ready", epoch, role, workerId });
     if (state.kind !== "ready" || state.workerId !== workerId) return;
@@ -344,7 +365,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       } satisfies CacheControlMessage);
     rpc.notifyReadyWaiters();
   }
-
   function unhealthy(epoch: CacheEpoch) {
     if (!sameEpoch(connectionEpoch(state), epoch)) return;
     const stored = peekEpoch(epochStore);
@@ -355,12 +375,10 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       schemaNewer: Boolean(stored && stored.schemaVersion > schemaVersion),
     });
   }
-
   function quota(epoch: CacheEpoch, broadcast: boolean) {
     dispatch({ type: "opfsQuota", epochId: epochId(epoch) });
     if (broadcast) control?.post(quotaMessage(epoch, clientId));
   }
-
   function workerEvent(
     data: unknown,
     epoch: CacheEpoch,
@@ -415,7 +433,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       unhealthy(epoch);
     }
   }
-
   function startOpening(epoch: CacheEpoch) {
     const attempt = new AbortController();
     work = attempt;
@@ -462,7 +479,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       },
     });
   }
-
   function waitForQuiesce() {
     if (!locks) return;
     const attempt = new AbortController();
@@ -479,7 +495,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       },
     );
   }
-
   const rotationDeps = {
     ...deps,
     quiesce(source: CacheEpoch) {
@@ -515,19 +530,9 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       );
     },
   };
-
   function startRotation(source: CacheEpoch) {
     const attempt = new AbortController();
     work = attempt;
-    const fallback = async () => {
-      dispatch({ type: "rotationPhase", phase: "fallback" });
-      await within(
-        attempt.signal,
-        workerTimeoutMs,
-        new OwnershipError("opfs"),
-        () => new Promise<never>(() => {}),
-      );
-    };
     void rotateEpoch(rotationDeps, operations, source, attempt.signal, {
       canPrepareEmpty: deps.canPrepareEmpty,
       onLock: () => dispatch({ type: "rotationPhase", phase: "quiesce" }),
@@ -538,7 +543,7 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       },
     })
       .then(async (result) => {
-        if (!result) return fallback();
+        if (!result) return dispatch({ type: "awaitRotation", epoch: source });
         if (attempt.signal.aborted) {
           result.worker.terminate();
           result.lease.release();
@@ -566,7 +571,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
         else failure(error);
       });
   }
-
   function startPurge(request: PurgeRequest) {
     const attempt = new AbortController();
     work = attempt;
@@ -585,7 +589,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       },
     }).then(() => finish(), finish);
   }
-
   function finishPurge(
     request: PurgeRequest,
     committed: number | undefined,
@@ -611,7 +614,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       ...purgeExit(token, state.waiting, error),
     });
   }
-
   function watchLease(lease: LockLease, epoch: CacheEpoch) {
     void lease.lost.then(() => {
       if (activeLease !== lease) return;
@@ -619,7 +621,6 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       if (activeLease === lease) dispatch({ type: "lockLost" });
     });
   }
-
   function drainEpoch(
     epoch: CacheEpoch,
     role: "owner" | "peer",
@@ -633,25 +634,22 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
       done: () => dispatch({ type: "drainDone" }),
     });
   }
-
   function unbind() {
     control?.close();
     control = undefined;
     for (const unsubscribe of unlisten) unsubscribe();
     unlisten = [];
   }
-
   function requestPurge(request: PurgeRequest) {
     if (state.kind === "warmSpare" || state.kind === "closed") return;
     const { state: token } = auth.read();
     dispatch({
       type: "purge",
-      request,
+      request: bindResetPublishPolicy(request, state),
       token:
         token === "unreadable" || token === "unparsable" ? token : "readable",
     });
   }
-
   function listen() {
     try {
       control = channelTransport?.open(CACHE_CONTROL_CHANNEL, (data) =>
@@ -681,17 +679,19 @@ export function createWorkerConnection(deps: WorkerConnectionDeps) {
         const principal = change ? change.next : auth.read().principal;
         requestPurge({ kind: principal ? "switch" : "signOut", principal });
       } else {
-        dispatch({ type, source, change });
+        dispatch({
+          type,
+          source,
+          change,
+        });
       }
     });
     unlisten = [store, token].filter(
       (unsubscribe) => unsubscribe !== undefined,
     );
   }
-
   const isDraining = (epoch: CacheEpoch) =>
     state.kind === "draining" && sameEpoch(state.epoch, epoch);
-
   if (!deps.warmSpare) listen();
 
   return {

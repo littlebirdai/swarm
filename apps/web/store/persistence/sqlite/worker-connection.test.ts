@@ -675,7 +675,7 @@ test.each([true, false])(
   async (host) => {
     const client = h.join("client", {
       canPrepareEmpty: () => host,
-      workerTimeoutMs: 40,
+      fallbackTimeoutMs: 40,
     });
     const active = await client.ensureActiveEpoch();
     if (!active) throw new Error("Epoch missing");

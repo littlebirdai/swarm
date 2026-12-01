@@ -3,6 +3,7 @@ import type { LockAdapter } from "./protocol";
 export const CACHE_OWNER_LOCK = "codecast-cache-owner";
 export const OWNER_READ_TIMEOUT_MS = 2500;
 export const QUIESCE_TIMEOUT_MS = 2500;
+export const FALLBACK_TIMEOUT_MS = 2500;
 export const COPY_TIMEOUT_MS = 5000;
 
 export type LockLease = {

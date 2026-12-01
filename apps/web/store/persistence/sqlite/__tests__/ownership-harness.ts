@@ -84,9 +84,11 @@ export function ownershipHarness() {
     beforeDecision: undefined as
       | ((signal: AbortSignal) => Promise<void>)
       | undefined,
+    beforeList: undefined as (() => Promise<void>) | undefined,
     beforeCopy: undefined as (() => Promise<void>) | undefined,
     failWrite: false,
     failRead: false,
+    snapshot: undefined as (() => string | null) | undefined,
     resolve: undefined as (() => Promise<string | null>) | undefined,
   };
 
@@ -205,7 +207,7 @@ export function ownershipHarness() {
   const auth: CacheAuth = {
     read: () => token,
     resolve: async () => (hooks.resolve ? hooks.resolve() : token.principal),
-    snapshot: () => token.principal,
+    snapshot: () => (hooks.snapshot ? hooks.snapshot() : token.principal),
     check() {},
     epoch: () => tokenEpoch,
     subscribe(listener) {
@@ -227,6 +229,7 @@ export function ownershipHarness() {
       spawnWorker,
       directories: {
         async list() {
+          await hooks.beforeList?.();
           return [...files.keys()].map((key) => `codecast-sqlite-${key}`);
         },
         async remove(target) {
@@ -286,6 +289,7 @@ export function ownershipHarness() {
     workerEvents,
     mutations,
     files,
+    locks,
     owned: () => owner,
     published: () => stored,
     seed(nextOwner: OwnerRecord | null, nextEpoch: CacheEpoch | null) {

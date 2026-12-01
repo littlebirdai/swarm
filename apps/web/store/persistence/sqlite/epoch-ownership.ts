@@ -62,8 +62,9 @@ export type MemoryReason =
 export class OwnershipError extends Error {
   constructor(
     readonly reason: MemoryReason | "tokenHold" | "changed" | "restart",
+    options?: ErrorOptions,
   ) {
-    super(reason);
+    super(reason, options);
   }
 }
 

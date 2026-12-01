@@ -135,7 +135,7 @@ const cases: [keyof typeof states, ConnectionEvent, ConnectionState["kind"]][] =
     ["draining", { type: "drainDone" }, "cold"],
     ["rotating", { type: "rotationPhase", phase: "quiesce" }, "rotating"],
     ["rotating", { type: "rotationPhase", phase: "copy" }, "rotating"],
-    ["rotating", { type: "rotationPhase", phase: "fallback" }, "rotating"],
+    ["rotating", { type: "awaitRotation", epoch: file }, "ownerRead"],
     [
       "copying",
       { type: "ready", epoch: epoch(2), role: "owner", workerId: "W" },

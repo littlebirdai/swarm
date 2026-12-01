@@ -14,11 +14,17 @@ import {
 export type PurgeRequest = {
   kind: "reset" | "signOut" | "switch";
   principal: string | null;
+  skipPublish?: MemoryReason;
 };
 type Stage =
   | { kind: "warmSpare" | "cold" | "signedOut" | "closed" }
   | { kind: "tokenHold"; waiting?: PurgeRequest }
-  | { kind: "ownerRead" }
+  | {
+      kind: "ownerRead";
+      waitingFor?: CacheEpoch;
+      publishRestarts?: number;
+      releasedToken?: true;
+    }
   | { kind: "workerOpening"; epoch: CacheEpoch }
   | {
       kind: "ready";
@@ -36,7 +42,7 @@ type Stage =
   | {
       kind: "rotating";
       epoch: CacheEpoch;
-      phase: "lock" | "quiesce" | "copy" | "fallback";
+      phase: "lock" | "quiesce" | "copy";
     }
   | { kind: "quiesced"; epoch: CacheEpoch }
   | { kind: "memoryOnly"; reason: MemoryReason }
@@ -85,7 +91,8 @@ export type ConnectionEvent =
     }
   | { type: "healthy"; epoch: CacheEpoch }
   | { type: "quiesce"; epoch: CacheEpoch }
-  | { type: "rotationPhase"; phase: "quiesce" | "copy" | "fallback" }
+  | { type: "rotationPhase"; phase: "quiesce" | "copy" }
+  | { type: "awaitRotation"; epoch: CacheEpoch }
   | { type: "copyFail" }
   | { type: "drain"; exit: "cold" | "closed" | "ownerRead" }
   | { type: "drainDone" | "lockLost" }
@@ -99,6 +106,7 @@ export type ConnectionEvent =
       type: "purgeFinished";
       result: "reboot" | "hold";
       retry: boolean;
+      publishRestart?: boolean;
       reason?: MemoryReason;
     };
 
@@ -109,6 +117,19 @@ export function permitsPurge(
   return (
     token === "readable" || (token === "unreadable" && request.kind !== "reset")
   );
+}
+
+export function bindResetPublishPolicy(
+  request: PurgeRequest,
+  state: ConnectionState,
+): PurgeRequest {
+  if (request.kind !== "reset" || state.kind !== "memoryOnly") return request;
+  const { reason } = state;
+  return reason === "opfs" ||
+    reason === "epochStore" ||
+    reason === "schemaNewer"
+    ? { ...request, skipPublish: reason }
+    : request;
 }
 
 export function initialConnectionState(warmSpare: boolean): ConnectionState {
@@ -172,7 +193,7 @@ export function transitionConnection(
       if (state.kind !== "tokenHold") return state;
       return state.waiting
         ? move({ kind: "purging", request: state.waiting, phase: "queued" })
-        : move({ kind: "ownerRead" });
+        : move({ kind: "ownerRead", releasedToken: true });
     case "tokenChanged": {
       if (
         state.kind === "cold" &&
@@ -186,7 +207,14 @@ export function transitionConnection(
       return move({ kind: "ownerRead" }, state.attachedAccount, 0, clear);
     }
     case "signedOut":
-      return state.kind === "ownerRead" ? move({ kind: "signedOut" }) : state;
+      return state.kind === "ownerRead"
+        ? move(
+            { kind: "signedOut" },
+            state.attachedAccount,
+            0,
+            state.releasedToken || state.clearPending,
+          )
+        : state;
     case "readOwner": {
       if (state.kind !== "ownerRead") return state;
       const change = attachmentChange(state.attachedAccount, event.epoch);
@@ -245,6 +273,10 @@ export function transitionConnection(
         ? move({ kind: "ownerRead" })
         : state;
     case "epochChanged": {
+      if (state.kind === "ownerRead" && state.waitingFor)
+        return compareEpochOrder(event.epoch, state.waitingFor) > 0
+          ? move({ kind: "ownerRead" })
+          : state;
       if (
         state.kind === "purging" ||
         state.kind === "tokenHold" ||
@@ -338,6 +370,10 @@ export function transitionConnection(
         (state.kind === "rotating" && state.phase === "lock")
         ? move({ kind: "quiesced", epoch: event.epoch })
         : state;
+    case "awaitRotation":
+      return state.kind === "rotating" && sameEpoch(state.epoch, event.epoch)
+        ? move({ kind: "ownerRead", waitingFor: event.epoch })
+        : state;
     case "rotationPhase":
       return state.kind === "rotating"
         ? move({ ...state, phase: event.phase })
@@ -392,7 +428,10 @@ export function transitionConnection(
         ? move({ kind: "purging", request: waiting, phase: "queued" })
         : event.reason
           ? move({ kind: "memoryOnly", reason: event.reason })
-          : move({ kind: "ownerRead" });
+          : move({
+              kind: "ownerRead",
+              publishRestarts: event.publishRestart ? 1 : undefined,
+            });
     }
   }
 }

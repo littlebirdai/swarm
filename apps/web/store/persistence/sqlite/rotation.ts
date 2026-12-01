@@ -1,6 +1,7 @@
 import {
   acquireCacheLock,
   COPY_TIMEOUT_MS,
+  FALLBACK_TIMEOUT_MS,
   QUIESCE_TIMEOUT_MS,
   within,
   type LockLease,
@@ -164,6 +165,18 @@ export type CacheControlMessage =
       principal: string;
       from: string;
     };
+
+export function waitForRotationFallback(
+  signal: AbortSignal,
+  timeoutMs = FALLBACK_TIMEOUT_MS,
+) {
+  return within(
+    signal,
+    timeoutMs,
+    new OwnershipError("opfs"),
+    () => new Promise<never>(() => {}),
+  );
+}
 
 export const CACHE_CONTROL_CHANNEL = "codecast-cache-control:v1";
 

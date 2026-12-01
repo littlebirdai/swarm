@@ -14,7 +14,7 @@ import type { CacheEpoch, ResetPreparation } from "./protocol";
 import { prepareRotation, type RotationDeps } from "./rotation";
 import { WorkerRpcError } from "./rpc-channel";
 
-export function runPurge(
+export async function runPurge(
   deps: RotationDeps,
   operations: ReturnType<typeof createOwnershipOperations>,
   request: PurgeRequest,
@@ -30,6 +30,10 @@ export function runPurge(
   },
 ) {
   const { auth, epochStore, schemaVersion, locks, directories, now } = deps;
+  const preparation =
+    request.kind === "reset"
+      ? await hooks.prepareReset?.(request, signal)
+      : undefined;
   return operations.underLock(signal, async (attempt) => {
     hooks.onLocked();
     let stored: CacheEpoch | null = null;
@@ -41,21 +45,18 @@ export function runPurge(
     }
     const owner = await operations.commitPurge(request, attempt, stored);
     hooks.onCommitted(owner.accountEpoch);
+    if (request.skipPublish) throw new OwnershipError(request.skipPublish);
     if (readError) throw readError;
     if (!locks || !directories || !hooks.canUseOpfs)
       throw new OwnershipError("opfs");
-    const reset =
-      request.kind === "reset" && hooks.prepareReset
-        ? await hooks.prepareReset(request, attempt)
-        : undefined;
     if (
-      reset &&
+      preparation &&
       stored?.principal === request.principal &&
       stored?.schemaVersion === schemaVersion
     ) {
       try {
         await prepareRotation(deps, operations, stored, owner, attempt, {
-          reset,
+          reset: preparation,
         });
         return;
       } catch (error) {
@@ -67,9 +68,9 @@ export function runPurge(
           throw error;
       }
     }
-    if (reset?.capture.length) {
+    if (preparation?.capture.length) {
       await prepareRotation(deps, operations, null, owner, attempt, {
-        reset,
+        reset: preparation,
         empty: true,
         recovery: { stored },
       });
@@ -119,5 +120,7 @@ export function purgeExit(
     result: hold ? ("hold" as const) : ("reboot" as const),
     retry,
     reason,
+    publishRestart:
+      error instanceof OwnershipError && error.reason === "restart",
   };
 }
