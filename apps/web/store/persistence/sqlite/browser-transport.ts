@@ -138,8 +138,8 @@ export function bindCacheLifecycle(
   connection: WorkerConnection,
   auth: CacheAuth,
 ) {
-  const listeners = new AbortController();
-  const { signal } = listeners;
+  const target = window;
+  const page = typeof document === "undefined" ? null : document;
   let detaching: Promise<void> | undefined;
   const hide = () => {
     detaching = connection.pagehide();
@@ -148,19 +148,22 @@ export function bindCacheLifecycle(
     if (detaching) void detaching.then(() => connection.resume());
     else connection.resume();
   };
-  window.addEventListener("pagehide", hide, { signal });
-  window.addEventListener("pageshow", resume, { signal });
-  window.addEventListener("focus", auth.check, { signal });
-  if (typeof document === "undefined") return () => listeners.abort();
-  document.addEventListener("freeze", hide, { signal });
-  document.addEventListener("resume", resume, { signal });
-  document.addEventListener(
-    "visibilitychange",
-    () => {
-      auth.check();
-      if (document.visibilityState === "hidden") connection.visibilityHidden();
-    },
-    { signal },
-  );
-  return () => listeners.abort();
+  const visibility = () => {
+    auth.check();
+    if (page?.visibilityState === "hidden") connection.visibilityHidden();
+  };
+  target.addEventListener("pagehide", hide);
+  target.addEventListener("pageshow", resume);
+  target.addEventListener("focus", auth.check);
+  page?.addEventListener("freeze", hide);
+  page?.addEventListener("resume", resume);
+  page?.addEventListener("visibilitychange", visibility);
+  return () => {
+    target.removeEventListener("pagehide", hide);
+    target.removeEventListener("pageshow", resume);
+    target.removeEventListener("focus", auth.check);
+    page?.removeEventListener("freeze", hide);
+    page?.removeEventListener("resume", resume);
+    page?.removeEventListener("visibilitychange", visibility);
+  };
 }
