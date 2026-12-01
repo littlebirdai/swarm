@@ -642,7 +642,6 @@ export function resolveLiterals(
       const kind = kindOf(path);
       if (kind === null && FILE_NAME.test(literal) && reads.bases.has(base)) {
         files.add(path);
-        matched.add(base);
         continue;
       }
       if (kind === "file" && /[./]/.test(literal)) files.add(path);

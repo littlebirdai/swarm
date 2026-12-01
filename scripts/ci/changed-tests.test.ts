@@ -219,4 +219,50 @@ describe("test-changed command line", () => {
       "No test file reads or imports the changed files.",
     );
   }, 30_000);
+
+  test("selects directory imports when index.ts is deleted from a non-empty folder", () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "changed-tests-idx-")));
+    try {
+      mkdirSync(join(dir, "src/pkg"), { recursive: true });
+      writeFileSync(join(dir, "package.json"), "{}");
+      writeFileSync(join(dir, "src/pkg/index.ts"), "export const value = 1;\n");
+      writeFileSync(
+        join(dir, "src/pkg/sibling.ts"),
+        "export const other = 2;\n",
+      );
+      const testFile = join(dir, "src/uses-dir.test.ts");
+      writeFileSync(
+        testFile,
+        'import { value } from "./pkg";\nconsole.log(value);\n',
+      );
+      unlinkSync(join(dir, "src/pkg/index.ts"));
+      const selected = new TestGraph([testFile], dir)
+        .select(["src/pkg/index.ts"])
+        .map((entry) => entry.test);
+      expect(selected).toContain("src/uses-dir.test.ts");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("keeps partial directory fallbacks when unrelated dotted literals appear", () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "changed-tests-dir-")));
+    try {
+      mkdirSync(join(dir, "assets"), { recursive: true });
+      mkdirSync(join(dir, "src"), { recursive: true });
+      writeFileSync(join(dir, "package.json"), "{}");
+      writeFileSync(join(dir, "assets/font.ttf"), "font");
+      const testFile = join(dir, "src/font.test.ts");
+      writeFileSync(
+        testFile,
+        'import { readFileSync } from "node:fs";\nimport { join } from "node:path";\nconst tracking = "-0.02em";\nconst dir = join(import.meta.dir, "..", "assets");\nfunction load(name: string) { return readFileSync(join(dir, name), "utf8"); }\nconsole.log(tracking, load);\n',
+      );
+      const selected = new TestGraph([testFile], dir)
+        .select(["assets/font.ttf"])
+        .map((entry) => entry.test);
+      expect(selected).toContain("src/font.test.ts");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

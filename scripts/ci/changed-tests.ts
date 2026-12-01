@@ -129,7 +129,8 @@ export class TestGraph {
         continue;
       }
       const path = importedPath(spec, file);
-      if (path && !existsSync(path)) node.deps.push(missingKey(path));
+      if (path && (!existsSync(path) || statSync(path).isDirectory()))
+        node.deps.push(missingKey(path));
       else if (target) node.deps.push(target);
     }
     return node;

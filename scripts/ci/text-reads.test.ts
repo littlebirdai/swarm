@@ -128,7 +128,7 @@ describe("pathReads", () => {
       ].join("\n"),
     );
     expect(rel(reads.files)).toEqual(["src/deleted.ts"]);
-    expect(reads.dirs).toEqual([]);
+    expect(rel(reads.dirs)).toEqual([""]);
   });
 
   test("a local function named resolve is not a path builder", () => {
