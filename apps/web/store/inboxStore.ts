@@ -6949,6 +6949,8 @@ export interface InboxStoreState
   releaseFollowerScopeRows: (keys: readonly string[]) => void;
   beginOpenScopeProbe: (collection: string, id: string) => void;
   closeRemovedScopeRow: (key: string) => void;
+  demoteScopeReplica: (solo: boolean) => void;
+  _demoteScopeReplica: (solo: boolean) => void;
   adoptScopeReplica: (disk: ScopeReplicaDisk) => void;
   _adoptScopeReplica: (disk: ScopeReplicaDisk) => void;
   applyReplicatedScopeCursors: (
@@ -8829,6 +8831,15 @@ function applyCargoIn(
 // Forget one team's feed cache: the rows, the paging state, and the covered
 // watermark the absence catch-up stands on, so the next view refills from the
 // server as a cold cache would.
+function clearSyncMetaInDraft(
+  draft: { syncMeta: Record<string, any> },
+  key: string,
+) {
+  if (key.startsWith("synclog:"))
+    throw new Error("Scope cursors use standalone records");
+  delete draft.syncMeta[key];
+}
+
 function dropTeamFeedCacheIn(
   draft: {
     feedConversations: Record<string, any[]>;
@@ -8842,7 +8853,7 @@ function dropTeamFeedCacheIn(
     delete draft.feedConversations[key];
     delete draft.feedHasMore[key];
     delete draft.feedCursors[key];
-    delete draft.syncMeta[feedCoverMetaKey(key)];
+    clearSyncMetaInDraft(draft, feedCoverMetaKey(key));
   }
 }
 
@@ -11525,9 +11536,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
   // cursor resets: scope revocation and retention resync. A scope cursor's
   // page-session stamp goes with it: the floors must wait for the restamp.
   clearSyncMeta: sync(function (this: Draft, key: string) {
-    if (key.startsWith("synclog:"))
-      throw new Error("Scope cursors use standalone records");
-    delete this.syncMeta[key];
+    clearSyncMetaInDraft(this, key);
   }),
 
   applyCargoFields: sync(function (
@@ -14261,10 +14270,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
   liveLoading: {},
   syncLogLag: {},
   syncLogApplyStats: { direct: 0, refetch: 0 },
-  syncLogScopeStamps: {},
-  stampSyncLogScope: sync(function (this: Draft, scopeKey: string) {
-    this.syncLogScopeStamps[scopeKey] ??= Date.now();
-  }),
   syncLogFloorEpoch: 0,
   crawlResets: {},
   mentionIndex: { tasks: {}, docs: {}, plans: {} },

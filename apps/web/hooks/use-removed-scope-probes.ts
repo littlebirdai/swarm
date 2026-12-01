@@ -153,6 +153,7 @@ export function useRemovedScopeProbes() {
       scan(state);
     };
     globalThis.document?.addEventListener?.("visibilitychange", wake);
+    globalThis.window?.addEventListener?.("online", wake);
     scan(useInboxStore.getState());
     const unsubscribe = useInboxStore.subscribe((state, previous) => {
       if (
@@ -169,6 +170,7 @@ export function useRemovedScopeProbes() {
     return () => {
       unsubscribe();
       globalThis.document?.removeEventListener?.("visibilitychange", wake);
+      globalThis.window?.removeEventListener?.("online", wake);
       for (const { timer } of retry.values()) clearTimeout(timer);
       root.abort();
     };

@@ -1,11 +1,11 @@
-import type { OutboxEntry } from "@platform/engine";
+import { outboxRowKeys, type OutboxEntry } from "@platform/engine";
+import { outboxActionRowKeys } from "./outbox-action-rows";
 
 type SharedOutboxUpdate =
   | { type: "outboxEnqueued"; id: string; rowKeys: string[] }
   | { type: "outboxRetired"; id: string };
 
 type SharedOutboxWatcher = {
-  keyOf: (entry: OutboxEntry) => string[];
   track: (id: string, keys: readonly string[]) => void;
   untrack: (id: string) => void;
 };
@@ -57,21 +57,31 @@ export function watchSharedOutbox(
   };
 }
 
+function postOutboxUpdate(principal: string, update: SharedOutboxUpdate) {
+  if (typeof BroadcastChannel === "undefined" || typeof window === "undefined")
+    return;
+  try {
+    const channel = new BroadcastChannel(`codecast-outbox-v1:${principal}`);
+    try {
+      channel.postMessage(update);
+    } finally {
+      channel.close();
+    }
+  } catch {}
+}
+
 export function broadcastOutboxPut(principal: string, entry: OutboxEntry) {
-  if (active?.principal !== principal) return;
-  active.channel.postMessage({
+  postOutboxUpdate(principal, {
     type: "outboxEnqueued",
     id: entry.id,
-    rowKeys: active.watcher.keyOf(entry),
-  } satisfies SharedOutboxUpdate);
+    rowKeys: [
+      ...new Set([...outboxRowKeys(entry), ...outboxActionRowKeys(entry)]),
+    ],
+  });
 }
 
 export function broadcastOutboxRetire(principal: string, id: string) {
-  if (active?.principal !== principal) return;
-  active.channel.postMessage({
-    type: "outboxRetired",
-    id,
-  } satisfies SharedOutboxUpdate);
+  postOutboxUpdate(principal, { type: "outboxRetired", id });
 }
 
 export function sharedOutboxWindowSlots() {

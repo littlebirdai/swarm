@@ -1,5 +1,4 @@
 import { useServerAuthenticated } from "./useServerAuthSettled";
-import { watchSharedOutbox } from "../store/persistence/shared-outbox";
 import type { PlatformStoreInternals } from "@platform/engine";
 import { loadOutboxStrict } from "../store/idb-cache";
 import { useCallback, useMemo, useRef } from "react";
@@ -112,7 +111,7 @@ function revocationsDigest(
 
 const projectsSig = makeCollectionSig<any>(
   (p) =>
-    `${p._id ?? ""}|${p.short_id ?? ""}|${p.user_id ?? ""}|${p.owner_role_id ?? ""}|${p.workspace ?? ""}|${p.team_id ?? ""}|${p.starred ? 1 : 0}|${p.is_favorite ? 1 : 0}`,
+    `${p._id ?? ""}|${p.short_id ?? ""}|${p.user_id ?? ""}|${p.owner_role_id ?? ""}|${p.workspace ?? ""}|${p.starred ? 1 : 0}|${p.is_favorite ? 1 : 0}`,
 );
 const rolesSig = makeCollectionSig<any>(
   (r) =>
@@ -348,20 +347,6 @@ export function useScopeSubscriptions(opts?: {
       hydrated && principal ? startScopeProtection(!isSyncHost) : undefined,
     [hydrated, principal, isSyncHost],
   );
-  useWatchEffect(() => {
-    if (!hydrated || !principal) return;
-    const store = useInboxStore.getState() as ReturnType<
-      typeof useInboxStore.getState
-    > &
-      PlatformStoreInternals;
-    const { _scopeOutboxKeys, _trackOutboxEntry, _untrackOutboxEntry } = store;
-    if (!_scopeOutboxKeys || !_trackOutboxEntry || !_untrackOutboxEntry) return;
-    return watchSharedOutbox(String(principal), {
-      keyOf: _scopeOutboxKeys,
-      track: _trackOutboxEntry,
-      untrack: _untrackOutboxEntry,
-    });
-  }, [hydrated, principal]);
 
   useWatchEffect(() => {
     if (!active) return;
@@ -482,7 +467,10 @@ export function buildCatchUpRunner(
 }
 
 export function useScopedSyncChangeFeed<
-  R extends ((scopes?: readonly string[]) => void) & { cancel: () => void },
+  R extends ((scopes?: readonly string[]) => void) & {
+    cancel: () => void;
+    wakeEdge?: () => void;
+  },
 >(
   makeRunner: (convex: any) => R,
   onResetReplay: (convex: any) => void,
@@ -525,12 +513,16 @@ export function useScopedSyncChangeFeed<
     const id = setInterval(runAll, ticks.tickMs);
     const doc = typeof document !== "undefined" ? document : undefined;
     const win = typeof window !== "undefined" ? window : undefined;
+    const onEdge = () => {
+      run.wakeEdge?.();
+      runAll();
+    };
     const onVisible = () => {
-      if (doc?.visibilityState === "visible") runAll();
+      if (doc?.visibilityState === "visible") onEdge();
     };
     doc?.addEventListener?.("visibilitychange", onVisible);
     win?.addEventListener?.("focus", runAll);
-    win?.addEventListener?.("online", runAll);
+    win?.addEventListener?.("online", onEdge);
     const offWake = onSyncWake(runAll);
     const offAccount = useInboxStore.subscribe((next, previous) => {
       if (next.currentUser?._id === previous.currentUser?._id) return;
@@ -550,7 +542,7 @@ export function useScopedSyncChangeFeed<
       offWake();
       doc?.removeEventListener?.("visibilitychange", onVisible);
       win?.removeEventListener?.("focus", runAll);
-      win?.removeEventListener?.("online", runAll);
+      win?.removeEventListener?.("online", onEdge);
     };
   }, [convex, hydrated, isSyncHost, onResetReplay, queue, run, ticks.tickMs]);
 }

@@ -95,9 +95,6 @@ let running: {
   status: () => SyncReplicationStatus;
 } | null = null;
 
-/** Stop this window's replication now, whatever role it held: channel closed,
- *  lock released, write-through restored. The account boundary calls this
- *  synchronously so no further message is sent or accepted for the old account. */
 export function stopSyncReplication(opts?: { accountReset?: boolean }): void {
   running?.stop(opts);
 }
@@ -343,6 +340,7 @@ export function replicationFollowerFor(
   onSynced: (synced: boolean) => void,
   details?: ReturnType<typeof createDetailInvalidationTransport>,
   keys: readonly string[] = REPLICATED_STORE_KEYS,
+  beforeSnapshot?: () => void,
 ): ReplicationFollower {
   const scope = keys === REPLICATED_STORE_KEYS ? undefined : new Set(keys);
   return createReplicationFollower({
@@ -363,6 +361,7 @@ export function replicationFollowerFor(
       applyUpdatesToStore(updates, { recoverDetails: hostCommit && !!details });
     },
     onPosition: details?.onPosition,
+    beforeSnapshot,
     onSnapshot: details?.onSnapshot,
     onOwnEcho: forgetSeenBeforeOwnEcho,
     onSynced,
@@ -584,8 +583,6 @@ export function startSyncReplication(opts: {
       running = local;
       return local.stop;
     }
-    // No transport (React Native, SSR, ancient browser) or no account: stay
-    // host, changed nothing. Share pages and tests land here too.
     return () => {};
   }
   const account = detailReadPosition();
@@ -641,13 +638,12 @@ export function startSyncReplication(opts: {
       collectCompleteDocCrawlAbsences,
     );
 
+  let soloActive = false;
   const armSoloFallback = () => {
     if (soloTimer) clearTimeout(soloTimer);
     soloTimer = setTimeout(() => {
       if (!stopped && !elected && !follower?.synced()) {
-        // No living host answered — behave as our own (feeders on, own
-        // write-through, no mut tee). The follower runtime stays up: a later
-        // snapshot demotes us again.
+        soloActive = true;
         takeHostRole({
           installWriter: () => {
             setActionTee(null);
@@ -680,7 +676,6 @@ export function startSyncReplication(opts: {
           if (soloTimer) clearTimeout(soloTimer);
           setRole("follower");
           setDeferredSharedCacheSource("replica");
-          // The host persists the shared slice; nothing skipped is owed.
           persistence.discardSkipped();
           (useInboxStore.getState() as any)._setIDBWrite(
             persistence.followerWrite,
@@ -697,6 +692,12 @@ export function startSyncReplication(opts: {
       },
       details,
       keys,
+      () => {
+        if (!soloActive) return;
+        soloActive = false;
+        setRole("follower");
+        useInboxStore.getState().demoteScopeReplica(true);
+      },
     );
     armSoloFallback();
   };
@@ -704,7 +705,7 @@ export function startSyncReplication(opts: {
   const becomeElectedHost = () => {
     if (stopped || !lock.held()) return;
     if (soloTimer) clearTimeout(soloTimer);
-    promoteScopeReplica({
+    void promoteScopeReplica({
       principal: opts.principalId,
       current: () => !stopped && lock.held(),
       finish: finishPromotion,
@@ -713,8 +714,9 @@ export function startSyncReplication(opts: {
       },
     });
   };
-
-  const finishPromotion = () => {
+  const finishPromotion = (
+    previousDocs: ReturnType<typeof useInboxStore.getState>["docs"],
+  ) => {
     if (stopped || !lock.held()) return;
     elected = true;
     if (useInboxStore.getState().syncRole === "host") sqliteInvalidateCursor();
@@ -751,7 +753,8 @@ export function startSyncReplication(opts: {
       useDiskCache: () => setDeferredSharedCacheSource("disk"),
     });
     retention.soon();
-    if (details) stopArchivedDocs = watchArchivedDocs(details.report);
+    if (details)
+      stopArchivedDocs = watchArchivedDocs(details.report, previousDocs);
   };
 
   const retention = startTimedDocRetention(
@@ -795,7 +798,6 @@ export function startSyncReplication(opts: {
     } else takeHostRole(leave);
     running = null;
   };
-
   running = {
     stop,
     status: () => ({
@@ -807,8 +809,7 @@ export function startSyncReplication(opts: {
       selfId,
     }),
   };
-  if (typeof window !== "undefined") {
-    (window as any).__syncReplication = running.status;
-  }
+  if (typeof window !== "undefined")
+    Reflect.set(window, "__syncReplication", running.status);
   return stop;
 }

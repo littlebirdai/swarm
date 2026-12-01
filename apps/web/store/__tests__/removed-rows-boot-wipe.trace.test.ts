@@ -40,8 +40,10 @@ beforeEach(async () => {
 
 describe("the boot write of a per-window key (the rule of interest-scope sync 7)", () => {
   test("deleteAllowed protects rows belonging to another window", () => {
-    expect(deleteAllowed(KEY, siblingId, {})).toBe(false);
-    expect(deleteAllowed(KEY, ownId, {})).toBe(true);
+    expect(deleteAllowed(KEY, siblingId, {}, removedRowsWindowId())).toBe(
+      false,
+    );
+    expect(deleteAllowed(KEY, ownId, {}, removedRowsWindowId())).toBe(true);
   });
 
   test("on Dexie, the boot path preserves the sibling tab's live row", async () => {
@@ -89,19 +91,19 @@ describe("the boot write of a per-window key (the rule of interest-scope sync 7)
         { ...withBoth, ...owner, pending: {} },
       );
       store.flushPersistence();
-      const loaded = (await store.loadCache([KEY])) as Record<string, object>;
-      expect(Object.keys(loaded[KEY]).sort()).toEqual(
-        [ownId, siblingId].sort(),
-      );
-
-      store.writePatches(bootReplace(), {
-        [KEY]: ownOnly,
-        ...owner,
-        pending: {},
+      store.flushBatch({
+        patches: bootReplace(),
+        state: { [KEY]: ownOnly, ...owner, pending: {} },
+        removedRowsWindow: removedRowsWindowId(),
       });
-      store.flushPersistence();
-      const after = (await store.loadCache([KEY])) as Record<string, object>;
-      expect(Object.keys(after[KEY]).sort()).toEqual([ownId, siblingId].sort());
+      const own = await store.loadCache([KEY], {
+        removedRowsWindow: removedRowsWindowId(),
+      });
+      const sibling = await store.loadCache([KEY], {
+        removedRowsWindow: "w-sib",
+      });
+      expect(Object.keys(own?.[KEY] ?? {})).toEqual([ownId]);
+      expect(Object.keys(sibling?.[KEY] ?? {})).toEqual([siblingId]);
     } finally {
       sqldb.close();
     }

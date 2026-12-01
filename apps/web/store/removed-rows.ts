@@ -1,4 +1,4 @@
-import { findEntityRow } from "./scope-subscription-candidates";
+import { activeTabPaths, findEntityRow } from "./scope-subscription-candidates";
 import type { ScopeRow } from "./scope-replay-rows";
 
 export type RemovedRow = {
@@ -118,13 +118,18 @@ export function writeRefusal(
   return null;
 }
 
-export function openScopeRows(state: {
-  scopeViewTargets: Record<string, readonly { kind: string; id: string }[]>;
-  tasks?: Record<string, any>;
-  plans?: Record<string, any>;
-  docs?: Record<string, any>;
-  projects?: Record<string, any>;
-}) {
+export function openScopeRows(
+  state: {
+    scopeViewTargets: Record<string, readonly { kind: string; id: string }[]>;
+    tasks?: Record<string, any>;
+    plans?: Record<string, any>;
+    docs?: Record<string, any>;
+    projects?: Record<string, any>;
+    tabs?: Parameters<typeof activeTabPaths>[0]["tabs"];
+    activeTabId?: string | null;
+  },
+  atBoot?: RemovedRows,
+) {
   const rows = new Set<string>();
   for (const targets of Object.values(state.scopeViewTargets)) {
     for (const { kind, id } of targets) {
@@ -138,6 +143,23 @@ export function openScopeRows(state: {
       const collection = `${kind}s` as "tasks" | "docs" | "plans" | "projects";
       const row = findEntityRow(state[collection], id);
       rows.add(`${collection}:${row?._id ?? id}`);
+    }
+  }
+  if (atBoot) {
+    const prefix = removedRowsWindowId() + ":";
+    const paths = new Set(
+      activeTabPaths(state).map((path) => path.split(/[?#]/)[0]),
+    );
+    for (const entry of Object.values(atBoot)) {
+      if (!entry._id.startsWith(prefix)) continue;
+      const key = entry._id.slice(prefix.length);
+      const collection = key.split(":")[0];
+      if (
+        [entry.row._id, entry.shortId].some(
+          (id) => id && paths.has(`/${collection}/${encodeURIComponent(id)}`),
+        )
+      )
+        rows.add(key);
     }
   }
   return rows;

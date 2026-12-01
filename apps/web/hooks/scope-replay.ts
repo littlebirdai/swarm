@@ -59,6 +59,7 @@ type ScopeReplayPorts = {
   authReady(): boolean;
   commit(input: ReplayCommit): Promise<void>;
   revoke(scope: string): Promise<void>;
+  disowned?(ids: string[]): void;
   lifecycle(
     events: readonly { entity: string; id: string; event: string }[],
     scope?: string,
@@ -151,9 +152,8 @@ export function createScopeReplay(
     const snapshot = inboxSnapshotCoverage(convex as object, scope);
     const actions = result.rows.flatMap(({ action, requestStartSeq }) => {
       if (
-        action.entity_type === "session_owner" ||
-        (action.entity_type === "conversations" &&
-          disowned.has(action.entity_id))
+        action.entity_type === "conversations" &&
+        disowned.has(action.entity_id)
       )
         return [];
       if (
@@ -205,6 +205,7 @@ export function createScopeReplay(
       current: () => stillCurrent() && fresh(),
     });
     if (!active.aborted) {
+      if (disowned.size) ports.disowned?.([...disowned]);
       if (!result.settle) ports.applied?.(direct, refetch);
       retireInboxSnapshot(convex as object, scope, result.position);
       await ports.lifecycle(result.lifecycle, scope);
@@ -250,6 +251,13 @@ export function createScopeReplay(
       ...reply.actions.map((action) => ({ action, requestStartSeq })),
     ];
     actions.push(...pending);
+    for (const { entity, id, event } of lifecycle) {
+      if (entity === "session_owner" && event === "scope_removed")
+        actions.push({
+          action: { entity_type: entity, entity_id: id, op: event },
+          requestStartSeq,
+        });
+    }
     const events = new Map(
       [...withLifecycle(actions), ...lifecycle].map((event) => [
         JSON.stringify([event.entity, event.id, event.event]),
@@ -470,7 +478,7 @@ export function createScopeReplay(
     if (signal.aborted || ports.current?.() === false) return;
     let entry = ports.entry(scope);
     const now = Date.now();
-    if (entry?.state === "breaker") {
+    if (entry?.state === "breaker" || edge) {
       ports.transition(scope, {
         type: "COOLDOWN_ELAPSED",
         cursor: ports.cursor(scope),

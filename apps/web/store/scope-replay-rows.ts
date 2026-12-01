@@ -149,7 +149,7 @@ export function scopesForEntity(
   }
   if (typeof row.user_id === "string") scopes.add(`user:${row.user_id}`);
   if (collection === "sessions") {
-    if (row.owned_by_me) scopes.add(`user:${viewerId}`);
+    if (viewerId && row.owned_by_me) scopes.add(`user:${viewerId}`);
     return [...scopes];
   }
   if (
@@ -177,7 +177,9 @@ export function rowScopes(
     viewer,
     typeof row.message_id === "string"
       ? held.chatMessages?.[row.message_id]
-      : undefined,
+      : change.collection === "chatThreadSummaries"
+        ? held.chatMessages?.[change.id]
+        : undefined,
   );
 }
 
@@ -197,7 +199,8 @@ function windowIncludes(change: ScopeRowChange, windowFloor: number | null) {
       ) >= windowFloor
     );
   if (change.collection === "chatMessages") {
-    const timeline = row.timeline ?? (!row.thread_root_id || row.replyAsAnchor);
+    const timeline =
+      row.timeline ?? (!row.thread_root_id || row.broadcast === true);
     return (
       Boolean(timeline) &&
       (windowFloor === null || Number(row.created_at) >= windowFloor)

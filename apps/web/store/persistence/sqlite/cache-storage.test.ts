@@ -78,6 +78,73 @@ describe("SQLite", () => {
     await store.purgeLocalCache();
     sqlite.close();
   });
+  test("a worker flush deletes only this window's marks and explicitly authorized server rows", async () => {
+    const own = "window-a:tasks:" + id;
+    const sibling = "window-b:tasks:" + oldId;
+    const expired = "window-b:tasks:expired";
+    const revoked = "window-a:tasks:revoked";
+    const scope = "project:one";
+    const mark = (_id: string, at = Date.now(), source = scope) => ({
+      _id,
+      at,
+      scope: source,
+      row: { _id: id },
+      mark: "deleted",
+    });
+    await setMeta("scopeTombstones", {
+      "project:lost": { teamId: "team", denyUntil: null },
+    });
+    store.flushBatch({
+      patches: [patch("removedRows"), patch("tasks")],
+      state: {
+        removedRows: {
+          [own]: mark(own),
+          [sibling]: mark(sibling),
+          [expired]: mark(expired, Date.now() - 8 * 86_400_000),
+          [revoked]: mark(revoked, Date.now(), "project:lost"),
+        },
+        tasks: { [id]: { _id: id, short_id: "ct-1", home_scope: scope } },
+      },
+    });
+    expect(
+      Object.keys(
+        (
+          await store.loadCache(["removedRows"], {
+            removedRowsWindow: "window-a",
+          })
+        )?.removedRows ?? {},
+      ),
+    ).toEqual([own]);
+    expect(
+      sqlite
+        .query(
+          "SELECT id FROM collection_rows WHERE collection = 'removedRows' ORDER BY id",
+        )
+        .all(),
+    ).toEqual([{ id: own }, { id: sibling }]);
+
+    store.flushBatch({
+      patches: [patch("removedRows"), patch("tasks", id)],
+      state: { removedRows: {}, tasks: {} },
+      removedRowsWindow: "window-a",
+      authorizedDeletes: { tasks: [id] },
+    });
+    expect(
+      await store.loadCache(["tasks", "removedRows"], {
+        removedRowsWindow: "window-a",
+      }),
+    ).toBeNull();
+    expect(
+      Object.keys(
+        (
+          await store.loadCache(["removedRows"], {
+            removedRowsWindow: "window-b",
+          })
+        )?.removedRows ?? {},
+      ),
+    ).toEqual([sibling]);
+  });
+
   test("boot keeps live and focused sessions and drops expired sessions", async () => {
     const focus = "c".repeat(32);
     const expired = "d".repeat(32);

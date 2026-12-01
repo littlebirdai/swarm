@@ -130,6 +130,7 @@
     "hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
     "hooks/__tests__/inbox-recovery.mount.test.tsx",
     "hooks/__tests__/message-cache-view.mount.test.tsx",
+    "hooks/__tests__/removed-scope-probes.mount.test.tsx",
     "hooks/__tests__/use-face-row.mount.test.tsx",
     "hooks/__tests__/useConvexSync.identityLost.mount.test.tsx",
     "hooks/__tests__/useJumpToDecisionAsk.test.tsx",

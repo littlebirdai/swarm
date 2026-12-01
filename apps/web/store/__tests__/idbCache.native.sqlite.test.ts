@@ -1,3 +1,5 @@
+import { CACHE_SCHEMA_VERSION } from "../persistence/schema";
+import { nativeCacheVersionKey } from "../persistence/native-cache-version";
 import { Database } from "bun:sqlite";
 import { afterAll, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -109,10 +111,28 @@ afterAll(async () => {
 describe("the phone cache on a real SQLite table", () => {
   beforeEach(() => {
     db.run("DELETE FROM storage;");
+    db.run(upsert, [nativeCacheVersionKey, String(CACHE_SCHEMA_VERSION)]);
     statements.length = 0;
     perKeyWrites.length = 0;
     _resetPersistedShadow();
     setHydrating(false);
+  });
+
+  it("clears stale schema rows and keeps the owner and outbox", async () => {
+    db.run(upsert, [nativeCacheVersionKey, String(CACHE_SCHEMA_VERSION - 1)]);
+    db.run(upsert, ["col:sessions:stale", JSON.stringify({ _id: "stale" })]);
+    db.run(upsert, ["meta:syncMeta", JSON.stringify({ stale: true })]);
+    db.run(upsert, ["meta:currentUser", JSON.stringify({ _id: "owner" })]);
+    db.run(upsert, ["meta:cacheOwner", JSON.stringify({ principal: "owner" })]);
+    db.run(upsert, ["dispatchOutbox", JSON.stringify([{ id: "unsent" }])]);
+
+    expect(await loadCache(["sessions", "syncMeta"])).toBeNull();
+    expect(value("col:sessions:stale")).toBeNull();
+    expect(value("meta:syncMeta")).toBeNull();
+    expect(value("meta:currentUser")).toBe('{"_id":"owner"}');
+    expect(value("meta:cacheOwner")).toBe('{"principal":"owner"}');
+    expect(value("dispatchOutbox")).toBe('[{"id":"unsent"}]');
+    expect(value(nativeCacheVersionKey)).toBe(String(CACHE_SCHEMA_VERSION));
   });
 
   it("awaits durable removal of both the transcript and its navigator", async () => {

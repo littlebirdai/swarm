@@ -86,6 +86,24 @@ export function createLazySqliteStorage(
               selectedScopeStorage(await ensureLoaded()).loadReplica(fence),
             commit: async (...args) =>
               selectedScopeStorage(await ensureLoaded()).commit(...args),
+            onRotation(callback) {
+              if (loaded)
+                return (
+                  loaded.scopeStorage?.onRotation?.(callback) ?? (() => {})
+                );
+              let active = true;
+              let stop: (() => void) | undefined;
+              void ensureLoaded()
+                .then((storage) => {
+                  if (active)
+                    stop = storage.scopeStorage?.onRotation?.(callback);
+                })
+                .catch(() => {});
+              return () => {
+                active = false;
+                stop?.();
+              };
+            },
           };
         },
         loadOutboxStrict: async () => strictOutbox(await ensureLoaded()),

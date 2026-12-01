@@ -1,7 +1,9 @@
-import { stripScopeCursors } from "./sync-meta";
+import { removedRowsWindowId } from "../../removed-rows";
+import { stripScopeCursors } from "../sync-meta";
 import type { Patch } from "mutative";
 import { WEB_COLLECTION_INDEXES } from "../../clientSyncRegistry";
 import {
+  authorizedDeletesFor,
   deleteAllowed,
   hasSnapshotDrops,
   patchedIds,
@@ -91,6 +93,7 @@ export function buildFlushPayload(params: {
   const slice: Record<string, unknown> = {};
   if (batch.state.currentUser?._id)
     slice.currentUser = { _id: batch.state.currentUser._id };
+  const authorizedDeletes: Record<string, string[]> = {};
   const snapshotDrops: Record<string, string[]> = {};
   const evictionsRecord: Record<string, string[]> = {};
   const dropKeys: string[] = [];
@@ -109,6 +112,9 @@ export function buildFlushPayload(params: {
   const stagedMeta = new Map<string, unknown>();
 
   const keys = new Set(filteredPatches.map(({ path }) => String(path[0])));
+  const removedRowsWindow = keys.has("removedRows")
+    ? removedRowsWindowId()
+    : undefined;
   for (const key of keys) {
     if (Object.hasOwn(WEB_COLLECTION_INDEXES, key)) {
       const data = batch.state[key];
@@ -117,6 +123,8 @@ export function buildFlushPayload(params: {
       const evicted = batch.evictions.get(key);
       if (evicted?.size) evictionsRecord[key] = [...evicted];
 
+      const authorized = authorizedDeletesFor(key);
+      if (authorized?.size) authorizedDeletes[key] = [...authorized];
       const hasDrops = hasSnapshotDrops(key);
       if (hasDrops) {
         const dropSet = new Set<string>();
@@ -132,7 +140,7 @@ export function buildFlushPayload(params: {
             if (
               !Object.hasOwn(data, id) &&
               !evicted?.has(id) &&
-              deleteAllowed(key, id, {})
+              deleteAllowed(key, id, {}, removedRowsWindow)
             )
               dropSet.add(id);
           }
@@ -217,6 +225,8 @@ export function buildFlushPayload(params: {
           patches: filteredPatches,
           state: slice,
           snapshotDrops,
+          authorizedDeletes,
+          ...(removedRowsWindow ? { removedRowsWindow } : {}),
           ...(Object.keys(evictionsRecord).length
             ? { evictions: evictionsRecord }
             : {}),

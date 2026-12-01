@@ -1,4 +1,11 @@
-export type ScopeScopedCollection = "tasks" | "docs" | "plans" | "chatMessages";
+export type ScopeScopedCollection =
+  | "tasks"
+  | "docs"
+  | "plans"
+  | "projects"
+  | "chatMessages"
+  | "chatReactions"
+  | "chatThreadSummaries";
 
 const KNOWN_HOME_SCOPE_PREFIXES = [
   "user:",

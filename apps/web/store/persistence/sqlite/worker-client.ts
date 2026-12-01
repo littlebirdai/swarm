@@ -1,4 +1,6 @@
 import type { SqliteWorkerClientDeps } from "./worker-client-deps";
+import { removedRowsWindowId } from "../../removed-rows";
+import { clearAuthorizedDeletes } from "../../idb-collection-diff";
 import { workerTranscripts } from "./worker-transcripts";
 import { workerScopeStorage } from "./worker-scope-storage";
 import { patchesOutsideScopeRows } from "../../scope-write-context";
@@ -244,6 +246,10 @@ export function createSqliteWorkerClient(
         built.commitShadow(knownIds, lastPersistedRows, lastPersistedMeta);
         syncDocDetailWorkspacesFromShadow();
         for (const key of built.dropKeys) clearSnapshotDrops(key);
+        for (const [key, ids] of Object.entries(
+          built.payload.authorizedDeletes ?? {},
+        ))
+          clearAuthorizedDeletes(key, ids);
         if (fullWrite) {
           const latest = deps.cursorState?.();
           if (
@@ -504,6 +510,9 @@ export function createSqliteWorkerClient(
           sqliteResult = await requests.send(sent, principal, "loadCache", {
             keys,
             context: sqliteContext,
+            ...(!keys || keys.includes("removedRows")
+              ? { removedRowsWindow: removedRowsWindowId() }
+              : {}),
           });
           if (
             cursorSource === "none" &&

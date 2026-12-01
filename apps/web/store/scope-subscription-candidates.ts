@@ -114,11 +114,9 @@ function isStubId(id: string): boolean {
 }
 
 function isPersonalProject(proj: any): boolean {
-  if (!proj) return false;
-  if (typeof proj.workspace === "string" && proj.workspace.length > 0) {
-    return !proj.workspace.startsWith("team:");
-  }
-  return !proj.team_id;
+  return (
+    typeof proj?.workspace !== "string" || !proj.workspace.startsWith("team:")
+  );
 }
 
 function resolveProjectId(
@@ -172,7 +170,9 @@ function tabPathsForTab(
   return typeof tab.path === "string" && tab.path.length > 0 ? [tab.path] : [];
 }
 
-export function activeTabPaths(state: ScopeStoreInput): string[] {
+export function activeTabPaths(
+  state: Pick<ScopeStoreInput, "tabs" | "activeTabId">,
+): string[] {
   const tabs = state.tabs;
   if (!Array.isArray(tabs) || !state.activeTabId) return [];
   const tab = tabs.find((t) => t?.id === state.activeTabId);

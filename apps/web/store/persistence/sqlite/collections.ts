@@ -2,7 +2,7 @@ import {
   splitDiskScopeRemovals,
   scopeRemovalCollections,
 } from "../../scope-removals";
-import { stripScopeCursors } from "./sync-meta";
+import { stripScopeCursors } from "../sync-meta";
 import {
   decodeScopeRecords,
   mergeScopeRecords,
@@ -31,6 +31,8 @@ import {
 } from "../../clientSyncRegistry";
 import {
   clearSnapshotDrops,
+  authorizedDeletesFor,
+  clearAuthorizedDeletes,
   deleteAllowed,
   hasSnapshotDrops,
   patchedIds,
@@ -102,7 +104,9 @@ export function collectionStorage(db: SqliteDriver) {
   const scopeRecordRows = db.prepare<{ key: string; value: string }>(
     "SELECT key, value FROM meta WHERE key LIKE 'synclog:v1:%' OR key IN ('scopeTombstones', 'scopeDeferredRemovals')",
   );
-  function loadScopeRecords(generationId: string) {
+  function loadScopeRecords(generationId: string, writable: boolean) {
+    if (writable)
+      db.exec("DELETE FROM meta WHERE key LIKE 'synclog:v1:team:%'");
     return decodeScopeRecords(
       scopeRecordRows
         .all()
@@ -193,6 +197,15 @@ export function collectionStorage(db: SqliteDriver) {
     const live = loadedMeta("liveInboxIdList");
     const focus = loadedMeta("lastFocusedConversationId");
     const now = Date.now();
+    const removedPrefix =
+      typeof context.removedRowsWindow === "string"
+        ? context.removedRowsWindow + ":"
+        : null;
+    const tombstones = (
+      !keys || keys.includes("removedRows")
+        ? getMeta("scopeTombstones")
+        : undefined
+    ) as Record<string, unknown> | undefined;
     for (const key of keys ?? Object.keys(WEB_COLLECTION_INDEXES)) {
       if (!Object.hasOwn(WEB_COLLECTION_INDEXES, key)) continue;
       const rows = [];
@@ -205,6 +218,16 @@ export function collectionStorage(db: SqliteDriver) {
         if (row?._id !== id || (valid && !valid(row))) {
           if (afterCommit) deleteRow.run(key, id);
           continue;
+        }
+        if (key === "removedRows") {
+          if (
+            tombstones?.[row.scope] ||
+            now - row.at > 7 * 24 * 60 * 60 * 1000
+          ) {
+            if (afterCommit) deleteRow.run(key, id);
+            continue;
+          }
+          if (!removedPrefix || !id.startsWith(removedPrefix)) continue;
         }
         rows.push(row);
       }
@@ -264,6 +287,8 @@ export function collectionStorage(db: SqliteDriver) {
     options?: {
       evictions?: Record<string, string[]>;
       deferSyncMeta?: boolean;
+      authorizedDeletes?: Record<string, string[]>;
+      removedRowsWindow?: string;
     },
   ) {
     const keys = new Set(
@@ -308,6 +333,10 @@ export function collectionStorage(db: SqliteDriver) {
         const evicted = options?.evictions?.[key]
           ? new Set(options.evictions[key])
           : null;
+        const authorized = options?.authorizedDeletes
+          ? new Set(options.authorizedDeletes[key])
+          : authorizedDeletesFor(key);
+        const spent: string[] = [];
         const affected =
           ids ??
           new Set([
@@ -318,10 +347,22 @@ export function collectionStorage(db: SqliteDriver) {
           const row = Object.hasOwn(data, id) ? data[id] : undefined;
           if (row != null) {
             writeRow(key, id, row);
-          } else if (!evicted?.has(id) && deleteAllowed(key, id, pending)) {
+          } else if (
+            !evicted?.has(id) &&
+            deleteAllowed(
+              key,
+              id,
+              pending,
+              options?.removedRowsWindow,
+              authorized,
+            )
+          ) {
             deleteRow.run(key, id);
+            if (authorized?.has(id)) spent.push(id);
           }
         }
+        if (spent.length && !options?.authorizedDeletes)
+          afterCommit(() => clearAuthorizedDeletes(key, spent));
         if (snapshot) afterCommit(() => clearSnapshotDrops(key));
       } else if (metaKeys.has(key) && key !== "syncMeta") {
         setMeta(key, state[key]);

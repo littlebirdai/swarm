@@ -177,6 +177,7 @@ function range(entry: ScopeEntry, attempt: string, from: number): ScopeEntry {
   return {
     ...clearRequest(entry),
     state: "backfilling",
+    windowFloor: entry.windowFloor,
     attempt,
     request: { kind: "range", from },
     fails: 0,
@@ -280,7 +281,13 @@ export function transitionScope(
         return entry;
       if (event.hasMore || entry.latestHead > event.position)
         return range(entry, event.attempt, event.position);
-      return { ...clearRequest(entry), state: "live", fails: 0, retryAt: 0 };
+      return {
+        ...clearRequest(entry),
+        windowFloor: entry.windowFloor,
+        state: "live",
+        fails: 0,
+        retryAt: 0,
+      };
     case "RESTART":
       return entry.attempt === event.attempt
         ? refill(entry, event.nextAttempt, event.v)

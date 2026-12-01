@@ -1,3 +1,4 @@
+export { outboxRowKeys } from "./outboxRows";
 // @platform/engine — the local-first store engine.
 //
 // The engine owns the mechanics: optimistic writes with pending protection, a

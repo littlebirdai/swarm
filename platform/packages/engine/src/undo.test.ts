@@ -349,6 +349,24 @@ beforeEach(() => {
   });
 });
 
+describe("removed row replay guard", () => {
+  it.each(["undo", "redo"] as const)("refuses %s before entering the replay transaction", (direction) => {
+    const h = makeStore();
+    h.wrapped.seed(A, { title: "old" });
+    h.wrapped.rename(A, "new");
+    if (direction === "redo") expect(performUndo()).toBe(true);
+    h.calls.beforeReplay.length = 0;
+    h.wrapped._setWriteGuard((_name: string, _args: readonly unknown[], rows: readonly string[]) =>
+      rows.includes(`items:${A}`) ? `items:${A}` : null);
+    const entry = top();
+    const step = direction === "undo" ? undoTo : redoTo;
+    expect(step(entry.id)).toBe(0);
+    expect(h.state.items[A].title).toBe(direction === "undo" ? "new" : "old");
+    expect(h.calls.beforeReplay).toEqual([]);
+    expect(notices.at(-1)).toMatch(/^Can't/);
+  });
+});
+
 describe("capture", () => {
   it("records depth-3 field cells with both sides, classified protected", () => {
     const h = makeStore();

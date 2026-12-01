@@ -10,7 +10,7 @@
 // how its product should behave. The address names a
 // project by its `pj-` id; an older link by its Convex id moves to that form
 // once the store names it.
-import { RemovedScopeRow } from "@/components/RemovedScopeRow";
+import { RemovedScopeRow } from "@/components/removed-scope-row";
 import { useOpenScopeRow } from "@/hooks/use-open-scope-row";
 
 import { ShareControl } from "../../../components/ShareControl";

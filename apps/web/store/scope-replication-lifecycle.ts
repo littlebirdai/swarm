@@ -1,3 +1,4 @@
+import { _hydrating } from "./persistence/hydration";
 import type { ScopeEntry } from "./scope-sync-state";
 import type {
   PlatformStoreInternals,
@@ -45,50 +46,62 @@ export function scopeSnapshotOptions(
   };
 }
 
-export function promoteScopeReplica(opts: {
-  principal: string | null;
-  current(): boolean;
-  finish(): void;
-  retry(): void;
-}) {
+export async function promoteScopeReplica(
+  opts: {
+    principal: string | null;
+    current(): boolean;
+    finish(previousDocs: InboxStoreState["docs"]): void;
+    retry(): void;
+  },
+  storage = {
+    loadScopeReplica,
+    loadOutboxStrict,
+    available: () => PERSISTENCE_AVAILABLE,
+  },
+) {
+  if (!opts.current()) return;
+  const state = useInboxStore.getState() as InboxStoreState &
+    PlatformStoreInternals;
   if (
-    !PERSISTENCE_AVAILABLE ||
-    scopePersistenceAccount.current() !== opts.principal
+    !storage.available() ||
+    !opts.principal ||
+    scopePersistenceAccount.current() !== opts.principal ||
+    !state.clientStateInitialized ||
+    _hydrating
   ) {
-    opts.finish();
+    opts.retry();
     return;
   }
   const epoch = scopePersistenceAccount.epoch();
   const current = () =>
     opts.current() && scopePersistenceAccount.epoch() === epoch;
-  const state = useInboxStore.getState() as ReturnType<
-    typeof useInboxStore.getState
-  > &
-    PlatformStoreInternals;
-  if (!state.clientStateInitialized) {
-    opts.retry();
-    return;
-  }
-  void (async () => {
-    const disk = await loadScopeReplica(current);
-    if (!current()) return;
-    const outbox = await loadOutboxStrict();
-    if (!current()) return;
+  try {
+    const disk = await storage.loadScopeReplica(current);
+    const fresh = () => {
+      if (!current()) return false;
+      if (disk.generationCurrent?.() !== false) return true;
+      opts.retry();
+      return false;
+    };
+    if (!fresh()) return;
+    const outbox = await storage.loadOutboxStrict();
+    if (!fresh()) return;
     const protectionReady = await state._seedOutboxProtection?.(
       async () => outbox,
     );
-    if (!current()) return;
-    await state._reconcileOutbox?.(loadOutboxStrict);
-    if (!current()) return;
-    if (protectionReady === false || disk.generationCurrent?.() === false) {
+    if (!fresh()) return;
+    if (protectionReady === false) {
       opts.retry();
       return;
     }
+    await state._reconcileOutbox?.(storage.loadOutboxStrict);
+    if (!fresh()) return;
+    const { docs } = useInboxStore.getState();
     state.adoptScopeReplica(disk);
-    opts.finish();
-  })().catch(() => {
+    opts.finish(docs);
+  } catch {
     if (current()) opts.retry();
-  });
+  }
 }
 
 export function applyReplicatedScopeUpdate(

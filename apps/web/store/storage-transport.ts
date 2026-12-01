@@ -167,6 +167,7 @@ export function replicationPersistence(getState: () => object) {
       if (
         key === "scopeMachine" ||
         key === "scopeRecords" ||
+        scopeCollections.some((collection) => collection === key) ||
         entry?.persistence?.perWindow
       )
         continue;

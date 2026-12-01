@@ -133,7 +133,7 @@ export function createSqliteCache(
       );
     },
     loadScopeRecords(generationId) {
-      return read(() => collections.loadScopeRecords(generationId));
+      return read(() => collections.loadScopeRecords(generationId, !readOnly));
     },
     writeScopeCommit(input, generationId, protectedRows, fence) {
       if (readOnly || hydrating || purging)
@@ -186,6 +186,8 @@ export function createSqliteCache(
           if (hasPatches) {
             collections.write(batch.patches!, batch.state!, afterCommit, {
               evictions: batch.evictions,
+              authorizedDeletes: batch.authorizedDeletes,
+              removedRowsWindow: batch.removedRowsWindow,
               deferSyncMeta: true,
             });
           }

@@ -402,8 +402,12 @@ export function createSqliteWorkerHost(
         const payload = req.payload as {
           keys?: readonly string[];
           context?: Record<string, unknown>;
+          removedRowsWindow?: string;
         };
-        const result = await cache.loadCache(payload.keys, payload.context);
+        const result = await cache.loadCache(payload.keys, {
+          ...payload.context,
+          removedRowsWindow: payload.removedRowsWindow,
+        });
         respondOk(result);
         return;
       }

@@ -4,6 +4,7 @@ import {
 } from "../scope-removals";
 import {
   decodeScopeRecords,
+  legacyTeamCursorPrefix,
   ensureScopeFence,
   mergeScopeRecords,
   scopeCursorPrefix,
@@ -23,6 +24,7 @@ import {
 
 type NativeCommitStorage = {
   getItem(key: string): Promise<string | null>;
+  removeItem(key: string): Promise<void>;
 };
 type NativeSql = {
   getFirstAsync(
@@ -60,6 +62,11 @@ export function nativeScopeCommitStorage(
     keys.push(META_PREFIX + scopeTombstoneKey, META_PREFIX + scopeDeferralsKey);
     const rows: Array<{ key: string; value: unknown }> = [];
     for (const key of keys) {
+      if (key.startsWith(META_PREFIX + legacyTeamCursorPrefix)) {
+        await Storage.removeItem(key);
+        ensureScopeFence(fence);
+        continue;
+      }
       const raw = await Storage.getItem(key);
       ensureScopeFence(fence);
       if (raw !== null)

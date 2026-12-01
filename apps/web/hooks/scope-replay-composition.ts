@@ -42,6 +42,7 @@ type CompositionInput = {
 type Composition = {
   direct: Map<string, ScopeRowChange>;
   read: Map<string, ScopeRowChange>;
+  parentOnlyIds: Set<string>;
 };
 
 export function composeScopeRows(input: CompositionInput): Composition {
@@ -73,27 +74,20 @@ export function composeScopeRows(input: CompositionInput): Composition {
       });
     }
   }
+  const parentOnlyIds = new Set<string>();
+  const explicitMessages = new Set<string>();
   for (const { action, requestStartSeq } of actions) {
-    if (
-      action.parent_id &&
-      ["chat_messages", "chat_reactions"].includes(action.entity_type)
-    ) {
-      const parent: ScopeRowChange = {
-        collection: "chatMessages",
-        id: action.parent_id,
-        row: null,
-      };
-      direct.delete(scopeRowKey(parent));
-      read.set(scopeRowKey(parent), parent);
-    }
+    if (action.parent_id && action.entity_type === "chat_messages")
+      parentOnlyIds.add(action.parent_id);
     const change = scopeLogIdentity(action);
     if (!change) continue;
+    if (change.collection === "chatMessages") explicitMessages.add(change.id);
     const key = scopeRowKey(change);
     const base = direct.get(key)?.row ?? held[change.collection]?.[change.id];
     const hasTwin =
       change.collection === "sessions" &&
       (held.conversations?.[change.id] || held.messages?.[change.id]);
-    if (action.op === "delete" && !base && !hasTwin) {
+    if (action.op === "delete" && !base && !hasTwin && !read.has(key)) {
       direct.set(key, change);
       read.delete(key);
       continue;
@@ -129,7 +123,20 @@ export function composeScopeRows(input: CompositionInput): Composition {
     for (const field of plan.unset) delete row[field];
     direct.set(key, { ...change, row });
   }
-  return { direct, read };
+  for (const id of parentOnlyIds) {
+    const parent: ScopeRowChange = {
+      collection: "chatMessages",
+      id,
+      row: null,
+    };
+    const key = scopeRowKey(parent);
+    if (direct.has(key) || read.has(key) || explicitMessages.has(id)) {
+      parentOnlyIds.delete(id);
+    } else {
+      read.set(key, parent);
+    }
+  }
+  return { direct, read, parentOnlyIds };
 }
 
 const chatSidecars = {
@@ -242,7 +249,7 @@ export async function resolveScopeComposition(
   direct: number;
   refetch: number;
 }> {
-  const { direct, read } = composeScopeRows(input);
+  const { direct, read, parentOnlyIds } = composeScopeRows(input);
   const settled = new Map<string, { change: ScopeRowChange; start: number }>();
   let requests = new Map(read);
   let byIdsStartSeq = input.freshness.sequence();
@@ -286,13 +293,50 @@ export async function resolveScopeComposition(
   };
   for (const { change } of settled.values()) {
     if (change.collection !== "chatMessages") continue;
-    if (change.row) lookup.chatMessages![change.id] = change.row;
-    else delete lookup.chatMessages![change.id];
+    const row = change.row;
+    const held = input.held.chatMessages?.[change.id];
+    if (
+      row &&
+      rowScopes(change, lookup, input.viewer).some((scope) =>
+        input.subscribed.has(scope),
+      ) &&
+      (held ||
+        ((!row.thread_root_id || row.broadcast === true) &&
+          (!parentOnlyIds.has(change.id) ||
+            input.windowFloor === null ||
+            Number(row.created_at) >= input.windowFloor)))
+    ) {
+      lookup.chatMessages![change.id] = row;
+    } else {
+      delete lookup.chatMessages![change.id];
+    }
   }
   const rows: ScopeRowChange[] = [];
   for (const { change } of settled.values()) {
+    const row = change.row;
+    if (!row) {
+      rows.push(change);
+      continue;
+    }
+    if (change.collection === "chatMessages") {
+      if (lookup.chatMessages?.[change.id]) rows.push(change);
+      else if (input.held.chatMessages?.[change.id])
+        rows.push({ ...change, row: null });
+      continue;
+    }
     if (
-      !change.row ||
+      change.collection === "chatReactions" ||
+      change.collection === "chatThreadSummaries"
+    ) {
+      const message =
+        change.collection === "chatReactions" ? row.message_id : change.id;
+      if (typeof message !== "string" || !lookup.chatMessages?.[message]) {
+        if (input.held[change.collection]?.[change.id])
+          rows.push({ ...change, row: null });
+        continue;
+      }
+    }
+    if (
       change.collection === "chatAuthors" ||
       rowScopes(change, lookup, input.viewer).some((scope) =>
         input.subscribed.has(scope),

@@ -1,3 +1,4 @@
+import { removedRowsWindowId } from "../removed-rows";
 import { patchesOutsideScopeRows } from "../scope-write-context";
 import { authPrincipal } from "../../lib/authPrincipal";
 import { cacheEvictionsFor, withoutEvictionPatches } from "../cache-eviction";
@@ -119,6 +120,8 @@ export function writePatchesToIDB(patches: Patch[], state: any) {
           data,
           state,
         );
+        const windowId =
+          key === "removedRows" ? removedRowsWindowId() : undefined;
         let puts: any[];
         let deletes: string[];
         if (prevShadow && ids) {
@@ -128,7 +131,7 @@ export function writePatchesToIDB(patches: Patch[], state: any) {
             ids,
             (id) =>
               !evictions.some((row) => row.key === key && row.id === id) &&
-              deleteAllowed(key, id, pending),
+              deleteAllowed(key, id, pending, windowId),
           ));
         } else {
           const diff = diffCollection(prevShadow, data);
@@ -146,6 +149,7 @@ export function writePatchesToIDB(patches: Patch[], state: any) {
                     .map((row) => row.id),
                 )
               : undefined,
+            windowId,
           );
           lastPersisted.set(key, diff.next);
         }

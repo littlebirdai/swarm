@@ -1,3 +1,4 @@
+import { outboxRowKeys } from "./outboxRows";
 import { create as mutativeCreate, type Patch } from "mutative";
 import { deriveRegistryMaps, type RegistryMaps } from "./registry";
 import { lockSaw, newLockId, sameLock, sameShape } from "./syncProtocol";
@@ -1138,14 +1139,7 @@ export function mutativeMiddleware(
       entry: Pick<OutboxEntry, "action" | "args" | "patches" | "locks">,
       rawPatches?: readonly Patch[],
     ): Set<string> => {
-      const out = new Set<string>();
-      for (const lock of entry.locks ?? []) {
-        if (lock.storeKey && lock.recordId) out.add(`${lock.storeKey}:${lock.recordId}`);
-      }
-      for (const [table, rows] of Object.entries((entry.patches ?? {}) as Record<string, any>)) {
-        if (!rows || typeof rows !== "object") continue;
-        for (const rowId of Object.keys(rows)) out.add(`${table}:${rowId}`);
-      }
+      const out = outboxRowKeys(entry);
       for (const p of rawPatches ?? []) {
         const path = p.path as (string | number)[];
         if (path.length >= 2) out.add(`${String(path[0])}:${String(path[1])}`);
@@ -2110,7 +2104,7 @@ export function mutativeMiddleware(
       enqueued?.catch(() => {
         enqueueFailed = true;
         if (protectOutboxRows && !inFlightOutboxIds.has(outboxId) && !liveSends.has(outboxId)) {
-          activeOutboxRowsById.delete(outboxId);
+          untrackOutboxEntry(outboxId);
         }
       });
       if (capturedDispatch && !behindQueuedWrites) {
@@ -2196,7 +2190,7 @@ export function mutativeMiddleware(
           const durableRowLost = !enqueued || enqueueFailed;
           const releasesOnSettle = !usesReceiptEnvelope && outcome !== "parked";
           if (protectOutboxRows && (durableRowLost || releasesOnSettle)) {
-            activeOutboxRowsById.delete(outboxId);
+            untrackOutboxEntry(outboxId);
           }
         });
         const enqueueDurable = () =>
@@ -2315,7 +2309,7 @@ export function mutativeMiddleware(
         enqueued.catch(() => {
           parkedOutboxIds.delete(outboxId);
           parkedCells.delete(outboxId);
-          activeOutboxRowsById.delete(outboxId);
+          untrackOutboxEntry(outboxId);
         });
         if (returnsPromise) {
           if (receiptWaiter) {

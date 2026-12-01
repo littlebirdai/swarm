@@ -1,3 +1,4 @@
+import { initialScope } from "../scope-sync-state";
 import { registerTimedDocReplicationCases } from "./fixtures/timed-doc-replication-cases";
 import { registerArchiveFallbackCases } from "./fixtures/archive-fallback-cases";
 import { createSyncBootCacheProbe } from "./fixtures/sync-boot-cache-probe";
@@ -128,7 +129,40 @@ afterAll(() => {
   }
 });
 
-function connectHost(hostRows: ReturnType<typeof cachedSessions>) {
+test("durable outbox writes broadcast without a scope watcher or hydration", async () => {
+  const { enqueueDispatch, removeDispatch } =
+    await import("../persistence/outbox");
+  const peer = new BroadcastChannel(`codecast-outbox-v1:${TEST_PRINCIPAL}`);
+  const received: unknown[] = [];
+  peer.onmessage = ({ data }) => received.push(data);
+  try {
+    const id = "outbox-early";
+    const docId = "document";
+    await enqueueDispatch({
+      id,
+      accountId: TEST_PRINCIPAL,
+      action: "archiveDoc",
+      args: [docId],
+      ts: Date.now(),
+    });
+    await waitFor(() => received.length === 1);
+    expect(received[0]).toEqual({
+      type: "outboxEnqueued",
+      id,
+      rowKeys: [`docs:${docId}`],
+    });
+    await removeDispatch(id);
+    await waitFor(() => received.length === 2);
+    expect(received[1]).toEqual({ type: "outboxRetired", id });
+  } finally {
+    peer.close();
+  }
+});
+
+function connectHost(
+  hostRows: ReturnType<typeof cachedSessions>,
+  scopeMachine: Record<string, typeof initialScope> = {},
+) {
   const transport = replicationTransport(
     replicationChannelName(TEST_PRINCIPAL),
     "previous-host",
@@ -138,9 +172,10 @@ function connectHost(hostRows: ReturnType<typeof cachedSessions>) {
     channel: transport.channel,
     getState: () => ({
       sessions: Object.fromEntries(hostRows.map((row) => [row._id, row])),
+      scopeMachine,
     }),
-    replicatedKeys: ["sessions"],
-    isCollectionKey: () => true,
+    replicatedKeys: ["sessions", "scopeMachine"],
+    isCollectionKey: (key) => key === "sessions",
     applyUpdates: () => {},
   });
   cleanups.push(() => {
@@ -155,7 +190,13 @@ test("a joining follower applies the host snapshot without writing to cache stor
   await seedCollection("sessions", rows);
   await bootCache();
   const hostRows = [{ ...rows[0], title: "From the host" }, ...rows.slice(1)];
-  connectHost(hostRows);
+  const tombstone = {
+    ...initialScope,
+    state: "revoked" as const,
+    tombstoned: true,
+    teamId: "archived-team",
+  };
+  connectHost(hostRows, { "dir:archived-team": tombstone });
 
   setMutations([]);
   expect(inboxAuthoritativeFor()).toBeNull();
@@ -167,6 +208,7 @@ test("a joining follower applies the host snapshot without writing to cache stor
   );
   await waitFor(() => state().syncRole === "follower");
   expect(state().sessions[rows[0]._id]?.title).toBe("From the host");
+  expect(state().scopeMachine["dir:archived-team"]).toEqual(tombstone);
   expect(inboxAuthoritativeFor()).toBe(TEST_PRINCIPAL);
   state().syncTable("sessions", [{ ...rows[1], title: "Late feeder result" }], {
     isDelta: true,

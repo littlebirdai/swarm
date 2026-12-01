@@ -1,3 +1,5 @@
+import { CACHE_SCHEMA_VERSION } from "../persistence/schema";
+import { nativeCacheVersionKey } from "../persistence/native-cache-version";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 // jsdom/node has no native expo-sqlite, so back the kv-store with an in-memory
@@ -83,6 +85,7 @@ describe("idbCache.native", () => {
   beforeEach(() => {
     _resetSnapshotLedger();
     kv.clear();
+    kv.set(nativeCacheVersionKey, String(CACHE_SCHEMA_VERSION));
     setItemCalls.length = 0;
     getAllKeysSyncCalls = 0;
     // The persistence shadow lives at module scope; reset it so a prior test's
@@ -222,6 +225,7 @@ describe("idbCache.native", () => {
     // observe the storage key directly — loadCache would re-seed the shadow, so
     // assert on the raw key: if the diff correctly skips, the key is never set.
     kv.clear();
+    kv.set(nativeCacheVersionKey, String(CACHE_SCHEMA_VERSION));
     setItemCalls.length = 0;
     writePatchesToIDB(
       [{ op: "replace", path: ["sessions"], value: {} } as any],
@@ -656,6 +660,7 @@ describe("idbCache.native cache ownership", () => {
   beforeEach(() => {
     _resetSnapshotLedger();
     kv.clear();
+    kv.set(nativeCacheVersionKey, String(CACHE_SCHEMA_VERSION));
     _resetPersistedShadow();
     setHydrating(false);
     // A key another mobile module keeps in the same kv database.

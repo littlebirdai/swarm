@@ -1,4 +1,5 @@
-import { stripScopeCursors } from "./sync-meta";
+import { removedRowsWindowId } from "../../removed-rows";
+import { stripScopeCursors } from "../sync-meta";
 import type { AuthPrincipalTracker } from "@platform/auth/web";
 import type { Patch } from "mutative";
 import {
@@ -202,7 +203,12 @@ export function createMemoryCacheFallback(
           if (row != null) map.set(id, row);
           else if (
             !evictions?.get(key)?.has(id) &&
-            deleteAllowed(key, id, pending)
+            deleteAllowed(
+              key,
+              id,
+              pending,
+              key === "removedRows" ? removedRowsWindowId() : undefined,
+            )
           )
             map.delete(id);
         }

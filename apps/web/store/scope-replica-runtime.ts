@@ -99,10 +99,11 @@ export function createScopeReplicaRuntime(
   function transition(scope: string, event: ScopeEvent) {
     const previous = entry(scope);
     const next = transitionScope(previous, event);
-    if (next !== previous) {
-      const clearCursor =
-        event.type === "SQLITE_ROTATED" ||
-        (event.type === "COMMIT_FAILED" && event.reason === "delta_refused");
+    const clearCursor =
+      cursor(scope) !== null &&
+      (event.type === "SQLITE_ROTATED" ||
+        (event.type === "COMMIT_FAILED" && event.reason === "delta_refused"));
+    if (next !== previous || clearCursor) {
       ports.apply({
         scope,
         next,
@@ -206,8 +207,7 @@ export function createScopeReplicaRuntime(
     for (const [scope, state] of Object.entries(ports.read().scopeMachine)) {
       if (
         state.teamId !== team ||
-        !state.tombstoned ||
-        state.denyUntil === null
+        (state.state !== "revoked" && state.denyUntil === null)
       )
         continue;
       await commit(
@@ -217,7 +217,9 @@ export function createScopeReplicaRuntime(
           scope,
           mode: "metadata",
           rows: [],
-          tombstone: { denyUntil: null, teamId: team },
+          ...(state.tombstoned
+            ? { tombstone: { denyUntil: null, teamId: team } }
+            : {}),
         },
         () => entry(scope) === state,
       );
@@ -270,6 +272,7 @@ export function createScopeReplicaRuntime(
       if (!deferral || !ports.current()) continue;
       const { scope, collection, id, reason } = deferral;
       const prior = entry(scope);
+      const mode = reason === "evicted" ? "evicted" : "settle";
       const rows: ScopeDiskCommit["rows"] = [
         {
           collection:
@@ -278,31 +281,24 @@ export function createScopeReplicaRuntime(
           row: null,
         },
       ];
-      if (
-        ports
-          .readProtection(rows, reason === "evicted" ? "evicted" : "settle")
-          .has(key)
-      )
-        continue;
+      if (ports.readProtection(rows, mode).has(key)) continue;
       if (reason === "evicted" && isSubscribed(prior)) continue;
       await commitInOrder(
-        { scope, mode: reason === "evicted" ? "evicted" : "settle", rows },
+        { scope, mode, rows },
         {
           current: () =>
             ports.current() && ports.read().records.deferred[key] === deferral,
           canPersist: ports.canPersist,
-          readProtection: () =>
-            ports.readProtection(
-              rows,
-              reason === "evicted" ? "evicted" : "settle",
-            ),
+          readProtection: () => ports.readProtection(rows, mode),
           holdTee: ports.holdTee,
           write: ports.write,
           apply(changes) {
+            const disk: ScopeDiskCommit = { scope, mode, rows: changes.rows };
+            ports.publish?.(scopeRemovedUpdates(disk));
             ports.apply({
               scope,
               next: entry(scope),
-              disk: { scope, mode: "metadata", rows },
+              disk,
               changes,
             });
           },

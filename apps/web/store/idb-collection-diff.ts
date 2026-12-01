@@ -1,4 +1,3 @@
-import { removedRowsWindowId } from "./removed-rows";
 // Incremental persistence diff for the IDB collection caches (web Dexie +
 // native kv-store). The generic algorithm lives in @platform/engine
 // (idbCollectionDiff there) and is re-exported here; what this module adds is
@@ -94,10 +93,11 @@ export function durableDeletes(
   prevShadow: Map<string, any> | undefined,
   next: Map<string, any>,
   cacheOnly?: ReadonlySet<string>,
+  windowId?: string,
 ): string[] {
   const deletes: string[] = [];
   for (const id of rawDeletes) {
-    if (!cacheOnly?.has(id) && deleteAllowed(key, id, pending)) {
+    if (!cacheOnly?.has(id) && deleteAllowed(key, id, pending, windowId)) {
       deletes.push(id);
     } else if (prevShadow?.has(id)) {
       next.set(id, prevShadow.get(id));
@@ -115,6 +115,12 @@ export function noteAuthorizedDeletes(key: string, ids: readonly string[]) {
   const rows = authorizedDeletes.get(key) ?? new Set<string>();
   for (const id of ids) rows.add(id);
   authorizedDeletes.set(key, rows);
+}
+
+export function authorizedDeletesFor(
+  key: string,
+): ReadonlySet<string> | undefined {
+  return authorizedDeletes.get(key);
 }
 
 export function clearAuthorizedDeletes(key: string, ids: readonly string[]) {
@@ -136,14 +142,16 @@ export function deleteAllowed(
   key: string,
   id: string,
   pending: Record<string, { type?: string } | undefined>,
+  windowId?: string,
+  authorized?: ReadonlySet<string>,
 ): boolean {
-  if (key === "removedRows" && !id.startsWith(removedRowsWindowId() + ":"))
+  if (key === "removedRows" && (!windowId || !id.startsWith(windowId + ":")))
     return false;
   return (
     pending[`${key}:${id}`]?.type === "exclude" ||
     !isConvexId(String(id)) ||
     !!snapshotDrops.get(key)?.has(id) ||
-    !!authorizedDeletes.get(key)?.has(id)
+    (authorized ?? authorizedDeletes.get(key))?.has(id) === true
   );
 }
 

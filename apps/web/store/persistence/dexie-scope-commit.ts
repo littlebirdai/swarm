@@ -11,6 +11,7 @@ import {
 import { authPrincipal } from "../../lib/authPrincipal";
 import {
   decodeScopeRecords,
+  legacyTeamCursorPrefix,
   ensureScopeFence,
   mergeScopeRecords,
   scopeCursorPrefix,
@@ -28,12 +29,26 @@ import { loadOutboxStrict, type OutboxEntry } from "./outbox";
 
 export async function loadScopeRecords(fence: () => boolean) {
   ensureScopeFence(fence);
-  const rows = await db.transaction("r", db.meta, async () => {
+  const principal = authPrincipal.current();
+  ensureScopeFence(() => principal !== null && fence());
+  const rows = await db.transaction("rw", db.meta, async () => {
+    const owner = await db.meta.get("cacheOwner");
+    ensureScopeFence(
+      () =>
+        fence() &&
+        authPrincipal.current() === principal &&
+        (!owner || owner.value?.principal === principal),
+    );
+
     const values = await db.meta
       .where("key")
       .startsWith(scopeCursorPrefix)
       .toArray();
     ensureScopeFence(fence);
+    const retired = values.filter(({ key }) =>
+      key.startsWith(legacyTeamCursorPrefix),
+    );
+    if (retired.length) await db.meta.bulkDelete(retired.map(({ key }) => key));
     const other = await db.meta.bulkGet([scopeTombstoneKey, scopeDeferralsKey]);
     ensureScopeFence(fence);
     return [...values, ...other.filter((row) => row !== undefined)];
@@ -45,7 +60,7 @@ export async function loadScopeRecords(fence: () => boolean) {
 export async function loadScopeReplica(fence: () => boolean) {
   ensureScopeFence(fence);
   return db.transaction(
-    "r",
+    "rw",
     [db.meta, ...scopeCollections.map((key) => COLLECTION_TABLES[key])],
     async () => {
       const records = await loadScopeRecords(fence);
@@ -59,7 +74,14 @@ export async function loadScopeReplica(fence: () => boolean) {
           ] as const;
         }),
       );
-      return { records, rows: Object.fromEntries(entries) as HeldScopeRows };
+      return {
+        records,
+        rows: Object.fromEntries(entries) as HeldScopeRows,
+        didAdopt() {
+          for (const [key, rows] of entries)
+            lastPersisted.set(key, new Map(Object.entries(rows)));
+        },
+      };
     },
   );
 }

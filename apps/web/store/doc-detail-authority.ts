@@ -168,6 +168,7 @@ export async function verifyDetailInvalidation(
 
 export function watchArchivedDocs(
   report: (evidence: DetailInvalidation) => boolean,
+  beforePromotion?: ReturnType<typeof useInboxStore.getState>["docs"],
 ): () => void {
   type Docs = ReturnType<typeof useInboxStore.getState>["docs"];
   let previous: Docs | undefined;
@@ -185,11 +186,13 @@ export function watchArchivedDocs(
         const { docs, docDetails } = useInboxStore.getState();
         const ids = [
           ...new Set([...diskIds, ...Object.keys(docDetails)]),
-        ].filter(
-          (id) =>
-            docs[id]?.archived_at != null &&
-            docs[id].archived_at !== previous?.[id]?.archived_at,
-        );
+        ].filter((id) => {
+          const archivedAt = (docs[id] ?? beforePromotion?.[id])?.archived_at;
+          return (
+            archivedAt != null && archivedAt !== previous?.[id]?.archived_at
+          );
+        });
+        beforePromotion = undefined;
         previous = docs;
         if (ids.length) report({ ids, cause: "archive" });
       });

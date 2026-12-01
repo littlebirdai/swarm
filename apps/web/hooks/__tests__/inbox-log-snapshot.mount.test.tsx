@@ -1,3 +1,4 @@
+import type { PlatformStoreInternals } from "@platform/engine";
 import { setScopeCursor } from "../../test-helpers/scope-replay-fixtures";
 import { expect, spyOn, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
@@ -185,6 +186,9 @@ test("the snapshot settles on the first attempt while writes move the log past i
     if (title !== undefined) titles.push(title);
   });
   try {
+    await (
+      store.getState() as unknown as PlatformStoreInternals
+    )._seedOutboxProtection?.(async () => []);
     await clock!.advance(1);
     for (const position of [5, 6, 8]) {
       await act(async () => backend.set(heads, headAt(position)));
@@ -200,10 +204,15 @@ test("the snapshot settles on the first attempt while writes move the log past i
     expect(store.getState().sessions[unrelated._id]?.title).toBe(
       "Unrelated replay",
     );
-    expect(store.getState().sessions[claimed._id]).toMatchObject({
-      owned_by_me: false,
-      team_id: "team",
-    });
+    expect(store.getState().sessions[claimed._id]).toBeUndefined();
+    expect(backend.queryRequests).toContainEqual(
+      expect.objectContaining({
+        name: getFunctionName(byIds),
+        args: expect.objectContaining({
+          ids: expect.arrayContaining([claimed._id]),
+        }),
+      }),
+    );
     expect(store.getState().liveInboxIds.has(claimed._id)).toBe(false);
     expect(titles).toContain("Latest at snapshot");
     expect(titles).not.toContain("Earlier than snapshot");

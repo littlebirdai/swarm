@@ -5,6 +5,9 @@ import {
   TEST_PRINCIPAL,
 } from "./fixtures/signedInPrincipal";
 import { authPrincipal } from "../../lib/authPrincipal";
+import Dexie from "dexie";
+import { CACHE_SCHEMA_VERSION } from "../cacheSchemaVersion";
+import { SYSTEM_TABLES, WEB_COLLECTION_INDEXES } from "../persistence/schema";
 import { pinDetailRows } from "../../lib/detail-rows";
 import { replaceGlobals } from "../../test-helpers/globals";
 import {
@@ -45,6 +48,37 @@ async function openStore(indexedDB = new IDBFactory()) {
   });
   setHydrating(false);
 }
+
+test("a crawl reads only document keys and workspaces after a cache reset", async () => {
+  const indexedDB = new IDBFactory();
+  const old = new Dexie(db.name, { indexedDB, IDBKeyRange });
+  old
+    .version(CACHE_SCHEMA_VERSION - 1)
+    .stores({ ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES, docDetails: "_id" });
+  const first = detail(1, 1);
+  const { workspace: _workspace, ...legacy } = detail(2, 1);
+  try {
+    await old.table("docDetails").bulkPut([first, legacy]);
+  } finally {
+    old.close();
+  }
+  await openStore(indexedDB);
+  const table = COLLECTION_TABLES.docDetails;
+  expect(await table.count()).toBe(0);
+  await table.bulkPut([first, legacy]);
+  const loadBodies = spyOn(table, "toArray");
+  try {
+    expect(await readCachedDocDetails()).toEqual([
+      { _id: first._id, workspace: first.workspace },
+      { _id: legacy._id, workspace: undefined },
+    ]);
+    expect(loadBodies).not.toHaveBeenCalled();
+    expect(await table.get(first._id)).toEqual(first);
+  } finally {
+    loadBodies.mockRestore();
+    db.close();
+  }
+});
 
 test("the host settles the disk cache and persistence metadata during a long replay", async () => {
   const restore = replaceGlobals({

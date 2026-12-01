@@ -69,6 +69,7 @@ export function applyScopeReplay(
           delete state.feedConversations[key];
     }
   }
+  const removedSessions = new Set<string>();
   for (const [collection, rows] of scopeRowsByCollection(changes.rows)) {
     const upserts = rows.flatMap(({ row }) => (row === null ? [] : [row]));
     if (upserts.length && applyRows) {
@@ -95,11 +96,22 @@ export function applyScopeReplay(
           );
         delete state[collection]?.[change.id];
         if (collection === "sessions") {
+          removedSessions.add(change.id);
           delete state.conversations[change.id];
           delete state.messages[change.id];
         }
       } else clearOnUpsert(state.removedRows, windowId, key);
     }
+  }
+  if (
+    removedSessions.size &&
+    state.liveInboxIdList?.some((id: string) => removedSessions.has(id))
+  ) {
+    const ids = state.liveInboxIdList.filter(
+      (id: string) => !removedSessions.has(id),
+    );
+    state.liveInboxIdList = ids;
+    state.liveInboxIds = new Set(ids);
   }
   if (
     next.state === "refilling" &&

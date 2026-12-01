@@ -1,5 +1,5 @@
 "use client";
-import { RemovedScopeRow } from "@/components/RemovedScopeRow";
+import { RemovedScopeRow } from "@/components/removed-scope-row";
 import { useOpenScopeRow } from "@/hooks/use-open-scope-row";
 
 import { useCallback, useMemo, useState } from "react";

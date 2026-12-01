@@ -25,6 +25,7 @@ export type ScopeRecords = {
 };
 
 export const scopeCursorPrefix = "synclog:v1:";
+export const legacyTeamCursorPrefix = scopeCursorPrefix + "team:";
 export const scopeTombstoneKey = "scopeTombstones";
 export const scopeDeferralsKey = "scopeDeferredRemovals";
 
@@ -110,7 +111,10 @@ export function decodeScopeRecords(
       records.tombstones = value as ScopeRecords["tombstones"];
     else if (key === scopeDeferralsKey)
       records.deferred = value as ScopeRecords["deferred"];
-    else if (key.startsWith(scopeCursorPrefix)) {
+    else if (
+      key.startsWith(scopeCursorPrefix) &&
+      !key.startsWith(legacyTeamCursorPrefix)
+    ) {
       const cursor = value as Partial<ScopeCursor>;
       if (
         typeof cursor.position === "number" &&

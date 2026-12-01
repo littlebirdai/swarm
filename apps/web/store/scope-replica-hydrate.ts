@@ -19,6 +19,7 @@ export type ScopeReplicaDisk = {
   records: ScopeRecords;
   rows: HeldScopeRows;
   generationCurrent?(): boolean;
+  didAdopt?(): void;
 };
 
 export function adoptScopeReplica(
@@ -71,7 +72,7 @@ export function adoptScopeReplica(
       const claims = rowScopes(
         { collection, id, row },
         disk.rows,
-        String(state.currentUser?._id),
+        String(state.currentUser?._id ?? ""),
       );
       if (
         claims.some((scope) => revoked.has(scope)) &&
@@ -83,12 +84,7 @@ export function adoptScopeReplica(
         continue;
       }
       const rowKey = `${collection}:${id}`;
-      if (!held[id]) continue;
-      if (!claims.some((scope) => records.cursors[scope])) {
-        merged[id] = held[id];
-        continue;
-      }
-      if (!protectedRows.has(rowKey)) continue;
+      if (!held[id] || !protectedRows.has(rowKey)) continue;
       if (!rows[id] && !deferred[rowKey]) {
         const scope = claims.find((name) => records.cursors[name]);
         if (scope)

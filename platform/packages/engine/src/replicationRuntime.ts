@@ -235,6 +235,7 @@ export type ReplicationFollowerOptions = {
    *  content is not applied (see applyMessages); the app may use the moment,
    *  e.g. to forget values its locks recorded from host rows sent before. */
   onOwnEcho?: (updates: ReplicationUpdate[]) => void;
+  beforeSnapshot?: () => void;
   onSnapshot?: (msg: Extract<ReplicationMessage, { type: "snapshot" | "snapshotChunk" }>) => void;
   onPosition?: (hostId: string, seq: number) => void;
 };
@@ -332,6 +333,7 @@ export function createReplicationFollower(opts: ReplicationFollowerOptions): Rep
         requestSnapshot();
         return;
       }
+      if (snapshot.nextIndex === 0) opts.beforeSnapshot?.();
       snapshot.nextIndex++;
       armHelloRetry();
       opts.applyUpdates(msg.updates.filter((u) => isReplicated(u.key)), msg.hostId);
@@ -357,6 +359,7 @@ export function createReplicationFollower(opts: ReplicationFollowerOptions): Rep
       }
       // The snapshot is one big upsert overlay: every replicated key's full
       // value, applied through the same sync machinery as live updates.
+      opts.beforeSnapshot?.();
       const updates: ReplicationUpdate[] = [];
       for (const [key, value] of Object.entries(msg.entries)) {
         if (!isReplicated(key)) continue;

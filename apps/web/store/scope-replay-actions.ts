@@ -26,7 +26,7 @@ import {
   type ActiveScopeRecords,
 } from "./scope-replay-apply";
 import type { ScopeReplicaWrite } from "./scope-replica-runtime";
-import type { ScopeEntry } from "./scope-sync-state";
+import { transitionScope, type ScopeEntry } from "./scope-sync-state";
 
 export function createScopeReplayActions(
   get: () => InboxStoreState,
@@ -45,6 +45,10 @@ export function createScopeReplayActions(
   ) => void,
 ) {
   return {
+    syncLogScopeStamps: {},
+    stampSyncLogScope: sync(function (this: InboxStoreState, scopeKey: string) {
+      this.syncLogScopeStamps[scopeKey] ??= Date.now();
+    }),
     scopeMachine: {},
     removedRows: {},
     scopeRecords: createScopeRecords(),
@@ -76,6 +80,20 @@ export function createScopeReplayActions(
     closeRemovedScopeRow: sync(function (this: InboxStoreState, key: string) {
       closeRemoved(this.removedRows, removedRowsWindowId(), key);
     }),
+    _demoteScopeReplica: sync(function (this: InboxStoreState, solo: boolean) {
+      for (const [scope, entry] of Object.entries(this.scopeMachine))
+        this.scopeMachine[scope] = transitionScope(entry, { type: "DEMOTED" });
+      if (solo) {
+        this.scopeMachine = {};
+        this.scopeRecords = createScopeRecords();
+        for (const key of scopeCollections) this[key] = {};
+      }
+    }),
+    demoteScopeReplica(solo: boolean) {
+      applyingScopeRows(new Set(scopeCollections), () =>
+        get()._demoteScopeReplica(solo),
+      );
+    },
     _adoptScopeReplica: sync(function (
       this: InboxStoreState,
       disk: ScopeReplicaDisk,
@@ -87,6 +105,7 @@ export function createScopeReplayActions(
       applyingScopeRows(new Set(scopeCollections), () =>
         get()._adoptScopeReplica(disk),
       );
+      disk.didAdopt?.();
     },
     applyReplicatedScopeCursors: sync(function (
       this: InboxStoreState,

@@ -1,3 +1,6 @@
+import { removedRowsWindowId } from "./removed-rows";
+import { resetNativeCacheVersion } from "./persistence/native-cache-version";
+export { CACHE_SCHEMA_VERSION } from "./persistence/schema";
 import { patchesOutsideScopeRows } from "./scope-write-context";
 import {
   nativeScopeCommitStorage,
@@ -72,7 +75,12 @@ import {
 } from "./idbCacheWriteBehind.native";
 export { readPlan, readPlanSql };
 export type { CachedConversation, OutboxEntry };
-import { diffCollection, durableDeletes } from "./idb-collection-diff";
+import {
+  authorizedDeletesFor,
+  clearAuthorizedDeletes,
+  diffCollection,
+  durableDeletes,
+} from "./idb-collection-diff";
 import {
   partitionSessionRetention,
   COLLECTION_RETENTION,
@@ -157,9 +165,6 @@ function flushNativePersistence(): Promise<void> {
   return writes.flush();
 }
 
-// A top-level store key is durable iff it maps to a dedicated collection or is
-// whitelisted as a meta blob. Keys that satisfy neither are silently dropped on
-// write — the class of bug that lost pending user messages.
 export function isPersistedStoreKey(key: string): boolean {
   return isPersistedClientStoreKey(key);
 }
@@ -275,6 +280,8 @@ function persistKeyedRows(
     pending,
     prevShadow,
     next,
+    undefined,
+    storeKey === "removedRows" ? removedRowsWindowId() : undefined,
   );
   lastPersisted.set(storeKey, next);
   if (puts.length || deletes.length) {
@@ -284,12 +291,29 @@ function persistKeyedRows(
       scheduleWrite(rowKeyFor(id), () => JSON.stringify(row));
     }
     for (const id of deletes) scheduleRemove(rowKeyFor(id));
+    const authorized = deletes.filter((id) =>
+      authorizedDeletesFor(storeKey)?.has(id),
+    );
+    if (authorized.length) {
+      void flushNativePersistence()
+        .then(async () => {
+          const remaining = new Map(
+            await Storage.multiGet(authorized.map(rowKeyFor)),
+          );
+          clearAuthorizedDeletes(
+            storeKey,
+            authorized.filter((id) => remaining.get(rowKeyFor(id)) === null),
+          );
+        })
+        .catch(() => {});
+    }
     dropLegacyBlob(blobKey);
   }
 }
 
 function writeNativePatches(patches: Patch[], state: any) {
   if (!Storage || _hydrating) return;
+  checkNativeCacheVersion();
 
   patches = patchesOutsideScopeRows(patches);
   const affectedKeys = new Set<string>();
@@ -325,16 +349,6 @@ function writeNativePatches(patches: Patch[], state: any) {
   }
 }
 
-// One SQL statement for a whole read instead of one per key. kv-store's
-// multiGet runs getFirstAsync per key, and a boot read spans ~22,000 rows;
-// every call is a native round trip, and React Native's callback registry
-// (LongLivedObjectCollection) walks every outstanding call on each
-// completion, so thousands in flight cost a full core for the first minute
-// after launch. The table is kv-store's own ("storage": key, value), reached
-// on the connection kv-store itself holds (the native module hands back the
-// one it has for a name). Bulk reads, the purge's delete and every batched
-// flush (writeBatch) go through it. Null when expo-sqlite is not there (tests
-// inject a shim), and the callers fall back to the per-key path.
 let cacheDb: Promise<any> | null | undefined;
 function openCacheDb(): Promise<any> | null {
   if (cacheDb !== undefined) return cacheDb;
@@ -366,6 +380,11 @@ function openCacheDbSync(): any | null {
     cacheDbSync = null;
   }
   return cacheDbSync;
+}
+
+function checkNativeCacheVersion() {
+  if (Storage && typeof Storage.getItemSync === "function")
+    resetNativeCacheVersion(Storage, openCacheDbSync());
 }
 
 async function storageKeys(): Promise<string[]> {
@@ -591,9 +610,6 @@ function materializeLoadedCache(
   return hasData ? result : null;
 }
 
-// Same bytes as loadCache, on this thread. expo-sqlite's kv-store exposes
-// getItemSync; using it at module eval means the store already holds sessions
-// before React's first paint — kill-and-reopen then looks like web/desktop.
 export function loadCacheSync(
   keys?: readonly string[],
   _context: Record<string, any> = {},
@@ -602,6 +618,7 @@ export function loadCacheSync(
   if (typeof Storage.getAllKeysSync !== "function") return null;
   if (!cacheAccess().serve) return null;
   try {
+    checkNativeCacheVersion();
     const wanted = keys ? new Set(keys) : null;
     const db = openCacheDbSync();
     let byKey: Map<string, string | null>;
@@ -635,6 +652,7 @@ function readPaintCacheSync(): Record<string, any> | null {
       ? performance.now()
       : Date.now();
   try {
+    checkNativeCacheVersion();
     const readMeta = (key: string): any => {
       try {
         const raw =
@@ -720,6 +738,8 @@ async function loadNativeCache(
 ): Promise<Record<string, any> | null> {
   if (!Storage) return null;
   try {
+    if (purging) await purging;
+    checkNativeCacheVersion();
     const wanted = keys ? new Set(keys) : null;
     const access = cacheAccess();
     if (!access.serve) {
@@ -926,12 +946,6 @@ function writeNativeConversationMessages(
   });
 }
 
-// -- Dispatch outbox: persist server-bound mutations until acknowledged --
-// Stored as a single JSON array. Each mutation is a read-modify-write on that
-// blob, so concurrent enqueue/remove calls must be serialized — otherwise two
-// in-flight calls read the same stale array and the second clobbers the first.
-// We chain every mutation onto a single tail promise to enforce ordering.
-
 const nativeOutbox = createNativeOutbox(
   Storage,
   OUTBOX_KEY,
@@ -957,7 +971,14 @@ export const scopePersistenceAccount = nativeScopeAccount(
   nativeOutboxAccountId,
 );
 
-export const loadScopeRecords = nativeScopes.loadScopeRecords;
+export const loadScopeRecords: typeof nativeScopes.loadScopeRecords = (
+  fence,
+) => {
+  if (!cacheAccess().serve)
+    return Promise.reject(new Error("Cache owner unavailable"));
+  checkNativeCacheVersion();
+  return nativeScopes.loadScopeRecords(fence);
+};
 export const writeScopeCommit: NonNullable<
   CacheStorage["scopeStorage"]
 >["commit"] = nativeScopes.writeScopeCommit;
@@ -986,11 +1007,6 @@ export async function salvageLocalFirstV2Data(): Promise<number> {
 // -- Cache ownership --
 //
 // The disk cache belongs to the account whose user row it holds
-// (meta:currentUser) and is served only when the stored token names that
-// account; the rule is cacheOwnershipRule, the same one web applies. The app
-// installs the token reader at its entry (mobile/lib/cachePrincipal), before
-// the store's first synchronous paint read. Without one installed (tests, a
-// bundle that never wires it) every read serves, as before.
 export type CachePrincipal = {
   principal: string | null;
   tokenState: AuthTokenState;
@@ -1032,9 +1048,6 @@ function diskOwnerSync(): string | null {
   }
 }
 
-// Anything on disk besides the principal's own pending input. A cache holding
-// nothing else is a fresh cache with their journal in it, and purging it
-// again on every read would cost a delete per launch for nothing.
 function hasForeignRowsSync(principal: string | null): boolean {
   const keep = principal ? `${PENDING_INPUT_PREFIX}${principal}:` : null;
   try {
@@ -1056,11 +1069,7 @@ function hasForeignRowsSync(principal: string | null): boolean {
   }
 }
 
-/** Whether this read may serve the disk cache, and the token's principal when
- *  it names one. A cache someone else owns is purged before anything reads it. */
 function cacheAccess(): { serve: boolean; principal: string | null } {
-  // The owner row is read synchronously; a binary without kv-store's sync API
-  // has no paint read either and keeps serving as before.
   if (!principalSource || !Storage || typeof Storage.getItemSync !== "function")
     return { serve: true, principal: null };
   if (servedTo !== null) return { serve: true, principal: servedTo };
@@ -1088,9 +1097,6 @@ function cacheAccess(): { serve: boolean; principal: string | null } {
 // Sign-out and every account change purge; concurrent callers share one delete.
 let purging: Promise<void> | null = null;
 
-/** Delete everything this module persisted. `keepPendingInputFor` keeps that
- *  principal's own typed-but-unsent messages (a purge from under a signed-in
- *  account); sign-out passes nothing and keeps nothing. */
 function purgeNativeLocalCache(opts?: {
   keepPendingInputFor?: string | null;
   reason?: string;
@@ -1108,15 +1114,12 @@ function purgeNativeLocalCache(opts?: {
 async function purgeLocalCacheNow(keep: string | null): Promise<void> {
   servedTo = null;
   if (!Storage) return;
-  // Nothing queued for the cache being purged may land after the delete.
   writes.clearScheduled();
   await writes.settleInflight();
   await nativeOutbox.outboxQueue().catch(() => {});
   lastPersisted.clear();
   droppedLegacyBlobs.clear();
   const keepPrefix = keep ? `${PENDING_INPUT_PREFIX}${keep}:` : null;
-  // The kept principal's journal batches become keyed rows first, so the
-  // delete below leaves their typed messages in place.
   if (keep) await flushPendingInputJournal().catch(() => {});
   await deleteOwnedKeys(keepPrefix);
   // The journal store holds batches only; drop every other owner's.
@@ -1142,8 +1145,6 @@ async function deleteOwnedKeys(keepPrefix: string | null): Promise<void> {
 export function setUpgradeBlockedListener(
   _fn: ((blocked: boolean) => void) | null,
 ) {}
-
-export const CACHE_SCHEMA_VERSION = 0;
 
 export const cacheStorage: CacheStorage = {
   loadOutboxStrict,

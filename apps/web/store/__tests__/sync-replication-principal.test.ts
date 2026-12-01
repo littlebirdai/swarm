@@ -129,7 +129,7 @@ describe("startSyncReplication", () => {
     expect((window as any).__syncReplication().principalId).toBe("userA");
   });
 
-  it("opens the scoped channel only after an elected desktop host enables it", async () => {
+  it("holding the election lock alone does not open a desktop scope channel", async () => {
     const shell = g.window.__CODECAST_ELECTRON__;
     g.window.__CODECAST_ELECTRON__ = {};
     try {
@@ -137,7 +137,7 @@ describe("startSyncReplication", () => {
       const channel = `${replicationChannelName("userA")}:scope`;
       expect(hub.opened).not.toContain(channel);
       await Promise.resolve();
-      expect(hub.opened).toContain(channel);
+      expect(hub.opened).not.toContain(channel);
     } finally {
       if (shell === undefined) delete g.window.__CODECAST_ELECTRON__;
       else g.window.__CODECAST_ELECTRON__ = shell;

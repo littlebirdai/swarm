@@ -208,6 +208,8 @@ export type SqliteFlushConversation = {
 };
 
 export type SqliteFlushBatchPayload = {
+  removedRowsWindow?: string;
+  authorizedDeletes?: Record<string, string[]>;
   patches?: Patch[];
   state?: Record<string, unknown>;
   snapshotDrops?: Record<string, string[]>;
@@ -220,6 +222,7 @@ export type SqliteWorkerPayloads = {
   loadScopeRecords: Record<string, never>;
   writeScopeCommit: { commit: ScopeDiskCommit; protectedRows: string[] };
   loadCache: {
+    removedRowsWindow?: string;
     keys?: readonly string[];
     context?: Record<string, unknown>;
   };

@@ -138,3 +138,80 @@ test("a continually changing answer fails instead of committing the stale result
   ).rejects.toBeInstanceOf(ScopeConflicted);
   expect(reads).toBe(3);
 });
+
+test("a reply can check its out-of-window root without caching either message or its sidecars", async () => {
+  const parent = { _id: "root", channel_id: "one", created_at: 10 };
+  const reply = {
+    _id: "reply",
+    channel_id: "one",
+    created_at: 30,
+    thread_root_id: "root",
+  };
+  const result = await resolveScopeComposition(
+    {
+      async query(_ref: unknown, { ids }: { ids: string[] }) {
+        expect(ids.sort()).toEqual(["reply", "root"]);
+        return {
+          status: "ok",
+          messages: [parent, reply],
+          reactions: [{ _id: "reaction", message_id: "root" }],
+          threads: [{ root_id: "root", channel_id: "one" }],
+          authors: [],
+        };
+      },
+    },
+    {
+      ...input(),
+      scope: "channel:one",
+      subscribed: new Set(["channel:one"]),
+      windowFloor: 20,
+      held: {},
+      actions: [
+        {
+          requestStartSeq: 0,
+          action: {
+            entity_type: "chat_messages",
+            entity_id: "reply",
+            op: "upsert",
+            parent_id: "root",
+          },
+        },
+      ],
+    },
+    new AbortController().signal,
+  );
+  expect(result.rows.filter(({ row }) => row)).toEqual([]);
+});
+
+test("an unheld reaction does not fetch or insert its message", async () => {
+  const result = await resolveScopeComposition(
+    {
+      async query(_ref: unknown, { ids }: { ids: string[] }) {
+        expect(ids).toEqual(["reaction"]);
+        return {
+          status: "ok",
+          reactions: [{ _id: "reaction", message_id: "root" }],
+        };
+      },
+    },
+    {
+      ...input(),
+      scope: "channel:one",
+      subscribed: new Set(["channel:one"]),
+      held: {},
+      actions: [
+        {
+          requestStartSeq: 0,
+          action: {
+            entity_type: "chat_reactions",
+            entity_id: "reaction",
+            op: "upsert",
+            parent_id: "root",
+          },
+        },
+      ],
+    },
+    new AbortController().signal,
+  );
+  expect(result.rows).toEqual([]);
+});

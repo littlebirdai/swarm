@@ -1,3 +1,4 @@
+import { stripScopeCursors } from "./sync-meta";
 import type Dexie from "dexie";
 import { sameValue } from "../sameValue";
 import {
@@ -220,7 +221,10 @@ export function flushLivenessWrites() {
       for (const { table, puts } of writes) await table.bulkPut(puts);
       for (const row of metaPuts) await db.meta.put(row);
       if (writeSyncMeta)
-        await db.meta.put({ key: "syncMeta", value: state.syncMeta });
+        await db.meta.put({
+          key: "syncMeta",
+          value: stripScopeCursors(state.syncMeta),
+        });
     },
   );
   inFlightLivenessWrites++;

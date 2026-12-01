@@ -1,3 +1,10 @@
+import {
+  clearAuthorizedDeletes,
+  deleteAllowed,
+  noteAuthorizedDeletes,
+} from "../idb-collection-diff";
+
+import { promoteScopeReplica } from "../scope-replication-lifecycle";
 import { beforeEach, expect, test } from "bun:test";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import type { PlatformStoreInternals } from "@platform/engine";
@@ -34,6 +41,7 @@ beforeEach(async () => {
   await state()._seedOutboxProtection?.(async () => []);
   useInboxStore.setState({
     currentUser: { _id: TEST_PRINCIPAL },
+    clientStateInitialized: true,
     scopeMachine: {},
     scopeRecords: scopeRecordFixture({}),
     tasks: {},
@@ -69,7 +77,7 @@ test("promotion uses disk cursors and applies a persisted tombstone before admit
     }),
     tasks: {
       [retained]: { _id: retained, home_scope: scope, title: "Offline edit" },
-      [stale]: { _id: stale, home_scope: scope },
+      [stale]: { _id: stale, home_scope: "project:evicted" },
       [revoked]: { _id: revoked, workspace: "team:team2" },
     },
     pending: {
@@ -127,4 +135,60 @@ test("a revocation removes matching disk-only detail rows and every window's mar
   expect(await COLLECTION_TABLES.removedRows.toArray()).toEqual([
     { _id: "window2:docs:" + retained, scope },
   ]);
+});
+
+test("promotion retries a rotated generation and a failed strict outbox read before adopting", async () => {
+  await COLLECTION_TABLES.tasks.put({ _id: diskOnly, home_scope: scope });
+  let generation = 0;
+  let attempts = 0;
+  let retries = 0;
+  let finished = 0;
+  const opts = {
+    principal: TEST_PRINCIPAL,
+    current: () => true,
+    finish() {
+      finished++;
+    },
+    retry() {
+      retries++;
+    },
+  };
+  const storage = {
+    available: () => true,
+    async loadScopeReplica(current: () => boolean) {
+      const readGeneration = generation;
+      return {
+        ...(await loadScopeReplica(current)),
+        generationCurrent: () => readGeneration === generation,
+      };
+    },
+    async loadOutboxStrict() {
+      attempts++;
+      if (attempts === 1) generation++;
+      if (attempts === 2) throw new Error("outbox temporarily unreadable");
+      return [];
+    },
+  };
+
+  await promoteScopeReplica(opts, storage);
+  expect(retries).toBe(1);
+  expect(finished).toBe(0);
+  expect(state().tasks[diskOnly]).toBeUndefined();
+  await promoteScopeReplica(opts, storage);
+  expect(retries).toBe(2);
+  expect(finished).toBe(0);
+  expect(state().tasks[diskOnly]).toBeUndefined();
+  await promoteScopeReplica(opts, storage);
+  expect(retries).toBe(2);
+  expect(finished).toBe(1);
+  expect(state().tasks[diskOnly]).toBeDefined();
+});
+
+test("an authorized delete reaches disk once and does not authorize a later removal", () => {
+  const id = "e".repeat(32);
+  expect(deleteAllowed("tasks", id, {})).toBe(false);
+  noteAuthorizedDeletes("tasks", [id]);
+  expect(deleteAllowed("tasks", id, {})).toBe(true);
+  clearAuthorizedDeletes("tasks", [id]);
+  expect(deleteAllowed("tasks", id, {})).toBe(false);
 });

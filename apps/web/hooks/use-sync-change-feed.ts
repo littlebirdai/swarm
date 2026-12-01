@@ -32,12 +32,7 @@ import {
   scopedCatchUpScopes,
   useScopedSyncChangeFeed,
 } from "./use-scope-subscriptions";
-import {
-  batchGet,
-  queryReplay,
-  settleDisownClaims,
-  type Collection,
-} from "./sync-feed-rows";
+import { batchGet, queryReplay, type Collection } from "./sync-feed-rows";
 import {
   MAX_SYNC_HEAD_SCOPES,
   readScopeHeads,
@@ -312,15 +307,9 @@ function createReplaySession(
         }
       },
       revoke: (scope) => replica.remove(scope, "MISSING_IN_SWEEP"),
+      disowned: (ids) => store().dropRevokedConversations(ids, true),
       async lifecycle(events, source) {
-        const disowned: string[] = [];
         for (const event of events) {
-          if (
-            event.entity === "session_owner" &&
-            event.event === "scope_removed" &&
-            event.id.startsWith("session-owner:")
-          )
-            disowned.push(event.id.slice("session-owner:".length));
           if (
             event.entity === "member" &&
             event.event === "scope_removed" &&
@@ -335,17 +324,12 @@ function createReplaySession(
             store().reconcileScopeSubscriptions(Date.now());
           }
         }
-        if (disowned.length) {
-          const ids = [...new Set(disowned)];
-          store().dropRevokedConversations(ids, true);
-          await settleDisownClaims(convex, ids, signal);
-        }
       },
     },
     signal,
   );
   const stopRotation = cacheStorage.scopeStorage?.onRotation?.(() => {
-    if (!current()) return;
+    if (!current() || !canPersist()) return;
     for (const scope of replica.subscribed()) {
       replica.transition(scope, {
         type: "SQLITE_ROTATED",
@@ -377,6 +361,9 @@ function createReplaySession(
     },
     { once: true },
   );
+  const wakeEdge = () => {
+    for (const scope of replica.subscribed()) replay.wake(scope, true);
+  };
   let restored: Promise<void> | undefined;
   return {
     signal,
@@ -384,11 +371,11 @@ function createReplaySession(
     current,
     replica,
     replay,
+    wakeEdge,
     authorize(value: boolean) {
       const edge = value && !authorized;
       authorized = value;
-      if (edge)
-        for (const scope of replica.subscribed()) replay.wake(scope, true);
+      if (edge) wakeEdge();
     },
     ready() {
       if (!canPersist()) return Promise.resolve();
@@ -491,7 +478,7 @@ export function createCatchUpRunner(
   convex: object,
   opts: { onError?: (e: unknown) => void; onSettled?: () => void } = {},
 ) {
-  return buildCatchUpRunner(
+  const runner = buildCatchUpRunner(
     convex,
     {
       runCatchUp: catchUp,
@@ -501,6 +488,9 @@ export function createCatchUpRunner(
     },
     opts,
   );
+  return Object.assign(runner, {
+    wakeEdge: () => sessions.get(convex)?.wakeEdge(),
+  });
 }
 
 export function useSyncChangeFeed(): void {

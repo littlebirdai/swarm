@@ -176,3 +176,44 @@ test("an unauthenticated range parks without advancing and is resent on the auth
     h.stop();
   }
 });
+
+test("an unauthenticated co-owner re-read cannot advance the range cursor", async () => {
+  let readAllowed = false;
+  const h = harness(1, (name, args) => {
+    if (name === "syncLog:getRange")
+      return {
+        actions: [
+          {
+            position: 2,
+            entity_type: "session_owner",
+            entity_id: "session-owner:conversation",
+            op: "scope_removed",
+          },
+        ],
+        hasMore: false,
+        nextFrom: 2,
+      };
+    expect(name).toBe("inboxShelves:getInboxSessionsByIds");
+    expect(args.ids).toEqual(["conversation"]);
+    return readAllowed
+      ? { status: "ok", sessions: [] }
+      : { status: "unauthenticated" };
+  });
+  try {
+    h.setAuth(false);
+    h.replay.wake(scope);
+    await until(() => h.entry().authWait);
+    expect(h.cursor()).toBe(1);
+    expect(h.commits).toEqual([]);
+    readAllowed = true;
+    h.setAuth(true);
+    h.replay.wake(scope, true);
+    await until(() => h.entry().state === "live");
+    expect(h.cursor()).toBe(2);
+    expect(h.commits).toEqual([
+      [{ collection: "sessions", id: "conversation", row: null }],
+    ]);
+  } finally {
+    h.stop();
+  }
+});
