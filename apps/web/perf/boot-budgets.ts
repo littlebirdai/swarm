@@ -17,7 +17,7 @@ const { installSignedInPrincipal, TEST_PRINCIPAL } =
   await import("../store/__tests__/fixtures/signedInPrincipal");
 installSignedInPrincipal(TEST_PRINCIPAL);
 const { db } = await import("../store/persistence/db");
-const { WEB_COLLECTION_INDEXES } = await import("../store/clientSyncRegistry");
+const { WEB_COLLECTION_KEYS } = await import("../store/clientSyncRegistry");
 const { cacheStorage } = await import("../store/idb-cache");
 const { reads } = measureIndexedDB(db);
 const reportTiming = process.env.PERF_CACHE_BOOT_SAMPLE === "1";
@@ -38,7 +38,7 @@ const seedState: Record<string, any> = {
   liveInboxIdList,
   lastFocusedConversationId: focus._id,
 };
-for (const key of Object.keys(WEB_COLLECTION_INDEXES)) {
+for (const key of WEB_COLLECTION_KEYS) {
   if (key === "sessions" || key === "conversations") {
     seedState[key] = Object.fromEntries(sessions.map((row) => [row._id, row]));
   } else if (reportTiming && key === "docDetails") {
@@ -63,7 +63,7 @@ for (const key of Object.keys(WEB_COLLECTION_INDEXES)) {
 cacheStorage.setHydrating(false);
 cacheStorage.writePatches(
   [
-    ...Object.keys(WEB_COLLECTION_INDEXES).map((key) => ({
+    ...[...WEB_COLLECTION_KEYS].map((key) => ({
       op: "replace" as const,
       path: [key],
       value: seedState[key],

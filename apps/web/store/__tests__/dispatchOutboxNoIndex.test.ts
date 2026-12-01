@@ -1,4 +1,5 @@
 import "./fixtures/signedInPrincipal";
+import { JOURNAL_DB_NAME } from "../persistence/db";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { describe, it, expect } from "bun:test";
 import {
@@ -26,7 +27,7 @@ const entry = (id: string, ts: number) =>
 describe("dispatch outbox", () => {
   it("has no secondary index", async () => {
     const raw = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open("codecast-store");
+      const req = indexedDB.open(JOURNAL_DB_NAME);
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });

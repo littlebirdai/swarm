@@ -1,7 +1,7 @@
 import { removedRowsWindowId } from "../../removed-rows";
 import { stripScopeCursors } from "../sync-meta";
 import type { Patch } from "mutative";
-import { WEB_COLLECTION_INDEXES } from "../../clientSyncRegistry";
+import { WEB_COLLECTION_KEYS } from "../../clientSyncRegistry";
 import {
   authorizedDeletesFor,
   deleteAllowed,
@@ -49,11 +49,7 @@ export function recordKnownState(
 ): void {
   if (!loaded) return;
   for (const [key, value] of Object.entries(loaded)) {
-    if (
-      Object.hasOwn(WEB_COLLECTION_INDEXES, key) &&
-      value &&
-      typeof value === "object"
-    ) {
+    if (WEB_COLLECTION_KEYS.has(key) && value && typeof value === "object") {
       let ids = knownIds.get(key);
       if (!ids) knownIds.set(key, (ids = new Set()));
       let shadow = lastPersistedRows.get(key);
@@ -116,7 +112,7 @@ export function buildFlushPayload(params: {
     ? removedRowsWindowId()
     : undefined;
   for (const key of keys) {
-    if (Object.hasOwn(WEB_COLLECTION_INDEXES, key)) {
+    if (WEB_COLLECTION_KEYS.has(key)) {
       const data = batch.state[key];
       if (!data || typeof data !== "object") continue;
       hasCollectionOrMeta = true;

@@ -27,7 +27,7 @@ import { isDetailPinned } from "../../../lib/detail-rows";
 import {
   collectionRowHydrator,
   collectionRowValidator,
-  WEB_COLLECTION_INDEXES,
+  WEB_COLLECTION_KEYS,
 } from "../../clientSyncRegistry";
 import {
   clearSnapshotDrops,
@@ -139,7 +139,7 @@ export function collectionStorage(db: SqliteDriver) {
     const removed: NonNullable<ScopeCommitResult["removed"]> = [];
     for (const change of result.rows) {
       const { collection, id, row } = change;
-      if (!Object.hasOwn(WEB_COLLECTION_INDEXES, collection))
+      if (!WEB_COLLECTION_KEYS.has(collection))
         throw new ScopeCommitFailure("storage");
       if (row) writeRow(collection, id, row);
       else {
@@ -206,8 +206,8 @@ export function collectionStorage(db: SqliteDriver) {
         ? getMeta("scopeTombstones")
         : undefined
     ) as Record<string, unknown> | undefined;
-    for (const key of keys ?? Object.keys(WEB_COLLECTION_INDEXES)) {
-      if (!Object.hasOwn(WEB_COLLECTION_INDEXES, key)) continue;
+    for (const key of keys ?? WEB_COLLECTION_KEYS) {
+      if (!WEB_COLLECTION_KEYS.has(key)) continue;
       const rows = [];
       const valid = collectionRowValidator(key);
       for (const { id, value } of readRows.all(key)) {
@@ -296,7 +296,7 @@ export function collectionStorage(db: SqliteDriver) {
       patches.flatMap(({ path }) => (path.length ? [String(path[0])] : [])),
     );
     for (const key of keys) {
-      if (Object.hasOwn(WEB_COLLECTION_INDEXES, key)) {
+      if (WEB_COLLECTION_KEYS.has(key)) {
         const data = state[key];
         if (!data || typeof data !== "object") continue;
         if (key === "conversations" && conversationDrops.size) {

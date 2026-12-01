@@ -12,7 +12,6 @@ export const FLOW_SYNC_COLLECTIONS = {
     persistence: { kind: "collection", key: "liveFlows", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, team_id",
     // altKey: a flow started on the web paints as a row keyed by its client key, which the server row carries.
     sync: {
       isDelta: true,
@@ -37,7 +36,6 @@ export const FLOW_SYNC_COLLECTIONS = {
     persistence: { kind: "collection", key: "sessionFlows", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, graph_hash",
     // A complete snapshot of the workspace's session flows each push.
     sync: { deepFields: ["nodes", "edges", "runs", "sessions", "by", "saved"] },
     feeds: ["flowLibrary.sessionFlows"],
@@ -49,7 +47,6 @@ export const FLOW_SYNC_COLLECTIONS = {
   flowMaps: {
     persistence: { kind: "collection", key: "flowMaps", idKind: "synthetic" },
     hydration: { phase: "deferred" },
-    indexes: "_id",
     sync: {
       isDelta: true,
       deepFields: ["liveFlow", "lanes", "off", "sources", "header"],
@@ -63,7 +60,6 @@ export const FLOW_SYNC_COLLECTIONS = {
   repoFlows: {
     persistence: { kind: "collection", key: "repoFlows", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, root, repository",
     // Each picker feeds the one row of its session's checkout, so delta; its
     // feeder prunes that checkout's row, from disk too, when the answer lacks
     // it (pruneAbsentScope).

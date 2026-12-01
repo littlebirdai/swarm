@@ -16,7 +16,7 @@ import {
   subscribeWindowStoreStart,
 } from "../../../lib/windowRole";
 import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
-import { CACHE_SCHEMA_VERSION } from "../schema";
+import { SQLITE_CACHE_SCHEMA_VERSION } from "../schema";
 import type { CacheStorage } from "../storage";
 import { createIdbJournalBridge } from "./journal-bridge";
 import {
@@ -67,7 +67,6 @@ function browserOpfsSupported(): boolean {
 
 let sqliteStorage: SqliteWorkerCacheClient | null = null;
 let sqliteJournal: ReturnType<typeof createIdbJournalBridge> | undefined;
-const SQLITE_CACHE_SCHEMA_VERSION = CACHE_SCHEMA_VERSION + 1;
 
 export function getSqliteJournal() {
   if (!sqliteJournal) {

@@ -1,0 +1,40 @@
+{
+  "replicated-apply": {
+    "received": [
+      {
+        "at": "replicated",
+        "seen": [
+          "conversations.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+          "sessions",
+          "showMySessions"
+        ],
+        "passed": []
+      },
+      {
+        "at": "replicated",
+        "seen": ["chatMessages"],
+        "passed": []
+      },
+      {
+        "at": "replicated",
+        "seen": ["tasks"],
+        "passed": []
+      }
+    ]
+  },
+  "own-chat-stub-failure": {
+    "received": [
+      {
+        "at": "own",
+        "seen": [
+          "chatMessages.chatmsgstub-f1._failedAt",
+          "chatMessages.chatmsgstub-f1._failReason"
+        ],
+        "passed": [
+          "chatMessages.chatmsgstub-f1._failedAt",
+          "chatMessages.chatmsgstub-f1._failReason"
+        ]
+      }
+    ]
+  }
+}

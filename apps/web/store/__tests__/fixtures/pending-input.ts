@@ -14,8 +14,7 @@ Object.assign(globalThis, {
 });
 Dexie.dependencies.indexedDB = indexedDB;
 Dexie.dependencies.IDBKeyRange = IDBKeyRange;
-const { installSignedInPrincipal, stampCacheOwner } =
-  await import("./signedInPrincipal");
+const { installSignedInPrincipal } = await import("./signedInPrincipal");
 installSignedInPrincipal("test-owner");
 const cache = await import("../../idb-cache");
 const { useInboxStore } = await import("../../inboxStore");
@@ -33,7 +32,7 @@ for (
 expect(useInboxStore.getState().clientStateInitialized).toBe(true);
 const state = () => useInboxStore.getState() as any;
 const owner = { _id: "test-owner" };
-await stampCacheOwner(owner._id);
+await cache.loadCache(["pendingMessages"]);
 useInboxStore.setState({ currentUser: owner } as any);
 const resetWindow = () => {
   useInboxStore.setState({

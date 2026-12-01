@@ -29,7 +29,6 @@ export const OPS_SYNC_COLLECTIONS = {
     persistence: { kind: "collection", key: "opsGroups", idKind: "convex" },
     hydration: { phase: "deferred" },
     localFirst: true,
-    indexes: "_id, source_id",
     sync: { isDelta: true },
     feeds: ["ingest.listGroups", "ingest.getGroup", "ingest.searchGroups"],
   },
@@ -39,7 +38,6 @@ export const OPS_SYNC_COLLECTIONS = {
   opsSamples: {
     persistence: { kind: "collection", key: "opsSamples", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, group_id",
     sync: { isDelta: true },
     // The Timeline's occurrence rows page through the same samples (hooks/useSyncOps useSyncOpsStreamSamples).
     feeds: ["ingest.listSamples"],
@@ -131,7 +129,6 @@ export const OPS_SYNC_COLLECTIONS = {
   opsAppCalls: {
     persistence: { kind: "collection", key: "opsAppCalls", idKind: "convex" },
     hydration: { phase: "deferred" },
-    indexes: "_id, source_id",
     sync: { isDelta: true },
     feeds: ["sources.app.listCalls"],
   },

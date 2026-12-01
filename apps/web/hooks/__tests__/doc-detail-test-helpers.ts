@@ -1,7 +1,6 @@
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { cacheStorage, writePatchesToIDB } from "../../store/idb-cache";
 import { _reopenForTests, db } from "../../store/persistence/db";
-import { writeOwnerStamp } from "../../store/persistence/ownership";
 
 export async function seedCachedDocDetail(
   owner: string,
@@ -11,7 +10,7 @@ export async function seedCachedDocDetail(
 ): Promise<void> {
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   await db.meta.put({ key: "currentUser", value: { _id: owner } });
-  await writeOwnerStamp(owner, "test-fixture");
+
   await cacheStorage.purgeLocalCache({
     keepPendingInputFor: owner,
     reason: "test-reset",

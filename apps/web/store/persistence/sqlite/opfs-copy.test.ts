@@ -131,3 +131,50 @@ test("reset preparation prunes settled rows and cursor state and merges the capt
     db.close();
   }
 });
+
+test("reset prunes parents with only settled comments and retains parents with an unsent comment", () => {
+  const db = new Database(":memory:");
+  try {
+    const driver = driverFor(db);
+    openSchema(driver, false, 116);
+    const insert = db.query(
+      "INSERT INTO collection_rows VALUES (?, ?, NULL, ?)",
+    );
+    const settled = "a".repeat(32);
+    const unsent = "b".repeat(32);
+    for (const collection of [
+      "taskComments",
+      "projectUpdates",
+      "pageThreads",
+    ]) {
+      insert.run(
+        collection,
+        settled,
+        JSON.stringify({ comments: [{ _id: settled }] }),
+      );
+      insert.run(
+        collection,
+        unsent,
+        JSON.stringify({
+          comments: [{ _id: settled }, { _id: "local-comment" }],
+        }),
+      );
+    }
+    prepareCopiedDatabase(driver, epoch(), epoch(1, 2), {
+      convexCollections: ["taskComments", "projectUpdates"],
+      protectedRows: [],
+      capture: [],
+    });
+    expect(
+      db
+        .query("SELECT collection, id FROM collection_rows ORDER BY collection")
+        .all(),
+    ).toEqual([
+      { collection: "pageThreads", id: unsent },
+      { collection: "projectUpdates", id: unsent },
+      { collection: "taskComments", id: unsent },
+    ]);
+  } finally {
+    db.close();
+  }
+});

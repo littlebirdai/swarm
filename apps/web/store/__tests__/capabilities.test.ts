@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "bun:test";
 import {
   CAPABILITY_CATALOG_CACHE_MAX,
   CAPABILITY_CLIENT_SYNC_REGISTRY,
-  CAPABILITY_IDB_STORES,
   CAPABILITY_REPORT_STALE_MS,
   CAPABILITY_SYNC_REGISTRY,
   EMPTY_CAPABILITY_CATALOG,
@@ -1128,19 +1127,5 @@ describe("registry fragments", () => {
     expect(valid({ _id: "x", client: "claude_code" })).toBe(false);
     expect(valid({ _id: "x", device_id: "", client: "" })).toBe(false);
     expect(valid({})).toBe(false);
-  });
-
-  it("names a Dexie table for the collection, indexed by device", () => {
-    expect(CAPABILITY_IDB_STORES).toEqual({
-      capabilityState: "_id, device_id",
-    });
-    // Every persisted collection key needs a table, or the whole cache degrades
-    // for it (MISSING_COLLECTION_TABLES).
-    for (const [key, entry] of Object.entries(
-      CAPABILITY_CLIENT_SYNC_REGISTRY,
-    )) {
-      if ((entry as any).persistence?.kind !== "collection") continue;
-      expect(CAPABILITY_IDB_STORES).toHaveProperty(key);
-    }
   });
 });

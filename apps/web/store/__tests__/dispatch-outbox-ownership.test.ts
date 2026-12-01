@@ -13,7 +13,6 @@ import {
   _reopenForTests,
   enqueueDispatch,
   loadOutbox,
-  loadCache,
   removeDispatch,
 } from "../idb-cache";
 import { action, mutativeMiddleware } from "../mutativeMiddleware";
@@ -155,6 +154,7 @@ test("an untagged row is never attributed to the current account", async () => {
   expect(await loadOutbox()).toEqual([]);
   switchAccount(other);
   expect(await loadOutbox()).toEqual([]);
+  expect(await db.dispatchOutbox.get(legacy.id)).toBeUndefined();
 });
 
 test("an older validator triggers one fallback and an account change stops that fallback", async () => {

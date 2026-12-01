@@ -1,0 +1,57 @@
+{
+  "durable-token-adopt": {
+    "triples": [
+      {
+        "window": "w1",
+        "from": "cold",
+        "event": "boot",
+        "to": "ready(owner)",
+        "writes": [
+          "idbOwner=userA",
+          "epoch=v119-a1-g1:userA",
+          "sqliteOwner=-",
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
+        ]
+      },
+      {
+        "window": "w1",
+        "from": "ready(owner)",
+        "event": "flush",
+        "to": "ready(owner)",
+        "writes": [
+          "sqliteCurrentUser=userA",
+          "sqliteThreadUnread={\"count\":2}"
+        ]
+      },
+      {
+        "window": "w2",
+        "from": "cold",
+        "event": "boot",
+        "to": "signedOut",
+        "writes": []
+      },
+      {
+        "window": "w2",
+        "from": "signedOut",
+        "event": "check",
+        "to": "tokenNamed",
+        "writes": []
+      }
+    ],
+    "timeline": ["ls:epoch=v119-a1-g1:userA", "worker:init=v119-a1-g1:userA"],
+    "freshTab": {
+      "snapshot": null,
+      "current": null,
+      "tokenState": "absent"
+    },
+    "bootListener": ["sibling:null->userA"],
+    "bootEpochMoved": true,
+    "currentAfterBoot": "userA",
+    "afterCheck": {
+      "listener": ["sibling:null->userA"],
+      "current": "userA",
+      "snapshot": "userA"
+    }
+  }
+}

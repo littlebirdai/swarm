@@ -15,5 +15,8 @@ owner journal adapter takes the database and row decoders from the durable
 journal. The reset adapter takes protected rows and pending edits from the
 caller.
 
-See [the cache design](../../../../../docs/architecture/sqlite-client-cache.md)
-for the state tables, lock order and recovery paths.
+[Connection transitions](connection-machine.test.ts) cover the state machine.
+[Cache traces](cache-traces.test.ts) exercise ownership, account changes,
+journal writes and fallback through the storage binding.
+[Rotation traces](cache-traces-rotation.test.ts) and [copy tests](opfs-copy.test.ts)
+exercise quiescing, copy and publish.

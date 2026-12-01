@@ -34,7 +34,6 @@ export const PENDING_PERMISSION_SYNC = {
   },
   hydration: { phase: "deferred" },
   localFirst: true,
-  indexes: "_id, conversation_id",
   feeds: ["permissions.getPendingPermissions"],
 } satisfies ClientSyncRegistryEntry;
 
@@ -72,7 +71,7 @@ export const CONVERSATION_SYNC_COLLECTIONS = {
       kind: "meta" as const,
       key: "conversations",
       idKind: "convex" as const,
-      webTable: true,
+      webRows: true,
     },
     localFirst: true as const,
     dispatchTable: { table: "conversations", kind: "collection" as const },

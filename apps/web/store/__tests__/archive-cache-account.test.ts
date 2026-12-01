@@ -5,10 +5,6 @@ import { authPrincipal } from "../../lib/authPrincipal";
 import { deleteInvalidatedDocDetails } from "../doc-detail-disk";
 import { cacheStorage, setHydrating, writePatchesToIDB } from "../idb-cache";
 import { _reopenForTests, db } from "../persistence/db";
-import {
-  _cacheOwnerForTests,
-  persistenceOwned,
-} from "../persistence/ownership";
 import { AUTH_JWT_STORAGE_KEY, issueFakeToken } from "./fixtures/fakeAuthToken";
 
 test("a JWT switch during archive lookup cannot delete the old account’s cached detail", async () => {
@@ -32,7 +28,7 @@ test("a JWT switch during archive lookup cannot delete the old account’s cache
       );
       expect(authPrincipal.snapshot()).toBe(TEST_PRINCIPAL);
       expect(authPrincipal.current()).toBe("other-account");
-      expect(persistenceOwned()).toBe(true);
+
       return rows;
     },
   );
@@ -42,7 +38,7 @@ test("a JWT switch during archive lookup cannot delete the old account’s cache
       reason: "test-setup",
     });
     setHydrating(false);
-    expect(_cacheOwnerForTests()).toBeNull();
+
     writePatchesToIDB(
       [{ op: "replace", path: ["docDetails", id], value: detail }],
       { docDetails: { [id]: detail }, pending: {} },

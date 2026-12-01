@@ -18,8 +18,6 @@ export function createSyncBootCacheProbe(deps: {
     indexedDB: IDBFactory;
     IDBKeyRange: typeof IDBKeyRange;
   }): Promise<void>;
-  metaPut(entry: { key: string; value: unknown }): Promise<unknown>;
-  writeOwnerStamp(principal: string, reason: string): Promise<void>;
 }) {
   const { cacheStorage } = deps;
   let mutations: CacheMutation[] | undefined;
@@ -100,11 +98,6 @@ export function createSyncBootCacheProbe(deps: {
       deps.installSignedInPrincipal();
       deps.authPrincipal.check();
       await deps.reopenDb({ indexedDB: new IDBFactory(), IDBKeyRange });
-      await deps.metaPut({
-        key: "currentUser",
-        value: { _id: deps.principal },
-      });
-      await deps.writeOwnerStamp(deps.principal, "confirmed");
       await cacheStorage.purgeLocalCache({
         keepPendingInputFor: deps.principal,
         reason: "test-reset",
