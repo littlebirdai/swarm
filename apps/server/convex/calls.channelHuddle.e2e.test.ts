@@ -8,11 +8,12 @@ import {
   leaveRoom,
   respondInvite,
 } from "./calls";
+import type { Doc } from "./_generated/dataModel";
 import { makeFakeDb } from "./testDb";
 
 const call = (fn: any, ctx: any, args: any = {}) => fn._handler(ctx, args);
 
-function setup(kind = "public", count = 3) {
+function setup(kind: Doc<"chat_channels">["kind"] = "public", count = 3) {
   const users = Array.from({ length: count }, (_, i) => ({
     _id: `u${i}`,
     name: `Member ${i}`,

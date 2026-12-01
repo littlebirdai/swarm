@@ -221,7 +221,7 @@ test("same-time timeline rows cross a page boundary once and match chat by-ID ro
   const byIds = await f.as.query(api.chat.messagesByIds, {
     ids: rows.map(({ _id }) => _id),
   });
-  expect(byIds).toEqual({
+  expect<unknown>(byIds).toEqual({
     status: "ok",
     messages: rows,
     ...extra,

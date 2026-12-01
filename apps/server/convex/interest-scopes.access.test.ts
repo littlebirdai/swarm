@@ -8,6 +8,7 @@ import {
   resolveHeadsScopes,
 } from "./lib/interestScopes";
 import {
+  requireFixture,
   requireResultWith,
   asUser,
   serverTest,
@@ -268,8 +269,9 @@ describe("interest scopes never widen workspace access", () => {
     expect("authorized" in range ? range.authorized : undefined).not.toBe(
       false,
     );
-    expect(range.actions).toHaveLength(2);
-    for (const action of range.actions) {
+    const actions = requireFixture(range.actions, "range actions");
+    expect(actions).toHaveLength(2);
+    for (const action of actions) {
       expect(action.op).toBe("delete");
       expect(action.patch).toBeUndefined();
     }

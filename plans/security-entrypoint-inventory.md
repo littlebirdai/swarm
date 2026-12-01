@@ -1,21 +1,21 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T06:21:18.839Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T07:17:22.463Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T06:21:18.839Z |
-| files | 1060 |
-| functions | 3262 |
-| public | 1894 |
+| generatedAt | 2026-12-01T07:17:22.463Z |
+| files | 1074 |
+| functions | 3266 |
+| public | 1898 |
 | internal | 1368 |
-| byKind | {"query":756,"mutation":944,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1282,"token":40,"mixed":234,"anonymous":338} |
+| byKind | {"query":760,"mutation":944,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1286,"token":40,"mixed":234,"anonymous":338} |
 | unresolved | 738 |
 | unresolvedByRisk | {"high":481,"medium":257,"low":0} |
-| publicWithoutTests | 1095 |
+| publicWithoutTests | 1092 |
 | httpRoutes | 99 |
-| openCells | 3329 |
+| openCells | 3317 |
 
 ## Unresolved public rows, highest risk first
 
@@ -85,14 +85,14 @@ Generated 2026-12-01T06:21:18.839Z by apps/server/scripts/security-inventory.ts.
 | high | chat.finalizeVoiceBurst | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
 | high | chat.markRead | mutation | authenticated | chat_channels,chat_messages | authenticated caller, takes ids for chat_channels,chat_messages with no visible resource judge | 0 |
 | high | chat.removeChannelMember | mutation | authenticated | chat_channels,users | authenticated caller, takes ids for chat_channels,users with no visible resource judge | 0 |
-| high | chat.replyAsAnchor | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
-| high | chat.sendMessage | mutation | authenticated | chat_channels,chat_messages,conversations | authenticated caller, takes ids for chat_channels,chat_messages,conversations with no visible resource judge | 3 |
+| high | chat.replyAsAnchor | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
+| high | chat.sendMessage | mutation | authenticated | chat_channels,chat_messages,conversations | authenticated caller, takes ids for chat_channels,chat_messages,conversations with no visible resource judge | 5 |
 | high | chat.setAnchorFollow | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
 | high | chat.setNotifyLevel | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chat.setThreadMuted | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
 | high | chat.startVoiceBurst | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 1 |
 | high | chat.stopAnchorReply | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
-| high | chat.toggleReaction | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
+| high | chat.toggleReaction | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
 | high | chat.updateChannel | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chatAgents.addChannelAgents | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chatAgents.removeChannelAgent | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
@@ -609,7 +609,7 @@ Generated 2026-12-01T06:21:18.839Z by apps/server/scripts/security-inventory.ts.
 | medium | lineStages.flow | query | anonymous |  | no authentication or token check visible in the handler | 1 |
 | medium | lineStages.reviews | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | lineTimeline.page | query | anonymous |  | no authentication or token check visible in the handler | 0 |
-| medium | lineTrial.cards | query | anonymous |  | no authentication or token check visible in the handler | 2 |
+| medium | lineTrial.cards | query | anonymous |  | no authentication or token check visible in the handler | 3 |
 | medium | lineTrial.cost | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | lineTrial.projects | query | anonymous |  | no authentication or token check visible in the handler | 2 |
 | medium | lineTrial.runs | query | anonymous |  | no authentication or token check visible in the handler | 2 |

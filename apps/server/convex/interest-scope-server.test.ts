@@ -16,7 +16,7 @@ describe("interest-scope server boundaries", () => {
     const scope = scopeOf(f);
     const read = { ...request(scope), after: null };
     const settleArgs = { ...request(scope), anchor: 0, from: 0 };
-    const restart = { status: "restart", v: 1, attempt: read.attempt };
+    const restart = { status: "restart", v: 1, attempt: read.attempt } as const;
     expect(await f.t.query(api.syncLog.scopeSnapshot, read)).toEqual({
       status: "unauthenticated",
       attempt: read.attempt,
@@ -499,7 +499,7 @@ describe("interest-scope server boundaries", () => {
       const response = await f.as.query(query, {
         ids: expected.map((row) => row._id),
       });
-      expect(response).toEqual({ status: "ok", [key]: expected });
+      expect<unknown>(response).toEqual({ status: "ok", [key]: expected });
     }
   });
 
