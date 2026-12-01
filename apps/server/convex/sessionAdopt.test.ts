@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { workerHealthFields } from "@codecast/machines/worker-health";
 import { convexTest } from "convex-test";
 import { api } from "./_generated/api";
 import { hashToken } from "./apiTokens";
@@ -6,6 +7,7 @@ import schema from "./schema";
 
 const modules = {
   "./_generated/server.ts": () => import("./_generated/server"),
+  "./dispatch.ts": () => import("./dispatch"),
   "./executionBindings.ts": () => import("./executionBindings"),
   "./sessionAdopt.ts": () => import("./sessionAdopt"),
   "./syncOutbox.ts": () => import("./syncOutbox"),
@@ -28,6 +30,8 @@ async function fixture(offline = false) {
       agent_type: "claude_code",
       project_path: "/workspace",
       status: "active",
+      message_count: 0,
+      is_private: true,
       started_at: now,
       updated_at: now,
     });
@@ -43,6 +47,7 @@ async function fixture(offline = false) {
       label: "Laptop",
       platform: "darwin",
       last_seen: offline ? 1 : now,
+      ...workerHealthFields(),
     });
     await db.insert("execution_daemon_boots", {
       user_id: user,
@@ -63,6 +68,7 @@ async function fixture(offline = false) {
       token_hash: await hashToken(token),
       name: "test",
       created_at: now,
+      last_used_at: now,
     });
     return { user, other, conversation, owner };
   });
@@ -149,7 +155,19 @@ test("adoption requires an online, offered, structured channel", async () => {
 
 test("one concurrent request wins and a daemon opens the owned epoch", async () => {
   const f = await fixture();
-  const requests = await Promise.all([f.offer(), f.offer()]);
+  const requests = await Promise.all([
+    f.offer(),
+    f.viewer.mutation(api.dispatch.dispatch, {
+      action: "requestAdopt",
+      args: [
+        {
+          ...f.conversationArgs,
+          target_agent: "claude",
+          target_transport: "sdk",
+        },
+      ],
+    }),
+  ]);
   expect(requests.filter((request) => request.ok)).toHaveLength(1);
   expect(requests).toContainEqual({ ok: false, error: "already_adopting" });
   expect(await f.list()).toEqual([

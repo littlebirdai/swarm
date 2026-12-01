@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
-import { useMutation } from "convex/react";
-import { api } from "@codecast/convex/convex/_generated/api";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import {
   OWNED_RUNTIMES,
   type OwnedAgent,
 } from "@codecast/agent-clients/executionBinding";
 import { useWatchAdopt } from "../../hooks/use-watch-adopt";
+import { useInboxStore } from "../../store/inboxStore";
 import { ConsequentialSwitch } from "../consequential/ConsequentialSwitch";
 import { Button } from "../ui/button";
 
@@ -16,8 +15,6 @@ export function WatchOnlyAdoptBar({
   conversationId: Id<"conversations">;
 }) {
   const options = useWatchAdopt(conversationId);
-  const request = useMutation(api.sessionAdopt.requestAdopt);
-  const dismiss = useMutation(api.sessionAdopt.dismissAdoptFailure);
   const [pending, setPending] = useState(false);
   const [submittedEpoch, setSubmittedEpoch] = useState<number>();
   const [error, setError] = useState<string>();
@@ -43,16 +40,17 @@ export function WatchOnlyAdoptBar({
     setPending(true);
     setError(undefined);
     try {
+      const { requestAdopt, dismissAdoptFailure } = useInboxStore.getState();
       const result =
         adopt && selected
-          ? await request({
+          ? await requestAdopt({
               conversation_id: conversationId,
               target_agent: selected,
               target_transport: OWNED_RUNTIMES[selected].transport,
               retry: failed,
             })
-          : await dismiss({ conversation_id: conversationId });
-      if (!result.ok) setError("Adoption unavailable");
+          : await dismissAdoptFailure(conversationId);
+      if (!result?.ok) setError("Adoption unavailable");
       else if (adopt) setSubmittedEpoch(state.adoptEpoch);
     } catch {
       setError("Adoption unavailable");

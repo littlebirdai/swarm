@@ -1,3 +1,8 @@
+import {
+  assertRemoteInputAllowed,
+  observedWatchState,
+  WatchOnlyInjectionRefusedError,
+} from "./execution/watch-adopt.js";
 import { isNestingRefusalError } from "./session-nesting-refusal";
 import type { ExecutionBootMutationName } from "./execution/boot-registration.js";
 import {
@@ -2711,6 +2716,12 @@ export class SyncService {
     messageId: string,
     conversationId?: string,
   ): Promise<PendingMessageForDelivery | null> {
+    try {
+      assertRemoteInputAllowed(observedWatchState);
+    } catch (error) {
+      if (error instanceof WatchOnlyInjectionRefusedError) return null;
+      throw error;
+    }
     return this.guarded(async () => {
       const result = await this.mutate(
         "pendingMessages:claimPendingMessageForDelivery" as any,

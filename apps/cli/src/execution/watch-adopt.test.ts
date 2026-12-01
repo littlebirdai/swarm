@@ -5,6 +5,7 @@ import {
   WatchAdoptRunner,
   WatchOnlyInjectionRefusedError,
 } from "./watch-adopt";
+import { SyncService } from "../syncService";
 import type { EnsureBindingRequest } from "./types";
 
 const adoption = { conversationId: "session", adoptEpoch: 3 };
@@ -38,6 +39,21 @@ test("watch-only states make zero tmux pastes", () => {
     }).toThrow(WatchOnlyInjectionRefusedError);
   }
   expect(paste).not.toHaveBeenCalled();
+});
+
+test("daemon transport refuses a legacy claim before calling Convex", async () => {
+  const mutate = mock(async () => ({ _id: "legacy-message" }));
+  const transport = {
+    guarded: (operation: () => Promise<unknown>) => operation(),
+    mutate,
+  } as unknown as SyncService;
+  expect(
+    await SyncService.prototype.claimPendingMessageForDelivery.call(
+      transport,
+      "legacy-message",
+    ),
+  ).toBeNull();
+  expect(mutate).not.toHaveBeenCalled();
 });
 
 function fixture() {

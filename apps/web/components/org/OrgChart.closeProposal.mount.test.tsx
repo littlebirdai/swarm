@@ -80,6 +80,7 @@ function mount(path: string, opts: { tab?: boolean; trail?: boolean } = {}) {
         backend.set(api.commits.getCommitsForConversation, pending);
         backend.set(api.conversationPages.list, pending);
         backend.set(api.devices.listDevices, pending);
+        backend.set(api.sessionAdopt.getAdoptState, pending);
         backend.set(api.docSync.getPresence, pending);
         backend.set(api.externalEvents.listForConversation, pending);
         backend.set(api.guestSuggestions.listPending, pending);

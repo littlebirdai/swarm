@@ -33,6 +33,7 @@ async function mount(
   };
   const ui = await mountWeb(<WatchOnlyAdoptBar conversationId={id} />, {
     authenticated: true,
+    dispatch: true,
     setup(backend) {
       backend.set(api.sessionAdopt.getAdoptState, {
         _id: id,
@@ -41,13 +42,15 @@ async function mount(
         canInjectRemoteInput: canInjectRemoteInput(state),
         canDismiss: true,
       });
-      backend.mutation(api.sessionAdopt.requestAdopt, {
-        ok: true,
-        state: { phase: "adopt_requested", adoptEpoch: 2 },
-      });
-      backend.mutation(api.sessionAdopt.dismissAdoptFailure, {
-        ok: true,
-        state: { phase: "observed", adoptEpoch: 1 },
+      backend.mutation(api.dispatch.dispatch, ({ action }) => {
+        if (action === "requestAdopt")
+          return {
+            ok: true,
+            state: { phase: "adopt_requested", adoptEpoch: 2 },
+          };
+        if (action === "dismissAdoptFailure")
+          return { ok: true, state: { phase: "observed", adoptEpoch: 1 } };
+        throw new Error(`Unexpected adoption action ${action}`);
       });
     },
   });

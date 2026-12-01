@@ -143,6 +143,7 @@ import { closeSetsAsideOnServer } from "./lib/closeAside";
 import { isClosePatch } from "@codecast/inbox/closedSession";
 import { stampBrowserPaneOfferHandled } from "./conversationProjects";
 import { writeShareLink } from "./conversationSharing";
+import { requestAdoptAs, dismissAdoptFailureAs } from "./sessionAdopt";
 import { reconfigureSessionCore } from "./sessionControl";
 import {
   performCancelPeerTransfer,
@@ -2530,6 +2531,10 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
 
   moveSessionToDevice: async (ctx, userId, args) =>
     await moveSessionToDevice(ctx, userId, args),
+  requestAdopt: async (ctx, userId, [args]) =>
+    requestAdoptAs(ctx, userId, args),
+  dismissAdoptFailure: async (ctx, userId, [conversationId]) =>
+    dismissAdoptFailureAs(ctx, userId, conversationId),
   forceSessionMove: async (ctx, userId, args) =>
     await forceSessionMove(ctx, userId, args),
   cancelSessionMove: async (ctx, userId, args) =>

@@ -141,6 +141,48 @@ export const getAdoptState = query({
   },
 });
 
+type AdoptRequest = {
+  conversation_id: Id<"conversations">;
+  target_agent: string;
+  target_transport: string;
+  retry?: boolean;
+};
+
+export async function requestAdoptAs(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  args: AdoptRequest,
+) {
+  const conversation: Doc<"conversations"> =
+    await requireAccessibleConversation(ctx, userId, args.conversation_id);
+  const actorAuthorized = await isSessionOwner(ctx, conversation._id, userId);
+  const authority = await watchAdoptAuthority(ctx, conversation);
+  const offered =
+    actorAuthorized &&
+    (!authority.head || canRetireAdoption(conversation, authority)) &&
+    !authority.closed
+      ? await offeredAgents(ctx, conversation)
+      : [];
+  const target = args.target_agent;
+  const transport = args.target_transport;
+  const transition = transitionWatchAdopt(authority.state, {
+    type: args.retry ? "retry_adopt" : "request_adopt",
+    targetAgent: target,
+    targetTransport: transport,
+    offeredOwnedAgents: offered,
+    actorAuthorized,
+  });
+  if (
+    transition.ok &&
+    isOwnedAgent(target) &&
+    OWNED_RUNTIMES[target].transport !== transport
+  )
+    return { ok: false as const, error: "unsupported_transport" as const };
+  const result = await persistTransition(ctx, conversation, transition, userId);
+  if (result.ok) await retireAdoption(ctx, conversation, authority);
+  return result;
+}
+
 export const requestAdopt = mutation({
   args: {
     conversation_id: v.id("conversations"),
@@ -148,60 +190,32 @@ export const requestAdopt = mutation({
     target_transport: v.string(),
     retry: v.optional(v.boolean()),
   },
-  handler: async (ctx, args) => {
-    const userId = await requireUser(ctx);
-    const conversation: Doc<"conversations"> =
-      await requireAccessibleConversation(ctx, userId, args.conversation_id);
-    const actorAuthorized = await isSessionOwner(ctx, conversation._id, userId);
-    const authority = await watchAdoptAuthority(ctx, conversation);
-    const offered =
-      actorAuthorized &&
-      (!authority.head || canRetireAdoption(conversation, authority)) &&
-      !authority.closed
-        ? await offeredAgents(ctx, conversation)
-        : [];
-    const target = args.target_agent;
-    const transport = args.target_transport;
-    const transition = transitionWatchAdopt(authority.state, {
-      type: args.retry ? "retry_adopt" : "request_adopt",
-      targetAgent: target,
-      targetTransport: transport,
-      offeredOwnedAgents: offered,
-      actorAuthorized,
-    });
-    if (
-      transition.ok &&
-      isOwnedAgent(target) &&
-      OWNED_RUNTIMES[target].transport !== transport
-    )
-      return { ok: false as const, error: "unsupported_transport" as const };
-    const result = await persistTransition(
-      ctx,
-      conversation,
-      transition,
-      userId,
-    );
-    if (result.ok) await retireAdoption(ctx, conversation, authority);
-    return result;
-  },
+  handler: async (ctx, args) =>
+    requestAdoptAs(ctx, await requireUser(ctx), args),
 });
+
+export async function dismissAdoptFailureAs(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  conversation_id: Id<"conversations">,
+) {
+  const conversation: Doc<"conversations"> =
+    await requireAccessibleConversation(ctx, userId, conversation_id);
+  const { state } = await watchAdoptAuthority(ctx, conversation);
+  return persistTransition(
+    ctx,
+    conversation,
+    transitionWatchAdopt(state, {
+      type: "dismiss_failure",
+      actorAuthorized: await isSessionOwner(ctx, conversation_id, userId),
+    }),
+  );
+}
 
 export const dismissAdoptFailure = mutation({
   args: { conversation_id: v.id("conversations") },
-  handler: async (ctx, { conversation_id }) => {
-    const userId = await requireUser(ctx);
-    const conversation: Doc<"conversations"> =
-      await requireAccessibleConversation(ctx, userId, conversation_id);
-    const { state } = await watchAdoptAuthority(ctx, conversation);
-    return persistTransition(
-      ctx,
-      conversation,
-      transitionWatchAdopt(state, {
-        type: "dismiss_failure",
-        actorAuthorized: await isSessionOwner(ctx, conversation_id, userId),
-      }),
-    );
-  },
+  handler: async (ctx, { conversation_id }) =>
+    dismissAdoptFailureAs(ctx, await requireUser(ctx), conversation_id),
 });
 
 const daemonScope = {

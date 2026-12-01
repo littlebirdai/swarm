@@ -100,7 +100,7 @@ async function twice(): Promise<Report[]> {
 
 await test(
   "switch",
-  "a warm conversation switch fetches no history and opens the same 14 subscriptions each way",
+  "a warm conversation switch fetches no history and adds one subscription for adoption state",
   async () => {
     await setup("switch");
     for (const r of await twice()) {
@@ -114,13 +114,17 @@ await test(
         ]),
         asked: r.detail.query,
         grantsBeforeAuth: r.detail.subscribe.includes("participants:requests"),
+        adoptionSubscriptions: r.detail.subscribe.filter(
+          (name) => name === "sessionAdopt:getAdoptState",
+        ).length,
       }).toEqual({
         // A cached window of 200 rows needs no snapshot, backfill or reread.
         convexQueries: 0,
         convexActions: 0,
         asked: [],
         // The destination's live queries (tail, meta, watermark, pane chrome).
-        convexSubscribes: 14,
+        convexSubscribes: 15,
+        adoptionSubscriptions: 1,
         grantsBeforeAuth: false,
         storeWrites: 0,
         // The pane swaps its subtrees; nothing else on the page moves. Six rows

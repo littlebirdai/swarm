@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-import {
-  assertRemoteInputAllowed,
-  observedWatchState,
-} from "./execution/watch-adopt.js";
 import { LiveTranscriptRetries } from "./live-transcript-retries.js";
 import { WorkerUnavailable } from "./workers/worker-errors.js";
 import {
@@ -32331,7 +32327,6 @@ async function deliverMessage(
   ...args: Parameters<typeof deliverMessageIntoSession>
 ): Promise<boolean> {
   try {
-    assertRemoteInputAllowed(observedWatchState);
     return await deliverMessageIntoSession(...args);
   } catch (err) {
     if (!(err instanceof LaunchPromptCarriedError)) throw err;
