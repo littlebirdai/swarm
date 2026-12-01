@@ -13,7 +13,6 @@ import {
   metaPatches,
   openOrigin,
   openWindow,
-  settle,
   signedInState,
   startClient,
   step,
@@ -59,7 +58,7 @@ async function boot(client: {
   return loaded;
 }
 
-test("a fresh tab reads signed-out and adopts the durable token silently; a focus check strands it", async () => {
+test("a fresh tab reports one sibling account change when it adopts the durable token", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -80,21 +79,24 @@ test("a fresh tab reads signed-out and adopts the durable token silently; a focu
     };
     seed.onerror = () => reject(seed.error);
   });
-  origin.active = null;
-  origin.storage.removeItem(AUTH_JWT_STORAGE_KEY);
-  await settle();
   const w2 = await openWindow(origin);
+  let localToken: string | null = null;
   const fresh = createAuthPrincipalTracker({
     jwtKey: AUTH_JWT_STORAGE_KEY,
     subscribeWrites: subscribeAuthStorageWrites,
     readDurable: readDurableAuthValue,
-    localStorage: origin.storage,
+    localStorage: {
+      getItem: () => localToken,
+      setItem: (_key, value) => {
+        localToken = value;
+      },
+    },
     eventTarget: w2,
   });
   const changes: string[] = [];
   const epochBefore = fresh.epoch();
   fresh.subscribe((change) =>
-    changes.push(`${change.previous}->${change.next}`),
+    changes.push(`${change.source}:${change.previous}->${change.next}`),
   );
   const freshTab = {
     snapshot: fresh.snapshot(),
@@ -119,10 +121,18 @@ test("a fresh tab reads signed-out and adopts the durable token silently; a focu
     window: "w2",
     from: "signedOut",
     event: "check",
-    to: "signedOut",
+    to: "tokenNamed",
     writes: [],
   });
   fresh.check();
+  expect(freshTab).toEqual({
+    snapshot: null,
+    current: null,
+    tokenState: "absent",
+  });
+  expect(fresh.current()).toBe("userA");
+  expect(changes).toEqual(["sibling:null->userA"]);
+  fresh.dispose();
   record("durable-token-adopt", {
     ...adopted,
     afterCheck: {

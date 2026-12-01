@@ -35,25 +35,21 @@
         "window": "w2",
         "from": "signedOut",
         "event": "check",
-        "to": "signedOut",
+        "to": "tokenNamed",
         "writes": []
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA"
-    ],
+    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
     "freshTab": {
-      "snapshot": "userA",
-      "current": "userA",
-      "tokenState": "named"
+      "snapshot": null,
+      "current": null,
+      "tokenState": "absent"
     },
-    "bootListener": [],
-    "bootEpochMoved": false,
+    "bootListener": ["sibling:null->userA"],
+    "bootEpochMoved": true,
     "currentAfterBoot": "userA",
     "afterCheck": {
-      "listener": ["userA->null"],
+      "listener": ["sibling:null->userA"],
       "current": "userA",
       "snapshot": "userA"
     }
