@@ -49,6 +49,8 @@ import CallsPanel from "../../app/settings/calls/page";
 import TeamPanel from "../../app/settings/team/page";
 import ManagedDevicesPanel from "../../app/settings/managed-devices/page";
 import AccessLogPage from "../../app/settings/access-log/page";
+import AuditPage from "../../app/settings/audit/page";
+import SsoPage from "../../app/settings/sso/page";
 import { useActiveTeamLogsAccess } from "../../hooks/useActiveTeamLogsAccess";
 import SyncPanel from "../../app/settings/sync/page";
 import IntegrationsPanel from "../../app/settings/integrations/page";
@@ -87,6 +89,8 @@ const PANELS: Record<PanelId, React.ComponentType> = {
   team: TeamPanel,
   "managed-devices": ManagedDevicesPanel,
   "access-log": AccessLogPage,
+  audit: AuditPage,
+  sso: SsoPage,
   sync: SyncPanel,
   integrations: IntegrationsPanel,
   agents: AgentsPanel,
@@ -228,6 +232,23 @@ const GROUPS: { label: string; sections: NavDef[] }[] = [
         regulatedOnly: true,
         keywords:
           "audit hipaa access log compliance views exports downloads staff reads",
+      },
+      {
+        id: "audit",
+        label: "Audit",
+        icon: ShieldCheck,
+        desc: "Who granted or changed authority, filterable and exportable",
+        keywords:
+          "audit authority events permissions share links roles members sso export",
+      },
+      {
+        id: "sso",
+        label: "Single sign-on",
+        icon: KeyRound,
+        desc: "SAML or OIDC sign-in for your team's domains",
+        adminOnly: true,
+        keywords:
+          "sso saml oidc okta entra azure identity provider idp enforce domain recovery",
       },
       {
         id: "account-pool",
