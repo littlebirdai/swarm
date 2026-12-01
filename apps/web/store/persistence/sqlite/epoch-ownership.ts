@@ -13,6 +13,9 @@ export type AttachedAccount = Pick<
   "principal" | "accountEpoch" | "generation" | "copyLineage"
 >;
 export type CacheToken = { principal: string | null; state: AuthTokenState };
+export type TokenChange = { previous: string | null; next: string | null };
+export class TokenResolveTimeout extends Error {}
+
 export type CacheAuth = {
   read(): CacheToken;
   resolve(): Promise<string | null>;
@@ -23,6 +26,7 @@ export type CacheAuth = {
     listener: (
       type: "tokenHeld" | "tokenReleased" | "tokenChanged",
       source: "own" | "sibling",
+      change?: TokenChange,
     ) => void,
   ): () => void;
 };
@@ -68,6 +72,14 @@ export function readEpoch(store: EpochStore) {
     return store.read();
   } catch {
     throw new OwnershipError("epochStore");
+  }
+}
+
+export function peekEpoch(store: EpochStore) {
+  try {
+    return readEpoch(store);
+  } catch {
+    return null;
   }
 }
 
@@ -167,7 +179,7 @@ export function publishEpoch(
 
 export function attachmentChange(
   previous: AttachedAccount | null,
-  next: CacheEpoch,
+  next: AttachedAccount,
 ) {
   if (!previous) return "initial";
   if (

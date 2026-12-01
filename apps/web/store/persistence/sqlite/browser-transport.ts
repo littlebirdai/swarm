@@ -102,8 +102,8 @@ export function browserCacheAuth(
     epoch: tracker.epoch,
     check: tracker.check,
     subscribe(listener) {
-      const principal = tracker.subscribe(({ source }) =>
-        listener("tokenChanged", source),
+      const principal = tracker.subscribe(({ source, previous, next }) =>
+        listener("tokenChanged", source, { previous, next }),
       );
       const token = tracker.subscribeTokenState(({ tokenState, source }) =>
         listener(

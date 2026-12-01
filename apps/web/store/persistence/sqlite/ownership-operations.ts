@@ -12,6 +12,8 @@ import {
   readEpoch,
   readToken,
   sameOwner,
+  TokenResolveTimeout,
+  type AttachedAccount,
   type CacheAuth,
   type CacheOwnerJournal,
   type EpochDirectories,
@@ -64,8 +66,11 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
     );
 
   const resolveToken = async (signal: AbortSignal) => {
-    await within(signal, ownerTimeout, new OwnershipError("idbBlocked"), () =>
-      auth.resolve(),
+    await within(
+      signal,
+      ownerTimeout,
+      new TokenResolveTimeout("Token resolution timed out"),
+      () => auth.resolve(),
     );
     const token = auth.read();
     readToken(auth, token.principal);
@@ -76,10 +81,9 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
 
   function updateOwner(
     signal: AbortSignal,
-    principal: string | null,
+    readPrincipal: () => string | null,
     stored: CacheEpoch | null,
     force: boolean,
-    ownUnreadable: boolean,
   ) {
     return within(
       signal,
@@ -92,11 +96,12 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
         for (let retry = 0; retry < 3; retry++) {
           attempt.throwIfAborted();
           let matched = false;
+          let reused = false;
           const result = await journal.update(
             attempt,
             (record) => {
               attempt.throwIfAborted();
-              readToken(auth, principal, ownUnreadable);
+              const principal = readPrincipal();
               if (expected && !sameOwner(record, expected.record)) return null;
               matched = true;
               if (
@@ -106,8 +111,10 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
                 (!stored ||
                   stored.schemaVersion > schemaVersion ||
                   stored.accountEpoch <= record.accountEpoch)
-              )
+              ) {
+                reused = true;
                 return null;
+              }
               return {
                 record: nextOwner(principal, record, stored, schemaVersion),
                 removeOtherAccounts: true,
@@ -115,7 +122,7 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
             },
             expected,
           );
-          if (matched && result) return result;
+          if (matched && result) return { owner: result, reused };
           expected = { record: result };
         }
         throw new OwnershipError("ownerBusy");
@@ -127,7 +134,17 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
     underLock,
     readOwner,
     resolveToken,
-    async resolveEpoch(signal: AbortSignal): Promise<CacheEpoch | null> {
+    async resolveEpoch(
+      signal: AbortSignal,
+      hooks: {
+        recover(
+          owner: OwnerRecord,
+          stored: CacheEpoch | null,
+          signal: AbortSignal,
+        ): Promise<CacheEpoch | null>;
+        onFallback(account: AttachedAccount): void;
+      },
+    ): Promise<CacheEpoch | null> {
       for (let retry = 0; retry < 3; retry++) {
         const principal = await resolveToken(signal);
         if (!principal) return null;
@@ -141,34 +158,52 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
             } catch {
               inaccessible = true;
             }
-            const owner = await updateOwner(
+            const { owner, reused } = await updateOwner(
               attempt,
-              principal,
+              () => readToken(auth, principal).principal,
               stored,
-              false,
               false,
             );
             readToken(auth, principal);
-            if (!locks || !directories) throw new OwnershipError("opfs");
-            if (inaccessible) throw new OwnershipError("epochStore");
-            if (
-              stored?.schemaVersion === schemaVersion &&
-              sameOwner(stored, owner)
-            )
-              return stored;
-            if (stored && stored.schemaVersion > schemaVersion)
-              throw new OwnershipError("schemaNewer");
-            const target = await within(
-              attempt,
-              ownerTimeout,
-              new OwnershipError("opfs"),
-              () =>
-                freshEpoch(directories, stored, schemaVersion, owner, now()),
-            );
-            publishEpoch(epochStore, stored, target, attempt, () =>
-              readToken(auth, principal),
-            );
-            return target;
+            const attachment =
+              sameOwner(stored, owner) && stored
+                ? stored
+                : { ...owner, generation: 0, copyLineage: 0 };
+            try {
+              if (!locks || !directories) throw new OwnershipError("opfs");
+              if (inaccessible) throw new OwnershipError("epochStore");
+              if (
+                stored?.schemaVersion === schemaVersion &&
+                sameOwner(stored, owner)
+              )
+                return stored;
+              if (stored && stored.schemaVersion > schemaVersion)
+                throw new OwnershipError("schemaNewer");
+              if (reused) {
+                const recovered = await hooks.recover(owner, stored, attempt);
+                if (recovered) return recovered;
+              }
+              const target = await within(
+                attempt,
+                ownerTimeout,
+                new OwnershipError("opfs"),
+                () =>
+                  freshEpoch(directories, stored, schemaVersion, owner, now()),
+              );
+              publishEpoch(epochStore, stored, target, attempt, () =>
+                readToken(auth, principal),
+              );
+              return target;
+            } catch (error) {
+              if (
+                error instanceof OwnershipError &&
+                ["opfs", "epochStore", "schemaNewer", "panelNoOwner"].includes(
+                  error.reason,
+                )
+              )
+                hooks.onFallback(attachment);
+              throw error;
+            }
           });
         } catch (error) {
           if (!(error instanceof OwnershipError) || error.reason !== "restart")
@@ -190,20 +225,26 @@ export function createOwnershipOperations(deps: OwnershipDeps) {
           throw new OwnershipError("restart");
       });
     },
-    commitPurge(
+    async commitPurge(
       request: PurgeRequest,
       signal: AbortSignal,
       stored: CacheEpoch | null,
     ): Promise<OwnerRecord> {
-      const token = auth.read();
-      const principal =
-        request.kind === "reset" || token.state === "unreadable"
-          ? request.principal
-          : token.principal;
-      const ownUnreadable =
-        request.kind !== "reset" && token.principal === request.principal;
-      readToken(auth, principal, ownUnreadable);
-      return updateOwner(signal, principal, stored, true, ownUnreadable);
+      const readPrincipal = () => {
+        const token = auth.read();
+        const ownUnreadable =
+          request.kind !== "reset" && token.principal === request.principal;
+        if (
+          token.state === "unparsable" ||
+          (token.state === "unreadable" && !ownUnreadable)
+        )
+          throw new OwnershipError("tokenHold");
+        if (request.kind === "reset" && token.principal !== request.principal)
+          throw new OwnershipError("changed");
+        return token.principal;
+      };
+      readPrincipal();
+      return (await updateOwner(signal, readPrincipal, stored, true)).owner;
     },
   };
 }

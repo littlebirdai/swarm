@@ -156,14 +156,27 @@ test("tokenHold stops I/O and keeps store memory until the token returns", async
   expect(h.published()).toEqual(active);
 });
 
-test("deleting the epoch key stops service and allocates a fresh directory", async () => {
+test("deleting the epoch key copies the highest readable generation and keeps unsent rows", async () => {
   const client = h.join("client");
-  await client.ensureActiveEpoch();
+  const active = await client.ensureActiveEpoch();
+  if (!active) throw new Error("Epoch missing");
   await until(() => client.holdsLock());
+  h.files.get(epochId(active))
+    ?.exec(`INSERT INTO meta VALUES ('scopeTombstones', '{"a":true}');
+    INSERT INTO collection_rows VALUES ('comments', 'unsent', NULL, '{}');`);
+  h.orphan(epoch(4));
   h.clearStorage();
   expect(client.snapshot().kind).toBe("ownerRead");
   await until(() => client.holdsLock());
-  expect(h.published()).toMatchObject({ generation: 2, copyLineage: 2 });
+  expect(h.published()).toMatchObject({ generation: 5, copyLineage: 1 });
+  expect(h.copies).toEqual(["v116-a1-g5", "v116-a1-g5"]);
+  const file = h.files.get("v116-a1-g5");
+  expect(file?.query("SELECT id FROM collection_rows").all()).toEqual([
+    { id: "unsent" },
+  ]);
+  expect(file?.query("SELECT key FROM meta").all()).toEqual([
+    { key: "scopeTombstones" },
+  ]);
 });
 
 test("warm spare ignores work until claim and an OPFS failure still records the owner", async () => {
@@ -297,6 +310,8 @@ test("an own sign-out records the tombstone even while localStorage reads fail",
   expect(h.published()).toMatchObject({ principal: null, accountEpoch: 2 });
   h.setToken({ principal: null, state: "absent" }, "tokenReleased");
   await until(() => client.snapshot().kind === "signedOut");
+  expect(h.owned()).toEqual({ principal: null, accountEpoch: 2 });
+  expect(h.published()).toMatchObject({ principal: null, accountEpoch: 2 });
 });
 
 test("a journal open rejection leaves the SQLite file unpublished", async () => {
@@ -373,6 +388,8 @@ test("an account purge cancels a drain that has an unsettled flush", async () =>
   flush.resolve();
   await hiding;
   expect(client.activeEpoch()?.principal).toBe("B");
+  h.setToken({ principal: "B", state: "unreadable" }, "tokenHeld");
+  expect(client.snapshot().kind).toBe("tokenHold");
 });
 
 test("a warm spare cannot purge or observe a sibling account change until claim", async () => {
@@ -391,4 +408,263 @@ test("a warm spare cannot purge or observe a sibling account change until claim"
   await until(() => spare.snapshot().kind === "ready");
   expect(spare.activeEpoch()?.principal).toBe("B");
   expect(spare.holdsLock()).toBe(false);
+});
+
+const capturedReset = {
+  convexCollections: ["tasks"],
+  protectedRows: [],
+  capture: [
+    { collection: "tasks", id: "unsent", timestamp: null, value: "{}" },
+  ],
+};
+
+test.each(["missing epoch", "invalid copy", "valid copy"] as const)(
+  "reset prepares its captured rows before publication for %s",
+  async (mode) => {
+    const source = { ...epoch(5), copyLineage: 5 };
+    h.seed(
+      { principal: "A", accountEpoch: 1 },
+      mode === "missing epoch" ? null : source,
+    );
+    h.orphan(source);
+    if (mode === "valid copy")
+      h.files
+        .get(epochId(source))
+        ?.exec(
+          "PRAGMA user_version=116; CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); CREATE TABLE collection_rows (collection TEXT, id TEXT, timestamp REAL, value TEXT, PRIMARY KEY(collection, id)); CREATE TABLE message_rows (id TEXT); CREATE TABLE conversation_meta (id TEXT);",
+        );
+    const client = h.join("client", {
+      prepareReset: async () => capturedReset,
+    });
+    client.purge({ kind: "reset", principal: "A" });
+    await until(() => h.published()?.accountEpoch === 2);
+    expect(h.published()).toMatchObject({ generation: 1, copyLineage: 1 });
+    const file = h.files.get("v116-a2-g1");
+    expect(file?.query("SELECT id FROM collection_rows").all()).toEqual([
+      { id: "unsent" },
+    ]);
+    expect(h.eventLog.indexOf("terminate v116-a2-g1")).toBeLessThan(
+      h.eventLog.indexOf("publish v116-a2-g1"),
+    );
+  },
+);
+
+test("an unhealthy desktop panel rediscovers without rotating or acquiring a lock", async () => {
+  const owner = h.join("owner");
+  const panel = h.join("panel", { panel: true, workerTimeoutMs: 25 });
+  const active = await owner.ensureActiveEpoch();
+  if (!active) throw new Error("Epoch missing");
+  await until(() => owner.holdsLock());
+  await panel.ensureActiveEpoch();
+  await until(() => panel.snapshot().kind === "ready");
+  const closing = owner.close();
+  panel.handleEpochFailure(active);
+  expect(panel.snapshot().kind).toBe("workerOpening");
+  await closing;
+  await until(() => panel.snapshot().kind === "memoryOnly");
+  expect(panel.snapshot()).toMatchObject({ reason: "panelNoOwner" });
+  expect(h.copies).toEqual([]);
+  expect(
+    h.eventLog.filter((event) => event === `lock ${epochLockName(active)}`),
+  ).toHaveLength(1);
+});
+
+test("sign-in boots from signed out and ignores cold, and signed out ignores reset and sign-out requests", async () => {
+  h.setToken({ principal: null, state: "absent" }, "tokenChanged");
+  const cold = h.join("cold");
+  const client = h.join("signed-out");
+  await client.ensureActiveEpoch();
+  client.purge({ kind: "reset", principal: "A" });
+  client.purge({ kind: "signOut", principal: null });
+  expect(client.snapshot().kind).toBe("signedOut");
+  const active = epoch(2, 5);
+  h.seed({ principal: "A", accountEpoch: 5 }, active);
+  h.setToken({ principal: "A", state: "named" }, "tokenChanged", "own");
+  expect(cold.snapshot().kind).toBe("cold");
+  await until(() => client.holdsLock());
+  expect(h.published()).toEqual(active);
+  expect(h.mutations).toHaveLength(0);
+});
+
+test.each(["signOut", "switch", "reset"] as const)(
+  "a sibling token swap inside %s preserves the new principal's journal",
+  async (kind) => {
+    const committed: string[] = [];
+    const client = h.join("client", {
+      onPurgeCommitted: (request) => committed.push(request.kind),
+    });
+    await client.ensureActiveEpoch();
+    await until(() => client.holdsLock());
+    const release = Promise.withResolvers<void>();
+    let scanned = false;
+    h.hooks.beforeDecision = async () => {
+      scanned = true;
+      await release.promise;
+    };
+    client.purge({ kind, principal: "A" });
+    await until(() => scanned);
+    h.setToken({ principal: "B", state: "named" }, "tokenChanged");
+    expect(client.snapshot().kind).toBe("purging");
+    h.hooks.beforeDecision = undefined;
+    release.resolve();
+    await until(
+      () => client.holdsLock() && client.activeEpoch()?.principal === "B",
+    );
+    expect(h.owned()).toEqual({ principal: "B", accountEpoch: 2 });
+    expect(committed).toEqual(kind === "reset" ? [] : [kind]);
+    expect(h.mutations.map(({ record }) => record.principal)).toEqual([
+      "A",
+      "B",
+    ]);
+  },
+);
+
+test.each(["opfs", "schemaNewer", "epochStore"] as const)(
+  "memory fallback tracks the resolved account after %s",
+  async (reason) => {
+    const stored = epoch(1, 6);
+    h.seed(
+      { principal: "A", accountEpoch: 6 },
+      reason === "schemaNewer" ? { ...stored, schemaVersion: 117 } : stored,
+    );
+    if (reason === "epochStore") h.hooks.failRead = true;
+    const clears: boolean[] = [];
+    const client = h.join("client", {
+      ...(reason === "opfs" ? { directories: null } : {}),
+      onAccountClear: (keep) => clears.push(keep),
+    });
+    await client.ensureActiveEpoch();
+    expect(client.snapshot()).toMatchObject({
+      kind: "memoryOnly",
+      reason,
+      attachedAccount: { principal: "A", accountEpoch: 6 },
+    });
+    h.epochChanged({ ...stored, schemaVersion: 118 });
+    await client.pagehide();
+    expect(client.snapshot()).toMatchObject({ kind: "memoryOnly", reason });
+    h.hooks.failRead = false;
+    h.seed({ principal: "A", accountEpoch: 7 }, h.published());
+    h.epochChanged(epoch(1, 7));
+    await until(() => client.snapshot().attachedAccount?.accountEpoch === 7);
+    expect(clears).toEqual([true]);
+  },
+);
+
+test("owner read ignores epoch storage changes while the journal transaction is pending", async () => {
+  const client = h.join("client");
+  const release = Promise.withResolvers<void>();
+  let signal: AbortSignal | undefined;
+  h.hooks.beforeDecision = async (attempt) => {
+    signal = attempt;
+    await release.promise;
+  };
+  const boot = client.ensureActiveEpoch();
+  await until(() => Boolean(signal));
+  h.epochChanged({ ...epoch(), schemaVersion: 117 });
+  h.clearStorage();
+  expect(signal?.aborted).toBe(false);
+  release.resolve();
+  expect(await boot).not.toBeNull();
+});
+
+test("rotation rechecks the durable owner before quiescing or copying", async () => {
+  const client = h.join("client");
+  const active = await client.ensureActiveEpoch();
+  if (!active) throw new Error("Epoch missing");
+  await until(() => client.holdsLock());
+  h.seed({ principal: "B", accountEpoch: 3 }, active);
+  client.handleEpochFailure(active);
+  await until(
+    () => client.holdsLock() && client.activeEpoch()?.accountEpoch === 4,
+  );
+  expect(h.copies).toEqual([]);
+});
+
+test("a transient copy write fails once, then retries the copy with the same lineage", async () => {
+  const client = h.join("client", { canPrepareEmpty: () => true });
+  const active = await client.ensureActiveEpoch();
+  if (!active) throw new Error("Epoch missing");
+  await until(() => client.holdsLock());
+  h.hooks.beforeCopy = async () => {
+    if (h.copies.length === 1) throw new Error("transient write failure");
+  };
+  client.handleEpochFailure(active);
+  await until(
+    () => client.holdsLock() && client.activeEpoch()?.generation === 2,
+  );
+  expect(h.copies).toHaveLength(2);
+  expect(h.published()).toMatchObject({ copyLineage: 1 });
+});
+
+test.each(["worker-closing", "worker-epoch-failed"] as const)(
+  "a %s event during the second owner read cancels readiness",
+  async (type) => {
+    const client = h.join("client");
+    const gate = Promise.withResolvers<void>();
+    let read: AbortSignal | undefined;
+    h.hooks.readOwner = async (signal) => {
+      read ??= signal;
+      await gate.promise;
+    };
+    const active = await client.ensureActiveEpoch();
+    if (!active) throw new Error("Epoch missing");
+    await until(() => Boolean(read));
+    const id = epochId(active);
+    h.workerEvents
+      .get(id)
+      ?.receive({ type, epochId: id, workerId: `worker:${id}` });
+    expect(read?.aborted).toBe(true);
+    expect(client.snapshot().kind).toBe("rotating");
+    gate.resolve();
+    await until(
+      () => client.holdsLock() && client.activeEpoch()?.generation === 2,
+    );
+  },
+);
+
+test("a rotation-promoted worker crash finishes a drain even with a stalled flush", async () => {
+  const gate = Promise.withResolvers<void>();
+  const client = h.join("client", { flushBeforeDetach: () => gate.promise });
+  const active = await client.ensureActiveEpoch();
+  if (!active) throw new Error("Epoch missing");
+  await until(() => client.holdsLock());
+  client.handleEpochFailure(active);
+  await until(
+    () => client.holdsLock() && client.activeEpoch()?.generation === 2,
+  );
+  const closing = client.close();
+  expect(client.snapshot().kind).toBe("draining");
+  h.workerEvents.get("v116-a1-g2")?.crash("worker crashed");
+  expect(client.snapshot().kind).toBe("closed");
+  gate.resolve();
+  await closing;
+});
+
+test("a token resolve timeout enters tokenHold when no token is known", async () => {
+  h.setToken({ principal: null, state: "absent" }, "tokenChanged");
+  h.hooks.resolve = () => new Promise(() => {});
+  const client = h.join("client", { ownerTimeoutMs: 15 });
+  await client.ensureActiveEpoch();
+  expect(client.snapshot().kind).toBe("tokenHold");
+});
+
+test("currentEpoch returns null while localStorage is inaccessible", () => {
+  h.hooks.failRead = true;
+  const client = h.join("client");
+  expect(client.currentEpoch()).toBeNull();
+});
+
+test("a peer closes immediately without flushing an owner drain", async () => {
+  const owner = h.join("owner");
+  const peer = h.join("peer", {
+    flushBeforeDetach: async () => {
+      throw new Error("Peer drain");
+    },
+  });
+  await owner.ensureActiveEpoch();
+  await until(() => owner.holdsLock());
+  await peer.ensureActiveEpoch();
+  await until(() => peer.snapshot().kind === "ready");
+  peer.close();
+  expect(peer.snapshot().kind).toBe("closed");
 });

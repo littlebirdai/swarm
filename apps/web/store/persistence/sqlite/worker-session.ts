@@ -75,7 +75,8 @@ export function openWorkerSession(
           return;
         }
         if (msg.workerId !== workerId || msg.epochId !== epochId(epoch)) return;
-        if (msg.type === "worker-closing") closed.resolve();
+        if (msg.type === "worker-closing" || msg.type === "worker-epoch-failed")
+          terminate();
         onMessage(data);
       },
       (error) => {

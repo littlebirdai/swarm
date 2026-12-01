@@ -1,5 +1,3 @@
-import { recordCacheEvent } from "../../cache-events";
-
 export type AfterCommit = (callback: () => void) => void;
 
 export type SqlValue = string | number | null;
@@ -52,17 +50,9 @@ export function openSchema(db: SqliteDriver, readOnly: boolean, version = 1) {
   })();
 }
 
-export function encode(value: unknown, scope: string): string | undefined {
-  try {
-    const json = JSON.stringify(value);
-    if (json === undefined) throw new TypeError("Value is not JSON");
-    return json;
-  } catch (error) {
-    recordCacheEvent("write-failed", {
-      engine: "sqlite",
-      scope,
-      error: String(error),
-    });
-    return undefined;
-  }
+export function encode(value: unknown, scope: string): string {
+  const json = JSON.stringify(value);
+  if (json === undefined)
+    throw new TypeError(`Cannot encode SQLite ${scope} as JSON`);
+  return json;
 }

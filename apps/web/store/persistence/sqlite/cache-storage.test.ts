@@ -63,7 +63,6 @@ describe("SQLite", () => {
   let store: ReturnType<typeof createSqliteCache>;
   let syncWrites: () => Promise<void>;
   let setMeta: (key: string, value: unknown) => unknown;
-  let getMeta: (key: string) => Promise<unknown> | unknown;
   beforeEach(async () => {
     const db = new Database(":memory:");
     sqlite = db;
@@ -72,30 +71,12 @@ describe("SQLite", () => {
       db
         .query("INSERT OR REPLACE INTO meta VALUES (?, ?)")
         .run(key, JSON.stringify(value));
-    getMeta = (key) => {
-      const row = db
-        .query<{ value: string }, [string]>(
-          "SELECT value FROM meta WHERE key = ?",
-        )
-        .get(key);
-      return row && JSON.parse(row.value);
-    };
     syncWrites = store.flushPersistence;
     await store.loadCache(["sessions"]);
   });
   afterEach(async () => {
     await store.purgeLocalCache();
     sqlite.close();
-  });
-  test("conflicting owner evidence purges rows despite a matching caller", async () => {
-    writeSessions(store);
-    await syncWrites();
-    await setMeta("currentUser", { _id: "userB" });
-    expect(
-      await store.loadCache(["sessions"], { currentUser: { _id: owner } }),
-    ).toBeNull();
-    expect(await getMeta("cacheOwner")).toMatchObject({ principal: owner });
-    expect(await store.loadCache(["sessions"])).toBeNull();
   });
   test("boot keeps live and focused sessions and drops expired sessions", async () => {
     const focus = "c".repeat(32);
@@ -237,24 +218,12 @@ describe("SQLite", () => {
     expect(await store.loadCache(["sessions"])).toBeNull();
     expect(await store.loadConversationMessages(id)).toBeNull();
   });
-  test("an unparsable token does not purge a foreign cache", async () => {
+  test("an unparsable token withholds the cache until the account returns", async () => {
     writeSessions(store);
     await syncWrites();
-    await setMeta("cacheOwner", { principal: "userB" });
     localStorage.setItem(AUTH_JWT_STORAGE_KEY, "unparsable");
     expect(await store.loadCache(["sessions"])).toBeNull();
-    expect(await getMeta("cacheOwner")).toMatchObject({ principal: "userB" });
-    signIn("userB");
-    expect(await store.loadCache(["sessions"])).toEqual(sessionState);
-  });
-  test("boot removes ownerless residue before accepting new writes", async () => {
-    writeSessions(store);
-    await syncWrites();
-    sqlite.exec("DELETE FROM meta WHERE key = 'cacheOwner'");
-    expect(await store.loadCache(["sessions"])).toBeNull();
-    expect(await store.loadCache(["sessions"])).toBeNull();
-    writeSessions(store);
-    await syncWrites();
+    signIn(owner);
     expect(await store.loadCache(["sessions"])).toEqual(sessionState);
   });
   test("snapshot drops extend a row patch to the replaced collection", async () => {
@@ -290,31 +259,9 @@ describe("SQLite", () => {
         .get()?.count,
     ).toBe(0);
   });
-
-  test("account switch blocks stale writes and the new account starts empty", async () => {
-    writeSessions(store);
-    await syncWrites();
-    expect((await store.loadCache(["sessions"]))?.sessions[id]).toEqual(row);
-    signIn("userB");
-    writeSessions(store, {
-      sessions: { [id]: { ...row, message_count: 3 } },
-    });
-    await syncWrites();
-    signIn(owner);
-    expect((await store.loadCache(["sessions"]))?.sessions[id]).toEqual(row);
-    signIn("userB");
-    expect(await store.loadCache(["sessions"])).toBeNull();
-    writeSessions(store, {
-      sessions: { [id]: { ...row, message_count: 4 } },
-    });
-    await syncWrites();
-    expect(
-      (await store.loadCache(["sessions"]))?.sessions[id].message_count,
-    ).toBe(4);
-  });
 });
 
-test("SQLite reports cursor failure, saves later rows and fences later cursors until reset", async () => {
+test("SQLite rolls back rows when their cursor write fails", async () => {
   using db = new Database(":memory:");
   const store = createSqliteCache(db, authPrincipal);
   store.writePatches([patch("sessions"), patch("syncMeta")], {
@@ -328,7 +275,7 @@ test("SQLite reports cursor failure, saves later rows and fences later cursors u
       sessions: { [id]: { ...row, message_count } },
       syncMeta: { cursor: message_count },
     });
-  expect(() => later(2)).not.toThrow();
+  expect(() => later(2)).toThrow("cursor failure");
   expect(await store.loadCache(["sessions", "syncMeta"])).toEqual({
     ...sessionState,
     syncMeta: { cursor: 1 },
@@ -338,7 +285,7 @@ test("SQLite reports cursor failure, saves later rows and fences later cursors u
   later(3);
   expect(await store.loadCache(["sessions", "syncMeta"])).toMatchObject({
     sessions: { [id]: { message_count: 3 } },
-    syncMeta: { cursor: 1 },
+    syncMeta: { cursor: 3 },
   });
   await store.flushPersistence();
   await store.purgeLocalCache({ keepPendingInputFor: owner });
@@ -356,7 +303,7 @@ test("SQLite rolls back transcript rows on a pagination failure and keeps other 
     BEGIN SELECT RAISE(ABORT, 'pagination failure'); END`);
   expect(() =>
     store.writeConversationMessages(id, [{ _id: "second" }], { cursor: 2 }),
-  ).not.toThrow();
+  ).toThrow("pagination failure");
   expect(await store.loadConversationMessages(id)).toMatchObject({
     messages: [{ _id: "first" }],
     pagination: { cursor: 1 },
@@ -390,7 +337,6 @@ test("SQLite read-only scope reads sessions and leaves disk unchanged", async ()
     },
   });
   writer.writePatches([patch("currentUser")], { currentUser: { _id: owner } });
-  db.exec("DELETE FROM meta WHERE key = 'cacheOwner'");
   const reader = createSqliteCache(db, authPrincipal, "read-only");
   expect(await reader.loadCache(["sessions"])).toEqual(sessionState);
   writeSessions(reader, { sessions: { [id]: { ...row, message_count: 2 } } });
@@ -426,18 +372,6 @@ test("SQLite drops a read started before an epoch reset", async () => {
   expect(
     (await store.loadCache(["sessions"]))?.sessions[id].message_count,
   ).toBe(2);
-});
-
-test("SQLite withholds an unreadable owner record without clearing the cache", async () => {
-  using db = new Database(":memory:");
-  const store = createSqliteCache(db, authPrincipal);
-  writeSessions(store);
-  db.exec("UPDATE meta SET value = 'invalid JSON' WHERE key = 'cacheOwner'");
-  expect(await store.loadCache(["sessions"])).toBeNull();
-  db.query("UPDATE meta SET value = ? WHERE key = 'cacheOwner'").run(
-    JSON.stringify({ principal: owner }),
-  );
-  expect(await store.loadCache(["sessions"])).toEqual(sessionState);
 });
 
 test("SQLite rejects an unknown schema version and keeps its rows", () => {
@@ -492,10 +426,11 @@ test("SQLite fences a writer that still belongs to the previous account", async 
   const store = createSqliteCache(db, authPrincipal);
   writeSessions(store);
   signIn("userB");
-  const next = createSqliteCache(db, authPrincipal);
-  expect(await next.loadCache(["sessions"])).toBeNull();
-  writeSessions(store);
-  expect(await next.loadCache(["sessions"])).toBeNull();
+  expect(await store.loadCache(["sessions"])).toBeNull();
+  writeSessions(store, { sessions: { [id]: { ...row, message_count: 2 } } });
+  expect(db.query("SELECT value FROM collection_rows").get()).toEqual({
+    value: JSON.stringify(row),
+  });
 });
 
 test("SQLite drops a read across a sign-out and sign-in to the same account", async () => {
@@ -573,10 +508,12 @@ test("SQLite retries the same boot retention candidates after rollback and uses 
   });
   db.exec(`CREATE TRIGGER reject_retention BEFORE INSERT ON meta
     WHEN new.key = 'syncMeta' BEGIN SELECT RAISE(ABORT, 'retention error'); END`);
-  store.writePatches([patch("conversations", id), patch("syncMeta")], {
-    conversations: kept,
-    syncMeta: { cursor: 1 },
-  });
+  expect(() =>
+    store.writePatches([patch("conversations", id), patch("syncMeta")], {
+      conversations: kept,
+      syncMeta: { cursor: 1 },
+    }),
+  ).toThrow("retention error");
   expect(db.query("SELECT id FROM collection_rows").all()).toHaveLength(4);
   db.exec("DROP TRIGGER reject_retention");
   store.writePatches([patch("conversations", id)], { conversations: kept });
@@ -610,63 +547,16 @@ test("SQLite retains snapshot delete authority after rollback", async () => {
   noteSnapshotSync("sessions", [], [id]);
   db.exec(`CREATE TRIGGER reject_snapshot BEFORE INSERT ON meta
     WHEN new.key = 'syncMeta' BEGIN SELECT RAISE(ABORT, 'snapshot error'); END`);
-  store.writePatches([patch("sessions"), patch("syncMeta")], {
-    sessions: {},
-    syncMeta: { cursor: 1 },
-  });
+  expect(() =>
+    store.writePatches([patch("sessions"), patch("syncMeta")], {
+      sessions: {},
+      syncMeta: { cursor: 1 },
+    }),
+  ).toThrow("snapshot error");
   expect(await store.loadCache(["sessions"])).toEqual(sessionState);
   db.exec("DROP TRIGGER reject_snapshot");
   store.writePatches([patch("sessions", oldId)], { sessions: {} });
   expect(await store.loadCache(["sessions"])).toBeNull();
-});
-
-test("SQLite rejected reads and writes do not bind the account", async () => {
-  using db = new Database(":memory:");
-  writeSessions(createSqliteCache(db, authPrincipal));
-  const reader = createSqliteCache(db, {
-    ...authPrincipal,
-    tokenState: () => "unreadable",
-  });
-  const writer = createSqliteCache(db, authPrincipal);
-  signIn("userB");
-  expect(await reader.loadCache(["sessions"])).toBeNull();
-  writeSessions(writer);
-  signIn(owner);
-  for (const [store, message_count] of [
-    [reader, 4],
-    [writer, 5],
-  ] as const) {
-    store.writePatches([patch("sessions", id)], {
-      sessions: { [id]: { ...row, message_count } },
-    });
-    expect(await store.loadCache(["sessions"])).toMatchObject({
-      sessions: { [id]: { message_count } },
-    });
-  }
-});
-
-test("SQLite skips an unencodable collection row and normalizes JSON values", async () => {
-  using db = new Database(":memory:");
-  const store = createSqliteCache(db, authPrincipal);
-  store.writePatches([patch("sessions"), patch("syncMeta")], {
-    sessions: {
-      [id]: {
-        ...row,
-        nan: NaN,
-        date: new Date(0),
-        map: new Map([["key", 1]]),
-        omitted: undefined,
-      },
-      [oldId]: { ...row, _id: oldId, big: BigInt(1) },
-    },
-    syncMeta: { cursor: 2 },
-  });
-  expect(await store.loadCache(["sessions", "syncMeta"])).toEqual({
-    sessions: {
-      [id]: { ...row, nan: null, date: new Date(0).toISOString(), map: {} },
-    },
-  });
-  expect(readCacheEvents().at(-1)?.kind).toBe("write-failed");
 });
 
 test("SQLite normalized message comparison avoids rewriting an unchanged JSON row", async () => {
@@ -725,33 +615,3 @@ test("SQLite state for another current user does not enter the cache", async () 
   expect(db.query("SELECT key FROM meta").all()).toEqual([]);
   expect(await store.loadCache(["sessions"])).toBeNull();
 });
-
-test.each([true, false])(
-  "SQLite only resets an empty cache cursor fence for another account (boot=%s)",
-  async (boot) => {
-    using db = new Database(":memory:");
-    const store = createSqliteCache(db, authPrincipal);
-    db.exec(`CREATE TRIGGER fail_row BEFORE INSERT ON collection_rows
-    BEGIN SELECT RAISE(ABORT, 'row failure'); END`);
-    writeSessions(store);
-    db.exec("DROP TRIGGER fail_row");
-    if (boot) {
-      expect(await store.loadCache(["sessions"])).toBeNull();
-      store.writePatches([patch("syncMeta")], { syncMeta: { cursor: 1 } });
-      expect(await store.loadCache(["syncMeta"])).toBeNull();
-    }
-    signIn("userB");
-    if (boot) {
-      await store.loadCache(["sessions"]);
-      signIn(owner);
-      await store.loadCache(["sessions"]);
-    }
-    store.writePatches([patch("sessions"), patch("syncMeta")], {
-      ...sessionState,
-      syncMeta: { cursor: 1 },
-    });
-    expect(await store.loadCache(["syncMeta"])).toEqual({
-      syncMeta: { cursor: 1 },
-    });
-  },
-);

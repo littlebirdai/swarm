@@ -44,15 +44,16 @@ export function runPurge(
     if (readError) throw readError;
     if (!locks || !directories || !hooks.canUseOpfs)
       throw new OwnershipError("opfs");
+    const reset =
+      request.kind === "reset" && hooks.prepareReset
+        ? await hooks.prepareReset(request, attempt)
+        : undefined;
     if (
-      request.kind === "reset" &&
-      hooks.prepareReset &&
-      stored &&
-      stored.principal === request.principal &&
-      stored.schemaVersion === schemaVersion
+      reset &&
+      stored?.principal === request.principal &&
+      stored?.schemaVersion === schemaVersion
     ) {
       try {
-        const reset = await hooks.prepareReset(request, attempt);
         await prepareRotation(deps, operations, stored, owner, attempt, {
           reset,
         });
@@ -65,6 +66,14 @@ export function runPurge(
         )
           throw error;
       }
+    }
+    if (reset?.capture.length) {
+      await prepareRotation(deps, operations, null, owner, attempt, {
+        reset,
+        empty: true,
+        recovery: { stored },
+      });
+      return;
     }
     const fresh = await within(
       attempt,
@@ -88,7 +97,8 @@ export function purgeExit(
       ? token.state
       : null;
   const hold = Boolean(held && (!waiting || !permitsPurge(waiting, held)));
-  const retry = hold;
+  const retry =
+    hold && error instanceof OwnershipError && error.reason === "tokenHold";
   let reason: MemoryReason | undefined;
   if (!hold && !waiting && token.principal && error) {
     if (error instanceof OwnershipError) {

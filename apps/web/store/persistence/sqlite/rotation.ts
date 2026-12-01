@@ -11,12 +11,14 @@ import {
   publishEpoch,
   readEpoch,
   readToken,
+  type OwnerRecord,
   sameOwner,
 } from "./epoch-ownership";
 import {
   epochId,
   epochLockName,
   sameEpoch,
+  parseEpochDirectoryName,
   type CacheEpoch,
   type ResetPreparation,
 } from "./protocol";
@@ -47,11 +49,12 @@ export type RotationDeps = OwnershipDeps & {
 export async function prepareRotation(
   deps: RotationDeps,
   operations: ReturnType<typeof createOwnershipOperations>,
-  source: CacheEpoch,
+  source: CacheEpoch | null,
   owner: Pick<CacheEpoch, "principal" | "accountEpoch">,
   signal: AbortSignal,
   options: {
     empty?: boolean;
+    recovery?: { stored: CacheEpoch | null };
     reset?: ResetPreparation;
     canPublish?(): boolean;
     onQuiesced?(): void;
@@ -62,28 +65,35 @@ export async function prepareRotation(
   const before = readEpoch(epochStore);
   if (before && before.schemaVersion > schemaVersion)
     throw new OwnershipError("schemaNewer");
-  if (before && !sameEpoch(before, source)) throw new OwnershipError("restart");
+  if (
+    options.recovery
+      ? !sameEpoch(before, options.recovery.stored)
+      : before && !sameEpoch(before, source)
+  )
+    throw new OwnershipError("restart");
+  if (!sameOwner(await operations.readOwner(signal), owner))
+    throw new OwnershipError("restart");
   const fresh = await within(
     signal,
     deps.copyTimeoutMs ?? COPY_TIMEOUT_MS,
     new OwnershipError("opfs"),
-    () => freshEpoch(directories, source, schemaVersion, owner, now()),
+    () =>
+      freshEpoch(directories, source ?? before, schemaVersion, owner, now()),
   );
-  const target = options.empty
-    ? fresh
-    : { ...fresh, copyLineage: source.copyLineage };
+  const target =
+    source && !options.empty && !options.reset
+      ? { ...fresh, copyLineage: source.copyLineage }
+      : fresh;
+  const closeOnPublish = Boolean(options.reset || options.recovery);
   signal.throwIfAborted();
-  deps.quiesce(source);
+  if (source) deps.quiesce(source);
   const deadline = {
     ms: deps.quiesceTimeoutMs ?? QUIESCE_TIMEOUT_MS,
     error: new OwnershipError("ownerBusy"),
   };
-  const oldLease = await acquireCacheLock(
-    locks,
-    epochLockName(source),
-    signal,
-    { deadline },
-  );
+  const oldLease = source
+    ? await acquireCacheLock(locks, epochLockName(source), signal, { deadline })
+    : null;
   let lease: LockLease | undefined;
   let worker: PreparedWorker | undefined;
   let published = false;
@@ -100,15 +110,15 @@ export async function prepareRotation(
       async (attempt) => {
         const prepared = await deps.prepare(
           target,
-          source,
-          options.empty ? undefined : source,
+          source ?? before ?? target,
+          options.empty ? undefined : (source ?? undefined),
           attempt,
           options.reset,
         );
         worker = prepared;
         try {
           attempt.throwIfAborted();
-          if (options.reset) await prepared.close();
+          if (closeOnPublish) await prepared.close();
           attempt.throwIfAborted();
           return prepared;
         } catch (error) {
@@ -121,7 +131,7 @@ export async function prepareRotation(
     if (!sameOwner(currentOwner, owner)) throw new OwnershipError("restart");
     publishEpoch(epochStore, before, target, signal, () => {
       readToken(auth, target.principal);
-      if (!options.reset && !worker?.alive())
+      if (!closeOnPublish && !worker?.alive())
         throw new Error("Prepared SQLite worker stopped before publish");
       const stored = readEpoch(epochStore);
       if (stored && stored.schemaVersion > schemaVersion)
@@ -137,8 +147,8 @@ export async function prepareRotation(
       worker?.terminate();
       if (lease) await directories.remove(target).catch(() => {});
     }
-    if (!published || options.reset) lease?.release();
-    oldLease.release();
+    if (!published || closeOnPublish) lease?.release();
+    oldLease?.release();
   }
 }
 
@@ -205,11 +215,90 @@ export function rotateEpoch(
         if (error instanceof WorkerRpcError && error.code === "quota-exceeded")
           throw error;
         if (hooks.onCopyFail() >= 3) throw new OwnershipError("rotationLimit");
-        if (error instanceof CopyTimeout) continue;
+        if (!unreadableCopy(error)) continue;
         if (empty) throw new OwnershipError("opfs");
         if (!hooks.canPrepareEmpty?.()) return null;
         empty = true;
       }
     }
   });
+}
+
+function unreadableCopy(error: unknown) {
+  return (
+    error instanceof WorkerRpcError &&
+    (error.code === "opfs-missing" ||
+      error.code === "version-mismatch" ||
+      error.code === "copy-unreadable" ||
+      /SQLITE_CORRUPT|SQLITE_NOTADB|database disk image is malformed|file is not a database/i.test(
+        error.message,
+      ))
+  );
+}
+
+export async function recoverEpoch(
+  deps: RotationDeps,
+  operations: ReturnType<typeof createOwnershipOperations>,
+  owner: OwnerRecord,
+  stored: CacheEpoch | null,
+  signal: AbortSignal,
+  previous: {
+    accountEpoch: number;
+    generation: number;
+    copyLineage: number;
+  } | null,
+  panel: boolean,
+) {
+  const directories = deps.directories;
+  if (!directories) return null;
+  const names = await within(
+    signal,
+    deps.copyTimeoutMs ?? COPY_TIMEOUT_MS,
+    new OwnershipError("opfs"),
+    async () => {
+      try {
+        return await directories.list();
+      } catch {
+        throw new OwnershipError("opfs");
+      }
+    },
+  );
+  const candidates = names
+    .map(parseEpochDirectoryName)
+    .filter(
+      (entry) =>
+        entry?.schemaVersion === deps.schemaVersion &&
+        entry.accountEpoch === owner.accountEpoch,
+    )
+    .sort((a, b) => b!.generation - a!.generation);
+  for (const entry of candidates) {
+    if (!entry) continue;
+    if (panel) throw new OwnershipError("panelNoOwner");
+    const copyLineage =
+      previous?.accountEpoch === owner.accountEpoch &&
+      previous.generation === entry.generation
+        ? previous.copyLineage
+        : entry.generation;
+    try {
+      return (
+        await prepareRotation(
+          deps,
+          operations,
+          {
+            ...owner,
+            ...entry,
+            copyLineage,
+            updatedAt: deps.now(),
+          },
+          owner,
+          signal,
+          { recovery: { stored } },
+        )
+      ).epoch;
+    } catch (error) {
+      signal.throwIfAborted();
+      if (!unreadableCopy(error)) throw error;
+    }
+  }
+  return null;
 }

@@ -52,13 +52,8 @@ export function collectionStorage(db: SqliteDriver) {
   const deleteRow = db.prepare(
     "DELETE FROM collection_rows WHERE collection = ? AND id = ?",
   );
-  function writeRow(
-    key: string,
-    id: string,
-    row: Record<string, unknown>,
-  ): boolean {
+  function writeRow(key: string, id: string, row: Record<string, unknown>) {
     const value = encode(row, key);
-    if (value === undefined) return false;
     const timestamp =
       row.timestamp ?? row.updated_at ?? row.created_at ?? row._creationTime;
     putRow.run(
@@ -69,22 +64,26 @@ export function collectionStorage(db: SqliteDriver) {
         : null,
       value,
     );
-    return true;
   }
 
   const getMeta = (key: string) => {
     const row = readMeta.get(key);
     return row ? JSON.parse(row.value) : undefined;
   };
-  function setMeta(key: string, value: unknown): boolean {
+  function setMeta(key: string, value: unknown) {
     if (value === undefined) {
       deleteMeta.run(key);
-      return true;
+      return;
     }
-    const json = encode(value, key);
-    if (json === undefined) return false;
-    putMeta.run(key, json);
-    return true;
+    const persisted =
+      key === "syncMeta" && value && typeof value === "object"
+        ? Object.fromEntries(
+            Object.entries(value).filter(
+              ([name]) => !name.startsWith("synclog:v1:"),
+            ),
+          )
+        : value;
+    putMeta.run(key, encode(persisted, key));
   }
   function load(
     keys: readonly string[] | undefined,
@@ -171,7 +170,6 @@ export function collectionStorage(db: SqliteDriver) {
   function write(
     patches: Patch[],
     state: Record<string, any>,
-    cursorBlocked: boolean,
     afterCommit: AfterCommit,
     options?: {
       evictions?: Record<string, string[]>;
@@ -181,7 +179,6 @@ export function collectionStorage(db: SqliteDriver) {
     const keys = new Set(
       patches.flatMap(({ path }) => (path.length ? [String(path[0])] : [])),
     );
-    let complete = true;
     for (const key of keys) {
       if (Object.hasOwn(WEB_COLLECTION_INDEXES, key)) {
         const data = state[key];
@@ -230,24 +227,18 @@ export function collectionStorage(db: SqliteDriver) {
         for (const id of affected) {
           const row = Object.hasOwn(data, id) ? data[id] : undefined;
           if (row != null) {
-            if (!writeRow(key, id, row)) complete = false;
+            writeRow(key, id, row);
           } else if (!evicted?.has(id) && deleteAllowed(key, id, pending)) {
             deleteRow.run(key, id);
           }
         }
         if (snapshot) afterCommit(() => clearSnapshotDrops(key));
       } else if (metaKeys.has(key) && key !== "syncMeta") {
-        if (!setMeta(key, state[key])) complete = false;
+        setMeta(key, state[key]);
       }
     }
-    if (
-      !options?.deferSyncMeta &&
-      complete &&
-      !cursorBlocked &&
-      keys.has("syncMeta")
-    )
-      return setMeta("syncMeta", state.syncMeta);
-    return complete;
+    if (!options?.deferSyncMeta && keys.has("syncMeta"))
+      setMeta("syncMeta", state.syncMeta);
   }
 
   function deleteDocDetails(ids: readonly string[]): string[] {

@@ -183,6 +183,7 @@ export type SqliteErrorCode =
   | "write-failed"
   | "quota-exceeded"
   | "opfs-missing"
+  | "copy-unreadable"
   | "version-mismatch"
   | "internal";
 

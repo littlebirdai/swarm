@@ -70,6 +70,10 @@ export function ownershipHarness() {
   const queues = new Map<string, Promise<void>>();
   const files = new Map<string, Database>();
   const clients: WorkerConnection[] = [];
+  const workerEvents = new Map<
+    string,
+    { receive: (data: unknown) => void; crash: (message: string) => void }
+  >();
   const eventLog: string[] = [];
   const copies: string[] = [];
   const mutations: OwnerMutation[] = [];
@@ -82,6 +86,8 @@ export function ownershipHarness() {
       | undefined,
     beforeCopy: undefined as (() => Promise<void>) | undefined,
     failWrite: false,
+    failRead: false,
+    resolve: undefined as (() => Promise<string | null>) | undefined,
   };
 
   const channelTransport: ChannelTransport = {
@@ -128,6 +134,7 @@ export function ownershipHarness() {
     let alive = true;
     let task = Promise.resolve();
     const id = epochId(target);
+    workerEvents.set(id, { receive, crash });
     return {
       postMessage(raw) {
         const command = raw as SqliteOwnerCommand;
@@ -167,6 +174,13 @@ export function ownershipHarness() {
                   db = new Database(":memory:");
                   files.set(id, db);
                 }
+                if (!command.copyFrom && command.reset)
+                  prepareCopiedDatabase(
+                    driverFor(db),
+                    undefined,
+                    target,
+                    command.reset,
+                  );
                 return { driver: driverFor(db), close() {} };
               },
               postToOwner(data) {
@@ -190,7 +204,7 @@ export function ownershipHarness() {
 
   const auth: CacheAuth = {
     read: () => token,
-    resolve: async () => token.principal,
+    resolve: async () => (hooks.resolve ? hooks.resolve() : token.principal),
     snapshot: () => token.principal,
     check() {},
     epoch: () => tokenEpoch,
@@ -239,7 +253,10 @@ export function ownershipHarness() {
         },
       },
       epochStore: {
-        read: () => stored,
+        read: () => {
+          if (hooks.failRead) throw new Error("Storage unavailable");
+          return stored;
+        },
         write(next) {
           if (hooks.failWrite) return false;
           stored = next;
@@ -266,6 +283,7 @@ export function ownershipHarness() {
     held,
     hooks,
     eventLog,
+    workerEvents,
     mutations,
     files,
     owned: () => owner,
@@ -277,6 +295,10 @@ export function ownershipHarness() {
     orphan(target: CacheEpoch) {
       files.set(epochId(target), new Database(":memory:"));
     },
+    epochChanged(next: CacheEpoch) {
+      stored = next;
+      for (const listener of storageListeners.values()) listener(next);
+    },
     clearStorage() {
       stored = null;
       for (const listener of storageListeners.values()) listener(null);
@@ -286,9 +308,11 @@ export function ownershipHarness() {
       type: "tokenChanged" | "tokenHeld" | "tokenReleased",
       source: "own" | "sibling" = "sibling",
     ) {
-      if (next.principal !== token.principal) tokenEpoch++;
+      const previous = token.principal;
+      if (next.principal !== previous) tokenEpoch++;
       token = next;
-      for (const listener of tokenListeners) listener(type, source);
+      for (const listener of tokenListeners)
+        listener(type, source, { previous, next: next.principal });
     },
     close() {
       for (const client of clients) client.close();

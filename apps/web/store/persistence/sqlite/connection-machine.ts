@@ -2,6 +2,7 @@ import {
   attachmentChange,
   type AttachedAccount,
   type MemoryReason,
+  type TokenChange,
 } from "./epoch-ownership";
 import {
   compareEpochOrder,
@@ -59,6 +60,7 @@ export type ConnectionEvent =
   | {
       type: "tokenHeld" | "tokenReleased" | "tokenChanged";
       source: "own" | "sibling";
+      change?: TokenChange;
     }
   | { type: "signedOut" }
   | { type: "readOwner"; epoch: CacheEpoch }
@@ -73,9 +75,14 @@ export type ConnectionEvent =
   | { type: "storageCleared" | "retryOwner" | "ownerReady" | "quiesceEnded" }
   | { type: "epochChanged"; epoch: CacheEpoch; schemaVersion: number }
   | { type: "cacheCleared"; accountEpoch: number }
-  | { type: "opfsQuota"; epochId: string }
-  | { type: "memory"; reason: MemoryReason }
-  | { type: "unhealthy"; epoch: CacheEpoch }
+  | { type: "opfsQuota"; epochId: string; posted?: boolean }
+  | { type: "memory"; reason: MemoryReason; attachment?: AttachedAccount }
+  | {
+      type: "unhealthy";
+      epoch: CacheEpoch;
+      panel?: boolean;
+      schemaNewer?: boolean;
+    }
   | { type: "healthy"; epoch: CacheEpoch }
   | { type: "quiesce"; epoch: CacheEpoch }
   | { type: "rotationPhase"; phase: "quiesce" | "copy" | "fallback" }
@@ -167,7 +174,13 @@ export function transitionConnection(
         ? move({ kind: "purging", request: state.waiting, phase: "queued" })
         : move({ kind: "ownerRead" });
     case "tokenChanged": {
-      const clear = event.source === "sibling";
+      if (
+        state.kind === "cold" &&
+        event.source === "own" &&
+        event.change?.previous === null
+      )
+        return state;
+      const clear = event.source === "sibling" || state.kind === "purging";
       if (state.kind === "purging" || state.kind === "tokenHold")
         return clear ? move(state, state.attachedAccount, 0, true) : state;
       return move({ kind: "ownerRead" }, state.attachedAccount, 0, clear);
@@ -214,7 +227,9 @@ export function transitionConnection(
       return state.kind === "purging" ||
         state.kind === "signedOut" ||
         state.kind === "tokenHold" ||
-        state.kind === "cold"
+        state.kind === "cold" ||
+        state.kind === "ownerRead" ||
+        state.kind === "memoryOnly"
         ? state
         : move({ kind: "ownerRead" });
     case "retryOwner":
@@ -234,9 +249,17 @@ export function transitionConnection(
         state.kind === "purging" ||
         state.kind === "tokenHold" ||
         state.kind === "signedOut" ||
-        state.kind === "cold"
+        state.kind === "cold" ||
+        state.kind === "ownerRead"
       )
         return state;
+      if (state.kind === "memoryOnly") {
+        if (state.reason === "panelNoOwner") return move({ kind: "ownerRead" });
+        return event.epoch.schemaVersion === event.schemaVersion &&
+          event.epoch.accountEpoch > (state.attachedAccount?.accountEpoch ?? 0)
+          ? move({ kind: "ownerRead" }, state.attachedAccount, 0, true)
+          : state;
+      }
       if (epoch && compareEpochOrder(event.epoch, epoch) <= 0) return state;
       if (event.epoch.schemaVersion > event.schemaVersion)
         return move({ kind: "memoryOnly", reason: "schemaNewer" });
@@ -253,34 +276,43 @@ export function transitionConnection(
         event.epoch.accountEpoch === state.epoch.accountEpoch
       )
         return state;
-      if (
-        state.kind === "memoryOnly" &&
-        state.reason !== "panelNoOwner" &&
-        event.epoch.accountEpoch <= (state.attachedAccount?.accountEpoch ?? 0)
-      )
-        return state;
       return move({ kind: "ownerRead" });
     }
     case "cacheCleared":
       return event.accountEpoch > (state.attachedAccount?.accountEpoch ?? 0) &&
         state.kind !== "purging" &&
+        state.kind !== "ownerRead" &&
         state.kind !== "tokenHold" &&
         state.kind !== "signedOut" &&
         state.kind !== "cold"
         ? move({ kind: "ownerRead" }, state.attachedAccount, 0, true)
         : state;
     case "opfsQuota":
-      return epoch && epochId(epoch) === event.epochId
+      return (!event.posted ||
+        (state.kind !== "rotating" && state.kind !== "draining")) &&
+        epoch &&
+        epochId(epoch) === event.epochId
         ? move({ kind: "memoryOnly", reason: "opfsQuota" })
         : state;
     case "memory":
-      return move({ kind: "memoryOnly", reason: event.reason });
+      return move(
+        { kind: "memoryOnly", reason: event.reason },
+        event.attachment ?? state.attachedAccount,
+        state.unhealthy,
+        event.attachment ? false : state.clearPending,
+      );
     case "unhealthy":
       if (
         (state.kind !== "workerOpening" && state.kind !== "ready") ||
         !sameEpoch(epoch, event.epoch)
       )
         return state;
+      if (event.schemaNewer)
+        return move({ kind: "memoryOnly", reason: "schemaNewer" });
+      if (event.panel)
+        return state.kind === "ready"
+          ? move({ kind: "workerOpening", epoch: event.epoch })
+          : state;
       return state.unhealthy + 1 >= 3
         ? move(
             { kind: "memoryOnly", reason: "rotationLimit" },
@@ -325,6 +357,8 @@ export function transitionConnection(
     case "drainDone":
       return state.kind === "draining" ? move({ kind: state.exit }) : state;
     case "purge":
+      if (state.kind === "signedOut" && event.request.kind !== "switch")
+        return state;
       if (state.kind === "purging" && state.phase === "locked")
         return move(
           { ...state, waiting: event.request },

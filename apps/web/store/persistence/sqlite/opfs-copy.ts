@@ -27,18 +27,32 @@ export type PoolDirectory = {
   getFileHandle(name: string, options?: { create: boolean }): Promise<File>;
 };
 
+export class UnreadableCopy extends Error {}
+
 export async function copyPool(
   root: PoolDirectory,
   source: CacheEpoch,
   target: CacheEpoch,
 ) {
-  const from = await root.getDirectoryHandle(epochDirectory(source).slice(1));
-  const opaque = await from.getDirectoryHandle(".opaque");
+  const sourceDirectory = async () => {
+    const from = await root.getDirectoryHandle(epochDirectory(source).slice(1));
+    return { from, opaque: await from.getDirectoryHandle(".opaque") };
+  };
+  const { from, opaque } = await sourceDirectory().catch((error: unknown) => {
+    if (
+      error instanceof DOMException &&
+      (error.name === "NotFoundError" || error.name === "TypeMismatchError")
+    )
+      throw new UnreadableCopy("Source SQLite pool is missing", {
+        cause: error,
+      });
+    throw error;
+  });
   let hasFile = false;
   for await (const [, entry] of opaque.entries()) {
     if (entry.kind === "file") hasFile = true;
   }
-  if (!hasFile) throw new Error("Source SQLite pool is empty");
+  if (!hasFile) throw new UnreadableCopy("Source SQLite pool is empty");
 
   const to = await root.getDirectoryHandle(epochDirectory(target).slice(1), {
     create: true,
@@ -89,16 +103,14 @@ export async function copyPool(
 
 export function prepareCopiedDatabase(
   db: SqliteDriver,
-  source: CacheEpoch,
+  source: CacheEpoch | undefined,
   target: CacheEpoch,
   reset?: ResetPreparation,
 ) {
-  openSchema(db, true, target.schemaVersion);
+  openSchema(db, Boolean(source), target.schemaVersion);
   db.transaction(() => {
-    db.exec(`UPDATE meta SET value = json_remove(value, '$.blocked')
-      WHERE key = 'cacheOwner' AND json_valid(value);`);
     if (reset) pruneReset(db, reset);
-    else
+    else if (source)
       db.exec(`
       DELETE FROM meta WHERE key GLOB 'synclog:v1:*'
       AND CASE WHEN json_valid(value)
@@ -112,7 +124,7 @@ export function prepareCopiedDatabase(
   try {
     const result = check.all();
     if (result.length !== 1 || result[0]?.quick_check !== "ok")
-      throw new Error("SQLite copy failed quick_check");
+      throw new UnreadableCopy("SQLite copy failed quick_check");
   } finally {
     check.finalize?.();
   }

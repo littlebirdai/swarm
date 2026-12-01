@@ -24,7 +24,6 @@ function jsonRows<T>(rows: unknown[], scope: string): T[] {
   return rows.flatMap((row) => {
     if (row == null) return [];
     const json = encode(row, scope);
-    if (json === undefined) return [];
     return [JSON.parse(json) as T];
   });
 }
@@ -119,11 +118,7 @@ export function messageStorage(db: SqliteDriver) {
       tail.pagination === undefined
         ? null
         : encode(tail.pagination, "pagination");
-    const nextPagination =
-      canonical.length === tail.messages.length && json !== undefined
-        ? json
-        : (meta.get(id)?.pagination ?? null);
-    putTail.run(id, nextPagination, latest, now);
+    putTail.run(id, json, latest, now);
   }
   function retain(afterCommit: AfterCommit) {
     const now = Date.now();

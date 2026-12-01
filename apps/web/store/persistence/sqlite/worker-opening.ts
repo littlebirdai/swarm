@@ -36,7 +36,7 @@ export function openEpochWorker(deps: {
   const { epoch, epochStore, locks, signal, timeoutMs } = deps;
   const found = Promise.withResolvers<void>();
   let ownsLock = false;
-  let confirming = false;
+  let confirming: string | null = null;
   const fence = () => {
     signal.throwIfAborted();
     if (!sameEpoch(readEpoch(epochStore), epoch))
@@ -50,6 +50,23 @@ export function openEpochWorker(deps: {
     fence();
     deps.listen((data) => {
       deps.onMessage(data, "peer");
+      if (data && typeof data === "object" && confirming) {
+        const message = data as SqliteWorkerAnnouncement;
+        if (
+          message.epochId === epochId(epoch) &&
+          message.workerId === confirming &&
+          (message.type === "worker-closing" ||
+            message.type === "worker-epoch-failed")
+        ) {
+          failed(
+            new WorkerRpcError(
+              "closed",
+              "SQLite peer stopped during owner verification",
+            ),
+          );
+          return;
+        }
+      }
       if (
         !data ||
         typeof data !== "object" ||
@@ -67,7 +84,7 @@ export function openEpochWorker(deps: {
         !sameEpoch(message.epoch, epoch)
       )
         return;
-      confirming = true;
+      confirming = message.workerId;
       found.resolve();
       void deps
         .confirm()
@@ -81,7 +98,7 @@ export function openEpochWorker(deps: {
           },
         )
         .finally(() => {
-          confirming = false;
+          confirming = null;
         });
     });
     deps.discover();

@@ -1,3 +1,4 @@
+import { UnreadableCopy } from "./opfs-copy";
 import type { Patch } from "mutative";
 import { noteSnapshotSync } from "../../idb-collection-diff";
 import { createSqliteCache } from "./cache-storage";
@@ -62,17 +63,6 @@ export type SqliteWorkerHost = {
 };
 
 const MAX_PEER_OUTBOXES = 16;
-
-function fileOwnerState(cache: ReturnType<typeof createSqliteCache>): {
-  named: string[];
-  blocked: boolean;
-} {
-  try {
-    return cache.ownerState();
-  } catch {
-    return { named: [], blocked: true };
-  }
-}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -374,19 +364,6 @@ export function createSqliteWorkerHost(
       req.op === "loadCache" ||
       req.op === "loadConversationMessages" ||
       req.op === "readDocDetailRefs";
-    if (isRead) {
-      const ownerState = fileOwnerState(cache);
-      if (ownerState.blocked) {
-        failEpoch("write-failed", "write-failed");
-        respondErr("write-failed", "Database marked write-failed");
-        return;
-      }
-      if (ownerState.named.some((namedId) => namedId !== req.principal)) {
-        respondErr("owner-mismatch", "Stored file owner mismatch");
-        return;
-      }
-    }
-
     try {
       if (req.op === "loadCache") {
         const payload = req.payload as {
@@ -465,8 +442,6 @@ export function createSqliteWorkerHost(
         }
 
         if (pendingWriteError) throw pendingWriteError;
-        if (fileOwnerState(storage).blocked)
-          throw new Error("Database marked write-failed");
         return writeResult;
       };
       const writeResult = await write().catch(async (error: unknown) => {
@@ -585,7 +560,9 @@ export function createSqliteWorkerHost(
         } else {
           const code: SqliteErrorCode = isVersionMismatchError(error)
             ? "version-mismatch"
-            : "write-failed";
+            : error instanceof UnreadableCopy
+              ? "copy-unreadable"
+              : "write-failed";
           failEpoch(String(error), code);
         }
         await this.close();
@@ -613,15 +590,6 @@ export function createSqliteWorkerHost(
           ? "version-mismatch"
           : "internal";
         failEpoch(String(error), code);
-        await this.close();
-        return false;
-      }
-      const ownerState = fileOwnerState(cache);
-      if (
-        ownerState.blocked ||
-        ownerState.named.some((principal) => principal !== epoch.principal)
-      ) {
-        failEpoch("SQLite file ownership check failed", "owner-mismatch");
         await this.close();
         return false;
       }

@@ -1,14 +1,13 @@
+import { retryPoolCopy } from "./pool-copy-retry";
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import {
   cleanupStaleEpochDirectories,
-  isOpfsContentionOrQuotaError,
   isQuotaError,
   openOpfsSahPoolDatabase,
 } from "./driver";
 import {
   copyPool,
   prepareCopiedDatabase,
-  SAH_CONTENTION_RETRY_MS,
   type PoolDirectory,
 } from "./opfs-copy";
 import {
@@ -63,10 +62,8 @@ async function handleMessage(message: SqliteOwnerCommand) {
       if (source) {
         const root = await navigator.storage.getDirectory();
         const targetName = epochDirectory(target).slice(1);
-        let retry = 0;
-        let quotaRetried = false;
-        for (;;) {
-          try {
+        return retryPoolCopy(
+          async () => {
             await copyPool(root as unknown as PoolDirectory, source, target);
             const opened = await openOpfsSahPoolDatabase(
               sqlite,
@@ -85,44 +82,46 @@ async function handleMessage(message: SqliteOwnerCommand) {
               await opened.close();
               throw error;
             }
-          } catch (error) {
-            const quota = isQuotaError(error);
-            const delay =
-              SAH_CONTENTION_RETRY_MS[
-                Math.min(retry, SAH_CONTENTION_RETRY_MS.length - 1)
-              ];
-            if (
-              quota
-                ? quotaRetried
-                : delay === undefined || !isOpfsContentionOrQuotaError(error)
-            )
-              throw error;
-            await root
-              .removeEntry(targetName, { recursive: true })
-              .catch((failure: unknown) => {
-                if (
-                  !(failure instanceof DOMException) ||
-                  failure.name !== "NotFoundError"
-                )
-                  throw failure;
-              });
-            if (quota) {
-              quotaRetried = true;
-              await cleanup();
-            } else {
-              retry++;
-              await new Promise((resolve) => setTimeout(resolve, delay));
+          },
+          async () => {
+            try {
+              await root.removeEntry(targetName, { recursive: true });
+            } catch (error) {
+              if (
+                !(error instanceof DOMException) ||
+                error.name !== "NotFoundError"
+              )
+                throw error;
             }
-          }
-        }
+          },
+          cleanup,
+        );
       }
-      return openOpfsSahPoolDatabase(sqlite, target, onWriteError).catch(
-        async (error: unknown) => {
-          if (!isQuotaError(error)) throw error;
-          await cleanup();
-          return openOpfsSahPoolDatabase(sqlite, target, onWriteError);
-        },
-      );
+      const open = async () => {
+        const opened = await openOpfsSahPoolDatabase(
+          sqlite,
+          target,
+          onWriteError,
+        );
+        if (!message.reset) return opened;
+        try {
+          prepareCopiedDatabase(
+            opened.driver,
+            undefined,
+            target,
+            message.reset,
+          );
+          return opened;
+        } catch (error) {
+          await opened.close();
+          throw error;
+        }
+      };
+      return open().catch(async (error: unknown) => {
+        if (!isQuotaError(error)) throw error;
+        await cleanup();
+        return open();
+      });
     },
     postToOwner: (reply) => self.postMessage(reply),
   });

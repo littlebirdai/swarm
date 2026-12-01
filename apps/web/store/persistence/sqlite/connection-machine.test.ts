@@ -346,3 +346,120 @@ test("lock loss drains or reopens as appropriate", () => {
     transitionConnection(states.workerOpening, { type: "lockLost" }).kind,
   ).toBe("workerOpening");
 });
+
+test.each(["draining", "rotating", "copying"] as const)(
+  "%s ignores a sibling's quota notice",
+  (stage) => {
+    expect(
+      transitionConnection(states[stage], {
+        type: "opfsQuota",
+        epochId: "v116-a1-g1",
+        posted: true,
+      }),
+    ).toBe(states[stage]);
+  },
+);
+
+test.each(["owner", "peer", "workerOpening"] as const)(
+  "%s gives a newer schema precedence over the rotation limit",
+  (stage) => {
+    expect(
+      transitionConnection(
+        { ...states[stage], unhealthy: 2 },
+        { type: "unhealthy", epoch: file, schemaNewer: true },
+      ),
+    ).toMatchObject({ kind: "memoryOnly", reason: "schemaNewer" });
+  },
+);
+
+test.each(["storageCleared", "cacheCleared", "epochChanged"] as const)(
+  "ownerRead ignores %s while the lock resolves",
+  (type) => {
+    const events = {
+      storageCleared: { type: "storageCleared" },
+      cacheCleared: { type: "cacheCleared", accountEpoch: 3 },
+      epochChanged: {
+        type: "epochChanged",
+        epoch: epoch(3),
+        schemaVersion: 116,
+      },
+    } as const;
+    expect(transitionConnection(states.ownerRead, events[type])).toBe(
+      states.ownerRead,
+    );
+  },
+);
+
+test.each(["pagehide", "freeze"] as const)(
+  "%s detaches rotation and quiesce but leaves ignored states alone",
+  (type) => {
+    for (const stage of [
+      "rotating",
+      "copying",
+      "quiesced",
+      "draining",
+      "queued",
+      "purging",
+    ] as const)
+      expect(transitionConnection(states[stage], { type }).kind).toBe("cold");
+    for (const stage of [
+      "warmSpare",
+      "signedOut",
+      "tokenHold",
+      "memoryOnly",
+    ] as const)
+      expect(transitionConnection(states[stage], { type })).toBe(states[stage]);
+  },
+);
+
+test.each(["ownerRead", "rotating", "purging"] as const)(
+  "%s exits to the reason reported by its failed ownership operation",
+  (stage) => {
+    for (const reason of [
+      "idbUnavailable",
+      "idbBlocked",
+      "ownerBusy",
+      "epochStore",
+      "opfs",
+      "schemaNewer",
+      "opfsQuota",
+    ] as const) {
+      const failure =
+        stage === "purging"
+          ? {
+              type: "purgeFinished" as const,
+              result: "reboot" as const,
+              retry: false,
+              reason,
+            }
+          : { type: "memory" as const, reason };
+      const state =
+        stage === "purging"
+          ? { ...states.purging, waiting: undefined }
+          : states[stage];
+      expect(transitionConnection(state, failure)).toMatchObject({
+        kind: "memoryOnly",
+        reason,
+      });
+    }
+  },
+);
+
+test.each(["own", "sibling"] as const)(
+  "a %s token change clears account memory while preserving a locked purge",
+  (source) => {
+    expect(
+      transitionConnection(states.purging, {
+        type: "tokenChanged",
+        source,
+        change: { previous: null, next: "B" },
+      }),
+    ).toMatchObject({
+      kind: "purging",
+      phase: "locked",
+      request,
+      waiting: switchAccount,
+      clearPending: true,
+    });
+  },
+);

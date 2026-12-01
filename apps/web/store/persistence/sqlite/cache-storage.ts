@@ -1,7 +1,6 @@
 import type { AuthPrincipalTracker } from "@platform/auth/web";
 import { recordCacheEvent } from "../../cache-events";
 import type { CacheStorage } from "../storage";
-import { isQuotaError } from "./driver";
 import { collectionStorage } from "./collections";
 import { messageStorage } from "./messages";
 import type { CachedDocDetailRef, SqliteFlushBatchPayload } from "./protocol";
@@ -23,7 +22,6 @@ export type SqliteCacheStorage = Omit<
     ids: string[],
     current: () => boolean,
   ): Promise<string[]>;
-  ownerState(): { named: string[]; blocked: boolean };
 };
 
 export function createSqliteCache(
@@ -39,59 +37,18 @@ export function createSqliteCache(
   openSchema(db, readOnly, schemaVersion);
   const collections = collectionStorage(db);
   const messages = messageStorage(db);
-  const residue = db.prepare(`
-    SELECT 1 WHERE EXISTS (SELECT 1 FROM meta WHERE key <> 'cacheOwner')
-      OR EXISTS (SELECT 1 FROM collection_rows)
-      OR EXISTS (SELECT 1 FROM conversation_meta)
-      OR EXISTS (SELECT 1 FROM message_rows)
-  `);
-  let boundOwner: string | null = null;
-  let epoch = 0;
+  const principal = auth.current();
+  let generation = 0;
   let hydrating = false;
-  let blockedOwner: string | null = null;
   let purging: Promise<void> | undefined;
-  let inspected: ReturnType<typeof ownerEvidence> | null = null;
-  function ownerEvidence() {
-    const owner = collections.getMeta("cacheOwner");
-    const stamp = owner?.principal;
-    const user = collections.getMeta("currentUser")?._id;
-    const named = [stamp, user].filter(
-      (id): id is string => typeof id === "string",
-    );
-    return { stamp, named, blocked: owner?.blocked === true };
-  }
-  function stamp(principal: string | null, reason: string, blocked = false) {
-    collections.setMeta("cacheOwner", {
-      principal,
-      at: Date.now(),
-      reason,
-      blocked,
-    });
-  }
-  function acceptsWrite(
-    { named }: ReturnType<typeof ownerEvidence>,
-    principal: string,
-  ) {
-    return (
-      (named.length && named.every((id) => id === principal)) || !residue.get()
-    );
-  }
-  function clear(principal: string | null) {
+  function clear() {
     db.exec(`
       DELETE FROM message_rows;
       DELETE FROM conversation_meta;
       DELETE FROM collection_rows;
       DELETE FROM meta;
     `);
-    stamp(
-      principal,
-      principal ? "purged-for-principal" : "purged-leaving-account",
-    );
-  }
-  function reset(owner: string | null) {
-    boundOwner = owner;
-    epoch++;
-    blockedOwner = null;
+    generation++;
     collections.resetRetention();
     messages.resetRetention();
   }
@@ -108,110 +65,53 @@ export function createSqliteCache(
   async function read<Result>(
     load: (afterCommit: AfterCommit) => Result,
   ): Promise<Result | null> {
-    const preread = inspected;
-    inspected = null;
-    if (purging) return null;
-    const before = epoch;
+    if (purging || principal === null) return null;
+    const before = generation;
     const authEpoch = auth.epoch();
-    try {
-      const principal = await auth.resolve();
-      if (
-        purging ||
-        before !== epoch ||
-        authEpoch !== auth.epoch() ||
-        auth.current() !== principal
-      )
-        return null;
-      const previousOwner = boundOwner ?? blockedOwner;
-      return transact((afterCommit) => {
-        const evidence = preread ?? ownerEvidence();
-        if (
-          principal !== null &&
-          evidence.named.length &&
-          evidence.named.every((id) => id === principal)
-        ) {
-          if (!readOnly && evidence.stamp !== principal)
-            stamp(principal, "confirmed");
-          afterCommit(() => {
-            if (previousOwner && previousOwner !== principal) reset(principal);
-            boundOwner = principal;
-          });
-          return load(afterCommit);
-        }
-        if (readOnly) return null;
-        const token = auth.tokenState();
-        if (token === "unreadable" || token === "unparsable") return null;
-        const hasResidue = residue.get();
-        if (hasResidue) clear(principal);
-        else if (principal !== null) stamp(principal, "fresh");
-        afterCommit(() => {
-          if (hasResidue || (previousOwner && previousOwner !== principal))
-            reset(principal);
-          boundOwner = principal;
-        });
-        return null;
-      });
-    } catch {
+    const resolved = await auth.resolve();
+    const token = auth.tokenState();
+    if (
+      purging ||
+      generation !== before ||
+      auth.epoch() !== authEpoch ||
+      resolved !== principal ||
+      auth.current() !== principal ||
+      token === "unreadable" ||
+      token === "unparsable"
+    )
       return null;
-    }
+    return transact(load);
   }
   function write(
     scope: "collections" | "transcript" | "navigator",
-    change: (afterCommit: AfterCommit, blocked: boolean) => boolean | void,
+    change: (afterCommit: AfterCommit) => void,
     stateOwner?: unknown,
   ) {
-    inspected = null;
-    if (readOnly || hydrating || purging) return;
-    const principal = auth.current();
     if (
+      readOnly ||
+      hydrating ||
+      purging ||
       principal === null ||
-      (boundOwner !== null && boundOwner !== principal) ||
+      auth.current() !== principal ||
       (stateOwner !== undefined && stateOwner !== principal)
     )
       return;
     try {
       transact((afterCommit) => {
-        const evidence = ownerEvidence();
-        if (!acceptsWrite(evidence, principal)) return;
-        const diskBlocked = evidence.stamp === principal && evidence.blocked;
-        const blocked = diskBlocked || blockedOwner === principal;
-        if (evidence.stamp !== principal || blocked !== diskBlocked)
-          stamp(principal, "write", blocked);
-        if (change(afterCommit, blocked) === false && !blocked)
-          stamp(principal, "write-failed", true);
+        change(afterCommit);
         if (scope !== "collections") messages.retain(afterCommit);
-        afterCommit(() => {
-          boundOwner = principal;
-          blockedOwner = null;
-        });
       });
     } catch (error) {
-      if (isQuotaError(error)) throw error;
-      if (scope === "collections") {
-        blockedOwner = principal;
-        try {
-          const saved = db.transaction(() => {
-            if (!acceptsWrite(ownerEvidence(), principal)) return false;
-            stamp(principal, "write-failed", true);
-            return true;
-          })();
-          if (saved) blockedOwner = null;
-        } catch {}
-      }
       recordCacheEvent("write-failed", {
         engine: "sqlite",
         scope,
         error: String(error),
       });
+      throw error;
     }
   }
 
   return {
-    ownerState() {
-      inspected = null;
-      inspected = ownerEvidence();
-      return { named: inspected.named, blocked: inspected.blocked };
-    },
     loadCache(keys, context = {}) {
       return read((afterCommit) =>
         collections.load(keys, context, readOnly ? undefined : afterCommit),
@@ -225,8 +125,7 @@ export function createSqliteCache(
         .currentUser?._id;
       write(
         "collections",
-        (afterCommit, blocked) =>
-          collections.write(patches, state, blocked, afterCommit),
+        (afterCommit) => collections.write(patches, state, afterCommit),
         stateOwner,
       );
     },
@@ -242,23 +141,15 @@ export function createSqliteCache(
       const stateOwner = (
         batch.state as { currentUser?: { _id?: string } } | undefined
       )?.currentUser?._id;
-      const hasConversations = Boolean(batch.conversations?.length);
       write(
         "collections",
-        (afterCommit, blocked) => {
-          let complete = true;
+        (afterCommit) => {
           const hasPatches = Boolean(batch.patches?.length && batch.state);
           if (hasPatches) {
-            complete = collections.write(
-              batch.patches!,
-              batch.state!,
-              blocked,
-              afterCommit,
-              {
-                evictions: batch.evictions,
-                deferSyncMeta: true,
-              },
-            );
+            collections.write(batch.patches!, batch.state!, afterCommit, {
+              evictions: batch.evictions,
+              deferSyncMeta: true,
+            });
           }
           if (batch.conversations?.length) {
             for (const item of batch.conversations) {
@@ -282,14 +173,11 @@ export function createSqliteCache(
             hasPatches &&
             batch.patches!.some((p) => p.path[0] === "syncMeta") &&
             Object.hasOwn(batch.state!, "syncMeta");
-          if (complete && !blocked && wantsSyncMeta) {
-            return collections.setMeta("syncMeta", batch.state!.syncMeta);
-          }
-          return complete;
+          if (wantsSyncMeta)
+            collections.setMeta("syncMeta", batch.state!.syncMeta);
         },
         stateOwner,
       );
-      void hasConversations;
     },
     deleteInvalidatedDocDetails(ids, current) {
       if (readOnly) return Promise.resolve([]);
@@ -305,14 +193,11 @@ export function createSqliteCache(
         (rows) => rows ?? [],
       );
     },
-    async purgeLocalCache(options) {
-      inspected = null;
+    async purgeLocalCache() {
       if (readOnly) return;
-      const owner = options?.keepPendingInputFor ?? null;
       purging ??= Promise.resolve()
         .then(() => {
-          db.transaction(() => clear(owner))();
-          reset(owner);
+          db.transaction(clear)();
         })
         .finally(() => {
           purging = undefined;
