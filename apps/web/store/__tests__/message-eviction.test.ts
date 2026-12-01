@@ -14,11 +14,7 @@ import {
   useInboxStore,
   type InboxStoreState,
 } from "../inboxStore";
-import {
-  cacheStorage,
-  flushPendingMessageJournal,
-  _reopenForTests,
-} from "../idb-cache";
+import { cacheStorage, _reopenForTests } from "../idb-cache";
 import { db } from "../persistence/db";
 import {
   ensureCacheOwnership,
@@ -371,7 +367,6 @@ test("a tail write that clears its pending echo keeps the newly loaded transcrip
     );
     await Promise.resolve();
     expect(useInboxStore.getState().messages[id]).toEqual([echoed]);
-    await flushPendingMessageJournal();
   } finally {
     release();
     useInboxStore.setState(original);

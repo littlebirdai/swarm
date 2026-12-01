@@ -24,7 +24,6 @@ export {
   _reopenForTests,
   setUpgradeBlockedListener,
 } from "./persistence/db";
-export { flushPendingMessageJournal } from "./persistence/pendingInputJournal";
 export { _cacheOwnerForTests } from "./persistence/ownership";
 export {
   deleteInBatches,

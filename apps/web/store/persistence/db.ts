@@ -158,9 +158,8 @@ db.use({
 let upgradeBlockedListener: ((blocked: boolean) => void) | null = null;
 // Event bookkeeping for the hooks below: a close this window caused, whether
 // it has read a populated cache, and whether its own purge is running.
-let closeExpected: "purge" | "versionchange" | null = null;
+let closeExpected: "versionchange" | null = null;
 let cacheServed = false;
-let purgeInProgress = false;
 export function setUpgradeBlockedListener(
   fn: ((blocked: boolean) => void) | null,
 ) {
@@ -211,14 +210,7 @@ function attachDbEvents(): void {
     if (expected) return;
     recordCacheEvent("db-closed", { servedCache: cacheServed });
   });
-  // A database created from nothing. At first boot that is ordinary; after
-  // this window already read a populated cache, and outside its own purge,
-  // the store was lost under a running window.
   db.on("populate", () => {
-    // The purge's own reopen is covered by its "purge" event. A first boot
-    // and a store lost before boot look the same here, so only a loss under
-    // a window that was already reading the cache is reported.
-    if (purgeInProgress) return;
     recordCacheEvent(
       "db-created",
       { servedCache: cacheServed },
@@ -286,7 +278,6 @@ export async function _reopenForTests(deps: {
   attachDbEvents();
   closeExpected = null;
   cacheServed = false;
-  purgeInProgress = false;
   for (const listener of testReopenListeners) listener();
   Object.assign((db as any)._deps, deps);
   db.close();
@@ -297,27 +288,4 @@ export async function _reopenForTests(deps: {
 
 export function markCacheServed() {
   cacheServed = true;
-}
-
-export function setPurgeInProgress(inProgress: boolean) {
-  purgeInProgress = inProgress;
-}
-
-export function deleteCacheDatabase() {
-  closeExpected = "purge";
-  return db.delete();
-}
-
-export function reopenAfterPurge() {
-  closeExpected = null;
-  // Dexie 4 does NOT reopen on its own after delete(): every later access
-  // throws DatabaseClosedError. A signed-out page navigates away, but a
-  // window that purged on an account boundary keeps running for the next
-  // account, so reopen (an empty database with the current schema) now.
-  return db.open().catch((error) =>
-    recordCacheEvent("db-open-failed", {
-      step: "reopen-after-purge",
-      error: String(error),
-    }),
-  );
 }

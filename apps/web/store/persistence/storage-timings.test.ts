@@ -16,7 +16,6 @@ import { _reopenForTests, db } from "./db";
 import { setHydrating } from "./hydration";
 import { loadOutbox } from "./outbox";
 import { writeOwnerStamp } from "./ownership";
-import { loadPendingInput } from "./pendingInputJournal";
 import { storageTimings, timeBootRead } from "./storage-timings";
 
 test("reports slow critical and deferred reads and a slow synchronous write", async () => {
@@ -106,7 +105,7 @@ test("untimed reads return the original promise", async () => {
   expect(await result).toBe(1);
 });
 
-test("records pending input and first outbox scan per boot", async () => {
+test("records the first outbox scan per boot", async () => {
   installSignedInPrincipal();
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
@@ -114,12 +113,8 @@ test("records pending input and first outbox scan per boot", async () => {
   storageTimings.take();
   setHydrating(true);
   try {
-    await timeBootRead("critical", "pendingInput", () =>
-      loadPendingInput(TEST_PRINCIPAL),
-    );
     await cacheStorage.loadCache(HYDRATION_CRITICAL_READ_KEYS);
-    const timings = storageTimings.take();
-    expect(timings.criticalBootMs).toHaveProperty("pendingInput");
+    storageTimings.take();
     setHydrating(false);
     await loadOutbox();
     expect(storageTimings.take().deferredBootMs).toHaveProperty(
