@@ -227,7 +227,7 @@ const REPLAY_TABLE_BASELINES: Record<string, number> = {
   docDetails: 220,
   docs: 200,
   externalEvents: 2000,
-  meta: 3,
+  meta: 2,
   mySends: 10000,
   pendingEntries: 400,
   pullRequestDetails: 12,

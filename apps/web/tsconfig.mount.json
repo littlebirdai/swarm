@@ -124,6 +124,7 @@
     "components/presence/relay-viewer-presence.scope.mount.test.tsx",
     "components/settings/PasskeysSection.mount.test.tsx",
     "components/team/__tests__/WorkspaceSharePicker.empty.mount.test.tsx",
+    "components/storage-health-banner.mount.test.tsx",
     "hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
     "hooks/__tests__/inbox-recovery.mount.test.tsx",
     "hooks/__tests__/message-cache-view.mount.test.tsx",

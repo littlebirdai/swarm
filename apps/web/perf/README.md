@@ -73,7 +73,7 @@ checks with `bun perf/budgets.ts store`, the first paint checks with
 | People populated collections                   |         16 |         16 | Scoped people follower on the same snapshot, required below main window                                           | Disable panel scoping → 138                             |
 | Call panel populated collections               |         49 |         49 | Scoped call-panel follower on the same snapshot, required below main window                                       | Disable panel scoping → 138                             |
 | Agent dock populated collections               |         14 |         14 | Scoped agent-dock follower on the same snapshot, required below main window                                       | Disable panel scoping → 138                             |
-| Persisted cache rows after replay              |     18,206 |     18,206 | Replay deltas, detail splits, liveness ticks, a rename and five transcripts through the SQLite worker and journal | Skip the transcript tail cap → 18,436                   |
+| Persisted cache rows after replay              |     18,205 |     18,205 | Replay deltas, detail splits, liveness ticks, a rename and five transcripts through the SQLite worker and journal | Skip the transcript tail cap → 18,435                   |
 
 The byte limits for synced collections add 1% for small changes to the
 row shape. The count limits (retained rows, populated collections per window,
