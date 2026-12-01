@@ -5,6 +5,7 @@ import type { RefObject } from "react";
 import { useWatchEffect } from "../hooks/useWatchEffect";
 import { routeQueueKey } from "../lib/decisionQueue";
 import { hasOpenModal } from "../shortcuts";
+import { isTypingTarget } from "../lib/numbered-option-keys";
 import {
   keyScopeHasFocus,
   keysOwnedElsewhere,
@@ -78,11 +79,7 @@ export function useDecisionCardKeys(k: DecisionCardKeys): void {
       const action = routeQueueKey(e, {
         modalOpen: hasOpenModal(),
         ownedElsewhere: keysOwnedElsewhere(target, rootRef.current),
-        editing:
-          !!target &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.isContentEditable),
+        editing: isTypingTarget(target),
         inOwnFreeTextBox: !!target && target === otherRef.current,
         isPermissionCard,
         // An infra dialog's options commit money — no digit may reach them;

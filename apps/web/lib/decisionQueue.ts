@@ -147,6 +147,7 @@ export function routeQueueKey(
     metaKey: boolean;
     ctrlKey: boolean;
     altKey: boolean;
+    repeat?: boolean;
   },
   ctx: {
     /** An aria-modal layer (new-session compose, settings) sits above the queue. */
@@ -178,6 +179,7 @@ export function routeQueueKey(
     if (e.key === "Enter" && !e.shiftKey) return { kind: "commit-free-text" };
     return null;
   }
+  if (e.repeat || e.shiftKey) return null;
   // Digits answer a QUESTION. A permission card is never answerable this way:
   // it carries no options, and the whole hazard of putting approvals in a
   // queue that advances on a keystroke is that the digit meant for the

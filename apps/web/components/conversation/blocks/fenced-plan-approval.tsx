@@ -54,6 +54,7 @@ export function FencedPlanApproval({
         stepper?.item?.conversationId === conversationId &&
         stepper.item.source !== "decide",
       scope,
+      identity: address?._id ?? "",
     },
   );
   if (!open)

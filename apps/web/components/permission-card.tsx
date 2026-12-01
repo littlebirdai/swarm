@@ -29,7 +29,7 @@ import {
   type NumberedOption,
 } from "../hooks/use-numbered-option-keys";
 import { OptionKeyBadge } from "./option-key-badge";
-import { isTypingTarget } from "../lib/numbered-option-keys";
+import { cardKeyContextAllowed } from "../lib/numbered-option-keys";
 
 /**
  * The tool a permission asks for. Formatted (an MCP id like
@@ -444,22 +444,23 @@ export function PermissionStack({
           { onPick: handleApproveAll, disabled: pending.every(blocked) },
           { onPick: handleDenyAll, disabled: pending.every(blocked) },
         ];
-  useNumberedOptionKeys(numbered, {
+  const settled = useNumberedOptionKeys(numbered, {
     enabled: pending.length > 0,
     triage,
     scope,
+    identity: pending.map((card) => card._id).join(","),
   });
 
   useEventListener("keydown", (e) => {
-    if (isTypingTarget(e.target) || pending.every(blocked)) return;
-    if (matchesAction(e, "permission.approve")) {
-      e.preventDefault();
-      handleApproveAll();
-    }
-    if (matchesAction(e, "permission.deny")) {
-      e.preventDefault();
-      handleDenyAll();
-    }
+    if (pending.every(blocked)) return;
+    const approve = matchesAction(e, "permission.approve");
+    const deny = !approve && matchesAction(e, "permission.deny");
+    if (!approve && !deny) return;
+    if (!cardKeyContextAllowed(e, scope.current)) return;
+    e.preventDefault();
+    if (!settled()) return;
+    if (approve) handleApproveAll();
+    else handleDenyAll();
   });
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { isTypingTarget } from "../../lib/numbered-option-keys";
 import { Button } from "../ui/button";
 import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { ArrowDown, ArrowUp, Check, Square, CheckSquare } from "lucide-react";
@@ -177,12 +178,7 @@ function GenericAnswerControls({
     const onKey = (e: KeyboardEvent) => {
       if (passOpen || !answerKeyAllowed(e, keyScope)) return;
       const target = e.target as HTMLElement | null;
-      const editing =
-        !!target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable ||
-          target.tagName === "SELECT");
+      const editing = isTypingTarget(target);
       if (editing) {
         if (target === otherRef.current) {
           if (e.key === "Escape") {
@@ -204,6 +200,7 @@ function GenericAnswerControls({
         }
         return;
       }
+      if (e.shiftKey || e.repeat) return;
       if (e.key >= "1" && e.key <= "9") {
         const n = Number(e.key) - 1;
         if (n >= decision.options.length) return;

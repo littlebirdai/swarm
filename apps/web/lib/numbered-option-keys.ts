@@ -1,9 +1,9 @@
 import { hasOpenModal } from "@platform/keys";
-import { keysOwnedElsewhere } from "../shortcuts/keyOwnership";
+import { OWNS_KEYS_SELECTOR } from "../shortcuts/keyOwnership";
 
 export const OPTION_ARM_MS = 400;
 
-export type NumberedKeyEvent = {
+export type CardKeyEvent = {
   key: string;
   metaKey: boolean;
   ctrlKey: boolean;
@@ -30,15 +30,38 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return !!t.closest?.(EDITABLE_HOST);
 }
 
+export function keysOwnedOutsideCard(
+  target: EventTarget | null,
+  card: Element | null | undefined,
+): boolean {
+  const owner = (target as TargetLike | null)?.closest?.(OWNS_KEYS_SELECTOR) as
+    | Element
+    | null
+    | undefined;
+  if (!owner) return false;
+  if (!card) return true;
+  return !owner.contains(card) && !card.contains(target as Node);
+}
+
 export function optionDigit(key: string): number | null {
   if (key.length !== 1 || key < "1" || key > "9") return null;
   return Number(key) - 1;
 }
 
-export function numberedKeyAllowed(e: NumberedKeyEvent): boolean {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
+export function cardKeyContextAllowed(
+  e: CardKeyEvent,
+  card?: Element | null,
+): boolean {
   if (e.repeat) return false;
-  if (hasOpenModal()) return false;
+  if (hasOpenModal(card ?? undefined)) return false;
   if (isTypingTarget(e.target)) return false;
-  return !keysOwnedElsewhere(e.target);
+  return !keysOwnedOutsideCard(e.target, card);
+}
+
+export function plainCardKeyAllowed(
+  e: CardKeyEvent,
+  card?: Element | null,
+): boolean {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
+  return cardKeyContextAllowed(e, card);
 }

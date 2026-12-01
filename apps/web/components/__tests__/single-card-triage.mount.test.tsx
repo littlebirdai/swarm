@@ -15,6 +15,7 @@ import { pending } from "../../test-helpers/testConvex";
 import { waitForDom } from "../../test-helpers/waitForDom";
 import { FencedPlanApproval } from "../conversation/blocks/fenced-plan-approval";
 import { PermissionStack } from "../permission-card";
+import { usePendingPermissions } from "../../hooks/useSyncPendingPermissions";
 import { SessionDecisionCard } from "../SessionDecisionCard";
 import { ThemeContext } from "../ThemeProvider";
 
@@ -117,7 +118,7 @@ async function mountCards(
 
 function press(
   key: string,
-  target: EventTarget = document.body,
+  target: EventTarget = document.activeElement ?? document.body,
   init: KeyboardEventInit = {},
 ) {
   return act(async () => {
@@ -307,13 +308,20 @@ test("typing in a field, holding a modifier, or an open modal never answers a ca
       }
     const modal = document.createElement("div");
     modal.setAttribute("aria-modal", "true");
+    const inModal = document.createElement("button");
+    modal.appendChild(inModal);
     document.body.appendChild(modal);
-    for (const key of "123") {
+    inModal.focus();
+    for (const key of ["1", "2", "3", "y", "n"]) {
       await press(key);
       presses++;
     }
     modal.remove();
-    expect(presses).toBe(5 * keys.length + 12 + 3);
+    for (const key of ["1", "y", "n"]) {
+      await press(key, document.body, { repeat: true });
+      presses++;
+    }
+    expect(presses).toBe(5 * keys.length + 12 + 5 + 3);
     expect(answers(web.calls)).toEqual([]);
     await press("1");
     expect(answers(web.calls)).toHaveLength(1);
@@ -363,10 +371,185 @@ test("a disabled option and a card that just came into view hold their digits", 
   }
 });
 
+test("a card inside a key-owning pane takes its digits, and an unrelated key-owning region keeps them", async () => {
+  const row = permissionRow(C, card("a"));
+  const web = await mountCards(
+    inTriage(
+      permissionItem(C),
+      <>
+        <div data-owns-keys data-pane tabIndex={-1}>
+          <PermissionStack permissions={[row]} />
+        </div>
+        <div data-owns-keys data-branch-map tabIndex={-1} />
+      </>,
+    ),
+    [row],
+  );
+  try {
+    armPassed();
+    const map = web.container.querySelector<HTMLElement>("[data-branch-map]")!;
+    map.focus();
+    await press("1");
+    await press("y");
+    expect(answers(web.calls)).toEqual([]);
+    web.container.querySelector<HTMLElement>("[data-pane]")!.focus();
+    await press("1");
+    expect(answers(web.calls)).toEqual([
+      {
+        action: "answerApprovalCard",
+        args: [row._id, { type: "allow" }, false],
+      },
+    ]);
+  } finally {
+    await web.close();
+  }
+});
+
+function LivePermissions() {
+  const rows = usePendingPermissions(C) ?? [];
+  return <PermissionStack permissions={rows} />;
+}
+
+test("a new call that replaces the card in place waits for its own settle window", async () => {
+  const first = permissionRow(C, card("a"));
+  const next = permissionRow(C, card("b"), { arguments_preview: "bun lint" });
+  const web = await mountCards(
+    inTriage(permissionItem(C), <LivePermissions />),
+    [first],
+  );
+  try {
+    armPassed();
+    await act(async () => {
+      web.store
+        .getState()
+        .syncTable(
+          "pendingPermissions",
+          [{ ...first, status: "approved" }, next] as any,
+          {},
+        );
+    });
+    await act(() =>
+      waitForDom(
+        web.container,
+        () =>
+          !!web.container.textContent?.includes("bun lint") &&
+          !web.container.textContent?.includes("bun test"),
+      ),
+    );
+    await press("1");
+    await press("y");
+    expect(answers(web.calls)).toEqual([]);
+    armPassed();
+    await press("1");
+    expect(answers(web.calls)).toEqual([
+      {
+        action: "answerApprovalCard",
+        args: [next._id, { type: "allow" }, false],
+      },
+    ]);
+  } finally {
+    await web.close();
+  }
+});
+
+test("y and n wait for a fresh card to settle and never repeat", async () => {
+  const row = permissionRow(C, card("a"));
+  const web = await mountCards(<PermissionStack permissions={[row]} />, [row]);
+  try {
+    await press("y");
+    expect(answers(web.calls)).toEqual([]);
+    armPassed();
+    await press("n", document.body, { repeat: true });
+    expect(answers(web.calls)).toEqual([]);
+    await press("n");
+    expect(answers(web.calls)).toEqual([
+      {
+        action: "answerApprovalCard",
+        args: [row._id, { type: "deny" }, false],
+      },
+    ]);
+  } finally {
+    await web.close();
+  }
+});
+
+test("the decision card keeps its single keys away from fields, Shift and repeats", async () => {
+  const d = decision("d1", C, 1, ["Left", "Right"]);
+  const item: QueueItem = {
+    key: "decide:d1",
+    source: "decide",
+    conversationId: C,
+    decisionId: "d1",
+    question: d.question,
+    options: d.options,
+    blocking: true,
+    createdAt: 1,
+  };
+  let skips = 0;
+  const stepper = {
+    position: 1,
+    total: 2,
+    onDone: () => {},
+    onSkip: () => {
+      skips++;
+    },
+    onPrev: () => {},
+    item,
+  };
+  const web = await mountWeb(
+    <>
+      <DecisionStepperContext.Provider value={stepper}>
+        <SessionDecisionCard item={item} stepper={stepper} />
+      </DecisionStepperContext.Provider>
+      <select data-field="select">
+        <option>s</option>
+      </select>
+    </>,
+    {
+      setup: (backend, store) => {
+        backend.set(api.permissions.getPendingPermissions, pending);
+        backend.set(api.sessionDecisions.get, pending);
+        backend.set(api.sessionDecisions.getWithDoc, pending);
+        backend.set(api.decisionThread.thread, pending);
+        store.syncTable("sessionDecisions", [d] as any, {});
+      },
+    },
+  );
+  try {
+    const box = () => web.container.querySelector("textarea");
+    const card = document.activeElement as HTMLElement;
+    expect(card.hasAttribute("data-owns-keys")).toBe(true);
+    const select = web.container.querySelector<HTMLElement>(
+      "[data-field=select]",
+    )!;
+    select.focus();
+    await press("s");
+    await press("r");
+    expect(skips).toBe(0);
+    expect(box()).toBeNull();
+    card.focus();
+    await press("R", card, { shiftKey: true });
+    await press("r", card, { repeat: true });
+    await press("s", card, { shiftKey: true });
+    expect(box()).toBeNull();
+    expect(skips).toBe(0);
+    await press("s", card);
+    expect(skips).toBe(1);
+    await press("r", card);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(box()).not.toBeNull();
+  } finally {
+    await web.close();
+  }
+});
+
 function TriageFixture() {
   const queue = useDecisionQueue();
-  const { current, stepper } = useQueueStepper(queue, {});
-  if (!current || !stepper) return <div data-triage-empty />;
+  const { current, stepper, resolvedCount } = useQueueStepper(queue, {});
+  if (!current || !stepper)
+    return <div data-triage-empty data-resolved={resolvedCount} />;
   return (
     <DecisionStepperContext.Provider value={stepper}>
       <div data-triage-card={current.key}>
@@ -505,7 +688,11 @@ test("a mixed queue triages by keys alone and each answer lands on the next card
     await key("Enter", box);
     expect(showing()).toBe("decide:d-skip");
     await key("x");
-    expect(web.container.querySelector("[data-triage-empty]")).not.toBeNull();
+    expect(
+      web.container
+        .querySelector("[data-triage-empty]")
+        ?.getAttribute("data-resolved"),
+    ).toBe("4");
     expect(keystrokes).toEqual(["s", "1", "2", "r", "Enter", "x"]);
     expect(
       answers(calls).map((c) =>

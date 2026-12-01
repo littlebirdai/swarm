@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { QueueItem } from "../lib/decisionQueue";
 import type { DecisionStepper } from "./useDecisionQueue";
 import { useWatchEffect } from "./useWatchEffect";
@@ -61,6 +61,14 @@ export function useQueueStepper(
   );
   const current = queue[position];
   const currentKey = current?.key;
+  const counted = useRef(new Set<string>());
+
+  useWatchEffect(() => {
+    if (!anchor || counted.current.has(anchor.key)) return;
+    if (queue.some((item) => item.key === anchor.key)) return;
+    counted.current.add(anchor.key);
+    setResolvedCount((n) => n + 1);
+  }, [queue, anchor]);
 
   useWatchEffect(() => {
     if (!currentKey) return;
@@ -73,7 +81,10 @@ export function useQueueStepper(
 
   const advance = useCallback(
     (leavingKey: string) => {
-      setResolvedCount((n) => n + 1);
+      if (!counted.current.has(leavingKey)) {
+        counted.current.add(leavingKey);
+        setResolvedCount((n) => n + 1);
+      }
       const i = queue.findIndex((it) => it.key === leavingKey);
       const next = queue.find((it, j) => j > i && it.key !== leavingKey);
       const wrap = queue.find((it) => it.key !== leavingKey);
