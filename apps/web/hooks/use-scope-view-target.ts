@@ -1,10 +1,7 @@
 import { createContext, useContext, useMemo, useRef } from "react";
 import { useInboxStore } from "../store/inboxStore";
 import { isReadableViewChannel } from "../store/scope-subscription-candidates";
-import {
-  holdScopeViewTargets,
-  newScopeViewOwner,
-} from "../store/scope-view-targets";
+import { newScopeViewOwner } from "../store/scope-view-targets";
 import type {
   ScopeViewTarget,
   ScopeViewTargetKind,
@@ -18,13 +15,15 @@ export function useScopeViewTargets(targets: readonly ScopeViewTarget[]): void {
   const visible = useTabVisible();
   const disabled = useContext(ScopeViewTargetsOff);
   const owner = useRef<string | null>(null);
-  owner.current ??= newScopeViewOwner();
+  const ownerId = (owner.current ??= newScopeViewOwner());
+  useWatchEffect(() => {
+    useInboxStore
+      .getState()
+      .setScopeViewTargets(ownerId, visible && !disabled ? targets : []);
+  }, [ownerId, visible, disabled, targets]);
   useWatchEffect(
-    () =>
-      visible && !disabled
-        ? holdScopeViewTargets(owner.current as string, targets)
-        : undefined,
-    [visible, disabled, targets],
+    () => () => useInboxStore.getState().setScopeViewTargets(ownerId, []),
+    [ownerId],
   );
 }
 

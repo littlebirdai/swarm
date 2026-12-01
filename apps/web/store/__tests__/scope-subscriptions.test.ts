@@ -502,3 +502,38 @@ test("views select only readable channels, project and directory teams, and the 
   ]);
   expect(extractViewScopes({ ...state, currentUser: null }, paths)).toEqual([]);
 });
+
+test("view scopes and channel workspaces reject trailing segments", () => {
+  const room = cid("room");
+  const teamRoom = cid("teamroom");
+  const restricted = cid("restricted");
+  const state = {
+    currentUser: { _id: "viewer" },
+    teams: [{ _id: "team", features: { chat: true } }, { _id: "team:extra" }],
+    tasks: {
+      dir: { _id: "dir", home_scope: "dir:team:extra" },
+      project: { _id: "project", home_scope: "project:good:extra" },
+      channel: { _id: "channel", home_scope: `channel:${room}:extra` },
+    },
+    projects: {
+      good: { _id: "good", workspace: "team:team" },
+      malformed: { _id: "malformed", workspace: "team:team:extra" },
+    },
+    chatChannels: {
+      [room]: { workspace: "team:team" },
+      [teamRoom]: { workspace: "team:team:extra" },
+      [restricted]: { workspace: `restricted:team:${restricted}:extra` },
+    },
+  };
+
+  expect(
+    extractViewScopes(state, [
+      "/tasks/dir",
+      "/tasks/project",
+      "/tasks/channel",
+      "/projects/malformed",
+      `/chat/${teamRoom}`,
+      `/chat/${restricted}`,
+    ]),
+  ).toEqual([]);
+});

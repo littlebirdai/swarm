@@ -1,10 +1,7 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { isReadableViewChannel } from "@codecast/web/store/scope-subscription-candidates";
-import {
-  holdScopeViewTargets,
-  newScopeViewOwner,
-} from "@codecast/web/store/scope-view-targets";
+import { newScopeViewOwner } from "@codecast/web/store/scope-view-targets";
 import type {
   ScopeViewTarget,
   ScopeViewTargetKind,
@@ -17,12 +14,25 @@ export function createFocusedScopeViewHooks(useFocusEffect: FocusEffect) {
     targets: readonly ScopeViewTarget[],
   ): void {
     const owner = useRef<string | null>(null);
-    owner.current ??= newScopeViewOwner();
+    const ownerId = (owner.current ??= newScopeViewOwner());
+    const focused = useRef(false);
+    const latestTargets = useRef(targets);
+    useEffect(() => {
+      latestTargets.current = targets;
+      if (focused.current)
+        useInboxStore.getState().setScopeViewTargets(ownerId, targets);
+    }, [ownerId, targets]);
     useFocusEffect(
-      useCallback(
-        () => holdScopeViewTargets(owner.current as string, targets),
-        [targets],
-      ),
+      useCallback(() => {
+        focused.current = true;
+        useInboxStore
+          .getState()
+          .setScopeViewTargets(ownerId, latestTargets.current);
+        return () => {
+          focused.current = false;
+          useInboxStore.getState().setScopeViewTargets(ownerId, []);
+        };
+      }, [ownerId]),
     );
   }
 

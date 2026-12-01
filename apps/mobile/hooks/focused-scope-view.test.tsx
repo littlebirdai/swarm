@@ -29,6 +29,14 @@ function Chat({
   return null;
 }
 
+function MultiTargetDetail({ project }: { project: string }) {
+  hooks.useFocusedScopeViewTargets([
+    { kind: "doc", id: "doc" },
+    { kind: "project", id: project },
+  ]);
+  return null;
+}
+
 test("native views hold targets on focus, release on blur, and refuse a disabled or unavailable chat feed", () => {
   const previousAct = Reflect.get(globalThis, "IS_REACT_ACT_ENVIRONMENT");
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
@@ -62,6 +70,40 @@ test("native views hold targets on focus, release on blur, and refuse a disabled
       ),
     );
     expect(targets()).toEqual([]);
+    const renderDetail = (focused: boolean, project: string) =>
+      act(() =>
+        root!.update(
+          <Focused.Provider value={focused}>
+            <MultiTargetDetail project={project} />
+          </Focused.Provider>,
+        ),
+      );
+    renderDetail(true, "project");
+    const before = useInboxStore.getState().scopeViewTargets;
+    const [owner] = Object.keys(before);
+    expect(before[owner]).toHaveLength(2);
+    const published: string[][] = [];
+    const unsubscribe = useInboxStore.subscribe((next, previous) => {
+      if (next.scopeViewTargets !== previous.scopeViewTargets)
+        published.push(next.scopeViewTargets[owner]?.map(({ id }) => id) ?? []);
+    });
+    try {
+      renderDetail(true, "project");
+      expect(useInboxStore.getState().scopeViewTargets).toBe(before);
+      renderDetail(true, "another");
+      expect(published).toEqual([["doc", "another"]]);
+    } finally {
+      unsubscribe();
+    }
+    renderDetail(false, "blurred");
+    expect(targets()).toEqual([]);
+    renderDetail(true, "blurred");
+    expect(targets()).toEqual([
+      [
+        { kind: "doc", id: "doc" },
+        { kind: "project", id: "blurred" },
+      ],
+    ]);
     act(() =>
       root!.update(
         <Focused.Provider value>

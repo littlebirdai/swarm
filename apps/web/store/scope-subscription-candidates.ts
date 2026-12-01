@@ -240,26 +240,28 @@ export function isReadableViewChannel(
   if (!channel || channel.archived_at || typeof workspace !== "string")
     return false;
   if (workspace === "public") return channel.kind === "community";
-  const [kind, team, channelId] = workspace.split(":");
-  return (
-    (kind === "team" || (kind === "restricted" && channelId === id)) &&
-    teamHasFeature(state.teams ?? [], team, "chat")
-  );
+  const [kind, team, channelId, extra] = workspace.split(":");
+  const validWorkspace =
+    (kind === "team" && channelId === undefined) ||
+    (kind === "restricted" && channelId === id && extra === undefined);
+  return validWorkspace && teamHasFeature(state.teams ?? [], team, "chat");
 }
 
 function isReadableViewScope(state: ScopeStoreInput, scope: string): boolean {
   if (!state.currentUser?._id) return false;
-  const [kind, id] = scope.split(":");
-  if (!id) return false;
+  const [kind, id, extra] = scope.split(":");
+  if (!id || extra !== undefined) return false;
   if (kind === "user") return scope === `user:${state.currentUser._id}`;
   if (kind === "channel") return isReadableViewChannel(state, id);
   if (kind === "dir") return hasViewTeam(state, id);
   if (kind !== "project") return false;
   const workspace: unknown = state.projects?.[id]?.workspace;
+  if (typeof workspace !== "string") return false;
+  const [workspaceKind, teamId, workspaceExtra] = workspace.split(":");
   return (
-    typeof workspace === "string" &&
-    workspace.startsWith("team:") &&
-    hasViewTeam(state, workspace.slice(5))
+    workspaceKind === "team" &&
+    workspaceExtra === undefined &&
+    hasViewTeam(state, teamId)
   );
 }
 

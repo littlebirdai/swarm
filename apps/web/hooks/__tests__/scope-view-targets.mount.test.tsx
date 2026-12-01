@@ -9,7 +9,11 @@ import { useInboxStore } from "../../store/inboxStore";
 import { initialScope } from "../../store/scope-sync-state";
 import { resetInboxReplayLanes } from "../inbox-replay-lane";
 import { useOpenScopeRow } from "../use-open-scope-row";
-import { useScopeViewTarget } from "../use-scope-view-target";
+import {
+  useScopeViewTarget,
+  useScopeViewTargets,
+} from "../use-scope-view-target";
+import { useScopeSubscriptions } from "../use-scope-subscriptions";
 import { catchUp } from "../use-sync-change-feed";
 
 const project = "a".repeat(32);
@@ -71,6 +75,72 @@ function prepareReplay() {
     scopeRecords: scopeRecordFixture({ [scope]: { position: 3, v: 1 } }),
   } as any);
 }
+
+function MultiTargetView() {
+  useScopeViewTargets([
+    { kind: "project", id: project },
+    { kind: "doc", id: doc },
+  ]);
+  return null;
+}
+
+function FollowerView({ open = true }: { open?: boolean }) {
+  useScopeSubscriptions();
+  return open ? <MultiTargetView /> : null;
+}
+
+test("a follower keeps deferred rows when a view republishes equivalent targets", async () => {
+  const mounted = await mountWeb(null, {
+    setup() {
+      prepareReplay();
+      useInboxStore.setState({
+        syncRole: "follower",
+        scopeMachine: {
+          [scope]: { ...initialScope, state: "evicted", teamId: "team" },
+        },
+      });
+    },
+  });
+  const key = `docs:${doc}`;
+  await seedProtection();
+  await mounted.rerender(<FollowerView />);
+  await act(async () => {
+    useInboxStore.getState().applyReplicatedScopeRemoval({
+      key: "docs",
+      kind: "scopeRemoval",
+      ids: [doc],
+      scope,
+      reason: "evicted",
+      cursor: null,
+    });
+  });
+  const before = useInboxStore.getState().scopeViewTargets;
+  const [owner] = Object.keys(before);
+  expect(before[owner]).toHaveLength(2);
+  expect(useInboxStore.getState().scopeRecords.deferred[key]?.reason).toBe(
+    "evicted",
+  );
+
+  let cleared = false;
+  const unsubscribe = useInboxStore.subscribe((state) => {
+    if (!state.scopeViewTargets[owner]) cleared = true;
+  });
+  try {
+    await mounted.rerender(<FollowerView />);
+    expect(useInboxStore.getState().docs[doc]).toMatchObject(row);
+    expect(cleared).toBe(false);
+    expect(useInboxStore.getState().scopeViewTargets).toBe(before);
+    expect(useInboxStore.getState().scopeRecords.deferred[key]?.reason).toBe(
+      "evicted",
+    );
+  } finally {
+    unsubscribe();
+  }
+  await mounted.rerender(<FollowerView open={false} />);
+  expect(useInboxStore.getState().docs[doc]).toBeUndefined();
+  expect(useInboxStore.getState().scopeRecords.deferred[key]).toBeUndefined();
+  await mounted.close();
+});
 
 function replayBackend() {
   const calls: string[] = [];
