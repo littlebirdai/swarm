@@ -4,7 +4,8 @@ import {
   TEST_PRINCIPAL,
 } from "./fixtures/signedInPrincipal";
 import { authPrincipal } from "../../lib/authPrincipal";
-import { AUTH_JWT_STORAGE_KEY } from "./fixtures/fakeAuthToken";
+import { AUTH_JWT_STORAGE_KEY, issueFakeToken } from "./fixtures/fakeAuthToken";
+import { durableAuthStorage } from "../../lib/durableAuthStorage";
 import { cacheStorage } from "../idb-cache";
 import { expect, test } from "bun:test";
 import Dexie from "dexie";
@@ -103,20 +104,27 @@ test("concurrent boots serialize legacy store deletion under a cross-window lock
 test("a second account purges pending locks left by a stale window after sign-out", async () => {
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   try {
-    await db.meta.put({ key: "currentUser", value: { _id: TEST_PRINCIPAL } });
+    const waitForOwner = async (principal: string | null) => {
+      const deadline = Date.now() + 1000;
+      while (Date.now() < deadline) {
+        const row = await db.meta.get("cacheOwner");
+        if (row?.value.principal === principal) return;
+        await Bun.sleep(5);
+      }
+      throw new Error(`Owner did not become ${principal}`);
+    };
     await cacheStorage.loadCache(["pending"]);
-    localStorage.removeItem(AUTH_JWT_STORAGE_KEY);
-    authPrincipal.check();
+    await waitForOwner(TEST_PRINCIPAL);
+    durableAuthStorage.removeItem(AUTH_JWT_STORAGE_KEY);
+    await waitForOwner(null);
     expect(await authPrincipal.resolve()).toBeNull();
-    await cacheStorage.loadCache(["pending"]);
-    expect((await db.meta.get("cacheOwner"))?.value.principal).toBeNull();
     await db.pendingEntries.put({
       key: "docs:shared:title",
       accountId: TEST_PRINCIPAL,
       value: { type: "field", ts: Date.now(), value: "First account's edit" },
     });
-    installSignedInPrincipal("userB");
-    authPrincipal.check();
+    durableAuthStorage.setItem(AUTH_JWT_STORAGE_KEY, issueFakeToken("userB"));
+    await waitForOwner("userB");
     expect(await authPrincipal.resolve()).toBe("userB");
     expect(
       (await cacheStorage.loadCache(["pending"]))?.pending,

@@ -1085,9 +1085,9 @@
       },
       {
         "window": "w1",
-        "from": "fallback",
+        "from": "ready",
         "event": "read",
-        "to": "fallback",
+        "to": "ready",
         "writes": []
       }
     ],

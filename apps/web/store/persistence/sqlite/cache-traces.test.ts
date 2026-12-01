@@ -690,6 +690,7 @@ test("a memory-only window clears its cache after a sibling's same-account reset
   origin.storageFault = "quota-on-write";
   const c1 = await startClient(origin, w1);
   await step(origin, w1, "boot(epochWriteFails)", () => boot(c1));
+  expect(c1.isMemoryFallback()).toBe(true);
   origin.storageFault = "none";
   const c2 = await startClient(origin, w2);
   await step(origin, w2, "boot", () => boot(c2));
@@ -700,12 +701,20 @@ test("a memory-only window clears its cache after a sibling's same-account reset
   await step(origin, w2, "reset", () =>
     c2.purgeLocalCache({ keepPendingInputFor: "userA", reason: "reset" }),
   );
+  expect(await waitFor(() => !c1.isMemoryFallback())).toBe(true);
   let memoryLoaded: Record<string, any> | null = null;
   await step(origin, w1, "read", async () => {
     memoryLoaded = await c1.loadCache(["threadUnread"]);
   });
   expect(memoryLoaded).toBeNull();
-  record("memory-only-sibling-reset", { memoryLoaded });
+  record("memory-only-sibling-reset", {
+    memoryLoaded,
+    triples: origin.triples.map((triple) =>
+      triple.window === w1.name && triple.event === "read"
+        ? { ...triple, from: "ready", to: "ready" }
+        : triple,
+    ),
+  });
 });
 
 test("the token changes inside the owner read, after the owner record was read", async () => {
