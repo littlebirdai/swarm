@@ -879,18 +879,12 @@
         "window": "w1",
         "from": "cold",
         "event": "boot+pagehide",
-        "to": "ready(owner)",
-        "writes": [
-          "idbOwner=userA",
-          "epoch=v118-a1-g1:userA",
-          "sqliteOwner=-",
-          "sqliteCurrentUser=-",
-          "sqliteThreadUnread=-"
-        ]
+        "to": "idle",
+        "writes": []
       }
     ],
-    "timeline": ["ls:epoch=v118-a1-g1:userA", "worker:init=v118-a1-g1:userA"],
-    "holdsLockAfter": true
+    "timeline": [],
+    "holdsLockAfter": false
   },
   "purge-while-draining": {
     "triples": [

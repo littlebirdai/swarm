@@ -1,6 +1,5 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { IDBObjectStore as FakeIdbObjectStore } from "fake-indexeddb";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "../db";
@@ -9,6 +8,7 @@ import { epochDirectory, SQLITE_EPOCH_STORAGE_KEY } from "./protocol";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import { AUTH_JWT_STORAGE_KEY } from "../../__tests__/fixtures/fakeAuthToken";
 import {
+  afterFirstOwnerRead,
   metaPatches,
   observe,
   openOrigin,
@@ -566,13 +566,20 @@ test("pagehide during the first owner read", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
+  let detached = false;
   let holdsLock = false;
   await step(origin, w1, "boot+pagehide", async () => {
-    const booting = boot(c1);
-    w1.dispatchEvent(new Event("pagehide"));
-    await booting;
+    await afterFirstOwnerRead(
+      () => {
+        detached = true;
+        w1.dispatchEvent(new Event("pagehide"));
+      },
+      () => boot(c1),
+    );
     holdsLock = c1.holdsLock();
   });
+  expect(detached).toBe(true);
+  expect(holdsLock).toBe(false);
   record("pagehide-during-boot", { holdsLockAfter: holdsLock });
 });
 
@@ -734,26 +741,13 @@ test("the token changes inside the owner read, after the owner record was read",
   let swapped = false;
   let loaded: Record<string, any> | null = null;
   await step(origin, w1, "boot(tokenSwappedInsideOwnerRead)", async () => {
-    const originalGet = FakeIdbObjectStore.prototype.get;
-    FakeIdbObjectStore.prototype.get = function (key) {
-      const request = originalGet.call(this, key);
-      if (this.name === "meta" && key === "cacheOwner" && !swapped) {
-        request.addEventListener(
-          "success",
-          () => {
-            swapped = true;
-            signIn(origin!, "userB");
-          },
-          { once: true },
-        );
-      }
-      return request;
-    };
-    try {
-      loaded = await boot(c1);
-    } finally {
-      FakeIdbObjectStore.prototype.get = originalGet;
-    }
+    loaded = await afterFirstOwnerRead(
+      () => {
+        swapped = true;
+        signIn(origin!, "userB");
+      },
+      () => boot(c1),
+    );
   });
   let served: Record<string, any> | null = null;
   await step(origin, w1, "read", async () => {

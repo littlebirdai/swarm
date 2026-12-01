@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
 import { authPrincipal } from "../../../../lib/authPrincipal";
 import {
   AUTH_JWT_STORAGE_KEY,
@@ -256,6 +256,27 @@ export function inWindow<T>(
     return run();
   } finally {
     origin.active = previous;
+  }
+}
+
+export async function afterFirstOwnerRead<T>(
+  onRead: () => void,
+  run: () => Promise<T>,
+): Promise<T> {
+  const get = IDBObjectStore.prototype.get;
+  let watching = false;
+  IDBObjectStore.prototype.get = function (key) {
+    const request = get.call(this, key);
+    if (this.name === "meta" && key === "cacheOwner" && !watching) {
+      watching = true;
+      request.addEventListener("success", onRead, { once: true });
+    }
+    return request;
+  };
+  try {
+    return await run();
+  } finally {
+    IDBObjectStore.prototype.get = get;
   }
 }
 
