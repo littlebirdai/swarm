@@ -3,6 +3,7 @@ import {
   insertAdmittedStartCommand,
   isAdmissionRefusal,
 } from "./lib/session-admission.state";
+import { isNestingChild } from "./lib/session-nesting.rules";
 import {
   enrollLocalOwnedLaunch,
   launchFencedSuccessor,
@@ -311,7 +312,6 @@ export async function enqueueLegacyStartSession(
       `EXECUTION_PROTOCOL_LEGACY_START_REFUSED: conversation is ${conv.execution_protocol_state}`,
     );
   }
-  // A hosted conversation runs in this backend; no machine starts it.
   localAgentTypeOf(conv?.agent_type);
   localAgentTypeOf(opts.agentType);
   const projectPath = opts.projectPath ?? conv?.project_path ?? null;
@@ -330,7 +330,7 @@ export async function enqueueLegacyStartSession(
   // caller being the runner. The shared predicate decides; never throws for
   // lack of an online laptop (the row parks and the next laptop heartbeat
   // prepares it).
-  if (opts.callerUserId && opts.callerUserId === userId) {
+  if (conv && !isNestingChild(conv) && opts.callerUserId === userId) {
     const cloudTarget = await cloudPlacementNeeded(ctx, {
       callerUserId: opts.callerUserId,
       runnerUserId: userId,
@@ -338,7 +338,7 @@ export async function enqueueLegacyStartSession(
       targetDeviceId: opts.targetDeviceId,
       paths: [gitRoot, projectPath],
     });
-    if (cloudTarget && conv) {
+    if (cloudTarget) {
       return await parkOnCloudHost(ctx, userId, conv, cloudTarget.device_id, {
         projectPath,
         gitRoot,
@@ -347,25 +347,27 @@ export async function enqueueLegacyStartSession(
   }
 
   if (!conv) throw new Error("Session not found");
-  const requested =
-    conv.owner_device_id ??
-    (await resolveOwnerDevice(ctx, userId, {
-      projectPath,
-      gitRoot,
-      targetDeviceId: opts.targetDeviceId ?? null,
-    }));
+  let requested = opts.targetDeviceId ?? undefined;
+  if (!isNestingChild(conv)) {
+    requested = conv.owner_device_id;
+    if (opts.targetDeviceId || !requested) {
+      requested =
+        (await resolveOwnerDevice(ctx, userId, {
+          projectPath,
+          gitRoot,
+          targetDeviceId: opts.targetDeviceId ?? null,
+          ownerDeviceId: requested,
+        })) ?? undefined;
+    }
+  }
   const grant = await admitLiveOnDevice(ctx, conv, {
     kind: "start",
-    target: opts.targetDeviceId ?? requested ?? undefined,
+    target: requested ?? undefined,
+    confirmPlacement: !!opts.targetDeviceId,
     broadcast: true,
   });
   const target = grant.device;
 
-  // A start that lands in a folder of the cloud host's OWN roots (the
-  // predicate calls it native, so nothing parks it) works in the checkout as
-  // it stands, beside any moved sessions, but never in a checkout a shared
-  // cloud session holds on its own branch: the two would fight over one
-  // working tree. Refused as an error on the row, never a start.
   if (target && conv) {
     const path = projectPath ?? gitRoot;
     const targetDevice = await ownDevice(ctx, userId, target);

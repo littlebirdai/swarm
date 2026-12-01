@@ -74,7 +74,7 @@ export async function performSetThreadState(
       kind: "patch",
       patch: {
         inbox_stashed_at: undefined,
-        inbox_dismissed_at: undefined,
+        ...(conv.inbox_dismissed_at ? { inbox_dismissed_at: undefined } : {}),
       },
     });
     resurfaced = true;

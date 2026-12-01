@@ -537,7 +537,8 @@ export async function enqueuePendingMessage(
   fromUserId: Id<"users">,
   fields: PendingMessageEnqueueFields,
 ): Promise<Id<"pending_messages">> {
-  conversation = (await ctx.db.get(conversation._id)) ?? conversation;
+  if (!fields.hold && (!fields.defer || conversation.standing_role_id))
+    conversation = (await ctx.db.get(conversation._id)) ?? conversation;
   // Every producer reaches this point, not only the ones that check
   // canSendProductMessage (session-to-session sends, role messages), so the
   // owner-only rule for hosted input is enforced here as well.
@@ -636,14 +637,17 @@ export async function enqueuePendingMessage(
   // that asks what it is for (jx73gnf, 2026-10-23). Whatever is sent stays on
   // its record and wakes nothing. The run's gates are answered by their own
   // mutation (respondToGate), never through here.
-  let held =
+  const deferred =
     !fields.queue &&
     (fields.hold ||
       (fields.defer && !conversation.standing_role_id) ||
       isWorkflowRunLog(conversation));
-  if (!fields.queue && !held && !fields.observed_turn) {
-    held = await shouldHoldRefusedSessionSend(ctx, conversation, fields);
-  }
+  const admissionHeld =
+    !fields.queue &&
+    !deferred &&
+    !fields.observed_turn &&
+    (await shouldHoldRefusedSessionSend(ctx, conversation, fields));
+  const held = deferred || admissionHeld;
   const admission =
     !held &&
     conversation.execution_protocol_state === "fenced" &&
@@ -672,6 +676,17 @@ export async function enqueuePendingMessage(
             fields.queue === true,
           )
         : undefined;
+  const messageFields = {
+    conversationId: conversation._id,
+    fromUserId,
+    ownerUserId: conversation.user_id,
+    fromConversationId: fields.from_conversation_id,
+    content: fields.content,
+    clientId: fields.client_id,
+    human: fields.human,
+    channel: fields.channel,
+    typedText: fields.typed_text,
+  };
   if (fields.queue || held) {
     const fenced =
       fields.queue && admission
@@ -682,23 +697,15 @@ export async function enqueuePendingMessage(
           )
         : null;
     return await insertEnqueuedPendingMessage(ctx, {
-      conversationId: conversation._id,
-      fromUserId,
-      ownerUserId: conversation.user_id,
-      fromConversationId: fields.from_conversation_id,
-      content: fields.content,
-      clientId: fields.client_id,
-      human: fields.human,
-      channel: fields.channel,
-      typedText: fields.typed_text,
+      ...messageFields,
       createdAt: Date.now(),
       queued: fields.queue,
       held,
+      admissionHeld,
       delivery: fenced ? { ...fenced, admission } : undefined,
     });
   }
 
-  // A screen recording rides this send: from now on it is sent, and kept.
   await noteScreenRecordingSent(
     ctx,
     conversation._id,
@@ -728,24 +735,19 @@ export async function enqueuePendingMessage(
     fields.client_id,
   );
 
-  const messageId = await insertEnqueuedPendingMessage(ctx, {
-    conversationId: conversation._id,
-    fromUserId,
-    // The daemon polls by owner; for a self-send this is the sender, for a team send the teammate.
-    ownerUserId: conversation.user_id,
-    fromConversationId: fields.from_conversation_id,
-    content: fields.content,
-    imageStorageId: fields.image_storage_id,
-    imageStorageIds: fields.image_storage_ids,
-    clientId: fields.client_id,
-    origin: fields.origin,
-    human: fields.human,
-    channel: fields.channel,
-    typedText: fields.typed_text,
-    createdAt: Date.now(),
-    quiet: fields.quiet,
-    delivery: fenced ? { ...fenced, admission } : undefined,
-  });
+  const messageId = await insertEnqueuedPendingMessage(
+    ctx,
+    {
+      ...messageFields,
+      imageStorageId: fields.image_storage_id,
+      imageStorageIds: fields.image_storage_ids,
+      origin: fields.origin,
+      createdAt: Date.now(),
+      quiet: fields.quiet,
+      delivery: fenced ? { ...fenced, admission } : undefined,
+    },
+    conversation,
+  );
 
   // Deferred notes ride this turn (see `defer`). Rows queued for the end of
   // the turn wait for it (releaseQueuedForUser), whoever sends meanwhile.

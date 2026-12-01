@@ -350,12 +350,10 @@ export async function enqueueKillAndResume(
     ...(opts.effort !== undefined ? { effort: opts.effort } : {}),
   };
   if (opts.switchAgent && conv.fork_status === "copying") {
-    const deferred = JSON.parse(conv.fork_daemon_args || "{}");
     await ctx.db.patch(conv._id, {
       fork_daemon_args: JSON.stringify({
         ...resumeArgs,
         fork: true,
-        _target_device_id: deferred._target_device_id,
       }),
     });
     return { deduplicated: false, deferred: true };

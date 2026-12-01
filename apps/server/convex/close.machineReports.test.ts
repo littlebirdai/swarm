@@ -6,6 +6,7 @@
 // killed one. A real wake (a send, a trigger, a run report) still revives it;
 // dispatch.close.test.ts covers those.
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import { insertDevice } from "../test-helpers/device.testkit";
 import { convexTest } from "convex-test";
 import schema from "./schema";
 import { api, internal } from "./_generated/api";
@@ -175,7 +176,19 @@ describe("a stopped report after a close", () => {
     const stamp = Date.now();
     // Closed together (the worker idle, so the close stops both).
     await s.t.run(async (ctx) => {
+      await insertDevice(ctx.db, {
+        user_id: s.ids.user,
+        device_id: "trigger-machine",
+        last_seen: stamp,
+        label: "Trigger machine",
+        platform: "darwin",
+      });
       for (const id of [s.ids.lead, s.ids.worker]) {
+        await ctx.db.patch(id, {
+          owner_device_id: "trigger-machine",
+          live_device_id: "trigger-machine",
+          ...(id === s.ids.worker ? { nesting_live_root_id: s.ids.lead } : {}),
+        });
         const m = await ctx.db
           .query("managed_sessions")
           .withIndex("by_conversation_id", (q: any) =>

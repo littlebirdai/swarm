@@ -75,6 +75,7 @@ export const sessionDeliveryTables = {
     // queue where it can be moved or merged, and released (releaseQueued)
     // when the turn ends. Ordinary sends never release these.
     queued: v.optional(v.boolean()),
+    admission_held: v.optional(v.literal(true)),
     // Work a session handed another out of sight (enqueuePendingMessage.quiet): a hidden
     // stash survives it, and survives its risk resend too (executionBindings), which reads it here.
     quiet: v.optional(v.boolean()),

@@ -23,16 +23,22 @@ export async function releaseHeldSessionMessages(
     .collect();
   for (const row of deferred) {
     if (row.queued) continue;
-    const delivery = row.delivery_protocol_version
-      ? null
-      : await allocateFencedDeliveryMetadata(
-          ctx,
-          conversation,
-          row.client_id ?? `held:${row._id}`,
-        );
+    const delivery =
+      row.admission_held && !row.delivery_protocol_version
+        ? await allocateFencedDeliveryMetadata(
+            ctx,
+            conversation,
+            row.client_id ?? `held:${row._id}`,
+          )
+        : null;
     await writePendingStatus(ctx, row._id, {
       status: "pending",
-      kill_generation: conversation.pending_kill_generation ?? 0,
+      ...(row.admission_held
+        ? {
+            admission_held: undefined,
+            kill_generation: conversation.pending_kill_generation ?? 0,
+          }
+        : {}),
       ...(delivery
         ? {
             client_id: row.client_id ?? delivery.deliveryId,

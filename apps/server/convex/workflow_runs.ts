@@ -1,4 +1,5 @@
 import { mutation, query, internalMutation } from "./functions";
+import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -1003,23 +1004,25 @@ export const create = mutation({
   },
 });
 
-// Hand a run to a daemon of its owner, which executes it in tmux with
-// `cast workflow run-daemon` (daemon.ts run_workflow). `device` pins it to
-// one machine (the one that asked, for `cast workflow run --detach`); without
-// it the run goes to the machine that holds its checkout, picked the way a
-// session start is (deviceRouting.pickOwnerDevice, the spawner's machine as
-// the sticky owner). Left to whichever daemon polled first, a cloud host took
-// a role's run on a laptop folder it does not have, and every isolated
-// station it spawned was parked on itself and prepared from the laptop's
-// shared tree (Union's Prove failures, 2026-10-14). `slug` names a shipped
-// template for a run with no workflows row (orgLine.startLineRun).
 export async function queueRunOnDaemon(
   ctx: Ctx,
   userId: Id<"users">,
   runId: Id<"workflow_runs">,
   opts: { slug?: string; device?: string; now?: number } = {},
 ): Promise<void> {
-  const device = opts.device ?? (await runCheckoutDevice(ctx, userId, runId));
+  const run = await ctx.db.get(runId);
+  const conversation = run?.primary_conversation_id
+    ? await ctx.db.get(run.primary_conversation_id)
+    : null;
+  const device =
+    opts.device ??
+    conversation?.owner_device_id ??
+    (await runCheckoutDevice(ctx, userId, run));
+  if (conversation && device && conversation.owner_device_id !== device)
+    await admitLiveOnDevice(ctx, conversation, {
+      kind: conversation.owner_device_id ? "move" : "place",
+      target: device,
+    });
   await ctx.db.insert("daemon_commands", {
     user_id: userId,
     command: "run_workflow",
@@ -1035,9 +1038,8 @@ export async function queueRunOnDaemon(
 async function runCheckoutDevice(
   ctx: Ctx,
   userId: Id<"users">,
-  runId: Id<"workflow_runs">,
+  run: Doc<"workflow_runs"> | null,
 ): Promise<string | undefined> {
-  const run = await ctx.db.get(runId);
   if (!run?.project_path) return undefined;
   const spawner = run.spawner_conversation_id
     ? await ctx.db.get(run.spawner_conversation_id)

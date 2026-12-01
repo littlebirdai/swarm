@@ -126,6 +126,7 @@ describe("switchSessionAgent", () => {
     async (messageCount) => {
       const db = seedConv();
       Object.assign(db._tables.conversations[0], {
+        owner_device_id: "mac",
         message_count: messageCount,
         fork_status: "copying",
         forked_from: "conversations_parent",
@@ -134,7 +135,6 @@ describe("switchSessionAgent", () => {
           conversation_id: CONV,
           agent_type: "claude",
           fork: true,
-          _target_device_id: "mac",
         }),
       });
       await db.insert("messages", {

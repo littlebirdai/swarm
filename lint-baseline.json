@@ -9250,7 +9250,7 @@
     "swarm/no-comments": 9
   },
   "apps/server/convex/devices.ts": {
-    "swarm/no-comments": 292
+    "swarm/no-comments": 286
   },
   "apps/server/convex/dispatch.close.test.ts": {
     "swarm/no-comments": 25
@@ -11623,7 +11623,7 @@
     "swarm/no-comments": 35
   },
   "apps/server/convex/pendingMessages.ts": {
-    "swarm/no-comments": 520
+    "swarm/no-comments": 519
   },
   "apps/server/convex/permissionRules.test.ts": {
     "swarm/no-comments": 1
@@ -13009,7 +13009,7 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/workflow_runs.ts": {
-    "swarm/no-comments": 373
+    "swarm/no-comments": 363
   },
   "apps/server/convex/workflows.label.test.ts": {
     "swarm/no-comments": 5

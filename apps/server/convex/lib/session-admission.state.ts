@@ -21,8 +21,8 @@ type WriteCtx = Pick<MutationCtx, "db">;
 type ConversationFields = Omit<Doc<"conversations">, "_id" | "_creationTime">;
 type ConversationPatch = Partial<ConversationFields>;
 
-type Intent =
-  | { kind: "patch"; patch: ConversationPatch }
+type PatchIntent = { kind: "patch"; patch: ConversationPatch };
+type AdmissionIntent =
   | { kind: "link"; parent: Doc<"conversations">; patch: ConversationPatch }
   | {
       kind: "spawn" | "place" | "report";
@@ -43,6 +43,7 @@ type Intent =
       patch?: ConversationPatch;
       checkOnly?: boolean;
       broadcast?: boolean;
+      confirmPlacement?: boolean;
     };
 
 export const admissionScope = Symbol("sessionAdmissionScope");
@@ -145,11 +146,39 @@ function noDevice(message: string): never {
   throw new Error(`${SESSION_NESTING_NO_DEVICE}: ${message}`);
 }
 
+type AdmissionRow = Pick<Doc<"conversations">, "_id"> | null;
+
+function couldRevive(patch: ConversationPatch) {
+  return (
+    patch.status === "active" ||
+    "parent_conversation_id" in patch ||
+    "parent_message_uuid" in patch ||
+    (
+      [
+        "inbox_killed_at",
+        "inbox_closed_at",
+        "inbox_dismissed_at",
+        "cloud_placement",
+      ] as const
+    ).some((field) => field in patch && patch[field] === undefined)
+  );
+}
+
+export function admitLiveOnDevice(
+  ctx: WriteCtx,
+  row: AdmissionRow,
+  intent: PatchIntent,
+): Promise<void>;
+export function admitLiveOnDevice(
+  ctx: WriteCtx,
+  row: AdmissionRow,
+  intent: AdmissionIntent,
+): Promise<AdmissionGrant>;
 export async function admitLiveOnDevice(
   ctx: WriteCtx,
-  row: Pick<Doc<"conversations">, "_id"> | null,
-  intent: Intent,
-): Promise<AdmissionGrant> {
+  row: AdmissionRow,
+  intent: PatchIntent | AdmissionIntent,
+): Promise<AdmissionGrant | void> {
   if ("fields" in intent) {
     const fields = intent.fields;
     const parent =
@@ -190,26 +219,33 @@ export async function admitLiveOnDevice(
     return grantFor(id, device);
   }
 
-  const fresh = row && (await ctx.db.get(row._id));
-  if (!fresh) throw new Error("Session not found");
+  if (!row) throw new Error("Session not found");
   if (intent.kind === "patch") {
     if ("owner_device_id" in intent.patch)
       throw new Error("A placement intent is required");
-
+    if (!couldRevive(intent.patch)) {
+      await patchConversationAdmission(ctx, row._id, intent.patch);
+      return;
+    }
+  }
+  const fresh = await ctx.db.get(row._id);
+  if (!fresh) throw new Error("Session not found");
+  if (intent.kind === "patch") {
     if (
       (!isCounted(fresh) && isCounted({ ...fresh, ...intent.patch })) ||
       (fresh.cloud_placement === "pending" &&
         "cloud_placement" in intent.patch &&
         intent.patch.cloud_placement === undefined)
     ) {
-      return admitLiveOnDevice(ctx, fresh, {
+      intent = {
         kind: fresh.cloud_placement === "pending" ? "unpark" : "revive",
         patch: intent.patch,
         broadcast: !fresh.execution_protocol_state,
-      });
+      };
+    } else {
+      await patchConversationAdmission(ctx, fresh._id, intent.patch);
+      return;
     }
-    await patchConversationAdmission(ctx, fresh._id, intent.patch);
-    return grantFor(fresh._id, fresh.owner_device_id);
   }
   if (intent.kind === "link") {
     const { root } = await assertCanLinkChild(ctx, intent.parent, fresh);
@@ -219,13 +255,15 @@ export async function admitLiveOnDevice(
     await patchConversationAdmission(ctx, fresh._id, {
       ...intent.patch,
       parent_conversation_id: intent.parent._id,
-      parent_message_uuid: undefined,
+      ...(fresh.parent_message_uuid !== undefined
+        ? { parent_message_uuid: undefined }
+        : {}),
       ...(isCounted({
         ...fresh,
         ...intent.patch,
         parent_conversation_id: intent.parent._id,
         parent_message_uuid: undefined,
-      })
+      }) && fresh.owner_device_id !== device
         ? { owner_device_id: device }
         : {}),
     });
@@ -337,13 +375,15 @@ export async function admitLiveOnDevice(
       );
     }
   }
-  if (
-    !intent.checkOnly &&
-    (fresh.owner_device_id !== device || Object.keys(patch).length)
-  ) {
+  const stampPin =
+    fresh.owner_device_id !== device ||
+    (intent.kind === "start" &&
+      intent.confirmPlacement &&
+      device !== undefined);
+  if (!intent.checkOnly && (stampPin || Object.keys(patch).length)) {
     await patchConversationAdmission(ctx, fresh._id, {
       ...patch,
-      owner_device_id: device,
+      ...(stampPin ? { owner_device_id: device } : {}),
     });
   }
   return grantFor(fresh._id, device);

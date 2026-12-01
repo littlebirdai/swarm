@@ -111,23 +111,24 @@ export async function enrollFreshOwnedRuntime(
   if (!launch.project_path?.trim()) return "skipped";
   const row = await ctx.db.get(conversationId);
   if (!row) return "skipped";
-  const requested =
-    row.owner_device_id ??
-    (await resolveOwnerDevice(ctx, userId, {
-      projectPath: launch.project_path,
-      gitRoot: launch.git_root,
-      targetDeviceId: launch.target_device_id,
-      ownerDeviceId: launch.owner_device_id,
-    }));
-  const target = isNestingChild(row)
-    ? (
-        await admitLiveOnDevice(ctx, row, {
-          kind: "start",
-          checkOnly: true,
-          target: launch.target_device_id,
-        })
-      ).device
-    : requested;
+  let target = row.owner_device_id;
+  if (isNestingChild(row)) {
+    target = (
+      await admitLiveOnDevice(ctx, row, {
+        kind: "start",
+        checkOnly: true,
+        target: launch.target_device_id,
+      })
+    ).device;
+  } else if (launch.target_device_id || !target) {
+    target =
+      (await resolveOwnerDevice(ctx, userId, {
+        projectPath: launch.project_path,
+        gitRoot: launch.git_root,
+        targetDeviceId: launch.target_device_id,
+        ownerDeviceId: target ?? launch.owner_device_id,
+      })) ?? undefined;
+  }
   const device = target ? await ownDevice(ctx, userId, target) : null;
   const boot = target ? await registeredDaemonBoot(ctx, userId, target) : null;
   const decision = launchTarget(device, agent, boot, now);

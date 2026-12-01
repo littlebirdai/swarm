@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { serverTest } from "../test-helpers/database.testkit";
+import { api } from "./_generated/api";
+import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 import { makeLifecycleEventDb } from "./lifecycleEvents";
 import {
@@ -240,5 +241,83 @@ test("only a root can move and it waits for every counted descendant to finish",
       live_device_id: "destination",
       nesting_live_root_id: root,
     });
+  });
+});
+
+test("an offline machine keeps a counted pin and remains the target of a child revive", async () => {
+  const t = serverTest();
+  await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "offline machine");
+    const user = await rows.user();
+    const device = await rows.device(user, { device_id: "offline" });
+    await rows.device(user, { device_id: "online", last_seen: Date.now() });
+    const ctx = { db: makeLifecycleEventDb(db, db) as MutationCtx["db"] };
+    const root = await admitLiveOnDevice(ctx, null, {
+      kind: "place",
+      target: "offline",
+      fields: {
+        user_id: user,
+        session_id: "offline-root",
+        agent_type: "claude_code",
+        is_private: false,
+        status: "active",
+        started_at: Date.now(),
+        updated_at: Date.now(),
+        message_count: 0,
+      },
+    });
+    const child = await rows.conversation(user, {
+      parent_conversation_id: root.conversationId,
+      owner_device_id: "online",
+      status: "completed",
+    });
+    await db.patch(device, { last_seen: Date.now() - 180_000 });
+    const grant = await admitLiveOnDevice(
+      ctx,
+      { _id: child },
+      {
+        kind: "revive",
+        patch: { status: "active" },
+      },
+    );
+    expect(grant.device).toBe("offline");
+    expect(await db.get(root.conversationId)).toMatchObject({
+      owner_device_id: "offline",
+      live_device_id: "offline",
+    });
+    expect(await db.get(child)).toMatchObject({
+      owner_device_id: "offline",
+      nesting_live_root_id: root.conversationId,
+      live_device_id: "offline",
+    });
+  });
+});
+
+test("clearing a message fork link makes it a counted child on the root's device", async () => {
+  const t = serverTest();
+  const { user, root, fork } = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "fork-to-child");
+    const user = await rows.user();
+    await rows.device(user, { device_id: "tree-device" });
+    const root = await rows.conversation(user, {
+      owner_device_id: "tree-device",
+    });
+    const fork = await rows.conversation(user, {
+      parent_conversation_id: root,
+      parent_message_uuid: "message",
+      owner_device_id: "fork-device",
+    });
+    return { user, root, fork };
+  });
+  await asUser(t, user).mutation(api.sessionHierarchy.clearParentMessageUuid, {
+    conversation_id: fork,
+  });
+  const row = await t.run(({ db }) => db.get(fork));
+  expect(row?.parent_message_uuid).toBeUndefined();
+  expect(row).toMatchObject({
+    parent_conversation_id: root,
+    owner_device_id: "tree-device",
+    nesting_live_root_id: root,
+    live_device_id: "tree-device",
   });
 });
