@@ -1,13 +1,7 @@
 import { admitLiveOnDevice } from "./lib/session-admission.state";
 import { launchFencedSuccessor } from "./lib/fenced-session-launch.state";
 import { fencedMoveRefusal } from "./lib/fenced-device-move.rules";
-import {
-  mutation,
-  query,
-  syncAckReceipts,
-  type MutationCtx,
-} from "./functions";
-import { syncLogDisabled } from "./lib/sync-log.state";
+import { mutation, query, type MutationCtx } from "./functions";
 import { v, type GenericValidator, type ObjectType } from "convex/values";
 import { enqueueStartSession } from "./devices";
 import {
