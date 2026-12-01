@@ -1,6 +1,7 @@
 import { StyleSheet, TouchableOpacity, View } from "react-native";
-import { type Href, Stack, useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { mobileRouteForUrl } from "@/lib/linkRoutes";
+import { openAppRoute } from "@/lib/links";
 import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { Text } from "@/components/Themed";
 import { Spacing, useTheme } from "@/constants/Theme";
@@ -38,7 +39,7 @@ export function RemovedScopeRow({
             useInboxStore
               .getState()
               .closeRemovedScopeRow(`${kind}s:${entry.row._id}`);
-            router.replace(route as Href);
+            openAppRoute(router, route);
           }}
         >
           <Text style={{ color: theme.accent }}>Open in new location</Text>
