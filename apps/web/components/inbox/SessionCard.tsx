@@ -235,6 +235,10 @@ export const SessionCard = memo(function SessionCard({
   const hasDraft = !!session._hasDraft;
   const cardId = session._id;
   const hosted = isHostedAgentType(session.agent_type);
+  const selectChildPrompt = useMemo(
+    () => createChildPromptSelector(cardId),
+    [cardId],
+  );
   // ONE subscription for the whole card (ct-49746). Every value below used to be
   // its own useInboxStore/hook subscription — 13 of them, so a sidebar showing 75
   // rows held ~1000 subscriptions and zustand ran ~1000 selectors on every
@@ -242,6 +246,7 @@ export const SessionCard = memo(function SessionCard({
   // still wakes on exactly the fields it draws and on nothing else; only the
   // number of subscribers changed. Same pattern as SessionListPanel.
   const st = useTrackedStore([
+    selectChildPrompt,
     (s) => s.blockedReviveRequestedAt[cardId],
     (s) => convHasPendingSend(s.pendingMessages[cardId]),
     // This row's restart, from the one sessionCommands home (small: one row
@@ -301,11 +306,7 @@ export const SessionCard = memo(function SessionCard({
   // oxfmt-ignore
   const linkedPrs = useMemo(() => titledSessionPullRequests(st as any, cardId), [prSig, cardId]); // eslint-disable-line react-hooks/exhaustive-deps
   const meId = st.currentUser?._id?.toString?.() ?? null;
-  const selectChildPrompt = useMemo(
-    () => createChildPromptSelector(cardId),
-    [cardId],
-  );
-  const childEntry = useInboxStore(selectChildPrompt);
+  const childEntry = selectChildPrompt(st);
   const childPrompt = childEntry && {
     ...childEntry.prompt,
     expiresAt: childEntry.expiresAt,

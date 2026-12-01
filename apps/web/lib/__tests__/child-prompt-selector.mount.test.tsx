@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { act } from "react";
 import { mountWeb } from "../../test-helpers/mountWeb";
 import { createChildPromptSelector } from "../../store/child-prompt-index";
-import { useInboxStore } from "../../store/inboxStore";
+import { useInboxStore, useTrackedStore } from "../../store/inboxStore";
 
 test("a child prompt change renders only the card that owns it", async () => {
   const renders = { first: 0, second: 0 };
@@ -12,7 +12,8 @@ test("a child prompt change renders only the card that owns it", async () => {
   };
   function Probe({ id }: { id: keyof typeof selectors }) {
     renders[id]++;
-    const entry = useInboxStore(selectors[id]);
+    const select = selectors[id];
+    const entry = select(useTrackedStore([select]));
     return <span>{entry?.prompt.title ?? "No prompt"}</span>;
   }
   const now = Date.now();
