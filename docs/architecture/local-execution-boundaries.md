@@ -6,9 +6,9 @@ This document gives two rules that keep an agent from acting as the daemon or fr
 
 An agent runs as the same operating system user as the daemon. Thus, an agent can write `.git/hooks/*` in a worktree, or set `core.hooksPath` in the repository configuration. If the daemon then runs `git` in that worktree, git runs the hook as the daemon.
 
-Every git command that the daemon runs in or on a worktree gets its arguments from `daemonGitArgs` in `apps/cli/src/daemon-git.ts`. This function puts `-c core.hooksPath=/dev/null` before the subcommand. A `-c` value on the command line overrides the repository configuration, so git finds no hooks.
+Every git command that the daemon runs in or on a worktree gets its arguments from `daemonGitArgs` in `apps/cli/src/daemon-git.ts`. This function puts `-c core.hooksPath=/dev/null` before the subcommand. A `-c` value on the command line overrides the repository configuration, so git finds no hooks. A shell command that the daemon runs (for example a pipeline or a script for a remote host) starts git with `DAEMON_GIT_SHELL` from the same module.
 
-The modules that obey this rule are in `apps/cli/src/daemon-git.guard.test.ts`. The guard fails when one of these modules starts `git` without `daemonGitArgs`. When you add a module that runs git in a worktree for the daemon, add it to that list.
+The modules that obey this rule are in `apps/cli/src/daemon-git.guard.test.ts`. The guard fails when one of these modules starts `git` without the helper, in any exec or spawn form, in a string with any quote, or in a shell pipeline. When you add a module that runs git in a worktree for the daemon, add it to that list.
 
 `apps/cli/src/daemon-git.test.ts` plants executable hooks in a real temporary repository. For each daemon path, the test shows that plain `git` runs the hooks and that the daemon path runs none.
 
@@ -21,7 +21,7 @@ A worktree that the daemon creates does not run the repository `post-checkout` h
 
 ## A prompt answer binds to the prompt that the person saw
 
-A fenced prompt is an approval card in `pending_permissions` with a `fenced_prompt_id`. The prompt digest is a SHA-256 digest of the canonical JSON of the rendered prompt: the prompt ID, the turn, the kind, the summary, the questions and options with their labels, the tool name, the tool call, the command preview and the target patterns. `promptDigest` in `packages/edge-contract/src/prompts.ts` makes the digest. `approvalCardPromptDigest` in `apps/server/convex/lib/approval-card-digest.rules.ts` makes the payload from a card.
+A fenced prompt is an approval card in `pending_permissions` with a `fenced_prompt_id`. The prompt digest is a SHA-256 digest of the canonical JSON of the rendered prompt: the prompt ID, the turn, the kind, the summary, the questions and options with their labels, the tool name, the tool call, the command preview, each aspect with its permission, patterns and "always" rules, and the intent, removals and subagent type that the permission card shows. `promptDigest` in `packages/edge-contract/src/prompts.ts` makes the digest. `approvalCardPromptDigest` in `apps/server/convex/lib/approval-card-digest.rules.ts` makes the payload from a card.
 
 The digest moves through the prompt lifecycle as follows:
 
