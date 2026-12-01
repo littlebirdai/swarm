@@ -144,6 +144,63 @@ export function childPromptSigForParent<T extends RollupSession>(
   return "";
 }
 
+export type ChildPromptEntry = { prompt: ChildPromptInfo; expiresAt?: number };
+
+export function buildChildPromptIndex<T extends RollupSession>(
+  sessions: Record<string, T | undefined>,
+  decisions: Record<string, any>,
+  resolutions: Record<string, any>,
+  viewer: string | null,
+): Map<string, ChildPromptEntry> {
+  const entries = new Map<string, ChildPromptEntry>();
+  const pending = pendingDecisionConvIds(decisions, viewer);
+  for (const row of Object.values(sessions)) {
+    if (!row || row.inbox_killed_at) continue;
+    const parentId = rootRollupParentId(row, sessions);
+    const parent = parentId ? sessions[parentId] : undefined;
+    if (
+      !parentId ||
+      !parent ||
+      entries.has(parentId) ||
+      parent.inbox_killed_at ||
+      parent.inbox_dismissed_at ||
+      parent.inbox_stashed_at
+    )
+      continue;
+    const kind = pending.has(row._id)
+      ? "decision"
+      : row.agent_status === "permission_blocked"
+        ? "permission"
+        : sessionHasOpenQuestion(row as any, resolutions)
+          ? "question"
+          : undefined;
+    if (kind)
+      entries.set(parentId, {
+        prompt: {
+          conversation_id: row._id,
+          title: row.title?.trim() || null,
+          kind,
+        },
+      });
+  }
+  for (const parent of Object.values(sessions)) {
+    if (
+      !parent?.child_prompt ||
+      !parent.child_asking ||
+      entries.has(parent._id) ||
+      parent.inbox_killed_at ||
+      parent.inbox_dismissed_at ||
+      parent.inbox_stashed_at
+    )
+      continue;
+    entries.set(parent._id, {
+      prompt: parent.child_prompt,
+      expiresAt: parent.child_asking_until ?? undefined,
+    });
+  }
+  return entries;
+}
+
 export function childPromptLabel(prompt: ChildPromptInfo): string {
   const name = prompt.title?.trim() || "Child agent";
   switch (prompt.kind) {

@@ -1,3 +1,9 @@
+import { useConvex } from "convex/react";
+import { api } from "@codecast/convex/convex/_generated/api";
+import type { Id } from "@codecast/convex/convex/_generated/dataModel";
+import { useInboxStore } from "../store/inboxStore";
+import { subscribeCoarseTick } from "./useCoarseNow";
+import { useMountEffect } from "./useMountEffect";
 import { useEffect } from "react";
 import { useSyncInboxSessions } from "./useSyncInboxSessions";
 import { useSyncTeamInboxSessions } from "./useSyncTeamInboxSessions";
@@ -43,11 +49,54 @@ export type SyncCoreProfile = "web" | "mobile";
 // the DOM wake source here; mobile wires AppState in StoreSyncBridge —
 // backgrounding pauses everything for free (RN freezes timers), and the
 // "active" transition emits the one catch-up pass the contract requires.
+function watchCachedConversationAccess(convex: ReturnType<typeof useConvex>) {
+  let cancelled = false;
+  let running = false;
+  async function check() {
+    const store = useInboxStore.getState();
+    const viewer = store.currentUser?._id;
+    if (!viewer || cancelled || running) return;
+    const ids = Object.values({ ...store.sessions, ...store.conversations })
+      .filter((row) => row.user_id !== viewer && row.owner_user_id !== viewer)
+      .map((row) => row._id as Id<"conversations">);
+    running = true;
+    try {
+      for (let index = 0; index < ids.length && !cancelled; index += 100) {
+        const result = await convex.query(api.conversationReads.cachedAccess, {
+          ids: ids.slice(index, index + 100),
+        });
+        const current = useInboxStore.getState();
+        if (cancelled || current.currentUser?._id !== viewer) return;
+        if (result.denied.length)
+          current.dropRevokedConversations(result.denied);
+        for (const id of result.summary) current.dropCachedMessagesDurably(id);
+      }
+    } finally {
+      running = false;
+    }
+  }
+  const refresh = () => {
+    void check().catch(() => {});
+  };
+  const stopClock = subscribeCoarseTick(10 * 60_000, refresh);
+  const stopAccount = useInboxStore.subscribe((next, previous) => {
+    if (next.currentUser?._id !== previous.currentUser?._id) refresh();
+  });
+  refresh();
+  return () => {
+    cancelled = true;
+    stopClock();
+    stopAccount();
+  };
+}
+
 export function useSyncCore(profile: SyncCoreProfile): void {
   const logSnapshot =
     profile === "web" &&
     process.env.NODE_ENV === "development" &&
     process.env.VITE_INBOX_LOG_SNAPSHOT === "1";
+  const convex = useConvex();
+  useMountEffect(() => watchCachedConversationAccess(convex));
   const inboxRecovery = useSyncInboxSessions(logSnapshot);
   useSyncTeamInboxSessions();
   useSyncChangeFeed();

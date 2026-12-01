@@ -608,6 +608,8 @@ export const NEVER_UNDO_POLICY: UndoPolicy = {
   requestNavPromptIndex: INTERNAL,
   checkReplayCaptureLength: INTERNAL,
   preloadForkSessions: INTERNAL,
+  dropRevokedConversations: INTERNAL,
+  dropCachedMessagesDurably: INTERNAL,
   pruneGhostSessions: INTERNAL,
   markServerDeleted: INTERNAL,
   dropOrgIntent: INTERNAL,

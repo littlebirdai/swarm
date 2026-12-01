@@ -1,3 +1,4 @@
+import { revokeCachedAccess } from "./cache-access";
 import {
   createRelayInboxSlice,
   relayGrantAction,
@@ -83,7 +84,12 @@ import {
   bindUndoStore,
   type DurableCreateContinuation,
 } from "./mutativeMiddleware";
-import { rekeyUndoIds, sameShape, withoutUndo } from "@platform/engine";
+import {
+  afterCommit,
+  rekeyUndoIds,
+  sameShape,
+  withoutUndo,
+} from "@platform/engine";
 import {
   declareViewNav,
   freshHomeLaunchPending,
@@ -6881,6 +6887,8 @@ export interface InboxStoreState
   // authorize the IDB row delete and block re-adds.
   // serverDeleted: the server proved the conversation gone (coverage poll's
   // "missing"), so unsettled local messages no longer protect the row.
+  dropRevokedConversations: (ids: string[], descendantsOnly?: boolean) => void;
+  dropCachedMessagesDurably: (id: string) => void;
   pruneGhostSessions: (
     ids: string[],
     opts?: { serverDeleted?: boolean },
@@ -9461,6 +9469,17 @@ function announceHide(
 // can never regress newer local state. An absent visible value counts as 0, but
 // a pending field lock still carries the timestamp of a newer restore/unpin.
 function applyGestureInDraft(draft: any, msg: GestureMessage) {
+  if (msg.kind === "revoke") {
+    revokeCachedAccess(
+      draft,
+      dropRowFieldLocks,
+      msg.ids,
+      msg.ts,
+      msg.scope === "messages",
+      msg.scope === "descendants",
+    );
+    return;
+  }
   // Follow state is ephemeral window state, routed to setFollowLeader by the
   // bridge receiver (src/providers.tsx); it never touches a row.
   if (msg.kind === "follow") return;
@@ -10885,17 +10904,40 @@ const inboxStoreConfig = (set: any, get: any) => ({
   clearBlockedReviveRequested: sync(function (this: Draft, ids: string[]) {
     for (const id of ids) delete this.blockedReviveRequestedAt[id];
   }),
+  dropRevokedConversations: sync(function (
+    this: Draft,
+    ids: string[],
+    descendantsOnly = false,
+  ) {
+    const ts = Date.now();
+    revokeCachedAccess(
+      this,
+      dropRowFieldLocks,
+      ids,
+      ts,
+      false,
+      descendantsOnly,
+    );
+    broadcastGesture(
+      {
+        kind: "revoke",
+        ids,
+        ts,
+        scope: descendantsOnly ? "descendants" : undefined,
+      },
+      bridgeUserId(this),
+    );
+  }),
 
-  // Ghost removal — the sessions cache is never-prune, so a row nothing will
-  // ever re-deliver is dropped by hand: stub ids (orphaned optimistic creates
-  // that never landed server-side, so the server cannot vouch for them; the
-  // caller's age/idleness guards are the safety there) and rows a server-side
-  // deletion left behind before the sync log carried deletes. The planted
-  // excludes are sticky in delta mode, so a wrong delete would blind this
-  // client to a live session — callers never pass a live Convex id. The
-  // excludes are what authorize the IDB row delete (a bare store-shrink is
-  // ignored by the diff). A sync() — never re-dispatched; excludes are planted
-  // manually (only action() auto-plants).
+  dropCachedMessagesDurably: sync(function (this: Draft, id: string) {
+    const ts = Date.now();
+    revokeCachedAccess(this, dropRowFieldLocks, [id], ts, true);
+    broadcastGesture(
+      { kind: "revoke", ids: [id], scope: "messages", ts },
+      bridgeUserId(this),
+    );
+  }),
+
   pruneGhostSessions: sync(function (
     this: Draft,
     ids: string[],
@@ -10914,9 +10956,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
       if (dropSessionInDraft(this, id, now, opts?.serverDeleted))
         removed.push(id);
     }
-    // A sibling window still holding the ghost in memory would re-put the whole
-    // row and resurrect it (see gestureBridge.ts). Only the ids actually removed
-    // are announced — the guards above are per-window.
     if (removed.length)
       broadcastGesture(
         { kind: "forget", ids: removed, ts: now },
@@ -10924,10 +10963,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
       );
   }),
 
-  // Apply a gesture a sibling window performed (cross-window gesture bridge).
-  // sync(): purely local convergence — the acting window already dispatched the
-  // single server write, so this must never dispatch or enqueue an outbox entry.
-  // Mechanics and guards in applyGestureInDraft.
   applyGestureBridge: sync(function (this: Draft, msg: GestureMessage) {
     applyGestureInDraft(this, msg);
   }),
@@ -13143,12 +13178,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
     if (config.extra) Object.assign(this, config.extra);
   }),
 
-  // The single-record twin of syncTable, and the same transaction (ct-49746).
-  // A feeder that writes a row at a time — useSyncDocs and useSyncTasks each
-  // loop syncRecord over a page — used to cost one subscriber visit per row;
-  // now the whole page costs one. Same shape as syncTable above: a plain
-  // function wrapping the sync() action, because the fold has to enclose the
-  // action's own write.
   syncRecord(field: string, id: string, record: any) {
     syncTransaction(() => {
       const split = DETAIL_SPLITS[field];
@@ -13168,7 +13197,14 @@ const inboxStoreConfig = (set: any, get: any) => ({
     id: string,
     record: any,
   ) {
-    // Apply pending protection: local-first field values win over server
+    if (
+      field === "conversations" &&
+      record?._id === id &&
+      this.pending[`conversations:${id}`]?.value === "access-denied"
+    ) {
+      delete this.pending[`conversations:${id}`];
+      delete this.pending[`sessions:${id}`];
+    }
     const { record: protectedRecord, pending: newPending } = applySyncRecord(
       field,
       id,
@@ -13177,14 +13213,8 @@ const inboxStoreConfig = (set: any, get: any) => ({
     );
     this.pending = newPending as any;
 
-    // Exclude pending — entire record blocked from sync
     const excludeKey = `${field}:${id}`;
     if (this.pending[excludeKey]?.type === "exclude") {
-      // A prune excludes both twins, but reopening the session (injectSession)
-      // puts back only the sessions row, and its include lock replaces only
-      // the sessions exclude. The conversations exclude left behind blinds the
-      // view to its own meta for good (no machine, no runner). A sessions row
-      // held and not excluded proves the prune was undone: lift it.
       const revived =
         field === "conversations" &&
         !!this.sessions[id] &&
@@ -13194,12 +13224,15 @@ const inboxStoreConfig = (set: any, get: any) => ({
     }
 
     const collection = (this as any)[field];
+    if (
+      field === "conversations" &&
+      protectedRecord?.content_access === "summary"
+    ) {
+      collection[id] = protectedRecord;
+      return;
+    }
     const existing = collection?.[id];
 
-    // Bail out if every incoming property already matches — avoids creating
-    // a new state reference, which would cascade through useTrackedStore →
-    // storeMeta → conversation prop → ConversationView re-render → Radix
-    // tooltip ref loop under React 19's ref cleanup semantics.
     if (existing && protectedRecord) {
       const keys = Object.keys(protectedRecord);
       if (
@@ -13210,8 +13243,6 @@ const inboxStoreConfig = (set: any, get: any) => ({
       }
     }
 
-    // Mutate draft in-place instead of replacing the collection object.
-    // This ensures mutative only marks the changed subtree as dirty.
     if (!collection) {
       (this as any)[field] = { [id]: protectedRecord };
     } else if (!existing) {
@@ -13225,24 +13256,11 @@ const inboxStoreConfig = (set: any, get: any) => ({
     }
   }),
 
-  // Local-first retire of the "assigned to you" ping: the UI clears it the
-  // moment the user acks, while the ackSessionAssignment mutation round-trips;
-  // the next inbox sync reflects the server's cleared state and agrees.
   clearAssignedPing: sync(function (this: Draft, conversationId: string) {
     const row = this.sessions[conversationId];
     if (row?.assigned_ping) row.assigned_ping = null;
   }),
 
-  // Merge a small high-churn map (e.g. heartbeat liveness keyed by id) onto a
-  // base collection's existing rows, touching only changed fields so unchanged
-  // rows keep object identity (React.memo holds). The base list owns the stable
-  // fields; the overlay carries only the churny ones (agent_status, is_idle,
-  // updated_at, …). This is the generic "split liveness out of the row" verb —
-  // sessions, tasks, and feedSessions all merge their activity overlay through
-  // this one path instead of bundling liveness into the heavyweight list
-  // payload (which forces a full O(N) re-push of the whole collection on every
-  // ~1s heartbeat). Rows the base doesn't have yet are skipped — an overlay
-  // never creates a row, it only annotates one.
   syncOverlay: sync(function (
     this: Draft,
     field: string,

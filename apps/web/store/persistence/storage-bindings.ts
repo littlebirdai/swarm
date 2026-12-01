@@ -188,6 +188,9 @@ export function forwardCacheStorage(
     enqueueDispatch: forward((storage) => storage.enqueueDispatch),
     flushPersistence: forward((storage) => storage.flushPersistence),
     loadCache: forward((storage) => storage.loadCache),
+    deleteConversationMessages: forward(
+      (storage) => storage.deleteConversationMessages,
+    ),
     loadConversationMessages: forward(
       (storage) => storage.loadConversationMessages,
     ),

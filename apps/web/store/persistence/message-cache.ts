@@ -16,6 +16,7 @@ import type { BootPhase } from "./timing-samples";
 type MessageSnapshot = { messages: any[]; pagination: any };
 let _pendingMsgWrites = new Map<string, MessageSnapshot>();
 const _inFlightMsgWrites = new Set<string>();
+const revokedMessageWrites = new Set<string>();
 let _msgWriteTimer: ReturnType<typeof setTimeout> | null = null;
 let _pruningConversations = false;
 const MSG_WRITE_DEBOUNCE_MS = 300;
@@ -80,7 +81,12 @@ async function _writeMessageSnapshot(
     const tailMs = performance.now() - tailStarted;
     const { conversationMessageMeta: meta, conversationMessageRows: rows } = db;
     const committed = await db.transaction("rw", meta, rows, async () => {
-      if (pending !== _pendingMsgWrites || !persistenceOwned()) return;
+      if (
+        pending !== _pendingMsgWrites ||
+        revokedMessageWrites.has(convId) ||
+        !persistenceOwned()
+      )
+        return;
       const priorMeta = await meta.get(convId);
       // Read keys only on the hot path. A revision lets a transaction detect
       // writes from another window or a DB reset without reading image bodies.
@@ -106,7 +112,12 @@ async function _writeMessageSnapshot(
 
       const diffStarted = performance.now();
       const { puts, deletes, next } = diffMessageTail(previous, tail.messages);
-      if (pending !== _pendingMsgWrites || !persistenceOwned()) return;
+      if (
+        pending !== _pendingMsgWrites ||
+        revokedMessageWrites.has(convId) ||
+        !persistenceOwned()
+      )
+        return;
       const revision = puts.length
         ? crypto.getRandomValues(new Uint32Array(4)).join("-")
         : "";
@@ -138,7 +149,11 @@ async function _writeMessageSnapshot(
         [...next].map(([key, row]) => [key, { ...previous.get(key)!, ...row }]),
       );
     });
-    if (committed && pending === _pendingMsgWrites) {
+    if (
+      committed &&
+      pending === _pendingMsgWrites &&
+      !revokedMessageWrites.has(convId)
+    ) {
       _messageShadows.delete(convId);
       _messageShadows.set(convId, committed);
       if (_messageShadows.size > MESSAGE_SHADOW_LIMIT) {
@@ -151,6 +166,7 @@ async function _writeMessageSnapshot(
     captureException(error, { tags: { source: "conversation-cache" } });
   } finally {
     _inFlightMsgWrites.delete(convId);
+    revokedMessageWrites.delete(convId);
     const newest = _pendingMsgWrites.get(convId);
     if (newest && newest !== snapshot) _scheduleMessageWrites();
   }
@@ -223,6 +239,29 @@ async function _pruneConversations() {
   } finally {
     _pruningConversations = false;
   }
+}
+
+export async function deleteConversationMessages(ids: readonly string[]) {
+  if (!persistenceOwned()) return;
+  for (const id of ids) {
+    if (_inFlightMsgWrites.has(id)) revokedMessageWrites.add(id);
+    _pendingMsgWrites.delete(id);
+    _messageShadows.delete(id);
+    _touchedAt.delete(id);
+  }
+  const {
+    conversationMessageRows: rows,
+    conversationMessageMeta: meta,
+    conversationUserMessages: navigator,
+  } = db;
+  await db.transaction("rw", rows, meta, navigator, async () => {
+    await rows
+      .where("convId")
+      .anyOf([...ids])
+      .delete();
+    await meta.bulkDelete([...ids]);
+    await navigator.bulkDelete([...ids]);
+  });
 }
 
 function _maybePruneConversations() {

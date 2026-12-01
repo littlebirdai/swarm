@@ -8,6 +8,9 @@ import { db } from "../persistence/db";
 import Dexie from "dexie";
 import {
   _reopenForTests,
+  deleteConversationMessages,
+  writeConversationMessages,
+  writeConversationUserMessages,
   flushConversationMessages,
   loadConversationMessages,
   setHydrating,
@@ -117,4 +120,23 @@ describe("persisted message tail", () => {
     expect(cached?.messages[0]._id).toBe("m3");
     expect(cached?.pagination?.hasMoreAbove).toBe(true);
   });
+});
+
+it("deleting a transcript removes its persisted tail, metadata and navigator list", async () => {
+  const id = "conv_revoked";
+  await db.conversationMessageMeta.put({
+    convId: id,
+    latestTimestamp: 1,
+    pagination: {},
+  });
+  await db.conversationUserMessages.put({ convId: id, userMessages: [msg(1)] });
+  writeConversationMessages(id, [msg(2)], {});
+  writeConversationUserMessages(id, [msg(2)]);
+  await deleteConversationMessages([id]);
+  flushConversationMessages();
+  expect(await loadConversationMessages(id)).toBeNull();
+  expect(
+    await db.conversationMessageRows.where("convId").equals(id).count(),
+  ).toBe(0);
+  expect(await db.conversationUserMessages.get(id)).toBeUndefined();
 });

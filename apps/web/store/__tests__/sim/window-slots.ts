@@ -158,6 +158,8 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
       "the person's last key or pointer press, from a capture listener on the page; the sim presses nothing",
   },
   "store/orgLens.ts:OPEN_GOAL": CONSTANT,
+  "store/persistence/message-cache.ts:revokedMessageWrites": "transient",
+  "store/child-prompt-index.ts:childPrompts": "memo",
   "store/syncActivity.ts:_lastApplyMono": "window",
   "store/syncActivity.ts:_applySeq": "window",
   "store/syncTransaction.ts:depth": "transient",
@@ -653,6 +655,9 @@ const SEAMS: Record<string, () => SlotSeam> = {
 
 // Memo bindings, by file: each entry loads its module and returns the existing reset that drops them.
 const MEMO_RESETS: Record<string, () => () => void> = {
+  "store/child-prompt-index.ts": () =>
+    load<typeof import("../../child-prompt-index")>("../../child-prompt-index")
+      .resetChildPromptIndex,
   "store/chatSelectors.ts": () =>
     load<typeof import("../../chatSelectors")>("../../chatSelectors")
       ._resetChatRailMemo,

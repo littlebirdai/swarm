@@ -1,0 +1,57 @@
+import { afterCommit } from "@platform/engine";
+import { captureError } from "../lib/analytics";
+import { deleteConversationMessages } from "./idb-cache";
+import type { InboxStoreState } from "./inboxStore";
+import { dropCachedMessages } from "./store-eviction";
+
+export function revokeCachedAccess(
+  draft: InboxStoreState,
+  dropRowFieldLocks: (draft: InboxStoreState, id: string) => void,
+  ids: string[],
+  ts: number,
+  messagesOnly: boolean,
+  descendantsOnly = false,
+) {
+  const revoked = new Set(descendantsOnly ? [] : ids);
+  if (!messagesOnly) {
+    const rows = { ...draft.sessions, ...draft.conversations };
+    for (const [id, row] of Object.entries(rows)) {
+      if (row.parent_message_uuid || !row.parent_conversation_id) continue;
+      const parent = row.parent_conversation_id;
+      const ancestor = rows[parent];
+      if (
+        ids.includes(parent) ||
+        (!ancestor?.parent_message_uuid &&
+          ancestor?.parent_conversation_id &&
+          ids.includes(ancestor.parent_conversation_id))
+      ) {
+        revoked.add(id);
+      }
+    }
+  }
+  for (const id of revoked) {
+    dropCachedMessages(draft, id);
+    if (messagesOnly) continue;
+    delete draft.sessions[id];
+    delete draft.conversations[id];
+    delete draft.pendingMessages[id];
+    dropRowFieldLocks(draft, id);
+    draft.pending[`sessions:${id}`] = {
+      type: "exclude",
+      ts,
+      value: "access-denied",
+    };
+    draft.pending[`conversations:${id}`] = {
+      type: "exclude",
+      ts,
+      value: "access-denied",
+    };
+  }
+  if (revoked.size && draft.syncRole === "host") {
+    afterCommit(() => {
+      void deleteConversationMessages([...revoked]).catch((error) =>
+        captureError(error),
+      );
+    });
+  }
+}

@@ -26,6 +26,7 @@ export type CacheStorage = {
   setHydrating(hydrating: boolean): void;
   writePatches(patches: Patch[], state: object): void | Promise<void>;
   flushPersistence(): Promise<void>;
+  deleteConversationMessages(ids: readonly string[]): Promise<void>;
   loadConversationMessages(
     conversationId: string,
   ): Promise<CachedConversation | null>;

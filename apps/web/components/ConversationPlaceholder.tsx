@@ -38,10 +38,22 @@ function knownTitle(
 
 const ACTION_CLASS = "p-1 rounded text-sol-text-dim";
 
-export function ConversationPlaceholder({ id }: { id?: string }) {
+export function ConversationPlaceholder({
+  id,
+  accessDenied,
+}: {
+  id?: string;
+  accessDenied?: boolean;
+}) {
   const rawTitle = useInboxStore((s) =>
-    knownTitle(s.sessions, s.conversations, id),
+    accessDenied ? undefined : knownTitle(s.sessions, s.conversations, id),
   );
+  if (accessDenied)
+    return (
+      <div role="status" className="p-4 text-muted-foreground">
+        You no longer have access to this session.
+      </div>
+    );
   const title = rawTitle ? cleanTitle(rawTitle) : "";
 
   return (

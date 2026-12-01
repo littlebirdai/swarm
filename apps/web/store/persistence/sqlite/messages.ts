@@ -139,6 +139,12 @@ export function messageStorage(db: SqliteDriver) {
   return {
     load,
     write,
+    delete(ids: readonly string[]) {
+      for (const id of ids) {
+        deleteTail.run(id);
+        deleteConversation.run(id);
+      }
+    },
     retain,
     resetRetention() {
       lastPrune = -Infinity;

@@ -182,6 +182,7 @@ export const InboxConversation = memo(function InboxConversation({
     jumpToTimestamp,
     effectiveTargetMessageId,
     isJumpingToTarget,
+    accessDenied,
   } = useConversationMessages(
     sessionId,
     targetMessageId,
@@ -379,9 +380,10 @@ export const InboxConversation = memo(function InboxConversation({
     ],
   );
 
-  if (!conversation) {
-    return <ConversationPlaceholder id={sessionId} />;
-  }
+  if (accessDenied || !conversation)
+    return (
+      <ConversationPlaceholder id={sessionId} accessDenied={accessDenied} />
+    );
 
   return (
     <div
