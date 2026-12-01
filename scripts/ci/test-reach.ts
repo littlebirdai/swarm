@@ -70,9 +70,9 @@ const SKIP_DIRS = new Set([
   "coverage",
   "out",
 ]);
-const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/;
+export const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/;
 const TEST_FILE = /\.test\.(ts|tsx|js|jsx|mjs|cjs)$/;
-const READS_DISK =
+export const READS_DISK =
   /\b(readFileSync|readdirSync|readFile|readdir|existsSync|statSync|Bun\.file|Bun\.Glob|new Glob|globSync|scanSync)\b/;
 
 export function testFiles(dir: string, out: string[] = []): string[] {
@@ -99,7 +99,7 @@ const WORKSPACE_DIRS = new Map(
 );
 const WORKSPACES = readWorkspaces(ROOT, workspacePaths);
 
-const PLATFORM_MARKER = join(ROOT, "platform", "packages");
+export const PLATFORM_MARKER = join(ROOT, "platform", "packages");
 
 /**
  * Packages whose tsconfig maps `@/*` to the package root (web, mobile). Read
@@ -165,7 +165,7 @@ function transpilerFor(file: string): Bun.Transpiler {
   return transpiler;
 }
 
-function importsOf(file: string, text: string): string[] {
+export function importsOf(file: string, text: string): string[] {
   try {
     return transpilerFor(file)
       .scanImports(text)
@@ -204,7 +204,7 @@ const ROOTED_REACH = new RegExp(
   "g",
 );
 const DOCS_REACH = /["'`/]docs\//;
-const TEST_CODE =
+export const TEST_CODE =
   /(\.test\.[a-z]+$|\/(test-helpers|__tests__|__fixtures__|fixtures)\/)/;
 
 /**
