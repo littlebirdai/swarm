@@ -1,3 +1,4 @@
+import { resetScopeCrawl } from "./scope-replay-apply";
 import { revokeCachedAccess } from "./cache-access";
 import { sqliteBackCursor } from "./persistence/sqlite/store-runtime";
 import type {
@@ -52,10 +53,7 @@ import {
   type FollowerRow,
   type ViewAnchor,
 } from "../lib/follow";
-import {
-  crawlScopesClearedBy,
-  crawlWatermarkScope,
-} from "../hooks/syncMetaKeys";
+import {} from "../hooks/syncMetaKeys";
 import type { SharedObjectKind } from "@codecast/entities";
 import {
   derivePlanState,
@@ -6948,8 +6946,11 @@ export interface InboxStoreState
     entry: RemovedRow,
     answer: Parameters<typeof applyProbeAnswer>[2],
   ) => void;
+  releaseFollowerScopeRows: (keys: readonly string[]) => void;
+  beginOpenScopeProbe: (collection: string, id: string) => void;
   closeRemovedScopeRow: (key: string) => void;
   adoptScopeReplica: (disk: ScopeReplicaDisk) => void;
+  _adoptScopeReplica: (disk: ScopeReplicaDisk) => void;
   applyReplicatedScopeCursors: (
     changes: Record<string, ScopeCursor | null>,
   ) => void;
@@ -6968,8 +6969,6 @@ export interface InboxStoreState
   ) => void;
   /** A follower's own write echoed by the host: its locks on these cells (and on every field of these rows) forget the host rows they recorded before. */
   forgetLockSeen: (keys: string[], rowPrefixes?: string[]) => void;
-  // Scope lifecycle (D5): purge a revoked team's rows from the workspace-scoped
-  // collections and drop its log cursor.
   clearSyncMeta: (key: string) => void;
   clearCrawlMetaForScope: (scopeKey: string) => void;
   // Sync-log cargo (sync-log-cargo E6): merge a patch's fields onto an existing
@@ -6987,28 +6986,9 @@ export interface InboxStoreState
   // synclog_apply metric: how many actions applied directly vs went to byIds.
   syncLogApplyStats: { direct: number; refetch: number };
   noteSyncLogApply: (direct: number, refetch: number) => void;
-  // Scope keys whose log cursor the applier stamped THIS page session (value:
-  // when). The bootstrap floors wait for the scopes their args resolve to
-  // (sync-log-cargo E8 / D9): a floor cut before its scope's cursor is stamped
-  // can miss a write that commits between the floor's query and the heads
-  // capture. Per scope, not global: a membership acquired mid-session has no
-  // cursor until the next heads pass, and a global flag would let its floor
-  // through early (review). Dropped with the cursor (clearSyncMeta). Ephemeral.
   syncLogScopeStamps: Record<string, number>;
   stampSyncLogScope: (scopeKey: string) => void;
-  // Bumped when the floors' contract is voided for the page session — a
-  // retention resync restamped a cursor at a later head, a team scope was
-  // (re)added — so every mounted one-shot floor recuts. Monotonic across a
-  // sign-out (clearProtectedInboxMemory), so a floor cut for the previous
-  // principal can never apply into the next one's store. Ephemeral.
   syncLogFloorEpoch: number;
-  bumpSyncLogFloorEpoch: () => void;
-  // Crawl scope (crawlWatermarkScope) → how many times a resync cleared its
-  // watermarks this page session (clearCrawlMetaForScope). A crawl in flight
-  // through a clear walked from before it, so it must not stamp backfilledAt
-  // over the clear; the runner and the crawl hooks read this to supersede and
-  // relaunch it. Keyed by scope, not watermark key, so a first crawl that has
-  // written no watermark yet is superseded too. Ephemeral.
   crawlResets: Record<string, number>;
 
   // -- Generic sync --
@@ -9314,6 +9294,22 @@ function retireAckedLockInDraft(draft: any, key: string, restore = true): void {
   else row[field] = newest;
 }
 
+function retireScopeAck(
+  draft: Draft,
+  scopeKey: string,
+  upTo: number,
+  restore: boolean,
+) {
+  for (const [key, entry] of Object.entries(draft.pending)) {
+    const ackList = (entry as any)?.ack as
+      | Array<{ s: string; p: number }>
+      | undefined;
+    if (ackList?.some((a) => a.s === scopeKey && a.p <= upTo)) {
+      retireAckedLockInDraft(draft, key, restore);
+    }
+  }
+}
+
 function stampSyncAckInDraft(
   draft: any,
   patches: any,
@@ -9942,6 +9938,7 @@ function applyIncomingSyncRows(
   field: string,
   incoming: any,
   opts?: SyncOpts,
+  useDraftPending = false,
 ) {
   if (!incoming && incoming !== 0) return;
   const config = SYNC_REGISTRY[field]
@@ -10074,7 +10071,11 @@ function applyIncomingSyncRows(
   let { table, pending } = applySyncTable(
     field,
     incoming,
-    base.pending,
+    useDraftPending
+      ? isDraft(this.pending)
+        ? current(this.pending)
+        : this.pending
+      : base.pending,
     prevCollection,
     config.isDelta ||
       config.ignoreFields ||
@@ -11493,14 +11494,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     upTo: number,
     opts?: { restore?: boolean },
   ) {
-    for (const [key, entry] of Object.entries(this.pending)) {
-      const ackList = (entry as any)?.ack as
-        | Array<{ s: string; p: number }>
-        | undefined;
-      if (ackList?.some((a) => a.s === scopeKey && a.p <= upTo)) {
-        retireAckedLockInDraft(this, key, !!opts?.restore);
-      }
-    }
+    retireScopeAck(this, scopeKey, upTo, !!opts?.restore);
   }),
 
   // A `member`/`scope_removed` row in the team's scope: the departed user's
@@ -11524,7 +11518,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     dropTeamFeedCacheIn(this, teamId);
   }),
 
-  ...createScopeReplayActions(get, applyIncomingSyncRows),
+  ...createScopeReplayActions(get, applyIncomingSyncRows, retireScopeAck),
   ...createScopeSubscriptionSlice(sync),
 
   // Drop a syncMeta key outright (recordSyncMeta only advances). Used for log
@@ -11573,13 +11567,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
   // warm-cache probe that carries what left the inbox scan while the log had
   // a hole. The bump supersedes a crawl already walking that scope.
   clearCrawlMetaForScope: sync(function (this: Draft, scopeKey: string) {
-    const scopes = crawlScopesClearedBy(scopeKey);
-    for (const key of Object.keys(this.syncMeta)) {
-      const scope = crawlWatermarkScope(key);
-      if (scope && scopes.includes(scope)) delete this.syncMeta[key];
-    }
-    for (const scope of scopes)
-      this.crawlResets[scope] = (this.crawlResets[scope] ?? 0) + 1;
+    resetScopeCrawl(this, scopeKey);
   }),
 
   switchAgent: sync(function (
@@ -14274,16 +14262,11 @@ const inboxStoreConfig = (set: any, get: any) => ({
   syncLogLag: {},
   syncLogApplyStats: { direct: 0, refetch: 0 },
   syncLogScopeStamps: {},
-  stampSyncLogScope: (scopeKey: string) => {
-    if (scopeKey in useInboxStore.getState().syncLogScopeStamps) return;
-    set((s: any) => ({
-      syncLogScopeStamps: { ...s.syncLogScopeStamps, [scopeKey]: Date.now() },
-    }));
-  },
+  stampSyncLogScope: sync(function (this: Draft, scopeKey: string) {
+    this.syncLogScopeStamps[scopeKey] ??= Date.now();
+  }),
   syncLogFloorEpoch: 0,
   crawlResets: {},
-  bumpSyncLogFloorEpoch: () =>
-    set((s: any) => ({ syncLogFloorEpoch: s.syncLogFloorEpoch + 1 })),
   mentionIndex: { tasks: {}, docs: {}, plans: {} },
   savedViews: {},
   notifications: {},

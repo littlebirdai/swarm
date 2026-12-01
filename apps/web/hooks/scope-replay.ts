@@ -250,17 +250,12 @@ export function createScopeReplay(
       ...reply.actions.map((action) => ({ action, requestStartSeq })),
     ];
     actions.push(...pending);
-    for (const slot of lifecycle) {
-      if (slot.entity === "session_owner")
-        actions.push({
-          action: {
-            entity_type: slot.entity,
-            entity_id: slot.id,
-            op: slot.event,
-          },
-          requestStartSeq,
-        });
-    }
+    const events = new Map(
+      [...withLifecycle(actions), ...lifecycle].map((event) => [
+        JSON.stringify([event.entity, event.id, event.event]),
+        event,
+      ]),
+    );
     return (active) =>
       assemble(
         scope,
@@ -271,7 +266,7 @@ export function createScopeReplay(
           position: reply.head,
           hasMore: false,
           settle: seen,
-          lifecycle: [...withLifecycle(actions), ...lifecycle],
+          lifecycle: [...events.values()],
         },
         active,
       );
@@ -416,7 +411,10 @@ export function createScopeReplay(
         const key = scopeRowKey(change);
         if (seen.has(key) || additions.has(key)) continue;
         additions.set(key, { change, requestStartSeq });
-        if (!ports.freshness.newer(key, requestStartSeq, attempt))
+        if (
+          !change.row?.partial &&
+          !ports.freshness.newer(key, requestStartSeq, attempt)
+        )
           rows.push(change);
       }
       await ports.commit({

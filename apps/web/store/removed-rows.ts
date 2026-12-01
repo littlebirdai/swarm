@@ -9,6 +9,7 @@ export type RemovedRow = {
   shortId?: string;
   scope: string;
   at: number;
+  bootProbe?: true;
 };
 
 export type RemovedRows = Record<string, RemovedRow>;

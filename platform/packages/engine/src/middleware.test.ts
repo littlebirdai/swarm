@@ -966,6 +966,20 @@ describe("activeOutboxRowsById (_protectedOutboxRows)", () => {
     expect(h.wrapped._protectedOutboxRows().size).toBe(0);
   });
 
+  it("reconciles missed peer retirements without losing a newer enqueue", async () => {
+    const h = makeHarness({ config: PROTECTED_CONFIG });
+    const pending = Promise.withResolvers<OutboxEntry[]>();
+    const released: string[] = [];
+    h.wrapped._setProtectionReleased((keys: string[]) => { released.push(...keys); });
+    h.wrapped._trackOutboxEntry("missed-retire", ["items:retired"]);
+    const reconcile = h.wrapped._reconcileOutbox(() => pending.promise);
+    h.wrapped._trackOutboxEntry("new-peer", ["items:kept"]);
+    pending.resolve([]);
+    expect(await reconcile).toBe(true);
+    expect([...h.wrapped._protectedOutboxRows()]).toEqual(["items:kept"]);
+    expect(released).toEqual(["items:retired"]);
+  });
+
   it("tracks unwired enqueue, live retry, parked failure, success retire, and stale drop", async () => {
     const h = makeHarness({ config: PROTECTED_CONFIG, retryDelays: [1] });
     h.wrapped.poke(SERVER_ID);

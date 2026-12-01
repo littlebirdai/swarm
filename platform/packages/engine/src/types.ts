@@ -572,6 +572,7 @@ export type PlatformStoreInternals = {
   _dispatch: (action: string, args: any, patches?: any, result?: any) => Promise<any>;
   _protectedOutboxRows?: () => Set<string>;
   _isOutboxProtectionReady?: () => boolean;
+  _reconcileOutbox?: (load: OutboxLoadFn) => Promise<boolean>;
   _seedOutboxProtection?: (load: OutboxLoadFn) => Promise<boolean>;
   _setProtectionReady?: (onReady: (() => void) | null) => void;
   _setProtectionReleased?: (callback: ((rowKeys: readonly string[]) => void) | null) => void;

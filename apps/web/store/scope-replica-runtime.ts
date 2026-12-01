@@ -202,9 +202,25 @@ export function createScopeReplicaRuntime(
     for (const [scope] of affected) await remove(scope, "SCOPE_REMOVED");
   }
 
-  function addTeam(team: string) {
+  async function addTeam(team: string) {
     for (const [scope, state] of Object.entries(ports.read().scopeMachine)) {
-      if (state.teamId === team) transition(scope, { type: "CLEAR_DENIAL" });
+      if (
+        state.teamId !== team ||
+        !state.tombstoned ||
+        state.denyUntil === null
+      )
+        continue;
+      await commit(
+        scope,
+        { type: "CLEAR_DENIAL" },
+        {
+          scope,
+          mode: "metadata",
+          rows: [],
+          tombstone: { denyUntil: null, teamId: team },
+        },
+        () => entry(scope) === state,
+      );
     }
   }
 

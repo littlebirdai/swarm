@@ -273,7 +273,7 @@ function attachScopeGraceTimer(initialExpiry: number | null): () => void {
   };
 }
 
-function startScopeProtection() {
+function startScopeProtection(follower: boolean) {
   const store = useInboxStore.getState() as ReturnType<
     typeof useInboxStore.getState
   > &
@@ -284,14 +284,40 @@ function startScopeProtection() {
     if (await store._seedOutboxProtection?.(loadOutboxStrict)) return;
     if (!stopped) retry = setTimeout(seed, 1000);
   };
+  const releaseFollower = (keys?: readonly string[]) => {
+    const state = useInboxStore.getState();
+    if (follower && state.syncRole === "follower")
+      state.releaseFollowerScopeRows(
+        keys ?? Object.keys(state.scopeRecords.deferred),
+      );
+  };
+  const unsubscribe = follower
+    ? useInboxStore.subscribe((next, previous) => {
+        if (
+          next.pending !== previous.pending ||
+          next.scopeViewTargets !== previous.scopeViewTargets
+        )
+          releaseFollower();
+      })
+    : undefined;
+  if (follower) store._setProtectionReleased?.(releaseFollower);
   store._setProtectionReady?.(() => {
-    useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
+    if (follower) releaseFollower();
+    else useInboxStore.getState().reconcileScopeSubscriptions(Date.now());
   });
+  const visible = () => {
+    if (globalThis.document?.visibilityState !== "visible") return;
+    void store._reconcileOutbox?.(loadOutboxStrict).catch(() => {});
+  };
+  globalThis.document?.addEventListener("visibilitychange", visible);
   void seed();
   return () => {
+    globalThis.document?.removeEventListener("visibilitychange", visible);
     stopped = true;
     clearTimeout(retry);
     store._setProtectionReady?.(null);
+    if (follower) store._setProtectionReleased?.(null);
+    unsubscribe?.();
   };
 }
 
@@ -318,8 +344,9 @@ export function useScopeSubscriptions(opts?: {
   const chunks = useInboxStore((s) => s.scopeSubscriptions.chunks);
 
   useWatchEffect(
-    () => (hydrated && principal ? startScopeProtection() : undefined),
-    [hydrated, principal],
+    () =>
+      hydrated && principal ? startScopeProtection(!isSyncHost) : undefined,
+    [hydrated, principal, isSyncHost],
   );
   useWatchEffect(() => {
     if (!hydrated || !principal) return;

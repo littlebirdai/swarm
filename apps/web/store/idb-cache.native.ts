@@ -1,5 +1,8 @@
 import { patchesOutsideScopeRows } from "./scope-write-context";
-import { nativeScopeCommitStorage } from "./persistence/native-scope-commit";
+import {
+  nativeScopeCommitStorage,
+  nativeScopeAccount,
+} from "./persistence/native-scope-commit";
 import { createNativeOutbox } from "./persistence/native-outbox";
 import { forwardCacheStorage } from "./persistence/storage-bindings";
 import type { OutboxEntry } from "@platform/engine";
@@ -950,22 +953,9 @@ const nativeScopes = nativeScopeCommitStorage(
   lastPersisted,
 );
 
-let scopeAccountPrincipal: string | null = null;
-let scopeAccountEpoch = 0;
-export const scopePersistenceAccount = {
-  current() {
-    const principal = nativeOutboxAccountId();
-    if (scopeAccountPrincipal !== principal) {
-      scopeAccountPrincipal = principal;
-      scopeAccountEpoch++;
-    }
-    return principal;
-  },
-  epoch() {
-    scopePersistenceAccount.current();
-    return scopeAccountEpoch;
-  },
-};
+export const scopePersistenceAccount = nativeScopeAccount(
+  nativeOutboxAccountId,
+);
 
 export const loadScopeRecords = nativeScopes.loadScopeRecords;
 export const writeScopeCommit: NonNullable<

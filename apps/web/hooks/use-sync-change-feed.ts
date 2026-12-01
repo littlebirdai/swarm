@@ -17,7 +17,7 @@ import { createScopeReplicaRuntime } from "../store/scope-replica-runtime";
 import { scopeProtectedKeys } from "../store/scope-removals";
 import type { HeldScopeRows } from "../store/scope-replay-rows";
 import {
-  canWriteSharedDocDetails,
+  scopeWriterStatus,
   scopeReplicationHost,
 } from "../store/sync-replication";
 import { beginSyncInflight } from "../store/syncActivity";
@@ -220,11 +220,12 @@ function createReplaySession(
     !signal.aborted &&
     epoch === scopePersistenceAccount.epoch() &&
     store().currentUser?._id === viewer &&
-    store().syncRole !== "follower";
+    store().syncRole !== "follower" &&
+    scopeWriterStatus(viewer) !== "promoting";
   const canPersist = () =>
     PERSISTENCE_AVAILABLE &&
     scopePersistenceAccount.current() === viewer &&
-    canWriteSharedDocDetails(viewer);
+    scopeWriterStatus(viewer) === "owner";
   const readProtection = (
     rows: Parameters<typeof scopeProtectedKeys>[1],
     mode?: string,
@@ -247,9 +248,6 @@ function createReplaySession(
           ...write,
           broadcast: !!scopeReplicationHost(viewer),
         });
-        const cursor = write.disk.cursor?.position;
-        if (cursor !== undefined)
-          store().retireAckedPending(write.scope, cursor, { restore: true });
       },
       restore: (records, machine) =>
         store().restoreScopeReplay(records, machine),
@@ -322,9 +320,16 @@ function createReplaySession(
           if (event.entity !== "scope") continue;
           if (event.event === "scope_removed")
             await replica.removeTeam(event.id);
-          if (event.event === "scope_added") replica.addTeam(event.id);
+          if (event.event === "scope_added") {
+            await replica.addTeam(event.id);
+            store().reconcileScopeSubscriptions(Date.now());
+          }
         }
-        if (disowned.length) await settleDisownClaims(convex, disowned, signal);
+        if (disowned.length) {
+          const ids = [...new Set(disowned)];
+          store().dropRevokedConversations(ids, true);
+          await settleDisownClaims(convex, ids, signal);
+        }
       },
     },
     signal,

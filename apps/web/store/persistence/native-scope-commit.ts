@@ -191,3 +191,23 @@ export function nativeScopeCommitStorage(
 
   return { loadScopeRecords, writeScopeCommit };
 }
+
+export function nativeScopeAccount(readPrincipal: () => string | null) {
+  let currentPrincipal: string | null = null;
+  let accountEpoch = 0;
+  function current() {
+    const principal = readPrincipal();
+    if (currentPrincipal !== principal) {
+      currentPrincipal = principal;
+      accountEpoch++;
+    }
+    return principal;
+  }
+  return {
+    current,
+    epoch() {
+      current();
+      return accountEpoch;
+    },
+  };
+}

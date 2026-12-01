@@ -116,6 +116,14 @@ export function scopeReplicationHost(viewer: string) {
   return scopeHosts.get(state._dispatch) ?? null;
 }
 
+export function scopeWriterStatus(principal: string) {
+  const status = running?.status();
+  if (status?.principalId !== principal)
+    return transportAvailable() ? "solo" : "owner";
+  if (status.elected) return "owner";
+  return status.holdsLock ? "promoting" : "solo";
+}
+
 export function canWriteSharedDocDetails(principalId: string): boolean {
   if (useInboxStore.getState().syncRole !== "host") return false;
   if (!transportAvailable()) return true;
@@ -123,14 +131,6 @@ export function canWriteSharedDocDetails(principalId: string): boolean {
   return status?.holdsLock === true && status.principalId === principalId;
 }
 
-// A follower's mut: its action's writes as the host should apply them. A
-// row the action only EDITED ships as the fields it wrote (`fields`), never
-// as the whole row — the follower's copy of every other field is a moment
-// behind the host's, and a whole-row overlay would put the host's fresher
-// server state back a step (a stash the log just delivered, for one) until
-// something re-delivers it. A row the action created or replaced outright
-// ships whole, as before. Built from the action's own patches, so the field
-// set is exact.
 export type MutUpdate = ReplicationUpdate & {
   fields?: Record<string, Record<string, unknown>>;
   /** The action's time on the follower: the mirrored lock's `ts`, so the write's later acknowledgement (sent after the action) matches it. */

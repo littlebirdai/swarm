@@ -162,7 +162,9 @@ export function createScopeCommitQueue() {
         if (persisted && !context.canPersist())
           throw new ScopeCommitFailure("fence");
         context.apply(result);
-        const rechecked = await result.afterApply?.();
+        const rechecked = result.afterApply
+          ? await result.afterApply()
+          : undefined;
         if (rechecked) context.applyRecheck?.(rechecked);
         const protectedRows = context.readProtection();
         const released = Object.entries({

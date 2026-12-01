@@ -1,3 +1,4 @@
+import type { PlatformStoreInternals } from "@platform/engine";
 import { getFunctionName } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type {
@@ -108,6 +109,11 @@ export function populationReplica(
         if (!returned.has(requested)) refused.add(requested);
       }
       await runInWindow(window, async () => {
+        const store = window.store.getState() as ReturnType<
+          typeof window.store.getState
+        > &
+          PlatformStoreInternals;
+        await store._seedOutboxProtection?.(async () => []);
         const purgedTeams = new Set<string>();
         for (const head of heads) {
           if (mode === "interest") {

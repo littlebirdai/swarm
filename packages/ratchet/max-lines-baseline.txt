@@ -704,7 +704,7 @@ apps/web/store/__tests__/outboxRetention.test.ts 1600
 apps/web/store/__tests__/sim/dsl.ts 1150
 apps/web/store/__tests__/sim/invariants.ts 1100
 apps/web/store/__tests__/sim/selftests/invariants.selftest.ts 1050
-apps/web/store/__tests__/syncLogClient.test.ts 1000
+apps/web/store/__tests__/syncLogClient.test.ts 900
 apps/web/store/__tests__/undoWorkInverses.test.ts 1050
 apps/web/store/__tests__/undoWriters.contract.test.ts 900
 apps/web/store/capabilities.ts 1400

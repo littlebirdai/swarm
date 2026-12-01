@@ -209,11 +209,11 @@ export function transitionScope(
           }
         : { ...initialScope, teamId: entry.teamId };
     case "SUBSCRIBE":
-      if (
-        isSubscribed(entry) ||
-        (entry.denyUntil !== null && event.now < entry.denyUntil)
-      )
-        return entry;
+      if (isSubscribed(entry))
+        return event.teamId !== null && event.teamId !== entry.teamId
+          ? { ...entry, teamId: event.teamId }
+          : entry;
+      if (entry.denyUntil !== null && event.now < entry.denyUntil) return entry;
       return {
         ...entry,
         state: "subscribing",

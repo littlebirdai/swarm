@@ -1,3 +1,4 @@
+import { isConvexId } from "../lib/entityLinks";
 import { useConvex } from "convex/react";
 import { useInboxStore } from "../store/inboxStore";
 import { openScopeRows, removedRowsWindowId } from "../store/removed-rows";
@@ -23,6 +24,7 @@ export function useRemovedScopeProbes() {
     const signal = AbortSignal.any([root.signal, inboxReplaySignal(convex)]);
     const prefix = removedRowsWindowId() + ":";
     const sent = new WeakSet<object>();
+    const opened = new Set<string>();
     const inFlight = new Map<string, AbortController>();
     const retry = new Map<
       string,
@@ -39,10 +41,36 @@ export function useRemovedScopeProbes() {
       try {
         const open = openScopeRows(state);
         const revoked = activeRevokedScopes(state);
+        if (visible()) {
+          for (const key of opened) if (!open.has(key)) opened.delete(key);
+          for (const key of open) {
+            if (opened.has(key)) continue;
+            opened.add(key);
+            const [collection, id] = key.split(":") as [
+              Exclude<Collection, "sessions">,
+              string,
+            ];
+            if (
+              isConvexId(id) &&
+              !state[collection]?.[id] &&
+              !state.removedRows[prefix + key]
+            )
+              state.beginOpenScopeProbe(collection, id);
+          }
+          state = useInboxStore.getState();
+        }
         for (const row of Object.values(state.removedRows)) {
           if (!row._id.startsWith(prefix)) continue;
           const key = row._id.slice(prefix.length);
-          if (!open.has(key) || revoked?.has(row.scope)) {
+          const collection = key.slice(0, key.indexOf(":")) as Exclude<
+            Collection,
+            "sessions"
+          >;
+          if (
+            !open.has(key) ||
+            revoked?.has(row.scope) ||
+            state[collection]?.[row.row._id]
+          ) {
             state.closeRemovedScopeRow(key);
             continue;
           }
@@ -51,7 +79,6 @@ export function useRemovedScopeProbes() {
           const controller = new AbortController();
           inFlight.set(row._id, controller);
           const operation = AbortSignal.any([signal, controller.signal]);
-          const collection = key.slice(0, key.indexOf(":")) as Collection;
           const id = row.row._id;
           void withReplayTimeout(operation, (request) =>
             batchGet(convex, collection, [id], request),
@@ -61,6 +88,15 @@ export function useRemovedScopeProbes() {
               const current = useInboxStore.getState();
               if (current.currentUser?._id !== viewer) return;
               const returned = found.find((value) => value._id === id);
+              if (row.bootProbe && returned) {
+                if (current.removedRows[row._id] !== row) return;
+                current.syncTable(collection, [returned], { isDelta: true });
+                current.applyRemovedRowProbe(row, {
+                  status: "ok",
+                  outcome: "present",
+                });
+                return;
+              }
               current.applyRemovedRowProbe(
                 row,
                 returned
@@ -122,7 +158,11 @@ export function useRemovedScopeProbes() {
       if (
         state.removedRows !== previous.removedRows ||
         state.scopeViewTargets !== previous.scopeViewTargets ||
-        state.scopeMachine !== previous.scopeMachine
+        state.scopeMachine !== previous.scopeMachine ||
+        state.tasks !== previous.tasks ||
+        state.docs !== previous.docs ||
+        state.plans !== previous.plans ||
+        state.projects !== previous.projects
       )
         scan(state);
     });

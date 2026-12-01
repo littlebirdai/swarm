@@ -85,7 +85,7 @@ test("team removal tombstones the directory and its children and clear denial wa
       "publish",
     ]).flat(),
   );
-  runtime.addTeam("team");
+  await runtime.addTeam("team");
   expect(runtime.entry("project:project").tombstoned).toBe(true);
   expect(records().tombstones["project:project"]).toBeDefined();
   runtime.transition("project:project", {

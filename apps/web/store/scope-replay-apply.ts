@@ -1,4 +1,8 @@
 import {
+  crawlScopesClearedBy,
+  crawlWatermarkScope,
+} from "../hooks/syncMetaKeys";
+import {
   openScopeRows,
   markRemoved,
   clearOnUpsert,
@@ -29,6 +33,22 @@ export const createScopeRecords = (): ActiveScopeRecords => ({
   cursors: {},
   deferred: {},
 });
+
+export function resetScopeCrawl(
+  state: {
+    syncMeta: Record<string, unknown>;
+    crawlResets: Record<string, number>;
+  },
+  scope: string,
+) {
+  const crawlScopes = crawlScopesClearedBy(scope);
+  for (const key of Object.keys(state.syncMeta)) {
+    const target = crawlWatermarkScope(key);
+    if (target && crawlScopes.includes(target)) delete state.syncMeta[key];
+  }
+  for (const target of crawlScopes)
+    state.crawlResets[target] = (state.crawlResets[target] ?? 0) + 1;
+}
 
 export function applyScopeReplay(
   state: any,
@@ -86,7 +106,7 @@ export function applyScopeReplay(
     state.scopeRecords.cursors[scope]
   ) {
     delete state.syncLogScopeStamps[scope];
-    state.crawlResets[scope] = (state.crawlResets[scope] ?? 0) + 1;
+    resetScopeCrawl(state, scope);
     state.syncLogFloorEpoch++;
   }
   state.scopeMachine[scope] = next;
@@ -165,6 +185,52 @@ export function applyReplicatedScopeRemoval(
     changes,
     next: state.scopeMachine[scope] ?? initialScope,
   });
+}
+
+export function releaseFollowerScopeRows(
+  state: any,
+  keys: readonly string[],
+  protections: Pick<
+    PlatformStoreInternals,
+    "_isOutboxProtectionReady" | "_protectedOutboxRows"
+  >,
+) {
+  const groups = new Map<string, ScopeDiskCommit>();
+  for (const key of keys) {
+    const deferral = state.scopeRecords.deferred[key];
+    if (!deferral) continue;
+    const { scope, reason, collection, id } = deferral;
+    const next = state.scopeMachine[scope];
+    if (reason === "evicted" && isSubscribed(next)) continue;
+    const groupKey = JSON.stringify([scope, reason]);
+    let group = groups.get(groupKey);
+    if (!group) {
+      group = {
+        scope,
+        mode: reason === "evicted" ? "evicted" : "delta",
+        rows: [],
+      };
+      groups.set(groupKey, group);
+    }
+    group.rows.push({ collection, id, row: null });
+  }
+  for (const disk of groups.values()) {
+    const changes = splitProtectedRemovals(
+      disk,
+      scopeProtectedKeys(state, disk.rows, {
+        scopeOutboxReady: protections._isOutboxProtectionReady?.() ?? false,
+        activeOutboxKeys: protections._protectedOutboxRows?.() ?? new Set(),
+        openRows: disk.mode === "evicted" ? openScopeRows(state) : new Set(),
+      }),
+    );
+    if (changes.rows.length)
+      applyScopeReplay(state, {
+        scope: disk.scope,
+        next: state.scopeMachine[disk.scope] ?? initialScope,
+        disk,
+        changes,
+      });
+  }
 }
 
 export function applyReplicatedScopeState(

@@ -78,6 +78,8 @@ export function promoteScopeReplica(opts: {
       async () => outbox,
     );
     if (!current()) return;
+    await state._reconcileOutbox?.(loadOutboxStrict);
+    if (!current()) return;
     if (protectionReady === false)
       throw new Error("Scope outbox protection unavailable");
     state.adoptScopeReplica(disk);

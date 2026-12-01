@@ -48,9 +48,11 @@ export function composeScopeRows(input: CompositionInput): Composition {
   const direct = new Map<string, ScopeRowChange>();
   const read = new Map<string, ScopeRowChange>();
   for (const [key, value] of seen ?? []) {
-    const target = freshness.newer(key, value.requestStartSeq, attempt)
-      ? read
-      : direct;
+    const target =
+      value.change.row?.partial ||
+      freshness.newer(key, value.requestStartSeq, attempt)
+        ? read
+        : direct;
     target.set(key, value.change);
   }
   if (seen) {

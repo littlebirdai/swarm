@@ -1984,7 +1984,7 @@ export function mutativeMiddleware(
         if (protectOutboxRows && !durableLoadFailed) {
           for (const id of activeOutboxRowsById.keys()) {
             if (!still.has(id) && !inFlightOutboxIds.has(id) && !liveSends.has(id)) {
-              activeOutboxRowsById.delete(id);
+              untrackOutboxEntry(id);
             }
           }
         }
@@ -2704,6 +2704,27 @@ export function mutativeMiddleware(
     };
 
     wrapped._isOutboxProtectionReady = () => !protectOutboxRows || outboxSeedSettled;
+    wrapped._reconcileOutbox = async (load: OutboxLoadFn) => {
+      if (!protectOutboxRows) return true;
+      const epoch = outboxSeedEpoch;
+      const prior = new Map(activeOutboxRowsById);
+      const loaded = await load();
+      if (epoch !== outboxSeedEpoch) return false;
+      const durable = new Set(loaded.map(({ id }) => id));
+      for (const entry of loaded) {
+        if (retiredOutboxIds.has(entry.id) || retiredSinceDrainLoad.has(entry.id)) continue;
+        trackOutboxRows(entry.id, extractOutboxRowKeys(entry));
+      }
+      for (const [id, keys] of prior) {
+        if (
+          !durable.has(id) &&
+          activeOutboxRowsById.get(id) === keys &&
+          !inFlightOutboxIds.has(id) &&
+          !liveSends.has(id)
+        ) untrackOutboxEntry(id);
+      }
+      return true;
+    };
     wrapped._seedOutboxProtection = seedOutboxProtection;
     wrapped._setProtectionReady = (onReady: (() => void) | null) => {
       onProtectionReady = onReady;

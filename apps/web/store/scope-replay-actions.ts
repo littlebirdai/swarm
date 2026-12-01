@@ -10,12 +10,14 @@ import {
 import {
   applyProbeAnswer,
   closeRemoved,
+  markRemoved,
   removedRowsWindowId,
   type RemovedRow,
 } from "./removed-rows";
 import type { ScopeCursor } from "./scope-commit";
 import {
   applyReplicatedScopeRemoval,
+  releaseFollowerScopeRows,
   applyReplicatedScopeState,
   applyScopeReplay,
   applyScopeCursors,
@@ -33,6 +35,13 @@ export function createScopeReplayActions(
     key: string,
     rows: unknown[],
     opts?: SyncOpts,
+    useDraftPending?: boolean,
+  ) => void,
+  retireAck: (
+    draft: InboxStoreState,
+    scope: string,
+    position: number,
+    restore: boolean,
   ) => void,
 ) {
   return {
@@ -46,6 +55,23 @@ export function createScopeReplayActions(
     ) {
       if (get().removedRows[entry._id] !== entry) return;
       applyProbeAnswer(this.removedRows, this.removedRows[entry._id], answer);
+    }),
+    beginOpenScopeProbe: sync(function (
+      this: InboxStoreState,
+      collection: string,
+      id: string,
+    ) {
+      const key = `${collection}:${id}`;
+      const scope = `user:${this.currentUser?._id ?? ""}`;
+      const entry = markRemoved(
+        this.removedRows,
+        removedRowsWindowId(),
+        key,
+        { _id: id },
+        scope,
+        Date.now(),
+      );
+      entry.bootProbe = true;
     }),
     closeRemovedScopeRow: sync(function (this: InboxStoreState, key: string) {
       closeRemoved(this.removedRows, removedRowsWindowId(), key);
@@ -76,6 +102,13 @@ export function createScopeReplayActions(
       if (update.reason === "revoked")
         forgetUndoRows(new Set(update.ids?.map((id) => `${update.key}:${id}`)));
     }),
+    releaseFollowerScopeRows: sync(function (
+      this: InboxStoreState,
+      keys: readonly string[],
+    ) {
+      if (this.syncRole === "follower")
+        releaseFollowerScopeRows(this, keys, get() as any);
+    }),
     applyReplicatedScopeMachine: sync(function (
       this: InboxStoreState,
       machine: Record<string, ScopeEntry>,
@@ -86,8 +119,10 @@ export function createScopeReplayActions(
       this: InboxStoreState,
       write: ScopeReplicaWrite,
     ) {
+      const position = write.disk.cursor?.position;
+      if (position !== undefined) retireAck(this, write.scope, position, false);
       applyScopeReplay(this, write, (key, rows) =>
-        applyRows.call(this, key, rows, { isDelta: true }),
+        applyRows.call(this, key, rows, { isDelta: true }, true),
       );
     }),
     applyScopeReplay(write: ScopeReplicaWrite) {

@@ -9,7 +9,7 @@ import { scopeCollections, type HeldScopeRows } from "../../scope-replay-rows";
 import type { CacheStorage, ScopeStorage } from "../storage";
 import type { JournalBridge } from "./journal-bridge";
 import type { EpochRequests } from "./epoch-requests";
-import { sameEpoch } from "./protocol";
+import { sameEpoch, type CacheEpoch } from "./protocol";
 import { WorkerRpcError, type WorkerConnection } from "./worker-connection";
 
 type ScopeWorkerPorts = {
@@ -26,6 +26,7 @@ type ScopeWorkerPorts = {
   flush(): Promise<void>;
   rotations: Set<() => void>;
   reserve(run: Promise<unknown>): () => void;
+  onWriteFailure(epoch: CacheEpoch, error: unknown): void;
 };
 
 export function workerScopeStorage(opts: ScopeWorkerPorts): {
@@ -49,6 +50,19 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
       throw new ScopeCommitFailure("storage");
     return { epoch, principal: epoch.principal };
   }
+  async function writableEpoch(fence: () => boolean) {
+    const target = await scopedEpoch(fence);
+    if (!connection.holdsLock())
+      await requests.send(target.epoch, target.principal, "ping", {});
+    ensureScopeFence(
+      () =>
+        fence() &&
+        connection.holdsLock() &&
+        sameEpoch(connection.activeEpoch(), target.epoch),
+    );
+    return target;
+  }
+
   async function scopeRecords(fence: () => boolean) {
     const { epoch, principal } = await scopedEpoch(fence);
     const records = await requests.send(
@@ -77,14 +91,14 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
     rowKeys: Parameters<ScopeStorage["commit"]>[2],
     memoryProtected: Parameters<ScopeStorage["commit"]>[3],
   ): Promise<ScopeCommitResult | undefined> {
-    if (!connection.holdsLock() || !fence() || !result.removed?.length) return;
+    if (!fence() || !result.removed?.length) return;
     let durable;
     try {
       durable = await strictOutbox();
     } catch {
       return;
     }
-    if (!fence() || !connection.holdsLock()) return;
+    if (!fence()) return;
     const protectedRows = new Set(memoryProtected());
     for (const entry of durable)
       for (const key of rowKeys(entry)) protectedRows.add(key);
@@ -104,8 +118,7 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
         reason: input.mode === "evicted" ? "evicted" : "pruned",
       };
     try {
-      const { epoch, principal } = await scopedEpoch(fence);
-      if (!connection.holdsLock()) return;
+      const { epoch, principal } = await writableEpoch(fence);
       const run = requests.send(epoch, principal, "writeScopeCommit", {
         commit: { scope: input.scope, mode: "metadata", rows, deferrals },
         protectedRows: [],
@@ -113,13 +126,15 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
       const release = opts.reserve(run);
       try {
         await run;
+      } catch (error) {
+        opts.onWriteFailure(epoch, error);
       } finally {
         release();
       }
     } catch {
       if (!fence()) return;
     }
-    if (fence() && connection.holdsLock()) return { rows, deferrals };
+    if (fence()) return { rows, deferrals };
   }
 
   return {
@@ -151,8 +166,7 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
       },
       async commit(input, fence, rowKeys, memoryProtected, canWriteBack) {
         const durable = await strictOutbox();
-        const { epoch, principal } = await scopedEpoch(fence);
-        if (!connection.holdsLock()) throw new ScopeCommitFailure("fence");
+        const { epoch, principal } = await writableEpoch(fence);
         const current = () =>
           fence() &&
           connection.holdsLock() &&
@@ -190,6 +204,7 @@ export function workerScopeStorage(opts: ScopeWorkerPorts): {
             error.code === "scope-delta-refused"
           )
             throw new ScopeCommitFailure("delta_refused");
+          opts.onWriteFailure(epoch, error);
           throw error;
         } finally {
           release();
