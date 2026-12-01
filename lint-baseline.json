@@ -27350,12 +27350,6 @@
   "apps/web/store/__tests__/closedShelfPlacement.test.ts": {
     "swarm/no-comments": 3
   },
-  "apps/web/store/__tests__/conversationCacheDraftWrites.test.ts": {
-    "swarm/no-comments": 6
-  },
-  "apps/web/store/__tests__/conversationUserMessagesCache.test.ts": {
-    "swarm/no-comments": 7
-  },
   "apps/web/store/__tests__/createTeamLocalFirst.test.ts": {
     "swarm/no-comments": 8
   },
@@ -27419,9 +27413,6 @@
   "apps/web/store/__tests__/externalEventCacheRetention.test.ts": {
     "swarm/no-comments": 27
   },
-  "apps/web/store/__tests__/fixtures/cacheOwnership.ts": {
-    "swarm/no-comments": 57
-  },
   "apps/web/store/__tests__/fixtures/fakeAuthToken.ts": {
     "swarm/no-comments": 4
   },
@@ -27469,9 +27460,6 @@
   },
   "apps/web/store/__tests__/idbCollectionDiff.test.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/web/store/__tests__/idbIncrementalPersist.test.ts": {
-    "swarm/no-comments": 25
   },
   "apps/web/store/__tests__/inbox-hydration.test.ts": {
     "swarm/no-comments": 7
@@ -27633,9 +27621,6 @@
   "apps/web/store/__tests__/permissionRuleStub.test.ts": {
     "swarm/no-comments": 2
   },
-  "apps/web/store/__tests__/persistedMessageTail.test.ts": {
-    "swarm/no-comments": 6
-  },
   "apps/web/store/__tests__/placeTestHarness.ts": {
     "swarm/no-comments": 30
   },
@@ -27686,9 +27671,6 @@
   },
   "apps/web/store/__tests__/restState.test.ts": {
     "swarm/no-comments": 53
-  },
-  "apps/web/store/__tests__/retiredMetaKeys.test.ts": {
-    "swarm/no-comments": 2
   },
   "apps/web/store/__tests__/reviewCommentsPersist.test.ts": {
     "swarm/no-comments": 6
@@ -27887,9 +27869,6 @@
   },
   "apps/web/store/__tests__/subagentNesting.test.ts": {
     "swarm/no-comments": 5
-  },
-  "apps/web/store/__tests__/sync-replication-boot-writes.test.ts": {
-    "swarm/no-comments": 12
   },
   "apps/web/store/__tests__/sync-replication-principal.test.ts": {
     "swarm/no-comments": 17
@@ -28162,7 +28141,7 @@
     "swarm/no-comments": 7
   },
   "apps/web/store/inbox-hydration.ts": {
-    "swarm/no-comments": 140
+    "swarm/no-comments": 133
   },
   "apps/web/store/inbox-overlay-facts.ts": {
     "swarm/no-comments": 18
@@ -28271,7 +28250,7 @@
     "swarm/no-comments": 1
   },
   "apps/web/store/principalBoundary.ts": {
-    "swarm/no-comments": 19
+    "swarm/no-comments": 5
   },
   "apps/web/store/projectUpdatesSlice.ts": {
     "swarm/no-comments": 10
