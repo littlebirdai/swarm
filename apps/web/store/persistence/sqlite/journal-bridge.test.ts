@@ -52,9 +52,20 @@ afterEach(() => {
   authPrincipal.check();
 });
 
+async function setOwner(
+  bridge: ReturnType<typeof createIdbJournalBridge>,
+  principal: string,
+) {
+  await bridge.owner.update(new AbortController().signal, (record) => ({
+    record: { principal, accountEpoch: (record?.accountEpoch ?? 0) + 1 },
+    removeOtherAccounts: true,
+  }));
+}
+
 describe("createIdbJournalBridge", () => {
-  test("stamps cacheOwner and preserves outbox and pendingEntries across journal loads", async () => {
+  test("preserves the durable owner, outbox and pendingEntries across journal loads", async () => {
     const bridge = createIdbJournalBridge();
+    await setOwner(bridge, "userA");
     const sid = "a".repeat(32);
 
     await bridge.writePendingEntries(
@@ -87,6 +98,7 @@ describe("createIdbJournalBridge", () => {
 
   test("refuses and purges account A pendingEntries when account B boots without context.currentUser", async () => {
     const bridge = createIdbJournalBridge();
+    await setOwner(bridge, "userA");
     const sid = "b".repeat(32);
 
     await bridge.writePendingEntries(
@@ -105,14 +117,19 @@ describe("createIdbJournalBridge", () => {
     installSignedInPrincipal("userB");
     authPrincipal.check();
 
-    const loaded = await bridge.loadJournalKeys(["pending"], {}, "userB");
-    expect(loaded).toEqual({});
+    expect(await bridge.loadJournalKeys(["pending"], {}, "userB")).toEqual({});
+    expect(await db.pendingEntries.count()).toBe(1);
+    await setOwner(bridge, "userB");
     expect(await db.pendingEntries.count()).toBe(0);
-    expect((await db.meta.get("cacheOwner"))?.value?.principal).toBe("userB");
+    expect((await db.meta.get("cacheOwner"))?.value).toEqual({
+      principal: "userB",
+      accountEpoch: 2,
+    });
   });
 
   test("expires old exclude tombstones when loading journal keys", async () => {
     const bridge = createIdbJournalBridge();
+    await setOwner(bridge, "userA");
     const staleSid = "c".repeat(32);
     const freshSid = "d".repeat(32);
     const pending = {
