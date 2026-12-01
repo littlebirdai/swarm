@@ -19,11 +19,14 @@ test("the product imports the SQLite cache engine only through the storage bindi
   const files = Bun.spawnSync(
     [
       "git",
-      "ls-files",
-      "--cached",
-      "--others",
+      "grep",
+      "--untracked",
       "--exclude-standard",
       "-z",
+      "-li",
+      "-e",
+      "sqlite",
+      "--",
       "apps",
       "packages",
     ],
@@ -45,7 +48,6 @@ test("the product imports the SQLite cache engine only through the storage bindi
     const file = Bun.file(path);
     if (!(await file.exists())) continue;
     const source = await file.text();
-    if (!/sqlite/i.test(source)) continue;
     for (const { fileName } of preProcessFile(source, true, true)
       .importedFiles) {
       const target = (
