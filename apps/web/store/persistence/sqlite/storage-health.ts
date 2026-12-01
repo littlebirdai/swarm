@@ -15,11 +15,7 @@ type Health = {
 export function createStorageHealth(publish: (health: Health) => void) {
   let cacheError: Health["cacheError"] = null;
   let journalError: Health["journalError"] = null;
-  let retryError: JournalError | null = null;
-  let stalled = false;
-  let blocked = false;
-  const updateJournal = () => {
-    const next = blocked ? "blocked" : stalled ? "stalled" : retryError;
+  const updateJournal = (next: JournalError | null) => {
     if (next === journalError) return;
     journalError = next;
     publish({ cacheError, journalError });
@@ -37,21 +33,23 @@ export function createStorageHealth(publish: (health: Health) => void) {
       if (cacheError !== current) publish({ cacheError, journalError });
     },
     journal(error: unknown | null) {
-      retryError =
-        error == null
-          ? null
-          : /QuotaExceededError|quota/i.test(String(error))
+      if (error == null) {
+        if (journalError !== "blocked") updateJournal(null);
+      } else {
+        updateJournal(
+          /QuotaExceededError|quota/i.test(String(error))
             ? "journalQuota"
-            : "idbUnavailable";
-      updateJournal();
+            : "idbUnavailable",
+        );
+      }
     },
     stall(value: boolean) {
-      stalled = value;
-      updateJournal();
+      if (value && journalError === null) updateJournal("stalled");
+      if (!value && journalError === "stalled") updateJournal(null);
     },
     block(value: boolean) {
-      blocked = value;
-      updateJournal();
+      if (value && journalError === null) updateJournal("blocked");
+      if (!value && journalError === "blocked") updateJournal(null);
     },
   };
 }

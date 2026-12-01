@@ -57,6 +57,7 @@ export async function prepareProtectedReset(
     journal.loadJournalKeys(["pending"], {}, principal),
   ]);
   locks(Object.keys(pending.pending ?? {}));
+  locks([...(journal.retryProtectedKeys?.(principal) ?? [])]);
   for (const entry of outbox) {
     if (entry.accountId !== principal) continue;
     locks(entry.pendingKeys ?? []);

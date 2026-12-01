@@ -4,6 +4,7 @@ import { createJournalRetry } from "./journal-retry";
 import { storableActionArgs } from "../../../lib/tab-safe-path";
 import { COMPOSER_RETRY_PREFIX } from "../schema";
 import type { Patch } from "mutative";
+import type { PendingEntry } from "@platform/engine";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
 import { expireExcludeTombstones } from "../../cacheRetention";
@@ -27,13 +28,17 @@ export type JournalBridge = Pick<
 > & {
   owner: CacheOwnerJournal;
   retryWrites?(): Promise<void>;
+  retryProtectedKeys?(principal: string): readonly string[];
   sweepPendingInput?(): void;
   loadJournalKeys(
     keys: readonly string[] | undefined,
     context: Record<string, unknown>,
     principal: string | null,
   ): Promise<Record<string, any>>;
-  writePendingEntries(patches: readonly Patch[], pending: any): Promise<void>;
+  writePendingEntries(
+    patches: readonly Patch[],
+    pending?: Readonly<Record<string, PendingEntry>>,
+  ): Promise<void>;
 };
 
 export function createIdbJournalBridge(
@@ -48,17 +53,22 @@ export function createIdbJournalBridge(
   const retry = createJournalRetry(authPrincipal, onHealth, () =>
     onHealth(null),
   );
-  const checkOwner = async (principal: string, authEpoch: number) => {
-    const owner = await db.meta.get("cacheOwner");
+  const checkAuth = (principal: string, authEpoch: number) => {
     if (
-      owner?.value?.principal !== principal ||
       authPrincipal.current() !== principal ||
       authPrincipal.epoch() !== authEpoch
     )
       throw new Error("Journal owner changed");
   };
+  const checkOwner = async (principal: string, authEpoch: number) => {
+    const owner = await db.meta.get("cacheOwner");
+    if (owner?.value?.principal !== principal)
+      throw new Error("Journal owner changed");
+    checkAuth(principal, authEpoch);
+  };
   return {
     retryWrites: retry.retry,
+    retryProtectedKeys: retry.protectedKeys,
     saveComposerRetry(accountId, key, value) {
       const authEpoch = authPrincipal.epoch();
       return retry.enqueue({
@@ -136,6 +146,17 @@ export function createIdbJournalBridge(
           accountId,
           authEpoch,
           key: entry.id,
+          protectedKeys: [
+            ...(entry.pendingKeys ?? []),
+            ...(entry.locks ?? [])
+              .filter((lock) => lock.membership !== "exclude")
+              .map((lock) => `${lock.storeKey}:${lock.recordId}`),
+            ...(Array.isArray(entry.patches) ? entry.patches : [])
+              .filter(
+                (patch) => patch?.op !== "remove" && patch?.path?.length > 1,
+              )
+              .map((patch) => `${patch.path[0]}:${patch.path[1]}`),
+          ],
           write: () =>
             db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
               await checkOwner(accountId, authEpoch);
@@ -153,8 +174,9 @@ export function createIdbJournalBridge(
         authEpoch,
         write: () =>
           db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
-            const row = await db.dispatchOutbox.get(id);
             await checkOwner(accountId, authEpoch);
+            const row = await db.dispatchOutbox.get(id);
+            checkAuth(accountId, authEpoch);
             if (row?.accountId === accountId)
               await db.dispatchOutbox.delete(id);
           }),
@@ -264,29 +286,63 @@ export function createIdbJournalBridge(
       const paths = patches.filter(({ path }) => path[0] === "pending");
       if (!paths.length) return;
       const authEpoch = authPrincipal.epoch();
-      const write = () =>
-        db.transaction("rw", db.meta, db.pendingEntries, async () => {
-          const replace = paths.some(({ path }) => path.length === 1);
-          const ids = replace
-            ? new Set([
-                ...(await db.pendingEntries.toArray())
-                  .filter((row) => row.accountId === principal)
-                  .map((row) => row.key),
-                ...Object.keys(pending ?? {}),
-              ])
-            : new Set(paths.map(({ path }) => String(path[1])));
-          await checkOwner(principal, authEpoch);
-          const puts = [];
-          const deletes = [];
-          for (const key of ids) {
-            if (Object.hasOwn(pending ?? {}, key))
-              puts.push({ key, accountId: principal, value: pending[key] });
-            else deletes.push(key);
-          }
-          if (puts.length) await db.pendingEntries.bulkPut(puts);
-          if (deletes.length) await db.pendingEntries.bulkDelete(deletes);
+      if (paths.some(({ path }) => path.length === 1)) {
+        const puts = Object.entries(pending ?? {}).map(([key, value]) => ({
+          key,
+          accountId: principal,
+          value,
+        }));
+        await retry.enqueue({
+          accountId: principal,
+          authEpoch,
+          replacesPending: true,
+          protectedKeys: puts.map(({ key }) => key),
+          write: () =>
+            db.transaction("rw", db.meta, db.pendingEntries, async () => {
+              await checkOwner(principal, authEpoch);
+              const previous = await db.pendingEntries.toArray();
+              checkAuth(principal, authEpoch);
+              const deletes = previous
+                .filter(
+                  (row) =>
+                    row.accountId === principal &&
+                    !Object.hasOwn(pending ?? {}, row.key),
+                )
+                .map(({ key }) => key);
+              if (deletes.length) await db.pendingEntries.bulkDelete(deletes);
+              if (puts.length) await db.pendingEntries.bulkPut(puts);
+            }),
         });
-      await retry.enqueue({ accountId: principal, authEpoch, write });
+        return;
+      }
+      const keys = new Set(paths.map(({ path }) => String(path[1])));
+      await Promise.all(
+        [...keys].map((key) => {
+          const value = pending?.[key];
+          const keep = value !== undefined;
+          return retry.enqueue({
+            accountId: principal,
+            authEpoch,
+            pending: { key, keep },
+            write: () =>
+              db.transaction("rw", db.meta, db.pendingEntries, async () => {
+                await checkOwner(principal, authEpoch);
+                if (keep) {
+                  await db.pendingEntries.put({
+                    key,
+                    accountId: principal,
+                    value,
+                  });
+                  return;
+                }
+                const previous = await db.pendingEntries.get(key);
+                checkAuth(principal, authEpoch);
+                if (previous?.accountId === principal)
+                  await db.pendingEntries.delete(key);
+              }),
+          });
+        }),
+      );
     },
   };
 }

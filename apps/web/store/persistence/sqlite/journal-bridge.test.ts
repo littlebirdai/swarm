@@ -9,6 +9,7 @@ import {
   beforeEach,
   describe,
   expect,
+  spyOn,
   test,
 } from "bun:test";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
@@ -177,4 +178,37 @@ test("pending writes wait for the same owner's durable stamp and drop on account
   authPrincipal.check();
   await bridge.retryWrites?.();
   expect(await db.pendingEntries.count()).toBe(0);
+});
+
+test("the retry queue saves only the last value of a pending key and protects queued rows", async () => {
+  const bridge = createIdbJournalBridge();
+  const key = "sessions:draft";
+  const changes = [{ op: "replace" as const, path: ["pending", key] }];
+  const first = { type: "include" as const };
+  const latest = { type: "exclude" as const, expiresAt: Date.now() + 60_000 };
+  const writes = spyOn(db.pendingEntries, "put");
+  try {
+    await bridge.writePendingEntries(changes, { [key]: first });
+    await bridge.enqueueDispatch({
+      id: "outbox-retry",
+      action: "patchConversation",
+      args: ["conversation"],
+      ts: 1,
+      pendingKeys: ["conversations:another-draft"],
+    });
+    await bridge.writePendingEntries(changes, { [key]: latest });
+    expect(bridge.retryProtectedKeys?.("userB")).toEqual([]);
+    expect(bridge.retryProtectedKeys?.("userA")).toEqual([
+      "conversations:another-draft",
+      key,
+    ]);
+    await setOwner(bridge, "userA");
+    await bridge.retryWrites?.();
+    expect(writes.mock.calls).toEqual([
+      [{ key, accountId: "userA", value: latest }],
+    ]);
+    expect(await bridge.loadOutbox()).toHaveLength(1);
+  } finally {
+    writes.mockRestore();
+  }
 });

@@ -33,6 +33,69 @@ function tempDir(prefix: string): string {
 }
 
 describe("SQLite worker client flush ordering and post-purge writes", () => {
+  test("a second flush waits behind the first SQLite request", async () => {
+    const dir = tempDir("sqlite-serial-flush-");
+    const channelTransport = createFakeChannelTransport();
+    const disk = createDiskWorkerSpawner(dir, channelTransport);
+    let release: (() => void) | undefined;
+    let requests = 0;
+    const spawnWorker: WorkerSpawner = (epoch, onMessage, onError) => {
+      const worker = disk.spawner(epoch, onMessage, onError);
+      return {
+        postMessage(message: unknown) {
+          const req = message as { type?: string; op?: string };
+          if (req.type === "request" && req.op === "flushBatch") {
+            requests++;
+            if (requests === 1) {
+              release = () => worker.postMessage(message);
+              return;
+            }
+          }
+          worker.postMessage(message);
+        },
+        terminate: () => worker.terminate(),
+      };
+    };
+    const client = createSqliteWorkerClient({
+      auth: createTestAuth("userA"),
+      schemaVersion: 116,
+      epochStore: createFakeEpochStore(),
+      locks: createFakeLockAdapter(),
+      channelTransport,
+      spawnWorker,
+      journal: createFakeJournal(),
+      directories: diskEpochDirectories(dir),
+      opfsSupported: () => true,
+    });
+    try {
+      await client.loadCache(["sessions"]);
+      const now = Date.now();
+      const first = { _id: "first", updated_at: now };
+      const second = { _id: "second", updated_at: now };
+      client.writePatches([patch("sessions", first._id)], {
+        sessions: { first },
+      });
+      const firstFlush = client.flushPersistence();
+      await waitUntil(() => release !== undefined, 1000, "first SQLite flush");
+      client.writePatches([patch("sessions", second._id)], {
+        sessions: { second },
+      });
+      const secondFlush = client.flushPersistence();
+      await client.loadCache(["sessions"]);
+      expect(requests).toBe(1);
+      release!();
+      release = undefined;
+      await Promise.all([firstFlush, secondFlush]);
+      expect((await client.loadCache(["sessions"]))?.sessions).toEqual({
+        first,
+        second,
+      });
+    } finally {
+      release?.();
+      await client.close();
+    }
+  });
+
   test("keeps the first write buffered after purgeLocalCache when the next epoch attaches", async () => {
     const dir = tempDir("sqlite-post-purge-write-");
     const channelTransport = createFakeChannelTransport();
