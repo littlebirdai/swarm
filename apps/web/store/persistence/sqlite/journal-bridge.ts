@@ -5,7 +5,7 @@ import { pendingRowKey } from "./protected-rows";
 import { storableActionArgs } from "../../../lib/tab-safe-path";
 import { COMPOSER_RETRY_PREFIX } from "../schema";
 import type { Patch } from "mutative";
-import type { PendingEntry } from "@platform/engine";
+import { sameShape, type PendingEntry } from "@platform/engine";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
 import { expireExcludeTombstones } from "../../cacheRetention";
@@ -358,17 +358,21 @@ export function createIdbJournalBridge(
           write: () =>
             db.transaction("rw", db.meta, db.pendingEntries, async () => {
               await checkOwner(principal, authEpoch);
-              const previous = await db.pendingEntries.toArray();
+              const previous = (await db.pendingEntries.toArray()).filter(
+                (row) => row.accountId === principal,
+              );
               checkAuth(principal, authEpoch);
+              const values = new Map(
+                previous.map(({ key, value }) => [key, value]),
+              );
+              const changed = puts.filter(
+                ({ key, value }) => !sameShape(values.get(key), value),
+              );
               const deletes = previous
-                .filter(
-                  (row) =>
-                    row.accountId === principal &&
-                    !Object.hasOwn(pending ?? {}, row.key),
-                )
+                .filter(({ key }) => !Object.hasOwn(pending ?? {}, key))
                 .map(({ key }) => key);
               if (deletes.length) await db.pendingEntries.bulkDelete(deletes);
-              if (puts.length) await db.pendingEntries.bulkPut(puts);
+              if (changed.length) await db.pendingEntries.bulkPut(changed);
             }),
         });
         return;

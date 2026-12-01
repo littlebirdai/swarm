@@ -199,6 +199,40 @@ describe("createIdbJournalBridge", () => {
   });
 });
 
+test("a pending replacement writes only changed rows for the active account", async () => {
+  const bridge = createIdbJournalBridge();
+  await setOwner(bridge, "userA");
+  const include = { type: "include" as const };
+  const changed = { type: "field" as const, value: "Renamed", ts: 100 };
+  await db.pendingEntries.bulkPut([
+    { key: "sessions:kept", accountId: "userA", value: include },
+    { key: "sessions:edited", accountId: "userA", value: include },
+    { key: "sessions:removed", accountId: "userA", value: include },
+    { key: "sessions:foreign", accountId: "userB", value: include },
+    { key: "sessions:now-owned", accountId: "userB", value: include },
+  ]);
+  const writes = spyOn(db.pendingEntries, "bulkPut");
+  try {
+    await bridge.writePendingEntries([{ op: "replace", path: ["pending"] }], {
+      "sessions:kept": { ...include },
+      "sessions:edited": changed,
+      "sessions:now-owned": { ...include },
+    });
+    expect(writes.mock.calls.map(([rows]) => rows)).toEqual([
+      [
+        { key: "sessions:edited", accountId: "userA", value: changed },
+        { key: "sessions:now-owned", accountId: "userA", value: include },
+      ],
+    ]);
+    expect(await db.pendingEntries.get("sessions:removed")).toBeUndefined();
+    expect(await db.pendingEntries.get("sessions:foreign")).toMatchObject({
+      accountId: "userB",
+    });
+  } finally {
+    writes.mockRestore();
+  }
+});
+
 test("pending writes wait for the same owner's durable stamp and drop on account change", async () => {
   const health: unknown[] = [];
   const bridge = createIdbJournalBridge((error) => health.push(error));
