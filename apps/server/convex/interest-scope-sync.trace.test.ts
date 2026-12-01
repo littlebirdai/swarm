@@ -4,7 +4,11 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { recomputeWorkspaceForConversation } from "./lib/access";
 import { projectAction } from "./syncLog";
-import { asUser, serverTest } from "../test-helpers/database.testkit";
+import {
+  asUser,
+  requireFixture,
+  serverTest,
+} from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
 
 const PREVIOUS_FLAG = process.env.SWARM_INTEREST_SCOPES;
@@ -660,8 +664,12 @@ describe("interest-scope sync observed traces", () => {
       dry_run: false,
     });
     const after = await stamps(f.tasks[0]);
-    expect(after.last_comment_at).not.toBe(before.last_comment_at);
-    expect(after.updated_at).toBe(after.last_comment_at);
+    const lastCommentAt = requireFixture(
+      after.last_comment_at,
+      "a comment timestamp",
+    );
+    expect(lastCommentAt).not.toBe(before.last_comment_at);
+    expect(after.updated_at).toBe(lastCommentAt);
     expect(
       (await pendingSlots(f, scope)).map((s) => [s.entity_id, s.op]),
     ).toEqual([[String(f.tasks[0]), "upsert"]]);

@@ -1,3 +1,5 @@
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../convex/_generated/api";
 import { presentToken } from "@platform/auth/tokenFormat";
 import type { PermissionRuleRequest } from "@codecast/policy/permissionRules";
 import { hashToken } from "../convex/apiTokens";
@@ -160,4 +162,13 @@ export async function seedPolicyDecisions(
       tool_name: "Bash",
       arguments_preview: "",
     });
+}
+
+export function approvalCardId(
+  result: FunctionReturnType<typeof api.approvalDecisions.decide>,
+): Id<"pending_permissions"> {
+  if (result.outcome !== "ask" || result.card_id === undefined) {
+    throw new Error(`Expected an approval card: ${JSON.stringify(result)}`);
+  }
+  return result.card_id;
 }

@@ -1,3 +1,4 @@
+import { approvalCardId } from "../test-helpers/approval-policy.testkit";
 import {
   fixtureExecutionWork,
   registerFixtureBoot,
@@ -330,10 +331,10 @@ test.each([...paths])(
       fenced_prompt_id: "permission",
       fenced_prompt_turn_id: "turn",
     });
-    if (!result.card_id) throw Error("Expected an approval card");
+    const cardId = approvalCardId(result);
     expect(
       await f.viewer.mutation(api.approvalDecisions.answer, {
-        card_id: result.card_id,
+        card_id: cardId,
         remember: false,
         answer: { type: "allow" },
       }),

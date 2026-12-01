@@ -1,4 +1,7 @@
-import { setupPolicyFixture } from "../test-helpers/approval-policy.testkit";
+import {
+  approvalCardId,
+  setupPolicyFixture,
+} from "../test-helpers/approval-policy.testkit";
 import { shellRequest } from "@codecast/policy/permissionRules";
 import {
   STEER_BATON_CAPABILITY,
@@ -80,7 +83,7 @@ test("G5 joins a request to its existing card", async () => {
   expect(repeated).toMatchObject({
     outcome: "ask",
     reason: "duplicate",
-    card_id: first.card_id,
+    card_id: approvalCardId(first),
   });
   expect(await f.cards()).toHaveLength(1);
 });
@@ -283,30 +286,29 @@ test("A12 and A14 keep the approved rule and settle only siblings it allows", as
       },
     ],
   });
+  const primaryId = approvalCardId(primary);
+  const coveredId = approvalCardId(covered);
+  const otherId = approvalCardId(other);
   expect(
     await f.browser.query(api.permissions.getPendingPermissions, {
       conversation_id: f.conversation,
     }),
   ).toContainEqual(
     expect.objectContaining({
-      _id: primary.card_id,
+      _id: primaryId,
       remember_allow: [{ permission: "bash", pattern: "git status" }],
     }),
   );
   expect(
     await f.browser.mutation(api.approvalDecisions.answer, {
-      card_id: primary.card_id!,
+      card_id: primaryId,
       answer: { type: "allow" },
       remember: true,
     }),
   ).toMatchObject({ status: "accepted" });
   const cards = await f.cards();
-  expect(cards.find(({ _id }) => _id === covered.card_id)?.status).toBe(
-    "approved",
-  );
-  expect(cards.find(({ _id }) => _id === other.card_id)?.status).toBe(
-    "pending",
-  );
+  expect(cards.find(({ _id }) => _id === coveredId)?.status).toBe("approved");
+  expect(cards.find(({ _id }) => _id === otherId)?.status).toBe("pending");
   const state = await f.t.run(async ({ db }) => ({
     user: await db.get(f.owner),
     rules: await db.query("permission_rules").collect(),
@@ -453,7 +455,7 @@ test("A13 remembers a rejection with raw patterns when always is empty", async (
   });
   expect(
     await f.browser.mutation(api.approvalDecisions.answer, {
-      card_id: card.card_id!,
+      card_id: approvalCardId(card),
       answer: { type: "deny" },
       remember: true,
     }),
@@ -525,7 +527,7 @@ test.each(["co-owner", "machine owner"] as const)(
     });
     expect(
       await asUser(f.t, viewer).mutation(api.approvalDecisions.answer, {
-        card_id: decision.card_id!,
+        card_id: approvalCardId(decision),
         answer: { type: "allow" },
         remember: false,
       }),
@@ -547,7 +549,7 @@ test("A4 a matching device ID grants no access to a private approval card", asyn
   });
   expect(
     await asUser(f.t, stranger).mutation(api.approvalDecisions.answer, {
-      card_id: card.card_id!,
+      card_id: approvalCardId(card),
       answer: { type: "allow" },
       remember: false,
     }),
@@ -620,7 +622,7 @@ test("A1 the owner can answer a fenced routine question after retaking the baton
   expect(card.outcome).toBe("ask");
   const answer = (viewer: Id<"users">) =>
     asUser(f.t, viewer).mutation(api.approvalDecisions.answer, {
-      card_id: card.card_id!,
+      card_id: approvalCardId(card),
       answer: { type: "option", option_id: "blue" },
       remember: false,
     });
@@ -649,7 +651,7 @@ test("T5 prunes settled cards after 24 hours and keeps pending cards", async () 
     fenced_prompt_id: "other-item",
   });
   await f.browser.mutation(api.approvalDecisions.answer, {
-    card_id: settled.card_id!,
+    card_id: approvalCardId(settled),
     answer: { type: "allow" },
     remember: false,
   });
@@ -660,7 +662,7 @@ test("T5 prunes settled cards after 24 hours and keeps pending cards", async () 
   setSystemTime(new Date(start + 86_400_001));
   await prune();
   expect(await f.cards()).toMatchObject([
-    { _id: pending.card_id, status: "pending" },
+    { _id: approvalCardId(pending), status: "pending" },
   ]);
 });
 
@@ -692,6 +694,7 @@ test.each(["plan", "default"] as const)(
       rows.some(
         (row) =>
           row.command === "set_permission_mode" &&
+          row.args !== undefined &&
           JSON.parse(row.args).target === target,
       ),
     ).toBe(true);

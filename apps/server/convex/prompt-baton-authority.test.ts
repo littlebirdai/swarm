@@ -1,3 +1,4 @@
+import { approvalCardId } from "../test-helpers/approval-policy.testkit";
 import { expect, setSystemTime, test } from "bun:test";
 import {
   STEER_BATON_CAPABILITY,
@@ -130,8 +131,7 @@ async function setup() {
       fenced_prompt_id: routine ? "routine" : "escalation",
       fenced_prompt_turn_id: base.turn,
     });
-    if (!result.card_id) throw new Error("Expected an approval card");
-    return result.card_id;
+    return approvalCardId(result);
   };
   const question = await card(true);
   const permission = await card(false);

@@ -9,7 +9,10 @@ import {
 } from "bun:test";
 import { shellRequest } from "@codecast/policy/permissionRules";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
-import { setupPolicyFixture } from "../test-helpers/approval-policy.testkit";
+import {
+  approvalCardId,
+  setupPolicyFixture,
+} from "../test-helpers/approval-policy.testkit";
 import { installEdgePromptTestClock } from "../test-helpers/edge-prompt.testkit";
 
 setDefaultTimeout(60_000);
@@ -407,7 +410,7 @@ test("S3 joining and leaving a team each bump the member's policy version", asyn
 test("S4 moving a conversation restamps open cards and live runs before recheck", async () => {
   const { decide, ids, t } = await setupPolicyFixture();
   const opened = await decide(ids.teamConv, shellRequest("git status"));
-  expect(opened.outcome).toBe("ask");
+  const cardId = approvalCardId(opened);
   const moved = await t.run(async (ctx) => {
     const team = await ctx.db.insert("teams", {
       name: "Destination",
@@ -418,7 +421,7 @@ test("S4 moving a conversation restamps open cards and live runs before recheck"
     await patchConversationVisibility(ctx, conversation!, { team_id: team });
     return {
       team,
-      card: await ctx.db.get(opened.card_id!),
+      card: await ctx.db.get(cardId),
       run: await ctx.db
         .query("approval_runs")
         .withIndex("by_conversation_status", (q) =>
