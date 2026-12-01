@@ -155,6 +155,9 @@ test("the snapshot settles on the first attempt while writes move the log past i
         });
         state.syncTable("currentUser", { _id: "viewer" });
         state.syncTable("sessions", [unrelated]);
+        void (
+          state as unknown as PlatformStoreInternals
+        )._seedOutboxProtection?.(async () => []);
         setScopeCursor(state, scope, 4);
         backend.set(heads, headAt(4));
         backend.set(list, pending);

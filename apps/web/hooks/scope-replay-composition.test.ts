@@ -184,6 +184,53 @@ test("a reply can check its out-of-window root without caching either message or
   expect(result.rows.filter(({ row }) => row)).toEqual([]);
 });
 
+test("an unheld broadcast reply enters the timeline without caching its old root", async () => {
+  const parent = { _id: "root", channel_id: "one", created_at: 10 };
+  const reply = {
+    _id: "reply",
+    channel_id: "one",
+    created_at: 30,
+    thread_root_id: "root",
+    broadcast: true,
+  };
+  const result = await resolveScopeComposition(
+    {
+      async query(_ref: unknown, { ids }: { ids: string[] }) {
+        expect(ids.sort()).toEqual(["reply", "root"]);
+        return {
+          status: "ok",
+          messages: [parent, reply],
+          reactions: [],
+          threads: [],
+          authors: [],
+        };
+      },
+    },
+    {
+      ...input(),
+      scope: "channel:one",
+      subscribed: new Set(["channel:one"]),
+      windowFloor: 20,
+      held: {},
+      actions: [
+        {
+          requestStartSeq: 0,
+          action: {
+            entity_type: "chat_messages",
+            entity_id: "reply",
+            op: "upsert",
+            parent_id: "root",
+          },
+        },
+      ],
+    },
+    new AbortController().signal,
+  );
+  expect(result.rows.filter(({ row }) => row)).toEqual([
+    { collection: "chatMessages", id: "reply", row: reply },
+  ]);
+});
+
 test("an unheld reaction does not fetch or insert its message", async () => {
   const result = await resolveScopeComposition(
     {

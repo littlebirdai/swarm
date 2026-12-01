@@ -7,8 +7,9 @@ import {
   applyReplicatedScopeUpdate,
   promoteScopeReplica,
   scopeSnapshotOptions,
+  scopeHostFor,
+  trackScopeHost,
 } from "./scope-replication-lifecycle";
-
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { scopeViewTransportFor } from "./scope-view-transport";
 import { isReplicatedEphemeralKey } from "./replicated-ephemeral-keys";
@@ -65,7 +66,6 @@ import {
 } from "./storage-transport";
 import { syncTransaction } from "./syncTransaction";
 import { markInboxAuthoritative } from "./inbox-authority";
-import type { GestureMessage } from "./gestureBridge";
 export { applyBridgedGesture } from "./apply-bridged-gesture";
 import {
   isMutRowKey,
@@ -88,8 +88,6 @@ export type SyncReplicationStatus = {
   selfId: string;
 };
 
-const scopeHosts = new WeakMap<Function, ReplicationHost>();
-
 let running: {
   stop: (opts?: { accountReset?: boolean }) => void;
   status: () => SyncReplicationStatus;
@@ -110,7 +108,7 @@ export function scopeReplicationHost(viewer: string) {
   const status = running?.status();
   if (status && (!status.holdsLock || status.principalId !== viewer))
     return null;
-  return scopeHosts.get(state._dispatch) ?? null;
+  return scopeHostFor(state._dispatch);
 }
 
 export function scopeWriterStatus(principal: string) {
@@ -118,7 +116,7 @@ export function scopeWriterStatus(principal: string) {
   if (status?.principalId !== principal)
     return transportAvailable() ? "solo" : "owner";
   if (status.elected) return "owner";
-  return status.holdsLock ? "promoting" : "solo";
+  return isElectedSyncHost() ? "promoting" : "solo";
 }
 
 export function canWriteSharedDocDetails(principalId: string): boolean {
@@ -321,16 +319,7 @@ export function replicationHostFor(
     applyUpdates: (updates) =>
       applyUpdatesToStore(updates, { optimistic: true }),
   });
-  const key = getState()._dispatch;
-  if (typeof key !== "function") return host;
-  scopeHosts.set(key, host);
-  return {
-    ...host,
-    stop() {
-      if (scopeHosts.get(key) === host) scopeHosts.delete(key);
-      host.stop();
-    },
-  };
+  return trackScopeHost(getState()._dispatch, host);
 }
 
 /** The follower runtime. The host's rows land through applyUpdatesToStore, authoritative for this window. */
@@ -700,11 +689,11 @@ export function startSyncReplication(opts: {
   };
 
   const becomeElectedHost = () => {
-    if (stopped || !lock.held()) return;
+    if (stopped || !isElectedSyncHost()) return;
     if (soloTimer) clearTimeout(soloTimer);
     void promoteScopeReplica({
       principal: opts.principalId,
-      current: () => !stopped && lock.held(),
+      current: () => !stopped && isElectedSyncHost(),
       finish: finishPromotion,
       retry: () => {
         promotionRetry = setTimeout(becomeElectedHost, 1000);
@@ -714,7 +703,7 @@ export function startSyncReplication(opts: {
   const finishPromotion = (
     previousDocs: ReturnType<typeof useInboxStore.getState>["docs"],
   ) => {
-    if (stopped || !lock.held()) return;
+    if (stopped || !isElectedSyncHost()) return;
     elected = true;
     if (useInboxStore.getState().syncRole === "host") sqliteInvalidateCursor();
     if (soloTimer) clearTimeout(soloTimer);
@@ -762,8 +751,6 @@ export function startSyncReplication(opts: {
   setDeferredSharedCacheSource("joining");
   startFollower();
 
-  if (opts.eligible && !keys) lock.request(() => stopped, becomeElectedHost);
-
   const stop = (opts?: { accountReset?: boolean }) => {
     if (stopped) return;
     stopped = true;
@@ -808,5 +795,6 @@ export function startSyncReplication(opts: {
   };
   if (typeof window !== "undefined")
     Reflect.set(window, "__syncReplication", running.status);
+  if (opts.eligible && !keys) lock.request(() => stopped, becomeElectedHost);
   return stop;
 }

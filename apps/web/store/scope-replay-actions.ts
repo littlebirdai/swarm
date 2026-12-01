@@ -1,5 +1,10 @@
-import { scopeCollections } from "./scope-replay-rows";
-import { forgetUndoRows, sync, type ReplicationUpdate } from "@platform/engine";
+import { scopeCollections, type HeldScopeRows } from "./scope-replay-rows";
+import {
+  forgetUndoRows,
+  sync,
+  type PlatformStoreInternals,
+  type ReplicationUpdate,
+} from "@platform/engine";
 import type { InboxStoreState, SyncOpts } from "./inboxStore";
 import { applyingScopeRows } from "./scope-write-context";
 import { withCacheEvictions } from "./cache-eviction";
@@ -14,6 +19,7 @@ import {
   removedRowsWindowId,
   type RemovedRow,
 } from "./removed-rows";
+import { scopeProtectedKeys } from "./scope-removals";
 import type { ScopeCursor } from "./scope-commit";
 import {
   applyReplicatedScopeRemoval,
@@ -48,6 +54,10 @@ export function createScopeReplayActions(
     syncLogScopeStamps: {},
     stampSyncLogScope: sync(function (this: InboxStoreState, scopeKey: string) {
       this.syncLogScopeStamps[scopeKey] ??= Date.now();
+    }),
+    invalidateScopeReplayFloors: sync(function (this: InboxStoreState) {
+      this.syncLogFloorEpoch += 1;
+      this.syncLogScopeStamps = {};
     }),
     scopeMachine: {},
     removedRows: {},
@@ -86,7 +96,26 @@ export function createScopeReplayActions(
       if (solo) {
         this.scopeMachine = {};
         this.scopeRecords = createScopeRecords();
-        for (const key of scopeCollections) this[key] = {};
+        const candidates = scopeCollections.flatMap((collection) =>
+          Object.keys(this[collection]).map((id) => ({
+            collection,
+            id,
+            row: null,
+          })),
+        );
+        const engine = get() as unknown as PlatformStoreInternals;
+        const protectedKeys = scopeProtectedKeys(
+          this as unknown as HeldScopeRows,
+          candidates,
+          {
+            scopeOutboxReady: engine._isOutboxProtectionReady?.() ?? false,
+            activeOutboxKeys: engine._protectedOutboxRows?.() ?? new Set(),
+            openRows: new Set(),
+          },
+        );
+        for (const { collection, id } of candidates)
+          if (!protectedKeys.has(`${collection}:${id}`))
+            delete this[collection][id];
       }
     }),
     demoteScopeReplica(solo: boolean) {

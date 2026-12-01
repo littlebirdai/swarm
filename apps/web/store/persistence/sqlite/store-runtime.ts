@@ -14,6 +14,7 @@ type Hooks = {
   bootResumed(): boolean;
   state(state: ConnectionState["kind"]): void;
   generationRotated(): void;
+  fallbackToMemory(): void;
   cursorState(): CursorBackingState;
   canPrepareEmpty(): boolean;
 };
@@ -30,6 +31,9 @@ let connection: ConnectionState | undefined;
 
 export function bindSqliteStoreRuntime(next: Hooks) {
   hooks = next;
+  return () => {
+    if (hooks === next) hooks = undefined;
+  };
 }
 
 export function attachSqliteStoreClient(
@@ -69,6 +73,7 @@ export const sqliteInboxBootResumed = () => hooks?.bootResumed() === true;
 export const sqliteAccountCleared = (keepDispatch: boolean) =>
   hooks?.clear(keepDispatch);
 export const sqliteGenerationRotated = () => hooks?.generationRotated();
+export const sqliteFallbackToMemory = () => hooks?.fallbackToMemory();
 export const sqliteMayPrepareEmpty = () => hooks?.canPrepareEmpty() === true;
 export const sqliteCursorState = () =>
   hooks?.cursorState() ?? {

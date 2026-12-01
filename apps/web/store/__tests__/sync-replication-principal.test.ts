@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import {
   createReplicationFollower,
   createReplicationHost,
@@ -8,7 +16,13 @@ import {
 } from "@platform/engine";
 import { withCacheEvictions } from "../cache-eviction";
 import { waitUntil } from "../persistence/sqlite/__tests__/worker-testkit";
-import { CACHE_SCHEMA_VERSION } from "../idb-cache";
+import {
+  cacheStorage,
+  CACHE_SCHEMA_VERSION,
+  scopePersistenceAccount,
+} from "../idb-cache";
+import { _refreshPersistenceAvailableForTests } from "../persistence/db";
+import { _hydrating, setHydrating } from "../persistence/hydration";
 import {
   replicationChannelName,
   replicationLockName,
@@ -91,6 +105,35 @@ describe("startSyncReplication", () => {
   const g = globalThis as any;
   let saved: Record<string, unknown>;
   let hub: ReturnType<typeof makeHub>;
+  let restorePromotion: (() => void) | undefined;
+
+  function preparePromotion() {
+    _refreshPersistenceAvailableForTests();
+    const hydrating = _hydrating;
+    setHydrating(false);
+    const wasInitialized = useInboxStore.getState().clientStateInitialized;
+    useInboxStore.setState({ clientStateInitialized: true });
+    const principal = spyOn(scopePersistenceAccount, "current").mockReturnValue(
+      "userA",
+    );
+    const outbox = spyOn(cacheStorage, "loadOutboxStrict").mockResolvedValue(
+      [],
+    );
+    const replica = spyOn(
+      cacheStorage.scopeStorage!,
+      "loadReplica",
+    ).mockResolvedValue({
+      records: { cursors: {}, tombstones: {}, deferred: {} },
+      rows: {},
+    });
+    restorePromotion = () => {
+      principal.mockRestore();
+      outbox.mockRestore();
+      replica.mockRestore();
+      useInboxStore.setState({ clientStateInitialized: wasInitialized });
+      setHydrating(hydrating);
+    };
+  }
   beforeEach(() => {
     hub = makeHub();
     saved = {
@@ -104,10 +147,13 @@ describe("startSyncReplication", () => {
   });
   afterEach(() => {
     stopSyncReplication();
+    restorePromotion?.();
+    restorePromotion = undefined;
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete g[k];
       else g[k] = v;
     }
+    _refreshPersistenceAvailableForTests();
   });
 
   it("does nothing for a window with no account", () => {
@@ -159,6 +205,7 @@ describe("startSyncReplication", () => {
   });
 
   it("invalidates cursor backing when election promotes an existing solo host", async () => {
+    preparePromotion();
     const invalidateCursor = mock(() => {});
     attachSqliteStoreClient(
       { invalidateCursor, adoptCursor() {}, backCursor() {} },
@@ -166,7 +213,7 @@ describe("startSyncReplication", () => {
     );
     expect(useInboxStore.getState().syncRole).toBe("host");
     startSyncReplication({ eligible: true, principalId: "userA" });
-    await waitUntil(() => g.window.__syncReplication().holdsLock);
+    await waitUntil(() => g.window.__syncReplication().elected);
     expect(invalidateCursor).toHaveBeenCalledTimes(1);
   });
 
@@ -202,6 +249,7 @@ describe("startSyncReplication", () => {
   });
 
   it("broadcasts additions and full-refill removals for covered collection evictions", async () => {
+    preparePromotion();
     const name = replicationChannelName("userA");
     const transport = replicationTransport(name, "follower");
     const updates: ReplicationUpdate[] = [];

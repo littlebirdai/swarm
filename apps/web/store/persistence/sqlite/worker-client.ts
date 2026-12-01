@@ -1,6 +1,5 @@
 import type { SqliteWorkerClientDeps } from "./worker-client-deps";
 import { removedRowsWindowId } from "../../removed-rows";
-import { clearAuthorizedDeletes } from "../../idb-collection-diff";
 import { workerTranscripts } from "./worker-transcripts";
 import { workerScopeStorage } from "./worker-scope-storage";
 import { patchesOutsideScopeRows } from "../../scope-write-context";
@@ -9,7 +8,10 @@ import {
   cacheEvictionsFor,
   withoutEvictionPatches,
 } from "../../cache-eviction";
-import { clearSnapshotDrops } from "../../idb-collection-diff";
+import {
+  clearAuthorizedDeletes,
+  clearSnapshotDrops,
+} from "../../idb-collection-diff";
 import {
   bindCacheLifecycle,
   browserCacheAuth,

@@ -3,13 +3,13 @@ import { stampCacheOwner } from "./fixtures/signedInPrincipal";
 import { indexedDB, IDBKeyRange } from "fake-indexeddb";
 import { expect, test } from "bun:test";
 import Dexie from "dexie";
+import { _reopenForTests } from "../persistence/db";
 import {
-  _reopenForTests,
   _resetPersistedShadow,
-  flushLivenessWrites,
-  setHydrating,
   writePatchesToIDB,
-} from "../idb-cache";
+} from "../persistence/collection-writer";
+import { flushLivenessWrites } from "../persistence/idb-liveness-lane";
+import { setHydrating } from "../persistence/hydration";
 
 await _reopenForTests({ indexedDB, IDBKeyRange });
 Dexie.dependencies.indexedDB = indexedDB;

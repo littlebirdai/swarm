@@ -1,10 +1,10 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T13:06:21.289Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T14:55:22.479Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T13:06:21.289Z |
+| generatedAt | 2026-12-01T14:55:22.479Z |
 | files | 1086 |
 | functions | 3273 |
 | public | 1900 |
@@ -330,7 +330,7 @@ Generated 2026-12-01T13:06:21.289Z by apps/server/scripts/security-inventory.ts.
 | high | projectUpdates.webComment | mutation | authenticated | project_updates | authenticated caller, takes ids for project_updates with no visible resource judge | 0 |
 | high | projectUpdates.webDelete | mutation | authenticated | project_updates | authenticated caller, takes ids for project_updates with no visible resource judge | 0 |
 | high | projectUpdates.webEdit | mutation | authenticated | project_updates | authenticated caller, takes ids for project_updates with no visible resource judge | 0 |
-| high | pushRouter.reportPresence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
+| high | pushRouter.reportPresence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
 | high | quoteDrafts.save | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | regulatedDeletion.deleteCall | mutation | authenticated | transcripts | authenticated caller, takes ids for transcripts with no visible resource judge | 1 |
 | high | regulatedDeletion.destroyTeam | mutation | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 4 |
@@ -517,7 +517,7 @@ Generated 2026-12-01T13:06:21.289Z by apps/server/scripts/security-inventory.ts.
 | medium | approvalDecisions.hasOpenCard | query | anonymous | conversations | no authentication or token check visible in the handler | 0 |
 | medium | approvalDecisions.settledForRuns | query | anonymous | conversations | no authentication or token check visible in the handler | 0 |
 | medium | approvalPolicy.getTeamPolicy | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
-| medium | assistant/incidents.thinkingAvailable | query | anonymous |  | no authentication or token check visible in the handler | 4 |
+| medium | assistant/incidents.thinkingAvailable | query | anonymous |  | no authentication or token check visible in the handler | 5 |
 | medium | auth.signInProviders | query | anonymous |  | no authentication or token check visible in the handler | 1 |
 | medium | authorityEvents.list | query | anonymous |  | no authentication or token check visible in the handler | 2 |
 | medium | billing.billingAvailable | query | anonymous |  | no authentication or token check visible in the handler | 1 |
@@ -726,7 +726,7 @@ Generated 2026-12-01T13:06:21.289Z by apps/server/scripts/security-inventory.ts.
 | medium | teams.getActiveTeamContext | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | teams.getTeam | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | teams.getTeamMembersV2 | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
-| medium | teams.getUserTeams | query | anonymous |  | no authentication or token check visible in the handler | 3 |
+| medium | teams.getUserTeams | query | anonymous |  | no authentication or token check visible in the handler | 4 |
 | medium | terminalInput.cliTypingBindings | query | anonymous | conversations | no authentication or token check visible in the handler | 0 |
 | medium | terminalInput.cliTypingTargets | query | anonymous |  | no authentication or token check visible in the handler | 0 |
 | medium | terminalInput.status | query | anonymous |  | no authentication or token check visible in the handler | 0 |

@@ -1,3 +1,4 @@
+import type { CacheStorage } from "../../persistence/storage";
 import { expect, spyOn, test } from "bun:test";
 import type { JSDOM } from "jsdom";
 import type { InboxStoreState } from "../../inboxStore";
@@ -9,6 +10,9 @@ export function registerScopeBootTests({
   bootCache,
   db,
   COLLECTION_TABLES,
+  seedCollection,
+  readCollection,
+  origWritePatches,
   domWindow,
   drainWrites,
   globals,
@@ -20,6 +24,12 @@ export function registerScopeBootTests({
   bootCache: () => Promise<void>;
   db: typeof import("../../persistence/db").db;
   COLLECTION_TABLES: typeof import("../../persistence/db").COLLECTION_TABLES;
+  seedCollection(
+    key: string,
+    rows: Array<{ _id: string } & Record<string, unknown>>,
+  ): Promise<void>;
+  readCollection(key: string): Promise<Record<string, any>>;
+  origWritePatches: CacheStorage["writePatches"];
   domWindow: JSDOM["window"];
   drainWrites: () => Promise<void>;
   globals: Record<string, unknown>;
@@ -36,13 +46,25 @@ export function registerScopeBootTests({
       key: "scopeTombstones",
       value: { [scope]: { teamId: "former-team", denyUntil: null } },
     });
-    await COLLECTION_TABLES.removedRows.put({
-      _id: id,
-      row: { _id: "closed" },
-      scope: "project:open",
-      at: Date.now(),
-      mark: "deleted",
-    });
+    await origWritePatches(
+      [
+        {
+          op: "replace",
+          path: ["currentUser"],
+          value: { _id: TEST_PRINCIPAL },
+        },
+      ],
+      { currentUser: { _id: TEST_PRINCIPAL }, pending: {} },
+    );
+    await seedCollection("removedRows", [
+      {
+        _id: id,
+        row: { _id: "closed" },
+        scope: "project:open",
+        at: Date.now(),
+        mark: "deleted",
+      },
+    ]);
     const states: (boolean | undefined)[] = [];
     const { useInboxStore } = await import("../../inboxStore");
     const off = useInboxStore.subscribe((next, previous) => {
@@ -54,7 +76,7 @@ export function registerScopeBootTests({
       expect(states).toEqual([true]);
       expect(state().removedRows[id]).toBeUndefined();
       await drainWrites();
-      expect(await COLLECTION_TABLES.removedRows.get(id)).toBeUndefined();
+      expect((await readCollection("removedRows"))[id]).toBeUndefined();
     } finally {
       off();
     }
@@ -95,6 +117,7 @@ export function registerScopeBootTests({
     let solo: ReturnType<typeof makeRunner> | undefined;
     try {
       await bootCache();
+      state().syncTable("currentUser", { _id: TEST_PRINCIPAL });
       const seed = () =>
         state().restoreScopeReplay(
           {
@@ -130,8 +153,21 @@ export function registerScopeBootTests({
     holdHostLock();
     startSyncReplication({ eligible: true, principalId: TEST_PRINCIPAL });
     const close = spyOn(BroadcastChannel.prototype, "close");
-    const { getSqliteCacheStorage } =
-      await import("../../persistence/sqlite/storage");
+    const { createSqliteWorkerClient } =
+      await import("../../persistence/sqlite/worker-client");
+    const { clientOptions } =
+      await import("../../persistence/sqlite/__tests__/client-harness");
+    const { installAuthPrincipalBoundary } =
+      await import("../../principalBoundary");
+    const stopBoundary = installAuthPrincipalBoundary();
+    const { sqliteFallbackToMemory } =
+      await import("../../persistence/sqlite/store-runtime");
+    const client = createSqliteWorkerClient(
+      clientOptions("unused", {
+        onFallbackToMemory: sqliteFallbackToMemory,
+        opfsSupported: () => false,
+      }),
+    );
     const scope = `user:${TEST_PRINCIPAL}`;
     state().restoreScopeReplay(
       { cursors: { [scope]: { position: 7, v: 1 } }, deferred: {} },
@@ -156,7 +192,7 @@ export function registerScopeBootTests({
     const controller = globals.AbortController;
     globals.AbortController = domWindow.AbortController;
     try {
-      await getSqliteCacheStorage().loadCache(["sessions"]);
+      await client.loadCache(["sessions"]);
       expect(close).toHaveBeenCalled();
       expect(state().scopeMachine[scope]).toMatchObject({
         state: "subscribing",
@@ -165,6 +201,8 @@ export function registerScopeBootTests({
       expect(state().scopeRecords.cursors[scope]?.position).toBe(7);
     } finally {
       globals.AbortController = controller;
+      await client.close();
+      stopBoundary();
       close.mockRestore();
     }
   });

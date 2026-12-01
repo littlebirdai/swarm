@@ -124,7 +124,7 @@ export function onAuthPrincipalChange({
 }
 
 function bindCacheRuntime() {
-  bindSqliteStoreRuntime({
+  return bindSqliteStoreRuntime({
     bootDetached() {
       detached = true;
       if (reboot) reboot.attempt = undefined;
@@ -156,11 +156,12 @@ function bindCacheRuntime() {
       bootAfterClear();
     },
     canPrepareEmpty: isElectedSyncHost,
+    fallbackToMemory() {
+      stopSyncReplication();
+      useInboxStore.getState().demoteScopeReplica(false);
+    },
     generationRotated() {
-      useInboxStore.setState((state) => ({
-        syncLogFloorEpoch: state.syncLogFloorEpoch + 1,
-        syncLogScopeStamps: {},
-      }));
+      useInboxStore.getState().invalidateScopeReplayFloors();
     },
     cursorState() {
       const state = useInboxStore.getState();
@@ -180,7 +181,10 @@ let installed: (() => void) | null = null;
 /** Subscribe the store to the window's principal tracker. Idempotent. */
 export function installAuthPrincipalBoundary(): () => void {
   if (installed) return installed;
-  bindCacheRuntime();
+  const unbindCacheRuntime = bindCacheRuntime();
+  const unsubscribeHealth = subscribeSqliteStorageHealth((health) =>
+    useInboxStore.setState(health),
+  );
   let stopOutbox: (() => void) | undefined;
   const watchOutbox = (principal: string | null) => {
     stopOutbox?.();
@@ -202,6 +206,7 @@ export function installAuthPrincipalBoundary(): () => void {
     unsubscribe();
     stopOutbox?.();
     unsubscribeHealth();
+    unbindCacheRuntime();
     detached = false;
     reboot = undefined;
     outboxRuntime()._setOutboxPaused(false);

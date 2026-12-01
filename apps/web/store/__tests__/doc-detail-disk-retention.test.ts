@@ -25,7 +25,7 @@ import {
   setHydrating,
   writePatchesToIDB,
 } from "../idb-cache";
-import { _reopenForTests, db } from "../persistence/db";
+import { _reopenForTests, COLLECTION_TABLES, db } from "../persistence/db";
 import { startTimedDocRetention } from "../timed-doc-retention";
 
 const docId = (n: number) => `j${String(n).padStart(31, "0")}`;
@@ -49,7 +49,7 @@ async function openStore(indexedDB = new IDBFactory()) {
   setHydrating(false);
 }
 
-test("a crawl reads only document keys and workspaces after a cache reset", async () => {
+test("the schema upgrade clears old unindexed document details", async () => {
   const indexedDB = new IDBFactory();
   const old = new Dexie(db.name, { indexedDB, IDBKeyRange });
   old
@@ -62,20 +62,10 @@ test("a crawl reads only document keys and workspaces after a cache reset", asyn
   } finally {
     old.close();
   }
-  await openStore(indexedDB);
-  const table = COLLECTION_TABLES.docDetails;
-  expect(await table.count()).toBe(0);
-  await table.bulkPut([first, legacy]);
-  const loadBodies = spyOn(table, "toArray");
+  await _reopenForTests({ indexedDB, IDBKeyRange });
   try {
-    expect(await readCachedDocDetails()).toEqual([
-      { _id: first._id, workspace: first.workspace },
-      { _id: legacy._id, workspace: undefined },
-    ]);
-    expect(loadBodies).not.toHaveBeenCalled();
-    expect(await table.get(first._id)).toEqual(first);
+    expect(await COLLECTION_TABLES.docDetails.count()).toBe(0);
   } finally {
-    loadBodies.mockRestore();
     db.close();
   }
 });

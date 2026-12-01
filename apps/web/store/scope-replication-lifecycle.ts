@@ -3,6 +3,7 @@ import type { ScopeEntry } from "./scope-sync-state";
 import type {
   PlatformStoreInternals,
   ReplicationUpdate,
+  ReplicationHost,
   createReplicationHost,
 } from "@platform/engine";
 import {
@@ -13,6 +14,24 @@ import {
 } from "./idb-cache";
 import { useInboxStore, type InboxStoreState } from "./inboxStore";
 import type { ScopeCursor, ScopeDeferral } from "./scope-commit";
+
+const scopeHosts = new WeakMap<Function, ReplicationHost>();
+
+export function scopeHostFor(key: InboxStoreState["_dispatch"]) {
+  return scopeHosts.get(key) ?? null;
+}
+
+export function trackScopeHost(key: unknown, host: ReplicationHost) {
+  if (typeof key !== "function") return host;
+  scopeHosts.set(key, host);
+  return {
+    ...host,
+    stop() {
+      if (scopeHosts.get(key) === host) scopeHosts.delete(key);
+      host.stop();
+    },
+  };
+}
 
 export function scopeSnapshotOptions(
   getState: () => any,

@@ -1,4 +1,5 @@
 import { registerScopeBootTests } from "./fixtures/scope-boot-tests";
+import { scopeCollections, type HeldScopeRows } from "../scope-replay-rows";
 import { initialScope } from "../scope-sync-state";
 import { registerTimedDocReplicationCases } from "./fixtures/timed-doc-replication-cases";
 import { registerArchiveFallbackCases } from "./fixtures/archive-fallback-cases";
@@ -19,6 +20,7 @@ import {
 import {
   createReplicationFollower,
   createReplicationHost,
+  type PlatformStoreInternals,
   type ReplicationMessage,
   type ReplicationUpdate,
 } from "@platform/engine";
@@ -38,8 +40,10 @@ globals.window = dom.window;
 globals.document = dom.window.document;
 
 const { authPrincipal } = await import("../../lib/authPrincipal");
-const { _reopenForTests, db } = await import("../persistence/db");
+const { _reopenForTests, COLLECTION_TABLES, db } =
+  await import("../persistence/db");
 const { writeOwnerStamp } = await import("../persistence/ownership");
+const { loadScopeRecords } = await import("../persistence/dexie-scope-commit");
 const hydration = await import("../persistence/hydration");
 const { cacheStorage, writePatchesToIDB } = await import("../idb-cache");
 
@@ -120,6 +124,24 @@ const cleanups: Array<() => void> = [];
 beforeEach(async () => {
   useInboxStore.setState(useInboxStore.getInitialState(), true);
   await openCache();
+  const scopeStorage = cacheStorage.scopeStorage!;
+  const records = spyOn(scopeStorage, "loadRecords").mockImplementation(
+    loadScopeRecords,
+  );
+  const replica = spyOn(scopeStorage, "loadReplica").mockImplementation(
+    async (fence) => {
+      const records = await loadScopeRecords(fence);
+      const cached = await cacheStorage.loadCache(scopeCollections);
+      const rows = Object.fromEntries(
+        scopeCollections.map((key) => [key, cached?.[key] ?? {}]),
+      ) as HeldScopeRows;
+      return { records, rows };
+    },
+  );
+  cleanups.push(() => {
+    records.mockRestore();
+    replica.mockRestore();
+  });
 });
 
 afterEach(async () => {
@@ -172,6 +194,9 @@ registerScopeBootTests({
   bootCache,
   db,
   COLLECTION_TABLES,
+  seedCollection,
+  readCollection,
+  origWritePatches,
   domWindow: dom.window,
   drainWrites,
   globals,
@@ -228,13 +253,22 @@ test("a joining follower applies the host snapshot without writing to cache stor
     [{ ...rows[0], title: "Early feeder result" }],
     { isDelta: true },
   );
+  const engine = state() as unknown as PlatformStoreInternals;
+  expect(await engine._seedOutboxProtection?.(async () => [])).toBe(true);
   const solo = sessionId(100);
-  state().syncTable("sessions", [{ _id: solo, updated_at: Date.now() }], {
-    isDelta: true,
-  });
+  const protectedRow = { _id: sessionId(102), updated_at: Date.now() };
+  engine._trackOutboxEntry?.("local-write", [`sessions:${protectedRow._id}`]);
+  state().syncTable(
+    "sessions",
+    [{ _id: solo, updated_at: Date.now() }, protectedRow],
+    {
+      isDelta: true,
+    },
+  );
   expect(state().sessions[solo]).toBeDefined();
   await waitFor(() => state().syncRole === "follower");
   expect(state().sessions[solo]).toBeUndefined();
+  expect(state().sessions[protectedRow._id]).toMatchObject(protectedRow);
   expect(state().sessions[rows[0]._id]?.title).toBe("From the host");
   expect(state().scopeMachine["dir:archived-team"]).toEqual(tombstone);
   expect(inboxAuthoritativeFor()).toBe(TEST_PRINCIPAL);
@@ -272,7 +306,7 @@ test("a follower caches the transcript and navigator for a conversation only it 
   expect(loaded?.userMessages).toEqual([message]);
 });
 
-test("a window elected when the previous host closes persists only changed rows", async () => {
+test("promotion adopts disk scope rows before persisting later changes", async () => {
   const closePreviousHost = holdHostLock();
   const rows = cachedSessions();
   await seedCollection("sessions", rows);
@@ -298,14 +332,10 @@ test("a window elected when the previous host closes persists only changed rows"
   await waitFor(() => getStatus?.().elected === true);
   await drainWrites();
 
-  expect(sessionMutations()).toEqual([
-    { table: "sessions", type: "put", keys: [] },
-  ]);
+  expect(sessionMutations()).toEqual([]);
   expect(Object.values(await readCollection("conversations"))).toEqual(rows);
-  expect(Object.values(await readCollection("sessions"))).toEqual([
-    changed,
-    ...rows.slice(1),
-  ]);
+  expect(Object.values(await readCollection("sessions"))).toEqual(rows);
+  expect(state().sessions[changed._id]?.title).toBe(rows[0].title);
 
   setMutations([]);
   const later = { ...rows[1], title: "Written by the new host" };

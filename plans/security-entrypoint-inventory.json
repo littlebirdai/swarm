@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T13:06:21.289Z",
+    "generatedAt": "2026-12-01T14:55:22.479Z",
     "files": 1086,
     "functions": 3273,
     "public": 1900,
@@ -3686,6 +3686,7 @@
         "apps/server/convex/agentTasks.webListRecent.test.ts",
         "apps/web/components/__tests__/triggerDetail.degrade.test.tsx",
         "apps/web/components/org/scope/RoleOffer.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -6768,6 +6769,7 @@
         "apps/web/app/projects/[id]/ProjectHeader.mount.test.tsx",
         "apps/web/components/__tests__/documentDetailLoading.test.tsx",
         "apps/web/hooks/__tests__/doc-detail-invalidation.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -15109,6 +15111,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
         "apps/web/hooks/__tests__/inbox-recovery.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -23606,6 +23609,7 @@
         "apps/web/components/org/OrgChart.closeProposal.mount.test.tsx",
         "apps/web/components/org/OrgChart.mount.test.tsx",
         "apps/web/components/org/scope/ScopePage.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -24185,6 +24189,7 @@
         "apps/web/hooks/__tests__/handoff-offer.mount.test.tsx",
         "apps/web/hooks/__tests__/useConvexSync.identityLost.mount.test.tsx",
         "apps/web/hooks/__tests__/useJumpToDecisionAsk.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -24998,6 +25003,7 @@
       "reason": "judged by requireTeamMembership",
       "testedBy": [
         "apps/web/components/__tests__/inbox.degrade.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -46063,6 +46069,7 @@
         "apps/web/components/__tests__/inbox.degrade.test.tsx",
         "apps/web/components/__tests__/notification-bell-grant.mount.test.tsx",
         "apps/web/components/__tests__/notifications-page.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -57535,6 +57542,7 @@
       "reason": "authenticated caller, takes ids for conversations with no visible resource judge",
       "testedBy": [
         "apps/server/convex/session-nesting-spec-traces.test.ts",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -75665,6 +75673,7 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
         "apps/web/components/conversation/session-move-refusal.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -76608,6 +76617,7 @@
       "testedBy": [
         "apps/web/components/__tests__/inbox.degrade.test.tsx",
         "apps/web/hooks/__tests__/useConvexSync.identityLost.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -80489,6 +80499,7 @@
       "testedBy": [
         "apps/web/app/auth/cli/page.mount.test.tsx",
         "apps/web/hooks/__tests__/inbox-recovery.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],
@@ -80855,6 +80866,7 @@
         "apps/web/components/conversation/session-move-refusal.mount.test.tsx",
         "apps/web/components/org/OrgChart.mount.test.tsx",
         "apps/web/components/org/scope/ScopePage.mount.test.tsx",
+        "apps/web/store/__tests__/desktop-panel-boot.mount.test.tsx",
         "apps/web/store/__tests__/desktop-panel-keys.mount.test.tsx"
       ],
       "routes": [],

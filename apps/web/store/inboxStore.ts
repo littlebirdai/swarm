@@ -14,7 +14,6 @@ import {
   applyProbeAnswer,
 } from "./removed-rows";
 import type { ReplicationUpdate } from "@platform/engine";
-import { noteAuthorizedDeletes } from "./idb-collection-diff";
 import type { ActiveScopeRecords } from "./scope-replay-apply";
 import { createScopeReplayActions } from "./scope-replay-actions";
 import type { ScopeReplicaWrite } from "./scope-replica-runtime";
@@ -53,7 +52,7 @@ import {
   type FollowerRow,
   type ViewAnchor,
 } from "../lib/follow";
-import {} from "../hooks/syncMetaKeys";
+import { crawlWatermarkScope } from "../hooks/syncMetaKeys";
 import type { SharedObjectKind } from "@codecast/entities";
 import {
   derivePlanState,
@@ -141,7 +140,7 @@ import {
 } from "../lib/windowRole";
 import { current, isDraft, original } from "mutative";
 import { soundDismiss, soundKill } from "../lib/sounds";
-import { noteSnapshotSync } from "./idb-collection-diff";
+import { noteSnapshotSync, noteAuthorizedDeletes } from "./idb-collection-diff";
 import {
   DISPATCH_TABLE_MAP,
   REGISTRY_SYNC_OPTS,
@@ -6991,6 +6990,7 @@ export interface InboxStoreState
   syncLogScopeStamps: Record<string, number>;
   stampSyncLogScope: (scopeKey: string) => void;
   syncLogFloorEpoch: number;
+  invalidateScopeReplayFloors: () => void;
   crawlResets: Record<string, number>;
 
   // -- Generic sync --

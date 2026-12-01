@@ -469,6 +469,43 @@ test("losing server auth clears the runner authorization and signing in sends a 
   expect(run).toHaveBeenCalled();
 });
 
+test("the real catch-up runner wakes a parked scope only while authenticated", async () => {
+  const scope = "user:viewer";
+  const { backend, store } = await mountWeb(null, {
+    setup(backend) {
+      prepareEdgeStore(backend);
+      backend.set(api.syncLog.getHeads, { a: 0, v: 1, h: [] });
+    },
+  });
+  const settled = Promise.withResolvers<void>();
+  const run = createCatchUpRunner(backend.client, {
+    onSettled: settled.resolve,
+    onError: settled.reject,
+  });
+  try {
+    run([scope]);
+    await settled.promise;
+    const state = store.getState();
+    const parked = {
+      ...initialScope,
+      state: "subscribing" as const,
+      authWait: true,
+      authFails: 5,
+    };
+    run.setAuthenticated(true);
+    run.setAuthenticated(false);
+    state.restoreScopeReplay(state.scopeRecords, { [scope]: parked });
+    run.wakeEdge();
+    expect(store.getState().scopeMachine[scope]?.authWait).toBe(true);
+
+    run.setAuthenticated(true);
+    run.wakeEdge();
+    expect(store.getState().scopeMachine[scope]?.authWait).toBe(false);
+  } finally {
+    run.cancel();
+  }
+});
+
 test("the host releases a deferred removal when outbox protection becomes ready", async () => {
   const scope = "user:viewer";
   const task = cid("delayed-removal");

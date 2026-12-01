@@ -6,9 +6,8 @@ import {
   sqliteMayPrepareEmpty,
   sqliteCursorState,
   sqliteGenerationRotated,
+  sqliteFallbackToMemory,
 } from "./store-runtime";
-import { useInboxStore } from "../../inboxStore";
-import { stopSyncReplication } from "../../sync-replication";
 import { sqliteStorageHealth } from "./storage-health";
 import { authPrincipal } from "../../../lib/authPrincipal";
 import {
@@ -100,10 +99,7 @@ export function getSqliteCacheStorage(): CacheStorage {
       cursorState: sqliteCursorState,
       canPrepareEmpty: sqliteMayPrepareEmpty,
       onDetach: sqliteDetach,
-      onFallbackToMemory() {
-        stopSyncReplication();
-        useInboxStore.getState().demoteScopeReplica(false);
-      },
+      onFallbackToMemory: sqliteFallbackToMemory,
     });
     attachSqliteStoreClient(
       sqliteStorage,

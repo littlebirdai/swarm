@@ -1,3 +1,4 @@
+import { persistenceWindowSlots } from "./persistence-slots";
 import { __removedRowsWindowBindings } from "../../removed-rows";
 // The window slot registry (docs/architecture/multiplayer-sim-harness.md,
 // section 3.3).
@@ -233,20 +234,7 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/persistence/idb-liveness-lane.ts:livenessTimer": IDB,
   "store/persistence/idb-liveness-lane.ts:lastPersistedMeta": IDB,
   "store/persistence/idb-liveness-lane.ts:livenessMeta": IDB,
-  "store/persistence/sqlite/memory-fallback.ts:journalKeys": CONSTANT,
-  "store/persistence/sqlite/memory-fallback.ts:metaKeys": CONSTANT,
-  "store/persistence/sqlite/patch-payload.ts:journalKeys": CONSTANT,
-  "store/persistence/sqlite/patch-payload.ts:metaKeys": CONSTANT,
-  "store/persistence/sqlite/rpc-channel.ts:RETRIABLE_OPS": CONSTANT,
-  "store/persistence/sqlite/storage.ts:sqliteStorage": IDB,
-  "store/persistence/sqlite/storage.ts:sqliteJournal": IDB,
-  "store/persistence/sqlite/store-runtime.ts:hooks": IDB,
-  "store/persistence/sqlite/store-runtime.ts:client": IDB,
-  "store/persistence/sqlite/store-runtime.ts:connection": IDB,
-  "store/persistence/sqlite/store-runtime.ts:detach": IDB,
-  "store/persistence/sqlite/storage-health.ts:listeners": IDB,
-  "store/followerPersistence.ts:replicated": "transient",
-  "store/persistence/shared-outbox.ts:active": "window",
+  ...persistenceWindowSlots(CONSTANT, IDB),
   "hooks/use-sync-change-feed.ts:applyTally": "window",
   "hooks/use-sync-change-feed.ts:flushTimer": "window",
   "hooks/use-sync-change-feed.ts:sessions": "window",
