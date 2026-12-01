@@ -357,8 +357,8 @@ export function createSqliteWorkerClient(
 
     async loadCache(keys, context = {}) {
       if (isClientClosed(clientState)) return null;
-      const authEpoch = auth.epoch();
       const principal = await auth.resolve();
+      const authEpoch = auth.epoch();
       if (!stillCurrent(authEpoch, principal)) return null;
 
       const wantsPendingArchives =
