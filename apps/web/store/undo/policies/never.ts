@@ -224,6 +224,7 @@ export const NEVER_UNDO_POLICY: UndoPolicy = {
   createSavedView: CREATE,
   createModObject: CREATE,
   createSession: CREATE,
+  createWorkflowRun: CREATE,
   createStackWith: CREATE,
   createTask: CREATE,
   dispatchCreateChatChannel: CREATE,

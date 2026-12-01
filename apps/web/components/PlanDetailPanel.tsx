@@ -5,7 +5,7 @@ import { PLAN_STATUS_CONFIG } from "../lib/planStatus";
 import { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { AvatarImg } from "../lib/avatarCache";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery } from "convex/react";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
 import { closeTaskWithGuard, createTaskAndAdopt } from "../lib/taskActions";
@@ -1260,7 +1260,7 @@ export function StartWorkflowButton({
   planId: string;
   planTitle?: string;
 }) {
-  const createRun = useMutation(api.workflow_runs.create);
+  const createRun = useInboxStore((s) => s.createWorkflowRun);
   const [pending, setPending] = useState(false);
   // A run starts paid agent sessions: the press opens the shared review, and
   // only its confirm starts the run.

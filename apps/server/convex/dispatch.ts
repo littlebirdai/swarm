@@ -4454,6 +4454,10 @@ const SIDE_EFFECTS: Record<string, HandlerFn> = {
       });
     }
   },
+  createWorkflowRun: async (ctx, _userId, [launch]) => {
+    await ctx.runMutation(api.workflow_runs.create, launch);
+  },
+
   // The client already shows the run as running (store respondToGate).
   respondToGate: async (ctx, _userId, [runId, response]: [string, string]) => {
     await (ctx as any).runMutation(api.workflow_runs.respondToGate, {
