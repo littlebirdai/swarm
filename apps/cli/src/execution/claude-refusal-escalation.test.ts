@@ -155,6 +155,18 @@ test.each(["default", "acceptEdits", "plan", "dontAsk", "bypassPermissions"])(
   },
 );
 
+test.each(["default", "acceptEdits", "plan", "dontAsk", "bypassPermissions"])(
+  "a pending refusal is not escalated after switching to %s mode",
+  async (mode) => {
+    const { run } = fakeRun();
+    expect(await hook(run, "PermissionDenied", undefined, "auto")).toEqual(
+      retry,
+    );
+    expect(await hook(run, "PreToolUse", undefined, mode)).toEqual({});
+    expect(await hook(run, "PreToolUse", undefined, "auto")).toEqual({});
+  },
+);
+
 test("refusals past the session limit are not escalated, and earlier denials stay", async () => {
   const { run } = fakeRun([{ type: "deny" }]);
   expect(await hook(run, "PermissionDenied", { command: "first" })).toEqual(

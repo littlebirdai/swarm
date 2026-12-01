@@ -46,8 +46,13 @@ class RefusalEscalation {
   }
 
   takePending(hook: Record<string, unknown>) {
+    if (this.calls.size === 0) return false;
     const key = invocationKey(hook);
     if (this.calls.get(key) !== "pending") return false;
+    if (hook.permission_mode !== "auto") {
+      this.calls.set(key, "closed");
+      return false;
+    }
     this.calls.set(key, "asked");
     return true;
   }
@@ -56,6 +61,7 @@ class RefusalEscalation {
 const sessions = new WeakMap<object, RefusalEscalation>();
 
 export function escalateRefusal(owner: object, hook: Record<string, unknown>) {
+  if (hook.permission_mode !== "auto") return {};
   const escalation = sessions.get(owner) ?? new RefusalEscalation();
   sessions.set(owner, escalation);
   return escalation.refused(hook);
