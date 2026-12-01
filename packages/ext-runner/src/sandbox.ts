@@ -12,13 +12,16 @@ import {
   type CapabilityCheck,
 } from "./capabilities";
 import {
-  encodeLine,
-  lineReader,
-  type BridgeCall,
-  type ChildMessage,
-  type ChildStartMessage,
-  type EntryKind,
-} from "./protocol";
+  guardedFetch,
+  setHeader,
+  systemLookup,
+  validHeaderName,
+  validHeaderValue,
+  type GuardedFetch,
+  type HostLookup,
+} from "./net-guard";
+import { boundedLineReader, encodeLine } from "./ndjson";
+import type { ChildMessage, ChildStartMessage, EntryKind } from "./protocol";
 import {
   initialRunnerExecution,
   isRunnerTerminal,
@@ -30,21 +33,13 @@ import {
   type RunnerTerminalPhase,
 } from "./runner-state";
 
-export type RunnerFetch = (
-  url: string,
-  init: {
-    method: string;
-    headers: Record<string, string>;
-    body?: string;
-    redirect: "manual";
-    signal: AbortSignal;
-  },
-) => Promise<Response>;
+export type RunnerFetch = GuardedFetch;
 
 export type RunnerHostAdapters = {
   readonly read?: (collection: string, query: unknown) => Promise<unknown>;
   readonly write?: (collection: string, doc: unknown) => Promise<unknown>;
   readonly fetch?: RunnerFetch;
+  readonly lookup?: HostLookup;
   readonly secret?: (
     name: string,
   ) => { readonly value: string; readonly origin: string } | undefined;
@@ -92,33 +87,37 @@ export function sandboxSpawnSpec(): SandboxSpawnSpec {
   };
 }
 
-type Served =
-  | { readonly ok: true; readonly body: string }
-  | { readonly ok: false; readonly body: string };
+type Served = { readonly ok: boolean; readonly body: string };
 
 type Driver = {
   readonly apply: (event: RunnerExecutionEvent) => boolean;
   readonly signal: AbortSignal;
 };
 
-function refuse(driver: Driver, check: CapabilityCheck): boolean {
-  if (check.ok) return false;
+class CallDenied extends Error {}
+
+function demand(driver: Driver, check: CapabilityCheck): void {
+  if (check.ok) return;
   driver.apply({
     type: "capability_denied",
     capability: check.capability,
     reason: check.reason,
   });
-  return true;
+  throw new CallDenied(check.reason);
 }
 
+const text = (value: unknown) =>
+  typeof value === "string" ? value : String(value);
+
 async function serveCall(
-  call: BridgeCall,
+  method: string,
+  args: readonly unknown[],
   request: RunRequest,
   grants: GrantSet,
   adapters: RunnerHostAdapters,
   limits: RunnerLimits,
   driver: Driver,
-): Promise<Served | undefined> {
+): Promise<Served> {
   const json = (value: unknown): Served => ({
     ok: true,
     body: value === undefined ? "" : JSON.stringify(value),
@@ -127,82 +126,83 @@ async function serveCall(
     ok: false,
     body: `${what} is not available on this host`,
   });
-  const params = (call.params ?? {}) as Record<string, unknown>;
-  switch (call.method) {
+  switch (method) {
     case "read":
     case "write": {
-      const collection = String(params.collection);
-      if (
-        refuse(
-          driver,
-          checkCollection(grants, request.caller, call.method, collection),
-        )
-      )
-        return undefined;
-      const adapter = call.method === "read" ? adapters.read : adapters.write;
-      if (!adapter) return unavailable(call.method);
-      return json(
-        await adapter(
-          collection,
-          call.method === "read" ? params.query : params.doc,
-        ),
+      const collection = text(args[0]);
+      demand(
+        driver,
+        checkCollection(grants, request.caller, method, collection),
       );
+      const adapter = method === "read" ? adapters.read : adapters.write;
+      if (!adapter) return unavailable(method);
+      return json(await adapter(collection, args[1]));
     }
     case "sessions.send":
     case "sessions.start": {
-      if (refuse(driver, checkSessions(grants, call.method))) return undefined;
+      demand(driver, checkSessions(grants, method));
       const adapter =
-        call.method === "sessions.send"
+        method === "sessions.send"
           ? adapters.sendToSession
           : adapters.startSession;
-      if (!adapter) return unavailable(call.method);
-      return json(await adapter(call.params));
+      if (!adapter) return unavailable(method);
+      return json(await adapter(args[0]));
     }
     case "net.fetch": {
-      const net = checkNet(grants, String(params.url));
+      const net = checkNet(grants, text(args[0]));
       if (!net.ok) {
-        driver.apply({
-          type: "capability_denied",
-          capability: net.capability,
-          reason: net.reason,
-        });
-        return undefined;
+        demand(driver, net);
+        return unavailable("net.fetch");
       }
-      if (!driver.apply({ type: "outbound_request" })) return undefined;
+      if (!driver.apply({ type: "outbound_request" }))
+        throw new CallDenied("Run ended");
+      const init = (
+        args[1] && typeof args[1] === "object" ? args[1] : {}
+      ) as Record<string, unknown>;
       const headers: Record<string, string> = {};
-      const given = params.headers;
-      if (given && typeof given === "object")
-        for (const [key, value] of Object.entries(given))
-          headers[key] = String(value);
-      const secretRef = params.secret as
+      if (init.headers && typeof init.headers === "object") {
+        for (const [key, value] of Object.entries(init.headers)) {
+          const headerValue = text(value);
+          if (!validHeaderName(key) || !validHeaderValue(headerValue))
+            return { ok: false, body: `Invalid header ${JSON.stringify(key)}` };
+          setHeader(headers, key, headerValue);
+        }
+      }
+      const secretRef = init.secret as
         | { name?: unknown; header?: unknown; prefix?: unknown }
         | undefined;
-      if (secretRef) {
-        const name = String(secretRef.name);
+      if (secretRef && typeof secretRef === "object") {
+        const name = text(secretRef.name);
+        const header =
+          secretRef.header === undefined
+            ? "authorization"
+            : text(secretRef.header);
+        const prefix =
+          secretRef.prefix === undefined ? "" : text(secretRef.prefix);
+        if (!validHeaderName(header) || !validHeaderValue(prefix))
+          return { ok: false, body: "Invalid secret header" };
         const record = adapters.secret?.(name);
-        if (
-          refuse(driver, checkSecret(grants, name, record?.origin, net.origin))
-        )
-          return undefined;
-        headers[String(secretRef.header ?? "authorization")] =
-          `${secretRef.prefix === undefined ? "" : String(secretRef.prefix)}${record!.value}`;
+        demand(driver, checkSecret(grants, name, record?.origin, net.origin));
+        if (!validHeaderValue(record!.value))
+          return { ok: false, body: "Invalid secret value" };
+        setHeader(headers, header, `${prefix}${record!.value}`);
       }
       if (!adapters.fetch) return unavailable("net.fetch");
-      const response = await adapters.fetch(net.url, {
-        method: typeof params.method === "string" ? params.method : "GET",
-        headers,
-        body: typeof params.body === "string" ? params.body : undefined,
-        redirect: "manual",
-        signal: driver.signal,
-      });
-      const buffer = await response.arrayBuffer();
-      if (buffer.byteLength > limits.maxOutputBytes)
-        return { ok: false, body: "Response body is too large" };
-      return json({
-        status: response.status,
-        headers: Object.fromEntries(response.headers.entries()),
-        body: new TextDecoder().decode(buffer),
-      });
+      return json(
+        await guardedFetch({
+          url: net.url,
+          init: {
+            method: typeof init.method === "string" ? init.method : "GET",
+            headers,
+            body: typeof init.body === "string" ? init.body : undefined,
+            redirect: "manual",
+            signal: driver.signal,
+          },
+          fetch: adapters.fetch,
+          lookup: adapters.lookup ?? systemLookup,
+          maxBodyBytes: limits.maxOutputBytes,
+        }),
+      );
     }
     default:
       return { ok: false, body: "Unknown capability call" };
@@ -230,60 +230,43 @@ function result(
 export function runSandboxed(
   request: RunRequest,
   adapters: RunnerHostAdapters,
-  track: (kill: () => void) => () => void,
+  track: (cancel: () => void) => () => void,
+  spec: SandboxSpawnSpec = sandboxSpawnSpec(),
 ): Effect.Effect<RunResult> {
   return Effect.callback<RunResult>((resume) => {
     const limits = resolveRunnerLimits(request.limits);
     const grants = new GrantSet(request.grants);
     const logs: string[] = [];
     const abort = new AbortController();
+    const timers: ReturnType<typeof setTimeout>[] = [];
     let state = initialRunnerExecution(limits);
     let value: unknown;
     let child: ReturnType<typeof Bun.spawn> | undefined;
     let untrack = () => {};
-    let spent = 0;
-    let resumedAt: number | undefined;
-    let activeTimer: ReturnType<typeof setTimeout> | undefined;
-    let inflight = 0;
-    let finished = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
 
-    const pauseClock = () => {
-      if (resumedAt === undefined) return;
-      spent += performance.now() - resumedAt;
-      resumedAt = undefined;
-      clearTimeout(activeTimer);
-    };
-    const resumeClock = () => {
-      if (resumedAt !== undefined || inflight > 0 || state.phase !== "running")
-        return;
-      resumedAt = performance.now();
-      activeTimer = setTimeout(
-        () => apply({ type: "timeout" }),
-        Math.max(0, limits.cpuTimeoutMs - spent),
-      );
-    };
-    const cleanup = () => {
-      pauseClock();
+    const ended = () => isRunnerTerminal(state.phase);
+    const finish = () => {
       for (const timer of timers) clearTimeout(timer);
       abort.abort();
       untrack();
       child?.kill("SIGKILL");
-    };
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      cleanup();
       resume(Effect.succeed(result(state, logs, value)));
     };
     const apply = (event: RunnerExecutionEvent): boolean => {
-      state = transitionRunnerExecution(state, event).state;
-      if (isRunnerTerminal(state.phase)) {
+      if (ended()) return false;
+      const transition = transitionRunnerExecution(state, event);
+      state = transition.state;
+      if (ended()) {
         finish();
         return false;
       }
-      return true;
+      return transition.accepted;
     };
+    const violation = (what: string) =>
+      apply({
+        type: "fail",
+        reason: `Protocol violation: ${what} while ${state.phase}`,
+      });
     const driver: Driver = { apply, signal: abort.signal };
 
     if (request.entry.kind === "event") {
@@ -298,7 +281,6 @@ export function runSandboxed(
       }
     }
     apply({ type: "start" });
-    const spec = sandboxSpawnSpec();
     try {
       child = Bun.spawn([...spec.cmd], {
         env: spec.env,
@@ -315,35 +297,43 @@ export function runSandboxed(
       return;
     }
     const proc = child;
-    untrack = track(() => {
-      apply({ type: "cancel" });
-    });
+    untrack = track(() => apply({ type: "cancel" }));
     timers.push(
       setTimeout(() => apply({ type: "timeout" }), limits.wallTimeoutMs),
     );
     const stdin = proc.stdin as import("bun").FileSink;
     const reply = (id: number, served: Served) => {
-      if (finished) return;
-      stdin.write(
-        encodeLine({ t: "reply", id, ok: served.ok, body: served.body }),
-      );
-      stdin.flush();
+      if (ended()) return;
+      try {
+        stdin.write(
+          encodeLine({ t: "reply", id, ok: served.ok, body: served.body }),
+        );
+        stdin.flush();
+      } catch {}
     };
     const onMessage = (message: ChildMessage) => {
       switch (message.t) {
         case "entered":
-          if (apply({ type: "entered_handler" })) resumeClock();
+          if (!apply({ type: "entered_handler" })) violation("entered");
           return;
         case "log":
-          logs.push(message.text);
+          if (state.phase !== "running") violation("log");
+          else logs.push(message.text);
           return;
         case "memory":
-          apply({ type: "memory_limit", bytes: message.bytes });
+          apply({ type: "memory_limit", bytes: limits.maxMemoryBytes });
+          return;
+        case "timeout":
+          apply({ type: "timeout" });
           return;
         case "error":
           apply({ type: "fail", reason: message.message });
           return;
         case "done":
+          if (state.phase !== "running") {
+            violation("done");
+            return;
+          }
           try {
             value =
               message.value === "" ? undefined : JSON.parse(message.value);
@@ -354,42 +344,63 @@ export function runSandboxed(
           apply({ type: "complete" });
           return;
         case "call": {
-          let call: BridgeCall;
+          if (state.phase !== "running") {
+            violation("call");
+            return;
+          }
+          let args: unknown;
           try {
-            call = JSON.parse(message.body) as BridgeCall;
+            args = JSON.parse(message.args);
           } catch {
             apply({ type: "fail", reason: "Malformed capability call" });
             return;
           }
-          inflight++;
-          pauseClock();
-          serveCall(call, request, grants, adapters, limits, driver)
-            .catch((error: unknown): Served => ({
-              ok: false,
-              body: error instanceof Error ? error.message : String(error),
-            }))
-            .then((served) => {
-              inflight--;
-              if (served && !finished) {
-                reply(message.id, served);
-                resumeClock();
-              }
-            });
+          if (!Array.isArray(args)) {
+            apply({ type: "fail", reason: "Malformed capability call" });
+            return;
+          }
+          serveCall(
+            message.method,
+            args,
+            request,
+            grants,
+            adapters,
+            limits,
+            driver,
+          ).then(
+            (served) => reply(message.id, served),
+            (error: unknown) => {
+              if (error instanceof CallDenied) return;
+              reply(message.id, {
+                ok: false,
+                body:
+                  error instanceof Error
+                    ? error.message
+                    : "Capability call failed",
+              });
+            },
+          );
           return;
         }
+        default:
+          violation("unknown message");
       }
     };
-    const read = lineReader((line) => {
-      if (finished) return;
-      let message: ChildMessage;
-      try {
-        message = JSON.parse(line) as ChildMessage;
-      } catch {
-        apply({ type: "fail", reason: "Malformed sandbox message" });
-        return;
-      }
-      onMessage(message);
-    });
+    const read = boundedLineReader(
+      limits.maxOutputBytes + 64 * 1024,
+      (line) => {
+        if (ended()) return;
+        let message: ChildMessage;
+        try {
+          message = JSON.parse(line) as ChildMessage;
+        } catch {
+          apply({ type: "fail", reason: "Malformed sandbox message" });
+          return;
+        }
+        onMessage(message);
+      },
+      () => apply({ type: "output_chunk", bytes: limits.maxOutputBytes + 1 }),
+    );
     let stderr = "";
     (async () => {
       for await (const chunk of proc.stderr as ReadableStream<Uint8Array>) {
@@ -399,7 +410,7 @@ export function runSandboxed(
     })().catch(() => {});
     (async () => {
       for await (const chunk of proc.stdout as ReadableStream<Uint8Array>) {
-        if (finished) return;
+        if (ended()) return;
         if (!apply({ type: "output_chunk", bytes: chunk.byteLength })) return;
         read(chunk);
       }
@@ -407,7 +418,7 @@ export function runSandboxed(
       .catch(() => {})
       .finally(async () => {
         const code = await proc.exited;
-        if (!finished)
+        if (!ended())
           apply({
             type: "fail",
             reason: `Sandbox exited with code ${code}${stderr ? `: ${stderr.slice(0, 500)}` : ""}`,

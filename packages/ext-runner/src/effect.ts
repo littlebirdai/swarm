@@ -114,7 +114,9 @@ export class ExtRunner extends Context.Service<
             return yield* new RunnerRequestError({ reason: problem });
           return yield* runSandboxed(request, adapters, track);
         });
-        const live = () => Effect.sync(() => running.size);
+        const live = Effect.fn("ExtRunner.live")(function* () {
+          return running.size;
+        });
         return ExtRunner.of({ run, live });
       }),
     );

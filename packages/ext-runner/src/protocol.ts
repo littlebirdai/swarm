@@ -7,6 +7,16 @@ export const ENTRY_KINDS: readonly EntryKind[] = [
   "action",
 ];
 
+export const RUNNER_METHODS = [
+  "read",
+  "write",
+  "net.fetch",
+  "sessions.send",
+  "sessions.start",
+] as const;
+
+export type RunnerMethod = (typeof RUNNER_METHODS)[number];
+
 export type ChildStartMessage = {
   readonly t: "start";
   readonly source: string;
@@ -27,59 +37,14 @@ export type ParentReply = {
 
 export type ChildMessage =
   | { readonly t: "entered" }
-  | { readonly t: "call"; readonly id: number; readonly body: string }
+  | {
+      readonly t: "call";
+      readonly id: number;
+      readonly method: string;
+      readonly args: string;
+    }
   | { readonly t: "log"; readonly text: string }
   | { readonly t: "done"; readonly value: string }
   | { readonly t: "error"; readonly message: string }
-  | { readonly t: "memory"; readonly bytes: number };
-
-export type BridgeCall =
-  | {
-      readonly method: "read";
-      readonly params: {
-        readonly collection: string;
-        readonly query?: unknown;
-      };
-    }
-  | {
-      readonly method: "write";
-      readonly params: { readonly collection: string; readonly doc: unknown };
-    }
-  | {
-      readonly method: "net.fetch";
-      readonly params: {
-        readonly url: string;
-        readonly method?: string;
-        readonly headers?: Record<string, string>;
-        readonly body?: string;
-        readonly secret?: {
-          readonly name: string;
-          readonly header: string;
-          readonly prefix?: string;
-        };
-      };
-    }
-  | { readonly method: "sessions.send"; readonly params: unknown }
-  | { readonly method: "sessions.start"; readonly params: unknown };
-
-export function encodeLine(message: unknown): string {
-  return `${JSON.stringify(message)}\n`;
-}
-
-export function lineReader(onLine: (line: string) => void) {
-  let buffer = "";
-  const decoder = new TextDecoder();
-  return (chunk: Uint8Array | string) => {
-    buffer +=
-      typeof chunk === "string"
-        ? chunk
-        : decoder.decode(chunk, { stream: true });
-    let index = buffer.indexOf("\n");
-    while (index >= 0) {
-      const line = buffer.slice(0, index);
-      buffer = buffer.slice(index + 1);
-      if (line.trim()) onLine(line);
-      index = buffer.indexOf("\n");
-    }
-  };
-}
+  | { readonly t: "timeout" }
+  | { readonly t: "memory" };

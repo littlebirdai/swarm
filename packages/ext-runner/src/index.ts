@@ -69,8 +69,16 @@ export function startExtRunner(
         throw toClientError(error);
       }
     },
-    live: () =>
-      facade.run(Effect.flatMap(ExtRunner, (runner) => runner.live())),
+    live: async () => {
+      if (closed) throw new ExtRunnerError("closed", "Runner is closed");
+      try {
+        return await facade.run(
+          Effect.flatMap(ExtRunner, (runner) => runner.live()),
+        );
+      } catch (error) {
+        throw toClientError(error);
+      }
+    },
     close: async () => {
       closed = true;
       await facade.dispose();

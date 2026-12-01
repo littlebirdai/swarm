@@ -34,6 +34,8 @@ const PACKAGE_AREAS = [
   "effect-kit",
   "entities",
   "evals-api",
+  "ext-host",
+  "ext-runner",
   "fence",
   "files",
   "flows",

@@ -1,6 +1,7 @@
 import { makeFacade } from "@codecast/effect-kit/effect";
 import * as Effect from "effect/Effect";
 import {
+  HostClosedError,
   HostInvokeError,
   HostRefusedError,
   HostSupervisor,
@@ -50,6 +51,10 @@ export class ExtHostError extends Error {
 }
 
 function toClientError(error: unknown): unknown {
+  if (error instanceof HostClosedError)
+    return new ExtHostError("closed", "Extension host is closed", {
+      extensionId: error.extensionId,
+    });
   if (error instanceof HostRefusedError)
     return new ExtHostError("refused", error.reason, {
       extensionId: error.extensionId,
@@ -102,15 +107,20 @@ export interface ExtHostClient {
 export function startExtHost(options: HostSupervisorOptions): ExtHostClient {
   const facade = makeFacade(HostSupervisor.layer(options));
   let closed = false;
+  const inflight = new Set<Promise<unknown>>();
   const call = async <A>(
     use: (service: HostSupervisor["Service"]) => Effect.Effect<A, unknown>,
     signal?: AbortSignal,
   ): Promise<A> => {
     if (closed) throw new ExtHostError("closed", "Extension host is closed");
+    const running = facade.run(Effect.flatMap(HostSupervisor, use), signal);
+    inflight.add(running);
     try {
-      return await facade.run(Effect.flatMap(HostSupervisor, use), signal);
+      return await running;
     } catch (error) {
       throw toClientError(error);
+    } finally {
+      inflight.delete(running);
     }
   };
   return {
@@ -127,7 +137,12 @@ export function startExtHost(options: HostSupervisorOptions): ExtHostClient {
     waitFor: (id, phases, signal) =>
       call((host) => host.waitFor(id, phases), signal),
     close: async () => {
+      if (closed) return;
       closed = true;
+      await facade.run(
+        Effect.flatMap(HostSupervisor, (host) => host.shutdown()),
+      );
+      await Promise.allSettled([...inflight]);
       await facade.dispose();
     },
   };

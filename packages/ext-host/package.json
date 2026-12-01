@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@codecast/effect-kit": "workspace:*",
+    "@codecast/ext-runner": "workspace:*",
     "@codecast/network": "workspace:*",
     "effect": "catalog:"
   }

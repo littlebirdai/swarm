@@ -165,19 +165,7 @@ export function checkProvider(
     : missing(`provider:${agent}`);
 }
 
-const ENV_ALLOWED = new Set([
-  "PATH",
-  "HOME",
-  "USER",
-  "LOGNAME",
-  "LANG",
-  "LC_ALL",
-  "LC_CTYPE",
-  "TMPDIR",
-  "TZ",
-  "TERM",
-  "NO_COLOR",
-]);
+const ENV_ALLOWED = new Set(["PATH", "NO_COLOR"]);
 
 const ENV_SECRET =
   /(?:^|_)(?:API_?KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIALS?|PRIVATE_KEY|SESSION|COOKIE|AUTH)(?:_|$)|^(?:AWS|GITHUB|GH|CONVEX|OPENAI|ANTHROPIC|GOOGLE|AZURE|NPM|STRIPE|SLACK)_/i;

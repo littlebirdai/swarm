@@ -5,6 +5,7 @@ import type { HostGrant } from "./host-capabilities";
 import type { HostExtensionPhase } from "./host-state";
 import {
   createHostSupervisor,
+  HostClosedError,
   HostInvokeError,
   HostRefusedError,
   HostUnknownExtensionError,
@@ -43,6 +44,7 @@ export {
 export {
   DEFAULT_HOST_LIMITS,
   hostSpawnSpec,
+  HostClosedError,
   HostInvokeError,
   HostRefusedError,
   HostUnknownExtensionError,
@@ -59,7 +61,8 @@ function isHostError(error: unknown): error is HostSupervisorError {
   return (
     error instanceof HostRefusedError ||
     error instanceof HostUnknownExtensionError ||
-    error instanceof HostInvokeError
+    error instanceof HostInvokeError ||
+    error instanceof HostClosedError
   );
 }
 
@@ -100,6 +103,7 @@ export class HostSupervisor extends Context.Service<
       id: string,
       phases: readonly HostExtensionPhase[],
     ): HostEffect<HostExtensionSnapshot>;
+    shutdown(): Effect.Effect<void>;
   }
 >()("@codecast/ext-host/HostSupervisor") {
   static layer(options: HostSupervisorOptions) {
@@ -141,6 +145,9 @@ export class HostSupervisor extends Context.Service<
             (id: string, phases: readonly HostExtensionPhase[]) =>
               attempt((signal) => core.waitFor(id, phases, signal)),
           ),
+          shutdown: Effect.fn("HostSupervisor.shutdown")(function* () {
+            core.close();
+          }),
         });
       }),
     );

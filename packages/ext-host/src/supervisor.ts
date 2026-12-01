@@ -1,29 +1,23 @@
-import {
-  closeSync,
-  constants,
-  openSync,
-  readdirSync,
-  readFileSync,
-  writeSync,
-} from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { boundedLineReader, encodeLine } from "@codecast/ext-runner/isolation";
 import * as Data from "effect/Data";
+import { scrubHostEnv, type HostGrant } from "./host-capabilities";
 import {
-  checkExec,
-  checkFs,
-  checkHostNet,
-  checkProvider,
-  scrubHostEnv,
-  type HostGrant,
-} from "./host-capabilities";
-import {
-  encodeLine,
-  lineReader,
-  type HostCall,
-  type HostChildMessage,
-  type HostChildStart,
-} from "./host-protocol";
+  readCapped,
+  serveHostCall,
+  type HostAdapters,
+  type HostLimits,
+  DEFAULT_HOST_LIMITS,
+} from "./host-calls";
+import type { HostChildMessage, HostChildStart } from "./host-protocol";
+
+export {
+  DEFAULT_HOST_LIMITS,
+  type HostAdapters,
+  type HostFetch,
+  type HostLimits,
+} from "./host-calls";
 import {
   DEFAULT_CRASH_LOOP,
   hostProcessExpected,
@@ -52,45 +46,15 @@ export class HostInvokeError extends Data.TaggedError("HostInvokeError")<{
   readonly reason: string;
 }> {}
 
+export class HostClosedError extends Data.TaggedError("HostClosedError")<{
+  readonly extensionId: string;
+}> {}
+
 export type HostSupervisorError =
   | HostRefusedError
   | HostUnknownExtensionError
-  | HostInvokeError;
-
-export type HostLimits = {
-  readonly maxMemoryBytes: number;
-  readonly maxMessageBytes: number;
-  readonly invokeTimeoutMs: number;
-  readonly heartbeatIntervalMs: number;
-  readonly heartbeatTimeoutMs: number;
-  readonly stopGraceMs: number;
-  readonly loadTimeoutMs: number;
-};
-
-export const DEFAULT_HOST_LIMITS: HostLimits = {
-  maxMemoryBytes: 256 * 1024 * 1024,
-  maxMessageBytes: 4 * 1024 * 1024,
-  invokeTimeoutMs: 30_000,
-  heartbeatIntervalMs: 1_000,
-  heartbeatTimeoutMs: 5_000,
-  stopGraceMs: 2_000,
-  loadTimeoutMs: 1_000,
-};
-
-export type HostFetch = (
-  url: string,
-  init: {
-    method: string;
-    headers: Record<string, string>;
-    body?: string;
-    redirect: "manual";
-  },
-) => Promise<Response>;
-
-export type HostAdapters = {
-  readonly fetch?: HostFetch;
-  readonly provider?: (agent: string, input: unknown) => Promise<unknown>;
-};
+  | HostInvokeError
+  | HostClosedError;
 
 export type HostSupervisorOptions = {
   readonly machineId: string;
@@ -128,7 +92,10 @@ type Entry = {
   proc?: ReturnType<typeof Bun.spawn>;
   generation: number;
   heartbeat?: ReturnType<typeof setTimeout>;
+  killTimer?: ReturnType<typeof setTimeout>;
   invokes: Map<number, Pending>;
+  operations: Set<() => void>;
+  activeCalls: number;
   nextInvoke: number;
   waiters: Set<() => void>;
   logs: string[];
@@ -136,7 +103,6 @@ type Entry = {
 
 const CHILD_PATH = fileURLToPath(new URL("./host-child.ts", import.meta.url));
 const LOG_LIMIT = 200;
-const EXEC_OUTPUT_LIMIT = 1024 * 1024;
 
 export function hostSpawnSpec(
   env: Readonly<Record<string, string | undefined>>,
@@ -146,18 +112,6 @@ export function hostSpawnSpec(
     env: scrubHostEnv(env),
     cwd: tmpdir(),
   };
-}
-
-async function readCapped(
-  stream: ReadableStream<Uint8Array>,
-  limit: number,
-): Promise<string> {
-  const decoder = new TextDecoder();
-  let text = "";
-  for await (const chunk of stream) {
-    if (text.length < limit) text += decoder.decode(chunk, { stream: true });
-  }
-  return text.slice(0, limit);
 }
 
 export function createHostSupervisor(options: HostSupervisorOptions) {
@@ -180,13 +134,20 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
     logs: [...entry.logs],
   });
 
-  const refused = (entry: Entry, reason?: string) =>
-    new HostRefusedError({
-      extensionId: entry.id,
-      phase: entry.state.phase,
-      reason:
-        reason ?? entry.state.reason ?? `Extension is ${entry.state.phase}`,
-    });
+  const refused = (entry: Entry, reason?: string): HostSupervisorError =>
+    closed
+      ? new HostClosedError({ extensionId: entry.id })
+      : new HostRefusedError({
+          extensionId: entry.id,
+          phase: entry.state.phase,
+          reason:
+            reason ?? entry.state.reason ?? `Extension is ${entry.state.phase}`,
+        });
+
+  const cancelOperations = (entry: Entry) => {
+    for (const cancel of [...entry.operations]) cancel();
+    entry.operations.clear();
+  };
 
   const rejectInvokes = (entry: Entry) => {
     for (const [id, pending] of entry.invokes) {
@@ -199,8 +160,10 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
   const discardProcess = (entry: Entry) => {
     const proc = entry.proc;
     clearTimeout(entry.heartbeat);
+    clearTimeout(entry.killTimer);
     entry.proc = undefined;
     entry.generation++;
+    cancelOperations(entry);
     if (!proc) return;
     proc.kill("SIGTERM");
     proc.kill("SIGKILL");
@@ -232,10 +195,14 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
       }
       if (phase === "stopping" && before !== "stopping") {
         rejectInvokes(entry);
+        cancelOperations(entry);
         const proc = entry.proc;
         if (proc) {
           proc.kill("SIGTERM");
-          setTimeout(() => proc.kill("SIGKILL"), limits.stopGraceMs);
+          entry.killTimer = setTimeout(
+            () => proc.kill("SIGKILL"),
+            limits.stopGraceMs,
+          );
         } else dispatch(entry, { type: "stopped" });
       }
       if (phase === "starting" && !entry.proc && !closed) spawn(entry);
@@ -275,42 +242,48 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
         stdin.flush();
       } catch {}
     };
-    const read = lineReader((line) => {
-      if (entry.generation !== generation) return;
-      if (line.length > limits.maxMessageBytes) {
+    const read = boundedLineReader(
+      limits.maxMessageBytes,
+      (line) => {
+        if (entry.generation !== generation) return;
+        let message: HostChildMessage;
+        try {
+          message = JSON.parse(line) as HostChildMessage;
+        } catch {
+          dispatch(entry, {
+            type: "process_crashed",
+            at: Date.now(),
+            reason: "Malformed message",
+          });
+          return;
+        }
+        onMessage(entry, generation, message, send);
+      },
+      () => {
+        if (entry.generation !== generation) return;
         dispatch(entry, {
           type: "resource_exceeded",
           reason: "Message exceeded size limit",
         });
-        return;
-      }
-      let message: HostChildMessage;
-      try {
-        message = JSON.parse(line) as HostChildMessage;
-      } catch {
-        dispatch(entry, {
-          type: "process_crashed",
-          at: Date.now(),
-          reason: "Malformed message",
-        });
-        return;
-      }
-      onMessage(entry, generation, message, send);
-    });
+      },
+    );
     const stderr = readCapped(
       proc.stderr as ReadableStream<Uint8Array>,
       4096,
     ).catch(() => "");
     (async () => {
-      for await (const chunk of proc.stdout as ReadableStream<Uint8Array>)
-        read(chunk);
+      for await (const chunk of proc.stdout as ReadableStream<Uint8Array>) {
+        if (entry.generation !== generation || !read(chunk)) return;
+      }
     })()
       .catch(() => {})
       .finally(async () => {
         const code = await proc.exited;
         if (entry.generation !== generation) return;
         clearTimeout(entry.heartbeat);
+        clearTimeout(entry.killTimer);
         entry.proc = undefined;
+        cancelOperations(entry);
         if (entry.state.phase === "stopping")
           dispatch(entry, { type: "stopped" });
         else {
@@ -326,7 +299,9 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
       t: "start",
       source: entry.source,
       heartbeatIntervalMs: limits.heartbeatIntervalMs,
-      loadTimeoutMs: limits.loadTimeoutMs,
+      turnTimeoutMs: limits.turnTimeoutMs,
+      maxGuestMemoryBytes: limits.maxGuestMemoryBytes,
+      now: Date.now(),
     };
     send(start);
     armHeartbeat(entry, generation);
@@ -354,6 +329,12 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
         }
         if (entry.state.phase === "degraded")
           dispatch(entry, { type: "ready" });
+        return;
+      case "exceeded":
+        dispatch(entry, {
+          type: "resource_exceeded",
+          reason: String(message.reason),
+        });
         return;
       case "log":
         entry.logs.push(message.text);
@@ -389,136 +370,57 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
         return;
       }
       case "call": {
-        serve(entry, message.body).then(
-          (body) => send({ t: "reply", id: message.id, ok: true, body }),
-          (error: unknown) =>
-            send({
-              t: "reply",
-              id: message.id,
-              ok: false,
-              body: error instanceof Error ? error.message : String(error),
-            }),
-        );
+        const reply = (ok: boolean, body: string) =>
+          send({ t: "reply", id: message.id, ok, body });
+        if (entry.activeCalls >= limits.maxConcurrentCalls) {
+          reply(
+            false,
+            `Too many concurrent capability calls (limit ${limits.maxConcurrentCalls})`,
+          );
+          return;
+        }
+        entry.activeCalls++;
+        const abort = new AbortController();
+        const cancel = () => abort.abort();
+        entry.operations.add(cancel);
+        serve(entry, message.method, message.args, abort.signal)
+          .then(
+            (body) => reply(true, body),
+            (error: unknown) =>
+              reply(
+                false,
+                error instanceof Error
+                  ? error.message
+                  : "Capability call failed",
+              ),
+          )
+          .finally(() => {
+            entry.activeCalls--;
+            entry.operations.delete(cancel);
+          });
         return;
       }
     }
   }
 
-  async function serve(entry: Entry, body: string): Promise<string> {
+  const serve = (
+    entry: Entry,
+    method: string,
+    argsText: string,
+    signal: AbortSignal,
+  ): Promise<string> => {
     const phase = entry.state.phase;
     if (phase !== "running" && phase !== "degraded")
-      throw new Error(`Extension is ${phase}`);
+      return Promise.reject(new Error(`Extension is ${phase}`));
     const grant = entry.state.grant;
-    if (!grant) throw new Error("Extension has no grant");
-    const call = JSON.parse(body) as HostCall;
-    const params = (call.params ?? {}) as Record<string, unknown>;
-    const json = (value: unknown) =>
-      value === undefined ? "" : JSON.stringify(value);
-    const deny = (check: { capability: string; reason: string }): never => {
-      throw new Error(
-        check.reason.startsWith("Missing capability")
-          ? check.reason
-          : `Denied ${check.capability}: ${check.reason}`,
-      );
-    };
-    switch (call.method) {
-      case "fs.read": {
-        const check = checkFs(grant, options.machineId, String(params.path));
-        if (!check.ok) return deny(check);
-        return json(readFileSync(check.path, "utf8"));
-      }
-      case "fs.list": {
-        const check = checkFs(grant, options.machineId, String(params.path));
-        if (!check.ok) return deny(check);
-        return json(readdirSync(check.path).sort());
-      }
-      case "fs.write": {
-        const check = checkFs(grant, options.machineId, String(params.path));
-        if (!check.ok) return deny(check);
-        const fd = openSync(
-          check.path,
-          constants.O_WRONLY |
-            constants.O_CREAT |
-            constants.O_TRUNC |
-            constants.O_NOFOLLOW,
-          0o600,
-        );
-        try {
-          writeSync(fd, String(params.text));
-        } finally {
-          closeSync(fd);
-        }
-        return "";
-      }
-      case "exec": {
-        const check = checkExec(
-          grant,
-          options.machineId,
-          params.command,
-          params.args,
-        );
-        if (!check.ok) return deny(check);
-        const child = Bun.spawn([...check.argv], {
-          env,
-          cwd: tmpdir(),
-          stdin: "ignore",
-          stdout: "pipe",
-          stderr: "pipe",
-        });
-        const timer = setTimeout(
-          () => child.kill("SIGKILL"),
-          limits.invokeTimeoutMs,
-        );
-        try {
-          const [stdout, stderr, code] = await Promise.all([
-            readCapped(
-              child.stdout as ReadableStream<Uint8Array>,
-              EXEC_OUTPUT_LIMIT,
-            ),
-            readCapped(
-              child.stderr as ReadableStream<Uint8Array>,
-              EXEC_OUTPUT_LIMIT,
-            ),
-            child.exited,
-          ]);
-          return json({ code, stdout, stderr });
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-      case "net.fetch": {
-        const check = checkHostNet(
-          grant,
-          options.machineId,
-          String(params.url),
-        );
-        if (!check.ok) return deny(check);
-        const headers: Record<string, string> = {};
-        if (params.headers && typeof params.headers === "object")
-          for (const [key, value] of Object.entries(params.headers))
-            headers[key] = String(value);
-        const response = await (adapters.fetch ?? fetch)(check.url, {
-          method: typeof params.method === "string" ? params.method : "GET",
-          headers,
-          body: typeof params.body === "string" ? params.body : undefined,
-          redirect: "manual",
-        });
-        const text = await response.text();
-        if (text.length > limits.maxMessageBytes)
-          throw new Error("Response body is too large");
-        return json({ status: response.status, body: text });
-      }
-      case "provider.run": {
-        const check = checkProvider(grant, options.machineId, params.agent);
-        if (!check.ok) return deny(check);
-        if (!adapters.provider)
-          throw new Error("No provider adapter on this machine");
-        return json(await adapters.provider(check.agent, params.input));
-      }
-      default:
-        throw new Error("Unknown capability call");
-    }
-  }
+    if (!grant) return Promise.reject(new Error("Extension has no grant"));
+    return serveHostCall(
+      { grant, machineId: options.machineId, env, limits, adapters },
+      method,
+      argsText,
+      signal,
+    );
+  };
 
   const lookup = (id: string): Entry => {
     const entry = entries.get(id);
@@ -533,7 +435,7 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
   ): Promise<HostExtensionSnapshot> =>
     new Promise((resolve, reject) => {
       const check = () => {
-        if (signal?.aborted) {
+        if (closed || signal?.aborted) {
           entry.waiters.delete(check);
           reject(refused(entry, "Aborted"));
           return;
@@ -549,12 +451,7 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
 
   return {
     install(spec: HostExtensionSpec): HostExtensionSnapshot {
-      if (closed)
-        throw new HostRefusedError({
-          extensionId: spec.id,
-          phase: "uninstalled",
-          reason: "Supervisor is closed",
-        });
+      if (closed) throw new HostClosedError({ extensionId: spec.id });
       const existing = entries.get(spec.id);
       const entry: Entry = existing ?? {
         id: spec.id,
@@ -562,6 +459,8 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
         state: initialHostExtension(crashLoop),
         generation: 0,
         invokes: new Map(),
+        operations: new Set(),
+        activeCalls: 0,
         nextInvoke: 1,
         waiters: new Set(),
         logs: [],
@@ -577,7 +476,7 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
       signal?: AbortSignal,
     ): Promise<HostExtensionSnapshot> {
       const entry = lookup(id);
-      if (closed) throw refused(entry, "Supervisor is closed");
+      if (closed) throw refused(entry);
       const phase = entry.state.phase;
       if (phase !== "running" && phase !== "starting" && phase !== "degraded") {
         if (!dispatch(entry, { type: "start" })) throw refused(entry);
@@ -599,7 +498,11 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
     ): Promise<unknown> {
       const entry = lookup(id);
       const phase = entry.state.phase;
-      if ((phase !== "running" && phase !== "degraded") || !entry.proc)
+      if (
+        closed ||
+        (phase !== "running" && phase !== "degraded") ||
+        !entry.proc
+      )
         return Promise.reject(refused(entry));
       let text: string;
       try {
@@ -642,7 +545,13 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
         );
         const stdin = proc.stdin as import("bun").FileSink;
         stdin.write(
-          encodeLine({ t: "invoke", id: invokeId, name, payload: text }),
+          encodeLine({
+            t: "invoke",
+            id: invokeId,
+            name,
+            payload: text,
+            now: Date.now(),
+          }),
         );
         stdin.flush();
       });
@@ -687,6 +596,7 @@ export function createHostSupervisor(options: HostSupervisorOptions) {
       for (const entry of entries.values()) {
         discardProcess(entry);
         rejectInvokes(entry);
+        for (const waiter of [...entry.waiters]) waiter();
       }
     },
   };

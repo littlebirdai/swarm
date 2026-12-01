@@ -26,98 +26,20 @@ import {
 } from "../src/effect";
 import { ExtHostError, startExtHost } from "../src/index";
 
-const MACHINE = "machine-a";
-const SLOW = 20_000;
-const base = realpathSync(mkdtempSync(join(tmpdir(), "ext-host-")));
-const root = join(base, "root");
-const outside = join(base, "outside");
-mkdirSync(root);
-mkdirSync(outside);
-writeFileSync(join(root, "inside.txt"), "inside");
-writeFileSync(join(outside, "secret.txt"), "outside-secret");
-symlinkSync(outside, join(root, "escape-dir"));
-symlinkSync(join(outside, "secret.txt"), join(root, "escape-file"));
-symlinkSync(join(outside, "created-by-extension.txt"), join(root, "dangling"));
-afterAll(() => rmSync(base, { recursive: true, force: true }));
+import {
+  alive,
+  failure,
+  fsTree,
+  grant,
+  MACHINE,
+  SECRET_ENV,
+  SLOW,
+  TOOLS,
+  waitGone,
+  withHost,
+} from "./host-fixtures";
 
-const SECRET_ENV = {
-  PATH: process.env.PATH,
-  HOME: process.env.HOME,
-  OPENAI_API_KEY: "sk-leak",
-  ANTHROPIC_API_KEY: "ak-leak",
-  AWS_SECRET_ACCESS_KEY: "aws-leak",
-  AWS_REGION: "us-leak-1",
-  GITHUB_TOKEN: "gh-leak",
-  CONVEX_DEPLOY_KEY: "convex-leak",
-  MY_SERVICE_SECRET: "svc-leak",
-  DB_PASSWORD: "db-leak",
-  DATABASE_URL: "postgres://app:leak@db.internal/app",
-};
-
-function grant(
-  capabilities: string[],
-  extra: Partial<HostGrant> = {},
-): HostGrant {
-  return {
-    capabilities,
-    grantedByMachineOwner: false,
-    machineId: MACHINE,
-    ...extra,
-  };
-}
-
-function withHost<A, E>(
-  body: (host: HostSupervisor["Service"]) => Effect.Effect<A, E>,
-  options: { adapters?: HostAdapters; limits?: Partial<HostLimits> } = {},
-) {
-  return Effect.provide(
-    Effect.flatMap(HostSupervisor, body),
-    HostSupervisor.layer({
-      machineId: MACHINE,
-      env: SECRET_ENV,
-      adapters: options.adapters,
-      limits: {
-        heartbeatIntervalMs: 50,
-        heartbeatTimeoutMs: 1_000,
-        stopGraceMs: 200,
-        ...options.limits,
-      },
-    }),
-  );
-}
-
-const alive = (pid: number | undefined) => {
-  if (pid === undefined) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const waitGone = (pid: number | undefined) =>
-  Effect.promise(async () => {
-    for (let i = 0; i < 100 && alive(pid); i++) await Bun.sleep(10);
-    return alive(pid);
-  });
-
-const TOOLS = `
-extension.handle("read", (ctx, p) => ctx.fs.read(p.path));
-extension.handle("write", (ctx, p) => ctx.fs.write(p.path, p.text));
-extension.handle("list", (ctx, p) => ctx.fs.list(p.path));
-extension.handle("exec", (ctx, p) => ctx.exec(p.command, p.args));
-extension.handle("fetch", (ctx, p) => ctx.net.fetch(p.url));
-extension.handle("provider", (ctx, p) => ctx.provider.run(p.agent, p.input));
-extension.handle("globals", () => [typeof process, typeof Bun, typeof fetch, typeof require, typeof setTimeout]);
-extension.handle("spin", () => { for (;;) {} });
-`;
-
-const failure = <A, E>(effect: Effect.Effect<A, E>) =>
-  Effect.map(Effect.result(effect), (result) => {
-    if (result._tag === "Success") throw new Error("expected a failure");
-    return result.failure as { _tag: string; reason: string; phase?: string };
-  });
+const { root, outside } = fsTree();
 
 test("before: a lexical prefix check and a shell string both let an extension escape", async () => {
   const naiveInside = (target: string) => resolve(target).startsWith(root);
@@ -363,7 +285,7 @@ it.effect(
     withHost((host) =>
       Effect.gen(function* () {
         const spec = hostSpawnSpec(SECRET_ENV);
-        expect(Object.keys(spec.env).sort()).toEqual(["HOME", "PATH"]);
+        expect(Object.keys(spec.env).sort()).toEqual(["PATH"]);
         const probe = Bun.spawn(
           [process.execPath, "-e", "console.log(JSON.stringify(process.env))"],
           {
@@ -387,6 +309,8 @@ it.effect(
         })) as { stdout: string };
         expect(env.stdout).toContain("PATH=");
         expect(env.stdout).not.toContain("leak");
+        expect(env.stdout).not.toContain("HOME=");
+        expect(env.stdout).not.toContain("USER=");
       }),
     ),
   SLOW,

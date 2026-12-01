@@ -9,11 +9,14 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./effect": "./src/effect.ts"
+    "./effect": "./src/effect.ts",
+    "./isolation": "./src/isolation.ts"
   },
   "dependencies": {
     "@codecast/effect-kit": "workspace:*",
     "@codecast/network": "workspace:*",
-    "effect": "catalog:"
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
+    "effect": "catalog:",
+    "quickjs-emscripten-core": "0.32.0"
   }
 }

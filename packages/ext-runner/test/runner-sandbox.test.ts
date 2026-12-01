@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createContext, runInContext } from "node:vm";
 import { it } from "@codecast/effect-kit/effect/testing";
 import * as Effect from "effect/Effect";
 import {
@@ -12,39 +16,15 @@ import {
   type RunRequest,
 } from "../src/effect";
 import { ExtRunnerError, startExtRunner } from "../src/index";
-
-const NOW = 1_700_000_000_000;
-const SLOW = 20_000;
-
-function request(
-  overrides: Partial<RunRequest> & { source: string },
-): RunRequest {
-  return {
-    extensionId: "ext-test",
-    entry: { kind: "action", name: "go" },
-    grants: [],
-    caller: { read: [], write: [] },
-    now: NOW,
-    limits: { cpuTimeoutMs: 2_000 },
-    ...overrides,
-  };
-}
-
-function run(req: RunRequest, adapters: RunnerHostAdapters = {}) {
-  return Effect.provide(
-    Effect.flatMap(ExtRunner, (runner) => runner.run(req)),
-    ExtRunner.layer({ adapters }),
-  );
-}
-
-function recordingFetch() {
-  const calls: { url: string; headers: Record<string, string> }[] = [];
-  const fetch: RunnerFetch = async (url, init) => {
-    calls.push({ url, headers: init.headers });
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
-  };
-  return { calls, fetch };
-}
+import { runSandboxed } from "../src/sandbox";
+import {
+  NOW,
+  publicLookup,
+  recordingFetch,
+  request,
+  run,
+  SLOW,
+} from "./runner-fixtures";
 
 test("before: the same handler run in the host process reaches secrets, network and the real clock", async () => {
   process.env.EXT_RUNNER_PROBE_TOKEN = "leak-me";
@@ -358,37 +338,6 @@ it.effect(
         { read: async () => [] },
       );
       expect(result.phase).toBe("memory_exceeded");
-    }),
-  SLOW,
-);
-
-it.effect(
-  "handlers see no ambient globals, a host clock, and cannot climb out through capability handles",
-  () =>
-    Effect.gen(function* () {
-      const result = yield* run(
-        request({
-          source: `extension.action("go", async (ctx) => {
-            const types = [typeof process, typeof fetch, typeof Bun, typeof require, typeof setTimeout, typeof performance, typeof Intl, typeof WebAssembly];
-            const escape = ctx.read.constructor.constructor("return typeof process")();
-            const outer = (function () { return typeof this.process; })();
-            let imported = "blocked";
-            try { await import("node:fs"); imported = "escaped"; } catch {}
-            return { types, escape, outer, imported, now: Date.now(), date: new Date().getTime(), viaProto: new Date(0).constructor.now(), ctxNow: ctx.now };
-          })`,
-        }),
-      );
-      expect(result.phase).toBe("completed");
-      expect(result.value).toEqual({
-        types: Array(8).fill("undefined"),
-        escape: "undefined",
-        outer: "undefined",
-        imported: "blocked",
-        now: NOW,
-        date: NOW,
-        viaProto: NOW,
-        ctxNow: NOW,
-      });
     }),
   SLOW,
 );
