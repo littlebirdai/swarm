@@ -63,6 +63,7 @@ import {
 export type SqliteWorkerClientDeps = {
   auth: BrowserCacheTracker;
   directories?: EpochDirectories | null;
+  panel?: boolean;
   schemaVersion: number;
   epochStore: EpochStore;
   locks: LockAdapter | null;
@@ -78,7 +79,7 @@ export type SqliteWorkerClientDeps = {
 };
 
 export type SqliteWorkerCacheClient = CacheStorage & {
-  close(): void;
+  close(): Promise<void> | undefined;
   currentEpoch(): CacheEpoch | null;
   holdsLock(): boolean;
   isMemoryFallback(): boolean;
@@ -110,7 +111,6 @@ export function createSqliteWorkerClient(
   const lastPersistedMeta = new Map<string, unknown>();
   const docDetailWorkspaces = new Map<string, string | undefined>();
   const inFlightWrites = new Set<Promise<void>>();
-
   const buffer = createWriteBuffer(() =>
     accountKeyOf(connection.activeEpoch()),
   );
@@ -120,7 +120,6 @@ export function createSqliteWorkerClient(
   let activeFlushBatch: PendingWriteBatch | null = null;
   let flushPendingAfterWrite = false;
   let purgeCount = 0;
-
   let clientState: ClientState = initialClientState(true);
   const dispatchClient = (event: ClientEvent) => {
     clientState = transitionClient(clientState, event);
@@ -289,6 +288,7 @@ export function createSqliteWorkerClient(
     workerTimeoutMs,
     now,
     journal: journal.owner,
+    panel: deps.panel,
     directories: opfsSupported()
       ? (deps.directories ?? browserEpochDirectories())
       : null,
@@ -785,11 +785,12 @@ export function createSqliteWorkerClient(
     close() {
       if (isClientClosed(clientState)) return;
       unbindWindowFlush();
-      connection.close();
+      const closing = connection.close();
       dispatchClient({ type: "close" });
       clearPendingBatch();
       resetShadowState();
       hydratedEpoch = null;
+      return closing;
     },
 
     currentEpoch: () => connection.currentEpoch(),

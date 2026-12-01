@@ -1,4 +1,5 @@
 import { authPrincipal } from "../../../lib/authPrincipal";
+import { isCallPanelWindow } from "../../../lib/windowRole";
 import { DOCS_SHOTS } from "../../../lib/docsShots/flag";
 import { CACHE_SCHEMA_VERSION } from "../schema";
 import type { CacheStorage } from "../storage";
@@ -54,6 +55,7 @@ export function getSqliteCacheStorage(): CacheStorage {
     sqliteStorage = createSqliteWorkerClient({
       auth: authPrincipal,
       schemaVersion: CACHE_SCHEMA_VERSION,
+      panel: isCallPanelWindow(),
       epochStore: browserEpochStore(),
       locks: browserLocks(),
       channelTransport: createBrowserChannelTransport(),
