@@ -1,3 +1,4 @@
+import { initialScope } from "./scope-sync-state";
 import { describe, expect, it, beforeEach } from "bun:test";
 import { useInboxStore } from "./inboxStore";
 import { feedCoverMetaKey } from "../lib/feedCatchup";
@@ -80,7 +81,14 @@ describe("dropTeamFeedCache", () => {
   });
 
   it("rides the viewer's own revocation of the team scope", () => {
-    useInboxStore.getState().purgeTeamScopeRows(TEAM);
+    useInboxStore.getState().applyReplicatedScopeMachine({
+      [`dir:${TEAM}`]: {
+        ...initialScope,
+        state: "revoked",
+        tombstoned: true,
+        teamId: TEAM,
+      },
+    });
     expect(Object.keys(useInboxStore.getState().feedConversations)).toEqual([
       `${OTHER}|`,
     ]);

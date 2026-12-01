@@ -5,6 +5,9 @@ import {
   TEST_PRINCIPAL,
 } from "./fixtures/signedInPrincipal";
 import { authPrincipal } from "../../lib/authPrincipal";
+import Dexie from "dexie";
+import { CACHE_SCHEMA_VERSION } from "../persistence/schema";
+import { SYSTEM_TABLES, WEB_COLLECTION_INDEXES } from "../persistence/schema";
 import { pinDetailRows } from "../../lib/detail-rows";
 import { replaceGlobals } from "../../test-helpers/globals";
 import {
@@ -22,7 +25,7 @@ import {
   setHydrating,
   writePatchesToIDB,
 } from "../idb-cache";
-import { _reopenForTests, db } from "../persistence/db";
+import { _reopenForTests, COLLECTION_TABLES, db } from "../persistence/db";
 import { startTimedDocRetention } from "../timed-doc-retention";
 
 const docId = (n: number) => `j${String(n).padStart(31, "0")}`;
@@ -45,6 +48,27 @@ async function openStore(indexedDB = new IDBFactory()) {
   });
   setHydrating(false);
 }
+
+test("the schema upgrade clears old unindexed document details", async () => {
+  const indexedDB = new IDBFactory();
+  const old = new Dexie(db.name, { indexedDB, IDBKeyRange });
+  old
+    .version(CACHE_SCHEMA_VERSION - 1)
+    .stores({ ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES, docDetails: "_id" });
+  const first = detail(1, 1);
+  const { workspace: _workspace, ...legacy } = detail(2, 1);
+  try {
+    await old.table("docDetails").bulkPut([first, legacy]);
+  } finally {
+    old.close();
+  }
+  await _reopenForTests({ indexedDB, IDBKeyRange });
+  try {
+    expect(await COLLECTION_TABLES.docDetails.count()).toBe(0);
+  } finally {
+    db.close();
+  }
+});
 
 test("the host settles the disk cache and persistence metadata during a long replay", async () => {
   const restore = replaceGlobals({

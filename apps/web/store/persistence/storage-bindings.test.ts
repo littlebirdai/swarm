@@ -58,7 +58,7 @@ test("native paint reads follow the cache instance", async () => {
   }
 });
 
-function deferredSqliteModule() {
+function deferredSqliteModule(overrides: Partial<CacheStorage> = {}) {
   const writes: string[] = [];
   const purges: number[] = [];
   const module = Promise.withResolvers<{
@@ -82,6 +82,7 @@ function deferredSqliteModule() {
       purges.push(writes.length);
     },
     flushPersistence: async () => {},
+    ...overrides,
   } as unknown as CacheStorage;
   return {
     writes,
@@ -217,4 +218,41 @@ test("purging lazy SQLite settles and discards pending transcript deletion", asy
   sqlite.resolve();
   await purge;
   expect(sqlite.writes).toEqual([]);
+});
+
+test("a lazy SQLite scope rotation subscription forwards and can be removed", async () => {
+  const callbacks = new Set<() => void>();
+  const sqlite = deferredSqliteModule({
+    scopeStorage: {
+      loadRecords: async () => ({ cursors: {}, tombstones: {}, deferred: {} }),
+      loadReplica: async () => ({
+        records: { cursors: {}, tombstones: {}, deferred: {} },
+        rows: {},
+      }),
+      commit: async () => ({ rows: [], deferrals: {} }),
+      onRotation(callback) {
+        callbacks.add(callback);
+        return () => {
+          callbacks.delete(callback);
+        };
+      },
+    },
+  });
+  const storage = createLazySqliteStorage(
+    sqlite.load,
+    syncFallback,
+    switchableAuth("owner"),
+  )();
+  const notify = mock(() => {});
+  const unsubscribe = storage.scopeStorage!.onRotation!(notify);
+  const cancelled = storage.scopeStorage!.onRotation!(() => {
+    throw new Error("cancelled listener");
+  });
+  cancelled();
+  sqlite.resolve();
+  await storage.flushPersistence();
+  for (const callback of callbacks) callback();
+  expect(notify).toHaveBeenCalledTimes(1);
+  unsubscribe();
+  expect(callbacks.size).toBe(0);
 });

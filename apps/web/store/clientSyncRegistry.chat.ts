@@ -3,6 +3,9 @@
 import { deliverableAttachments } from "../lib/pendingUploads";
 import type { ClientSyncRegistryEntry } from "./clientSyncRegistry";
 
+export const validThreadSummary = (row: any) =>
+  typeof row?.channel_id === "string" && row._id === row.root_id;
+
 export const CHAT_SYNC_COLLECTIONS = {
   // Team chat. Persisted so a channel opens with its last page already on screen
   // and an unsent message survives a reload, and deferred because a chat page is
@@ -49,6 +52,16 @@ export const CHAT_SYNC_COLLECTIONS = {
     persistence: { kind: "collection", key: "chatReactions", idKind: "convex" },
     hydration: { phase: "deferred" },
     indexes: "_id, message_id",
+  },
+  chatThreadSummaries: {
+    persistence: {
+      kind: "collection",
+      key: "chatThreadSummaries",
+      idKind: "synthetic",
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+    validRow: validThreadSummary,
   },
   chatReads: {
     persistence: { kind: "collection", key: "chatReads", idKind: "convex" },

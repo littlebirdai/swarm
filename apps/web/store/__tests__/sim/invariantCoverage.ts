@@ -12,6 +12,11 @@ import { INVARIANTS } from "./invariants";
 export const NOT_COMPARED: Readonly<Record<string, string>> = {
   evictedCollections:
     "SQLite cursor backing; the simulation does not use durable storage",
+  chatThreadSummaries:
+    "the simulation feeds chat pages without thread summary rows",
+  removedRows:
+    "a per-window open-page cache; no scenario drives the detail pages",
+
   conversations:
     "the message page's meta twin, fed only by a conversation page the sim does not open",
   capabilityBindings:

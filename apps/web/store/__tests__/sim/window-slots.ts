@@ -1,3 +1,5 @@
+import { persistenceWindowSlots } from "./persistence-slots";
+import { __removedRowsWindowBindings } from "../../removed-rows";
 // The window slot registry (docs/architecture/multiplayer-sim-harness.md,
 // section 3.3).
 //
@@ -68,6 +70,8 @@ export const ENGINE = "../../platform/packages/engine/src/";
 
 /** "<path under apps/web>:<binding>" to its class. */
 export const WINDOW_SLOTS: Record<string, SlotClass> = {
+  "store/removed-rows.ts:localWindowId": "window",
+  "store/scope-write-context.ts:committed": "transient",
   "store/cache-eviction.ts:current": "transient",
   "store/doc-detail-cache.ts:detailCache": "window",
   // store/inboxStore.ts
@@ -230,19 +234,11 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   "store/persistence/idb-liveness-lane.ts:livenessTimer": IDB,
   "store/persistence/idb-liveness-lane.ts:lastPersistedMeta": IDB,
   "store/persistence/idb-liveness-lane.ts:livenessMeta": IDB,
-  "store/persistence/sqlite/memory-fallback.ts:journalKeys": CONSTANT,
-  "store/persistence/sqlite/memory-fallback.ts:metaKeys": CONSTANT,
-  "store/persistence/sqlite/patch-payload.ts:journalKeys": CONSTANT,
-  "store/persistence/sqlite/patch-payload.ts:metaKeys": CONSTANT,
-  "store/persistence/sqlite/rpc-channel.ts:RETRIABLE_OPS": CONSTANT,
-  "store/persistence/sqlite/storage.ts:sqliteStorage": IDB,
-  "store/persistence/sqlite/storage.ts:sqliteJournal": IDB,
-  "store/persistence/sqlite/store-runtime.ts:hooks": IDB,
-  "store/persistence/sqlite/store-runtime.ts:client": IDB,
-  "store/persistence/sqlite/store-runtime.ts:connection": IDB,
-  "store/persistence/sqlite/store-runtime.ts:detach": IDB,
-  "store/persistence/sqlite/storage-health.ts:listeners": IDB,
-  "store/followerPersistence.ts:replicated": "transient",
+  ...persistenceWindowSlots(CONSTANT, IDB),
+  "hooks/use-sync-change-feed.ts:applyTally": "window",
+  "hooks/use-sync-change-feed.ts:flushTimer": "window",
+  "hooks/use-sync-change-feed.ts:sessions": "window",
+  "store/idb-collection-diff.ts:authorizedDeletes": DISK_LEDGER,
   "store/persistence/idb-liveness-lane.ts:lane": IDB,
   "store/cache-events.ts:REPORTED": CONSTANT,
   "store/idb-collection-diff.ts:snapshotDrops": DISK_LEDGER,
@@ -377,10 +373,6 @@ export const WINDOW_SLOTS: Record<string, SlotClass> = {
   },
   "hooks/reconcileCrawl.ts:states": "window",
   "hooks/useBootstrapCollection.ts:done": "window",
-  "hooks/use-sync-change-feed.ts:cargoSupported": "window",
-  "hooks/use-sync-change-feed.ts:applyTally": "window",
-  "hooks/use-sync-change-feed.ts:flushTimer": "window",
-  "hooks/use-sync-change-feed.ts:shadowApplied": "window",
   "hooks/syncWake.ts:listeners": NO_REACT,
   "hooks/useCoarseNow.ts:_clocks": {
     shared:
@@ -640,6 +632,14 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("../../viewNav")>(
       "../../viewNav",
     ).__viewNavSimSlots() as SlotSeam,
+  "store/removed-rows.ts": () => ({
+    get: () => ({ localWindowId: __removedRowsWindowBindings().get() }),
+    set: (snap) =>
+      __removedRowsWindowBindings().set(
+        (snap as { localWindowId?: string }).localWindowId,
+      ),
+    fresh: () => ({ localWindowId: undefined }),
+  }),
   [`${ENGINE}undoStack.ts`]: () =>
     load<typeof import("@platform/engine")>(
       "@platform/engine",
@@ -660,6 +660,10 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("../../../hooks/use-sync-change-feed")>(
       "../../../hooks/use-sync-change-feed",
     ).__changeFeedSimSlots() as SlotSeam,
+  "store/persistence/shared-outbox.ts": () =>
+    load<typeof import("../../persistence/shared-outbox")>(
+      "../../persistence/shared-outbox",
+    ).sharedOutboxWindowSlots() as SlotSeam,
   "hooks/reconcileCrawl.ts": () =>
     load<typeof import("../../../hooks/reconcileCrawl")>(
       "../../../hooks/reconcileCrawl",

@@ -1,3 +1,8 @@
+import {
+  removedRowsWindowId,
+  resolveRowTargets,
+  type TargetRows,
+} from "../removed-rows";
 import type { GraphRefStatus, TaskWait } from "@codecast/tasks/graph";
 import type { TaskCommentsRow } from "../../lib/detail-rows";
 import { action, asyncAction, sync } from "../mutativeMiddleware";
@@ -293,6 +298,42 @@ export type TasksSliceActions = {
 
 export type TasksSlice = TasksSliceState & TasksSliceActions;
 
+function taskWriteTargets(
+  state: TargetRows,
+  ref: string,
+  options?: { cascade?: boolean; parent?: string },
+) {
+  const taskKeys = resolveRowTargets(state, "tasks", ref);
+  const result = new Set([
+    ...taskKeys,
+    ...resolveRowTargets(state, "tasks", options?.parent),
+  ]);
+  if (!options?.cascade) return [...result];
+  const prefix = `${removedRowsWindowId()}:tasks:`;
+  const tasks = [
+    ...Object.values(state.tasks ?? {}),
+    ...Object.values(state.removedRows ?? {})
+      .filter((entry) => entry._id.startsWith(prefix))
+      .map((entry) => entry.row),
+  ];
+  const byParent = new Map<string, typeof tasks>();
+  for (const row of tasks) {
+    if (typeof row.parent_id !== "string") continue;
+    const siblings = byParent.get(row.parent_id);
+    if (siblings) siblings.push(row);
+    else byParent.set(row.parent_id, [row]);
+  }
+  for (const parent of taskKeys) {
+    for (const child of byParent.get(parent.slice(6)) ?? []) {
+      const childKey = `tasks:${child._id}`;
+      if (result.has(childKey)) continue;
+      result.add(childKey);
+      taskKeys.push(childKey);
+    }
+  }
+  return [...result];
+}
+
 export function createTasksSlice(set: any): TasksSlice {
   return {
     tasks: {},
@@ -310,130 +351,153 @@ export function createTasksSlice(set: any): TasksSlice {
 
     setTaskCloseGuard: (g: TaskCloseGuard | null) => set({ taskCloseGuard: g }),
 
-    updateTaskStatus: action(function (
-      this: TasksDraft,
-      shortId: string,
-      status: string,
-      subtaskResolution?: "cascade" | "only_parent",
-    ) {
-      const copies = Object.values(this.tasks).filter(
-        (t: any) => t.short_id === shortId,
-      ) as TaskItem[];
-      for (const task of copies) {
-        if (status !== task.status) (task as any).status_id = undefined;
-        task.status = status;
-        task.updated_at = Date.now();
-        if (status === "done" || status === "dropped")
-          (task as any).closed_at = Date.now();
-      }
-      if (
-        (status === "done" || status === "dropped") &&
-        subtaskResolution === "cascade"
+    updateTaskStatus: action(
+      function (
+        this: TasksDraft,
+        shortId: string,
+        status: string,
+        subtaskResolution?: "cascade" | "only_parent",
       ) {
-        for (const id of new Set(copies.map((t) => String(t._id))))
-          cascadeCloseDraft(this, id, status);
-      }
-    }) as unknown as TasksSliceActions["updateTaskStatus"],
-
-    updateTask: action(function (
-      this: TasksDraft,
-      shortId: string,
-      fields: Record<string, any>,
-    ) {
-      const copies = Object.values(this.tasks).filter(
-        (t: any) => t.short_id === shortId,
-      ) as TaskItem[];
-      const { parent, subtask_resolution, ...rest } = fields;
-      const parentRow = parent
-        ? (Object.values(this.tasks).find(
-            (t: any) => t.short_id === parent || t._id === parent,
-          ) as TaskItem | undefined)
-        : undefined;
-      const clearStatusId = rest.status_id === "";
-      if (clearStatusId) delete rest.status_id;
-      if (rest.from_call === "") rest.from_call = undefined;
-      for (const task of copies) {
+        const copies = Object.values(this.tasks).filter(
+          (t: any) => t.short_id === shortId,
+        ) as TaskItem[];
+        for (const task of copies) {
+          if (status !== task.status) (task as any).status_id = undefined;
+          task.status = status;
+          task.updated_at = Date.now();
+          if (status === "done" || status === "dropped")
+            (task as any).closed_at = Date.now();
+        }
         if (
-          clearStatusId ||
-          (rest.status &&
-            rest.status !== (task as any).status &&
-            rest.status_id === undefined)
+          (status === "done" || status === "dropped") &&
+          subtaskResolution === "cascade"
         ) {
-          (task as any).status_id = undefined;
+          for (const id of new Set(copies.map((t) => String(t._id))))
+            cascadeCloseDraft(this, id, status);
         }
-        Object.assign(task, rest, { updated_at: Date.now() });
-        if (parent !== undefined) {
-          if (!parent) (task as any).parent_id = undefined;
-          else if (parentRow) (task as any).parent_id = parentRow._id;
-        }
-      }
-      if (
-        (fields.status === "done" || fields.status === "dropped") &&
-        subtask_resolution === "cascade"
+      },
+      {
+        targets: (state, ref, status, mode) =>
+          taskWriteTargets(state, ref, {
+            cascade:
+              mode === "cascade" && (status === "done" || status === "dropped"),
+          }),
+      },
+    ) as unknown as TasksSliceActions["updateTaskStatus"],
+
+    updateTask: action(
+      function (
+        this: TasksDraft,
+        shortId: string,
+        fields: Record<string, any>,
       ) {
-        for (const id of new Set(copies.map((t) => String(t._id))))
-          cascadeCloseDraft(this, id, fields.status);
-      }
-      const me = this.currentUser?._id
-        ? String(this.currentUser._id)
-        : undefined;
-      if (
-        rest.assignee &&
-        me &&
-        String(rest.assignee) !== me &&
-        !String(rest.assignee).startsWith("agent:")
-      ) {
-        for (const id of new Set(copies.map((t) => String(t._id)))) {
-          const rowId = `task:${id}`;
-          const row = this.threadInbox[rowId];
-          if (!row) continue;
-          if (row.unread > 0 && this.threadUnread > 0) this.threadUnread -= 1;
-          delete this.threadInbox[rowId];
-          this.pending[`threadInbox:${rowId}`] = {
-            type: "exclude",
-            ts: Date.now(),
-          };
+        const copies = Object.values(this.tasks).filter(
+          (t: any) => t.short_id === shortId,
+        ) as TaskItem[];
+        const { parent, subtask_resolution, ...rest } = fields;
+        const parentRow = parent
+          ? (Object.values(this.tasks).find(
+              (t: any) => t.short_id === parent || t._id === parent,
+            ) as TaskItem | undefined)
+          : undefined;
+        const clearStatusId = rest.status_id === "";
+        if (clearStatusId) delete rest.status_id;
+        if (rest.from_call === "") rest.from_call = undefined;
+        for (const task of copies) {
+          if (
+            clearStatusId ||
+            (rest.status &&
+              rest.status !== (task as any).status &&
+              rest.status_id === undefined)
+          ) {
+            (task as any).status_id = undefined;
+          }
+          Object.assign(task, rest, { updated_at: Date.now() });
+          if (parent !== undefined) {
+            if (!parent) (task as any).parent_id = undefined;
+            else if (parentRow) (task as any).parent_id = parentRow._id;
+          }
         }
-      }
-    }) as unknown as TasksSliceActions["updateTask"],
+        if (
+          (fields.status === "done" || fields.status === "dropped") &&
+          subtask_resolution === "cascade"
+        ) {
+          for (const id of new Set(copies.map((t) => String(t._id))))
+            cascadeCloseDraft(this, id, fields.status);
+        }
+        const me = this.currentUser?._id
+          ? String(this.currentUser._id)
+          : undefined;
+        if (
+          rest.assignee &&
+          me &&
+          String(rest.assignee) !== me &&
+          !String(rest.assignee).startsWith("agent:")
+        ) {
+          for (const id of new Set(copies.map((t) => String(t._id)))) {
+            const rowId = `task:${id}`;
+            const row = this.threadInbox[rowId];
+            if (!row) continue;
+            if (row.unread > 0 && this.threadUnread > 0) this.threadUnread -= 1;
+            delete this.threadInbox[rowId];
+            this.pending[`threadInbox:${rowId}`] = {
+              type: "exclude",
+              ts: Date.now(),
+            };
+          }
+        }
+      },
+      {
+        targets: (state, ref, fields) =>
+          taskWriteTargets(state, ref, {
+            parent: fields.parent,
+            cascade:
+              fields.subtask_resolution === "cascade" &&
+              (fields.status === "done" || fields.status === "dropped"),
+          }),
+      },
+    ) as unknown as TasksSliceActions["updateTask"],
 
-    addBlocker: asyncAction(function (
-      this: TasksDraft,
-      shortId: string,
-      blocker: string,
-    ) {
-      setBlockerEdge(this.tasks, shortId, blocker, true);
-    }) as unknown as TasksSliceActions["addBlocker"],
+    addBlocker: asyncAction(
+      function (this: TasksDraft, shortId: string, blocker: string) {
+        setBlockerEdge(this.tasks, shortId, blocker, true);
+      },
+      { targets: (state, a, b) => resolveRowTargets(state, "tasks", a, b) },
+    ) as unknown as TasksSliceActions["addBlocker"],
 
-    removeBlocker: action(function (
-      this: TasksDraft,
-      shortId: string,
-      blocker: string,
-      forms: string[] = [],
-    ) {
-      removeBlockerEdge(this.tasks, shortId, blocker, forms);
-    }) as unknown as TasksSliceActions["removeBlocker"],
+    removeBlocker: action(
+      function (
+        this: TasksDraft,
+        shortId: string,
+        blocker: string,
+        forms: string[] = [],
+      ) {
+        removeBlockerEdge(this.tasks, shortId, blocker, forms);
+      },
+      {
+        targets: (state, a, b, forms) =>
+          resolveRowTargets(state, "tasks", a, b, ...(forms ?? [])),
+      },
+    ) as unknown as TasksSliceActions["removeBlocker"],
 
-    removeBlocks: action(function (
-      this: TasksDraft,
-      shortId: string,
-      dependent: string,
-    ) {
-      removeBlocksEdge(this.tasks, shortId, dependent);
-    }) as unknown as TasksSliceActions["removeBlocks"],
+    removeBlocks: action(
+      function (this: TasksDraft, shortId: string, dependent: string) {
+        removeBlocksEdge(this.tasks, shortId, dependent);
+      },
+      { targets: (state, a, b) => resolveRowTargets(state, "tasks", a, b) },
+    ) as unknown as TasksSliceActions["removeBlocks"],
 
-    addWait: asyncAction(function (
-      this: TasksDraft,
-      shortId: string,
-      input: TaskWaitInput,
-    ) {
-      addWaitDraft(
-        this.tasks,
-        shortId,
-        input,
-        this.currentUser?._id ? String(this.currentUser._id) : undefined,
-      );
-    }) as unknown as TasksSliceActions["addWait"],
+    addWait: asyncAction(
+      function (this: TasksDraft, shortId: string, input: TaskWaitInput) {
+        addWaitDraft(
+          this.tasks,
+          shortId,
+          input,
+          this.currentUser?._id ? String(this.currentUser._id) : undefined,
+        );
+      },
+      { targets: (state, ref) => resolveRowTargets(state, "tasks", ref) },
+    ) as unknown as TasksSliceActions["addWait"],
 
     rollbackWait: sync(function (
       this: TasksDraft,
@@ -443,29 +507,26 @@ export function createTasksSlice(set: any): TasksSlice {
       rollbackWaitDraft(this.tasks, shortId, waitId);
     }),
 
-    removeWait: action(function (
-      this: TasksDraft,
-      shortId: string,
-      waitId: string,
-    ) {
-      removeWaitDraft(this.tasks, shortId, waitId);
-    }) as unknown as TasksSliceActions["removeWait"],
+    removeWait: action(
+      function (this: TasksDraft, shortId: string, waitId: string) {
+        removeWaitDraft(this.tasks, shortId, waitId);
+      },
+      { targets: (state, ref) => resolveRowTargets(state, "tasks", ref) },
+    ) as unknown as TasksSliceActions["removeWait"],
 
-    relateTasks: asyncAction(function (
-      this: TasksDraft,
-      shortId: string,
-      other: string,
-    ) {
-      setRelatedEdge(this.tasks, shortId, other, true);
-    }) as unknown as TasksSliceActions["relateTasks"],
+    relateTasks: asyncAction(
+      function (this: TasksDraft, shortId: string, other: string) {
+        setRelatedEdge(this.tasks, shortId, other, true);
+      },
+      { targets: (state, a, b) => resolveRowTargets(state, "tasks", a, b) },
+    ) as unknown as TasksSliceActions["relateTasks"],
 
-    unrelateTasks: action(function (
-      this: TasksDraft,
-      shortId: string,
-      other: string,
-    ) {
-      setRelatedEdge(this.tasks, shortId, other, false);
-    }) as unknown as TasksSliceActions["unrelateTasks"],
+    unrelateTasks: action(
+      function (this: TasksDraft, shortId: string, other: string) {
+        setRelatedEdge(this.tasks, shortId, other, false);
+      },
+      { targets: (state, a, b) => resolveRowTargets(state, "tasks", a, b) },
+    ) as unknown as TasksSliceActions["unrelateTasks"],
 
     createTask: asyncAction(function (this: TasksDraft, opts: any) {
       if (!opts.client_key)
@@ -505,42 +566,49 @@ export function createTasksSlice(set: any): TasksSlice {
       };
     }),
 
-    addTaskComment: action(function (
-      this: TasksDraft,
-      shortId: string,
-      text: string,
-      commentType?: string,
-      imageIds?: string[],
-    ) {
-      const task = Object.values(this.tasks).find(
-        (t: any) => t.short_id === shortId,
-      ) as any;
-      if (task) {
-        const threads = this.taskComments;
-        const id = String(task._id);
-        if (!threads[id])
-          threads[id] = {
-            _id: id,
-            comments: [],
-            as_of: 0,
-            _cachedAt: Date.now(),
-          };
-        threads[id].comments.push({
-          _id: `temp_${Date.now()}`,
-          author: "You",
-          text,
-          comment_type: commentType || "note",
-          image_storage_ids: imageIds && imageIds.length ? imageIds : undefined,
-          created_at: Date.now(),
-        });
-      }
-    }) as unknown as TasksSliceActions["addTaskComment"],
+    addTaskComment: action(
+      function (
+        this: TasksDraft,
+        shortId: string,
+        text: string,
+        commentType?: string,
+        imageIds?: string[],
+      ) {
+        const task = Object.values(this.tasks).find(
+          (t: any) => t.short_id === shortId,
+        ) as any;
+        if (task) {
+          const threads = this.taskComments;
+          const id = String(task._id);
+          if (!threads[id])
+            threads[id] = {
+              _id: id,
+              comments: [],
+              as_of: 0,
+              _cachedAt: Date.now(),
+            };
+          threads[id].comments.push({
+            _id: `temp_${Date.now()}`,
+            author: "You",
+            text,
+            comment_type: commentType || "note",
+            image_storage_ids:
+              imageIds && imageIds.length ? imageIds : undefined,
+            created_at: Date.now(),
+          });
+        }
+      },
+      { targets: (state, ref) => resolveRowTargets(state, "tasks", ref) },
+    ) as unknown as TasksSliceActions["addTaskComment"],
 
-    assignTaskToAgent: asyncAction(function (
-      this: TasksDraft,
-      _shortId: string,
-      _agentType: string,
-      _initialMessage?: string,
-    ) {}) as unknown as TasksSliceActions["assignTaskToAgent"],
+    assignTaskToAgent: asyncAction(
+      function (
+        this: TasksDraft,
+        _shortId: string,
+        _agentType: string,
+        _initialMessage?: string,
+      ) {},
+      { targets: (state, ref) => resolveRowTargets(state, "tasks", ref) },
+    ) as unknown as TasksSliceActions["assignTaskToAgent"],
   };
 }

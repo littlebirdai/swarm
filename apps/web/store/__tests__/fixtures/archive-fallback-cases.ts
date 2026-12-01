@@ -146,7 +146,7 @@ export async function registerArchiveFallbackCases({
               __syncReplication?: () => { holdsLock: boolean };
             }
           ).__syncReplication?.();
-        await waitFor(() => status()?.holdsLock === true);
+        await waitFor(() => status()?.elected === true);
         if (when === "after election")
           state().syncTable("docs", [archivedDoc], { isDelta: true });
         await waitFor(() =>

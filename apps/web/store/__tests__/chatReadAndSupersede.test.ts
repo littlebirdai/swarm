@@ -617,6 +617,7 @@ describe("thread affordances from server summaries", () => {
       {
         _id: ROOT,
         root_id: ROOT,
+        channel_id: CHAN,
         reply_count: 5,
         last_reply_at: 500,
         reply_user_ids: ["bot1"],

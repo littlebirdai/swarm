@@ -29,7 +29,7 @@ import {
   type SimBackend,
 } from "@codecast/convex/convex/simBackend.testing";
 import { snapshotEntries } from "@platform/engine";
-import { syncLogScopeMetaKey, useInboxStore } from "../../../inboxStore";
+import { useInboxStore } from "../../../inboxStore";
 import { HIDDEN_OVERRIDE_SETTLE_MS } from "../../../inboxOverlays";
 import {
   REGISTERED_FEEDS,
@@ -271,6 +271,7 @@ function fixture(seed: number): Fixture {
             },
           },
         } as any);
+        s.reconcileScopeSubscriptions(Date.now());
         await w.refeed();
         await catchUp(w.client);
       });
@@ -585,19 +586,25 @@ describe("invariants", () => {
     const ada = await world.host("ada", ADA);
     await clean(world, "INV-cursors");
     const meta = (key: string, cursor: number) => (s: any) => ({
-      syncMeta: { ...s.syncMeta, [syncLogScopeMetaKey(key)]: { cursor } },
+      scopeRecords: {
+        ...s.scopeRecords,
+        cursors: {
+          ...s.scopeRecords.cursors,
+          [key]: { position: cursor, v: 1 },
+        },
+      },
     });
-    await plant(ada, meta(`team:${ACME}`, 7));
+    await plant(ada, meta(`dir:${ACME}`, 7));
     expect(
-      await planted(world, "INV-cursors", "scope team:acme: cursor 7", {
+      await planted(world, "INV-cursors", "scope dir:acme: cursor 7", {
         onRow: false,
       }),
     ).toContain("head 0");
     const other = teamIdFor("other");
     world.labels.register(other, "other");
-    await plant(ada, meta(`team:${ACME}`, 0));
-    await plant(ada, meta(`team:${other}`, 3));
-    await planted(world, "INV-cursors", "scope team:other is not held", {
+    await plant(ada, meta(`dir:${ACME}`, 0));
+    await plant(ada, meta(`dir:${other}`, 3));
+    await planted(world, "INV-cursors", "scope dir:other is not held", {
       onRow: false,
     });
   });

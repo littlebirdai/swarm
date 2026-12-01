@@ -85,6 +85,7 @@ export const DATA_SCOPE = {
   chatChannels: "team",
   chatMessages: "team",
   chatReactions: "team",
+  chatThreadSummaries: "entity",
   chatReads: "team",
   chatSlackLinks: "team",
   chatSlackPeople: "team",
@@ -170,6 +171,7 @@ export const DATA_SCOPE = {
   // Pull requests span teams by product design (a PR is read by repo and
   // number wherever the viewer can see it).
   pullRequests: "viewer",
+  removedRows: "entity",
   pullRequestDetails: "entity",
   // A session's links to its pull requests, read by the session's id (lib/sessionPullRequests).
   pullRequestSessions: "entity",

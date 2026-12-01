@@ -1,4 +1,7 @@
 "use client";
+import { RemovedScopeRow } from "@/components/removed-scope-row";
+import { useOpenScopeRow } from "@/hooks/use-open-scope-row";
+
 import { RepositoryLinks } from "../../../components/repo/RepositoryLinks";
 import { ShortId } from "../../../components/ShortId";
 import { useCallback, useMemo, useState } from "react";
@@ -123,6 +126,7 @@ export default function PlanDetailPage() {
 
   // id can be transiently undefined while a tab pane mounts; skip until it
   // resolves (same guard as projects/[id]).
+  const removed = useOpenScopeRow("plan", id);
   const queryArgs = id
     ? id.startsWith("pl-")
       ? { short_id: id }
@@ -234,6 +238,7 @@ export default function PlanDetailPage() {
     [plan, webUpdate],
   );
 
+  if (removed) return <RemovedScopeRow entry={removed} />;
   if (plan === undefined) {
     return (
       <AuthGuard>

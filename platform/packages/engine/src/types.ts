@@ -1,4 +1,5 @@
 // Public types for the local-first engine.
+import type { Patch } from "mutative";
 //
 // Everything the engine needs to know about an application's data model arrives
 // through PlatformConfig. The engine itself knows only two vocabulary words:
@@ -472,6 +473,14 @@ export type PlatformConfig = {
   // Repeated writes that rewrite the same logical value each time. Only
   // register actions whose args carry the COMPLETE new value for the key.
   outboxAccountId?: () => string | null;
+  commitGate?: (commit: {
+    state: any;
+    nextState: any;
+    patches: Patch[];
+  }) => { nextState: any; patches: Patch[] } | null;
+  outboxProtectedRows?: (
+    entry: Pick<OutboxEntry, "action" | "args" | "patches" | "locks">,
+  ) => string[];
   onDroppedOutboxEntry?: (
     entry: OutboxEntry,
     pending: Readonly<Record<string, PendingEntry | undefined>>,
@@ -561,4 +570,14 @@ export type PlatformStoreInternals = {
   _setStorageHealth: (fn: ((healthy: boolean, elapsedMs: number) => void) | null) => void;
   _setActionTee: (fn: ((actionName: string, patches: any[], state: any, meta?: ActionTeeMeta) => void) | null) => void;
   _dispatch: (action: string, args: any, patches?: any, result?: any) => Promise<any>;
+  _protectedOutboxRows?: () => Set<string>;
+  _isOutboxProtectionReady?: () => boolean;
+  _reconcileOutbox?: (load: OutboxLoadFn) => Promise<boolean>;
+  _seedOutboxProtection?: (load: OutboxLoadFn) => Promise<boolean>;
+  _setProtectionReady?: (onReady: (() => void) | null) => void;
+  _setProtectionReleased?: (callback: ((rowKeys: readonly string[]) => void) | null) => void;
+  _trackOutboxEntry?: (id: string, rowKeys: readonly string[]) => void;
+  _untrackOutboxEntry?: (id: string) => void;
+  _scopeOutboxKeys?: (entry: OutboxEntry) => string[];
+  _setWriteGuard?: (guard: ((action: string, args: readonly unknown[], targets: readonly string[]) => string | null) | null) => void;
 };

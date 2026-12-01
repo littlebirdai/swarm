@@ -1,3 +1,4 @@
+import { outboxActionRowKeys } from "./persistence/outbox-action-rows";
 import { revalidateDroppedDocArchive } from "./doc-detail-cache";
 import {
   outboxAccountId,
@@ -40,8 +41,9 @@ import type { Patch } from "mutative";
 import {
   CLIENT_SYNC_REGISTRY,
   REPLICATION_CLASSIFICATION,
-  REPLICATED_EPHEMERAL_KEYS,
 } from "./clientSyncRegistry";
+import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
+import { gateRevokedCommit } from "./scope-revocation-gate";
 import {
   consumeViewNav,
   declareViewNav,
@@ -630,6 +632,8 @@ const CODECAST_PLATFORM_CONFIG: PlatformConfig = {
   mustDeliverExtra: isForkCreateEntry,
   legacyReceiptActions: LEGACY_RECEIPT_ACTIONS,
   outboxAccountId,
+  commitGate: (commit) => gateRevokedCommit(commit),
+  outboxProtectedRows: outboxActionRowKeys,
   onDroppedOutboxEntry(entry, pending) {
     const id = Array.isArray(entry.args) ? entry.args[0] : undefined;
     if (

@@ -37,10 +37,6 @@
 // both once from the world, so a server-side change to either (another
 // device's workspace switch, the CLI's) never reaches a sim window.
 
-import {
-  syncHeadScopes,
-  MAX_SYNC_HEAD_SCOPES,
-} from "../../../hooks/sync-heads";
 import { getFunctionName } from "convex/server";
 import { api } from "@codecast/convex/convex/_generated/api";
 import type {
@@ -49,11 +45,7 @@ import type {
   SimClient,
 } from "@codecast/convex/convex/simBackend.testing";
 import type { OutboxEntry } from "@platform/engine";
-import {
-  placeInboxRows,
-  useInboxStore,
-  syncLogScopeMetaKey,
-} from "../../inboxStore";
+import { placeInboxRows, useInboxStore } from "../../inboxStore";
 import {
   deliveryReceiptRequests,
   settleDeliveryReceipts,
@@ -264,15 +256,17 @@ export class SimWindow implements RealmWindow {
         syncRole: this.role,
       } as any);
       s._setDispatchError(applyDispatchFailure);
+      const loadOutbox = async () =>
+        [...this.outbox.values()]
+          .sort((a, b) => a.ts - b.ts)
+          .map((e) => structuredClone(e));
       s._setOutbox(
         (entry: OutboxEntry) =>
           void this.outbox.set(entry.id, structuredClone(entry)),
         (id: string) => void this.outbox.delete(id),
-        async () =>
-          [...this.outbox.values()]
-            .sort((a, b) => a.ts - b.ts)
-            .map((e) => structuredClone(e)),
+        loadOutbox,
       );
+      void s._seedOutboxProtection?.(loadOutbox);
       s._setDispatch(
         makeDispatchBinding(
           (args) => this.client.mutation(api.dispatch.dispatch, args),
@@ -303,12 +297,7 @@ export class SimWindow implements RealmWindow {
           );
           return receipts.length ? { receipts } : "skip";
         },
-        (data) =>
-          settleDeliveryReceipts(
-            useInboxStore.getState(),
-            data,
-            syncLogScopeMetaKey,
-          ),
+        (data) => settleDeliveryReceipts(useInboxStore.getState(), data),
       );
       if (this.role === "host") this.startHost();
     });
@@ -359,17 +348,19 @@ export class SimWindow implements RealmWindow {
         (data) => void applyTeamLivenessPayload(team, data),
       );
     }
+    const reconcileScopes = () =>
+      this.store.getState().reconcileScopeSubscriptions(Date.now());
+    reconcileScopes();
     this.mount(
       "teams",
       api.teams.getUserTeams,
       () => ({}),
       (teams) => {
-        const { currentUser, teams: before } = this.store.getState();
+        const before = this.store.getState().scopeSubscriptions.chunks;
         applyCollectionFeed("teams", teams);
-        if (
-          syncHeadScopes(currentUser?._id, before).join() !==
-          syncHeadScopes(currentUser?._id, teams).join()
-        ) {
+        reconcileScopes();
+        const after = this.store.getState().scopeSubscriptions.chunks;
+        if (JSON.stringify(before) !== JSON.stringify(after)) {
           this.lastHeads = null;
           this.world.net.markDirty(`live:${this.name}:heads`);
         }
@@ -381,11 +372,11 @@ export class SimWindow implements RealmWindow {
       "heads",
       api.syncLog.getHeads,
       () => {
-        const state = this.store.getState();
-        const scopes = syncHeadScopes(state.currentUser?._id, state.teams);
-        return scopes.length
-          ? { scopes: scopes.slice(0, MAX_SYNC_HEAD_SCOPES) }
-          : "skip";
+        reconcileScopes();
+        const scopes = Object.keys(
+          this.store.getState().scopeSubscriptions.active,
+        );
+        return scopes.length ? { scopes } : "skip";
       },
       (data) => {
         const sig = JSON.stringify(data ?? null);

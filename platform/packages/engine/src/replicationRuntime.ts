@@ -68,6 +68,8 @@ export type ReplicationHostOptions = {
   /** Apply a follower's mut to the host store (a sync write — the host's own
    *  write-through then persists and re-broadcasts it). */
   applyUpdates: ApplyUpdatesFn;
+  snapshotOmit?: (key: string, id: string) => boolean;
+  snapshotRemovals?: () => ReplicationUpdate[];
 };
 
 export type ReplicationHost = {
@@ -76,6 +78,7 @@ export type ReplicationHost = {
    *  replicated slice of the write. */
   tee: (patches: readonly Patch[], state: any, evictions?: readonly {key: string; id: string}[]) => void;
   publish: (updates: ReplicationUpdate[]) => void;
+  holdTee: () => () => void;
   /** Current broadcast position (for tests and diagnostics). */
   seq: () => number;
   stop: () => void;
@@ -89,6 +92,7 @@ export function createReplicationHost(opts: ReplicationHostOptions): Replication
   // writes are synchronous store commits, so setting this around a mut apply
   // is race-free; everything else is the host's own work.
   let currentOrigin = hostId;
+  let heldTee: Array<() => void> | null = null;
 
   const isReplicated = (key: string) => opts.replicatedKeys.includes(key);
   // The collection object last broadcast, per key. A feed push that changes
@@ -111,7 +115,8 @@ export function createReplicationHost(opts: ReplicationHostOptions): Replication
     snapshots.get(to)?.();
     snapshots.delete(to);
     const position = seq;
-    const batches = snapshotBatches(opts.getState(), opts.replicatedKeys, opts.isCollectionKey);
+    const batches = snapshotBatches(opts.getState(), opts.replicatedKeys, opts.isCollectionKey, undefined, opts.snapshotOmit);
+    const removals = opts.snapshotRemovals?.() ?? [];
     let next = batches.next();
     let index = 0;
     const send = () => {
@@ -119,7 +124,7 @@ export function createReplicationHost(opts: ReplicationHostOptions): Replication
       if (stopped) return;
       const updates = next.value ?? [];
       next = batches.next();
-      channel.post({ type: "snapshotChunk", hostId, seq: position, to, request, index: index++, done: !!next.done, updates });
+      channel.post({ type: "snapshotChunk", hostId, seq: position, to, request, index: index++, done: !!next.done, updates: next.done && removals.length ? [...updates, ...removals] : updates });
       if (!next.done) snapshots.set(to, nextTurn(send));
     };
     send();
@@ -134,7 +139,9 @@ export function createReplicationHost(opts: ReplicationHostOptions): Replication
     if (stopped) return;
     if (msg.type === "hello") {
       if (msg.snapshotRequest) {
-        sendSnapshot(msg.from, msg.snapshotRequest);
+        const send = () => sendSnapshot(msg.from, msg.snapshotRequest!);
+        if (heldTee) heldTee.push(send);
+        else send();
         return;
       }
       channel.post({
@@ -159,8 +166,7 @@ export function createReplicationHost(opts: ReplicationHostOptions): Replication
     }
   });
 
-  return {
-    tee(patches, state, evictions) {
+  const tee = (patches: readonly Patch[], state: any, evictions: readonly { key: string; id: string }[] | undefined, origin: string) => {
       if (stopped) return;
       const editedShadows = new Map<string, Record<string, any>>();
       for (const { key, id } of evictions ?? []) {
@@ -178,9 +184,25 @@ export function createReplicationHost(opts: ReplicationHostOptions): Replication
         extractReplicationUpdates(patches, state, isReplicated, opts.isCollectionKey, {
           shadowOf: (key) => shadows.get(key),
         }),
-        currentOrigin,
+        origin,
       );
       refreshShadows(state);
+  };
+  return {
+    tee(patches, state, evictions) {
+      const origin = currentOrigin;
+      if (heldTee) heldTee.push(() => tee(patches, state, evictions, origin));
+      else tee(patches, state, evictions, origin);
+    },
+    holdTee() {
+      if (heldTee) throw new Error("Replication tee is already held");
+      const queued: Array<() => void> = [];
+      heldTee = queued;
+      return () => {
+        if (heldTee !== queued) return;
+        heldTee = null;
+        if (!stopped) for (const send of queued) send();
+      };
     },
     publish(updates) {
       if (!stopped) broadcast(updates, hostId);
@@ -188,6 +210,7 @@ export function createReplicationHost(opts: ReplicationHostOptions): Replication
     seq: () => seq,
     stop() {
       stopped = true;
+      heldTee = null;
       for (const cancel of snapshots.values()) cancel();
       snapshots.clear();
       unsubscribe();
@@ -212,6 +235,7 @@ export type ReplicationFollowerOptions = {
    *  content is not applied (see applyMessages); the app may use the moment,
    *  e.g. to forget values its locks recorded from host rows sent before. */
   onOwnEcho?: (updates: ReplicationUpdate[]) => void;
+  beforeSnapshot?: () => void;
   onSnapshot?: (msg: Extract<ReplicationMessage, { type: "snapshot" | "snapshotChunk" }>) => void;
   onPosition?: (hostId: string, seq: number) => void;
 };
@@ -309,6 +333,7 @@ export function createReplicationFollower(opts: ReplicationFollowerOptions): Rep
         requestSnapshot();
         return;
       }
+      if (snapshot.nextIndex === 0) opts.beforeSnapshot?.();
       snapshot.nextIndex++;
       armHelloRetry();
       opts.applyUpdates(msg.updates.filter((u) => isReplicated(u.key)), msg.hostId);
@@ -334,6 +359,7 @@ export function createReplicationFollower(opts: ReplicationFollowerOptions): Rep
       }
       // The snapshot is one big upsert overlay: every replicated key's full
       // value, applied through the same sync machinery as live updates.
+      opts.beforeSnapshot?.();
       const updates: ReplicationUpdate[] = [];
       for (const [key, value] of Object.entries(msg.entries)) {
         if (!isReplicated(key)) continue;

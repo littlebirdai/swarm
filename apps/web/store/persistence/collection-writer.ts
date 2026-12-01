@@ -1,3 +1,5 @@
+import { removedRowsWindowId } from "../removed-rows";
+import { patchesOutsideScopeRows } from "../scope-write-context";
 import { authPrincipal } from "../../lib/authPrincipal";
 import { cacheEvictionsFor, withoutEvictionPatches } from "../cache-eviction";
 import type { Patch } from "mutative";
@@ -5,6 +7,7 @@ import { writePendingEntries } from "./pending-entries";
 import { partitionSessionRetention } from "../cacheRetention";
 import {
   _resetSnapshotLedger,
+  clearAuthorizedDeletes,
   createCoalescedWriter,
   deleteAllowed,
   diffCollection,
@@ -81,6 +84,7 @@ bindWindowFlush(() => {
 export function writePatchesToIDB(patches: Patch[], state: any) {
   if (_hydrating || !persistenceOwned()) return;
 
+  patches = patchesOutsideScopeRows(patches);
   const evictions = cacheEvictionsFor(patches, state);
   patches = withoutEvictionPatches(patches, evictions);
   const affectedKeys = new Set<string>();
@@ -116,6 +120,8 @@ export function writePatchesToIDB(patches: Patch[], state: any) {
           data,
           state,
         );
+        const windowId =
+          key === "removedRows" ? removedRowsWindowId() : undefined;
         let puts: any[];
         let deletes: string[];
         if (prevShadow && ids) {
@@ -125,7 +131,7 @@ export function writePatchesToIDB(patches: Patch[], state: any) {
             ids,
             (id) =>
               !evictions.some((row) => row.key === key && row.id === id) &&
-              deleteAllowed(key, id, pending),
+              deleteAllowed(key, id, pending, windowId),
           ));
         } else {
           const diff = diffCollection(prevShadow, data);
@@ -143,6 +149,7 @@ export function writePatchesToIDB(patches: Patch[], state: any) {
                     .map((row) => row.id),
                 )
               : undefined,
+            windowId,
           );
           lastPersisted.set(key, diff.next);
         }
@@ -160,6 +167,7 @@ export function writePatchesToIDB(patches: Patch[], state: any) {
           });
           inFlightCollectionWrites++;
           write
+            .then(() => clearAuthorizedDeletes(key, deletes))
             .catch(() => {})
             .finally(() => {
               inFlightCollectionWrites--;

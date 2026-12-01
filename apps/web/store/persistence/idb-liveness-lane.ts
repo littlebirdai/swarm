@@ -1,3 +1,4 @@
+import { stripScopeCursors } from "./sync-meta";
 import type Dexie from "dexie";
 import { sameValue } from "../sameValue";
 import {
@@ -33,6 +34,16 @@ export type LivenessLaneDeps = {
   flushMeta: () => void;
 };
 let lane: LivenessLaneDeps | null = null;
+
+export function forgetLivenessRows(
+  rows: Iterable<{ collection: string; id: string }>,
+) {
+  for (const { collection, id } of rows) {
+    const held = livenessRows.get(collection);
+    held?.delete(id);
+    if (held?.size === 0) livenessRows.delete(collection);
+  }
+}
 
 export function connectLivenessLane(deps: LivenessLaneDeps) {
   lane = deps;
@@ -210,7 +221,10 @@ export function flushLivenessWrites() {
       for (const { table, puts } of writes) await table.bulkPut(puts);
       for (const row of metaPuts) await db.meta.put(row);
       if (writeSyncMeta)
-        await db.meta.put({ key: "syncMeta", value: state.syncMeta });
+        await db.meta.put({
+          key: "syncMeta",
+          value: stripScopeCursors(state.syncMeta),
+        });
     },
   );
   inFlightLivenessWrites++;

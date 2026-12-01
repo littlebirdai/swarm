@@ -10,6 +10,9 @@
 // how its product should behave. The address names a
 // project by its `pj-` id; an older link by its Convex id moves to that form
 // once the store names it.
+import { RemovedScopeRow } from "@/components/removed-scope-row";
+import { useOpenScopeRow } from "@/hooks/use-open-scope-row";
+
 import { ShareControl } from "../../../components/ShareControl";
 import { policyTeamOf } from "@codecast/policy/managedPolicy";
 import { ProjectAbout } from "./ProjectAbout";
@@ -168,6 +171,7 @@ function ProjectDetailContent() {
   const router = useRouter();
   const search = useSearchParams();
 
+  const removed = useOpenScopeRow("project", projectRef);
   useSyncProjects();
   useSyncTasks();
 
@@ -244,6 +248,7 @@ function ProjectDetailContent() {
     [projectId, updateProject],
   );
 
+  if (removed) return <RemovedScopeRow entry={removed} />;
   if (!project) {
     return (
       <div className="h-full flex items-center justify-center">

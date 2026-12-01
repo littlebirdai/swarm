@@ -12,7 +12,6 @@ import { chunkIds } from "../../../hooks/sync-feed-rows";
 import {
   MAX_SYNC_HEAD_SCOPES,
   readScopeHeads,
-  syncHeadScopes,
 } from "../../../hooks/sync-heads";
 import { isSessionOwner } from "@codecast/convex/convex/sessionOwners";
 import { parseChatMentionClientId } from "@codecast/convex/convex/lib/chatWakeIds";
@@ -22,7 +21,6 @@ import {
 } from "@codecast/convex/convex/syncLog";
 import type { SimBackend } from "@codecast/convex/convex/simBackend.testing";
 import { canonical } from "@codecast/org/orgChange";
-import { syncLogScopeMetaKey } from "../../inboxStore";
 import {
   REGISTERED_FEEDS,
   REPLICATION_CLASSIFICATION,
@@ -145,42 +143,34 @@ export async function cursorLag(
   world: InvariantWorld,
   w: InvariantWindow,
 ): Promise<{ message: string; held: boolean }[]> {
-  const userId = userOf(w);
-  const teams = tableRows(world, "team_memberships")
-    .filter((row) => row.user_id === userId)
-    .map((row) => ({ _id: String(row.team_id) }));
+  const state = w.store.getState();
+  const cursors = state.scopeRecords.cursors;
+  const scopes = new Set([
+    ...Object.keys(state.scopeSubscriptions.active),
+    ...Object.keys(cursors),
+  ]);
   const heads = new Map<string, number>();
-  const client = asUser(world, userId);
-  for (const scopes of chunkIds(
-    syncHeadScopes(userId, teams),
-    MAX_SYNC_HEAD_SCOPES,
-  )) {
-    const reply = await client.query("syncLog:getHeads", { scopes });
-    const decoded = readScopeHeads(scopes, reply);
+  const client = asUser(world, userOf(w));
+  for (const batch of chunkIds([...scopes], MAX_SYNC_HEAD_SCOPES)) {
+    const reply = await client.query("syncLog:getHeads", { scopes: batch });
+    const decoded = readScopeHeads(batch, reply);
     if (decoded.authState !== "authenticated")
       throw new Error("Expected authenticated invariant heads");
     for (const head of decoded.heads) heads.set(head.scope_key, head.position);
   }
-  const meta = w.store.getState().syncMeta as Record<
-    string,
-    { cursor?: number }
-  >;
   const out: { message: string; held: boolean }[] = [];
   for (const [scope, head] of heads) {
-    const cursor = meta[syncLogScopeMetaKey(scope)]?.cursor;
+    const cursor = cursors[scope]?.position;
     if (cursor !== head)
       out.push({
         message: `scope ${scope}: cursor ${cursor ?? "(none)"}, head ${head}`,
         held: true,
       });
   }
-  const prefix = syncLogScopeMetaKey("");
-  for (const [k, v] of Object.entries(meta)) {
-    if (!k.startsWith(prefix) || v?.cursor === undefined) continue;
-    const scope = k.slice(prefix.length);
+  for (const [scope, value] of Object.entries(cursors)) {
     if (!heads.has(scope))
       out.push({
-        message: `scope ${scope} is not held, yet its cursor is ${v.cursor}`,
+        message: `scope ${scope} is not held, yet its cursor is ${value.position}`,
         held: false,
       });
   }

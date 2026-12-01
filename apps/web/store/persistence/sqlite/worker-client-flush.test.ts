@@ -1,3 +1,8 @@
+import {
+  createScopeCommitQueue,
+  type ScopeDiskCommit,
+} from "../../scope-commit";
+import { clientOptions } from "./__tests__/client-harness";
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,6 +36,62 @@ function tempDir(prefix: string): string {
   tempDirs.push(dir);
   return dir;
 }
+
+test("SQLite writes back a deleted row when the outbox gains protection during a commit", async () => {
+  const journal = createFakeJournal();
+  journal.loadOutboxStrict = journal.loadOutbox;
+  const client = createSqliteWorkerClient(
+    clientOptions(tempDir("sqlite-scope-"), { journal }),
+  );
+  const storage = client.scopeStorage!;
+  const scope = "project:one";
+  const id = "a".repeat(32);
+  const rowKey = "tasks:" + id;
+  const row = { _id: id, short_id: "ct-1" };
+  const fence = () => true;
+  const protect = () => new Set<string>();
+  const keys = () => [rowKey];
+  try {
+    const settled: ScopeDiskCommit = {
+      scope,
+      mode: "settle",
+      cursor: { position: 1, v: 1 },
+      rows: [{ collection: "tasks", id, row }],
+    };
+    await storage.commit(settled, fence, keys, protect);
+    const remove: ScopeDiskCommit = {
+      scope,
+      mode: "delta",
+      cursor: { position: 2, v: 1 },
+      rows: [{ collection: "tasks", id, row: null }],
+    };
+    const visible: unknown[] = [];
+    await createScopeCommitQueue()(remove, {
+      current: fence,
+      canPersist: fence,
+      readProtection: protect,
+      write: (input, current) =>
+        storage.commit(input, current, keys, protect, fence),
+      apply(result) {
+        visible.push(result.rows[0]?.row);
+        journal.outbox.push({ id: "peer-entry", accountId: "userA" });
+      },
+      applyRecheck(result) {
+        visible.push(result.rows[0]?.row);
+      },
+    });
+    expect(visible).toEqual([null, row]);
+    expect((await storage.loadReplica(fence)).rows.tasks?.[id]).toEqual(row);
+    expect((await storage.loadRecords(fence)).deferred[rowKey]).toMatchObject({
+      scope,
+      id,
+      collection: "tasks",
+      reason: "pruned",
+    });
+  } finally {
+    await client.close();
+  }
+});
 
 describe("SQLite worker client flush ordering and post-purge writes", () => {
   test("worker deletion clears the durable transcript and navigator after buffered writes", async () => {

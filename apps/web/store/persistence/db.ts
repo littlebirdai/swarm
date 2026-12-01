@@ -2,7 +2,6 @@ import Dexie from "dexie";
 import type { PendingEntry } from "@platform/engine";
 import { DOCS_SHOTS } from "../../lib/docsShots/flag";
 import { recordCacheEvent } from "../cache-events";
-import { conversationsToRows } from "./migrations/conversationsToRows";
 import type { OutboxRow } from "./outbox-row";
 import {
   CACHE_SCHEMA_VERSION,
@@ -49,28 +48,13 @@ class CacheDB extends Dexie {
     const tables = { ...WEB_COLLECTION_INDEXES, ...SYSTEM_TABLES };
     this.version(CACHE_SCHEMA_VERSION)
       .stores(tables)
-      // Keep this callback on the current version for users who skip releases.
       .upgrade(async (tx) => {
-        if (await tx.table("dispatchOutbox").count()) {
-          await Promise.all(
-            Object.keys(tables).map((name) => tx.table(name).clear()),
-          );
-          return;
-        }
-        await conversationsToRows(tx);
-        const meta = tx.table("meta");
-        const pending = await meta.get("pending");
-        if (pending) {
-          const rows = Object.entries(pending.value ?? {}).map(
-            ([key, value]) => ({ key, value }),
-          );
-          if (rows.length) await tx.table("pendingEntries").bulkPut(rows);
-          await meta.delete("pending");
-        }
-        // Legacy navigator rows would have no transcript metadata for pruning.
-        if (tx.idbtrans.db.objectStoreNames.contains("conversationMessages")) {
-          await tx.table("conversationUserMessages").clear();
-        }
+        await Promise.all([
+          ...Object.keys(tables)
+            .filter((name) => name !== "meta" && name !== "dispatchOutbox")
+            .map((name) => tx.table(name).clear()),
+          tx.table("meta").where(":id").notEqual("cacheOwner").delete(),
+        ]);
       });
   }
 }

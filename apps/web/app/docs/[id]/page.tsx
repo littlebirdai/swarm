@@ -1,4 +1,7 @@
 "use client";
+import { RemovedScopeRow } from "@/components/removed-scope-row";
+import { useOpenScopeRow } from "@/hooks/use-open-scope-row";
+
 import { useCallback, useMemo, useState } from "react";
 import { ShortId } from "../../../components/ShortId";
 import { useParams, useRouter } from "next/navigation";
@@ -110,6 +113,7 @@ function DocDetailContent() {
   const openLinkedSession = useOpenLinkedSession();
   const id = params.id as string;
 
+  const removed = useOpenScopeRow("doc", id);
   const { detail, detailResult, cacheReady } = useDocDetail(id);
   const listItem = useInboxStore((s) => s.docs[id]) as DocDetail | undefined;
   // Backlinks and child pages are LISTS, so they read through the sanctioned
@@ -173,6 +177,7 @@ function DocDetailContent() {
     [data, updateDoc, promoteToPlan, router],
   );
 
+  if (removed) return <RemovedScopeRow entry={removed} />;
   if (!data || (!detail && !cacheReady)) {
     // The query resolved to null and nothing is cached for this id → it doesn't
     // address an accessible doc (e.g. a conversation id from a malformed

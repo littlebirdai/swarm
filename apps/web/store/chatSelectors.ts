@@ -72,6 +72,16 @@ export function selectThreadReplies(
  *  entry point for a caller that has the whole map instead: it filters, then
  *  delegates. Two copies of "count distinct users" is how a stub and its server
  *  twin end up counted twice on one surface and once on the other. */
+export function reactionsForMessages<Row extends Record<string, unknown>>(
+  rows: Record<string, Row> | undefined,
+  messageIds: ReadonlySet<string>,
+): Row[] {
+  return Object.values(rows ?? {}).filter(
+    (row) =>
+      typeof row.message_id === "string" && messageIds.has(row.message_id),
+  );
+}
+
 export function selectChatReactions(
   state: Pick<ChatSliceData, "chatReactions">,
   messageId: string,

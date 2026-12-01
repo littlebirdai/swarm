@@ -3,6 +3,8 @@ import { awaitReplayResult, checkReplaySignal } from "./inbox-replay-lane";
 import { queryWithSignal } from "../lib/queryWithSignal";
 import { useInboxStore, type InboxSession } from "../store/inboxStore";
 
+export class UnauthenticatedByIds extends Error {}
+
 export type Collection = "sessions" | "tasks" | "docs" | "plans" | "projects";
 
 export const BYIDS_CHUNK = 300;
@@ -49,6 +51,8 @@ async function batchGetChunk(
 ): Promise<any[]> {
   const { query, field } = BY_IDS[coll];
   const reply = await queryReplay(convex, query, { ids }, signal);
+  if (reply?.status === "unauthenticated")
+    throw new UnauthenticatedByIds(`No authorized ${coll} by-ID result`);
   const rows = reply?.[field];
   if (reply?.status !== "ok" || !Array.isArray(rows))
     throw new Error(`No authorized ${coll} by-ID result`);

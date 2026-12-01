@@ -1,4 +1,6 @@
 import { subscribeSqliteStorageHealth } from "./persistence/sqlite/storage-health";
+import type { PlatformStoreInternals } from "@platform/engine";
+import { watchSharedOutbox } from "./persistence/shared-outbox";
 // What the store does at an account boundary. The tracker fires synchronously
 // at the token write (this window's own) or the storage event (a sibling's),
 // before React renders anything for the next account, and everything here
@@ -122,7 +124,7 @@ export function onAuthPrincipalChange({
 }
 
 function bindCacheRuntime() {
-  bindSqliteStoreRuntime({
+  return bindSqliteStoreRuntime({
     bootDetached() {
       detached = true;
       if (reboot) reboot.attempt = undefined;
@@ -154,11 +156,12 @@ function bindCacheRuntime() {
       bootAfterClear();
     },
     canPrepareEmpty: isElectedSyncHost,
+    fallbackToMemory() {
+      stopSyncReplication();
+      useInboxStore.getState().demoteScopeReplica(false);
+    },
     generationRotated() {
-      useInboxStore.setState((state) => ({
-        syncLogFloorEpoch: state.syncLogFloorEpoch + 1,
-        syncLogScopeStamps: {},
-      }));
+      useInboxStore.getState().invalidateScopeReplayFloors();
     },
     cursorState() {
       const state = useInboxStore.getState();
@@ -178,14 +181,32 @@ let installed: (() => void) | null = null;
 /** Subscribe the store to the window's principal tracker. Idempotent. */
 export function installAuthPrincipalBoundary(): () => void {
   if (installed) return installed;
-  bindCacheRuntime();
-  const unsubscribe = authPrincipal.subscribe(onAuthPrincipalChange);
+  const unbindCacheRuntime = bindCacheRuntime();
   const unsubscribeHealth = subscribeSqliteStorageHealth((health) =>
     useInboxStore.setState(health),
   );
+  let stopOutbox: (() => void) | undefined;
+  const watchOutbox = (principal: string | null) => {
+    stopOutbox?.();
+    if (!principal) return;
+    const { _trackOutboxEntry, _untrackOutboxEntry } =
+      useInboxStore.getState() as unknown as PlatformStoreInternals;
+    if (_trackOutboxEntry && _untrackOutboxEntry)
+      stopOutbox = watchSharedOutbox(principal, {
+        track: _trackOutboxEntry,
+        untrack: _untrackOutboxEntry,
+      });
+  };
+  watchOutbox(authPrincipal.current());
+  const unsubscribe = authPrincipal.subscribe((change) => {
+    onAuthPrincipalChange(change);
+    watchOutbox(change.next);
+  });
   installed = () => {
     unsubscribe();
+    stopOutbox?.();
     unsubscribeHealth();
+    unbindCacheRuntime();
     detached = false;
     reboot = undefined;
     outboxRuntime()._setOutboxPaused(false);

@@ -6,6 +6,7 @@ import {
   sqliteMayPrepareEmpty,
   sqliteCursorState,
   sqliteGenerationRotated,
+  sqliteFallbackToMemory,
 } from "./store-runtime";
 import { sqliteStorageHealth } from "./storage-health";
 import { authPrincipal } from "../../../lib/authPrincipal";
@@ -98,6 +99,7 @@ export function getSqliteCacheStorage(): CacheStorage {
       cursorState: sqliteCursorState,
       canPrepareEmpty: sqliteMayPrepareEmpty,
       onDetach: sqliteDetach,
+      onFallbackToMemory: sqliteFallbackToMemory,
     });
     attachSqliteStoreClient(
       sqliteStorage,

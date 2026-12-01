@@ -1,3 +1,4 @@
+import { outboxRowKeys } from "./outboxRows";
 import { create as mutativeCreate, type Patch } from "mutative";
 import { deriveRegistryMaps, type RegistryMaps } from "./registry";
 import { lockSaw, newLockId, sameLock, sameShape } from "./syncProtocol";
@@ -62,6 +63,20 @@ export class DispatchNotWiredError extends Error {
     );
     this.name = "DispatchNotWiredError";
     this.parked = parked;
+  }
+}
+
+export class CommitGateVetoError extends Error {
+  constructor(action: string) {
+    super(`"${action}" writes into a scope this account can no longer write to`);
+    this.name = "CommitGateVetoError";
+  }
+}
+
+export class RowRemovedError extends Error {
+  constructor(readonly action: string, readonly rowKey: string) {
+    super(`"${action}" cannot write to removed row ${rowKey}`);
+    this.name = "RowRemovedError";
   }
 }
 
@@ -177,14 +192,20 @@ function runCommitEffects(key: string, effects: Array<() => void>): void {
   }
 }
 
-export function action<T extends (...args: any[]) => any>(fn: T): T {
+const ACTION_TARGETS = Symbol("action targets");
+type ActionTargets = { targets: (state: any, ...args: any[]) => string[] };
+type WriteGuard = (action: string, args: readonly unknown[], targets: readonly string[]) => string | null;
+
+export function action<T extends (...args: any[]) => any>(fn: T, opts?: ActionTargets): T {
   (fn as any)[ACTION_FLAG] = true;
+  if (opts) (fn as any)[ACTION_TARGETS] = opts.targets;
   return fn;
 }
 
 /** Like action(), but returns a Promise that resolves to the server dispatch result. */
-export function asyncAction<T extends (...args: any[]) => any>(fn: T): T {
+export function asyncAction<T extends (...args: any[]) => any>(fn: T, opts?: ActionTargets): T {
   (fn as any)[ASYNC_ACTION_FLAG] = true;
+  if (opts) (fn as any)[ACTION_TARGETS] = opts.targets;
   return fn;
 }
 
@@ -194,8 +215,9 @@ export function asyncAction<T extends (...args: any[]) => any>(fn: T): T {
  * dispatch binding. The exact command id is persisted with that entry, and the
  * original promise resolves from the durable server receipt after replay.
  */
-export function receiptAsyncAction<T extends (...args: any[]) => any>(fn: T): T {
+export function receiptAsyncAction<T extends (...args: any[]) => any>(fn: T, opts?: ActionTargets): T {
   (fn as any)[ASYNC_ACTION_FLAG] = true;
+  if (opts) (fn as any)[ACTION_TARGETS] = opts.targets;
   (fn as any)[RECEIPT_ASYNC_ACTION_FLAG] = true;
   return fn;
 }
@@ -1067,6 +1089,68 @@ export function mutativeMiddleware(
     // later live send of any of them goes behind the row (as if it named it in
     // `after`), so the drain cannot land the older value last.
     const parkedCells = new Map<string, ReadonlySet<string>>();
+    const protectOutboxRows = !!platformConfig.outboxProtectedRows;
+    const activeOutboxRowsById = new Map<string, Set<string>>();
+    const EMPTY_PROTECTED_OUTBOX_ROWS: ReadonlySet<string> = new Set();
+    let outboxSeedEpoch = 0;
+    let outboxSeed: Promise<boolean> | undefined;
+    let outboxSeedSettled = false;
+    let onProtectionReady: (() => void) | null = null;
+    let onProtectionReleased: ((keys: readonly string[]) => void) | null = null;
+    const seedingRetirements = new Set<string>();
+    const notifyProtectionReleased = (keys: ReadonlySet<string> | undefined) => {
+      if (!keys?.size || !onProtectionReleased) return;
+      const callback = onProtectionReleased;
+      const epoch = outboxSeedEpoch;
+      queueMicrotask(() => {
+        if (outboxSeedEpoch === epoch && callback === onProtectionReleased) callback([...keys]);
+      });
+    };
+    const untrackOutboxEntry = (id: string) => {
+      if (outboxSeed) seedingRetirements.add(id);
+      const keys = activeOutboxRowsById.get(id);
+      activeOutboxRowsById.delete(id);
+      notifyProtectionReleased(keys);
+    };
+    const seedOutboxProtection = (load: OutboxLoadFn): Promise<boolean> => {
+      if (!protectOutboxRows || outboxSeedSettled) return Promise.resolve(true);
+      if (outboxSeed) return outboxSeed;
+      const epoch = outboxSeedEpoch;
+      outboxSeed = Promise.resolve().then(load).then((entries) => {
+        if (outboxSeedEpoch !== epoch) return false;
+        for (const entry of entries) {
+          if (seedingRetirements.has(entry.id) || retiredOutboxIds.has(entry.id) || retiredSinceDrainLoad.has(entry.id)) continue;
+          trackOutboxRows(entry.id, extractOutboxRowKeys(entry));
+        }
+        outboxSeedSettled = true;
+        onProtectionReady?.();
+        return true;
+      }, () => false).finally(() => {
+        if (outboxSeedEpoch === epoch) {
+          outboxSeed = undefined;
+          seedingRetirements.clear();
+        }
+      });
+      return outboxSeed;
+    };
+    const trackOutboxRows = (id: string, keys: Set<string>): void => {
+      if (!protectOutboxRows || keys.size === 0) return;
+      activeOutboxRowsById.set(id, keys);
+    };
+    const extractOutboxRowKeys = (
+      entry: Pick<OutboxEntry, "action" | "args" | "patches" | "locks">,
+      rawPatches?: readonly Patch[],
+    ): Set<string> => {
+      const out = outboxRowKeys(entry);
+      for (const p of rawPatches ?? []) {
+        const path = p.path as (string | number)[];
+        if (path.length >= 2) out.add(`${String(path[0])}:${String(path[1])}`);
+      }
+      for (const key of platformConfig.outboxProtectedRows?.(entry) ?? []) {
+        if (key) out.add(key);
+      }
+      return out;
+    };
     const cellsOf = (grouped: Record<string, Record<string, Record<string, any>>> | undefined) => {
       const cells = new Set<string>();
       for (const [table, rows] of Object.entries(grouped ?? {})) {
@@ -1218,7 +1302,10 @@ export function mutativeMiddleware(
       enqueued: Promise<unknown> | null,
       accountId?: string,
     ) => {
-      if (retirePreBindWrite(id)) return;
+      if (retirePreBindWrite(id)) {
+        untrackOutboxEntry(id);
+        return;
+      }
       retiredOutboxIds.add(id);
       if (draining) retiredSinceDrainLoad.add(id);
       parkedOutboxIds.delete(id);
@@ -1235,6 +1322,7 @@ export function mutativeMiddleware(
       }
       if (draining) retiredSinceDrainLoad.add(id);
       retiredOutboxIds.delete(id);
+      untrackOutboxEntry(id);
     };
 
     const receiptWaiterFor = (entryId: string): ReceiptWaiter => {
@@ -1291,6 +1379,33 @@ export function mutativeMiddleware(
 
     // `droppedOutboxId`: an overtaken send dropped on failure, whose history
     // moves only if a rollback later steps back past it (droppedSendOf).
+    const gateCommit = (state: any, nextState: any, patches: Patch[]) => {
+      const gated = platformConfig.commitGate?.({ state, nextState, patches });
+      const removals = (gated?.patches ?? []).filter((p) => p.op === "remove" && p.path.length === 2);
+      const removedRows = new Set(removals.map((p) => `${String(p.path[0])}\u0000${String(p.path[1])}`));
+      const rowOf = (p: Patch) => (p.path.length >= 2 ? `${String(p.path[0])}\u0000${String(p.path[1])}` : null);
+      const isRemoved = (p: Patch) => {
+        const row = rowOf(p);
+        return row !== null && removedRows.has(row);
+      };
+      const excludes: Record<string, unknown> = {};
+      for (const p of removals) {
+        const k = `${String(p.path[0])}:${String(p.path[1])}`;
+        const entry = gated?.nextState.pending?.[k];
+        if (entry) excludes[k] = entry;
+      }
+      return {
+        nextState: gated ? gated.nextState : nextState,
+        patches: gated ? [...patches, ...gated.patches] : patches,
+        removals,
+        removed: (storeKey: string, id: string) => removedRows.has(`${storeKey}\u0000${id}`),
+        touches: (own: Patch[]) => removedRows.size > 0 && own.some(isRemoved),
+        without: (own: Patch[]) => (removedRows.size > 0 ? own.filter((p) => !isRemoved(p)) : own),
+        withExcludes: (pending: Record<string, any>) =>
+          removedRows.size > 0 ? { ...pending, ...excludes } : pending,
+      };
+    };
+
     const releaseRefusedLocks = (actionName: string, locks: ActionFieldLock[], outboxId?: string, droppedOutboxId?: string) => {
       // The undo history names its entries by the dispatch that carried them.
       if (outboxId) markUndoOutboxRefused(outboxId);
@@ -1325,18 +1440,18 @@ export function mutativeMiddleware(
           patches.push({ op: "replace", path: [storeKey], value: slice });
         }
       }
-      set({ ...state, ...next }, true);
+      const gate = gateCommit(state, { ...state, ...next }, patches);
+      set(gate.nextState, true);
+      notifyProtectionReleased(new Set(locks.flatMap(({ key, storeKey, recordId }) =>
+        recordId && state.pending?.[key] !== released.pending[key] ? [`${storeKey}:${recordId}`] : [],
+      )));
       if (idbWriteFn) {
-        void Promise.resolve(idbWriteFn(patches, get())).catch((error) => {
+        void Promise.resolve(idbWriteFn(gate.patches, get())).catch((error) => {
           console.error(`[local-first] failed to persist refused "${actionName}" rollback`, error);
         });
       }
-      // A follower's write reached the host as a mut and sits there under a
-      // mirrored lock the server will never echo. Offer the rollback the same
-      // way, field by field, naming the refused locks so the host can release
-      // its mirror instead of locking the restored value.
-      const fieldLocks = locks.filter((l) => !l.membership && l.recordId !== "");
-      if (actionTeeFn && fieldLocks.length > 0) {
+      const fieldLocks = locks.filter((l) => !l.membership && l.recordId !== "" && !gate.removed(l.storeKey, l.recordId));
+      if (actionTeeFn && (fieldLocks.length > 0 || gate.removals.length > 0)) {
         const after = get();
         const rollback: Patch[] = fieldLocks.map((l) => ({
           op: "replace" as const,
@@ -1344,7 +1459,7 @@ export function mutativeMiddleware(
           value: (after as any)[l.storeKey]?.[l.recordId]?.[l.field],
         }));
         try {
-          actionTeeFn(actionName, rollback, after, { refused: fieldLocks });
+          actionTeeFn(actionName, [...rollback, ...gate.removals], after, { refused: fieldLocks });
         } catch (error) {
           console.error(`[local-first] replication tee failed (refused ${actionName})`, error);
         }
@@ -1374,6 +1489,8 @@ export function mutativeMiddleware(
       try {
         // This hook is a sync()-wrapped, local-only reducer. It removes or
         // restores the exact optimistic row and clears its pending protection.
+        const epoch = outboxSeedEpoch;
+        const before = get().pending as Record<string, PendingEntry> | undefined;
         const affectedKeys = handler(actionName, localResult);
         if (!Array.isArray(affectedKeys) || affectedKeys.length === 0) {
           return false;
@@ -1395,6 +1512,15 @@ export function mutativeMiddleware(
           }));
           await idbWriteFn(persistencePatches, state);
         }
+        if (epoch !== outboxSeedEpoch) return true;
+        const keys = new Set(outboxId ? activeOutboxRowsById.get(outboxId) : undefined);
+        const pending = get().pending;
+        for (const key of Object.keys(before ?? {})) {
+          if (before?.[key] === pending?.[key]) continue;
+          const [storeKey, recordId] = key.split(":");
+          if (recordId) keys.add(`${storeKey}:${recordId}`);
+        }
+        notifyProtectionReleased(keys);
         return true;
       } catch (error) {
         console.error(
@@ -1664,6 +1790,12 @@ export function mutativeMiddleware(
         // that window's later writes and revert them on the server.
         const loaded = (await capturedLoad()).filter((entry) => !ownedByAnotherLiveWindow(entry, outboxOwner, live));
         assertDispatchCurrent(captured);
+        if (protectOutboxRows) {
+          for (const entry of loaded) {
+            if (retiredOutboxIds.has(entry.id) || retiredSinceDrainLoad.has(entry.id)) continue;
+            trackOutboxRows(entry.id, extractOutboxRowKeys(entry));
+          }
+        }
         // Coalesce across reloads: rows written by a previous page load can
         // hold several generations of the same key. Keep the newest per key,
         // delete the rest without dispatching them.
@@ -1854,11 +1986,17 @@ export function mutativeMiddleware(
         // begin enqueueing while this drain is in flight.
         const remaining = await capturedLoad();
         assertDispatchCurrent(captured);
-        // A parked row this drain delivered (or dropped) holds nothing back now.
+        const still = new Set(remaining.map((entry) => entry.id));
         if (parkedOutboxIds.size > 0 && !durableLoadFailed) {
-          const still = new Set(remaining.map((entry) => entry.id));
           for (const id of parkedOutboxIds) if (!still.has(id)) parkedOutboxIds.delete(id);
           for (const id of parkedCells.keys()) if (!parkedOutboxIds.has(id)) parkedCells.delete(id);
+        }
+        if (protectOutboxRows && !durableLoadFailed) {
+          for (const id of activeOutboxRowsById.keys()) {
+            if (!still.has(id) && !inFlightOutboxIds.has(id) && !liveSends.has(id)) {
+              untrackOutboxEntry(id);
+            }
+          }
         }
         bootOutboxDrained = !!durableLoad &&
           !durableLoadFailed &&
@@ -1946,6 +2084,7 @@ export function mutativeMiddleware(
       const capturedError = dispatchErrorFn;
       const receiptWaiter = usesReceiptEnvelope ? receiptWaiterFor(outboxId) : null;
       let enqueueCompleted = false;
+      let enqueueFailed = false;
       const behindQueuedWrites = preBindWrites.size > 0;
       const joinsPreBind = !outboxEnqueueFn && (!capturedDispatch || behindQueuedWrites);
       const parkTarget = outboxEnqueueFn ?? (joinsPreBind ? enqueuePreBind : null);
@@ -1975,9 +2114,15 @@ export function mutativeMiddleware(
             enqueueCompleted = true;
           })
         : null;
-      // Mark handled: consumers below attach their own handlers, but none
-      // may exist yet when a storage failure rejects this promise.
-      enqueued?.catch(() => {});
+      if (protectOutboxRows) {
+        trackOutboxRows(outboxId, extractOutboxRowKeys(entry, patches));
+      }
+      enqueued?.catch(() => {
+        enqueueFailed = true;
+        if (protectOutboxRows && !inFlightOutboxIds.has(outboxId) && !liveSends.has(outboxId)) {
+          untrackOutboxEntry(outboxId);
+        }
+      });
       if (capturedDispatch && !behindQueuedWrites) {
         const send = () => dispatchWithRetry(
           capturedDispatch.fn,
@@ -2056,7 +2201,14 @@ export function mutativeMiddleware(
           },
         );
         liveSends.set(outboxId, { settled, retrying: false, waiting: !!waiting, overtaken: false, receipt: usesReceiptEnvelope, writes });
-        void settled.then(() => liveSends.delete(outboxId));
+        void settled.then((outcome) => {
+          liveSends.delete(outboxId);
+          const durableRowLost = !enqueued || enqueueFailed;
+          const releasesOnSettle = !usesReceiptEnvelope && outcome !== "parked";
+          if (protectOutboxRows && (durableRowLost || releasesOnSettle)) {
+            untrackOutboxEntry(outboxId);
+          }
+        });
         const enqueueDurable = () =>
           enqueued ? enqueued.then(() => true, () => false) : Promise.resolve(false);
         if (usesReceiptEnvelope && receiptWaiter) {
@@ -2173,6 +2325,7 @@ export function mutativeMiddleware(
         enqueued.catch(() => {
           parkedOutboxIds.delete(outboxId);
           parkedCells.delete(outboxId);
+          untrackOutboxEntry(outboxId);
         });
         if (returnsPromise) {
           if (receiptWaiter) {
@@ -2215,6 +2368,13 @@ export function mutativeMiddleware(
     // locks, police the view, commit, persist, tee, and hand the outbox half
     // to enqueueDispatch. Every write path shares it: a wrapped creator, and
     // an undo replay, which supplies its own recipe under a target's name.
+    let writeGuard: WriteGuard | null = null;
+    const refusedTarget = (key: string, args: readonly unknown[], additional: readonly string[] = []) => {
+      if (!writeGuard) return null;
+      const targets = rawCreators[key]?.[ACTION_TARGETS]?.(get(), ...args) ?? [];
+      return writeGuard(key, args, [...targets, ...additional]);
+    };
+
     const runAction = (
       key: string,
       flags: ActionFlags,
@@ -2224,6 +2384,14 @@ export function mutativeMiddleware(
     ): any => {
       const isAct = flags.act;
       const isAsyncAct = flags.asyncAct;
+      if (isAct || isAsyncAct) {
+        const refused = refusedTarget(key, actionArgs);
+        if (refused !== null) {
+          const error = new RowRemovedError(key, refused);
+          if (isAsyncAct) return Promise.reject(error);
+          throw error;
+        }
+      }
       {
         const state = get();
         const accountId = isAct || isAsyncAct ? platformConfig.outboxAccountId?.() : undefined;
@@ -2243,7 +2411,23 @@ export function mutativeMiddleware(
         } finally {
           commitEffectFrames.pop();
         }
+        if ((isAct || isAsyncAct) && writeGuard && patches.length) {
+          const rows = patches.flatMap(({ path }) => path.length >= 2
+            ? [`${String(path[0])}:${String(path[1])}`]
+            : []);
+          const refused = refusedTarget(key, actionArgs, rows);
+          if (refused !== null) {
+            const error = new RowRemovedError(key, refused);
+            if (isAsyncAct) return Promise.reject(error);
+            throw error;
+          }
+        }
         if (opts?.vet && !opts.vet({ state, nextState, patches })) return undefined;
+        const dispatchPatches = patches;
+        const gate = gateCommit(state, nextState, patches);
+        nextState = gate.nextState;
+        patches = gate.patches;
+        const vetoed = (isAct || isAsyncAct) && gate.touches(dispatchPatches);
 
         // Auto-generate pending entries for synced collections so local-first
         // writes are protected from server sync overwrites.
@@ -2251,14 +2435,15 @@ export function mutativeMiddleware(
         let finalPatches: Patch[] = patches;
         let fieldLocks: ActionFieldLock[] = [];
         if (isAct || isAsyncAct) {
-          const newPending = generateAutoPending(
-            patches,
+          const ownPending = generateAutoPending(
+            gate.without(dispatchPatches),
             nextState.pending ?? {},
             maps.isProtectedSyncCollection,
             hideAckFields,
             maps.isUnprotectedField,
             { kindOf: syncKindOf, rowKeyOf: syncRowKeyOf, prevState: state, nextState },
           );
+          const newPending = ownPending && gate.withExcludes(ownPending);
           if (newPending) {
             fieldLocks = collectActionFieldLocks(state.pending ?? {}, newPending, state, syncRowKeyOf);
             finalState = { ...nextState, pending: newPending };
@@ -2302,9 +2487,14 @@ export function mutativeMiddleware(
           }
         }
 
+        if (vetoed) {
+          const veto = new CommitGateVetoError(key);
+          return isAsyncAct ? Promise.reject(veto) : returnValue;
+        }
+
         if (isAct || isAsyncAct) {
           const outboxId = newOutboxId();
-          const result = enqueueDispatch(key, flags, actionArgs, patches, finalState, returnValue, fieldLocks, outboxId, accountId, opts?.after, opts?.reverses);
+          const result = enqueueDispatch(key, flags, actionArgs, dispatchPatches, finalState, returnValue, fieldLocks, outboxId, accountId, opts?.after, opts?.reverses);
           // After the dispatch is on its way, and never able to stop it: the
           // undo capture runs app code (a spec's label, inverse, confirm,
           // spell), and a bug there must cost the history its entry, never
@@ -2358,6 +2548,7 @@ export function mutativeMiddleware(
           get,
           runAction,
           rawCreator: (name) => rawCreators[name],
+          permitsWrite: (name, args, rows) => refusedTarget(name, args, rows) === null,
           flagsOf,
           shape: {
             declaredKind: (key) => maps.syncKindOf?.(key) ?? platformConfig.syncRegistry?.[key]?.kind,
@@ -2436,6 +2627,11 @@ export function mutativeMiddleware(
       outboxEnqueueFn = enqueue;
       outboxRemoveFn = remove;
       outboxLoadFn = load;
+      outboxSeedEpoch++;
+      outboxSeed = undefined;
+      outboxSeedSettled = false;
+      activeOutboxRowsById.clear();
+      seedingRetirements.clear();
       markOutboxDirty();
     };
 
@@ -2451,7 +2647,12 @@ export function mutativeMiddleware(
       discardPreBindQueue();
       if (options?.keepDispatch) return;
       dispatchEpoch++;
+      outboxSeedEpoch++;
+      outboxSeed = undefined;
+      outboxSeedSettled = false;
       inFlightOutboxIds.clear();
+      activeOutboxRowsById.clear();
+      seedingRetirements.clear();
       dispatchBinding = null;
       outboxEnqueueFn = null;
       outboxRemoveFn = null;
@@ -2502,6 +2703,52 @@ export function mutativeMiddleware(
         () => assertDispatchCurrent(captured),
       );
     };
+
+    wrapped._protectedOutboxRows = () => {
+      if (!protectOutboxRows) return EMPTY_PROTECTED_OUTBOX_ROWS;
+      const rows = new Set<string>();
+      for (const set of activeOutboxRowsById.values()) {
+        for (const key of set) rows.add(key);
+      }
+      return rows;
+    };
+
+    wrapped._isOutboxProtectionReady = () => !protectOutboxRows || outboxSeedSettled;
+    wrapped._reconcileOutbox = async (load: OutboxLoadFn) => {
+      if (!protectOutboxRows) return true;
+      const epoch = outboxSeedEpoch;
+      const prior = new Map(activeOutboxRowsById);
+      const loaded = await load();
+      if (epoch !== outboxSeedEpoch) return false;
+      const durable = new Set(loaded.map(({ id }) => id));
+      for (const entry of loaded) {
+        if (retiredOutboxIds.has(entry.id) || retiredSinceDrainLoad.has(entry.id)) continue;
+        trackOutboxRows(entry.id, extractOutboxRowKeys(entry));
+      }
+      for (const [id, keys] of prior) {
+        if (
+          !durable.has(id) &&
+          activeOutboxRowsById.get(id) === keys &&
+          !inFlightOutboxIds.has(id) &&
+          !liveSends.has(id)
+        ) untrackOutboxEntry(id);
+      }
+      return true;
+    };
+    wrapped._seedOutboxProtection = seedOutboxProtection;
+    wrapped._setProtectionReady = (onReady: (() => void) | null) => {
+      onProtectionReady = onReady;
+    };
+
+    wrapped._setWriteGuard = (guard: WriteGuard | null) => { writeGuard = guard; };
+    wrapped._setProtectionReleased = (callback: ((keys: readonly string[]) => void) | null) => {
+      onProtectionReleased = callback;
+    };
+    wrapped._trackOutboxEntry = (id: string, rows: readonly string[]) => {
+      trackOutboxRows(id, new Set(rows));
+    };
+    wrapped._untrackOutboxEntry = untrackOutboxEntry;
+    wrapped._scopeOutboxKeys = (entry: OutboxEntry) => [...extractOutboxRowKeys(entry)];
 
     // Police raw setState (writes from outside action()/sync()): the guarded
     // fields obey the same declare-or-revert rule as store actions. The

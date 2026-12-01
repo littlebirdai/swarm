@@ -79,6 +79,8 @@ export const {
   deleteConversationMessages,
   loadConversationMessages,
   loadOutbox,
+  loadOutboxStrict: strictOutbox,
+  scopeStorage,
   outboxAccountId,
   persistPendingMessageChanges,
   purgeLocalCache,
@@ -88,3 +90,12 @@ export const {
   writeConversationUserMessages,
   writePatches: writePatchesToIDB,
 } = forwardCacheStorage(() => cacheStorage);
+
+export const loadOutboxStrict = strictOutbox!;
+export const {
+  loadRecords: loadScopeRecords,
+  loadReplica: loadScopeReplica,
+  commit: writeScopeCommit,
+} = scopeStorage!;
+
+export const scopePersistenceAccount = authPrincipal;

@@ -64,47 +64,49 @@ export function createTrialSlice(): TrialSliceActions {
       return agent ? { agent: true } : undefined;
     }) as TrialSliceActions["trialAnswer"],
     // The row shows the new run at once; the server's row (its new run id) replaces it.
-    trialRerun: action(function (
-      this: Cards,
-      taskId: string,
-      _newApproach?: boolean,
-    ) {
-      const row = this.trialRuns[taskId];
-      if (!row || !(row.status === "failed" || row.stopped)) return;
-      // A run lost at its own card picks up there, the same run; any other starts again from main.
-      if (row.lost_at_gate) row.node_id = row.lost_at_gate.node;
-      row.lost_at_gate = null;
-      row.status = "pending";
-      row.fail_reason = null;
-      row.stopped = null;
-      row.fresh_branch = true;
-      row.updated_at = Date.now();
-    }) as TrialSliceActions["trialRerun"],
+    trialRerun: action(
+      function (this: Cards, taskId: string, _newApproach?: boolean) {
+        const row = this.trialRuns[taskId];
+        if (!row || !(row.status === "failed" || row.stopped)) return;
+        // A run lost at its own card picks up there, the same run; any other starts again from main.
+        if (row.lost_at_gate) row.node_id = row.lost_at_gate.node;
+        row.lost_at_gate = null;
+        row.status = "pending";
+        row.fail_reason = null;
+        row.stopped = null;
+        row.fresh_branch = true;
+        row.updated_at = Date.now();
+      },
+      { targets: (_state, id) => [`trialRuns:${id}`] },
+    ) as TrialSliceActions["trialRerun"],
     // The problem reads closed at once, in the pane and on its task; the server's row drops out of Stopped.
-    trialClose: action(function (
-      this: Cards & { tasks?: Record<string, any> },
-      taskId: string,
-    ) {
-      const row = this.trialRuns[taskId];
-      if (!row?.stopped) return;
-      const now = Date.now();
-      row.task_status = "dropped";
-      row.updated_at = now;
-      const task = this.tasks?.[taskId];
-      if (task) {
-        task.status = "dropped";
-        task.closed_at = now;
-        task.updated_at = now;
-      }
-    }) as TrialSliceActions["trialClose"],
+    trialClose: action(
+      function (this: Cards & { tasks?: Record<string, any> }, taskId: string) {
+        const row = this.trialRuns[taskId];
+        if (!row?.stopped) return;
+        const now = Date.now();
+        row.task_status = "dropped";
+        row.updated_at = now;
+        const task = this.tasks?.[taskId];
+        if (task) {
+          task.status = "dropped";
+          task.closed_at = now;
+          task.updated_at = now;
+        }
+      },
+      { targets: (_state, id) => [`trialRuns:${id}`, `tasks:${id}`] },
+    ) as TrialSliceActions["trialClose"],
     // The problem's waiting cards say they were asked again (`reask_at`, read by the Re-ask button); the server closes
     // them once the run's machine has picked the run up, and the new decision arrives as a card of its own.
-    trialReask: action(function (this: Cards, taskId: string) {
-      const now = Date.now();
-      for (const card of Object.values(this.trialCards))
-        if (card.task_id === taskId && card.status === "waiting")
-          card.reask_at = now;
-    }) as TrialSliceActions["trialReask"],
+    trialReask: action(
+      function (this: Cards, taskId: string) {
+        const now = Date.now();
+        for (const card of Object.values(this.trialCards))
+          if (card.task_id === taskId && card.status === "waiting")
+            card.reask_at = now;
+      },
+      { targets: (_state, id) => [`trialRuns:${id}`] },
+    ) as TrialSliceActions["trialReask"],
     // The header reads the new limits at once, and no hold: the one recorded named the old limits (lineTrial.raiseLimits).
     trialRaiseLimits: action(function (
       this: Cards,

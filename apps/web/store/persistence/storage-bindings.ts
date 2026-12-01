@@ -1,10 +1,11 @@
+import { ScopeCommitFailure } from "../scope-commit";
 import type { AuthPrincipalTracker } from "@platform/auth/web";
 import {
   cacheEvictionsFor,
   withCacheEvictions,
   withoutEvictionPatches,
 } from "../cache-eviction";
-import type { CacheStorage } from "./storage";
+import type { CacheStorage, ScopeStorage } from "./storage";
 
 export function createLazySqliteStorage(
   loadModule: () => Promise<{ getSqliteCacheStorage(): CacheStorage }>,
@@ -77,6 +78,35 @@ export function createLazySqliteStorage(
   return () => {
     if (!instance) {
       instance = {
+        get scopeStorage(): ScopeStorage {
+          return {
+            loadRecords: async (fence) =>
+              selectedScopeStorage(await ensureLoaded()).loadRecords(fence),
+            loadReplica: async (fence) =>
+              selectedScopeStorage(await ensureLoaded()).loadReplica(fence),
+            commit: async (...args) =>
+              selectedScopeStorage(await ensureLoaded()).commit(...args),
+            onRotation(callback) {
+              if (loaded)
+                return (
+                  loaded.scopeStorage?.onRotation?.(callback) ?? (() => {})
+                );
+              let active = true;
+              let stop: (() => void) | undefined;
+              void ensureLoaded()
+                .then((storage) => {
+                  if (active)
+                    stop = storage.scopeStorage?.onRotation?.(callback);
+                })
+                .catch(() => {});
+              return () => {
+                active = false;
+                stop?.();
+              };
+            },
+          };
+        },
+        loadOutboxStrict: async () => strictOutbox(await ensureLoaded()),
         loadCache: async (keys, context) =>
           (await ensureLoaded()).loadCache(keys, context),
         loadPaintCache: async () => (await ensureLoaded()).loadPaintCache(),
@@ -195,6 +225,16 @@ export function createLazySqliteStorage(
   };
 }
 
+function selectedScopeStorage(storage: CacheStorage) {
+  if (!storage.scopeStorage) throw new ScopeCommitFailure("storage");
+  return storage.scopeStorage;
+}
+
+function strictOutbox(storage: CacheStorage) {
+  if (!storage.loadOutboxStrict) throw new ScopeCommitFailure("storage");
+  return storage.loadOutboxStrict();
+}
+
 export function forwardCacheStorage(
   getStorage: () => CacheStorage,
 ): Omit<CacheStorage, "loadPaintCacheSync"> {
@@ -208,6 +248,16 @@ export function forwardCacheStorage(
     };
 
   return {
+    scopeStorage: {
+      loadRecords: (fence) =>
+        selectedScopeStorage(getStorage()).loadRecords(fence),
+      loadReplica: (fence) =>
+        selectedScopeStorage(getStorage()).loadReplica(fence),
+      commit: (...args) => selectedScopeStorage(getStorage()).commit(...args),
+      onRotation: (callback) =>
+        selectedScopeStorage(getStorage()).onRotation?.(callback) ?? (() => {}),
+    },
+    loadOutboxStrict: () => strictOutbox(getStorage()),
     compactPersistedDocDetails: (ids) => {
       getStorage().compactPersistedDocDetails?.(ids);
     },

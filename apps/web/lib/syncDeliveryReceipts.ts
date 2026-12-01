@@ -63,11 +63,7 @@ export function deliveryReceiptRequests(pending: Record<string, any>) {
     .map(([id, revision]) => ({ id, revision }));
 }
 
-export function settleDeliveryReceipts(
-  store: any,
-  deliveries: Delivery[],
-  metaKey: (scope: string) => string,
-) {
+export function settleDeliveryReceipts(store: any, deliveries: Delivery[]) {
   for (const delivery of deliveries) {
     if (delivery.revoked) {
       store.retireAckedPending(
@@ -77,7 +73,7 @@ export function settleDeliveryReceipts(
     } else if (
       delivery.scope_key &&
       delivery.position &&
-      (store.syncMeta[metaKey(delivery.scope_key)]?.cursor ?? 0) >=
+      (store.scopeRecords.cursors[delivery.scope_key]?.position ?? 0) >=
         delivery.position
     ) {
       store.retireAckedPending(

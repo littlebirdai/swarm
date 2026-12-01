@@ -11,6 +11,7 @@ import { ORG_SYNC_COLLECTIONS } from "./clientSyncRegistry.org";
 import { POOL_SYNC_COLLECTIONS } from "./clientSyncRegistry.pool";
 import * as collabRegistry from "./client-sync-registry.collab";
 import { MOVE_SYNC_COLLECTIONS } from "./client-sync-registry.moves";
+import { REPLICATED_EPHEMERAL_KEYS } from "./replicated-ephemeral-keys";
 import { DATA_SCOPE } from "./client-sync-registry.scope";
 import { thinPullRequestRow, thinTaskRow } from "../lib/detail-rows";
 export {
@@ -1415,6 +1416,16 @@ export const CLIENT_SYNC_REGISTRY = {
   // days old. Each array is compared by content: the server rewrites them
   // without moving a scalar this row carries. Bounded at hydration by
   // last-open recency (cacheRetention).
+  removedRows: {
+    persistence: {
+      kind: "collection",
+      key: "removedRows",
+      idKind: "synthetic",
+      perWindow: true,
+    },
+    hydration: { phase: "deferred" },
+    sync: { isDelta: true },
+  },
   pullRequestDetails: {
     persistence: {
       kind: "collection",
@@ -2597,6 +2608,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   chatChannels: "shared",
   chatMessages: "shared",
   chatReactions: "shared",
+  chatThreadSummaries: "shared",
   chatReads: "shared",
   chatSlackLinks: "shared",
   chatSlackPeople: "shared",
@@ -2681,6 +2693,7 @@ export const REPLICATION_CLASSIFICATION: Record<
   commits: "shared",
   pullRequests: "shared",
   pullRequestDetails: "local",
+  removedRows: "local",
   pullRequestSessions: "shared",
   codeComments: "shared",
   quoteDrafts: "shared",
@@ -2776,14 +2789,7 @@ export const WORKSPACE_SCOPED_KEYS = registryEntries
   )
   .map(([key]) => key) as WorkspaceScopedStoreKey[];
 
-// Ephemeral store slots — never persisted, so never registry keys — that must
-// still agree across windows. The liveness payload's projection slot: its
-// stamps, epoch and receipt clock gate every window's placement (the
-// overlay-coverage rule, sync-convergence), and only the host subscribes to
-// the overlay. A follower without the slot buckets every row by the
-// client-only sweep and disagrees with its host on the rows the payload
-// vouches for (found by the multi-window simulation, 2026-09-02).
-export const REPLICATED_EPHEMERAL_KEYS = ["sessionsProjection"] as const;
+export { REPLICATED_EPHEMERAL_KEYS };
 
 /** The slice the sync host replicates to follower windows. */
 export const REPLICATED_STORE_KEYS: readonly string[] = [

@@ -1,42 +1,46 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useConvex } from "convex/react";
-import { api as _api } from "@codecast/convex/convex/_generated/api";
-import {
-  useInboxStore,
-  syncLogScopeMetaKey,
-  type CargoItem,
-} from "../store/inboxStore";
-import { admitUnheldSessions } from "../store/cacheRetention";
-import { planCargoApply } from "../lib/syncLogCargo";
 import { track } from "../lib/analytics";
-import { useQueryNoThrow } from "./useQueryNoThrow";
-import { onSyncWake } from "./syncWake";
+import { useRemovedScopeProbes } from "./use-removed-scope-probes";
+import { openScopeRows } from "../store/removed-rows";
+import { api } from "@codecast/convex/convex/_generated/api";
+import type { PlatformStoreInternals } from "@platform/engine";
+import { admitUnheldSessions } from "../store/cacheRetention";
+import { useInboxStore } from "../store/inboxStore";
+import {
+  scopePersistenceAccount,
+  loadOutboxStrict,
+  cacheStorage,
+  loadScopeRecords,
+  writeScopeCommit,
+  PERSISTENCE_AVAILABLE,
+} from "../store/idb-cache";
+import { createScopeReplicaRuntime } from "../store/scope-replica-runtime";
+import { scopeProtectedKeys } from "../store/scope-removals";
+import type { HeldScopeRows } from "../store/scope-replay-rows";
+import {
+  scopeWriterStatus,
+  scopeReplicationHost,
+} from "../store/sync-replication";
+import { beginSyncInflight } from "../store/syncActivity";
 import {
   checkReplaySignal,
   inboxReplaySignal,
-  inboxSnapshotCoverage,
   resetInboxReplayLanes,
-  retireInboxSnapshot,
-  withInboxReplayLane,
   withReplayTimeout,
 } from "./inbox-replay-lane";
-import { beginSyncInflight } from "../store/syncActivity";
 import {
-  batchGet,
-  queryReplay,
-  settleDisownClaims,
-  type Collection,
-} from "./sync-feed-rows";
+  buildCatchUpRunner,
+  scopedCatchUpScopes,
+  useScopedSyncChangeFeed,
+} from "./use-scope-subscriptions";
+import { batchGet, queryReplay, type Collection } from "./sync-feed-rows";
 import {
   MAX_SYNC_HEAD_SCOPES,
-  pollSyncHeads,
-  syncHeadScopes,
+  readScopeHeads,
   type ScopeHead,
 } from "./sync-heads";
+import { createScopeReplay } from "./scope-replay";
 
-const api = _api as any;
 export { batchGet, chunkIds, BYIDS_CHUNK } from "./sync-feed-rows";
-
 const ENTITY_COLLECTION: Record<string, Collection> = {
   conversations: "sessions",
   tasks: "tasks",
@@ -44,91 +48,7 @@ const ENTITY_COLLECTION: Record<string, Collection> = {
   plans: "plans",
   projects: "projects",
 };
-
-const COLLECTIONS: Collection[] = [
-  "sessions",
-  "tasks",
-  "docs",
-  "plans",
-  "projects",
-];
-
-// Legacy change-feed cursor — read once by the upgrade bridge, then dropped.
-const LEGACY_META_KEY = "changefeed:v1";
-const LEGACY_OVERLAP_MS = 10_000;
-const LEGACY_FEED_LIMIT = 1000;
-const LEGACY_MAX_PAGES = 50;
-// The bridge is worth running only for a cursor it can drain in one run. A
-// page of the legacy feed moved 148 s of history and took 14.6 s on prod
-// (2026-10-23), so an hour of history is ~25 pages and ~6 minutes, with every
-// floor held closed until the scopes stamp. An older cursor (a cache last
-// opened before the cutover) would replay for days and never reach the scopes,
-// so it takes the resync contract instead: full crawl backfill, scopes at head.
-export const LEGACY_BRIDGE_MAX_AGE_MS = 60 * 60 * 1000;
-
-// Single definition lives in the store (stampSyncAck's immediate-retire branch
-// reads the same key); re-exported here for the applier's tests.
-export const scopeMetaKey = syncLogScopeMetaKey;
-
-const RANGE_LIMIT = 500;
-
-// Latches off for the session if the server rejects the `cargo` arg (a web
-// bundle that shipped before its convex deploy, or a convex revert): catch-up
-// then runs on thin rows + byIds instead of dying — the same self-heal shape as
-// the dispatch ack flag.
-let cargoSupported = true;
-
-function cargoEnabled(): boolean {
-  if (!cargoSupported) return false;
-  try {
-    return (
-      typeof localStorage === "undefined" ||
-      localStorage.getItem("SYNCLOG_CARGO_OFF") !== "1"
-    );
-  } catch {
-    return true;
-  }
-}
-
-async function queryRange(
-  convex: any,
-  args: Record<string, any>,
-  signal: AbortSignal,
-): Promise<any> {
-  const withCargo = cargoEnabled();
-  try {
-    return await queryReplay(
-      convex,
-      api.syncLog.getRange,
-      {
-        ...args,
-        ...(withCargo ? { cargo: true } : {}),
-      },
-      signal,
-    );
-  } catch (e: any) {
-    const msg = String(e?.message ?? e);
-    if (
-      !signal.aborted &&
-      withCargo &&
-      /ArgumentValidationError/i.test(msg) &&
-      /cargo/.test(msg)
-    ) {
-      cargoSupported = false;
-      console.warn(
-        "[syncLog] server lacks cargo — falling back to thin ranges",
-      );
-      return await queryReplay(convex, api.syncLog.getRange, args, signal);
-    }
-    throw e;
-  }
-}
-const MAX_RANGE_PAGES = 50;
-// Head-movement debounce: positions are cumulative, so batching bursts loses
-// nothing; it just turns a fan-out's write burst into one catch-up cycle.
-const HEADS_DEBOUNCE_MS = 1500;
-// Safety-net interval; the subscription + wake events are the real triggers.
-const TICK_MS = 60_000;
+const COLLECTIONS = Object.values(ENTITY_COLLECTION);
 
 export type FeedChange = { entity_type: string; entity_id: string };
 
@@ -136,11 +56,6 @@ export function emptyIdsByCollection(): Record<Collection, string[]> {
   return { sessions: [], tasks: [], docs: [], plans: [], projects: [] };
 }
 
-// Pure: collapse change events into per-collection deduped id lists — the
-// applyEntityIds input. The op is deliberately ignored: deletion truth is
-// authorized absence (the byIds fetch omitting the id), never the event's op,
-// so upserts and deletes take the same path. Used by both the log applier and
-// the legacy bridge; unit-tested.
 export function planFeedApply(
   changes: FeedChange[],
 ): Record<Collection, string[]> {
@@ -157,17 +72,6 @@ export function planFeedApply(
   return plan;
 }
 
-// Stage two: fetch current state for a set of per-collection ids, overlay what
-// the authorized query returned, prune what it omitted. Shared by the log
-// applier, the legacy bridge and the sessions floor's warm-cache probe; apply
-// is idempotent. `fromLog` marks the ids as a change stream's rather than a
-// surface's own request: a session this replica does not hold enters only if
-// hydration would keep it (admitUnheldSessions). The log carries every write to
-// every session the viewer owns, and a bulk restamp of old ones (a team mapping
-// backfill re-resolving each session in a repository) otherwise streams the
-// viewer's whole history back into a map that never prunes. Measured
-// 2026-10-08: 1,200 rows at boot, 10,400 half an hour later, and every
-// O(sessions) subscriber paying for all of them on each push.
 export async function applyEntityIds(
   convex: any,
   idsByCollection: Record<Collection, string[]>,
@@ -178,8 +82,6 @@ export async function applyEntityIds(
   for (const coll of COLLECTIONS) {
     const ids = idsByCollection[coll];
     if (!ids?.length) continue;
-    // Lift any prior exclude so a re-shared / restored entity isn't skipped by
-    // the delta merge, THEN overlay current state.
     checkReplaySignal(opts.signal);
     const rows = await batchGet(convex, coll, ids, opts.signal);
     checkReplaySignal(opts.signal);
@@ -209,217 +111,32 @@ export async function applyEntityIds(
     for (const id of ids) {
       if (present.has(id)) applied.add(`${coll}:${id}`);
     }
-    noteShadowApplied(ids.map((id) => `${coll}:${id}`));
-    // An id the authorized query did NOT return is gone or no longer visible —
-    // prune it (durable exclude). This is the ONLY deletion path: a log
-    // `delete` action never prunes by itself (it is scope-local).
     const missing = ids.filter((id) => !present.has(id));
-    if (missing.length) store.pruneFeedEntities(coll, missing);
+    if (missing.length) {
+      const viewer = state.currentUser?._id;
+      if (viewer)
+        scopeReplicationHost(viewer)?.publish([
+          {
+            key: coll,
+            kind: "scopeRemoval",
+            ids: missing,
+            scope: `user:${viewer}`,
+            reason: "deleted",
+            cursor: null,
+          },
+        ]);
+      store.removeAuthorizedScopeRows(coll, missing);
+    }
   }
   return applied;
 }
 
-// Does this replica hold the entity? Sessions have three twins (the inbox
-// row, the conversation meta and the message list) and a per-view open
-// conversation can be held without an inbox row, so a delete probe must count
-// all three — pruneFeedEntities clears all three.
 function heldRow(state: any, coll: Collection, id: string): any {
   const row = state[coll]?.[id];
   if (row !== undefined || coll !== "sessions") return row;
   return state.conversations?.[id] ?? state.messages?.[id];
 }
 
-type LogAction = {
-  position: number;
-  entity_type: string;
-  entity_id: string;
-  op: string;
-  // Cargo (sync-log-cargo E1/E6): present when the server shipped the changed
-  // fields; absent means "fetch through byIds" (old rows, kill switch).
-  patch?: Record<string, any>;
-  unset?: string[];
-  full?: boolean;
-  partial?: boolean;
-};
-
-// Apply one scope's range page: scope lifecycle first, then acked-pending
-// retirement (BEFORE the overlay, so authoritative post-write rows land
-// unblocked), then stage two, then the cursor advance. `purgedTeams` collects
-// team ids revoked in this page so the caller's heads loop can skip their
-// (stale) heads instead of restamping a cursor the purge just dropped.
-async function applyLogPage(
-  convex: any,
-  scopeKey: string,
-  actions: LogAction[],
-  upTo: number,
-  purgedTeams: Set<string>,
-  signal: AbortSignal,
-): Promise<void> {
-  const store = useInboxStore.getState();
-  const entityActions: LogAction[] = [];
-  const disowned = new Set<string>();
-  for (const a of actions) {
-    if (a.entity_type === "scope") {
-      if (a.op === "scope_removed") {
-        store.purgeTeamScopeRows(a.entity_id);
-        store.clearSyncMeta(scopeMetaKey(`team:${a.entity_id}`));
-        purgedTeams.add(a.entity_id);
-      } else if (a.op === "scope_added") {
-        // Cold-start the new team scope: its cursor stamps on the next heads
-        // pass, and clearing the workspace backfill marks (ALL wsArgs variants
-        // for the scope) makes the crawls run a full backfill when the
-        // workspace becomes active. The one-shot floors (plans and projects
-        // have no crawl) recut on the epoch bump; a rejoin also lifts the
-        // revocation purge's excludes — without this, rows purged on
-        // scope_removed would be dropped by every delta merge after rejoining.
-        store.clearCrawlMetaForScope(`team:${a.entity_id}`);
-        store.liftScopeExcludes(`team:${a.entity_id}`);
-        store.bumpSyncLogFloorEpoch();
-        purgedTeams.delete(a.entity_id);
-      }
-      continue;
-    }
-    if (a.entity_type === "member") {
-      if (a.op === "scope_removed" && scopeKey.startsWith("team:")) {
-        store.purgeMemberTeamRows(scopeKey.slice(5), a.entity_id);
-      }
-      continue;
-    }
-    if (a.entity_type === "session_owner") {
-      const prefix = "session-owner:";
-      if (a.op === "scope_removed" && a.entity_id.startsWith(prefix))
-        disowned.add(a.entity_id.slice(prefix.length));
-      continue;
-    }
-    entityActions.push(a);
-  }
-  store.retireAckedPending(scopeKey, upTo);
-  // Cargo first (E6): actions that carry their fields apply directly through
-  // the store's pending-aware merge; everything else — deletes (authorized
-  // absence, E5), rows with no base, partial cargo, and enrichment triggers —
-  // goes through the byIds path exactly as before. Dedupe keeps the LAST
-  // action per entity (planFeedApply's rule), so a coalesced page applies once.
-  const byIds: FeedChange[] = [];
-  const covered = inboxSnapshotCoverage(convex, scopeKey);
-  const refreshCovered: string[] = [];
-  const latest = new Map<string, LogAction>();
-  for (const a of entityActions)
-    latest.set(`${a.entity_type}:${a.entity_id}`, a);
-  let direct = 0;
-  const state = useInboxStore.getState();
-  // The page's direct writes are collected and applied in one store action
-  // each (seeds per collection, cargo merges together): a store action costs
-  // O(collection) however few rows it touches, so one per row froze the tab
-  // for seconds a page while a restamp backlog drained.
-  const seeds = new Map<Collection, any[]>();
-  const merges: Array<{
-    action: LogAction;
-    refetch: boolean;
-    item: CargoItem;
-  }> = [];
-  for (const a of latest.values()) {
-    const coll = ENTITY_COLLECTION[a.entity_type];
-    if (
-      !coll ||
-      (coll === "sessions" && a.op === "upsert" && disowned.has(a.entity_id))
-    )
-      continue;
-    if (
-      coll === "sessions" &&
-      covered &&
-      a.position <= covered.position &&
-      covered.ids.has(a.entity_id)
-    ) {
-      if (a.op === "upsert") refreshCovered.push(a.entity_id);
-      continue;
-    }
-    const existing = heldRow(state, coll, a.entity_id);
-    if (a.op !== "upsert") {
-      // A delete for an id this replica does not hold has nothing to prune and
-      // needs no authorized-absence probe (review: private rows in a team used
-      // to cost every member a byIds call per edit).
-      if (existing !== undefined) byIds.push(a);
-      continue;
-    }
-    if (!a.patch) {
-      byIds.push(a);
-      continue;
-    }
-    if (a.full && !existing) {
-      // A sessions row is never seeded from cargo: an inbox row must carry
-      // its triage stamps and liveness facts (the projection strips them),
-      // and a stamp-less seed would render as a blank card. byIds only.
-      if (coll === "sessions") {
-        byIds.push(a);
-        continue;
-      }
-      // A whole raw document with no base: lift any exclude and seed the row,
-      // then refetch — a full cargo is the document minus churn/denylisted
-      // fields and carries none of the enrichment joins, so the seed makes the
-      // row visible now and byIds completes it a round trip later.
-      const plan = planCargoApply(coll, a, undefined);
-      const rows = seeds.get(coll) ?? [];
-      rows.push({ _id: a.entity_id, ...plan.fields });
-      seeds.set(coll, rows);
-      direct++;
-      byIds.push(a);
-      continue;
-    }
-    if (!existing) {
-      byIds.push(a);
-      continue;
-    }
-    // A full cargo WITH a base merges like any patch (review): overlaying it
-    // wholesale would drop the row's enrichment and churn fields.
-    const plan = planCargoApply(coll, a, existing);
-    merges.push({
-      action: a,
-      refetch: !!plan.refetch,
-      item: { coll, id: a.entity_id, fields: plan.fields, unset: plan.unset },
-    });
-  }
-  for (const [coll, rows] of seeds) {
-    state.clearFeedExcludes(
-      coll,
-      rows.map((r) => r._id),
-    );
-    state.syncTable(coll, rows as any, { isDelta: true } as any);
-  }
-  if (merges.length) {
-    const applied = state.applyCargoBatch(merges.map((m) => m.item));
-    merges.forEach((m, i) => {
-      if (!applied[i]) {
-        byIds.push(m.action);
-        return;
-      }
-      direct++;
-      if (m.refetch) byIds.push(m.action);
-    });
-  }
-  state.noteSyncLogApply(direct, byIds.length);
-  tallyApply(direct, byIds.length);
-  if (byIds.length)
-    await applyEntityIds(convex, planFeedApply(byIds), {
-      fromLog: true,
-      signal,
-    });
-  if (refreshCovered.length) {
-    const rows = await batchGet(convex, "sessions", refreshCovered, signal);
-    checkReplaySignal(signal);
-    if (rows.length) store.syncTable("sessions", rows, { isDelta: true });
-  }
-  if (disowned.size) {
-    store.dropRevokedConversations([...disowned], true);
-    await settleDisownClaims(convex, [...disowned], signal);
-  }
-  checkReplaySignal(signal);
-  store.recordSyncMeta(scopeMetaKey(scopeKey), { cursor: upTo });
-  retireInboxSnapshot(convex, scopeKey, upTo);
-}
-
-// synclog_apply telemetry (E6/E10 acceptance signal): the direct-vs-refetch
-// tally, flushed at most once a minute while there is something to report and
-// when the tab hides. Only the sync host applies pages, so followers emit none.
 let applyTally = { direct: 0, refetch: 0, resyncs: 0 };
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 function flushApplyTally(): void {
@@ -450,449 +167,347 @@ if (
   });
 }
 
-// Resync: the log can no longer prove the gap behind this scope's cursor (or
-// it never had one and the legacy bridge cannot cover the away window). Drop
-// the cursor and every crawl watermark the scope owns, so the next crawl is a
-// FULL backfill, then restamp at head.
-function resetScopeForResync(head: ScopeHead): void {
-  tallyApply(0, 0, 1);
-  const metaKey = scopeMetaKey(head.scope_key);
-  const s = useInboxStore.getState();
-  s.clearSyncMeta(metaKey);
-  s.clearCrawlMetaForScope(head.scope_key);
-  // The team feed cache only grows and learns of removals (a member who
-  // left) from this scope's rows alone; past retention the log cannot say
-  // which rows should have gone, so the cache goes and refills.
-  if (head.scope_key.startsWith("team:"))
-    s.dropTeamFeedCache(head.scope_key.slice(5));
-  s.recordSyncMeta(metaKey, { cursor: head.position });
-  // Every write acknowledged at or below the head has landed in the floor
-  // the recut cursor stands on; a lock still holding one would re-assert its
-  // value over the floor's rows (found by the multi-window simulation).
-  s.retireAckedPending(head.scope_key, head.position);
-  // The one-shot floors stand on the cursor that was just moved: recut them
-  // (after the restamp, so the recut query is above the new cursor).
-  s.bumpSyncLogFloorEpoch();
-}
+type ReplaySession = ReturnType<typeof createReplaySession>;
+let sessions = new WeakMap<object, ReplaySession>();
 
-// Catch one scope up to its head. Cold scope: stamp the cursor at the head we
-// were handed — the past is owned by the snapshot floors and cold backfill
-// (design D9), the future by the log from this position. Retention passed the
-// cursor: resync (resetScopeForResync).
-export async function catchUpScope(
-  convex: any,
-  head: ScopeHead,
-  purgedTeams: Set<string>,
-  account = inboxReplaySignal(convex),
-): Promise<void> {
-  checkReplaySignal(account);
-  const store = useInboxStore.getState();
-  const metaKey = scopeMetaKey(head.scope_key);
-  const meta = store.syncMeta[metaKey];
-  const resetForResync = () => resetScopeForResync(head);
-
-  if (meta?.cursor === undefined) {
-    store.recordSyncMeta(metaKey, { cursor: head.position });
-    return;
-  }
-  if (head.floor > meta.cursor) {
-    // Retention passed our cursor while we were away: the log can no longer
-    // prove the gap, so fall back to the cold-backfill contract.
-    resetForResync();
-    return;
-  }
-  let from = meta.cursor;
-  for (let page = 0; page < MAX_RANGE_PAGES && from < head.position; page++) {
-    // Cargo opt-in rides the range call (this client applies patches);
-    // localStorage SYNCLOG_CARGO_OFF is the client-side kill switch.
-    const res = await withReplayTimeout(account, (signal) =>
-      queryRange(
-        convex,
-        { scope_key: head.scope_key, from, limit: RANGE_LIMIT },
-        signal,
-      ),
-    );
-    checkReplaySignal(account);
-    if (!res || res.status === "unauthenticated") return;
-    if (res.authorized === false) {
-      // Membership revoked and we raced the scope_removed action (or it was
-      // already retention-pruned): treat as scope drop, not a retryable error.
-      if (head.scope_key.startsWith("team:")) {
-        const teamId = head.scope_key.slice(5);
-        store.purgeTeamScopeRows(teamId);
-        store.clearSyncMeta(metaKey);
-        purgedTeams.add(teamId);
-      }
-      return;
-    }
-    if (res.resync) {
-      resetForResync();
-      return;
-    }
-    if (res.actions?.length) {
-      await withInboxReplayLane(convex, head.scope_key, account, (lane) =>
-        withReplayTimeout(lane, (signal) =>
-          applyLogPage(
-            convex,
-            head.scope_key,
-            res.actions,
-            res.nextFrom,
-            purgedTeams,
-            signal,
-          ),
-        ),
-      );
-    } else if (typeof res.nextFrom === "number" && res.nextFrom > from) {
-      useInboxStore
-        .getState()
-        .recordSyncMeta(scopeMetaKey(head.scope_key), { cursor: res.nextFrom });
-      retireInboxSnapshot(convex, head.scope_key, res.nextFrom);
-    } else if (!res.hasMore) {
-      // Empty range below a moving head (coalescing moved rows past us):
-      // nothing left to apply — the head subscription will wake us again.
-      return;
-    }
-    from = Math.max(
-      from,
-      typeof res.nextFrom === "number" ? res.nextFrom : from,
-    );
-    if (!res.hasMore) return;
-  }
-}
-
-async function drainLegacyBridge(
-  convex: any,
-  account: AbortSignal,
-): Promise<boolean> {
-  const store = useInboxStore.getState();
-  const legacy = store.syncMeta[LEGACY_META_KEY];
-  if (!legacy?.cursor) return true;
-  let since = Math.max(0, legacy.cursor - LEGACY_OVERLAP_MS);
-  try {
-    for (let page = 0; page < LEGACY_MAX_PAGES; page++) {
-      const res = await withReplayTimeout(account, (signal) =>
-        queryReplay(
-          convex,
-          api.changeFeed.getChangesSince,
-          { since, limit: LEGACY_FEED_LIMIT, _probe: Date.now() },
-          signal,
-        ),
-      );
-      checkReplaySignal(account);
-      if (!res) return false;
-      if (res.changes?.length) {
-        await withReplayTimeout(account, (signal) =>
-          applyEntityIds(convex, planFeedApply(res.changes), { signal }),
-        );
-      }
-      checkReplaySignal(account);
-      if (typeof res.nextSince === "number" && res.nextSince > since) {
-        useInboxStore
-          .getState()
-          .recordSyncMeta(LEGACY_META_KEY, { cursor: res.nextSince });
-        since = res.nextSince;
-      }
-      if (!res.hasMore) return true;
-    }
-  } catch (e) {
-    // An incomplete drain is this function's ordinary contract (the caller
-    // keeps the legacy cursor); a throw here must not escape past the scope
-    // loop and hold every floor closed (review).
-    if (!account.aborted)
-      console.warn("[syncLog] legacy bridge drain failed", e);
-    return false;
-  }
-  return false; // page cap hit with more remaining — resume next run
-}
-
-export async function catchUp(
-  convex: any,
-  account = inboxReplaySignal(convex),
-  opts?: { scopes?: readonly string[] },
-): Promise<void> {
-  const runStart = Date.now();
-  const store = useInboxStore.getState();
-  const result = await pollSyncHeads(convex, account, store, opts?.scopes);
-  if (!result) return;
-  const { scopes, heads } = result;
-  const legacyCursor = store.syncMeta[LEGACY_META_KEY]?.cursor;
-  const hadLegacy = !!legacyCursor;
-  // Too old to drain in a run: every scope resyncs instead, including one an
-  // earlier partial run stamped, since the gap behind it was never proven. It
-  // stands in for the drain only when there are scopes to resync; an auth blip
-  // keeps the legacy cursor for the next run.
-  const legacyStale =
-    hadLegacy && runStart - legacyCursor > LEGACY_BRIDGE_MAX_AGE_MS;
-  const drainComplete = legacyStale
-    ? heads.length > 0
-    : await drainLegacyBridge(convex, account);
-  if (account.aborted) return;
-  // Sequential by design: one serialized apply pipeline (design D7), so a stale
-  // stage-two fetch can never land after a fresher one. `purgedTeams` fences a
-  // scope revoked mid-run — its stale head must not restamp the cursor the
-  // purge just dropped.
-  const purgedTeams = new Set<string>();
-  // Publish how far behind each scope is BEFORE replaying, so the header pill
-  // can show a real catch-up (cursor < head) and nothing else on a warm cache.
-  // A cold scope (no cursor) stamps at head and is therefore never "behind".
-  for (const head of heads) {
-    const cursor = store.syncMeta[scopeMetaKey(head.scope_key)]?.cursor;
-    store.setSyncLogLag(
-      head.scope_key,
-      cursor === undefined || legacyStale
-        ? 0
-        : Math.max(0, head.position - cursor),
-    );
-  }
-  for (const head of heads) {
-    if (
-      head.scope_key.startsWith("team:") &&
-      purgedTeams.has(head.scope_key.slice(5))
-    )
-      continue;
-    try {
-      if (legacyStale) resetScopeForResync(head);
-      else await catchUpScope(convex, head, purgedTeams, account);
-    } catch (e) {
-      if (!account.aborted)
-        console.warn("[syncLog] scope catch-up failed", head.scope_key, e);
-    } finally {
-      // A failed scope must not leave the pill lit forever; the next wake retries.
-      useInboxStore.getState().setSyncLogLag(head.scope_key, 0);
-    }
-    // The scope's cursor is stamped at a captured head: from here a bootstrap
-    // floor on it (useBootstrapCollection) can be cut without a hole — a write
-    // that commits after the floor's query has a position above the cursor
-    // and is replayed; one before it is in the floor. A revoked scope has no
-    // cursor (the purge dropped it) and is not stamped.
-    if (account.aborted) return;
-    const s = useInboxStore.getState();
-    if (s.syncMeta[scopeMetaKey(head.scope_key)]?.cursor !== undefined)
-      s.stampSyncLogScope(head.scope_key);
-  }
-  const present = new Set(heads.map((h) => h.scope_key));
-  const s2 = useInboxStore.getState();
-  for (const scopeKey of scopes) {
-    if (!scopeKey.startsWith("team:") || present.has(scopeKey)) continue;
-    const key = scopeMetaKey(scopeKey);
-    if (s2.syncMeta[key] === undefined) continue;
-    s2.purgeTeamScopeRows(scopeKey.slice(5));
-    s2.clearSyncMeta(key);
-    s2.clearCrawlMetaForScope(scopeKey);
-  }
-  // The legacy cursor may be dropped only once BOTH are true: the drain
-  // reached the end, and every scope cursor for this run is stamped (the loop
-  // above). Until then the checkpointed legacy cursor is the recovery path.
-  if (hadLegacy && drainComplete) {
-    useInboxStore.getState().clearSyncMeta(LEGACY_META_KEY);
-  }
-  await shadowCompare(convex, runStart, account);
-}
-
-let shadowApplied: Set<string> | null = null;
-function noteShadowApplied(keys: Iterable<string>): void {
-  if (shadowApplied) for (const k of keys) shadowApplied.add(k);
-}
-function shadowEnabled(): boolean {
-  try {
-    return (
-      typeof localStorage !== "undefined" &&
-      localStorage.getItem("SYNCLOG_SHADOW") === "1"
-    );
-  } catch {
-    return false;
-  }
-}
-/**
- * Sim seam: the cargo latch, the apply tally and its flush timer, and the
- * shadow set belong to one window. get() snapshots them (collections copied,
- * so the snapshot is detached), set() loads a snapshot back, fresh() is what
- * a window that never ran starts from.
- */
 export function __changeFeedSimSlots() {
-  type Slots = {
-    cargoSupported: boolean;
-    applyTally: typeof applyTally;
-    flushTimer: ReturnType<typeof setTimeout> | null;
-    shadowApplied: Set<string> | null;
-  };
   return {
-    fresh: (): Slots => ({
-      cargoSupported: true,
+    get: () => ({ sessions, applyTally, flushTimer }),
+    set: (value: {
+      sessions: typeof sessions;
+      applyTally: typeof applyTally;
+      flushTimer: typeof flushTimer;
+    }) => {
+      sessions = value.sessions;
+      applyTally = value.applyTally;
+      flushTimer = value.flushTimer;
+    },
+    fresh: () => ({
+      sessions: new WeakMap<object, ReplaySession>(),
       applyTally: { direct: 0, refetch: 0, resyncs: 0 },
       flushTimer: null,
-      shadowApplied: null,
     }),
-    get: (): Slots => ({
-      cargoSupported,
-      applyTally: { ...applyTally },
-      flushTimer,
-      shadowApplied: shadowApplied && new Set(shadowApplied),
-    }),
-    set: (s: Slots): void => {
-      cargoSupported = s.cargoSupported;
-      applyTally = { ...s.applyTally };
-      flushTimer = s.flushTimer;
-      shadowApplied = s.shadowApplied && new Set(s.shadowApplied);
+  };
+}
+
+function teamOfScope(scope: string) {
+  if (scope.startsWith("dir:")) return scope.slice(4);
+  const state = useInboxStore.getState();
+  const row = scope.startsWith("project:")
+    ? state.projects[scope.slice(8)]
+    : scope.startsWith("channel:")
+      ? state.chatChannels[scope.slice(8)]
+      : null;
+  const workspace = (row as { workspace?: string } | undefined)?.workspace;
+  const parts = workspace?.split(":") ?? [];
+  const [kind, team, channel] = parts;
+  if (kind === "team" && parts.length === 2 && team) return team;
+  if (
+    kind === "restricted" &&
+    parts.length === 3 &&
+    team &&
+    scope === `channel:${channel}`
+  )
+    return team;
+  return null;
+}
+
+function createReplaySession(
+  convex: object,
+  signal: AbortSignal,
+  viewer: string,
+) {
+  const store = () =>
+    useInboxStore.getState() as ReturnType<typeof useInboxStore.getState> &
+      PlatformStoreInternals;
+  const epoch = scopePersistenceAccount.epoch();
+  const current = () =>
+    !signal.aborted &&
+    epoch === scopePersistenceAccount.epoch() &&
+    store().currentUser?._id === viewer &&
+    store().syncRole !== "follower" &&
+    scopeWriterStatus(viewer) !== "promoting";
+  const canPersist = () =>
+    PERSISTENCE_AVAILABLE &&
+    scopePersistenceAccount.current() === viewer &&
+    scopeWriterStatus(viewer) === "owner";
+  const readProtection = (
+    rows: Parameters<typeof scopeProtectedKeys>[1],
+    mode?: string,
+  ) =>
+    scopeProtectedKeys(store() as any, rows, {
+      scopeOutboxReady: store()._isOutboxProtectionReady?.() ?? false,
+      activeOutboxKeys: store()._protectedOutboxRows?.() ?? new Set(),
+      openRows: mode === "evicted" ? openScopeRows(store()) : new Set(),
+    });
+  let authorized = false;
+  const replica = createScopeReplicaRuntime(
+    {
+      read: () => ({
+        scopeMachine: store().scopeMachine,
+        records: store().scopeRecords,
+      }),
+      rows: () => store() as unknown as HeldScopeRows,
+      apply: (write) => {
+        store().applyScopeReplay({
+          ...write,
+          broadcast: !!scopeReplicationHost(viewer),
+        });
+      },
+      restore: (records, machine) =>
+        store().restoreScopeReplay(records, machine),
+      viewer: () => viewer,
+      current,
+      canPersist,
+      readProtection,
+      write: (input, fence) =>
+        writeScopeCommit(
+          input,
+          fence,
+          (entry) => store()._scopeOutboxKeys?.(entry) ?? [],
+          () => readProtection(input.rows, input.mode),
+          () =>
+            current() &&
+            canPersist() &&
+            !store().scopeMachine[input.scope]?.tombstoned,
+        ),
+      load: loadScopeRecords,
+      refreshDeferrals: (keys) => {
+        void replica.releaseDeferrals(keys).catch(() => {});
+      },
+      holdTee: () => scopeReplicationHost(viewer)?.holdTee() ?? (() => {}),
+      publish: (updates) => scopeReplicationHost(viewer)?.publish(updates),
+      loadOutboxStrict,
+      reconcileOutbox: (entries) => {
+        for (const entry of entries)
+          store()._trackOutboxEntry?.(
+            entry.id,
+            store()._scopeOutboxKeys?.(entry) ?? [],
+          );
+      },
+    },
+    epoch,
+  );
+  const replay = createScopeReplay(
+    convex,
+    {
+      ...replica,
+      current,
+      held: () => store() as unknown as HeldScopeRows,
+      viewer: () => viewer,
+      authReady: () =>
+        authorized &&
+        (typeof document === "undefined" ||
+          document.visibilityState !== "hidden"),
+      commit: replica.commitRows,
+      applied(direct, refetch) {
+        if (direct || refetch) {
+          store().noteSyncLogApply(direct, refetch);
+          tallyApply(direct, refetch);
+        }
+      },
+      revoke: (scope) => replica.remove(scope, "MISSING_IN_SWEEP"),
+      disowned: (ids) => store().dropRevokedConversations(ids, true),
+      async lifecycle(events, source) {
+        for (const event of events) {
+          if (
+            event.entity === "member" &&
+            event.event === "scope_removed" &&
+            source?.startsWith("dir:")
+          )
+            store().purgeMemberTeamRows(source.slice(4), event.id);
+          if (event.entity !== "scope") continue;
+          if (event.event === "scope_removed")
+            await replica.removeTeam(event.id);
+          if (event.event === "scope_added") {
+            await replica.addTeam(event.id);
+            store().reconcileScopeSubscriptions(Date.now());
+          }
+        }
+      },
+    },
+    signal,
+  );
+  const stopRotation = cacheStorage.scopeStorage?.onRotation?.(() => {
+    if (!current() || !canPersist()) return;
+    for (const scope of replica.subscribed()) {
+      replica.transition(scope, {
+        type: "SQLITE_ROTATED",
+        attempt: replica.nextAttempt(),
+      });
+      replay.wake(scope);
+    }
+  });
+  const stop = useInboxStore.subscribe((next, previous) => {
+    if (!current()) return;
+    if (
+      next.pending === previous.pending &&
+      next.scopeViewTargets === previous.scopeViewTargets
+    )
+      return;
+    void replica
+      .releaseDeferrals(Object.keys(next.scopeRecords.deferred))
+      .catch(() => {});
+  });
+  store()._setProtectionReleased?.((keys) => {
+    void replica.releaseDeferrals(keys).catch(() => {});
+  });
+  signal.addEventListener(
+    "abort",
+    () => {
+      stop();
+      stopRotation?.();
+      store()._setProtectionReleased?.(null);
+    },
+    { once: true },
+  );
+  const wakeEdge = () => {
+    for (const scope of replica.subscribed()) replay.wake(scope, true);
+  };
+  let restored: Promise<void> | undefined;
+  return {
+    signal,
+    viewer,
+    current,
+    replica,
+    replay,
+    wakeEdge,
+    authorize(value: boolean, wake = true) {
+      const edge = value && !authorized;
+      authorized = value;
+      if (edge && wake) wakeEdge();
+    },
+    ready() {
+      if (!canPersist()) return Promise.resolve();
+      return (restored ??= replica.restore().catch((error) => {
+        restored = undefined;
+        throw error;
+      }));
     },
   };
 }
 
-async function shadowCompare(
-  convex: any,
-  runStart: number,
-  account: AbortSignal,
-): Promise<void> {
-  if (!shadowEnabled()) {
-    shadowApplied = null;
-    return;
+function replaySession(convex: object, signal: AbortSignal) {
+  const viewer = String(useInboxStore.getState().currentUser?._id ?? "");
+  if (!viewer) return;
+  let session = sessions.get(convex);
+  if (
+    !session ||
+    session.signal !== signal ||
+    session.viewer !== viewer ||
+    !session.current()
+  ) {
+    session = createReplaySession(convex, signal, viewer);
+    sessions.set(convex, session);
   }
-  const applied = shadowApplied ?? new Set<string>();
-  shadowApplied = new Set(); // window resets each run
-  try {
-    const res = await withReplayTimeout(account, (signal) =>
-      queryReplay(
-        convex,
-        api.changeFeed.getChangesSince,
-        { since: runStart - 60_000, limit: 1000, _probe: Date.now() },
-        signal,
-      ),
+  return session;
+}
+
+async function acceptHead(session: ReplaySession, head: ScopeHead, v: number) {
+  if (!session.current()) return;
+  session.replica.transition(head.scope_key, {
+    type: "SUBSCRIBE",
+    teamId: teamOfScope(head.scope_key),
+    now: Date.now(),
+  });
+  const before = session.replica.entry(head.scope_key);
+  const cursor = session.replica.cursor(head.scope_key);
+  await session.replica.handleHead(head.scope_key, { ...head, v });
+  if (
+    cursor !== null &&
+    before.state !== "refilling" &&
+    session.replica.entry(head.scope_key).state === "refilling"
+  )
+    tallyApply(0, 0, 1);
+  await session.replay.drain(head.scope_key);
+}
+
+export async function catchUpScope(
+  convex: object,
+  head: ScopeHead,
+  _purgedTeams: Set<string>,
+  account = inboxReplaySignal(convex),
+): Promise<void> {
+  const session = replaySession(convex, account);
+  if (!session) return;
+  await session.ready();
+  session.authorize(true);
+  await acceptHead(session, head, 1);
+}
+
+export async function catchUp(
+  convex: object,
+  account = inboxReplaySignal(convex),
+  opts?: { scopes?: readonly string[] },
+): Promise<void> {
+  const store = useInboxStore.getState();
+  const scopeList = scopedCatchUpScopes(store, opts?.scopes);
+  const session = replaySession(convex, account);
+  if (!session) return;
+  await session.ready();
+  if (!session.current()) return;
+  if (!opts?.scopes) {
+    const wanted = new Set(scopeList);
+    for (const scope of session.replica.subscribed())
+      if (!wanted.has(scope)) await session.replica.remove(scope, "EVICT");
+  }
+  for (let first = 0; first < scopeList.length; first += MAX_SYNC_HEAD_SCOPES) {
+    const scopes = scopeList.slice(first, first + MAX_SYNC_HEAD_SCOPES);
+    for (const scope of scopes)
+      session.replica.transition(scope, {
+        type: "SUBSCRIBE",
+        now: Date.now(),
+        teamId: teamOfScope(scope),
+      });
+    const reply = await withReplayTimeout(account, (signal) =>
+      queryReplay(convex, api.syncLog.getHeads, { scopes }, signal),
     );
-    checkReplaySignal(account);
-    const store = useInboxStore.getState() as any;
-    const gaps: string[] = [];
-    for (const c of res?.changes ?? []) {
-      if (c.entity_type === "conversations") continue; // churn-exempt by design
-      const coll = ENTITY_COLLECTION[c.entity_type];
-      if (!coll) continue;
-      const key = `${coll}:${c.entity_id}`;
-      const held = store[coll]?.[c.entity_id] !== undefined;
-      if (!applied.has(key) && (c.op === "upsert") === !held)
-        gaps.push(`${c.op} ${key}`);
-    }
-    if (gaps.length)
-      console.warn(
-        "[synclog:shadow] legacy feed ids the log path lacks:",
-        gaps,
-      );
-    else console.info("[synclog:shadow] superset check clean");
-  } catch {
-    // comparator is best-effort; never let it affect the applier
+    if (!session.current()) return;
+    const { authState, heads } = readScopeHeads(scopes, reply);
+    session.authorize(authState === "authenticated");
+    if (authState !== "authenticated") continue;
+    const missing = new Set(scopes);
+    for (const head of heads) missing.delete(head.scope_key);
+    for (const scope of missing)
+      await session.replica.remove(scope, "MISSING_IN_SWEEP");
+    await Promise.all(heads.map((head) => acceptHead(session, head, reply.v)));
   }
 }
 
 export function createCatchUpRunner(
-  convex: any,
+  convex: object,
   opts: { onError?: (e: unknown) => void; onSettled?: () => void } = {},
 ) {
-  let running = false;
-  let rerun = false;
-  const run = () => {
-    if (running) {
-      // A wake arrived mid-run (e.g. our own catch-up's writes bumped a head).
-      // Queue exactly one follow-up so nothing is dropped.
-      rerun = true;
-      return;
-    }
-    running = true;
-    // The digest compare's quiescence gate: a range replay is in flight.
-    const release = beginSyncInflight("range");
-    const account = inboxReplaySignal(convex);
-    catchUp(convex, account)
-      .catch((error) => {
-        if (account.aborted) return;
-        if (opts.onError) opts.onError(error);
-        else console.warn("[syncLog] catch-up failed", error);
-      })
-      .finally(() => {
-        release();
-        running = false;
-        opts.onSettled?.();
-        if (rerun) {
-          rerun = false;
-          run();
-        }
-      });
-  };
-  return Object.assign(run, {
-    cancel() {
-      rerun = false;
-      resetInboxReplayLanes(convex);
+  const runner = buildCatchUpRunner(
+    convex,
+    {
+      runCatchUp: catchUp,
+      beginInflight: () => beginSyncInflight("range"),
+      replaySignal: inboxReplaySignal,
+      resetLanes: resetInboxReplayLanes,
+    },
+    opts,
+  );
+  return Object.assign(runner, {
+    wakeEdge: () => sessions.get(convex)?.wakeEdge(),
+    setAuthenticated: (value: boolean) =>
+      sessions.get(convex)?.authorize(value, false),
+    releaseProtectedRows() {
+      const session = replaySession(convex, inboxReplaySignal(convex));
+      if (!session?.current()) return;
+      void session.replica
+        .releaseDeferrals(
+          Object.keys(useInboxStore.getState().scopeRecords.deferred),
+        )
+        .catch(() => {});
     },
   });
 }
 
 export function useSyncChangeFeed(): void {
-  const convex = useConvex();
-  const hydrated = useInboxStore((s) => s.clientStateInitialized);
-  const userId = useInboxStore((s) => s.currentUser?._id);
-  const teams = useInboxStore((s) => s.teams);
-  const scopes = useMemo(
-    () => syncHeadScopes(userId, teams).slice(0, MAX_SYNC_HEAD_SCOPES),
-    [userId, teams],
-  );
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const run = useMemo(() => createCatchUpRunner(convex), [convex]);
-
-  const scheduleRun = useCallback(() => {
-    if (debounceRef.current) return;
-    debounceRef.current = setTimeout(() => {
-      debounceRef.current = null;
-      run();
-    }, HEADS_DEBOUNCE_MS);
-  }, [run]);
-
-  // The wake signal: a tiny heads subscription. Payload is per-scope positions
-  // only; the churn exemption keeps its invalidation rate at semantic-write
-  // rate. Never a correctness dependency — any run replays exactly from the
-  // persisted cursors.
-  const { data: headsData } = useQueryNoThrow(
-    _api.syncLog.getHeads,
-    hydrated && scopes.length ? { scopes } : "skip",
-  );
-
-  // eslint-disable-next-line no-restricted-syntax -- self-managed wake/interval catch-up
-  useEffect(() => {
-    if (!hydrated || headsData === undefined) return;
-    scheduleRun();
-  }, [hydrated, headsData, scheduleRun]);
-
-  // eslint-disable-next-line no-restricted-syntax
-  useEffect(() => {
-    if (!hydrated) return;
-    run();
-    const id = setInterval(run, TICK_MS);
-    // Wake events — a backgrounded/frozen client catches up the moment the
-    // user returns. `document` is web-only; the syncWake bus below is the
-    // platform-neutral source (AppState "active" on mobile, wired by
-    // StoreSyncBridge), so an iOS resume replays the cursors too.
-    const doc = typeof document !== "undefined" ? document : undefined;
-    const win = typeof window !== "undefined" ? window : undefined;
-    const onVisible = () => {
-      if (doc?.visibilityState === "visible") run();
-    };
-    doc?.addEventListener?.("visibilitychange", onVisible);
-    win?.addEventListener?.("focus", run);
-    win?.addEventListener?.("online", run);
-    const offWake = onSyncWake(run);
-    const offAccount = useInboxStore.subscribe((next, previous) => {
-      if (next.currentUser?._id === previous.currentUser?._id) return;
-      resetInboxReplayLanes(convex);
-      if (next.currentUser?._id) run();
-    });
-    return () => {
-      offAccount();
-      run.cancel();
-      clearInterval(id);
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-        debounceRef.current = null;
-      }
-      offWake();
-      doc?.removeEventListener?.("visibilitychange", onVisible);
-      win?.removeEventListener?.("focus", run);
-      win?.removeEventListener?.("online", run);
-    };
-  }, [convex, hydrated, run]);
+  useRemovedScopeProbes();
+  useScopedSyncChangeFeed(createCatchUpRunner, resetInboxReplayLanes, {
+    debounceMs: 1500,
+    tickMs: 60_000,
+  });
 }

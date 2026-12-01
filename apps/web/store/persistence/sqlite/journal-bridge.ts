@@ -1,3 +1,5 @@
+import { OutboxReadError } from "../outbox";
+import { broadcastOutboxPut, broadcastOutboxRetire } from "../shared-outbox";
 import type { CacheOwnerJournal, OwnerRecord } from "./epoch-ownership";
 import { createOwnerJournal } from "./owner-journal";
 import { createJournalRetry } from "./journal-retry";
@@ -25,6 +27,7 @@ export type JournalBridge = Pick<
   | "enqueueDispatch"
   | "removeDispatch"
   | "loadOutbox"
+  | "loadOutboxStrict"
   | "outboxAccountId"
   | "persistPendingMessageChanges"
 > & {
@@ -89,6 +92,19 @@ export function createIdbJournalBridge(
       throw new Error("Journal owner changed");
     checkAuth(principal, authEpoch);
   };
+  async function loadCurrentOutbox() {
+    const principal = await authPrincipal.resolve();
+    if (!principal) throw new OutboxReadError();
+    const authEpoch = authPrincipal.epoch();
+    return db.transaction("r", db.meta, db.dispatchOutbox, async () => {
+      const rows = await db.dispatchOutbox.toArray();
+      await checkOwner(principal, authEpoch);
+      return rows
+        .filter((row) => row.accountId === principal)
+        .map(decodeOutboxRow);
+    });
+  }
+
   return {
     retryWrites: retry.retry,
     setRetryEligible: retry.setEligible,
@@ -252,11 +268,14 @@ export function createIdbJournalBridge(
           key: entry.id,
           protectedKeys: outboxProtectedKeys(entry),
           outboxPendingKeys: entry.pendingKeys,
-          write: () =>
-            db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
+          write: async () => {
+            await db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
               await checkOwner(accountId, authEpoch);
               await db.dispatchOutbox.put(row);
-            }),
+              checkAuth(accountId, authEpoch);
+            });
+            broadcastOutboxPut(accountId, decodeOutboxRow(row));
+          },
         })
         .then((persisted) => ({ persisted }));
     },
@@ -267,37 +286,27 @@ export function createIdbJournalBridge(
       await retry.enqueue({
         accountId,
         authEpoch,
-        write: () =>
-          db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
+        write: async () => {
+          await db.transaction("rw", db.meta, db.dispatchOutbox, async () => {
             await checkOwner(accountId, authEpoch);
             const row = await db.dispatchOutbox.get(id);
             checkAuth(accountId, authEpoch);
             if (row?.accountId === accountId)
               await db.dispatchOutbox.delete(id);
-          }),
+            checkAuth(accountId, authEpoch);
+          });
+          broadcastOutboxRetire(accountId, id);
+        },
       });
     },
     async loadOutbox() {
-      const principal = await authPrincipal.resolve();
-      if (!principal) return [];
-      const authEpoch = authPrincipal.epoch();
       try {
-        return await db.transaction(
-          "r",
-          db.meta,
-          db.dispatchOutbox,
-          async () => {
-            const rows = await db.dispatchOutbox.toArray();
-            await checkOwner(principal, authEpoch);
-            return rows
-              .filter((row) => row.accountId === principal)
-              .map(decodeOutboxRow);
-          },
-        );
+        return await loadCurrentOutbox();
       } catch {
         return [];
       }
     },
+    loadOutboxStrict: loadCurrentOutbox,
     outboxAccountId: () => authPrincipal.current() ?? authPrincipal.snapshot(),
     persistPendingMessageChanges(before, after, ownerId) {
       if (!DOCS_SHOTS) return writeWebPendingInput(before, after, ownerId);

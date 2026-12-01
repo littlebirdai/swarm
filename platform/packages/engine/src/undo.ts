@@ -767,6 +767,7 @@ export type UndoControllerDeps = {
     },
   ) => any;
   rawCreator: (name: string) => any;
+  permitsWrite?: (name: string, args: readonly unknown[], rows: readonly string[]) => boolean;
   flagsOf: (fn: any) => Flags;
   shape: CaptureShape;
 };
@@ -989,6 +990,10 @@ export function createUndoController(deps: UndoControllerDeps): UndoController {
   // The judge of the redo's re-invoke, taken by its one call.
   let redoVet: { action: string; judge: (commit: { state: any; nextState: any; patches: Patch[] }) => boolean } | undefined;
 
+  const permitsPasses = (passes: ReplayPass[]) => passes.every(({ inv, cells }) =>
+    deps.permitsWrite?.(inv.action, inv.args, cells.map(({ store, id }) => `${store}:${id}`)) !== false,
+  );
+
   const runPass = (
     entry: UndoEntry,
     pass: ReplayPass,
@@ -1084,8 +1089,9 @@ export function createUndoController(deps: UndoControllerDeps): UndoController {
         : null;
       if (!inverse) return { ok: false, reason: "conflict" };
     }
-    config.beforeReplay?.(entry, "undo");
     const passes = planReplayPasses(apply, state, config, inverse, rowKeyOf);
+    if (!permitsPasses(passes)) return { ok: false, reason: "conflict" };
+    config.beforeReplay?.(entry, "undo");
     const after = sendsBefore(apply, [...(entry.outboxIds ?? []), ...(entry.replayOutboxIds ?? [])]);
     beginStep(entry, "undo", apply);
     passes.forEach((pass, i) => runPass(entry, pass, i === 0, held, after, apply));
@@ -1108,8 +1114,9 @@ export function createUndoController(deps: UndoControllerDeps): UndoController {
     const spec = entry.action ? config.specs[entry.action] : undefined;
     const { apply } = guardUndo(applied.map(flipCell), state, { ...guardOpts, restoreView: spec?.restoreView });
     if (!apply.some((c) => !isStamp(c))) return { ok: false, reason: "conflict" };
-    config.beforeReplay?.(entry, "redo");
     const passes = planReplayPasses(apply, state, config, null, rowKeyOf);
+    if (!permitsPasses(passes)) return { ok: false, reason: "conflict" };
+    config.beforeReplay?.(entry, "redo");
     const after = sendsBefore(apply, [...(entry.outboxIds ?? []), ...(entry.replayOutboxIds ?? [])]);
     beginStep(entry, "redo", apply);
     passes.forEach((pass) => runPass(entry, pass, false, [], after, apply));
@@ -1169,6 +1176,8 @@ export function createUndoController(deps: UndoControllerDeps): UndoController {
       );
       return !vetoed;
     };
+    if (deps.permitsWrite?.(entry.action!, entry.args ?? [], (entry.changes ?? []).map(({ store, id }) => `${store}:${id}`)) === false)
+      return { ok: false, reason: "conflict" };
     config.beforeReplay?.(entry, "redo");
     // The undo's replay is superseded now: a late refusal of it does not
     // move a redone entry, unless this redo is refused and rolls back past

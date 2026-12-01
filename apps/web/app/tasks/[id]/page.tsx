@@ -1,4 +1,7 @@
 "use client";
+import { RemovedScopeRow } from "@/components/removed-scope-row";
+import { useOpenScopeRow } from "@/hooks/use-open-scope-row";
+
 import { RepositoryLinks } from "../../../components/repo/RepositoryLinks";
 import { ShortId } from "../../../components/ShortId";
 import { taskRepository } from "../../../lib/repoNavigation";
@@ -403,6 +406,7 @@ export function TaskDetailContent({
   const id = taskId ?? (params?.id as string);
   const isInline = variant === "inline";
 
+  const removed = useOpenScopeRow("task", id);
   const directData = useSyncTaskDetail(id);
   useSyncTasks();
 
@@ -700,6 +704,7 @@ export function TaskDetailContent({
     navClose,
   ]);
 
+  if (removed) return <RemovedScopeRow entry={removed} />;
   if (!data) {
     // directData === null: webGetTaskDetail resolved but the id is not a task
     // (e.g. a /tasks/<conversationId> link). undefined: query still in flight.

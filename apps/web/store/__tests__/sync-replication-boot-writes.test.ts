@@ -1,3 +1,6 @@
+import { registerScopeBootTests } from "./fixtures/scope-boot-tests";
+import { scopeCollections, type HeldScopeRows } from "../scope-replay-rows";
+import { initialScope } from "../scope-sync-state";
 import { registerTimedDocReplicationCases } from "./fixtures/timed-doc-replication-cases";
 import { registerArchiveFallbackCases } from "./fixtures/archive-fallback-cases";
 import { createSyncBootCacheProbe } from "./fixtures/sync-boot-cache-probe";
@@ -5,10 +8,19 @@ import {
   installSignedInPrincipal,
   TEST_PRINCIPAL,
 } from "./fixtures/signedInPrincipal";
-import { afterAll, afterEach, beforeEach, expect, jest, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  expect,
+  jest,
+  spyOn,
+  test,
+} from "bun:test";
 import {
   createReplicationFollower,
   createReplicationHost,
+  type PlatformStoreInternals,
   type ReplicationMessage,
   type ReplicationUpdate,
 } from "@platform/engine";
@@ -28,8 +40,10 @@ globals.window = dom.window;
 globals.document = dom.window.document;
 
 const { authPrincipal } = await import("../../lib/authPrincipal");
-const { _reopenForTests, db } = await import("../persistence/db");
+const { _reopenForTests, COLLECTION_TABLES, db } =
+  await import("../persistence/db");
 const { writeOwnerStamp } = await import("../persistence/ownership");
+const { loadScopeRecords } = await import("../persistence/dexie-scope-commit");
 const hydration = await import("../persistence/hydration");
 const { cacheStorage, writePatchesToIDB } = await import("../idb-cache");
 
@@ -74,6 +88,7 @@ const cachedSessions = () =>
 async function bootCache() {
   rebootPersistence();
   await waitFor(() => !hydration._hydrating);
+  useInboxStore.setState({ clientStateInitialized: true });
 }
 
 async function drainWrites() {
@@ -109,6 +124,24 @@ const cleanups: Array<() => void> = [];
 beforeEach(async () => {
   useInboxStore.setState(useInboxStore.getInitialState(), true);
   await openCache();
+  const scopeStorage = cacheStorage.scopeStorage!;
+  const records = spyOn(scopeStorage, "loadRecords").mockImplementation(
+    loadScopeRecords,
+  );
+  const replica = spyOn(scopeStorage, "loadReplica").mockImplementation(
+    async (fence) => {
+      const records = await loadScopeRecords(fence);
+      const cached = await cacheStorage.loadCache(scopeCollections);
+      const rows = Object.fromEntries(
+        scopeCollections.map((key) => [key, cached?.[key] ?? {}]),
+      ) as HeldScopeRows;
+      return { records, rows };
+    },
+  );
+  cleanups.push(() => {
+    records.mockRestore();
+    replica.mockRestore();
+  });
 });
 
 afterEach(async () => {
@@ -127,7 +160,56 @@ afterAll(() => {
   }
 });
 
-function connectHost(hostRows: ReturnType<typeof cachedSessions>) {
+test("durable outbox writes broadcast without a scope watcher or hydration", async () => {
+  const { enqueueDispatch, removeDispatch } =
+    await import("../persistence/outbox");
+  const peer = new BroadcastChannel(`codecast-outbox-v1:${TEST_PRINCIPAL}`);
+  const received: unknown[] = [];
+  peer.onmessage = ({ data }) => received.push(data);
+  try {
+    const id = "outbox-early";
+    const docId = "document";
+    await enqueueDispatch({
+      id,
+      accountId: TEST_PRINCIPAL,
+      action: "archiveDoc",
+      args: [docId],
+      ts: Date.now(),
+    });
+    await waitFor(() => received.length === 1);
+    expect(received[0]).toEqual({
+      type: "outboxEnqueued",
+      id,
+      rowKeys: [`docs:${docId}`],
+    });
+    await removeDispatch(id);
+    await waitFor(() => received.length === 2);
+    expect(received[1]).toEqual({ type: "outboxRetired", id });
+  } finally {
+    peer.close();
+  }
+});
+
+registerScopeBootTests({
+  bootCache,
+  db,
+  COLLECTION_TABLES,
+  seedCollection,
+  readCollection,
+  origWritePatches,
+  domWindow: dom.window,
+  drainWrites,
+  globals,
+  holdHostLock,
+  sessionId,
+  startSyncReplication,
+  state,
+});
+
+function connectHost(
+  hostRows: ReturnType<typeof cachedSessions>,
+  scopeMachine: Record<string, typeof initialScope> = {},
+) {
   const transport = replicationTransport(
     replicationChannelName(TEST_PRINCIPAL),
     "previous-host",
@@ -137,9 +219,10 @@ function connectHost(hostRows: ReturnType<typeof cachedSessions>) {
     channel: transport.channel,
     getState: () => ({
       sessions: Object.fromEntries(hostRows.map((row) => [row._id, row])),
+      scopeMachine,
     }),
-    replicatedKeys: ["sessions"],
-    isCollectionKey: () => true,
+    replicatedKeys: ["sessions", "scopeMachine"],
+    isCollectionKey: (key) => key === "sessions",
     applyUpdates: () => {},
   });
   cleanups.push(() => {
@@ -154,7 +237,13 @@ test("a joining follower applies the host snapshot without writing to cache stor
   await seedCollection("sessions", rows);
   await bootCache();
   const hostRows = [{ ...rows[0], title: "From the host" }, ...rows.slice(1)];
-  connectHost(hostRows);
+  const tombstone = {
+    ...initialScope,
+    state: "revoked" as const,
+    tombstoned: true,
+    teamId: "archived-team",
+  };
+  connectHost(hostRows, { "dir:archived-team": tombstone });
 
   setMutations([]);
   expect(inboxAuthoritativeFor()).toBeNull();
@@ -164,8 +253,24 @@ test("a joining follower applies the host snapshot without writing to cache stor
     [{ ...rows[0], title: "Early feeder result" }],
     { isDelta: true },
   );
+  const engine = state() as unknown as PlatformStoreInternals;
+  expect(await engine._seedOutboxProtection?.(async () => [])).toBe(true);
+  const solo = sessionId(100);
+  const protectedRow = { _id: sessionId(102), updated_at: Date.now() };
+  engine._trackOutboxEntry?.("local-write", [`sessions:${protectedRow._id}`]);
+  state().syncTable(
+    "sessions",
+    [{ _id: solo, updated_at: Date.now() }, protectedRow],
+    {
+      isDelta: true,
+    },
+  );
+  expect(state().sessions[solo]).toBeDefined();
   await waitFor(() => state().syncRole === "follower");
+  expect(state().sessions[solo]).toBeUndefined();
+  expect(state().sessions[protectedRow._id]).toMatchObject(protectedRow);
   expect(state().sessions[rows[0]._id]?.title).toBe("From the host");
+  expect(state().scopeMachine["dir:archived-team"]).toEqual(tombstone);
   expect(inboxAuthoritativeFor()).toBe(TEST_PRINCIPAL);
   state().syncTable("sessions", [{ ...rows[1], title: "Late feeder result" }], {
     isDelta: true,
@@ -201,7 +306,7 @@ test("a follower caches the transcript and navigator for a conversation only it 
   expect(loaded?.userMessages).toEqual([message]);
 });
 
-test("a window elected when the previous host closes persists only changed rows", async () => {
+test("promotion adopts disk scope rows before persisting later changes", async () => {
   const closePreviousHost = holdHostLock();
   const rows = cachedSessions();
   await seedCollection("sessions", rows);
@@ -224,17 +329,13 @@ test("a window elected when the previous host closes persists only changed rows"
   const getStatus = (
     dom.window as Window & { __syncReplication?: () => SyncReplicationStatus }
   ).__syncReplication;
-  await waitFor(() => getStatus?.().holdsLock === true);
+  await waitFor(() => getStatus?.().elected === true);
   await drainWrites();
 
-  expect(sessionMutations()).toEqual([
-    { table: "sessions", type: "put", keys: [] },
-  ]);
+  expect(sessionMutations()).toEqual([]);
   expect(Object.values(await readCollection("conversations"))).toEqual(rows);
-  expect(Object.values(await readCollection("sessions"))).toEqual([
-    changed,
-    ...rows.slice(1),
-  ]);
+  expect(Object.values(await readCollection("sessions"))).toEqual(rows);
+  expect(state().sessions[changed._id]?.title).toBe(rows[0].title);
 
   setMutations([]);
   const later = { ...rows[1], title: "Written by the new host" };
@@ -317,7 +418,7 @@ test.each(["access", "archive", "crawl"] as const)(
       },
     });
     release();
-    await waitFor(() => (dom.window as any).__syncReplication?.().holdsLock);
+    await waitFor(() => (dom.window as any).__syncReplication?.().elected);
     const transport = replicationTransport(
       replicationChannelName(TEST_PRINCIPAL),
       "requesting-follower",

@@ -1,3 +1,4 @@
+export { outboxRowKeys } from "./outboxRows";
 // @platform/engine — the local-first store engine.
 //
 // The engine owns the mechanics: optimistic writes with pending protection, a
@@ -33,6 +34,8 @@ export {
   CommandReceiptRejectedError,
   OutboxGaveUpError,
   DispatchNotWiredError,
+  CommitGateVetoError,
+  RowRemovedError,
   PreBindQueueFullError,
   PreBindAccountUnknownError,
   PreBindWriteDiscardedError,
@@ -100,6 +103,7 @@ export {
   __undoStackWindowSlots,
   onUndoReset,
   resetUndoHistory,
+  forgetUndoRows,
   DEFAULT_UNDO_KEYBOARD_WINDOW_MS,
   DEFAULT_UNDO_STACK_LIMIT,
   DEFAULT_UNDO_HISTORY_LIMIT,

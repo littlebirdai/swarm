@@ -78,6 +78,92 @@ describe("SQLite", () => {
     await store.purgeLocalCache();
     sqlite.close();
   });
+  test("SQLite removes legacy team cursors from disk when loading scope records", async () => {
+    await setMeta("synclog:v1:team:retired", {
+      position: 7,
+      v: 1,
+      generationId: "g1",
+    });
+    await setMeta("synclog:v1:dir:kept", {
+      position: 8,
+      v: 1,
+      generationId: "g1",
+    });
+    expect((await store.loadScopeRecords("g1"))?.cursors).toEqual({
+      "dir:kept": { position: 8, v: 1, generationId: "g1" },
+    });
+    expect(
+      sqlite.query("SELECT key FROM meta WHERE key LIKE 'synclog:v1:%'").all(),
+    ).toEqual([{ key: "synclog:v1:dir:kept" }]);
+  });
+
+  test("a worker flush deletes only this window's marks and explicitly authorized server rows", async () => {
+    const own = "window-a:tasks:" + id;
+    const sibling = "window-b:tasks:" + oldId;
+    const expired = "window-b:tasks:expired";
+    const revoked = "window-a:tasks:revoked";
+    const scope = "project:one";
+    const mark = (_id: string, at = Date.now(), source = scope) => ({
+      _id,
+      at,
+      scope: source,
+      row: { _id: id },
+      mark: "deleted",
+    });
+    await setMeta("scopeTombstones", {
+      "project:lost": { teamId: "team", denyUntil: null },
+    });
+    store.flushBatch({
+      patches: [patch("removedRows"), patch("tasks")],
+      state: {
+        removedRows: {
+          [own]: mark(own, Date.now() - 8 * 86_400_000),
+          [sibling]: mark(sibling),
+          [expired]: mark(expired, Date.now() - 8 * 86_400_000),
+          [revoked]: mark(revoked, Date.now(), "project:lost"),
+        },
+        tasks: { [id]: { _id: id, short_id: "ct-1", home_scope: scope } },
+      },
+    });
+    expect(
+      Object.keys(
+        (
+          await store.loadCache(["removedRows"], {
+            removedRowsWindow: "window-a",
+          })
+        )?.removedRows ?? {},
+      ),
+    ).toEqual([own]);
+    expect(
+      sqlite
+        .query(
+          "SELECT id FROM collection_rows WHERE collection = 'removedRows' ORDER BY id",
+        )
+        .all(),
+    ).toEqual([{ id: own }, { id: sibling }]);
+
+    store.flushBatch({
+      patches: [patch("removedRows"), patch("tasks", id)],
+      state: { removedRows: {}, tasks: {} },
+      removedRowsWindow: "window-a",
+      authorizedDeletes: { tasks: [id] },
+    });
+    expect(
+      await store.loadCache(["tasks", "removedRows"], {
+        removedRowsWindow: "window-a",
+      }),
+    ).toBeNull();
+    expect(
+      Object.keys(
+        (
+          await store.loadCache(["removedRows"], {
+            removedRowsWindow: "window-b",
+          })
+        )?.removedRows ?? {},
+      ),
+    ).toEqual([sibling]);
+  });
+
   test("boot keeps live and focused sessions and drops expired sessions", async () => {
     const focus = "c".repeat(32);
     const expired = "d".repeat(32);
@@ -649,3 +735,62 @@ test.each(["direct", "worker flush"] as const)(
     }
   },
 );
+test("scope records back deltas only in the generation that committed the full set", async () => {
+  using sqlite = new Database(":memory:");
+  const store = createSqliteCache(sqlite, authPrincipal);
+  const scope = "project:one";
+  const current = () => true;
+  const noProtection = new Set<string>();
+  const seed = {
+    scope,
+    mode: "settle" as const,
+    cursor: { position: 4, v: 1 },
+    rows: [
+      {
+        collection: "tasks" as const,
+        id: "held",
+        row: { _id: "held", short_id: "ct-1" },
+      },
+    ],
+  };
+  store.writeScopeCommit(seed, "g1", noProtection, current);
+  const next = {
+    scope,
+    mode: "delta" as const,
+    cursor: { position: 5, v: 1 },
+    rows: [{ collection: "tasks" as const, id: "held", row: null }],
+  };
+  expect(() =>
+    store.writeScopeCommit(next, "g2", noProtection, current),
+  ).toThrow("delta_refused");
+  expect((await store.loadCache(["tasks"]))?.tasks).toEqual({
+    held: { _id: "held", short_id: "ct-1" },
+  });
+  expect((await store.loadScopeRecords("g2"))?.cursors).toEqual({});
+  expect((await store.loadScopeRecords("g1"))?.cursors[scope]).toEqual({
+    position: 4,
+    v: 1,
+    generationId: "g1",
+  });
+  store.writeScopeCommit(next, "g1", new Set(["tasks:held"]), current);
+  expect(
+    (await store.loadScopeRecords("g1"))?.deferred["tasks:held"],
+  ).toMatchObject({ scope, reason: "pruned" });
+  expect((await store.loadCache(["tasks"]))?.tasks).toEqual({
+    held: { _id: "held", short_id: "ct-1" },
+  });
+});
+
+test("a memory fallback delete spends its authorization", async () => {
+  const { createMemoryCacheFallback } = await import("./memory-fallback");
+  const { noteAuthorizedDeletes, deleteAllowed } =
+    await import("../../idb-collection-diff");
+  const memory = createMemoryCacheFallback(authPrincipal);
+  await memory.writePatches([patch("sessions", id)], sessionState);
+  noteAuthorizedDeletes("sessions", [id]);
+  await memory.writePatches([patch("sessions", id)], { sessions: {} });
+  expect(
+    (await memory.loadCache(["sessions"]))?.sessions?.[id],
+  ).toBeUndefined();
+  expect(deleteAllowed("sessions", id, {})).toBe(false);
+});

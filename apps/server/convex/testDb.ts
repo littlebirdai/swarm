@@ -524,7 +524,10 @@ export function makeFakeDb(
       };
       return builder;
     },
-    async get(id: any) {
+    async get(tableOrId: any, tableId?: any) {
+      const id = tableId ?? tableOrId;
+      if (tableId !== undefined && idTables.get(String(id)) !== tableOrId)
+        return null;
       if (byId) {
         const r = rowFor(id);
         return r ? { ...r } : null;

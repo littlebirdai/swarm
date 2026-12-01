@@ -1,3 +1,4 @@
+import { resolveRowTargets } from "./removed-rows";
 // Line profile writes (plan pl-838). A project's line profile lives in its
 // repo's `.codecast/line.toml`; projects.line_profile is the copy the daemon
 // publishes from it, and only a publish writes that copy. An edit is a
@@ -249,13 +250,16 @@ export function createLineSlice(): LineSliceActions {
     }) as LineSliceActions["fileLineCause"],
 
     // "Start now": the cause leaves the queue the moment its run exists.
-    startLineCause: asyncAction(function (this: Tasks, taskId: string) {
-      const task = this.tasks[taskId];
-      if (task) {
-        task.status = "in_progress";
-        task.updated_at = Date.now();
-      }
-    }) as LineSliceActions["startLineCause"],
+    startLineCause: asyncAction(
+      function (this: Tasks, taskId: string) {
+        const task = this.tasks[taskId];
+        if (task) {
+          task.status = "in_progress";
+          task.updated_at = Date.now();
+        }
+      },
+      { targets: (_state, id) => [`tasks:${id}`] },
+    ) as LineSliceActions["startLineCause"],
 
     // A stuck checkout's ask: painted on the row's told (the daemon's own record of whom it asked), and carried to the
     // server, which sends the same words the daemon would and keeps the ask on the row.
@@ -312,33 +316,39 @@ export function createLineSlice(): LineSliceActions {
 
     // "Merge into": the twin reads dropped as the older problem's duplicate, and its findings read under the older one,
     // on the draft; the server moves them and the feeds bring them back there.
-    mergeProblem: asyncAction(function (
-      this: {
-        tasks: Record<
-          string,
-          {
-            short_id?: string;
-            status?: string;
-            duplicate_of?: string;
-            updated_at?: number;
-          }
-        >;
-        signals: Record<string, { task_id?: string | null }>;
+    mergeProblem: asyncAction(
+      function (
+        this: {
+          tasks: Record<
+            string,
+            {
+              short_id?: string;
+              status?: string;
+              duplicate_of?: string;
+              updated_at?: number;
+            }
+          >;
+          signals: Record<string, { task_id?: string | null }>;
+        },
+        taskRef: string,
+        intoRef: string,
+      ) {
+        const rows = Object.entries(this.tasks);
+        const twin = rows.find(([, t]) => t.short_id === taskRef);
+        const into = rows.find(([, t]) => t.short_id === intoRef);
+        if (!twin || !into) return;
+        const [twinId, t] = twin;
+        t.status = "dropped";
+        t.duplicate_of = intoRef;
+        t.updated_at = Date.now();
+        for (const s of Object.values(this.signals))
+          if (s.task_id === twinId) s.task_id = into[0];
       },
-      taskRef: string,
-      intoRef: string,
-    ) {
-      const rows = Object.entries(this.tasks);
-      const twin = rows.find(([, t]) => t.short_id === taskRef);
-      const into = rows.find(([, t]) => t.short_id === intoRef);
-      if (!twin || !into) return;
-      const [twinId, t] = twin;
-      t.status = "dropped";
-      t.duplicate_of = intoRef;
-      t.updated_at = Date.now();
-      for (const s of Object.values(this.signals))
-        if (s.task_id === twinId) s.task_id = into[0];
-    }) as LineSliceActions["mergeProblem"],
+      {
+        targets: (state, from, into) =>
+          resolveRowTargets(state, "tasks", from, into),
+      },
+    ) as LineSliceActions["mergeProblem"],
 
     // "Resume": a run whose runner died continues where it stands on its
     // machine (cli workflow/runResume.ts), keeping every answer it was given.

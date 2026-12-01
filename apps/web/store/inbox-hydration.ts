@@ -8,6 +8,10 @@ import {
   sqlitePruneIncludeLocks,
 } from "./persistence/sqlite/store-runtime";
 import { sqliteStorageHealth } from "./persistence/sqlite/storage-health";
+import { dropAtBoot, openScopeRows, removedRowsWindowId } from "./removed-rows";
+import { scopeMachineFromDisk } from "./scope-sync-state";
+import { dropRevokedRowMap } from "./scope-revocation-gate";
+import { revokedOnDisk } from "./scope-revocation-disk";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { createFollowerPersistenceWriter } from "./follower-persistence-writer";
 import { HYDRATION_EAGER_DEFERRED_KEYS } from "./deferred-cache-policy";
@@ -31,6 +35,7 @@ import {
   cacheStorage,
   enqueueDispatch,
   loadOutbox,
+  loadScopeRecords,
   removeDispatch,
   writePatchesToIDB,
   setUpgradeBlockedListener,
@@ -379,7 +384,12 @@ async function hydrateInboxCacheFromIDB(
         updates[key] = merged;
         continue;
       }
-      const merge = hydrateMergeValue(key, val, cur, state.pending);
+      const merge = hydrateMergeValue(
+        key,
+        dropRevokedRowMap(state, key, val),
+        cur,
+        state.pending,
+      );
       if (merge.apply) updates[key] = merge.value;
     }
     if (updates.pendingMessages && (!scope || scope.has("queuedMessages")))
@@ -428,6 +438,18 @@ async function hydrateInboxCacheFromIDB(
     : await cacheStorage.loadCache(HYDRATION_CRITICAL_READ_KEYS);
   if (superseded()) return false;
 
+  const scopeRecords = await loadScopeRecords(() => !superseded()).catch(
+    () => null,
+  );
+  if (superseded()) return false;
+  if (scopeRecords) {
+    const state = useInboxStore.getState();
+    if (Object.keys(state.scopeMachine).length === 0)
+      state.restoreScopeReplay(
+        scopeRecords,
+        scopeMachineFromDisk(scopeRecords),
+      );
+  }
   // Strip stale large fields from cached conversations (git_diff, git_diff_staged, available_skills)
   if (cached?.conversations && typeof cached.conversations === "object") {
     for (const conv of Object.values(cached.conversations) as any[]) {
@@ -569,9 +591,22 @@ async function hydrateInboxCacheFromIDB(
     bootPhase.kind === "hydrating-deferred"
       ? await cacheStorage.loadCache(deferredKeys, {
           pending: cached?.pending,
+          revokedOnDisk,
         })
       : null;
   if (superseded()) return false;
+  const removedAtBoot: string[] = [];
+  if (deferred?.removedRows) {
+    const state = useInboxStore.getState();
+    const before = Object.keys(deferred.removedRows);
+    dropAtBoot(
+      deferred.removedRows,
+      removedRowsWindowId(),
+      openScopeRows(state, deferred.removedRows),
+      new Set(Object.keys(scopeRecords?.tombstones ?? {})),
+    );
+    removedAtBoot.push(...before.filter((id) => !(id in deferred.removedRows)));
+  }
   apply(deferred, deferredKeys);
   bootPhase = transitionBoot(bootPhase, { type: "deferred-loaded" });
   // Re-enable IDB write-through only AFTER the deferred collections land.
@@ -593,6 +628,11 @@ async function hydrateInboxCacheFromIDB(
     );
     if (superseded()) return false;
   }
+  if (removedAtBoot.length)
+    cacheStorage.writePatches(
+      removedAtBoot.map((id) => ({ op: "remove", path: ["removedRows", id] })),
+      useInboxStore.getState(),
+    );
   // A snapshot that landed BEFORE hydration left its omitted rows on disk:
   // the floor kept them out of memory, so no later prune will ever name them
   // and no commit is pending for that collection. Spend those drops now —

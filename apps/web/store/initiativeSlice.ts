@@ -282,40 +282,44 @@ export function createInitiativeSlice(): InitiativeSliceActions {
       if (fields.owner) coverOwnerScope(this, row);
     }),
 
-    addInitiativeProject: action(function (
-      this: InitiativeDraft,
-      id: string,
-      projectId: string,
-    ) {
-      const row = this.initiatives[id];
-      if (!row || row.project_ids.includes(projectId)) return;
-      writeAsServerShape(row, { project_ids: [...row.project_ids, projectId] });
-      coverOwnerScope(this, row);
-    }),
+    addInitiativeProject: action(
+      function (this: InitiativeDraft, id: string, projectId: string) {
+        const row = this.initiatives[id];
+        if (!row || row.project_ids.includes(projectId)) return;
+        writeAsServerShape(row, {
+          project_ids: [...row.project_ids, projectId],
+        });
+        coverOwnerScope(this, row);
+      },
+      {
+        targets: (_state, id, project) => [
+          `initiatives:${id}`,
+          `projects:${project}`,
+        ],
+      },
+    ),
 
-    removeInitiativeProject: action(function (
-      this: InitiativeDraft,
-      id: string,
-      projectId: string,
-    ) {
-      const row = this.initiatives[id];
-      if (!row || !row.project_ids.includes(projectId)) return;
-      // An empty list stays a list: `project_ids` is required on the row.
-      row.project_ids = row.project_ids.filter((p) => p !== projectId);
-      row.updated_at = Date.now();
-    }),
+    removeInitiativeProject: action(
+      function (this: InitiativeDraft, id: string, projectId: string) {
+        const row = this.initiatives[id];
+        if (!row || !row.project_ids.includes(projectId)) return;
+        // An empty list stays a list: `project_ids` is required on the row.
+        row.project_ids = row.project_ids.filter((p) => p !== projectId);
+        row.updated_at = Date.now();
+      },
+      { targets: (_state, id) => [`initiatives:${id}`] },
+    ),
 
-    setInitiativeProjects: action(function (
-      this: InitiativeDraft,
-      id: string,
-      projectIds: string[],
-    ) {
-      const row = this.initiatives[id];
-      if (!row) return;
-      row.project_ids = [...new Set(projectIds)];
-      row.updated_at = Date.now();
-      coverOwnerScope(this, row);
-    }),
+    setInitiativeProjects: action(
+      function (this: InitiativeDraft, id: string, projectIds: string[]) {
+        const row = this.initiatives[id];
+        if (!row) return;
+        row.project_ids = [...new Set(projectIds)];
+        row.updated_at = Date.now();
+        coverOwnerScope(this, row);
+      },
+      { targets: (_state, id) => [`initiatives:${id}`] },
+    ),
 
     postInitiativeUpdate: action(function (
       this: InitiativeDraft,

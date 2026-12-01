@@ -1,10 +1,17 @@
 import type { SqliteWorkerClientDeps } from "./worker-client-deps";
+import { removedRowsWindowId } from "../../removed-rows";
+import { workerTranscripts } from "./worker-transcripts";
+import { workerScopeStorage } from "./worker-scope-storage";
+import { patchesOutsideScopeRows } from "../../scope-write-context";
 import { recordCacheEvent } from "../../cache-events";
 import {
   cacheEvictionsFor,
   withoutEvictionPatches,
 } from "../../cache-eviction";
-import { clearSnapshotDrops } from "../../idb-collection-diff";
+import {
+  clearAuthorizedDeletes,
+  clearSnapshotDrops,
+} from "../../idb-collection-diff";
 import {
   bindCacheLifecycle,
   browserCacheAuth,
@@ -12,7 +19,6 @@ import {
 } from "./browser-transport";
 import { setHydrating as setPersistenceHydrating } from "../hydration";
 import type { CacheStorage } from "../storage";
-import { loadWorkerConversation } from "./load-worker-conversation";
 import {
   createMemoryCacheFallback,
   type MemoryCacheStorage,
@@ -242,6 +248,10 @@ export function createSqliteWorkerClient(
         built.commitShadow(knownIds, lastPersistedRows, lastPersistedMeta);
         syncDocDetailWorkspacesFromShadow();
         for (const key of built.dropKeys) clearSnapshotDrops(key);
+        for (const [key, ids] of Object.entries(
+          built.payload.authorizedDeletes ?? {},
+        ))
+          clearAuthorizedDeletes(key, ids);
         if (fullWrite) {
           const latest = deps.cursorState?.();
           if (
@@ -295,6 +305,7 @@ export function createSqliteWorkerClient(
     return reservation;
   };
   const cacheAuth = browserCacheAuth(auth);
+  const rotations = new Set<() => void>();
   const connection = createWorkerConnection({
     clientId: createId(),
     auth: cacheAuth,
@@ -367,7 +378,10 @@ export function createSqliteWorkerClient(
       if (change === "copied" && cursorFile?.copyLineage === epoch.copyLineage)
         cursorFile = epoch;
       else if (change !== "same") cursorFile = null;
-      if (change === "refill") deps.onGenerationRotated?.(epoch);
+      if (change === "refill") {
+        deps.onGenerationRotated?.(epoch);
+        for (const notify of rotations) notify();
+      }
       buffer.followEpoch(epoch);
       if (epoch.principal && buffer.current(epoch.principal)) scheduleFlush();
     },
@@ -400,7 +414,31 @@ export function createSqliteWorkerClient(
     detached ||
     isClientClosed(clientState) ||
     connection.snapshot().kind === "warmSpare";
+  const scope = workerScopeStorage({
+    auth,
+    connection,
+    requests,
+    journal,
+    inactive,
+    stillCurrent,
+    inMemory: () => isClientMemoryFallback(clientState),
+    flush: flushBatchNow,
+    rotations,
+    onWriteFailure: handleWorkerError,
+    reserve(run) {
+      const reservation = run.then(
+        () => {},
+        () => {},
+      );
+      activeWrite = reservation;
+      trackWrite(reservation);
+      return () => {
+        if (activeWrite === reservation) activeWrite = null;
+      };
+    },
+  });
   return {
+    ...scope,
     enqueueDispatch(entry) {
       if (inactive()) return;
       void connection.ensureActiveEpoch();
@@ -474,6 +512,9 @@ export function createSqliteWorkerClient(
           sqliteResult = await requests.send(sent, principal, "loadCache", {
             keys,
             context: sqliteContext,
+            ...(!keys || keys.includes("removedRows")
+              ? { removedRowsWindow: removedRowsWindowId() }
+              : {}),
           });
           if (
             cursorSource === "none" &&
@@ -523,6 +564,7 @@ export function createSqliteWorkerClient(
     },
     loadPaintCache: () => Promise.resolve(null),
     writePatches(patches, state: Record<string, any>) {
+      patches = patchesOutsideScopeRows(patches);
       if (inactive() || isClientHydrating(clientState)) return;
       const principal = auth.current();
       const stateOwner = state.currentUser?._id;
@@ -559,60 +601,20 @@ export function createSqliteWorkerClient(
       }
       await memory.flushPersistence();
     },
-    async deleteConversationMessages(ids) {
-      const principal = auth.current();
-      if (inactive() || !principal || !ids.length) return;
-      if (isClientMemoryFallback(clientState))
-        return memory.deleteConversationMessages(ids);
-      buffer.deleteConversationMessages(principal, ids, auth.epoch());
-      scheduleFlush();
-      await flushBatchNow();
-    },
-    loadConversationMessages(conversationId) {
-      return loadWorkerConversation(conversationId, {
-        auth,
-        buffer,
-        connection,
-        memory,
-        requests,
-        inactive,
-        inMemory: () => isClientMemoryFallback(clientState),
-        stillCurrent,
-        handleWorkerError,
-      });
-    },
-    writeConversationMessages(conversationId, messages, pagination) {
-      if (inactive() || isClientHydrating(clientState)) return;
-      const principal = auth.current();
-      if (principal === null) return;
-      if (isClientMemoryFallback(clientState)) {
-        memory.writeConversationMessages(conversationId, messages, pagination);
-        return;
-      }
-      const batch = buffer.ensure(principal);
-      const prev = batch.conversations.get(conversationId);
-      batch.conversations.set(conversationId, {
-        ...prev,
-        messages: { rows: messages, pagination },
-      });
-      scheduleFlush();
-    },
-    writeConversationUserMessages(conversationId, messages) {
-      if (inactive() || isClientHydrating(clientState)) return;
-      const principal = auth.current();
-      if (principal === null) return;
-      if (isClientMemoryFallback(clientState)) {
-        memory.writeConversationUserMessages(conversationId, messages);
-        return;
-      }
-      const batch = buffer.ensure(principal);
-      const prev = batch.conversations.get(conversationId);
-      batch.conversations.set(conversationId, {
-        ...prev,
-        userMessages: messages,
-      });
-      scheduleFlush();
-    },
+    ...workerTranscripts({
+      auth,
+      buffer,
+      connection,
+      requests,
+      memory,
+      inactive,
+      inMemory: () => isClientMemoryFallback(clientState),
+      hydrating: () => isClientHydrating(clientState),
+      stillCurrent,
+      scheduleFlush,
+      flush: flushBatchNow,
+      handleWorkerError,
+    }),
     deleteInvalidatedDocDetails: (ids, current, archive) =>
       deleteInvalidatedDetails(ids, current, archive, {
         auth,

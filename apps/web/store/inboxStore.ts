@@ -1,9 +1,24 @@
+import { resetScopeCrawl } from "./scope-replay-apply";
 import { revokeCachedAccess } from "./cache-access";
 import { sqliteBackCursor } from "./persistence/sqlite/store-runtime";
 import type {
   CacheError,
   JournalError,
 } from "./persistence/sqlite/storage-health";
+import type { ScopeReplicaDisk } from "./scope-replica-hydrate";
+import {
+  removedRowsWindowId,
+  writeRefusal,
+  type RemovedRows,
+  type RemovedRow,
+  applyProbeAnswer,
+} from "./removed-rows";
+import type { ReplicationUpdate } from "@platform/engine";
+import type { ActiveScopeRecords } from "./scope-replay-apply";
+import { createScopeReplayActions } from "./scope-replay-actions";
+import type { ScopeReplicaWrite } from "./scope-replica-runtime";
+import type { ScopeCursor } from "./scope-commit";
+import type { ScopeEntry } from "./scope-sync-state";
 import {
   createRelayInboxSlice,
   relayGrantAction,
@@ -37,10 +52,7 @@ import {
   type FollowerRow,
   type ViewAnchor,
 } from "../lib/follow";
-import {
-  crawlScopesClearedBy,
-  crawlWatermarkScope,
-} from "../hooks/syncMetaKeys";
+import { crawlWatermarkScope } from "../hooks/syncMetaKeys";
 import type { SharedObjectKind } from "@codecast/entities";
 import {
   derivePlanState,
@@ -128,22 +140,13 @@ import {
 } from "../lib/windowRole";
 import { current, isDraft, original } from "mutative";
 import { soundDismiss, soundKill } from "../lib/sounds";
-import { noteSnapshotSync } from "./idb-collection-diff";
+import { noteSnapshotSync, noteAuthorizedDeletes } from "./idb-collection-diff";
 import {
   DISPATCH_TABLE_MAP,
   REGISTRY_SYNC_OPTS,
   collectionInitialState,
   type RegisteredCollectionSlots,
 } from "./clientSyncRegistry";
-
-// Sync-log cursor key (docs/architecture/sync-log-migration.md D7). ONE
-// definition — the applier (useSyncChangeFeed) persists cursors under it and
-// stampSyncAck's immediate-retire branch reads it; a second spelling would
-// silently break the retire race it exists for.
-const SYNC_LOG_META_PREFIX = "synclog:v1:";
-export function syncLogScopeMetaKey(scopeKey: string): string {
-  return `${SYNC_LOG_META_PREFIX}${scopeKey}`;
-}
 
 // Reverse of the registry's storeKey→server-table dispatch map, for stamping
 // sync-log acks onto the pending entries a dispatched patch created (one server
@@ -670,6 +673,12 @@ import {
   FOLDER_ACTIVE_WINDOW_MS,
   type FolderActivity,
 } from "../lib/railFolderFilter";
+import { rejectCreateStubInDraft } from "./create-stub-rejection";
+import {
+  createScopeSubscriptionSlice,
+  dropDetailsOfRemovedParents,
+  type ScopeSubscriptionSlice,
+} from "./scope-subscriptions";
 export type { ThreadsCursor } from "./threadTypes";
 
 export function getProjectName(gitRoot?: string, projectPath?: string): string {
@@ -6245,6 +6254,7 @@ export interface InboxStoreState
     ExpectationsSliceActions,
     OpsSliceActions,
     ApprovalCardActions,
+    ScopeSubscriptionSlice,
     SteerComposerStore,
     RelayInboxSlice,
     RelayViewerPresenceSlice,
@@ -6910,7 +6920,10 @@ export interface InboxStoreState
   ) => void;
   // Receiver for the cross-window gesture bridge — see gestureBridge.ts.
   applyGestureBridge: (msg: GestureMessage) => void;
-  pruneFeedEntities: (collection: FeedCollection, ids: string[]) => void;
+  removeAuthorizedScopeRows: (
+    collection: FeedCollection,
+    ids: string[],
+  ) => void;
   clearFeedExcludes: (collection: FeedCollection, ids: string[]) => void;
   releaseSettledFieldLocks: (ids: string[]) => void;
   applyHealedSessions: (ids: string[], rows: InboxSession[]) => void;
@@ -6925,6 +6938,31 @@ export interface InboxStoreState
       lockIds?: ReadonlySet<string> | readonly string[];
     },
   ) => void;
+  scopeMachine: Record<string, ScopeEntry>;
+  removedRows: RemovedRows;
+  scopeRecords: ActiveScopeRecords;
+  applyRemovedRowProbe: (
+    entry: RemovedRow,
+    answer: Parameters<typeof applyProbeAnswer>[2],
+  ) => void;
+  releaseFollowerScopeRows: (keys: readonly string[]) => void;
+  beginOpenScopeProbe: (collection: string, id: string) => void;
+  closeRemovedScopeRow: (key: string) => void;
+  demoteScopeReplica: (solo: boolean) => void;
+  _demoteScopeReplica: (solo: boolean) => void;
+  adoptScopeReplica: (disk: ScopeReplicaDisk) => void;
+  _adoptScopeReplica: (disk: ScopeReplicaDisk) => void;
+  applyReplicatedScopeCursors: (
+    changes: Record<string, ScopeCursor | null>,
+  ) => void;
+  applyReplicatedScopeRemoval: (update: ReplicationUpdate) => void;
+  applyReplicatedScopeMachine: (machine: Record<string, ScopeEntry>) => void;
+  _commitScopeReplay: (write: ScopeReplicaWrite) => void;
+  applyScopeReplay: (write: ScopeReplicaWrite) => void;
+  restoreScopeReplay: (
+    records: ActiveScopeRecords,
+    machine: Record<string, ScopeEntry>,
+  ) => void;
   retireAckedPending: (
     scopeKey: string,
     upTo: number,
@@ -6932,9 +6970,6 @@ export interface InboxStoreState
   ) => void;
   /** A follower's own write echoed by the host: its locks on these cells (and on every field of these rows) forget the host rows they recorded before. */
   forgetLockSeen: (keys: string[], rowPrefixes?: string[]) => void;
-  // Scope lifecycle (D5): purge a revoked team's rows from the workspace-scoped
-  // collections and drop its log cursor.
-  purgeTeamScopeRows: (teamId: string) => void;
   clearSyncMeta: (key: string) => void;
   clearCrawlMetaForScope: (scopeKey: string) => void;
   // Sync-log cargo (sync-log-cargo E6): merge a patch's fields onto an existing
@@ -6952,32 +6987,11 @@ export interface InboxStoreState
   // synclog_apply metric: how many actions applied directly vs went to byIds.
   syncLogApplyStats: { direct: number; refetch: number };
   noteSyncLogApply: (direct: number, refetch: number) => void;
-  // Scope keys whose log cursor the applier stamped THIS page session (value:
-  // when). The bootstrap floors wait for the scopes their args resolve to
-  // (sync-log-cargo E8 / D9): a floor cut before its scope's cursor is stamped
-  // can miss a write that commits between the floor's query and the heads
-  // capture. Per scope, not global: a membership acquired mid-session has no
-  // cursor until the next heads pass, and a global flag would let its floor
-  // through early (review). Dropped with the cursor (clearSyncMeta). Ephemeral.
   syncLogScopeStamps: Record<string, number>;
   stampSyncLogScope: (scopeKey: string) => void;
-  // Bumped when the floors' contract is voided for the page session — a
-  // retention resync restamped a cursor at a later head, a team scope was
-  // (re)added — so every mounted one-shot floor recuts. Monotonic across a
-  // sign-out (clearProtectedInboxMemory), so a floor cut for the previous
-  // principal can never apply into the next one's store. Ephemeral.
   syncLogFloorEpoch: number;
-  bumpSyncLogFloorEpoch: () => void;
-  // Crawl scope (crawlWatermarkScope) → how many times a resync cleared its
-  // watermarks this page session (clearCrawlMetaForScope). A crawl in flight
-  // through a clear walked from before it, so it must not stamp backfilledAt
-  // over the clear; the runner and the crawl hooks read this to supersede and
-  // relaunch it. Keyed by scope, not watermark key, so a first crawl that has
-  // written no watermark yet is superseded too. Ephemeral.
+  invalidateScopeReplayFloors: () => void;
   crawlResets: Record<string, number>;
-  // Lift the excludes purgeTeamScopeRows planted for one scope (a rejoin): the
-  // recut floor's rows would otherwise be dropped by every delta merge.
-  liftScopeExcludes: (scopeKey: string) => void;
 
   // -- Generic sync --
   syncTable: (field: string, incoming: any, opts?: SyncOpts) => void;
@@ -8817,6 +8831,15 @@ function applyCargoIn(
 // Forget one team's feed cache: the rows, the paging state, and the covered
 // watermark the absence catch-up stands on, so the next view refills from the
 // server as a cold cache would.
+function clearSyncMetaInDraft(
+  draft: { syncMeta: Record<string, any> },
+  key: string,
+) {
+  if (key.startsWith("synclog:"))
+    throw new Error("Scope cursors use standalone records");
+  delete draft.syncMeta[key];
+}
+
 function dropTeamFeedCacheIn(
   draft: {
     feedConversations: Record<string, any[]>;
@@ -8830,7 +8853,7 @@ function dropTeamFeedCacheIn(
     delete draft.feedConversations[key];
     delete draft.feedHasMore[key];
     delete draft.feedCursors[key];
-    delete draft.syncMeta[feedCoverMetaKey(key)];
+    clearSyncMetaInDraft(draft, feedCoverMetaKey(key));
   }
 }
 
@@ -9282,6 +9305,22 @@ function retireAckedLockInDraft(draft: any, key: string, restore = true): void {
   else row[field] = newest;
 }
 
+function retireScopeAck(
+  draft: Draft,
+  scopeKey: string,
+  upTo: number,
+  restore: boolean,
+) {
+  for (const [key, entry] of Object.entries(draft.pending)) {
+    const ackList = (entry as any)?.ack as
+      | Array<{ s: string; p: number }>
+      | undefined;
+    if (ackList?.some((a) => a.s === scopeKey && a.p <= upTo)) {
+      retireAckedLockInDraft(draft, key, restore);
+    }
+  }
+}
+
 function stampSyncAckInDraft(
   draft: any,
   patches: any,
@@ -9303,7 +9342,7 @@ function stampSyncAckInDraft(
     if (!entry) return;
     if (
       compact.some(
-        (a) => (draft.syncMeta[syncLogScopeMetaKey(a.s)]?.cursor ?? 0) >= a.p,
+        (a) => (draft.scopeRecords.cursors[a.s]?.position ?? 0) >= a.p,
       )
     ) {
       retireAckedLockInDraft(draft, key);
@@ -9905,6 +9944,337 @@ const decisionDeps = (get: any): DecisionsSliceDeps => ({
   },
 });
 
+function applyIncomingSyncRows(
+  this: Draft,
+  field: string,
+  incoming: any,
+  opts?: SyncOpts,
+  useDraftPending = false,
+) {
+  if (!incoming && incoming !== 0) return;
+  const config = SYNC_REGISTRY[field]
+    ? { ...SYNC_REGISTRY[field], ...opts }
+    : opts || {};
+  const kind = config.kind ?? "collection";
+  const base = (isDraft(this) ? original(this) : this) as any;
+
+  // A local-first list or singleton holds what an action locked over the push
+  // (applyShapeLocks); a retired lock leaves the pending map.
+  const holdLocks = (value: any, shape: "list" | "singleton") => {
+    const out = applyShapeLocks(
+      field,
+      shape,
+      value,
+      base.pending ?? {},
+      base[field],
+      { rowKey: config.rowKey, altKey: config.altKey },
+    );
+    if (out.pending !== base.pending) (this as any).pending = out.pending;
+    return out.value;
+  };
+
+  if (kind === "scalar" || kind === "list") {
+    if (config.normalize) incoming = config.normalize(incoming, this);
+    if (kind === "list") incoming = holdLocks(incoming, "list");
+    // No-op re-pushes are common — a list-kind subscription re-emits on any
+    // read-set change (teamMembers was measured re-pushing ~every 2s on
+    // presence heartbeats) — and a wholesale assign registers as a change:
+    // every subscriber wakes and the persistence layer re-puts the whole meta
+    // blob to IDB. Bail when the payload is value-identical. Skipped when a
+    // transform/extra is registered (bookmarks reconciles local pending state
+    // even against an identical payload). These lists are small rosters, so
+    // the JSON compare is far cheaper than the wake + IDB put it avoids.
+    if (!config.transform && !config.extra) {
+      const current = base[field];
+      if (Object.is(current, incoming)) return;
+      if (
+        kind === "list" &&
+        Array.isArray(current) &&
+        Array.isArray(incoming) &&
+        JSON.stringify(current) === JSON.stringify(incoming)
+      )
+        return;
+    }
+    (this as any)[field] = incoming;
+    if (config.transform) config.transform(this, incoming, incoming, false);
+    if (config.extra) Object.assign(this, config.extra);
+    return;
+  }
+
+  if (kind === "singleton") {
+    if (config.normalize) incoming = config.normalize(incoming, this);
+    // Before the no-op bail, so an echo retires its lock even when the push
+    // changes nothing on screen.
+    incoming = holdLocks(incoming, "singleton");
+    const local = (this as any)[field];
+    const comparable = base[field];
+    const initKey = `${field}Initialized`;
+    const initialized = (this as any)[initKey] ?? false;
+    // Same no-op bail as list-kind above: currentUser re-pushes on every
+    // users-doc heartbeat (last_seen), and each accepted push is a new object
+    // identity that wakes every subscriber. `local &&` keeps the first real
+    // write landing (and setting the init flag below) unconditionally.
+    if (
+      !config.transform &&
+      !config.merge &&
+      !config.extra &&
+      comparable &&
+      incoming &&
+      JSON.stringify(comparable) === JSON.stringify(incoming)
+    ) {
+      return;
+    }
+    const result = config.merge
+      ? applyMerge(
+          isDraft(local) ? current(local) : local,
+          incoming,
+          config.merge,
+          initialized,
+        )
+      : incoming;
+    (this as any)[field] = result;
+    if (config.transform)
+      config.transform(this, (this as any)[field], incoming, initialized);
+    if (initKey in this) (this as any)[initKey] = true;
+    if (config.extra) Object.assign(this, config.extra);
+    return;
+  }
+
+  // collection
+  // A non-array here is a broken contract, not data: a field renamed out of
+  // the registry while a stale feeder still pushes its old scalar (an HMR
+  // batch re-ran the old useChatSync against the new registry and sent
+  // `chatThreadUnread: 0` down this path), or a server shape change inside
+  // a deploy window. Drop the push and keep the cached rows — throwing here
+  // unmounted the whole DashboardSyncEffects boundary, which stops EVERY
+  // feeder, not just the bad one.
+  if (!Array.isArray(incoming)) {
+    if (process.env.NODE_ENV !== "production") {
+      console.error(
+        `[sync] ${field}: collection push is not an array (${typeof incoming}); dropped`,
+      );
+    }
+    return;
+  }
+  // Read the previous collection and pending map from the BASE state, not
+  // through the draft: applySyncTable walks every row of prev, and each read
+  // through the mutative proxy allocates a child draft (a 14k-row docs
+  // collection × every crawl page made this the top idle cost). The
+  // decision is made on plain objects; only the final assignment touches the
+  // draft.
+  const prevCollection = base[field] || {};
+  if (config.normalize) incoming = config.normalize(incoming, base);
+  // Single-writer enforcement (sync-convergence C1): stamp fields never land
+  // on a row, whichever channel delivered it. Copy-on-write per row so an
+  // untouched payload keeps its identities.
+  if (config.stripFields?.length) {
+    incoming = (incoming as any[]).map((r: any) => {
+      let out = r;
+      for (const f of config.stripFields!) {
+        if (out[f] !== undefined) {
+          if (out === r) out = { ...r };
+          delete out[f];
+        }
+      }
+      return out;
+    });
+  }
+  let { table, pending } = applySyncTable(
+    field,
+    incoming,
+    useDraftPending
+      ? isDraft(this.pending)
+        ? current(this.pending)
+        : this.pending
+      : base.pending,
+    prevCollection,
+    config.isDelta ||
+      config.ignoreFields ||
+      config.deepFields ||
+      config.preserveFields ||
+      config.pruneAbsentScope
+      ? {
+          isDelta: config.isDelta,
+          ignoreFields: config.ignoreFields,
+          deepFields: config.deepFields as string[] | undefined,
+          preserveFields: config.preserveFields,
+          pruneAbsentScope: config.pruneAbsentScope,
+        }
+      : undefined,
+  );
+
+  if (config.altKey) {
+    // applySyncTable hands back the BASE table/pending objects when a push
+    // changed nothing. The rekey below mutates in place, so copy on first
+    // write — never touch base state, and keep the untouched identity (no
+    // subscriber wake) when no stub matched.
+    const mutTable = () => {
+      if (table === prevCollection) table = { ...table };
+      return table;
+    };
+    const mutPending = () => {
+      if (pending === base.pending) pending = { ...pending };
+      return pending;
+    };
+    const incomingByAlt = new Map(
+      (incoming as any[]).map((r: any) => [r[config.altKey!], r]),
+    );
+    for (const oldId in prevCollection) {
+      if (isConvexId(oldId)) continue;
+      const old = prevCollection[oldId];
+      const match = incomingByAlt.get((old as any)[config.altKey!] || oldId);
+      if (match) {
+        const launchReconfigure =
+          field === "sessions" ? pendingLaunchReconfigure(old) : null;
+        rekeyId(this, oldId, match._id);
+        rekeyPending(mutPending(), oldId, match._id);
+        if (oldId !== match._id && table[oldId]) {
+          mutTable();
+          if (!table[match._id]) {
+            table[match._id] = { ...(table[oldId] as any), _id: match._id };
+          } else if (config.preserveFields) {
+            // applySyncTable can only preserve an overlay field when prev and
+            // incoming share an id. An alt-key match is the stub→real case:
+            // carry those same local-only fields across before discarding the
+            // old row, or a reload-time rekey drops durable post-create intent.
+            for (const field of config.preserveFields) {
+              if (
+                (table[match._id] as any)[field] == null &&
+                (table[oldId] as any)[field] != null
+              ) {
+                table[match._id] = {
+                  ...(table[match._id] as any),
+                  [field]: (table[oldId] as any)[field],
+                };
+              }
+            }
+          }
+          delete table[oldId];
+        }
+        // Reapply field overrides that applySyncTable missed (it ran
+        // before the pending entries were rekeyed to the new ID).
+        const fp = `${field}:${match._id}:`;
+        for (const [key, entry] of Object.entries(pending)) {
+          if (entry.type !== "field" || !key.startsWith(fp)) continue;
+          if (table[match._id]) {
+            mutTable()[match._id] = {
+              ...(table[match._id] as any),
+              [key.slice(fp.length)]: entry.value,
+            };
+          }
+        }
+        if (field === "sessions" && isConvexId(match._id)) {
+          // sync() commits after this recipe returns. A timer makes the
+          // continuation observe the rekeyed store and keeps dispatch out of
+          // the incoming-data transaction itself.
+          scheduleResolvedSessionContinuations(match._id, launchReconfigure);
+        }
+        if (field === "chatChannels" && isConvexId(match._id)) {
+          scheduleResolvedChatChannelSends(match._id);
+        }
+        if (field === "buckets" && isConvexId(match._id)) {
+          setTimeout(
+            () => useInboxStore.getState().resumePostCreateSessionIntents(),
+            0,
+          );
+        }
+      } else if (!table[oldId]) {
+        mutTable()[oldId] = old as any;
+      }
+    }
+  }
+
+  if (config.keepSelected) {
+    const selectedId = (this as any)[config.keepSelected];
+    if (selectedId && !table[selectedId] && prevCollection[selectedId]) {
+      // table !== prevCollection here (prev has the row, table doesn't).
+      table[selectedId] = prevCollection[selectedId];
+    }
+  }
+
+  // A non-delta push is the server's complete set. Record it BEFORE the no-op
+  // bail (an empty or unchanged snapshot has still landed): the rows it
+  // dropped may now leave disk too, and boot hydration must not merge cached
+  // rows back under it. See durableDeletes / cacheFloorUnderSnapshot.
+  if (!config.isDelta) {
+    noteSnapshotSync(
+      field,
+      (incoming as any[]).map((r: any) => String(r._id)),
+      table === prevCollection
+        ? []
+        : Object.keys(prevCollection).filter((id) => !table[id]),
+    );
+  }
+
+  // No-op push: nothing to commit. Decided by ROW IDENTITY — applySyncTable
+  // hands back the previous row object whenever nothing it compares changed
+  // — never by `updated_at` alone: a table whose rows carry no updated_at
+  // (agent_tasks) made every push after the first look identical
+  // (undefined === undefined) and silently dropped real changes. And the
+  // pending map must land even when the rows didn't: an echo that CLEARS a
+  // local-first field protection changes pending, not the table.
+  if (
+    !config.altKey &&
+    !config.extra &&
+    !config.transform &&
+    base.pending === pending
+  ) {
+    if (table === prevCollection) return;
+    if (prevCollection) {
+      const newKeys = Object.keys(table);
+      if (
+        newKeys.length === Object.keys(prevCollection).length &&
+        newKeys.every((k) => prevCollection[k] === table[k])
+      ) {
+        return;
+      }
+    }
+  }
+
+  // Quiescence clock for the digest compare (sync-convergence C6): a row
+  // channel COMMITTED a change, so the replica is mid catch-up until it
+  // settles. Stamped here, past the no-op bail above, because a busy account
+  // re-pushes the sessions channel every few seconds (liveness heartbeats
+  // re-emit the live window; facts are stripped from this channel, so those
+  // pushes are value-identical) and a value-identical push is not catch-up
+  // — stamping it kept the compare gated on not_quiescent forever. Decided
+  // by IDENTITY, like the no-op bail: applySyncTable hands back the previous
+  // table and pending objects when nothing it compares changed (the sessions
+  // channel registers a transform, so it never reaches that bail).
+  if (
+    SYNC_ACTIVITY_FIELDS.has(field) &&
+    (base[field] !== table || base.pending !== (pending as any))
+  )
+    noteSyncApply();
+  // applySyncTable returns the PREVIOUS table/pending objects untouched when
+  // a push changed nothing (whole-collection identity reuse) — skip the draft
+  // writes so a no-op sync produces no commit at all.
+  if (base[field] !== table) (this as any)[field] = Object.freeze(table);
+  if (base.pending !== (pending as any)) this.pending = pending as any;
+  if (field === "sessions")
+    this.pending = applyHeldOverlayFacts(
+      this.sessions as Record<string, unknown>,
+      this.pending,
+    );
+  if (field === "bucketAssignments") {
+    for (const row of Object.values(table) as BucketAssignmentItem[]) {
+      if (!isConvexId(String(row._id))) continue;
+      const clear = (session: any) => {
+        // A real assignment row (including an explicit unfile tombstone or a
+        // different bucket selected later) supersedes the one-shot marker.
+        if (session?._postCreateBucketId) {
+          delete session._postCreateBucketId;
+        }
+      };
+      clear(this.sessions[row.conversation_id]);
+      clear(this.conversations[row.conversation_id]);
+    }
+  }
+  if (config.transform)
+    config.transform(this, table, incoming, false, prevCollection);
+  if (config.extra) Object.assign(this, config.extra);
+}
+
 const inboxStoreConfig = (set: any, get: any) => ({
   // -- Initial state --
   // Every registered collection starts as {} by registration alone; explicit
@@ -10184,6 +10554,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ) {
     const table = (this as any)[key];
     if (!table) return;
+    const removed: string[] = [];
     for (const id of ids) {
       if (this.pending[`${key}:${id}`]?.type === "include") continue;
       // The host evicted a detail row past its cap (evictDetailRows); this
@@ -10195,8 +10566,12 @@ const inboxStoreConfig = (set: any, get: any) => ({
       // refreshes threads the store still holds, so the comment would vanish
       // from this window until the thread is read again.
       if (holdsUnsentComment(table[id])) continue;
-      if (table[id] !== undefined) delete table[id];
+      if (table[id] !== undefined) {
+        delete table[id];
+        removed.push(id);
+      }
     }
+    if (removed.length > 0) dropDetailsOfRemovedParents(this, key, removed);
   }),
 
   setLiveInboxIds: sync(function (this: Draft, ids: string[]) {
@@ -10459,31 +10834,34 @@ const inboxStoreConfig = (set: any, get: any) => ({
     delete (this.foreignTriggers as any)[taskId];
   }),
   // The stub the server row supersedes through the agentTasks altKey (client_key).
-  addProjectSource: action(function (
-    this: Draft,
-    projectId: string,
-    source: { channel_id?: string; event?: string; title: string },
-    clientKey: string,
-  ) {
-    const event_type = source.channel_id ? "chat_message" : source.event!;
-    (this.agentTasks as any)[clientKey] = {
-      _id: clientKey,
-      client_key: clientKey,
-      project_id: projectId,
-      title: source.title,
-      prompt: "",
-      schedule_type: "event",
-      event_filter: {
-        event_type,
-        ...(source.channel_id ? { channel_id: source.channel_id } : {}),
-      },
-      status: "scheduled",
-      mode: "apply",
-      retry_count: 0,
-      run_count: 0,
-      created_at: Date.now(),
-    };
-  }),
+  addProjectSource: action(
+    function (
+      this: Draft,
+      projectId: string,
+      source: { channel_id?: string; event?: string; title: string },
+      clientKey: string,
+    ) {
+      const event_type = source.channel_id ? "chat_message" : source.event!;
+      (this.agentTasks as any)[clientKey] = {
+        _id: clientKey,
+        client_key: clientKey,
+        project_id: projectId,
+        title: source.title,
+        prompt: "",
+        schedule_type: "event",
+        event_filter: {
+          event_type,
+          ...(source.channel_id ? { channel_id: source.channel_id } : {}),
+        },
+        status: "scheduled",
+        mode: "apply",
+        retry_count: 0,
+        run_count: 0,
+        created_at: Date.now(),
+      };
+    },
+    { targets: (_state, id) => [`projects:${id}`] },
+  ),
   stopHostedTurn: action(function (this: Draft, conversationId: string) {
     const row = (this.sessions as any)[conversationId];
     if (row) row.agent_status = "idle";
@@ -10964,37 +11342,23 @@ const inboxStoreConfig = (set: any, get: any) => ({
     applyGestureInDraft(this, msg);
   }),
 
-  // Change-feed prune: the entity is gone or no longer visible to this user, so
-  // remove it from the never-prune cache and plant an exclude (the exclude is
-  // what authorizes the durable IDB delete; a bare store-shrink is ignored by the
-  // diff and would resurrect on reload). Mirrors pruneGhostSessions' session
-  // guards, generalized to the four feed collections. sync() — applying a
-  // server-side deletion the feed reported; never re-dispatched. The matching
-  // clearFeedExcludes lifts the exclude if the entity ever reappears. See
-  // hooks/useSyncChangeFeed.
-  pruneFeedEntities: sync(function (
+  removeAuthorizedScopeRows: sync(function (
     this: Draft,
     collection: FeedCollection,
     ids: string[],
   ) {
-    const now = Date.now();
+    noteAuthorizedDeletes(collection, ids);
+    const rows = (this as any)[collection];
     for (const id of ids) {
+      if (rows) delete rows[id];
       if (collection === "sessions") {
-        dropSessionInDraft(this, id, now);
-      } else {
-        const coll = (this as any)[collection] as
-          | Record<string, any>
-          | undefined;
-        if (coll && id in coll) delete coll[id];
-        this.pending[`${collection}:${id}`] = { type: "exclude", ts: now };
+        delete this.conversations[id];
+        delete this.messages[id];
       }
     }
+    if (collection === "sessions") noteAuthorizedDeletes("conversations", ids);
   }),
 
-  // Lift any feed-planted exclude for ids the feed is about to re-upsert. Delta
-  // sync SKIPS excluded ids, so without this a re-shared / restored entity that
-  // reappears in a batch-get would be silently dropped forever. Called just
-  // before the feed's syncTable upsert. sync() — local pending bookkeeping only.
   // Release every pending FIELD lock on these rows that is past the settle
   // window. A lock protects an in-flight local write until the server echoes
   // the value; a lock whose echo never comes (the write was superseded — a
@@ -11141,41 +11505,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     upTo: number,
     opts?: { restore?: boolean },
   ) {
-    for (const [key, entry] of Object.entries(this.pending)) {
-      const ackList = (entry as any)?.ack as
-        | Array<{ s: string; p: number }>
-        | undefined;
-      if (ackList?.some((a) => a.s === scopeKey && a.p <= upTo)) {
-        retireAckedLockInDraft(this, key, !!opts?.restore);
-      }
-    }
-  }),
-
-  // Scope revocation (design D5): the log said this user left a team. Purge the
-  // workspace-scoped collections' rows for that team (access is gone; keeping
-  // them renders data the server would no longer serve) and plant excludes so
-  // the durable IDB rows delete too. Conversations are owner-scoped and
-  // untouched. The caller drops the scope's log cursor separately.
-  purgeTeamScopeRows: sync(function (this: Draft, teamId: string) {
-    const wsKey = `team:${teamId}`;
-    const now = Date.now();
-    for (const coll of ["tasks", "docs", "plans", "projects"] as const) {
-      const rows = (this as any)[coll] as Record<string, any> | undefined;
-      if (!rows) continue;
-      for (const [id, row] of Object.entries(rows)) {
-        if (row?.workspace === wsKey) {
-          delete rows[id];
-          // Tagged with the scope so a rejoin can lift exactly these
-          // (liftScopeExcludes); the rows are gone, so nothing else can name them.
-          this.pending[`${coll}:${id}`] = {
-            type: "exclude",
-            ts: now,
-            scope: wsKey,
-          };
-        }
-      }
-    }
-    dropTeamFeedCacheIn(this, teamId);
+    retireScopeAck(this, scopeKey, upTo, !!opts?.restore);
   }),
 
   // A `member`/`scope_removed` row in the team's scope: the departed user's
@@ -11199,23 +11529,14 @@ const inboxStoreConfig = (set: any, get: any) => ({
     dropTeamFeedCacheIn(this, teamId);
   }),
 
-  liftScopeExcludes: sync(function (this: Draft, scopeKey: string) {
-    for (const [key, entry] of Object.entries(this.pending)) {
-      if (
-        (entry as any)?.type === "exclude" &&
-        (entry as any).scope === scopeKey
-      )
-        delete this.pending[key];
-    }
-  }),
+  ...createScopeReplayActions(get, applyIncomingSyncRows, retireScopeAck),
+  ...createScopeSubscriptionSlice(sync),
 
   // Drop a syncMeta key outright (recordSyncMeta only advances). Used for log
   // cursor resets: scope revocation and retention resync. A scope cursor's
   // page-session stamp goes with it: the floors must wait for the restamp.
   clearSyncMeta: sync(function (this: Draft, key: string) {
-    delete this.syncMeta[key];
-    if (key.startsWith(SYNC_LOG_META_PREFIX))
-      delete this.syncLogScopeStamps[key.slice(SYNC_LOG_META_PREFIX.length)];
+    clearSyncMetaInDraft(this, key);
   }),
 
   applyCargoFields: sync(function (
@@ -11255,13 +11576,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
   // warm-cache probe that carries what left the inbox scan while the log had
   // a hole. The bump supersedes a crawl already walking that scope.
   clearCrawlMetaForScope: sync(function (this: Draft, scopeKey: string) {
-    const scopes = crawlScopesClearedBy(scopeKey);
-    for (const key of Object.keys(this.syncMeta)) {
-      const scope = crawlWatermarkScope(key);
-      if (scope && scopes.includes(scope)) delete this.syncMeta[key];
-    }
-    for (const scope of scopes)
-      this.crawlResets[scope] = (this.crawlResets[scope] ?? 0) + 1;
+    resetScopeCrawl(this, scopeKey);
   }),
 
   switchAgent: sync(function (
@@ -12806,6 +13121,8 @@ const inboxStoreConfig = (set: any, get: any) => ({
       resumeSince?: number;
     },
   ) {
+    if (key.startsWith("synclog:"))
+      throw new Error("Scope cursors use standalone records");
     const prev = this.syncMeta[key] ?? {};
     const next = { ...prev };
     if (
@@ -12865,331 +13182,7 @@ const inboxStoreConfig = (set: any, get: any) => ({
     });
   },
 
-  applySyncTableRows: sync(function (
-    this: Draft,
-    field: string,
-    incoming: any,
-    opts?: SyncOpts,
-  ) {
-    if (!incoming && incoming !== 0) return;
-    const config = SYNC_REGISTRY[field]
-      ? { ...SYNC_REGISTRY[field], ...opts }
-      : opts || {};
-    const kind = config.kind ?? "collection";
-    const base = (isDraft(this) ? original(this) : this) as any;
-
-    // A local-first list or singleton holds what an action locked over the push
-    // (applyShapeLocks); a retired lock leaves the pending map.
-    const holdLocks = (value: any, shape: "list" | "singleton") => {
-      const out = applyShapeLocks(
-        field,
-        shape,
-        value,
-        base.pending ?? {},
-        base[field],
-        { rowKey: config.rowKey, altKey: config.altKey },
-      );
-      if (out.pending !== base.pending) (this as any).pending = out.pending;
-      return out.value;
-    };
-
-    if (kind === "scalar" || kind === "list") {
-      if (config.normalize) incoming = config.normalize(incoming, this);
-      if (kind === "list") incoming = holdLocks(incoming, "list");
-      // No-op re-pushes are common — a list-kind subscription re-emits on any
-      // read-set change (teamMembers was measured re-pushing ~every 2s on
-      // presence heartbeats) — and a wholesale assign registers as a change:
-      // every subscriber wakes and the persistence layer re-puts the whole meta
-      // blob to IDB. Bail when the payload is value-identical. Skipped when a
-      // transform/extra is registered (bookmarks reconciles local pending state
-      // even against an identical payload). These lists are small rosters, so
-      // the JSON compare is far cheaper than the wake + IDB put it avoids.
-      if (!config.transform && !config.extra) {
-        const current = base[field];
-        if (Object.is(current, incoming)) return;
-        if (
-          kind === "list" &&
-          Array.isArray(current) &&
-          Array.isArray(incoming) &&
-          JSON.stringify(current) === JSON.stringify(incoming)
-        )
-          return;
-      }
-      (this as any)[field] = incoming;
-      if (config.transform) config.transform(this, incoming, incoming, false);
-      if (config.extra) Object.assign(this, config.extra);
-      return;
-    }
-
-    if (kind === "singleton") {
-      if (config.normalize) incoming = config.normalize(incoming, this);
-      // Before the no-op bail, so an echo retires its lock even when the push
-      // changes nothing on screen.
-      incoming = holdLocks(incoming, "singleton");
-      const local = (this as any)[field];
-      const comparable = base[field];
-      const initKey = `${field}Initialized`;
-      const initialized = (this as any)[initKey] ?? false;
-      // Same no-op bail as list-kind above: currentUser re-pushes on every
-      // users-doc heartbeat (last_seen), and each accepted push is a new object
-      // identity that wakes every subscriber. `local &&` keeps the first real
-      // write landing (and setting the init flag below) unconditionally.
-      if (
-        !config.transform &&
-        !config.merge &&
-        !config.extra &&
-        comparable &&
-        incoming &&
-        JSON.stringify(comparable) === JSON.stringify(incoming)
-      ) {
-        return;
-      }
-      const result = config.merge
-        ? applyMerge(
-            isDraft(local) ? current(local) : local,
-            incoming,
-            config.merge,
-            initialized,
-          )
-        : incoming;
-      (this as any)[field] = result;
-      if (config.transform)
-        config.transform(this, (this as any)[field], incoming, initialized);
-      if (initKey in this) (this as any)[initKey] = true;
-      if (config.extra) Object.assign(this, config.extra);
-      return;
-    }
-
-    // collection
-    // A non-array here is a broken contract, not data: a field renamed out of
-    // the registry while a stale feeder still pushes its old scalar (an HMR
-    // batch re-ran the old useChatSync against the new registry and sent
-    // `chatThreadUnread: 0` down this path), or a server shape change inside
-    // a deploy window. Drop the push and keep the cached rows — throwing here
-    // unmounted the whole DashboardSyncEffects boundary, which stops EVERY
-    // feeder, not just the bad one.
-    if (!Array.isArray(incoming)) {
-      if (process.env.NODE_ENV !== "production") {
-        console.error(
-          `[sync] ${field}: collection push is not an array (${typeof incoming}); dropped`,
-        );
-      }
-      return;
-    }
-    // Read the previous collection and pending map from the BASE state, not
-    // through the draft: applySyncTable walks every row of prev, and each read
-    // through the mutative proxy allocates a child draft (a 14k-row docs
-    // collection × every crawl page made this the top idle cost). The
-    // decision is made on plain objects; only the final assignment touches the
-    // draft.
-    const prevCollection = base[field] || {};
-    if (config.normalize) incoming = config.normalize(incoming, base);
-    // Single-writer enforcement (sync-convergence C1): stamp fields never land
-    // on a row, whichever channel delivered it. Copy-on-write per row so an
-    // untouched payload keeps its identities.
-    if (config.stripFields?.length) {
-      incoming = (incoming as any[]).map((r: any) => {
-        let out = r;
-        for (const f of config.stripFields!) {
-          if (out[f] !== undefined) {
-            if (out === r) out = { ...r };
-            delete out[f];
-          }
-        }
-        return out;
-      });
-    }
-    let { table, pending } = applySyncTable(
-      field,
-      incoming,
-      base.pending,
-      prevCollection,
-      config.isDelta ||
-        config.ignoreFields ||
-        config.deepFields ||
-        config.preserveFields ||
-        config.pruneAbsentScope
-        ? {
-            isDelta: config.isDelta,
-            ignoreFields: config.ignoreFields,
-            deepFields: config.deepFields as string[] | undefined,
-            preserveFields: config.preserveFields,
-            pruneAbsentScope: config.pruneAbsentScope,
-          }
-        : undefined,
-    );
-
-    if (config.altKey) {
-      // applySyncTable hands back the BASE table/pending objects when a push
-      // changed nothing. The rekey below mutates in place, so copy on first
-      // write — never touch base state, and keep the untouched identity (no
-      // subscriber wake) when no stub matched.
-      const mutTable = () => {
-        if (table === prevCollection) table = { ...table };
-        return table;
-      };
-      const mutPending = () => {
-        if (pending === base.pending) pending = { ...pending };
-        return pending;
-      };
-      const incomingByAlt = new Map(
-        (incoming as any[]).map((r: any) => [r[config.altKey!], r]),
-      );
-      for (const oldId in prevCollection) {
-        if (isConvexId(oldId)) continue;
-        const old = prevCollection[oldId];
-        const match = incomingByAlt.get((old as any)[config.altKey!] || oldId);
-        if (match) {
-          const launchReconfigure =
-            field === "sessions" ? pendingLaunchReconfigure(old) : null;
-          rekeyId(this, oldId, match._id);
-          rekeyPending(mutPending(), oldId, match._id);
-          if (oldId !== match._id && table[oldId]) {
-            mutTable();
-            if (!table[match._id]) {
-              table[match._id] = { ...(table[oldId] as any), _id: match._id };
-            } else if (config.preserveFields) {
-              // applySyncTable can only preserve an overlay field when prev and
-              // incoming share an id. An alt-key match is the stub→real case:
-              // carry those same local-only fields across before discarding the
-              // old row, or a reload-time rekey drops durable post-create intent.
-              for (const field of config.preserveFields) {
-                if (
-                  (table[match._id] as any)[field] == null &&
-                  (table[oldId] as any)[field] != null
-                ) {
-                  table[match._id] = {
-                    ...(table[match._id] as any),
-                    [field]: (table[oldId] as any)[field],
-                  };
-                }
-              }
-            }
-            delete table[oldId];
-          }
-          // Reapply field overrides that applySyncTable missed (it ran
-          // before the pending entries were rekeyed to the new ID).
-          const fp = `${field}:${match._id}:`;
-          for (const [key, entry] of Object.entries(pending)) {
-            if (entry.type !== "field" || !key.startsWith(fp)) continue;
-            if (table[match._id]) {
-              mutTable()[match._id] = {
-                ...(table[match._id] as any),
-                [key.slice(fp.length)]: entry.value,
-              };
-            }
-          }
-          if (field === "sessions" && isConvexId(match._id)) {
-            // sync() commits after this recipe returns. A timer makes the
-            // continuation observe the rekeyed store and keeps dispatch out of
-            // the incoming-data transaction itself.
-            scheduleResolvedSessionContinuations(match._id, launchReconfigure);
-          }
-          if (field === "chatChannels" && isConvexId(match._id)) {
-            scheduleResolvedChatChannelSends(match._id);
-          }
-          if (field === "buckets" && isConvexId(match._id)) {
-            setTimeout(
-              () => useInboxStore.getState().resumePostCreateSessionIntents(),
-              0,
-            );
-          }
-        } else if (!table[oldId]) {
-          mutTable()[oldId] = old as any;
-        }
-      }
-    }
-
-    if (config.keepSelected) {
-      const selectedId = (this as any)[config.keepSelected];
-      if (selectedId && !table[selectedId] && prevCollection[selectedId]) {
-        // table !== prevCollection here (prev has the row, table doesn't).
-        table[selectedId] = prevCollection[selectedId];
-      }
-    }
-
-    // A non-delta push is the server's complete set. Record it BEFORE the no-op
-    // bail (an empty or unchanged snapshot has still landed): the rows it
-    // dropped may now leave disk too, and boot hydration must not merge cached
-    // rows back under it. See durableDeletes / cacheFloorUnderSnapshot.
-    if (!config.isDelta) {
-      noteSnapshotSync(
-        field,
-        (incoming as any[]).map((r: any) => String(r._id)),
-        table === prevCollection
-          ? []
-          : Object.keys(prevCollection).filter((id) => !table[id]),
-      );
-    }
-
-    // No-op push: nothing to commit. Decided by ROW IDENTITY — applySyncTable
-    // hands back the previous row object whenever nothing it compares changed
-    // — never by `updated_at` alone: a table whose rows carry no updated_at
-    // (agent_tasks) made every push after the first look identical
-    // (undefined === undefined) and silently dropped real changes. And the
-    // pending map must land even when the rows didn't: an echo that CLEARS a
-    // local-first field protection changes pending, not the table.
-    if (
-      !config.altKey &&
-      !config.extra &&
-      !config.transform &&
-      base.pending === pending
-    ) {
-      if (table === prevCollection) return;
-      if (prevCollection) {
-        const newKeys = Object.keys(table);
-        if (
-          newKeys.length === Object.keys(prevCollection).length &&
-          newKeys.every((k) => prevCollection[k] === table[k])
-        ) {
-          return;
-        }
-      }
-    }
-
-    // Quiescence clock for the digest compare (sync-convergence C6): a row
-    // channel COMMITTED a change, so the replica is mid catch-up until it
-    // settles. Stamped here, past the no-op bail above, because a busy account
-    // re-pushes the sessions channel every few seconds (liveness heartbeats
-    // re-emit the live window; facts are stripped from this channel, so those
-    // pushes are value-identical) and a value-identical push is not catch-up
-    // — stamping it kept the compare gated on not_quiescent forever. Decided
-    // by IDENTITY, like the no-op bail: applySyncTable hands back the previous
-    // table and pending objects when nothing it compares changed (the sessions
-    // channel registers a transform, so it never reaches that bail).
-    if (
-      SYNC_ACTIVITY_FIELDS.has(field) &&
-      (base[field] !== table || base.pending !== (pending as any))
-    )
-      noteSyncApply();
-    // applySyncTable returns the PREVIOUS table/pending objects untouched when
-    // a push changed nothing (whole-collection identity reuse) — skip the draft
-    // writes so a no-op sync produces no commit at all.
-    if (base[field] !== table) (this as any)[field] = Object.freeze(table);
-    if (base.pending !== (pending as any)) this.pending = pending as any;
-    if (field === "sessions")
-      this.pending = applyHeldOverlayFacts(
-        this.sessions as Record<string, unknown>,
-        this.pending,
-      );
-    if (field === "bucketAssignments") {
-      for (const row of Object.values(table) as BucketAssignmentItem[]) {
-        if (!isConvexId(String(row._id))) continue;
-        const clear = (session: any) => {
-          // A real assignment row (including an explicit unfile tombstone or a
-          // different bucket selected later) supersedes the one-shot marker.
-          if (session?._postCreateBucketId) {
-            delete session._postCreateBucketId;
-          }
-        };
-        clear(this.sessions[row.conversation_id]);
-        clear(this.conversations[row.conversation_id]);
-      }
-    }
-    if (config.transform)
-      config.transform(this, table, incoming, false, prevCollection);
-    if (config.extra) Object.assign(this, config.extra);
-  }),
+  applySyncTableRows: sync(applyIncomingSyncRows),
 
   syncRecord(field: string, id: string, record: any) {
     syncTransaction(() => {
@@ -14277,17 +14270,8 @@ const inboxStoreConfig = (set: any, get: any) => ({
   liveLoading: {},
   syncLogLag: {},
   syncLogApplyStats: { direct: 0, refetch: 0 },
-  syncLogScopeStamps: {},
-  stampSyncLogScope: (scopeKey: string) => {
-    if (scopeKey in useInboxStore.getState().syncLogScopeStamps) return;
-    set((s: any) => ({
-      syncLogScopeStamps: { ...s.syncLogScopeStamps, [scopeKey]: Date.now() },
-    }));
-  },
   syncLogFloorEpoch: 0,
   crawlResets: {},
-  bumpSyncLogFloorEpoch: () =>
-    set((s: any) => ({ syncLogFloorEpoch: s.syncLogFloorEpoch + 1 })),
   mentionIndex: { tasks: {}, docs: {}, plans: {} },
   savedViews: {},
   notifications: {},
@@ -14559,6 +14543,13 @@ const inboxStoreConfig = (set: any, get: any) => ({
       ];
     }
 
+    const createRejection = rejectCreateStubInDraft(
+      this,
+      actionName,
+      localResult,
+    );
+    if (createRejection) return createRejection;
+
     if (actionName === "createProject") {
       return rejectCreateProjectDraft(this, localResult);
     }
@@ -14728,7 +14719,20 @@ function createInboxStore() {
     // Runs before create() copies `subscribe` onto the bound hook, so React
     // subscriptions and imperative ones share one counted, foldable path.
     installStoreListenerCensus(api);
-    return withMiddleware(set, get, api);
+    const state = withMiddleware(set, get, api);
+    state._setWriteGuard?.(
+      (
+        _action: string,
+        _args: readonly unknown[],
+        targets: readonly string[],
+      ) =>
+        targets.some((key) =>
+          /^(tasks|docs|plans|projects|docDetails|taskComments):/.test(key),
+        )
+          ? writeRefusal(get().removedRows, removedRowsWindowId(), targets)
+          : null,
+    );
+    return state;
   }) as any);
 }
 

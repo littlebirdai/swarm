@@ -1,3 +1,4 @@
+import { broadcastOutboxPut, broadcastOutboxRetire } from "./shared-outbox";
 import { DOCS_SHOTS } from "../../lib/docsShots/flag";
 import { storableActionArgs } from "../../lib/tab-safe-path";
 import { deleteDatabaseWithTimeout, readV2LegacyOutbox } from "../idbV2Salvage";
@@ -37,17 +38,28 @@ export function enqueueDispatch(entry: OutboxEntry): Promise<void> {
     accountId,
     args: storableActionArgs(entry.action, entry.args),
   });
-  return retryOutboxPut(() => db.dispatchOutbox.put(row));
+  return retryOutboxPut(() => db.dispatchOutbox.put(row)).then(() => {
+    broadcastOutboxPut(accountId, decodeOutboxRow(row));
+  });
 }
 
-export function removeDispatch(id: string): Promise<void> {
-  return db.dispatchOutbox.delete(id);
+export async function removeDispatch(id: string): Promise<void> {
+  const principal = outboxAccountId();
+  await db.dispatchOutbox.delete(id);
+  if (principal) broadcastOutboxRetire(principal, id);
 }
 
-export async function loadOutbox(): Promise<OutboxEntry[]> {
+export class OutboxReadError extends Error {
+  constructor(cause?: unknown) {
+    super("Cannot read the active account outbox", { cause });
+    this.name = "OutboxReadError";
+  }
+}
+
+export async function loadOutboxStrict(): Promise<OutboxEntry[]> {
   try {
     const accountId = outboxAccountId();
-    if (!accountId || accountId !== outboxAccountId()) return [];
+    if (!accountId) throw new OutboxReadError();
     const rows = await db.transaction(
       "rw",
       db.dispatchOutbox,
@@ -58,7 +70,7 @@ export async function loadOutbox(): Promise<OutboxEntry[]> {
           "dispatchOutbox",
           () => db.dispatchOutbox.toArray(),
         );
-        if (accountId !== outboxAccountId()) return [];
+        if (accountId !== outboxAccountId()) throw new OutboxReadError();
         const legacy = entries.filter((row) => row.accountId === undefined);
         if (legacy.length) {
           const [stamp, user] = await db.meta.bulkGet([
@@ -78,9 +90,17 @@ export async function loadOutbox(): Promise<OutboxEntry[]> {
         return entries.filter((row) => row.accountId === accountId);
       },
     );
-    return accountId === outboxAccountId()
-      ? rows.sort((a, b) => a.ts - b.ts).map(decodeOutboxRow)
-      : [];
+    if (accountId !== outboxAccountId()) throw new OutboxReadError();
+    return rows.sort((a, b) => a.ts - b.ts).map(decodeOutboxRow);
+  } catch (error) {
+    if (error instanceof OutboxReadError) throw error;
+    throw new OutboxReadError(error);
+  }
+}
+
+export async function loadOutbox(): Promise<OutboxEntry[]> {
+  try {
+    return await loadOutboxStrict();
   } catch {
     return [];
   }

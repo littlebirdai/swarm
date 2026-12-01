@@ -21854,10 +21854,6 @@
   "apps/web/hooks/use-live-watch-rows.ts": {
     "swarm/no-comments": 4
   },
-  "apps/web/hooks/use-sync-change-feed.ts": {
-    "swarm/no-comments": 142,
-    "swarm/no-direct-use-effect": 2
-  },
   "apps/web/hooks/use-sync-docs.ts": {
     "react/immutability": 1,
     "swarm/no-comments": 72
@@ -27712,7 +27708,7 @@
     "swarm/no-comments": 44
   },
   "apps/web/store/__tests__/sim/device.ts": {
-    "swarm/no-comments": 42
+    "swarm/no-comments": 38
   },
   "apps/web/store/__tests__/sim/dsl.ts": {
     "swarm/no-comments": 119
@@ -27874,7 +27870,7 @@
     "swarm/no-comments": 12
   },
   "apps/web/store/__tests__/syncLogClient.test.ts": {
-    "swarm/no-comments": 33
+    "swarm/no-comments": 23
   },
   "apps/web/store/__tests__/syncNoUpdatedAt.test.ts": {
     "swarm/no-comments": 8
@@ -28048,7 +28044,7 @@
     "swarm/no-comments": 43
   },
   "apps/web/store/chatSlice.ts": {
-    "swarm/no-comments": 324
+    "swarm/no-comments": 321
   },
   "apps/web/store/chatWakeSigs.ts": {
     "swarm/no-comments": 19
@@ -28087,7 +28083,7 @@
     "swarm/no-comments": 10
   },
   "apps/web/store/clientSyncRegistry.ts": {
-    "swarm/no-comments": 796
+    "swarm/no-comments": 789
   },
   "apps/web/store/composeSlice.ts": {
     "swarm/no-comments": 28
@@ -28120,7 +28116,7 @@
     "swarm/no-comments": 10
   },
   "apps/web/store/idb-cache.native.ts": {
-    "swarm/no-comments": 127
+    "swarm/no-comments": 80
   },
   "apps/web/store/idb-cache.ts": {
     "swarm/no-comments": 1
@@ -28151,7 +28147,7 @@
   },
   "apps/web/store/inboxStore.ts": {
     "react/immutability": 2,
-    "swarm/no-comments": 3523
+    "swarm/no-comments": 3478
   },
   "apps/web/store/inboxViewModes.ts": {
     "swarm/no-comments": 4
@@ -28217,7 +28213,7 @@
     "swarm/no-comments": 26
   },
   "apps/web/store/persistence/db.ts": {
-    "swarm/no-comments": 40
+    "swarm/no-comments": 38
   },
   "apps/web/store/persistence/hydration.ts": {
     "swarm/no-comments": 2
@@ -28289,7 +28285,7 @@
     "swarm/no-comments": 57
   },
   "apps/web/store/sync-replication.ts": {
-    "swarm/no-comments": 101
+    "swarm/no-comments": 58
   },
   "apps/web/store/syncActivity.ts": {
     "swarm/no-comments": 26

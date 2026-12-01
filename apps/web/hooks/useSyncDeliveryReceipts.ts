@@ -1,5 +1,5 @@
 import { api } from "@codecast/convex/convex/_generated/api";
-import { useInboxStore, syncLogScopeMetaKey } from "../store/inboxStore";
+import { useInboxStore } from "../store/inboxStore";
 import {
   deliveryReceiptRequests,
   settleDeliveryReceipts,
@@ -12,9 +12,8 @@ export function useSyncDeliveryReceipts() {
     JSON.stringify(deliveryReceiptRequests(s.pending)),
   );
   const cursorSig = useInboxStore((s) =>
-    Object.entries(s.syncMeta)
-      .filter(([key]) => key.startsWith("synclog:v1:"))
-      .map(([key, value]) => `${key}:${value.cursor ?? 0}`)
+    Object.entries(s.scopeRecords.cursors)
+      .map(([key, value]) => `${key}:${value.position}`)
       .sort()
       .join("|"),
   );
@@ -25,10 +24,6 @@ export function useSyncDeliveryReceipts() {
   );
   useWatchEffect(() => {
     if (Array.isArray(data))
-      settleDeliveryReceipts(
-        useInboxStore.getState(),
-        data,
-        syncLogScopeMetaKey,
-      );
+      settleDeliveryReceipts(useInboxStore.getState(), data);
   }, [data, cursorSig, idsJson]);
 }

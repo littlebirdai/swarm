@@ -489,35 +489,47 @@ export function createDecisionsSlice(deps: DecisionsSliceDeps): DecisionsSlice {
       adoptDecisionDraft(this, decisionId);
     }) as DecisionsSliceActions["adoptDecision"],
 
-    startShip: action(function (
-      this: DecisionsDraft,
-      target: { kind: "task" | "conversation" | "pull_request"; id: string },
-      clientKey: string,
-      decisionId?: string,
-    ) {
-      if (decisionId) {
-        const row = this.sessionDecisions[decisionId];
-        const ship = row ? cardVerdictIndexes(row.options)?.ship : undefined;
-        if (ship !== undefined)
-          answerDecisionDraft(this, decisionId, { index: ship }, deps);
-      }
-      const key = `${target.kind}:${target.id}`;
-      const slot = this.shipTargets as Record<string, any>;
-      const prev = slot[key];
-      slot[key] = {
-        ...(prev ?? { _id: key, target, plan: null, pr_id: null, line: null }),
-        run: {
-          id: clientKey,
-          client_key: clientKey,
-          procedure: prev?.plan?.procedure ?? null,
-          conversation_id: null,
-          short_id: null,
-          decision_id: decisionId ?? null,
-          workflow_run_id: null,
-          created_at: Date.now(),
-        },
-      };
-    }) as DecisionsSliceActions["startShip"],
+    startShip: action(
+      function (
+        this: DecisionsDraft,
+        target: { kind: "task" | "conversation" | "pull_request"; id: string },
+        clientKey: string,
+        decisionId?: string,
+      ) {
+        if (decisionId) {
+          const row = this.sessionDecisions[decisionId];
+          const ship = row ? cardVerdictIndexes(row.options)?.ship : undefined;
+          if (ship !== undefined)
+            answerDecisionDraft(this, decisionId, { index: ship }, deps);
+        }
+        const key = `${target.kind}:${target.id}`;
+        const slot = this.shipTargets as Record<string, any>;
+        const prev = slot[key];
+        slot[key] = {
+          ...(prev ?? {
+            _id: key,
+            target,
+            plan: null,
+            pr_id: null,
+            line: null,
+          }),
+          run: {
+            id: clientKey,
+            client_key: clientKey,
+            procedure: prev?.plan?.procedure ?? null,
+            conversation_id: null,
+            short_id: null,
+            decision_id: decisionId ?? null,
+            workflow_run_id: null,
+            created_at: Date.now(),
+          },
+        };
+      },
+      {
+        targets: (_state, target) =>
+          target.kind === "task" ? [`tasks:${target.id}`] : [],
+      },
+    ) as DecisionsSliceActions["startShip"],
 
     reopenDecision: action(function (this: DecisionsDraft, decisionId: string) {
       const row = this.sessionDecisions[decisionId];
