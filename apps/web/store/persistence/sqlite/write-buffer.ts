@@ -121,11 +121,13 @@ export function createWriteBuffer(): WriteBuffer {
           key,
           new Set([...ids, ...(batch.evictions.get(key) ?? [])]),
         );
-      for (const [id, value] of failed.conversations)
+      for (const [id, value] of failed.conversations) {
+        const newer = batch.conversations.get(id);
         batch.conversations.set(id, {
-          ...value,
-          ...batch.conversations.get(id),
+          messages: newer?.messages ?? value.messages,
+          userMessages: newer?.userMessages ?? value.userMessages,
         });
+      }
     },
     clear() {
       batch = null;

@@ -286,3 +286,77 @@ test("the browser journal keeps retry timers stopped before a client attaches", 
     timers.mockRestore();
   }
 });
+
+test("protected keys combine the active account's durable patches, locks and queued writes", async () => {
+  const bridge = createIdbJournalBridge();
+  await setOwner(bridge, "userA");
+  await db.dispatchOutbox.bulkPut([
+    {
+      id: "saved",
+      action: "startShip",
+      args: [],
+      ts: 1,
+      accountId: "userA",
+      patches: [
+        { op: "add", path: ["shipTargets", "repo:saved"] },
+        { op: "remove", path: ["shipTargets", "repo:deleted"] },
+      ],
+    },
+    {
+      id: "foreign",
+      action: "startShip",
+      args: [],
+      ts: 1,
+      accountId: "userB",
+      pendingKeys: ["shipTargets:foreign"],
+    },
+  ]);
+  await db.pendingEntries.bulkPut([
+    {
+      key: "shipTargets:repo:locked:status",
+      accountId: "userA",
+      value: { type: "field" },
+    },
+    {
+      key: "shipTargets:expired",
+      accountId: "userA",
+      value: { type: "exclude", ts: 1 },
+    },
+    {
+      key: "shipTargets:foreign-lock",
+      accountId: "userB",
+      value: { type: "include" },
+    },
+  ]);
+  bridge.setRetryEligible?.(false);
+  const fail = () => {
+    throw new Error("Outbox write failed");
+  };
+  db.dispatchOutbox.hook("creating").subscribe(fail);
+  try {
+    expect(
+      await bridge.enqueueDispatch({
+        id: "queued",
+        action: "startShip",
+        args: [],
+        ts: 2,
+        accountId: "userA",
+        pendingKeys: ["shipTargets:repo:queued"],
+      }),
+    ).toEqual({ persisted: false });
+    expect(await bridge.readProtectedKeys("userA")).toEqual(
+      new Set([
+        "shipTargets:repo:saved",
+        "shipTargets:repo:locked",
+        "shipTargets:repo:queued",
+      ]),
+    );
+    installSignedInPrincipal("userB");
+    authPrincipal.check();
+    expect(await bridge.readProtectedKeys("userA")).toEqual(new Set());
+    expect(await bridge.readProtectedKeys("userB")).toEqual(new Set());
+  } finally {
+    db.dispatchOutbox.hook("creating").unsubscribe(fail);
+    await bridge.retryWrites?.();
+  }
+});

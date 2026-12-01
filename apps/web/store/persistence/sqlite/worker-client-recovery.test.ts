@@ -143,13 +143,21 @@ describe("SQLite worker client recovery", () => {
       expect(await client.loadCache(["sessions", "syncMeta"])).toBeNull();
       const s1 = "1".repeat(32);
       const s2 = "2".repeat(32);
+      const failedOnly = { _id: "failed-only", updated_at: Date.now() };
       const r1 = { _id: s1, updated_at: Date.now() };
       const r2 = { _id: s2, updated_at: Date.now() };
 
-      client.writePatches([patch("sessions", s1), patch("syncMeta")], {
-        sessions: { [s1]: r1 },
-        syncMeta: { cursor: 1 },
-      });
+      client.writePatches(
+        [
+          patch("sessions", s1),
+          patch("sessions", failedOnly._id),
+          patch("syncMeta"),
+        ],
+        {
+          sessions: { [s1]: r1, [failedOnly._id]: failedOnly },
+          syncMeta: { cursor: 1 },
+        },
+      );
       const lost = client.flushPersistence();
       await waitUntil(swallowed, 1000, "first flush reaches the worker");
       const older = { _id: "older", updated_at: Date.now() };
@@ -182,7 +190,12 @@ describe("SQLite worker client recovery", () => {
       expect(epochStore.read()?.generation).toBe(2);
       expect(client.currentEpoch()?.generation).toBe(2);
       expect(await client.loadCache(["sessions", "syncMeta"])).toEqual({
-        sessions: { [s1]: newest, [s2]: r2, [older._id]: older },
+        sessions: {
+          [s1]: newest,
+          [s2]: r2,
+          [older._id]: older,
+          [failedOnly._id]: failedOnly,
+        },
         syncMeta: { cursor: 2 },
       });
     } finally {

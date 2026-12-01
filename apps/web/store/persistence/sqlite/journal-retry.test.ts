@@ -43,3 +43,37 @@ test("journal retry waits for eligibility and pauses timer retries on detachment
     jest.useRealTimers();
   }
 });
+
+test("a write enqueued in the completion microtask is drained", async () => {
+  const installed = Promise.withResolvers<Promise<boolean>>();
+  const writes: string[] = [];
+  const queue = createJournalRetry(
+    { current: () => "A", epoch: () => 0 },
+    () => {},
+    () => {
+      if (writes.length === 1)
+        queueMicrotask(() =>
+          installed.resolve(
+            queue.enqueue({
+              accountId: "A",
+              authEpoch: 0,
+              async write() {
+                writes.push("second");
+              },
+            }),
+          ),
+        );
+    },
+  );
+  expect(
+    await queue.enqueue({
+      accountId: "A",
+      authEpoch: 0,
+      async write() {
+        writes.push("first");
+      },
+    }),
+  ).toBe(true);
+  expect(await installed.promise).toBe(true);
+  expect(writes).toEqual(["first", "second"]);
+});

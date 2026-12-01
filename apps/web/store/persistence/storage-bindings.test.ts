@@ -169,3 +169,15 @@ test("the same account returning after sign-out cannot replay its previous sessi
   await storage.flushPersistence();
   expect(sqlite.writes).toEqual(["userMessages"]);
 });
+
+test("lazy SQLite removal forwards its explicit account after loading", async () => {
+  const remove = mock(async (_id: string, _accountId?: string) => {});
+  const cache = { removeDispatch: remove } as unknown as CacheStorage;
+  const storage = createLazySqliteStorage(
+    async () => ({ getSqliteCacheStorage: () => cache }),
+    syncFallback,
+    switchableAuth("different-account"),
+  )();
+  await storage.removeDispatch("dispatch", "owning-account");
+  expect(remove).toHaveBeenCalledWith("dispatch", "owning-account");
+});

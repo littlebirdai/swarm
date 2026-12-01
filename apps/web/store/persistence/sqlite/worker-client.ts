@@ -168,6 +168,8 @@ export function createSqliteWorkerClient(
     }
     const principal = auth.current();
     if (isClientClosed(clientState) && !closingEpoch) return;
+    if (principal === null && connection.snapshot().kind === "tokenHold")
+      return;
     if (isClientMemoryFallback(clientState) || principal === null) {
       buffer.clear();
       dispatchClient({ type: "buffer-cleared" });
@@ -405,6 +407,10 @@ export function createSqliteWorkerClient(
       const principal = await auth.resolve();
       const authEpoch = auth.epoch();
       if (!stillCurrent(authEpoch, principal)) return null;
+      const epoch = isClientMemoryFallback(clientState)
+        ? null
+        : await connection.ensureActiveEpoch();
+      if (!stillCurrent(authEpoch, principal)) return null;
       const wantsPendingArchives =
         principal !== null && (!keys || keys.includes("docDetails"));
       if (isClientMemoryFallback(clientState)) {
@@ -422,11 +428,9 @@ export function createSqliteWorkerClient(
         );
       }
       if (principal === null) {
-        await connection.ensureActiveEpoch();
         await journal.loadJournalKeys(keys, context, null);
         return null;
       }
-      const epoch = await connection.ensureActiveEpoch();
       const [journalResult, pendingArchives] = await Promise.all([
         journal.loadJournalKeys(keys, context, principal),
         wantsPendingArchives ? findPendingArchives(journal, principal) : null,
@@ -562,6 +566,10 @@ export function createSqliteWorkerClient(
         } satisfies CachedConversation;
       }
       const epoch = await connection.ensureActiveEpoch();
+      if (!epoch && isClientMemoryFallback(clientState)) {
+        const result = await memory.loadConversationMessages(conversationId);
+        return stillCurrent(authEpoch, principal) ? result : null;
+      }
       if (!epoch) return null;
       try {
         const result = await requests.send(
@@ -666,6 +674,10 @@ export function createSqliteWorkerClient(
         return [];
       }
       const epoch = await connection.ensureActiveEpoch();
+      if (!epoch && isClientMemoryFallback(clientState)) {
+        const refs = (await memory.readCachedDocDetails?.()) ?? [];
+        return stillCurrent(authEpoch, principal) ? refs : [];
+      }
       if (!epoch) return [];
       try {
         const refs = await requests.send(

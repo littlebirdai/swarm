@@ -31,6 +31,8 @@ export function createStorageHealth(publish: (health: Health) => void) {
             ? null
             : state.reason;
       if (cacheError !== current) publish({ cacheError, journalError });
+      if (state.kind === "signedOut" && journalError === "stalled")
+        updateJournal(null);
     },
     journal(error: unknown | null) {
       if (error == null) {

@@ -31,8 +31,8 @@ export function createJournalRetry(
     if (active) return active;
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
-    active = Promise.resolve()
-      .then(async () => {
+    active = Promise.resolve().then(async () => {
+      try {
         while (queued.length) {
           const entry = queued[0]!;
           if (current(entry)) {
@@ -63,10 +63,10 @@ export function createJournalRetry(
           if (queued[0] === entry) queued.shift();
         }
         delay = 1000;
-      })
-      .finally(() => {
+      } finally {
         active = undefined;
-      });
+      }
+    });
     return active;
   }
 

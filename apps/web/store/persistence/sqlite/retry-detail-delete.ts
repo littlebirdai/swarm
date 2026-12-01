@@ -41,6 +41,7 @@ async function retryDetailDelete(
         if (
           status.kind !== "rotating" &&
           status.kind !== "quiesced" &&
+          status.kind !== "draining" &&
           status.kind !== "ownerRead" &&
           status.kind !== "workerOpening"
         )
@@ -104,7 +105,10 @@ export async function deleteInvalidatedDetails(
   if (options.inMemory())
     return memory.deleteInvalidatedDocDetails?.(candidates, current) ?? [];
   const epoch = await connection.ensureActiveEpoch();
-  if (!epoch) return [];
+  if (!epoch)
+    return stillCurrent() && options.inMemory()
+      ? (memory.deleteInvalidatedDocDetails?.(candidates, current) ?? [])
+      : [];
   for (
     let pending = options.activeWrite();
     pending;
