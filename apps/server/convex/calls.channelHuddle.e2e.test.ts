@@ -1,3 +1,4 @@
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import {
@@ -26,7 +27,9 @@ function setup(kind = "public", count = 3) {
       team_id: "team",
       user_id: u._id,
     })),
-    chat_channels: [{ _id: "channel", team_id: "team", name: "design", kind }],
+    chat_channels: [
+      channelFixture({ _id: "channel", team_id: "team", name: "design", kind }),
+    ],
     chat_channel_members: users.slice(0, 2).map((u, i) => ({
       _id: `cm${i}`,
       channel_id: "channel",

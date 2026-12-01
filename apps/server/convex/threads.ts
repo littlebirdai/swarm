@@ -1,4 +1,4 @@
-import { authorsFor, threadSummariesFor } from "./lib/chat-read-rows";
+import { authorsFor, threadSummariesFor } from "./lib/chatReadRows";
 // The Threads inbox: every conversation the caller is part of, across chat
 // threads, session comment threads and task comment streams, newest activity
 // first, with per-thread unread. One table (thread_reads), one query, one

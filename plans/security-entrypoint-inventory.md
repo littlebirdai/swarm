@@ -1,10 +1,10 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T01:33:08.141Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T02:09:36.916Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T01:33:08.141Z |
+| generatedAt | 2026-12-01T02:09:36.916Z |
 | files | 1052 |
 | functions | 3257 |
 | public | 1893 |
@@ -13,9 +13,9 @@ Generated 2026-12-01T01:33:08.141Z by apps/server/scripts/security-inventory.ts.
 | byAuthClass | {"authenticated":1290,"token":40,"mixed":234,"anonymous":329} |
 | unresolved | 734 |
 | unresolvedByRisk | {"high":479,"medium":255,"low":0} |
-| publicWithoutTests | 1101 |
+| publicWithoutTests | 1099 |
 | httpRoutes | 99 |
-| openCells | 3315 |
+| openCells | 3303 |
 
 ## Unresolved public rows, highest risk first
 
@@ -81,14 +81,14 @@ Generated 2026-12-01T01:33:08.141Z by apps/server/scripts/security-inventory.ts.
 | high | chat.finalizeVoiceBurst | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
 | high | chat.markRead | mutation | authenticated | chat_channels,chat_messages | authenticated caller, takes ids for chat_channels,chat_messages with no visible resource judge | 0 |
 | high | chat.removeChannelMember | mutation | authenticated | chat_channels,users | authenticated caller, takes ids for chat_channels,users with no visible resource judge | 0 |
-| high | chat.replyAsAnchor | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
-| high | chat.sendMessage | mutation | authenticated | chat_channels,chat_messages,conversations | authenticated caller, takes ids for chat_channels,chat_messages,conversations with no visible resource judge | 4 |
+| high | chat.replyAsAnchor | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
+| high | chat.sendMessage | mutation | authenticated | chat_channels,chat_messages,conversations | authenticated caller, takes ids for chat_channels,chat_messages,conversations with no visible resource judge | 5 |
 | high | chat.setAnchorFollow | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
 | high | chat.setNotifyLevel | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chat.setThreadMuted | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
 | high | chat.startVoiceBurst | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 1 |
 | high | chat.stopAnchorReply | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
-| high | chat.toggleReaction | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 0 |
+| high | chat.toggleReaction | mutation | authenticated | chat_messages | authenticated caller, takes ids for chat_messages with no visible resource judge | 1 |
 | high | chat.updateChannel | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chatAgents.addChannelAgents | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |
 | high | chatAgents.removeChannelAgent | mutation | authenticated | chat_channels | authenticated caller, takes ids for chat_channels with no visible resource judge | 0 |

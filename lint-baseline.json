@@ -9745,7 +9745,7 @@
     "swarm/no-comments": 5
   },
   "apps/server/convex/issueSync.test.ts": {
-    "swarm/no-comments": 23
+    "swarm/no-comments": 22
   },
   "apps/server/convex/issueSync.testkit.ts": {
     "swarm/no-comments": 1
@@ -9891,9 +9891,6 @@
   "apps/server/convex/lib/charterBudget.ts": {
     "swarm/no-comments": 12
   },
-  "apps/server/convex/lib/chat-read-rows.ts": {
-    "swarm/no-comments": 22
-  },
   "apps/server/convex/lib/chatAttachment.ts": {
     "swarm/no-comments": 3
   },
@@ -9902,6 +9899,9 @@
   },
   "apps/server/convex/lib/chatQuota.ts": {
     "swarm/no-comments": 43
+  },
+  "apps/server/convex/lib/chatReadRows.ts": {
+    "swarm/no-comments": 22
   },
   "apps/server/convex/lib/chatReadState.ts": {
     "swarm/no-comments": 24
@@ -12537,23 +12537,20 @@
   "apps/server/convex/supersededProbe.ts": {
     "swarm/no-comments": 5
   },
-  "apps/server/convex/sync-log-state.ts": {
-    "swarm/no-comments": 162
-  },
   "apps/server/convex/sync-log.test.ts": {
     "swarm/no-comments": 16
   },
   "apps/server/convex/sync-outbox.e2e.test.ts": {
     "swarm/no-comments": 9
   },
-  "apps/server/convex/sync-range.ts": {
-    "swarm/no-comments": 10
-  },
   "apps/server/convex/syncLogPrune.test.ts": {
     "swarm/no-comments": 17
   },
   "apps/server/convex/syncLogPrune.ts": {
     "swarm/no-comments": 69
+  },
+  "apps/server/convex/syncLogState.ts": {
+    "swarm/no-comments": 162
   },
   "apps/server/convex/syncOutbox.ts": {
     "swarm/no-comments": 7
@@ -12563,6 +12560,9 @@
   },
   "apps/server/convex/syncOutboxWriter.ts": {
     "swarm/no-comments": 7
+  },
+  "apps/server/convex/syncRange.ts": {
+    "swarm/no-comments": 10
   },
   "apps/server/convex/systemConfig.ts": {
     "swarm/no-comments": 7

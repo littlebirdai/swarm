@@ -1,3 +1,4 @@
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, test } from "bun:test";
 import { CALL_KNOCK_TTL_MS } from "./calls";
 import { CALL_MEMBER_STALE_MS as STALE } from "./callRooms";
@@ -103,7 +104,9 @@ describe("lock, knock and the live-room list", () => {
   test("a room restarting from empty starts open, with nobody at the door", async () => {
     // The same joinRoom branch that expires the previous huddle's grants.
     const { ctx, rows, now } = fakeCtx();
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [
+      channelFixture({ _id: "ch1", team_id: "t1", name: "design" }),
+    ];
     seat(rows, "ub", "channel:ch1", now - HUDDLE_GRACE_MS - 1000);
     rows.call_room_state = [
       {
@@ -136,7 +139,9 @@ describe("lock, knock and the live-room list", () => {
     // seat's own last beat dates the quiet, the same rule a guest's admission
     // follows (transcripts.huddleAlive), so the lock is still this huddle's.
     const { ctx, rows, now } = fakeCtx();
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [
+      channelFixture({ _id: "ch1", team_id: "t1", name: "design" }),
+    ];
     seat(rows, "ub", "channel:ch1", now - STALE - 1000);
     rows.call_room_state = [
       {
@@ -298,7 +303,9 @@ describe("lock, knock and the live-room list", () => {
     rows.team_memberships.push({ _id: "m5", user_id: "ua", team_id: "t2" });
     rows.team_memberships.push({ _id: "m6", user_id: "ub", team_id: "t2" });
     rows.team_memberships.push({ _id: "m7", user_id: "uc", team_id: "t3" });
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [
+      channelFixture({ _id: "ch1", team_id: "t1", name: "design" }),
+    ];
     // A room I am a third party to, in each of my teams; one locked.
     seat(rows, "ub", "dm:ub:uc", now);
     seat(rows, "ub", "channel:ch1", now);
@@ -490,7 +497,12 @@ describe("lock, knock and the live-room list", () => {
   test("a private channel huddle stays off a non-member's list", async () => {
     const { ctx, rows, now } = fakeCtx();
     rows.chat_channels = [
-      { _id: "chp", team_id: "t1", name: "founders", kind: "private" },
+      channelFixture({
+        _id: "chp",
+        team_id: "t1",
+        name: "founders",
+        kind: "private",
+      }),
     ];
     rows.chat_channel_members = [
       { _id: "cmb1", channel_id: "chp", user_id: "ub" },
@@ -601,7 +613,9 @@ describe("lock, knock and the live-room list", () => {
 
   test("a channel's room never starts private", async () => {
     const { ctx, rows } = fakeCtx();
-    rows.chat_channels = [{ _id: "ch1", team_id: "t1", name: "design" }];
+    rows.chat_channels = [
+      channelFixture({ _id: "ch1", team_id: "t1", name: "design" }),
+    ];
     await (
       await fn("joinRoom")
     )(ctx, { room_key: "channel:ch1", muted: true, private: true });

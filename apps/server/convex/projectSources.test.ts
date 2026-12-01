@@ -1,3 +1,4 @@
+import { seedChatChannel } from "../test-helpers/chat-channel.testkit";
 import {
   afterEach,
   describe,
@@ -38,13 +39,13 @@ async function seed(opts: { mainSession?: boolean } = {}) {
       role: "admin",
       joined_at: now,
     } as any);
-    const channel = await ctx.db.insert("chat_channels", {
+    const channel = await seedChatChannel(ctx.db, {
       team_id: team,
       name: "intake",
       created_by: user,
       created_at: now,
     } as any);
-    const other = await ctx.db.insert("chat_channels", {
+    const other = await seedChatChannel(ctx.db, {
       team_id: team,
       name: "random",
       created_by: user,
@@ -271,7 +272,7 @@ describe("project sources", () => {
           status: "completed",
           event_filter: { event_type: "pr_opened" },
         });
-      const secret = await ctx.db.insert("chat_channels", {
+      const secret = await seedChatChannel(ctx.db, {
         team_id: team,
         name: "exec",
         kind: "private",
@@ -503,7 +504,7 @@ describe("project sources", () => {
     const { t, as, user, team, channel, project } = await seed();
     const ids = await t.run(async (ctx) => {
       const now = Date.now();
-      const secret = await ctx.db.insert("chat_channels", {
+      const secret = await seedChatChannel(ctx.db, {
         team_id: team,
         name: "exec",
         kind: "private",
@@ -527,7 +528,7 @@ describe("project sources", () => {
         role: "admin",
         joined_at: now,
       } as any);
-      const foreign = await ctx.db.insert("chat_channels", {
+      const foreign = await seedChatChannel(ctx.db, {
         team_id: otherTeam,
         name: "theirs",
         created_by: user,

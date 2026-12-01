@@ -483,6 +483,7 @@ function plans() {
     byTeam("repo_sources", "by_team_id"),
     // The sync log last: every delete above wrote its tombstone into it.
     ...syncScopeRows((team) => `dir:${team._id}`),
+    ...syncScopeRows((team) => `team:${team._id}`),
   ];
 
   built = { artifact, conversationRows, conversation, call, teamSteps };

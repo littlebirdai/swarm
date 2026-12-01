@@ -39,6 +39,8 @@ export function fakeCtx() {
       },
     },
     db: {
+      normalizeId: (table: string, id: string) =>
+        (rows[table] ?? []).some((row) => row._id === id) ? id : null,
       query: (t: string) => ({
         withIndex: (_i: string, builder: any) => {
           const eqs: Array<[string, any]> = [];

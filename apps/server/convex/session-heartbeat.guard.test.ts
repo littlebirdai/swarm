@@ -39,7 +39,7 @@ const wireFields: Record<string, string[]> = {
     "last_heartbeat: lastHeartbeat,",
     "openBackgroundWork = openTasksVouchForWaiting(managed.open_tasks_at, managed.open_tasks?.length ?? 0, rowHeartbeatAliveAt({ last_heartbeat: lastHeartbeat }, now));",
   ],
-  "syncLog.ts": ['"last_heartbeat",'],
+  "syncLogState.ts": ['"last_heartbeat",'],
   "permissions.ts": [
     "const lastBeat = device ? device.last_seen : conv ? (await ctx.db.get(conv.user_id))?.last_heartbeat : undefined;",
   ],

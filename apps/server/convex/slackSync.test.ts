@@ -647,6 +647,18 @@ describe("people mapping", () => {
     );
     expect(after.user_id).toBe(BOB);
     expect(after.external_author).toBeUndefined();
+    expect(
+      ctx.db._tables.sync_outbox.find(
+        (slot: any) =>
+          slot.scope_key === `channel:${CHANNEL}` &&
+          slot.entity_id === after._id,
+      ),
+    ).toMatchObject({
+      op: "upsert",
+      pending: true,
+      access: { access_owner: BOB, access_key: `channel:${CHANNEL}` },
+      cargo: { patch: { user_id: BOB, timeline: true } },
+    });
     const reaction = ctx.db._tables.chat_reactions.find(
       (r: any) => r.slack_user === "UCAROL",
     );

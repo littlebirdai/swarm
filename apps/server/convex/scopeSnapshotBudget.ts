@@ -1,4 +1,4 @@
-import { wireBytes } from "./lib/convex-wire";
+import { wireBytes } from "./lib/convexWire";
 import type { QueryCtx } from "./_generated/server";
 
 export const SNAPSHOT_MAX_BYTES = 512 * 1024;

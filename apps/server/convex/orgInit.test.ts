@@ -1,3 +1,4 @@
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, test } from "bun:test";
 import { withUnplaced } from "./lib/orgCoverage";
 import { readUnplaced } from "./orgUnplaced";
@@ -40,7 +41,7 @@ const S1 = "conversations_s1";
 const STACK = "decision_stacks_1";
 
 function fixtures(extra: Record<string, any[]> = {}) {
-  return makeFakeDb({
+  const tables = {
     users: [
       { _id: ME, name: "Me", email: "me@x.ai" },
       { _id: MATE, name: "Mate", email: "mate@x.ai" },
@@ -302,6 +303,10 @@ function fixtures(extra: Record<string, any[]> = {}) {
     artifacts: [],
     conversation_images: [],
     ...extra,
+  };
+  return makeFakeDb({
+    ...tables,
+    chat_channels: tables.chat_channels.map(channelFixture),
   });
 }
 

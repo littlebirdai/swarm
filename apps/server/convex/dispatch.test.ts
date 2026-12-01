@@ -5,7 +5,7 @@ import { reconfigureSession } from "./sessionControl";
 import { getReceipt } from "./localFirstCommands";
 import { makeFakeDb } from "./testDb";
 import { makeChangeTrackedDb } from "./changeLog";
-import { makeSyncAckCollector } from "./sync-log-state";
+import { makeSyncAckCollector } from "./syncLogState";
 import { shouldShowInInbox } from "./inboxFilters";
 
 // The conversation hide-transition hook in applyPatches is the ONE place the

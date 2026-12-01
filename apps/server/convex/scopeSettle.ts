@@ -1,5 +1,5 @@
-import { wireBytes } from "./lib/convex-wire";
-import { headFor } from "./sync-head-state";
+import { wireBytes } from "./lib/convexWire";
+import { headFor } from "./syncHeadState";
 import type { QueryCtx } from "./_generated/server";
 import {
   authorizeScopeRead,
@@ -7,13 +7,13 @@ import {
   restartScopeRead,
   SNAPSHOT_PROTOCOL,
   type ScopeRequest,
-} from "./scope-protocol";
-import { isLifecycleEntity, type LifecycleEntity } from "./sync-log-state";
+} from "./scopeProtocol";
+import { isLifecycleEntity, type LifecycleEntity } from "./syncLogState";
 import {
   projectAction,
   readRangePage,
   RANGE_PAGE_MAX_BYTES,
-} from "./sync-range";
+} from "./syncRange";
 
 type Slot = { entity_type: string; entity_id: string };
 type PendingSlot = Slot & { op: "upsert" | "delete"; parent_id?: string };

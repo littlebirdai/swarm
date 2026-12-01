@@ -1,3 +1,4 @@
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, test } from "bun:test";
 import { makeFakeDb } from "./testDb";
 import {
@@ -55,22 +56,22 @@ function ctxFor(user: string | null) {
       { _id: "m-b-off", user_id: BOB, team_id: OFF, role: "admin" },
     ],
     chat_channels: [
-      {
+      channelFixture({
         _id: CH_ON,
         team_id: ON,
         name: "general",
         created_by: ALICE,
         created_at: 1,
         updated_at: 1,
-      },
-      {
+      }),
+      channelFixture({
         _id: CH_OFF,
         team_id: OFF,
         name: "general",
         created_by: BOB,
         created_at: 1,
         updated_at: 1,
-      },
+      }),
     ],
     chat_messages: [],
     chat_reactions: [],

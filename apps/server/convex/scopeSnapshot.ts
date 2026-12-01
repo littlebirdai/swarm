@@ -1,24 +1,24 @@
-import { wireBytes } from "./lib/convex-wire";
-import { headFor } from "./sync-head-state";
+import { wireBytes } from "./lib/convexWire";
+import { headFor } from "./syncHeadState";
 import type { QueryCtx } from "./_generated/server";
 import { enrichScopeDocs } from "./docs";
 import { enrichScopeSessions } from "./inboxShelves";
-import { admitsChatMessage } from "./lib/channel-sync";
-import { chatExtraFor } from "./lib/chat-read-rows";
+import { admitsChatMessage } from "./lib/channelSync";
+import { chatExtraFor } from "./lib/chatReadRows";
 import { enrichTasks } from "./lib/taskEnrich";
-import { scopePlanEnricher } from "./lib/plan-liveness";
+import { scopePlanEnricher } from "./lib/planLiveness";
 import {
   authorizeScopeRead,
   restartScopeRead,
   SNAPSHOT_PROTOCOL,
   type ScopeRequest,
   isPosition,
-} from "./scope-protocol";
+} from "./scopeProtocol";
 import {
   SNAPSHOT_MAX_BYTES,
   snapshotScanBudget,
   SnapshotScanLimit,
-} from "./scope-snapshot-budget";
+} from "./scopeSnapshotBudget";
 import { scopeAllowsWorkRow } from "./data";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -207,13 +207,19 @@ export async function readScopeSnapshot(
           row: (
             await enrichTasks(measured, access.userId, [{ ...row }], {
               includeComments: false,
+              heldKeys: access.heldKeys,
             })
           )[0],
         };
       case "docs":
         return {
           row: (
-            await enrichScopeDocs(measured, access.userId, [{ ...row }])
+            await enrichScopeDocs(
+              measured,
+              access.userId,
+              [{ ...row }],
+              access.heldKeys,
+            )
           )[0],
         };
       case "plans":
@@ -287,6 +293,7 @@ export async function readScopeSnapshot(
         if (finalTimelineRow) return finish(null);
       }
       cursor = next;
+      if (budget.exhausted()) return finish(cursor);
     }
     if (page.rows.length) pages.push(page);
     cursor = { t: cursor.t + 1, c: null, s: [], n: 0, w: cursor.w };

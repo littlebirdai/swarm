@@ -1,10 +1,10 @@
-import { messagesByIdsRead, reactionsByIdsRead } from "./chat-by-ids";
+import { messagesByIdsRead, reactionsByIdsRead } from "./chatByIds";
 import {
   authorsFor,
   reactionsFor,
   threadSummariesFor,
   type ThreadSummary,
-} from "./lib/chat-read-rows";
+} from "./lib/chatReadRows";
 // Team chat: channels, flat threads, mentions, reactions, read state, and the
 // team's anchor answering a mention as a reply on that thread.
 //

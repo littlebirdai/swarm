@@ -1,4 +1,4 @@
-import { transitionSyncHead } from "./sync-head-state";
+import { transitionSyncHead } from "./syncHeadState";
 // Sync-log retention (design D10, docs/architecture/sync-log-migration.md).
 //
 // Per-scope PREFIX walk, never a global ts sweep: for each scope, read ascending by

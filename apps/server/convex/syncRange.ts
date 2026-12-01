@@ -1,13 +1,13 @@
 import { authorizedFor } from "./lib/accessKeys";
-import { CHANNEL_ENTITIES } from "./lib/channel-sync";
-import { wireBytes } from "./lib/convex-wire";
-import { stripRedundantHomeScope } from "./lib/home-scope-derivation";
-import { headFor } from "./sync-head-state";
+import { CHANNEL_ENTITIES } from "./lib/channelSync";
+import { wireBytes } from "./lib/convexWire";
+import { stripRedundantHomeScope } from "./lib/homeScopeDerivation";
+import { headFor } from "./syncHeadState";
 import {
   isLifecycleEntity,
   type SyncScopeKey,
   type SyncOp,
-} from "./sync-log-state";
+} from "./syncLogState";
 
 const DEFAULT_RANGE_LIMIT = 500;
 

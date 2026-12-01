@@ -1,3 +1,4 @@
+import { heldKeysFor } from "./lib/accessKeys";
 import { scopedFetchByIds } from "./data";
 import {
   FOREIGN_TEXT_CAPS,
@@ -1283,10 +1284,17 @@ export const webGetByIds = query({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return { status: "unauthenticated" } as const;
-    const rows = await scopedFetchByIds(ctx, "docs", userId, args.ids);
+    const heldKeys = await heldKeysFor(ctx, userId);
+    const rows = await scopedFetchByIds(
+      ctx,
+      "docs",
+      userId,
+      args.ids,
+      heldKeys,
+    );
     return {
       status: "ok",
-      docs: await enrichScopeDocs(ctx, userId, rows),
+      docs: await enrichScopeDocs(ctx, userId, rows, heldKeys),
     } as const;
   },
 });
@@ -1295,6 +1303,7 @@ export async function enrichScopeDocs(
   ctx: { db: any },
   userId: Id<"users">,
   rows: any[],
+  heldKeys: ReadonlySet<string>,
 ) {
   // These rows merge into the same client cache as the list queries, which
   // ship the EFFECTIVE team as team_id — stamp here too so a doc doesn't
@@ -1318,7 +1327,7 @@ export async function enrichScopeDocs(
   for (const d of rows) {
     if (d.plan_id) {
       const p = await ctx.db.get(d.plan_id as Id<"plans">);
-      if (p && (await canAccessPlan(ctx, userId, p))) {
+      if (p && (await canAccessPlan(ctx, userId, p, heldKeys))) {
         planMap.set(String(d.plan_id), {
           short_id: (p as any).short_id,
           status: (p as any).status,
@@ -1329,7 +1338,7 @@ export async function enrichScopeDocs(
         .query("plans")
         .withIndex("by_doc_id", (q: any) => q.eq("doc_id", d._id as string))
         .first();
-      if (p && (await canAccessPlan(ctx, userId, p))) {
+      if (p && (await canAccessPlan(ctx, userId, p, heldKeys))) {
         docToPlan.set(d._id as string, {
           short_id: p.short_id,
           status: p.status as string,

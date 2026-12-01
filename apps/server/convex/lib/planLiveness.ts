@@ -1,5 +1,5 @@
 import type { Id } from "../_generated/dataModel";
-import { PAYLOAD_DENYLIST } from "../sync-log-state";
+import { PAYLOAD_DENYLIST } from "../syncLogState";
 import { listLiveManagedSessions } from "./liveSessions";
 
 export function scopePlanEnricher(ctx: { db: any }, userId: Id<"users">) {
