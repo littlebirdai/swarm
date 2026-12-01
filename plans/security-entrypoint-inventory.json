@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T09:45:30.137Z",
+    "generatedAt": "2026-12-01T09:54:34.361Z",
     "files": 1086,
     "functions": 3273,
     "public": 1900,
@@ -24125,6 +24125,7 @@
         "apps/server/convex/taskLinks.related.test.ts",
         "apps/server/convex/taskWaits.test.ts",
         "apps/server/convex/weeklyCards.test.ts",
+        "apps/server/convex/workflow-log-status-trace.test.ts",
         "apps/web/app/projects/[id]/ProjectHeader.mount.test.tsx",
         "apps/web/app/settings/sync/page.mount.test.tsx",
         "apps/web/components/__tests__/TeamFindableNudge.mount.test.tsx",
