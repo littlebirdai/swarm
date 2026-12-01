@@ -9,6 +9,7 @@ import {
   sessionOwnerOf,
 } from "./participant-access.rules";
 import { atLeast, rungRank, type GrantedRung } from "./participant-rungs.rules";
+import { subtreeConversations } from "./session-nesting.rules";
 
 type WriteCtx = { db: DatabaseWriter };
 
@@ -132,6 +133,10 @@ export async function writeParticipantRung(
     });
   }
   await endLeasesAboveRung(ctx, conversationId, userId, rung);
+  for (const descendant of await subtreeConversations(ctx.db, conversationId)) {
+    if (String(descendant._id) === String(conversationId)) continue;
+    await endLeasesAboveRung(ctx, descendant._id, userId, rung);
+  }
   return (await participantRow(ctx.db, conversationId, userId))!;
 }
 

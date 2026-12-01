@@ -4,6 +4,57 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { patchConversationLifecycle } from "./lib/sessionStatusWriter";
 import { isConversationOwner } from "./privacy";
 import { getAuthenticatedUserId } from "./lib/conversationHelpers";
+import {
+  assertCanLinkChild,
+  isNestingChild,
+} from "./lib/session-nesting.rules";
+import { findConversationByAnyRef } from "./conversationSessionLookup";
+import { enqueuePendingMessage, formatSessionMessage } from "./pendingMessages";
+
+export const reportNestingRefusal = mutation({
+  args: {
+    api_token: v.optional(v.string()),
+    child_session: v.string(),
+    reason: v.string(),
+    requested_prompt: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthenticatedUserId(ctx, args.api_token);
+    if (!userId) throw new Error("Not authenticated");
+    const child = await findConversationByAnyRef(
+      ctx,
+      args.child_session,
+      userId,
+    );
+    if (!child || !isNestingChild(child) || !child.parent_conversation_id)
+      return { reported: false };
+    const parentId = ctx.db.normalizeId(
+      "conversations",
+      String(child.parent_conversation_id),
+    );
+    const parent = parentId ? await ctx.db.get(parentId) : null;
+    if (
+      !parent ||
+      parent.user_id !== userId ||
+      parent.inbox_killed_at ||
+      parent.status === "completed"
+    ) {
+      return { reported: false };
+    }
+    const childRef = child.short_id ?? String(child._id).slice(0, 7);
+    const boundedReason = args.reason.trim().slice(0, 500);
+    const promptLine = args.requested_prompt?.trim()
+      ? `\nRequested child task: ${args.requested_prompt.trim().slice(0, 200)}`
+      : "";
+    const note = `Child session ${childRef} could not start a child session: ${boundedReason}${promptLine}`;
+    await enqueuePendingMessage(ctx, parent, parent.user_id, {
+      content: formatSessionMessage(childRef, note),
+      from_conversation_id: child._id,
+      client_id: `nesting-refusal:${child._id}:${Date.now()}`,
+    });
+    return { reported: true, parent_conversation_id: parent._id };
+  },
+});
 
 export const clearParentMessageUuid = mutation({
   args: {
@@ -21,6 +72,13 @@ export const clearParentMessageUuid = mutation({
     }
     if (conversation.user_id.toString() !== authUserId.toString()) {
       throw new Error("Can only modify your own conversations");
+    }
+    if (conversation.parent_conversation_id) {
+      const parent = await ctx.db.get(conversation.parent_conversation_id);
+      if (!parent || parent.user_id.toString() !== authUserId.toString()) {
+        throw new Error("Parent not found");
+      }
+      await assertCanLinkChild(ctx, parent, conversation);
     }
     await ctx.db.patch(args.conversation_id, {
       parent_message_uuid: undefined,
@@ -47,6 +105,7 @@ export const setParentConversation = mutation({
     if (!parent || !(await isConversationOwner(ctx, userId, parent)))
       throw new Error("Not found");
     const isSubagent = !conv.parent_message_uuid;
+    if (isSubagent) await assertCanLinkChild(ctx, parent, conv);
     await ctx.db.patch(args.conversation_id, {
       parent_conversation_id: args.parent_conversation_id,
       is_subagent: isSubagent || undefined,
@@ -106,6 +165,7 @@ export const linkSessions = mutation({
     if (!child || child.user_id !== userId) throw new Error("Child not found");
 
     if (child.parent_conversation_id) return;
+    await assertCanLinkChild(ctx, parent, child);
 
     await patchConversationLifecycle(ctx, args.child_conversation_id, {
       parent_conversation_id: args.parent_conversation_id,
@@ -304,6 +364,7 @@ export const adminLinkChildrenBySessionId = mutation({
         });
         continue;
       }
+      await assertCanLinkChild(ctx, parent, child);
       await patchConversationLifecycle(ctx, child._id, {
         parent_conversation_id: parent._id,
         is_subagent: true,

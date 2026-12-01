@@ -1,19 +1,19 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T05:12:54.133Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T06:21:18.839Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T05:12:54.133Z |
-| files | 1059 |
-| functions | 3261 |
-| public | 1893 |
+| generatedAt | 2026-12-01T06:21:18.839Z |
+| files | 1060 |
+| functions | 3262 |
+| public | 1894 |
 | internal | 1368 |
-| byKind | {"query":756,"mutation":943,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1281,"token":40,"mixed":234,"anonymous":338} |
+| byKind | {"query":756,"mutation":944,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1282,"token":40,"mixed":234,"anonymous":338} |
 | unresolved | 738 |
 | unresolvedByRisk | {"high":481,"medium":257,"low":0} |
-| publicWithoutTests | 1096 |
+| publicWithoutTests | 1095 |
 | httpRoutes | 99 |
 | openCells | 3329 |
 
@@ -126,7 +126,7 @@ Generated 2026-12-01T05:12:54.133Z by apps/server/scripts/security-inventory.ts.
 | high | conversationMetadata.setConversationIcon | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | conversationMetadata.updateSessionId | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | conversationMetadata.updateSlug | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
-| high | conversationPrivacy.setPrivacy | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
+| high | conversationPrivacy.setPrivacy | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 4 |
 | high | conversationPrivacy.setTeamVisibility | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | conversationSharing.generateShareLink | mutation | mixed | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | conversationSharing.pinToProfile | mutation | mixed | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
@@ -246,7 +246,7 @@ Generated 2026-12-01T05:12:54.133Z by apps/server/scripts/security-inventory.ts.
 | high | liveFlows.setOn | mutation | authenticated | live_flows | authenticated caller, takes ids for live_flows with no visible resource judge | 0 |
 | high | livePresence.leave | mutation | authenticated | docs | authenticated caller, takes ids for docs with no visible resource judge | 0 |
 | high | livePresence.setPresence | mutation | authenticated | docs | authenticated caller, takes ids for docs with no visible resource judge | 1 |
-| high | managedSessions.registerManagedSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
+| high | managedSessions.registerManagedSession | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 3 |
 | high | managedSessions.updateAgentStatus | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 7 |
 | high | mcpHttp.authorizationServerMetadata | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | mcpHttp.protectedResourceMetadata | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
@@ -332,7 +332,7 @@ Generated 2026-12-01T05:12:54.133Z by apps/server/scripts/security-inventory.ts.
 | high | projectUpdates.webComment | mutation | authenticated | project_updates | authenticated caller, takes ids for project_updates with no visible resource judge | 0 |
 | high | projectUpdates.webDelete | mutation | authenticated | project_updates | authenticated caller, takes ids for project_updates with no visible resource judge | 0 |
 | high | projectUpdates.webEdit | mutation | authenticated | project_updates | authenticated caller, takes ids for project_updates with no visible resource judge | 0 |
-| high | pushRouter.reportPresence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 1 |
+| high | pushRouter.reportPresence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | quoteDrafts.save | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | regulatedDeletion.deleteCall | mutation | authenticated | transcripts | authenticated caller, takes ids for transcripts with no visible resource judge | 1 |
 | high | regulatedDeletion.destroyTeam | mutation | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 3 |

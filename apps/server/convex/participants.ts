@@ -7,7 +7,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internalMutation, mutation, query } from "./functions";
 import { checkConversationAccess } from "./privacy";
-import { sessionRunnerOf } from "./lib/sessionStarts";
+import { sessionRunnerOf, sessionStartOf } from "./lib/sessionStarts";
 import { isSessionOwner } from "./sessionOwners";
 import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import {
@@ -29,7 +29,9 @@ import {
   participantRungValidator,
   rungRank,
   type GrantedRung,
+  type Rung,
 } from "./lib/participant-rungs.rules";
+import { isNestingChild } from "./lib/session-nesting.rules";
 
 const PARTICIPANT_LIST_LIMIT = 100;
 const forbidden = { status: "forbidden" } as const;
@@ -70,6 +72,22 @@ function rungCanBeGranted(
       !!conversation.team_id &&
       conversation.team_visibility !== "private")
   );
+}
+
+async function parentRungCap(
+  ctx: Pick<QueryCtx, "db">,
+  userId: Id<"users">,
+  conversation: Doc<"conversations">,
+): Promise<Rung | null> {
+  if (!isNestingChild(conversation) || !conversation.parent_conversation_id)
+    return null;
+  const parent = await ctx.db.get(conversation.parent_conversation_id);
+  if (!parent) return null;
+  return (await participantStanding(ctx, userId, parent))?.rung ?? null;
+}
+
+function withinParentCap(rung: GrantedRung, cap: Rung | null): boolean {
+  return cap === null || rungRank(rung) <= rungRank(cap);
 }
 
 function mayGrantRung(
@@ -128,7 +146,7 @@ export const mine = query({
       user && conversation
         ? await participantStanding(ctx, user, conversation)
         : null;
-    if (!standing)
+    if (!user || !conversation || !standing)
       return {
         rung: null,
         requested_rung: null,
@@ -136,6 +154,7 @@ export const mine = query({
         set_by_owner: false,
         can_request_drive: false,
       };
+    const parentCap = await parentRungCap(ctx, user, conversation);
     return {
       rung: standing.rung,
       requested_rung: standing.row?.requested_rung ?? null,
@@ -143,7 +162,8 @@ export const mine = query({
       set_by_owner: standing.row?.rung !== undefined,
       can_request_drive:
         atLeast(standing.rung, "drive") ||
-        rungCanBeGranted(conversation!, standing, "drive"),
+        (rungCanBeGranted(conversation, standing, "drive") &&
+          withinParentCap("drive", parentCap)),
     };
   },
 });
@@ -160,6 +180,9 @@ export const requests = query({
     const runner = await sessionRunnerOf(ctx.db, conversationId);
     if (runner !== user && !(await isSessionOwner(ctx, conversationId, user)))
       return [];
+    const start = await sessionStartOf(ctx.db, conversationId);
+    const conversation =
+      start && !start.subagent ? null : await ctx.db.get(conversationId);
     const rows = await ctx.db
       .query("session_participants")
       .withIndex("by_conversation_user", (q) =>
@@ -170,12 +193,19 @@ export const requests = query({
       rows.map(async (row) => {
         if (!row.user_id) return null;
         const person = await ctx.db.get(row.user_id);
+        const cap = conversation
+          ? await parentRungCap(ctx, row.user_id, conversation)
+          : null;
+        const cappedRung =
+          row.rung && cap && rungRank(row.rung) > rungRank(cap)
+            ? cap
+            : (row.rung ?? null);
         return {
           participant_id: row._id,
           user_id: row.user_id,
           name: person?.name?.trim() || person?.github_username || "A teammate",
           image: person?.image || person?.github_avatar_url,
-          rung: row.rung ?? null,
+          rung: cappedRung,
           requested_rung: row.requested_rung ?? null,
           requested_at: row.requested_at ?? null,
           updated_at: row.updated_at,
@@ -204,7 +234,8 @@ export const request = mutation({
       !conversation ||
       !standing ||
       standing.access === "owner" ||
-      !rungCanBeGranted(conversation, standing, args.rung)
+      !rungCanBeGranted(conversation, standing, args.rung) ||
+      !withinParentCap(args.rung, await parentRungCap(ctx, user, conversation))
     )
       return forbidden;
     if (rungRank(standing.rung) >= rungRank(args.rung))
@@ -250,7 +281,16 @@ export const grant = mutation({
     const owner = await ownerContext(ctx, args.conversation_id, args.user_id);
     if (
       !owner ||
-      !mayGrantRung(owner.conversation, owner.caller, owner.theirs, args.rung)
+      !mayGrantRung(
+        owner.conversation,
+        owner.caller,
+        owner.theirs,
+        args.rung,
+      ) ||
+      !withinParentCap(
+        args.rung,
+        await parentRungCap(ctx, args.user_id, owner.conversation),
+      )
     )
       return forbidden;
     if (rungRank(args.rung) < rungRank(owner.theirs.rung)) return forbidden;
@@ -311,7 +351,8 @@ export const lower = mutation({
   handler: async (ctx, args) => {
     const owner = await ownerContext(ctx, args.conversation_id, args.user_id);
     if (!owner) return forbidden;
-    if (rungRank(args.rung) >= rungRank(owner.theirs.rung)) return forbidden;
+    const currentRung = owner.theirs.row?.rung ?? owner.theirs.rung;
+    if (rungRank(args.rung) >= rungRank(currentRung)) return forbidden;
     await writeParticipantRung(
       ctx,
       args.conversation_id,

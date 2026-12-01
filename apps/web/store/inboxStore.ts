@@ -254,6 +254,7 @@ export {
   type InboxOverlayDeps,
 } from "./inboxOverlays";
 export { monotonicNow } from "./syncActivity";
+import { rootRollupParentId, type ChildPromptInfo } from "../lib/child-prompt";
 import {
   pendingDecisionConvIds,
   sessionHasOpenQuestion,
@@ -818,6 +819,7 @@ export type InboxSession = {
   // into QUESTIONS when the asking child is not held here.
   child_asking?: boolean | null;
   child_asking_until?: number | null;
+  child_prompt?: ChildPromptInfo | null;
   tmux_session?: string | null;
   /** "sdk" while the live session runs in an Agent SDK host (overlay fact); null on tmux. */
   claude_backend?: "sdk" | null;
@@ -3394,7 +3396,7 @@ function deriveInboxAsking(
     if (s.inbox_killed_at) continue;
     // The shared rollup rule (rollupParentIdOf): the same grouping the server
     // pool applies, so a parent is lifted on both sides or neither.
-    const parent = rollupParentIdOf(s);
+    const parent = rootRollupParentId(s, mineAll);
     if (!parent || !asks(s)) continue;
     if (!liftable(mineAll[parent])) continue;
     askingChildParents.add(parent);
@@ -8845,9 +8847,24 @@ function hideSessionInDraft(
   // behind as loose top-level needs-input cards — a teammate with an absent
   // lead deliberately floats first-class, so the categorizer can't hide it;
   // the cascade is the only place the group can be taken down together.
-  const groupIds = sessionValues
+  const directIds = sessionValues
     .filter((s) => s._id !== id && nestParentIdOf(s) === id)
     .map((s) => s._id);
+  const directSet = new Set(directIds);
+  const groupIds =
+    mode === "kill"
+      ? [
+          ...directIds,
+          ...sessionValues
+            .filter(
+              (s) =>
+                s._id !== id &&
+                !directSet.has(s._id) &&
+                directSet.has(nestParentIdOf(s) ?? ""),
+            )
+            .map((s) => s._id),
+        ]
+      : directIds;
   // A stash leaves nested children (isOrphanOrSubagent) unstamped: they file
   // with their parent at read time (placeInboxRows), so restoring the parent
   // brings them back with it. A kill still takes every child down.

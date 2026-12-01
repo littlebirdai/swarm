@@ -16,7 +16,7 @@ import {
 import type { PurgeCounts } from "./lib/purgeTree";
 import { mayDeleteRegulated, startDeletion } from "./regulatedDeletion";
 import { releaseSessionTaskClaim } from "./lib/taskClaims";
-import { nestedGroupOf } from "./lib/closeAside";
+import { nestedSubtreeOf } from "./lib/closeAside";
 
 // Deleting a session removes it for everyone: the agent is torn down like a
 // kill, the conversation row goes at once (the change-tracked db emits the
@@ -92,7 +92,7 @@ async function conversationsTheDeleteEnds(
   for (let i = 0; i < found.length; i++)
     found.push(...(await removedChildren(ctx, found[i], ownerId)));
   const ids = new Set(found.map((row) => String(row._id)));
-  for (const child of await nestedGroupOf(ctx, conv))
+  for (const child of await nestedSubtreeOf(ctx, conv))
     ids.add(String(child._id));
   return [...ids] as Id<"conversations">[];
 }
