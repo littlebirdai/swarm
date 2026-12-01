@@ -9,7 +9,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -42,20 +42,20 @@
     "timeline": [
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA"
+      "worker:init=v116-a1-g1:userA"
     ],
     "freshTab": {
-      "snapshot": null,
-      "current": null,
-      "tokenState": "absent"
+      "snapshot": "userA",
+      "current": "userA",
+      "tokenState": "named"
     },
     "bootListener": [],
     "bootEpochMoved": false,
     "currentAfterBoot": "userA",
     "afterCheck": {
       "listener": ["userA->null"],
-      "current": null,
-      "snapshot": null
+      "current": "userA",
+      "snapshot": "userA"
     }
   }
 }

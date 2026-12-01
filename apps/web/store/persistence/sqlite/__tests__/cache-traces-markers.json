@@ -9,7 +9,7 @@
         "writes": [
           "idbOwner=userA",
           "epoch=v116-a1-g1:userA",
-          "sqliteOwner=userA",
+          "sqliteOwner=-",
           "sqliteCurrentUser=-",
           "sqliteThreadUnread=-"
         ]
@@ -25,11 +25,7 @@
         ]
       }
     ],
-    "timeline": [
-      "ls:epoch=v116-a1-g1:userA",
-      "worker:init=v116-a1-g1:userA",
-      "idb:cacheOwner=userA"
-    ],
+    "timeline": ["ls:epoch=v116-a1-g1:userA", "worker:init=v116-a1-g1:userA"],
     "markers": {
       "failedStubs": ["chatmsgstub-f1"],
       "uploadingStubs": ["chatmsgstub-u1"],

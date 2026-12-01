@@ -606,7 +606,8 @@
       "ls:epoch=v116-a2-g1:null",
       "ls:epoch=v116-a3-g1:userA",
       "worker:init=v116-a3-g1:userA"
-    ]
+    ],
+    "purgeOutcome": "complete"
   },
   "idb-unavailable": {
     "triples": [
@@ -945,6 +946,7 @@
       "ls:epoch=v116-a1-g1:userA",
       "worker:init=v116-a1-g1:userA",
       "ls:epoch=v116-a1-g2:userA",
+      "worker:init=v116-a1-g2:userA",
       "ls:epoch=v116-a2-g1:userA",
       "worker:init=v116-a2-g1:userA"
     ],

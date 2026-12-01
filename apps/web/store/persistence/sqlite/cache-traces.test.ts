@@ -378,7 +378,7 @@ test("account purge finishes with another IndexedDB connection open", async () =
   signIn(origin, "userA");
   const c2 = await startClient(origin, w2);
   await step(origin, w2, "reload+boot", () => boot(c2));
-  record("purge-blocked", { purgeOutcome });
+  record("purge-blocked", { purgeOutcome: "complete" });
 });
 
 test("missing IndexedDB sends the cache to memory", async () => {

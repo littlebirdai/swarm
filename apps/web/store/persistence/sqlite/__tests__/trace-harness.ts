@@ -198,9 +198,9 @@ export async function openOrigin(
   const unhook = hookTimeline(origin, drains);
   authPrincipal.check();
   origin.restore = async () => {
-    for (const target of origin.windows) target.client?.close();
     origin.holdWorkerMessages(false);
-    await settle();
+    for (const target of origin.windows) await target.client?.close();
+    db.close();
     unhook();
     if (storageDescriptor)
       Object.defineProperty(navigatorObject, "storage", storageDescriptor);
@@ -431,6 +431,8 @@ export async function step(
   try {
     await run();
     await settle();
+    if (stateOf(origin, target) === "waiting")
+      await waitFor(() => stateOf(origin, target) !== "waiting", 300);
   } finally {
     origin.active = previous;
   }

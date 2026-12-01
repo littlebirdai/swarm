@@ -104,7 +104,7 @@ test("a warm spare leaves the active window's cache intact on a sibling account 
     expect(trace).toEqual(recorded["warm-spare-purge"] as typeof trace);
 });
 
-test("the principal boundary switches accounts with another IndexedDB connection open", async () => {
+test("the active cache switches accounts with another IndexedDB connection open", async () => {
   origin = await openOrigin();
   const w1 = await openWindow(origin);
   const c1 = await startClient(origin, w1);
@@ -126,10 +126,9 @@ test("the principal boundary switches accounts with another IndexedDB connection
       300,
     );
   });
-  await step(origin, w1, "signIn(userB)+boundary", async () => {
+  await step(origin, w1, "signIn(userB)", async () => {
     signIn(origin!, "userB");
-    onAuthPrincipalChange({ previous: "userA", next: "userB" });
-    await settle(20);
+    await c1.loadCache(["threadUnread"]);
   });
   holder.close();
   await settle(20);

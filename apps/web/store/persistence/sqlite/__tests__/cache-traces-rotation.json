@@ -5,14 +5,20 @@
         "window": "w1",
         "from": "cold",
         "event": "boot",
-        "to": "waiting",
-        "writes": []
+        "to": "ready(owner)",
+        "writes": [
+          "idbOwner=userA",
+          "epoch=v116-a1-g1:userA",
+          "sqliteOwner=-",
+          "sqliteCurrentUser=-",
+          "sqliteThreadUnread=-"
+        ]
       },
       {
         "window": "w1",
-        "from": "waiting",
+        "from": "ready(owner)",
         "event": "flush",
-        "to": "waiting",
+        "to": "ready(owner)",
         "writes": [
           "sqliteCurrentUser=userA",
           "sqliteThreadUnread={\"count\":1}"
@@ -20,16 +26,16 @@
       },
       {
         "window": "w1",
-        "from": "waiting",
+        "from": "ready(owner)",
         "event": "flush(fails)+rotate",
-        "to": "waiting",
+        "to": "ready(owner)",
         "writes": ["epoch=v116-a1-g2:userA"]
       },
       {
         "window": "w1",
-        "from": "waiting",
+        "from": "ready(owner)",
         "event": "flush(requeued)",
-        "to": "waiting",
+        "to": "ready(owner)",
         "writes": ["sqliteThreadUnread={\"count\":2}"]
       }
     ],
