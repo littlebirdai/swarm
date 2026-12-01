@@ -103,6 +103,7 @@ test("account switch reconciles before runAll, scopeInputsSig stays compact, and
         syncRole: "host",
         clientStateInitialized: true,
         scopeSubscriptions: initialScopeSubscriptionState(),
+        teams: [{ _id: "team1" }] as any,
         projects: projMap,
         syncMeta: syncMeta as any,
         clientState: { ui: { sidebar_pins: pins } } as any,
@@ -191,6 +192,7 @@ test("whileWindowVisible pauses grace timer while hidden", async () => {
         syncRole: "host",
         clientStateInitialized: true,
         scopeSubscriptions: initialScopeSubscriptionState(),
+        teams: [{ _id: "team1" }] as any,
         projects: {
           "p-hid": { _id: "p-hid", workspace: "team:team1" },
           "p-auth": { _id: "p-auth", workspace: "team:team1" },

@@ -1,3 +1,5 @@
+import { isConvexId } from "../lib/entityLinks";
+import { teamHasFeature } from "../lib/teamFeatureRule";
 import { leavesOf } from "./stageSplit";
 import {
   isKnownHomeScope,
@@ -208,7 +210,10 @@ export function viewTargetPaths(state: ScopeStoreInput): string[] {
 }
 
 export function activeViewPaths(state: ScopeStoreInput): string[] {
-  return [...activeTabPaths(state), ...viewTargetPaths(state)];
+  return [
+    ...activeTabPaths(state).filter((path) => !matchRouteParam(path, "chat")),
+    ...viewTargetPaths(state),
+  ];
 }
 
 export function findEntityRow(
@@ -218,6 +223,43 @@ export function findEntityRow(
 ): any | null {
   return (
     lookupEntityInMap(secondary, ref) ?? lookupEntityInMap(primary, ref) ?? null
+  );
+}
+
+function hasViewTeam(state: ScopeStoreInput, teamId: string): boolean {
+  return !!teamId && !!state.teams?.some((team) => String(team._id) === teamId);
+}
+
+export function isReadableViewChannel(
+  state: ScopeStoreInput,
+  id: string,
+): boolean {
+  if (!state.currentUser?._id || !isConvexId(id)) return false;
+  const channel = state.chatChannels?.[id];
+  const workspace: unknown = channel?.workspace;
+  if (!channel || channel.archived_at || typeof workspace !== "string")
+    return false;
+  if (workspace === "public") return channel.kind === "community";
+  const [kind, team, channelId] = workspace.split(":");
+  return (
+    (kind === "team" || (kind === "restricted" && channelId === id)) &&
+    teamHasFeature(state.teams ?? [], team, "chat")
+  );
+}
+
+function isReadableViewScope(state: ScopeStoreInput, scope: string): boolean {
+  if (!state.currentUser?._id) return false;
+  const [kind, id] = scope.split(":");
+  if (!id) return false;
+  if (kind === "user") return scope === `user:${state.currentUser._id}`;
+  if (kind === "channel") return isReadableViewChannel(state, id);
+  if (kind === "dir") return hasViewTeam(state, id);
+  if (kind !== "project") return false;
+  const workspace: unknown = state.projects?.[id]?.workspace;
+  return (
+    typeof workspace === "string" &&
+    workspace.startsWith("team:") &&
+    hasViewTeam(state, workspace.slice(5))
   );
 }
 
@@ -235,7 +277,7 @@ export function extractViewScopes(
       continue;
     }
     const chanId = matchRouteParam(path, "chat");
-    if (chanId && !isStubId(chanId)) {
+    if (chanId) {
       viewSet.add(`channel:${chanId}`);
       continue;
     }
@@ -260,7 +302,7 @@ export function extractViewScopes(
       if (scope) viewSet.add(scope);
     }
   }
-  return [...viewSet];
+  return [...viewSet].filter((scope) => isReadableViewScope(state, scope));
 }
 
 export function extractScopeCandidates(
@@ -408,7 +450,7 @@ export function extractScopeCandidates(
       const scopes = peerViews[peerId];
       if (!Array.isArray(scopes)) continue;
       for (const scope of scopes) {
-        if (typeof scope === "string" && isKnownHomeScope(scope)) {
+        if (typeof scope === "string" && isReadableViewScope(state, scope)) {
           viewSet.add(scope);
         }
       }

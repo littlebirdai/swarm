@@ -1,6 +1,6 @@
 {
   "summary": {
-    "generatedAt": "2026-12-01T14:55:22.479Z",
+    "generatedAt": "2026-12-01T15:51:20.708Z",
     "files": 1086,
     "functions": 3273,
     "public": 1900,
@@ -23,9 +23,9 @@
       "medium": 257,
       "low": 0
     },
-    "publicWithoutTests": 1083,
+    "publicWithoutTests": 1082,
     "httpRoutes": 99,
-    "openCells": 3303
+    "openCells": 3297
   },
   "roles": [
     "anonymous",
@@ -5411,7 +5411,8 @@
       "testedBy": [
         "apps/server/convex/artifacts.listForWeb.test.ts",
         "apps/web/components/org/scope/ScopePage.mount.test.tsx",
-        "apps/web/components/org/scope/__tests__/ScopeLineTab.mount.test.tsx"
+        "apps/web/components/org/scope/__tests__/ScopeLineTab.mount.test.tsx",
+        "apps/web/store/__tests__/feeder-id-census.mount.test.tsx"
       ],
       "routes": [],
       "line": 2526
@@ -22344,7 +22345,8 @@
       "risk": "none",
       "reason": "judged by canAccessConversation, canAccessTask",
       "testedBy": [
-        "apps/server/convex/deploys.record.test.ts"
+        "apps/server/convex/deploys.record.test.ts",
+        "apps/web/store/__tests__/feeder-id-census.mount.test.tsx"
       ],
       "routes": [],
       "line": 43
@@ -23220,7 +23222,9 @@
       "status": "unresolved",
       "risk": "medium",
       "reason": "authenticated caller, takes ids for teams with no visible resource judge",
-      "testedBy": [],
+      "testedBy": [
+        "apps/web/store/__tests__/feeder-id-census.mount.test.tsx"
+      ],
       "routes": [],
       "line": 262
     },
@@ -55815,7 +55819,8 @@
       "risk": "medium",
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [
-        "apps/server/convex/projectOutputs.test.ts"
+        "apps/server/convex/projectOutputs.test.ts",
+        "apps/web/store/__tests__/feeder-id-census.mount.test.tsx"
       ],
       "routes": [],
       "line": 624
@@ -55839,7 +55844,8 @@
       "risk": "medium",
       "reason": "no authentication or token check visible in the handler",
       "testedBy": [
-        "apps/server/convex/projectOutputs.test.ts"
+        "apps/server/convex/projectOutputs.test.ts",
+        "apps/web/store/__tests__/feeder-id-census.mount.test.tsx"
       ],
       "routes": [],
       "line": 615
@@ -62500,7 +62506,8 @@
       "testedBy": [
         "apps/server/convex/passkeys.test.ts",
         "apps/server/convex/secrets.test.ts",
-        "apps/web/components/secrets/VaultSource.mount.test.tsx"
+        "apps/web/components/secrets/VaultSource.mount.test.tsx",
+        "apps/web/store/__tests__/feeder-id-census.mount.test.tsx"
       ],
       "routes": [],
       "line": 647
@@ -72777,6 +72784,7 @@
         "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
         "apps/web/hooks/__tests__/scope-subscriptions-lifecycle.mount.test.tsx",
         "apps/web/hooks/__tests__/scope-subscriptions.mount.test.tsx",
+        "apps/web/hooks/__tests__/scope-view-targets.mount.test.tsx",
         "apps/web/lib/__tests__/analytics-config.test.ts",
         "apps/web/store/__tests__/scope-floor-and-guards.test.ts"
       ],
@@ -72851,6 +72859,7 @@
         "apps/server/convex/interest-scope-server.test.ts",
         "apps/server/convex/interest-scope-sync.trace.test.ts",
         "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
+        "apps/web/hooks/__tests__/scope-view-targets.mount.test.tsx",
         "apps/web/hooks/scope-replay.test.ts",
         "apps/web/lib/__tests__/analytics-config.test.ts",
         "apps/web/store/__tests__/scope-floor-and-guards.test.ts",
@@ -72886,6 +72895,7 @@
         "apps/server/convex/interest-scope-server.test.ts",
         "apps/server/convex/interest-scope-sync.trace.test.ts",
         "apps/web/hooks/__tests__/inbox-log-snapshot.mount.test.tsx",
+        "apps/web/hooks/__tests__/scope-view-targets.mount.test.tsx",
         "apps/web/hooks/scope-replay.test.ts",
         "apps/web/lib/__tests__/analytics-config.test.ts",
         "apps/web/store/__tests__/scope-floor-and-guards.test.ts",
@@ -78097,7 +78107,8 @@
       "risk": "medium",
       "reason": "authenticated caller, takes ids for teams with no visible resource judge",
       "testedBy": [
-        "apps/server/convex/chat.test.ts"
+        "apps/server/convex/chat.test.ts",
+        "apps/web/store/__tests__/feeder-id-census.mount.test.tsx"
       ],
       "routes": [],
       "line": 516
@@ -82132,7 +82143,8 @@
       "reason": "authenticated caller; no ids taken, scoped by the caller's own identity or workspace",
       "testedBy": [
         "apps/server/convex/userSends.mine.test.ts",
-        "apps/web/hooks/__tests__/doc-detail-invalidation.mount.test.tsx"
+        "apps/web/hooks/__tests__/doc-detail-invalidation.mount.test.tsx",
+        "apps/web/store/__tests__/feeder-id-census.mount.test.tsx"
       ],
       "routes": [],
       "line": 200
@@ -92962,13 +92974,13 @@
       "id": "deployTargets.view",
       "cells": {
         "anonymous": "judged",
-        "owner": "unresolved",
-        "teammate": "unresolved",
-        "admin": "unresolved",
-        "other_team": "unresolved",
-        "revoked_member": "unresolved",
+        "owner": "tested",
+        "teammate": "tested",
+        "admin": "tested",
+        "other_team": "tested",
+        "revoked_member": "tested",
         "share_guest": "n/a",
-        "wrong_table_id": "unresolved",
+        "wrong_table_id": "tested",
         "expired_or_wrong_purpose_token": "n/a",
         "missing_device": "n/a",
         "stale_runner": "n/a"
@@ -115740,12 +115752,6 @@
     "deployTargets.shipPasses × other_team",
     "deployTargets.shipPasses × revoked_member",
     "deployTargets.shipPasses × wrong_table_id",
-    "deployTargets.view × owner",
-    "deployTargets.view × teammate",
-    "deployTargets.view × admin",
-    "deployTargets.view × other_team",
-    "deployTargets.view × revoked_member",
-    "deployTargets.view × wrong_table_id",
     "devices.enqueueAgentToolSetupCommand × missing_device",
     "devices.enqueueAgentToolSetupCommand × stale_runner",
     "devices.enqueueCloudAgentActionCommand × missing_device",

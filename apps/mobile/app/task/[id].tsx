@@ -29,7 +29,8 @@ import {
   useTaskComments,
 } from "@codecast/web/hooks/useSyncTasks";
 import { useCoarseNow } from "@codecast/web/hooks/useCoarseNow";
-import { useFocusedScopeViewTarget } from "@/hooks/use-focused-scope-view-target";
+import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
+import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import { useRepoObject } from "@codecast/web/hooks/useRepoObject";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
 import { MarkdownContent } from "@/components/MarkdownRenderer";
@@ -52,8 +53,8 @@ type TaskPriority = keyof typeof PRIORITY_CONFIG;
 
 export default function TaskDetailScreen() {
   const Theme = useTheme();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  useFocusedScopeViewTarget("task", id);
+  const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
+  const removed = useFocusedOpenScopeRow("task", id, share);
   const router = useRouter();
   const tasks = useInboxStore((s) => s.tasks);
   const updateTask = useInboxStore((s) => s.updateTask);
@@ -226,6 +227,7 @@ export default function TaskDetailScreen() {
   // then a row we have never cached is genuinely cold.
   const hasSynced = !listLoading && directData !== undefined;
 
+  if (removed) return <RemovedScopeRow entry={removed} kind="task" />;
   if (!task)
     return (
       <ObjectMissing what="Task" id={id ?? undefined} loading={!hasSynced} />

@@ -1,5 +1,8 @@
 import { useInboxStore } from "./inboxStore";
-import type { ScopeViewTargetKind } from "./scope-subscriptions";
+import type {
+  ScopeViewTarget,
+  ScopeViewTargetKind,
+} from "./scope-subscriptions";
 
 let nextOwner = 0;
 
@@ -13,7 +16,14 @@ export function holdScopeViewTarget(
   kind: ScopeViewTargetKind,
   id: string | null | undefined,
 ): () => void {
-  if (!id) return () => {};
-  useInboxStore.getState().setScopeViewTargets(owner, [{ kind, id }]);
+  return holdScopeViewTargets(owner, id ? [{ kind, id }] : []);
+}
+
+export function holdScopeViewTargets(
+  owner: string,
+  targets: readonly ScopeViewTarget[],
+): () => void {
+  if (!targets.length) return () => {};
+  useInboxStore.getState().setScopeViewTargets(owner, targets);
   return () => useInboxStore.getState().setScopeViewTargets(owner, []);
 }

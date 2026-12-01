@@ -4,6 +4,7 @@
 // one); what it serves and what feeds it; its projects, plans, open tasks and
 // sessions as rows that open their own screens. Reads the store; the goals
 // and their updates are fed here, the rest app-wide.
+import { useFocusedScopeViewTargets } from "@/hooks/use-focused-scope-view-target";
 import { useMemo, useState } from "react";
 import {
   ScrollView,
@@ -126,6 +127,11 @@ function GoalBody({
     () => goalScopeProjectIds(goal, goals),
     [goal, goals],
   );
+  const targets = useMemo(
+    () => scopeIds.map((id) => ({ kind: "project" as const, id })),
+    [scopeIds],
+  );
+  useFocusedScopeViewTargets(targets);
   const progress = useMemo(
     () =>
       initiativeProgress(

@@ -118,12 +118,16 @@ const rolesSig = makeCollectionSig<any>(
     `${r._id ?? ""}|${r.host_user_id ?? ""}|${r.status ?? ""}|${(r.scope?.project_ids ?? []).join(",")}`,
 );
 const channelsSig = makeCollectionSig<any>(
-  (c) => `${c._id ?? ""}|${c.archived_at ?? ""}`,
+  (c) =>
+    `${c._id ?? ""}|${c.archived_at ?? ""}|${c.workspace ?? ""}|${c.kind ?? ""}`,
 );
 const readsSig = makeCollectionSig<any>(
   (r) => `${r.channel_id ?? ""}|${r.notify_level ?? ""}|${r.updated_at ?? 0}`,
 );
-const teamsDigest = makeArrayDigest<any>((t) => String(t._id ?? ""));
+const teamsDigest = makeArrayDigest<any>(
+  (t) =>
+    `${t._id ?? ""}:${t.features?.chat ?? ""}:${t.policy?.regulated_data ?? ""}`,
+);
 const railDigest = makeArrayDigest<any>(
   (r) => `${r.channel_id ?? ""}:${r.joined ? 1 : 0}:${r.notify_level ?? ""}`,
 );

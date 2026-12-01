@@ -1,3 +1,4 @@
+import { useChatScopeViewTarget } from "../../hooks/use-scope-view-target";
 import { memo, useCallback, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, MessageSquare } from "lucide-react";
 import { dmKeyFor } from "@codecast/chat";
@@ -199,6 +200,7 @@ function Room({
   onCollapse: () => void;
 }) {
   const feed = useChannelMessagesSync(channelId);
+  useChatScopeViewTarget(channelId, !feed.unavailable);
   const messages = useChannelMessages(channelId, feed.floor);
   const { viewerId, handles } = useChatMembers();
   const now = useCoarseNow(CLOCK_MS);

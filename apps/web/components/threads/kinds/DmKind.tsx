@@ -1,3 +1,4 @@
+import { useChatScopeViewTarget } from "../../../hooks/use-scope-view-target";
 import { useCallback, useMemo } from "react";
 import { Users } from "lucide-react";
 import { useInboxStore } from "../../../store/inboxStore";
@@ -72,6 +73,7 @@ export function DmExpanded({
   const channelId = channel.id;
   const { members } = useThreadsPage();
   const feed = useChannelMessagesSync(channelId);
+  useChatScopeViewTarget(channelId, !feed.unavailable);
   const all = useChannelMessages(channelId);
   const messages = useMemo(
     () => (all.length > DM_WINDOW ? all.slice(-DM_WINDOW) : all),

@@ -1,10 +1,10 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T14:55:22.479Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T15:51:20.708Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T14:55:22.479Z |
+| generatedAt | 2026-12-01T15:51:20.708Z |
 | files | 1086 |
 | functions | 3273 |
 | public | 1900 |
@@ -13,9 +13,9 @@ Generated 2026-12-01T14:55:22.479Z by apps/server/scripts/security-inventory.ts.
 | byAuthClass | {"authenticated":1284,"token":40,"mixed":238,"anonymous":338} |
 | unresolved | 738 |
 | unresolvedByRisk | {"high":481,"medium":257,"low":0} |
-| publicWithoutTests | 1083 |
+| publicWithoutTests | 1082 |
 | httpRoutes | 99 |
-| openCells | 3303 |
+| openCells | 3297 |
 
 ## Unresolved public rows, highest risk first
 
@@ -575,7 +575,7 @@ Generated 2026-12-01T14:55:22.479Z by apps/server/scripts/security-inventory.ts.
 | medium | deploys.stage | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | deployTargets.ciForCommits | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | deployTargets.shipPasses | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
-| medium | deployTargets.view | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
+| medium | deployTargets.view | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
 | medium | devices.watchedCommandOutcome | query | authenticated | daemon_commands | authenticated caller, takes ids for daemon_commands with no visible resource judge | 0 |
 | medium | docs.webList | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
 | medium | edgeLink.canParkSession | query | token | conversations | token authenticated but takes ids without a visible resource judge | 2 |
@@ -681,8 +681,8 @@ Generated 2026-12-01T14:55:22.479Z by apps/server/scripts/security-inventory.ts.
 | medium | permissions.listOwnedPromptCards | query | anonymous | conversations | no authentication or token check visible in the handler | 1 |
 | medium | pipelines.forTeam | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | projectOutputs.get | query | anonymous |  | no authentication or token check visible in the handler | 1 |
-| medium | projectOutputs.items | query | anonymous |  | no authentication or token check visible in the handler | 1 |
-| medium | projectOutputs.members | query | anonymous |  | no authentication or token check visible in the handler | 1 |
+| medium | projectOutputs.items | query | anonymous |  | no authentication or token check visible in the handler | 2 |
+| medium | projectOutputs.members | query | anonymous |  | no authentication or token check visible in the handler | 2 |
 | medium | pull_requests.getPRById | query | authenticated | pull_requests | authenticated caller, takes ids for pull_requests with no visible resource judge | 0 |
 | medium | regulatedDeletion.destroyPreview | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
 | medium | replays.browse | query | anonymous |  | no authentication or token check visible in the handler | 1 |
@@ -735,7 +735,7 @@ Generated 2026-12-01T14:55:22.479Z by apps/server/scripts/security-inventory.ts.
 | medium | terminalWatch.screen | query | anonymous |  | no authentication or token check visible in the handler | 1 |
 | medium | terminalWatch.status | query | anonymous |  | no authentication or token check visible in the handler | 1 |
 | medium | terminalWatch.watchers | query | anonymous |  | no authentication or token check visible in the handler | 1 |
-| medium | threads.listMine | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
+| medium | threads.listMine | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 2 |
 | medium | threads.unreadByWorkspace | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 0 |
 | medium | threads.unreadCount | query | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 1 |
 | medium | transcripts.webCallPlaces | query | authenticated | transcripts | authenticated caller, takes ids for transcripts with no visible resource judge | 0 |

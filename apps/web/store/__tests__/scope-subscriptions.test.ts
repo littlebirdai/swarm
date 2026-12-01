@@ -5,6 +5,7 @@ import {
   SCOPE_SUBSCRIPTION_BUDGET,
   SCOPE_VIEW_GRACE_MS,
   extractScopeCandidates,
+  extractViewScopes,
   initialScopeSubscriptionState,
   reconcileScopeSubscriptions,
 } from "../scope-subscriptions";
@@ -21,7 +22,10 @@ describe("scope-subscriptions pure core", () => {
     const candidates = extractScopeCandidates(
       {
         currentUser: { _id: "u1" },
-        teams: [{ _id: "t1" }, { _id: "team-stub-1" }],
+        teams: [
+          { _id: "t1", features: { chat: true } },
+          { _id: "team-stub-1" },
+        ],
         viewerRoles: {
           r1: {
             _id: "r1",
@@ -43,6 +47,7 @@ describe("scope-subscriptions pure core", () => {
           },
         },
         projects: {
+          "p-task-view": { _id: "p-task-view", workspace: "team:t1" },
           "p-owned": { _id: "p-owned", user_id: "u1", workspace: "team:t1" },
           "p-personal": {
             _id: "p-personal",
@@ -180,7 +185,6 @@ describe("scope-subscriptions pure core", () => {
       { scope: "project:p-recent", at: now - SCOPE_FOLLOW_WINDOW_MS },
     ]);
     expect(candidates.view.sort()).toEqual([
-      "channel:ch-muted-open",
       "project:p-peer",
       "project:p-task-view",
       "project:p-view",
@@ -450,4 +454,51 @@ test("a routed project without a workspace grants no project subscription", () =
   );
   expect(candidates.pinned).not.toContain("project:routed");
   expect(candidates.view).not.toContain("project:routed");
+});
+
+test("views select only readable channels, project and directory teams, and the viewer's user scope", () => {
+  const room = cid("room");
+  const community = cid("community");
+  const other = cid("other");
+  const state = {
+    currentUser: { _id: "u1" },
+    teams: [{ _id: "team", features: { chat: true } }],
+    chatChannels: {
+      [room]: { workspace: `restricted:team:${room}` },
+      [community]: { kind: "community", workspace: "public" },
+      [other]: { workspace: "team:other" },
+      slug: { workspace: "team:team" },
+    },
+    projects: {
+      good: { _id: "good", workspace: "team:team" },
+      bad: { _id: "bad", workspace: "team:other" },
+    },
+    tasks: {
+      team: { _id: "team", home_scope: "dir:team" },
+      other: { _id: "other", home_scope: "dir:other" },
+      mine: { _id: "mine", home_scope: "user:u1" },
+      theirs: { _id: "theirs", home_scope: "user:u2" },
+    },
+  };
+  const paths = [
+    `/chat/${room}`,
+    `/chat/${community}`,
+    `/chat/${other}`,
+    "/chat/slug",
+    `/chat/${cid("missing")}`,
+    "/projects/good",
+    "/projects/bad",
+    "/tasks/team",
+    "/tasks/other",
+    "/tasks/mine",
+    "/tasks/theirs",
+  ];
+  expect(extractViewScopes(state, paths)).toEqual([
+    `channel:${room}`,
+    `channel:${community}`,
+    "project:good",
+    "dir:team",
+    "user:u1",
+  ]);
+  expect(extractViewScopes({ ...state, currentUser: null }, paths)).toEqual([]);
 });

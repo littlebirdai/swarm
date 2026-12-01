@@ -14,7 +14,8 @@ import { useInboxStore } from "@codecast/web/store/inboxStore";
 import { computePlanProgress } from "@codecast/web/lib/liveEntities";
 import { useQueryNoThrow } from "@codecast/web/hooks/useQueryNoThrow";
 import { useConvexSync } from "@codecast/web/hooks/useConvexSync";
-import { useFocusedScopeViewTarget } from "@/hooks/use-focused-scope-view-target";
+import { useFocusedOpenScopeRow } from "@/hooks/use-focused-open-scope-row";
+import { RemovedScopeRow } from "@/components/objects/removed-scope-row";
 import { ingestPlanDetail } from "@codecast/web/hooks/useSyncPlans";
 import { inActiveWorkspace } from "@codecast/web/lib/workspaceScope";
 import { useFeedLoading } from "@/hooks/useSyncWorkspaceData";
@@ -29,7 +30,7 @@ type PlanStatus = keyof typeof PLAN_STATUS_CONFIG;
 export default function PlanDetailScreen() {
   const Theme = useTheme();
   const { id, share } = useLocalSearchParams<{ id: string; share?: string }>();
-  useFocusedScopeViewTarget("plan", id);
+  const removed = useFocusedOpenScopeRow("plan", id, share);
   const router = useRouter();
   const plans = useInboxStore((s) => s.plans);
   const tasks = useInboxStore((s) => s.tasks);
@@ -110,6 +111,7 @@ export default function PlanDetailScreen() {
     planDetail !== undefined &&
     (!share || storePlan || sharedPlan !== undefined);
 
+  if (removed) return <RemovedScopeRow entry={removed} kind="plan" />;
   if (!plan)
     return (
       <ObjectMissing what="Plan" id={id ?? undefined} loading={!hasSynced} />

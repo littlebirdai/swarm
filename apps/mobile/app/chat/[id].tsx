@@ -61,7 +61,7 @@ import {
 } from "@/components/chat/MessageRow";
 import { threadRootOf } from "@codecast/web/components/chat/chatTypes";
 import { channelDisplayName } from "@codecast/web/lib/chatViews";
-import { useFocusedScopeViewTarget } from "@/hooks/use-focused-scope-view-target";
+import { useFocusedChatScopeViewTarget } from "@/hooks/use-focused-scope-view-target";
 import { type MentionCandidate } from "@/components/chat/MentionStrip";
 import { useSessionIdentityLookup } from "@/components/identity";
 import { ChatComposerBar } from "@/components/chat/ChatComposerBar";
@@ -96,7 +96,6 @@ export default function ChatChannelScreen() {
   // is gone and its forwarding address is the real room.
   const superseded = useSupersededChannelId(id);
   const channelId = (superseded ?? id) as string;
-  useFocusedScopeViewTarget("channel", channelId);
   const router = useRouter();
 
   // LOCAL FIRST. Everything this screen draws is read from the store, which
@@ -112,6 +111,7 @@ export default function ChatChannelScreen() {
   // feeder never throws, and the cached page is already on screen.
   const chatOn = useActiveTeamFeature("chat");
   const feed = useChannelMessagesSync(chatOn === false ? undefined : channelId);
+  useFocusedChatScopeViewTarget(channelId, chatOn, feed.unavailable);
   const views = useChannelMessages(channelId, feed.floor);
   const channel = useInboxStore((s) => s.chatChannels[channelId]) as any;
   const railRow = useChatRail().find((c) => c.id === channelId);

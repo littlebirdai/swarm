@@ -1,3 +1,4 @@
+import { useScopeViewTarget } from "../hooks/use-scope-view-target";
 import { RepositoryLinks } from "./repo/RepositoryLinks";
 import { Button } from "./ui/button";
 import { ShortId } from "./ShortId";
@@ -1364,6 +1365,7 @@ export function PlanDetailPanel({
     ? { short_id: planId }
     : { id: planId };
   const queryPlan = useQuery(api.plans.webGet, queryArgs);
+  useScopeViewTarget("plan", queryPlan === null ? undefined : planId);
   const teamMembers = useInboxStore(teamMembersOf);
   const currentUser = useInboxStore((s) => s.currentUser);
   const [activeTab, setActiveTab] = useState<PlanTab>("overview");

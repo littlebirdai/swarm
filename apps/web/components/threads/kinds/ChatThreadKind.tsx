@@ -1,3 +1,4 @@
+import { useChatScopeViewTarget } from "../../../hooks/use-scope-view-target";
 import { useCallback, useMemo } from "react";
 import { Hash, Lock, Users } from "lucide-react";
 import { authorGroupKey, buildChatTimeline } from "@codecast/chat";
@@ -183,6 +184,7 @@ export function ChatExpanded({
   const channel = chatCards.get(rootId)?.channel;
   const roomName = channel ? channelDisplayName(channel, members) : "channel";
   const sync = useThreadSync(rootId);
+  useChatScopeViewTarget(channelId, !sync.unavailable);
   const thread = useThreadMessages(rootId);
   const fold = useReaderFold(thread.replies, (m) => m.createdAt, frozenReadAt);
 

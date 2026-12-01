@@ -7,6 +7,7 @@
 // from the orgTree store singleton (the same feeder the org page mounts) plus
 // two per view queries: the board counts and the brief. Every edit is a store
 // action that moves the page in the same tick and rides dispatch to orgRoles.*.
+import { useScopeViewTargets } from "../../../hooks/use-scope-view-target";
 import { cleanChatOf } from "../../../lib/cleanThread";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { threadStateCardLine } from "@codecast/sessions/threadState";
@@ -148,6 +149,7 @@ export function ScopePageInner({
   const projects = useWorkspaceCollection<ProjectItem>("projects");
   const plans = useWorkspaceCollection<PlanItem>("plans");
   const scopeIds = useScopeIds(role ? role.scope : null, plans);
+
   // An empty scope is the whole workspace (F1), for the root and for a role
   // alike: the server resolves a role's empty scope to nothing, so the page
   // names every project for it.
@@ -159,6 +161,16 @@ export function ScopePageInner({
       tree.workspace.kind === "team" ? tree.workspace.id : undefined,
     );
   }, [role, tree, projects]);
+  const targets = useMemo(() => {
+    if (!scopeRef) return [];
+    const projectIds =
+      "scope" in scopeRef ? scopeRef.scope.project_ids : scopeIds.projectIds;
+    return [
+      ...projectIds.map((id) => ({ kind: "project" as const, id })),
+      ...scopeIds.planIds.map((id) => ({ kind: "plan" as const, id })),
+    ];
+  }, [scopeRef, scopeIds]);
+  useScopeViewTargets(targets);
   const {
     data: summary,
     error: summaryError,

@@ -229,6 +229,8 @@ describe("scope eviction and transport", () => {
         selfId: "f-crash",
         channel: rx,
         getState: () => ({
+          currentUser: { _id: "viewer" },
+          teams: [{ _id: "team1" }],
           activeTabId: "a",
           tabs: [
             { id: "a", path: "/projects/p-active" },
