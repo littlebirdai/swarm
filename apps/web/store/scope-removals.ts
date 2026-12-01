@@ -52,6 +52,15 @@ export function scopeRemovalRows(
         });
     }
   }
+  for (const [id, row] of Object.entries(state.docDetails ?? {})) {
+    if (state.docs?.[id]) continue;
+    const claims = rowScopes({ collection: "docs", id, row }, state, viewer);
+    if (
+      claims.includes(scope) &&
+      !claims.some((claim) => claim !== scope && subscribed.has(claim))
+    )
+      out.push({ collection: "docDetails", id, row: null });
+  }
   return out;
 }
 

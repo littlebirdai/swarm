@@ -135,6 +135,15 @@ export function createScopeReplay(
     active: AbortSignal,
   ) {
     const attempt = entry.attempt!;
+    const disowned = new Set(
+      result.lifecycle.flatMap(({ entity, id, event }) =>
+        entity === "session_owner" &&
+        event === "scope_removed" &&
+        id.startsWith("session-owner:")
+          ? [id.slice("session-owner:".length)]
+          : [],
+      ),
+    );
     const { rows, current: fresh } = await resolveScopeComposition(
       convex,
       {
@@ -145,7 +154,14 @@ export function createScopeReplay(
         held: ports.held(),
         seen: result.settle?.seen,
         windowFloor: entry.windowFloor,
-        actions: result.rows,
+        actions: result.rows.filter(
+          ({ action }) =>
+            action.entity_type !== "session_owner" &&
+            !(
+              action.entity_type === "conversations" &&
+              disowned.has(action.entity_id)
+            ),
+        ),
         freshness: ports.freshness,
       },
       active,

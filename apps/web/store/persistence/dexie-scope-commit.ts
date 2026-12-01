@@ -1,3 +1,4 @@
+import { scopeCollections, type HeldScopeRows } from "../scope-replay-rows";
 import { authPrincipal } from "../../lib/authPrincipal";
 import {
   decodeScopeRecords,
@@ -33,6 +34,28 @@ export async function loadScopeRecords(fence: () => boolean) {
   return decodeScopeRecords(rows);
 }
 
+export async function loadScopeReplica(fence: () => boolean) {
+  ensureScopeFence(fence);
+  return db.transaction(
+    "r",
+    [db.meta, ...scopeCollections.map((key) => COLLECTION_TABLES[key])],
+    async () => {
+      const records = await loadScopeRecords(fence);
+      const entries = await Promise.all(
+        scopeCollections.map(async (key) => {
+          const rows = await COLLECTION_TABLES[key].toArray();
+          ensureScopeFence(fence);
+          return [
+            key,
+            Object.fromEntries(rows.map((row) => [row._id, row])),
+          ] as const;
+        }),
+      );
+      return { records, rows: Object.fromEntries(entries) as HeldScopeRows };
+    },
+  );
+}
+
 export async function writeScopeCommit(
   commit: ScopeDiskCommit,
   fence: () => boolean,
@@ -45,12 +68,14 @@ export async function writeScopeCommit(
   ensureScopeFence(current);
   const outbox = await loadOutboxStrict();
   ensureScopeFence(current);
-  const tables = new Map(
+  const tables = new Map<string, (typeof COLLECTION_TABLES)[string]>(
     commit.rows.map(({ collection }) => [
       collection,
       COLLECTION_TABLES[collection],
     ]),
   );
+  if (commit.mode === "revoked")
+    tables.set("removedRows", COLLECTION_TABLES.removedRows);
   if ([...tables.values()].some((table) => !table))
     throw new ScopeCommitFailure("storage");
   const committed = await db.transaction(
@@ -80,6 +105,12 @@ export async function writeScopeCommit(
           await table.bulkDelete(deletes);
           ensureScopeFence(current);
         }
+      }
+      if (commit.mode === "revoked") {
+        await COLLECTION_TABLES.removedRows
+          .filter((row) => row.scope === commit.scope)
+          .delete();
+        ensureScopeFence(current);
       }
       if (Object.keys(result.deferrals).length) {
         const stored = await db.meta.get(scopeDeferralsKey);

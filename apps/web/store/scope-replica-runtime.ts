@@ -24,7 +24,7 @@ import {
 
 type ScopeReplicaState = {
   scopeMachine: Record<string, ScopeEntry>;
-  records: ScopeRecords;
+  records: Pick<ScopeRecords, "cursors" | "deferred">;
 };
 
 export type ScopeReplicaWrite = {

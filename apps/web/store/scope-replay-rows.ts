@@ -77,9 +77,10 @@ export type ScopeSeenAction = {
   action: ScopeLogAction;
   requestStartSeq: number;
 };
-export type HeldScopeRows = Partial<
-  Record<ScopeCollection, Record<string, ScopeRow>>
->;
+export type HeldScopeRows = {
+  conversations?: Record<string, ScopeRow>;
+  messages?: Record<string, unknown>;
+} & Partial<Record<ScopeCollection, Record<string, ScopeRow>>>;
 
 export function scopeRowKey(change: {
   collection: string;

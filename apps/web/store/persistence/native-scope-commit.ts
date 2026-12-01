@@ -12,16 +12,34 @@ import {
   type ScopeTombstone,
 } from "../scope-commit";
 import type { OutboxEntry } from "@platform/engine";
-import { META_PREFIX, collectionRowKey } from "../idbCacheKeys.native";
+import {
+  META_PREFIX,
+  COLLECTION_PREFIX,
+  collectionRowKey,
+} from "../idbCacheKeys.native";
 
 type NativeCommitStorage = {
   getItem(key: string): Promise<string | null>;
-  setItem(key: string, value: string): Promise<unknown>;
-  removeItem(key: string): Promise<unknown>;
 };
+type NativeSql = {
+  getFirstAsync(
+    sql: string,
+    ...params: string[]
+  ): Promise<{ value: string } | null>;
+  runAsync(sql: string, ...params: string[]): Promise<unknown>;
+};
+
+type NativeScopeDatabase = NativeSql & {
+  withExclusiveTransactionAsync(
+    run: (tx: NativeSql) => Promise<void>,
+  ): Promise<void>;
+};
+
 export function nativeScopeCommitStorage(
   Storage: NativeCommitStorage | null,
   storageKeys: () => Promise<string[]>,
+  openDatabase: () => Promise<NativeScopeDatabase | null> | null,
+  outboxKey: string,
   loadOutboxStrict: () => Promise<OutboxEntry[]>,
   flushNativePersistence: () => Promise<void>,
   readPrincipal: () => string | null,
@@ -61,51 +79,75 @@ export function nativeScopeCommitStorage(
     if (!Storage) throw new ScopeCommitFailure("storage");
     const stored = await loadOutboxStrict();
     ensureScopeFence(current);
-    const protectedRows = new Set(memoryProtected());
-    for (const entry of stored)
-      for (const key of rowKeys(entry)) protectedRows.add(key);
-    const result = splitProtectedRemovals(commit, protectedRows);
     await flushNativePersistence();
     ensureScopeFence(current);
-    const cursorKey = META_PREFIX + scopeCursorPrefix + commit.scope;
-    if (commit.cursor === null) {
-      await Storage.removeItem(cursorKey);
+    const database = await openDatabase();
+    ensureScopeFence(current);
+    if (!database) throw new ScopeCommitFailure("storage");
+    let committed: ReturnType<typeof splitProtectedRemovals> | undefined;
+    await database.withExclusiveTransactionAsync(async (tx) => {
       ensureScopeFence(current);
-    }
-    for (const { collection, id, row } of result.rows) {
-      const key = collectionRowKey(collection, id);
-      if (row) await Storage.setItem(key, JSON.stringify(row));
-      else await Storage.removeItem(key);
-      ensureScopeFence(current);
-    }
-    if (Object.keys(result.deferrals).length) {
-      const key = META_PREFIX + scopeDeferralsKey;
-      const raw = await Storage.getItem(key);
-      ensureScopeFence(current);
-      const prior: Record<string, ScopeDeferral> = raw ? JSON.parse(raw) : {};
-      await Storage.setItem(
-        key,
-        JSON.stringify(mergeScopeRecords(prior, result.deferrals)),
-      );
-      ensureScopeFence(current);
-    }
-    if (commit.tombstone !== undefined) {
-      const key = META_PREFIX + scopeTombstoneKey;
-      const raw = await Storage.getItem(key);
-      ensureScopeFence(current);
-      const prior: Record<string, ScopeTombstone> = raw ? JSON.parse(raw) : {};
-      await Storage.setItem(
-        key,
-        JSON.stringify(
+      const get = async (key: string) => {
+        const result = await tx.getFirstAsync(
+          "SELECT value FROM storage WHERE key = ?",
+          key,
+        );
+        ensureScopeFence(current);
+        return result ? JSON.parse(result.value) : undefined;
+      };
+      const write = async (key: string, value: unknown) => {
+        if (value === undefined)
+          await tx.runAsync("DELETE FROM storage WHERE key = ?", key);
+        else
+          await tx.runAsync(
+            "INSERT INTO storage (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = EXCLUDED.value",
+            key,
+            JSON.stringify(value),
+          );
+        ensureScopeFence(current);
+      };
+      const outbox = (await get(outboxKey)) as OutboxEntry[] | undefined;
+      const protectedRows = new Set(memoryProtected());
+      for (const entry of [...stored, ...(outbox ?? [])])
+        if (entry.accountId === owner || entry.accountId === undefined)
+          for (const key of rowKeys(entry)) protectedRows.add(key);
+      const result = splitProtectedRemovals(commit, protectedRows);
+      for (const { collection, id, row } of result.rows)
+        await write(collectionRowKey(collection, id), row ?? undefined);
+      if (commit.mode === "revoked") {
+        await tx.runAsync(
+          "DELETE FROM storage WHERE key LIKE ? AND json_extract(value, '$.scope') = ?",
+          COLLECTION_PREFIX + "removedRows:%",
+          commit.scope,
+        );
+        ensureScopeFence(current);
+      }
+      if (Object.keys(result.deferrals).length) {
+        const key = META_PREFIX + scopeDeferralsKey;
+        const prior = (await get(key)) as
+          | Record<string, ScopeDeferral>
+          | undefined;
+        await write(key, mergeScopeRecords(prior, result.deferrals));
+      }
+      if (commit.tombstone !== undefined) {
+        const key = META_PREFIX + scopeTombstoneKey;
+        const prior = (await get(key)) as
+          | Record<string, ScopeTombstone>
+          | undefined;
+        await write(
+          key,
           mergeScopeRecords(prior, { [commit.scope]: commit.tombstone }),
-        ),
-      );
-      ensureScopeFence(current);
-    }
-    if (commit.cursor) {
-      await Storage.setItem(cursorKey, JSON.stringify(commit.cursor));
-      ensureScopeFence(current);
-    }
+        );
+      }
+      if (commit.cursor !== undefined)
+        await write(
+          META_PREFIX + scopeCursorPrefix + commit.scope,
+          commit.cursor ?? undefined,
+        );
+      committed = result;
+    });
+    ensureScopeFence(current);
+    const result = committed!;
     for (const { collection, id, row } of result.rows) {
       let shadow = lastPersisted.get(collection);
       if (row) {

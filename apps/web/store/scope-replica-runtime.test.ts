@@ -82,6 +82,7 @@ test("team removal tombstones the directory and its children and clear denial wa
       "persist",
       "apply",
       "release",
+      "publish",
     ]).flat(),
   );
   runtime.addTeam("team");

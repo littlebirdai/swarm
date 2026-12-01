@@ -1,3 +1,4 @@
+import { useServerAuthenticated } from "./useServerAuthSettled";
 import { watchSharedOutbox } from "../store/persistence/shared-outbox";
 import type { PlatformStoreInternals } from "@platform/engine";
 import { loadOutboxStrict } from "../store/idb-cache";
@@ -317,8 +318,8 @@ export function useScopeSubscriptions(opts?: {
   const chunks = useInboxStore((s) => s.scopeSubscriptions.chunks);
 
   useWatchEffect(
-    () => (active ? startScopeProtection() : undefined),
-    [active, principal],
+    () => (hydrated && principal ? startScopeProtection() : undefined),
+    [hydrated, principal],
   );
   useWatchEffect(() => {
     if (!hydrated || !principal) return;
@@ -461,6 +462,7 @@ export function useScopedSyncChangeFeed<
   ticks: { debounceMs: number; tickMs: number },
 ): void {
   const convex = useConvex();
+  const authenticated = useServerAuthenticated();
   const hydrated = useInboxStore((s) => s.clientStateInitialized);
   const isSyncHost = useIsSyncHost();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -485,8 +487,8 @@ export function useScopedSyncChangeFeed<
   );
   const { activeScopes, active } = useScopeSubscriptions({ onChunkWake });
   useWatchEffect(() => {
-    if (active) scheduleRun();
-  }, [active, activeScopes, scheduleRun]);
+    if (active && authenticated) scheduleRun();
+  }, [active, activeScopes, authenticated, scheduleRun]);
 
   useWatchEffect(() => {
     if (!hydrated || !isSyncHost) return;

@@ -123,7 +123,17 @@ export function scopedHostChannel(
         if ("to" in message) {
           const peer = peers.get(message.to);
           if (peer) {
-            postScope(peer.channel, message);
+            postScope(
+              peer.channel,
+              message.type === "snapshotChunk"
+                ? {
+                    ...message,
+                    updates: message.updates.filter(({ key }) =>
+                      peer.keys.has(key),
+                    ),
+                  }
+                : message,
+            );
             return;
           }
         }

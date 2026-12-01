@@ -1,5 +1,6 @@
+import { scopeRecordFixture } from "../../test-helpers/scope-replay-fixtures";
 import { describe, expect, it } from "bun:test";
-import { syncLogScopeMetaKey, useInboxStore } from "../inboxStore";
+import { useInboxStore } from "../inboxStore";
 import {
   applyUpdatesToStore,
   followerActionTee,
@@ -451,7 +452,7 @@ describe("a lock retired by its acknowledgement lands the value it hid", () => {
         { isDelta: true },
       );
     useInboxStore.setState((s: any) => ({
-      syncMeta: { ...s.syncMeta, [syncLogScopeMetaKey(SCOPE)]: { cursor } },
+      scopeRecords: scopeRecordFixture({ [SCOPE]: { position: cursor, v: 1 } }),
       pending: {
         ...s.pending,
         [`sessions:${id}:${field}`]: {
@@ -479,9 +480,9 @@ describe("a lock retired by its acknowledgement lands the value it hid", () => {
     expect((useInboxStore.getState().sessions as any)[id][field]).toBeNull();
     applyUpdatesToStore([
       {
-        key: "syncMeta",
+        key: "scopeCursors",
         hasValue: true,
-        value: { [syncLogScopeMetaKey(SCOPE)]: { cursor: 10 } },
+        value: { [SCOPE]: { position: 10, v: 1 } },
       },
     ]);
     expect(
@@ -502,7 +503,7 @@ describe("a lock retired by its acknowledgement lands the value it hid", () => {
       );
     expect((useInboxStore.getState().sessions as any)[id][field]).toBeNull();
     useInboxStore.setState((s: any) => ({
-      syncMeta: { ...s.syncMeta, [syncLogScopeMetaKey(SCOPE)]: { cursor: 10 } },
+      scopeRecords: scopeRecordFixture({ [SCOPE]: { position: 10, v: 1 } }),
     }));
     useInboxStore
       .getState()
@@ -583,9 +584,9 @@ describe("a lock retired by its acknowledgement lands the value it hid", () => {
     ]);
     applyUpdatesToStore([
       {
-        key: "syncMeta",
+        key: "scopeCursors",
         hasValue: true,
-        value: { [syncLogScopeMetaKey(SCOPE)]: { cursor: 10 } },
+        value: { [SCOPE]: { position: 10, v: 1 } },
       },
     ]);
     expect(
@@ -610,9 +611,9 @@ describe("a lock retired by its acknowledgement lands the value it hid", () => {
     ]);
     applyUpdatesToStore([
       {
-        key: "syncMeta",
+        key: "scopeCursors",
         hasValue: true,
-        value: { [syncLogScopeMetaKey(SCOPE)]: { cursor: 10 } },
+        value: { [SCOPE]: { position: 10, v: 1 } },
       },
     ]);
     expect((useInboxStore.getState().sessions as any)[id][field]).toBe(777);
@@ -623,9 +624,9 @@ describe("a lock retired by its acknowledgement lands the value it hid", () => {
     seedLocked(id, 8, [{ s: SCOPE, p: 9 }]);
     applyUpdatesToStore([
       {
-        key: "syncMeta",
+        key: "scopeCursors",
         hasValue: true,
-        value: { [syncLogScopeMetaKey(SCOPE)]: { cursor: 10 } },
+        value: { [SCOPE]: { position: 10, v: 1 } },
       },
     ]);
     expect(

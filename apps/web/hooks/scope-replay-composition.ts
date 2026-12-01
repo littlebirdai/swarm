@@ -87,11 +87,18 @@ export function composeScopeRows(input: CompositionInput): Composition {
     if (!change) continue;
     const key = scopeRowKey(change);
     const base = direct.get(key)?.row ?? held[change.collection]?.[change.id];
+    const hasTwin =
+      change.collection === "sessions" &&
+      (held.conversations?.[change.id] || held.messages?.[change.id]);
+    if (action.op === "delete" && !base && !hasTwin) {
+      direct.set(key, change);
+      read.delete(key);
+      continue;
+    }
     direct.delete(key);
     if (
       action.op !== "upsert" ||
       !action.patch ||
-      !action.full ||
       action.partial ||
       freshness.newer(key, requestStartSeq, attempt) ||
       read.has(key)

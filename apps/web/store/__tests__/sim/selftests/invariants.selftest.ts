@@ -29,7 +29,7 @@ import {
   type SimBackend,
 } from "@codecast/convex/convex/simBackend.testing";
 import { snapshotEntries } from "@platform/engine";
-import { syncLogScopeMetaKey, useInboxStore } from "../../../inboxStore";
+import { useInboxStore } from "../../../inboxStore";
 import { HIDDEN_OVERRIDE_SETTLE_MS } from "../../../inboxOverlays";
 import {
   REGISTERED_FEEDS,
@@ -586,7 +586,13 @@ describe("invariants", () => {
     const ada = await world.host("ada", ADA);
     await clean(world, "INV-cursors");
     const meta = (key: string, cursor: number) => (s: any) => ({
-      syncMeta: { ...s.syncMeta, [syncLogScopeMetaKey(key)]: { cursor } },
+      scopeRecords: {
+        ...s.scopeRecords,
+        cursors: {
+          ...s.scopeRecords.cursors,
+          [key]: { position: cursor, v: 1 },
+        },
+      },
     });
     await plant(ada, meta(`dir:${ACME}`, 7));
     expect(

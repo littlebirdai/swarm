@@ -1,3 +1,4 @@
+import { scopeRecordFixture } from "../../test-helpers/scope-replay-fixtures";
 import { describe, expect, test, beforeEach } from "bun:test";
 import { useInboxStore } from "../inboxStore";
 import { initialScopeSubscriptionState } from "../scope-subscriptions";
@@ -11,10 +12,12 @@ const CID = "a".repeat(32); // convex-id shaped
 beforeEach(() => {
   useInboxStore.setState({
     pending: {},
+    currentUser: { _id: "u1" },
+    syncRole: "host",
+    scopeRecords: scopeRecordFixture({}),
     syncMeta: {},
     scopeMachine: {},
     scopeSubscriptions: initialScopeSubscriptionState(),
-    scopeRevocations: {},
     tasks: {},
     docs: {},
     plans: {},
@@ -82,7 +85,7 @@ describe("stampSyncAck", () => {
       pending: {
         [`conversations:${CID}:title`]: { type: "field", value: "x", ts: 100 },
       },
-      syncMeta: { "synclog:v1:user:u1": { cursor: 10 } },
+      scopeRecords: scopeRecordFixture({ "user:u1": { position: 10, v: 1 } }),
     } as any);
     useInboxStore
       .getState()
@@ -186,123 +189,80 @@ describe("retireAckedPending", () => {
   });
 });
 
-describe("clearSyncMeta", () => {
-  test("drops the key outright (recordSyncMeta only advances)", () => {
-    useInboxStore.setState({
-      syncMeta: { "synclog:v1:team:T": { cursor: 9 } },
-    } as any);
-    useInboxStore.getState().clearSyncMeta("synclog:v1:team:T");
-    expect(
-      useInboxStore.getState().syncMeta["synclog:v1:team:T"],
-    ).toBeUndefined();
+describe("standalone scope records", () => {
+  test("rejects writes through the incremental sync metadata actions", () => {
+    const s = useInboxStore.getState();
+    expect(() =>
+      s.recordSyncMeta("synclog:v1:user:u1", { cursor: 10 }),
+    ).toThrow("standalone records");
+    expect(() => s.clearSyncMeta("synclog:v1:user:u1")).toThrow(
+      "standalone records",
+    );
   });
-});
 
-describe("catchUpScope (review C19)", () => {
-  const {
-    catchUpScope,
-    scopeMetaKey,
-  } = require("../../hooks/use-sync-change-feed");
-
-  const scriptedConvex = (pages: any[]) => {
-    const calls: any[] = [];
-    return {
-      calls,
-      query: async (_fn: any, args: any) => {
-        calls.push(args);
-        return pages.shift();
+  test("cold head uses snapshot then settle before stamping the cursor", async () => {
+    const { catchUpScope } = require("../../hooks/use-sync-change-feed");
+    const { getFunctionName } = require("convex/server");
+    const scope = "user:u1";
+    const queries: string[] = [];
+    const convex = {
+      async query(fn: any, { attempt, v }: any) {
+        const name = getFunctionName(fn);
+        queries.push(name);
+        expect(
+          useInboxStore.getState().scopeRecords.cursors[scope],
+        ).toBeUndefined();
+        if (name === "syncLog:scopeSnapshot")
+          return {
+            status: "ok",
+            v,
+            attempt,
+            snapshotPosition: 41,
+            pages: [],
+            windowFloor: null,
+            next: null,
+            done: true,
+          };
+        if (name === "syncLog:scopeSettle")
+          return {
+            status: "ok",
+            v,
+            attempt,
+            head: 41,
+            last: true,
+            actions: [],
+            pending: [],
+            lifecycle: [],
+          };
+        throw new Error(name);
       },
     };
-  };
-  const cursorOf = (scope: string) =>
-    (useInboxStore.getState().syncMeta as any)[scopeMetaKey(scope)]?.cursor;
-
-  test("cold scope fetches from 0 before stamping at the handed head", async () => {
-    const convex = scriptedConvex([
-      { actions: [], nextFrom: 41, hasMore: false },
-    ]);
     await catchUpScope(
       convex,
-      { scope_key: "user:u1", position: 41, floor: 0 },
+      { scope_key: scope, position: 41, floor: 0 },
       new Set(),
     );
-    expect(cursorOf("user:u1")).toBe(41);
-    expect(convex.calls).toHaveLength(1);
-    expect(convex.calls[0]).toMatchObject({ scope_key: "user:u1", from: 0 });
+    expect(queries).toEqual(["syncLog:scopeSnapshot", "syncLog:scopeSettle"]);
+    expect(useInboxStore.getState().scopeRecords.cursors[scope]?.position).toBe(
+      41,
+    );
   });
 
-  test("newborn scope stamps cursor 0 (review C8) and later replays from it", async () => {
-    const convex = scriptedConvex([]);
+  test("newborn scope stamps cursor 0", async () => {
+    const { catchUpScope } = require("../../hooks/use-sync-change-feed");
+    const convex = {
+      query: () => {
+        throw new Error("Unexpected query");
+      },
+    };
     await catchUpScope(
       convex,
       { scope_key: "user:u1", position: 0, floor: 0 },
       new Set(),
     );
-    expect(cursorOf("user:u1")).toBe(0); // persisted, not rejected by forward-only
-  });
-
-  test("resync (floor above cursor) clears crawl watermarks and restamps at head", async () => {
-    useInboxStore.setState({
-      syncMeta: {
-        [scopeMetaKey("dir:T")]: { cursor: 5 },
-        ['tasks:v2:{"team_id":"T","workspace":"team"}']: {
-          cursor: 99,
-          backfilledAt: 1,
-        },
-        ['docs:v2:{"workspace":"personal"}']: { cursor: 7, backfilledAt: 1 },
-      },
-    } as any);
-    const convex = scriptedConvex([]);
-    await catchUpScope(
-      convex,
-      { scope_key: "dir:T", position: 50, floor: 10 },
-      new Set(),
-    );
-    const meta = useInboxStore.getState().syncMeta as any;
-    expect(meta[scopeMetaKey("dir:T")].cursor).toBe(50);
-    expect(meta['tasks:v2:{"team_id":"T","workspace":"team"}']).toBeUndefined(); // cleared (C6)
-    expect(meta['docs:v2:{"workspace":"personal"}']).toBeDefined(); // other scope untouched
-  });
-
-  test("empty page with advanced nextFrom moves the cursor (coalescing holes)", async () => {
-    useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("user:u1")]: { cursor: 3 } },
-    } as any);
-    const convex = scriptedConvex([
-      { actions: [], nextFrom: 9, hasMore: false },
-    ]);
-    await catchUpScope(
-      convex,
-      { scope_key: "user:u1", position: 9, floor: 0 },
-      new Set(),
-    );
-    expect(cursorOf("user:u1")).toBe(9);
-  });
-
-  test("authorization miss on a dir scope purges and drops the cursor (review C3)", async () => {
-    useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("dir:T")]: { cursor: 3 } },
-      tasks: {
-        t1000000000000000000000000000000: {
-          _id: "t1000000000000000000000000000000",
-          workspace: "team:T",
-        },
-      },
-    } as any);
-    const convex = scriptedConvex([
-      { actions: [], nextFrom: 3, hasMore: false, authorized: false },
-    ]);
-    const purged = new Set<string>();
-    await catchUpScope(
-      convex,
-      { scope_key: "dir:T", position: 9, floor: 0 },
-      purged,
-    );
-    expect(cursorOf("dir:T")).toBeUndefined();
     expect(
-      (useInboxStore.getState() as any).tasks.t1000000000000000000000000000000,
-    ).toBeUndefined();
-    expect(purged.has("T")).toBe(true);
+      useInboxStore.getState().scopeRecords.cursors["user:u1"]?.position,
+    ).toBe(0);
   });
 });
 
@@ -391,10 +351,7 @@ describe("applyCargoFields (sync-log-cargo E6)", () => {
 });
 
 describe("applyLogPage with cargo (through catchUpScope)", () => {
-  const {
-    catchUpScope,
-    scopeMetaKey,
-  } = require("../../hooks/use-sync-change-feed");
+  const { catchUpScope } = require("../../hooks/use-sync-change-feed");
   const scripted = (pages: any[]) => {
     const calls: any[] = [];
     return {
@@ -407,7 +364,7 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
   };
   test("a patch with a base applies directly and issues NO byIds query", async () => {
     useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("user:u1")]: { cursor: 3 } },
+      scopeRecords: scopeRecordFixture({ ["user:u1"]: { position: 3, v: 1 } }),
       tasks: { t1: { _id: "t1", title: "old" } },
       syncLogApplyStats: { direct: 0, refetch: 0 },
     } as any);
@@ -438,13 +395,12 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
       refetch: 0,
     });
     expect(
-      (useInboxStore.getState().syncMeta as any)[scopeMetaKey("user:u1")]
-        .cursor,
+      useInboxStore.getState().scopeRecords.cursors["user:u1"]?.position,
     ).toBe(4);
   });
   test("no base, a delete, and partial cargo all route to byIds (authorized absence prunes)", async () => {
     useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("user:u1")]: { cursor: 0 } },
+      scopeRecords: scopeRecordFixture({ ["user:u1"]: { position: 0, v: 1 } }),
       tasks: { t2: { _id: "t2", title: "keep" } },
       pending: {},
       syncLogApplyStats: { direct: 0, refetch: 0 },
@@ -514,7 +470,7 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
       full: true,
     });
     useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("user:u1")]: { cursor: 0 } },
+      scopeRecords: scopeRecordFixture({ ["user:u1"]: { position: 0, v: 1 } }),
       tasks,
       docs: {},
       pending: {},
@@ -547,13 +503,10 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
 });
 
 describe("applyLogPage: a delete for an id the replica does not hold needs no byIds probe", () => {
-  const {
-    catchUpScope,
-    scopeMetaKey,
-  } = require("../../hooks/use-sync-change-feed");
+  const { catchUpScope } = require("../../hooks/use-sync-change-feed");
   test("skips the probe", async () => {
     useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("dir:T")]: { cursor: 0 } },
+      scopeRecords: scopeRecordFixture({ ["dir:T"]: { position: 0, v: 1 } }),
       tasks: {},
       pending: {},
       syncLogApplyStats: { direct: 0, refetch: 0 },
@@ -583,17 +536,13 @@ describe("applyLogPage: a delete for an id the replica does not hold needs no by
     );
     expect(calls).toHaveLength(1);
     expect(
-      (useInboxStore.getState().syncMeta as any)[scopeMetaKey("dir:T")].cursor,
+      useInboxStore.getState().scopeRecords.cursors["dir:T"]?.position,
     ).toBe(1);
   });
 });
 
 describe("applyLogPage: review findings (sessions twins, seeds, projects)", () => {
-  const {
-    catchUpScope,
-    scopeMetaKey,
-    catchUp,
-  } = require("../../hooks/use-sync-change-feed");
+  const { catchUpScope, catchUp } = require("../../hooks/use-sync-change-feed");
   const scripted = (pages: any[]) => {
     const calls: any[] = [];
     return {
@@ -607,7 +556,7 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
     };
   };
   const base = (extra: any) => ({
-    syncMeta: { [scopeMetaKey("user:u1")]: { cursor: 0 } },
+    scopeRecords: scopeRecordFixture({ ["user:u1"]: { position: 0, v: 1 } }),
     pending: {},
     syncLogApplyStats: { direct: 0, refetch: 0 },
     ...extra,
@@ -788,14 +737,13 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       useInboxStore.getState().syncLogScopeStamps["dir:T"],
     ).toBeUndefined();
     expect(
-      (useInboxStore.getState().syncMeta as any)[scopeMetaKey("user:u1")]
-        .cursor,
+      useInboxStore.getState().scopeRecords.cursors["user:u1"]?.position,
     ).toBe(7);
   });
 
   test("one scope's failing replay blocks neither the other scopes nor the floors", async () => {
     useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("dir:T")]: { cursor: 3 } },
+      scopeRecords: scopeRecordFixture({ ["dir:T"]: { position: 3, v: 1 } }),
       syncLogScopeStamps: {},
       syncLogLag: {},
       syncLogFloorEpoch: 0,
@@ -817,107 +765,18 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       { scopes: ["dir:T", "user:u1"] },
     );
     const s = useInboxStore.getState() as any;
-    expect(s.syncMeta[scopeMetaKey("dir:T")].cursor).toBe(3); // the warm scope keeps its lower cursor
-    expect(s.syncMeta[scopeMetaKey("user:u1")].cursor).toBe(7); // the cold scope still stamped
+    expect(s.scopeRecords.cursors["dir:T"]?.position).toBe(3); // the warm scope keeps its lower cursor
+    expect(s.scopeRecords.cursors["user:u1"]?.position).toBe(7); // the cold scope still stamped
     expect(Object.keys(s.syncLogScopeStamps).sort()).toEqual([
       "dir:T",
       "user:u1",
     ]);
     expect(s.syncLogLag).toEqual({ "dir:T": 0, "user:u1": 0 });
   });
-
-  test("a revoked scope loses its stamp with its cursor; a resync and a rejoin recut the floors", async () => {
-    useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("dir:T")]: { cursor: 5 } },
-      syncLogScopeStamps: { "dir:T": 1 },
-      syncLogFloorEpoch: 0,
-      pending: {},
-      tasks: {
-        t1000000000000000000000000000000: {
-          _id: "t1000000000000000000000000000000",
-          workspace: "team:T",
-        },
-      },
-      plans: {
-        p1000000000000000000000000000000: {
-          _id: "p1000000000000000000000000000000",
-          workspace: "team:T",
-        },
-      },
-    } as any);
-    await catchUpScope(
-      scripted([]),
-      { scope_key: "dir:T", position: 50, floor: 10 },
-      new Set(),
-    );
-    let s = useInboxStore.getState() as any;
-    expect(s.syncMeta[scopeMetaKey("dir:T")].cursor).toBe(50);
-    expect(s.syncLogFloorEpoch).toBe(1);
-    useInboxStore.setState({
-      syncMeta: {
-        ...useInboxStore.getState().syncMeta,
-        [scopeMetaKey("user:u1")]: { cursor: 0 },
-      },
-    } as any);
-    await catchUpScope(
-      scripted([
-        {
-          actions: [
-            {
-              position: 1,
-              entity_type: "scope",
-              entity_id: "T",
-              op: "scope_removed",
-            },
-          ],
-          nextFrom: 1,
-          hasMore: false,
-        },
-      ]),
-      { scope_key: "user:u1", position: 1, floor: 0 },
-      new Set(),
-    );
-    s = useInboxStore.getState() as any;
-    expect(s.syncMeta[scopeMetaKey("dir:T")]).toBeUndefined();
-    expect(s.syncLogScopeStamps["dir:T"]).toBeUndefined();
-    expect(s.plans.p1000000000000000000000000000000).toBeUndefined();
-    expect(s.pending["plans:p1000000000000000000000000000000"]).toMatchObject({
-      type: "exclude",
-      scope: "dir:T",
-    });
-    useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("user:u1")]: { cursor: 1 } },
-    } as any);
-    await catchUpScope(
-      scripted([
-        {
-          actions: [
-            {
-              position: 2,
-              entity_type: "scope",
-              entity_id: "T",
-              op: "scope_added",
-            },
-          ],
-          nextFrom: 2,
-          hasMore: false,
-        },
-      ]),
-      { scope_key: "user:u1", position: 2, floor: 0 },
-      new Set(),
-    );
-    s = useInboxStore.getState() as any;
-    expect(s.pending["plans:p1000000000000000000000000000000"]).toBeUndefined();
-    expect(s.pending["tasks:t1000000000000000000000000000000"]).toBeUndefined();
-    expect(s.syncLogFloorEpoch).toBe(2);
-  });
 });
 
 describe("tasks: a cause write that leaves updated_at alone", () => {
-  const {
-    catchUpScope,
-    scopeMetaKey,
-  } = require("../../hooks/use-sync-change-feed");
+  const { catchUpScope } = require("../../hooks/use-sync-change-feed");
   const cause = {
     signal_count: 3,
     first_seen: 1,
@@ -935,7 +794,7 @@ describe("tasks: a cause write that leaves updated_at alone", () => {
 
   test("a byIds refetch with a new cause.scored lands on the held row", async () => {
     useInboxStore.setState({
-      syncMeta: { [scopeMetaKey("dir:T")]: { cursor: 0 } },
+      scopeRecords: scopeRecordFixture({ ["dir:T"]: { position: 0, v: 1 } }),
       tasks: { t1: task },
       pending: {},
       syncLogApplyStats: { direct: 0, refetch: 0 },

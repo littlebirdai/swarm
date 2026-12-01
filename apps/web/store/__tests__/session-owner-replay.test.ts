@@ -1,5 +1,6 @@
+import { scopeRecordFixture } from "../../test-helpers/scope-replay-fixtures";
 import { expect, test } from "bun:test";
-import { catchUpScope, scopeMetaKey } from "../../hooks/use-sync-change-feed";
+import { catchUpScope } from "../../hooks/use-sync-change-feed";
 import { useInboxStore } from "../inboxStore";
 import { webBuilders } from "../../test-helpers/builders";
 
@@ -8,6 +9,8 @@ const CID = "a".repeat(32);
 test("replay revokes the personal inbox claim but keeps the team row", async () => {
   const scope = "user:viewer";
   useInboxStore.setState({
+    syncRole: "host",
+    scopeMachine: {},
     currentUser: { _id: "viewer" },
     sessions: {
       [CID]: webBuilders("session-owner-replay").session.build({
@@ -19,7 +22,7 @@ test("replay revokes the personal inbox claim but keeps the team row", async () 
       }),
     },
     liveInboxIds: new Set([CID]),
-    syncMeta: { [scopeMetaKey(scope)]: { cursor: 4 } },
+    scopeRecords: scopeRecordFixture({ [scope]: { position: 4, v: 1 } }),
   });
   const replies = [
     {
@@ -54,5 +57,5 @@ test("replay revokes the personal inbox claim but keeps the team row", async () 
     owner_user_id: null,
   });
   expect(state.liveInboxIds.has(CID)).toBe(false);
-  expect(state.syncMeta[scopeMetaKey(scope)]?.cursor).toBe(6);
+  expect(state.scopeRecords.cursors[scope]?.position).toBe(6);
 });

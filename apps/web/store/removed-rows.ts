@@ -81,11 +81,14 @@ export function dropAtBoot(
   windowId: string,
   open: ReadonlySet<string>,
   revoked: ReadonlySet<string>,
+  now = Date.now(),
 ) {
   const prefix = windowId + ":";
   for (const entry of Object.values(rows)) {
     if (
       revoked.has(entry.scope) ||
+      (!entry._id.startsWith(prefix) &&
+        now - entry.at > 7 * 24 * 60 * 60 * 1000) ||
       (entry._id.startsWith(prefix) &&
         !open.has(entry._id.slice(prefix.length)))
     )
@@ -221,4 +224,14 @@ export function findRemovedRow(
       (entry) => entry._id.startsWith(prefix) && entry.shortId === ref,
     )
   );
+}
+
+export function __removedRowsWindowBindings() {
+  return {
+    get: () => localWindowId,
+    set: (value: string | undefined) => {
+      localWindowId = value;
+    },
+    fresh: () => undefined,
+  };
 }

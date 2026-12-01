@@ -1,3 +1,4 @@
+import { setScopeCursor } from "../../test-helpers/scope-replay-fixtures";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 import { expect, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
@@ -228,7 +229,7 @@ test("chunks head subscriptions by 16, wakes dirty chunk, and sweeps chunk with 
       state.syncTable("currentUser", { _id: "viewer" });
       state.syncTable("teams", [{ _id: "team1" }]);
       for (const scope of Object.keys(positions)) {
-        state.recordSyncMeta(`synclog:v1:${scope}`, { cursor: 1 });
+        setScopeCursor(state, scope, 1);
       }
       backend.set(api.syncLog.getHeads, ({ scopes }) => ({
         a: 1 as const,

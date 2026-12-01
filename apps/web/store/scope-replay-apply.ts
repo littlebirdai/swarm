@@ -10,6 +10,7 @@ import {
   type PlatformStoreInternals,
   type ReplicationUpdate,
 } from "@platform/engine";
+import { REGISTRY_SYNC_OPTS } from "./clientSyncRegistry";
 import { initialScope } from "./scope-sync-state";
 import { scopeProtectedKeys } from "./scope-removals";
 import { scopeCollections, type HeldScopeRows } from "./scope-replay-rows";
@@ -23,9 +24,10 @@ import {
 import type { ScopeReplicaWrite } from "./scope-replica-runtime";
 import type { ScopeEntry } from "./scope-sync-state";
 
-export const createScopeRecords = (): ScopeRecords => ({
+export type ActiveScopeRecords = Pick<ScopeRecords, "cursors" | "deferred">;
+
+export const createScopeRecords = (): ActiveScopeRecords => ({
   cursors: {},
-  tombstones: {},
   deferred: {},
 });
 
@@ -35,7 +37,14 @@ export function applyScopeReplay(
 ) {
   const windowId = removedRowsWindowId();
   const open = openScopeRows(state);
-  if (disk.mode === "revoked") dropForScope(state.removedRows, windowId, scope);
+  if (disk.mode === "revoked") {
+    dropForScope(state.removedRows, windowId, scope);
+    if (scope.startsWith("dir:")) {
+      for (const key of Object.keys(state.feedConversations))
+        if (key.split("|")[0] === scope.slice(4))
+          delete state.feedConversations[key];
+    }
+  }
   for (const [collection, rows] of Map.groupBy(
     changes.rows,
     (row) => row.collection,
@@ -47,7 +56,7 @@ export function applyScopeReplay(
         upserts,
         state.pending,
         state[collection] ?? {},
-        { isDelta: true },
+        { ...REGISTRY_SYNC_OPTS[collection], isDelta: true },
       );
       state[collection] = merged.table;
       state.pending = merged.pending;
@@ -86,11 +95,6 @@ export function applyScopeReplay(
     else if (next.state === "live")
       state.syncLogScopeStamps[scope] ??= Date.now();
   }
-  if (disk.tombstone !== undefined)
-    state.scopeRecords.tombstones = mergeScopeRecords(
-      state.scopeRecords.tombstones,
-      { [scope]: disk.tombstone },
-    );
   if (Object.keys(changes.deferrals).length)
     state.scopeRecords.deferred = mergeScopeRecords(
       state.scopeRecords.deferred,
@@ -100,10 +104,10 @@ export function applyScopeReplay(
 
 export function restoreScopeReplay(
   state: any,
-  records: ScopeRecords,
+  records: ActiveScopeRecords,
   machine: Record<string, ScopeEntry>,
 ) {
-  state.scopeRecords = records;
+  state.scopeRecords = { cursors: records.cursors, deferred: records.deferred };
   state.scopeMachine = machine;
   state.syncLogScopeStamps = {};
 }

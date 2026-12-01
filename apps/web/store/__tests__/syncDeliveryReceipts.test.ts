@@ -1,5 +1,9 @@
+import {
+  scopeRecordFixture,
+  setScopeCursor,
+} from "../../test-helpers/scope-replay-fixtures";
 import { beforeEach, expect, test } from "bun:test";
-import { useInboxStore, syncLogScopeMetaKey } from "../inboxStore";
+import { useInboxStore } from "../inboxStore";
 import {
   deliveryReceiptIds,
   settleDeliveryReceipts,
@@ -27,7 +31,7 @@ beforeEach(() => {
     sessions: { [id]: { _id: id, title: "Mine" } },
     conversations: {},
     pending: { [field]: { type: "field", value: "Mine", ts: 100 } },
-    syncMeta: {},
+    scopeRecords: scopeRecordFixture({}),
   } as any);
 });
 
@@ -40,7 +44,7 @@ function stamp() {
   );
 }
 function settle(rows = [delivered]) {
-  settleDeliveryReceipts(useInboxStore.getState(), rows, syncLogScopeMetaKey);
+  settleDeliveryReceipts(useInboxStore.getState(), rows);
 }
 
 test("a durable receipt waits for both delivery revision and applied cursor", () => {
@@ -50,9 +54,7 @@ test("a durable receipt waits for both delivery revision and applied cursor", ()
   ]);
   settle();
   expect(useInboxStore.getState().pending[field]).toBeDefined();
-  useInboxStore
-    .getState()
-    .recordSyncMeta(syncLogScopeMetaKey("user:u"), { cursor: 7 });
+  setScopeCursor(useInboxStore.getState(), "user:u", 7);
   settle([{ ...delivered, revision: 1 }]);
   expect(useInboxStore.getState().pending[field]).toBeDefined();
   settle();
@@ -64,7 +66,7 @@ test("receipt received after catch-up restores a superseding server value", () =
     pending: {
       [field]: { type: "field", value: "Mine", ts: 100, seen: ["Superseded"] },
     },
-    syncMeta: { [syncLogScopeMetaKey("user:u")]: { cursor: 9 } },
+    scopeRecords: scopeRecordFixture({ ["user:u"]: { position: 9, v: 1 } }),
   } as any);
   stamp();
   settle();
@@ -86,9 +88,7 @@ test("one entity's delivery cannot retire another entity's write", () => {
     [receipt, { ...receipt, id: "second", entity_id: other }],
     200,
   );
-  useInboxStore
-    .getState()
-    .recordSyncMeta(syncLogScopeMetaKey("user:u"), { cursor: 7 });
+  setScopeCursor(useInboxStore.getState(), "user:u", 7);
   settle();
   expect(useInboxStore.getState().pending[field]).toBeUndefined();
   expect(useInboxStore.getState().pending[second]).toBeDefined();
@@ -113,25 +113,19 @@ test("fanout scopes share one receipt list and any applied copy settles the enti
     "otherScope",
     "receipt",
   ]);
-  useInboxStore
-    .getState()
-    .recordSyncMeta(syncLogScopeMetaKey("user:u"), { cursor: 7 });
+  setScopeCursor(useInboxStore.getState(), "user:u", 7);
   settle();
   expect(useInboxStore.getState().pending[field]).toBeUndefined();
 });
 
 test("a stale revocation response cannot retire a newer write after rejoining", () => {
   stamp();
-  settleDeliveryReceipts(
-    useInboxStore.getState(),
-    [{ id: "receipt", revision: 1, revoked: true }],
-    syncLogScopeMetaKey,
-  );
+  settleDeliveryReceipts(useInboxStore.getState(), [
+    { id: "receipt", revision: 1, revoked: true },
+  ]);
   expect(useInboxStore.getState().pending[field]).toBeDefined();
-  settleDeliveryReceipts(
-    useInboxStore.getState(),
-    [{ id: "receipt", revision: 2, revoked: true }],
-    syncLogScopeMetaKey,
-  );
+  settleDeliveryReceipts(useInboxStore.getState(), [
+    { id: "receipt", revision: 2, revoked: true },
+  ]);
   expect(useInboxStore.getState().pending[field]).toBeUndefined();
 });

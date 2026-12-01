@@ -1,3 +1,4 @@
+import { validThreadSummary } from "./clientSyncRegistry.chat";
 // Team chat: the local-first store layer.
 //
 // Everything the chat surface renders comes from here, and every gesture paints
@@ -1985,10 +1986,10 @@ export const CHAT_SYNC_REGISTRY = {
   // Everyone the team's Slack workspace has shown us (slackSync.listSlackPeople):
   // the complete set per push, so a person who leaves the workspace prunes.
   chatSlackPeople: { isDelta: false },
-  // Server thread rollups (listMessages.threads): a derived snapshot cache,
-  // transient — overlaid at render, the local rows winning when fresher.
-  // Delta: each page contributes its roots without pruning other channels'.
-  chatThreadSummaries: { isDelta: true },
+  chatThreadSummaries: {
+    isDelta: true,
+    normalize: (rows: unknown[]) => rows.filter(validThreadSummary),
+  },
   // No client_id column server-side: a reaction has no identity beyond
   // (message, user, emoji). chatReactionSyncOpts (lib/ingestChatPage) supersedes on that instead.
   chatReactions: { isDelta: true },

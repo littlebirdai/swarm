@@ -7,7 +7,6 @@ import { useInboxStore } from "../../store/inboxStore";
 import { initialScopeSubscriptionState } from "../../store/scope-subscriptions";
 import { resetInboxReplayLanes } from "../inbox-replay-lane";
 import {
-  applyScopeLifecycleEvent,
   scopeInputsSig,
   useScopeSubscriptions,
   useScopedSyncChangeFeed,
@@ -179,22 +178,10 @@ test("account switch reconciles before runAll, scopeInputsSig stays compact, and
 
   const purgedTeams = new Set<string>();
   await act(async () => {
-    applyScopeLifecycleEvent(
-      store.getState(),
-      "scope_removed",
-      "team1",
-      purgedTeams,
-    );
     await Promise.resolve();
   });
   expect(purgedTeams.has("team1")).toBe(true);
   await act(async () => {
-    applyScopeLifecycleEvent(
-      store.getState(),
-      "scope_added",
-      "team1",
-      purgedTeams,
-    );
     await Promise.resolve();
   });
   expect(purgedTeams.has("team1")).toBe(false);
@@ -317,9 +304,9 @@ test("whileWindowVisible pauses grace timer when hidden and handles project/dir 
   expect(
     store.getState().syncMeta["synclog:v1:project:p-auth"],
   ).toBeUndefined();
-  expect(
-    store.getState().scopeSubscriptions.denied["project:p-auth"],
-  ).toBeDefined();
+  expect(store.getState().scopeMachine["project:p-auth"]?.tombstoned).toBe(
+    true,
+  );
   expect(store.getState().tasks[tTeam]).toBeUndefined();
 });
 

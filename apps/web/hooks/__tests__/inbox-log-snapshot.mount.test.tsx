@@ -1,3 +1,4 @@
+import { setScopeCursor } from "../../test-helpers/scope-replay-fixtures";
 import { expect, spyOn, test } from "bun:test";
 import { api } from "@codecast/convex/convex/_generated/api";
 import { getFunctionName } from "convex/server";
@@ -7,11 +8,7 @@ import { webBuilders } from "../../test-helpers/builders";
 import { syncInflightCount } from "../../store/syncActivity";
 import { useInboxStore } from "../../store/inboxStore";
 import { useLiveInboxSessions } from "../useLiveInboxSessions";
-import {
-  catchUpScope,
-  scopeMetaKey,
-  useSyncChangeFeed,
-} from "../use-sync-change-feed";
+import { catchUpScope, useSyncChangeFeed } from "../use-sync-change-feed";
 import { pending } from "../../test-helpers/testConvex";
 import { emitSyncWake } from "../syncWake";
 import { useQuery } from "convex/react";
@@ -38,7 +35,7 @@ test("the host reads one positioned snapshot and retries only on recovery", asyn
           backend.set(api.syncLog.getHeads, { h: [null], v: 1, a: 1 });
           state.syncTable("currentUser", { _id: "viewer" });
           state.syncTable("sessions", [{ ...row, title: "Current" }]);
-          state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
+          setScopeCursor(state, scope, 4);
           backend.set(api.inboxLists.listInboxSessions, () => ({
             sessions: [{ ...row, title: `Snapshot ${position}` }],
             hidden_count: 0,
@@ -64,7 +61,7 @@ test("the host reads one positioned snapshot and retries only on recovery", asyn
     position = 4;
     await clock!.advance(15_000);
     expect(store.getState().sessions[row._id]?.title).toBe("Snapshot 4");
-    expect(store.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(4);
+    expect(store.getState().scopeRecords.cursors[scope]?.position).toBe(4);
     expect(container.textContent).toBe("ready");
     for (let i = 0; i < 3; i++) {
       await clock!.advance(20_000);
@@ -157,7 +154,7 @@ test("the snapshot settles on the first attempt while writes move the log past i
         });
         state.syncTable("currentUser", { _id: "viewer" });
         state.syncTable("sessions", [unrelated]);
-        state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
+        setScopeCursor(state, scope, 4);
         backend.set(heads, headAt(4));
         backend.set(list, pending);
         backend.set(byIds, ({ ids }) => ({
@@ -198,7 +195,7 @@ test("the snapshot settles on the first attempt while writes move the log past i
     );
     await clock!.advance(1500);
     expect(container.textContent).toBe("ready");
-    expect(store.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(8);
+    expect(store.getState().scopeRecords.cursors[scope]?.position).toBe(8);
     expect(store.getState().sessions[row._id]?.title).toBe("Newest replay");
     expect(store.getState().sessions[unrelated._id]?.title).toBe(
       "Unrelated replay",
@@ -220,7 +217,7 @@ test("the snapshot settles on the first attempt while writes move the log past i
       backend.set(heads, headAt(9));
     });
     await clock!.advance(1500);
-    expect(store.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(9);
+    expect(store.getState().scopeRecords.cursors[scope]?.position).toBe(9);
     expect(store.getState().sessions[latest._id]).toBe(original);
     expect(
       backend.queryRequests.filter(
@@ -248,7 +245,7 @@ test("a snapshot read waits for a replay page suspended in by-IDs work", async (
         });
         state.syncTable("currentUser", { _id: "viewer" });
         state.syncTable("sessions", [row]);
-        state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
+        setScopeCursor(state, scope, 4);
         backend.set(heads, headAt(6));
         backend.set(byIds, pending);
         backend.set(list, () =>
@@ -273,7 +270,7 @@ test("a snapshot read waits for a replay page suspended in by-IDs work", async (
     },
   );
   expect(store.getState().sessions[row._id]?.title).toBe("Newer");
-  expect(store.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(4);
+  expect(store.getState().scopeRecords.cursors[scope]?.position).toBe(4);
   await clock!.advance(1);
   expect(
     backend.queryRequests.filter(({ name }) => name === getFunctionName(list)),
@@ -284,7 +281,7 @@ test("a snapshot read waits for a replay page suspended in by-IDs work", async (
   await act(async () =>
     backend.set(byIds, { status: "ok", sessions: [fetched] }),
   );
-  expect(store.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(6);
+  expect(store.getState().scopeRecords.cursors[scope]?.position).toBe(6);
   expect(store.getState().sessions[row._id]?.title).toBe("Newer");
   expect(
     backend.queryRequests.filter(({ name }) => name === getFunctionName(list)),
@@ -305,7 +302,7 @@ test("a replay gap starts a new snapshot before the old request finishes", async
         clientStateInitialized: true,
       });
       state.syncTable("currentUser", { _id: "viewer" });
-      state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
+      setScopeCursor(state, scope, 4);
       backend.set(api.syncLog.getHeads, {
         h: [[4, 0]],
         v: 1,
@@ -363,7 +360,7 @@ test("disposing a queued snapshot releases its activity while replay is still wa
         clientStateInitialized: true,
       });
       state.syncTable("currentUser", { _id: "viewer" });
-      state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
+      setScopeCursor(state, scope, 4);
       backend.set(heads, headAt(5));
       backend.set(range, {
         actions: [
@@ -400,7 +397,7 @@ test("a replay page times out and hands the lane to the waiting snapshot", async
     setup(backend, state) {
       useInboxStore.setState({ syncRole: "host" });
       state.syncTable("currentUser", { _id: "viewer" });
-      state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
+      setScopeCursor(state, scope, 4);
       backend.set(heads, headAt(5));
       backend.set(range, {
         actions: [
@@ -441,7 +438,7 @@ test("a replay page times out and hands the lane to the waiting snapshot", async
     }),
   );
   expect(ui.store.getState().sessions[row._id]?.title).toBe("Snapshot");
-  expect(ui.store.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(4);
+  expect(ui.store.getState().scopeRecords.cursors[scope]?.position).toBe(4);
 });
 
 test("changing accounts cancels the old replay and discards its late reply", async () => {
@@ -456,8 +453,8 @@ test("changing accounts cancels the old replay and discards its late reply", asy
         clientStateInitialized: true,
       });
       state.syncTable("currentUser", { _id: "viewer" });
-      state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
-      state.recordSyncMeta(scopeMetaKey(newScope), { cursor: 4 });
+      setScopeCursor(state, scope, 4);
+      setScopeCursor(state, newScope, 4);
       backend.set(heads, headAt(5));
       backend.set(range, {
         actions: [
@@ -506,8 +503,8 @@ test("switching accounts gives the first snapshot its own recovery interval", as
     setup(backend, state) {
       useInboxStore.setState({ syncRole: "host" });
       state.syncTable("currentUser", { _id: "viewer" });
-      state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
-      state.recordSyncMeta(scopeMetaKey(newScope), { cursor: 4 });
+      setScopeCursor(state, scope, 4);
+      setScopeCursor(state, newScope, 4);
       backend.set(heads, headAt(4));
       backend.set(list, snapshotAt(4, []));
     },
@@ -541,7 +538,7 @@ test("an interrupted ownership check is retried before the new live ids commit",
       state.syncTable("currentUser", { _id: "viewer" });
       state.syncTable("sessions", [row]);
       state.setLiveInboxIds([row._id]);
-      state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
+      setScopeCursor(state, scope, 4);
       backend.set(heads, headAt(4));
       backend.set(list, snapshotAt(4, []));
       backend.set(byIds, pending);

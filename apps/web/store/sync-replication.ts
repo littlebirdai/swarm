@@ -3,7 +3,14 @@ import {
   sqliteAdoptCursor,
   sqliteInvalidateCursor,
 } from "./persistence/sqlite/store-runtime";
-import type { ScopeCursor } from "./scope-commit";
+import { authPrincipal } from "../lib/authPrincipal";
+import {
+  loadScopeReplica,
+  loadOutboxStrict,
+  PERSISTENCE_AVAILABLE,
+} from "./idb-cache";
+import type { PlatformStoreInternals } from "@platform/engine";
+import type { ScopeCursor, ScopeDeferral } from "./scope-commit";
 import type { ScopeEntry } from "./scope-sync-state";
 import { desktopWindowKeys } from "./desktop-panel-keys";
 import { scopeViewTransportFor } from "./scope-view-transport";
@@ -330,6 +337,28 @@ export function replicationHostFor(
     ...scopedSnapshotSource(channel, getState),
     replicatedKeys: REPLICATED_STORE_KEYS,
     isCollectionKey: isReplicatedCollectionKey,
+    snapshotOmit: (key, id) =>
+      !!getState().scopeRecords?.deferred[`${key}:${id}`],
+    snapshotRemovals: () => {
+      const { scopeRecords } = getState();
+      const removals: ReplicationUpdate[] = Object.values(
+        scopeRecords?.deferred ?? {},
+      ).map((value) => {
+        const { collection, id, scope, reason } = value as ScopeDeferral;
+        return {
+          key: collection,
+          kind: "scopeRemoval",
+          ids: [id],
+          scope,
+          reason: reason === "evicted" ? "evicted" : "deleted",
+          cursor: null,
+        };
+      });
+      const cursors = scopeRecords?.cursors;
+      if (cursors && Object.keys(cursors).length)
+        removals.push({ key: "scopeCursors", hasValue: true, value: cursors });
+      return removals;
+    },
     applyUpdates: (updates) =>
       applyUpdatesToStore(updates, { optimistic: true }),
   });
@@ -626,6 +655,7 @@ export function startSyncReplication(opts: {
   let follower: ReplicationFollower | null = null;
   let host: ReplicationHost | null = null;
   let soloTimer: ReturnType<typeof setTimeout> | null = null;
+  let promotionRetry: ReturnType<typeof setTimeout> | undefined;
   let stopArchivedDocs: (() => void) | undefined;
   const lock = replicationLock(opts.principalId);
 
@@ -721,7 +751,46 @@ export function startSyncReplication(opts: {
   };
 
   const becomeElectedHost = () => {
-    if (stopped) return;
+    if (stopped || !lock.held()) return;
+    if (soloTimer) clearTimeout(soloTimer);
+    if (
+      !PERSISTENCE_AVAILABLE ||
+      authPrincipal.current() !== opts.principalId
+    ) {
+      finishPromotion();
+      return;
+    }
+    const epoch = authPrincipal.epoch();
+    const current = () =>
+      !stopped && lock.held() && authPrincipal.epoch() === epoch;
+    const state = useInboxStore.getState() as ReturnType<
+      typeof useInboxStore.getState
+    > &
+      PlatformStoreInternals;
+    if (!state.clientStateInitialized) {
+      promotionRetry = setTimeout(becomeElectedHost, 1000);
+      return;
+    }
+    void (async () => {
+      const disk = await loadScopeReplica(current);
+      if (!current()) return;
+      const outbox = await loadOutboxStrict();
+      if (!current()) return;
+      const protectionReady = await state._seedOutboxProtection?.(
+        async () => outbox,
+      );
+      if (!current()) return;
+      if (protectionReady === false)
+        throw new Error("Scope outbox protection unavailable");
+      state.adoptScopeReplica(disk);
+      finishPromotion();
+    })().catch(() => {
+      if (current()) promotionRetry = setTimeout(becomeElectedHost, 1000);
+    });
+  };
+
+  const finishPromotion = () => {
+    if (stopped || !lock.held()) return;
     elected = true;
     if (useInboxStore.getState().syncRole === "host") sqliteInvalidateCursor();
     if (soloTimer) clearTimeout(soloTimer);
@@ -777,6 +846,7 @@ export function startSyncReplication(opts: {
     scopeView?.stop();
     stopArchivedDocs?.();
     if (soloTimer) clearTimeout(soloTimer);
+    clearTimeout(promotionRetry);
     follower?.stop();
     host?.stop();
     if (details) setDetailInvalidationReporter();

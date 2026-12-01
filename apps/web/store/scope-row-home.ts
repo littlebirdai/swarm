@@ -33,9 +33,6 @@ export function rowHomeScope(
     }
     return null;
   }
-  if (row.user_id && !row.team_id) {
-    return `user:${String(row.user_id)}`;
-  }
   return null;
 }
 
@@ -43,7 +40,7 @@ function rowTeamId(row: any): string | null {
   const ws = row?.workspace;
   if (typeof ws === "string")
     return ws.startsWith("team:") ? ws.slice(5) : null;
-  return row?.team_id ? String(row.team_id) : null;
+  return null;
 }
 
 export function revokedScopeOfRow(

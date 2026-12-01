@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const WEB_ROOT = join(import.meta.dir, "../..");
+const ROOT = join(WEB_ROOT, "../..");
 
 const SKIP_DIRS = new Set([
   "__tests__",
@@ -10,17 +11,19 @@ const SKIP_DIRS = new Set([
   ".next",
   "dist",
   "test-helpers",
-  "scripts",
-  "perf",
 ]);
 
 const ALLOWED_STATE_WRITERS = new Set([
   "store/slices/scope-subscription-slice.ts",
-  "store/slices/scope-subscription-machine.ts",
+  "store/scope-replay-apply.ts",
   "store/inboxStore.ts",
 ]);
 
 const PATTERNS: ReadonlyArray<{ label: string; regex: RegExp }> = [
+  {
+    label: "direct write to standalone cursors",
+    regex: /\.scopeRecords\s*\.cursors(?:\[[^\]]+\])?\s*=(?!=)/,
+  },
   {
     label: "direct write to scopeSubscriptions",
     regex: /\.\s*scopeSubscriptions\s*=/,
@@ -31,12 +34,12 @@ const PATTERNS: ReadonlyArray<{ label: string; regex: RegExp }> = [
   },
   {
     label: "direct write to scopeMachine",
-    regex: /\.\s*scopeMachine\s*=/,
+    regex: /\.\s*scopeMachine(?:\[[^\]]+\])?\s*=(?!=)/,
   },
   {
     label: "setState write to scope state",
     regex:
-      /setState\s*\([\s\S]{0,400}?\b(scopeSubscriptions|scopeRevocations|scopeMachine)\s*:/,
+      /\b(?:set|setState)\s*\([\s\S]{0,400}?\b(scopeSubscriptions|scopeRevocations|scopeMachine|scopeRecords)\s*:/,
   },
   {
     label: "direct scope cursor write via recordSyncMeta or clearSyncMeta",
@@ -77,7 +80,11 @@ function walkTs(dir: string, out: string[] = []): string[] {
 describe("scope machine single source of truth guard", () => {
   test("no production file outside the scope slice writes scope state or scope cursors directly", () => {
     const violations: string[] = [];
-    for (const file of walkTs(WEB_ROOT)) {
+    for (const file of [
+      ...walkTs(WEB_ROOT),
+      ...walkTs(join(ROOT, "apps/mobile")),
+      ...walkTs(join(ROOT, "platform/packages/engine/src")),
+    ]) {
       const rel = relative(WEB_ROOT, file).replaceAll("\\", "/");
       if (ALLOWED_STATE_WRITERS.has(rel)) continue;
       const src = readFileSync(file, "utf8");

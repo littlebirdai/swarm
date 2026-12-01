@@ -1,5 +1,6 @@
 export {
   loadScopeRecords,
+  loadScopeReplica,
   writeScopeCommit,
 } from "./persistence/dexie-scope-commit";
 export { loadOutboxStrict } from "./persistence/outbox";

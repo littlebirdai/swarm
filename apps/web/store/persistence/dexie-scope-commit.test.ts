@@ -1,3 +1,4 @@
+import { authPrincipal } from "../../lib/authPrincipal";
 import { expect, spyOn, test } from "bun:test";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import {
@@ -15,6 +16,7 @@ const principal = TEST_PRINCIPAL;
 
 test("scope commit records the cursor and deferral in the same cache as its rows", async () => {
   installSignedInPrincipal();
+  authPrincipal.check();
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   await COLLECTION_TABLES.tasks.bulkPut([
     { _id: "protected" },
@@ -66,6 +68,7 @@ test("scope commit records the cursor and deferral in the same cache as its rows
 
 test("an outbox read failure leaves both the cached row and cursor untouched", async () => {
   installSignedInPrincipal();
+  authPrincipal.check();
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   await COLLECTION_TABLES.tasks.put({ _id: "held" });
   const read = spyOn(db.dispatchOutbox, "toArray").mockRejectedValue(
@@ -94,6 +97,7 @@ test("an outbox read failure leaves both the cached row and cursor untouched", a
 
 test("losing the window fence during the transaction rolls back removals", async () => {
   installSignedInPrincipal();
+  authPrincipal.check();
   await _reopenForTests({ indexedDB: new IDBFactory(), IDBKeyRange });
   const tasks = COLLECTION_TABLES.tasks;
   await tasks.put({ _id: "held" });

@@ -1,3 +1,4 @@
+import { patchesOutsideScopeRows } from "../scope-write-context";
 import { authPrincipal } from "../../lib/authPrincipal";
 import { cacheEvictionsFor, withoutEvictionPatches } from "../cache-eviction";
 import type { Patch } from "mutative";
@@ -82,6 +83,7 @@ bindWindowFlush(() => {
 export function writePatchesToIDB(patches: Patch[], state: any) {
   if (_hydrating || !persistenceOwned()) return;
 
+  patches = patchesOutsideScopeRows(patches);
   const evictions = cacheEvictionsFor(patches, state);
   patches = withoutEvictionPatches(patches, evictions);
   const affectedKeys = new Set<string>();

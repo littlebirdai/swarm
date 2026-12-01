@@ -1,3 +1,4 @@
+import { removedRowsWindowId } from "./removed-rows";
 // Incremental persistence diff for the IDB collection caches (web Dexie +
 // native kv-store). The generic algorithm lives in @platform/engine
 // (idbCollectionDiff there) and is re-exported here; what this module adds is
@@ -136,6 +137,8 @@ export function deleteAllowed(
   id: string,
   pending: Record<string, { type?: string } | undefined>,
 ): boolean {
+  if (key === "removedRows" && !id.startsWith(removedRowsWindowId() + ":"))
+    return false;
   return (
     pending[`${key}:${id}`]?.type === "exclude" ||
     !isConvexId(String(id)) ||

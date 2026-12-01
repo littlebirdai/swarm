@@ -1,3 +1,4 @@
+import { setScopeCursor } from "../../test-helpers/scope-replay-fixtures";
 import { expect, test } from "bun:test";
 import { act } from "react";
 import { ConvexError } from "convex/values";
@@ -10,7 +11,6 @@ import { testToasts } from "../../test-helpers/testToasts";
 import { DispatchFailureToast } from "../dispatch-failure-toast";
 import { ProjectSwitcher } from "./session-controls";
 import { useSyncDeliveryReceipts } from "../../hooks/useSyncDeliveryReceipts";
-import { syncLogScopeMetaKey } from "../../store/inboxStore";
 import type { Id } from "@codecast/convex/convex/_generated/dataModel";
 
 const builders = webBuilders("session-move-refusal.mount.test.tsx");
@@ -275,9 +275,7 @@ test.each([
       expect(ui.store.getState().pending[key]).toBeDefined();
 
     await act(async () => {
-      ui.store
-        .getState()
-        .recordSyncMeta(syncLogScopeMetaKey(scope), { cursor: 17 });
+      setScopeCursor(ui.store.getState(), scope, 17);
     });
     for (const key of locks)
       expect(ui.store.getState().pending[key]).toBeUndefined();

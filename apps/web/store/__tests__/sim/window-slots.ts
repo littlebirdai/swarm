@@ -1,3 +1,4 @@
+import { __removedRowsWindowBindings } from "../../removed-rows";
 // The window slot registry (docs/architecture/multiplayer-sim-harness.md,
 // section 3.3).
 //
@@ -68,6 +69,8 @@ export const ENGINE = "../../platform/packages/engine/src/";
 
 /** "<path under apps/web>:<binding>" to its class. */
 export const WINDOW_SLOTS: Record<string, SlotClass> = {
+  "store/removed-rows.ts:localWindowId": "window",
+  "store/scope-write-context.ts:committed": "transient",
   "store/cache-eviction.ts:current": "transient",
   "store/doc-detail-cache.ts:detailCache": "window",
   // store/inboxStore.ts
@@ -639,6 +642,14 @@ const SEAMS: Record<string, () => SlotSeam> = {
     load<typeof import("../../viewNav")>(
       "../../viewNav",
     ).__viewNavSimSlots() as SlotSeam,
+  "store/removed-rows.ts": () => ({
+    get: () => ({ localWindowId: __removedRowsWindowBindings().get() }),
+    set: (snap) =>
+      __removedRowsWindowBindings().set(
+        (snap as { localWindowId?: string }).localWindowId,
+      ),
+    fresh: () => ({ localWindowId: undefined }),
+  }),
   [`${ENGINE}undoStack.ts`]: () =>
     load<typeof import("@platform/engine")>(
       "@platform/engine",

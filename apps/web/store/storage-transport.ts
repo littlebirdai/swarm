@@ -4,6 +4,12 @@ import {
   sqliteAdoptCursor,
 } from "./persistence/sqlite/store-runtime";
 import { useInboxStore } from "./inboxStore";
+import { scopeCollections } from "./scope-replay-rows";
+import {
+  CLIENT_SYNC_REGISTRY,
+  type ClientSyncRegistryEntry,
+  type ClientSyncStoreKey,
+} from "./clientSyncRegistry";
 import type { ReplicationChannel } from "@platform/engine";
 import type { Patch } from "mutative";
 import { CACHE_SCHEMA_VERSION, writePatchesToIDB } from "./idb-cache";
@@ -152,7 +158,20 @@ export function replicationPersistence(getState: () => object) {
   let skippedBeforeRole: Set<string> | null = new Set();
   const followerWrite = createFollowerPersistenceWriter(getState);
   const bootWrite = (patches: Patch[], state: object) => {
-    for (const patch of patches) skippedBeforeRole?.add(String(patch.path[0]));
+    for (const patch of patches) {
+      const key = String(patch.path[0]);
+      const entry = CLIENT_SYNC_REGISTRY[key as ClientSyncStoreKey] as
+        | ClientSyncRegistryEntry
+        | undefined;
+      if (
+        (scopeCollections as readonly string[]).includes(key) ||
+        key === "scopeMachine" ||
+        key === "scopeRecords" ||
+        entry?.persistence?.perWindow
+      )
+        continue;
+      skippedBeforeRole?.add(key);
+    }
     return followerWrite(patches, state);
   };
   // Host from here on: persist what was skipped while the role was open. Each

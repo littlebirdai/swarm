@@ -85,7 +85,7 @@ export const DATA_SCOPE = {
   chatChannels: "team",
   chatMessages: "team",
   chatReactions: "team",
-  chatThreadSummaries: "team",
+  chatThreadSummaries: "entity",
   chatReads: "team",
   chatSlackLinks: "team",
   chatSlackPeople: "team",

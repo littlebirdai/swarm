@@ -1,3 +1,4 @@
+import { removedRowsWindowId } from "../removed-rows";
 import { isDetailPinned } from "../../lib/detail-rows";
 import {
   deferredSharedCacheSource,
@@ -269,6 +270,19 @@ export async function loadCache(
           void deleteInBatches(table, drop.filter(unchanged));
         }
         rows = keep;
+      }
+      if (key === "removedRows") {
+        const prefix = removedRowsWindowId() + ":";
+        const expired = rows.filter(
+          (row: any) =>
+            !row._id.startsWith(prefix) &&
+            Date.now() - row.at > 7 * 24 * 60 * 60 * 1000,
+        );
+        if (expired.length)
+          void table
+            .bulkDelete(expired.map((row: any) => row._id))
+            .catch(() => {});
+        rows = rows.filter((row: any) => row._id.startsWith(prefix));
       }
       if (rows.length > 0) {
         const map: Record<string, any> = {};

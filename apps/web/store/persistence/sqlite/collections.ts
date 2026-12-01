@@ -121,6 +121,10 @@ export function collectionStorage(db: SqliteDriver) {
       if (row) writeRow(collection, id, row);
       else deleteRow.run(collection, id);
     }
+    if (commit.mode === "revoked")
+      db.prepare(
+        "DELETE FROM collection_rows WHERE collection = 'removedRows' AND json_extract(value, '$.scope') = ?",
+      ).run(commit.scope);
     if (Object.keys(result.deferrals).length)
       setMeta(
         scopeDeferralsKey,

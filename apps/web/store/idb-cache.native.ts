@@ -1,3 +1,4 @@
+import { patchesOutsideScopeRows } from "./scope-write-context";
 import { nativeScopeCommitStorage } from "./persistence/native-scope-commit";
 import { createNativeOutbox } from "./persistence/native-outbox";
 import { forwardCacheStorage } from "./persistence/storage-bindings";
@@ -287,6 +288,7 @@ function persistKeyedRows(
 function writeNativePatches(patches: Patch[], state: any) {
   if (!Storage || _hydrating) return;
 
+  patches = patchesOutsideScopeRows(patches);
   const affectedKeys = new Set<string>();
   for (const patch of patches) {
     const path = patch.path as (string | number)[];
@@ -940,11 +942,17 @@ export const { loadOutboxStrict } = nativeOutbox;
 export const { loadScopeRecords, writeScopeCommit } = nativeScopeCommitStorage(
   Storage,
   storageKeys,
+  openCacheDb,
+  OUTBOX_KEY,
   loadOutboxStrict,
   flushNativePersistence,
   () => readCachePrincipal().principal,
   lastPersisted,
 );
+
+export async function loadScopeReplica(fence: () => boolean) {
+  return { records: await loadScopeRecords(fence), rows: {} };
+}
 
 export const nativeCachedRows = {
   keys: storageKeys,

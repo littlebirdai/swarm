@@ -5,6 +5,12 @@ import type {
   JournalError,
 } from "./persistence/sqlite/storage-health";
 import {
+  adoptScopeReplica,
+  type ScopeReplicaDisk,
+} from "./scope-replica-hydrate";
+import { applyingScopeRows } from "./scope-write-context";
+import { withCacheEvictions } from "./cache-eviction";
+import {
   removedRowsWindowId,
   writeRefusal,
   type RemovedRows,
@@ -18,14 +24,11 @@ import {
   applyReplicatedScopeRemoval,
   applyScopeReplay,
   createScopeRecords,
+  type ActiveScopeRecords,
   restoreScopeReplay,
 } from "./scope-replay-apply";
 import type { ScopeReplicaWrite } from "./scope-replica-runtime";
-import {
-  mergeScopeRecords,
-  type ScopeCursor,
-  type ScopeRecords,
-} from "./scope-commit";
+import { mergeScopeRecords, type ScopeCursor } from "./scope-commit";
 import type { ScopeEntry } from "./scope-sync-state";
 import {
   createRelayInboxSlice,
@@ -6960,20 +6963,22 @@ export interface InboxStoreState
   ) => void;
   scopeMachine: Record<string, ScopeEntry>;
   removedRows: RemovedRows;
-  scopeRecords: ScopeRecords;
+  scopeRecords: ActiveScopeRecords;
   applyRemovedRowProbe: (
     entry: RemovedRow,
     answer: Parameters<typeof applyProbeAnswer>[2],
   ) => void;
   closeRemovedScopeRow: (key: string) => void;
+  adoptScopeReplica: (disk: ScopeReplicaDisk) => void;
   applyReplicatedScopeCursors: (
     changes: Record<string, ScopeCursor | null>,
   ) => void;
   applyReplicatedScopeRemoval: (update: ReplicationUpdate) => void;
   applyReplicatedScopeMachine: (machine: Record<string, ScopeEntry>) => void;
+  _commitScopeReplay: (write: ScopeReplicaWrite) => void;
   applyScopeReplay: (write: ScopeReplicaWrite) => void;
   restoreScopeReplay: (
-    records: ScopeRecords,
+    records: ActiveScopeRecords,
     machine: Record<string, ScopeEntry>,
   ) => void;
   retireAckedPending: (
@@ -11224,6 +11229,10 @@ const inboxStoreConfig = (set: any, get: any) => ({
   closeRemovedScopeRow: sync(function (this: Draft, key: string) {
     closeRemoved(this.removedRows, removedRowsWindowId(), key);
   }),
+  adoptScopeReplica: sync(function (this: Draft, disk: ScopeReplicaDisk) {
+    const replica = adoptScopeReplica(this, disk, get() as any);
+    restoreScopeReplay(this, replica.records, replica.machine);
+  }),
   applyReplicatedScopeCursors: sync(function (
     this: Draft,
     changes: Record<string, ScopeCursor | null>,
@@ -11245,12 +11254,25 @@ const inboxStoreConfig = (set: any, get: any) => ({
   ) {
     restoreScopeReplay(this, this.scopeRecords, machine);
   }),
-  applyScopeReplay: sync(function (this: Draft, write: ScopeReplicaWrite) {
+  _commitScopeReplay: sync(function (this: Draft, write: ScopeReplicaWrite) {
     applyScopeReplay(this, write);
   }),
+  applyScopeReplay(write: ScopeReplicaWrite) {
+    const state = get();
+    const keys = new Set(write.changes.rows.map((row) => row.collection));
+    const removals = write.changes.rows.flatMap(({ collection, id, row }) => {
+      const before = (state as any)[collection]?.[id];
+      return row === null && before
+        ? [{ key: collection, id, observed: before }]
+        : [];
+    });
+    applyingScopeRows(keys, () =>
+      withCacheEvictions(removals, () => state._commitScopeReplay(write)),
+    );
+  },
   restoreScopeReplay: sync(function (
     this: Draft,
-    records: ScopeRecords,
+    records: ActiveScopeRecords,
     machine: Record<string, ScopeEntry>,
   ) {
     restoreScopeReplay(this, records, machine);
@@ -14792,7 +14814,9 @@ function createInboxStore() {
         _args: readonly unknown[],
         targets: readonly string[],
       ) =>
-        targets.length
+        targets.some((key) =>
+          /^(tasks|docs|plans|projects|docDetails|taskComments):/.test(key),
+        )
           ? writeRefusal(get().removedRows, removedRowsWindowId(), targets)
           : null,
     );
