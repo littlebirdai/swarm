@@ -1354,6 +1354,12 @@
     "tests/fork": {
       "name": "@codecast/test-fork",
     },
+    "tests/harness-conformance": {
+      "name": "@codecast/test-harness-conformance",
+      "dependencies": {
+        "@codecast/provider-adapter": "workspace:*",
+      },
+    },
     "tests/jsonl-fidelity": {
       "name": "@codecast/test-jsonl-fidelity",
       "dependencies": {
@@ -1870,6 +1876,8 @@
     "@codecast/test-codex-driver-parity": ["@codecast/test-codex-driver-parity@workspace:tests/codex-driver-parity"],
 
     "@codecast/test-fork": ["@codecast/test-fork@workspace:tests/fork"],
+
+    "@codecast/test-harness-conformance": ["@codecast/test-harness-conformance@workspace:tests/harness-conformance"],
 
     "@codecast/test-helpers": ["@codecast/test-helpers@workspace:packages/test-helpers"],
 
