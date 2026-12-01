@@ -604,3 +604,28 @@ test("a reconciled replacement daemon can prove an owned parked move source", as
   ).toEqual("recorded");
   expect((await f.read()).head?.device_move?.source_stopped_at).toBe(start);
 });
+
+test("activation rechecks the destination machine before changing the source fence", async () => {
+  const f = await fixture();
+  const token = await f.lease();
+  const move = await f.record();
+  await move.prepare();
+  await move.stop(token);
+  await move.begin();
+  await move.ready();
+  await move.retarget();
+  await f.t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "destination filled during move");
+    for (const owner of [f.owner, f.destination]) {
+      await rows.conversation(owner, {
+        owner_device_id: device,
+        live_device_id: device,
+      });
+    }
+  });
+  const before = await f.read();
+  await expect(move.activate()).rejects.toThrow(
+    "SESSION_NESTING_MACHINE_LIMIT",
+  );
+  expect(await f.read()).toEqual(before);
+});

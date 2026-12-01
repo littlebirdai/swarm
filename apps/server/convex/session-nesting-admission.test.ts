@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { api } from "./_generated/api";
 import { asUser, serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";
+import { listConversationComments } from "./commentStore";
 import { makeLifecycleEventDb } from "./lifecycleEvents";
 import {
   admitLiveOnDevice,
@@ -452,3 +453,105 @@ test("moving a root across accounts refuses even when all its children finished"
     });
   });
 });
+
+test("a blank agent switch on a full machine leaves the existing agent and creates no command", async () => {
+  const t = serverTest();
+  const { user, child } = await t.run(async ({ db }) => {
+    const rows = fixtureRows(db, "blank switch admission");
+    const user = await rows.user();
+    const other = await rows.user();
+    await rows.device(user, { device_id: "switch-full" });
+    const root = await rows.conversation(user, {
+      owner_device_id: "switch-full",
+      live_device_id: "switch-full",
+    });
+    const child = await rows.conversation(user, {
+      agent_type: "claude_code",
+      message_count: 0,
+      parent_conversation_id: root,
+      owner_device_id: "switch-full",
+      status: "completed",
+    });
+    await rows.conversation(other, {
+      owner_device_id: "switch-full",
+      live_device_id: "switch-full",
+    });
+    return { user, child };
+  });
+  await expect(
+    asUser(t, user).mutation(api.sessionControl.switchSessionAgent, {
+      conversation_id: child,
+      agent_type: "codex",
+    }),
+  ).rejects.toThrow("SESSION_NESTING_MACHINE_LIMIT");
+  await t.run(async ({ db }) => {
+    expect(await db.get(child)).toMatchObject({
+      agent_type: "claude_code",
+      status: "completed",
+    });
+    expect(await db.query("daemon_commands").collect()).toEqual([]);
+  });
+});
+
+test.each([false, true])(
+  "a comment ask uses the nesting gate when the machine is full=%s",
+  async (full) => {
+    const t = serverTest();
+    const { user, parent } = await t.run(async ({ db }) => {
+      const rows = fixtureRows(db, "comment ask");
+      const user = await rows.user();
+      await rows.device(user, { device_id: "ask-machine" });
+      const parent = await rows.conversation(user, {
+        owner_device_id: "ask-machine",
+        live_device_id: "ask-machine",
+      });
+      if (full) {
+        const other = await rows.user();
+        await rows.conversation(other, {
+          owner_device_id: "ask-machine",
+          live_device_id: "ask-machine",
+        });
+      }
+      return { user, parent };
+    });
+    const receipt = await asUser(t, user).mutation(
+      api.comments.askAgentInThreadV2,
+      {
+        conversation_id: parent,
+        command_id: "ask-in-thread",
+        client_id: "ask-comment",
+      },
+    );
+    expect(receipt).toMatchObject({ status: "acknowledged" });
+    const state = await t.run(async ({ db }) => ({
+      comments: await listConversationComments({ db }, parent),
+      commands: await db.query("daemon_commands").collect(),
+      children: await db
+        .query("conversations")
+        .withIndex("by_parent_conversation_id", (q) =>
+          q.eq("parent_conversation_id", parent),
+        )
+        .collect(),
+    }));
+    expect(state.comments).toHaveLength(1);
+    if (full) {
+      expect(state.comments[0]?.content).toContain(
+        "SESSION_NESTING_MACHINE_LIMIT",
+      );
+      expect(state.children).toEqual([]);
+      expect(state.commands).toEqual([]);
+    } else {
+      expect(state.children).toMatchObject([
+        {
+          owner_device_id: "ask-machine",
+          nesting_live_root_id: parent,
+        },
+      ]);
+      expect(state.commands).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ target_device_id: "ask-machine" }),
+        ]),
+      );
+    }
+  },
+);
