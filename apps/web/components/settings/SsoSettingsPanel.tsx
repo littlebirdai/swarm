@@ -13,7 +13,7 @@ import {
   type SsoProtocol,
 } from "@codecast/policy/sso-state";
 import { useQueryNoThrow } from "../../hooks/useQueryNoThrow";
-import { useCoarseNow } from "../../hooks/useCoarseNow";
+import { useCoarseNow, useNowWhen } from "../../hooks/useCoarseNow";
 import { relativeTime } from "../../lib/entityDisplay";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -297,9 +297,19 @@ function DraftForm({
 }
 
 export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
-  const { data: config } = useQueryNoThrow(api.teamSso.getTeamSsoConfig, {
+  const { data, error } = useQueryNoThrow(api.teamSso.getTeamSsoConfig, {
     team_id: teamId,
   });
+  const bypassUntil =
+    data?.phase === "recovery_bypass" ? data.bypass_until : null;
+  const now = useNowWhen(
+    (t) => (bypassUntil !== null && t >= bypassUntil ? "expired" : "open"),
+    1000,
+  );
+  const config =
+    data && bypassUntil !== null && now >= bypassUntil
+      ? { ...data, phase: "enforced" as const, bypass_until: null }
+      : data;
   const saveDraft = useMutation(api.teamSso.saveDraft);
   const recordVerification = useMutation(api.teamSso.recordVerification);
   const setEnforcementMode = useMutation(api.teamSso.setEnforcementMode);
@@ -320,6 +330,18 @@ export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
     }
   };
 
+  if (error)
+    return (
+      <SettingsPanel>
+        <SettingsSection title="Single sign-on" icon={KeyRound}>
+          <SettingsRow label="SSO unavailable">
+            <span className="text-sol-red" data-sso-error>
+              Could not load
+            </span>
+          </SettingsRow>
+        </SettingsSection>
+      </SettingsPanel>
+    );
   if (config === undefined) return <SettingsPanel>{null}</SettingsPanel>;
   if (config === null)
     return (
@@ -334,7 +356,11 @@ export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
   const phase = config.phase;
   const team = { team_id: teamId };
   const enforceBlock = ssoEnforceBlock(config);
-  const editable = admin && phase !== "enforced" && phase !== "recovery_bypass";
+  const editable = admin && phase !== "enforced";
+  const relaxBlocked =
+    (phase === "enforced" || phase === "recovery_bypass") &&
+    config.recovery_admins.length > 0 &&
+    !config.viewer_is_recovery_admin;
 
   return (
     <SettingsPanel>
@@ -428,7 +454,7 @@ export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={busy || phase === "draft"}
+                disabled={busy || phase === "draft" || relaxBlocked}
                 data-sso-optional
                 onClick={() =>
                   void run(() =>
@@ -438,34 +464,40 @@ export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
               >
                 {phase === "draft"
                   ? "Optional: verify first"
-                  : "Enable optional"}
+                  : relaxBlocked
+                    ? "Optional: recovery admins only"
+                    : "Enable optional"}
               </Button>
             )}
-            {phase !== "enforced" && phase !== "unconfigured" && (
-              <ConsequentialSwitch
-                on={false}
-                ledger={enforceLedger(config)}
-                onTurnOn={() =>
-                  void run(
-                    () => setEnforcementMode({ ...team, mode: "enforced" }),
-                    "SSO enforced",
-                  )
-                }
-                onTurnOff={() => {}}
-                trigger={({ press, reviewing }) => (
-                  <Button
-                    size="sm"
-                    disabled={busy || enforceBlock !== null}
-                    aria-haspopup="dialog"
-                    aria-expanded={reviewing}
-                    onClick={press}
-                    data-sso-enforce
-                  >
-                    {enforceBlock ? `Enforce: ${enforceBlock}` : "Enforce SSO"}
-                  </Button>
-                )}
-              />
-            )}
+            {phase !== "enforced" &&
+              phase !== "recovery_bypass" &&
+              phase !== "unconfigured" && (
+                <ConsequentialSwitch
+                  on={false}
+                  ledger={enforceLedger(config)}
+                  onTurnOn={() =>
+                    void run(
+                      () => setEnforcementMode({ ...team, mode: "enforced" }),
+                      "SSO enforced",
+                    )
+                  }
+                  onTurnOff={() => {}}
+                  trigger={({ press, reviewing }) => (
+                    <Button
+                      size="sm"
+                      disabled={busy || enforceBlock !== null}
+                      aria-haspopup="dialog"
+                      aria-expanded={reviewing}
+                      onClick={press}
+                      data-sso-enforce
+                    >
+                      {enforceBlock
+                        ? `Enforce: ${enforceBlock}`
+                        : "Enforce SSO"}
+                    </Button>
+                  )}
+                />
+              )}
             {phase === "enforced" && (
               <ConsequentialSwitch
                 on={false}
@@ -515,13 +547,15 @@ export function SsoSettingsPanel({ teamId }: { teamId: Id<"teams"> }) {
                     <Button
                       size="sm"
                       variant="ghost"
-                      disabled={busy}
+                      disabled={busy || relaxBlocked}
                       aria-haspopup="dialog"
                       aria-expanded={reviewing}
                       onClick={press}
                       data-sso-disable
                     >
-                      Disable SSO
+                      {relaxBlocked
+                        ? "Disable: recovery admins only"
+                        : "Disable SSO"}
                     </Button>
                   )}
                 />

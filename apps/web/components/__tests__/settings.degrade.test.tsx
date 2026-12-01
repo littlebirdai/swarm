@@ -48,6 +48,8 @@ const SECTIONS: Record<SettingsSectionId, true> = {
   sounds: true,
   calls: true,
   team: true,
+  audit: true,
+  sso: true,
   sync: true,
   privacy: true,
   integrations: true,

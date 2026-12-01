@@ -41,9 +41,10 @@ function config(phase: SsoPhase, patch: Partial<Config> = {}): Config {
   };
 }
 
-const mount = (value: Config) =>
+const mount = (value: Config | Error, clock = false) =>
   mountWeb(<SsoSettingsPanel teamId={TEAM} />, {
     authenticated: true,
+    clock,
     path: "/inbox",
     setup: (backend) => {
       backend.set(api.teamSso.getTeamSsoConfig, value);
@@ -93,7 +94,7 @@ describe("SsoSettingsPanel", () => {
           .querySelector("[data-sso-recovery-count]")!
           .getAttribute("data-sso-recovery-count"),
       ).toBe(phase === "unconfigured" ? "0" : "1");
-      const editable = phase !== "enforced" && phase !== "recovery_bypass";
+      const editable = phase !== "enforced";
       expect(container.querySelector("[data-sso-draft-form]") !== null).toBe(
         editable,
       );
@@ -225,5 +226,50 @@ describe("SsoSettingsPanel", () => {
     expect(container.querySelector("[data-sso-phase]")).not.toBeNull();
     expect(container.querySelector("[data-sso-actions]")).toBeNull();
     expect(container.querySelector("[data-sso-draft-form]")).toBeNull();
+  });
+
+  test("recovery bypass offers the draft form and no Enforce button", async () => {
+    const { container } = await mount(config("recovery_bypass"));
+    expect(container.querySelector("[data-sso-draft-form]")).not.toBeNull();
+    expect(button(container, "data-sso-enforce")).toBeNull();
+    expect(button(container, "data-sso-bypass-end")).not.toBeNull();
+  });
+
+  test("an open bypass turns back to Enforced when its time runs out", async () => {
+    const { container, clock } = await mount(
+      config("recovery_bypass", { bypass_until: Date.now() + 2_000 }),
+      true,
+    );
+    const phase = () =>
+      container
+        .querySelector("[data-sso-phase]")!
+        .getAttribute("data-sso-phase");
+    expect(phase()).toBe("recovery_bypass");
+    await clock!.advance(3_000);
+    expect(phase()).toBe("enforced");
+    expect(container.querySelector("[data-sso-bypass-left]")).toBeNull();
+    expect(button(container, "data-sso-bypass-start")).not.toBeNull();
+    expect(container.querySelector("[data-sso-draft-form]")).toBeNull();
+  });
+
+  test("an admin who is not a recovery admin cannot relax enforced SSO", async () => {
+    const { container } = await mount(
+      config("enforced", { viewer_is_recovery_admin: false }),
+    );
+    const optional = button(container, "data-sso-optional")!;
+    expect(optional.disabled).toBe(true);
+    expect(optional.textContent).toBe("Optional: recovery admins only");
+    const disable = button(container, "data-sso-disable")!;
+    expect(disable.disabled).toBe(true);
+    expect(disable.textContent).toBe("Disable: recovery admins only");
+  });
+
+  test("a failed read shows an error, not a blank panel", async () => {
+    const { container } = await mount(
+      new Error("Could not find public function"),
+    );
+    expect(container.querySelector("[data-sso-error]")!.textContent).toBe(
+      "Could not load",
+    );
   });
 });

@@ -115,7 +115,7 @@ export function auditQueryArgs(
 }
 
 const SECRET_KEY =
-  /secret|token|password|passphrase|credential|private_key|_enc$|_hash$|^hash$/i;
+  /secret|token|password|passphrase|credential|private_?key|api_?key|_enc$|_hash$|^hash$/i;
 
 export const REDACTED = "[redacted]";
 

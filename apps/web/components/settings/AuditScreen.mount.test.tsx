@@ -238,4 +238,38 @@ describe("AuditScreen", () => {
       "Session not found",
     );
   });
+
+  test("rows expand from the keyboard, and the session link does not toggle its row", async () => {
+    const { container, dom } = await mount();
+    const row = container.querySelector<HTMLElement>(
+      "[data-audit-row='ev_sso']",
+    )!;
+    expect(row.tabIndex).toBe(0);
+    await act(async () => {
+      row.dispatchEvent(
+        new dom.window.KeyboardEvent("keydown", {
+          key: "Enter",
+          bubbles: true,
+        }),
+      );
+    });
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => {
+      row.dispatchEvent(
+        new dom.window.KeyboardEvent("keydown", { key: " ", bubbles: true }),
+      );
+    });
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+
+    const link = container.querySelector<HTMLAnchorElement>(
+      "[data-audit-row='ev_share'] [data-audit-session]",
+    )!;
+    link.addEventListener("click", (e) => e.preventDefault());
+    await act(async () => link.click());
+    expect(
+      container
+        .querySelector("[data-audit-row='ev_share']")!
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
 });

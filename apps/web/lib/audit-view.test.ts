@@ -99,12 +99,20 @@ describe("audit detail", () => {
         nested: [{ token: "t", name: "ok" }],
         has_client_secret: true,
         share_token_hash: "h",
+        privateKey: "pk",
+        apiKey: "ak",
+        api_key: "ak2",
+        keyboard: "qwerty",
       }),
     ).toEqual({
       client_secret_enc: REDACTED,
       nested: [{ token: REDACTED, name: "ok" }],
       has_client_secret: true,
       share_token_hash: REDACTED,
+      privateKey: REDACTED,
+      apiKey: REDACTED,
+      api_key: REDACTED,
+      keyboard: "qwerty",
     });
   });
 

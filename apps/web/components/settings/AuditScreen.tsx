@@ -89,6 +89,7 @@ function Where({ row }: { row: AuditRow }) {
     return (
       <a
         href={`/conversation/${row.conversation_id}`}
+        onClick={(e) => e.stopPropagation()}
         className="font-mono text-xs text-sol-cyan hover:underline"
         data-audit-session={row.conversation_id}
       >
@@ -261,6 +262,15 @@ export function AuditScreen() {
                     <tr
                       className="cursor-pointer border-b border-sol-border/20 align-middle hover:bg-sol-bg-alt/40"
                       onClick={() => setOpen(expanded ? null : r._id)}
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return;
+                        const { key, isComposing, keyCode } = e.nativeEvent;
+                        if (isComposing || keyCode === 229) return;
+                        if (key !== "Enter" && key !== " ") return;
+                        e.preventDefault();
+                        setOpen(expanded ? null : r._id);
+                      }}
+                      tabIndex={0}
                       aria-expanded={expanded}
                       data-audit-row={r._id}
                     >
