@@ -11,8 +11,8 @@ import {
   scopesForChange,
   teamScopeKey,
   userScopeKey,
-} from "./syncLogState";
-import { readRangePage, projectAction } from "./syncRange";
+} from "./lib/sync-log.state";
+import { readRangePage, projectAction } from "./lib/sync-range.reads";
 import { prunablePrefix } from "./syncLogPrune";
 import { accessStampFor } from "./lib/accessKeys";
 
@@ -651,12 +651,16 @@ describe("source guards", () => {
   const sources = () =>
     readdirSync(DIR)
       .concat(readdirSync(join(DIR, "schema")).map((f) => `schema/${f}`))
+      .concat(readdirSync(join(DIR, "lib")).map((f) => `lib/${f}`))
       .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
   test("access_key is read only by the stamp builder, the projection, the interceptor and the schema", () => {
     const allowed = new Set([
-      "syncRange.ts",
-      "syncLogState.ts",
-      "derivedSyncWrites.ts",
+      "lib/access.ts",
+      "lib/accessKeys.ts",
+      "lib/livekitServer.ts",
+      "lib/sync-range.reads.ts",
+      "lib/sync-log.state.ts",
+      "lib/derived-sync.writes.ts",
       "schema/sync.tables.ts",
       "changeLog.ts",
     ]);

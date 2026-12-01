@@ -139,10 +139,10 @@ test("scope positions and home fields have one write boundary", () => {
       /\bcomment_count\s*:/.test(source) &&
       file !== "artifacts.ts" &&
       file !== "artifactsHttp.ts";
-    return (writesHead && file !== "syncHeadState.ts") ||
+    return (writesHead && file !== "lib/sync-head.state.ts") ||
       ((stampsHome || stampsTimeline || stampsCommentCount) &&
         file !== "changeLog.ts" &&
-        file !== "derivedSyncWrites.ts")
+        file !== "lib/derived-sync.writes.ts")
       ? [file]
       : [];
   });

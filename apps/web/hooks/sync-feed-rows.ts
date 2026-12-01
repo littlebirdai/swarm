@@ -50,7 +50,7 @@ async function batchGetChunk(
   const { query, field } = BY_IDS[coll];
   const reply = await queryReplay(convex, query, { ids }, signal);
   const rows = reply?.[field];
-  if (reply?.status === "unauthenticated" || !Array.isArray(rows))
+  if (reply?.status !== "ok" || !Array.isArray(rows))
     throw new Error(`No authorized ${coll} by-ID result`);
   return rows;
 }

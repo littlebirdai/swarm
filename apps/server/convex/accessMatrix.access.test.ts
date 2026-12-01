@@ -28,7 +28,7 @@ import {
   makeSyncAckCollector,
   teamScopeKey,
   userScopeKey,
-} from "./syncLogState";
+} from "./lib/sync-log.state";
 import {
   CLIENT_SYNC_REGISTRY,
   WORKSPACE_SCOPED_KEYS,

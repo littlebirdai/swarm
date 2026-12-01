@@ -66,12 +66,7 @@ const comment = (n: number) => ({
 });
 const served = (n: number, comments: any[], last?: number) => ({
   _id: id(n),
-  short_id: `ct-${n}`,
-  title: `problem ${n}`,
-  status: "open",
-  updated_at: 1,
-  cause: {},
-  ...(last !== undefined ? { last_comment_at: last } : {}),
+  last_comment_at: last ?? 0,
   comments,
 });
 
@@ -81,7 +76,7 @@ let answers: Map<string, any>;
 let gate: Promise<void> | null;
 const client: any = {
   async query(ref: any, args: { ids: string[] }) {
-    expect(getFunctionName(ref)).toBe("taskWebList:webGetByIds");
+    expect(getFunctionName(ref)).toBe("taskReads:webGetCommentsByIds");
     asked.push(args.ids);
     if (gate) await gate;
     if (!authenticated) return { status: "unauthenticated" };
@@ -143,7 +138,7 @@ beforeEach(() => {
   } as any);
 });
 
-test("reads the threads the store lacks, once, and files them thin", async () => {
+test("reads the threads the store lacks, once, without changing task rows", async () => {
   answers.set(id(1), served(1, [comment(1)], 1));
   answers.set(id(2), served(2, [], undefined));
   const rows = [
@@ -156,8 +151,7 @@ test("reads the threads the store lacks, once, and files them thin", async () =>
   expect(state().taskComments[id(1)].comments).toEqual([comment(1)]);
   // A task with no comments is held too: an empty thread is an answer.
   expect(state().taskComments[id(2)].comments).toEqual([]);
-  expect(state().tasks[id(1)].comments).toBeUndefined();
-  expect(state().tasks[id(1)].comment_count).toBe(1);
+  expect(state().tasks).toEqual({});
 
   // The store changing under it (the threads landing) asks for nothing more.
   await settle();

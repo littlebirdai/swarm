@@ -255,14 +255,14 @@ function plans() {
   });
   const syncScopeRows = (scopeOf: (row: any) => string): PurgeNode[] => [
     {
-      table: "sync_actions",
-      index: "by_scope_position",
+      table: "sync_outbox",
+      index: "by_scope_entity",
       field: "scope_key",
       value: scopeOf,
     },
     {
-      table: "sync_outbox",
-      index: "by_scope_entity",
+      table: "sync_actions",
+      index: "by_scope_position",
       field: "scope_key",
       value: scopeOf,
     },

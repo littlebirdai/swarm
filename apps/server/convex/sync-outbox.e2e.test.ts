@@ -4,8 +4,8 @@ import { makeFakeDb, schemaIndexes } from "./testDb";
 import schema from "./schema";
 import { drainSyncOutbox, readDeliveryReceipts, recover } from "./syncOutbox";
 import { attachSyncOutbox, enqueueSyncAction } from "./syncOutboxWriter";
-import { makeSyncAckCollector } from "./syncLogState";
-import { readRangePage } from "./syncRange";
+import { makeSyncAckCollector } from "./lib/sync-log.state";
+import { readRangePage } from "./lib/sync-range.reads";
 
 function fixture() {
   const db = makeFakeDb(

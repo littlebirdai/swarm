@@ -1,19 +1,19 @@
-import { wireBytes } from "./lib/convexWire";
-import { headFor } from "./syncHeadState";
-import type { QueryCtx } from "./_generated/server";
+import { wireBytes } from "./convex-wire.bytes";
+import { headFor } from "./sync-head.state";
+import type { QueryCtx } from "../_generated/server";
 import {
   authorizeScopeRead,
   isPosition,
   restartScopeRead,
   SNAPSHOT_PROTOCOL,
   type ScopeRequest,
-} from "./scopeProtocol";
-import { isLifecycleEntity, type LifecycleEntity } from "./syncLogState";
+} from "./scope-protocol.rules";
+import { isLifecycleEntity, type LifecycleEntity } from "./sync-log.state";
 import {
   projectAction,
   readRangePage,
   RANGE_PAGE_MAX_BYTES,
-} from "./syncRange";
+} from "./sync-range.reads";
 
 type Slot = { entity_type: string; entity_id: string };
 type PendingSlot = Slot & { op: "upsert" | "delete"; parent_id?: string };

@@ -1,11 +1,11 @@
-import type { Doc, Id } from "./_generated/dataModel";
-import type { DatabaseWriter } from "./_generated/server";
-import { admitsChatMessage, channelSyncScope } from "./lib/channelSync";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { DatabaseWriter } from "../_generated/server";
+import { admitsChatMessage, channelSyncScope } from "./channel-sync.rules";
 import {
   appendSyncAction,
   buildCargo,
   type SyncAckCollector,
-} from "./syncLogState";
+} from "./sync-log.state";
 
 type ChannelEntity = "chat_messages" | "chat_reactions";
 type ChannelRow = Doc<ChannelEntity>;

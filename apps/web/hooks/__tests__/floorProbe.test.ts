@@ -89,7 +89,10 @@ describe("runInboxFloorStep probe", () => {
             row(OWN, { user_id: ME }),
             row(OWNED_FOREIGN, { user_id: OTHER, owned_by_me: true }),
           ];
-          return { sessions: served.filter((r) => args.ids.includes(r._id)) };
+          return {
+            status: "ok",
+            sessions: served.filter((r) => args.ids.includes(r._id)),
+          };
         }
         throw new Error(`unexpected query ${name}`);
       },

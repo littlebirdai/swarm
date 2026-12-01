@@ -1,9 +1,9 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import type { Doc, Id } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
-import { canAccessChannel } from "./chatAccess";
-import { admitsChatMessage } from "./lib/channelSync";
-import { chatExtraFor } from "./lib/chatReadRows";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
+import { canAccessChannel } from "../chatAccess";
+import { admitsChatMessage } from "./channel-sync.rules";
+import { chatExtraFor } from "./chat-rows.reads";
 
 type ChatTable = "chat_messages" | "chat_reactions";
 

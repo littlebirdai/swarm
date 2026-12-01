@@ -1,25 +1,25 @@
-import { wireBytes } from "./lib/convexWire";
-import { headFor } from "./syncHeadState";
-import type { QueryCtx } from "./_generated/server";
-import { enrichScopeDocs } from "./docs";
-import { enrichScopeSessions } from "./inboxShelves";
-import { admitsChatMessage } from "./lib/channelSync";
-import { chatExtraFor } from "./lib/chatReadRows";
-import { enrichTasks } from "./lib/taskEnrich";
-import { scopePlanEnricher } from "./lib/planLiveness";
+import { wireBytes } from "./convex-wire.bytes";
+import { headFor } from "./sync-head.state";
+import type { QueryCtx } from "../_generated/server";
+import { enrichScopeDocs } from "../docs";
+import { enrichScopeSessions } from "../inboxShelves";
+import { admitsChatMessage } from "./channel-sync.rules";
+import { chatExtraFor } from "./chat-rows.reads";
+import { enrichTasks } from "./taskEnrich";
+import { scopePlanEnricher } from "./plan-liveness.reads";
 import {
   authorizeScopeRead,
   restartScopeRead,
   SNAPSHOT_PROTOCOL,
   type ScopeRequest,
   isPosition,
-} from "./scopeProtocol";
+} from "./scope-protocol.rules";
 import {
   SNAPSHOT_MAX_BYTES,
   snapshotScanBudget,
   SnapshotScanLimit,
-} from "./scopeSnapshotBudget";
-import { scopeAllowsWorkRow } from "./data";
+} from "./scope-snapshot.budget";
+import { scopeAllowsWorkRow } from "../data";
 
 const DAY = 24 * 60 * 60 * 1000;
 const CHANNEL_WINDOW = 500;

@@ -9834,6 +9834,9 @@
   "apps/server/convex/lib/charterBudget.ts": {
     "swarm/no-comments": 12
   },
+  "apps/server/convex/lib/chat-rows.reads.ts": {
+    "swarm/no-comments": 22
+  },
   "apps/server/convex/lib/chatAttachment.ts": {
     "swarm/no-comments": 3
   },
@@ -9842,9 +9845,6 @@
   },
   "apps/server/convex/lib/chatQuota.ts": {
     "swarm/no-comments": 43
-  },
-  "apps/server/convex/lib/chatReadRows.ts": {
-    "swarm/no-comments": 22
   },
   "apps/server/convex/lib/chatReadState.ts": {
     "swarm/no-comments": 24
@@ -10727,6 +10727,12 @@
   },
   "apps/server/convex/lib/switchCommands.ts": {
     "swarm/no-comments": 78
+  },
+  "apps/server/convex/lib/sync-log.state.ts": {
+    "swarm/no-comments": 159
+  },
+  "apps/server/convex/lib/sync-range.reads.ts": {
+    "swarm/no-comments": 10
   },
   "apps/server/convex/lib/taskAssignees.ts": {
     "swarm/no-comments": 60
@@ -12498,9 +12504,6 @@
   "apps/server/convex/syncLogPrune.ts": {
     "swarm/no-comments": 69
   },
-  "apps/server/convex/syncLogState.ts": {
-    "swarm/no-comments": 162
-  },
   "apps/server/convex/syncOutbox.ts": {
     "swarm/no-comments": 7
   },
@@ -12509,9 +12512,6 @@
   },
   "apps/server/convex/syncOutboxWriter.ts": {
     "swarm/no-comments": 7
-  },
-  "apps/server/convex/syncRange.ts": {
-    "swarm/no-comments": 10
   },
   "apps/server/convex/systemConfig.ts": {
     "swarm/no-comments": 7
@@ -23032,7 +23032,7 @@
     "react-hooks/exhaustive-deps": 2,
     "react/immutability": 1,
     "react/refs": 1,
-    "swarm/no-comments": 119,
+    "swarm/no-comments": 117,
     "swarm/no-direct-use-effect": 3
   },
   "apps/web/hooks/useSyncTeamInboxSessions.ts": {
@@ -27901,7 +27901,7 @@
     "swarm/no-comments": 12
   },
   "apps/web/store/__tests__/syncLogClient.test.ts": {
-    "swarm/no-comments": 38
+    "swarm/no-comments": 33
   },
   "apps/web/store/__tests__/syncNoUpdatedAt.test.ts": {
     "swarm/no-comments": 8

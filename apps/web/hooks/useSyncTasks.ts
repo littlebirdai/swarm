@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useConvex } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useQueryNoThrow } from "./useQueryNoThrow";
 import { api as _api } from "@codecast/convex/convex/_generated/api";
 import { useInboxStore } from "../store/inboxStore";
@@ -468,8 +469,11 @@ export function useTaskComments(taskId: string | null | undefined): any[] {
 const threadsInFlight = new Map<string, number>();
 const threadsLeftOut = new Map<string, { stamp: number; at: number }>();
 const LEFT_OUT_RETRY_MS = 10 * 60 * 1000;
-// Each row carries its comments and their sessions (tasks.ts enrichTasks):
-// 300 comment-heavy rows in one call have gone past the function read cap.
+type TaskThreadPayload = Extract<
+  FunctionReturnType<typeof _api.taskReads.webGetCommentsByIds>,
+  { status: "ok" }
+>["items"][number];
+
 const THREAD_CHUNK = 50;
 const THREAD_CALLS_AT_ONCE = 4;
 
@@ -488,12 +492,6 @@ export function resetTaskThreadReads(): void {
  * from every task push (inboxStore DETAIL_SPLITS); this reads again only for
  * a window that push never reaches (a follower whose host does not hold the
  * thread).
- *
- * It reads only as a caller the server has confirmed, like every feeder
- * (useServerAuthSettled): the line boots from cached rows before the socket
- * has an identity, and tasks.webGetByIds answers a stranger with no rows,
- * which is not "these tasks have no thread". The threads it reads are on
- * screen, so it holds them against the collection's cap.
  */
 export function useSyncTaskThreads(
   tasks: ReadonlyArray<{ _id: string; last_comment_at?: number | null }>,
@@ -549,7 +547,7 @@ export function useSyncTaskThreads(
     for (let i = 0; i < need.length; i += THREAD_CHUNK)
       chunks.push(need.slice(i, i + THREAD_CHUNK));
     void (async () => {
-      const rows: any[] = [];
+      const rows: TaskThreadPayload[] = [];
       // The tasks a confirmed caller's answer left out.
       const leftOut: typeof need = [];
       let next = 0;
@@ -557,9 +555,12 @@ export function useSyncTaskThreads(
         while (next < chunks.length) {
           const chunk = chunks[next++];
           try {
-            const result = await convex.query(_api.taskWebList.webGetByIds, {
-              ids: chunk.map((c) => c.id),
-            });
+            const result = await convex.query(
+              _api.taskReads.webGetCommentsByIds,
+              {
+                ids: chunk.map((c) => c.id),
+              },
+            );
             if (result.status !== "ok") continue;
             const items = result.items;
             rows.push(...items);
@@ -580,10 +581,15 @@ export function useSyncTaskThreads(
           worker,
         ),
       );
-      if (rows.length) holdTaskThreads(rows);
-      const at = Date.now();
-      for (const c of leftOut)
-        threadsLeftOut.set(c.key, { stamp: c.stamp, at });
+      if (
+        String(useInboxStore.getState().currentUser?._id ?? "") === principal &&
+        confirmedRef.current
+      ) {
+        if (rows.length) holdTaskCommentRows(rows);
+        const at = Date.now();
+        for (const c of leftOut)
+          threadsLeftOut.set(c.key, { stamp: c.stamp, at });
+      }
       for (const c of need)
         if (threadsInFlight.get(c.key) === c.stamp)
           threadsInFlight.delete(c.key);
@@ -594,6 +600,11 @@ export function useSyncTaskThreads(
 /** Write the threads these task rows carry (the tasks.ts enrichTasks shape)
  *  into `taskComments`, and the rows themselves, thin, into `tasks`. */
 export function holdTaskThreads(rows: any[]): void {
+  holdTaskCommentRows(rows);
+  useInboxStore.getState().syncTable("tasks", rows, { isDelta: true });
+}
+
+function holdTaskCommentRows(rows: readonly TaskThreadPayload[]): void {
   const store = useInboxStore.getState();
   const held = store.taskComments as Record<string, TaskCommentsRow>;
   const now = Date.now();
@@ -601,5 +612,4 @@ export function holdTaskThreads(rows: any[]): void {
     .map((row) => taskCommentsRow(row, held[String(row._id)], now))
     .filter((r): r is TaskCommentsRow => !!r);
   if (threadRows.length) store.syncTable("taskComments", threadRows);
-  store.syncTable("tasks", rows, { isDelta: true });
 }

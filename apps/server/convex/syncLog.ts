@@ -1,13 +1,13 @@
-import { headFor } from "./syncHeadState";
+import { headFor } from "./lib/sync-head.state";
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { heldKeysFor } from "./lib/accessKeys";
 import { canReadSyncScope, resolveHeadsScopes } from "./lib/interestScopes";
-import { readRangePage } from "./syncRange";
-import { readScopeSettle } from "./scopeSettle";
-import { readScopeSnapshot } from "./scopeSnapshot";
-import { SNAPSHOT_PROTOCOL } from "./scopeProtocol";
+import { readRangePage } from "./lib/sync-range.reads";
+import { readScopeSettle } from "./lib/scope-settle.reads";
+import { readScopeSnapshot } from "./lib/scope-snapshot.reads";
+import { SNAPSHOT_PROTOCOL } from "./lib/scope-protocol.rules";
 
 export const getHeads = query({
   args: { scopes: v.array(v.string()) },
@@ -77,4 +77,4 @@ export const scopeSettle = query({
   handler: readScopeSettle,
 });
 
-export { CHURN_ONLY_FIELDS, PAYLOAD_DENYLIST } from "./syncLogState";
+export { CHURN_ONLY_FIELDS, PAYLOAD_DENYLIST } from "./lib/sync-log.state";

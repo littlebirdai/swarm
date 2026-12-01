@@ -1,4 +1,4 @@
-import { headFor, transitionSyncHead } from "./syncHeadState";
+import { headFor, transitionSyncHead } from "./sync-head.state";
 // Append-only per-scope sync action log — emission and read side.
 // Design: docs/architecture/sync-log-migration.md (pl-399).
 //
@@ -12,15 +12,15 @@ import { headFor, transitionSyncHead } from "./syncHeadState";
 //
 // Cargo (docs/architecture/sync-log-cargo.md): rows carry the changed fields as
 // a merge patch plus an access stamp; getRange projects each row per caller.
-import type { ChangeEntity, ChangeScope } from "./changeLog";
+import type { ChangeEntity, ChangeScope } from "../changeLog";
 import {
   accessStampFromDoc,
   authorizedFor,
   isUserGrant,
   type AccessStamp,
-} from "./lib/accessKeys";
-import { addHomeScope } from "./lib/interestScopes";
-import { CHANNEL_ENTITIES } from "./lib/channelSync";
+} from "./accessKeys";
+import { addHomeScope } from "./interestScopes";
+import { CHANNEL_ENTITIES } from "./channel-sync.rules";
 export { accessStampFromDoc, authorizedFor, type AccessStamp };
 
 export type SyncScopeKey = string; // "user:<id>" | "team:<id>"
@@ -674,8 +674,3 @@ export async function emitScopeAction(
     );
   }
 }
-
-// ── Read side ────────────────────────────────────────────────────────────────
-
-// The caller's scope heads. Tiny payload — this is the live subscription that wakes the
-// client applier; it re-runs on tracked writes only (never on heartbeats or messages).

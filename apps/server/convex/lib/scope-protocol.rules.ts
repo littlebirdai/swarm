@@ -1,7 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import type { QueryCtx } from "./_generated/server";
-import { heldKeysFor } from "./lib/accessKeys";
-import { canReadSyncScope } from "./lib/interestScopes";
+import type { QueryCtx } from "../_generated/server";
+import { heldKeysFor } from "./accessKeys";
+import { canReadSyncScope } from "./interestScopes";
 
 export const SNAPSHOT_PROTOCOL = 1;
 

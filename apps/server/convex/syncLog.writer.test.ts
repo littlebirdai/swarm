@@ -8,7 +8,7 @@ import {
   makeSyncAckCollector,
   teamScopeKey,
   userScopeKey,
-} from "./syncLogState";
+} from "./lib/sync-log.state";
 import { rollUpUsage } from "./messages";
 
 import { withSyncStore } from "../test-helpers/syncLog.testkit";

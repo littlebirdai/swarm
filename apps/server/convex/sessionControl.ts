@@ -6,7 +6,7 @@ import {
   syncAckReceipts,
   type MutationCtx,
 } from "./functions";
-import { syncLogDisabled } from "./syncLogState";
+import { syncLogDisabled } from "./lib/sync-log.state";
 import { v, type GenericValidator, type ObjectType } from "convex/values";
 import { enqueueStartSession } from "./devices";
 import {

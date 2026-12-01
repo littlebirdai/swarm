@@ -1,5 +1,5 @@
-import type { Doc } from "./_generated/dataModel";
-import type { DatabaseReader, DatabaseWriter } from "./_generated/server";
+import type { Doc } from "../_generated/dataModel";
+import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 
 type Head = Pick<Doc<"sync_heads">, "_id" | "position"> & { floor?: number };
 type HeadEvent =

@@ -1,16 +1,16 @@
 # Public entrypoint inventory
 
-Generated 2026-12-01T07:17:22.463Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
+Generated 2026-12-01T08:20:37.425Z by apps/server/scripts/security-inventory.ts. Lexical classification of every exported Convex function and HTTP route; "unresolved" means no one has shown the boundary holds, never that it is safe.
 
 | | count |
 |---|---|
-| generatedAt | 2026-12-01T07:17:22.463Z |
+| generatedAt | 2026-12-01T08:20:37.425Z |
 | files | 1074 |
-| functions | 3266 |
-| public | 1898 |
+| functions | 3267 |
+| public | 1899 |
 | internal | 1368 |
-| byKind | {"query":760,"mutation":944,"action":128,"httpAction":66} |
-| byAuthClass | {"authenticated":1286,"token":40,"mixed":234,"anonymous":338} |
+| byKind | {"query":761,"mutation":944,"action":128,"httpAction":66} |
+| byAuthClass | {"authenticated":1287,"token":40,"mixed":234,"anonymous":338} |
 | unresolved | 738 |
 | unresolvedByRisk | {"high":481,"medium":257,"low":0} |
 | publicWithoutTests | 1092 |
@@ -335,7 +335,7 @@ Generated 2026-12-01T07:17:22.463Z by apps/server/scripts/security-inventory.ts.
 | high | pushRouter.reportPresence | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 2 |
 | high | quoteDrafts.save | mutation | authenticated | conversations | authenticated caller, takes ids for conversations with no visible resource judge | 0 |
 | high | regulatedDeletion.deleteCall | mutation | authenticated | transcripts | authenticated caller, takes ids for transcripts with no visible resource judge | 1 |
-| high | regulatedDeletion.destroyTeam | mutation | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 3 |
+| high | regulatedDeletion.destroyTeam | mutation | authenticated | teams | authenticated caller, takes ids for teams with no visible resource judge | 4 |
 | high | replaysHttp.replayChunkPreflight | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | replaysHttp.replayFrameAdmit | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |
 | high | replaysHttp.replayPlayerManifest | httpAction | anonymous |  | no authentication or token check visible in the handler | 0 |

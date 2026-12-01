@@ -6,7 +6,7 @@ import ts from "typescript";
 const allowed: Record<string, string> = {
   "anchors.ts": "session projection",
   "assistant/turns.ts": "hosted registry report arguments",
-  "lib/chatReadRows.ts": "chat reply status projection",
+  "lib/chat-rows.reads.ts": "chat reply status projection",
   "chat.ts": "chat message replies",
   "chatSessionReplies.ts": "chat message replies",
   "cliSessionClassifier.ts": "session projection",

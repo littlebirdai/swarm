@@ -5,8 +5,8 @@ import {
   trackedTableOf,
   makeChangeTrackedDb,
 } from "./changeLog";
-import { makeSyncAckCollector } from "./syncLogState";
-import { projectAction } from "./syncRange";
+import { makeSyncAckCollector } from "./lib/sync-log.state";
+import { projectAction } from "./lib/sync-range.reads";
 import { enqueueSyncAction } from "./syncOutboxWriter";
 import { serverTest } from "../test-helpers/database.testkit";
 import { fixtureRows } from "../test-helpers/rows.testkit";

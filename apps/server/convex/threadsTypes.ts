@@ -4,7 +4,7 @@
 
 import type { Doc, Id } from "./_generated/dataModel";
 import type { ConversationComment } from "./lib/conversationCommentRows";
-import type { authorsFor, ThreadSummary } from "./lib/chatReadRows";
+import type { authorsFor, ThreadSummary } from "./lib/chat-rows.reads";
 import type { ThreadKind } from "./threadReads";
 
 export type ThreadRead = Doc<"thread_reads">;

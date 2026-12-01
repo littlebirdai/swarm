@@ -3,7 +3,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { makeChangeTrackedDb } from "../changeLog";
 import { patchConversationVisibility } from "../lib/conversationVisibility";
-import { scopesForChange } from "../syncLogState";
+import { scopesForChange } from "./sync-log.state";
 import {
   asUser,
   requireFixtureId,

@@ -505,7 +505,10 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
         nextFrom: 3,
         hasMore: false,
       },
-      { items: [{ _id: "t3", title: "p", assignee_info: { name: "x" } }] }, // byIds: t9 gone, t2 gone, t3 enriched
+      {
+        status: "ok",
+        items: [{ _id: "t3", title: "p", assignee_info: { name: "x" } }],
+      },
     ]);
     await catchUpScope(
       convex,
@@ -551,7 +554,7 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
     } as any);
     const convex = scripted([
       { actions, nextFrom: 201, hasMore: false },
-      { docs: [{ _id: "d1", title: "seeded" }] },
+      { status: "ok", docs: [{ _id: "d1", title: "seeded" }] },
     ]);
     let taskWrites = 0;
     const unsub = useInboxStore.subscribe((s: any, prev: any) => {
@@ -663,7 +666,7 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
         nextFrom: 1,
         hasMore: false,
       },
-      { sessions: [] }, // authorized absence
+      { status: "ok", sessions: [] },
     ]);
     await catchUpScope(
       convex,
@@ -697,6 +700,7 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
         hasMore: false,
       },
       {
+        status: "ok",
         sessions: [
           { _id: "c2", title: "new", bucket: "needs_input", status: "active" },
         ],
@@ -857,7 +861,6 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       tasks: { t1: { _id: "t1", workspace: "team:T" } },
       plans: { p1: { _id: "p1", workspace: "team:T" } },
     } as any);
-    // Retention passed the cursor: restamp at head and bump the floor epoch.
     await catchUpScope(
       scripted([]),
       { scope_key: "team:T", position: 50, floor: 10 },
@@ -866,7 +869,6 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
     let s = useInboxStore.getState() as any;
     expect(s.syncMeta[scopeMetaKey("team:T")].cursor).toBe(50);
     expect(s.syncLogFloorEpoch).toBe(1);
-    // scope_removed in the (warm) user scope: rows purged, cursor and stamp dropped.
     useInboxStore.setState({
       syncMeta: {
         ...useInboxStore.getState().syncMeta,
@@ -899,7 +901,6 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       type: "exclude",
       scope: "team:T",
     });
-    // scope_added: the purge's excludes lift and the floors recut.
     useInboxStore.setState({
       syncMeta: { [scopeMetaKey("user:u1")]: { cursor: 1 } },
     } as any);
@@ -1072,7 +1073,7 @@ describe("tasks: a cause write that leaves updated_at alone", () => {
         nextFrom: 1,
         hasMore: false,
       },
-      { items: [{ ...task, cause: { ...cause, scored } }] },
+      { status: "ok", items: [{ ...task, cause: { ...cause, scored } }] },
     ];
     await catchUpScope(
       { query: async () => pages.shift() },

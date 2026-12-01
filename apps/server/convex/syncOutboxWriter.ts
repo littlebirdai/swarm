@@ -10,7 +10,7 @@ import {
   type LifecycleEntity,
   type SyncAckCollector,
   type SyncOp,
-} from "./syncLogState";
+} from "./lib/sync-log.state";
 import type { ChangeEntity } from "./changeLog";
 
 /** Schedule a drain of this slot's scope and record it on the slot. */
