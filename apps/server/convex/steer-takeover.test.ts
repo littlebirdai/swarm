@@ -77,7 +77,7 @@ test("the steer feed denies unauthorized viewers and only the owner can take ove
   ).toEqual({ status: "refused" });
   expect(
     await asUser(f.t, f.owner).mutation(api.collab.takeOverSteer, command),
-  ).toEqual({ status: "refused" });
+  ).toEqual({ status: "stale" });
   expect(await f.query()).toMatchObject({
     holder: { id: f.owner },
     owner: true,

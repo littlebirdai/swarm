@@ -1380,7 +1380,7 @@ describe("comments write-choke coverage", () => {
     );
     expect(commentsHead).toMatchObject({
       principal_id: surviving,
-      revision: 6,
+      revision: 7,
     });
     // Colliding heads collapse to max(from, to) + 1 with the source removed.
     const bucketHeads = heads(ctx).filter(

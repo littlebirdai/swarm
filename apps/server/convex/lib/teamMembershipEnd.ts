@@ -15,6 +15,7 @@ import { removeFromTeamHosts } from "../teamHosts";
 import { deleteTerminalShare, deleteTerminalViewer } from "./terminalWatchRows";
 import {
   endTeamLeases,
+  endTeamMemberBatonsPage,
   purgeTeamParticipantRows,
 } from "./participant-rung.state";
 import { scheduleSeatSync } from "./teamSeats";
@@ -155,6 +156,13 @@ export async function endMembership(
   }
   await deleteDepartedShareRedemptions(ctx, userId, teamId);
   {
+    const batonAfter = await endTeamMemberBatonsPage(ctx, userId, teamId, null);
+    if (batonAfter !== null)
+      await ctx.scheduler?.runAfter(
+        0,
+        internal.participants.endTeamMemberBatons,
+        { team_id: teamId, user_id: userId, after: batonAfter },
+      );
     const claimsAfter = await endTeamLeases(ctx, userId, teamId, null);
     if (claimsAfter !== null)
       await ctx.scheduler?.runAfter(

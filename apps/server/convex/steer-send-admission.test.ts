@@ -389,7 +389,10 @@ test("a link viewer at View or Suggest cannot claim the baton or drive a turn", 
   const f = await setup();
   const viewer = await f.t.run(async ({ db }) => {
     const viewer = await fixtureRows(db, "baton link viewer").user();
-    await db.patch(f.conversation, { share_token: "baton-link" });
+    await db.patch(f.conversation, {
+      share_token: "baton-link",
+      share_token_at: start,
+    });
     await db.insert("share_redemptions", {
       conversation_id: f.conversation,
       user_id: viewer,

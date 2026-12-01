@@ -255,6 +255,48 @@ export async function endTeamLeases(
   return held.length === PURGE_PAGE ? held.at(-1)!._creationTime : null;
 }
 
+export async function endPersonBatons(
+  ctx: WriteCtx,
+  userId: Id<"users">,
+  limit: number,
+  scope?: { teamId: Id<"teams">; after: number | null },
+) {
+  const rows = await ctx.db
+    .query("run_turn_projections")
+    .withIndex("by_open_turn_person_starter", (q) => {
+      const starter = q.eq("open_turn_person_starter", userId);
+      return scope?.after == null
+        ? starter
+        : starter.gt("_creationTime", scope.after);
+    })
+    .take(limit);
+  for (const { _id, open_turn, conversation_id } of rows) {
+    if (open_turn?.starter?.id !== userId || open_turn.baton_converted)
+      continue;
+    if (scope) {
+      const conversation = await ctx.db.get(conversation_id);
+      if (conversation && conversation.team_id !== scope.teamId) continue;
+    }
+    await ctx.db.patch(_id, {
+      open_turn: { ...open_turn, baton_converted: true },
+    });
+  }
+  return rows;
+}
+
+export async function endTeamMemberBatonsPage(
+  ctx: WriteCtx,
+  userId: Id<"users">,
+  teamId: Id<"teams">,
+  after: number | null,
+) {
+  const rows = await endPersonBatons(ctx, userId, PURGE_PAGE, {
+    teamId,
+    after,
+  });
+  return rows.length === PURGE_PAGE ? rows.at(-1)!._creationTime : null;
+}
+
 export async function purgeTeamParticipantRows(
   ctx: WriteCtx,
   userId: Id<"users">,

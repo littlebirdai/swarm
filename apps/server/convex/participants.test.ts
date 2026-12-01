@@ -754,3 +754,23 @@ test("leaving the team ends steer claims behind two pages of task claims", async
   expect(steer).toMatchObject({ lease_until: 0 });
   expect(steer?.holder).toBeUndefined();
 });
+
+test("lowering a runner's membership visibility revokes a teammate's steer claim", async () => {
+  const w = await world();
+  const claim = await w.t.run(({ db }) =>
+    db.insert("claims", {
+      conversation_id: w.ids.conversation,
+      kind: "steer",
+      holder: w.ids.teammate,
+      token: 1,
+      lease_until: Date.now() + 30_000,
+    }),
+  );
+  expect(await w.mine(w.ids.teammate)).toMatchObject({ rung: "drive" });
+  await w.as(w.ids.owner).mutation(api.teams.setTeamVisibility, {
+    team_id: w.ids.team,
+    visibility: "summary",
+  });
+  expect(await w.mine(w.ids.teammate)).toMatchObject({ rung: null });
+  expect((await w.t.run(({ db }) => db.get(claim)))?.holder).toBeUndefined();
+});

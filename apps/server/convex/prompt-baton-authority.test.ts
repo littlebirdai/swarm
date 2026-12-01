@@ -20,14 +20,26 @@ installEdgePromptTestClock();
 const routine = { type: "answers" as const, answers: { choice: ["Short"] } };
 const allow = { type: "allow" } as const;
 
-async function setup() {
+async function setup(sharedOnly = false) {
   const f = await setupRunLease();
   const { holder, viewer, stranger } = await f.t.run(async ({ db }) => {
     const rows = fixtureRows(db, "prompt baton roles");
     const holder = await rows.user({ name: "Driver" });
     const viewer = await rows.user();
     const stranger = await rows.user();
-    await db.patch(f.conversation, { share_token: "readable-prompt" });
+    const team = await rows.team();
+    await db.patch(f.conversation, {
+      team_id: team,
+      is_private: false,
+      team_visibility: "full",
+      share_token: "readable-prompt",
+      share_token_at: start,
+    });
+    await rows.membership(f.owner, team);
+    if (!sharedOnly) {
+      await rows.membership(holder, team);
+      await rows.membership(viewer, team);
+    }
     const binding = (await db.get(f.binding))!;
     await db.patch(f.binding, {
       capabilities: [...binding.capabilities!, STEER_BATON_CAPABILITY],
@@ -174,6 +186,14 @@ async function setup() {
       }),
   };
 }
+
+test("a viewer with only a share link cannot read the fenced prompt feed", async () => {
+  const f = await setup(true);
+  expect(await f.viewerSeat.feed()).toEqual([]);
+  expect(await f.ownerSeat.feed()).toContainEqual(
+    expect.objectContaining({ _id: f.question }),
+  );
+});
 
 test("a routine card names the driver and only the driver can answer", async () => {
   const f = await setup();

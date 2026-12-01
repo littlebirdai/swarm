@@ -11,6 +11,7 @@ import { sessionRunnerOf, sessionStartOf } from "./lib/sessionStarts";
 import { isSessionOwner } from "./sessionOwners";
 import { executionBinding, executionHead } from "./lib/execution-binding.state";
 import {
+  hasOwnerStanding,
   participantStanding,
   sessionOwnerOf,
   type ParticipantStanding,
@@ -18,6 +19,7 @@ import {
 import {
   clearRungRequest,
   endTeamLeases,
+  endTeamMemberBatonsPage,
   purgeTeamParticipantRows,
   type TypePins,
   writeParticipantRung,
@@ -182,10 +184,18 @@ export const requests = query({
       args.conversation_id,
     );
     if (!user || !conversationId) return [];
-    const conversation = await ctx.db.get(conversationId);
+    const start = await sessionStartOf(ctx.db, conversationId);
+    const runner =
+      start?.user_id ?? (await sessionRunnerOf(ctx.db, conversationId));
+    const owner = runner === user;
+    if (!owner && !(await isSessionOwner(ctx, conversationId, user))) return [];
+    const conversation =
+      start && !start.subagent && owner
+        ? null
+        : await ctx.db.get(conversationId);
     if (
-      !conversation ||
-      (await participantStanding(ctx, user, conversation))?.rung !== "owner"
+      !owner &&
+      (!conversation || !(await hasOwnerStanding(ctx, user, conversation)))
     )
       return [];
     const rows = await ctx.db
@@ -198,7 +208,9 @@ export const requests = query({
       rows.map(async (row) => {
         if (!row.user_id) return null;
         const person = await ctx.db.get(row.user_id);
-        const cap = await parentRungCap(ctx, row.user_id, conversation);
+        const cap = conversation
+          ? await parentRungCap(ctx, row.user_id, conversation)
+          : "uncapped";
         const cappedRung =
           cap === "none"
             ? null
@@ -458,6 +470,31 @@ export const endTeamMemberClaims = internalMutation({
         0,
         internal.participants.endTeamMemberClaims,
         { ...args, after: next },
+      );
+  },
+});
+
+export const endTeamMemberBatons = internalMutation({
+  args: {
+    team_id: v.id("teams"),
+    user_id: v.id("users"),
+    after: v.number(),
+  },
+  handler: async (ctx, args) => {
+    const after = await endTeamMemberBatonsPage(
+      ctx,
+      args.user_id,
+      args.team_id,
+      args.after,
+    );
+    if (after !== null)
+      await ctx.scheduler.runAfter(
+        0,
+        internal.participants.endTeamMemberBatons,
+        {
+          ...args,
+          after,
+        },
       );
   },
 });
