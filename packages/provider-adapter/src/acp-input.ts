@@ -55,23 +55,24 @@ export function permissionChoice(
   answer: EdgeJson,
   options: typeof Permission.Type.options,
   offered: PromptOpened["options"],
-) {
+): { optionId: string | null; answer: EdgeJson } | undefined {
   const decoded = parsePromptAnswer(answer);
   if (!decoded.ok) return undefined;
   const selected = decoded.value;
-  const choice = selected.type;
-  if (choice === "cancel") return null;
-  if (choice === "option") {
-    return offered?.find(
-      ({ id, kind }) =>
-        id === selected.option_id &&
-        (kind === "allow_once" || kind === "reject_once"),
-    )?.id;
+  if (selected.type === "cancel") return { optionId: null, answer };
+  const choices = [...uniqueChoices(options)];
+  const deny =
+    choices.find(({ kind }) => kind === "reject_once")?.optionId ?? null;
+  if (selected.type === "option") {
+    const match = offered?.find(({ id }) => id === selected.option_id);
+    return match
+      ? { optionId: match.id, answer }
+      : { optionId: deny, answer: { type: "deny" } };
   }
-  if (choice !== "allow" && choice !== "deny") return undefined;
-  const kind = choice === "allow" ? "allow_once" : "reject_once";
-  return (
-    [...uniqueChoices(options)].find((option) => option.kind === kind)
-      ?.optionId ?? null
-  );
+  if (selected.type === "deny") return { optionId: deny, answer };
+  if (selected.type !== "allow") return undefined;
+  const allow = choices.find(({ kind }) => kind === "allow_once");
+  return allow
+    ? { optionId: allow.optionId, answer }
+    : { optionId: deny, answer: { type: "deny" } };
 }

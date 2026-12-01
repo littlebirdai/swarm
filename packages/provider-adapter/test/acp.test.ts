@@ -327,12 +327,6 @@ it.effect(
         expect(
           await session.answer({
             ...answer,
-            answer: { type: "option", option_id: "choice-14" },
-          }),
-        ).toMatchObject({ status: "refused", code: "invalid-option" });
-        expect(
-          await session.answer({
-            ...answer,
             answer: { option_id: id, behavior: "allow" },
           }),
         ).toMatchObject({ status: "refused", code: "invalid-option" });
@@ -492,14 +486,14 @@ const semanticChoices = [
     selected: null,
   },
   {
-    label: "allow skips shadowed duplicate IDs",
+    label: "allow skips shadowed duplicate IDs and denies",
     behavior: "allow",
     options: [
       { optionId: "duplicate", kind: "reject_once" },
       { optionId: "duplicate", kind: "allow_once" },
       { optionId: "valid", kind: "allow_always" },
     ],
-    selected: null,
+    selected: "duplicate",
   },
 ];
 

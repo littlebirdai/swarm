@@ -19,6 +19,7 @@ export type {
   ProviderAdapterOptions,
   RawProviderFrame,
 } from "./options";
+export { GROK_ACP_PROFILE, type AcpProfile } from "./acp-profile";
 export { claudeSendUuid } from "./claude-sdk-send-uuid";
 export {
   MAX_EXCLUSIVE_PROVIDER_VERSIONS,

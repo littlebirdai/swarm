@@ -101,7 +101,8 @@ rpc.on("line", (line) => {
       break;
     case "session/cancel":
       record("interrupt", message);
-      if (promptId !== undefined) reply(promptId, { stopReason: "cancelled" });
+      if (promptId !== undefined && !process.env.ACP_HOLD_CANCEL)
+        reply(promptId, { stopReason: "cancelled" });
       break;
     default:
       if (result?.outcome) record("answer", message);

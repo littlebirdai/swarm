@@ -119,11 +119,13 @@ export function providerAdapterLayer(
   if (offer.capabilities.includes("own"))
     return ownedLayer(
       options,
-      offer.agent === "codex"
-        ? openAppServer
-        : offer.agent === "claude"
-          ? openClaudeSdk
-          : openAcp,
+      options.acp
+        ? openAcp
+        : offer.agent === "codex"
+          ? openAppServer
+          : offer.agent === "claude"
+            ? openClaudeSdk
+            : openAcp,
     );
   return Layer.effect(
     ProviderAdapter,
