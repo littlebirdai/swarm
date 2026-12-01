@@ -5,6 +5,7 @@ import {
   brokerCallDigestMatches,
   brokerEndpointRefusal,
   canonicalBrokerJson,
+  classifyBrokerTool,
   computeBrokerCallDigest,
   DEFAULT_BROKER_APPROVAL_TTL_MS,
   isBrokerToolName,
@@ -22,17 +23,18 @@ import {
 import { internalMutation, mutation, query } from "./functions";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireTeamMembership } from "./lib/access";
-import {
-  authorizedFor,
-  computeWorkspaceKey,
-  heldKeysFor,
-} from "./lib/accessKeys";
+import { computeWorkspaceKey, heldKeysFor } from "./lib/accessKeys";
+import { ownHosts } from "./lib/guardedFetch";
 import { recordAuthorityEvent } from "./lib/authorityEvents";
 
 const MAX_ARGS_JSON_BYTES = 64 * 1024;
 const MAX_NOTE_LENGTH = 2_000;
 const EXPIRE_BATCH = 200;
 const OWN_HOSTS = ["codecast.sh", "convex.cloud", "convex.site"];
+
+function brokerOwnHosts(): string[] {
+  return [...OWN_HOSTS, ...ownHosts()];
+}
 const OPEN_CALL_STATES = [
   "received",
   "policy_checked",
@@ -72,15 +74,10 @@ async function workspaceFor(
 async function requireWorkspaceAccess(
   ctx: any,
   userId: Id<"users">,
-  row: { user_id: Id<"users">; workspace: string },
+  row: { workspace: string },
 ): Promise<void> {
   const held = await heldKeysFor(ctx, userId);
-  const allowed = authorizedFor(
-    { access_owner: String(row.user_id), access_key: row.workspace },
-    String(userId),
-    held,
-  );
-  if (!allowed) refuse("forbidden", "Forbidden");
+  if (!held.has(row.workspace)) refuse("forbidden", "Forbidden");
 }
 
 async function requireConnection(
@@ -92,10 +89,6 @@ async function requireConnection(
   if (!connection) refuse("not_found", "Connection not found");
   await requireWorkspaceAccess(ctx, userId, connection);
   return connection;
-}
-
-function callOwner(call: Doc<"mcp_broker_calls">) {
-  return { user_id: call.requested_by, workspace: call.workspace };
 }
 
 async function settleOpenCalls(
@@ -145,13 +138,16 @@ async function requireInstallationInWorkspace(
 ): Promise<void> {
   const install = await ctx.db.get(installationId);
   if (!install) refuse("not_found", "Credential not found");
-  const installWorkspace = computeWorkspaceKey(
-    {
-      user_id: install.scope_user_id ?? install.connected_by,
-      team_id: install.scope_user_id ? undefined : install.team_id,
-    },
-    null,
-  );
+  if (install.pending_confirm_hash)
+    refuse("credential_unconfirmed", "Credential is not confirmed");
+  const installWorkspace = install.scope_user_id
+    ? computeWorkspaceKey({ user_id: install.scope_user_id }, null)
+    : install.team_id
+      ? computeWorkspaceKey(
+          { user_id: install.connected_by, team_id: install.team_id },
+          null,
+        )
+      : refuse("credential_unscoped", "Credential has no workspace");
   if (installWorkspace !== workspace)
     refuse("forbidden", "Credential belongs to another workspace");
 }
@@ -168,7 +164,10 @@ export const configureConnection = mutation({
     const userId = await requireUser(ctx);
     if (!isBrokerToolName(args.connector_id))
       refuse("invalid_connector", "Invalid connector id");
-    const endpointRefusal = brokerEndpointRefusal(args.endpoint_url, OWN_HOSTS);
+    const endpointRefusal = brokerEndpointRefusal(
+      args.endpoint_url,
+      brokerOwnHosts(),
+    );
     if (endpointRefusal) refuse("endpoint_refused", endpointRefusal);
     const workspace = await workspaceFor(ctx, userId, args.team_id);
     if (args.credential_installation_id)
@@ -390,11 +389,16 @@ export const decideToolCall = mutation({
     const userId = await requireUser(ctx);
     const call = await ctx.db.get(args.call_id);
     if (!call) refuse("not_found", "Call not found");
-    await requireWorkspaceAccess(ctx, userId, callOwner(call));
-    if (isBrokerCallSettled(call.state))
-      refuse("already_settled", "The call is already settled");
+    await requireWorkspaceAccess(ctx, userId, call);
+    if (call.state !== "pending_approval")
+      return {
+        state: call.state,
+        refused: isBrokerCallSettled(call.state)
+          ? "already_settled"
+          : "not_pending_approval",
+      };
     const now = Date.now();
-    if (call.state === "pending_approval" && call.expires_at <= now) {
+    if (call.expires_at <= now) {
       await applyCallEvent(ctx, call, { type: "expire" }, now);
       return { state: "settled_expired" as const, refused: "approval_expired" };
     }
@@ -489,6 +493,16 @@ export const claimForward = internalMutation({
     if (call.state === "approved" && call.expires_at <= now) {
       await applyCallEvent(ctx, call, { type: "expire" }, now);
       return { ok: false as const, reason: "approval_expired" };
+    }
+    if (
+      call.state === "read_allowed" &&
+      classifyBrokerTool({
+        toolName: call.tool_name,
+        readAllowlist: connection.read_allowlist,
+      }) !== "read"
+    ) {
+      await applyCallEvent(ctx, call, { type: "deny_policy" }, now);
+      return { ok: false as const, reason: "no_longer_allowlisted" };
     }
     const storedArgs = JSON.parse(call.args_json) as unknown;
     const digestHolds = brokerCallDigestMatches(

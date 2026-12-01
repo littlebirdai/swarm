@@ -118,10 +118,31 @@ export function brokerCallDigestMatches(
 
 const REDACTED = "[redacted]";
 const MIN_SECRET_LENGTH = 6;
+const SECRET_KEY_NAMES =
+  "access_token|refresh_token|id_token|authorization|api_key|apikey|token|secret|client_secret|password";
+const SECRET_KEY = new RegExp(`^(?:${SECRET_KEY_NAMES})$`, "iu");
 const BEARER_PATTERN =
-  /\b(bearer|token|basic)(\s+|=|:\s*)[A-Za-z0-9._~+/=-]{8,}/giu;
-const QUOTED_SECRET_FIELD =
-  /("(?:access_token|refresh_token|authorization|api_key|apikey|token|secret|client_secret)"\s*:\s*")[^"]*(")/giu;
+  /\b(bearer|token|basic|access_token|refresh_token|id_token|api_key|apikey|client_secret)(\s+|=|:\s*)[A-Za-z0-9._~+/=-]{8,}/giu;
+const QUOTED_SECRET_FIELD = new RegExp(
+  `("(?:${SECRET_KEY_NAMES})"\\s*:\\s*")(?:\\\\.|[^"\\\\])*(")`,
+  "giu",
+);
+const ESCAPED_SECRET_FIELD = new RegExp(
+  `(\\\\"(?:${SECRET_KEY_NAMES})\\\\"\\s*:\\s*\\\\")(?:\\\\\\\\(?:\\\\.|[^\\\\])|\\\\[^"\\\\]|[^\\\\])*(\\\\")`,
+  "giu",
+);
+
+function secretForms(secret: string): string[] {
+  const escaped = JSON.stringify(secret).slice(1, -1);
+  return [
+    ...new Set([
+      JSON.stringify(escaped).slice(1, -1),
+      escaped,
+      encodeURIComponent(secret),
+      secret,
+    ]),
+  ];
+}
 
 export function scrubBrokerText(
   text: string,
@@ -130,12 +151,30 @@ export function scrubBrokerText(
   let out = text;
   for (const secret of secrets) {
     if (secret.length < MIN_SECRET_LENGTH) continue;
-    out = out.split(secret).join(REDACTED);
-    out = out.split(encodeURIComponent(secret)).join(REDACTED);
+    for (const form of secretForms(secret))
+      out = out.split(form).join(REDACTED);
   }
   return out
+    .replace(ESCAPED_SECRET_FIELD, `$1${REDACTED}$2`)
     .replace(QUOTED_SECRET_FIELD, `$1${REDACTED}$2`)
     .replace(BEARER_PATTERN, `$1$2${REDACTED}`);
+}
+
+export function scrubBrokerValue(
+  value: unknown,
+  secrets: readonly string[],
+): unknown {
+  if (typeof value === "string") return scrubBrokerText(value, secrets);
+  if (Array.isArray(value))
+    return value.map((item) => scrubBrokerValue(item, secrets));
+  if (value !== null && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        scrubBrokerText(key, secrets),
+        SECRET_KEY.test(key) ? REDACTED : scrubBrokerValue(item, secrets),
+      ]),
+    );
+  return value;
 }
 
 export const DEFAULT_BROKER_APPROVAL_TTL_MS = 10 * 60 * 1000;

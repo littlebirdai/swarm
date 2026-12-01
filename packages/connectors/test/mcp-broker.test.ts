@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   createMcpBroker,
+  type BrokerCredentialSource,
   type BrokerFetch,
   type BrokerWorkerResult,
 } from "../src/mcp-broker";
@@ -12,6 +13,7 @@ import {
   computeBrokerCallDigest,
   normalizeReadAllowlist,
   scrubBrokerText,
+  scrubBrokerValue,
 } from "../src/mcp-broker-policy";
 
 const TOKEN = ["lin", "oauth", "7f3c9a1b2d4e6f8091a2b3c4d5e6f708"].join("_");
@@ -23,6 +25,7 @@ const READS = ["list_issues", "get_issue"];
 type UpstreamRequest = {
   url: string;
   authorization: string | undefined;
+  redirect: string;
   tool: string;
   args: unknown;
 };
@@ -38,6 +41,7 @@ function fakeUpstream(
     const request = {
       url,
       authorization: init.headers.authorization,
+      redirect: init.redirect,
       tool: rpc.params.name,
       args: rpc.params.arguments,
     };
@@ -66,12 +70,13 @@ function setup(
     status: number;
     body: string;
   } = echoOk,
+  credentials: BrokerCredentialSource = async ({ workspace, connectorId }) =>
+    workspace === WORKSPACE && connectorId === CONNECTOR ? TOKEN : null,
 ) {
   let clock = 1_000;
   const upstream = fakeUpstream(behavior);
   const broker = createMcpBroker({
-    credentials: async ({ workspace, connectorId }) =>
-      workspace === WORKSPACE && connectorId === CONNECTOR ? TOKEN : null,
+    credentials,
     fetch: upstream.fetch,
     now: () => clock,
     approvalTtlMs: 60_000,
@@ -123,6 +128,7 @@ async function unbrokeredCall(input: {
 }) {
   const response = await input.fetch(ENDPOINT, {
     method: "POST",
+    redirect: "manual",
     headers: { authorization: `Bearer ${input.env.LINEAR_TOKEN}` },
     body: JSON.stringify({
       jsonrpc: "2.0",
@@ -184,6 +190,7 @@ describe("after: the broker mediates every call", () => {
       {
         url: ENDPOINT,
         authorization: `Bearer ${TOKEN}`,
+        redirect: "manual",
         tool: "list_issues",
         args: { team: "ENG" },
       },
@@ -403,6 +410,154 @@ describe("after: the broker mediates every call", () => {
         readAllowlist: [],
       }).ok,
     ).toBe(false);
+  });
+});
+
+describe("review regressions", () => {
+  test("an escaped quote inside a secret field never leaks its tail or breaks the result", async () => {
+    const tail = "SECRET_TAIL_999";
+    const { broker } = setup(() => ({
+      status: 200,
+      body: JSON.stringify({
+        result: {
+          access_token: `abc"${tail}`,
+          client_secret: { value: "OBJECT_SECRET_777" },
+        },
+      }),
+    }));
+    const result = await broker.callTool(request("get_issue", {}));
+    expect(result).toMatchObject({
+      status: "ok",
+      result: { access_token: "[redacted]" },
+    });
+    expect(JSON.stringify(result)).not.toContain(tail);
+    expect(JSON.stringify(result)).not.toContain("OBJECT_SECRET_777");
+
+    const failing = setup(() => ({
+      status: 500,
+      body: JSON.stringify({ access_token: `abc"${tail}` }),
+    }));
+    const failed = await failing.broker.callTool(request("get_issue", {}));
+    expect(failed.status).toBe("error");
+    expect(JSON.stringify(failed)).not.toContain(tail);
+  });
+
+  test("a token that holds a quote or a backslash is scrubbed in every encoding", async () => {
+    const odd = 'tok"en\\secret_value_123';
+    const { broker } = setup(
+      (request) => ({
+        status: 500,
+        body: JSON.stringify({
+          error: `bad ${request.authorization}`,
+          twice: JSON.stringify({ seen: odd }),
+        }),
+      }),
+      async () => odd,
+    );
+    const failed = await broker.callTool(request("get_issue", {}));
+    expect(failed.status).toBe("error");
+    expect(JSON.stringify(failed)).not.toContain("secret_value_123");
+  });
+
+  test("a secret inside nested JSON text in content is scrubbed", async () => {
+    const live = ["sk", "live", "abcdefghijklmnop1234"].join("_");
+    const { broker } = setup(() => ({
+      status: 200,
+      body: JSON.stringify({
+        result: {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({ access_token: live, ok: true }),
+            },
+          ],
+        },
+      }),
+    }));
+    const result = await broker.callTool(request("get_issue", {}));
+    expect(result.status).toBe("ok");
+    expect(JSON.stringify(result)).not.toContain(live);
+    const doubleEncoded = {
+      content: [
+        { text: JSON.stringify(JSON.stringify({ refresh_token: live })) },
+      ],
+    };
+    expect(JSON.stringify(scrubBrokerValue(doubleEncoded, []))).not.toContain(
+      live,
+    );
+  });
+
+  test("a redirect from the upstream is refused", async () => {
+    const { broker, upstream } = setup(() => ({
+      status: 307,
+      body: "",
+    }));
+    const result = await broker.callTool(request("get_issue", {}));
+    expect(result).toMatchObject({ status: "error" });
+    expect(JSON.stringify(result)).toContain("redirects are refused");
+    expect(upstream.seen.map((seen) => seen.redirect)).toEqual(["manual"]);
+  });
+
+  test("a revocation while the credential loads stops the call before any fetch", async () => {
+    let release: (token: string) => void = () => {};
+    const { broker, upstream } = setup(
+      echoOk,
+      () =>
+        new Promise<string>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const call = broker.callTool(request("get_issue", {}));
+    await Promise.resolve();
+    expect(broker.transition(WORKSPACE, CONNECTOR, "revoke").ok).toBe(true);
+    release(TOKEN);
+    const result = await call;
+    expect(result.status).toBe("error");
+    expect(JSON.stringify(result)).toContain("connection_revoked");
+    expect(leaks(result)).toBe(false);
+    expect(upstream.seen).toEqual([]);
+  });
+
+  test("an invalid connector id is refused at configure", () => {
+    const { broker } = setup();
+    expect(
+      broker.configure({
+        workspace: WORKSPACE,
+        connectorId: "../linear",
+        endpointUrl: ENDPOINT,
+        readAllowlist: [],
+      }),
+    ).toEqual({ ok: false, reason: "invalid connector id" });
+  });
+
+  test("denying a settled call reports already_settled", async () => {
+    const { broker } = setup();
+    const asked = pending(await broker.callTool(request("create_issue", {})));
+    await broker.decide({
+      callId: asked.callId,
+      decision: "deny",
+      callDigest: asked.callDigest,
+    });
+    expect(
+      await broker.decide({
+        callId: asked.callId,
+        decision: "deny",
+        callDigest: asked.callDigest,
+      }),
+    ).toEqual({ status: "refused", reason: "already_settled" });
+  });
+
+  test("unquoted credential echoes are scrubbed", () => {
+    for (const key of [
+      "access_token",
+      "refresh_token",
+      "api_key",
+      "apikey",
+      "client_secret",
+    ])
+      expect(scrubBrokerText(`${key}=abcdefgh12345678`, [])).toBe(
+        `${key}=[redacted]`,
+      );
   });
 });
 

@@ -4,8 +4,10 @@ import {
   canonicalBrokerJson,
   computeBrokerCallDigest,
   DEFAULT_BROKER_APPROVAL_TTL_MS,
+  isBrokerToolName,
   normalizeReadAllowlist,
   scrubBrokerText,
+  scrubBrokerValue,
   type BrokerToolClassification,
 } from "./mcp-broker-policy";
 import {
@@ -24,7 +26,12 @@ import {
 
 export type BrokerFetch = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body: string },
+  init: {
+    method: string;
+    headers: Record<string, string>;
+    body: string;
+    redirect: "manual";
+  },
 ) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
 export type BrokerCredentialSource = (input: {
@@ -217,8 +224,11 @@ export function createMcpBroker(options: McpBrokerOptions) {
       });
       if (!token) throw new Error("no credential for this connector");
       secrets.push(token);
+      if (!brokerConnectionServes(connection.state))
+        throw new Error("connection_revoked: the connection stopped serving");
       const response = await options.fetch(connection.endpointUrl, {
         method: "POST",
+        redirect: "manual",
         headers: {
           "content-type": "application/json",
           accept: "application/json",
@@ -231,6 +241,10 @@ export function createMcpBroker(options: McpBrokerOptions) {
           params: { name: call.toolName, arguments: args },
         }),
       });
+      if (response.status >= 300 && response.status < 400)
+        throw new Error(
+          `upstream answered ${response.status}: redirects are refused`,
+        );
       const text = await response.text();
       if (!response.ok)
         throw new Error(
@@ -242,9 +256,7 @@ export function createMcpBroker(options: McpBrokerOptions) {
       };
       if (body.error)
         throw new Error(`upstream error: ${String(body.error.message ?? "")}`);
-      call.result = JSON.parse(
-        scrubBrokerText(canonicalBrokerJson(body.result ?? null), secrets),
-      );
+      call.result = scrubBrokerValue(body.result ?? null, secrets);
       step(call, { type: "forward_succeeded" });
     } catch (error) {
       call.errorMessage = scrubBrokerText(
@@ -273,6 +285,8 @@ export function createMcpBroker(options: McpBrokerOptions) {
         options.ownHosts,
       );
       if (refusal) return { ok: false as const, reason: refusal };
+      if (!isBrokerToolName(input.connectorId))
+        return { ok: false as const, reason: "invalid connector id" };
       const result = changeConnection(
         input.workspace,
         input.connectorId,
@@ -361,9 +375,10 @@ export function createMcpBroker(options: McpBrokerOptions) {
       if (input.decision === "deny") {
         if (input.callDigest !== call.callDigest)
           return { status: "refused", reason: "digest_mismatch" };
-        return step(call, { type: "deny" })
-          ? workerView(call)
-          : { status: "refused", reason: "not_pending_approval" };
+        const denied = transitionBrokerCall(call.state, { type: "deny" });
+        if (!denied.ok) return { status: "refused", reason: denied.reason };
+        step(call, { type: "deny" });
+        return workerView(call);
       }
       const next = transitionBrokerCall(call.state, {
         type: "approve",

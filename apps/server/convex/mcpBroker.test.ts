@@ -297,13 +297,13 @@ describe("brokered MCP calls on the server", () => {
       state: "settled_denied",
       settled_reason: "connection_revoked",
     });
-    await expect(
-      owner.mutation(api.mcpBroker.decideToolCall, {
+    expect(
+      await owner.mutation(api.mcpBroker.decideToolCall, {
         call_id: asked.call_id,
         decision: "approve",
         call_digest: asked.call_digest,
       }),
-    ).rejects.toThrow();
+    ).toEqual({ state: "settled_denied", refused: "already_settled" });
     await expect(
       owner.mutation(
         api.mcpBroker.requestToolCall,
@@ -371,13 +371,13 @@ describe("brokered MCP calls on the server", () => {
     expect((await t.run((ctx) => ctx.db.get(asked.call_id)))?.state).toBe(
       "settled_expired",
     );
-    await expect(
-      owner.mutation(api.mcpBroker.decideToolCall, {
+    expect(
+      await owner.mutation(api.mcpBroker.decideToolCall, {
         call_id: asked.call_id,
         decision: "approve",
         call_digest: asked.call_digest,
       }),
-    ).rejects.toThrow("already_settled");
+    ).toEqual({ state: "settled_expired", refused: "already_settled" });
   });
 
   test("an approval that arrives after expiry settles the call as expired", async () => {
@@ -435,5 +435,173 @@ describe("brokered MCP calls on the server", () => {
     const row = await t.run((ctx) => ctx.db.get(read.call_id));
     expect(row?.state).toBe("settled_error");
     expect(row?.error_message).not.toContain(secret);
+  });
+
+  test("a member removed from the team loses access to its connections and calls", async () => {
+    const fixture = await setup();
+    const { t, owner, teammate, ids } = fixture;
+    const connectionId = await activeConnection(fixture);
+    const asked = await owner.mutation(
+      api.mcpBroker.requestToolCall,
+      request(connectionId, "create_issue", {}),
+    );
+    await t.run(async (ctx) => {
+      const memberships = await ctx.db
+        .query("team_memberships")
+        .withIndex("by_user_id", (q) => q.eq("user_id", ids.owner))
+        .collect();
+      for (const membership of memberships) await ctx.db.delete(membership._id);
+    });
+    await expect(
+      owner.mutation(api.mcpBroker.updateReadAllowlist, {
+        connection_id: connectionId,
+        read_allowlist: ["create_issue"],
+      }),
+    ).rejects.toThrow("Forbidden");
+    await expect(
+      owner.mutation(
+        api.mcpBroker.requestToolCall,
+        request(connectionId, "list_issues", {}),
+      ),
+    ).rejects.toThrow("Forbidden");
+    await expect(
+      owner.mutation(api.mcpBroker.decideToolCall, {
+        call_id: asked.call_id,
+        decision: "approve",
+        call_digest: asked.call_digest,
+      }),
+    ).rejects.toThrow("Forbidden");
+    await expect(
+      owner.mutation(api.mcpBroker.setConnectionState, {
+        connection_id: connectionId,
+        event: "suspend",
+      }),
+    ).rejects.toThrow("Forbidden");
+    expect(
+      await teammate.mutation(api.mcpBroker.decideToolCall, {
+        call_id: asked.call_id,
+        decision: "deny",
+        call_digest: asked.call_digest,
+      }),
+    ).toEqual({ state: "settled_denied", refused: null });
+  });
+
+  test("an unconfirmed or unscoped credential cannot be bound to a connection", async () => {
+    const { t, owner, ids } = await setup();
+    const installs = await t.run(async (ctx) => {
+      const base = {
+        provider: "linear",
+        connected_by: ids.owner,
+        access_token_enc: "ciphertext",
+        granted_scopes: [],
+        created_at: 1,
+        updated_at: 1,
+      };
+      return {
+        pending: await ctx.db.insert("app_installations", {
+          ...base,
+          team_id: ids.team,
+          pending_confirm_hash: "hash",
+          pending_expires_at: Date.now() + 60_000,
+        }),
+        unscoped: await ctx.db.insert("app_installations", base),
+        confirmed: await ctx.db.insert("app_installations", {
+          ...base,
+          team_id: ids.team,
+        }),
+      };
+    });
+    const configure = (id: Id<"app_installations">) =>
+      owner.mutation(api.mcpBroker.configureConnection, {
+        team_id: ids.team,
+        connector_id: "linear",
+        endpoint_url: ENDPOINT,
+        read_allowlist: [],
+        credential_installation_id: id,
+      });
+    await expect(configure(installs.pending)).rejects.toThrow(
+      "credential_unconfirmed",
+    );
+    await expect(configure(installs.unscoped)).rejects.toThrow(
+      "credential_unscoped",
+    );
+    expect((await configure(installs.confirmed)).state).toBe("connected");
+  });
+
+  test("deciding a call that is forwarding reports its real state", async () => {
+    const fixture = await setup();
+    const { t, owner } = fixture;
+    const connectionId = await activeConnection(fixture);
+    const asked = await owner.mutation(
+      api.mcpBroker.requestToolCall,
+      request(connectionId, "create_issue", {}),
+    );
+    await owner.mutation(api.mcpBroker.decideToolCall, {
+      call_id: asked.call_id,
+      decision: "approve",
+      call_digest: asked.call_digest,
+    });
+    expect(
+      await t.mutation(internal.mcpBroker.claimForward, {
+        call_id: asked.call_id,
+      }),
+    ).toMatchObject({ ok: true });
+    await owner.mutation(api.mcpBroker.setConnectionState, {
+      connection_id: connectionId,
+      event: "revoke",
+    });
+    expect(
+      await owner.mutation(api.mcpBroker.decideToolCall, {
+        call_id: asked.call_id,
+        decision: "approve",
+        call_digest: asked.call_digest,
+      }),
+    ).toEqual({ state: "forwarding", refused: "not_pending_approval" });
+    expect((await t.run((ctx) => ctx.db.get(asked.call_id)))?.state).toBe(
+      "forwarding",
+    );
+  });
+
+  test("a queued read stops when its tool leaves the allowlist", async () => {
+    const fixture = await setup();
+    const { t, owner } = fixture;
+    const connectionId = await activeConnection(fixture);
+    const read = await owner.mutation(
+      api.mcpBroker.requestToolCall,
+      request(connectionId, "list_issues", {}),
+    );
+    expect(read.state).toBe("read_allowed");
+    await owner.mutation(api.mcpBroker.updateReadAllowlist, {
+      connection_id: connectionId,
+      read_allowlist: [],
+    });
+    expect(
+      await t.mutation(internal.mcpBroker.claimForward, {
+        call_id: read.call_id,
+      }),
+    ).toEqual({ ok: false, reason: "no_longer_allowlisted" });
+    expect(await t.run((ctx) => ctx.db.get(read.call_id))).toMatchObject({
+      state: "settled_denied",
+      settled_reason: "policy_denied",
+    });
+  });
+
+  test("the deployment's own hosts are refused as endpoints", async () => {
+    const { owner, ids } = await setup();
+    const previous = process.env.CONVEX_SITE_URL;
+    process.env.CONVEX_SITE_URL = "https://brave-otter-123.example-deploy.dev";
+    try {
+      await expect(
+        owner.mutation(api.mcpBroker.configureConnection, {
+          team_id: ids.team,
+          connector_id: "linear",
+          endpoint_url: "https://brave-otter-123.example-deploy.dev/mcp",
+          read_allowlist: [],
+        }),
+      ).rejects.toThrow("own host");
+    } finally {
+      if (previous === undefined) delete process.env.CONVEX_SITE_URL;
+      else process.env.CONVEX_SITE_URL = previous;
+    }
   });
 });
