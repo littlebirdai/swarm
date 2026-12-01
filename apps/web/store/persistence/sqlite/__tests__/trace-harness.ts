@@ -189,7 +189,7 @@ export async function openOrigin(
     });
   const restoreGlobals = replaceGlobals({
     localStorage: origin.storage,
-    window: new EventTarget(),
+    window: Object.assign(new EventTarget(), { BroadcastChannel }),
     indexedDB: origin.idb,
     IDBKeyRange,
   });
@@ -222,6 +222,7 @@ export async function openWindow(
 ): Promise<TraceWindow> {
   const target = Object.assign(new EventTarget(), {
     name: `w${origin.windows.length + 1}`,
+    BroadcastChannel,
     client: null,
     booted: false,
     closed: false,
