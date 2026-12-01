@@ -15,6 +15,11 @@ export type WriteBuffer = {
   purge(): void;
   scope(): number;
   holds(batch: PendingWriteBatch): boolean;
+  replay(
+    batch: PendingWriteBatch,
+    principal: string | null,
+    apply: (batch: PendingWriteBatch) => void,
+  ): void;
 };
 
 function mergePatchedState(
