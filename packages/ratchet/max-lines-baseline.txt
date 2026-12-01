@@ -381,7 +381,6 @@ apps/server/convex/pendingMessages.ts 4050
 apps/server/convex/plans.ts 2250
 apps/server/convex/prCli.ts 1250
 apps/server/convex/prShepherd.ts 1000
-apps/server/convex/privacy.ts 850
 apps/server/convex/problemScores.ts 1050
 apps/server/convex/pushRouter.test.ts 1150
 apps/server/convex/replays.test.ts 1550
