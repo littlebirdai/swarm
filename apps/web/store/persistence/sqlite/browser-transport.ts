@@ -20,8 +20,10 @@ export function browserEpochStore(): EpochStore {
         if (event.key === null || event.key === SQLITE_EPOCH_STORAGE_KEY)
           listener(parseCacheEpoch(event.newValue));
       };
-      window.addEventListener("storage", handle);
-      return () => window.removeEventListener("storage", handle);
+      if (typeof window === "undefined") return () => {};
+      const target = window;
+      target.addEventListener("storage", handle);
+      return () => target.removeEventListener("storage", handle);
     },
   };
 }

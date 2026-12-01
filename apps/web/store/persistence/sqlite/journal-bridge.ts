@@ -1,5 +1,6 @@
 import type { CacheOwnerJournal, OwnerRecord } from "./epoch-ownership";
 import { createOwnerJournal } from "./owner-journal";
+import { OWNER_READ_TIMEOUT_MS, within } from "./cache-locks";
 import { COMPOSER_RETRY_PREFIX } from "../schema";
 import type { Patch } from "mutative";
 import { authPrincipal } from "../../../lib/authPrincipal";
@@ -13,7 +14,6 @@ import {
   outboxAccountId,
   removeDispatch,
 } from "../outbox";
-import { ensureCacheOwnership, persistenceOwned } from "../ownership";
 import { writePendingEntries } from "../pending-entries";
 import {
   loadPendingInput,
@@ -42,7 +42,12 @@ export type JournalBridge = Pick<
 
 async function ownerStampMatches(principal: string): Promise<boolean> {
   try {
-    const row = await db.meta.get("cacheOwner");
+    const row = await within(
+      new AbortController().signal,
+      OWNER_READ_TIMEOUT_MS,
+      new Error("The cache owner could not be read"),
+      async () => db.meta.get("cacheOwner"),
+    );
     return row?.value?.principal === principal;
   } catch {
     return false;
@@ -119,14 +124,22 @@ export function createIdbJournalBridge(): JournalBridge {
         if (wanted?.has("queuedMessages")) refused.queuedMessages = {};
         return refused;
       }
-      const resolved = await authPrincipal.resolve();
-      if (resolved !== principal) return {};
-
-      const owner = await ensureCacheOwnership(purgeLocalCache);
-      if (!principal) return {};
+      if (
+        wanted &&
+        !["pending", "pendingMessages", "queuedMessages"].some((key) =>
+          wanted.has(key),
+        )
+      )
+        return {};
+      if (
+        !principal ||
+        (await authPrincipal.resolve()) !== principal ||
+        !(await ownerStampMatches(principal))
+      )
+        return {};
       const out: Record<string, any> = {};
 
-      if (owner === principal && (!wanted || wanted.has("pending"))) {
+      if (!wanted || wanted.has("pending")) {
         try {
           const rows = await db.pendingEntries.toArray();
           if (rows.length > 0) {
@@ -140,10 +153,9 @@ export function createIdbJournalBridge(): JournalBridge {
       }
 
       if (
-        (!wanted ||
-          wanted.has("pendingMessages") ||
-          wanted.has("queuedMessages")) &&
-        (owner === principal || (await ownerStampMatches(principal)))
+        !wanted ||
+        wanted.has("pendingMessages") ||
+        wanted.has("queuedMessages")
       ) {
         try {
           const pendingMessages = await loadPendingInput(principal);
@@ -156,12 +168,14 @@ export function createIdbJournalBridge(): JournalBridge {
       return out;
     },
     async writePendingEntries(patches, pending) {
-      if (DOCS_SHOTS || !persistenceOwned()) return;
+      if (DOCS_SHOTS) return;
       const principal = authPrincipal.current();
       if (!principal) return;
-      await ensureCacheOwnership(purgeLocalCache);
-      if (!persistenceOwned() || authPrincipal.current() !== principal) return;
-      if (!(await ownerStampMatches(principal))) return;
+      if (
+        !(await ownerStampMatches(principal)) ||
+        authPrincipal.current() !== principal
+      )
+        return;
       await writePendingEntries(patches, pending ?? {});
     },
     async purgeJournal(keepPendingInputFor) {

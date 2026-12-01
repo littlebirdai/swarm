@@ -9,6 +9,7 @@ import {
   createDiskWorkerSpawner,
   createFakeChannelTransport,
   createFakeEpochStore,
+  diskEpochDirectories,
   createFakeJournal,
   createFakeLockAdapter,
   createTestAuth,
@@ -45,6 +46,7 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
       channelTransport,
       spawnWorker: spawner,
       journal: createFakeJournal(),
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       workerTimeoutMs: 2000,
     });
@@ -106,6 +108,7 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
       channelTransport,
       spawnWorker: spawner,
       journal: createFakeJournal(),
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       workerTimeoutMs: 2000,
     });
@@ -177,6 +180,7 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
       channelTransport,
       spawnWorker: spawner,
       journal: createFakeJournal(),
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       workerTimeoutMs: 2000,
     });
@@ -254,6 +258,7 @@ describe("SQLite worker client flush ordering and post-purge writes", () => {
       channelTransport,
       spawnWorker: spawner,
       journal: createFakeJournal(),
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       workerTimeoutMs: 2000,
     });

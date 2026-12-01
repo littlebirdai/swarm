@@ -17,6 +17,7 @@ import {
   createDiskWorkerSpawner,
   createFakeChannelTransport,
   createFakeEpochStore,
+  diskEpochDirectories,
   createFakeJournal,
   createFakeLockAdapter,
   createTestAuth,
@@ -52,6 +53,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: spawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -63,6 +65,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: spawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -125,6 +128,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: ownerSpawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -139,6 +143,7 @@ describe("SQLite cache worker coordinator", () => {
         peerSpawned++;
         throw new Error("Peer should not spawn worker while lock is held");
       },
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -187,6 +192,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: flakySpawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 5000,
@@ -198,6 +204,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: healthySpawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 50,
@@ -254,6 +261,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: spawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 50,
@@ -294,6 +302,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: spawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -375,6 +384,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: spawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -410,6 +420,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: spawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -421,6 +432,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: spawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -447,6 +459,7 @@ describe("SQLite cache worker coordinator", () => {
         locks,
         channelTransport,
         spawnWorker: spawner,
+        directories: diskEpochDirectories(dir),
         opfsSupported: () => true,
         journal: createFakeJournal(),
         workerTimeoutMs: 500,
@@ -466,6 +479,7 @@ describe("SQLite cache worker coordinator", () => {
         locks,
         channelTransport,
         spawnWorker: spawner,
+        directories: diskEpochDirectories(dir),
         opfsSupported: () => true,
         journal: createFakeJournal(),
         workerTimeoutMs: 500,
@@ -591,6 +605,8 @@ describe("SQLite cache worker coordinator", () => {
     });
     const auth = createTestAuth("userA");
 
+    const dir = mkdtempSync(join(tmpdir(), "sqlite-purge-lock-"));
+    tempDirs.push(dir);
     const blockerAbort = new AbortController();
     void locks.request(
       "codecast-sqlite-lock:v115:a1:g1",
@@ -607,6 +623,7 @@ describe("SQLite cache worker coordinator", () => {
       spawnWorker: () => {
         throw new Error("Should not spawn worker for held lock");
       },
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,
@@ -746,6 +763,7 @@ describe("SQLite cache worker coordinator", () => {
       locks,
       channelTransport,
       spawnWorker: spawner,
+      directories: diskEpochDirectories(dir),
       opfsSupported: () => true,
       journal: createFakeJournal(),
       workerTimeoutMs: 500,

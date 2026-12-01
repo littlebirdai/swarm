@@ -88,13 +88,14 @@ export function installBrowserSqliteWorker(rootDir: string): {
     value: {
       request: (
         name: string,
-        options: { signal?: AbortSignal },
+        options: { signal?: AbortSignal; mode?: LockMode },
         onAcquired: () => Promise<void> | void,
       ) =>
         locks.request(
           name,
           options.signal ?? new AbortController().signal,
           onAcquired,
+          options.mode,
         ),
     },
   });
