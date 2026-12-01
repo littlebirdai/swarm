@@ -137,12 +137,20 @@ const badges = (root: ParentNode) =>
   [...root.querySelectorAll("[data-option-key]")].map((b) => b.textContent);
 
 const answers = (calls: Call[]) =>
-  calls.filter(
-    (c) =>
-      c.action === "answerApprovalCard" ||
-      c.action === "answerDecision" ||
-      c.action === "resolveSessionQuestion",
-  );
+  calls
+    .filter(
+      (c) =>
+        c.action === "answerApprovalCard" ||
+        c.action === "answerDecision" ||
+        c.action === "resolveSessionQuestion",
+    )
+    .map((c) => {
+      if (c.action === "answerApprovalCard" && Array.isArray(c.args)) {
+        expect(c.args[3]).toMatch(/^sha256:[0-9a-f]{64}$/);
+        return { action: c.action, args: c.args.slice(0, 3) };
+      }
+      return c;
+    });
 
 const C = conv("c");
 
