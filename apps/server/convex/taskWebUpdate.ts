@@ -425,6 +425,7 @@ export const adminDeleteTask = internalMutation({
       .withIndex("by_short_id", (q) => q.eq("short_id", args.short_id))
       .first();
     if (!task) return { found: false };
+    await ctx.db.delete(task._id);
     for (const table of ["task_comments", "task_history"] as const) {
       const rows = await ctx.db
         .query(table)
@@ -437,7 +438,6 @@ export const adminDeleteTask = internalMutation({
       .withIndex("by_task_kind", (q) => q.eq("task_id", task._id))
       .collect();
     for (const row of taskClaims) await ctx.db.delete(row._id);
-    await ctx.db.delete(task._id);
     return {
       found: true,
       title: task.title,

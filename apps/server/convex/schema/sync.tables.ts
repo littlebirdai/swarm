@@ -150,6 +150,8 @@ export const counterAndSyncLogTables = {
       v.literal("docs"),
       v.literal("plans"),
       v.literal("projects"),
+      v.literal("chat_messages"),
+      v.literal("chat_reactions"),
       // Scope membership lifecycle: entity_id is the team id, op is
       // scope_added | scope_removed, emitted in the affected USER's scope.
       v.literal("scope"),
@@ -160,6 +162,7 @@ export const counterAndSyncLogTables = {
       v.literal("session_owner"),
     ),
     entity_id: v.string(),
+    parent_id: v.optional(v.string()),
     op: v.union(
       v.literal("upsert"),
       v.literal("delete"),

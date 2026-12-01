@@ -36,7 +36,10 @@ export function applyLiveInboxIds(sessions: any[], convex?: any) {
   if (prev.size === next.size && ids.every((id) => prev.has(id))) return;
   const left = leftClaimingViewer(state, prev, next);
   state.setLiveInboxIds(ids);
-  if (convex && left.length) void settleDisownClaims(convex, left);
+  if (convex && left.length)
+    void settleDisownClaims(convex, left).catch((error) =>
+      console.warn("[syncLog] inbox ownership check failed", error),
+    );
 }
 
 // The rows that left the live list while claiming me: a foreign run I own.

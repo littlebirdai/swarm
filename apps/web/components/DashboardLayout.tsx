@@ -175,6 +175,7 @@ import { FilePathMenuHost } from "./FilePathMenuHost";
 import { LinkMenuHost } from "./LinkMenuHost";
 import { EdgePeek } from "./EdgePeek";
 import { useSyncCore } from "../hooks/useSyncCore";
+import { useSyncTeams } from "../hooks/useSyncTeams";
 import { useChatChannelsSync } from "../hooks/useChatSync";
 import {
   useThreadUnreadSync,
@@ -653,6 +654,7 @@ function HostFeeders() {
   // liveness overlay, recovery probes, team feeders, sync-log applier, the
   // decision queue and labels — one hook both platforms mount, so web and
   // mobile replicas are fed identically.
+  useSyncTeams();
   useSyncCore("web");
   // Chat's channel rail runs app-wide, not on the chat page: the sidebar badge,
   // the document title and the arrival toasts all read it, and a toast that only

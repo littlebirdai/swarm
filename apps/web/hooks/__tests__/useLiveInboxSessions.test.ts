@@ -31,6 +31,7 @@ function byIdsClient(serves: Record<string, InboxSession>) {
     query: async (_fn: unknown, args: { ids: string[] }) => {
       asked.push(...args.ids);
       return {
+        status: "ok",
         sessions: args.ids.filter((id) => serves[id]).map((id) => serves[id]),
       };
     },

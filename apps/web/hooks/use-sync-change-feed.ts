@@ -27,6 +27,12 @@ import {
   settleDisownClaims,
   type Collection,
 } from "./sync-feed-rows";
+import {
+  MAX_SYNC_HEAD_SCOPES,
+  pollSyncHeads,
+  syncHeadScopes,
+  type ScopeHead,
+} from "./sync-heads";
 
 const api = _api as any;
 export { batchGet, chunkIds, BYIDS_CHUNK } from "./sync-feed-rows";
@@ -175,9 +181,9 @@ export async function applyEntityIds(
     // Lift any prior exclude so a re-shared / restored entity isn't skipped by
     // the delta merge, THEN overlay current state.
     checkReplaySignal(opts.signal);
-    store.clearFeedExcludes(coll, ids);
     const rows = await batchGet(convex, coll, ids, opts.signal);
     checkReplaySignal(opts.signal);
+    store.clearFeedExcludes(coll, ids);
     const state = useInboxStore.getState();
     let admitted = rows;
     if (coll === "sessions" && opts.fromLog) {
@@ -445,8 +451,6 @@ if (
   });
 }
 
-type ScopeHead = { scope_key: string; position: number; floor: number };
-
 // Resync: the log can no longer prove the gap behind this scope's cursor (or
 // it never had one and the legacy bridge cannot cover the away window). Drop
 // the cursor and every crawl watermark the scope owns, so the next crawl is a
@@ -510,7 +514,7 @@ export async function catchUpScope(
       ),
     );
     checkReplaySignal(account);
-    if (!res) return;
+    if (!res || res.status === "unauthenticated") return;
     if (res.authorized === false) {
       // Membership revoked and we raced the scope_removed action (or it was
       // already retention-pruned): treat as scope drop, not a retryable error.
@@ -605,21 +609,19 @@ async function drainLegacyBridge(
 export async function catchUp(
   convex: any,
   account = inboxReplaySignal(convex),
+  opts?: { scopes?: readonly string[] },
 ): Promise<void> {
   const runStart = Date.now();
   const store = useInboxStore.getState();
-  const res = await withReplayTimeout(account, (signal) =>
-    queryReplay(convex, api.syncLog.getHeads, {}, signal),
-  );
-  checkReplaySignal(account);
-  if (!res) return;
-  const heads: ScopeHead[] = res.heads ?? [];
+  const result = await pollSyncHeads(convex, account, store, opts?.scopes);
+  if (!result) return;
+  const { scopes, heads } = result;
   const legacyCursor = store.syncMeta[LEGACY_META_KEY]?.cursor;
   const hadLegacy = !!legacyCursor;
   // Too old to drain in a run: every scope resyncs instead, including one an
   // earlier partial run stamped, since the gap behind it was never proven. It
   // stands in for the drain only when there are scopes to resync; an auth blip
-  // ({heads: []}) keeps the legacy cursor for the next run.
+  // keeps the legacy cursor for the next run.
   const legacyStale =
     hadLegacy && runStart - legacyCursor > LEGACY_BRIDGE_MAX_AGE_MS;
   const drainComplete = legacyStale
@@ -669,24 +671,15 @@ export async function catchUp(
     if (s.syncMeta[scopeMetaKey(head.scope_key)]?.cursor !== undefined)
       s.stampSyncLogScope(head.scope_key);
   }
-  // Heads-absence sweep (design D5 backstop): a persisted team cursor whose
-  // scope getHeads no longer lists is a revoked membership whose scope_removed
-  // action we never saw (e.g. retention-pruned while this client was away).
-  // getHeads always lists every CURRENT membership, so absence is revocation.
-  // Guarded on a non-empty heads response — an auth blip returns {heads: []}
-  // and must not purge everything.
-  if (heads.length > 0) {
-    const present = new Set(heads.map((h) => h.scope_key));
-    const s2 = useInboxStore.getState();
-    for (const key of Object.keys(s2.syncMeta)) {
-      if (!key.startsWith("synclog:v1:team:")) continue;
-      const scopeKey = key.slice("synclog:v1:".length);
-      if (present.has(scopeKey)) continue;
-      const teamId = scopeKey.slice(5);
-      s2.purgeTeamScopeRows(teamId);
-      s2.clearSyncMeta(key);
-      s2.clearCrawlMetaForScope(scopeKey);
-    }
+  const present = new Set(heads.map((h) => h.scope_key));
+  const s2 = useInboxStore.getState();
+  for (const scopeKey of scopes) {
+    if (!scopeKey.startsWith("team:") || present.has(scopeKey)) continue;
+    const key = scopeMetaKey(scopeKey);
+    if (s2.syncMeta[key] === undefined) continue;
+    s2.purgeTeamScopeRows(scopeKey.slice(5));
+    s2.clearSyncMeta(key);
+    s2.clearCrawlMetaForScope(scopeKey);
   }
   // The legacy cursor may be dropped only once BOTH are true: the drain
   // reached the end, and every scope cursor for this run is stamped (the loop
@@ -833,6 +826,12 @@ export function createCatchUpRunner(
 export function useSyncChangeFeed(): void {
   const convex = useConvex();
   const hydrated = useInboxStore((s) => s.clientStateInitialized);
+  const userId = useInboxStore((s) => s.currentUser?._id);
+  const teams = useInboxStore((s) => s.teams);
+  const scopes = useMemo(
+    () => syncHeadScopes(userId, teams).slice(0, MAX_SYNC_HEAD_SCOPES),
+    [userId, teams],
+  );
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const run = useMemo(() => createCatchUpRunner(convex), [convex]);
@@ -850,8 +849,8 @@ export function useSyncChangeFeed(): void {
   // rate. Never a correctness dependency — any run replays exactly from the
   // persisted cursors.
   const { data: headsData } = useQueryNoThrow(
-    api.syncLog.getHeads,
-    hydrated ? {} : "skip",
+    _api.syncLog.getHeads,
+    hydrated && scopes.length ? { scopes } : "skip",
   );
 
   // eslint-disable-next-line no-restricted-syntax -- self-managed wake/interval catch-up

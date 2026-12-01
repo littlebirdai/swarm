@@ -36,6 +36,7 @@ function seed(extra: Record<string, any[]> = {}) {
       {
         _id: CHANNEL,
         team_id: TEAM,
+        workspace: `team:${TEAM}`,
         name: "general",
         created_by: ALICE,
         created_at: 1_000,
@@ -405,6 +406,7 @@ describe("hand a chat thread to a new agent", () => {
     });
     db._tables.chat_channels.push({
       _id: "chat_channels_dm",
+      workspace: `restricted:${TEAM}:chat_channels_dm`,
       team_id: TEAM,
       name: "",
       kind: "dm",
@@ -720,6 +722,7 @@ describe("hand a chat thread to a new agent", () => {
   test("community rooms refuse hands", async () => {
     const db = seed();
     db._tables.chat_channels[0].kind = "community";
+    db._tables.chat_channels[0].workspace = "public";
     const root = await call(sendMessage, ctxAs(db, ALICE), {
       channel_id: CHANNEL,
       content: "hello world",

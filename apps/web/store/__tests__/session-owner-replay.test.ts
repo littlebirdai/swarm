@@ -40,7 +40,7 @@ test("replay revokes the personal inbox claim but keeps the team row", async () 
       nextFrom: 6,
       hasMore: false,
     },
-    { sessions: [] },
+    { status: "ok", sessions: [] },
   ];
   await catchUpScope(
     { query: async () => replies.shift() },

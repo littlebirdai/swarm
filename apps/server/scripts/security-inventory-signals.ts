@@ -1,4 +1,8 @@
 export const AUTH = [
+  "readScopeSnapshot",
+  "readScopeSettle",
+  "messagesByIdsRead",
+  "reactionsByIdsRead",
   "getAuthUserId",
   "requireUser",
   "requireAuth",
@@ -46,6 +50,14 @@ export const AUTH = [
   "participantStanding",
 ];
 export const JUDGE = [
+  "readScopeSnapshot",
+  "readScopeSettle",
+  "messagesByIdsRead",
+  "reactionsByIdsRead",
+  "canReadSyncScope",
+  "resolveHeadsScopes",
+  "scopedFetchByIds",
+  "collectInboxSessionsByIds",
   "ownerContext",
   "participantStanding",
   "canAccessChannel",

@@ -9,6 +9,7 @@ import {
 } from "convex/server";
 import { asUser, serverTest } from "../../server/test-helpers/database.testkit";
 import { fixtureRows } from "../../server/test-helpers/rows.testkit";
+import { readScopeHeads } from "../hooks/sync-heads";
 import { catchUp, scopeMetaKey } from "../hooks/use-sync-change-feed";
 import { useInboxStore } from "../store/inboxStore";
 import { flushSyncPublishes } from "../store/syncTransaction";
@@ -81,6 +82,7 @@ export async function runLocalProbe(samples: number, timeoutMs: number) {
     if (
       !("authorized" in hidden) ||
       hidden.authorized !== false ||
+      hiddenDoc.status !== "ok" ||
       hiddenDoc.docs.length
     )
       throw new Error("Probe document is visible to another viewer");
@@ -104,33 +106,40 @@ export async function runLocalProbe(samples: number, timeoutMs: number) {
         const position = await waitForDelivery(sample + 2, signal);
         start("getHeads");
         let rangeStarted = false;
-        await catchUp({
-          query: async (
-            reference: FunctionReference<"query">,
-            args: Record<string, unknown>,
-          ) => {
-            signal.throwIfAborted();
-            const name = getFunctionName(reference);
-            if (name === "syncLog:getRange" && !rangeStarted) {
-              start("getRange");
-              rangeStarted = true;
-            }
-            const response = await owner.query(reference, args);
-            signal.throwIfAborted();
-            queryReads.push({ name, response });
-            if (name === "syncLog:getHeads") {
-              const head = (
-                response as FunctionReturnType<typeof api.syncLog.getHeads>
-              ).heads.find((entry) => entry.scope_key === scopeKey);
-              if (head?.position !== position || position <= cursor)
-                throw new Error(
-                  "Probe delivery did not advance the personal head",
+        await catchUp(
+          {
+            query: async (
+              reference: FunctionReference<"query">,
+              args: Record<string, unknown>,
+            ) => {
+              signal.throwIfAborted();
+              const name = getFunctionName(reference);
+              if (name === "syncLog:getRange" && !rangeStarted) {
+                start("getRange");
+                rangeStarted = true;
+              }
+              const response = await owner.query(reference, args);
+              signal.throwIfAborted();
+              queryReads.push({ name, response });
+              if (name === "syncLog:getHeads") {
+                const {
+                  heads: [head],
+                } = readScopeHeads(
+                  [scopeKey],
+                  response as FunctionReturnType<typeof api.syncLog.getHeads>,
                 );
-            }
-            if (name === "syncLog:getRange") start("apply");
-            return response;
+                if (head?.position !== position || position <= cursor)
+                  throw new Error(
+                    "Probe delivery did not advance the personal head",
+                  );
+              }
+              if (name === "syncLog:getRange") start("apply");
+              return response;
+            },
           },
-        });
+          undefined,
+          { scopes: [scopeKey] },
+        );
         signal.throwIfAborted();
         flushSyncPublishes();
         const state = useInboxStore.getState();

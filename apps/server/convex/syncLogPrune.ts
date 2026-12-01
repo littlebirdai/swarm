@@ -1,3 +1,4 @@
+import { transitionSyncHead } from "./lib/sync-head.state";
 // Sync-log retention (design D10, docs/architecture/sync-log-migration.md).
 //
 // Per-scope PREFIX walk, never a global ts sweep: for each scope, read ascending by
@@ -95,9 +96,10 @@ export async function pruneScope(
     // Nothing above the floor: if the head advanced past the floor, every
     // action aged out earlier — set floor = head so a returning client
     // resyncs instead of mistaking emptiness for caught-up.
-    if ((head.floor ?? 0) < head.position) {
-      await db.patch(head._id, { floor: head.position });
-    }
+    await transitionSyncHead(db, head.scope_key, head, {
+      type: "retention",
+      floor: head.position,
+    });
     return { pruned, budget, done: true };
   }
   if (oldest.ts >= cutoff) return { pruned, budget, done: true }; // fully drained for this window
@@ -137,9 +139,10 @@ export async function pruneScope(
   // coalesced move left it), so the floor is the head — a cursor below it
   // missed a row that is now gone and must resync.
   if (sawEnd && newFloor < head.position) newFloor = head.position;
-  if (newFloor > (head.floor ?? 0)) {
-    await db.patch(head._id, { floor: newFloor });
-  }
+  await transitionSyncHead(db, head.scope_key, head, {
+    type: "retention",
+    floor: newFloor,
+  });
   return { pruned, budget, done: sawEnd || stoppedAtYoung };
 }
 
@@ -241,11 +244,9 @@ export const markResyncAll = internalMutation({
       // strict (floor > cursor), so a client that was fully caught up (cursor ==
       // old head) must still fall below the floor — and the head change fires
       // getHeads, so open tabs resync immediately (review blocker).
-      const p = head.position + 1;
-      await ctx.db.patch(head._id, {
-        position: p,
-        floor: p,
-        updated_at: Date.now(),
+      await transitionSyncHead(ctx.db, head.scope_key, head, {
+        type: "reset",
+        now: Date.now(),
       });
     }
     const done = heads.length <= HEADS_PER_RUN;

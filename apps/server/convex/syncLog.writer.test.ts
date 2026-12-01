@@ -8,7 +8,7 @@ import {
   makeSyncAckCollector,
   teamScopeKey,
   userScopeKey,
-} from "./syncLog";
+} from "./lib/sync-log.state";
 import { rollUpUsage } from "./messages";
 
 import { withSyncStore } from "../test-helpers/syncLog.testkit";
@@ -30,21 +30,14 @@ describe("makeChangeTrackedDb — dual emission through the interceptor", () => 
         (await actions(teamScopeKey(teams.shared))).map((r) => r.entity_id),
       ).toEqual([String(id)]);
       const dirScope = `dir:${teams.shared}`;
-      if (process.env.SWARM_INTEREST_SCOPES === "1") {
-        expect((await actions(dirScope)).map((r) => r.entity_id)).toEqual([
-          String(id),
-        ]);
-        expect(collector.positions).toEqual([
-          { scope_key: `user:${users.one}`, position: 1 },
-          { scope_key: `team:${teams.shared}`, position: 1 },
-          { scope_key: dirScope, position: 1 },
-        ]);
-      } else {
-        expect(collector.positions).toEqual([
-          { scope_key: `user:${users.one}`, position: 1 },
-          { scope_key: `team:${teams.shared}`, position: 1 },
-        ]);
-      }
+      expect((await actions(dirScope)).map((r) => r.entity_id)).toEqual([
+        String(id),
+      ]);
+      expect(collector.positions).toEqual([
+        { scope_key: `user:${users.one}`, position: 1 },
+        { scope_key: `team:${teams.shared}`, position: 1 },
+        { scope_key: dirScope, position: 1 },
+      ]);
     });
   });
 

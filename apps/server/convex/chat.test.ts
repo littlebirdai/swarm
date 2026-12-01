@@ -192,7 +192,6 @@ function context(
     users: users(),
     teams: teams(),
     team_memberships: memberships(),
-    chat_channels: channels(),
     chat_messages: [],
     chat_reactions: [],
     chat_reads: [],
@@ -207,6 +206,16 @@ function context(
     pending_messages: [],
     conversations: [],
     ...seed,
+    chat_channels: (seed.chat_channels ?? channels()).map((channel) => ({
+      ...channel,
+      workspace:
+        channel.workspace ??
+        (channel.kind === "community"
+          ? "public"
+          : channel.kind === "private" || channel.kind === "dm"
+            ? `restricted:${channel.team_id}:${channel._id}`
+            : `team:${channel.team_id}`),
+    })),
   });
   const emitted: Array<{ reference: unknown; args: any }> = [];
   const scheduled: Array<{ delay: number; reference: unknown; args: any }> = [];
@@ -2256,7 +2265,7 @@ describe("the anchor in a thread", () => {
           name: "",
           kind: "dm",
           dm_key: dmKeyFor(String(TEAM), [ALICE, BOB].map(String)),
-          workspace: `restricted:${DM}`,
+          workspace: `restricted:${TEAM}:${DM}`,
           created_by: BOB,
           created_at: 1_000,
           updated_at: 1_000,
@@ -2933,7 +2942,9 @@ describe("the anchor in a thread", () => {
     const placeholder = placeholders(ctx)[0];
     expect(ctx.db._tables.pending_messages.length).toBe(1);
     // The deadline was scheduled when the placeholder was written.
-    expect(ctx._scheduled[0].args).toEqual({ message_id: placeholder._id });
+    expect(ctx._scheduled).toContainEqual(
+      expect.objectContaining({ args: { message_id: placeholder._id } }),
+    );
 
     await call(expireAnchorReply, ctx, { message_id: placeholder._id });
     expect(placeholders(ctx)[0].agent_status).toBe("error");
@@ -3485,7 +3496,7 @@ describe("private channels", () => {
           team_id: TEAM,
           name: "secrets",
           kind: "private",
-          workspace: "restricted:chat_channels_priv",
+          workspace: `restricted:${TEAM}:chat_channels_priv`,
           created_by: ALICE,
           created_at: 1_000,
           updated_at: 1_000,
@@ -3582,7 +3593,7 @@ describe("private channels", () => {
     const row = ctx.db._tables.chat_channels.find(
       (c: any) => c._id === made.channel_id,
     );
-    expect(row.workspace).toBe(`restricted:${made.channel_id}`);
+    expect(row.workspace).toBe(`restricted:${TEAM}:${made.channel_id}`);
   });
 
   test("any member may add; a bot or an outsider may not be added", async () => {
@@ -5675,7 +5686,7 @@ describe("agent channels: roles and sessions in chat", () => {
             name: "",
             kind: "dm",
             dm_key: dmKeyFor(String(TEAM), [ALICE, BOB].map(String)),
-            workspace: `restricted:${DM}`,
+            workspace: `restricted:${TEAM}:${DM}`,
             created_by: ALICE,
             created_at: 1_000,
             updated_at: 1_000,
@@ -6458,7 +6469,7 @@ describe("agent channels: roles and sessions in chat", () => {
             team_id: TEAM,
             name: "leadership",
             kind: "private",
-            workspace: `restricted:${PRIV}`,
+            workspace: `restricted:${TEAM}:${PRIV}`,
             created_by: BOB,
             created_at: 1_000,
             updated_at: 1_000,
@@ -6562,7 +6573,7 @@ describe("agent channels: roles and sessions in chat", () => {
             name: "",
             kind: "dm",
             dm_key: dmKeyFor(String(TEAM), [ALICE, BOT].map(String)),
-            workspace: `restricted:${DM}`,
+            workspace: `restricted:${TEAM}:${DM}`,
             created_by: ALICE,
             created_at: 1_000,
             updated_at: 1_000,

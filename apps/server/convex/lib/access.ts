@@ -21,11 +21,9 @@ import {
   accessStampFor,
   accessStampFromDoc,
   authorizedFor,
-  computeHomeScope,
   computeWorkspaceKey,
   computeWorkspaceKeyDb,
   heldKeysFor,
-  interestScopesEnabled,
   linkedConversationId,
   parseWorkspaceKey,
   resolveWorkspaceKey,
@@ -323,23 +321,11 @@ export async function recomputeWorkspaceForConversation(
   for (const row of rows) {
     if (linkedConversationId(row) !== convId) continue;
     const key = computeWorkspaceKey(row, conv);
-    const trackHome = interestScopesEnabled();
-    const nextHome = trackHome
-      ? computeHomeScope({ ...row, workspace: key }, conv)
-      : row.home_scope;
     const workspaceChanged = row.workspace !== key;
-    const homeChanged =
-      trackHome &&
-      (workspaceChanged || typeof row.home_scope === "string") &&
-      row.home_scope !== nextHome;
-    if (workspaceChanged || homeChanged) {
-      const patch: Record<string, any> = {};
-      if (workspaceChanged) patch.workspace = key;
-      if (homeChanged) patch.home_scope = nextHome;
-      await ctx.db.patch(row._id, patch);
+    if (workspaceChanged) {
+      await ctx.db.patch(row._id, { workspace: key });
       updated++;
-      if (workspaceChanged && /^ct-\d+$/.test(row.short_id ?? ""))
-        movedTasks.push(row._id);
+      if (/^ct-\d+$/.test(row.short_id ?? "")) movedTasks.push(row._id);
     }
   }
   // A task that moved may sit on a dependency edge into its old workspace,
@@ -529,12 +515,12 @@ export async function canAccessPlan(
   ctx: AccessCtx,
   userId: Id<"users">,
   plan: any,
+  heldKeys?: ReadonlySet<string>,
 ): Promise<boolean> {
-  return authorizedForCtx(
-    ctx,
-    await accessStampFor(ctx, "plans", plan),
-    userId,
-  );
+  const stamp = await accessStampFor(ctx, "plans", plan);
+  return heldKeys
+    ? authorizedFor(stamp, String(userId), heldKeys)
+    : authorizedForCtx(ctx, stamp, userId);
 }
 
 // A signal is born with its stored key (signals.ingest), so the pure stamp is

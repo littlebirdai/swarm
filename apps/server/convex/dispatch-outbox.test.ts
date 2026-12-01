@@ -11,6 +11,7 @@ import {
 } from "../../web/store/inboxStore";
 import {
   asUser,
+  requireFixture,
   scheduledJobs,
   serverTest,
 } from "../test-helpers/database.testkit";
@@ -750,7 +751,9 @@ test("a machine-only fallback settles the optimistic owner through its durable r
     from: 0,
     cargo: true,
   });
-  const update = actions.find((action) => action.entity_id === conversation);
+  const update = requireFixture(actions, "range actions").find(
+    (action) => action.entity_id === conversation,
+  );
   expect(update?.patch).toMatchObject({ owner_device_id: "laptop" });
   store
     .getState()

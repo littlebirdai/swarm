@@ -1,22 +1,11 @@
-// The two primitives every chat_messages writer shares: the per-channel stamp
-// and the patch. A leaf module, so a writer outside chat.ts (session reply
-// placeholders, the Slack mirror) uses the same rules without importing chat.ts.
-
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { computeHomeScope, interestScopesEnabled } from "./accessKeys";
 
 export async function insertChatMessage(
   ctx: MutationCtx,
   doc: any,
 ): Promise<Id<"chat_messages">> {
-  const row =
-    interestScopesEnabled() &&
-    doc?.channel_id &&
-    !(typeof doc.home_scope === "string" && doc.home_scope)
-      ? { ...doc, home_scope: computeHomeScope(doc, null) }
-      : doc;
-  return await ctx.db.insert("chat_messages", row);
+  return await ctx.db.insert("chat_messages", doc);
 }
 
 // EVERY chat patch goes through here. The store keeps the previous row identity

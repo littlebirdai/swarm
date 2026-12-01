@@ -1,3 +1,4 @@
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, test } from "bun:test";
 import { getFunctionName } from "convex/server";
 import {
@@ -7,11 +8,12 @@ import {
   leaveRoom,
   respondInvite,
 } from "./calls";
+import type { Doc } from "./_generated/dataModel";
 import { makeFakeDb } from "./testDb";
 
 const call = (fn: any, ctx: any, args: any = {}) => fn._handler(ctx, args);
 
-function setup(kind = "public", count = 3) {
+function setup(kind: Doc<"chat_channels">["kind"] = "public", count = 3) {
   const users = Array.from({ length: count }, (_, i) => ({
     _id: `u${i}`,
     name: `Member ${i}`,
@@ -26,7 +28,9 @@ function setup(kind = "public", count = 3) {
       team_id: "team",
       user_id: u._id,
     })),
-    chat_channels: [{ _id: "channel", team_id: "team", name: "design", kind }],
+    chat_channels: [
+      channelFixture({ _id: "channel", team_id: "team", name: "design", kind }),
+    ],
     chat_channel_members: users.slice(0, 2).map((u, i) => ({
       _id: `cm${i}`,
       channel_id: "channel",

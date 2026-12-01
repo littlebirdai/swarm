@@ -505,7 +505,10 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
         nextFrom: 3,
         hasMore: false,
       },
-      { items: [{ _id: "t3", title: "p", assignee_info: { name: "x" } }] }, // byIds: t9 gone, t2 gone, t3 enriched
+      {
+        status: "ok",
+        items: [{ _id: "t3", title: "p", assignee_info: { name: "x" } }],
+      },
     ]);
     await catchUpScope(
       convex,
@@ -551,7 +554,7 @@ describe("applyLogPage with cargo (through catchUpScope)", () => {
     } as any);
     const convex = scripted([
       { actions, nextFrom: 201, hasMore: false },
-      { docs: [{ _id: "d1", title: "seeded" }] },
+      { status: "ok", docs: [{ _id: "d1", title: "seeded" }] },
     ]);
     let taskWrites = 0;
     const unsub = useInboxStore.subscribe((s: any, prev: any) => {
@@ -663,7 +666,7 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
         nextFrom: 1,
         hasMore: false,
       },
-      { sessions: [] }, // authorized absence
+      { status: "ok", sessions: [] },
     ]);
     await catchUpScope(
       convex,
@@ -697,6 +700,7 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
         hasMore: false,
       },
       {
+        status: "ok",
         sessions: [
           { _id: "c2", title: "new", bucket: "needs_input", status: "active" },
         ],
@@ -797,11 +801,13 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       syncLogScopeStamps: {},
       syncLogLag: {},
     } as any);
-    await catchUp(scripted([{ heads: [] }]));
+    await catchUp(scripted([{ a: 0, v: 1, h: [] }]), undefined, {
+      scopes: ["user:u1"],
+    });
     expect(useInboxStore.getState().syncLogScopeStamps).toEqual({});
-    await catchUp(
-      scripted([{ heads: [{ scope_key: "user:u1", position: 7, floor: 0 }] }]),
-    );
+    await catchUp(scripted([{ a: 1, v: 1, h: [[7, 0]] }]), undefined, {
+      scopes: ["user:u1"],
+    });
     expect(
       useInboxStore.getState().syncLogScopeStamps["user:u1"],
     ).toBeDefined();
@@ -824,13 +830,17 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
     await catchUp(
       scripted([
         {
-          heads: [
-            { scope_key: "team:T", position: 9, floor: 0 },
-            { scope_key: "user:u1", position: 7, floor: 0 },
+          a: 1,
+          v: 1,
+          h: [
+            [9, 0],
+            [7, 0],
           ],
         },
         new Error("too many system operations"), // team:T's getRange
       ]),
+      undefined,
+      { scopes: ["team:T", "user:u1"] },
     );
     const s = useInboxStore.getState() as any;
     expect(s.syncMeta[scopeMetaKey("team:T")].cursor).toBe(3); // the warm scope keeps its lower cursor
@@ -851,7 +861,6 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       tasks: { t1: { _id: "t1", workspace: "team:T" } },
       plans: { p1: { _id: "p1", workspace: "team:T" } },
     } as any);
-    // Retention passed the cursor: restamp at head and bump the floor epoch.
     await catchUpScope(
       scripted([]),
       { scope_key: "team:T", position: 50, floor: 10 },
@@ -860,7 +869,6 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
     let s = useInboxStore.getState() as any;
     expect(s.syncMeta[scopeMetaKey("team:T")].cursor).toBe(50);
     expect(s.syncLogFloorEpoch).toBe(1);
-    // scope_removed in the (warm) user scope: rows purged, cursor and stamp dropped.
     useInboxStore.setState({
       syncMeta: {
         ...useInboxStore.getState().syncMeta,
@@ -893,7 +901,6 @@ describe("applyLogPage: review findings (sessions twins, seeds, projects)", () =
       type: "exclude",
       scope: "team:T",
     });
-    // scope_added: the purge's excludes lift and the floors recut.
     useInboxStore.setState({
       syncMeta: { [scopeMetaKey("user:u1")]: { cursor: 1 } },
     } as any);
@@ -926,8 +933,6 @@ describe("catchUp: the legacy upgrade bridge", () => {
   const { scopeMetaKey, catchUp } = require("../../hooks/use-sync-change-feed");
   const HOUR = 60 * 60 * 1000;
   const TEAM_TASKS = 'tasks:v2:{"team_id":"T","workspace":"team"}';
-  // getChangesSince is the only call that carries `since`; the legacy feed
-  // answers every page with more to come, the way a two-week backlog does.
   const convexWith = (heads: any[]) => {
     const calls: any[] = [];
     return {
@@ -942,7 +947,15 @@ describe("catchUp: the legacy upgrade bridge", () => {
             hasMore: true,
           };
         if (args && "ids" in args) return [];
-        return { heads };
+        if (!heads.length) return { a: 0, v: 1, h: [] };
+        return {
+          a: 1,
+          v: 1,
+          h: args.scopes.map((scope: string) => {
+            const head = heads.find((entry) => entry.scope_key === scope);
+            return head ? [head.position, head.floor] : null;
+          }),
+        };
       },
     };
   };
@@ -965,7 +978,7 @@ describe("catchUp: the legacy upgrade bridge", () => {
       { scope_key: "user:u1", position: 40, floor: 0 },
       { scope_key: "team:T", position: 156024, floor: 25515 },
     ]);
-    await catchUp(convex);
+    await catchUp(convex, undefined, { scopes: ["user:u1", "team:T"] });
     expect(convex.legacyCalls()).toHaveLength(0);
     const s = useInboxStore.getState() as any;
     expect(s.syncMeta[scopeMetaKey("user:u1")].cursor).toBe(40);
@@ -983,7 +996,7 @@ describe("catchUp: the legacy upgrade bridge", () => {
     const convex = convexWith([
       { scope_key: "team:T", position: 156024, floor: 25515 },
     ]);
-    await catchUp(convex);
+    await catchUp(convex, undefined, { scopes: ["user:u1", "team:T"] });
     expect(convex.calls.filter((a) => "scope_key" in a)).toHaveLength(0); // no range replay over an unproven gap
     const s = useInboxStore.getState() as any;
     expect(s.syncMeta[scopeMetaKey("team:T")].cursor).toBe(156024);
@@ -994,7 +1007,7 @@ describe("catchUp: the legacy upgrade bridge", () => {
     const legacy = Date.now() - 14 * 24 * HOUR;
     seed(legacy);
     const convex = convexWith([]);
-    await catchUp(convex);
+    await catchUp(convex, undefined, { scopes: ["user:u1", "team:T"] });
     expect(convex.legacyCalls()).toHaveLength(0);
     const s = useInboxStore.getState() as any;
     expect(s.syncMeta["changefeed:v1"].cursor).toBe(legacy);
@@ -1005,7 +1018,7 @@ describe("catchUp: the legacy upgrade bridge", () => {
     const legacy = Date.now() - 10 * 60 * 1000;
     seed(legacy);
     const convex = convexWith([{ scope_key: "team:T", position: 7, floor: 0 }]);
-    await catchUp(convex);
+    await catchUp(convex, undefined, { scopes: ["user:u1", "team:T"] });
     expect(convex.legacyCalls().length).toBeGreaterThan(0);
     expect(convex.legacyCalls()[0].since).toBe(legacy - 10_000);
     const s = useInboxStore.getState() as any;
@@ -1060,7 +1073,7 @@ describe("tasks: a cause write that leaves updated_at alone", () => {
         nextFrom: 1,
         hasMore: false,
       },
-      { items: [{ ...task, cause: { ...cause, scored } }] },
+      { status: "ok", items: [{ ...task, cause: { ...cause, scored } }] },
     ];
     await catchUpScope(
       { query: async () => pages.shift() },

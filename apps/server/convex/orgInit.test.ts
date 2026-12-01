@@ -1,4 +1,5 @@
 import { requireFixture } from "../test-helpers/database.testkit";
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, test } from "bun:test";
 import { withUnplaced } from "./lib/orgCoverage";
 import { readUnplaced } from "./orgUnplaced";
@@ -22,9 +23,6 @@ import type { AskModel } from "./lib/statedGoals";
 import { orgProposalBlock } from "@codecast/org/orgProposal";
 import { charterText, giveCharter } from "./roleCharter.testkit";
 
-// Org init (docs/architecture/org-init.md O1, O2): the analyzer's inputs are
-// bounded and access checked, and applying an answered proposal is idempotent.
-
 const ME = "u".repeat(31) + "m"; // team admin, caller
 const MATE = "u".repeat(31) + "t";
 const OUTSIDER = "u".repeat(31) + "o";
@@ -41,6 +39,9 @@ const S1 = "conversations_s1";
 const STACK = "decision_stacks_1";
 
 function fixtures(extra: Record<string, any[]> = {}) {
+  const defaultChannels = [
+    { _id: "chat_channels_1", team_id: TEAM, name: "general", created_at: 1 },
+  ];
   return makeFakeDb({
     users: [
       { _id: ME, name: "Me", email: "me@x.ai" },
@@ -251,9 +252,6 @@ function fixtures(extra: Record<string, any[]> = {}) {
         themes: ["old"],
       },
     ],
-    chat_channels: [
-      { _id: "chat_channels_1", team_id: TEAM, name: "general", created_at: 1 },
-    ],
     chat_messages: [
       {
         _id: "cm1",
@@ -303,6 +301,7 @@ function fixtures(extra: Record<string, any[]> = {}) {
     artifacts: [],
     conversation_images: [],
     ...extra,
+    chat_channels: (extra.chat_channels ?? defaultChannels).map(channelFixture),
   });
 }
 

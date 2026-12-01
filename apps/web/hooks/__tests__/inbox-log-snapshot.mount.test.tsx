@@ -19,7 +19,7 @@ import { useQuery } from "convex/react";
 const scope = "user:viewer";
 
 function Inbox({ snapshot }: { snapshot: boolean }) {
-  useQuery(api.syncLog.getHeads, {});
+  useQuery(api.syncLog.getHeads, { scopes: [scope] });
   const { loading } = useLiveInboxSessions(snapshot);
   return <span>{loading ? "loading" : "ready"}</span>;
 }
@@ -35,7 +35,7 @@ test("the host reads one positioned snapshot and retries only on recovery", asyn
         clock: true,
         setup(backend, state) {
           useInboxStore.setState({ syncRole: "host" });
-          backend.set(api.syncLog.getHeads, { heads: [] });
+          backend.set(api.syncLog.getHeads, { h: [null], v: 1, a: 1 });
           state.syncTable("currentUser", { _id: "viewer" });
           state.syncTable("sessions", [{ ...row, title: "Current" }]);
           state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
@@ -87,7 +87,7 @@ test("the flag-off host still subscribes and an opted-in follower opens no inbox
       clock: true,
       setup(backend) {
         useInboxStore.setState({ syncRole: "host" });
-        backend.set(api.syncLog.getHeads, { heads: [] });
+        backend.set(api.syncLog.getHeads, { h: [null], v: 1, a: 1 });
         backend.set(list, { sessions: [], hidden_count: 0, truncated: [] });
       },
     },
@@ -115,7 +115,9 @@ const range = api.syncLog.getRange;
 const byIds = api.inboxShelves.getInboxSessionsByIds;
 
 const headAt = (position: number) => ({
-  heads: [{ scope_key: scope, position, floor: 0 }],
+  h: [[position, 0]] as [number, number][],
+  v: 1,
+  a: 1 as const,
 });
 
 const snapshotAt = (position: number, sessions: unknown[]) => ({
@@ -159,6 +161,7 @@ test("the snapshot settles on the first attempt while writes move the log past i
         backend.set(heads, headAt(4));
         backend.set(list, pending);
         backend.set(byIds, ({ ids }) => ({
+          status: "ok" as const,
           sessions: ids.includes(latest._id) ? [latest] : [],
         }));
         backend.set(range, {
@@ -278,7 +281,9 @@ test("a snapshot read waits for a replay page suspended in by-IDs work", async (
   expect(store.getState().sessions[row._id]?.title).toBe("Newer");
   expect(container.textContent).toBe("loading");
   releasePage = true;
-  await act(async () => backend.set(byIds, { sessions: [fetched] }));
+  await act(async () =>
+    backend.set(byIds, { status: "ok", sessions: [fetched] }),
+  );
   expect(store.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(6);
   expect(store.getState().sessions[row._id]?.title).toBe("Newer");
   expect(
@@ -302,7 +307,9 @@ test("a replay gap starts a new snapshot before the old request finishes", async
       state.syncTable("currentUser", { _id: "viewer" });
       state.recordSyncMeta(scopeMetaKey(scope), { cursor: 4 });
       backend.set(api.syncLog.getHeads, {
-        heads: [{ scope_key: scope, position: 4, floor: 0 }],
+        h: [[4, 0]],
+        v: 1,
+        a: 1,
       });
       backend.set(list, ({ _probe }) => {
         firstProbe ??= _probe;
@@ -321,7 +328,9 @@ test("a replay gap starts a new snapshot before the old request finishes", async
   expect(reads()).toHaveLength(1);
   await act(async () =>
     backend.set(api.syncLog.getHeads, {
-      heads: [{ scope_key: scope, position: 8, floor: 7 }],
+      h: [[8, 7]],
+      v: 1,
+      a: 1,
     }),
   );
   await clock!.advance(1500);
@@ -426,7 +435,10 @@ test("a replay page times out and hands the lane to the waiting snapshot", async
   expect(ui.container.textContent).toBe("ready");
   expect(syncInflightCount()).toBe(0);
   await act(async () =>
-    ui.backend.set(byIds, { sessions: [{ ...row, title: "Late" }] }),
+    ui.backend.set(byIds, {
+      status: "ok",
+      sessions: [{ ...row, title: "Late" }],
+    }),
   );
   expect(ui.store.getState().sessions[row._id]?.title).toBe("Snapshot");
   expect(ui.store.getState().syncMeta[scopeMetaKey(scope)]?.cursor).toBe(4);
@@ -467,7 +479,9 @@ test("changing accounts cancels the old replay and discards its late reply", asy
   expect(syncInflightCount()).toBe(2);
   await act(async () => {
     ui.backend.set(heads, {
-      heads: [{ scope_key: newScope, position: 4, floor: 0 }],
+      h: [[4, 0]],
+      v: 1,
+      a: 1,
     });
     ui.backend.set(list, {
       ...snapshotAt(4, [next]),
@@ -478,7 +492,9 @@ test("changing accounts cancels the old replay and discards its late reply", asy
   await ui.clock!.advance(1);
   expect(syncInflightCount()).toBe(0);
   expect(ui.store.getState().sessions[next._id]).toBeDefined();
-  await act(async () => ui.backend.set(byIds, { sessions: [old] }));
+  await act(async () =>
+    ui.backend.set(byIds, { status: "ok", sessions: [old] }),
+  );
   expect(ui.store.getState().sessions[old._id]).toBeUndefined();
 });
 
@@ -535,7 +551,7 @@ test("an interrupted ownership check is retried before the new live ids commit",
   await ui.clock!.advance(20_000);
   expect(ui.store.getState().liveInboxIds.has(row._id)).toBe(true);
   expect(syncInflightCount()).toBe(0);
-  await act(async () => ui.backend.set(byIds, { sessions: [] }));
+  await act(async () => ui.backend.set(byIds, { status: "ok", sessions: [] }));
   await ui.clock!.advance(15_000);
   expect(ui.store.getState().sessions[row._id]?.owned_by_me).toBe(false);
   expect(ui.store.getState().liveInboxIds.has(row._id)).toBe(false);

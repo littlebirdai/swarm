@@ -70,6 +70,7 @@ export const TASK = {
   labels: ["bug"],
   team_id: "team_cc",
   project_id: "proj_1",
+  home_scope: "project:proj_1",
   user_id: "user_owner",
   conversation_ids: [],
   external: {

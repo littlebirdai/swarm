@@ -48,6 +48,7 @@ export function seed(over: Record<string, any[]> = {}) {
       {
         _id: CHANNEL,
         team_id: TEAM,
+        workspace: `team:${TEAM}`,
         name: "general",
         created_by: ALICE,
         created_at: 1_000,
@@ -56,6 +57,7 @@ export function seed(over: Record<string, any[]> = {}) {
       {
         _id: OTHER_CHANNEL,
         team_id: TEAM,
+        workspace: `team:${TEAM}`,
         name: "random",
         created_by: BOB,
         created_at: 1_000,

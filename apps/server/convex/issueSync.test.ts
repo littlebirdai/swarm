@@ -392,7 +392,6 @@ describe("applyRemote on an existing task", () => {
       repository: "LIN",
       team_id: "team_cc",
     });
-    // One write to the task (the sync outbox rows it fans to each record their drain job).
     expect(db._patched.filter((p: any) => p._id === "task_1").length).toBe(1);
   });
 

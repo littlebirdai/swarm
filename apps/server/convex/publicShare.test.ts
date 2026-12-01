@@ -1,3 +1,4 @@
+import { seedChatChannel } from "../test-helpers/chat-channel.testkit";
 import { describe, expect, test } from "bun:test";
 import { CALL_LINK_REFUSED_WORDS } from "@codecast/calls/callRecordings";
 import { channelRoomKey } from "@codecast/calls/callRoomKeys";
@@ -129,7 +130,7 @@ describe("a call's public link", () => {
           joined_at: now,
         });
       }
-      const channel = await ctx.db.insert("chat_channels", {
+      const channel = await seedChatChannel(ctx.db, {
         team_id: team,
         name: "design",
         kind: "public",

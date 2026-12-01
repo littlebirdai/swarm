@@ -2162,8 +2162,6 @@ async function tallyMove(
       addMove(parseMoveTally(open.text)!, dir, other, n, fresh),
     ),
   });
-  // A rewritten comment is a comment change: replicas refetch on last_comment_at (sync-log-cargo E7).
-  await ctx.db.patch(taskId, { updated_at: now, last_comment_at: now });
 }
 
 /**
@@ -2209,7 +2207,6 @@ export const foldMoveNotes = internalMutation({
       }
       await ctx.db.patch(notes[0]._id, { text: formatMoveTally(tally) });
       for (const c of notes.slice(1)) await ctx.db.delete(c._id);
-      await ctx.db.patch(task._id, { last_comment_at: Date.now() });
     }
     return { problems, folded };
   },

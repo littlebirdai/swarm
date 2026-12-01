@@ -12,7 +12,16 @@ import { join } from "path";
 // can't be detected statically by table name, but they live in the same core
 // files this catches, and they go through the same wrapped ctx.db regardless.)
 const DIR = import.meta.dir;
-const TRACKED = ["conversations", "tasks", "docs", "plans", "projects"];
+const TRACKED = [
+  "conversations",
+  "tasks",
+  "docs",
+  "plans",
+  "projects",
+  "task_comments",
+  "chat_messages",
+  "chat_reactions",
+];
 
 function importsRawBuilder(src: string): boolean {
   const blocks = [
@@ -102,6 +111,42 @@ describe("change-feed write interceptor coverage", () => {
       /import\s*\{[^}]*\b(query|mutation|internalMutation)\b[^}]*\}/,
     );
   });
+});
+
+test("scope positions and home fields have one write boundary", () => {
+  const files = (readdirSync(DIR, { recursive: true }) as string[]).filter(
+    (file) =>
+      file.endsWith(".ts") &&
+      !file.endsWith(".test.ts") &&
+      !file.endsWith(".testkit.ts") &&
+      !file.startsWith("schema/") &&
+      !file.startsWith("_generated/"),
+  );
+  const otherPositionWriters = new Set(["pageData.ts", "syncOutbox.ts"]);
+  const offenders = files.flatMap((file) => {
+    const source = readFileSync(join(DIR, file), "utf8");
+    const writesHead =
+      /\.(?:insert|patch|replace)\(\s*["']sync_heads["']/.test(source) ||
+      (!otherPositionWriters.has(file) &&
+        /\.patch\(\s*[^,]+,\s*\{[^}]*\b(?:position|floor)\s*(?:[:,}])/.test(
+          source,
+        ));
+    const stampsHome = /\bhome_scope\s*:/.test(source);
+    const stampsTimeline =
+      /(?:^\s*|[{,]\s*)timeline\s*:/m.test(source) &&
+      file !== "sessionInsights.ts";
+    const stampsCommentCount =
+      /\bcomment_count\s*:/.test(source) &&
+      file !== "artifacts.ts" &&
+      file !== "artifactsHttp.ts";
+    return (writesHead && file !== "lib/sync-head.state.ts") ||
+      ((stampsHome || stampsTimeline || stampsCommentCount) &&
+        file !== "changeLog.ts" &&
+        file !== "lib/derived-sync.writes.ts")
+      ? [file]
+      : [];
+  });
+  expect(offenders).toEqual([]);
 });
 
 describe("authorization boundary coverage", () => {

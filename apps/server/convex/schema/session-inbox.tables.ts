@@ -48,6 +48,7 @@ export const sessionOwnershipTables = {
     // Deliberately NOT keyed on the conversation's updated_at — denormalizing
     // that here would make every conversation heartbeat fan out and patch all of
     // its owner rows (write amplification). The owned set per user is small.
+    .index("by_user_id", ["user_id"])
     .index("by_user", ["user_id", "added_at"])
     // List the owners of one session (owner chips, notification fan-out).
     .index("by_conversation", ["conversation_id"])

@@ -10,7 +10,7 @@ import {
   type LifecycleEntity,
   type SyncAckCollector,
   type SyncOp,
-} from "./syncLog";
+} from "./lib/sync-log.state";
 import type { ChangeEntity } from "./changeLog";
 
 /** Schedule a drain of this slot's scope and record it on the slot. */
@@ -95,6 +95,11 @@ export async function enqueueSyncAction(
     scope_key: scopeKey,
     entity_type: entityType,
     entity_id: entityId,
+    ...(extra.parent_id
+      ? { parent_id: extra.parent_id }
+      : existing
+        ? { parent_id: undefined }
+        : {}),
     revision,
     pending: true,
     updated_at: Date.now(),

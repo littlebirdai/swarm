@@ -24,7 +24,11 @@ import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { allModules } from "./testModules.testkit";
 import { makeChangeTrackedDb } from "./changeLog";
-import { makeSyncAckCollector, teamScopeKey, userScopeKey } from "./syncLog";
+import {
+  makeSyncAckCollector,
+  teamScopeKey,
+  userScopeKey,
+} from "./lib/sync-log.state";
 import {
   CLIENT_SYNC_REGISTRY,
   WORKSPACE_SCOPED_KEYS,

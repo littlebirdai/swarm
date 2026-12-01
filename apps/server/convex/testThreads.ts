@@ -1,3 +1,4 @@
+import { channelFixture } from "../test-helpers/chat-channel.testkit";
 // The world threads.test.ts runs in: one team of three people and a bot, a
 // channel, two conversations and a task, with helpers to call a handler as
 // someone and read the thread_reads rows it leaves.
@@ -83,14 +84,14 @@ export async function context(
       },
     ],
     chat_channels: [
-      {
+      channelFixture({
         _id: CHANNEL,
         team_id: TEAM,
         name: "general",
         created_by: ALICE,
         created_at: 1_000,
         updated_at: 1_000,
-      },
+      }),
     ],
     chat_messages: [],
     chat_reads: [],

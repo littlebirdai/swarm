@@ -8,7 +8,7 @@ import type { Id } from "./_generated/dataModel";
 import { query } from "./functions";
 import { verifyApiToken } from "./apiTokens";
 import { linkedEntityIdsForConversation } from "./conversationLinks";
-import { createDataContext } from "./data";
+import { createDataContext, scopedFetchByIds } from "./data";
 import { taskLinksOf } from "./taskLinks";
 import {
   canAccessConversation,
@@ -22,7 +22,10 @@ import {
   workspaceForResource,
   workspacesMatch,
 } from "./lib/access";
-import { taskCommentsWithSessionInfo } from "./lib/commentSessionInfo";
+import {
+  taskCommentsWithSessionInfo,
+  type CommentSessionCache,
+} from "./lib/commentSessionInfo";
 import { assigneeNamesFor } from "./lib/taskAssignees";
 import { linkedSessionsFor } from "./lib/taskEnrich";
 import { offFrontierReason } from "./lib/taskGraph";
@@ -671,5 +674,33 @@ export const webGet = query({
     }
 
     return { ...task, comments, plan };
+  },
+});
+
+export const webGetCommentsByIds = query({
+  args: { ids: v.array(v.string()) },
+  handler: async (ctx, { ids }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return { status: "unauthenticated" } as const;
+    const tasks = await scopedFetchByIds(
+      ctx,
+      "tasks",
+      userId,
+      [...new Set(ids)].slice(0, 50),
+    );
+    const sessions: CommentSessionCache = new Map();
+    const items = await Promise.all(
+      tasks.map(async (task) => ({
+        _id: task._id,
+        last_comment_at: task.last_comment_at ?? 0,
+        comments: await taskCommentsWithSessionInfo(
+          ctx,
+          task._id,
+          userId,
+          sessions,
+        ),
+      })),
+    );
+    return { status: "ok", items } as const;
   },
 });
