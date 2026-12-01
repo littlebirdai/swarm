@@ -4,7 +4,7 @@ import { useInboxStore } from "./inboxStore";
 import type { ReplicationChannel } from "@platform/engine";
 import type { Patch } from "mutative";
 import { CACHE_SCHEMA_VERSION, writePatchesToIDB } from "./idb-cache";
-import { followerPersistencePatches } from "./followerPersistence";
+import { createFollowerPersistenceWriter } from "./followerPersistence";
 
 // Election and transport are scoped to the account the window acts for: a
 // host and its followers share one principal by construction, so a window
@@ -147,11 +147,7 @@ export function replicationPersistence(getState: () => object) {
   // The shared keys skipped meanwhile are remembered; a window that ends up
   // host writes them once (a follower's host already has).
   let skippedBeforeRole: Set<string> | null = new Set();
-  const protectedRows = new Set<string>();
-  const followerWrite = (patches: Patch[], state: object) => {
-    const local = followerPersistencePatches(patches, state, protectedRows);
-    if (local.length) return writePatchesToIDB(local, state);
-  };
+  const followerWrite = createFollowerPersistenceWriter(getState);
   const bootWrite = (patches: Patch[], state: object) => {
     for (const patch of patches) skippedBeforeRole?.add(String(patch.path[0]));
     return followerWrite(patches, state);

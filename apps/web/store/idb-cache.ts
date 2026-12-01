@@ -44,6 +44,11 @@ export {
 } from "./persistence/outbox";
 export type { CachedConversation } from "./persistence/storage";
 
+export async function readJournalProtectedRows(principal: string) {
+  const { getSqliteJournal } = await import("./persistence/sqlite/storage");
+  return getSqliteJournal().readProtectedKeys(principal);
+}
+
 export async function saveComposerRetry(
   viewer: string,
   key: string,

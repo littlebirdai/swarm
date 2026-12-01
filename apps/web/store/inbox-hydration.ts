@@ -1,6 +1,6 @@
 import { sqliteStorageHealth } from "./persistence/sqlite/storage-health";
 import { desktopWindowKeys } from "./desktop-panel-keys";
-import { followerPersistencePatches } from "./followerPersistence";
+import { createFollowerPersistenceWriter } from "./followerPersistence";
 import { HYDRATION_EAGER_DEFERRED_KEYS } from "./deferred-cache-policy";
 import { canHydrateDetail } from "./doc-detail-cache";
 import type { StoreApi } from "zustand";
@@ -254,10 +254,7 @@ async function hydrateInboxCacheFromIDB(
   const heldKeys = desktopWindowKeys();
   (useInboxStore.getState() as any)._setIDBWrite(
     heldKeys
-      ? (patches: Parameters<typeof writePatchesToIDB>[0], state: object) => {
-          const local = followerPersistencePatches(patches, state);
-          if (local.length) return writePatchesToIDB(local, state);
-        }
+      ? createFollowerPersistenceWriter(useInboxStore.getState)
       : writePatchesToIDB,
   );
   (useInboxStore.getState() as any)._setOutbox(

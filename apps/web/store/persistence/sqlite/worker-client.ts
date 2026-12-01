@@ -55,7 +55,6 @@ import {
   type ClientEvent,
   type ClientState,
 } from "./client-machine";
-import type { SqliteWorkerClientDeps } from "./worker-client-deps";
 export type SqliteWorkerCacheClient = CacheStorage & {
   close(): Promise<void> | undefined;
   claim(): void;
