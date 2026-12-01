@@ -4,7 +4,6 @@ import {
 } from "./clientSyncRegistry.conversations";
 import { CHAT_SYNC_COLLECTIONS } from "./clientSyncRegistry.chat";
 import { LINE_SYNC_COLLECTIONS } from "./client-sync-registry-line";
-import { FLOW_SYNC_COLLECTIONS } from "./clientSyncRegistry.flows";
 import { OPS_SYNC_COLLECTIONS } from "./clientSyncRegistry.ops";
 import { LIVE_SYNC_COLLECTIONS } from "./clientSyncRegistry.live";
 import { DATA_SYNC_COLLECTIONS } from "./clientSyncRegistry.data";

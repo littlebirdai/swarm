@@ -2099,7 +2099,7 @@ export function mutativeMiddleware(
             // unavailable continuation runtime is ambiguous, so retain the
             // deduplicated command for a later replay.
             if (completed) {
-              await retireOutboxEntry(outboxId, enqueued, accountId);
+              await retireOutboxEntry(outboxId, enqueued, accountId ?? undefined);
               void drainOutbox(false);
             }
           }, async (error) => {
@@ -2139,7 +2139,7 @@ export function mutativeMiddleware(
         }
         const promise = dispatched.then(async (r) => {
           assertDispatchCurrent(capturedDispatch);
-          await retireOutboxEntry(outboxId, enqueued, accountId);
+          await retireOutboxEntry(outboxId, enqueued, accountId ?? undefined);
           void drainOutbox(false);
           return r;
         }, async (e) => {
@@ -2153,13 +2153,13 @@ export function mutativeMiddleware(
             forgetWriter(entry.ts, writes);
             releaseRefusedLocks(key, fieldLocks, outboxId);
             platformConfig.onDroppedOutboxEntry?.(entry, get().pending);
-            await retireOutboxEntry(outboxId, enqueued, accountId);
+            await retireOutboxEntry(outboxId, enqueued, accountId ?? undefined);
             void drainOutbox(false);
           }
           // Its reversal is already on the server: a replay of this row would
           // land after it and undo the undo, so the row goes.
           if (e instanceof DispatchOvertakenError) {
-            await retireOutboxEntry(outboxId, enqueued, accountId);
+            await retireOutboxEntry(outboxId, enqueued, accountId ?? undefined);
             void drainOutbox(false);
           }
           throw e;

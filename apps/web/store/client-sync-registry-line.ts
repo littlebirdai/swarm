@@ -1,3 +1,4 @@
+import { FLOW_SYNC_COLLECTIONS } from "./clientSyncRegistry.flows";
 import type { ClientSyncRegistryEntry } from "./clientSyncRegistry";
 
 export const LINE_SYNC_COLLECTIONS = {
